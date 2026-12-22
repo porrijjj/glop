@@ -56,10 +56,10 @@
         "results": {
           "type": "array",
           "items": {
-            "type": "object", "additionalProperties": false, "required": ["check", "outcome", "finding"],
+            "type": "object", "additionalProperties": false, "required": ["validation", "outcome", "finding"],
             "properties": {
-              "check": {"$ref": "#/$defs/id"},
-              "where": {"description": "Tells apart several results from the same check.", "$ref": "#/$defs/text"},
+              "validation": {"$ref": "#/$defs/id"},
+              "where": {"description": "Tells apart several results from the same validation.", "$ref": "#/$defs/text"},
               "outcome": {"enum": ["pass", "fail", "open"]},
               "finding": {"$ref": "#/$defs/text"},
               "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/file"}},

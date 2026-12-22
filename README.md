@@ -6,9 +6,9 @@ Draft of format 1. The dashboard is not built yet. Skills include their own copy
 
 ## How it fits together
 
-- An **area** declares its stages, checks, tools and who may approve. See [area.schema.json](schema/area.schema.json).
+- An **area** declares its stages, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
 - An **asset** has parts. One part at one stage is a **step**. See [asset.schema.json](schema/asset.schema.json).
-- A step lists its files and one **report**: the results of its checks and a review.
+- A step lists its files and one **report**: the results of its validations and a review.
 - A report belongs to one **revision**, a fingerprint of the files and everything they were built on. Change any of them and the approval stops counting.
 - **Status** is always worked out from the above. There is no field to write it in.
 
@@ -16,7 +16,7 @@ Draft of format 1. The dashboard is not built yet. Skills include their own copy
 
 ## Where an area can add its own things
 
-1. **Its lists.** Stages, checks and tools in its area file.
+1. **Its lists.** Stages, validations and tools in its area file.
 2. **Its data.** Extra fields go in `data`, and the area must declare their shape. The core validates them and never reads them.
 3. **Its viewer.** One component that shows a step's files (planned with the dashboard).
 

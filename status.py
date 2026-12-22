@@ -34,16 +34,16 @@ def unique(rows, what):
     return [f"{what} listed twice: {i}" for i in sorted({i for i in ids if ids.count(i) > 1})]
 
 
-def check_area(area):
+def confirm_area(area):
     shape("area", area)
     stages = {s["id"] for s in area["stages"]}
-    found = unique(area["stages"], "stage") + unique(area["checks"], "check") + unique(area["tools"], "tool")
+    found = unique(area["stages"], "stage") + unique(area["validations"], "validation") + unique(area["tools"], "tool")
     retired = {old: word for word, entry in WORDS.items() for old in entry["not"]}
-    for row in area["stages"] + area["checks"] + area["tools"]:
+    for row in area["stages"] + area["validations"] + area["tools"]:
         old = row["name"].casefold()
         if old in retired:
             found.append(f"{row['id']}: say {retired[old]}, not {old}")
-    for row in area["checks"] + area["tools"]:
+    for row in area["validations"] + area["tools"]:
         found += [f"{row['id']}: unknown stage {s}" for s in row["stages"] if s not in stages]
     if found:
         raise Invalid("\n".join(found))
@@ -88,19 +88,19 @@ def revisions(steps, waits, order):
     return out
 
 
-def check_report(area, step, at):
+def report_problems(area, step, at):
     """A current approval has to be earned. Return every reason it was not."""
     report, rules = step["report"], area["approval"]
-    checks = {c["id"]: c for c in area["checks"] if step["stage"] in c["stages"]}
+    validations = {c["id"]: c for c in area["validations"] if step["stage"] in c["stages"]}
     found, seen = [], set()
     for r in report["results"]:
-        name = (r["check"], r.get("where"))
-        if r["check"] not in checks:
-            found.append(f"{at}: {r['check']} is not a check for this stage")
-        elif checks[r["check"]]["evidence"] and "evidence" not in r:
-            found.append(f"{at}: {r['check']} needs evidence")
+        name = (r["validation"], r.get("where"))
+        if r["validation"] not in validations:
+            found.append(f"{at}: {r['validation']} is not a validation for this stage")
+        elif validations[r["validation"]]["evidence"] and "evidence" not in r:
+            found.append(f"{at}: {r['validation']} needs evidence")
         if name in seen:
-            found.append(f"{at}: {r['check']} reported twice for the same place")
+            found.append(f"{at}: {r['validation']} reported twice for the same place")
         seen.add(name)
     review = report.get("review")
     if not review:
@@ -111,7 +111,7 @@ def check_report(area, step, at):
         found.append(f"{at}: this area needs a review by {' or '.join(rules['by'])}")
     if review["verdict"] == "approved":
         outcomes = {r["outcome"] for r in report["results"]}
-        missing = [c["id"] for c in checks.values() if c["required"] and c["id"] not in {r["check"] for r in report["results"]}]
+        missing = [c["id"] for c in validations.values() if c["required"] and c["id"] not in {r["validation"] for r in report["results"]}]
         found += [f"{at}: approved without {c}" for c in missing]
         if "fail" in outcomes:
             found.append(f"{at}: approved with a failed result")
@@ -138,7 +138,7 @@ def own_data(area, asset):
     for s in asset["steps"]:
         rows.append(("step", s, key(s)))
         report = s.get("report", {"results": []})
-        rows += [("result", r, f"{key(s)}.{r['check']}") for r in report["results"]]
+        rows += [("result", r, f"{key(s)}.{r['validation']}") for r in report["results"]]
         rows += [("review", report["review"], f"{key(s)}.review")] if "review" in report else []
     for kind, row, at in rows:
         schema = area.get("data", {}).get(kind)
@@ -148,7 +148,7 @@ def own_data(area, asset):
             yield f"{at}: this area declares no {kind} data"
 
 
-def check_files(asset, root):
+def file_problems(asset, root):
     root = Path(root).resolve()
     for s in asset["steps"]:
         report = s.get("report", {"results": []})
@@ -163,7 +163,7 @@ def check_files(asset, root):
 
 def status(area, asset, root=None):
     """Return {step: {status, revision, waiting}} or raise Invalid."""
-    check_area(area)
+    confirm_area(area)
     shape("asset", asset)
     if asset["area"] != area["id"]:
         raise Invalid(f"asset belongs to {asset['area']}, not {area['id']}")
@@ -172,9 +172,9 @@ def status(area, asset, root=None):
     found = list(own_data(area, asset))
     for k, s in steps.items():
         if "report" in s:
-            found += check_report(area, s, k)
+            found += report_problems(area, s, k)
     if root:
-        found += check_files(asset, root)
+        found += file_problems(asset, root)
     if found:
         raise Invalid("\n".join(found))
     out = {}
