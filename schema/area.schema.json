@@ -3,7 +3,7 @@
   "title": "Area: what one kind of work is made of",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "id", "name", "stages", "checks", "tools", "approval"],
+  "required": ["format", "id", "name", "stages", "validations", "tools", "approval"],
   "properties": {
     "format": {"const": 1},
     "id": {"$ref": "#/$defs/id"},
@@ -19,7 +19,7 @@
         }
       }
     },
-    "checks": {
+    "validations": {
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false,
@@ -50,7 +50,7 @@
       }
     },
     "data": {
-      "description": "JSON Schemas for the area's own fields. The core checks them and never reads them.",
+      "description": "JSON Schemas for the area's own fields. The core confirms the shape and never uses the values.",
       "type": "object", "additionalProperties": false,
       "properties": {"asset": {"type": "object"}, "step": {"type": "object"}, "result": {"type": "object"}, "review": {"type": "object"}}
     }
