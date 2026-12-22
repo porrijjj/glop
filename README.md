@@ -12,7 +12,7 @@ Draft of format 1. The dashboard is not built yet. Skills include their own copy
 - A report belongs to one **revision**, a fingerprint of the files and everything they were built on. Change any of them and the approval stops counting.
 - **Status** is always worked out from the above. There is no field to write it in.
 
-[words.json](words.json) gives every term one meaning and lists the words it replaces.
+[words.json](words.json) gives every term one meaning.
 
 ## Where an area can add its own things
 
