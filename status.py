@@ -11,7 +11,6 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parent
-WORDS = json.loads((ROOT / "words.json").read_text("utf-8"))
 
 
 class Invalid(ValueError):
@@ -38,11 +37,6 @@ def confirm_area(area):
     shape("area", area)
     stages = {s["id"] for s in area["stages"]}
     found = unique(area["stages"], "stage") + unique(area["validations"], "validation") + unique(area["tools"], "tool")
-    retired = {old: word for word, entry in WORDS.items() for old in entry["not"]}
-    for row in area["stages"] + area["validations"] + area["tools"]:
-        old = row["name"].casefold()
-        if old in retired:
-            found.append(f"{row['id']}: say {retired[old]}, not {old}")
     for row in area["validations"] + area["tools"]:
         found += [f"{row['id']}: unknown stage {s}" for s in row["stages"] if s not in stages]
     if found:
