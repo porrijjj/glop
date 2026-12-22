@@ -1,8 +1,8 @@
 # glop-core
 
-The shared rules for making game assets. Each kind of work, called an **area**, is its own project built on this one. The core never knows which areas exist.
+The shared rules for making game assets. Each kind of work, called an **area**, is its own skill built on this one. The core never knows which areas exist.
 
-Draft of format 1. The dashboard is not built yet. Work on it from any project that imports it. Every change goes through a [pull request](AGENTS.md#proposing-a-change).
+Draft of format 1. The dashboard is not built yet. Skills include their own copy, so there is nothing to install from here.
 
 ## How it fits together
 
@@ -20,12 +20,9 @@ Draft of format 1. The dashboard is not built yet. Work on it from any project t
 2. **Its data.** Extra fields go in `data`, and the area must declare their shape. The core validates them and never reads them.
 3. **Its viewer.** One component that shows a step's files (planned with the dashboard).
 
-There is no fourth way. [AGENTS.md](AGENTS.md) says what to do when something doesn't fit.
-
 ## Run it
 
 ~~~sh
 pip install -r requirements.txt
 python status.py AREA.json ASSET.json --files PROJECT
-python -m unittest discover -s tests
 ~~~
