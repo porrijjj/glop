@@ -22,6 +22,15 @@ These are all workarounds:
 - writing a status, or an approval nobody gave
 - a second word for something in [words.json](words.json)
 
+## Proposing a change
+
+1. Branch from `main` in the copy of glop-core inside your project.
+2. Commit only that change and open a pull request on glop-core. Say which areas need it and why it can't live in one of them.
+3. Stop there. The user approves and merges it. Never merge it yourself or push to `main`.
+4. Once merged, update the pin in your project. Other projects keep their version until they choose to update.
+
+Never pin a commit that isn't on `main`. If your work depends on the change, wait for it.
+
 ## Changing the core
 
 - Remove what the change replaces, in the same change.

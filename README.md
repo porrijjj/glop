@@ -2,7 +2,7 @@
 
 The shared rules for making game assets. Each kind of work, called an **area**, is its own project built on this one. The core never knows which areas exist.
 
-Draft of format 1. The dashboard is not built yet. Work on this repo from glop-dev.
+Draft of format 1. The dashboard is not built yet. Work on it from any project that imports it. Every change goes through a [pull request](AGENTS.md#proposing-a-change).
 
 ## How it fits together
 
