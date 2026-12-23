@@ -93,6 +93,11 @@ const groups = () => glop.once('groups', () => {
 glop.pill = (text, group) => { const name = String(group).toLowerCase(); return el('span', { class: 'pill ' + (groups().get(name) || turns(name)[0]) }, text); };
 /* Where something stands. Never a pill: pills are labels, and a status is the one thing about a record that moves. An asset says it with its status and a task with its column. Anywhere else a property called that is only a label. */
 glop.status = (text, tone = 'plain') => el('span', { class: 'status ' + tone }, text);
+/* Things that stand the same way, under one heading with how many there are. A click on it closes or opens the group, and it stays that way. */
+glop.group = (key, { name, tone, count, open = true }, ...inside) => {
+  const now = glop.memory(key).open ?? open;
+  return el('section', { key, class: 'group', 'aria-label': name }, el('h3', {}, el('button', { type: 'button', class: 'plain', 'aria-expanded': String(now), onclick: () => glop.remember(key, { open: !now }) }, glop.icon('right'), glop.status(name, tone), el('span', { class: 'soft' }, String(count)))), now ? el('div', { class: 'inside-group' }, inside) : null);
+};
 const STANDS = { asset: 'status', task: 'column' }, stands = (collection, def) => STANDS[collection?.type] === def.id;
 
 /* "full" adds the year and time zone, for places where the exact moment matters. "clock" leaves out the date, for places under a day's own heading. "date" is only the day, with its year when that is not this one. */

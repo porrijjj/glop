@@ -12,7 +12,8 @@ function narrow(ctx, hint = `Find ${/^[aeiou]/.test(one(ctx.collection)) ? 'an' 
   const words = (mine.search || '').toLowerCase().split(/\s+/).filter(Boolean);
   const said = r => [r.name, r.about, ...collection.properties.map(p => p.kind === 'choice' ? glop.chosen(p, r).map(c => c.name) : r.properties[p.id])].join(' ').toLowerCase();
   const found = rows.filter(r => Object.entries(picks).every(([k, v]) => holds(r, k, v)) && words.every(w => said(r).includes(w)));
-  const filters = (panel.choose || []).map(id => collection.properties.find(p => p.id === id)), used = p => (p.choices || []).filter(c => rows.some(r => holds(r, p.id, c.id)));
+  /* A project can ask for a filter that a feed from an earlier core does not have yet. */
+  const filters = (panel.choose || []).map(id => collection.properties.find(p => p.id === id)).filter(Boolean), used = p => (p.choices || []).filter(c => rows.some(r => holds(r, p.id, c.id)));
   const fits = (p, type) => used(p).filter(c => p.id === 'type' || !type || (!c.types || c.types.includes(type)) && rows.some(r => holds(r, p.id, c.id) && (!('type' in r.properties) || holds(r, 'type', type))));
   const pick = (id, v) => { const next = { ...picks, [id]: v }; for (const p of filters) if (next[p.id] && !fits(p, next.type).some(c => c.id === next[p.id])) next[p.id] = ''; glop.remember(key, { picks: next }); };
   const bar = el('div', { class: 'toolbar' },
@@ -186,7 +187,7 @@ function asset(found, mark) {
     glop.tabs(`${mark}${link}/stages`, 'Stages', d.stages.map(g => ({ name: g.name, tone: g.tone, share: g.share * 100, href: g.started ? to({ step: g.id, sub: null }) : null, on: !details && g === stage && 'step', title: !g.started ? 'Not started' : g.planned > 1 ? `${g.approved} of ${g.planned} approved` : null })),
       el('a', { class: 'button plain' + (record.problems?.length ? ' bad' : ''), href: details && stage ? to({ sub: null }) : to({ sub: 'details' }), title: 'Details', 'aria-label': 'Details', 'aria-current': details ? 'true' : null }, icon('details'))),
     details ? null : glop.tabs(`${mark}${link}/pages`, 'Subtabs', pages.map(p => ({ name: p, href: to({ sub: p === 'Main' ? null : p.toLowerCase() }), on: p === page && 'page' })), main?.tools)];
-  const body = details ? plain(found, true) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => work(s).tile), `parts:${link}`, stands(collection)) : [whole, ...parts].map(s => validated(d, s, own(s), work(s).file));
+  const body = details ? plain(found, true) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => work(s).tile), `parts:${link}`, stands(collection)) : validated(d, link, [whole, ...parts].map(step => ({ step, ctx: own(step), file: work(step).file })));
   return { rows, body, page: details ? 'ticket' : main?.fills ? 'fills' : 'reads', at: `/${stage?.id}/${page}`, over: details ? null : [main?.over, page === 'Parts' ? parts.map(s => work(s).popup) : null] };
 }
 
@@ -223,27 +224,44 @@ const waits = (d, step) => `Waiting for ${and(step.waiting.map(id => { const s =
 
 /* ---------- what was found ---------- */
 
-const OUTCOME = { pass: ['Pass', 'green'], fail: ['Fail', 'red'], open: ['Open', 'amber'] }, NOT_RUN = ['Not run yet', 'plain'];
+/* The groups, what needs you first. What passed starts closed. */
+const OUTCOME = { fail: ['Fail', 'red'], open: ['Open', 'amber'], null: ['Not run yet', 'plain'], pass: ['Pass', 'green'] };
 /* An approval that no longer covers everything it has to. `reopened` holds the validations it does not. */
 const reopened = step => {
   const all = step.reopened.map(id => named(step.validations, id)).filter(Boolean), unrun = all.filter(v => !v.outcome), some = unrun.length ? unrun : all, are = some.length > 1;
   return `Back in review: ${and(some.map(v => v.name))} ${are ? 'are' : 'is'} now required${unrun.length ? ` and ${are ? 'have no results' : 'has no result'} yet` : `, and the reviewer has not seen ${are ? 'their results' : 'its result'} yet`}.`;
 };
-const found = (title, stands, ...inside) => el('section', { class: 'finding' }, el('header', {}, title, stands ? glop.status(...stands) : null), inside), shots = (all, key) => all.length ? el('div', { class: 'cards files' }, all.map((m, i) => glop.fileCard(m, `${key}:${i}`))) : null;
-/* What was found about one step: the review, then every validation that applies, in the area's order. A part starts with its name. `file` gives the name of a file by its path. */
-function validated(d, step, ctx, file) {
-  const r = step.report, v = r?.review, key = `${ctx.data}/${ctx.record.id}:${step.id}`, part = step.part && named(d.parts, step.part);
-  if (!step.validations.length && !v) return null;
-  return el('div', { key: step.id, class: 'validated' }, part ? el('h2', {}, part.name) : null,
-    step.waiting.length ? glop.notice('plain', waits(d, step)) : null, step.reopened?.length ? glop.notice('amber', reopened(step)) : null, r && !r.current ? glop.notice('amber', 'Files changed after this report, so it no longer counts.') : null,
-    found(el('h3', {}, 'Review'), v ? v.verdict === 'approved' ? ['Approved', 'green'] : ['Needs changes', 'red'] : null, v ? [glop.text(v.finding), shots(v.evidence, key + ':review'), el('p', { class: 'quiet' }, `Reviewed by ${v.by} (${v.kind})`)] : el('p', { class: 'soft' }, 'Not reviewed yet.')),
-    step.validations.map(x => found(el('h3', {}, x.name), x.outcome ? OUTCOME[x.outcome] : x.results.length ? null : NOT_RUN, x.results.length ? x.results.map((y, i) => result(y, `${key}:${x.id}:${i}`, ctx, file, x.results.length > 1 || !x.outcome)) : el('p', { class: 'soft' }, x.proves))));
+/* What was found about the whole asset and its parts at one stage. Every validation that applies is a row, and so is the review, in a group for each outcome. `file` gives the name of a file by its path. */
+function validated(d, link, all) {
+  const several = all.length > 1, whose = s => s.part ? named(d.parts, s.part).name : 'Whole asset', stage = all[0].step.stage;
+  const said = all.flatMap(({ step: s }) => [s.waiting.length ? ['plain', waits(d, s)] : null, s.reopened?.length ? ['amber', reopened(s)] : null, s.report && !s.report.current ? ['amber', 'Files changed after this report, so it no longer counts.'] : null].filter(Boolean).map(([tone, text]) => [tone, s.part ? `${whose(s)}: ${text}` : text]));
+  const rows = all.filter(({ step: s }) => s.validations.length || s.report?.review).flatMap(({ step: s, ctx, file }) => { const key = `${link}:${s.id}`, of = several ? whose(s) : null; return [
+    ...s.validations.map(x => [x.outcome, validation(x, `${key}:${x.id}`, of, ctx, file)]), [s.reviewed, review(s, `${key}:review`, of)]]; });
+  return [said.length ? el('div', { class: 'ahead' }, said.map(([tone, text]) => tone === 'plain' ? el('p', { class: 'soft' }, text) : glop.notice(tone, text))) : null,
+    ...Object.entries(OUTCOME).map(([id, [name, tone]]) => [id, name, tone, rows.filter(([o]) => String(o) === id)]).filter(([, , , own]) => own.length)
+      .map(([id, name, tone, own]) => glop.group(`${link}/${stage}:${id}`, { name, tone, count: own.length, open: id !== 'pass' }, own.map(([, row]) => row)))];
 }
-/* One result. With several, or when it no longer counts, each says its own outcome. */
-const result = (y, key, ctx, file, alone) => {
-  const about = [y.where, y.file && (file(y.file) || `Replaced file: ${y.file}`)].filter(Boolean).join(', ');
-  return el('div', { class: 'result' }, about || alone ? el('p', { class: 'about' }, el('span', { class: 'soft' }, about), alone ? glop.status(...OUTCOME[y.outcome]) : null) : null,
-    glop.text(y.finding), (y.compared || []).map(c => glop.beside(c, `${key}:${c.reference.listed}`)), shots(rest(y), key), glop.slot('validation', { ...ctx, result: y }));
+/* One row: its name, what it is about, and what was found. A click opens what is behind it, and one with nothing behind it is only read. What failed starts open. `instead` stands in for the words once it is open. */
+function finding(key, { name, of, outcome, says, behind = [], instead }) {
+  const more = behind.flat().filter(n => n && (n.nodeName !== 'DIV' || n.childNodes.length)), can = more.length || instead, open = !!can && (glop.memory(key).open ?? outcome === 'fail');
+  return el('article', { key, class: 'finding' + (open ? ' open' : '') + (can ? ' can' : '') },
+    el('h4', {}, can ? el('button', { type: 'button', 'aria-expanded': String(open), onclick: () => glop.remember(key, { open: !open }) }, glop.icon('right'), name) : name, of ? el('span', { class: 'soft' }, of) : null),
+    open && instead ? null : el('div', { class: 'says' }, says ? glop.text(says) : null), open ? el('div', { class: 'more' }, more) : null);
+}
+const by = v => el('p', { class: 'quiet' }, `Reviewed by ${v.by} (${v.kind})`), shots = (all, key) => all.length ? glop.shelf(all, key) : null;
+function review(s, key, of) {
+  const v = s.report?.review, old = v && !s.reviewed;
+  return finding(key, { name: 'Review', of, outcome: s.reviewed, says: old ? null : v?.finding, instead: old, behind: v ? [old ? [glop.status(...v.verdict === 'approved' ? ['Approved', 'green'] : ['Needs changes', 'red']), glop.text(v.finding)] : null, shots(v.evidence, key), by(v)].flat() : [] });
+}
+/* With several results, or when they no longer count, each says its own outcome. Until then the row says the worst. */
+function validation(x, key, of, ctx, file) {
+  const each = x.results.length > 1 || x.results.length && !x.outcome, worst = x.results.find(r => r.outcome === x.outcome);
+  return finding(key, { name: x.name, of, outcome: x.outcome, says: worst ? worst.finding : x.proves, instead: each, behind: x.results.map((r, i) => result(r, `${key}:${i}`, ctx, file, each)) });
+}
+const result = (r, key, ctx, file, each) => {
+  const about = [r.where, r.file && (file(r.file) || `Replaced file: ${r.file}`)].filter(Boolean).join(', ');
+  return el('div', { class: 'result' }, about || each ? el('p', { class: 'about' }, each ? glop.status(...OUTCOME[r.outcome]) : null, el('span', { class: 'soft' }, about)) : null,
+    each ? glop.text(r.finding) : null, (r.compared || []).map(c => glop.beside(c, `${key}:${c.reference.listed}`)), shots(rest(r), key), glop.slot('validation', { ...ctx, result: r }));
 };
 /* The evidence no comparison already shows. */
 const rest = x => { const drawn = (x.compared || []).flatMap(c => [c.reference, ...c.files]).map(f => f.listed); return x.evidence.filter(f => !drawn.includes(f.listed)); };

@@ -139,6 +139,12 @@ def validated(shelf, folder, rules, step, revision, listed):
     return out
 
 
+def reviewed(step, revision):
+    """What the review found, in the same words as a validation, or None while there is none about these files."""
+    review = step.get("report", {}).get("review")
+    return {"approved": "pass", "needs changes": "fail"}[review["verdict"]] if review and current(step, revision) else None
+
+
 def report(shelf, folder, step, revision):
     if "report" not in step:
         return None
@@ -200,7 +206,7 @@ def asset_record(area, asset, file, home, shelf, record_id):
             "inherited": k in asset.get("fork", {}).get("inherited", {}),
             "files": shown[:main], "attachments": shown[main:], "live": [{**f, "outcome": None} for f in files(shelf, folder, s.get("live", []))],
             "validations": validated(shelf, folder, rules, s, revision, listed),
-            "report": report(shelf, folder, s, revision), **({"data": s["data"]} if "data" in s else {})})
+            "reviewed": reviewed(s, revision), "report": report(shelf, folder, s, revision), **({"data": s["data"]} if "data" in s else {})})
         detail[-1] |= step_reach(detail[-1])
     done = sum(s["status"] == "approved" for s in detail)
     stands = min((s["status"] for s in detail), key=list(TONES).index)

@@ -761,14 +761,14 @@ const leave = m => { const to = original(m); return el('a', { class: 'open', ...
 glop.tile = (m, key, open) => el('figure', {}, el('div', { class: 'tile' }, open, glop.cover(m, key)), el('figcaption', { onclick: open ? e => through(e, e.currentTarget.parentNode.querySelector('.open')) : null }, m.name));
 /* What needs you comes first, and what is done comes last. */
 const TURN = { 'needs changes': 0, 'in review': 1, approved: 3 }, turn = c => TURN[c.id] ?? 2;
-/* With `stands`, the statuses there are, the files come in a section for each status, the maker's own first. Then everything has a picture, also what cannot be seen. */
+/* With `stands`, the statuses there are, the files come in a group for each status, the maker's own first. Then everything has a picture, also what cannot be seen. */
 glop.shelf = (files, key, stands) => {
   files = files.map((m, i) => ({ ...seenAs(m), key: `${key}:${m.id ?? i}` }));
   const open = (m, kind, ...inside) => el('button', { type: 'button', class: kind, 'aria-label': `Open ${m.name}`, onclick: () => glop.zoom(m) }, inside);
   const way = m => m.kind === 'nothing' ? null : m.href ? el('a', { class: 'open', href: m.href, 'aria-label': `Open ${m.name}` }) : m.kind.startsWith('web-') ? leave(m) : open(m, 'open');
   const tiles = rows => rows.length ? el('div', { class: 'tiles' }, rows.map(m => glop.tile(m, m.key, way(m)))) : null;
   if (stands) return el('div', { class: 'shelf' }, [{ id: 'live', name: 'Working', tone: 'blue' }, ...[...stands].sort((a, b) => turn(a) - turn(b))].map(c => [c, files.filter(m => (m.live ? 'live' : m.status) === c.id)]).filter(([, own]) => own.length)
-    .map(([c, own]) => el('section', { key: c.id, 'aria-label': c.name }, el('h3', {}, glop.status(c.name, c.tone), el('span', { class: 'soft' }, String(own.length))), tiles(own))));
+    .map(([c, own]) => glop.group(`${key}:${c.id}`, { ...c, count: own.length }, tiles(own))));
   const rest = files.filter(m => !SEEN.includes(m.kind));
   return el('div', { class: 'shelf' }, tiles(files.filter(m => SEEN.includes(m.kind))),
     rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, m.kind === 'missing' ? el('span', { class: 'soft' }, `${m.name} is missing`) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);
