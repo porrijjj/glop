@@ -92,6 +92,8 @@ def confirm_area(area):
     stages, used = {s["id"] for s in area["stages"]}, {s for t in area["types"] for s in t["stages"]}
     found = [f for kind in ("type", "stage", "tag", "validation", "tool") for f in unique(area[f"{kind}s"], kind)]
     found += [f"Type {t['id']}: unknown stage {s}, so add it to stages or remove it" for t in area["types"] for s in t["stages"] if s not in stages]
+    found += [f"Type {t['id']}: optional stage {s} is not in its stages ({names(t['stages'])}), so add {s} to stages or remove it from optional" for t in area["types"] for s in t.get("optional", []) if s not in t["stages"]]
+    found += [f"Type {t['id']}: all of its stages are optional, so leave at least one stage out of optional" for t in area["types"] if set(t["stages"]) <= set(t.get("optional", []))]
     found += [f"Stage {s['id']} is not used by any type, so add it to a type or remove it" for s in area["stages"] if s["id"] not in used]
     found += [f"Tag {t['id']}: unknown type {k}, so use {names(types)}" for t in area["tags"] for k in t["types"] if k not in types]
     for row in area["validations"] + area["tools"]:
@@ -135,6 +137,15 @@ def stages_of(area, asset):
     """The stages this asset can go through, in the order its type gives them."""
     pool = {s["id"]: s for s in area["stages"]}
     return [pool[s] for t in area["types"] if t["id"] == asset["type"] for s in t["stages"]]
+
+
+def with_missing(area, asset):
+    """The asset with a step for every stage it still has to go through and has none for: the whole asset, with nothing handed in.
+
+    This is the only place that decides it. Nothing is written to the asset's file. A stage its type calls optional is left out until it has a step.
+    """
+    has, own = {s["stage"] for s in asset["steps"]}, next(t for t in area["types"] if t["id"] == asset["type"])
+    return {**asset, "steps": asset["steps"] + [{"stage": s} for s in own["stages"] if s not in has and s not in own.get("optional", [])]}
 
 
 def key(step):
@@ -468,7 +479,7 @@ def before(area, asset, stage):
 
 
 def status(area, asset, root=None):
-    """Return {step: {status, revision, waiting}} or raise Invalid. A step whose approval no longer covers every required validation also says which, as `reopened`."""
+    """Return {step: {status, revision, waiting}} or raise Invalid, also for the steps `with_missing` adds. A step whose approval no longer covers every required validation also says which, as `reopened`."""
     confirm_area(area)
     if isinstance(asset, dict) and asset.get("type") is None:
         raise Invalid(f"Asset has no type, so set type to {' or '.join(t['id'] for t in area['types'])}")
@@ -488,9 +499,11 @@ def status(area, asset, root=None):
         found += file_problems(now, root)
     if found:
         raise Invalid("\n".join(found))
-    out = {}
+    # A stage that turns out to be missing never undoes work on a later one: it is in no revision, and only steps with nothing handed in wait for it.
+    steps, held, order = plan(area, with_missing(area, asset))
+    revision, out = revisions(steps, held, order) | revision, {}
     for k in order:
-        waiting = [w for w in waits[k] if out[w]["status"] != "approved"]
+        waiting = [w for w in (waits if "files" in steps[k] else held)[k] if out[w]["status"] != "approved"]
         stands, reopened = step_status(area, asset, steps[k], revision[k], waiting)
         out[k] = {"status": stands, "revision": revision[k], "waiting": waiting, **({"reopened": reopened} if reopened else {})}
     return {k: out[k] for k in steps}
@@ -521,5 +534,5 @@ if __name__ == "__main__":
         result = status(area, asset, args.files)
     except Invalid as e:
         raise SystemExit(f"Invalid\n{e}")
-    for s in asset["steps"]:
+    for s in with_missing(area, asset)["steps"]:
         print(f"{key(s):20} {result[key(s)]['status']:14} {'; '.join(notes(area, asset, s, result[key(s)]))}".rstrip())

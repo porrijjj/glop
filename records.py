@@ -13,7 +13,7 @@ from boards import read_board, task_files
 from disk import when
 from info import Info, fact, updated
 from media import linked
-from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, key, line_endings_changed, listed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, worst
+from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, key, line_endings_changed, listed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, with_missing, worst
 
 # From least to most: several steps together have the first of these that any of them has. `faint` is a lighter gray than `plain`.
 TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "in progress": "blue", "to do": "plain", "waiting": "faint", "approved": "green"}
@@ -120,7 +120,9 @@ def least(steps):
 
 
 def stage_now(stage, steps):
-    """A stage of an asset: where it stands, how many steps are planned and approved there, and whether any has a file."""
+    """A stage of an asset: where it stands, how many steps are planned and approved there, and whether any has a file. One without a step is `optional`, and stands nowhere."""
+    if not steps:
+        return {**stage, "optional": True, "planned": 0, "approved": 0, "started": False}
     return {**stage, "status": least(steps), "planned": len(steps), "approved": sum(s["status"] == "approved" for s in steps), "started": any(s["files"] or s["live"] for s in steps)}
 
 
@@ -162,7 +164,7 @@ def asset_record(area, asset, file, shelf, record_id):
     try:
         shape("asset", asset)
         now, row["problems"] = on_disk(asset, folder, shelf)
-        steps = status(area, now)
+        steps, now = status(area, now), with_missing(area, now)
         row["problems"] += file_problems(counted(now, {k: s["revision"] for k, s in steps.items()}), folder, shelf.digest)
     except Invalid as e:
         row["problems"] += str(e).splitlines()
@@ -206,8 +208,8 @@ def asset_record(area, asset, file, shelf, record_id):
             "validations": validated(show, rules, s, revision, own),
             "reviewed": reviewed(s, revision), "report": report(show, s, revision), **({"data": s["data"]} if "data" in s else {})})
     done = sum(s["status"] == "approved" for s in detail)
-    stands, planned = least(detail), [stage_now(g, own) for g in stages if (own := [s for s in detail if s["stage"] == g["id"]])]
-    about = planned[-1] if stands == "approved" else next(g for g in planned if g["status"] == stands)  # the stage its status is about
+    stands, along = least(detail), [stage_now(g, [s for s in detail if s["stage"] == g["id"]]) for g in stages]
+    about = [g for g in along if g.get("status") == stands][-1 if stands == "approved" else 0]  # the stage its status is about
     started = [s for s in detail if s["files"] or s["live"]]
     newest = sorted(started, key=lambda s: (-order.index(s["stage"]), s["part"] is not None))  # the whole asset before its parts
     picture = cover(f for s in newest for f in s["live"] + s["files"])
@@ -217,7 +219,7 @@ def asset_record(area, asset, file, shelf, record_id):
         row["cover"] = picture
     if "about" in asset:
         row["about"] = asset["about"]
-    row["detail"] = {"file": file.as_posix(), "stages": planned, "parts": asset.get("parts", []), "steps": detail, "comments": notes,
+    row["detail"] = {"file": file.as_posix(), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": notes,
                      **({"fork": {**asset["fork"], "stageName": next(s["name"] for s in area["stages"] if s["id"] == asset["fork"]["stage"])}} if "fork" in asset else {}),
                      **({"data": asset["data"]} if "data" in asset else {})}
     return row, asset_events(area, asset, row, log, notes)

@@ -36,7 +36,7 @@
       }
     },
     "steps": {
-      "description": "The planned work. One step is the whole asset, or one part, at one stage. Status is worked out, never written here.",
+      "description": "The planned work. A stage the type does not call optional counts even without a step here. One step is the whole asset, or one part, at one stage. Status is worked out, never written here.",
       "type": "array", "minItems": 1,
       "items": {
         "type": "object", "additionalProperties": false, "required": ["stage"],

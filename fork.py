@@ -13,20 +13,20 @@ from shutil import copy2
 from tempfile import TemporaryDirectory
 
 from disk import write
-from status import Invalid, before, copies, fingerprint, key, plan, read_json, recorded, status
+from status import Invalid, before, copies, fingerprint, key, plan, read_json, recorded, status, with_missing
 
 PLANNED = ("part", "stage", "after")
 
 
 def split(area, asset, stage, name, new_id):
     """The new asset, as data."""
-    now = status(area, asset)
-    if stage not in [s["stage"] for s in asset["steps"]]:
+    now, whole = status(area, asset), with_missing(area, asset)
+    if stage not in [s["stage"] for s in whole["steps"]]:
         raise Invalid(f"no step is planned at {stage}")
     if new_id == asset["id"]:
         raise Invalid("give the fork its own name")
-    fixed = {key(s) for s in before(area, asset, stage)}
-    steps, waits, _ = plan(area, asset)
+    fixed = {key(s) for s in before(area, whole, stage)}
+    steps, waits, _ = plan(area, whole)
     found = [f"approve {k} before forking at {stage}" for k in sorted(fixed) if now[k]["status"] != "approved"]
     found += [f"{k} was built on {w}, so fork at an earlier stage" for k in sorted(fixed) for w in waits[k] if w not in fixed]
     if found:
