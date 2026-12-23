@@ -2,6 +2,7 @@
 
 python comments.py ASSET.json                        open comments, and where each one points
 python comments.py ASSET.json add [--by NAME]        save comments and answers copied from the dashboard, read from standard input
+                                                     text that names another asset is refused
 python comments.py ASSET.json reply ID TEXT --by NAME
 python comments.py ASSET.json resolve ID TEXT --by NAME    say what changed
 python comments.py ASSET.json reopen ID TEXT --by NAME
@@ -10,6 +11,7 @@ Comments never change a step's status. Only a review does.
 """
 import argparse
 import json
+import re
 import sys
 from contextlib import contextmanager
 from pathlib import Path
@@ -18,6 +20,7 @@ from disk import alone, when, write
 from status import Invalid, digest, key, read_json, shape, unique
 
 ANSWERS = ("reply", "resolve", "reopen")
+OPENING = re.compile(r"[\[{]")
 
 
 def read(asset_file):
@@ -52,17 +55,23 @@ def changing(asset_file):
 
 
 def pasted(text):
-    """The comments and answers inside whatever was copied. Words around them may hold brackets too."""
-    out, at, reader = [], text.find("["), json.JSONDecoder()
-    while at >= 0:
-        end = at + 1
+    """The comments and answers inside whatever was copied. Words around them may hold brackets too.
+
+    The dashboard copies {"asset": "AREA.ASSET", "comments": [...]} for each asset. Every row then says which asset it is for.
+    A list by itself names none, so it is for the asset it is added to.
+    """
+    out, at, reader = [], 0, json.JSONDecoder()
+    while start := OPENING.search(text, at):
+        at = start.end()
         try:
-            rows, stop = reader.raw_decode(text, at)
-            if rows and all(isinstance(r, dict) and isinstance(r.get("id"), str) for r in rows):
-                out, end = out + rows, stop
+            found, stop = reader.raw_decode(text, start.start())
         except ValueError:
-            pass
-        at = text.find("[", end)
+            continue
+        named = isinstance(found, dict) and "asset" in found
+        rows = found.get("comments") if named else found
+        if rows and isinstance(rows, list) and all(isinstance(r, dict) and isinstance(r.get("id"), str) for r in rows):
+            out += [{**r, "asset": found["asset"]} if named else r for r in rows]
+            at = stop
     if not out:
         raise Invalid("no comments found in that text")
     return out
@@ -95,7 +104,11 @@ def add(asset_file, new, by):
 def merge(rows, asset, new, by):
     """Put new answers on the comments they answer. Return the new comments and answers."""
     shape("asset", asset)
-    new = [{**r, "by": r.get("by", by)} for r in new]
+    own = f"{asset['area']}.{asset['id']}"
+    found = [f"{r['id']}: this is for {r['asset']}, not {own}. Add it with that asset's own file" for r in new if r.get("asset", own) != own]
+    if found:
+        raise Invalid("\n".join(found))
+    new = [{**{k: v for k, v in r.items() if k != "asset"}, "by": r.get("by", by)} for r in new]
     shape("comments", {"format": 1, "comments": [r for r in new if "answer" not in r]})
     known, steps = {c["id"]: c for c in rows}, {key(s) for s in asset["steps"]}
     added, answered, found = [], [], []

@@ -41,7 +41,7 @@ python comments.py ASSET.json add < copied.txt
 python comments.py ASSET.json resolve ID "What changed" --by NAME
 ~~~
 
-They live in `comments.json` beside the asset. A comment never changes a status. Only a review does.
+The copied text names its asset, and `add` refuses comments meant for another one. They live in `comments.json` beside the asset. A comment never changes a status. Only a review does.
 
 ## Boards and tasks
 
