@@ -27,7 +27,7 @@ from media import Shelf, shown
 from status import Invalid, confirm_area, read_json, shape
 
 CORE = Path(__file__).resolve().parent
-APP = 10  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
+APP = 11  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
 FEED = 1
 OWN = {"project", "tasks", "files", "folders", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
@@ -214,7 +214,10 @@ def publish_extension(e, assets, project, out, shelf):
 
 
 def sources(out):
-    """Who publishes here: the core that runs the page, every extension, and areas nobody has shown yet."""
+    """Who publishes here: the core that runs the page, every extension, the folders the project lists, and areas nobody has shown yet.
+
+    An extension is `used` when the core that runs the page brings it. A listed skill with its own core is not, which is why `listed` is kept apart.
+    """
     file = out / "sources.json"
     return json.loads(file.read_text("utf-8")) if file.is_file() else {"page": None, "extensions": {}, "missing": []}
 
@@ -237,13 +240,16 @@ def runs_page(known):
 
 def drop_removed(out, known, used):
     """Forget an extension once its folder is gone, or the project stops listing it. `used` is None when that list cannot be read."""
+    listed = {Path(p) for p in known.get("listed", [])}
     for id, row in list(known["extensions"].items()):
         folder = Path(row["folder"])
         gone = not any((folder / n).is_file() for n in ("area.json", "dashboard/layout.json"))
-        if gone or row["used"] and used is not None and folder not in used:
+        if gone or used is not None and folder not in used and (row["used"] or folder in listed):
             del known["extensions"][id]
             for p in [out / "feeds" / f"{id}.js", *(out / "code").glob(f"{id}.*")]:
                 p.unlink(missing_ok=True)
+    if used is not None:
+        known["listed"] = [p.as_posix() for p in used]
 
 
 def publish_all(project, out, uses):
@@ -333,7 +339,7 @@ def others(project, uses):
     found = {}
     for folder in sorted(listed - mine):
         if own_core(folder) not in (None, CORE):
-            found[own_core(folder).as_posix()] = [folder.as_posix()]
+            found.setdefault(own_core(folder).as_posix(), []).append(folder.as_posix())
             mine.add(folder)  # so it is not found again below
     for row in known["extensions"].values():
         if not row["used"] and Path(row["folder"]) not in mine and (Path(row["core"]) / "dashboard.py").is_file():

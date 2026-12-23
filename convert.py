@@ -1,6 +1,6 @@
 """Bring boards saved for an earlier core up to the format this one reads.
 
-python convert.py PROJECT             every board in a project
+python convert.py FOLDER              every board in a project or a followed folder
 python convert.py PLACE/board.json    one board
 
 Board format 2 has no color on a property's choices, because each property now has one of its own. This removes those

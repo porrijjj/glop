@@ -51,10 +51,12 @@ glop.tabs = (key, label, all) => {
     onclick: e => { if (held?.moved) e.preventDefault(); held = null; },
     onscroll: e => ends(e.currentTarget),
     onwheel: e => { const row = e.currentTarget, was = row.scrollLeft; if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { row.scrollLeft += e.deltaY; if (row.scrollLeft !== was) e.preventDefault(); } },
-  }, all.map(t => el(t.href ? 'a' : 'span', { draggable: 'false', class: t.tone == null ? null : 'step ' + t.tone, style: t.tone == null ? null : `--share:${t.share}%`, href: t.href, 'aria-current': t.on || null, title: t.title }, t.icon ? glop.icon(t.icon) : null, t.name))),
+  }, all.map(t => el(t.href ? 'a' : 'span', { draggable: 'false', class: t.tone == null ? null : 'step ' + t.tone, style: t.tone == null ? null : `--share:${t.share}%`, href: t.href, 'aria-current': t.on || null, title: t.title, onfocus: clear }, t.icon ? glop.icon(t.icon) : null, t.name))),
     arrow('left', 'Scroll tabs left', -1), arrow('right', 'Scroll tabs right', 1));
 };
 const ends = row => { row.parentNode.classList.toggle('before', row.scrollLeft > 1); row.parentNode.classList.toggle('after', row.scrollLeft < row.scrollWidth - row.clientWidth - 1); };
+/* A tab reached with the keyboard comes clear of both ends. The browser itself leaves one that is partly in view where it is. A click has it in view already. */
+const clear = e => { if (e.currentTarget.matches(':focus-visible')) e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
 const reveal = row => {
   ends(row);
   const on = row.querySelector('[aria-current]'), a = row.getBoundingClientRect(), b = on?.getBoundingClientRect(), fade = side => row.parentNode.classList.contains(side) ? FADE : 0;
@@ -72,11 +74,11 @@ const settle = () => document.querySelectorAll('.tabs').forEach(row => {
 });
 
 /* Every pill belongs to a group, and the group sets its color. A group is a property, known by the name people read, so it looks the same on every page.
-   The first three are on every dashboard and never change. Any other starts at a color made from its name and moves on while that one is taken. With more groups than colors, two share one only when no card shows both, unless a single card has more than eight groups. */
+   The first three are on every dashboard and never change. Any other starts at a color made from its name and moves on while that one is taken. With more groups than colors some share one, and the order they choose in keeps those off the same card. A card with more than eight groups has to repeat a color anyway, and in rare layouts a smaller one does too. */
 const COLORS = ['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime'], ALWAYS = ['stage', 'requirement', 'file type'];
 const turns = group => { const from = [...group].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 0); return COLORS.map((_, i) => COLORS[(from + i) % COLORS.length]); };
 const groups = () => glop.once('groups', () => {
-  const labels = (c, own) => c.properties.filter(p => p.kind === 'choice' && !STANDS.includes(p.id) && (!own || own.has(p.id))).map(p => p.name.toLowerCase());
+  const labels = (c, own) => c.properties.filter(p => p.kind === 'choice' && !stands(c, p) && (!own || own.has(p.id))).map(p => p.name.toLowerCase());
   const { boards = [], collections = {} } = glop.feeds.project || {}, all = [...Object.values(glop.feeds).flatMap(f => Object.values(f.collections)), glop.collection('activity')];
   /* The groups one record can show together. A task only has the properties of its own board. */
   const together = all.flatMap(c => (c === collections.tasks ? boards.map(b => new Set(['board', ...(b.properties || []).map(p => p.id)])) : [null]).map(own => ({ names: labels(c, own), log: c.type === 'event' })));
@@ -89,9 +91,9 @@ const groups = () => glop.once('groups', () => {
   return color;
 });
 glop.pill = (text, group) => { const name = String(group).toLowerCase(); return el('span', { class: 'pill ' + (groups().get(name) || turns(name)[0]) }, text); };
-/* Where something stands. Never a pill: pills are labels, and a status is the one thing about a record that moves. */
+/* Where something stands. Never a pill: pills are labels, and a status is the one thing about a record that moves. An asset says it with its status and a task with its column. Anywhere else a property called that is only a label. */
 glop.status = (text, tone = 'plain') => el('span', { class: 'status ' + tone }, text);
-const STANDS = ['status', 'column'];
+const STANDS = { asset: 'status', task: 'column' }, stands = (collection, def) => STANDS[collection?.type] === def.id;
 
 /* "full" adds the year and time zone, for places where the exact moment matters. "clock" leaves out the date, for places under a day's own heading. */
 glop.time = (at, how) => {
@@ -110,9 +112,9 @@ glop.choices = (def, board) => {
 glop.chosen = (def, record) => { const own = [record?.properties[def.id] ?? []].flat(); return glop.choices(def, record?.properties.board).filter(c => own.includes(c.id)); };
 
 /* One property, shown the way its kind calls for. */
-glop.property = (def, value, record) => {
+glop.property = (def, value, record, collection) => {
   if (value == null || value === '') return null;
-  if (def.kind === 'choice') { const all = glop.choices(def, record?.properties.board); return [value].flat().map(v => { const c = all.find(c => c.id === v); return STANDS.includes(def.id) ? glop.status(c?.name || v, c?.tone) : glop.pill(c?.name || v, def.name); }); }
+  if (def.kind === 'choice') { const all = glop.choices(def, record?.properties.board); return [value].flat().map(v => { const c = all.find(c => c.id === v); return stands(collection, def) ? glop.status(c?.name || v, c?.tone) : glop.pill(c?.name || v, def.name); }); }
   if (def.kind === 'share') return el('span', { class: 'fact' }, `${Math.round(value * 100)}% ${def.name.toLowerCase()}`);
   if (def.kind === 'date') return el('span', { class: 'fact' }, def.name + ' ' + new Date(value + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
   if (def.kind === 'number') return value ? el('span', { class: 'fact' }, `${value.toLocaleString()} ${value === 1 ? glop.one(def.name) : def.name.toLowerCase()}`) : null;
@@ -122,8 +124,8 @@ const USUAL = { asset: ['status', 'comments'], task: [], file: ['folder'], event
 glop.usual = collection => USUAL[collection.type]?.length ? USUAL[collection.type] : collection.properties.map(p => p.id).filter(id => id !== 'column' && id !== 'board');
 /* Each on its own row, and only when there is something to say: where it stands and `beside`, such as its stage, its labels, then the rest as quiet text ending with when it last changed. */
 glop.properties = (collection, record, only, at, beside) => {
-  const wanted = (only || glop.usual(collection)).map(id => collection.properties.find(p => p.id === id)).filter(Boolean), kind = p => STANDS.includes(p.id) ? 'status' : p.kind === 'choice' ? 'label' : 'fact';
-  const all = which => wanted.filter(p => kind(p) === which).flatMap(p => glop.property(p, record.properties[p.id], record)).filter(Boolean), status = all('status'), labels = all('label'), facts = [...all('fact'), ...at ? [glop.time(at)] : []];
+  const wanted = (only || glop.usual(collection)).map(id => collection.properties.find(p => p.id === id)).filter(Boolean), kind = p => stands(collection, p) ? 'status' : p.kind === 'choice' ? 'label' : 'fact';
+  const all = which => wanted.filter(p => kind(p) === which).flatMap(p => glop.property(p, record.properties[p.id], record, collection)).filter(Boolean), status = all('status'), labels = all('label'), facts = [...all('fact'), ...at ? [glop.time(at)] : []];
   const rows = [status.length ? el('div', { class: 'standing' }, status, beside ? el('span', { class: 'soft' }, beside) : null) : null, labels.length ? el('div', { class: 'pills' }, labels) : null, facts.length ? el('p', { class: 'quiet' }, facts) : null];
   return rows.some(Boolean) ? el('div', { class: 'properties' }, rows) : null;
 };
