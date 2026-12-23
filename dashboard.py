@@ -26,7 +26,7 @@ from media import Shelf, shown
 from status import Invalid, confirm_area, read_json, shape
 
 CORE = Path(__file__).resolve().parent
-APP = 2  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
+APP = 3  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
 FEED = 1
 OWN = {"project", "tasks", "files", "folders", "activity"}
 
@@ -164,7 +164,7 @@ def publish_extension(e, assets, project, out, shelf):
         found |= added
     except (Exception, SystemExit) as problem:  # one extension's mistake must not take the dashboard down
         own.append(f"{e.name}: its data.py failed. {type(problem).__name__}: {problem}")
-    write(out / "feeds" / f"{e.id}.js", script("feed", e.id, {"format": FEED, "name": e.name, "pages": e.pages(), "collections": found, "notices": own}))
+    write(out / "feeds" / f"{e.id}.js", script("feed", e.id, {"format": FEED, "name": e.name, "area": bool(e.area), "pages": e.pages(), "collections": found, "notices": own}))
     for p in (out / "code").glob(f"{e.id}.*"):
         if p.suffix not in [c.suffix for c in e.code]:
             p.unlink()

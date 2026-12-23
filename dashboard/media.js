@@ -38,19 +38,20 @@ function timebar(seek, peaks) {
     update(s) {
       state = s; node.classList.toggle('picking', !!s.picking);
       marks.replaceChildren(...(!length ? [] : (s.spots || []).filter(x => x.spot?.time != null).flatMap(x => [
-        x.spot.until ? el('i', { class: 'stretch', style: `left:${x.spot.time / length * 100}%;width:${(x.spot.until - x.spot.time) / length * 100}%` }) : null,
+        el('i', { class: (x.spot.until ? 'stretch' : 'moment') + (x.id === s.focus ? ' on' : ''), style: `left:${x.spot.time / length * 100}%;${x.spot.until ? `width:${(x.spot.until - x.spot.time) / length * 100}%` : ''}` }),
         pin(x, s, `left:${x.spot.time / length * 100}%`)]).filter(Boolean)));
     },
   };
 }
+const both = (t, long) => `${glop.clock(t)} / ${glop.clock(long)}`;
 const round = n => Math.round(n * 1000) / 1000;
 
-/* A picture that cannot be drawn says so instead of showing the browser's broken sign. */
-const careful = (img, node, words) => {
-  const note = el('span', { class: 'none', hidden: true }, words); node.append(note);
-  img.addEventListener('error', () => { note.hidden = false; img.hidden = true; }); img.addEventListener('load', () => { img.hidden = false; note.hidden = true; });
-  return img;
-};
+/* A file with nothing to see looks the same on a card and full size: what is wrong, then its name. */
+const ABSENT = { missing: ['file', 'Missing file'], damaged: ['failed', 'Unreadable file'], text: ['file', 'Text'], file: ['file', 'No preview'] };
+const absent = (m, why, more) => el('div', { class: 'absent ' + why }, icon(ABSENT[why][0]), el('strong', {}, ABSENT[why][1]), el('span', {}, m.name, more));
+/* Shows that in place of everything else in `node` while a file is damaged, and puts the rest back once it is repaired. */
+const careful = (node, m) => { const note = absent(m, 'damaged'); note.hidden = true; node.append(note); return bad => { note.hidden = !bad; node.classList.toggle('broken', bad); }; };
+const watched = (img, node, m) => { const broken = careful(node, m); img.addEventListener('error', () => broken(true)); img.addEventListener('load', () => broken(false)); return img; };
 
 /* Pins and boxes over a picture. */
 function picture(content, when) {
@@ -59,16 +60,18 @@ function picture(content, when) {
   const at = e => { const r = node.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map(n => Math.max(0, Math.min(1, n))); };
   const box = ([a, b], [c, d]) => [Math.min(a, c), Math.min(b, d), Math.abs(a - c), Math.abs(b - d)];
   const place = b => `left:${b[0] * 100}%;top:${b[1] * 100}%;width:${b[2] * 100}%;height:${b[3] * 100}%`;
-  layer.onpointerdown = e => { if (!state.picking || e.target !== layer) return; layer.setPointerCapture(e.pointerId); from = at(e); };
+  /* Nothing else happens when you drag on a still picture, so there you can draw a box at any time. */
+  const ready = () => state.picking || state.direct && !when;
+  layer.onpointerdown = e => { if (!ready() || e.target !== layer) return; layer.setPointerCapture(e.pointerId); from = at(e); };
   layer.onpointermove = e => { if (from) { draft.hidden = false; draft.style = place(box(from, at(e))); } };
   layer.onpointerup = e => {
     if (!from) return;
     let b = box(from, at(e)); draft.hidden = true;
-    if (b[2] < 0.01 && b[3] < 0.01) b = [from[0], from[1], 0, 0];
+    if (b[2] < 0.01 && b[3] < 0.01) { if (!state.picking) { from = null; return state.onaway?.(); } b = [from[0], from[1], 0, 0]; }
     from = null; state.onpick({ ...(when ? { time: round(when()) } : {}), box: b.map(round) });
   };
   const update = s => {
-    state = s; layer.classList.toggle('picking', !!s.picking);
+    state = s; layer.classList.toggle('picking', !!s.picking); layer.classList.toggle('direct', !!s.direct && !when);
     const t = when?.();
     layer.replaceChildren(...(s.spots || []).filter(x => x.spot?.box && (t == null || x.id === s.focus && Math.abs(t - x.spot.time) < 0.6 || t >= x.spot.time - 0.4 && t <= (x.spot.until ?? x.spot.time) + 0.4)).flatMap(x => [
       x.spot.box[2] || x.spot.box[3] ? el('i', { class: 'box' + (x.id === s.focus ? ' on' : ''), style: place(x.spot.box) }) : null,
@@ -101,9 +104,29 @@ let library;
 const three = () => library ??= glop.script('app/vendor/three.js').then(() => window.THREE);
 async function scene(m) {
   const T = await three(), gltf = await new T.GLTFLoader().parseAsync((await bytes(m)).slice(0), '');
-  gltf.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.own = o.material; } });
+  gltf.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.own = o.material; const at = o => gltf.parser.associations.get(o)?.nodes; o.userData.part = at(o) ?? at(o.parent) ?? 0; } });
   return { T, model: gltf.scene, clips: gltf.animations };
 }
+/* Ways to show a model without touching its own materials. MatCap is a satin finish lit from the camera, so highlights cross the surface as you turn it. */
+const flat = (T, color, more) => new T.MeshBasicMaterial({ color, side: T.DoubleSide, toneMapped: false, ...more });
+function satin(T) {
+  const size = 256, pixels = new Uint16Array(size * size * 4), n = new T.Vector3(), [key, soft, edge] = [[-.65, .82, .5], [-.34, .43, 1], [.86, .18, .46]].map(v => new T.Vector3(...v).normalize());
+  for (let i = 0; i < size * size; i++) {
+    const x = (i % size + .5) * 2 / size - 1, y = (Math.floor(i / size) + .5) * 2 / size - 1; n.set(x, y, Math.sqrt(Math.max(0, 1 - x * x - y * y))).normalize();
+    const base = .09 + .06 * n.z + .25 * Math.max(0, n.dot(key)) + .085 * Math.max(0, -y), shine = .68 * Math.max(0, n.dot(soft)) ** 26, rim = .38 * Math.max(0, n.dot(edge)) ** 19;
+    pixels.set([.9 * base + shine + .74 * rim, base + shine + .88 * rim, 1.12 * base + shine + rim, 1].map(T.DataUtils.toHalfFloat), i * 4);
+  }
+  const matcap = new T.DataTexture(pixels, size, size, T.RGBAFormat, T.HalfFloatType); matcap.magFilter = matcap.minFilter = T.LinearFilter; matcap.needsUpdate = true;
+  return new T.MeshMatcapMaterial({ matcap, side: T.DoubleSide });
+}
+const SURFACES = {
+  Clay: T => new T.MeshStandardMaterial({ color: 0xd9c8b2, roughness: 0.82, side: T.DoubleSide }),
+  Materials: null,
+  MatCap: satin,
+  'Part colors': T => [0x6588b3, 0xd59863, 0x589d8f, 0xbd7995, 0x8c81b3, 0xd4b657, 0x73a5c5, 0xaa755e].map(c => flat(T, c)),
+  Silhouette: T => flat(T, 0x1c2530),
+  Wireframe: T => flat(T, 0x26323d, { wireframe: true }),
+};
 const throwAway = model => model.traverse(o => { o.geometry?.dispose(); for (const x of [o.userData?.own].flat()) { if (!x) continue; for (const v of Object.values(x)) if (v?.isTexture) v.dispose(); x.dispose(); } });
 function studio(T, renderer) {
   const s = new T.Scene(), room = new T.PMREMGenerator(renderer), sun = new T.DirectionalLight(0xffffff, 2.2);
@@ -111,7 +134,7 @@ function studio(T, renderer) {
   const floor = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ opacity: 0.2 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 6; s.add(sun, sun.target, floor);
   const lines = new T.GridHelper(1, 20, 0x66707a, 0x66707a); lines.material.transparent = true; lines.material.opacity = 0.35; lines.visible = false; s.add(lines);
-  return { s, grid: () => lines.visible = !lines.visible, frame(model, camera) {
+  return { s, grid: () => lines.visible = !lines.visible, shadow: on => { floor.visible = on; }, frame(model, camera) {
     const box = new T.Box3().setFromObject(model), ball = box.getBoundingSphere(new T.Sphere()), r = ball.radius || 1;
     floor.position.set(ball.center.x, box.min.y - r * 0.002, ball.center.z); floor.scale.setScalar(r * 14); lines.position.copy(floor.position); lines.scale.setScalar(r * 5);
     sun.position.copy(ball.center).add(new T.Vector3(1.4, 2.4, 1.6).multiplyScalar(r)); sun.target.position.copy(ball.center);
@@ -129,42 +152,48 @@ let small, line = Promise.resolve();
 const pictures = new Map();
 const shot = m => {
   if (!pictures.has(m.sha256)) pictures.set(m.sha256, line = line.catch(() => {}).then(async () => {
-    const { T, model } = await scene(m);
+    const { T, model, clips } = await scene(m);
     small ??= (() => { const r = painter(T); r.setSize(480, 320); return { r, ...studio(T, r) }; })();
     const camera = new T.PerspectiveCamera(32, 1.5);
     small.s.add(model); small.frame(model, camera); small.r.render(small.s, camera); small.s.remove(model);
     const c = Object.assign(document.createElement('canvas'), { width: 480, height: 320 });
     c.getContext('2d').drawImage(small.r.domElement, 0, 0); throwAway(model);
-    return c;
+    return { c, moves: clips.length > 0 };
   }));
   return pictures.get(m.sha256);
 };
+/* Plays a model's first movement on `canvas`, framed like its still picture, until the returned function is called. */
+let acting;
+function act(m, canvas) {
+  let over = false;
+  scene(m).then(({ T, model, clips }) => {
+    if (over) return throwAway(model);
+    acting ??= studio(T, small.r);
+    const camera = new T.PerspectiveCamera(32, 1.5), mixer = new T.AnimationMixer(model), began = performance.now(), long = clips[0].duration || 1, pen = canvas.getContext('2d');
+    acting.frame(model, camera); mixer.clipAction(clips[0]).play();
+    const step = now => {
+      if (over || !canvas.isConnected) return throwAway(model);
+      mixer.setTime(Math.max(0, now - began) / 1000 % long); acting.s.add(model); small.r.render(acting.s, camera); acting.s.remove(model);
+      pen.clearRect(0, 0, 480, 320); pen.drawImage(small.r.domElement, 0, 0); requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }).catch(console.error);
+  return () => { over = true; };
+}
 
-const linked = new Map(); // viewers that turn together
-function viewer(node, state) {
-  const canvas = el('canvas', { 'aria-label': 'Model. Drag to turn, scroll to zoom', tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading'), tools = el('div', { class: 'tools' });
-  const surface = el('select', { 'aria-label': 'Surface', onchange: () => paint(surface.value) }, ['Clay', 'Materials', 'Wireframe'].map(s => el('option', { value: s }, s)));
-  const clips = el('select', { 'aria-label': 'Movement', hidden: true, onchange: () => choose(clips.value) }), play = el('button', { type: 'button', class: 'plain', hidden: true, 'aria-label': 'Play', onclick: () => toggle() }, icon('play'));
-  const bar = timebar(t => { pause(); seek(t); });
-  bar.node.hidden = true;
-  const tool = (name, label, run) => el('button', { type: 'button', class: 'plain', title: label, 'aria-label': label, onclick: run }, icon(name));
-  const light = el('input', { type: 'range', min: 25, max: 92, value: 76, 'aria-label': 'Background light', oninput: () => canvas.parentNode.style.setProperty('--tone', light.value + '%') });
-  const grid = tool('grid', 'Grid', () => { if (!set) return; const on = set.grid(); grid.setAttribute('aria-pressed', on); need = true; });
-  tools.append(play, clips, el('span', { class: 'push' }), el('label', { class: 'light' }, icon('sun'), light), grid, tool('reset', 'Show all of it', () => { if (now) reset(); }), surface,
-    tool('full', 'Full screen', () => document.fullscreenElement ? document.exitFullscreen() : node.requestFullscreen()));
-  node.append(tools, el('div', { class: 'stage' }, canvas, layer, note), bar.node);
-  let T, renderer, controls, camera, set, now, mixer, action, running = false, clock, ended = false, need = true, ball, focus, told = 0, clay, wire, quiet = false;
-  const others = () => [...linked.get(state.link) || []].filter(v => v !== me);
-  const reset = () => {
-    quiet = true; ball = set.frame(now.model, camera); controls.target.copy(ball.center); controls.update(); quiet = false;
-    const big = others().reduce((a, v) => v.size() > a.size() ? v : a, me); // models shown together share the view of the biggest
-    big.lead();
+/* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned or asked to go to a moment. */
+function stage(state, name, hears) {
+  const canvas = el('canvas', { 'aria-label': `${name || '3D model'}. Drag to rotate, scroll to zoom`, tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
+  const node = el('div', { class: 'stage' }, canvas, layer, note);
+  let T, renderer, controls, camera, set, now, mixer, action, ended = false, need = true, ball, focus, told = 0, how = 'Clay', quiet = false, room = 0;
+  const hush = run => { quiet = true; run(); controls.update(); quiet = false; };
+  const made = {};
+  const paint = () => {
+    if (!now) return;
+    const look = SURFACES[how] && (made[how] ??= SURFACES[how](T));
+    now.model.traverse(o => { if (o.isMesh) o.material = Array.isArray(look) ? look[o.userData.part % look.length] : look || o.userData.own; });
+    set.shadow(how !== 'Silhouette'); need = true;
   };
-  const paint = how => { surface.value = how; now?.model.traverse(o => { if (o.isMesh) o.material = how === 'Clay' ? clay : how === 'Wireframe' ? wire : o.userData.own; }); need = true; };
-  const seek = t => { if (!action) return; action.time = t; mixer.update(0); bar.time(t, action.getClip().duration); need = true; };
-  const pause = () => { running = false; play.replaceChildren(icon('play')); play.setAttribute('aria-label', 'Play'); };
-  const toggle = () => { if (running) return pause(); running = true; clock = performance.now(); play.replaceChildren(icon('pause')); play.setAttribute('aria-label', 'Pause'); };
-  const choose = name => { mixer.stopAllAction(); action = mixer.clipAction(now.clips.find(c => c.name === name)); action.play(); seek(0); };
   async function show(m) {
     const turn = ++told;
     try {
@@ -172,22 +201,17 @@ function viewer(node, state) {
       if (ended || turn !== told) return throwAway(next.model);
       if (!renderer) {
         T = next.T; renderer = painter(T, canvas); set = studio(T, renderer); camera = new T.PerspectiveCamera(32, 1.5); controls = new T.OrbitControls(camera, canvas);
-        clay = new T.MeshStandardMaterial({ color: 0xd9c8b2, roughness: 0.82, side: T.DoubleSide }); wire = new T.MeshBasicMaterial({ color: 0x26323d, wireframe: true });
-        controls.addEventListener('change', () => { need = true; if (!quiet) me.tell(); });
-        size.observe(canvas.parentNode); loop();
+        controls.addEventListener('change', () => { need = true; if (!quiet) hears.turned(me); });
+        size.observe(node); loop();
       }
       const first = !now;
       if (now) { set.s.remove(now.model); throwAway(now.model); }
-      now = next; set.s.add(now.model); paint(surface.value);
-      if (first) { fit(); reset(); }
-      mixer = new T.AnimationMixer(now.model); action = null; pause();
-      const has = now.clips.length > 0;
-      clips.hidden = play.hidden = bar.node.hidden = !has; clips.replaceChildren(...now.clips.map(c => el('option', { value: c.name }, c.name || 'Movement')));
-      if (has) choose(now.clips[0].name);
-      note.hidden = true; update(state);
-    } catch (e) { if (turn === told) { note.hidden = false; note.textContent = 'This model could not be opened. ' + e.message; } }
+      now = next; mixer = new T.AnimationMixer(now.model); action = null; set.s.add(now.model); paint();
+      if (first) { fit(); me.frame(); }
+      note.hidden = true; hears.broken(me, false); hears.ready(first); me.update(state);
+    } catch (e) { if (turn === told) { console.error(e); hears.broken(me, true); } }
   }
-  const fit = () => { const w = canvas.parentNode.clientWidth, h = canvas.parentNode.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); need = true; };
+  const fit = () => { const w = node.clientWidth, h = node.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false); const clear = Math.max(1, h - room); camera.aspect = w / clear; camera.setViewOffset(w, clear, 0, 0, w, h); need = true; };
   const size = new ResizeObserver(() => renderer && fit());
   function pins() {
     const v = new T.Vector3();
@@ -200,7 +224,6 @@ function viewer(node, state) {
   function loop() {
     if (ended) return;
     requestAnimationFrame(loop);
-    if (running && action) { const t = performance.now(), long = action.getClip().duration; seek((action.time + (t - clock) / 1000) % long); clock = t; }
     if (!need || !now) return;
     need = false; renderer.render(set.s, camera); if (layer.children.length) pins();
   }
@@ -213,29 +236,80 @@ function viewer(node, state) {
     const hit = ray.intersectObject(now.model, true)[0];
     if (!hit) return;
     let o = hit.object; while (o && !o.name) o = o.parent;
-    const three = v => v.toArray().map(n => Number(n.toPrecision(5)));
-    state.onpick({ position: three(hit.point), ...(o ? { object: o.name } : {}), camera: { position: three(camera.position), target: three(controls.target) }, ...(action ? { time: round(action.time), ...(clips.value ? { clip: clips.value } : {}) } : {}) });
+    const three = v => v.toArray().map(n => Number(n.toPrecision(5))), clip = action?.getClip().name;
+    state.onpick({ position: three(hit.point), ...(o ? { object: o.name } : {}), camera: { position: three(camera.position), target: three(controls.target) }, ...(action ? { time: round(action.time), ...(clip ? { clip } : {}) } : {}) });
   });
-  function update(s) {
-    const moved = s.m.sha256 !== state.m.sha256, was = state.link;
-    state = s;
-    if (was !== s.link) { linked.get(was)?.delete(me); join(); }
-    if (moved) return show(s.m);
-    if (!now) return;
-    canvas.classList.toggle('picking', !!s.picking); bar.update(s);
-    layer.replaceChildren(...(s.spots || []).filter(x => x.spot?.position).map(x => { const p = pin(x, s, ''); p._spot = x.spot; return p; }));
-    if (s.focus !== focus) {
-      focus = s.focus; const spot = s.spots?.find(x => x.id === focus)?.spot;
-      if (spot?.camera) { camera.position.fromArray(spot.camera.position); controls.target.fromArray(spot.camera.target); controls.update(); }
-      if (spot?.time != null && action) { pause(); if (spot.clip && spot.clip !== clips.value && now.clips.some(c => c.name === spot.clip)) { clips.value = spot.clip; choose(spot.clip); } seek(spot.time); }
-    }
-    need = true;
-  }
-  const me = { size: () => ball?.radius || 0, tell() { for (const v of others()) v.follow(camera, controls.target); },
-    lead() { if (this === me && ball) { quiet = true; ball = set.frame(now.model, camera); controls.target.copy(ball.center); controls.update(); quiet = false; me.tell(); } }, follow(c, target) { if (!camera) return; quiet = true; camera.position.copy(c.position); controls.target.copy(target); controls.update(); quiet = false; } };
-  const join = () => { if (state.link) { if (!linked.has(state.link)) linked.set(state.link, new Set()); linked.get(state.link).add(me); } };
-  join(); show(state.m);
-  return { update, end() { ended = true; linked.get(state.link)?.delete(me); size.disconnect(); controls?.dispose(); if (now) throwAway(now.model); renderer?.dispose(); renderer?.forceContextLoss(); } };
+  const me = {
+    node, size: () => ball?.radius || 0, clips: () => now?.clips.map(c => c.name) || [], long: () => action?.getClip().duration || 0,
+    paint(to) { how = to; paint(); },
+    /* Keeps the model above whatever lies over the bottom. */
+    room(px) { if (px !== room) { room = px; if (renderer) fit(); } },
+    light(tone) { node.style.setProperty('--tone', tone + '%'); },
+    grid(on) { if (set && set.grid() !== on) set.grid(); need = true; },
+    frame() { if (now) hush(() => { ball = set.frame(now.model, camera); controls.target.copy(ball.center); }); },
+    follow(other) { const from = other.view(); if (camera && from) hush(() => { camera.position.copy(from.position); controls.target.copy(from.target); }); },
+    view: () => camera && { position: camera.position, target: controls.target },
+    choose(clip) { mixer?.stopAllAction(); const c = now?.clips.find(c => c.name === clip); action = c ? mixer.clipAction(c) : null; action?.play(); },
+    seek(t) { if (!action) return; action.time = Math.min(t, action.getClip().duration); mixer.update(0); need = true; },
+    update(s) {
+      const moved = s.m.sha256 !== state.m.sha256;
+      state = s;
+      if (moved) return show(s.m);
+      if (!now) return;
+      canvas.classList.toggle('picking', !!s.picking);
+      layer.replaceChildren(...(s.spots || []).filter(x => x.spot?.position).map(x => { const p = pin(x, s, ''); p._spot = x.spot; return p; }));
+      if (s.focus !== focus) {
+        focus = s.focus; const spot = s.spots?.find(x => x.id === focus)?.spot;
+        if (spot?.camera) { camera.position.fromArray(spot.camera.position); controls.target.fromArray(spot.camera.target); controls.update(); }
+        if (spot?.time != null) hears.moment(spot);
+      }
+      need = true;
+    },
+    end() { ended = true; size.disconnect(); controls?.dispose(); if (now) throwAway(now.model); renderer?.dispose(); renderer?.forceContextLoss(); },
+    start: () => show(state.m),
+  };
+  return me;
+}
+
+/* One set of controls for one model, or for two that turn and play together. */
+function viewer(node, state) {
+  const each = s => s.pair || [s], tool = (name, label, run) => el('button', { type: 'button', class: 'plain', title: label, 'aria-label': label, onclick: run }, icon(name));
+  let running = false, at = 0, clock, ended = false, gridded = false, surface = 'Clay';
+  const surfaces = glop.either('Surface', Object.keys(SURFACES), surface, to => { surface = to; stages.forEach(s => s.paint(to)); });
+  const light = el('input', { type: 'range', min: 25, max: 92, value: 76, 'aria-label': 'Background brightness', oninput: () => stages.forEach(s => s.light(light.value)) });
+  const grid = el('input', { type: 'checkbox', onchange: () => { gridded = grid.checked; stages.forEach(s => s.grid(gridded)); } });
+  /* How the model is drawn lies over the picture, so each choice is one click. The header shows and hides it for every model. */
+  const panel = el('div', { class: 'drawer' }, surfaces, el('label', { class: 'light' }, icon('sun'), light), el('label', { class: 'tick' }, grid, 'Grid'));
+  const folded = () => { panel.hidden = !rendering(); stages.forEach(s => s.room(panel.hidden ? 0 : panel.offsetHeight + 10)); };
+  const clips = el('select', { 'aria-label': 'Animation', onchange: () => choose(clips.value) }), play = el('button', { type: 'button', class: 'plain play', 'aria-label': 'Play', onclick: () => running ? pause() : start() }, icon('play'));
+  const bar = timebar(t => { pause(); seek(t); }), said = el('span', { class: 'clock' }), playback = el('div', { class: 'controls', hidden: true }, play, bar.node, said, clips);
+  const long = () => Math.max(...stages.map(s => s.long()));
+  const seek = t => { at = t; stages.forEach(s => s.seek(t)); bar.time(t, long()); said.textContent = both(t, long()); };
+  const face = (name, label) => { play.replaceChildren(icon(name)); play.setAttribute('aria-label', label); };
+  const pause = () => { running = false; face('play', 'Play'); };
+  const start = () => { running = true; clock = performance.now(); face('pause', 'Pause'); requestAnimationFrame(tick); };
+  const tick = now => { if (!running || ended) return; seek((at + Math.max(0, now - clock) / 1000) % long()); clock = now; requestAnimationFrame(tick); };
+  const choose = name => { clips.value = name; stages.forEach(s => s.choose(name)); seek(0); };
+  /* Everything takes the view of the biggest, so sizes compare fairly. */
+  const reset = () => { stages.forEach(s => s.frame()); const big = stages.reduce((a, s) => s.size() > a.size() ? s : a); turned(big); };
+  const turned = from => stages.forEach(s => { if (s !== from) s.follow(from); });
+  const stages = each(state).map((s, i) => stage(s, state.names?.[i], {
+    turned, broken: (s, bad) => broken[stages.indexOf(s)](bad),
+    ready(first) {
+      const names = [...new Set(stages.flatMap(s => s.clips()))];
+      pause(); playback.hidden = !names.length; clips.hidden = names.length < 2; clips.replaceChildren(...names.map(n => el('option', { value: n }, n || 'Animation')));
+      stages.forEach(s => { s.paint(surface); s.light(light.value); s.grid(gridded); });
+      if (names.length) choose(names[0]);
+      if (first) reset();
+    },
+    moment(spot) { pause(); if (spot.clip && spot.clip !== clips.value && [...clips.options].some(o => o.value === spot.clip)) choose(spot.clip); seek(spot.time); },
+  }));
+  const pair = state.pair && twin(stages.map(s => s.node), state.names, state.key), scene = el('div', { class: 'scene' }, pair ? pair.frame : stages[0].node, panel);
+  node.append(scene, ...pair ? [pair.ends] : [], playback);
+  const spread = new ResizeObserver(folded); spread.observe(scene); folded();
+  const broken = each(state).map((s, i) => careful(state.pair ? stages[i].node : node, s.m));  // alone, its controls go too
+  stages.forEach(s => s.start());
+  return { reset, update(s) { each(s).forEach((x, i) => stages[i].update(x)); bar.update(s); pair?.draw(); folded(); }, end() { ended = true; spread.disconnect(); stages.forEach(s => s.end()); } };
 }
 
 /* ---------- sound and video ---------- */
@@ -244,15 +318,16 @@ function player(node, state, media, extra) {
   const button = el('button', { type: 'button', class: 'plain play', 'aria-label': 'Play', onclick: () => media.paused ? media.play() : media.pause() }, icon('play')), clock = el('span', { class: 'clock' });
   const bar = timebar(t => { media.currentTime = t; }, state.m.peaks || (media.nodeName === 'AUDIO' ? Array(60).fill(0.25) : null));
   let focus, ended = false, again = () => {};
-  const tick = () => { const long = Number.isFinite(media.duration) ? media.duration : state.m.seconds || 0; bar.time(media.currentTime, long); clock.textContent = `${glop.clock(media.currentTime)} / ${glop.clock(long)}`; again(); };
+  const tick = () => { const long = Number.isFinite(media.duration) ? media.duration : state.m.seconds || 0; bar.time(media.currentTime, long); clock.textContent = both(media.currentTime, long); again(); };
   const loop = () => { if (ended || media.paused) return; tick(); requestAnimationFrame(loop); };
   media.onplay = () => { claim(media); button.replaceChildren(icon('pause')); button.setAttribute('aria-label', 'Pause'); loop(); };
   media.onpause = () => { button.replaceChildren(icon('play')); button.setAttribute('aria-label', 'Play'); tick(); };
   media.onseeked = tick;
   /* Some recorders leave the length out. Jumping past the end makes the browser work it out. */
-  media.onloadedmetadata = () => { if (media.duration === Infinity) { media.ondurationchange = () => { if (Number.isFinite(media.duration)) { media.ondurationchange = null; media.currentTime = 0; } }; media.currentTime = 1e7; } tick(); };
-  media.onerror = () => { clock.textContent = 'This browser cannot play it'; };
+  media.onloadedmetadata = () => { broken(false); if (media.duration === Infinity) { media.ondurationchange = () => { if (Number.isFinite(media.duration)) { media.ondurationchange = null; media.currentTime = 0; } }; media.currentTime = 1e7; } tick(); };
+  media.onerror = () => broken(true);
   node.append(...extra ? [extra.node] : [], el('div', { class: 'controls' }, button, bar.node, clock));
+  const broken = careful(node, state.m);
   again = () => extra?.update(state);
   const update = s => {
     if (s.m.sha256 !== state.m.sha256) { const t = media.currentTime; media.src = s.m.src; media.currentTime = t; }
@@ -266,37 +341,86 @@ function player(node, state, media, extra) {
 /* ---------- full size ---------- */
 
 const FULL = {
-  image: (node, state) => { const img = el('img', { src: state.m.src, alt: state.m.name }), p = picture(img); node.append(p.node); careful(img, node, 'This picture is damaged and cannot be shown.'); p.update(state); return { update(s) { if (s.m.src !== state.m.src) img.src = s.m.src; state = s; p.update(s); } }; },
+  image: (node, state) => { const img = el('img', { src: state.m.src, alt: state.m.name }), p = picture(img); node.append(p.node); watched(img, node, state.m); p.update(state); return { update(s) { if (s.m.src !== state.m.src) img.src = s.m.src; state = s; p.update(s); } }; },
   video: (node, state) => { const v = el('video', { src: state.m.src, playsinline: true, preload: 'auto', 'aria-label': state.m.name }); v.onclick = () => v.paused ? v.play() : v.pause(); return player(node, state, v, picture(v, () => v.currentTime)); },
   sound: (node, state) => { const a = el('audio', { src: state.m.src, preload: 'auto' }); node.append(a); return player(node, state, a); },
   '3d': viewer,
 };
 FULL.gif = FULL.image;
-/* state: { spots, picking, onpick, focus, onspot, link } */
-glop.full = (m, state = {}, key = 'full') => {
-  if (m.kind === 'missing') return el('p', { class: 'empty', key }, `${m.name} is not there yet. It will show here as soon as it is saved.`);
-  if (m.kind === 'text') return el('div', { class: 'full words', key }, m.markdown ? glop.text(m.text) : el('pre', {}, m.text));
-  if (!FULL[m.kind]) return el('p', { class: 'empty', key }, icon('file'), ' ', el('a', { href: m.path }, m.name), ` ${glop.size(m.bytes)}. This kind of file cannot be shown here.`);
-  return still(`${key}:${m.kind}`, { class: 'full ' + m.kind.replace('3d', 'model') }, { ...state, m }, FULL[m.kind]);
-};
 
-/* Two files at once: a divider for pictures, side by side for the rest. Models turn together. */
-glop.compare = (a, b, names, key = 'compare') => {
-  const both = [a, b].every(m => m.kind === 'image');
-  if (!both) return el('div', { key, class: 'pair' }, [a, b].map((m, i) => el('figure', {}, el('figcaption', {}, names[i]), glop.full(m, { link: key }, key + i))));
-  const cut = glop.memory(key).cut ?? 50;
-  return el('div', { key, class: 'split' }, el('div', { class: 'picture' }, el('img', { src: a.src, alt: names[0] }), el('img', { src: b.src, alt: names[1], class: 'upon', style: `clip-path:inset(0 0 0 ${cut}%)` }), el('i', { class: 'divider', style: `left:${cut}%` })),
-    el('div', { class: 'ends' }, el('span', {}, names[0]), el('input', { type: 'range', min: 0, max: 100, value: cut, 'aria-label': 'Move the divider', oninput: e => glop.remember(key, { cut: +e.target.value }) }), el('span', {}, names[1])));
+/* Whether the rendering choices lie over a model. On a phone they start hidden. */
+const rendering = () => !(glop.memory('rendering').closed ?? innerWidth < 676);
+/* Buttons only some kinds need. Each gets what the kind's own code returned. */
+const TOOLS = { '3d': [['reset', 'Reset view', live => live.reset()], ['adjust', 'Rendering', () => glop.remember('rendering', { closed: rendering() }), rendering]] };
+const button = (name, label, run, on) => el('button', { type: 'button', class: 'plain', title: label, 'aria-label': label, 'aria-pressed': on == null ? null : String(on), onclick: run }, icon(name));
+const kindOf = m => m.kind === '3d' ? 'model' : m.kind;
+
+/* The one frame around every file: a header with its name and everything you can do, the file, and its comments. */
+function framed(m, key, body, { title, tools, notes, lead, close, seen = m }) {
+  const talk = notes && glop.talk(notes, m, key), own = e => e.currentTarget.closest('.full');
+  return el('div', { class: `full ${kindOf(m)}`, key },
+    el('header', { class: 'bar' }, lead ? el('span', { class: 'lead' }, lead) : null, title || el('span', { class: 'file-name' }, el('strong', {}, seen.name), seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null), el('span', { class: 'push' }), tools,
+      talk?.point ? el('button', { type: 'button', class: 'plain', 'aria-pressed': String(talk.picking), onclick: talk.point }, icon('comment'), 'Comment') : null,
+      talk ? el('button', { type: 'button', class: 'plain', title: talk.listed ? 'Hide comments' : 'Show comments', 'aria-label': talk.listed ? 'Hide comments' : 'Show comments', 'aria-pressed': String(talk.listed), onclick: talk.list }, icon('list'), talk.open ? String(talk.open) : null) : null,
+      (TOOLS[m.kind] || []).map(([name, label, run, on]) => button(name, label, e => run(own(e).querySelector('.view')._live), on?.())),
+      seen.path ? el('a', { class: 'button plain', href: seen.path, title: 'Open file', 'aria-label': 'Open file' }, icon('open')) : null,
+      ['image', 'gif', 'video', '3d'].includes(m.kind) && document.fullscreenEnabled ? button('full', 'Full screen', e => document.fullscreenElement ? document.exitFullscreen() : own(e).requestFullscreen()) : null,
+      close ? button('close', 'Close', close) : null),
+    el('div', { class: 'body' + (talk?.aside ? ' both' : '') }, body(talk?.state), talk?.aside), talk?.hint ? el('p', { class: 'hint' }, talk.hint) : null, talk?.bubble);
+}
+const view = (m, state, key) => m.kind === 'missing' ? el('div', { class: 'view', key }, absent(m, 'missing'))
+  : m.kind === 'text' ? el('div', { class: 'view words', key }, m.markdown ? glop.text(m.text) : el('pre', {}, m.text))
+  : !FULL[m.kind] ? el('div', { class: 'view', key }, absent(m, 'file'))
+  : still(`${key}:${m.kind}`, { class: `view ${kindOf(m)}` }, { ...state, m }, FULL[m.kind]);
+
+/* how: { title, tools, notes, lead, close } are all optional. `notes` turns comments on, see glop.remarks. `lead` and `close` are for a dialog. */
+glop.full = (m, how = {}, key = 'full') => framed(m, key, state => view(m, state, key), m.kind === 'missing' ? { ...how, notes: null } : how);
+
+/* ---------- two at once ---------- */
+
+/* Three ways to compare, for pictures and models alike. Split has a divider and Overlay fades. What you choose holds for every comparison. */
+const WAYS = ['Side by side', 'Split', 'Overlay'], way = () => glop.memory('compare').way || WAYS[0];
+/* `anywhere` lets a drag on the picture move the divider. On a model that drag turns it, so there you drag the divider or the slider. */
+function twin(panes, names, key, anywhere) {
+  const mine = glop.memory(key), divider = el('i', { class: 'divider' }), frame = el('div', { class: 'twin' }, panes, divider);
+  const range = el('input', { type: 'range', min: 0, max: 100, value: mine.cut ?? 50, 'aria-label': `Compare ${names[0]} and ${names[1]}` }), ends = el('div', { class: 'ends' }, el('span', {}, names[0]), range, el('span', {}, names[1]));
+  panes.forEach((p, i) => p.append(el('span', { class: 'name' }, names[i])));
+  const draw = () => {
+    const cut = +range.value, split = way() === 'Split', over = way() === 'Overlay';
+    frame.classList.toggle('stacked', split || over); frame.classList.toggle('anywhere', !!anywhere); ends.hidden = !split && !over; divider.hidden = !split; divider.style.left = cut + '%';
+    panes[1].style.clipPath = split ? `inset(0 0 0 ${cut}%)` : ''; panes[1].style.opacity = over ? 1 - cut / 100 : '';
+  };
+  const keep = () => glop.remember(key, { cut: +range.value }, true), slide = e => { const r = frame.getBoundingClientRect(); range.value = 100 * (e.clientX - r.left) / r.width; draw(); };
+  const grip = anywhere ? frame : divider;
+  grip.onpointerdown = e => { if (e.button || way() === WAYS[0]) return; grip.setPointerCapture(e.pointerId); slide(e); };
+  grip.onpointermove = e => { if (grip.hasPointerCapture(e.pointerId)) slide(e); };
+  grip.onpointerup = keep; range.oninput = draw; range.onchange = keep;
+  draw();
+  return { frame, ends, draw };
+}
+function matched(node, { a, b, names, key }) {
+  const images = [a, b].map((m, i) => el('img', { src: m.src, alt: names[i], draggable: 'false' })), panes = images.map(img => el('div', { class: 'pane' }, img)), pair = twin(panes, names, key, true);
+  images.forEach((img, i) => watched(img, panes[i], [a, b][i])); node.append(pair.frame, pair.ends);
+  return { update(s) { [s.a, s.b].forEach((m, i) => { if (images[i].getAttribute('src') !== m.src) images[i].src = m.src; }); pair.draw(); } };
+}
+/* Sounds, videos and files of two kinds have only one way: side by side. */
+glop.compare = (a, b, names, key = 'compare', how = {}) => {
+  const all = kind => a.kind === kind && b.kind === kind, both = all('image') || all('3d'), seen = { name: a.name === b.name ? a.name : `${a.name}, ${b.name}` };
+  const switcher = both ? glop.either('Comparison', WAYS, way(), to => glop.remember('compare', { way: to })) : null;
+  const body = () => all('image') ? still(key + ':pictures', { class: 'view pictures' }, { a, b, names, key }, matched)
+    : all('3d') ? still(key + ':models', { class: 'view model' }, { pair: [{ m: a }, { m: b }], names, key }, viewer)
+    : el('div', { class: 'view pair' }, [a, b].map((m, i) => el('figure', {}, el('figcaption', {}, names[i]), view(m, {}, key + i))));
+  return framed(both ? a : { ...a, kind: 'pair' }, key, body, { ...how, seen, tools: [how.tools, switcher] });
 };
 
 /* ---------- small, on a card ---------- */
 
 const hover = (node, on, off) => { const over = node.closest('.card, button') || node; over.addEventListener('pointerenter', on); over.addEventListener('pointerleave', off); };
 const COVER = {
-  image: (node, { m }) => { const img = el('img', { src: m.src, alt: '', loading: 'lazy' }); node.append(img); careful(img, node, 'Damaged file'); return { update: s => { if (img.getAttribute('src') !== s.m.src) img.src = s.m.src; } }; },
-  /* A still first frame, so a wall of cards stays calm. It moves while you point at it. */
+  image: (node, { m }) => { const img = el('img', { src: m.src, alt: '', loading: 'lazy' }); node.append(img); watched(img, node, m); return { update: s => { if (img.getAttribute('src') !== s.m.src) img.src = s.m.src; } }; },
+  /* Anything that moves shows a still first frame, so a wall of cards stays calm, and moves while you point at its card. */
   gif: (node, { m }) => {
-    const c = el('canvas'), img = careful(new Image(), node, 'Damaged file'); let src = m.src;
+    const c = el('canvas'), img = watched(new Image(), node, m); let src = m.src;
     img.onload = () => { c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); };
     img.src = src; node.append(c, el('span', { class: 'badge' }, 'GIF'));
     hover(node, () => { const live = el('img', { src, alt: '' }); c.replaceWith(live); node._gif = live; }, () => node._gif?.replaceWith(c));
@@ -316,18 +440,24 @@ const COVER = {
     return { update: s => { if (s.m.src !== src) { src = s.m.src; a.pause(); a.removeAttribute('src'); draw(s.m); } }, end: () => a.pause() };
   },
   '3d': (node, state) => {
-    let m = state.m, c;
-    const draw = () => shot(m).then(p => { const n = el('canvas'); n.width = p.width; n.height = p.height; n.getContext('2d').drawImage(p, 0, 0); c?.remove(); node.prepend(c = n); }).catch(e => { c?.remove(); node.prepend(c = el('span', { class: 'none' }, 'Damaged file')); console.error(e); });
+    let m = state.m, stop = null, moves = false; const broken = careful(node, m), c = el('canvas', { width: 480, height: 320 }), sign = el('span', { class: 'badge' }, '3D'), pen = c.getContext('2d');
+    const rest = p => { pen.clearRect(0, 0, 480, 320); pen.drawImage(p.c, 0, 0); };
+    const draw = () => shot(m).then(p => { stop?.(); stop = null; rest(p); moves = p.moves; sign.replaceChildren(...moves ? [icon('play')] : [], '3D'); broken(false); }).catch(e => { broken(true); console.error(e); });
+    hover(node, () => { if (moves) stop ??= act(m, c); }, () => { if (stop) { stop(); stop = null; shot(m).then(rest); } });
     const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { eye.disconnect(); draw(); } }, { rootMargin: '200px' });
-    eye.observe(node); node.append(el('span', { class: 'badge' }, '3D'));
-    return { update: s => { if (s.m.sha256 !== m.sha256) { m = s.m; draw(); } }, end: () => eye.disconnect() };
+    eye.observe(node); node.prepend(c); node.append(sign);
+    return { update: s => { if (s.m.sha256 !== m.sha256) { m = s.m; draw(); } }, end: () => { eye.disconnect(); stop?.(); } };
   },
 };
 glop.cover = (m, key) => COVER[m.kind] ? still(`${key}:${m.kind}`, { class: 'thumb ' + m.kind.replace('3d', 'model') }, { m }, COVER[m.kind])
-  : el('div', { class: 'thumb none' }, icon('file'), el('span', {}, m.name));
+  : el('div', { class: 'thumb' }, absent(m, ABSENT[m.kind] ? m.kind : 'file'));
 
-/* A row of files. Choose one to see it full size. */
-glop.shelf = (files, key) => el('div', { class: 'shelf' }, files.map((m, i) => m.kind === 'missing' ? el('p', { class: 'soft' }, `${m.name} is missing`)
-  : el('figure', {}, el('button', { type: 'button', class: 'plain', 'aria-label': `See ${m.name} full size`, onclick: () => glop.zoom(m) }, glop.cover(m, `${key}:${i}`)), el('figcaption', {}, m.name))));
+/* Several files: a picture of each, then a plain list of those with nothing to see. Choose one to open it full size. */
+const SEEN = ['image', 'gif', 'video', 'sound', '3d'];
+glop.shelf = (files, key) => {
+  const open = (m, kind, ...inside) => el('button', { type: 'button', class: kind, 'aria-label': `Open ${m.name}`, onclick: () => glop.zoom(m) }, inside), seen = files.filter(m => SEEN.includes(m.kind)), rest = files.filter(m => !seen.includes(m));
+  return el('div', { class: 'shelf' }, seen.length ? el('div', { class: 'tiles' }, seen.map((m, i) => el('figure', {}, open(m, 'tile', glop.cover(m, `${key}:${i}`)), el('figcaption', {}, m.name)))) : null,
+    rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, m.kind === 'missing' ? el('span', { class: 'soft' }, `${m.name} is missing`) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);
+};
 glop.zoom = m => { glop.zoomed = m; glop.draw(); };
 });

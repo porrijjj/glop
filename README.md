@@ -12,7 +12,7 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 | **View** | `dashboard/`. Draws whatever records it is given | Read project files or work out a status |
 | **Layout** | A JSON file saying which views go where | Hold data or rules |
 
-[words.json](words.json) gives every term one meaning.
+[glossary.json](glossary.json) gives every term one meaning.
 
 ## Assets
 

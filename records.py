@@ -113,8 +113,6 @@ def asset_record(area, asset, file, home, shelf, record_id):
     row["properties"] |= {"status": worst, "approved": done / len(detail), "stage": latest["stage"] if latest else detail[0]["stage"],
                           "comments": sum("resolved" not in c for c in notes)}
     row["at"] = max([f["at"] for s in started for f in s["live"] + s["files"] if "at" in f], default=None) or when(file.stat().st_mtime)
-    if any(f["kind"] != "missing" for s in detail for f in s["live"]):
-        row["properties"]["live"] = "yes"
     if pictures:
         row["cover"] = pictures[0]
     if "about" in asset:
@@ -162,7 +160,7 @@ def asset_events(area, asset, row, log, notes):
     for s in row["detail"]["steps"]:  # only the newest export, so a busy maker does not fill the log
         newest = max((f["at"] for f in s["live"] if "at" in f), default=None)
         if newest:
-            out.append(event(row["id"], s["id"] + ".live", newest, f"{step_name(area, asset, s['id'])}: live file updated", "updated", s["maker"], tone="blue"))
+            out.append(event(row["id"], s["id"] + ".live", newest, f"{step_name(area, asset, s['id'])}: file updated", "updated", s["maker"], tone="blue"))
     for c in notes:
         out.append(event(row["id"], c["id"], c["at"], f"Comment on {step_name(area, asset, c['step'])}", "comment", c["by"], c["text"], tone="amber"))
         out += [event(row["id"], f"{c['id']}.{i}", r["at"], "Reply", "comment", r["by"], r["text"], tone="amber") for i, r in enumerate(c.get("replies", []))]
@@ -213,7 +211,7 @@ def area_collections(area, found, shelf):
     stages = choices(area["stages"])
     assets = {"name": "Assets", "type": "asset", "records": rows, "properties": [
         prop("Status", "choice", STATUSES), prop("Stage", "choice", stages), prop("Approved", "share"),
-        prop("Comments", "number"), prop("Live", "choice", [{"id": "yes", "name": "Live", "tone": "blue"}]), prop("Folder")]}
+        prop("Comments", "number"), prop("Folder")]}
 
     def listed(name, type_, items, about, extra, also):
         return {"name": name, "type": type_, "properties": [prop("Stage", "choice", [{**s, "tone": "blue"} for s in area["stages"]], id="stages"), *extra], "records": [

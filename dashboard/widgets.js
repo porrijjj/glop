@@ -11,7 +11,7 @@ const ICONS = {
   refresh: 'M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6', search: 'm20 20-4.500-4.500M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z', down: 'm6 9 6 6 6-6', close: 'M6 6l12 12M18 6 6 18',
   play: 'M8 5.500v13l10.500-6.500z', pause: 'M8 5.500v13M16 5.500v13', comment: 'M20 5H4v11h4v4l5-4h7z', target: 'M12 3v4M12 17v4M3 12h4M17 12h4M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z', reset: 'M4 11a8 8 0 1 1 2.300 6.300M4 5v6h6',
   sun: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', left: 'm15 6-6 6 6 6', right: 'm9 6 6 6-6 6',
-  file: 'M6 3h8l4 4v14H6zM14 3v4h4', cross: 'M7 7l10 10M17 7 7 17', open: 'M12 7v6M12 16.500v.500', list: 'M8 6h12M8 12h12M8 18h12M4 6h.010M4 12h.010M4 18h.010', split: 'M12 3v18M4 6h5v12H4M20 6h-5v12h5', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4', info: 'M12 11v5M12 8v.010M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', passed: 'm8.500 12.300 2.500 2.500 4.500-5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', warning: 'M12 10v4M12 17v.010M12 4 3 20h18z', failed: 'M12 8v5M12 16v.010M8.300 3h7.400L21 8.300v7.400L15.700 21H8.300L3 15.700V8.300z', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', adjust: 'M4 7h9M17 7h3M15 9.500v-5M4 17h3M11 17h9M9 19.500v-5', list: 'M8 6h12M8 12h12M8 18h12M4 6h.010M4 12h.010M4 18h.010', split: 'M12 3v18M4 6h5v12H4M20 6h-5v12h5', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
 };
 glop.icon = (name, label) => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -26,7 +26,18 @@ glop.icons = Object.keys(ICONS);
 glop.one = w => w.toLowerCase().replace(/ies$/, 'y').replace(/(x|ch|sh|ss)es$/, '$1').replace(/([^s])s$/, '$1');
 glop.many = w => w.endsWith('y') ? w.slice(0, -1) + 'ies' : /(s|x|ch|sh)$/.test(w) ? w + 'es' : w + 's';
 
+/* Pick one of a few. They are joined, so they read as one choice. Change what is picked with `node.pick(value)`. */
+glop.either = (label, options, picked, run) => {
+  const buttons = options.map(o => el('button', { type: 'button', value: o, onclick: () => { node.pick(o); run(o); } }, o)), node = el('div', { class: 'either', role: 'group', 'aria-label': label }, buttons);
+  node.pick = value => buttons.forEach(b => b.setAttribute('aria-pressed', b.value === value));
+  node.pick(picked);
+  return node;
+};
+
 glop.pill = (text, tone = 'plain') => el('span', { class: 'pill ' + tone }, text);
+/* Where something stands. Never a pill: pills are labels, and a status is the one thing about a record that moves. */
+glop.status = (text, tone = 'plain') => el('span', { class: 'status ' + tone }, text);
+const STANDS = ['status', 'column'];
 
 /* "full" adds the year and time zone, for places where the exact moment matters. */
 glop.time = (at, how) => {
@@ -47,19 +58,24 @@ glop.chosen = (def, record) => { const own = [record?.properties[def.id] ?? []].
 /* One property, shown the way its kind calls for. */
 glop.property = (def, value, record) => {
   if (value == null || value === '') return null;
-  if (def.kind === 'choice') { const all = glop.choices(def, record?.properties.board); return [value].flat().map(v => { const c = all.find(c => c.id === v); return glop.pill(c?.name || v, c?.tone); }); }
-  if (def.kind === 'share') return el('span', { class: 'share', title: `${def.name}: ${Math.round(value * 100)}%` }, el('span', { class: 'bar' }, el('i', { style: `width:${value * 100}%` })), Math.round(value * 100) + '%');
+  if (def.kind === 'choice') { const all = glop.choices(def, record?.properties.board); return [value].flat().map(v => { const c = all.find(c => c.id === v); return (STANDS.includes(def.id) ? glop.status : glop.pill)(c?.name || v, c?.tone); }); }
+  if (def.kind === 'share') return el('span', { class: 'fact' }, `${Math.round(value * 100)}% ${def.name.toLowerCase()}`);
   if (def.kind === 'date') return el('span', { class: 'fact' }, def.name + ' ' + new Date(value + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
   if (def.kind === 'number') return value ? el('span', { class: 'fact' }, `${value.toLocaleString()} ${value === 1 ? glop.one(def.name) : def.name.toLowerCase()}`) : null;
   return el('span', { class: 'fact' }, value);
 };
-const USUAL = { asset: ['live', 'status', 'stage', 'approved', 'comments'], task: [], file: ['folder'], event: ['kind'], tool: ['stages'], validation: ['stages', 'needed'] };
+const USUAL = { asset: ['status', 'comments'], task: [], file: ['folder'], event: ['kind'], tool: ['stages'], validation: ['stages', 'needed'] };
 glop.usual = collection => USUAL[collection.type]?.length ? USUAL[collection.type] : collection.properties.map(p => p.id).filter(id => id !== 'column' && id !== 'board');
-glop.properties = (collection, record, only) => {
-  const shown = (only || glop.usual(collection)).map(id => collection.properties.find(p => p.id === id)).filter(Boolean).flatMap(p => glop.property(p, record.properties[p.id], record)).filter(Boolean);
-  return shown.length ? el('div', { class: 'properties' }, shown) : null;
+/* Each on its own row, and only when there is something to say: where it stands with `beside` across from it, its labels, then the rest as quiet text ending with when it last changed. */
+glop.properties = (collection, record, only, at, beside) => {
+  const wanted = (only || glop.usual(collection)).map(id => collection.properties.find(p => p.id === id)).filter(Boolean), kind = p => STANDS.includes(p.id) ? 'status' : p.kind === 'choice' ? 'label' : 'fact';
+  const all = which => wanted.filter(p => kind(p) === which).flatMap(p => glop.property(p, record.properties[p.id], record)).filter(Boolean), status = all('status'), labels = all('label'), facts = [...all('fact'), ...at ? [glop.time(at)] : []];
+  const rows = [status.length ? el('div', { class: 'standing' }, status, beside ? el('span', { class: 'soft' }, beside) : null) : null, labels.length ? el('div', { class: 'pills' }, labels) : null, facts.length ? el('p', { class: 'quiet' }, facts) : null];
+  return rows.some(Boolean) ? el('div', { class: 'properties' }, rows) : null;
 };
-glop.problems = list => list?.length ? el('div', { class: 'notice red' }, el('strong', {}, 'This breaks a rule'), el('ul', {}, list.map(p => el('li', {}, p)))) : null;
+/* Where an open task stands: its column, large, beside what happened to it. */
+glop.stands = (collection, record) => { const def = collection.properties.find(p => p.id === 'column'), now = def && glop.chosen(def, record)[0]; return now ? el('strong', { class: 'stands ' + (now.tone || 'plain') }, now.name) : null; };
+glop.problems = list => list?.length ? glop.notice('red', [el('strong', {}, 'Breaks a rule'), el('ul', {}, list.map(p => el('li', {}, p)))]) : null;
 
 /* Text with a little formatting. Everything is added as text, so nothing written in a file can run here. */
 const INLINE = /(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|\[([^\]]+)\]\(((?:https?:\/\/|#)[^\s)]+)\)/g;
@@ -92,28 +108,30 @@ glop.text = source => {
 };
 glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\r?\n?/gm, '').replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row) => row.split('|').map(c => c.trim()).join(', ')).replace(/^\s*[-*] /gm, '· ').replace(/[`*#>]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
 
+/* How far an asset is, one segment for each stage in the colors of its stage bar. */
+glop.progress = record => {
+  const d = record.detail; if (!d?.stages) return null;
+  return el('div', { class: 'mini', role: 'img', 'aria-label': `${d.steps.filter(s => s.status === 'approved').length} of ${d.steps.length} steps approved` },
+    d.stages.map(s => { const own = d.steps.filter(x => x.stage === s.id); return own.length ? el('i', { class: own.some(x => x.status === 'needs changes') ? 'red' : own.every(x => x.status === 'approved') ? 'green' : own.some(x => x.files.length || x.live.length) ? 'blue' : '', title: s.name }) : null; }));
+};
 /* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. */
 glop.card = (ctx, record) => {
   const { data, collection, panel = {} } = ctx, how = panel.card || {}, link = `${data}/${record.id}`, inner = { ...ctx, record };
+  const cover = how.cover !== false && record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(record), stage = progress && collection.properties.find(p => p.id === 'stage');
   return el('article', { key: link, class: 'card' + (record.problems?.length ? ' bad' : '') },
     el('h3', {}, el('a', { href: glop.linkTo(link) }, record.name),
       record.detail?.fork ? el('span', { class: 'soft', title: glop.forked(record) }, glop.icon('fork', 'Fork')) : null),
     how.about !== false && record.about ? el('p', { class: 'about' }, glop.plain(record.about)) : null,
     record.problems?.length ? el('p', { class: 'about red-text' }, record.problems[0]) : null,
-    how.cover !== false && record.cover ? el('div', { class: 'cover' }, glop.cover(record.cover, link)) : null,
+    cover || progress ? el('div', { class: 'cover' }, cover, progress) : null,
     (how.body || []).map(p => glop.widget(p, inner)), glop.slot('card', inner),
-    glop.foot(glop.properties(collection, record, how.properties), record.at ? el('p', { class: 'when' }, glop.time(record.at)) : null));
+    glop.foot(glop.properties(collection, record, how.properties, record.at, stage && glop.chosen(stage, record)[0]?.name)));
 };
 /* Pills and dates, always together and always last. */
 glop.foot = (...rows) => rows.some(Boolean) ? el('div', { class: 'foot' }, rows) : null;
 glop.forked = record => `Forked from ${record.detail.fork.parent.name} at ${record.detail.fork.stageName}`;
 
 /* Widgets a layout can add to a card by name. */
-add.widget('steps', ({ record }) => {
-  const d = record.detail;
-  return d?.stages ? el('div', { class: 'mini', role: 'img', 'aria-label': `${d.steps.filter(s => s.status === 'approved').length} of ${d.steps.length} steps approved` },
-    d.stages.map(s => { const own = d.steps.filter(x => x.stage === s.id); return own.length ? el('i', { class: own.every(x => x.status === 'approved') ? 'green' : own.some(x => x.status === 'needs changes') ? 'red' : own.some(x => x.files.length || x.live.length) ? 'blue' : '', title: s.name }) : null; })) : null;
-});
 add.widget('activity', ({ record }) => record.activity?.length ? el('p', { class: 'latest' }, glop.icon('clock'), record.activity[0].name) : null);
 add.widget('folder', ({ record }) => record.properties.folder ? el('p', { class: 'latest' }, glop.icon('folder'), record.properties.folder) : null);
 
