@@ -247,6 +247,11 @@ const SURFACES = {
   Silhouette: T => flat(T, 0x1c2530),
   Wireframe: T => flat(T, 0x26323d, { wireframe: true }),
 };
+/* The surface for one piece of a model. One whose file has no normals is flat, as glTF says, and any other keeps its own. The file's own materials come that way already. */
+const surfaced = (set, name, T, o) => {
+  const all = SURFACES[name] && (set.made[name] ??= SURFACES[name](T)), one = Array.isArray(all) ? all[o.userData.part % all.length] : all;
+  return one && 'flatShading' in one && !o.geometry.attributes.normal ? set.made[name + ' flat'] ??= Object.assign(one.clone(), { flatShading: true }) : one || o.userData.own;
+};
 /* How every model that fills its view is drawn. It is one choice for all of them, kept for the next visit, like which section of the choices is open. A small picture and a model in a text keep the look they start with. While you drag the brightness it is only tried. */
 const USUAL = { surface: 'Clay', light: 76, grid: false, section: 'Rendering' }, dressed = new Set(), choices = () => glop.lasting.get('display', {});
 let trying = null;
@@ -349,9 +354,9 @@ function stage(state, hears) {
   const hush = run => { quiet = true; run(); controls.update(); quiet = false; };
   const paint = () => {
     if (!renderer) return;
-    const { surface, light, grid } = look, made = SURFACES[surface] && (set.made[surface] ??= SURFACES[surface](T)), hidden = new Set(now.objects.filter(o => gone(o.name)).flatMap(o => o.pieces));
+    const { surface, light, grid } = look, hidden = new Set(now.objects.filter(o => gone(o.name)).flatMap(o => o.pieces));
     /* Hiding an object would hide those attached to it too, so each is left out of what the camera and the pointer see. */
-    now.model.traverse(o => { if (o.isMesh) o.material = Array.isArray(made) ? made[o.userData.part % made.length] : made || o.userData.own; if (drawn(o)) o.layers.mask = hidden.has(o) ? 0 : 1; });
+    now.model.traverse(o => { if (o.isMesh) o.material = surfaced(set, surface, T, o); if (drawn(o)) o.layers.mask = hidden.has(o) ? 0 : 1; });
     set.shadow(surface !== 'Silhouette'); set.grid(grid, light); renderer.toneMappingExposure = (light / USUAL.light) ** 1.6; need = true;
   };
   const sees = spot => { const own = now.objects.filter(o => o.called.has(spot.object)); return !own.length || own.some(o => !gone(o.name)); };
