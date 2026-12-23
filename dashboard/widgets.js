@@ -34,32 +34,69 @@ glop.either = (label, options, picked, run) => {
   return node;
 };
 
-/* Each kind of pill has one color, and every choice of that kind shares it. A kind is a property, known by the name people read, so it looks the same on every page.
-   The first three are on every dashboard and never change. Any other starts at a color made from its name and moves on while that one is taken. With more kinds than colors, two share one only when no card shows both, unless a single card has more than eight kinds. */
+/* One row of tabs, never more than one line: a page's tabs, an asset's stages and its parts. Each is { name, href, on, icon, title }, and one with a `tone` stands for work: it has the color of its status and a line for how far it is.
+   While there is more that way an end fades and gets an arrow, and the row moves by arrow, drag or wheel. */
+let held = null;
+const FADE = 56;  // how wide a faded end is in style.css
+glop.tabs = (key, label, all) => {
+  const arrow = (name, says, way) => el('button', { type: 'button', class: 'plain ' + name, 'aria-label': says, tabindex: -1, onclick: e => { const row = e.currentTarget.parentNode.querySelector('nav'); row.scrollBy({ left: way * row.clientWidth * .6, behavior: 'smooth' }); } }, glop.icon(name));
+  queueMicrotask(settle);  // once this drawing is in the page
+  return el('div', { key, class: 'strip' }, el('nav', { class: 'tabs', 'aria-label': label, 'data-place': key,
+    onpointerdown: e => { held = e.button || e.pointerType !== 'mouse' ? null : { x: e.clientX, from: e.currentTarget.scrollLeft }; },
+    onpointermove: e => {
+      if (!held || !(e.buttons & 1)) return;
+      if (!held.moved && Math.abs(e.clientX - held.x) > 4) { held.moved = true; e.currentTarget.setPointerCapture(e.pointerId); }
+      if (held.moved) e.currentTarget.scrollLeft = held.from + held.x - e.clientX;
+    },
+    onclick: e => { if (held?.moved) e.preventDefault(); held = null; },
+    onscroll: e => ends(e.currentTarget),
+    onwheel: e => { const row = e.currentTarget, was = row.scrollLeft; if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { row.scrollLeft += e.deltaY; if (row.scrollLeft !== was) e.preventDefault(); } },
+  }, all.map(t => el(t.href ? 'a' : 'span', { draggable: 'false', class: t.tone == null ? null : 'step ' + t.tone, style: t.tone == null ? null : `--share:${t.share}%`, href: t.href, 'aria-current': t.on || null, title: t.title }, t.icon ? glop.icon(t.icon) : null, t.name))),
+    arrow('left', 'Scroll tabs left', -1), arrow('right', 'Scroll tabs right', 1));
+};
+const ends = row => { row.parentNode.classList.toggle('before', row.scrollLeft > 1); row.parentNode.classList.toggle('after', row.scrollLeft < row.scrollWidth - row.clientWidth - 1); };
+const reveal = row => {
+  ends(row);
+  const on = row.querySelector('[aria-current]'), a = row.getBoundingClientRect(), b = on?.getBoundingClientRect(), fade = side => row.parentNode.classList.contains(side) ? FADE : 0;
+  if (b && (b.left < a.left + fade('before') || b.right > a.right - fade('after'))) { row.scrollLeft += (b.left + b.right - a.left - a.right) / 2; ends(row); }
+};
+/* The open tab comes into view when another opens or the row gets a new width. Otherwise a row you moved stays where you put it. */
+const sizes = new ResizeObserver(rows => rows.forEach(r => reveal(r.target)));
+const settle = () => document.querySelectorAll('.tabs').forEach(row => {
+  /* An icon's drawing starts a little inside its box, each at its own place. The first one is moved by that much, so what you see starts on the margin. */
+  const first = row.querySelector(':scope > :first-child > .icon'), box = first?.getBBox();
+  if (box?.width) first.style.marginLeft = `${(.85 - box.x) * 16 / 24}px`;  // half of its line, in a drawing of 24 shown at 16
+  const at = [...row.children].findIndex(n => n.hasAttribute('aria-current'));
+  if (row._at == null) sizes.observe(row);
+  if (row._at !== at) { row._at = at; reveal(row); } else ends(row);
+});
+
+/* Every pill belongs to a group, and the group sets its color. A group is a property, known by the name people read, so it looks the same on every page.
+   The first three are on every dashboard and never change. Any other starts at a color made from its name and moves on while that one is taken. With more groups than colors, two share one only when no card shows both, unless a single card has more than eight groups. */
 const COLORS = ['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime'], ALWAYS = ['stage', 'requirement', 'file type'];
-const turns = kind => { const from = [...kind].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 0); return COLORS.map((_, i) => COLORS[(from + i) % COLORS.length]); };
-const kinds = () => glop.once('kinds', () => {
+const turns = group => { const from = [...group].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 0); return COLORS.map((_, i) => COLORS[(from + i) % COLORS.length]); };
+const groups = () => glop.once('groups', () => {
   const labels = (c, own) => c.properties.filter(p => p.kind === 'choice' && !STANDS.includes(p.id) && (!own || own.has(p.id))).map(p => p.name.toLowerCase());
   const { boards = [], collections = {} } = glop.feeds.project || {}, all = [...Object.values(glop.feeds).flatMap(f => Object.values(f.collections)), glop.collection('activity')];
-  /* The kinds one record can show together. A task only has the properties of its own board. */
+  /* The groups one record can show together. A task only has the properties of its own board. */
   const together = all.flatMap(c => (c === collections.tasks ? boards.map(b => new Set(['board', ...(b.properties || []).map(p => p.id)])) : [null]).map(own => ({ names: labels(c, own), log: c.type === 'event' })));
-  /* Kinds found in the most places choose first, since they have the most others to differ from. A log draws no pills, so its own come last. */
-  const places = k => together.filter(g => !g.log && g.names.includes(k)).length, color = new Map(ALWAYS.map((k, i) => [k, COLORS[i]]));
-  for (const k of [...new Set(together.flatMap(g => g.names))].sort().sort((a, b) => places(b) - places(a)).filter(k => !color.has(k))) {
-    const taken = new Set(color.values()), beside = new Set(together.filter(g => g.names.includes(k)).flatMap(g => g.names).map(o => color.get(o)));
-    color.set(k, turns(k).find(c => !taken.has(c)) || turns(k).find(c => !beside.has(c)) || turns(k)[0]);
+  /* Groups found in the most places choose first, since they have the most others to differ from. A log draws no pills, so its own come last. */
+  const places = name => together.filter(t => !t.log && t.names.includes(name)).length, color = new Map(ALWAYS.map((name, i) => [name, COLORS[i]]));
+  for (const name of [...new Set(together.flatMap(t => t.names))].sort().sort((a, b) => places(b) - places(a)).filter(name => !color.has(name))) {
+    const taken = new Set(color.values()), beside = new Set(together.filter(t => t.names.includes(name)).flatMap(t => t.names).map(o => color.get(o)));
+    color.set(name, turns(name).find(c => !taken.has(c)) || turns(name).find(c => !beside.has(c)) || turns(name)[0]);
   }
   return color;
 });
-glop.pill = (text, kind) => { const k = String(kind).toLowerCase(); return el('span', { class: 'pill ' + (kinds().get(k) || turns(k)[0]) }, text); };
+glop.pill = (text, group) => { const name = String(group).toLowerCase(); return el('span', { class: 'pill ' + (groups().get(name) || turns(name)[0]) }, text); };
 /* Where something stands. Never a pill: pills are labels, and a status is the one thing about a record that moves. */
 glop.status = (text, tone = 'plain') => el('span', { class: 'status ' + tone }, text);
 const STANDS = ['status', 'column'];
 
-/* "full" adds the year and time zone, for places where the exact moment matters. */
+/* "full" adds the year and time zone, for places where the exact moment matters. "clock" leaves out the date, for places under a day's own heading. */
 glop.time = (at, how) => {
-  const d = new Date(at), full = how === 'full' ? { year: 'numeric', timeZoneName: 'short' } : {};
-  return el('time', { datetime: at, title: d.toLocaleString() }, d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', ...full }));
+  const d = new Date(at), date = how === 'clock' ? {} : { month: 'short', day: 'numeric' }, full = how === 'full' ? { year: 'numeric', timeZoneName: 'short' } : {};
+  return el('time', { datetime: at, title: d.toLocaleString() }, d.toLocaleString(undefined, { ...date, hour: 'numeric', minute: '2-digit', ...full }));
 };
 glop.clock = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 glop.size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
@@ -152,11 +189,19 @@ glop.forked = record => `Forked from ${record.detail.fork.parent.name} at ${reco
 add.widget('activity', ({ record }) => record.activity?.length ? el('p', { class: 'latest' }, glop.icon('clock'), record.activity[0].name) : null);
 add.widget('folder', ({ record }) => record.properties.folder ? el('p', { class: 'latest' }, glop.icon('folder'), record.properties.folder) : null);
 
-/* What happened, newest first. A log about many things also says which one each line is about. */
-glop.log = (events, many) => el('ol', { class: 'timeline' }, events.map(e => {
-  const from = many && glop.find(e.links?.[0]);
+/* What happened, newest first, under a heading for each day. A log about many things leads with which one an event is about. In a log of its own that would repeat, so there what happened leads. */
+const day = at => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+glop.log = (events, many) => {
+  const days = new Map();
+  for (const e of events) { const name = day(e.at); days.has(name) ? days.get(name).push(e) : days.set(name, [e]); }
+  return el('div', { class: 'days' }, [...days].map(([name, own]) => el('section', { key: name }, el('h4', {}, name), el('ol', { class: 'timeline' }, own.map(e => happened(e, many))))));
+};
+function happened(e, many) {
+  const from = many && glop.find(e.links?.[0]), about = many && (from?.record.name || e.properties.of), written = e.about || e.files?.length;
+  const what = el('span', { class: 'what' }, e.name), small = [e.properties.by ? el('span', {}, e.properties.by) : null, glop.time(e.at, 'clock')];
   return el('li', { key: e.id, class: e.tone || 'plain' },
-    el('p', { class: 'kicker' }, glop.time(e.at, 'full'), from ? [' · ', el('a', { href: glop.linkTo(from.link) }, from.record.name)] : null, e.properties.by ? ` · ${e.properties.by}` : null),
-    el('strong', {}, e.name), e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null);
-}));
+    el('strong', {}, !about ? e.name : from ? el('a', { href: glop.linkTo(from.link) }, about) : about),
+    about && written ? el('p', {}, what) : null, e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null,
+    el('p', { class: 'quiet' }, about && !written ? what : null, small));
+}
 });

@@ -12,8 +12,10 @@ function narrow(ctx, hint = `Find ${/^[aeiou]/.test(one(ctx.collection)) ? 'an' 
   const bar = el('div', { class: 'toolbar' },
     (panel.choose || []).map(id => {
       const p = collection.properties.find(p => p.id === id), here = p?.choices?.filter(c => rows.some(r => [r.properties[id]].flat().includes(c.id)));
-      return here?.length > 1 || picks[id] ? el('select', { 'aria-label': p.name, value: picks[id] || '', onchange: e => glop.remember(key, { picks: { ...picks, [id]: e.target.value } }) },
-        el('option', { value: '' }, p.all || `All ${many(p.name.toLowerCase())}`), here.map(c => el('option', { value: c.id }, c.name))) : null;
+      if (!(here?.length > 1 || picks[id])) return null;
+      const all = p.all || `All ${many(p.name.toLowerCase())}`;
+      return el('span', { class: 'filter', 'data-choices': [all, ...here.map(c => c.name)].join('\n') },
+        el('select', { 'aria-label': p.name, value: picks[id] || '', onchange: e => glop.remember(key, { picks: { ...picks, [id]: e.target.value } }) }, el('option', { value: '' }, all), here.map(c => el('option', { value: c.id }, c.name))));
     }),
     el('label', { class: 'search' }, icon('search'), el('input', { type: 'search', placeholder: hint, 'aria-label': hint, value: mine.search || '', oninput: e => glop.remember(key, { search: e.target.value }) })),
     el('span', { class: 'count', role: 'status' }, `${found.length === rows.length ? '' : `${found.length} of `}${rows.length} ${collection.type === 'event' ? (rows.length === 1 ? 'event' : 'events') : rows.length === 1 ? one(collection) : many(one(collection))}`));
@@ -25,7 +27,7 @@ const none = (ctx, found) => found.length ? null : el('p', { class: 'empty' }, c
 add.view('cards', ctx => {
   const { found, bar } = narrow(ctx);
   return el('div', {}, bar, none(ctx, found), el('div', { class: 'cards' }, found.map(r => glop.card(ctx, r))));
-});
+}, { kind: 'work' });
 
 /* Columns come from any choice property. Tasks use their column, assets could use their status. */
 add.view('board', ctx => {
@@ -40,29 +42,34 @@ add.view('board', ctx => {
     return el('section', { key: c.id, class: 'column', 'aria-label': c.name }, el('h3', {}, glop.status(c.name, c.tone), el('span', { class: 'soft' }, String(rows.length))),
       el('div', { class: 'stack', 'data-place': `${key}/${c.id}` }, rows.length ? rows.map(r => glop.card(ctx, r)) : el('p', { class: 'soft' }, `No ${many(one(collection))}`)));
   })));
-}, { fills: true });
+}, { kind: 'work', fills: true });
 
 add.view('list', ctx => {
   const { found, bar } = narrow(ctx);
   return el('div', {}, ctx.rows.length ? bar : null, none(ctx, found), found.length ? el('ul', { class: 'rows' }, found.map(r => el('li', { key: r.id },
     el('h3', {}, r.detail || r.files || r.activity ? el('a', { href: glop.linkTo(`${ctx.data}/${r.id}`) }, r.name) : r.name), r.about ? el('p', {}, glop.plain(r.about)) : null, glop.properties(ctx.collection, r, ctx.panel.card?.properties)))) : null);
-});
+}, { kind: 'read' });
 
 /* Everything that happened, newest first. */
 add.view('log', ctx => {
   const { found, bar } = narrow(ctx, 'Filter activity'), shown = glop.memory(ctx.key).more || 60;
   return el('div', { class: 'log' }, bar, none(ctx, found), glop.log(found.slice(0, shown), true),
     found.length > shown ? el('button', { type: 'button', onclick: () => glop.remember(ctx.key, { more: shown + 100 }) }, 'Show older') : null);
-});
+}, { kind: 'read' });
 
-/* The list beside an open record. Its edge can be dragged, and it folds to a strip of pictures. In a narrow window it starts folded and opens over the record. */
-const slim = matchMedia('(max-width: 820px)'), LIST = 'list', NARROWEST = 180;
+/* The list is a side panel next to the open record. Its edge can be dragged, and it can be put away. In a narrow window it starts put away and opens over the record. */
+const slim = matchMedia('(max-width: 820px)'), LIST = 'list', NARROWEST = 200;
 slim.onchange = () => glop.draw();
 const list = change => change ? glop.lasting.set(LIST, { ...list(), ...change }) : glop.lasting.get(LIST, {});
 let openOver = null;  // the panel whose list lies over its record
 const openList = key => { openOver = key; glop.draw(); };
 document.addEventListener('pointerdown', e => { if (openOver && !e.target.closest('.side')) openList(null); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && openOver) openList(null); });
+/* The same button is in the list's heading, and beside the record's title while the list is away. Whichever is left keeps the focus. */
+const folder = (key, over, open) => {
+  const says = open ? 'Collapse list' : 'Expand list';
+  return el('button', { type: 'button', class: 'plain fold', title: says, 'aria-label': says, 'aria-expanded': String(open), onclick: e => { const here = e.currentTarget.closest('.browse'); over ? openList(open ? null : key) : list({ folded: open }); setTimeout(() => here.querySelector('.fold')?.focus({ preventScroll: true })); } }, icon('side'));
+};
 function edge() {
   const set = (node, w) => node.closest('.browse').style.setProperty('--list', w + 'px'), wide = node => node.closest('.side').offsetWidth, most = node => node.closest('.browse').clientWidth / 2;
   const keep = (node, w) => w < NARROWEST - 40 ? list({ folded: true }) : list({ width: Math.round(Math.max(NARROWEST, Math.min(most(node), w))) });
@@ -76,27 +83,38 @@ function edge() {
 add.view('browse', ctx => {
   const { found, bar } = narrow(ctx), { width, folded } = list(), over = slim.matches, open = over ? openOver === ctx.key : !folded, at = 'on-' + ctx.panel.id, place = glop.place();
   const record = ctx.rows.find(r => r.id === place[at]) || found[0];
-  const says = open ? 'Collapse list' : 'Expand list';
-  bar.append(el('button', { type: 'button', class: 'plain fold', title: says, 'aria-label': says, 'aria-expanded': String(open), onclick: () => over ? openList(open ? null : ctx.key) : list({ folded: open }) }, icon('side')));
+  /* Over the record, the list covers the title's own button, which keeps its place so the title never moves. */
+  const away = open && !over ? null : folder(ctx.key, over, false);
+  if (away && open) away.inert = true;
   return el('div', { class: 'browse' + (open ? '' : ' folded') + (over ? ' atop' : ''), style: width ? `--list:${width}px` : null },
-    el('nav', { class: 'side', 'aria-label': ctx.collection.name }, el('div', { class: 'sheet' }, bar, none(ctx, found), el('ul', { 'data-place': ctx.key + '/list' }, found.map(r => el('li', { key: r.id }, el('a', { href: glop.address({ ...place, [at]: r.id, step: keepStep(record, r, place.step) }), 'aria-current': r === record ? 'true' : null, title: open ? null : r.name, onclick: () => { openOver = null; } },
-      r.cover ? glop.cover(r.cover, 'side:' + r.id) : el('div', { class: 'thumb' }, el('b', {}, r.name.trim()[0])), el('span', { class: 'name' }, r.name, r.detail?.fork ? icon('fork', `Forked from ${r.detail.fork.parent.name}`) : null),
-      r.problems?.length ? el('span', { class: 'bad' }, icon('failed', 'Breaks a rule')) : null, r.properties.approved != null ? el('span', { class: 'share-text', title: 'Steps approved' }, Math.round(r.properties.approved * 100) + '%') : null))))), open && !over ? edge() : null),
-    record ? glop.detail({ name: ctx.data, collection: ctx.collection, record, link: `${ctx.data}/${record.id}` }, '') : null);
-});
+    open ? el('nav', { key: 'side', class: 'side', 'aria-label': ctx.collection.name }, el('header', {}, el('h2', {}, ctx.collection.name), folder(ctx.key, over, true)), bar, none(ctx, found),
+      el('ul', { 'data-place': ctx.key + '/list' }, found.map(r => el('li', { key: r.id }, el('a', { href: glop.address({ ...place, [at]: r.id, step: keepStep(record, r, place.step) }), 'aria-current': r === record ? 'true' : null, onclick: () => { openOver = null; } },
+        r.cover ? glop.cover(r.cover, 'side:' + r.id) : el('div', { class: 'thumb' }, icon('shapes')), el('span', { class: 'name' }, r.name, r.detail?.fork ? icon('fork', `Forked from ${r.detail.fork.parent.name}`) : null),
+        r.problems?.length ? el('span', { class: 'bad' }, icon('failed', 'Breaks a rule')) : null, r.properties.approved != null ? el('span', { class: 'share-text', title: 'Steps approved' }, Math.round(r.properties.approved * 100) + '%') : null)))), over ? null : edge()) : null,
+    record ? glop.detail({ name: ctx.data, collection: ctx.collection, record, link: `${ctx.data}/${record.id}` }, '', { away }) : away ? el('section', { class: 'record' }, el('header', { class: 'head' }, el('div', { class: 'title' }, away))) : null);
+}, { kind: 'work', fills: true });
 /* Moving to another asset stays on the same step when it has one, so alternatives are easy to flick through. */
 const keepStep = (from, to, step) => to.detail?.steps.some(s => s.id === (step || (from?.detail && usualStep(from.detail).id))) ? step || usualStep(from.detail).id : null;
 
 /* ---------- one record ---------- */
 
-glop.detail = (found, mark) => el('article', { key: found.link, class: 'detail' + (found.record.detail?.steps ? ' asset' : '') },
-  glop.safe('Could not display this record', () => found.record.detail?.steps ? asset(found, mark) : plain(found)));
+/* A file on its own is drawn by its viewer, whose header already holds the name. */
+const single = ({ collection, record }) => collection.type === 'file' && record.files?.length === 1;
+/* The title and every row of tabs under it stay put, and the rest scrolls under them. `list` is given beside a list: its title is always up there, after the button that brings the list back. */
+glop.detail = (found, mark, list) => {
+  const { record, link } = found, d = record.detail?.steps && record.detail, titled = d || list && !single(found);
+  let rows = null;
+  const body = glop.safe('Could not display this record', () => { if (!d) return plain(found, titled); const open = asset(found, mark); rows = open.rows; return open.body; });
+  return el('section', { key: link, class: 'record' },
+    titled || list?.away ? el('header', { class: 'head' }, el('div', { class: 'title' }, list?.away || null, titled ? el('h2', {}, record.name, d?.fork ? el('span', { title: glop.forked(record) }, icon('fork', glop.forked(record))) : null) : null), rows) : null,
+    el('div', { class: 'under', 'data-place': mark + link }, el('article', { class: 'detail' + (d ? ' asset' : '') }, body)));
+};
 
-function plain({ collection, record, link, name }) {
+function plain({ collection, record, link, name }, titled) {
   const linked = (record.links || []).map(l => [l, glop.find(l)]), ctx = { data: name, collection, record };
-  return [record.files?.length === 1 && collection.type === 'file' ? null : el('h2', {}, record.name), glop.problems(record.problems),
+  return [titled || single(ctx) ? null : el('h2', {}, record.name), glop.problems(record.problems),
     record.about ? glop.text(record.about) : null,
-    record.files?.length === 1 && collection.type === 'file' ? glop.full(record.files[0], {}, link) : record.files?.length ? glop.shelf(record.files, link) : null,
+    single(ctx) ? glop.full(record.files[0], {}, link) : record.files?.length ? glop.shelf(record.files, link) : null,
     linked.length ? el('section', {}, el('h3', {}, 'Assets'), el('div', { class: 'cards small' }, linked.map(([l, f]) => f ? glop.card({ data: f.name, collection: f.collection, panel: { card: { about: false, properties: ['status'] } } }, f.record) : el('p', { class: 'soft', key: l }, `${l.replace('.assets/', ': ')} is not in this project`)))) : null,
     glop.slot('detail', ctx),
     glop.foot(glop.properties(collection, record, collection.type === 'task' ? collection.properties.map(p => p.id).filter(id => id !== 'column') : undefined), dates(record)),
@@ -121,19 +139,18 @@ function asset({ name, collection, record, link }, mark) {
   const step = d.steps.find(s => s.id === get('step')) || usualStep(d), parts = tree(d.parts);
   const label = id => { const s = d.steps.find(s => s.id === id); return s ? `${d.parts.find(p => p.id === s.part).name}, ${d.stages.find(g => g.id === s.stage).name}` : id; };
   const go = s => to({ step: s?.id }), ctx = { data: name, collection, record, step };
-  return [
-    el('header', { class: 'title' }, el('h2', {}, record.name, d.fork ? el('span', { title: glop.forked(record) }, icon('fork', glop.forked(record))) : null)),
-    glop.problems(record.problems),
-    el('nav', { class: 'stages', 'aria-label': 'Stages' }, d.stages.map(g => {
+  const rows = [
+    glop.tabs(`${mark}${link}/stages`, 'Stages', d.stages.map(g => {
       const own = d.steps.filter(s => s.stage === g.id), done = own.filter(s => s.status === 'approved').length, next = own.find(s => s.part === step.part) || own[0];
       const share = own.length ? Math.max(done, own.some(has) ? 0.35 : 0) / own.length * 100 : 0;
-      return el(own.length ? 'a' : 'span', { class: 'step ' + (own.some(s => s.status === 'needs changes') ? 'red' : own.length && done === own.length ? 'green' : share ? 'blue' : ''), style: `--share:${share}%`, href: own.length ? go(next) : null, 'aria-current': g.id === step.stage ? 'step' : null, title: own.length ? `${done} of ${own.length} approved` : 'Not planned' }, g.name);
+      return { name: g.name, tone: own.some(s => s.status === 'needs changes') ? 'red' : own.length && done === own.length ? 'green' : share ? 'blue' : '', share, href: own.length ? go(next) : null, on: g.id === step.stage && 'step', title: own.length ? `${done} of ${own.length} approved` : 'Not planned' };
     })),
-    el('nav', { class: 'parts', 'aria-label': 'Parts' }, parts.map(p => {
+    glop.tabs(`${mark}${link}/parts`, 'Parts', parts.map(p => {
       const s = d.steps.find(s => s.part === p.id && s.stage === step.stage);
       const tone = !s || !has(s) && s.status !== 'approved' ? '' : TONE[s.status] === 'plain' ? 'blue' : TONE[s.status];
-      return el(s ? 'a' : 'span', { class: 'step ' + tone, style: `--share:${tone === 'blue' ? 50 : tone ? 100 : 0}%`, href: s ? go(s) : null, 'aria-current': s === step ? 'step' : null, title: s ? named(s.status) : 'Not planned at this stage' }, p.name);
-    })),
+      return { name: p.name, tone, share: tone === 'blue' ? 50 : tone ? 100 : 0, href: s ? go(s) : null, on: s === step && 'step', title: s ? named(s.status) : 'Not planned at this stage' };
+    }))];
+  const body = [glop.problems(record.problems),
     step.waiting.length ? glop.notice('plain', `Waiting for ${step.waiting.map(label).join(' and ')} to be approved.`) : null,
     step.inherited ? glop.notice('plain', `Inherited from ${d.fork.parent.name}. Fork again at this stage to edit it.`) : null,
     work({ collection, record, link, step, ctx }), glop.slot('step', ctx),
@@ -141,6 +158,7 @@ function asset({ name, collection, record, link }, mark) {
       d.fork ? el('span', {}, 'Forked from ', d.fork.parent.known ? el('a', { href: mark ? glop.linkTo(`${name}/${d.fork.parent.id}`) : browseTo(place, d.fork.parent.id) }, d.fork.parent.name) : d.fork.parent.name, ` at ${d.fork.stageName}`) : null,
       el('span', { class: 'push' }), dates(record))),
     record.activity?.length ? el('section', { class: 'activity' }, el('h3', {}, 'Activity'), glop.log(record.activity.slice(0, 40))) : null];
+  return { rows, body };
 }
 const named = s => s[0].toUpperCase() + s.slice(1);
 const browseTo = (place, id) => { const at = Object.keys(place).find(k => k.startsWith('on-')) || 'on-assets'; return glop.address({ ...place, [at]: id }); };

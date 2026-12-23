@@ -107,8 +107,8 @@ A page given by name, like `"tasks"` above, is one that a skill or the core supp
 | `cards` | A grid of cards |
 | `board` | Columns made from any property with choices |
 | `list` | Rows |
-| `browse` | A list beside the asset you are working on |
-| `log` | Days, newest first |
+| `browse` | A side panel with a list, beside the asset you are working on |
+| `log` | What happened, day by day, newest first |
 
 ### Extend it
 
@@ -125,9 +125,11 @@ A skill, or any folder a project lists under `use`, can add to the dashboard. St
 glop.extend((add, { el }) => {
   add.widget('layers', ({ step }) => el('p', {}, step.data.layers.join(', ')))
   add.fill('step', 'layers')                       // slots: card, detail, step, validation
-  add.view('mixer', ({ rows, options }) => el('div', {}, rows.map(r => el('p', {}, r.name))))
+  add.view('mixer', ({ rows, options }) => el('div', {}, rows.map(r => el('p', {}, r.name))), { kind: 'work' })
 })
 ~~~
+
+Every view says which kind it is. `work` is for views you scan or work in, and uses the whole window. `read` is for views you read from top to bottom, and sits in one centered column. A view that says nothing uses the whole window. Add `fills: true` for one that is as tall as the window and scrolls inside.
 
 Put content first and small facts last, as the built-in views do: title, words, picture or player, then the status, pills and dates at the bottom.
 

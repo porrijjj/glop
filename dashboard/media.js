@@ -165,10 +165,8 @@ const shot = m => {
   }));
   return pictures.get(m.sha256);
 };
-/* Brings a model on a card to life while you point at it: it plays its first movement, and turns, pans and zooms like the full viewer. The returned function puts it away. */
-let acting, scrolled = -1000;
-/* A scroll that began on the page keeps scrolling it, even when a model passes under the pointer. So does scrolling out from a model that is already whole. */
-addEventListener('wheel', e => { if (!e.target._zooms?.(e)) scrolled = performance.now(); }, { capture: true, passive: true });
+/* Brings a model on a card to life while you point at it: it plays its first movement and can be turned. The wheel always scrolls the page. The returned function puts it away. */
+let acting;
 function act(m, canvas) {
   let over = false;
   scene(m).then(({ T, model, clips }) => {
@@ -178,11 +176,10 @@ function act(m, canvas) {
     const ball = acting.frame(model, camera), controls = canvas.closest('a') ? null : new T.OrbitControls(camera, canvas); let need = true; // in a list, the whole row is a link
     mixer?.clipAction(clips[0]).play();
     if (controls) {
-      canvas.style.touchAction = ''; controls.target.copy(ball.center); controls.update(); controls.maxDistance = controls.getDistance(); controls.addEventListener('change', () => { need = true; });
-      canvas._zooms = e => { controls.enableZoom = performance.now() - scrolled > 300 && (e.deltaY < 0 || controls.getDistance() < controls.maxDistance * .999); return controls.enableZoom; };
+      canvas.style.touchAction = ''; controls.enableZoom = false; controls.target.copy(ball.center); controls.update(); controls.addEventListener('change', () => { need = true; });
     }
     const step = now => {
-      if (over || !canvas.isConnected) { controls?.dispose(); canvas._zooms = null; canvas.style.touchAction = ''; return throwAway(model); }
+      if (over || !canvas.isConnected) { controls?.dispose(); canvas.style.touchAction = ''; return throwAway(model); }
       requestAnimationFrame(step);
       if (!mixer && !need) return;
       need = false; mixer?.setTime(Math.max(0, now - began) / 1000 % long); acting.s.add(model); small.r.render(acting.s, camera); acting.s.remove(model);
@@ -193,11 +190,21 @@ function act(m, canvas) {
   return () => { over = true; };
 }
 
+/* Over a full size model the wheel scrolls the page, until you click or drag the model. From then on it zooms, until you click elsewhere or press Escape. With the whole screen to itself it always zooms. */
+let active = null;
+const activate = scene => { active?.classList.remove('active'); active = scene; active?.classList.add('active'); };
+const sceneAt = e => e.target.closest?.('.scene');
+addEventListener('pointerdown', e => { const at = sceneAt(e); activate(at && (at === active || e.target.nodeName === 'CANVAS') ? at : null); }, true);
+addEventListener('wheel', e => { const at = sceneAt(e); if (at && at !== active && !document.fullscreenElement?.contains(at)) e.stopPropagation(); }, { capture: true, passive: true });
+/* The press that gives the wheel back does nothing else, so a dialog around the model stays open. */
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && active && !e.defaultPrevented) { e.preventDefault(); activate(null); } });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) activate(null); });
+
 /* A model always stands this far above the bottom, clear of the rendering choices, so showing or hiding them never moves it. */
 const ROOM = 48;
 /* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned or asked to go to a moment. */
-function stage(state, name, hears) {
-  const sheet = () => el('canvas', { 'aria-label': `${name || '3D model'}. Drag to rotate, scroll to zoom`, tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
+function stage(state, hears) {
+  const sheet = () => el('canvas', { 'aria-label': `${state.m.name}, 3D model. Drag to turn, click then scroll to zoom, Escape to stop`, tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
   let canvas = sheet(), T, renderer, controls, camera, set, now, shown, mixer, action, resting = true, gridded = false, need = true, ball, focus, told = 0, how = 'Clay', quiet = false, made = {};
   const node = el('div', { class: 'stage' }, canvas, layer, note);
   const hush = run => { quiet = true; run(); controls.update(); quiet = false; };
@@ -333,7 +340,7 @@ function viewer(node, state) {
   /* Everything takes the view of the biggest, so sizes compare fairly. */
   const reset = () => { stages.forEach(s => s.frame()); const big = stages.reduce((a, s) => s.size() > a.size() ? s : a); turned(big); };
   const turned = from => stages.forEach(s => { if (s !== from) s.follow(from); });
-  const stages = each(state).map((s, i) => stage(s, state.names?.[i], {
+  const stages = each(state).map((s, i) => stage(s, {
     turned, broken: (s, bad) => broken[stages.indexOf(s)](bad),
     ready(first) {
       const names = [...new Set(stages.flatMap(s => s.clips()))];
@@ -357,7 +364,7 @@ function viewer(node, state) {
     if (!near) hold(); else if (running) run();  // a movement goes on from where it was
   }, { scrollMargin: '300px' });
   eye.observe(node);
-  return { reset, update(s) { if (s.covered) pause(); each(s).forEach((x, i) => stages[i].update(x)); bar.update(s); pair?.draw(); folded(); }, end() { hold(); eye.disconnect(); stages.forEach(s => s.end()); } };
+  return { reset, update(s) { if (s.covered) pause(); each(s).forEach((x, i) => stages[i].update(x)); bar.update(s); pair?.draw(); folded(); }, end() { hold(); eye.disconnect(); if (active === scene) activate(null); stages.forEach(s => s.end()); } };
 }
 
 /* ---------- sound and video ---------- */
@@ -487,11 +494,19 @@ const COVER = {
   },
   sound: (node, { m }) => {
     let src = m.src; const a = new Audio(), wave = el('div', { class: 'wave' }), b = el('button', { type: 'button', class: 'play', 'aria-label': 'Play ' + m.name, onclick: e => { e.preventDefault(); e.stopPropagation(); if (!a.src) a.src = src; a.paused ? a.play() : a.pause(); } }, icon('play'));
-    const draw = x => wave.replaceChildren(...(x.peaks || Array(60).fill(0.25)).filter((_, i, all) => all.length < 90 || i % 2 === 0).map(p => el('i', { style: `height:${Math.max(4, p * 100)}%` })));
-    const tick = () => { [...wave.children].forEach((c, i, all) => c.classList.toggle('on', i / all.length < a.currentTime / (a.duration || 1) && a.currentTime > 0)); if (!a.paused) requestAnimationFrame(tick); };
+    let peaks; const played = () => [...wave.children].forEach((c, i, all) => c.classList.toggle('on', i / all.length < a.currentTime / (a.duration || 1) && a.currentTime > 0));
+    /* As many bars as there is room for, each the loudest moment it stands for. */
+    const bars = () => {
+      const n = Math.max(1, Math.min(peaks.length, Math.round(wave.clientWidth / 4))), at = i => Math.floor(i * peaks.length / n);
+      if (n !== wave.childElementCount) wave.replaceChildren(...Array.from({ length: n }, () => el('i')));
+      [...wave.children].forEach((c, i) => { c.style.height = Math.max(4, Math.max(...peaks.slice(at(i), at(i + 1))) * 100) + '%'; });
+      played();
+    };
+    const draw = x => { peaks = x.peaks?.length ? x.peaks : Array(60).fill(.25); bars(); }, size = new ResizeObserver(bars);
+    const tick = () => { played(); if (!a.paused) requestAnimationFrame(tick); };
     a.onplay = () => { claim(a); b.replaceChildren(icon('pause')); tick(); }; a.onpause = () => b.replaceChildren(icon('play'));
-    draw(m); node.append(b, wave, m.seconds ? el('span', { class: 'badge' }, glop.clock(m.seconds)) : '');
-    return { update: s => { if (s.m.src !== src) { src = s.m.src; a.pause(); a.removeAttribute('src'); draw(s.m); } }, end: () => a.pause() };
+    draw(m); size.observe(wave); node.append(b, wave, m.seconds ? el('span', { class: 'badge' }, glop.clock(m.seconds)) : '');
+    return { update: s => { if (s.m.src !== src) { src = s.m.src; a.pause(); a.removeAttribute('src'); draw(s.m); } }, end: () => { size.disconnect(); a.pause(); } };
   },
   '3d': (node, state) => {
     let m = state.m, stop = null, wait, down; const broken = careful(node, m), c = el('canvas', { width: 480, height: 320 }), sign = el('span', { class: 'badge' }, '3D'), pen = c.getContext('2d');
