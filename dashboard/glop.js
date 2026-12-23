@@ -142,6 +142,8 @@ glop.linkTo = link => glop.address({ ...glop.place(), open: link, 'o-step': null
 const feeds = {}, seen = { feeds: {} };
 let joined = {};
 glop.feeds = feeds;
+/* Worked out from every feed together, and again only when one changes. */
+glop.once = (key, make) => joined[key] ??= make();
 glop.feed = (id, data) => {
   if (data.format > 1) data = { format: 1, name: data.name, pages: [], collections: {}, notices: ['Published for a newer dashboard.'] };
   feeds[id] = data; joined = {};
@@ -149,7 +151,7 @@ glop.feed = (id, data) => {
 /* "tasks", "files" and "tasks.activity" come from the project, "models.assets" from what an extension published.
    "activity" is every log together. */
 glop.collection = name => {
-  if (name === 'activity') return joined.activity ??= joinLogs();
+  if (name === 'activity') return glop.once('activity', joinLogs);
   const own = feeds.project?.collections[name];
   if (own) return own;
   const [id, rest] = name.split('.');

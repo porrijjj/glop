@@ -39,7 +39,7 @@
   "panel": "One view of one collection, with its own search and filters.",
   "view": "A display format for records: cards, board, list, browse or log.",
   "widget": "A small display unit inside a view, such as a card, pill or player.",
-  "pill": "A short label from a fixed list, such as size, file type, or which stages a tool or validation covers. Never used for a status or an asset's current stage.",
+  "pill": "A short label from a fixed list, such as size, file type, requirement or which stages a tool or validation covers. Each kind of pill has one color shared by all of its choices on every page.",
   "slot": "A named place in a view where an extension can add a widget.",
   "collection": "A group of records of one kind, such as assets or tasks.",
   "record": "One row in a collection.",
