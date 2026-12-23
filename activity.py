@@ -14,12 +14,22 @@ from status import Invalid, key, shape
 NOT_STARTED = ("waiting", "ready")
 
 
+def whole(data):
+    """A log without the half line a program leaves at its end when it stops while writing."""
+    start = data.rfind(b"\n") + 1
+    try:
+        json.loads(data[start:] or b"{}")
+        return data
+    except ValueError:
+        return data[:start]
+
+
 def read(folder):
     file = Path(folder) / "activity.jsonl"
     if not file.is_file():
         return []
     rows = []
-    for n, line in enumerate(file.read_text("utf-8").split("\n"), 1):
+    for n, line in enumerate(whole(file.read_bytes()).split(b"\n"), 1):
         if not line.strip():
             continue
         try:
@@ -67,8 +77,10 @@ def keep(folder, now, modified, files=None, by=None, unclear=()):
         rows = read(folder)  # someone else may have just written the same news
         new = news(rows, *given)
         if new:
-            old = file.read_bytes()
-            with file.open("ab") as f:
+            old = whole(file.read_bytes())
+            with file.open("r+b") as f:
+                f.truncate(len(old))
+                f.seek(len(old))
                 f.write((b"\n" if old and not old.endswith(b"\n") else b"") + "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in new).encode("utf-8", "replace"))
     return rows + new
 
