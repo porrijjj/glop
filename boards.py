@@ -5,7 +5,7 @@ from status import Invalid, entry, fits, info_problems, property_problems, read_
 def confirm_board(board):
     shape("board", board)
     found = unique(board["columns"], "column") + property_problems(board.get("properties", []))
-    found += [f"Property {p['name']}: reserved name (every task already has {p['id']})" for p in board.get("properties", []) if p["id"] in ("board", "column")]
+    found += [f"Property {p['name']}: reserved name (every task already has {p['id']})" for p in board.get("properties", []) if p["id"] in ("status", "board")]
     if found:
         raise Invalid("\n".join(found))
 

@@ -213,7 +213,7 @@ glop.feeds = feeds;
 /* Worked out from every feed together, and again only when one changes. */
 glop.once = (key, make) => joined[key] ??= make();
 /* This page reads one format. A feed in another is left out, and says what to update. */
-const FEED = 2;
+const FEED = 3;
 glop.feed = (id, data) => {
   if (data.format !== FEED) data = { pages: [], collections: {}, notices: [`${data.name || id} was published by another version of the dashboard. Update the ${data.name || id} skill.`] };
   feeds[id] = data; joined = {};
@@ -244,12 +244,14 @@ glop.find = link => {
   const record = collection?.records.find(r => r.id === link.slice(cut + 1));
   return record ? { name, collection, record, link } : null;
 };
+/* What a record says for one property. Where it stands and its dates are its own, and the rest is whatever an area or board chose. */
+glop.value = (record, id) => id === 'status' ? record.status?.id : id === 'at' || id === 'created' ? record[id] : record.properties[id];
 /* The records a tab asked for, before anyone searches or filters them. */
 glop.pick = tab => {
   const c = glop.collection(tab.data);
   if (!c) return null;
   const want = Object.entries(tab.filter || {}).map(([k, v]) => [k, [v].flat()]);
-  return { collection: c, rows: c.records.filter(r => want.every(([k, v]) => [r.properties[k]].flat().some(own => v.includes(own)))) };
+  return { collection: c, rows: c.records.filter(r => want.every(([k, v]) => [glop.value(r, k)].flat().some(own => v.includes(own)))) };
 };
 
 /* ---------- views, widgets and slots: core and extensions add them the same way ---------- */

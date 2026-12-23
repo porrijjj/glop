@@ -132,7 +132,7 @@ const settle = () => document.querySelectorAll('.tabs').forEach(row => {
 const COLORS = ['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime'], ALWAYS = ['stage', 'requirement', 'file type'];
 const turns = group => { const from = [...group].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 0); return COLORS.map((_, i) => COLORS[(from + i) % COLORS.length]); };
 const groups = () => glop.once('groups', () => {
-  const labels = (c, own) => c.properties.filter(p => p.kind === 'choice' && !glop.isStatus(c, p) && (!own || own.has(p.id))).map(p => p.name.toLowerCase());
+  const labels = (c, own) => c.properties.filter(p => p.kind === 'choice' && p.id !== 'status' && (!own || own.has(p.id))).map(p => p.name.toLowerCase());
   const { boards = [], collections = {} } = glop.feeds.project || {}, all = [...Object.values(glop.feeds).flatMap(f => Object.values(f.collections)), glop.collection('activity')];
   /* The groups one record can show together. A task only has the properties of its own board. */
   const together = all.flatMap(c => (c === collections.tasks ? boards.map(b => new Set(['board', ...(b.properties || []).map(p => p.id)])) : [null]).map(own => ({ names: labels(c, own), log: c.type === 'event' })));
@@ -145,7 +145,7 @@ const groups = () => glop.once('groups', () => {
   return color;
 });
 glop.pill = (text, group) => { const name = String(group).toLowerCase(); return el('span', { class: 'pill ' + (groups().get(name) || turns(name)[0]) }, text); };
-/* Where something stands. Never a pill: pills are labels, and a status is the one thing about a record that moves. An asset says it with its status and a task with its column. Anywhere else a property called that is only a label. */
+/* Where something stands. Never a pill: pills are labels, and a status is the one thing about a record that moves. */
 glop.status = (text, tone = 'plain') => el('span', { class: 'status ' + tone }, text);
 /* The heading of anything that opens and closes and stays that way. `inside` is what it holds. With Alt, everything in the same list goes the way this one does, and so does whatever opens and closes inside, seen or not. */
 const ALT = /Mac|iP/.test(navigator.platform) ? 'Option' : 'Alt', folds = n => n?.querySelectorAll ? [n, ...n.querySelectorAll('[aria-expanded]')] : [];
@@ -165,8 +165,6 @@ glop.group = (key, { name, tone, count, open = true }, ...inside) => {
 };
 /* Several groups, leaving out the empty ones: { id, name, tone, rows, open } each, and `draw` for the rows of one. */
 glop.groups = (key, all, draw) => all.filter(g => g.rows.length).map(g => glop.group(`${key}:${g.id}`, { ...g, count: g.rows.length }, draw(g.rows)));
-const STANDS = { asset: 'status', task: 'column' };
-glop.isStatus = (collection, def) => STANDS[collection?.type] === def.id;
 
 /* "full" adds the year and time zone, for places where the exact moment matters. "clock" leaves out the date, for places under a day's own heading. "date" is only the day, with its year when that is not this one. */
 glop.time = (at, how) => {
@@ -180,44 +178,36 @@ glop.size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Ma
 /* What a choice can be. Two boards may use one id for different things, so a task follows its own board. */
 glop.choices = (def, board) => {
   const b = board && glop.feeds.project?.boards.find(b => b.id === board);
-  return (b && (def.id === 'column' ? b.columns : b.properties?.find(p => p.id === def.id)?.choices)) || def.choices || [];
+  return (b && (def.id === 'status' ? b.status.choices : b.properties?.find(p => p.id === def.id)?.choices)) || def.choices || [];
 };
 /* A record can hold one choice or several. */
-glop.chosen = (def, record) => { const own = [record?.properties[def.id] ?? []].flat(); return glop.choices(def, record?.properties.board).filter(c => own.includes(c.id)); };
+glop.chosen = (def, record) => { if (def.id === 'status') return record.status ? [record.status] : []; const own = [record.properties[def.id] ?? []].flat(); return glop.choices(def, record?.properties.board).filter(c => own.includes(c.id)); };
 
-/* Where a record stands. The model gives no status when its data has a problem that hides it, and that is all Invalid says. */
-glop.INVALID = { id: 'invalid', name: 'Invalid', tone: 'invalid' };
-glop.hidden = (def, record) => record?.properties[def.id] == null && !!record?.problems?.length;
-const standing = (def, value, record) => {
-  const now = value ? glop.choices(def, record?.properties.board).find(c => c.id === value) || { name: value } : glop.hidden(def, record) ? glop.INVALID : null;
-  return now && glop.status(now.name, now.tone);
-};
 /* What follows a name wherever it stands: that it is a fork, then that its data has a problem. Each says more when you point at it. */
 glop.marks = record => {
   const [bad, ...more] = record.problems || [], mark = (name, says, kind) => el('span', { class: 'mark ' + kind, title: says }, glop.icon(name, says));
   return [record.detail?.fork ? mark('fork', glop.forked(record), 'fork') : null, bad ? mark('failed', bad.split('\n')[0] + (more.length ? ` (and ${more.length} more)` : ''), 'bad') : null];
 };
 /* One property, shown the way its kind calls for. */
-glop.property = (def, value, record, collection) => {
-  if (glop.isStatus(collection, def)) return standing(def, value, record);
+glop.property = (def, record) => {
+  const value = glop.value(record, def.id);
+  if (def.id === 'status') return record.status ? glop.status(record.status.name, record.status.tone) : null;
   if (value == null || value === '') return null;
-  if (def.kind === 'choice') { const all = glop.choices(def, record?.properties.board); return [value].flat().map(v => { const c = all.find(c => c.id === v); return glop.pill(c?.name || v, def.name); }); }
+  if (def.kind === 'choice') { const all = glop.choices(def, record.properties.board); return [value].flat().map(v => { const c = all.find(c => c.id === v); return glop.pill(c?.name || v, def.name); }); }
   if (def.kind === 'share') return el('span', { class: 'fact' }, `${Math.round(value * 100)}% ${def.name.toLowerCase()}`);
   if (def.kind === 'date') return el('span', { class: 'fact' }, def.name + ' ' + new Date(value + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
   if (def.kind === 'number') return value ? el('span', { class: 'fact' }, `${value.toLocaleString()} ${value === 1 ? glop.one(def.name) : def.name.toLowerCase()}`) : null;
   return el('span', { class: 'fact' }, value);
 };
 const USUAL = { asset: ['status', 'comments'], task: [], event: ['kind'], tool: ['type', 'stages', 'tags'], validation: ['needed', 'on', 'type', 'stages', 'tags'] };
-glop.usual = collection => USUAL[collection.type]?.length ? USUAL[collection.type] : collection.properties.map(p => p.id).filter(id => id !== 'column' && id !== 'board');
+glop.usual = collection => USUAL[collection.type]?.length ? USUAL[collection.type] : collection.properties.map(p => p.id).filter(id => id !== 'status' && id !== 'board');
 /* Each on its own row, and only when there is something to say: where it stands and `beside`, such as its stage, its labels, then the rest as quiet text ending with when it last changed. */
 glop.properties = (collection, record, only, at, beside) => {
-  const wanted = (only || glop.usual(collection)).map(id => collection.properties.find(p => p.id === id)).filter(Boolean), kind = p => glop.isStatus(collection, p) ? 'status' : p.kind === 'choice' ? 'label' : 'fact';
-  const all = which => wanted.filter(p => kind(p) === which).flatMap(p => glop.property(p, record.properties[p.id], record, collection)).filter(Boolean), status = all('status'), labels = all('label'), facts = [...all('fact'), ...at ? [glop.time(at)] : []];
+  const wanted = (only || glop.usual(collection)).map(id => collection.properties.find(p => p.id === id)).filter(Boolean), kind = p => p.id === 'status' ? 'status' : p.kind === 'choice' ? 'label' : 'fact';
+  const all = which => wanted.filter(p => kind(p) === which).flatMap(p => glop.property(p, record)).filter(Boolean), status = all('status'), labels = all('label'), facts = [...all('fact'), ...at ? [glop.time(at)] : []];
   const rows = [status.length ? el('div', { class: 'standing' }, status, beside ? el('span', { class: 'soft' }, beside) : null) : null, labels.length ? el('div', { class: 'pills' }, labels) : null, facts.length ? el('p', { class: 'quiet' }, facts) : null];
   return rows.some(Boolean) ? el('div', { class: 'properties' }, rows) : null;
 };
-/* Where an open record stands: the same status as on its card, larger, beside what happened to it. */
-glop.stands = (collection, record) => { const def = collection.properties.find(p => glop.isStatus(collection, p)), now = def && glop.property(def, record.properties[def.id], record, collection); return now ? el('div', { class: 'stands' }, now) : null; };
 glop.problems = list => list?.length ? glop.notice('red', el('ul', {}, list.map(p => el('li', {}, p)))) : null;
 
 /* Text with a little formatting. Everything is added as text, so nothing written in a file can run here. */
@@ -262,7 +252,7 @@ glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\
 
 /* The stages of an asset, each with its status in words and that status's color. An optional one nobody has started has neither. */
 glop.stages = (collection, record) => {
-  const all = collection.properties.find(p => glop.isStatus(collection, p))?.choices || [];
+  const all = collection.properties.find(p => p.id === 'status')?.choices || [];
   return (record.detail?.stages || []).map(g => { const now = all.find(c => c.id === g.status); return { ...g, tone: now?.tone || 'none', says: now ? now.name + (g.planned > 1 ? ` · ${g.finished} of ${g.planned} done` : '') : 'Optional · not started' }; });
 };
 /* The same small, one piece for each stage that counts, which an optional one does once it has a step. */
@@ -276,7 +266,7 @@ glop.through = (e, to) => to?.dispatchEvent(new MouseEvent('click', { bubbles: t
 const tiny = r => el('div', { class: 'tiny' }, r.cover ? glop.cover(r.cover, 'tiny:' + r.id) : el('div', { class: 'thumb' }, glop.icon('shapes')));
 const title = r => el('span', { class: 'name' }, el('span', {}, r.name), glop.marks(r));
 /* In both kinds of row the small picture of a sound plays it, and anywhere else opens the record. `value` is what the list is sorted by. */
-glop.listRow = (ctx, r, on, value) => el('li', { key: r.id }, ctx.pictured ? tiny(r) : null, el('a', { class: 'named', href: glop.address({ ...glop.place(), on: r.id }), 'aria-current': on ? 'true' : null }, title(r), glop.properties(ctx.collection, r, [STANDS[ctx.collection.type]])), value ? el('span', { class: 'value' }, value) : null);
+glop.listRow = (ctx, r, on, value) => el('li', { key: r.id }, ctx.pictured ? tiny(r) : null, el('a', { class: 'named', href: glop.address({ ...glop.place(), on: r.id }), 'aria-current': on ? 'true' : null }, title(r), glop.properties(ctx.collection, r, ['status'])), value ? el('span', { class: 'value' }, value) : null);
 glop.tableRow = (ctx, r, columns) => el('tr', { key: r.id, onclick: e => { if (!e.target.closest('a, button')) glop.through(e, e.currentTarget.querySelector('a')); } }, columns.map(c => c.id === 'name'
   ? el('th', { scope: 'row' }, el('div', {}, ctx.pictured ? tiny(r) : null, el('a', { href: glop.linkTo(`${ctx.data}/${r.id}`) }, title(r)))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
 /* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. */

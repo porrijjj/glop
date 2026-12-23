@@ -147,7 +147,7 @@ With no setup, each skill brings a page and each board gets a tab. To arrange yo
 {"format": 1, "name": "My game", "pages": [
   {"id": "today", "name": "Today", "tabs": [
     {"id": "to-review", "name": "To review", "data": "sounds.assets", "filter": {"status": "in review"}, "sort": "-at"},
-    {"id": "due", "name": "Due", "views": ["table"], "data": "tasks", "filter": {"board/column": ["props/making", "release/doing"]}, "sort": "due"},
+    {"id": "due", "name": "Due", "views": ["table"], "data": "tasks", "filter": {"board/status": ["props/making", "release/doing"]}, "sort": "due"},
     {"id": "news", "name": "News", "data": "activity", "choose": ["source", "kind"]}]},
   "sounds", "tasks"]}
 ~~~
@@ -166,7 +166,7 @@ A tab shows the records of one collection, in one view at a time, with a switch 
 
 A board tab names its one board in `filter`, as `"board": "ID"`. Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
 
-`filter` names any property, and `choose` the ones people can filter by. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Tasks also have `board/column`, because two boards can use one column id for different things. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. `at` is when a record last changed, and `created` when it first showed up.
+`filter` names any property, and `choose` the ones people can filter by. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset and task has a `status`. That of a task is the id of its column. Tasks also have `board/status`, because two boards can use one column id for different things. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. `at` is when a record last changed, and `created` when it first showed up.
 
 | Data | What it holds |
 |---|---|
