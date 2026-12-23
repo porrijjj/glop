@@ -32,18 +32,10 @@
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
     "text": {"type": "string", "pattern": "\\S"},
     "tab": {
-      "type": "object", "additionalProperties": false, "required": ["id", "name", "panels"],
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "view"],
       "properties": {
-        "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "icon": {"$ref": "#/$defs/id"},
-        "columns": {"description": "Panels side by side. One when left out.", "type": "integer", "minimum": 1, "maximum": 4},
-        "panels": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/panel"}}
-      }
-    },
-    "panel": {
-      "type": "object", "additionalProperties": false, "required": ["id", "view"],
-      "properties": {
-        "id": {"description": "Keeps this panel's own search, filters and scroll.", "$ref": "#/$defs/id"},
-        "name": {"$ref": "#/$defs/text"},
+        "id": {"description": "Keeps this tab's own search, filters and scroll.", "$ref": "#/$defs/id"},
+        "name": {"$ref": "#/$defs/text"}, "icon": {"$ref": "#/$defs/id"},
         "view": {"type": "string", "pattern": "^([a-z0-9-]+\\.)?[a-z0-9-]+$"},
         "data": {"type": "string", "pattern": "^([a-z0-9-]+\\.)?[a-z0-9-]+$"},
         "filter": {"description": "Show only records whose properties match.", "type": "object", "additionalProperties": {"type": ["string", "number", "array"]}},

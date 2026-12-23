@@ -15,8 +15,6 @@ from referencing import Registry, Resource
 
 ROOT = Path(__file__).resolve().parent
 WORST_FIRST = ("fail", "open", "pass")
-OLDER = "saved in an earlier format. Run convert.py on {} to update it."
-NEWER = "saved in a newer format than this core knows. Update the core to read it."
 
 
 class Invalid(ValueError):
@@ -49,6 +47,9 @@ def validator(name):
 
 
 def shape(name, value):
+    number, wanted = value.get("format") if isinstance(value, dict) else None, validator(name).schema.get("properties", {}).get("format", {}).get("const")
+    if wanted and type(number) is int and number != wanted:  # nothing else in it can be judged by this format's rules
+        raise Invalid(f"This {name} is saved in format {number} and this core reads format {wanted}, so update whichever is older.")
     found = list(problems(validator(name), value, name))
     if found:
         raise Invalid("\n".join(found))
@@ -87,13 +88,6 @@ def confirm_area(area):
             found.append(f"Invalid {kind} data schema: {e.message}")
     if found:
         raise Invalid("\n".join(found))
-
-
-def confirm_format(asset, within="the project"):
-    """`within` is what to run convert.py on for this asset."""
-    number, wanted = asset.get("format") if isinstance(asset, dict) else None, validator("asset").schema["properties"]["format"]["const"]
-    if type(number) is int and 0 < number != wanted:  # nothing else in it can be judged by this format's rules
-        raise Invalid(OLDER.format(within) if number < wanted else NEWER)
 
 
 def confirm_type(area, asset):
@@ -391,7 +385,6 @@ def before(area, asset, stage):
 def status(area, asset, root=None):
     """Return {step: {status, revision, waiting}} or raise Invalid. A step whose approval no longer covers every required validation also says which, as `reopened`."""
     confirm_area(area)
-    confirm_format(asset)
     if isinstance(asset, dict) and asset.get("type") is None:
         raise Invalid(f"Asset has no type, so set type to {' or '.join(t['id'] for t in area['types'])}")
     shape("asset", asset)

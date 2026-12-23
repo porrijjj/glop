@@ -1,4 +1,4 @@
-"""Turn assets, boards, comments and loose files into records any view can show. Nothing here knows how they will look."""
+"""Turn assets, boards and comments into records any view can show. Nothing here knows how they will look."""
 import copy
 import posixpath
 import re
@@ -11,12 +11,11 @@ import comments
 from boards import read_board
 from disk import when
 from media import linked
-from status import Invalid, confirm_format, counted, current, file_problems, file_status, handed_in, key, line_endings_changed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, worst
+from status import Invalid, counted, current, file_problems, file_status, handed_in, key, line_endings_changed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, worst
 
 TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "ready": "blue", "waiting": "plain", "approved": "green"}
 PICTURE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")  # ![what it shows](picture.png), as the page reads it
 CODE = re.compile(r"^```.*?(?:^```|\Z)|`[^`]+`", re.MULTILINE | re.DOTALL)
-NEWEST = 200
 
 
 def choices(rows):
@@ -152,19 +151,13 @@ def report(shelf, folder, step, revision):
     return {"current": current(step, revision), "review": {**review, "evidence": files(shelf, folder, review.get("evidence", []))} if review else None}
 
 
-def where(path, home):
-    """A short location: inside the project, or the followed folder it was found in."""
-    return (f"{home.name}/" if home.followed else "") + (path.relative_to(home.path).as_posix() if path != home.path else ".")
-
-
-def asset_record(area, asset, file, home, shelf, record_id):
+def asset_record(area, asset, file, shelf, record_id):
     """One asset. A rule it breaks is shown on it instead of hiding it."""
     folder = file.parent
     shelf.look(folder / "comments.json")
-    row = {"id": record_id, "name": str(asset.get("name") or folder.name), "properties": {"folder": where(folder, home)}, "problems": []}
+    row = {"id": record_id, "name": str(asset.get("name") or folder.name), "properties": {}, "problems": []}
     now, steps, notes, log = {}, None, [], []
     try:
-        confirm_format(asset, f"the followed folder {home.name}" if home.followed else "the project")
         shape("asset", asset)
         now, row["problems"] = on_disk(asset, folder, shelf)
         steps = status(area, now)
@@ -183,9 +176,9 @@ def asset_record(area, asset, file, home, shelf, record_id):
     try:
         if steps:
             own = activity.asset_files(now)
-            log = activity.keep(home.log(folder), activity.asset_now(steps, own), changed(shelf, now, file), own, activity.asset_by(now, steps))
+            log = activity.keep(folder, activity.asset_now(steps, own), changed(shelf, now, file), own, activity.asset_by(now, steps))
         else:  # nobody can say where its steps stand, so only show what was known before
-            log = activity.read(home.log(folder))
+            log = activity.read(folder)
     except (Invalid, OSError) as e:
         row["problems"].append(f"Could not update activity log: {e}")
     if not steps:
@@ -310,10 +303,10 @@ def link_forks(rows):
 
 
 def area_collections(area, folder, found, shelf):
-    """Everything one area shows. `folder` is where its own files are."""
+    """Everything one area shows. `folder` is where its own files are, and `found` is every asset.json in the project."""
     rows, logs, taken = [], [], set()
     prefix = area["id"]
-    for file, home in sorted(found.items(), key=lambda f: (f[1].followed, len(f[0].parts), f[0])):
+    for file in sorted(found, key=lambda f: (len(f.parts), f)):
         try:
             raw = read_json(file)
             if raw.get("area") != area["id"]:
@@ -325,7 +318,7 @@ def area_collections(area, folder, found, shelf):
             record_id = next(f"{record_id}~{n}" for n in range(2, 10**6) if f"{record_id}~{n}" not in taken)
         taken.add(record_id)
         shelf.look(file)
-        row, events = asset_record(area, raw, file, home, shelf, record_id)
+        row, events = asset_record(area, raw, file, shelf, record_id)
         row["activity"] = newest_first(events)
         if events:
             row["created"] = row["activity"][-1]["at"]
@@ -336,7 +329,7 @@ def area_collections(area, folder, found, shelf):
     kinds = [prop("Type", "choice", area["types"]), prop("Tag", "choice", area["tags"], id="tags")]
     assets = {"name": "Assets", "type": "asset", "records": rows, "properties": [
         *kinds, prop("Status", "choice", STATUSES), prop("Stage", "choice", stages), prop("Approved", "share"),
-        prop("Comments", "number"), prop("Folder")]}
+        prop("Comments", "number")]}
 
     def listed(name, type_, items, about, extra, also):
         rows = []
@@ -357,19 +350,20 @@ def area_collections(area, folder, found, shelf):
         "tools": listed("Tools", "tool", area["tools"], "use", [prop("Run")], lambda r: {"run": r["run"]})}
 
 
-def board_collections(found, shelf):
+def board_collections(project, found, shelf):
     rows, boards, columns, props, logs, notices = [], [], {}, {}, [], []
-    for file, home in sorted(found.items()):
+    for file in sorted(found):
         folder = file.parent
+        place = folder.relative_to(project).as_posix()
         marks = [shelf.look(f) for f in folder.glob("*.json")]
         try:
-            board, tasks = read_board(file, f"the followed folder {home.name}" if home.followed else "the project")  # by its name, because a notice never holds a path from this computer
+            board, tasks = read_board(file)
         except Invalid as e:
-            notices.append(f"Skipped board in {where(folder, home)}: {e}")
+            notices.append(f"Skipped board in {place}: {e}")
             continue
         notices += [f"Task {k} on {board['name']} breaks a rule: {t}" for k, t in tasks.items() if isinstance(t, Invalid)]
         if any(b["id"] == board["id"] for b in boards):
-            notices.append(f"Duplicate board ID {board['id']}. Skipped board in {where(folder, home)}.")
+            notices.append(f"Duplicate board ID {board['id']}. Skipped board in {place}.")
             continue
         boards.append(board)
         for c in board["columns"]:
@@ -381,7 +375,7 @@ def board_collections(found, shelf):
         log = []
         try:
             newest = max([m[0] / 1e9 for m in marks if m] + [folder.stat().st_mtime])  # the folder's own time shows when a task was deleted
-            log = activity.keep(home.log(folder), {k: t["column"] for k, t in good.items()}, newest, unclear=tasks)
+            log = activity.keep(folder, {k: t["column"] for k, t in good.items()}, newest, unclear=tasks)
         except (Invalid, OSError) as e:
             notices.append(f"Could not update activity log for {board['name']}: {e}")
         names = {c["id"]: c["name"] for c in board["columns"]}
@@ -421,22 +415,3 @@ def board_collections(found, shelf):
     which = prop("Board", "choice", boards)
     tasks = {"name": "Tasks", "type": "task", "records": rows, "properties": [prop("Column", "choice", columns.values()), which, *props.values()]}
     return {"tasks": tasks, "tasks.activity": log_of("Tasks", logs, [which])}, boards, notices
-
-
-def loose_collection(loose, shelf):
-    rows, homes, notices = [], {}, []
-    for f, home in loose.items():
-        homes.setdefault(home.path, (home, []))[1].append(f)
-    for home, paths in homes.values():
-        newest = sorted(paths, key=lambda p: p.stat().st_mtime if p.exists() else 0, reverse=True)
-        if len(newest) > NEWEST:
-            notices.append(f"{home.name} contains {len(newest)} files. Showing the {NEWEST} most recent.")
-        for f in newest[:NEWEST]:
-            m = shelf.media(f)
-            if m:
-                name = f.relative_to(home.path).as_posix()
-                rows.append({"id": f"{home.name}/{name}", "name": name, "at": m["at"], "cover": m, "files": [m], "properties": {"folder": home.name, "kind": m["kind"]}})
-    rows.sort(key=lambda r: r["at"], reverse=True)
-    kinds = [{"id": k, "name": n} for k, n in (("image", "Image"), ("gif", "GIF"), ("video", "Video"), ("sound", "Sound"), ("3d", "3D"))]
-    folders = [{"id": home.name, "name": home.name} for home, _ in homes.values()]
-    return {"name": "Files", "type": "file", "records": rows, "properties": [prop("Folder", "choice", folders), prop("File type", "choice", kinds, id="kind")]}, notices
