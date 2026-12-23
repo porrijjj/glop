@@ -184,10 +184,10 @@ function family(collection, record) {
 
 /* The stages of its type, then the subtabs of the open one: Main, Validations and Parts. Everything about the asset as a whole is behind Details, at the end of the first row. */
 function asset(found, mark) {
-  const { name, collection, record, link } = found, d = record.detail, place = glop.place(), get = k => place[mark + k], to = change => glop.address({ ...place, ...Object.fromEntries(Object.entries({ file: null, ...change }).map(([k, v]) => [mark + k, v])) });
+  const { name, collection, record, link } = found, d = record.detail, place = glop.place(), get = k => place[mark + k], to = change => glop.address({ ...place, ...mark ? {} : { on: record.id }, ...Object.fromEntries(Object.entries({ file: null, ...change }).map(([k, v]) => [mark + k, v])) });
   const stage = d.stages.find(g => g.id === get('step') && g.started) || usualStage(d), whole = d.steps.find(s => s.part == null && s.stage === stage?.id);
   const parts = inOrder(d.parts).map(p => d.steps.find(s => s.part === p.id && s.stage === stage?.id)).filter(Boolean);
-  const pages = stage ? ['Main', [whole, ...parts].some(s => s.validations.length) ? 'Validations' : null, parts.length ? 'Parts' : null].filter(Boolean) : [];
+  const pages = stage ? ['Main', whole.note || [whole, ...parts].some(s => s.validations.length) ? 'Validations' : null, parts.length ? 'Parts' : null].filter(Boolean) : [];
   const details = !stage || get('sub') === 'details', page = details ? 'Details' : pages.find(p => p.toLowerCase() === get('sub')) || 'Main', own = s => ({ data: name, collection, record, step: s });
   const work = step => shownAt({ ...found, step, open: get('file'), at: file => to({ file }), ctx: own(step) }), main = !details && page === 'Main' ? work(whole) : null;
   const rows = [
@@ -224,7 +224,7 @@ function shownAt({ collection, record, link, step, open, at, ctx }) {
   return {
     file, over, fills: !!one, tools: p?.tools, body: one ? !part && [glop.filled(p), beneath] : all.length ? shelf() : [none(), beneath],
     tile: part && { ...(all[0] || { kind: 'nothing' }), live: false, id: step.id, name: part.name, status: step.status, comments: glop.remarks(link, record, step, () => true).rows.filter(c => !c.resolved).length, href: at(step.id) },
-    popup: !part || !all.length || open !== step.id && !chosen ? null : [glop.popup(`part:${step.id}`, shut(null), several ? { key, kind: 'several', title, body: shelf } : viewer(one, { title, tools: choice }), { beside: status(), foot: several ? null : beneath }), over],
+    popup: !part || !all.length || open !== step.id && !chosen ? null : [glop.popup(`part:${step.id}`, shut(null), several ? { key, kind: 'several', title, body: () => [noted(step), shelf()] } : viewer(one, { title, tools: choice }), { beside: status(), foot: several ? null : [noted(step), beneath] }), over],
   };
 }
 const waits = (d, step) => `Waiting for ${and(step.waiting.map(id => { const s = named(d.steps, id); return s ? stepName(d, s, step) : id; }))} to be approved.`;
@@ -238,6 +238,8 @@ const reopened = step => {
   const all = step.reopened.map(id => named(step.validations, id)).filter(Boolean), unrun = all.filter(v => !v.outcome), some = unrun.length ? unrun : all, are = some.length > 1;
   return `Back in review: ${and(some.map(v => v.name))} ${are ? 'are' : 'is'} now required${unrun.length ? ` and ${are ? 'have no results' : 'has no result'} yet` : `, and the reviewer has not seen ${are ? 'their results' : 'its result'} yet`}.`;
 };
+/* What a reviewer has to know about a step, before anything that was found. */
+const noted = step => step?.note ? el('div', { class: 'ahead' }, glop.text(step.note)) : null;
 /* What was found about the whole asset and its parts at one stage. Every validation that applies is a row, and so is the review, in a group for each outcome. One that has not run is a single row for everything it still waits for. `file` gives the name of a file by its path. */
 function validated(d, link, all) {
   const several = all.length > 1, whose = s => s.part ? named(d.parts, s.part).name : 'Whole asset', stage = all[0].step.stage;
@@ -248,7 +250,7 @@ function validated(d, link, all) {
   const each = [...new Map(own.flatMap(({ step: s }) => s.validations.map(x => [x.id, x]))).values()], left = id => own.filter(({ step: s }) => (x => x && !x.outcome)(named(s.validations, id)));
   const rows = [...ran, ...each.flatMap(v => yet(v.id, v.name, v.proves, left(v.id), ({ step: s, key, of, ctx, file }) => named(s.validations, v.id).results.map((r, i) => result(r, `${key}:${v.id}:${i}`, ctx, file, true, of)))),
     ...yet('review', 'Review', null, own.filter(({ step: s }) => !s.reviewed), ({ step: s, key, of }) => s.report?.review ? [outdated(s.report.review, `${key}:review`, of)] : [])];
-  return [said.length ? el('div', { class: 'ahead' }, said.map(([tone, text]) => tone === 'plain' ? el('p', { class: 'soft' }, text) : glop.notice(tone, text))) : null,
+  return [noted(all.find(({ step: s }) => !s.part)?.step), said.length ? el('div', { class: 'ahead' }, said.map(([tone, text]) => tone === 'plain' ? el('p', { class: 'soft' }, text) : glop.notice(tone, text))) : null,
     ...glop.groups(`${link}/${stage}`, Object.entries(OUTCOME).map(([id, [name, tone]]) => ({ id, name, tone, open: id !== 'pass', rows: rows.filter(([o]) => String(o) === id) })), own => own.map(([, row]) => row))];
 }
 /* Everything one row still waits for, the whole asset last. A long list is cut short, and pointing at it shows the rest. */

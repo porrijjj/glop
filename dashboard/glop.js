@@ -242,7 +242,8 @@ glop.pages = () => {
   return own.layout.map(p => typeof p !== 'string' ? p : byId.get(p) || { id: p, name: p, missing: true, tabs: [] });
 };
 
-/* A browser shows the focus ring again on any key, even around what you clicked, and a click there does not take it away. So the last thing you used decides: a pointer hides it and Tab brings it back. */
+/* A browser shows the focus ring again on any key, even around what you clicked, and a click there does not take it away. So the last thing you used decides: a pointer hides it and Tab brings it back. Until then there is none, also not on what a popup focuses as it opens. */
+document.documentElement.dataset.pointer = '';
 addEventListener('pointerdown', () => { document.documentElement.dataset.pointer = ''; }, true);
 addEventListener('keydown', e => { if (e.key === 'Tab') delete document.documentElement.dataset.pointer; }, true);
 

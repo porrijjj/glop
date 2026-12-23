@@ -125,6 +125,9 @@ function picture(content, when) {
 const learned = new Map();
 const tell = (key, now) => { const was = JSON.stringify(learned.get(key)); learned.set(key, now); if (was !== JSON.stringify(now)) glop.draw(); };
 
+/* How large a picture is and how long a sound or a video takes, which only shows once it has loaded. */
+const measured = (m, size) => tell('size:' + m.src, { ...learned.get('size:' + m.src), ...size });
+
 /* A picture seen through a frame, or two that move as one. At rest all of it shows, never larger than it is. Drag it or use the middle button to move it. The wheel zooms where the pointer is.
    `sheets` are what moves, each in a frame of its own. `view` is how large they are drawn and where, or null at rest. */
 const CLOSEST = 16;
@@ -179,7 +182,7 @@ function lens(scene, sheets, key) {
   };
   return me;
 }
-const zooms = name => `${name}, image. Drag to pan, click then scroll to zoom, Escape to stop`;
+const zooms = (name, node) => `${name}, image. Drag to pan, ${wheeling(node)}`;
 
 /* ---------- 3D ---------- */
 
@@ -334,21 +337,27 @@ function act(m, canvas) {
   return () => { over = true; };
 }
 
-/* Over a full size picture or model the wheel scrolls the page, until you click or drag it. From then on it zooms, until you click elsewhere or press Escape. With the whole screen to itself it always zooms. */
+/* Over a full size picture or model on a page the wheel scrolls the page, until you click or drag it. From then on it zooms, until you click elsewhere or press Escape. One that fills a popup or the whole screen has nothing around it to scroll, so there the wheel always zooms. */
+const free = node => !!node?.closest('dialog .full.fill, .full:fullscreen'), wheeling = node => free(node) ? 'scroll to zoom' : 'click then scroll to zoom, Escape to stop';
 let active = null;
 const activate = scene => { active?.classList.remove('active'); active = scene; active?.classList.add('active'); };
-const sceneAt = e => e.target.closest?.('.scene');
+const sceneAt = e => { const at = e.target.closest?.('.scene'); return free(at) ? null : at; };
 addEventListener('pointerdown', e => { const at = sceneAt(e); activate(at && (at === active || !e.target.closest('button, label, input, .divider')) ? at : null); }, true);
-addEventListener('wheel', e => { const at = sceneAt(e); if (at && at !== active && !document.fullscreenElement?.contains(at)) e.stopPropagation(); }, { capture: true, passive: true });
+addEventListener('wheel', e => { const at = sceneAt(e); if (at && at !== active) e.stopPropagation(); }, { capture: true, passive: true });
 /* The press that gives the wheel back does nothing else, so a dialog around the model stays open. */
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && active && !e.defaultPrevented) { e.preventDefault(); activate(null); } });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  const info = [...([...document.querySelectorAll('dialog[open]')].at(-1) || document.querySelector('main')).querySelectorAll('.info')].at(-1);
+  if (active || info) e.preventDefault();
+  if (active) activate(null); else info?.querySelector('header button').click();
+});
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) activate(null); glop.draw(); });
 
 /* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned, given another size or asked to go to a moment. It says how much room to leave at the bottom, and what has to show. */
 function stage(state, hears) {
-  const says = () => `${state.m.name}, 3D model. Drag to turn${state.bare ? '' : ', click then scroll to zoom, Escape to stop'}`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
+  const node = el('div', { class: 'stage' }), says = () => `${state.m.name}, 3D model. Drag to turn${state.bare ? '' : ', ' + wheeling(node)}`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
   let canvas = sheet(), T, renderer, controls, camera, set, now, shown, mixer, action, resting = true, gridded = false, need = true, ball, focus, told = 0, how = 'Clay', quiet = false, only = null, applied = null, before = null;
-  const node = el('div', { class: 'stage' }, canvas, layer, note);
+  node.append(canvas, layer, note);
   const hush = run => { quiet = true; run(); controls.update(); quiet = false; };
   const paint = () => {
     if (!renderer) return;
@@ -557,13 +566,13 @@ function player(node, state, media, { extra, small } = {}) {
   const sound = media.nodeName === 'AUDIO', peaks = m => m.peaks?.length ? m.peaks : Array(60).fill(.25), go = t => { until = null; ready(); media.currentTime = t; tick(); }, press = () => media.paused ? start() : halt();
   const wave = sound ? timebar(go, { peaks: peaks(state.m), play: () => start(), small }) : null, below = small ? null : footer(go, press), bar = wave || below.bar;
   const button = small ? el('button', { type: 'button', class: 'play', onclick: press }) : null, clock = small ? el('span', { class: 'clock' }) : null;
-  let focus, until = null, ended = false, again = () => {};
+  let focus, until = null, ended = false, told = 0, again = () => {};
   /* A small one asks for its file once it is played. On another site it asks at once, which is the only way to know its length and whether it is still there. */
   const ready = () => { if (!media.src) media.src = state.m.src; }, start = () => { ready(); begin(media); }, halt = () => { until = null; media.pause(); if (small) media.currentTime = 0; };
   const face = () => { if (below) return below.face(!media.paused); const says = media.paused ? 'Play' : 'Stop'; button.replaceChildren(icon(media.paused ? 'play' : 'stop')); button.title = says; button.setAttribute('aria-label', `${says} ${state.m.name}`); };
   const tick = () => {
     if (until != null && media.currentTime >= until) { const end = until; halt(); media.currentTime = end; }  // it rests at the end of the range, however late this frame came
-    const long = Number.isFinite(media.duration) ? media.duration : state.m.seconds || 0; wave?.time(media.currentTime, long); if (below) below.time(media.currentTime, long); else clock.textContent = long ? glop.clock(long) : ''; again();
+    const long = Number.isFinite(media.duration) ? media.duration : state.m.seconds || 0; if (long && !small && long !== told) measured(state.m, { long: told = long }); wave?.time(media.currentTime, long); if (below) below.time(media.currentTime, long); else clock.textContent = long ? glop.clock(long) : ''; again();
   };
   const loop = () => { if (ended || media.paused) return; tick(); requestAnimationFrame(loop); };
   media.onplay = () => { claim(me); face(); loop(); };
@@ -571,7 +580,7 @@ function player(node, state, media, { extra, small } = {}) {
   media.onended = () => { if (sound) { halt(); media.currentTime = 0; } };
   media.onseeked = tick;
   /* Some recorders leave the length out. Jumping past the end makes the browser work it out. */
-  media.onloadedmetadata = () => { broken(false); if (media.duration === Infinity) { const t = media.currentTime; media.ondurationchange = () => { if (Number.isFinite(media.duration)) { media.ondurationchange = null; media.currentTime = t; } }; media.currentTime = 1e7; } tick(); };
+  media.onloadedmetadata = () => { broken(false); if (media.duration === Infinity) { const t = media.currentTime; media.ondurationchange = () => { if (Number.isFinite(media.duration)) { media.ondurationchange = null; media.currentTime = t; } }; media.currentTime = 1e7; } tick(); if (!small && !sound) measured(state.m, { w: media.videoWidth, h: media.videoHeight }); };
   media.onerror = () => broken(true);
   node.append(...extra ? [extra.node] : [], ...wave ? [el('div', { class: 'voice' }, wave.node, ...small ? [button, clock] : [])] : [], ...below ? [below.node] : []);
   const broken = careful(node, () => state.m);
@@ -601,8 +610,8 @@ function player(node, state, media, { extra, small } = {}) {
 const FULL = {
   image: (node, state) => {
     const img = photo(state.m, { draggable: 'false' }), p = picture(img), scene = el('div', { class: 'scene' }), seen = lens(scene, [p.node], state.key);
-    const update = s => { if (s.m.src !== state.m.src) img.src = s.m.src; img.alt = zooms(s.m.name); state = s; p.update(s); seen.update(s); };
-    img.addEventListener('load', () => seen.load(img.naturalWidth, img.naturalHeight));
+    const update = s => { if (s.m.src !== state.m.src) img.src = s.m.src; img.alt = zooms(s.m.name, node); state = s; p.update(s); seen.update(s); };
+    img.addEventListener('load', () => { seen.load(img.naturalWidth, img.naturalHeight); measured(state.m, { w: img.naturalWidth, h: img.naturalHeight }); });
     scene.append(...seen.frames); node.append(scene); watched(img, node, () => state.m); update(state);
     return { ...seen, update, end() { seen.end(); letGo(img); } };
   },
@@ -632,23 +641,47 @@ const kindOf = m => ({ '3d': 'model', text: 'words' })[m.kind] || m.kind;
 
 /* Every file is shown by the one viewer: what you can do with it, and the file itself with its comments. A frame has the buttons in its header. Where a file fills its space, whatever is above it holds them. */
 const shown = (e, key) => e.currentTarget.closest('.full') || [...document.querySelectorAll('.full')].findLast(n => n._key === key);
-function pieces(m, key, body, { title, tools, notes, seen = m }) {
-  const talk = notes && glop.talk(notes, m, key), from = original(seen);
+function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], apart }) {
+  const talk = notes && glop.talk(notes, m, key), from = original(seen), told = apart ? 'info:' + key : 'info', open = glop.memory(told), facts = about.map((m, i) => ({ m, side: about.length < 2 ? 'only' : i ? 'second' : 'first' })).filter(x => x.m.info);
   return {
-    key, kind: kindOf(m), hint: talk?.hint, bubble: talk?.bubble, aside: talk?.aside, body: () => body({ ...talk?.state, only: glop.memory(key).only }),
+    key, kind: kindOf(m), hint: talk?.hint, bubble: talk?.bubble, aside: talk?.aside, info: facts.filter(x => open[x.side]).map(x => known(x.m, x.side, () => glop.remember(told, { [x.side]: false }))), body: () => body({ ...talk?.state, only: glop.memory(key).only }),
     title: title || el('span', { class: 'file-name' }, el('strong', {}, seen.name), seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null),
     tools: [tools, choose(key),
       talk?.point ? el('button', { key: 'comment', type: 'button', class: 'plain', 'aria-pressed': String(talk.picking), onclick: talk.point }, icon('comment'), 'Comment') : null,
       talk ? el('button', { key: 'list', type: 'button', class: 'plain', title: talk.listed ? 'Hide comments' : 'Show comments', 'aria-label': talk.listed ? 'Hide comments' : 'Show comments', 'aria-pressed': String(talk.listed), onclick: talk.list }, icon('list'), talk.open ? String(talk.open) : null) : null,
       (TOOLS[m.kind]?.(key) || []).map(([name, label, run, off]) => button(name, label, e => run(shown(e, key).querySelector('.view')._live), off)),
+      facts.map(({ m, side }) => { const label = side === 'only' ? 'File info' : `File info: ${m.name}`; return el('button', { key: 'info:' + side, type: 'button', class: 'plain', title: label, 'aria-label': label, 'aria-pressed': String(!!open[side]), onclick: () => glop.remember(told, { [side]: !open[side] }) }, icon('info')); }),
       from ? el('a', { class: 'button plain', ...from, 'aria-label': from.title }, icon('open')) : null,
       ['image', 'gif', 'video', '3d'].includes(m.kind) && document.fullscreenEnabled ? button('full', 'Full screen', e => document.fullscreenElement ? document.exitFullscreen() : shown(e, key).requestFullscreen()) : null],
   };
 }
+/* What is known about a file, over the edge of it: why it is there, what it is, what is in it from elsewhere and what made it. It stays open as you go from file to file. */
+const TYPES = { image: 'Image', gif: 'Animated GIF', video: 'Video', sound: 'Sound', '3d': '3D model', text: 'Text', file: 'Other file', 'web-video': 'Web video', 'web-page': 'Web page' };
+const NOT = 'Not recorded', LACKING = { author: 'Author', license: 'License', sources: 'Sources', tools: 'Made with' };
+const away = (link, words) => /^https?:/.test(link) ? el('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, words) : words;
+const site = link => { try { return new URL(link).hostname.replace(/^www\./, ''); } catch { return link; } };
+const pairs = rows => el('dl', {}, rows.filter(([, v]) => v != null && v !== '').map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v))));
+const FACTS = { 'file-type': f => glop.pill(TYPES[f.value] || f.value, f.name), choice: f => glop.pill(f.value, f.name), bytes: f => glop.size(f.value), time: f => glop.time(f.value, 'full'), date: f => glop.time(f.value + 'T00:00', 'date'), number: f => f.value.toLocaleString() };
+const origin = e => {
+  const terms = e.license, copy = terms?.copy;
+  return el('section', {}, el('h5', {}, e.link ? away(e.link, e.name) : e.name), e.from ? el('p', { class: 'soft' }, `From ${e.from.join(', ')}`) : null, pairs([
+    ['Author', e.author], ['Version', e.version], ['Edited', e.changed == null ? null : e.changed ? 'Yes' : 'No'], ['Downloaded from', e.via && away(e.via, site(e.via))],
+    ['License', terms && [terms.link ? away(terms.link, terms.name) : terms.name, copy ? [' ', copy.kind === 'missing' ? el('span', { class: 'soft' }, 'Saved copy missing') : el('button', { type: 'button', class: 'link', onclick: () => glop.zoom(copy) }, 'Saved copy')] : null]],
+    ['Credit', terms?.credit], ['Note', e.note], ...(e.unrecorded || []).map(k => [LACKING[k], el('span', { class: 'soft' }, NOT)])]));
+};
+function known(m, side, shut) {
+  const { note, facts, sources, tools, unrecorded = [] } = m.info, size = learned.get('size:' + m.src) || {}, long = size.long || m.seconds, soft = words => el('p', { class: 'soft' }, words);
+  const own = facts.map(f => [f.name, (FACTS[f.kind] || (f => f.value))(f)]), at = facts.findIndex(f => f.id === 'size') + 1 || own.length;
+  own.splice(at, 0, ['Dimensions', size.w && `${size.w} × ${size.h}`], ['Length', long && glop.clock(long)]);
+  /* What came along with another file says nothing about this one, which may not have its own recorded. */
+  const part = (name, id, rows) => el('section', {}, el('h4', {}, name), !rows ? soft(NOT) : !rows.length ? soft('Nothing from outside included') : rows.map(origin), rows?.length && unrecorded.includes(id) ? soft(`${NOT} for this file itself`) : null);
+  return el('aside', { key: 'info:' + side, class: 'info' + (side === 'first' ? ' left' : ''), 'aria-label': 'File info' }, el('header', {}, el('h3', {}, 'File info'), button('close', 'Close', shut)),
+    note ? el('p', {}, note) : null, pairs(own), !sources && !tools ? soft('No sources or tools recorded.') : [part('Sources', 'sources', sources), part('Made with', 'tools', tools)]);
+}
 /* `beside` follows the name, such as where a part stands. `close` is for a popup. */
 const header = (p, { beside, close } = {}) => el('header', { class: 'bar' }, p.title, beside, el('span', { class: 'push' }), el('div', { class: 'tools' }, p.tools), close ? button('close', 'Close', close) : null);
 const inside = (p, head, how) => el('div', { class: ['full', p.kind, how].filter(Boolean).join(' '), key: p.key }, head,
-  el('div', { class: 'body' + (p.aside ? ' both' : '') }, p.body(), p.aside), p.hint ? el('p', { class: 'hint' }, p.hint) : null, p.bubble);
+  el('div', { class: 'body' + (p.aside ? ' both' : '') }, p.body(), p.aside, p.info), p.hint ? el('p', { class: 'hint' }, p.hint) : null, p.bubble);
 const framed = p => inside(p, header(p));
 /* A file that fills all the space it is given, with nothing around it. With the whole screen to itself it needs its own header, since what held its buttons is out of sight. */
 glop.filled = p => inside(p, document.fullscreenElement?._key === p.key ? header(p) : null, 'fill');
@@ -662,7 +695,8 @@ const view = (m, state, key) => m.kind === 'missing' ? el('div', { class: 'view'
 
 /* how: { title, tools, notes } are all optional. `notes` turns comments on, see glop.remarks. */
 glop.viewer = (m, how = {}, key = 'full') => { m = seenAs(m); return pieces(m, key, state => view(m, state, key), how); };
-glop.full = (m, how, key) => framed(glop.viewer(m, how, key));
+/* Several of these can be on one page, so each opens its info by itself. */
+glop.full = (m, how, key) => framed(glop.viewer(m, { ...how, apart: true }, key));
 
 /* ---------- two at once ---------- */
 
@@ -690,8 +724,8 @@ function twin(panes, key) {
 function matched(node, { all, names, key }) {
   const images = all.map(() => photo({}, { draggable: 'false' })), scene = el('div', { class: 'scene' }), seen = lens(scene, images.map(img => el('div', { class: 'picture' }, img)), key), panes = seen.frames.map(f => el('div', { class: 'pane' }, f)), pair = twin(panes, key);
   const area = i => i.naturalWidth * i.naturalHeight, load = () => { const big = images.reduce((a, i) => area(i) > area(a) ? i : a); seen.load(big.naturalWidth, big.naturalHeight); };
-  images.forEach(img => img.addEventListener('load', load));
-  const update = s => { all = s.all; all.forEach((m, i) => { images[i].alt = zooms(m.name); if (images[i].getAttribute('src') !== m.src) images[i].src = m.src; }); pair.name(s.names); };
+  images.forEach((img, i) => img.addEventListener('load', () => { load(); measured(all[i], { w: img.naturalWidth, h: img.naturalHeight }); }));
+  const update = s => { all = s.all; all.forEach((m, i) => { images[i].alt = zooms(m.name, node); if (images[i].getAttribute('src') !== m.src) images[i].src = m.src; }); pair.name(s.names); };
   images.forEach((img, i) => watched(img, panes[i], () => all[i])); scene.append(pair.frame); node.append(scene, pair.ends);
   update({ all, names });
   return { ...seen, update, end() { seen.end(); images.forEach(letGo); } };
@@ -705,9 +739,9 @@ glop.pair = (a, b, names, key = 'compare', how = {}) => {
   const body = ({ only }) => pictures ? still(key + ':pictures', { class: 'view pictures' }, { all: sides, names, key }, matched)
     : all('3d') ? still(key + ':models', { class: 'view model' }, { pair: sides.map(m => ({ m })), names, key, only }, viewer)
     : el('div', { class: 'view pair' }, sides.map((m, i) => el('figure', {}, el('figcaption', {}, names[i]), view(m, {}, key + i))));
-  return pieces(both ? a : { ...a, kind: 'pair' }, key, body, { title, seen: {}, tools: [how.tools, switcher] });
+  return pieces(both ? a : { ...a, kind: 'pair' }, key, body, { title, seen: {}, about: sides, apart: how.apart, tools: [how.tools, switcher] });
 };
-glop.compare = (a, b, names, key, how) => framed(glop.pair(a, b, names, key, how));
+glop.compare = (a, b, names, key, how) => framed(glop.pair(a, b, names, key, { ...how, apart: true }));
 
 /* ---------- small, on a card ---------- */
 
