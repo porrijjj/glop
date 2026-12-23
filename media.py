@@ -11,6 +11,7 @@ import wave
 from array import array
 from hashlib import sha256
 from pathlib import Path
+from urllib.parse import parse_qs, unquote
 
 from disk import when, write
 
@@ -23,6 +24,7 @@ KINDS = {
 }
 LARGEST = {"3d": 150 << 20, "text": 200 << 10}
 BARS = 160
+ADDRESS = re.compile(r"https?://(?:www\.)?([^/?#:]+)(?::\d+)?([^?#]*)(?:\?([^#]*))?", re.I)
 
 
 def kind(path):
@@ -61,6 +63,35 @@ def loudness(path):
             return {"peaks": peaks, "seconds": round(frames / rate, 3), "channels": channels}
     except (wave.Error, EOFError, OSError, ValueError, ZeroDivisionError):
         return {}
+
+
+def youtube(host, path, query):
+    """The ID of the one video an address opens, or None."""
+    folder, _, id = path.strip("/").rpartition("/")
+    here = f".{host}".endswith((".youtube.com", ".youtube-nocookie.com"))
+    if here and path.strip("/") == "watch":
+        id = query.get("v", [""])[0]
+    elif not (host == "youtu.be" and not folder or here and folder in ("shorts", "live", "embed")):
+        return None
+    lists = folder == "embed" and id in ("videoseries", "live_stream")  # as long as an ID, and not one
+    return id if re.fullmatch(r"[A-Za-z0-9_-]{11}", id) and not lists else None
+
+
+def linked(link, name=None):
+    """What a page needs to show something on another website, worked out from its address alone. Nothing here goes online."""
+    host, path, query = ADDRESS.match(link).groups("")
+    host, last, query = host.lower(), path.rpartition("/")[2], parse_qs(query)
+    row = {"name": name or link.partition("://")[2].rstrip("/"), "link": link, "site": host}
+    video = youtube(host, path, query)
+    if video:
+        if "/embed/" in path:  # that address only works inside another page
+            row["link"] = f"https://www.youtube.com/watch?v={video}" + "".join(f"&t={t}" for t in query.get("start", []) if t.isdecimal())
+        # A removed video still answers with a picture, only this wide.
+        return {**row, "kind": "web-video", "site": "YouTube", "src": f"https://i.ytimg.com/vi/{video}/hqdefault.jpg", "blank": 120}
+    what = kind(last)
+    if what not in ("image", "gif", "video", "sound"):
+        return {**row, "kind": "web-page"}
+    return {**row, "kind": what, "name": name or unquote(last), "src": link.partition("#")[0]}
 
 
 class Shelf:

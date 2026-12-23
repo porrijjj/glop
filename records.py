@@ -7,6 +7,7 @@ import activity
 import comments
 from boards import read_board
 from disk import when
+from media import linked
 from status import Invalid, counted, file_problems, key, line_endings_changed, only_line_endings, read_json, shape, status
 
 TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "ready": "blue", "waiting": "plain", "approved": "green"}
@@ -27,15 +28,19 @@ STATUSES = [{"id": s, "name": s.capitalize(), "tone": t} for s, t in TONES.items
 def files(shelf, folder, rows):
     out = []
     for f in rows:
-        path, name = (f, None) if isinstance(f, str) else (f["path"], f.get("name"))
-        m = shelf.media(folder / path, name)
-        out.append({**(m or {"kind": "missing", "name": name or Path(path).name}), "listed": path})
+        f = {"path": f} if isinstance(f, str) else f
+        name = f.get("name")
+        if "link" in f:
+            out.append({**linked(f["link"], name), "listed": f["link"]})
+            continue
+        m = shelf.media(folder / f["path"], name)
+        out.append({**(m or {"kind": "missing", "name": name or Path(f["path"]).name}), "listed": f["path"]})
     return out
 
 
 def cover(shown):
     """The first file with something to see or hear."""
-    return next((f for f in shown if f["kind"] not in ("missing", "file", "text")), None)
+    return next((f for f in shown if f["kind"] not in ("missing", "file", "text", "web-page")), None)
 
 
 def on_disk(asset, folder, shelf):
