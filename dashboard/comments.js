@@ -24,7 +24,8 @@ glop.remarks = (link, record, step, about) => {
     unsent: mine.length, copy: () => glop.copy([[link, mine]]),
   };
 };
-const said = s => [s.time != null ? glop.clock(s.time) + (s.until ? ` to ${glop.clock(s.until)}` : '') : null, s.object, s.box && s.time == null ? (s.box[2] ? 'Region' : 'Spot') : null, s.position && !s.object ? 'Surface' : null].filter(Boolean).join(', ');
+/* `clips` are the animations of the model it is on. With only one, there is no need to say which. */
+const said = (s, clips = []) => [s.time != null ? glop.clock(s.time) + (s.until ? ` to ${glop.clock(s.until)}` : '') + (s.clip && clips.some(c => c !== s.clip) ? ` of ${s.clip}` : '') : null, s.object, s.box && s.time == null ? (s.box[2] ? 'Region' : 'Spot') : null, s.position && !s.object ? 'Surface' : null].filter(Boolean).join(', ');
 const HOW = { image: 'Click a spot or drag a box.', gif: 'Click a spot or drag a box.', video: 'Click or drag on the frame, or mark the time bar.', sound: 'Click a moment or drag across a range.', '3d': 'Click a point on the surface. Dragging still rotates the model.' };
 
 /* ---------- how they look ---------- */
@@ -38,7 +39,7 @@ addEventListener('pointerup', e => {
   document.querySelectorAll('.bubble').forEach(b => { if (!busy || b.closest('.full') !== card) b.onclose(); });
 }, true);
 /* Everything one file's viewer draws for its comments: pins, the bubble at a pin, the list, and what the buttons do. */
-glop.talk = (notes, m, key) => {
+glop.talk = (notes, m, key, clips) => {
   const at = 'say:' + key, say = glop.memory(at), set = (change, quiet) => glop.remember(at, change, quiet), now = () => new Date().toISOString();
   const pane = 'list:' + key, listed = !!glop.memory(pane).open, here = c => c.file.path === m.listed;
   const rest = { focus: null, picking: false, answering: null, answer: '' };
@@ -53,7 +54,7 @@ glop.talk = (notes, m, key) => {
 
   const words = c => {
     const old = here(c) && m.sha256 && c.file.sha256 !== m.sha256;
-    return el('div', {}, el('p', { class: 'soft' }, el('strong', {}, c.by), ' ', glop.time(c.at), c.spot ? ` · ${said(c.spot)}` : null, !here(c) ? ` · ${c.file.path}` : old ? ' · earlier file' : null, c.unsent ? [' ', glop.status('Not sent', 'amber')] : null),
+    return el('div', {}, el('p', { class: 'soft' }, el('strong', {}, c.by), ' ', glop.time(c.at), c.spot ? ` · ${said(c.spot, clips)}` : null, !here(c) ? ` · ${c.file.path}` : old ? ' · earlier file' : null, c.unsent ? [' ', glop.status('Not sent', 'amber')] : null),
       glop.text(c.text), [...(c.replies || []), ...(c.resolved ? [{ ...c.resolved, done: true }] : [])].map(r => el('div', { class: 'reply' }, el('p', { class: 'soft' }, r.done ? icon('check') : null, el('strong', {}, r.by), r.done ? ' resolved this ' : ' ', glop.time(r.at)), glop.text(r.text))),
       (c.waiting || []).map(x => el('div', { class: 'reply' }, el('p', { class: 'soft' }, el('strong', {}, 'You'), x.answer === 'resolve' ? ' resolved this ' : x.answer === 'reopen' ? ' reopened this ' : ' ', glop.status('Not sent', 'amber')), glop.text(x.text))),
       say.answering === c.id ? el('form', { class: 'say', onsubmit: e => { e.preventDefault(); const how = e.submitter?.value || 'reply', text = (say.answer || '').trim() || { resolve: 'Resolved.', reopen: 'Reopened.' }[how]; if (!text) return; set({ answering: null, answer: '' }, true); notes.answer({ id: c.id, answer: how, at: now(), text }); } },
@@ -75,13 +76,13 @@ glop.talk = (notes, m, key) => {
       onspot: id => say.focus === id ? shut() : (set({ ...away(), focus: id }), reveal(id)),
     },
     bubble: say.focus === 'draft' && say.spot ? bubble(el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(say.note, say.spot, { ...rest, note: '', spot: null }); } },
-        box('New comment', 'note', 2, { placeholder: 'What should change?' }), el('div', { class: 'row' }, el('span', { class: 'soft' }, said(say.spot)), el('span', { class: 'push' }), el('button', { type: 'button', class: 'plain', onclick: () => set({ ...rest, note: '', spot: null }) }, 'Cancel'), el('button', { class: 'main' }, 'Add'))))
+        box('New comment', 'note', 2, { placeholder: 'What should change?' }), el('div', { class: 'row' }, el('span', { class: 'soft' }, said(say.spot, clips)), el('span', { class: 'push' }), el('button', { type: 'button', class: 'plain', onclick: () => set({ ...rest, note: '', spot: null }) }, 'Cancel'), el('button', { class: 'main' }, 'Add'))))
       : chosen && !listed ? bubble(words(chosen)) : null,
-    aside: !listed ? null : el('aside', { class: 'comments', key: 'comments', 'aria-label': 'Comments' },
+    aside: !listed ? null : el('aside', { class: 'comments', key: 'comments', 'aria-label': 'Comments' }, glop.edge('comments', 'Resize comments', true), el('div', { class: 'remarks' },
       !m.sha256 ? null : el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(say.text, null, { text: '' }); } }, box('Comment on the whole file', 'text', 2, { placeholder: 'Comment on the whole file' }), el('div', { class: 'row' }, el('button', {}, 'Add comment'))),
       notes.unsent ? el('div', { class: 'send' }, el('span', {}, `${notes.unsent} not sent`), el('button', { type: 'button', onclick: notes.copy }, icon('copy'), 'Copy for agent')) : null,
       open.length ? el('ol', {}, open.map(line)) : el('p', { class: 'soft' }, 'No open comments.'),
-      done.length ? el('details', {}, el('summary', {}, `${done.length} resolved`), el('ol', {}, done.map(line))) : null),
+      done.length ? el('details', {}, el('summary', {}, `${done.length} resolved`), el('ol', {}, done.map(line))) : null)),
   };
 };
 

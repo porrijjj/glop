@@ -23,7 +23,7 @@ function columnOf(p, collection) {
   };
   return { id: p.id, name: p.name, of: value, ...kinds[p.kind] || { says: LETTERS, up: true, show: value } };
 }
-const columnsOf = ({ collection, rows }) => [{ id: 'name', name: 'Name', says: LETTERS, up: true, of: r => r.name }, ...collection.properties.map(p => columnOf(p, collection))].filter(c => rows.some(r => c.of(r) != null));
+const columnsOf = ({ collection, rows }) => [{ id: 'name', name: 'Name', says: LETTERS, up: true, of: r => r.name }, ...collection.properties.map(p => columnOf(p, collection))].filter(c => rows.some(r => c.of(r) != null || glop.isStatus(collection, c) && r.problems?.length));
 /* The order you chose, or the one the tab asks for. The toolbar and the table's headings change the same one. */
 function sorted(ctx, columns) {
   const kept = 'sort:' + ctx.key, asked = ctx.tab.sort || (columns.some(c => c.id === 'at') ? '-at' : 'name'), mine = glop.lasting.get(kept, null) || { by: asked.replace(/^-/, ''), down: asked[0] === '-' };
@@ -97,31 +97,21 @@ add.view('timeline', ({ key, rows, none }) => {
 }, { kind: 'read', name: 'Timeline', icon: 'clock' });
 
 /* The records down the left side and the open one beside them. The edge between them can be dragged. In a narrow window there is room for one of the two, so an open record takes the place of the list and has a way back. */
-const slim = matchMedia('(max-width: 820px)'), LIST = 'list', NARROWEST = 200;
+const slim = matchMedia('(max-width: 820px)');
 slim.onchange = () => glop.draw();
-function edge() {
-  const set = (node, w) => node.closest('.list').style.setProperty('--list', w + 'px'), wide = node => node.closest('.side').offsetWidth, most = node => node.closest('.list').clientWidth / 2;
-  const keep = (node, w) => glop.lasting.set(LIST, { width: Math.round(Math.max(NARROWEST, Math.min(most(node), w))) });
-  return el('div', { class: 'edge', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize list', title: 'Resize list', tabindex: 0,
-    onpointerdown: e => { if (e.button) return; e.preventDefault(); const n = e.currentTarget; n.setPointerCapture(e.pointerId); n._from = wide(n) - e.clientX; },
-    onpointermove: e => { const n = e.currentTarget; if (n.hasPointerCapture(e.pointerId)) set(n, n._from + e.clientX); },
-    onpointerup: e => { const n = e.currentTarget; if (n.hasPointerCapture(e.pointerId)) keep(n, n._from + e.clientX); },
-    ondblclick: () => glop.lasting.set(LIST, {}),
-    onkeydown: e => { const way = { ArrowLeft: -20, ArrowRight: 20 }[e.key]; if (way) { e.preventDefault(); keep(e.currentTarget, wide(e.currentTarget) + way); } } });
-}
 /* A link can lead to a record far down the list, so another open one brings its row into view. Otherwise the list stays where you put it. */
 const followed = new Map(), follow = () => {
   const row = document.querySelector('.side li:has([aria-current])'), list = row?.closest('.along'), a = row?.getBoundingClientRect(), b = list?.getBoundingClientRect(), off = row && (a.top + a.bottom) / 2;
   if (row && (off < b.top || off > b.bottom)) list.scrollTop += off - (b.top + b.bottom) / 2;
 };
 add.view('list', ctx => {
-  const { collection, sort } = ctx, { width } = glop.lasting.get(LIST, {}), narrow = slim.matches, place = glop.place(), all = glop.collection(ctx.data).records;
+  const { collection, sort } = ctx, narrow = slim.matches, place = glop.place(), all = glop.collection(ctx.data).records;
   const record = all.find(r => r.id === place.on) || (narrow ? null : ctx.rows[0]), says = `Back to ${collection.name}`;
   if (record && !narrow && followed.get(ctx.key) !== record.id) { followed.set(ctx.key, record.id); queueMicrotask(follow); }
   const back = narrow ? el('a', { class: 'button plain back', href: glop.address({ page: place.page, tab: place.tab }), title: says, 'aria-label': says }, icon('left'), collection.name) : null;
-  return el('div', { class: 'list' + (narrow ? ' narrow' : ''), style: width ? `--list:${width}px` : null },
+  return el('div', { class: 'list' + (narrow ? ' narrow' : ''), style: glop.edge.kept('list') },
     narrow && record ? null : el('nav', { key: 'side', class: 'side', 'aria-label': collection.name }, el('div', { class: 'along', 'data-place': ctx.key + '/along' }, ctx.none,
-      parts(ctx, rows => el('ul', {}, rows.map(r => glop.listRow(ctx, r, r === record, sort.value(r)))))), narrow ? null : edge()),
+      parts(ctx, rows => el('ul', {}, rows.map(r => glop.listRow(ctx, r, r === record, sort.value(r)))))), narrow ? null : glop.edge('list', 'Resize list')),
     record ? glop.detail({ name: ctx.data, collection, record, link: `${ctx.data}/${record.id}` }, '', { back }) : null);
 }, { kind: 'work', fills: true, name: 'List', icon: 'list' });
 
@@ -219,10 +209,10 @@ function shownAt({ collection, record, link, step, open, at, ctx }) {
   const choice = two ? glop.either('File', ['Working', 'Handed in'], one.live ? 'Working' : 'Handed in', to => glop.remember(key, { which: to })) : null;
   const shelf = () => [glop.shelf(all.map(m => ({ ...m, id: fileId(m), comments: notes(m).rows.filter(c => !c.resolved).length, href: at(`${step.id}/${fileId(m)}`) })), key, stands(collection)), beneath];
   const chosen = several && all.find(m => open === `${step.id}/${fileId(m)}`), over = chosen ? glop.popup(`file:${open}`, shut(part ? step.id : null), viewer(chosen)) : null;
-  const status = () => glop.property(collection.properties.find(p => p.id === 'status'), step.status, record, collection), title = part && el('span', { class: 'file-name' }, el('strong', {}, part.name));
+  const status = () => glop.property(collection.properties.find(p => p.id === 'status'), step.status, null, collection), title = part && el('span', { class: 'file-name' }, el('strong', {}, part.name));
   const p = one && !part ? viewer(one, { tools: choice }) : null;
   return {
-    file, over, fills: !!one, tools: p?.tools, body: one ? !part && [glop.filled(p), beneath] : all.length ? shelf() : [none(), beneath],
+    file, over, fills: !!one, tools: p?.above, body: one ? !part && [glop.filled(p), beneath] : all.length ? shelf() : [none(), beneath],
     tile: part && { ...(all[0] || { kind: 'nothing' }), live: false, id: step.id, name: part.name, status: step.status, comments: glop.remarks(link, record, step, () => true).rows.filter(c => !c.resolved).length, href: at(step.id) },
     popup: !part || !all.length || open !== step.id && !chosen ? null : [glop.popup(`part:${step.id}`, shut(null), several ? { key, kind: 'several', title, body: () => [noted(step), shelf()] } : viewer(one, { title, tools: choice }), { beside: status(), foot: several ? null : [noted(step), beneath] }), over],
   };
@@ -262,7 +252,7 @@ function waited(several, some) {
 function finding(key, { name, of, every, outcome, says, behind = [], instead }) {
   const more = behind.flat().filter(n => n && (n.nodeName !== 'DIV' || n.childNodes.length)), can = more.length, open = !!can && (glop.memory(key).open ?? outcome === 'fail');
   return el('article', { key, class: 'finding' + (open ? ' open' : '') + (can ? ' can' : '') },
-    el('h4', {}, can ? el('button', { type: 'button', 'aria-expanded': String(open), onclick: () => glop.remember(key, { open: !open }) }, glop.icon('right'), name) : name, of ? el('span', { class: 'soft', title: every }, of) : null),
+    el('h4', {}, can ? glop.fold(key, open, more, name) : name, of ? el('span', { class: 'soft', title: every }, of) : null),
     open && instead ? null : el('div', { class: 'says' }, says ? glop.text(says) : null), open ? el('div', { class: 'more' }, more) : null);
 }
 const by = v => el('p', { class: 'quiet' }, `Reviewed by ${v.by} (${v.kind})`), shots = (all, key) => all.length ? glop.shelf(all, key) : null;

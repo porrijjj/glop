@@ -178,11 +178,11 @@ function lens(scene, sheets, key) {
       const x = view.x + (b[0] + b[2] / 2) * size[0] * view.scale, y = view.y + (b[1] + b[3] / 2) * size[1] * view.scale;
       if (x < 0 || y < 0 || x > room[0] || y > room[1]) move(room[0] / 2 - x, room[1] / 2 - y);  // choosing a comment out of sight goes to it
     },
-    end() { ended = true; sizes.disconnect(); learned.delete(key); if (active === scene) activate(null); },
+    end() { ended = true; sizes.disconnect(); learned.delete(key); },
   };
   return me;
 }
-const zooms = (name, node) => `${name}, image. Drag to pan, ${wheeling(node)}`;
+const zooms = (name, node) => `${name}, image. Drag to pan${wheeling(node)}`;
 
 /* ---------- 3D ---------- */
 
@@ -337,25 +337,20 @@ function act(m, canvas) {
   return () => { over = true; };
 }
 
-/* Over a full size picture or model on a page the wheel scrolls the page, until you click or drag it. From then on it zooms, until you click elsewhere or press Escape. One that fills a popup or the whole screen has nothing around it to scroll, so there the wheel always zooms. */
-const free = node => !!node?.closest('dialog .full.fill, .full:fullscreen'), wheeling = node => free(node) ? 'scroll to zoom' : 'click then scroll to zoom, Escape to stop';
-let active = null;
-const activate = scene => { active?.classList.remove('active'); active = scene; active?.classList.add('active'); };
-const sceneAt = e => { const at = e.target.closest?.('.scene'); return free(at) ? null : at; };
-addEventListener('pointerdown', e => { const at = sceneAt(e); activate(at && (at === active || !e.target.closest('button, label, input, .divider')) ? at : null); }, true);
-addEventListener('wheel', e => { const at = sceneAt(e); if (at && at !== active) e.stopPropagation(); }, { capture: true, passive: true });
-/* The press that gives the wheel back does nothing else, so a dialog around the model stays open. */
+/* The wheel zooms a picture or a model that fills its space: on Main, in a popup or on the whole screen. One inside something you scroll, such as a document or what was found, leaves the wheel to that. */
+const zoomable = node => !node.closest('.inline') && !!node.closest('.full')?.matches('.fill, :fullscreen'), wheeling = node => zoomable(node) ? ', scroll to zoom' : '';
+addEventListener('wheel', e => { const at = e.target.closest?.('.stage, .lens'); if (at && !zoomable(at)) e.stopPropagation(); }, { capture: true, passive: true });
+/* Escape closes the open info first, so a dialog around it stays. */
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
   const info = [...([...document.querySelectorAll('dialog[open]')].at(-1) || document.querySelector('main')).querySelectorAll('.info')].at(-1);
-  if (active || info) e.preventDefault();
-  if (active) activate(null); else info?.querySelector('header button').click();
+  if (info) { e.preventDefault(); info.querySelector('header button').click(); }
 });
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) activate(null); glop.draw(); });
+document.addEventListener('fullscreenchange', () => glop.draw());
 
 /* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned, given another size or asked to go to a moment. It says how much room to leave at the bottom, and what has to show. */
 function stage(state, hears) {
-  const node = el('div', { class: 'stage' }), says = () => `${state.m.name}, 3D model. Drag to turn${state.bare ? '' : ', ' + wheeling(node)}`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
+  const node = el('div', { class: 'stage' }), says = () => `${state.m.name}, 3D model. Drag to turn${wheeling(node)}`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
   let canvas = sheet(), T, renderer, controls, camera, set, now, shown, mixer, action, resting = true, gridded = false, need = true, ball, focus, told = 0, how = 'Clay', quiet = false, only = null, applied = null, before = null;
   node.append(canvas, layer, note);
   const hush = run => { quiet = true; run(); controls.update(); quiet = false; };
@@ -400,7 +395,7 @@ function stage(state, hears) {
   /* Everything a model needs to be drawn, borrowed each time it wakes. The view it had stays. */
   function open() {
     const from = camera && { position: camera.position, target: controls.target };
-    set = borrow(T); renderer = set.renderer; set.canvas.setAttribute('aria-label', says()); swap(set.canvas); camera = new T.PerspectiveCamera(32, 1.5); controls = new T.OrbitControls(camera, canvas); if (state.bare) { controls.enableZoom = false; canvas.style.touchAction = 'pan-y'; }
+    set = borrow(T); renderer = set.renderer; set.canvas.setAttribute('aria-label', says()); swap(set.canvas); camera = new T.PerspectiveCamera(32, 1.5); controls = new T.OrbitControls(camera, canvas); if (state.bare) canvas.style.touchAction = 'pan-y';
     controls.addEventListener('change', () => { need = true; if (!quiet) { hears.moved(); hears.turned(me); } });
     set.s.add(now.model); paint(); size.observe(node); fit(); me.grid(gridded);
     if (from) { look(from); settle(); } else me.frame();
@@ -434,9 +429,9 @@ function stage(state, hears) {
   function pins() {
     const v = new T.Vector3();
     for (const p of layer.children) {
-      if (applied && !chosen()?.called.has(p._spot.object) || action && p._spot.time != null && Math.abs(action.time - p._spot.time) > 0.12) { p.hidden = true; continue; } // it is about a hidden object or another moment
+      if (applied && !chosen()?.called.has(p._spot.object) || p._spot.time != null && (p._spot.clip && p._spot.clip !== action?.getClip().name || action && Math.abs(action.time - p._spot.time) > 0.12)) { p.hidden = true; continue; } // it is about a hidden object, another animation or another moment
       v.fromArray(p._spot.position); const far = v.distanceTo(camera.position), way = v.clone().sub(camera.position).normalize(), hit = new T.Raycaster(camera.position, way).intersectObject(now.model, true)[0];
-      v.project(camera); p.style.left = (v.x + 1) * 50 + '%'; p.style.top = (1 - v.y) * 50 + '%'; p.hidden = v.z > 1; p.classList.toggle('behind', !!hit && hit.distance < far - ball.radius * 0.02);
+      v.project(camera); p.style.left = (v.x + 1) * 50 + '%'; p.style.top = (1 - v.y) * 50 + '%'; p.hidden = Math.max(Math.abs(v.x), Math.abs(v.y), v.z) > 1; p.classList.toggle('behind', !!hit && hit.distance < far - ball.radius * 0.02);
     }
   }
   function loop(own) {
@@ -509,7 +504,7 @@ function viewer(node, state) {
   const folded = () => { const on = rendering(); drawer.hidden = !on; tab.setAttribute('aria-expanded', on); };
   /* A model always stands clear of these choices, on however many lines they need at this width, so showing or hiding them never moves it. */
   const room = () => { if (state.bare) return 0; const was = drawer.hidden; drawer.hidden = false; const high = drawer.offsetHeight; drawer.hidden = was; return high + 3; };
-  const clips = el('select', { 'aria-label': 'Animation', onchange: () => choose(clips.value) });
+  const clips = el('select', { 'aria-label': 'Animation', onchange: () => { choose(clips.value); state.onaway?.(); } });
   const playback = footer(t => { pause(); seek(t); }, () => running ? pause() : start(), clips); playback.node.hidden = true;
   const long = () => Math.max(...stages.map(s => s.long()));
   const seek = t => { at = t; stages.forEach(s => s.seek(t)); playback.time(t, long()); };
@@ -517,7 +512,9 @@ function viewer(node, state) {
   const pause = () => { running = false; hold(); playback.face(false); };
   const start = () => { running = true; playback.face(true); run(); };
   const tick = now => { seek((at + Math.max(0, now - clock) / 1000) % long()); clock = now; frame = requestAnimationFrame(tick); };
-  const choose = name => { clips.value = name; stages.forEach(s => s.choose(name)); seek(0); };
+  /* A moment belongs to one animation, so the time bar has only those of the one that is chosen. */
+  const mark = () => { const clip = clips.value; playback.bar.update({ ...state, spots: state.spots?.filter(x => !x.spot.clip || x.spot.clip === clip), onpick: spot => state.onpick(clip ? { ...spot, clip } : spot) }); };
+  const choose = name => { clips.value = name; stages.forEach(s => s.choose(name)); seek(0); mark(); };
   /* One view shows all of everything, so sizes compare fairly. Until you turn it, it is fitted again to every new size. */
   let untouched = true;
   const reset = () => { untouched = true; stages.forEach(s => s.frame()); }, moved = () => { untouched = false; };
@@ -540,10 +537,13 @@ function viewer(node, state) {
       if (names.length) choose(!first && names.includes(was.clip) ? was.clip : names[0]);
       if (names.length && !first && clips.value === was.clip) { seek(Math.min(was.at, long())); if (was.running) start(); }
       if (first) reset();
-      if (!state.bare) tell(state.key, { objects: shared() }); alone();
+      if (!state.bare) tell(state.key, { objects: shared(), clips: names }); alone();
     },
     all: () => glop.remember(state.key, { only: null }),
-    moment(spot) { pause(); if (spot.clip && spot.clip !== clips.value && [...clips.options].some(o => o.value === spot.clip)) choose(spot.clip); seek(spot.time); },
+    moment(spot) {
+      pause(); if (spot.clip && spot.clip !== clips.value) { if (![...clips.options].some(o => o.value === spot.clip)) return; choose(spot.clip); }  // a newer save may not have it any more
+      seek(spot.time);
+    },
   }));
   const pair = state.pair && twin(stages.map(s => s.node), state.key), scene = el('div', { class: state.bare ? 'bare' : 'scene' }, pair ? pair.frame : stages[0].node, state.bare ? [] : el('div', { class: 'dock' }, tab, drawer));
   if (state.bare) { node.onpointerenter = () => { if (stages[0].long()) start(); }; node.onpointerleave = pause; }
@@ -556,7 +556,7 @@ function viewer(node, state) {
   });
   eye.observe(node);
   pair?.name(state.names);
-  return { reset, update(s) { state = { ...s, bare: state.bare, key: state.key }; each(s).forEach((x, i) => stages[i].update(x)); alone(); playback.bar.update(s); pair?.name(s.names); folded(); }, end() { hold(); learned.delete(state.key); eye.unobserve(node); coming.delete(node); if (active === scene) activate(null); stages.forEach(s => s.end()); } };
+  return { reset, update(s) { state = { ...s, bare: state.bare, key: state.key }; each(s).forEach((x, i) => stages[i].update(x)); alone(); mark(); pair?.name(s.names); folded(); }, end() { hold(); learned.delete(state.key); eye.unobserve(node); coming.delete(node); stages.forEach(s => s.end()); } };
 }
 
 /* ---------- sound and video ---------- */
@@ -642,8 +642,8 @@ const kindOf = m => ({ '3d': 'model', text: 'words' })[m.kind] || m.kind;
 /* Every file is shown by the one viewer: what you can do with it, and the file itself with its comments. A frame has the buttons in its header. Where a file fills its space, whatever is above it holds them. */
 const shown = (e, key) => e.currentTarget.closest('.full') || [...document.querySelectorAll('.full')].findLast(n => n._key === key);
 function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], apart }) {
-  const talk = notes && glop.talk(notes, m, key), from = original(seen), told = apart ? 'info:' + key : 'info', open = glop.memory(told), facts = about.map((m, i) => ({ m, side: about.length < 2 ? 'only' : i ? 'second' : 'first' })).filter(x => x.m.info);
-  return {
+  const talk = notes && glop.talk(notes, m, key, learned.get(key)?.clips), from = original(seen), told = apart ? 'info:' + key : 'info', open = glop.memory(told), facts = about.map((m, i) => ({ m, side: about.length < 2 ? 'only' : i ? 'second' : 'first' })).filter(x => x.m.info);
+  const its = {
     key, kind: kindOf(m), hint: talk?.hint, bubble: talk?.bubble, aside: talk?.aside, info: facts.filter(x => open[x.side]).map(x => known(x.m, x.side, () => glop.remember(told, { [x.side]: false }))), body: () => body({ ...talk?.state, only: glop.memory(key).only }),
     title: title || el('span', { class: 'file-name' }, el('strong', {}, seen.name), seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null),
     tools: [tools, choose(key),
@@ -652,8 +652,10 @@ function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], apar
       (TOOLS[m.kind]?.(key) || []).map(([name, label, run, off]) => button(name, label, e => run(shown(e, key).querySelector('.view')._live), off)),
       facts.map(({ m, side }) => { const label = side === 'only' ? 'File info' : `File info: ${m.name}`; return el('button', { key: 'info:' + side, type: 'button', class: 'plain', title: label, 'aria-label': label, 'aria-pressed': String(!!open[side]), onclick: () => glop.remember(told, { [side]: !open[side] }) }, icon('info')); }),
       from ? el('a', { class: 'button plain', ...from, 'aria-label': from.title }, icon('open')) : null,
-      ['image', 'gif', 'video', '3d'].includes(m.kind) && document.fullscreenEnabled ? button('full', 'Full screen', e => document.fullscreenElement ? document.exitFullscreen() : shown(e, key).requestFullscreen()) : null],
+      ['image', 'gif', 'video', '3d'].includes(m.kind) && document.fullscreenEnabled ? button('full', alone(key) ? 'Exit full screen' : 'Full screen', e => document.fullscreenElement ? document.exitFullscreen() : shown(e, key).requestFullscreen()) : null],
   };
+  /* What the row above a file shows. A button is in one place at a time, so this is empty while the header has them. */
+  return { ...its, above: alone(key) ? null : its.tools };
 }
 /* What is known about a file, over the edge of it: why it is there, what it is, what is in it from elsewhere and what made it. It stays open as you go from file to file. */
 const TYPES = { image: 'Image', gif: 'Animated GIF', video: 'Video', sound: 'Sound', '3d': '3D model', text: 'Text', file: 'Other file', 'web-video': 'Web video', 'web-page': 'Web page' };
@@ -680,11 +682,12 @@ function known(m, side, shut) {
 }
 /* `beside` follows the name, such as where a part stands. `close` is for a popup. */
 const header = (p, { beside, close } = {}) => el('header', { class: 'bar' }, p.title, beside, el('span', { class: 'push' }), el('div', { class: 'tools' }, p.tools), close ? button('close', 'Close', close) : null);
+/* The body has a key, so the file stays as you left it when the header comes or goes. */
 const inside = (p, head, how) => el('div', { class: ['full', p.kind, how].filter(Boolean).join(' '), key: p.key }, head,
-  el('div', { class: 'body' + (p.aside ? ' both' : '') }, p.body(), p.aside, p.info), p.hint ? el('p', { class: 'hint' }, p.hint) : null, p.bubble);
-const framed = p => inside(p, header(p));
+  el('div', { key: 'body', class: 'body' + (p.aside ? ' both' : ''), style: p.aside ? glop.edge.kept('comments') : null }, p.body(), p.aside, p.info), p.hint ? el('p', { class: 'hint' }, p.hint) : null, p.bubble);
+const framed = p => inside(p, header(p)), alone = key => document.fullscreenElement?._key === key;
 /* A file that fills all the space it is given, with nothing around it. With the whole screen to itself it needs its own header, since what held its buttons is out of sight. */
-glop.filled = p => inside(p, document.fullscreenElement?._key === p.key ? header(p) : null, 'fill');
+glop.filled = p => inside(p, alone(p.key) ? header(p) : null, 'fill');
 /* The one popup, for any card that holds a file. */
 glop.popup = (key, close, p, { beside, foot } = {}) => glop.dialog(key, close, 'zoom', inside(p, header(p, { beside, close }), 'fill'), foot);
 const view = (m, state, key) => m.kind === 'missing' ? el('div', { class: 'view', key }, absent(m, 'missing'))
