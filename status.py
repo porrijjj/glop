@@ -14,6 +14,9 @@ from jsonschema.exceptions import SchemaError
 from referencing import Registry, Resource
 
 ROOT = Path(__file__).resolve().parent
+WORST_FIRST = ("fail", "open", "pass")
+OLDER = "saved in an earlier format. Run convert.py on {} to update it."
+NEWER = "saved in a newer format than this core knows. Update the core to read it."
 
 
 class Invalid(ValueError):
@@ -56,12 +59,27 @@ def unique(rows, what):
     return [f"Duplicate {what}: {i}" for i in sorted({i for i in ids if ids.count(i) > 1})]
 
 
+def names(ids):
+    return ", ".join(ids)
+
+
 def confirm_area(area):
     shape("area", area)
-    stages = {s["id"] for s in area["stages"]}
-    found = unique(area["stages"], "stage") + unique(area["validations"], "validation") + unique(area["tools"], "tool")
+    types, tags = {t["id"]: t["stages"] for t in area["types"]}, {t["id"]: t["types"] for t in area["tags"]}
+    stages, used = {s["id"] for s in area["stages"]}, {s for t in area["types"] for s in t["stages"]}
+    found = [f for kind in ("type", "stage", "tag", "validation", "tool") for f in unique(area[f"{kind}s"], kind)]
+    found += [f"Type {t['id']}: unknown stage {s}, so add it to stages or remove it" for t in area["types"] for s in t["stages"] if s not in stages]
+    found += [f"Stage {s['id']} is not used by any type, so add it to a type or remove it" for s in area["stages"] if s["id"] not in used]
+    found += [f"Tag {t['id']}: unknown type {k}, so use {names(types)}" for t in area["tags"] for k in t["types"] if k not in types]
     for row in area["validations"] + area["tools"]:
-        found += [f"{row['name']}: unknown stage {s}" for s in row["stages"] if s not in stages]
+        at, own = row["name"], row["types"]
+        found += [f"{at}: unknown type {t}, so use {names(types)}" for t in own if t not in types]
+        found += [f"{at}: unknown stage {s}, so use {names(sorted(stages))}" for s in row["stages"] if s not in stages]
+        found += [f"{at}: unknown tag {t}{f', so use {names(tags)}' if tags else '; this area defines no tags, so remove it'}" for t in row.get("tags", []) if t not in tags]
+        # The rest only says something once every name is known.
+        found += [f"{at}: type {t} has none of stages {names(row['stages'])}, so remove {t} or add one of its stages" for t in own if t in types and not set(types[t]) & set(row["stages"])]
+        found += [f"{at}: stage {s} is not in any of its types ({names(own)}), so remove {s} or add a type that uses it" for s in row["stages"] if s in stages and not any(s in types.get(t, []) for t in own)]
+        found += [f"{at}: tag {t} does not support any of its types ({names(own)}), so remove {t} or add a type it supports" for t in row.get("tags", []) if t in tags and not set(tags[t]) & set(own)]
     for kind, schema in area.get("data", {}).items():
         try:
             Draft202012Validator.check_schema(schema)
@@ -71,41 +89,127 @@ def confirm_area(area):
         raise Invalid("\n".join(found))
 
 
+def confirm_format(asset, within="the project"):
+    """`within` is what to run convert.py on for this asset."""
+    number, wanted = asset.get("format") if isinstance(asset, dict) else None, validator("asset").schema["properties"]["format"]["const"]
+    if type(number) is int and 0 < number != wanted:  # nothing else in it can be judged by this format's rules
+        raise Invalid(OLDER.format(within) if number < wanted else NEWER)
+
+
+def confirm_type(area, asset):
+    """Its type and tags have to be ones the area has."""
+    types, tags = [t["id"] for t in area["types"]], {t["id"]: t["types"] for t in area["tags"]}
+    if asset["type"] not in types:
+        raise Invalid(f"Unknown asset type {asset['type']} for {area['id']}, so use {names(types)}")
+    own, found = asset.get("tags", []), []
+    for t in dict.fromkeys(own):
+        if t not in tags:
+            found.append(f"Unknown tag {t} for {area['id']}, so use {names(tags)}" if tags else f"Unknown tag {t}: {area['id']} defines no tags, so remove it")
+        elif asset["type"] not in tags[t]:
+            found.append(f"Tag {t} does not support type {asset['type']} (only {names(tags[t])}), so remove it")
+        if own.count(t) > 1:
+            found.append(f"Duplicate tag {t}, so list each tag only once")
+    if found:
+        raise Invalid("\n".join(found))
+
+
+def stages_of(area, asset):
+    """The stages this asset can go through, in the order its type gives them."""
+    pool = {s["id"]: s for s in area["stages"]}
+    return [pool[s] for t in area["types"] if t["id"] == asset["type"] for s in t["stages"]]
+
+
 def key(step):
-    return f"{step['part']}.{step['stage']}"
+    """What a step is called everywhere: its stage alone for the whole asset, part.stage for a part."""
+    return f"{step['part']}.{step['stage']}" if "part" in step else step["stage"]
+
+
+def handed_in(step):
+    """Everything a step's revision is about: its main files and their attachments."""
+    return step.get("files", []) + step.get("attachments", [])
+
+
+def enclosing(asset):
+    """Map each part to itself and everything it is inside, from the inside out. None is the whole asset."""
+    parents, out, found = {p["id"]: p.get("parent") for p in asset.get("parts", [])}, {None: [None]}, unique(asset.get("parts", []), "part")
+    for p in asset.get("parts", []):
+        chain, at = [], p["id"]
+        while at in parents and at not in chain:
+            chain.append(at)
+            at = parents[at]
+        if at in chain:
+            found.append(f"Part {p['id']} is inside itself, so correct its parent")
+        elif at is not None:
+            found.append(f"Part {p['id']}: unknown parent {at}")
+        out[p["id"]] = [*chain, None]
+    if found:
+        raise Invalid("\n".join(dict.fromkeys(found)))
+    return out
 
 
 def plan(area, asset):
-    """Map each step to the steps it waits for: the part's previous planned stage, plus `after`."""
-    order = [s["id"] for s in area["stages"]]
-    parts = {p["id"] for p in asset["parts"]}
-    steps = {key(s): s for s in asset["steps"]}
-    found = unique(asset["parts"], "part")
-    found += [f"Part {p['name']}: unknown parent {p['parent']}" for p in asset["parts"] if p.get("parent", p["id"]) not in parts]
+    """Map each step to the steps it waits for.
+
+    These rules need no words in the asset. `after` is only for anything beyond them.
+    - The same section's previous planned stage. If it has none, the previous planned stage of what it is inside.
+    - In the same stage, the parts inside it. So the whole asset comes last.
+    Each one leads to an earlier stage, or to a deeper part in the same stage. So without `after` they can never form a circle.
+    """
+    holds, inside = {s["id"]: s["holds"] for s in stages_of(area, asset)}, enclosing(asset)
+    order, steps, found = list(holds), {key(s): s for s in asset["steps"]}, []
     if len(steps) != len(asset["steps"]):
         found.append("Duplicate step in asset plan")
-    waits = {}
     for k, s in steps.items():
-        if s["part"] not in parts or s["stage"] not in order:
-            found.append(f"Step {k} references an unknown part or stage")
-            continue
-        earlier = [f"{s['part']}.{o}" for o in order[: order.index(s["stage"])] if f"{s['part']}.{o}" in steps]
-        waits[k] = sorted({*earlier[-1:], *s.get("after", [])})
-        found += [f"Step {k}: waits for unknown step {w}" for w in waits[k] if w not in steps]
+        if s.get("part") not in inside:
+            found.append(f"Step {k}: unknown part {s['part']}")
+        if s["stage"] not in order:
+            found.append(f"Step {k}: stage {s['stage']} is not in type {asset['type']}, so remove it or use {names(order)}")
+        elif s["stage"] not in steps:
+            found.append(f"Step {k}: stage {s['stage']} is not planned for the whole asset, so add a step for {s['stage']} on the whole asset first")
+        elif holds[s["stage"]] == "one":
+            if len(s.get("files", [])) > 1:
+                found.append(f"{k}: stage {s['stage']} holds only one main file, so keep one file in files and move any supporting files to attachments")
+            if len(s.get("live", [])) > 1:
+                found.append(f"{k}: stage {s['stage']} holds only one live file, so list only one file in live")
+        if "attachments" in s and "files" not in s:
+            found.append(f"{k}: attachments require a handed-in file, so hand in files first or remove attachments")
+        found += [f"Step {k}: waits for unknown step {w}" for w in s.get("after", []) if w not in steps]
     if found:
         raise Invalid("\n".join(found))
+
+    def planned(part, stage):
+        k = f"{part}.{stage}" if part else stage
+        return k if k in steps else None
+    waits = {k: set(s.get("after", [])) for k, s in steps.items()}
+    for k, s in steps.items():
+        sections, earlier = inside[s.get("part")], order[: order.index(s["stage"])]
+        before = next((b for section in sections for o in reversed(earlier) if (b := planned(section, o))), None)
+        if before:
+            waits[k].add(before)
+        around = next((a for section in sections[1:] if (a := planned(section, s["stage"]))), None)
+        if around:
+            waits[around].add(k)
+    waits = {k: sorted(w) for k, w in waits.items()}
     try:
         return steps, waits, list(TopologicalSorter(waits).static_order())
     except CycleError as e:
         raise Invalid(f"Circular step dependency: {' -> '.join(e.args[1])}") from None
 
 
+def made(step):
+    """One line for each file a step hands in. A file that turns from a main file into an attachment changes its line."""
+    return sorted(f"{f['path']} {f['sha256']}" for f in step.get("files", [])) + sorted(f"attachment {f['path']} {f['sha256']}" for f in step.get("attachments", []))
+
+
+def fingerprint(step):
+    return sha256("\n".join(made(step)).encode()).hexdigest()
+
+
 def revisions(steps, waits, order):
-    """A step's revision covers its files and everything upstream, so an upstream change reopens it."""
+    """A step's revision covers its files, their attachments and everything upstream, so an upstream change reopens it."""
     out = {}
     for k in order:
-        lines = sorted(f"{f['path']} {f['sha256']}" for f in steps[k].get("files", []))
-        lines += [f"{w} {out[w]}" for w in waits[k]]
+        lines = made(steps[k]) + [f"{w} {out[w]}" for w in waits[k]]
         out[k] = sha256("\n".join(lines).encode()).hexdigest()
     return out
 
@@ -114,7 +218,7 @@ def within_reach(steps, waits, order):
     """The files each step can be compared with: its own, and those of every step it is built on."""
     out = {}
     for k in order:
-        out[k] = {f["path"] for f in steps[k].get("files", [])}.union(*(out[w] for w in waits[k]))
+        out[k] = {f["path"] for f in handed_in(steps[k])}.union(*(out[w] for w in waits[k]))
     return out
 
 
@@ -123,24 +227,46 @@ def counted(asset, revision):
     return {**asset, "steps": [{k: v for k, v in s.items() if k != "report" or v["revision"] == revision[key(s)]} for s in asset["steps"]]}
 
 
+def validations_for(area, asset, step):
+    """The validations that apply to this step, by id and in the area's order. This is the only place that decides it."""
+    kind, tags = "part" if "part" in step else "whole", set(asset.get("tags", []))
+    return {v["id"]: v for v in area["validations"]
+            if asset["type"] in v["types"] and step["stage"] in v["stages"] and kind in v["on"] and ("tags" not in v or tags & set(v["tags"]))}
+
+
+def results_for(validations, step):
+    """The results that count here: those of a validation that applies, with the evidence it asks for. The others stay in the file, unused."""
+    return [r for r in step.get("report", {"results": []})["results"]
+            if r["validation"] in validations and ("evidence" in r or not validations[r["validation"]]["evidence"])]
+
+
+def worst(results):
+    """The worst outcome among these results, or None when there are none."""
+    return min((r["outcome"] for r in results), key=WORST_FIRST.index, default=None)
+
+
+def without_result(validations, step):
+    """The required validations that still need a result. One result can cover the whole step, or each main file has its own."""
+    about = {}
+    for r in results_for(validations, step):
+        about.setdefault(r["validation"], set()).add(r.get("file"))
+    files = {f["path"] for f in step.get("files", [])}
+    return [v for v, row in validations.items() if row["required"] and None not in about.get(v, set()) and (v not in about or files - about[v])]
+
+
 def report_problems(area, step, at, reach):
-    """A current approval has to be earned. Return every reason it was not. `reach` holds the files it can be compared with."""
-    report, rules = step["report"], area["approval"]
-    validations = {c["id"]: c for c in area["validations"] if step["stage"] in c["stages"]}
-    found, seen, listed = [], set(), {f["path"] for f in step.get("files", [])}
+    """What somebody has to correct. A changed type, tag or validation is never the reason, see `step_status`. `reach` holds the files it can be compared with."""
+    report, rules, called = step["report"], area["approval"], {v["id"]: v["name"] for v in area["validations"]}
+    found, seen, listed = [], set(), {f["path"] for f in handed_in(step)}
     for r in report["results"]:
         name = (r["validation"], r.get("file"), r.get("where"))
         if "file" in r and r["file"] not in listed:
             found.append(f"{at}: validation result references {r['file']}, which is not a file of this step")
-        if r["validation"] not in validations:
-            found.append(f"{at}: {r['validation']} does not apply to this stage")
-        elif validations[r["validation"]]["evidence"] and "evidence" not in r:
-            found.append(f"{at}: {validations[r['validation']]['name']} requires evidence")
         proof = {f["path"] for f in r.get("evidence", [])}
         found += [f"{at}: evidence {f['path']} compares against {f['against']}, which is not a file of this step, a step it is built on, or another evidence file of the same result"
                   for f in r.get("evidence", []) if "against" in f and f["against"] not in (reach | proof) - {f["path"]}]
         if name in seen:
-            found.append(f"{at}: {validations.get(r['validation'], {}).get('name', r['validation'])} reported twice for the same location")
+            found.append(f"{at}: {called.get(r['validation'], r['validation'])} reported twice for the same location")
         seen.add(name)
     review = report.get("review")
     if not review:
@@ -149,32 +275,33 @@ def report_problems(area, step, at, reach):
         found.append(f"{at}: maker cannot review their own work")
     if review["kind"] not in rules["by"]:
         found.append(f"{at}: review must be by {' or '.join(rules['by'])}")
-    if review["verdict"] == "approved":
-        outcomes = {r["outcome"] for r in report["results"]}
-        for c in (c for c in validations.values() if c["required"]):
-            about = [r.get("file") for r in report["results"] if r["validation"] == c["id"]]
-            if not about:
-                found.append(f"{at}: approved without required validation {c['name']}")
-            elif None not in about:  # nothing covers the whole step, so every file needs its own
-                found += [f"{at}: approved without required validation {c['name']} for {f}" for f in sorted(listed - set(about))]
-        if "fail" in outcomes:
-            found.append(f"{at}: approved with a failed validation result")
-        if "open" in outcomes and rules["open_results"] == "block":
-            found.append(f"{at}: approved with an open validation result")
-    return found
+    return found + [f"{at}: the review lists {v}, which has no result here, so remove it from the review" for v in review["validations"] if v not in {r["validation"] for r in report["results"]}]
 
 
-def step_status(step, revision, waiting):
-    report = step.get("report")
+def step_status(area, asset, step, revision, waiting):
+    """Where a step stands, and the required validations its approval does not cover.
+
+    An approval counts only while it is earned by the rules of today. Nothing in the asset is wrong when it is not, so it is never refused.
+    """
+    report, validations = step.get("report"), validations_for(area, asset, step)
     if waiting:
-        return "waiting"
+        return "waiting", []
     if "files" not in step:
-        return "ready"
-    if report and report["revision"] != revision:
-        return "changed"
-    if report and (report.get("review", {}).get("verdict") == "needs changes" or any(r["outcome"] == "fail" for r in report["results"])):
-        return "needs changes"
-    return "approved" if report and "review" in report else "in review"
+        return "ready", []
+    if not report:
+        return "in review", []
+    if report["revision"] != revision:
+        return "changed", []
+    results, review = results_for(validations, step), report.get("review")
+    outcomes = {v: worst(r for r in results if r["validation"] == v) for v in validations}
+    if review and review["verdict"] == "needs changes" or "fail" in outcomes.values():
+        return "needs changes", []
+    if not review:
+        return "in review", []
+    unsettled = {v for v, o in outcomes.items() if o == "open"} if area["approval"]["open_results"] == "block" else set()
+    lacking = {*without_result(validations, step), *unsettled}
+    reopened = [v for v, row in validations.items() if row["required"] and (v in lacking or v not in review["validations"])]
+    return "in review" if reopened or unsettled else "approved", reopened
 
 
 def own_data(area, asset):
@@ -193,9 +320,9 @@ def own_data(area, asset):
 
 
 def recorded(step):
-    """Every file a step lists: its own, and the evidence in its report."""
+    """Every file a step lists: its own, their attachments, and the evidence in its report."""
     report = step.get("report", {"results": []})
-    return step.get("files", []) + [f for r in [*report["results"], report.get("review", {})] for f in r.get("evidence", [])]
+    return handed_in(step) + [f for r in [*report["results"], report.get("review", {})] for f in r.get("evidence", [])]
 
 
 def digest(path):
@@ -226,33 +353,35 @@ def file_problems(asset, root, digest=digest):
                 yield line_endings_changed(key(s), f["path"]) if only_line_endings(path, f["sha256"]) else f"{key(s)}: {f['path']} does not match the recorded revision"
 
 
-def fork_problems(area, asset, out):
-    """Everything before the split stays exactly as the parent had it approved."""
-    fork = asset.get("fork")
+def fork_problems(area, asset):
+    """The files of everything before the split stay exactly as the parent had them. Whether they are still approved follows today's rules, like anywhere else."""
+    fork, steps = asset.get("fork"), {key(s): s for s in asset["steps"]}
     if not fork:
         return
     if fork["stage"] not in [s["id"] for s in area["stages"]]:
         yield f"Fork: unknown stage {fork['stage']}"
-        return
-    fixed = {key(s) for s in before(area, asset, fork["stage"])}
-    if fixed != set(fork["inherited"]):
-        yield f"Fork: steps before {fork['stage']} do not match inherited steps"
-    for k in sorted(fixed & set(fork["inherited"])):
-        if out[k]["revision"] != fork["inherited"][k] or out[k]["status"] != "approved":
+    for k, files in sorted(fork["inherited"].items()):
+        if k not in steps:
+            yield f"{k}: inherited from {fork['parent']['name']}, so put this step back"
+        elif fingerprint(steps[k]) != files:
             yield f"{k}: inherited from {fork['parent']['name']}. Fork again at this stage to edit it."
 
 
 def before(area, asset, stage):
-    order = [s["id"] for s in area["stages"]]
+    order = [s["id"] for s in stages_of(area, asset)]
     return [s for s in asset["steps"] if s["stage"] in order[: order.index(stage)]]
 
 
 def status(area, asset, root=None):
-    """Return {step: {status, revision, waiting}} or raise Invalid."""
+    """Return {step: {status, revision, waiting}} or raise Invalid. A step whose approval no longer covers every required validation also says which, as `reopened`."""
     confirm_area(area)
+    confirm_format(asset)
+    if isinstance(asset, dict) and asset.get("type") is None:
+        raise Invalid(f"Asset has no type, so set type to {' or '.join(t['id'] for t in area['types'])}")
     shape("asset", asset)
     if asset["area"] != area["id"]:
         raise Invalid(f"Asset belongs to {asset['area']}, expected {area['name']}")
+    confirm_type(area, asset)
     steps, waits, order = plan(area, asset)
     revision = revisions(steps, waits, order)
     now = counted(asset, revision)
@@ -260,6 +389,7 @@ def status(area, asset, root=None):
     for s in now["steps"]:
         if "report" in s:
             found += report_problems(area, s, key(s), reach[key(s)])
+    found += fork_problems(area, asset)
     if root:
         found += file_problems(now, root)
     if found:
@@ -267,11 +397,23 @@ def status(area, asset, root=None):
     out = {}
     for k in order:
         waiting = [w for w in waits[k] if out[w]["status"] != "approved"]
-        out[k] = {"status": step_status(steps[k], revision[k], waiting), "revision": revision[k], "waiting": waiting}
-    found = list(fork_problems(area, asset, out))
-    if found:
-        raise Invalid("\n".join(found))
+        stands, reopened = step_status(area, asset, steps[k], revision[k], waiting)
+        out[k] = {"status": stands, "revision": revision[k], "waiting": waiting, **({"reopened": reopened} if reopened else {})}
     return {k: out[k] for k in steps}
+
+
+def notes(area, asset, step, row):
+    """What a maker or reviewer should know about a step besides its status."""
+    validations, out = validations_for(area, asset, step), []
+    if row["waiting"]:
+        out.append(f"for {names(row['waiting'])}")
+    if "files" not in step or row["status"] == "changed":  # nothing recorded so far is about these files
+        return out
+    lacking = without_result(validations, step)
+    out += [f"needs {validations[v]['name']}{', with evidence' if validations[v]['evidence'] else ''}" for v in lacking]
+    out += [f"needs a review that covers {validations[v]['name']}" for v in row.get("reopened", []) if v not in lacking]
+    unused = [r["validation"] for r in step.get("report", {"results": []})["results"] if r not in results_for(validations, step)]
+    return out + [f"does not count {v}, which {'has no evidence' if v in validations else 'does not apply here'}" for v in dict.fromkeys(unused)]
 
 
 if __name__ == "__main__":
@@ -281,8 +423,9 @@ if __name__ == "__main__":
     ap.add_argument("--files", type=Path, metavar="ROOT", help="also confirm every listed file on disk")
     args = ap.parse_args()
     try:
-        result = status(read_json(args.area), read_json(args.asset), args.files)
+        area, asset = read_json(args.area), read_json(args.asset)
+        result = status(area, asset, args.files)
     except Invalid as e:
         raise SystemExit(f"Invalid\n{e}")
-    for name, row in result.items():
-        print(f"{name:20} {row['status']:14} {'for ' + ', '.join(row['waiting']) if row['waiting'] else ''}".rstrip())
+    for s in asset["steps"]:
+        print(f"{key(s):20} {result[key(s)]['status']:14} {'; '.join(notes(area, asset, s, result[key(s)]))}".rstrip())
