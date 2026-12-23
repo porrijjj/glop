@@ -35,7 +35,7 @@
           "about": {"type": "string"},
           "at": {"description": "When it last changed.", "type": "string"},
           "created": {"description": "When it first showed up.", "type": "string"},
-          "tone": {"description": "The colour of an event.", "enum": ["plain", "blue", "amber", "green", "red"]},
+          "tone": {"description": "The colour of an event.", "enum": ["faint", "plain", "blue", "amber", "green", "red"]},
           "cover": {"type": "object"},
           "files": {"type": "array", "items": {"type": "object"}},
           "properties": {"description": "By property id. A choice can hold a list of them.", "type": "object"},

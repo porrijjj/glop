@@ -324,7 +324,7 @@ def step_status(area, asset, step, revision, waiting):
     if waiting:
         return "waiting", []
     if "files" not in step:
-        return "ready", []
+        return "in progress" if step.get("live") else "to do", []
     if not report:
         return "in review", []
     if not current(step, revision):

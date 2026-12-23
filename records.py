@@ -15,10 +15,11 @@ from info import Info, fact, updated
 from media import linked
 from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, key, line_endings_changed, listed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, worst
 
-TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "ready": "blue", "waiting": "plain", "approved": "green"}
+# From least to most: several steps together have the first of these that any of them has. `faint` is a lighter gray than `plain`.
+TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "in progress": "blue", "to do": "plain", "waiting": "faint", "approved": "green"}
 # Statuses people look for together: ticking one of these in a filter ticks its choices. `invalid` is a record with a problem that hides its status.
 GROUPS = [{"id": "not-approved", "name": "Not approved", "choices": [*(s for s in TONES if s != "approved"), "invalid"]},
-          {"id": "to-work-on", "name": "To work on", "choices": ["needs changes", "ready"]}, {"id": "to-review", "name": "To review", "choices": ["in review", "changed"]}]
+          {"id": "needs-work", "name": "Needs work", "choices": ["needs changes", "in progress", "to do"]}, {"id": "to-review", "name": "To review", "choices": ["in review", "changed"]}]
 PICTURE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")  # ![what it shows](picture.png), as the page reads it
 SHELF = re.compile(r"^```[ \t]*files[ \t]*\n(.*?)(?:^```|\Z)", re.MULTILINE | re.DOTALL)  # a file shelf in the text, one [name](path) on each line
 LINE = re.compile(r"^[ \t]*\[[^\]]*\]\(([^)]+)\)[ \t]*$", re.MULTILINE)
