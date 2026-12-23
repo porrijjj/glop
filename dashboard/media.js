@@ -164,6 +164,18 @@ function studio(T, renderer) {
   } };
 }
 const painter = (T, canvas) => { const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !canvas }); r.toneMapping = T.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; return r; };
+/* All it takes to draw a model full size is slow to make and slow to give back: the page stands still until the browser is done with it. So a model that rests leaves it to the next one that wakes. */
+const spare = [];
+function borrow(T) {
+  for (let set; set = spare.pop();) if (!set.renderer.getContext().isContextLost()) return set;
+  const canvas = el('canvas', { tabindex: 0 }), renderer = painter(T, canvas);
+  return { canvas, renderer, made: {}, ...studio(T, renderer) };
+}
+function giveBack(set) {
+  if (spare.length < 4) return spare.push(set);
+  for (const x of Object.values(set.made).flat()) { x.matcap?.dispose(); x.dispose(); }
+  set.renderer.dispose(); set.renderer.forceContextLoss();
+}
 
 /* Small pictures share one painter, because a browser allows only a few. */
 let small, line = Promise.resolve();
@@ -220,12 +232,12 @@ const ROOM = 48;
 /* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned or asked to go to a moment. */
 function stage(state, hears) {
   const says = () => `${state.m.name}, 3D model. Drag to turn, click then scroll to zoom, Escape to stop`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
-  let canvas = sheet(), T, renderer, controls, camera, set, now, shown, mixer, action, resting = true, gridded = false, need = true, ball, focus, told = 0, how = 'Clay', quiet = false, made = {};
+  let canvas = sheet(), T, renderer, controls, camera, set, now, shown, mixer, action, resting = true, gridded = false, need = true, ball, focus, told = 0, how = 'Clay', quiet = false;
   const node = el('div', { class: 'stage' }, canvas, layer, note);
   const hush = run => { quiet = true; run(); controls.update(); quiet = false; };
   const paint = () => {
     if (!renderer) return;
-    const look = SURFACES[how] && (made[how] ??= SURFACES[how](T));
+    const look = SURFACES[how] && (set.made[how] ??= SURFACES[how](T));
     now.model.traverse(o => { if (o.isMesh) o.material = Array.isArray(look) ? look[o.userData.part % look.length] : look || o.userData.own; });
     set.shadow(how !== 'Silhouette'); need = true;
   };
@@ -249,10 +261,10 @@ function stage(state, hears) {
     canvas.after(next); if (held) next.focus({ preventScroll: true });
     canvas.remove(); canvas = next;
   }
-  /* Everything a model needs to be drawn, made again each time it wakes. The view it had stays. */
+  /* Everything a model needs to be drawn, borrowed each time it wakes. The view it had stays. */
   function open() {
     const from = camera && { position: camera.position, target: controls.target };
-    swap(sheet()); renderer = painter(T, canvas); set = studio(T, renderer); camera = new T.PerspectiveCamera(32, 1.5); controls = new T.OrbitControls(camera, canvas);
+    set = borrow(T); renderer = set.renderer; set.canvas.setAttribute('aria-label', says()); swap(set.canvas); camera = new T.PerspectiveCamera(32, 1.5); controls = new T.OrbitControls(camera, canvas);
     controls.addEventListener('change', () => { need = true; if (!quiet) hears.turned(me); });
     set.s.add(now.model); paint(); size.observe(node); fit(); me.grid(gridded);
     if (from) { look(from); settle(); } else me.frame();
@@ -265,11 +277,11 @@ function stage(state, hears) {
     const last = sheet(); last.width = canvas.width; last.height = canvas.height; last.getContext('2d').drawImage(canvas, 0, 0);
     swap(last); free();
   }
-  /* Gives back everything the browser holds for drawing. The model can be drawn again later. */
+  /* Leaves what it was drawn with to the next one. The model can be drawn again later. */
   function free() {
-    size.disconnect(); controls?.dispose(); if (now) throwAway(now.model);
-    for (const x of Object.values(made).flat()) { x.matcap?.dispose(); x.dispose(); }
-    renderer?.dispose(); renderer?.forceContextLoss(); renderer = set = null; made = {};
+    size.disconnect(); controls?.dispose(); if (now) { set?.s.remove(now.model); throwAway(now.model); }
+    if (set) giveBack(set);
+    renderer = set = null;
   }
   const look = from => hush(() => { camera.position.copy(from.position); controls.target.copy(from.target); });
   /* What is around a model fits the newest save. The view stays, unless the save made the model so big that you would be inside it or so small that you would lose it. Then you look from the same side, as far back as it needs. */
@@ -340,6 +352,12 @@ function stage(state, hears) {
   return me;
 }
 
+/* A browser draws only a few models at once, so each one wakes as you come near it and rests when you leave. Those that leave go first, so those that come can use what they left. */
+const coming = new WeakMap(), eye = new IntersectionObserver(rows => {
+  const last = new Map(rows.map(r => [r.target, r.isIntersecting]));
+  for (const near of [false, true]) for (const [node, is] of last) if (is === near) coming.get(node)?.(near);
+}, { scrollMargin: '300px' });
+
 /* One set of controls for one model, or for two that turn and play together. */
 function viewer(node, state) {
   const each = s => s.pair || [s];
@@ -381,15 +399,13 @@ function viewer(node, state) {
   node.append(scene, ...pair ? [pair.ends] : [], playback);
   folded();
   const broken = each(state).map((s, i) => careful(state.pair ? stages[i].node : node, () => each(state)[i].m));  // alone, its controls go too
-  /* A browser draws only a few models at once, so each one wakes as you come near it and rests when you leave. */
-  const eye = new IntersectionObserver(rows => {
-    const near = rows.at(-1).isIntersecting;
+  coming.set(node, near => {
     stages.forEach(s => near ? s.wake() : s.rest());
     if (!near) hold(); else if (running) run();  // a movement goes on from where it was
-  }, { scrollMargin: '300px' });
+  });
   eye.observe(node);
   pair?.name(state.names);
-  return { reset, update(s) { state = s; if (s.covered) pause(); each(s).forEach((x, i) => stages[i].update(x)); bar.update(s); pair?.name(s.names); folded(); }, end() { hold(); eye.disconnect(); if (active === scene) activate(null); stages.forEach(s => s.end()); } };
+  return { reset, update(s) { state = s; if (s.covered) pause(); each(s).forEach((x, i) => stages[i].update(x)); bar.update(s); pair?.name(s.names); folded(); }, end() { hold(); eye.unobserve(node); coming.delete(node); if (active === scene) activate(null); stages.forEach(s => s.end()); } };
 }
 
 /* ---------- sound and video ---------- */
