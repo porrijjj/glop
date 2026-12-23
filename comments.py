@@ -11,9 +11,10 @@ Comments never change a step's status. Only a review does.
 import argparse
 import json
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
-from disk import when, write
+from disk import alone, when, write
 from status import Invalid, digest, key, read_json, shape, unique
 
 ANSWERS = ("reply", "resolve", "reopen")
@@ -39,6 +40,15 @@ def save(asset_file, rows):
     doc = {"format": 1, "comments": rows}
     confirm(doc)
     write(Path(asset_file).with_name("comments.json"), json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+
+
+@contextmanager
+def changing(asset_file):
+    """The comments, while nobody else can change them. It holds the asset's own file, so nothing extra is left beside it."""
+    if not Path(asset_file).is_file():
+        raise Invalid(f"there is no {asset_file}")
+    with alone(asset_file):
+        yield read(asset_file)
 
 
 def pasted(text):
@@ -75,7 +85,15 @@ def apply(comment, what, words):
 
 def add(asset_file, new, by):
     """Save pasted comments and answers. Return both, without the ones that were already there."""
-    rows, asset = read(asset_file), read_json(asset_file)
+    with changing(asset_file) as rows:
+        added, answered = merge(rows, read_json(asset_file), new, by)
+        if added or answered:
+            save(asset_file, rows + added)
+    return added, answered
+
+
+def merge(rows, asset, new, by):
+    """Put new answers on the comments they answer. Return the new comments and answers."""
     shape("asset", asset)
     new = [{**r, "by": r.get("by", by)} for r in new]
     shape("comments", {"format": 1, "comments": [r for r in new if "answer" not in r]})
@@ -100,22 +118,20 @@ def add(asset_file, new, by):
             found.append(f"{row['id']}: another comment already has this id")
     if found:
         raise Invalid("\n".join(found))
-    if added or answered:
-        save(asset_file, rows + added)
     return added, answered
 
 
 def answer(asset_file, comment_id, what, by, text):
-    rows = read(asset_file)
-    row = next((c for c in rows if c["id"] == comment_id), None)
-    if not row:
-        raise Invalid(f"no comment {comment_id}")
-    if what == "resolve" and "resolved" in row:
-        raise Invalid(f"{comment_id} is already resolved")
-    if what == "reopen" and "resolved" not in row:
-        raise Invalid(f"{comment_id} is still open")
-    apply(row, what, said(by, text))
-    save(asset_file, rows)
+    with changing(asset_file) as rows:
+        row = next((c for c in rows if c["id"] == comment_id), None)
+        if not row:
+            raise Invalid(f"no comment {comment_id}")
+        if what == "resolve" and "resolved" in row:
+            raise Invalid(f"{comment_id} is already resolved")
+        if what == "reopen" and "resolved" not in row:
+            raise Invalid(f"{comment_id} is still open")
+        apply(row, what, said(by, text))
+        save(asset_file, rows)
 
 
 def clock(seconds):

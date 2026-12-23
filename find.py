@@ -5,11 +5,12 @@ Followed folders can be anywhere. The list stays on this computer, because it ho
 """
 import json
 import os
-from hashlib import sha256
 import stat
+from contextlib import contextmanager
+from hashlib import sha256
 from pathlib import Path
 
-from disk import write
+from disk import alone, write
 from status import Invalid, read_json
 
 SKIP = {".git", ".glop", "dist", ".venv", "venv", "node_modules", "__pycache__", ".cache", ".ruff_cache", ".pytest_cache"}
@@ -36,11 +37,17 @@ def followed(project):
     return [Folder((Path(project) / r["path"]).resolve(), r["name"], True, Path(project) / ".glop" / "logs") for r in rows]
 
 
-def save(project, folders):
+@contextmanager
+def changing(project):
+    """The followed folders, while nobody else can change them. Whatever is in the list afterwards is saved."""
     home = Path(project) / ".glop"
-    write(home / ".gitignore", "*\n")
-    rows = [{"path": f.path.as_posix(), "name": f.name} for f in folders]
-    write(home / "follow.json", json.dumps(rows, indent=2, ensure_ascii=False) + "\n")
+    home.mkdir(exist_ok=True)
+    with alone(home / "following"):
+        write(home / ".gitignore", "*\n")
+        folders = followed(project)
+        yield folders
+        rows = [{"path": f.path.as_posix(), "name": f.name} for f in folders]
+        write(home / "follow.json", json.dumps(rows, indent=2, ensure_ascii=False) + "\n")
 
 
 def follow(project, path, name=None):
@@ -49,18 +56,20 @@ def follow(project, path, name=None):
         raise SystemExit(f"{path} is not a folder")
     if Path(project).resolve().is_relative_to(path):
         raise SystemExit("That folder holds the whole project. Follow something smaller.")
-    others, name = [f for f in followed(project) if f.path != path], name or path.name or path.as_posix()
-    if name in [f.name for f in others]:
-        raise SystemExit(f"Another followed folder is called {name}. Give this one its own --name.")
-    save(project, [*others, Folder(path, name)])
+    name = name or path.name or path.as_posix()
+    with changing(project) as folders:
+        folders[:] = [f for f in folders if f.path != path]
+        if name in [f.name for f in folders]:
+            raise SystemExit(f"Another followed folder is called {name}. Give this one its own --name.")
+        folders.append(Folder(path, name))
 
 
 def unfollow(project, path):
     path = Path(path).resolve()
-    rows = followed(project)
-    if path not in [f.path for f in rows]:
-        raise SystemExit(f"{path} is not followed")
-    save(project, [f for f in rows if f.path != path])
+    with changing(project) as folders:
+        if path not in [f.path for f in folders]:
+            raise SystemExit(f"{path} is not followed")
+        folders[:] = [f for f in folders if f.path != path]
 
 
 def leads_away(entry):
