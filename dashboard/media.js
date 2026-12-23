@@ -712,9 +712,7 @@ glop.compare = (a, b, names, key, how) => framed(glop.pair(a, b, names, key, how
 
 /* ---------- small, on a card ---------- */
 
-const hover = (node, on, off) => { const over = node.closest('.card, .tile, .side li') || node; over.addEventListener('pointerenter', on); over.addEventListener('pointerleave', off); };
-/* A click on one thing that counts as a click on another, in a new tab if asked. */
-const through = (e, to) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
+const hover = (node, on, off) => { const over = node.closest('.card, .tile') || node; over.addEventListener('pointerenter', on); over.addEventListener('pointerleave', off); };
 const COVER = {
   image: (node, { m }) => { const img = photo(m, { alt: '', loading: 'lazy' }); node.append(img); watched(img, node, () => m); return { update: s => { m = s.m; if (img.getAttribute('src') !== s.m.src) img.src = s.m.src; }, end: () => letGo(img) }; },
   /* Anything that moves shows a still first frame, so a wall of cards stays calm, and moves while you point at its card. */
@@ -739,7 +737,7 @@ const COVER = {
     hover(node, () => { clearTimeout(wait); wait = setTimeout(() => { stop ??= act(m, c); }, 80); }, () => { clearTimeout(wait); if (stop) { stop(); stop = null; shot(m).then(rest); } });
     /* The picture lies above the card's own link so it can be dragged. A plain click still opens the card, in a new tab if asked. */
     c.onpointerdown = e => { down = [e.clientX, e.clientY]; };
-    c.onclick = e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; through(e, c.closest('.card, .tile')?.querySelector('h3 :is(a, button), .open')); };
+    c.onclick = e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; glop.through(e, c.closest('.card, .tile')?.querySelector('h3 :is(a, button), .open')); };
     const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { eye.disconnect(); draw(); } }, { scrollMargin: '200px' });
     eye.observe(node); node.prepend(c); node.append(sign);
     return { update: s => { if (s.m.sha256 !== m.sha256) { m = s.m; draw(); } }, end: () => { eye.disconnect(); clearTimeout(wait); stop?.(); } };
@@ -765,17 +763,14 @@ glop.words = (m, key) => el('div', { class: 'page' }, written(m, (path, says) =>
 const SEEN = ['image', 'gif', 'video', 'sound', '3d', 'web-video', 'web-page', 'text'];
 const leave = m => { const to = original(m); return el('a', { class: 'open', ...to, 'aria-label': `${to.title}: ${m.name}` }); };
 /* `comments` is how many of them are open. Its name opens it too, since a click on the wave of a sound plays it. */
-glop.tile = (m, key, open) => el('figure', {}, el('div', { class: 'tile' }, open, glop.cover(m, key)), el('figcaption', { onclick: open ? e => through(e, e.currentTarget.parentNode.querySelector('.open')) : null }, m.name, m.comments ? el('span', { class: 'talked' }, icon('comment', `${m.comments} open ${m.comments === 1 ? 'comment' : 'comments'}`), String(m.comments)) : null));
-/* What needs you comes first, and what is done comes last. */
-const TURN = { 'needs changes': 0, 'in review': 1, approved: 3 }, turn = c => TURN[c.id] ?? 2;
+glop.tile = (m, key, open) => el('figure', {}, el('div', { class: 'tile' }, open, glop.cover(m, key)), el('figcaption', { onclick: open ? e => glop.through(e, e.currentTarget.parentNode.querySelector('.open')) : null }, m.name, m.comments ? el('span', { class: 'talked' }, icon('comment', `${m.comments} open ${m.comments === 1 ? 'comment' : 'comments'}`), String(m.comments)) : null));
 /* With `stands`, the statuses there are, the files come in a group for each status, the maker's own first. Then everything has a picture, also what cannot be seen. */
 glop.shelf = (files, key, stands) => {
   files = files.map((m, i) => ({ ...seenAs(m), key: `${key}:${m.id ?? i}` }));
   const open = (m, kind, ...inside) => el('button', { type: 'button', class: kind, 'aria-label': `Open ${m.name}`, onclick: () => glop.zoom(m) }, inside);
   const way = m => m.kind === 'nothing' ? null : m.href ? el('a', { class: 'open', href: m.href, 'aria-label': `Open ${m.name}` }) : m.kind.startsWith('web-') ? leave(m) : open(m, 'open');
   const tiles = rows => rows.length ? el('div', { class: 'tiles' }, rows.map(m => glop.tile(m, m.key, way(m)))) : null;
-  if (stands) return el('div', { class: 'shelf' }, [{ id: 'live', name: 'Working', tone: 'blue' }, ...[...stands].sort((a, b) => turn(a) - turn(b))].map(c => [c, files.filter(m => (m.live ? 'live' : m.status) === c.id)]).filter(([, own]) => own.length)
-    .map(([c, own]) => glop.group(`${key}:${c.id}`, { ...c, count: own.length }, tiles(own))));
+  if (stands) return el('div', { class: 'shelf' }, glop.groups(key, [{ id: 'live', name: 'Working', tone: 'blue' }, ...glop.turns(stands)].map(c => ({ ...c, rows: files.filter(m => (m.live ? 'live' : m.status) === c.id) })), tiles));
   const rest = files.filter(m => !SEEN.includes(m.kind));
   return el('div', { class: 'shelf' }, tiles(files.filter(m => SEEN.includes(m.kind))),
     rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, m.kind === 'missing' ? el('span', { class: 'soft' }, `${m.name} is missing`) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);

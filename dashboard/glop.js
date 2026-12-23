@@ -177,17 +177,12 @@ glop.find = link => {
   const record = collection?.records.find(r => r.id === link.slice(cut + 1));
   return record ? { name, collection, record, link } : null;
 };
-/* The records a tab asked for, before the viewer's own search. */
+/* The records a tab asked for, before anyone searches or filters them. */
 glop.pick = tab => {
   const c = glop.collection(tab.data);
   if (!c) return null;
   const want = Object.entries(tab.filter || {}).map(([k, v]) => [k, [v].flat()]);
-  let rows = c.records.filter(r => want.every(([k, v]) => [r.properties[k]].flat().some(own => v.includes(own))));
-  if (tab.sort) {
-    const down = tab.sort[0] === '-', k = tab.sort.replace(/^-/, ''), of = r => r[k] ?? r.properties[k] ?? '';
-    rows = [...rows].sort((a, b) => (of(a) < of(b) ? -1 : of(a) > of(b) ? 1 : 0) * (down ? -1 : 1));
-  }
-  return { collection: c, rows };
+  return { collection: c, rows: c.records.filter(r => want.every(([k, v]) => [r.properties[k]].flat().some(own => v.includes(own)))) };
 };
 
 /* ---------- views, widgets and slots: core and extensions add them the same way ---------- */
@@ -204,7 +199,7 @@ function adder(from) {
   };
   return Object.freeze({
     /* Every view says what you do in it. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one centered column.
-       { fills: true } also gives a view the height of the window. It scrolls inside. */
+       { fills: true } also gives a view the height of the window. It scrolls inside. { name, icon } is how the switch shows it in a tab with several. */
     view: put(views, 'view'), widget: put(widgets, 'widget'),
     /* Show a widget in one of core's slots, on records this extension published. */
     fill(slot, n) {
@@ -225,15 +220,16 @@ glop.widget = (name, ctx) => {
   return w ? glop.safe('Widget failed', () => boxed(w.from, w.run(ctx, w.from ? lent : glop))) : glop.broken(`Missing widget: ${name}`);
 };
 glop.slot = (slot, ctx) => (slots.get(slot) || []).filter(s => !s.from || ctx.data?.split('.')[0] === s.from).map(s => glop.widget(s.widget, ctx));
-/* A tab is its view. How it lies in the window follows from what the view says. */
-glop.lies = tab => { const v = views.get(tab.view); return v?.kind === 'read' ? 'reading' : v?.fills ? 'fills' : null; };
+/* A tab shows its records in one view at a time. An open record is always in the list, and otherwise it is the view you chose last, or the first. */
+glop.shows = (tab, key) => { const mine = glop.lasting.get('view:' + key); return glop.place().on && tab.views.includes('list') ? 'list' : tab.views.includes(mine) ? mine : tab.views[0]; };
+glop.views = tab => tab.views.map(id => ({ id, name: views.get(id)?.name || id, icon: views.get(id)?.icon || 'grid' }));
 glop.view = (tab, page) => {
-  const key = `${page}/${tab.id}`, v = views.get(tab.view), found = tab.data ? glop.pick(tab) : null;
-  let body;
-  if (!v) body = glop.broken(`Missing view: ${tab.view}`);
-  else if (tab.data && !found) body = el('p', { class: 'empty' }, `No data for ${tab.data}. The skill that publishes it may not be installed.`);
-  else body = glop.safe(`${tab.name || 'View'} failed`, () => boxed(v.from, v.run({ key, tab, data: tab.data, ...found, options: tab.options || {} }, v.from ? lent : glop)));
-  return el('div', { key, class: 'shows' }, body);
+  const key = `${page}/${tab.id}`, name = glop.shows(tab, key), v = views.get(name), found = tab.data ? glop.pick(tab) : null, ctx = { key, tab, data: tab.data, ...found, options: tab.options || {} };
+  const { bar, ...seen } = found ? glop.narrow(ctx, name) : {};
+  const body = !v ? glop.broken(`Missing view: ${name}`)
+    : tab.data && !found ? el('p', { class: 'empty' }, `No data for ${tab.data}. The skill that publishes it may not be installed.`)
+    : glop.safe(`${tab.name || 'View'} failed`, () => boxed(v.from, v.run({ ...ctx, ...seen }, v.from ? lent : glop)));
+  return el('div', { key, class: 'shows' }, bar, el('div', { key: name, class: 'room' + (v?.fills ? ' fills' : v?.kind === 'read' ? ' reading' : ''), 'data-place': `${key}/${name}` }, body));
 };
 
 /* ---------- layout ---------- */
@@ -253,13 +249,17 @@ addEventListener('keydown', e => { if (e.key === 'Tab') delete document.document
 /* ---------- drawing the whole thing, and noticing changes ---------- */
 
 let waiting = false;
+const left = {}, LEFT = '.room, .room [data-place]:not(.under, nav)';
 glop.draw = () => {
   if (waiting) return;
   waiting = true;
   setTimeout(() => {
     waiting = false;
     const root = document.getElementById('app'), next = el('div', { id: 'app' }, glop.safe('Could not render this page', glop.frame));
+    for (const n of root.querySelectorAll(LEFT)) left[n.dataset.place] = [n.scrollLeft, n.scrollTop];
     morph(root, next);
+    /* A view you come back to is where you left it. */
+    for (const n of root.querySelectorAll(LEFT)) { if (!n._been && left[n.dataset.place]) n.scrollTo(...left[n.dataset.place]); n._been = true; }
     document.querySelectorAll('dialog:not([open])').forEach(d => d.showModal());
   });
 };

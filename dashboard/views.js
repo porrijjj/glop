@@ -3,12 +3,42 @@ glop.extend((add, glop) => {
 'use strict';
 const { el, icon } = glop;
 
-/* Search and filters above a view. Each tab remembers its own. A choice says which `types` it goes with, so choosing a type leaves only the tags and stages that do, and lets go of any other that was chosen. `beside` follows the filters. */
+/* ---------- one collection, in any view: they share the toolbar, the groups and how a record opens ---------- */
+
 const holds = (r, id, v) => [r.properties[id]].flat().includes(v), chosen = (label, value, all, run, off) => el('select', { 'aria-label': label, value, disabled: off, onchange: e => run(e.target.value) }, all.map(([id, name]) => el('option', { value: id }, name)));
 /* As wide as its longest choice, whichever one is picked. */
 const filter = (select, names) => el('span', { class: 'filter', 'data-choices': names.join('\n') }, select);
-function narrow(ctx, hint = `Find ${/^[aeiou]/.test(one(ctx.collection)) ? 'an' : 'a'} ${one(ctx.collection)}`, beside) {
-  const { key, tab, collection, rows } = ctx, mine = glop.memory(key), picks = Object.fromEntries(Object.entries(mine.picks || {}).filter(([, v]) => v));
+const one = c => glop.one(c.name), many = glop.many;
+
+/* What records have to show and sort by, one column each: `of` is what orders them, `show` draws it, `says` names both ways, from the top first, and `up` is for one that starts from the bottom. Something without a value always comes last. */
+const RECENT = ['Newest first', 'Oldest first'], LETTERS = ['Z to A', 'A to Z'], date = at => at ? glop.time(at, 'date') : null;
+const LEADS = ['approved', 'at', 'created', 'name'], TABLE = { asset: ['status', 'type', 'tags', 'approved'] };
+function columnOf(p, { collection, rows }) {
+  const value = r => r.properties[p.id], show = r => { const v = glop.property(p, value(r), r, collection); return Array.isArray(v) ? el('div', { class: 'pills' }, v) : v; };
+  if (p.kind === 'choice') { const several = rows.some(r => Array.isArray(value(r))); return { id: p.id, name: several ? many(p.name) : p.name, show, up: true, says: ['Descending', 'Ascending'], of: several ? null : r => { const at = glop.choices(p, r.properties.board).findIndex(c => c.id === value(r)); return at < 0 ? null : at; } }; }
+  if (p.kind === 'share') return { id: p.id, name: p.name, brief: true, says: p.id === 'approved' ? ['Most approved first', 'Least approved first'] : ['Highest first', 'Lowest first'], of: value, show: r => value(r) == null ? null : `${Math.round(value(r) * 100)}%` };
+  if (p.kind === 'number') return { id: p.id, name: p.name, brief: true, says: ['Highest first', 'Lowest first'], of: value, show: r => value(r)?.toLocaleString() };
+  if (p.kind === 'date') return { id: p.id, name: p.name, brief: true, says: RECENT, up: true, of: value, show: r => value(r) ? date(value(r) + 'T00:00') : null };
+  return { id: p.id, name: p.name, says: LETTERS, up: true, of: value, show: value };
+}
+const columnsOf = ctx => [{ id: 'name', name: 'Name', says: LETTERS, up: true, of: r => r.name }, ...glop.placed(ctx.collection).map(p => columnOf(p, ctx)),
+  { id: 'at', name: 'Updated', brief: true, says: RECENT, of: r => r.at, show: r => date(r.at) }, { id: 'created', name: 'Created', brief: true, says: RECENT, of: r => r.created, show: r => date(r.created) }].filter(c => ctx.rows.some(r => (c.of || c.show)(r) != null));
+/* The order you chose, or the one the tab asks for. The toolbar and the table's headings change the same one. */
+function sorted(ctx, columns) {
+  const kept = 'sort:' + ctx.key, able = columns.filter(c => c.of), asked = ctx.tab.sort || (able.some(c => c.id === 'at') ? '-at' : 'name'), mine = glop.lasting.get(kept, null) || { by: asked.replace(/^-/, ''), down: asked[0] === '-' };
+  const by = able.find(c => c.id === mine.by) || able[0], down = mine.down ?? !by.up, set = (id, down) => glop.lasting.set(kept, { by: id, down: down ?? !able.find(c => c.id === id).up });
+  const order = (a, b) => typeof a === 'string' ? a.localeCompare(b, undefined, { numeric: true }) : a - b, lead = c => (LEADS.indexOf(c.id) + 1) || LEADS.length + 1, menu = able.toSorted((a, b) => lead(a) - lead(b)).map(c => [c.id, c.name]);
+  return {
+    by, down, set, value: by.brief ? by.show : () => null,
+    rows: rows => rows.toSorted((a, b) => (by.of(a) == null) - (by.of(b) == null) || (by.of(a) == null ? 0 : order(by.of(a), by.of(b)) * (down ? -1 : 1)) || order(a.name, b.name)),
+    controls: able.length > 1 ? el('span', { class: 'sort' }, filter(chosen('Sort', by.id, menu, id => set(id)), menu.map(m => m[1])),
+      el('button', { type: 'button', title: by.says[down ? 0 : 1], 'aria-label': by.says[down ? 0 : 1], onclick: () => set(by.id, !down) }, icon(down ? 'descending' : 'ascending'))) : null,
+  };
+}
+/* What every view of a tab is given: the records left after search and filters, in order, and the toolbar that says so. It is the same bar in the same place whichever view is under it, and a tab with several views has the switch at its end.
+   A choice says which `types` it goes with, so choosing a type leaves only the tags and stages that do, and lets go of any other that was chosen. */
+glop.narrow = (ctx, shown) => {
+  const { key, tab, collection, rows } = ctx, mine = glop.memory(key), picks = Object.fromEntries(Object.entries(mine.picks || {}).filter(([, v]) => v)), log = collection.type === 'event', hint = log ? 'Filter activity' : `Find ${/^[aeiou]/.test(one(collection)) ? 'an' : 'a'} ${one(collection)}`;
   const words = (mine.search || '').toLowerCase().split(/\s+/).filter(Boolean);
   const said = r => [r.name, r.about, ...collection.properties.map(p => p.kind === 'choice' ? glop.chosen(p, r).map(c => c.name) : r.properties[p.id])].join(' ').toLowerCase();
   const found = rows.filter(r => Object.entries(picks).every(([k, v]) => holds(r, k, v)) && words.every(w => said(r).includes(w)));
@@ -16,120 +46,93 @@ function narrow(ctx, hint = `Find ${/^[aeiou]/.test(one(ctx.collection)) ? 'an' 
   const filters = (tab.choose || []).map(id => collection.properties.find(p => p.id === id)).filter(Boolean), used = p => (p.choices || []).filter(c => rows.some(r => holds(r, p.id, c.id)));
   const fits = (p, type) => used(p).filter(c => p.id === 'type' || !type || (!c.types || c.types.includes(type)) && rows.some(r => holds(r, p.id, c.id) && (!('type' in r.properties) || holds(r, 'type', type))));
   const pick = (id, v) => { const next = { ...picks, [id]: v }; for (const p of filters) if (next[p.id] && !fits(p, next.type).some(c => c.id === next[p.id])) next[p.id] = ''; glop.remember(key, { picks: next }); };
-  const bar = el('div', { class: 'toolbar' },
+  const columns = log || !rows.length ? [] : columnsOf(ctx), sort = columns.length ? sorted(ctx, columns) : null, views = glop.views(tab);
+  const change = to => { glop.lasting.set('view:' + key, to); if (to !== 'list') glop.go({ on: null, step: null, sub: null, file: null }); };
+  const bar = el('div', { key: 'toolbar', class: 'toolbar' },
+    el('label', { class: 'search' }, icon('search'), el('input', { type: 'search', placeholder: hint, 'aria-label': hint, value: mine.search || '', oninput: e => glop.remember(key, { search: e.target.value }) })),
     filters.map(p => {
       const all = used(p), here = fits(p, picks.type), named = p.name.toLowerCase(), every = p.all || `All ${/[^su]s$/.test(named) ? named : many(named)}`;
       if (all.length < 2 && !picks[p.id]) return null;
       return filter(chosen(p.name, picks[p.id] || '', [['', every], ...(p.choices || []).filter(c => here.includes(c) || c.id === picks[p.id]).map(c => [c.id, c.name])], v => pick(p.id, v), !here.length && !picks[p.id]), [every, ...all.map(c => c.name)]);
-    }), beside,
-    el('label', { class: 'search' }, icon('search'), el('input', { type: 'search', placeholder: hint, 'aria-label': hint, value: mine.search || '', oninput: e => glop.remember(key, { search: e.target.value }) })),
-    el('span', { class: 'count', role: 'status' }, `${found.length === rows.length ? '' : `${found.length} of `}${rows.length} ${collection.type === 'event' ? (rows.length === 1 ? 'event' : 'events') : rows.length === 1 ? one(collection) : many(one(collection))}`));
-  const none = found.length ? null : el('p', { class: 'empty' }, !rows.length ? collection.type === 'event' ? 'No activity yet.' : `No ${many(one(collection))} yet.`
-    : collection.type === 'event' ? 'No matches.' : picks.type && Object.keys(picks).length === 1 && !words.length ? `No ${many(one(collection))} of this type.` : `No matching ${many(one(collection))}.`);
-  return { found, bar, none };
-}
-const one = c => glop.one(c.name), many = glop.many;
+    }), sort?.controls,
+    el('span', { class: 'count', role: 'status' }, `${found.length === rows.length ? '' : `${found.length} of `}${rows.length} ${log ? (rows.length === 1 ? 'event' : 'events') : rows.length === 1 ? one(collection) : many(one(collection))}`),
+    views.length > 1 ? glop.either('View', views, shown, change) : null);
+  const none = found.length ? null : el('p', { class: 'empty' }, !rows.length ? log ? 'No activity yet.' : `No ${many(one(collection))} yet.`
+    : log ? 'No matching activity.' : picks.type && Object.keys(picks).length === 1 && !words.length ? `No ${many(one(collection))} of this type.` : `No matching ${many(one(collection))}.`);
+  return { bar, none, sort, columns, rows: sort ? sort.rows(found) : found, pictured: rows.some(r => r.cover) };
+};
+/* The groups a tab asks for, in the order of its choices, and what fits none of them last. */
+const split = ({ collection, tab, rows }) => {
+  const by = collection.properties.find(p => p.id === tab.group), all = by ? glop.choices(by, tab.filter?.board) : [];
+  return [...by && glop.placed(collection)[0] === by ? glop.turns(all) : all, ...by ? [{ id: '', name: `No ${by.name.toLowerCase()}` }] : []].map(c => ({ ...c, rows: rows.filter(r => c.id ? holds(r, by.id, c.id) : !all.some(c => holds(r, by.id, c.id))) }));
+};
+const parts = (ctx, draw) => ctx.tab.group ? glop.groups(ctx.key, split(ctx), draw) : ctx.rows.length ? draw(ctx.rows) : null;
 
-add.view('cards', ctx => {
-  const { found, bar, none } = narrow(ctx);
-  return el('div', {}, bar, none, el('div', { class: 'cards' }, found.map(r => glop.card(ctx, r))));
-}, { kind: 'work' });
+add.view('grid', ctx => el('div', {}, ctx.none, parts(ctx, rows => el('div', { class: 'cards' }, rows.map(r => glop.card(ctx, r))))), { kind: 'work', name: 'Grid', icon: 'grid' });
 
-/* Columns come from any choice property. Tasks use their column, assets could use their status. */
+/* One board. Its columns come from any property with choices: tasks use their column, assets could use their status. */
 add.view('board', ctx => {
   const { key, tab, collection } = ctx, id = tab.group || 'column', by = collection.properties.find(p => p.id === id);
   if (!by?.choices) return glop.broken(`Board view requires a choice property; ${collection.name} has none named ${id}`);
-  const only = tab.filter?.[id] && [tab.filter[id]].flat(), { found, bar } = narrow(ctx);
-  const all = glop.choices(by, tab.filter?.board), columns = all.filter(c => !only || only.includes(c.id));
-  const lost = found.filter(r => !all.some(c => c.id === r.properties[id]));
-  return el('div', {}, bar, lost.map(r => glop.card(ctx, r)), el('div', { class: 'board', 'data-place': key, style: `--columns:${columns.length}` }, columns.map(c => {
-    const rows = found.filter(r => r.properties[id] === c.id);
-    return el('section', { key: c.id, class: 'column', 'aria-label': c.name }, el('h3', {}, glop.status(c.name, c.tone), el('span', { class: 'soft' }, String(rows.length))),
-      el('div', { class: 'stack', 'data-place': `${key}/${c.id}` }, rows.length ? rows.map(r => glop.card(ctx, r)) : el('p', { class: 'soft' }, `No ${many(one(collection))}`)));
-  })));
-}, { kind: 'work', fills: true });
+  const only = tab.filter?.[id] && [tab.filter[id]].flat(), all = split({ ...ctx, tab: { ...tab, group: id } }), lost = all.pop().rows, columns = all.filter(c => !only || only.includes(c.id));
+  return el('div', {}, lost.map(r => glop.card(ctx, r)), el('div', { class: 'board', 'data-place': key, style: `--columns:${columns.length}` }, columns.map(c =>
+    el('section', { key: c.id, class: 'column', 'aria-label': c.name }, el('h3', {}, glop.status(c.name, c.tone), el('span', { class: 'soft' }, String(c.rows.length))),
+      el('div', { class: 'stack', 'data-place': `${key}/${c.id}` }, c.rows.length ? c.rows.map(r => glop.card(ctx, r)) : el('p', { class: 'soft' }, `No ${many(one(collection))}`))))));
+}, { kind: 'work', fills: true, name: 'Board', icon: 'board' });
 
-add.view('list', ctx => {
-  const { found, bar, none } = narrow(ctx);
-  return el('div', {}, ctx.rows.length ? bar : null, none, found.length ? el('ul', { class: 'rows' }, found.map(r => el('li', { key: r.id },
-    el('h3', {}, r.detail || r.files || r.activity ? el('a', { href: glop.linkTo(`${ctx.data}/${r.id}`) }, r.name) : r.name), r.about ? el('p', {}, glop.plain(r.about)) : null, glop.properties(ctx.collection, r, ctx.tab.card?.properties)))) : null);
-}, { kind: 'read' });
+/* A click on a heading sorts by it, and another click turns it around. The headings and the names stay in view. */
+add.view('table', ctx => {
+  const { key, sort, collection } = ctx, wanted = TABLE[collection.type], columns = ctx.columns.filter(c => !wanted || !collection.properties.some(p => p.id === c.id) || wanted.includes(c.id));
+  const head = c => { const on = sort.by === c; return el('th', { scope: 'col', 'aria-sort': on ? sort.down ? 'descending' : 'ascending' : null }, !c.of ? c.name : el('button', { type: 'button', title: on ? null : `Sort by ${c.name}`, onclick: () => on ? sort.set(c.id, !sort.down) : sort.set(c.id) }, c.name, on ? icon(sort.down ? 'down' : 'up') : null)); };
+  const drawn = rows => el('table', {}, el('thead', {}, el('tr', {}, columns.map(head))), el('tbody', {}, rows.map(r => glop.tableRow(ctx, r, columns))));
+  return el('div', {}, ctx.none || el('div', { class: 'table', 'data-place': key + '/rows' }, parts(ctx, drawn)));
+}, { kind: 'work', fills: true, name: 'Table', icon: 'table' });
 
 /* Everything that happened, newest first. */
-add.view('log', ctx => {
-  const { found, bar, none } = narrow(ctx, 'Filter activity'), shown = glop.memory(ctx.key).more || 60;
-  return el('div', { class: 'log' }, bar, none, glop.log(found.slice(0, shown), true),
-    found.length > shown ? el('button', { type: 'button', onclick: () => glop.remember(ctx.key, { more: shown + 100 }) }, 'Show older') : null);
-}, { kind: 'read' });
+add.view('timeline', ({ key, rows, none }) => {
+  const shown = glop.memory(key).more || 60;
+  return el('div', { class: 'happened' }, none, glop.timeline(rows.slice(0, shown), true),
+    rows.length > shown ? el('button', { type: 'button', onclick: () => glop.remember(key, { more: shown + 100 }) }, 'Show older') : null);
+}, { kind: 'read', name: 'Timeline', icon: 'clock' });
 
-/* The list stands beside the open record. The small picture of a sound plays it, and anywhere else on a row opens it. Its edge can be dragged, and it can be put away. In a narrow window it starts put away and opens over the record. */
+/* The records down the left side and the open one beside them. The edge between them can be dragged. In a narrow window there is room for one of the two, so an open record takes the place of the list and has a way back. */
 const slim = matchMedia('(max-width: 820px)'), LIST = 'list', NARROWEST = 200;
 slim.onchange = () => glop.draw();
-const list = change => change ? glop.lasting.set(LIST, { ...list(), ...change }) : glop.lasting.get(LIST, {});
-let openOver = null;  // the tab whose list lies over its record
-const openList = key => { openOver = key; glop.draw(); };
-document.addEventListener('pointerdown', e => { if (openOver && !e.target.closest('.side')) openList(null); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && openOver) openList(null); });
-/* The same button is in the list's heading, and beside the record's title while the list is away. Whichever is left keeps the focus. */
-const folder = (key, over, open) => {
-  const says = open ? 'Collapse list' : 'Expand list';
-  return el('button', { type: 'button', class: 'plain fold', title: says, 'aria-label': says, 'aria-expanded': String(open), onclick: e => { const here = e.currentTarget.closest('.browse'); over ? openList(open ? null : key) : list({ folded: open }); setTimeout(() => here.querySelector('.fold')?.focus({ preventScroll: true })); } }, icon('side'));
-};
 function edge() {
-  const set = (node, w) => node.closest('.browse').style.setProperty('--list', w + 'px'), wide = node => node.closest('.side').offsetWidth, most = node => node.closest('.browse').clientWidth / 2;
-  const keep = (node, w) => w < NARROWEST - 40 ? list({ folded: true }) : list({ width: Math.round(Math.max(NARROWEST, Math.min(most(node), w))) });
+  const set = (node, w) => node.closest('.list').style.setProperty('--list', w + 'px'), wide = node => node.closest('.side').offsetWidth, most = node => node.closest('.list').clientWidth / 2;
+  const keep = (node, w) => glop.lasting.set(LIST, { width: Math.round(Math.max(NARROWEST, Math.min(most(node), w))) });
   return el('div', { class: 'edge', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize list', title: 'Resize list', tabindex: 0,
     onpointerdown: e => { if (e.button) return; e.preventDefault(); const n = e.currentTarget; n.setPointerCapture(e.pointerId); n._from = wide(n) - e.clientX; },
     onpointermove: e => { const n = e.currentTarget; if (n.hasPointerCapture(e.pointerId)) set(n, n._from + e.clientX); },
     onpointerup: e => { const n = e.currentTarget; if (n.hasPointerCapture(e.pointerId)) keep(n, n._from + e.clientX); },
-    ondblclick: () => list({ width: null }),
+    ondblclick: () => glop.lasting.set(LIST, {}),
     onkeydown: e => { const way = { ArrowLeft: -20, ArrowRight: 20 }[e.key]; if (way) { e.preventDefault(); keep(e.currentTarget, wide(e.currentTarget) + way); } } });
 }
-/* What a list can be sorted by: where that is in a record, how the row shows it, what each way is called, and whether it starts from the top. Something without a value always comes last. */
-const date = at => glop.time(at, 'date'), RECENT = ['Newest first', 'Oldest first'];
-const SORTS = {
-  Progress: { of: r => r.properties.approved, show: n => `${Math.round(n * 100)}%`, says: ['Most approved first', 'Least approved first'] },
-  Updated: { of: r => r.at, show: date, says: RECENT }, Created: { of: r => r.created, show: date, says: RECENT },
-  Name: { of: r => r.name, says: ['Z to A', 'A to Z'], up: true },
-};
-function sorted(ctx) {
-  const kept = 'sort:' + ctx.key, able = Object.keys(SORTS).filter(k => ctx.rows.some(r => SORTS[k].of(r) != null)), mine = glop.lasting.get(kept, {}), by = able.includes(mine.by) ? mine.by : able.includes('Updated') ? 'Updated' : 'Name';
-  const { of, show, says, up } = SORTS[by], down = mine.down ?? !up, order = (a, b) => typeof a === 'string' ? a.localeCompare(b, undefined, { numeric: true }) : a - b;
-  return {
-    rows: rows => rows.toSorted((a, b) => (of(a) == null) - (of(b) == null) || (of(a) == null ? 0 : order(of(a), of(b)) * (down ? -1 : 1)) || order(a.name, b.name)),
-    value: r => show && of(r) != null ? el('span', { class: 'value' }, show(of(r))) : null,
-    controls: able.length > 1 ? el('span', { class: 'sort' }, filter(chosen('Sort', by, able.map(k => [k, k]), by => glop.lasting.set(kept, { by })), able),
-      el('button', { type: 'button', title: says[down ? 0 : 1], 'aria-label': says[down ? 0 : 1], onclick: () => glop.lasting.set(kept, { by, down: !down }) }, icon(down ? 'descending' : 'ascending'))) : null,
-  };
-}
-/* A link can lead to an asset far down the list, so another open asset brings its row into view. Otherwise the list stays where you put it. */
+/* A link can lead to a record far down the list, so another open one brings its row into view. Otherwise the list stays where you put it. */
 const followed = new Map(), follow = () => {
-  const row = document.querySelector('.side li:has([aria-current])'), a = row?.getBoundingClientRect(), b = row?.parentNode.getBoundingClientRect(), off = row && (a.top + a.bottom) / 2;
-  if (row && (off < b.top || off > b.bottom)) row.parentNode.scrollTop += off - (b.top + b.bottom) / 2;
+  const row = document.querySelector('.side li:has([aria-current])'), list = row?.closest('.along'), a = row?.getBoundingClientRect(), b = list?.getBoundingClientRect(), off = row && (a.top + a.bottom) / 2;
+  if (row && (off < b.top || off > b.bottom)) list.scrollTop += off - (b.top + b.bottom) / 2;
 };
-add.view('browse', ctx => {
-  const sort = sorted(ctx), { found: some, bar, none } = narrow(ctx, undefined, sort.controls), found = sort.rows(some), { width, folded } = list(), over = slim.matches, open = over ? openOver === ctx.key : !folded, place = glop.place();
-  const record = ctx.rows.find(r => r.id === place.on) || found[0];
-  if (open && record && followed.get(ctx.key) !== record.id) { followed.set(ctx.key, record.id); queueMicrotask(follow); }
-  /* Over the record, the list covers the title's own button, which keeps its place so the title never moves. */
-  const away = open && !over ? null : folder(ctx.key, over, false);
-  if (away && open) away.inert = true;
-  return el('div', { class: 'browse' + (open ? '' : ' folded') + (over ? ' atop' : ''), style: width ? `--list:${width}px` : null },
-    open ? el('nav', { key: 'side', class: 'side', 'aria-label': ctx.collection.name }, el('header', {}, el('h2', {}, ctx.collection.name), folder(ctx.key, over, true)), bar, none,
-      el('ul', { 'data-place': ctx.key + '/list' }, found.map(r => el('li', { key: r.id }, r.cover ? glop.cover(r.cover, 'side:' + r.id) : el('div', { class: 'thumb' }, icon('shapes')),
-        el('a', { class: 'named', href: glop.address({ ...place, on: r.id, file: null }), 'aria-current': r === record ? 'true' : null, onclick: () => { if (openOver) openList(null); } }, el('span', { class: 'name' }, r.name, r.detail?.fork ? icon('fork', `Forked from ${r.detail.fork.parent.name}`) : null), glop.properties(ctx.collection, r, ['status'])),
-        r.problems?.length ? el('span', { class: 'bad' }, icon('failed', 'Breaks a rule')) : null, sort.value(r)))), over ? null : edge()) : null,
-    record ? glop.detail({ name: ctx.data, collection: ctx.collection, record, link: `${ctx.data}/${record.id}` }, '', { away }) : away ? el('section', { class: 'record' }, el('header', { class: 'head' }, el('div', { class: 'title' }, away))) : null);
-}, { kind: 'work', fills: true });
+add.view('list', ctx => {
+  const { collection, sort } = ctx, { width } = glop.lasting.get(LIST, {}), narrow = slim.matches, place = glop.place(), all = glop.collection(ctx.data).records;
+  const record = all.find(r => r.id === place.on) || (narrow ? null : ctx.rows[0]), says = `Back to ${collection.name}`;
+  if (record && !narrow && followed.get(ctx.key) !== record.id) { followed.set(ctx.key, record.id); queueMicrotask(follow); }
+  const back = narrow ? el('a', { class: 'button plain back', href: glop.address({ page: place.page, tab: place.tab }), title: says, 'aria-label': says }, icon('left'), collection.name) : null;
+  return el('div', { class: 'list' + (narrow ? ' narrow' : ''), style: width ? `--list:${width}px` : null },
+    narrow && record ? null : el('nav', { key: 'side', class: 'side', 'aria-label': collection.name }, el('div', { class: 'along', 'data-place': ctx.key + '/along' }, ctx.none,
+      parts(ctx, rows => el('ul', {}, rows.map(r => glop.listRow(ctx, r, r === record, sort.value(r)))))), narrow ? null : edge()),
+    record ? glop.detail({ name: ctx.data, collection, record, link: `${ctx.data}/${record.id}` }, '', { back }) : null);
+}, { kind: 'work', fills: true, name: 'List', icon: 'list' });
+
 /* ---------- one record ---------- */
 
-/* The title and every row of tabs under it stay put, and the rest scrolls under them. `list` is given beside a list: its title is always up there, after the button that brings the list back. */
+/* The title and every row of tabs under it stay put, and the rest scrolls under them. `list` is given in a list: its title is always up there, after the way back when there is one. */
 glop.detail = (found, mark, list) => {
   const { record, link } = found, d = record.detail?.steps && record.detail, titled = d || list;
   let open = {};
   const body = glop.safe('Could not display this record', () => { if (!d) return plain(found, titled); open = asset(found, mark); return open.body; });
   return el('section', { key: link, class: 'record' },
-    titled || list?.away ? el('header', { class: 'head' }, el('div', { class: 'title' }, list?.away || null, titled ? el('h2', {}, record.name, d?.fork ? el('span', { title: glop.forked(record) }, icon('fork', glop.forked(record))) : null) : null), open.rows) : null,
+    titled ? el('header', { class: 'head' }, el('div', { class: 'title' }, list?.back || null, el('h2', {}, record.name, d?.fork ? el('span', { title: glop.forked(record) }, icon('fork', glop.forked(record))) : null)), open.rows) : null,
     open.page === 'fills' ? body : el('div', { class: 'under', 'data-place': mark + link + (open.at || '') }, el('article', { class: 'detail' + (d && open.page !== 'ticket' ? ' asset' : '') }, body)), open.over);
 };
 
@@ -145,7 +148,7 @@ function plain({ collection, record, link, name }, titled) {
     linked.length ? el('section', {}, el('h3', {}, 'Assets'), el('div', { class: 'cards small' }, linked.map(([l, f]) => f ? glop.card({ data: f.name, collection: f.collection, tab: { card: { about: false, properties: ['status'] } } }, f.record) : el('p', { class: 'soft', key: l }, `${l.replace('.assets/', ': ')} is not in this project`)))) : null,
     glop.slot('detail', ctx),
     glop.foot(glop.properties(collection, record, SHOWN[collection.type]?.(collection)), dates(record)),
-    record.activity ? el('section', { class: 'activity' }, el('header', {}, el('h3', {}, 'Activity'), glop.stands(collection, record)), record.activity.length ? glop.log(record.activity) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
+    record.activity ? el('section', { class: 'activity' }, el('header', {}, el('h3', {}, 'Activity'), glop.stands(collection, record)), record.activity.length ? glop.timeline(record.activity) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
 }
 
 const dates = r => r.at ? el('p', { class: 'dates' }, r.created ? el('span', {}, 'Created ', glop.time(r.created, 'full')) : null, el('span', {}, 'Updated ', glop.time(r.at, 'full')), origin(r)) : null;
@@ -245,8 +248,7 @@ function validated(d, link, all) {
   const rows = [...ran, ...each.flatMap(v => yet(v.id, v.name, v.proves, left(v.id), ({ step: s, key, of, ctx, file }) => named(s.validations, v.id).results.map((r, i) => result(r, `${key}:${v.id}:${i}`, ctx, file, true, of)))),
     ...yet('review', 'Review', null, own.filter(({ step: s }) => !s.reviewed), ({ step: s, key, of }) => s.report?.review ? [outdated(s.report.review, `${key}:review`, of)] : [])];
   return [said.length ? el('div', { class: 'ahead' }, said.map(([tone, text]) => tone === 'plain' ? el('p', { class: 'soft' }, text) : glop.notice(tone, text))) : null,
-    ...Object.entries(OUTCOME).map(([id, [name, tone]]) => [id, name, tone, rows.filter(([o]) => String(o) === id)]).filter(([, , , own]) => own.length)
-      .map(([id, name, tone, own]) => glop.group(`${link}/${stage}:${id}`, { name, tone, count: own.length, open: id !== 'pass' }, own.map(([, row]) => row)))];
+    ...glop.groups(`${link}/${stage}`, Object.entries(OUTCOME).map(([id, [name, tone]]) => ({ id, name, tone, open: id !== 'pass', rows: rows.filter(([o]) => String(o) === id) })), own => own.map(([, row]) => row))];
 }
 /* Everything one row still waits for, the whole asset last. A long list is cut short, and pointing at it shows the rest. */
 function waited(several, some) {
