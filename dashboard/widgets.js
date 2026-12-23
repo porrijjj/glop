@@ -1,0 +1,123 @@
+/* Small widgets every view is built from. */
+glop.extend((add, glop) => {
+'use strict';
+const { el } = glop;
+
+const ICONS = {
+  board: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z', check: 'm5 12.5 4.5 4.5L19 7.5', shapes: 'm12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+  wrench: 'M14.5 6.5a4 4 0 0 1 5-3l-2.7 2.7 1 2 2 1L22 6.500a4 4 0 0 1-5.500 4.500L8 19.500a2.100 2.100 0 0 1-3-3l8.500-8.500a4 4 0 0 1 1-1.500Z', clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', sound: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 10.500v3', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  fork: 'M6 8v8M18 8v1a3 3 0 0 1-3 3H9a3 3 0 0 0-3 3M8.500 5.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM20.500 5.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM8.500 18.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0Z',
+  refresh: 'M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6', search: 'm20 20-4.500-4.500M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z', down: 'm6 9 6 6 6-6', close: 'M6 6l12 12M18 6 6 18',
+  play: 'M8 5.500v13l10.500-6.500z', pause: 'M8 5.500v13M16 5.500v13', comment: 'M20 5H4v11h4v4l5-4h7z', target: 'M12 3v4M12 17v4M3 12h4M17 12h4M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z', reset: 'M4 11a8 8 0 1 1 2.300 6.300M4 5v6h6',
+  sun: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', left: 'm15 6-6 6 6 6', right: 'm9 6 6 6-6 6',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4', cross: 'M7 7l10 10M17 7 7 17', open: 'M12 7v6M12 16.500v.500', list: 'M8 6h12M8 12h12M8 18h12M4 6h.010M4 12h.010M4 18h.010', split: 'M12 3v18M4 6h5v12H4M20 6h-5v12h5', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+};
+glop.icon = (name, label) => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'icon');
+  label ? (s.setAttribute('role', 'img'), s.setAttribute('aria-label', label)) : s.setAttribute('aria-hidden', 'true');
+  p.setAttribute('d', ICONS[name] || ICONS.grid); s.append(p);
+  return s;
+};
+glop.icons = Object.keys(ICONS);
+
+glop.pill = (text, tone = 'plain') => el('span', { class: 'pill ' + tone }, text);
+
+/* "full" adds the year and time zone, for places where the exact moment matters. */
+glop.time = (at, how) => {
+  const d = new Date(at), full = how === 'full' ? { year: 'numeric', timeZoneName: 'short' } : {};
+  return el('time', { datetime: at, title: d.toLocaleString() }, d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', ...full }));
+};
+glop.clock = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+glop.size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+
+/* What a choice can be. Two boards may use one id for different things, so a task follows its own board. */
+glop.choices = (def, board) => {
+  const b = board && glop.feeds.project?.boards.find(b => b.id === board);
+  return (b && (def.id === 'column' ? b.columns : b.properties?.find(p => p.id === def.id)?.choices)) || def.choices || [];
+};
+/* A record can hold one choice or several. */
+glop.chosen = (def, record) => { const own = [record?.properties[def.id] ?? []].flat(); return glop.choices(def, record?.properties.board).filter(c => own.includes(c.id)); };
+
+/* One property, shown the way its kind calls for. */
+glop.property = (def, value, record) => {
+  if (value == null || value === '') return null;
+  if (def.kind === 'choice') { const all = glop.choices(def, record?.properties.board); return [value].flat().map(v => { const c = all.find(c => c.id === v); return glop.pill(c?.name || v, c?.tone); }); }
+  if (def.kind === 'share') return el('span', { class: 'share', title: `${def.name}: ${Math.round(value * 100)}%` }, el('span', { class: 'bar' }, el('i', { style: `width:${value * 100}%` })), Math.round(value * 100) + '%');
+  if (def.kind === 'date') return el('span', { class: 'fact' }, def.name + ' ' + new Date(value + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+  if (def.kind === 'number') return value ? el('span', { class: 'fact' }, `${value.toLocaleString()} ${def.name.toLowerCase()}`) : null;
+  return el('span', { class: 'fact' }, value);
+};
+const USUAL = { asset: ['live', 'status', 'stage', 'approved', 'comments'], task: [], file: ['folder'], event: ['kind'], tool: ['stages'], validation: ['stages', 'needed'] };
+glop.usual = collection => USUAL[collection.type]?.length ? USUAL[collection.type] : collection.properties.map(p => p.id).filter(id => id !== 'column' && id !== 'board');
+glop.properties = (collection, record, only) => {
+  const shown = (only || glop.usual(collection)).map(id => collection.properties.find(p => p.id === id)).filter(Boolean).flatMap(p => glop.property(p, record.properties[p.id], record)).filter(Boolean);
+  return shown.length ? el('div', { class: 'properties' }, shown) : null;
+};
+glop.problems = list => list?.length ? el('div', { class: 'notice red' }, el('strong', {}, 'This breaks a rule'), el('ul', {}, list.map(p => el('li', {}, p)))) : null;
+
+/* Text with a little formatting. Everything is added as text, so nothing written in a file can run here. */
+const INLINE = /(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|\[([^\]]+)\]\(((?:https?:\/\/|#)[^\s)]+)\)/g;
+function inline(text) {
+  const out = []; let last = 0;
+  for (const m of text.matchAll(INLINE)) {
+    out.push(text.slice(last, m.index));
+    out.push(m[1] ? el('code', {}, m[1].slice(1, -1)) : m[2] ? el('strong', {}, m[2]) : m[3] ? el('em', {}, m[3]) : el('a', { href: m[5], target: m[5][0] === '#' ? null : '_blank', rel: 'noopener' }, m[4]));
+    last = m.index + m[0].length;
+  }
+  return [...out, text.slice(last)];
+}
+glop.text = source => {
+  const out = [], lines = String(source || '').replace(/\r/g, '').split('\n');
+  for (let i = 0; i < lines.length;) {
+    const l = lines[i];
+    const run = (test, strip) => { const rows = []; while (i < lines.length && test.test(lines[i])) rows.push(lines[i++].replace(strip, '')); return rows; };
+    if (!l.trim()) { i++; continue; }
+    if (l.startsWith('```')) { const code = []; for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]); i++; out.push(el('pre', {}, code.join('\n'))); }
+    else if (/^#{1,4} /.test(l)) { out.push(el('h4', {}, inline(l.replace(/^#+ /, '')))); i++; }
+    else if (/^\s*[-*] /.test(l)) out.push(el('ul', {}, run(/^\s*[-*] /, /^\s*[-*] /).map(t => el('li', {}, inline(t)))));
+    else if (/^\s*\d+\. /.test(l)) out.push(el('ol', {}, run(/^\s*\d+\. /, /^\s*\d+\. /).map(t => el('li', {}, inline(t)))));
+    else if (l.startsWith('>')) out.push(el('blockquote', {}, inline(run(/^>/, /^> ?/).join(' '))));
+    else if (/^\|.*\|\s*$/.test(l)) {
+      const rows = run(/^\|/, /^$/).map(r => r.trim().slice(1, -1).split('|').map(c => c.trim())), body = rows.filter(r => !r.every(c => /^:?-+:?$/.test(c)));
+      out.push(el('div', { class: 'scroll' }, el('table', {}, body.map((r, n) => el('tr', {}, r.map(c => el(n ? 'td' : 'th', {}, inline(c))))))));
+    } else { const p = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4} |\s*[-*] |\s*\d+\. |>|```|\|)/.test(lines[i])) p.push(lines[i++]); if (!p.length) p.push(lines[i++]); out.push(el('p', {}, inline(p.join(' ')))); }
+  }
+  return el('div', { class: 'text' }, out);
+};
+glop.plain = source => String(source || '').replace(/^\s*[-*] /gm, '· ').replace(/[`*#>]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
+
+/* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. */
+glop.card = (ctx, record) => {
+  const { data, collection, panel = {} } = ctx, how = panel.card || {}, link = `${data}/${record.id}`, inner = { ...ctx, record };
+  return el('article', { key: link, class: 'card' + (record.problems?.length ? ' bad' : '') },
+    el('h3', {}, el('a', { href: glop.linkTo(link) }, record.name),
+      record.detail?.fork ? el('span', { class: 'soft', title: glop.forked(record) }, glop.icon('fork', 'Fork')) : null),
+    how.about !== false && record.about ? el('p', { class: 'about' }, glop.plain(record.about)) : null,
+    record.problems?.length ? el('p', { class: 'about red-text' }, record.problems[0]) : null,
+    how.cover !== false && record.cover ? el('div', { class: 'cover' }, glop.cover(record.cover, link)) : null,
+    (how.body || []).map(p => glop.widget(p, inner)), glop.slot('card', inner),
+    glop.foot(glop.properties(collection, record, how.properties), record.at ? el('p', { class: 'when' }, glop.time(record.at)) : null));
+};
+/* Pills and dates, always together and always last. */
+glop.foot = (...rows) => rows.some(Boolean) ? el('div', { class: 'foot' }, rows) : null;
+glop.forked = record => `Forked from ${record.detail.fork.parent.name} at ${record.detail.fork.stageName}`;
+
+/* Widgets a layout can add to a card by name. */
+add.widget('steps', ({ record }) => {
+  const d = record.detail;
+  return d?.stages ? el('div', { class: 'mini', role: 'img', 'aria-label': `${d.steps.filter(s => s.status === 'approved').length} of ${d.steps.length} steps approved` },
+    d.stages.map(s => { const own = d.steps.filter(x => x.stage === s.id); return own.length ? el('i', { class: own.every(x => x.status === 'approved') ? 'green' : own.some(x => x.status === 'needs changes') ? 'red' : own.some(x => x.files.length || x.live.length) ? 'blue' : '', title: s.name }) : null; })) : null;
+});
+add.widget('activity', ({ record }) => record.activity?.length ? el('p', { class: 'latest' }, glop.icon('clock'), record.activity[0].name) : null);
+add.widget('folder', ({ record }) => record.properties.folder ? el('p', { class: 'latest' }, glop.icon('folder'), record.properties.folder) : null);
+
+/* What happened, newest first. A log about many things also says which one each line is about. */
+glop.log = (events, many) => el('ol', { class: 'timeline' }, events.map(e => {
+  const from = many && glop.find(e.links?.[0]);
+  return el('li', { key: e.id, class: e.tone || 'plain' },
+    el('p', { class: 'kicker' }, glop.time(e.at, 'full'), from ? [' · ', el('a', { href: glop.linkTo(from.link) }, from.record.name)] : null, e.properties.by ? ` · ${e.properties.by}` : null),
+    el('strong', {}, e.name), e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null);
+}));
+});

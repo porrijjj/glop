@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Collection: records any view can show",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "type", "properties", "records"],
+  "properties": {
+    "name": {"$ref": "#/$defs/text"},
+    "type": {"description": "Decides how a card and its details are laid out.", "$ref": "#/$defs/id"},
+    "properties": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "kind"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
+          "kind": {"enum": ["text", "number", "date", "choice", "share"]},
+          "choices": {"type": "array"}
+        }
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "properties"],
+        "properties": {
+          "id": {"$ref": "#/$defs/text"}, "name": {"$ref": "#/$defs/text"},
+          "about": {"type": "string"},
+          "at": {"description": "When it last changed.", "type": "string"},
+          "created": {"description": "When it first showed up.", "type": "string"},
+          "tone": {"description": "The colour of an event.", "enum": ["plain", "blue", "amber", "green", "red"]},
+          "cover": {"type": "object"},
+          "files": {"type": "array", "items": {"type": "object"}},
+          "properties": {"description": "By property id. A choice can hold a list of them.", "type": "object"},
+          "activity": {"type": "array", "items": {"type": "object"}},
+          "links": {"description": "Other records, as collection/record.", "type": "array", "items": {"type": "string"}},
+          "problems": {"type": "array", "items": {"type": "string"}},
+          "detail": {"description": "Whatever this type's own widgets need.", "type": "object"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "text": {"type": "string", "pattern": "\\S"}
+  }
+}

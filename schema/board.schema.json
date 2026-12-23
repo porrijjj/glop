@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Board: columns that tasks move through. Its tasks are the other JSON files in the same folder",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "name", "columns"],
+  "properties": {
+    "format": {"const": 1},
+    "id": {"$ref": "#/$defs/id"},
+    "name": {"$ref": "#/$defs/text"},
+    "columns": {
+      "description": "From first to last.",
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name"],
+        "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "tone": {"$ref": "#/$defs/tone"},
+                       "done": {"description": "Tasks here are finished. The usual layout lists them under Completed.", "const": true}}
+      }
+    },
+    "properties": {
+      "description": "What each task on this board can say about itself.",
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "kind"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "name": {"$ref": "#/$defs/text"},
+          "kind": {"enum": ["text", "number", "date", "choice"]},
+          "choices": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["id", "name"],
+              "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "tone": {"$ref": "#/$defs/tone"}}
+            }
+          }
+        },
+        "if": {"properties": {"kind": {"const": "choice"}}}, "then": {"required": ["choices"]}, "else": {"not": {"required": ["choices"]}}
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "text": {"type": "string", "pattern": "\\S"},
+    "tone": {"enum": ["plain", "blue", "amber", "green", "red"]}
+  }
+}

@@ -1,0 +1,78 @@
+"""Try something different from one stage onward, without touching the original.
+
+python fork.py AREA.json ASSET.json STAGE NEW_FOLDER [--name NAME]
+
+Every step before STAGE must be approved. Its files and report are copied and stay fixed.
+STAGE and everything after it start empty. Later changes to the original never reach the fork.
+"""
+import argparse
+import json
+import re
+from pathlib import Path
+from shutil import copy2
+from tempfile import TemporaryDirectory
+
+from disk import write
+from status import Invalid, before, key, plan, read_json, recorded, status
+
+PLANNED = ("part", "stage", "after")
+
+
+def split(area, asset, stage, name, new_id):
+    """The new asset, as data."""
+    now = status(area, asset)
+    if stage not in [s["stage"] for s in asset["steps"]]:
+        raise Invalid(f"no step is planned at {stage}")
+    if new_id == asset["id"]:
+        raise Invalid("give the fork its own name")
+    fixed = {key(s) for s in before(area, asset, stage)}
+    _, waits, _ = plan(area, asset)
+    found = [f"approve {k} before forking at {stage}" for k in sorted(fixed) if now[k]["status"] != "approved"]
+    found += [f"{k} was built on {w}, so fork at an earlier stage" for k in sorted(fixed) for w in waits[k] if w not in fixed]
+    if found:
+        raise Invalid("\n".join(found))
+    new = {k: v for k, v in asset.items() if k != "fork"}
+    new.update(id=new_id, name=name, fork={
+        "parent": {"id": asset["id"], "name": asset["name"]}, "stage": stage,
+        "inherited": {k: now[k]["revision"] for k in sorted(fixed)}})
+    new["steps"] = [{k: v for k, v in s.items() if k in PLANNED or key(s) in fixed and k != "live"} for s in asset["steps"]]
+    return new
+
+
+def fork(area, asset_file, stage, folder, name=None):
+    asset_file, folder = Path(asset_file).resolve(), Path(folder).resolve()
+    source = asset_file.parent
+    if folder.exists() or folder.is_relative_to(source):
+        raise Invalid("choose a new folder outside the original's")
+    new_id = re.sub(r"[^a-z0-9]+", "-", folder.name.lower()).strip("-")
+    if not new_id:
+        raise Invalid("use letters from a to z or numbers in the folder's name. The fork's id is made from it")
+    new = split(area, read_json(asset_file), stage, name or folder.name, new_id)
+    status(area, new, source)  # refuses missing or edited files before anything is copied
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=folder.parent, prefix=".fork-") as tmp:
+        out = Path(tmp) / "asset"
+        out.mkdir()
+        for s in new["steps"]:
+            for f in recorded(s):
+                (out / f["path"]).parent.mkdir(parents=True, exist_ok=True)
+                copy2(source / f["path"], out / f["path"])
+        status(area, new, out)  # in case one was edited while it was being copied
+        write(out / asset_file.name, json.dumps(new, indent=2, ensure_ascii=False) + "\n")  # last, so a dashboard never finds half a fork
+        out.rename(folder)
+    return new
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("area", type=Path)
+    ap.add_argument("asset", type=Path)
+    ap.add_argument("stage")
+    ap.add_argument("folder", type=Path)
+    ap.add_argument("--name")
+    args = ap.parse_args()
+    try:
+        made = fork(read_json(args.area), args.asset, args.stage, args.folder, args.name)
+    except (Invalid, OSError) as e:
+        raise SystemExit(f"Not forked\n{e}")
+    print(f"{made['name']} starts at {args.stage} in {args.folder}")

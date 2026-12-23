@@ -1,0 +1,67 @@
+"""Write files that a browser, an agent or another copy of this program may be using at the same moment."""
+import os
+import time
+from contextlib import contextmanager
+from datetime import datetime, timezone
+
+FAR = 1 << 30  # Locks a byte past the end, so anyone can still read the file.
+
+
+def when(stamp=None):
+    """A file's time, or now, the way every file here writes it."""
+    at = datetime.now(timezone.utc) if stamp is None else datetime.fromtimestamp(stamp, timezone.utc)
+    return at.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def write(path, text):
+    """Replace a file only when it changes, and never leave half of one behind."""
+    data = text if isinstance(text, bytes) else text.encode("utf-8", "replace")
+    if path.is_file() and path.read_bytes() == data:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    draft = path.with_name(path.name + ".tmp")
+    draft.write_bytes(data)
+    for attempt in range(20):
+        try:
+            draft.replace(path)
+            return True
+        except PermissionError:  # Windows refuses while someone is reading it
+            if attempt == 19:
+                draft.unlink(missing_ok=True)
+                raise
+            time.sleep(0.05)
+
+
+@contextmanager
+def alone(path):
+    """Wait until nobody else holds this file. The system lets go by itself when a program ends."""
+    with open(path, "ab") as f:
+        hold(f)
+        try:
+            yield
+        finally:
+            let_go(f)
+
+
+if os.name == "nt":
+    import msvcrt
+
+    def hold(f):
+        while True:
+            os.lseek(f.fileno(), FAR, os.SEEK_SET)
+            try:
+                return msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            except OSError:
+                time.sleep(0.05)
+
+    def let_go(f):
+        os.lseek(f.fileno(), FAR, os.SEEK_SET)
+        msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+else:
+    import fcntl
+
+    def hold(f):
+        fcntl.flock(f, fcntl.LOCK_EX)
+
+    def let_go(f):
+        fcntl.flock(f, fcntl.LOCK_UN)

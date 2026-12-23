@@ -1,0 +1,399 @@
+"""Publish a project's dashboard: a page that opens from disk and keeps itself up to date.
+
+python dashboard.py PROJECT                         publish once
+python dashboard.py PROJECT --watch                 keep publishing as files change, until nothing has changed for two hours
+python dashboard.py PROJECT --follow FOLDER [--name NAME]     also show work from a folder anywhere on this computer
+python dashboard.py PROJECT --unfollow FOLDER
+
+It shows every asset and board in the project. Arrange pages in PROJECT/dashboard.json, or leave that out.
+Several skills can share one dashboard. Whichever runs also updates the others, and finds installed ones whose assets are here.
+"""
+import argparse
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+import time
+from datetime import datetime
+from hashlib import sha256
+from pathlib import Path
+
+import find
+import records
+from disk import alone, when, write
+from media import Shelf, shown
+from status import Invalid, confirm_area, read_json, shape
+
+CORE = Path(__file__).resolve().parent
+APP = 1  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
+FEED = 1
+OWN = {"project", "tasks", "files", "folders", "activity"}
+
+
+def script(call, *values):
+    """Data as a script, the only thing a page on disk can load. `<` is escaped so text can never end the script."""
+    return f"glop.{call}({','.join(json.dumps(v, ensure_ascii=False, separators=(',', ':')).replace('<', chr(92) + 'u003c') for v in values)})\n"
+
+
+def digest(*paths):
+    return sha256(b"\0".join(p.read_bytes() for p in paths)).hexdigest()[:16]
+
+
+class Extension:
+    """A folder that adds to a dashboard: a skill, or anything with dashboard/layout.json.
+
+    layout.json arranges pages. data.py adds collections. views.js adds views and widgets. views.css styles only those.
+    """
+
+    FILES = ("area.json", *(f"dashboard/{n}" for n in ("layout.json", "data.py", "views.js", "views.css")))
+
+    def __init__(self, folder):
+        self.folder = folder
+        home = self.folder / "dashboard"
+        area = self.folder / "area.json"
+        self.area = read_json(area) if area.is_file() else None
+        if self.area:
+            confirm_area(self.area)
+        layout = home / "layout.json"
+        self.layout = read_json(layout) if layout.is_file() else {"format": 1}
+        shape("layout", self.layout)
+        self.id = self.area["id"] if self.area else self.layout.get("id")
+        if not self.id:
+            raise Invalid(f"{self.folder.name} has no area.json, and no id in dashboard/layout.json")
+        if self.id in OWN or self.area and self.layout.get("id", self.id) != self.id:
+            raise Invalid(f"{self.folder.name} cannot be called {self.layout.get('id', self.id)}")
+        self.name = self.layout.get("name") or (self.area["name"] if self.area else self.id)
+        self.code = [p for p in (home / "views.js", home / "views.css") if p.is_file()]
+        self.data = home / "data.py"
+
+    def pages(self):
+        """The pages it suggests. An area gets these without writing any."""
+        if "pages" in self.layout:
+            return [p for p in self.layout["pages"] if isinstance(p, dict)]
+        if not self.area:
+            return []
+
+        def tab(name, icon, view, data, **more):
+            return {"id": name.lower(), "name": name, "icon": icon, "panels": [{"id": name.lower(), "view": view, "data": f"{self.id}.{data}", **more}]}
+        return [{"id": self.id, "name": self.name, "icon": "shapes", "tabs": [
+            tab("Assets", "shapes", "browse", "assets", choose=["status", "stage"]),
+            tab("Activity", "clock", "log", "activity", choose=["kind"]),
+            tab("Validation", "check", "cards", "validations", choose=["stages", "needed"]),
+            tab("Tools", "wrench", "cards", "tools", choose=["stages"])]}]
+
+    def collections(self, project, shelf):
+        if not self.data.is_file():
+            return {}
+        spec = importlib.util.spec_from_file_location(f"dashboard_data_{self.id.replace('-', '_')}", self.data)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        found = module.collections(project, shelf)
+        for name, c in found.items():
+            if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
+                raise Invalid(f"{name} is not a usable name")
+            try:
+                shape("collection", c)
+            except Invalid as e:
+                raise Invalid(f"{name}: {e}") from None
+        json.dumps(found)  # refuses anything a page cannot load
+        return found
+
+
+def project_layout(project):
+    file = project / "dashboard.json"
+    layout = read_json(file) if file.is_file() else {"format": 1}
+    shape("layout", layout)
+    return layout
+
+
+def own_pages(boards, files):
+    """Boards and followed folders get a page only once there is something in them."""
+    pages = []
+    if boards:
+        def tab(id, name, icon, view, data, **more):
+            return {"id": id, "name": name, "icon": icon, "panels": [{"id": id, "view": view, "data": data, **more}]}
+        done = sorted({c["id"] for b in boards for c in b["columns"] if c.get("done")})
+        tabs = [tab(f"board-{b['id']}", b["name"], "board", "board", "tasks",
+                    filter={"board": b["id"], "column": [c["id"] for c in b["columns"] if not c.get("done")]},
+                    choose=[p["id"] for p in b.get("properties", []) if p["kind"] == "choice"]) for b in boards]
+        if done:
+            tabs.append(tab("completed", "Completed", "check", "cards", "tasks", filter={"column": done}, choose=["board"], sort="-at"))
+        tabs.append(tab("activity", "Activity", "clock", "log", "tasks.activity", choose=["board", "kind"]))
+        pages.append({"id": "tasks", "name": "Tasks", "icon": "board", "tabs": tabs})
+    if files:
+        pages.append({"id": "folders", "name": "Folders", "icon": "folder", "tabs": [
+            {"id": "files", "name": "Files", "icon": "folder", "panels": [{"id": "files", "view": "cards", "data": "files", "choose": ["folder", "kind"]}]}]})
+    return pages
+
+
+def install_app(out):
+    """Put this core's page in place."""
+    home = CORE / "dashboard"
+    wanted = {p.relative_to(home).as_posix(): p for p in home.rglob("*") if p.is_file() and p.name != "Dashboard.html"}
+    for name, p in wanted.items():
+        write(out / "app" / name, p.read_bytes())
+    for p in (out / "app").rglob("*"):
+        if p.is_file() and p.relative_to(out / "app").as_posix() not in wanted:
+            p.unlink()
+    write(out.parent / "Dashboard.html", (home / "Dashboard.html").read_bytes())
+
+
+def publish(project, uses=()):
+    """Write whatever changed. Return (what to watch, notices)."""
+    project = Path(project).resolve()
+    out, page = project / "dashboard", project / "Dashboard.html"
+    if page.is_file() and b"dashboard/app/glop.js" not in page.read_bytes():
+        raise SystemExit(f"{page} is something else. Move or rename it, because the dashboard is published there.")
+    out.mkdir(exist_ok=True)
+    mark = out / ".gitignore"
+    if not (mark.is_file() and mark.read_text("utf-8").strip() == "*") and any(out.iterdir()):
+        raise SystemExit(f"{out} already holds something else. Move or rename that folder, because the dashboard is published there.")
+    write(mark, "*\n")
+    with alone(out / "publishing"):  # several skills may publish here at once
+        return publish_all(project, out, uses)
+
+
+def publish_extension(e, assets, project, out, shelf):
+    found, own = records.area_collections(e.area, assets, shelf) if e.area else {}, []
+    try:
+        added = e.collections(project, shelf)
+        clash = sorted(set(found) & set(added))
+        if clash:
+            raise Invalid(f"{clash[0]} is already taken")
+        found |= added
+    except (Exception, SystemExit) as problem:  # one extension's mistake must not take the dashboard down
+        own.append(f"{e.name}: its data.py failed. {type(problem).__name__}: {problem}")
+    write(out / "feeds" / f"{e.id}.js", script("feed", e.id, {"format": FEED, "name": e.name, "pages": e.pages(), "collections": found, "notices": own}))
+    for p in (out / "code").glob(f"{e.id}.*"):
+        if p.suffix not in [c.suffix for c in e.code]:
+            p.unlink()
+    for p in e.code:
+        text = p.read_text("utf-8")
+        write(out / "code" / (e.id + p.suffix), f'@scope ([data-from="{e.id}"]) {{\n{text}\n}}\n' if p.suffix == ".css" else text)
+
+
+def sources(out):
+    """Who publishes here: the core that runs the page, every extension, and areas nobody has shown yet."""
+    file = out / "sources.json"
+    return json.loads(file.read_text("utf-8")) if file.is_file() else {"page": None, "extensions": {}, "missing": []}
+
+
+def runs_page(known):
+    """The newest page wins, whichever skill brought it. It also publishes everything that belongs to no skill."""
+    page = known["page"]
+    return not page or page["core"] == CORE.as_posix() or page["number"] < APP or not (Path(page["core"]) / "dashboard.py").is_file()
+
+
+def drop_removed(out, known, used):
+    """Forget an extension once its folder is gone, or the project stops listing it. `used` is None when that list cannot be read."""
+    for id, row in list(known["extensions"].items()):
+        folder = Path(row["folder"])
+        gone = not any((folder / n).is_file() for n in ("area.json", "dashboard/layout.json"))
+        if gone or row["used"] and used is not None and folder not in used:
+            del known["extensions"][id]
+            for p in [out / "feeds" / f"{id}.js", *(out / "code").glob(f"{id}.*")]:
+                p.unlink(missing_ok=True)
+
+
+def publish_all(project, out, uses):
+    known = sources(out)
+    first = runs_page(known)
+    if first:
+        install_app(out)
+        known["page"] = {"core": CORE.as_posix(), "number": APP}
+    shelf, notices = Shelf(out), []
+    for name in ("dashboard.json", ".glop/follow.json"):
+        shelf.look(project / name)
+    layout, used = {"format": 1}, None
+    try:
+        layout = project_layout(project)
+        used = [(project / u).resolve() for u in layout.get("use", [])]
+    except Invalid as e:
+        notices.append(f"dashboard.json was ignored. {e}")
+    assets, boards, loose, more = find.find(project, shown)
+    notices += more
+
+    extensions = []
+    for folder in dict.fromkeys(Path(p).resolve() for p in [*uses, *(used or [] if first else [])]):
+        for name in Extension.FILES:
+            shelf.look(folder / name)
+        try:
+            e = Extension(folder)
+            if e.id in [x.id for x in extensions]:
+                raise Invalid(f"{e.id} is already in use")
+            extensions.append(e)
+        except Invalid as problem:
+            notices.append(f"{folder.name} was left out. {problem}")
+    drop_removed(out, known, used)
+    known["extensions"] |= {e.id: {"folder": e.folder.as_posix(), "used": e.folder in (used or ()), "core": CORE.as_posix()} for e in extensions}
+    for e in extensions:
+        publish_extension(e, assets, project, out, shelf)
+
+    shown_areas, lost = {p.stem for p in (out / "feeds").glob("*.js")}, {}
+    for file in assets:
+        shelf.look(file)
+        try:
+            asset = read_json(file)
+            if not isinstance(asset, dict) or not isinstance(asset.get("area"), str):
+                raise Invalid("Its asset.json does not name an area")
+            if asset["area"] not in shown_areas:
+                lost.setdefault(asset["area"], []).append(file.parent.name)
+        except Invalid as e:
+            notices.append(f"{file.parent.name} was skipped. {e}")
+    known["missing"] = sorted(lost)
+    write(out / "sources.json", json.dumps(known, indent=1))
+    if first:
+        notices = publish_project(layout, project, out, shelf, boards, loose, lost, notices)
+    publish_version(out)
+    shelf.tidy([p.read_text("utf-8") for p in (out / "feeds").glob("*.js")])
+    return shelf.watched, notices
+
+
+def publish_project(layout, project, out, shelf, boards, loose, lost, notices):
+    """Everything that belongs to no skill: the layout, boards, followed files and what needs attention."""
+    notices = [*notices, *(f"No installed skill makes {area}, so {len(names)} of its assets are not shown." for area, names in lost.items())]
+
+    tasks, board_rows, more = records.board_collections(boards, shelf)
+    notices += more
+    files, more = records.loose_collection(loose, shelf)
+    notices += more
+    write(out / "feeds" / "project.js", script("feed", "project", {
+        "format": FEED, "name": layout.get("name") or project.name, "layout": layout.get("pages"), "pages": own_pages(board_rows, files["records"]),
+        "boards": board_rows, "collections": {**tasks, "files": files}, "notices": notices}))
+    return notices
+
+
+def others(project, uses):
+    """The rest of this dashboard as {core: folders}: skills that published here before, and installed neighbours whose assets are here.
+
+    Each is run with its own core, so skills never have to agree on a version.
+    """
+    known, mine = sources(Path(project).resolve() / "dashboard"), {Path(u).resolve() for u in uses}
+    found = {}
+    for row in known["extensions"].values():
+        if not row["used"] and Path(row["folder"]) not in mine and (Path(row["core"]) / "dashboard.py").is_file():
+            found.setdefault(row["core"], []).append(row["folder"])
+    for near in sorted({p for u in mine for p in u.parent.iterdir()} - mine) if known["missing"] else []:
+        try:
+            if (near / "core" / "dashboard.py").is_file() and read_json(near / "area.json").get("id") in known["missing"]:
+                found.setdefault((near / "core").as_posix(), []).append(near.as_posix())
+        except (Invalid, AttributeError):
+            continue
+    return found
+
+
+def publish_everyone(project, uses):
+    """Publish, then have every other skill on this dashboard do the same."""
+    watched, notices = publish(project, uses)
+    more = others(project, uses)
+    for core, folders in more.items():
+        command = [sys.executable, str(Path(core) / "dashboard.py"), str(project), "--report", *(a for f in folders for a in ("--use", f))]
+        names = " and ".join(Path(f).name for f in folders)
+        try:
+            done = subprocess.run(command, capture_output=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            row = json.loads(done.stdout)
+        except subprocess.TimeoutExpired:
+            notices.append(f"{names} took too long and was left as it was.")
+            continue
+        except ValueError:
+            notices.append(f"{names} could not publish. {(done.stderr.decode('utf-8', 'replace').strip().splitlines() or ['It said nothing.'])[-1]}")
+            continue
+        watched |= {Path(p): mark for p, mark in row["watched"].items()}
+        notices += [n for n in row["notices"] if n not in notices]
+    if more and any(n.startswith("No installed skill makes") for n in notices):  # it may have just turned up
+        again, notices = publish(project, uses)
+        watched |= again
+    return watched, notices
+
+
+def publish_version(out):
+    """Say what is on disk now, whoever wrote it. Pages poll this small file and load only what changed."""
+    now = {"app": digest(*sorted(p for p in (out / "app").rglob("*") if p.is_file())),
+           "feeds": {p.stem: digest(p) for p in sorted((out / "feeds").glob("*.js"))},
+           "code": {p.name: digest(p) for p in sorted((out / "code").glob("*.*")) if p.suffix in (".js", ".css")}}
+    file = out / "version.js"
+    old = re.fullmatch(r"glop\.version\((.*)\)\n", file.read_text("utf-8")) if file.is_file() else None
+    if old and {k: v for k, v in json.loads(old[1]).items() if k != "at"} == now:
+        return
+    write(file, script("version", {"at": when(), **now}))
+
+
+def watch(project, uses, idle=7200):
+    """Publish again when something moves. Waits for a file to stop changing, but not forever."""
+    def stamp(path):
+        try:
+            s = path.stat()
+            return [s.st_mtime_ns, s.st_size]
+        except OSError:
+            return None
+
+    def listing():
+        assets, boards, loose, _ = find.find(project, shown)
+        folders = {p.parent for p in boards}
+        return {*assets, *boards, *loose, *(f for d in folders for f in d.glob("*.json"))}
+
+    known = listing()  # before publishing, so anything that appears meanwhile is noticed
+    watched, _ = publish_everyone(project, uses)
+    quiet, pending, next_walk, tried, retry = time.time(), None, 0, None, 0
+    while time.time() - quiet < idle:
+        time.sleep(0.5)
+        now = {p: stamp(p) for p in watched}
+        moved = {str(p): v for p, v in now.items() if v != watched[p]}
+        if time.time() >= next_walk:
+            start = time.time()
+            fresh = listing()
+            moved |= {str(p): "added" if p in fresh else "gone" for p in fresh ^ known}
+            next_walk = time.time() + max(2, 10 * (time.time() - start))
+        if not moved or moved == tried and time.time() < retry:  # a file nobody can read stays different
+            pending = None
+            continue
+        if pending is None:
+            pending = [moved, time.time()]
+            next_walk = 0
+        elif pending[0] == moved or time.time() - pending[1] > 5:
+            news, tried, retry = moved != tried, moved, time.time() + 10
+            pending, fresh = None, listing()
+            try:
+                watched, notices = publish_everyone(project, uses)
+            except OSError as e:  # another program is holding a file, so try again
+                print(f"Not published yet. {e}", flush=True)
+                continue
+            known = fresh
+            if news:
+                quiet = time.time()
+                print(datetime.now().strftime("%H:%M:%S"), "published", *notices, sep="  ", flush=True)
+        else:
+            pending[0] = moved
+            next_walk = 0
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("project", type=Path)
+    ap.add_argument("--use", type=Path, action="append", default=[], metavar="FOLDER", help="a skill or extension to show, this skill when left out")
+    ap.add_argument("--follow", type=Path, metavar="FOLDER")
+    ap.add_argument("--unfollow", type=Path, metavar="FOLDER")
+    ap.add_argument("--name")
+    ap.add_argument("--watch", action="store_true")
+    ap.add_argument("--report", action="store_true", help=argparse.SUPPRESS)  # one skill asking another to publish
+    args = ap.parse_args()
+    if not args.project.is_dir():
+        raise SystemExit(f"{args.project} is not a folder")
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if args.follow:
+        find.follow(args.project, args.follow, args.name)
+    if args.unfollow:
+        find.unfollow(args.project, args.unfollow)
+    uses = args.use or [p for p in [CORE.parent] if (p / "area.json").is_file()]
+    if args.report:
+        marks, found = publish(args.project, uses)
+        print(json.dumps({"watched": {p.as_posix(): m for p, m in marks.items()}, "notices": found}))
+        raise SystemExit
+    _, found = publish_everyone(args.project, uses)
+    print((args.project / "Dashboard.html").resolve(), *found, sep="\n", flush=True)
+    if args.watch:
+        try:
+            watch(args.project, uses)
+        except KeyboardInterrupt:
+            pass

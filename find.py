@@ -1,0 +1,114 @@
+"""Find work wherever it is: anywhere in the project, and in any other folder the project follows.
+
+Work inside the project needs no setup. An asset is a folder with asset.json, a board is a folder with board.json.
+Followed folders can be anywhere. The list stays on this computer, because it holds its paths.
+"""
+import json
+import os
+from hashlib import sha256
+import stat
+from pathlib import Path
+
+from disk import write
+from status import Invalid, read_json
+
+SKIP = {".git", ".glop", "dist", ".venv", "venv", "node_modules", "__pycache__", ".cache", ".ruff_cache", ".pytest_cache"}
+
+
+class Folder:
+    def __init__(self, path, name, followed=False, logs=None):
+        self.path, self.name, self.followed, self.logs = Path(path), name, followed, logs
+
+    def log(self, folder):
+        """Where the log of one asset or board goes: beside it, or in the project when its folder is only followed."""
+        if not self.followed:
+            return folder
+        place = self.logs / sha256(folder.as_posix().encode()).hexdigest()[:16]
+        place.mkdir(parents=True, exist_ok=True)
+        return place
+
+
+def followed(project):
+    file = Path(project) / ".glop" / "follow.json"
+    rows = read_json(file) if file.is_file() else []
+    if not isinstance(rows, list) or not all(isinstance(r, dict) and isinstance(r.get("path"), str) and isinstance(r.get("name"), str) for r in rows):
+        raise Invalid("follow.json needs a list of folders, each with a path and a name")
+    return [Folder((Path(project) / r["path"]).resolve(), r["name"], True, Path(project) / ".glop" / "logs") for r in rows]
+
+
+def save(project, folders):
+    home = Path(project) / ".glop"
+    write(home / ".gitignore", "*\n")
+    rows = [{"path": f.path.as_posix(), "name": f.name} for f in folders]
+    write(home / "follow.json", json.dumps(rows, indent=2, ensure_ascii=False) + "\n")
+
+
+def follow(project, path, name=None):
+    path = Path(path).resolve()
+    if not path.is_dir():
+        raise SystemExit(f"{path} is not a folder")
+    if Path(project).resolve().is_relative_to(path):
+        raise SystemExit("That folder holds the whole project. Follow something smaller.")
+    others, name = [f for f in followed(project) if f.path != path], name or path.name or path.as_posix()
+    if name in [f.name for f in others]:
+        raise SystemExit(f"Another followed folder is called {name}. Give this one its own --name.")
+    save(project, [*others, Folder(path, name)])
+
+
+def unfollow(project, path):
+    path = Path(path).resolve()
+    rows = followed(project)
+    if path not in [f.path for f in rows]:
+        raise SystemExit(f"{path} is not followed")
+    save(project, [f for f in rows if f.path != path])
+
+
+def leads_away(entry):
+    """A link or junction shows files that live somewhere else, or loops back."""
+    try:
+        return entry.is_symlink() or getattr(entry.stat(follow_symlinks=False), "st_reparse_tag", 0) == getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", -1)
+    except OSError:  # it was just deleted
+        return True
+
+
+def walk(root):
+    """Every file below root, skipping tools' own folders, published dashboards and other checkouts."""
+    stack = [Path(root)]
+    while stack:
+        here = stack.pop()
+        try:
+            rows = sorted((e for e in os.scandir(here) if not leads_away(e)), key=lambda e: e.name)
+        except OSError:
+            continue
+        names = {e.name for e in rows}
+        if here != Path(root) and ({"version.js", "feeds"} <= names or any(e.name == ".git" and e.is_file() for e in rows)):
+            continue
+        stack += [Path(e.path) for e in reversed(rows) if e.is_dir() and e.name not in SKIP]
+        for e in rows:
+            if e.is_file():
+                yield Path(e.path)
+
+
+def find(project, shown):
+    """Return assets, boards, loose files and notices. `shown` says whether a loose file can be displayed."""
+    project = Path(project).resolve()
+    assets, boards, loose, notices = {}, {}, {}, []
+    try:
+        others = followed(project)
+    except Invalid as e:
+        others = []
+        notices.append(f"No followed folder is shown. {e}")
+    for folder in [Folder(project, project.name), *others]:
+        if not folder.path.is_dir():
+            notices.append(f"{folder.name} is followed but its folder is gone")
+            continue
+        files = list(walk(folder.path))
+        for f in files:
+            if f.name == "asset.json":
+                assets.setdefault(f, folder)
+            elif f.name == "board.json":
+                boards.setdefault(f, folder)
+        if folder.followed:
+            owned = {p.parent for p in [*assets, *boards]}
+            loose |= {f: folder for f in files if shown(f) and not owned & set(f.parents)}
+    return assets, boards, loose, notices
