@@ -254,7 +254,7 @@ function studio(T, renderer) {
     sun.position.copy(ball.center).add(new T.Vector3(1.4, 2.4, 1.6).multiplyScalar(r)); sun.target.position.copy(ball.center);
     Object.assign(sun.shadow.camera, { left: -r * 1.6, right: r * 1.6, top: r * 1.6, bottom: -r * 1.6, near: r * 0.1, far: r * 7 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = r * 0.01;
     const all = (seen || box).getBoundingSphere(new T.Sphere()), away = back(seen || box, all.center, camera);
-    camera.near = away / 200; camera.far = Math.max(away, camera.position.distanceTo(all.center)) * 40; camera.updateProjectionMatrix();
+    const size = all.radius || 1; camera.near = size / 60; camera.far = size * 140; camera.updateProjectionMatrix();  // the same from every side, so a view you come back to is drawn exactly as it was
     return Object.assign(all, { away });
   };
   return { s, fit, grid: () => lines.visible = !lines.visible, shadow: on => { floor.visible = on; }, frame(model, camera, seen) {
