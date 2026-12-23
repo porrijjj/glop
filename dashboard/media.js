@@ -17,10 +17,10 @@ const claim = player => { if (playing && playing !== player) playing.halt(); pla
 const pin = (s, state, style) => el('button', { type: 'button', class: 'pin' + (s.id === state.focus ? ' on' : '') + (s.done ? ' done' : ''), style, title: s.text, onclick: e => { e.stopPropagation(); state.onspot?.(s.id); } }, String(s.n));
 
 /* A time bar: drag to move, or while pointing, click a moment or drag a stretch. With `play`, letting go plays from there.
-   With `peaks` it is the wave of a sound, with as many bars as there is room for, each the loudest moment it stands for. A `small` one is only clicked, so a finger on it still scrolls the page. */
+   With `peaks` it is the wave of a sound, for a pointer only since a button or a plain bar does the same, with as many bars as there is room for, each the loudest moment it stands for. A `small` one is only clicked, so a finger on it still scrolls the page. */
 function timebar(seek, { peaks, play, small } = {}) {
   const fill = el('i', { class: 'played' }), range = el('i', { class: 'range', hidden: true }), marks = el('div', { class: 'marks' }), bars = peaks ? el('div', { class: 'wave' }) : null;
-  const node = el('div', { class: 'timebar' + (peaks ? ' tall' : ''), ...small ? { 'aria-hidden': 'true' } : { role: 'slider', tabindex: 0, 'aria-label': 'Time', 'aria-valuemin': 0 } }, bars, fill, range, marks);
+  const node = el('div', { class: 'timebar' + (peaks ? ' tall' : ''), ...small ? { 'aria-hidden': 'true' } : peaks ? {} : { role: 'slider', tabindex: 0, 'aria-label': 'Time', 'aria-valuemin': 0 } }, bars, fill, range, marks);
   let state = {}, length = 0, from = null, now = 0, wide = 0;
   const rise = () => {
     const n = Math.max(1, Math.min(peaks.length, Math.round(wide / 4))), at = i => Math.floor(i * peaks.length / n);
@@ -47,10 +47,10 @@ function timebar(seek, { peaks, play, small } = {}) {
     wave(all) { if (bars) { peaks = all; if (wide) rise(); } },
     end() { sizes?.disconnect(); },
     time(t, total) {
-      if (total !== length) { length = total || 0; node.setAttribute('aria-valuemax', length); this.update(state); }
-      node.setAttribute('aria-valuenow', t.toFixed(2)); node.setAttribute('aria-valuetext', glop.clock(t));
+      if (total !== length) { length = total || 0; this.update(state); }
+      now = t; if (bars) return pass();
+      node.setAttribute('aria-valuemax', length); node.setAttribute('aria-valuenow', t.toFixed(2)); node.setAttribute('aria-valuetext', glop.clock(t));
       fill.style.width = length ? t / length * 100 + '%' : 0;
-      now = t; if (bars) pass();
     },
     update(s) {
       state = s; node.classList.toggle('picking', !!s.picking);
@@ -62,6 +62,13 @@ function timebar(seek, { peaks, play, small } = {}) {
 }
 const both = (t, long) => `${glop.clock(t)} / ${glop.clock(long)}`;
 const round = n => Math.round(n * 1000) / 1000;
+/* The row under anything that plays, whether a model, a video or a sound: play and pause, how far it is, the time, then any `more`. */
+function footer(seek, press, ...more) {
+  const button = el('button', { type: 'button', class: 'play', onclick: press }), bar = timebar(seek), said = el('span', { class: 'clock' });
+  const face = on => { const says = on ? 'Pause' : 'Play'; button.replaceChildren(icon(on ? 'pause' : 'play')); button.title = says; button.setAttribute('aria-label', says); };
+  face(false);
+  return { node: el('div', { class: 'controls' }, button, bar.node, said, more), bar, face, time(t, long) { bar.time(t, long); said.textContent = both(t, long); } };
+}
 
 /* A file with nothing to see looks the same on a card and full size: what is wrong, then its name. */
 const ABSENT = { missing: ['file', 'Missing file'], damaged: ['failed', 'Unreadable file'], unlisted: ['file', 'File not listed'], file: ['file', 'No preview'], nothing: ['file', 'Nothing handed in yet'], unavailable: ['file', 'Link unavailable'], 'no-reference': ['file', 'Missing reference'], 'web-page': ['open', 'Web page', 'site'] };
@@ -495,14 +502,13 @@ function viewer(node, state) {
   const folded = () => { const on = rendering(); panel.hidden = !on; tab.setAttribute('aria-expanded', on); };
   /* A model always stands clear of these choices, on however many lines they need at this width, so showing or hiding them never moves it. */
   const room = () => { const was = panel.hidden; panel.hidden = false; const high = panel.offsetHeight; panel.hidden = was; return high + 3; };
-  const clips = el('select', { 'aria-label': 'Animation', onchange: () => choose(clips.value) }), play = el('button', { type: 'button', class: 'play', 'aria-label': 'Play', onclick: () => running ? pause() : start() }, icon('play'));
-  const bar = timebar(t => { pause(); seek(t); }), said = el('span', { class: 'clock' }), playback = el('div', { class: 'controls', hidden: true }, play, bar.node, said, clips);
+  const clips = el('select', { 'aria-label': 'Animation', onchange: () => choose(clips.value) });
+  const playback = footer(t => { pause(); seek(t); }, () => running ? pause() : start(), clips); playback.node.hidden = true;
   const long = () => Math.max(...stages.map(s => s.long()));
-  const seek = t => { at = t; stages.forEach(s => s.seek(t)); bar.time(t, long()); said.textContent = both(t, long()); };
-  const face = (name, label) => { play.replaceChildren(icon(name)); play.setAttribute('aria-label', label); };
+  const seek = t => { at = t; stages.forEach(s => s.seek(t)); playback.time(t, long()); };
   const hold = () => cancelAnimationFrame(frame), run = () => { hold(); clock = performance.now(); frame = requestAnimationFrame(tick); };
-  const pause = () => { running = false; hold(); face('play', 'Play'); };
-  const start = () => { running = true; face('pause', 'Pause'); run(); };
+  const pause = () => { running = false; hold(); playback.face(false); };
+  const start = () => { running = true; playback.face(true); run(); };
   const tick = now => { seek((at + Math.max(0, now - clock) / 1000) % long()); clock = now; frame = requestAnimationFrame(tick); };
   const choose = name => { clips.value = name; stages.forEach(s => s.choose(name)); seek(0); };
   /* One view shows all of everything, so sizes compare fairly. Until you turn it, it is fitted again to every new size. */
@@ -522,7 +528,7 @@ function viewer(node, state) {
     ready(first) {
       const names = [...new Set(stages.flatMap(s => s.clips()))];
       const was = { clip: clips.value, at, running };  // a new save of the same model carries on where it was
-      pause(); playback.hidden = !names.length; clips.hidden = names.length < 2; clips.replaceChildren(...names.map(n => el('option', { value: n }, n || 'Animation')));
+      pause(); playback.node.hidden = !names.length; clips.hidden = names.length < 2; clips.replaceChildren(...names.map(n => el('option', { value: n }, n || 'Animation')));
       stages.forEach(s => { s.paint(surface); s.light(light.value); s.grid(gridded); });
       if (names.length) choose(!first && names.includes(was.clip) ? was.clip : names[0]);
       if (names.length && !first && clips.value === was.clip) { seek(Math.min(was.at, long())); if (was.running) start(); }
@@ -533,7 +539,7 @@ function viewer(node, state) {
     moment(spot) { pause(); if (spot.clip && spot.clip !== clips.value && [...clips.options].some(o => o.value === spot.clip)) choose(spot.clip); seek(spot.time); },
   }));
   const pair = state.pair && twin(stages.map(s => s.node), state.key), scene = el('div', { class: 'scene' }, pair ? pair.frame : stages[0].node, el('div', { class: 'dock' }, tab, panel));
-  node.append(scene, ...pair ? [pair.ends] : [], playback);
+  node.append(scene, ...pair ? [pair.ends] : [], playback.node);
   folded();
   const broken = each(state).map((s, i) => careful(state.pair ? stages[i].node : node, () => each(state)[i].m));  // alone, its controls go too
   coming.set(node, near => {
@@ -542,39 +548,40 @@ function viewer(node, state) {
   });
   eye.observe(node);
   pair?.name(state.names);
-  return { reset, update(s) { state = s; each(s).forEach((x, i) => stages[i].update(x)); alone(); bar.update(s); pair?.name(s.names); folded(); }, end() { hold(); learned.delete(state.key); eye.unobserve(node); coming.delete(node); if (active === scene) activate(null); stages.forEach(s => s.end()); } };
+  return { reset, update(s) { state = s; each(s).forEach((x, i) => stages[i].update(x)); alone(); playback.bar.update(s); pair?.name(s.names); folded(); }, end() { hold(); learned.delete(state.key); eye.unobserve(node); coming.delete(node); if (active === scene) activate(null); stages.forEach(s => s.end()); } };
 }
 
 /* ---------- sound and video ---------- */
 
-/* Plays a sound or a video, small on a card and full size. A sound has no pause: its button turns into Stop, and it always ends back at its start. `extra` is the picture of a video. */
+/* Plays a sound or a video. `extra` is the picture of a video, and a sound has its wave. Full size has the footer below. A `small` sound has only a round button over its wave, which turns into Stop and always goes back to the start. */
 function player(node, state, media, { extra, small } = {}) {
-  const sound = media.nodeName === 'AUDIO', peaks = m => m.peaks?.length ? m.peaks : Array(60).fill(.25), button = el('button', { type: 'button', class: 'play', onclick: () => media.paused ? start() : halt() }), clock = el('span', { class: 'clock' });
-  const bar = timebar(t => { until = null; ready(); media.currentTime = t; }, sound ? { peaks: peaks(state.m), play: () => start(), small } : {});
+  const sound = media.nodeName === 'AUDIO', peaks = m => m.peaks?.length ? m.peaks : Array(60).fill(.25), go = t => { until = null; ready(); media.currentTime = t; tick(); }, press = () => media.paused ? start() : halt();
+  const wave = sound ? timebar(go, { peaks: peaks(state.m), play: () => start(), small }) : null, below = small ? null : footer(go, press), bar = wave || below.bar;
+  const button = small ? el('button', { type: 'button', class: 'play', onclick: press }) : null, clock = small ? el('span', { class: 'clock' }) : null;
   let focus, until = null, ended = false, again = () => {};
   /* A small one asks for its file once it is played. On another site it asks at once, which is the only way to know its length and whether it is still there. */
-  const ready = () => { if (!media.src) media.src = state.m.src; }, start = () => { ready(); begin(media); }, halt = () => { until = null; media.pause(); if (sound) media.currentTime = 0; };
-  const face = () => { const [sign, says] = media.paused ? ['play', 'Play'] : sound ? ['stop', 'Stop'] : ['pause', 'Pause'], label = small ? `${says} ${state.m.name}` : says; button.replaceChildren(icon(sign)); button.title = says; button.setAttribute('aria-label', label); };
+  const ready = () => { if (!media.src) media.src = state.m.src; }, start = () => { ready(); begin(media); }, halt = () => { until = null; media.pause(); if (small) media.currentTime = 0; };
+  const face = () => { if (below) return below.face(!media.paused); const says = media.paused ? 'Play' : 'Stop'; button.replaceChildren(icon(media.paused ? 'play' : 'stop')); button.title = says; button.setAttribute('aria-label', `${says} ${state.m.name}`); };
   const tick = () => {
     if (until != null && media.currentTime >= until) halt();
-    const long = Number.isFinite(media.duration) ? media.duration : state.m.seconds || 0; bar.time(media.currentTime, long); clock.textContent = !small ? both(media.currentTime, long) : long ? glop.clock(long) : ''; again();
+    const long = Number.isFinite(media.duration) ? media.duration : state.m.seconds || 0; wave?.time(media.currentTime, long); if (below) below.time(media.currentTime, long); else clock.textContent = long ? glop.clock(long) : ''; again();
   };
   const loop = () => { if (ended || media.paused) return; tick(); requestAnimationFrame(loop); };
   media.onplay = () => { claim(me); face(); loop(); };
   media.onpause = () => { face(); tick(); };
-  media.onended = () => { if (sound) halt(); };
+  media.onended = () => { if (sound) { halt(); media.currentTime = 0; } };
   media.onseeked = tick;
   /* Some recorders leave the length out. Jumping past the end makes the browser work it out. */
   media.onloadedmetadata = () => { broken(false); if (media.duration === Infinity) { const t = media.currentTime; media.ondurationchange = () => { if (Number.isFinite(media.duration)) { media.ondurationchange = null; media.currentTime = t; } }; media.currentTime = 1e7; } tick(); };
   media.onerror = () => broken(true);
-  node.append(...extra ? [extra.node] : [], el('div', { class: sound ? 'voice' : 'controls' }, button, bar.node, clock));
+  node.append(...extra ? [extra.node] : [], ...wave ? [el('div', { class: 'voice' }, wave.node, ...small ? [button, clock] : [])] : [], ...below ? [below.node] : []);
   const broken = careful(node, () => state.m);
   again = () => extra?.update(state);
   const update = s => {
     if (s.m.src !== state.m.src) {
       const t = media.currentTime, on = !media.paused; if (small) broken(false);
       if (small && !on && !s.m.link) { media.removeAttribute('src'); media.load(); } else { media.src = s.m.src; media.currentTime = t; }
-      if (sound) bar.wave(peaks(s.m)); if (on) begin(media);
+      wave?.wave(peaks(s.m)); if (on) begin(media);
     }
     state = s; bar.update(s); extra?.update(s); if (extra) media.setAttribute('aria-label', s.m.name); face();
     /* Choosing a comment goes to its moment. A sound also plays from there, up to the end of a range. One you are still writing, or had open before a reload, stays quiet. */
