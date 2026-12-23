@@ -27,7 +27,7 @@ from media import Shelf, shown
 from status import Invalid, confirm_area, read_json, shape
 
 CORE = Path(__file__).resolve().parent
-APP = 5  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
+APP = 6  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
 FEED = 1
 OWN = {"project", "tasks", "files", "folders", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
@@ -255,15 +255,18 @@ def publish_all(project, out, uses):
 
     extensions = {}
 
-    def join(folders):
+    def join(folders, listed=False):
+        """`listed` folders are here because the project names them. One that also publishes with its own core keeps it."""
         for folder in dict.fromkeys(Path(p).resolve() for p in folders):
+            if listed and any(Path(r["folder"]) == folder and not r["used"] and r["core"] != CORE.as_posix() and (Path(r["core"]) / "dashboard.py").is_file() for r in known["extensions"].values()):
+                continue
             for name in Extension.FILES:
                 shelf.look(folder / name)
             try:
                 e = Extension(folder)
                 if extensions.setdefault(e.id, e).folder != folder:
                     raise Invalid(f"Extension ID {e.id} is already in use")
-                known["extensions"][e.id] = {"folder": folder.as_posix(), "used": folder in (used or ()), "core": CORE.as_posix()}
+                known["extensions"][e.id] = {"folder": folder.as_posix(), "used": listed, "core": CORE.as_posix()}
             except Invalid as problem:
                 notices.append(f"Skipped {folder.name}: {problem}")
     drop_removed(out, known, used)
@@ -272,7 +275,7 @@ def publish_all(project, out, uses):
     if first:
         install_app(out)
         known["page"] = {"core": CORE.as_posix(), "number": APP}
-        join(p for p in used or () if p not in [Path(u).resolve() for u in uses])
+        join((p for p in used or () if p not in [Path(u).resolve() for u in uses]), listed=True)
     for e in extensions.values():
         publish_extension(e, assets, project, out, shelf)
 

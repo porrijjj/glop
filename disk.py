@@ -3,6 +3,7 @@ import os
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from uuid import uuid4
 
 FAR = 1 << 30  # Locks a byte past the end, so anyone can still read the file.
@@ -38,7 +39,7 @@ def write(path, text):
 @contextmanager
 def alone(path):
     """Wait until nobody else holds this file. The system lets go by itself when a program ends."""
-    with open(path, "ab") as f:
+    with open(path, "rb" if Path(path).is_file() else "ab") as f:  # holding a file someone made read-only is fine
         hold(f)
         try:
             yield

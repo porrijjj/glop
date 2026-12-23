@@ -156,10 +156,10 @@ function work({ collection, record, link, step, ctx }) {
     const alike = others.map(([r, all]) => [r, all.find(f => f.listed === m.listed && f.kind === m.kind) || all.find(f => f.kind === m.kind)]).filter(([, f]) => f && there(f)), against = alike.find(([r]) => r.id === mine.against);
     const how = {
       beside: glop.either('View', SIDES, side, to => glop.remember(key, { side: to })),
-      instead: side === 'Validation' ? validation(step, m, key, ctx) : null,
+      instead: side === 'Validation' ? validation(step, m, key, ctx, r => !r.file || r.file === m.listed || m === step.files[0] && !paths.has(r.file)) : null,
       tools: alike.length ? el('select', { 'aria-label': 'Compare with', value: against?.[0].id || '', onchange: e => glop.remember(key, { against: e.target.value }) }, el('option', { value: '' }, 'Compare with'), alike.map(([r]) => el('option', { value: r.id }, r.name))) : null,
     };
-    /* A comment on a file the step no longer lists stays with the first one, so it is never lost. */
+    /* A comment about a file the step no longer lists stays with the first one, and a result with the first one that is reviewed, so neither is lost. */
     return against ? glop.compare(m, against[1], [record.name, against[0].name], 'compare:' + key, how) : glop.full(m, { ...how, notes: glop.remarks(link, record, step, path => path === m.listed || !i && !paths.has(path)) }, key);
   });
 }
@@ -167,15 +167,16 @@ function work({ collection, record, link, step, ctx }) {
 /* ---------- what was found ---------- */
 
 const OUTCOME = { pass: ['green', 'Pass'], fail: ['red', 'Fail'], open: ['amber', 'Open'] };
-/* The review, then the results about this file and those about every file of the step. */
-function validation(step, m, key, ctx) {
+/* The review, then the results `about` this file and those about every file of the step. */
+function validation(step, m, key, ctx, about) {
+  if (m.live) return el('div', { class: 'validation' }, glop.notice('plain', 'This live file has not been reviewed yet, and it will be once it is handed in.'));
   const r = step.report;
   if (!r) return el('p', { class: 'empty' }, 'No validation report yet.');
   const v = r.review;
   return el('div', { class: 'validation' }, r.current ? null : glop.notice('amber', 'Files changed after this report, so it no longer applies.'),
     v ? el('section', { class: 'finding' }, el('h3', {}, 'Review'), outcome(v.verdict === 'approved' ? ['green', 'Approved'] : ['red', 'Needs changes'], v.finding), v.evidence.length ? glop.shelf(v.evidence, key + 'review') : null,
       el('p', { class: 'facts' }, `Reviewed by ${v.by} (${v.kind})`)) : glop.notice('plain', 'Not reviewed yet.'),
-    r.results.filter(x => !x.file || x.file === m.listed).map((x, i) => el('section', { key: x.validation + (x.file || '') + (x.where || ''), class: 'finding' }, el('h3', {}, x.name, x.where ? el('span', { class: 'soft' }, x.where) : null),
+    r.results.filter(about).map((x, i) => el('section', { key: x.validation + (x.file || '') + (x.where || ''), class: 'finding' }, el('h3', {}, x.name, [x.where, x.file && x.file !== m.listed ? `Replaced file: ${x.file}` : null].filter(Boolean).map(t => el('span', { class: 'soft' }, t))),
       outcome(OUTCOME[x.outcome], x.finding), x.evidence.length ? glop.shelf(x.evidence, key + i) : null, glop.slot('validation', { ...ctx, result: x }))));
 }
 const outcome = ([tone, name], finding) => glop.notice(tone, glop.text(finding), name);
