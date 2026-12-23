@@ -57,6 +57,7 @@ function morph(a, b) {
   for (const k of a._on = b._on || []) a[k] = b[k];
   if (a._still) { a._still = b._still; try { a._live?.update?.(b._still.state); } catch (e) { console.error(e); } return a; }
   apart(b);
+  const picked = a.nodeName === 'SELECT' ? a.value : null;  // its options may be other ones by now
   const old = new Map(), loose = [];
   for (const c of a.childNodes) c._key != null ? old.set(c._key, c) : loose.push(c);
   const wanted = new Set([...b.childNodes].map(c => c._key));
@@ -70,7 +71,7 @@ function morph(a, b) {
     morph(have, want);
   }
   for (const c of [...old.values(), ...loose]) { c.remove(); unmount(c); }
-  if (b._value !== undefined && b._value !== a._value) { a.value = b._value; }
+  if (b._value !== undefined && b._value !== a._value) a.value = b._value; else if (picked != null) a.value = picked;
   a._value = b._value;
   return a;
 }
@@ -135,7 +136,7 @@ glop.go = (change, replace) => {
   if (replace) location.replace(to); else location.hash = to;
 };
 /* Open any record over the page you are on. What is chosen inside it starts fresh. */
-glop.linkTo = link => glop.address({ ...glop.place(), open: link, 'o-step': null, 'o-file': null });
+glop.linkTo = link => glop.address({ ...glop.place(), open: link, 'o-step': null, 'o-sub': null, 'o-file': null });
 
 /* ---------- data ---------- */
 
@@ -144,8 +145,29 @@ let joined = {};
 glop.feeds = feeds;
 /* Worked out from every feed together, and again only when one changes. */
 glop.once = (key, make) => joined[key] ??= make();
+/* A feed from before assets had a type: its one top part becomes the whole asset, what is left are real parts, and results move to the validations they belong to. This is the only place that knows how such a feed looked. */
+function renewed(feed) {
+  const old = Object.values(feed.collections).filter(c => c.type === 'asset' && c.records.some(r => r.detail)); if (!old.length) return feed;
+  const rules = feed.collections.validations?.records || [], worst = all => ['fail', 'open', 'pass'].find(o => all.some(r => r.outcome === o)) || null;
+  for (const { records } of old) for (const r of records) {
+    const d = r.detail; if (!d) continue;
+    const tops = d.parts.filter(p => !d.parts.some(q => q.id === p.parent)), whole = tops.length === 1 ? tops[0].id : null, id = k => whole && k.startsWith(whole + '.') ? k.slice(whole.length + 1) : k;
+    const steps = d.steps.map(({ report, ...s }) => {
+      const found = report?.results || [], ruled = rules.filter(v => v.properties.stages?.includes(s.stage)).map(v => ({ id: v.id, name: v.name, proves: v.about, required: v.properties.needed === 'yes' }));
+      for (const x of found) if (!ruled.some(v => v.id === x.validation)) ruled.push({ id: x.validation, name: x.name, proves: '', required: false });
+      const validations = ruled.map(v => { const results = found.filter(x => x.validation === v.id); return { ...v, results, outcome: report?.current ? worst(results) : null }; });
+      const failed = report?.current ? found.filter(x => x.outcome === 'fail').map(x => x.file) : [], stands = f => failed.includes(f.listed) ? 'needs changes' : s.status === 'needs changes' && failed.length && !failed.includes(undefined) ? 'in review' : s.status;
+      return { ...s, files: s.files.map(f => ({ ...f, status: stands(f) })), id: id(s.id), part: s.part === whole ? null : s.part, waiting: s.waiting.map(id), attachments: [], validations, report: report && { current: report.current, review: report.review } };
+    });
+    const stages = d.stages.filter(g => steps.some(s => s.stage === g.id)).map(g => { const own = steps.filter(s => s.stage === g.id); return { ...g, holds: own.some(s => s.files.length > 1 || s.live.length > 1) ? 'several' : 'one', started: own.some(s => s.files.length || s.live.length) }; });
+    for (const g of stages) if (!steps.some(s => s.part === null && s.stage === g.id)) steps.push({ id: g.id, part: null, stage: g.id, status: 'waiting', waiting: [], files: [], live: [], attachments: [], validations: [], report: null });
+    r.detail = { ...d, stages, steps, parts: d.parts.filter(p => p.id !== whole).map(p => p.parent === whole ? { ...p, parent: undefined } : p), comments: d.comments.map(c => ({ ...c, step: id(c.step) })) };
+  }
+  return { ...feed, notices: [...feed.notices || [], `${feed.name} was published with an earlier core. Update the skill to use types and tags.`] };
+}
 glop.feed = (id, data) => {
-  if (data.format > 1) data = { format: 1, name: data.name, pages: [], collections: {}, notices: ['Published for a newer dashboard.'] };
+  if (data.format > 2) data = { format: 2, name: data.name, pages: [], collections: {}, notices: ['Published for a newer dashboard.'] };
+  if (data.format < 2) data = renewed(data);
   feeds[id] = data; joined = {};
 };
 /* "tasks", "files" and "tasks.activity" come from the project, "models.assets" from what an extension published.

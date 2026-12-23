@@ -9,9 +9,9 @@ const ICONS = {
   folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', sound: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 10.500v3', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   fork: 'M6 8v8M18 8v1a3 3 0 0 1-3 3H9a3 3 0 0 0-3 3M8.500 5.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM20.500 5.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM8.500 18.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0Z',
   refresh: 'M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6', search: 'm20 20-4.500-4.500M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z', down: 'm6 9 6 6 6-6', side: 'M4 5h16v14H4zM9.5 5v14', left: 'm15 6-6 6 6 6', right: 'm9 6 6 6-6 6', close: 'M6 6l12 12M18 6 6 18',
-  play: 'M8 5.500v13l10.500-6.500z', pause: 'M8 5.500v13M16 5.500v13', comment: 'M20 5H4v11h4v4l5-4h7z', reset: 'M4 11a8 8 0 1 1 2.300 6.300M4 5v6h6',
+  play: 'M8 5.500v13l10.500-6.500z', pause: 'M8 5.500v13M16 5.500v13', stop: 'M6.500 6.500h11v11h-11z', details: 'M5 3h14v18H5zM8.500 8h7M8.500 12h7M8.500 16h4', comment: 'M20 5H4v11h4v4l5-4h7z', reset: 'M4 11a8 8 0 1 1 2.300 6.300M4 5v6h6',
   sun: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', fit: 'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M8 9h8v6H8z', actual: 'M5 8.500 7.500 7v10M16.500 8.500 19 7v10M12 10v.010M12 15v.010',
-  file: 'M6 3h8l4 4v14H6zM14 3v4h4', info: 'M12 11v5M12 8v.010M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', passed: 'm8.500 12.300 2.500 2.500 4.500-5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', warning: 'M12 10v4M12 17v.010M12 4 3 20h18z', failed: 'M12 8v5M12 16v.010M8.300 3h7.400L21 8.300v7.400L15.700 21H8.300L3 15.700V8.300z', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', list: 'M8 6h12M8 12h12M8 18h12M4 6h.010M4 12h.010M4 18h.010', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4', info: 'M12 11v5M12 8v.010M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', passed: 'm8.500 12.300 2.500 2.500 4.500-5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', warning: 'M12 10v4M12 17v.010M12 4 3 20h18z', failed: 'M12 8v5M12 16v.010M8.300 3h7.400L21 8.300v7.400L15.700 21H8.300L3 15.700V8.300z', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', list: 'M8 6h12M8 12h12M8 18h12M4 6h.010M4 12h.010M4 18h.010', descending: 'M12 5v14M6.500 13.500 12 19l5.500-5.500', ascending: 'M12 19V5M6.500 10.500 12 5l5.500 5.500', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
 };
 glop.icon = (name, label) => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -34,14 +34,14 @@ glop.either = (label, options, picked, run) => {
   return node;
 };
 
-/* One row of tabs, never more than one line: a page's tabs, an asset's stages and its parts. Each is { name, href, on, icon, title }, and one with a `tone` stands for work: it has the color of its status and a line for how far it is.
-   While there is more that way an end fades and gets an arrow, and the row moves by arrow, drag or wheel. */
+/* One row of tabs, never more than one line: a page's tabs, an asset's stages and the subtabs of a stage. Each is { name, href, on, icon, title }, and one with a `tone` stands for work: a line under it shows how far that is, in the color of its status. One without an `href` cannot be opened yet.
+   While there is more that way an end fades and gets an arrow, and the row moves by arrow, drag or wheel. What you put at its right `end` stays in view. */
 let held = null;
 const FADE = 56;  // how wide a faded end is in style.css
-glop.tabs = (key, label, all) => {
+glop.tabs = (key, label, all, end) => {
   const arrow = (name, says, way) => el('button', { type: 'button', class: 'plain ' + name, 'aria-label': says, tabindex: -1, onclick: e => { const row = e.currentTarget.parentNode.querySelector('nav'); row.scrollBy({ left: way * row.clientWidth * .6, behavior: 'smooth' }); } }, glop.icon(name));
   queueMicrotask(settle);  // once this drawing is in the page
-  return el('div', { key, class: 'strip' }, el('nav', { class: 'tabs', 'aria-label': label, 'data-place': key,
+  return el('div', { key, class: 'strip' }, el('div', { class: 'run' }, el('nav', { class: 'tabs', 'aria-label': label, 'data-place': key,
     onpointerdown: e => { held = e.button || e.pointerType !== 'mouse' ? null : { x: e.clientX, from: e.currentTarget.scrollLeft }; },
     onpointermove: e => {
       if (!held || !(e.buttons & 1)) return;
@@ -52,7 +52,7 @@ glop.tabs = (key, label, all) => {
     onscroll: e => ends(e.currentTarget),
     onwheel: e => { const row = e.currentTarget, was = row.scrollLeft; if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { row.scrollLeft += e.deltaY; if (row.scrollLeft !== was) e.preventDefault(); } },
   }, all.map(t => el(t.href ? 'a' : 'span', { draggable: 'false', class: t.tone == null ? null : 'step ' + t.tone, style: t.tone == null ? null : `--share:${t.share}%`, href: t.href, 'aria-current': t.on || null, title: t.title, onfocus: clear }, t.icon ? glop.icon(t.icon) : null, t.name))),
-    arrow('left', 'Scroll tabs left', -1), arrow('right', 'Scroll tabs right', 1));
+    arrow('left', 'Scroll tabs left', -1), arrow('right', 'Scroll tabs right', 1)), end ? el('div', { class: 'end' }, end) : null);
 };
 const ends = row => { row.parentNode.classList.toggle('before', row.scrollLeft > 1); row.parentNode.classList.toggle('after', row.scrollLeft < row.scrollWidth - row.clientWidth - 1); };
 /* A tab reached with the keyboard comes clear of both ends. The browser itself leaves one that is partly in view where it is. A click has it in view already. */
@@ -95,9 +95,10 @@ glop.pill = (text, group) => { const name = String(group).toLowerCase(); return 
 glop.status = (text, tone = 'plain') => el('span', { class: 'status ' + tone }, text);
 const STANDS = { asset: 'status', task: 'column' }, stands = (collection, def) => STANDS[collection?.type] === def.id;
 
-/* "full" adds the year and time zone, for places where the exact moment matters. "clock" leaves out the date, for places under a day's own heading. */
+/* "full" adds the year and time zone, for places where the exact moment matters. "clock" leaves out the date, for places under a day's own heading. "date" is only the day, with its year when that is not this one. */
 glop.time = (at, how) => {
   const d = new Date(at), date = how === 'clock' ? {} : { month: 'short', day: 'numeric' }, full = how === 'full' ? { year: 'numeric', timeZoneName: 'short' } : {};
+  if (how === 'date') return el('time', { datetime: at, title: d.toLocaleString() }, d.toLocaleDateString(undefined, { ...date, ...d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' } }));
   return el('time', { datetime: at, title: d.toLocaleString() }, d.toLocaleString(undefined, { ...date, hour: 'numeric', minute: '2-digit', ...full }));
 };
 glop.clock = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -120,7 +121,7 @@ glop.property = (def, value, record, collection) => {
   if (def.kind === 'number') return value ? el('span', { class: 'fact' }, `${value.toLocaleString()} ${value === 1 ? glop.one(def.name) : def.name.toLowerCase()}`) : null;
   return el('span', { class: 'fact' }, value);
 };
-const USUAL = { asset: ['status', 'comments'], task: [], file: ['folder'], event: ['kind'], tool: ['stages'], validation: ['stages', 'needed'] };
+const USUAL = { asset: ['status', 'comments'], task: [], file: ['folder'], event: ['kind'], tool: ['type', 'stages', 'tags'], validation: ['needed', 'on', 'type', 'stages', 'tags'] };
 glop.usual = collection => USUAL[collection.type]?.length ? USUAL[collection.type] : collection.properties.map(p => p.id).filter(id => id !== 'column' && id !== 'board');
 /* Each on its own row, and only when there is something to say: where it stands and `beside`, such as its stage, its labels, then the rest as quiet text ending with when it last changed. */
 glop.properties = (collection, record, only, at, beside) => {
@@ -129,40 +130,50 @@ glop.properties = (collection, record, only, at, beside) => {
   const rows = [status.length ? el('div', { class: 'standing' }, status, beside ? el('span', { class: 'soft' }, beside) : null) : null, labels.length ? el('div', { class: 'pills' }, labels) : null, facts.length ? el('p', { class: 'quiet' }, facts) : null];
   return rows.some(Boolean) ? el('div', { class: 'properties' }, rows) : null;
 };
-/* Where an open task stands: the same status as on its card, larger, beside what happened to it. */
-glop.stands = (collection, record) => { const def = collection.properties.find(p => p.id === 'column'), now = def && glop.chosen(def, record)[0]; return now ? el('div', { class: 'stands' }, glop.status(now.name, now.tone)) : null; };
+/* Where an open record stands: the same status as on its card, larger, beside what happened to it. */
+glop.stands = (collection, record) => { const def = collection.properties.find(p => stands(collection, p)), now = def && glop.chosen(def, record)[0]; return now ? el('div', { class: 'stands' }, glop.status(now.name, now.tone)) : null; };
 glop.problems = list => list?.length ? glop.notice('red', [el('strong', {}, 'Breaks a rule'), el('ul', {}, list.map(p => el('li', {}, p)))]) : null;
 
 /* Text with a little formatting. Everything is added as text, so nothing written in a file can run here. */
-const INLINE = /(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|\[([^\]]+)\]\(((?:https?:\/\/|#)[^\s)]+)\)/g;
-function inline(text) {
+const INLINE = /(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\(((?:https?:\/\/|#)[^\s)]+)\)/g;
+function inline(text, show) {
   const out = []; let last = 0;
   for (const m of text.matchAll(INLINE)) {
     out.push(text.slice(last, m.index));
-    out.push(m[1] ? el('code', {}, m[1].slice(1, -1)) : m[2] ? el('strong', {}, m[2]) : m[3] ? el('em', {}, m[3]) : el('a', { href: m[5], target: m[5][0] === '#' ? null : '_blank', rel: 'noopener' }, m[4]));
+    out.push(m[1] ? el('code', {}, m[1].slice(1, -1)) : m[2] ? el('strong', {}, m[2]) : m[3] ? el('em', {}, m[3]) : m[5] ? show ? show(m[5], m[4]) : m[0] : el('a', { href: m[7], target: m[7][0] === '#' ? null : '_blank', rel: 'noopener' }, m[6]));
     last = m.index + m[0].length;
   }
   return [...out, text.slice(last)];
 }
-glop.text = source => {
+/* Words and the files among them, each in a block of its own. */
+const paragraphs = all => {
+  const out = [], file = n => n.nodeName === 'FIGURE';
+  for (const n of all.filter(n => n != null)) {
+    const last = out.at(-1);
+    if (last && file(last[0]) === file(n)) last.push(n); else if (n.nodeType || n.trim()) out.push([n]);
+  }
+  return out.map(own => el(file(own[0]) ? 'div' : 'p', { class: file(own[0]) ? 'figures' : null }, own));
+};
+/* `show` draws a file at its place in the text, from its path and the words that go with it. Those that follow each other stand side by side. */
+glop.text = (source, show) => {
   const out = [], lines = String(source || '').replace(/\r/g, '').split('\n');
   for (let i = 0; i < lines.length;) {
     const l = lines[i];
     const run = (test, strip) => { const rows = []; while (i < lines.length && test.test(lines[i])) rows.push(lines[i++].replace(strip, '')); return rows; };
     if (!l.trim()) { i++; continue; }
     if (l.startsWith('```')) { const code = []; for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]); i++; out.push(el('pre', {}, code.join('\n'))); }
-    else if (/^#{1,4} /.test(l)) { out.push(el('h4', {}, inline(l.replace(/^#+ /, '')))); i++; }
-    else if (/^\s*[-*] /.test(l)) out.push(el('ul', {}, run(/^\s*[-*] /, /^\s*[-*] /).map(t => el('li', {}, inline(t)))));
-    else if (/^\s*\d+\. /.test(l)) out.push(el('ol', {}, run(/^\s*\d+\. /, /^\s*\d+\. /).map(t => el('li', {}, inline(t)))));
-    else if (l.startsWith('>')) out.push(el('blockquote', {}, inline(run(/^>/, /^> ?/).join(' '))));
+    else if (/^#{1,4} /.test(l)) { out.push(el('h4', {}, inline(l.replace(/^#+ /, ''), show))); i++; }
+    else if (/^\s*[-*] /.test(l)) out.push(el('ul', {}, run(/^\s*[-*] /, /^\s*[-*] /).map(t => el('li', {}, inline(t, show)))));
+    else if (/^\s*\d+\. /.test(l)) out.push(el('ol', {}, run(/^\s*\d+\. /, /^\s*\d+\. /).map(t => el('li', {}, inline(t, show)))));
+    else if (l.startsWith('>')) out.push(el('blockquote', {}, inline(run(/^>/, /^> ?/).join(' '), show)));
     else if (/^\|.*\|\s*$/.test(l)) {
       const rows = run(/^\|/, /^$/).map(r => r.trim().slice(1, -1).split('|').map(c => c.trim())), body = rows.filter(r => !r.every(c => /^:?-+:?$/.test(c)));
-      out.push(el('div', { class: 'scroll' }, el('table', {}, body.map((r, n) => el('tr', {}, r.map(c => el(n ? 'td' : 'th', {}, inline(c))))))));
-    } else { const p = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4} |\s*[-*] |\s*\d+\. |>|```|\|)/.test(lines[i])) p.push(lines[i++]); if (!p.length) p.push(lines[i++]); out.push(el('p', {}, inline(p.join(' ')))); }
+      out.push(el('div', { class: 'scroll' }, el('table', {}, body.map((r, n) => el('tr', {}, r.map(c => el(n ? 'td' : 'th', {}, inline(c, show))))))));
+    } else { const p = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4} |\s*[-*] |\s*\d+\. |>|```|\|)/.test(lines[i])) p.push(lines[i++]); if (!p.length) p.push(lines[i++]); out.push(...paragraphs(inline(p.join(' '), show))); }
   }
   return el('div', { class: 'text' }, out);
 };
-glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\r?\n?/gm, '').replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row) => row.split('|').map(c => c.trim()).join(', ')).replace(/^\s*[-*] /gm, '· ').replace(/[`*#>]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
+glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\r?\n?/gm, '').replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row) => row.split('|').map(c => c.trim()).join(', ')).replace(/^\s*[-*] /gm, '· ').replace(/[`*#>]/g, '').replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
 
 /* How far an asset is, one segment for each planned stage in the color of its tab. A feed from before stages had one draws none. */
 glop.progress = record => {

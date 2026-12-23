@@ -27,7 +27,7 @@ from media import Shelf, shown
 from status import Invalid, confirm_area, read_json, shape
 
 CORE = Path(__file__).resolve().parent
-APP = 12  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
+APP = 13  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
 FEED = 1
 OWN = {"project", "tasks", "files", "folders", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing

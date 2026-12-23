@@ -11,20 +11,29 @@ let loaded = document.readyState === 'complete';
 if (!loaded) addEventListener('load', () => { loaded = true; glop.draw(); }, { once: true });
 const still = (key, props, state, make) => loaded || ![state.m, ...state.all || []].some(m => m?.link) ? glop.still(key, props, state, make) : el('div', props);
 
-let playing = null; // one thing plays at a time
-const claim = player => { if (playing && playing !== player) playing.pause(); playing = player; };
+let playing = null; // one thing plays at a time, so starting one stops the last
+const claim = player => { if (playing && playing !== player) playing.halt(); playing = player; };
 
 const pin = (s, state, style) => el('button', { type: 'button', class: 'pin' + (s.id === state.focus ? ' on' : '') + (s.done ? ' done' : ''), style, title: s.text, onclick: e => { e.stopPropagation(); state.onspot?.(s.id); } }, String(s.n));
 
-/* A time bar: drag to move, or while pointing, click a moment or drag a stretch. With `play`, letting go plays from there. */
-function timebar(seek, peaks, play) {
-  const fill = el('i', { class: 'played' }), range = el('i', { class: 'range', hidden: true }), marks = el('div', { class: 'marks' });
-  const heights = all => all.map(p => el('i', { style: `height:${Math.max(3, p * 100)}%` })), bars = peaks ? el('div', { class: 'wave' }, heights(peaks)) : null;
-  const node = el('div', { class: 'timebar' + (peaks ? ' tall' : ''), role: 'slider', tabindex: 0, 'aria-label': 'Time', 'aria-valuemin': 0 }, bars, fill, range, marks);
-  let state = {}, length = 0, from = null;
+/* A time bar: drag to move, or while pointing, click a moment or drag a stretch. With `play`, letting go plays from there.
+   With `peaks` it is the wave of a sound, with as many bars as there is room for, each the loudest moment it stands for. A `small` one is only clicked, so a finger on it still scrolls the page. */
+function timebar(seek, { peaks, play, small } = {}) {
+  const fill = el('i', { class: 'played' }), range = el('i', { class: 'range', hidden: true }), marks = el('div', { class: 'marks' }), bars = peaks ? el('div', { class: 'wave' }) : null;
+  const node = el('div', { class: 'timebar' + (peaks ? ' tall' : ''), ...small ? { 'aria-hidden': 'true' } : { role: 'slider', tabindex: 0, 'aria-label': 'Time', 'aria-valuemin': 0 } }, bars, fill, range, marks);
+  let state = {}, length = 0, from = null, now = 0, wide = 0;
+  const rise = () => {
+    const n = Math.max(1, Math.min(peaks.length, Math.round(wide / 4))), at = i => Math.floor(i * peaks.length / n);
+    if (n !== bars.childElementCount) bars.replaceChildren(...Array.from({ length: n }, () => el('i')));
+    [...bars.children].forEach((b, i) => { b.style.height = Math.max(4, Math.max(...peaks.slice(at(i), at(i + 1))) * 100) + '%'; });
+    pass();
+  };
+  const pass = () => { const n = length ? now / length * bars.children.length : 0; [...bars.children].forEach((b, i) => b.classList.toggle('on', i < n)); };
+  const sizes = bars && new ResizeObserver(([e]) => { wide = e.contentRect.width; rise(); }); sizes?.observe(bars);  // it says how wide, so a page with hundreds of waves is laid out once
   const at = e => { const r = node.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * length; };
   const draw = (a, b) => { range.hidden = false; range.style.left = a / length * 100 + '%'; range.style.width = Math.max(0.3, (b - a) / length * 100) + '%'; };
-  node.onpointerdown = e => { if (!length || e.target.closest('.pin')) return; node.setPointerCapture(e.pointerId); from = at(e); state.picking ? draw(from, from) : seek(from); };
+  if (small) node.onclick = e => { if (length) seek(at(e)); play(); };
+  else node.onpointerdown = e => { if (!length || e.target.closest('.pin')) return; node.setPointerCapture(e.pointerId); from = at(e); state.picking ? draw(from, from) : seek(from); };
   node.onpointermove = e => { if (from == null) return; const t = at(e); state.picking ? draw(Math.min(from, t), Math.max(from, t)) : seek(t); };
   node.onpointerup = e => {
     if (from == null) return;
@@ -35,12 +44,13 @@ function timebar(seek, peaks, play) {
   node.onkeydown = e => { const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (step && length) { e.preventDefault(); seek(Math.max(0, Math.min(length, (+node.getAttribute('aria-valuenow') || 0) + step * length / 50))); } };
   return {
     node,
-    wave(all) { if (bars) bars.replaceChildren(...heights(all)); },
+    wave(all) { if (bars) { peaks = all; if (wide) rise(); } },
+    end() { sizes?.disconnect(); },
     time(t, total) {
       if (total !== length) { length = total || 0; node.setAttribute('aria-valuemax', length); this.update(state); }
       node.setAttribute('aria-valuenow', t.toFixed(2)); node.setAttribute('aria-valuetext', glop.clock(t));
       fill.style.width = length ? t / length * 100 + '%' : 0;
-      if (bars) { const n = length ? t / length * bars.children.length : 0; [...bars.children].forEach((b, i) => b.classList.toggle('on', i < n)); }
+      now = t; if (bars) pass();
     },
     update(s) {
       state = s; node.classList.toggle('picking', !!s.picking);
@@ -54,7 +64,7 @@ const both = (t, long) => `${glop.clock(t)} / ${glop.clock(long)}`;
 const round = n => Math.round(n * 1000) / 1000;
 
 /* A file with nothing to see looks the same on a card and full size: what is wrong, then its name. */
-const ABSENT = { missing: ['file', 'Missing file'], damaged: ['failed', 'Unreadable file'], text: ['file', 'Text'], file: ['file', 'No preview'], unavailable: ['file', 'Link unavailable'], 'no-reference': ['file', 'Missing reference'], 'web-page': ['open', 'Web page', 'site'] };
+const ABSENT = { missing: ['file', 'Missing file'], damaged: ['failed', 'Unreadable file'], unlisted: ['file', 'File not listed'], file: ['file', 'No preview'], nothing: ['file', 'Nothing handed in yet'], unavailable: ['file', 'Link unavailable'], 'no-reference': ['file', 'Missing reference'], 'web-page': ['open', 'Web page', 'site'] };
 const absent = (m, why) => { const [sign, says, of = 'name'] = ABSENT[why]; return el('div', { class: 'absent ' + why }, icon(sign), el('strong', {}, says), el('span', {}, m[of])); };
 /* An address can end like a picture and still open a page about it. From here that looks the same as a picture that is gone, so whatever will not load counts as a page from then on. */
 const pages = new Set(), seenAs = m => pages.has(m.src) ? { ...m, kind: 'web-page' } : m;
@@ -302,7 +312,7 @@ function act(m, canvas) {
     if (over) return throwAway(model);
     acting ??= studio(T, small.r);
     const camera = new T.PerspectiveCamera(32, 1.5), mixer = clips.length ? new T.AnimationMixer(model) : null, began = performance.now(), long = clips[0]?.duration || 1, pen = canvas.getContext('2d');
-    const ball = acting.frame(model, camera), controls = canvas.closest('a') ? null : new T.OrbitControls(camera, canvas); let need = true; // in a list, the whole row is a link
+    const ball = acting.frame(model, camera), controls = canvas.closest('.side') ? null : new T.OrbitControls(camera, canvas); let need = true; // in a list, the row's link lies over it
     mixer?.clipAction(clips[0]).play();
     if (controls) {
       canvas.style.touchAction = ''; controls.enableZoom = false; controls.target.copy(ball.center); controls.update(); controls.addEventListener('change', () => { need = true; });
@@ -327,7 +337,7 @@ addEventListener('pointerdown', e => { const at = sceneAt(e); activate(at && (at
 addEventListener('wheel', e => { const at = sceneAt(e); if (at && at !== active && !document.fullscreenElement?.contains(at)) e.stopPropagation(); }, { capture: true, passive: true });
 /* The press that gives the wheel back does nothing else, so a dialog around the model stays open. */
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && active && !e.defaultPrevented) { e.preventDefault(); activate(null); } });
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) activate(null); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) activate(null); glop.draw(); });
 
 /* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned, given another size or asked to go to a moment. It says how much room to leave at the bottom, and what has to show. */
 function stage(state, hears) {
@@ -532,39 +542,52 @@ function viewer(node, state) {
   });
   eye.observe(node);
   pair?.name(state.names);
-  return { reset, update(s) { state = s; if (s.covered) pause(); each(s).forEach((x, i) => stages[i].update(x)); alone(); bar.update(s); pair?.name(s.names); folded(); }, end() { hold(); learned.delete(state.key); eye.unobserve(node); coming.delete(node); if (active === scene) activate(null); stages.forEach(s => s.end()); } };
+  return { reset, update(s) { state = s; each(s).forEach((x, i) => stages[i].update(x)); alone(); bar.update(s); pair?.name(s.names); folded(); }, end() { hold(); learned.delete(state.key); eye.unobserve(node); coming.delete(node); if (active === scene) activate(null); stages.forEach(s => s.end()); } };
 }
 
 /* ---------- sound and video ---------- */
 
-function player(node, state, media, extra) {
-  const button = el('button', { type: 'button', class: 'play', 'aria-label': 'Play', onclick: () => media.paused ? begin(media) : media.pause() }, icon('play')), clock = el('span', { class: 'clock' });
-  const sound = media.nodeName === 'AUDIO', peaks = m => m.peaks || (sound ? Array(60).fill(0.25) : null), bar = timebar(t => { until = null; media.currentTime = t; }, peaks(state.m), sound ? () => begin(media) : null);
+/* Plays a sound or a video, small on a card and full size. A sound has no pause: its button turns into Stop, and it always ends back at its start. `extra` is the picture of a video. */
+function player(node, state, media, { extra, small } = {}) {
+  const sound = media.nodeName === 'AUDIO', peaks = m => m.peaks?.length ? m.peaks : Array(60).fill(.25), button = el('button', { type: 'button', class: 'play', onclick: () => media.paused ? start() : halt() }), clock = el('span', { class: 'clock' });
+  const bar = timebar(t => { until = null; ready(); media.currentTime = t; }, sound ? { peaks: peaks(state.m), play: () => start(), small } : {});
   let focus, until = null, ended = false, again = () => {};
-  const tick = () => { if (until != null && media.currentTime >= until) { media.currentTime = until; until = null; media.pause(); } const long = Number.isFinite(media.duration) ? media.duration : state.m.seconds || 0; bar.time(media.currentTime, long); clock.textContent = both(media.currentTime, long); again(); };
+  /* A small one asks for its file once it is played. On another site it asks at once, which is the only way to know its length and whether it is still there. */
+  const ready = () => { if (!media.src) media.src = state.m.src; }, start = () => { ready(); begin(media); }, halt = () => { until = null; media.pause(); if (sound) media.currentTime = 0; };
+  const face = () => { const [sign, says] = media.paused ? ['play', 'Play'] : sound ? ['stop', 'Stop'] : ['pause', 'Pause'], label = small ? `${says} ${state.m.name}` : says; button.replaceChildren(icon(sign)); button.title = says; button.setAttribute('aria-label', label); };
+  const tick = () => {
+    if (until != null && media.currentTime >= until) halt();
+    const long = Number.isFinite(media.duration) ? media.duration : state.m.seconds || 0; bar.time(media.currentTime, long); clock.textContent = !small ? both(media.currentTime, long) : long ? glop.clock(long) : ''; again();
+  };
   const loop = () => { if (ended || media.paused) return; tick(); requestAnimationFrame(loop); };
-  media.onplay = () => { claim(media); button.replaceChildren(icon('pause')); button.setAttribute('aria-label', 'Pause'); loop(); };
-  media.onpause = () => { button.replaceChildren(icon('play')); button.setAttribute('aria-label', 'Play'); tick(); };
+  media.onplay = () => { claim(me); face(); loop(); };
+  media.onpause = () => { face(); tick(); };
+  media.onended = () => { if (sound) halt(); };
   media.onseeked = tick;
   /* Some recorders leave the length out. Jumping past the end makes the browser work it out. */
   media.onloadedmetadata = () => { broken(false); if (media.duration === Infinity) { const t = media.currentTime; media.ondurationchange = () => { if (Number.isFinite(media.duration)) { media.ondurationchange = null; media.currentTime = t; } }; media.currentTime = 1e7; } tick(); };
   media.onerror = () => broken(true);
-  node.append(...extra ? [extra.node] : [], el('div', { class: 'controls' }, button, bar.node, clock));
+  node.append(...extra ? [extra.node] : [], el('div', { class: sound ? 'voice' : 'controls' }, button, bar.node, clock));
   const broken = careful(node, () => state.m);
   again = () => extra?.update(state);
   const update = s => {
-    if (s.m.src !== state.m.src) { const t = media.currentTime, on = !media.paused; media.src = s.m.src; media.currentTime = t; bar.wave(peaks(s.m)); if (on) begin(media); }
-    if (s.covered && !state.covered) media.pause();
-    state = s; bar.update(s); extra?.update(s); if (extra) media.setAttribute('aria-label', s.m.name);
+    if (s.m.src !== state.m.src) {
+      const t = media.currentTime, on = !media.paused; if (small) broken(false);
+      if (small && !on && !s.m.link) { media.removeAttribute('src'); media.load(); } else { media.src = s.m.src; media.currentTime = t; }
+      if (sound) bar.wave(peaks(s.m)); if (on) begin(media);
+    }
+    state = s; bar.update(s); extra?.update(s); if (extra) media.setAttribute('aria-label', s.m.name); face();
     /* Choosing a comment goes to its moment. A sound also plays from there, up to the end of a range. One you are still writing, or had open before a reload, stays quiet. */
     if (s.focus !== focus) {
       focus = s.focus; const spot = s.spots?.find(x => x.id === focus)?.spot;
       if (spot?.time != null) { until = null; media.pause(); media.currentTime = spot.time; if (sound && started && focus !== 'draft') { until = spot.until ?? null; begin(media); } }
     }
   };
+  const me = { halt };
   let started = false;
+  if (small && state.m.link) ready();
   tick(); update(state); started = true;
-  return { update, end() { ended = true; letGo(media); if (playing === media) playing = null; } };
+  return { update, end() { ended = true; bar.end(); letGo(media); if (playing === me) playing = null; } };
 }
 
 /* ---------- full size ---------- */
@@ -577,7 +600,7 @@ const FULL = {
     scene.append(...seen.frames); node.append(scene); watched(img, node, () => state.m); update(state);
     return { ...seen, update, end() { seen.end(); letGo(img); } };
   },
-  video: (node, state) => { const v = el('video', { src: state.m.src, playsinline: true, preload: 'auto', 'aria-label': state.m.name }); v.onclick = () => v.paused ? begin(v) : v.pause(); return player(node, state, v, picture(v, () => v.currentTime)); },
+  video: (node, state) => { const v = el('video', { src: state.m.src, playsinline: true, preload: 'auto', 'aria-label': state.m.name }); v.onclick = () => v.paused ? begin(v) : v.pause(); return player(node, state, v, { extra: picture(v, () => v.currentTime) }); },
   sound: (node, state) => { const a = el('audio', { src: state.m.src, preload: 'auto' }); node.append(a); return player(node, state, a); },
   '3d': viewer,
 };
@@ -601,27 +624,39 @@ const choose = key => {
 };
 const kindOf = m => ({ '3d': 'model', text: 'words' })[m.kind] || m.kind;
 
-/* The one frame around every file: a header with its name and everything you can do, the file, and its comments. */
-function framed(m, key, body, { title, beside, instead, tools, notes, close, seen = m }) {
-  const file = !instead, talk = file && notes && glop.talk(notes, m, key), own = e => e.currentTarget.closest('.full'), from = original(seen);
-  return el('div', { class: `full ${kindOf(m)}`, key },
-    el('header', { class: 'bar' }, title || el('span', { class: 'file-name' }, el('strong', {}, seen.name), seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null), beside, el('span', { class: 'push' }), file ? [tools, choose(key)] : null,
+/* Every file is shown by the one viewer: what you can do with it, and the file itself with its comments. A frame has the buttons in its header. Where a file fills its space, whatever is above it holds them. */
+const shown = (e, key) => e.currentTarget.closest('.full') || [...document.querySelectorAll('.full')].findLast(n => n._key === key);
+function pieces(m, key, body, { title, tools, notes, seen = m }) {
+  const talk = notes && glop.talk(notes, m, key), from = original(seen);
+  return {
+    key, kind: kindOf(m), hint: talk?.hint, bubble: talk?.bubble, aside: talk?.aside, body: () => body({ ...talk?.state, only: glop.memory(key).only }),
+    title: title || el('span', { class: 'file-name' }, el('strong', {}, seen.name), seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null),
+    tools: [tools, choose(key),
       talk?.point ? el('button', { key: 'comment', type: 'button', class: 'plain', 'aria-pressed': String(talk.picking), onclick: talk.point }, icon('comment'), 'Comment') : null,
       talk ? el('button', { key: 'list', type: 'button', class: 'plain', title: talk.listed ? 'Hide comments' : 'Show comments', 'aria-label': talk.listed ? 'Hide comments' : 'Show comments', 'aria-pressed': String(talk.listed), onclick: talk.list }, icon('list'), talk.open ? String(talk.open) : null) : null,
-      (file && TOOLS[m.kind]?.(key) || []).map(([name, label, run, off]) => button(name, label, e => run(own(e).querySelector('.view')._live), off)),
+      (TOOLS[m.kind]?.(key) || []).map(([name, label, run, off]) => button(name, label, e => run(shown(e, key).querySelector('.view')._live), off)),
       from ? el('a', { class: 'button plain', ...from, 'aria-label': from.title }, icon('open')) : null,
-      file && ['image', 'gif', 'video', '3d'].includes(m.kind) && document.fullscreenEnabled ? button('full', 'Full screen', e => document.fullscreenElement ? document.exitFullscreen() : own(e).requestFullscreen()) : null,
-      close ? button('close', 'Close', close) : null),
-    el('div', { class: 'body' + (talk?.aside ? ' both' : ''), hidden: !file }, body({ ...talk?.state, covered: !file, only: glop.memory(key).only }), talk?.aside), instead, talk?.hint ? el('p', { class: 'hint' }, talk.hint) : null, talk?.bubble);
+      ['image', 'gif', 'video', '3d'].includes(m.kind) && document.fullscreenEnabled ? button('full', 'Full screen', e => document.fullscreenElement ? document.exitFullscreen() : shown(e, key).requestFullscreen()) : null],
+  };
 }
+/* `beside` follows the name, such as where a part stands. `close` is for a popup. */
+const header = (p, { beside, close } = {}) => el('header', { class: 'bar' }, p.title, beside, el('span', { class: 'push' }), el('div', { class: 'tools' }, p.tools), close ? button('close', 'Close', close) : null);
+const inside = (p, head, how) => el('div', { class: ['full', p.kind, how].filter(Boolean).join(' '), key: p.key }, head,
+  el('div', { class: 'body' + (p.aside ? ' both' : '') }, p.body(), p.aside), p.hint ? el('p', { class: 'hint' }, p.hint) : null, p.bubble);
+const framed = p => inside(p, header(p));
+/* A file that fills all the space it is given, with nothing around it. With the whole screen to itself it needs its own header, since what held its buttons is out of sight. */
+glop.filled = p => inside(p, document.fullscreenElement?._key === p.key ? header(p) : null, 'fill');
+/* The one popup, for any card that holds a file. */
+glop.popup = (key, close, p, { beside, foot } = {}) => glop.dialog(key, close, 'zoom', inside(p, header(p, { beside, close }), 'fill'), foot);
 const view = (m, state, key) => m.kind === 'missing' ? el('div', { class: 'view', key }, absent(m, 'missing'))
-  : m.kind === 'text' ? el('div', { class: 'view words', key }, m.markdown ? glop.text(m.text) : el('pre', {}, m.text))
+  : m.kind === 'text' ? el('div', { class: 'view words', key, 'data-place': key }, glop.words(m, key))
   : m.kind === 'web-video' ? el('div', { class: 'view', key }, el('a', original(m), glop.cover(m, key)))
   : !FULL[m.kind] ? el('div', { class: 'view', key }, absent(m, ABSENT[m.kind] ? m.kind : 'file'))
   : still(`${key}:${m.kind}`, { class: `view ${kindOf(m)}` }, { ...state, m, key }, FULL[m.kind]);
 
-/* how: { title, beside, instead, tools, notes, close } are all optional. `beside` follows the title. `instead` covers the file, which keeps its place underneath. `notes` turns comments on, see glop.remarks. `close` is for a dialog. */
-glop.full = (m, how = {}, key = 'full') => { m = seenAs(m); return framed(m, key, state => view(m, state, key), how); };
+/* how: { title, tools, notes } are all optional. `notes` turns comments on, see glop.remarks. */
+glop.viewer = (m, how = {}, key = 'full') => { m = seenAs(m); return pieces(m, key, state => view(m, state, key), how); };
+glop.full = (m, how, key) => framed(glop.viewer(m, how, key));
 
 /* ---------- two at once ---------- */
 
@@ -656,20 +691,23 @@ function matched(node, { all, names, key }) {
   return { ...seen, update, end() { seen.end(); images.forEach(letGo); } };
 }
 /* Sounds, videos and files of two kinds have only one way: side by side. The files of two versions often share a name, so here each goes by the name of its side. */
-glop.compare = (a, b, names, key = 'compare', how = {}) => {
+glop.pair = (a, b, names, key = 'compare', how = {}) => {
   [a, b] = [a, b].map(seenAs);
   const all = (...kinds) => kinds.includes(a.kind) && kinds.includes(b.kind), pictures = all('image', 'gif'), both = pictures || all('3d'), title = how.title || el('span', { class: 'file-name' }, el('strong', {}, names[0]), el('span', { class: 'soft' }, 'vs'), el('strong', {}, names[1]));
   const switcher = both ? glop.either('Comparison', WAYS, way(key), to => glop.remember(key, { way: to })) : null;
   const sides = [a, b].map((m, i) => ({ ...m, name: names[i] }));
-  const body = ({ covered, only }) => pictures ? still(key + ':pictures', { class: 'view pictures' }, { all: sides, names, key }, matched)
-    : all('3d') ? still(key + ':models', { class: 'view model' }, { pair: sides.map(m => ({ m })), names, key, covered, only }, viewer)
-    : el('div', { class: 'view pair' }, sides.map((m, i) => el('figure', {}, el('figcaption', {}, names[i]), view(m, { covered }, key + i))));
-  return framed(both ? a : { ...a, kind: 'pair' }, key, body, { ...how, title, seen: {}, tools: [how.tools, switcher] });
+  const body = ({ only }) => pictures ? still(key + ':pictures', { class: 'view pictures' }, { all: sides, names, key }, matched)
+    : all('3d') ? still(key + ':models', { class: 'view model' }, { pair: sides.map(m => ({ m })), names, key, only }, viewer)
+    : el('div', { class: 'view pair' }, sides.map((m, i) => el('figure', {}, el('figcaption', {}, names[i]), view(m, {}, key + i))));
+  return pieces(both ? a : { ...a, kind: 'pair' }, key, body, { title, seen: {}, tools: [how.tools, switcher] });
 };
+glop.compare = (a, b, names, key, how) => framed(glop.pair(a, b, names, key, how));
 
 /* ---------- small, on a card ---------- */
 
-const hover = (node, on, off) => { const over = node.closest('.card, .tile') || node; over.addEventListener('pointerenter', on); over.addEventListener('pointerleave', off); };
+const hover = (node, on, off) => { const over = node.closest('.card, .tile, .side li') || node; over.addEventListener('pointerenter', on); over.addEventListener('pointerleave', off); };
+/* A click on one thing that counts as a click on another, in a new tab if asked. */
+const through = (e, to) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
 const COVER = {
   image: (node, { m }) => { const img = photo(m, { alt: '', loading: 'lazy' }); node.append(img); watched(img, node, () => m); return { update: s => { m = s.m; if (img.getAttribute('src') !== s.m.src) img.src = s.m.src; }, end: () => letGo(img) }; },
   /* Anything that moves shows a still first frame, so a wall of cards stays calm, and moves while you point at its card. */
@@ -686,26 +724,7 @@ const COVER = {
     hover(node, () => begin(v), () => v.pause());
     return { update: s => { m = s.m; const src = m.src + '#t=0.1'; if (v.getAttribute('src') !== src) v.src = src; }, end: () => letGo(v) };
   },
-  sound: (node, { m }) => {
-    let src = m.src; const a = new Audio(), wave = el('div', { class: 'wave' }), b = el('button', { type: 'button', class: 'badge', onclick: e => { e.preventDefault(); e.stopPropagation(); if (!a.src) a.src = src; a.paused ? begin(a) : a.pause(); } }), broken = careful(node, () => m);
-    /* Its length is there once it is known. A sound on another site is asked for at once, which is the only way to know that and whether it is still there. */
-    const face = () => { const long = m.seconds || a.duration; b.replaceChildren(icon(a.paused ? 'play' : 'pause'), Number.isFinite(long) ? glop.clock(long) : ''); };
-    let peaks; const played = () => [...wave.children].forEach((c, i, all) => c.classList.toggle('on', i / all.length < a.currentTime / (a.duration || 1) && a.currentTime > 0));
-    /* As many bars as there is room for, each the loudest moment it stands for. */
-    const bars = () => {
-      const n = Math.max(1, Math.min(peaks.length, Math.round(wave.clientWidth / 4))), at = i => Math.floor(i * peaks.length / n);
-      if (n !== wave.childElementCount) wave.replaceChildren(...Array.from({ length: n }, () => el('i')));
-      [...wave.children].forEach((c, i) => { c.style.height = Math.max(4, Math.max(...peaks.slice(at(i), at(i + 1))) * 100) + '%'; });
-      played();
-    };
-    const draw = x => { peaks = x.peaks?.length ? x.peaks : Array(60).fill(.25); bars(); if (x.link) a.src = src; }, size = new ResizeObserver(bars);
-    const tick = () => { played(); if (!a.paused) requestAnimationFrame(tick); };
-    a.onplay = () => { claim(a); face(); tick(); }; a.onpause = face;
-    a.preload = 'metadata'; a.onerror = () => broken(true); a.onloadedmetadata = () => { broken(false); face(); };
-    const named = () => b.setAttribute('aria-label', 'Play ' + m.name);
-    named(); face(); draw(m); size.observe(wave); node.append(wave, b);
-    return { update: s => { m = s.m; named(); if (m.src !== src) { src = m.src; a.pause(); a.removeAttribute('src'); a.load(); broken(false); draw(m); face(); } }, end: () => { size.disconnect(); letGo(a); } };
-  },
+  sound: (node, state) => { const a = new Audio(); a.preload = 'metadata'; return player(node, state, a, { small: true }); },
   '3d': (node, state) => {
     let m = state.m, stop = null, wait, down; const broken = careful(node, () => m), c = el('canvas', { width: 480, height: 320 }), sign = el('span', { class: 'badge' }, '3D'), pen = c.getContext('2d');
     const rest = p => { pen.clearRect(0, 0, 480, 320); pen.drawImage(p.c, 0, 0); };
@@ -713,7 +732,7 @@ const COVER = {
     hover(node, () => { clearTimeout(wait); wait = setTimeout(() => { stop ??= act(m, c); }, 80); }, () => { clearTimeout(wait); if (stop) { stop(); stop = null; shot(m).then(rest); } });
     /* The picture lies above the card's own link so it can be dragged. A plain click still opens the card, in a new tab if asked. */
     c.onpointerdown = e => { down = [e.clientX, e.clientY]; };
-    c.onclick = e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; c.closest('.card, .tile')?.querySelector('h3 a, .open')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey })); };
+    c.onclick = e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; through(e, c.closest('.card, .tile')?.querySelector('h3 :is(a, button), .open')); };
     const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { eye.disconnect(); draw(); } }, { scrollMargin: '200px' });
     eye.observe(node); node.prepend(c); node.append(sign);
     return { update: s => { if (s.m.sha256 !== m.sha256) { m = s.m; draw(); } }, end: () => { eye.disconnect(); clearTimeout(wait); stop?.(); } };
@@ -721,18 +740,44 @@ const COVER = {
 };
 /* A video that only plays on its own site: its picture, with the mark of a video. */
 COVER['web-video'] = (node, state) => { const own = COVER.image(node, state); node.append(el('span', { class: 'badge' }, icon('play'))); return own; };
-glop.cover = (m, key) => COVER[(m = seenAs(m)).kind] ? still(`${key}:${m.kind}`, { class: 'thumb ' + m.kind.replace('3d', 'model') }, { m }, COVER[m.kind])
+glop.cover = (m, key) => m.kind === 'text' ? el('div', { class: 'thumb words', key }, el('div', { class: 'page', inert: true, 'aria-hidden': 'true' }, written({ ...m, text: opening(m.text) }, () => null)))
+  : COVER[(m = seenAs(m)).kind] ? still(`${key}:${m.kind}`, { class: 'thumb ' + m.kind.replace('3d', 'model') }, { m }, COVER[m.kind])
   : el('div', { class: 'thumb' }, absent(m, ABSENT[m.kind] ? m.kind : 'file'));
 
-/* Several files: a picture of each, then a plain list of those with nothing to see. Choose one to open it full size, or on its own site when it can only be seen there. */
-const SEEN = ['image', 'gif', 'video', 'sound', '3d', 'web-video', 'web-page'];
+/* ---------- documents ---------- */
+
+/* A document is media like any other: a card shows its first lines, and it opens as text to read. It can show the other files listed with it at their place in the text, and `shows` holds those by the path it calls them. Nothing else is ever loaded. */
+const written = (m, show) => m.markdown ? glop.text(m.text, show) : el('pre', {}, m.text);
+const opening = text => text.slice(0, 1200);
+glop.words = (m, key) => el('div', { class: 'page' }, written(m, (path, says) => {
+  const f = m.shows?.[path], open = f && el('button', { type: 'button', class: 'open', 'aria-label': `Open ${says || f.name}`, onclick: () => glop.zoom(f) });
+  return !f ? el('figure', {}, absent({ name: `${path} is not listed with this document, so it is not shown.` }, 'unlisted')) : f.kind === 'missing' ? el('figure', {}, absent(f, 'missing')) : glop.tile({ ...f, name: says || f.name }, `${key}:${path}`, open);
+}));
+
+/* Files, one look everywhere: a picture of each with its name, then a plain list of those with nothing to see. Choose one to open it full size, or on its own site when it can only be seen there. A file with an `href` opens there instead. */
+const SEEN = ['image', 'gif', 'video', 'sound', '3d', 'web-video', 'web-page', 'text'];
 const leave = m => { const to = original(m); return el('a', { class: 'open', ...to, 'aria-label': `${to.title}: ${m.name}` }); };
-glop.tile = (m, key, open, ...under) => el('figure', {}, el('div', { class: 'tile' }, open, glop.cover(m, key)), el('figcaption', {}, m.name), under);
-glop.shelf = (files, key) => {
-  files = files.map(seenAs);
-  const open = (m, kind, ...inside) => el('button', { type: 'button', class: kind, 'aria-label': `Open ${m.name}`, onclick: () => glop.zoom(m) }, inside), seen = files.filter(m => SEEN.includes(m.kind)), rest = files.filter(m => !seen.includes(m));
-  return el('div', { class: 'shelf' }, seen.length ? el('div', { class: 'tiles' }, seen.map((m, i) => glop.tile(m, `${key}:${i}`, m.kind.startsWith('web-') ? leave(m) : open(m, 'open')))) : null,
+/* Its name opens it too, since a click on the wave of a sound plays it. */
+glop.tile = (m, key, open) => el('figure', {}, el('div', { class: 'tile' }, open, glop.cover(m, key)), el('figcaption', { onclick: open ? e => through(e, e.currentTarget.parentNode.querySelector('.open')) : null }, m.name));
+/* What needs you comes first, and what is done comes last. */
+const TURN = { 'needs changes': 0, 'in review': 1, approved: 3 }, turn = c => TURN[c.id] ?? 2;
+/* With `stands`, the statuses there are, the files come in a section for each status, the maker's own first. Then everything has a picture, also what cannot be seen. */
+glop.shelf = (files, key, stands) => {
+  files = files.map((m, i) => ({ ...seenAs(m), key: `${key}:${m.id ?? i}` }));
+  const open = (m, kind, ...inside) => el('button', { type: 'button', class: kind, 'aria-label': `Open ${m.name}`, onclick: () => glop.zoom(m) }, inside);
+  const way = m => m.kind === 'nothing' ? null : m.href ? el('a', { class: 'open', href: m.href, 'aria-label': `Open ${m.name}` }) : m.kind.startsWith('web-') ? leave(m) : open(m, 'open');
+  const tiles = rows => rows.length ? el('div', { class: 'tiles' }, rows.map(m => glop.tile(m, m.key, way(m)))) : null;
+  if (stands) return el('div', { class: 'shelf' }, [{ id: 'live', name: 'Working', tone: 'blue' }, ...[...stands].sort((a, b) => turn(a) - turn(b))].map(c => [c, files.filter(m => (m.live ? 'live' : m.status) === c.id)]).filter(([, own]) => own.length)
+    .map(([c, own]) => el('section', { key: c.id, 'aria-label': c.name }, el('h3', {}, glop.status(c.name, c.tone), el('span', { class: 'soft' }, String(own.length))), tiles(own))));
+  const rest = files.filter(m => !SEEN.includes(m.kind));
+  return el('div', { class: 'shelf' }, tiles(files.filter(m => SEEN.includes(m.kind))),
     rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, m.kind === 'missing' ? el('span', { class: 'soft' }, `${m.name} is missing`) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);
 };
-glop.zoom = m => { glop.zoomed = m; glop.draw(); };
+/* A file that belongs to something written: a card like any other, with its name, its picture and one small `fact`. */
+glop.fileCard = (m, key, fact) => el('article', { key, class: 'card' },
+  el('h3', {}, m.kind === 'missing' ? m.name : el('button', { type: 'button', onclick: () => glop.zoom(m) }, m.name)),
+  el('div', { class: 'cover' }, glop.cover(m, key)), fact ? glop.foot(el('p', { class: 'quiet' }, fact)) : null);
+/* Opens a file over whatever you are looking at, also over another file. */
+glop.zoomed = [];
+glop.zoom = m => { glop.zoomed.push(m); glop.draw(); };
 });

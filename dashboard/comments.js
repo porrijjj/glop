@@ -34,7 +34,7 @@ let pressed;
 addEventListener('pointerdown', e => { pressed = [e.clientX, e.clientY]; }, true);
 addEventListener('pointerup', e => {
   if (!pressed || Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 4 ) return;
-  const card = e.target.closest?.('.full'), busy = e.target.closest?.('.bubble, .pin, .full :is(button, a, input, select)');
+  const row = e.target.closest?.('.record .end'), card = row ? row.closest('.record').querySelector('.full') : e.target.closest?.('.full'), busy = e.target.closest?.('.bubble, .pin, :is(.full, .end) :is(button, a, input, select)');  // the buttons of a file can sit in the row above it
   document.querySelectorAll('.bubble').forEach(b => { if (!busy || b.closest('.full') !== card) b.onclose(); });
 }, true);
 /* Everything one file's viewer draws for its comments: pins, the bubble at a pin, the list, and what the buttons do. */
