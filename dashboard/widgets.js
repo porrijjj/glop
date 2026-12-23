@@ -34,7 +34,24 @@ glop.either = (label, options, picked, run) => {
   return node;
 };
 
-glop.pill = (text, tone = 'plain') => el('span', { class: 'pill ' + tone }, text);
+/* Each kind of pill has one color, and every choice of that kind shares it. A kind is a property, known by the name people read, so it looks the same on every page.
+   The first three are on every dashboard and never change. Any other starts at a color made from its name and moves on while that one is taken. With more kinds than colors, two share one only when no card shows both, unless a single card has more than eight kinds. */
+const COLORS = ['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime'], ALWAYS = ['stage', 'requirement', 'file type'];
+const turns = kind => { const from = [...kind].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 0); return COLORS.map((_, i) => COLORS[(from + i) % COLORS.length]); };
+const kinds = () => glop.once('kinds', () => {
+  const labels = (c, own) => c.properties.filter(p => p.kind === 'choice' && !STANDS.includes(p.id) && (!own || own.has(p.id))).map(p => p.name.toLowerCase());
+  const { boards = [], collections = {} } = glop.feeds.project || {}, all = [...Object.values(glop.feeds).flatMap(f => Object.values(f.collections)), glop.collection('activity')];
+  /* The kinds one record can show together. A task only has the properties of its own board. */
+  const together = all.flatMap(c => (c === collections.tasks ? boards.map(b => new Set(['board', ...(b.properties || []).map(p => p.id)])) : [null]).map(own => ({ names: labels(c, own), log: c.type === 'event' })));
+  /* Kinds found in the most places choose first, since they have the most others to differ from. A log draws no pills, so its own come last. */
+  const places = k => together.filter(g => !g.log && g.names.includes(k)).length, color = new Map(ALWAYS.map((k, i) => [k, COLORS[i]]));
+  for (const k of [...new Set(together.flatMap(g => g.names))].sort().sort((a, b) => places(b) - places(a)).filter(k => !color.has(k))) {
+    const taken = new Set(color.values()), beside = new Set(together.filter(g => g.names.includes(k)).flatMap(g => g.names).map(o => color.get(o)));
+    color.set(k, turns(k).find(c => !taken.has(c)) || turns(k).find(c => !beside.has(c)) || turns(k)[0]);
+  }
+  return color;
+});
+glop.pill = (text, kind) => { const k = String(kind).toLowerCase(); return el('span', { class: 'pill ' + (kinds().get(k) || turns(k)[0]) }, text); };
 /* Where something stands. Never a pill: pills are labels, and a status is the one thing about a record that moves. */
 glop.status = (text, tone = 'plain') => el('span', { class: 'status ' + tone }, text);
 const STANDS = ['status', 'column'];
@@ -58,7 +75,7 @@ glop.chosen = (def, record) => { const own = [record?.properties[def.id] ?? []].
 /* One property, shown the way its kind calls for. */
 glop.property = (def, value, record) => {
   if (value == null || value === '') return null;
-  if (def.kind === 'choice') { const all = glop.choices(def, record?.properties.board); return [value].flat().map(v => { const c = all.find(c => c.id === v); return (STANDS.includes(def.id) ? glop.status : glop.pill)(c?.name || v, c?.tone); }); }
+  if (def.kind === 'choice') { const all = glop.choices(def, record?.properties.board); return [value].flat().map(v => { const c = all.find(c => c.id === v); return STANDS.includes(def.id) ? glop.status(c?.name || v, c?.tone) : glop.pill(c?.name || v, def.name); }); }
   if (def.kind === 'share') return el('span', { class: 'fact' }, `${Math.round(value * 100)}% ${def.name.toLowerCase()}`);
   if (def.kind === 'date') return el('span', { class: 'fact' }, def.name + ' ' + new Date(value + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
   if (def.kind === 'number') return value ? el('span', { class: 'fact' }, `${value.toLocaleString()} ${value === 1 ? glop.one(def.name) : def.name.toLowerCase()}`) : null;

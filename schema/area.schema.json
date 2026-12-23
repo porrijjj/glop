@@ -28,7 +28,8 @@
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "proves": {"$ref": "#/$defs/text"},
           "stages": {"$ref": "#/$defs/ids"},
           "required": {"type": "boolean", "description": "A step cannot be approved without this result."},
-          "evidence": {"type": "boolean", "description": "Every result must include a saved file."}
+          "evidence": {"type": "boolean", "description": "Every result must include a saved file."},
+          "files": {"$ref": "#/$defs/files"}
         }
       }
     },
@@ -38,7 +39,7 @@
         "type": "object", "additionalProperties": false, "required": ["id", "name", "use", "stages", "run"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "use": {"$ref": "#/$defs/text"},
-          "stages": {"$ref": "#/$defs/ids"}, "run": {"$ref": "#/$defs/text"}
+          "stages": {"$ref": "#/$defs/ids"}, "run": {"$ref": "#/$defs/text"}, "files": {"$ref": "#/$defs/files"}
         }
       }
     },
@@ -58,6 +59,8 @@
   "$defs": {
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
     "text": {"type": "string", "pattern": "\\S"},
-    "ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}}
+    "ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "files": {"description": "Files that show what it does, or what a good and a bad result look like.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/path"}},
+    "path": {"description": "From the folder this file is in.", "type": "string", "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\:]+$"}
   }
 }

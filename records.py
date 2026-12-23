@@ -33,6 +33,11 @@ def files(shelf, folder, rows):
     return out
 
 
+def cover(shown):
+    """The first file with something to see or hear."""
+    return next((f for f in shown if f["kind"] not in ("missing", "file", "text")), None)
+
+
 def on_disk(asset, folder, shelf):
     """The asset as its files are now, so an edit after submission counts as a change. Also names those where only Git changed the line endings."""
     now, found = copy.deepcopy(asset), []
@@ -117,11 +122,11 @@ def asset_record(area, asset, file, home, shelf, record_id):
     worst = min((s["status"] for s in detail), key=list(TONES).index)
     started = [s for s in detail if s["files"] or s["live"]]
     latest = max(started, key=lambda s: order.index(s["stage"]), default=None)
-    pictures = [f for s in sorted(started, key=lambda s: -order.index(s["stage"])) for f in s["live"] + s["files"] if f["kind"] not in ("missing", "file", "text")]
+    picture = cover(f for s in sorted(started, key=lambda s: -order.index(s["stage"])) for f in s["live"] + s["files"])
     row["properties"] |= {"status": worst, "approved": done / len(detail), "stage": latest["stage"] if latest else detail[0]["stage"]}
     row["at"] = max([f["at"] for s in started for f in s["live"] + s["files"] if "at" in f], default=None) or when(file.stat().st_mtime)
-    if pictures:
-        row["cover"] = pictures[0]
+    if picture:
+        row["cover"] = picture
     if "about" in asset:
         row["about"] = asset["about"]
     row["detail"] = {"file": file.as_posix(), "stages": area["stages"], "parts": asset["parts"], "steps": detail, "comments": notes,
@@ -213,8 +218,8 @@ def link_forks(rows):
             row["detail"]["fork"]["parent"]["known"] = any(r["id"] == parents[row["id"]] for r in rows)
 
 
-def area_collections(area, found, shelf):
-    """Everything one area shows, plus the areas of assets it does not know."""
+def area_collections(area, folder, found, shelf):
+    """Everything one area shows. `folder` is where its own files are."""
     rows, logs, taken = [], [], set()
     prefix = area["id"]
     for file, home in sorted(found.items(), key=lambda f: (f[1].followed, len(f[0].parts), f[0])):
@@ -242,12 +247,19 @@ def area_collections(area, found, shelf):
         prop("Comments", "number"), prop("Folder")]}
 
     def listed(name, type_, items, about, extra, also):
-        return {"name": name, "type": type_, "properties": [prop("Stage", "choice", [{**s, "tone": "blue"} for s in area["stages"]], id="stages"), *extra], "records": [
-            {"id": r["id"], "name": r["name"], "about": r[about], "properties": {"stages": r["stages"], **also(r)}} for r in items]}
+        rows = []
+        for r in items:
+            row = {"id": r["id"], "name": r["name"], "about": r[about], "properties": {"stages": r["stages"], **also(r)}}
+            if r.get("files"):
+                row["files"] = files(shelf, folder, r["files"])
+                if picture := cover(row["files"]):
+                    row["cover"] = picture
+            rows.append(row)
+        return {"name": name, "type": type_, "properties": [prop("Stage", "choice", stages, id="stages"), *extra], "records": rows}
     return {
         "assets": assets, "activity": log_of("Activity", logs),
         "validations": listed("Validation", "validation", area["validations"], "proves",
-                              [prop("Requirement", "choice", [{"id": "yes", "name": "Required", "tone": "blue"}, {"id": "no", "name": "Optional", "tone": "plain"}], id="needed", all="Required and optional")],
+                              [prop("Requirement", "choice", [{"id": "yes", "name": "Required"}, {"id": "no", "name": "Optional"}], id="needed", all="Required and optional")],
                               lambda r: {"needed": "yes" if r["required"] else "no"}),
         "tools": listed("Tools", "tool", area["tools"], "use", [prop("Run")], lambda r: {"run": r["run"]})}
 
@@ -297,7 +309,7 @@ def board_collections(found, shelf):
                      for _, i, r, what in steps]
             events = newest_first(notes + moves)
             shown = files(shelf, folder, t.get("files", []))
-            covers = [f for f in [*(f for e in events for f in reversed(e.get("files", []))), *shown] if f["kind"] not in ("missing", "file", "text")]
+            picture = cover([*(f for e in events for f in reversed(e.get("files", []))), *shown])
             row.update(name=t["name"], files=shown, activity=events, links=[a.replace(".", ".assets/", 1) for a in t.get("assets", [])],
                        properties={"board": board["id"], "column": t["column"], "board/column": f"{board['id']}/{t['column']}", **t.get("properties", {})})
             dates = [e["at"] for e in events] or [activity.began(log, k)]
@@ -306,8 +318,8 @@ def board_collections(found, shelf):
                 row["created"] = min(filter(None, [dates[-1], activity.began(log, k)]))
             if "about" in t:
                 row["about"] = t["about"]
-            if covers:
-                row["cover"] = covers[0]
+            if picture:
+                row["cover"] = picture
             rows.append(row)
             logs.append(("tasks", row, {"board": board["id"]}, events))
     for p in props.values():

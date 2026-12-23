@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": ["format", "id", "name", "columns"],
   "properties": {
-    "format": {"const": 1},
+    "format": {"const": 2},
     "id": {"$ref": "#/$defs/id"},
     "name": {"$ref": "#/$defs/text"},
     "columns": {
@@ -30,7 +30,7 @@
             "type": "array", "minItems": 1,
             "items": {
               "type": "object", "additionalProperties": false, "required": ["id", "name"],
-              "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "tone": {"$ref": "#/$defs/tone"}}
+              "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}}
             }
           }
         },
