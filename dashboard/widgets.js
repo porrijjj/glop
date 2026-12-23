@@ -222,11 +222,11 @@ glop.progress = record => {
 /* A record is drawn as a card, a list row or a table row. A list shows the open one beside it, and anywhere else it opens over the page. */
 /* A click on one thing that counts as a click on another, in a new tab if asked. */
 glop.through = (e, to) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
-const tiny = r => r.cover ? glop.cover(r.cover, 'tiny:' + r.id) : el('div', { class: 'thumb' }, glop.icon('shapes'));
+const tiny = r => el('div', { class: 'tiny' }, r.cover ? glop.cover(r.cover, 'tiny:' + r.id) : el('div', { class: 'thumb' }, glop.icon('shapes')));
 const title = r => el('span', { class: 'name' }, r.name, r.detail?.fork ? glop.icon('fork', `Forked from ${r.detail.fork.parent.name}`) : null);
 /* In both kinds of row the small picture of a sound plays it, and anywhere else opens the record. `value` is what the list is sorted by. */
-glop.listRow = (ctx, r, on, value) => el('li', { key: r.id, class: 'small' }, ctx.pictured ? tiny(r) : null, el('a', { class: 'named', href: glop.address({ ...glop.place(), on: r.id, file: null }), 'aria-current': on ? 'true' : null }, title(r), glop.properties(ctx.collection, r, [STANDS[ctx.collection.type]])), value ? el('span', { class: 'value' }, value) : null);
-glop.tableRow = (ctx, r, columns) => el('tr', { key: r.id, class: 'small', onclick: e => { if (!e.target.closest('a, button')) glop.through(e, e.currentTarget.querySelector('a')); } }, columns.map(c => c.id === 'name'
+glop.listRow = (ctx, r, on, value) => el('li', { key: r.id }, ctx.pictured ? tiny(r) : null, el('a', { class: 'named', href: glop.address({ ...glop.place(), on: r.id }), 'aria-current': on ? 'true' : null }, title(r), glop.properties(ctx.collection, r, [STANDS[ctx.collection.type]])), value ? el('span', { class: 'value' }, value) : null);
+glop.tableRow = (ctx, r, columns) => el('tr', { key: r.id, onclick: e => { if (!e.target.closest('a, button')) glop.through(e, e.currentTarget.querySelector('a')); } }, columns.map(c => c.id === 'name'
   ? el('th', { scope: 'row' }, el('div', {}, ctx.pictured ? tiny(r) : null, el('a', { href: glop.linkTo(`${ctx.data}/${r.id}`) }, title(r)))) : el('td', {}, c.show(r))));
 /* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. */
 glop.card = (ctx, record) => {
