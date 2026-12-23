@@ -221,9 +221,9 @@ glop.widget = (name, ctx) => {
   return w ? glop.safe('Widget failed', () => boxed(w.from, w.run(ctx, w.from ? lent : glop))) : glop.broken(`Missing widget: ${name}`);
 };
 glop.slot = (slot, ctx) => (slots.get(slot) || []).filter(s => !s.from || ctx.data?.split('.')[0] === s.from).map(s => glop.widget(s.widget, ctx));
-/* A tab shows its records in one view at a time. An open record is always in the list, and otherwise it is the view you chose last, or the first. */
-glop.shows = (tab, key) => { const mine = glop.lasting.get('view:' + key); return glop.place().on && tab.views.includes('list') ? 'list' : tab.views.includes(mine) ? mine : tab.views[0]; };
-glop.views = tab => tab.views.map(id => ({ id, name: views.get(id)?.name || id, icon: views.get(id)?.icon || 'grid' }));
+/* A tab shows its records in one view at a time. An open record is always in the list, and otherwise it is the view you chose last, or the one the tab starts with. */
+glop.shows = (tab, key) => { const { all, first } = glop.offered(tab), mine = glop.lasting.get('view:' + key); return glop.place().on && all.includes('list') ? 'list' : all.includes(mine) ? mine : first; };
+glop.views = tab => glop.offered(tab).all.map(id => ({ id, name: views.get(id)?.name || id, icon: views.get(id)?.icon || 'grid' }));
 glop.view = (tab, page) => {
   const key = `${page}/${tab.id}`, name = glop.shows(tab, key), v = views.get(name), found = tab.data ? glop.pick(tab) : null, ctx = { key, tab, data: tab.data, ...found, options: tab.options || {} };
   const { bar, ...seen } = found ? glop.narrow(ctx, name) : {};

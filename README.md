@@ -146,15 +146,15 @@ With no setup, each skill brings a page and each board gets a tab. To arrange yo
 ~~~json
 {"format": 1, "name": "My game", "pages": [
   {"id": "today", "name": "Today", "tabs": [
-    {"id": "to-review", "name": "To review", "views": ["list", "grid"], "data": "sounds.assets", "filter": {"status": "in review"}, "sort": "-at"},
+    {"id": "to-review", "name": "To review", "data": "sounds.assets", "filter": {"status": "in review"}, "sort": "-at"},
     {"id": "due", "name": "Due", "views": ["table"], "data": "tasks", "filter": {"board/column": ["props/making", "release/doing"]}, "sort": "due"},
-    {"id": "news", "name": "News", "views": ["timeline"], "data": "activity", "choose": ["source", "kind"]}]},
+    {"id": "news", "name": "News", "data": "activity", "choose": ["source", "kind"]}]},
   "sounds", "tasks"]}
 ~~~
 
 A page given by name, like `"tasks"` above, is one that a skill or the core supplies.
 
-A tab shows the records of one collection. `views` lists the ways to look at them, one at a time: the tab starts with the first, and more than one shows a switch.
+A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when it shows one board, and only the timeline for activity. Assets start in the list, a board in the board, and everything else in the grid. To offer fewer, name them in `views`, and the tab starts with the first.
 
 | View | Shows | Good for |
 |---|---|---|
@@ -164,7 +164,7 @@ A tab shows the records of one collection. `views` lists the ways to look at the
 | `board` | Cards in columns, made from any property with choices | Seeing where work stands |
 | `timeline` | What happened, day by day, newest first | Activity, and nothing else |
 
-With `tasks`, `board` shows exactly one board, named in the tab's `filter`. Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
+A board tab names its one board in `filter`, as `"board": "ID"`. Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
 
 `filter` names any property, and `choose` the ones people can filter by. Tasks also have `board/column`, because two boards can use one column id for different things. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. `at` is when a record last changed, and `created` when it first showed up.
 

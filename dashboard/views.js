@@ -67,6 +67,14 @@ const split = ({ collection, tab, rows }) => {
   const by = collection.properties.find(p => p.id === tab.group), all = by ? glop.choices(by, tab.filter?.board) : [];
   return [...all, ...by ? [{ id: '', name: `No ${by.name.toLowerCase()}` }] : []].map(c => ({ ...c, rows: rows.filter(r => c.id ? holds(r, by.id, c.id) : !all.some(c => holds(r, by.id, c.id))) }));
 };
+/* The views of a tab, in one order everywhere, and the one it starts with. A tab that names some has only those and starts with the first. Any other has every view that fits: activity is a timeline, and only one board can be a board.
+   Assets start in the list, to work through them one by one, and a board as a board. The rest starts in the grid. */
+const ORDER = ['list', 'grid', 'table', 'board'];
+glop.offered = ({ views, data, filter }) => {
+  const type = glop.collection(data || '')?.type, one = type === 'task' && typeof filter?.board === 'string', at = id => ORDER.indexOf(id) + 1 || ORDER.length + 1;
+  if (views) return { all: views.toSorted((a, b) => at(a) - at(b)), first: views[0] };
+  return type === 'event' ? { all: ['timeline'], first: 'timeline' } : { all: ORDER.filter(id => id !== 'board' || one), first: type === 'asset' ? 'list' : one ? 'board' : 'grid' };
+};
 const parts = (ctx, draw) => ctx.tab.group ? glop.groups(ctx.key, split(ctx), draw) : ctx.rows.length ? draw(ctx.rows) : null;
 
 add.view('grid', ctx => el('div', {}, ctx.none, parts(ctx, rows => el('div', { class: 'cards' }, rows.map(r => glop.card(ctx, r))))), { kind: 'work', name: 'Grid', icon: 'grid' });

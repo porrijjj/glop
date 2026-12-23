@@ -75,13 +75,13 @@ class Extension:
         if not self.area:
             return []
 
-        def tab(name, icon, views, data, **more):
-            return {"id": name.lower(), "name": name, "icon": icon, "views": views, "data": f"{self.id}.{data}", **more}
+        def tab(name, icon, data, **more):
+            return {"id": name.lower(), "name": name, "icon": icon, "data": f"{self.id}.{data}", **more}
         return [{"id": self.id, "name": self.name, "icon": "shapes", "tabs": [
-            tab("Assets", "shapes", ["list", "grid", "table"], "assets", choose=["type", "tags"], sort="-at"),
-            tab("Activity", "clock", ["timeline"], "activity", choose=["kind"]),
-            tab("Validations", "check", ["grid"], "validations", choose=["type", "tags", "stages"]),
-            tab("Tools", "wrench", ["grid"], "tools", choose=["type", "tags", "stages"])]}]
+            tab("Assets", "shapes", "assets", choose=["type", "tags"], sort="-at"),
+            tab("Activity", "clock", "activity", choose=["kind"]),
+            tab("Validations", "check", "validations", choose=["type", "tags", "stages"]),
+            tab("Tools", "wrench", "tools", choose=["type", "tags", "stages"])]}]
 
     def collections(self, project, shelf):
         if not self.data.is_file():
@@ -148,9 +148,12 @@ def read_layout(file):
     for e in validator("layout").iter_errors(layout):
         raise Invalid(misshapen(layout, e))
     for tab in (t for p in layout.get("pages", []) if isinstance(p, dict) for t in p["tabs"]):
-        if "board" in tab["views"] and tab.get("data") == "tasks" and not isinstance(tab.get("filter", {}).get("board"), str):
+        views = tab.get("views", [])
+        if not views and "data" not in tab:
+            raise Invalid(f"Tab {tab['name']} has nothing to show, so give it data or an extension's own view.")
+        if "board" in views and tab.get("data") == "tasks" and not isinstance(tab.get("filter", {}).get("board"), str):
             raise Invalid(f"Tab {tab['name']} has to show exactly one board, so name it in its filter as \"board\": \"ID\".")
-        if "timeline" in tab["views"] and len(tab["views"]) > 1:
+        if "timeline" in views and len(views) > 1:
             raise Invalid(f"Tab {tab['name']} can only show its activity as a timeline, so leave the other views out.")
     return layout
 
@@ -159,15 +162,15 @@ def own_pages(boards):
     """Boards get a page only once there is one."""
     pages = []
     if boards:
-        def tab(id, name, icon, views, data, **more):
-            return {"id": id, "name": name, "icon": icon, "views": views, "data": data, **more}
+        def tab(id, name, icon, data, **more):
+            return {"id": id, "name": name, "icon": icon, "data": data, **more}
         done = [f"{b['id']}/{c['id']}" for b in boards for c in b["columns"] if c.get("done")]
-        tabs = [tab(f"board-{b['id']}", b["name"], "board", ["board"], "tasks",
+        tabs = [tab(f"board-{b['id']}", b["name"], "board", "tasks",
                     filter={"board": b["id"], "column": [c["id"] for c in b["columns"] if not c.get("done")]},
                     choose=[p["id"] for p in b.get("properties", []) if p["kind"] == "choice"]) for b in boards]
         if done:
-            tabs.append(tab("completed", "Completed", "check", ["grid"], "tasks", filter={"board/column": done}, choose=["board"], sort="-at"))
-        tabs.append(tab("activity", "Activity", "clock", ["timeline"], "tasks.activity", choose=["board", "kind"]))
+            tabs.append(tab("completed", "Completed", "check", "tasks", filter={"board/column": done}, choose=["board"], sort="-at"))
+        tabs.append(tab("activity", "Activity", "clock", "tasks.activity", choose=["board", "kind"]))
         pages.append({"id": "tasks", "name": "Tasks", "icon": "board", "tabs": tabs})
     return pages
 
