@@ -126,7 +126,7 @@ glop.property = (def, value, record, collection) => {
   if (def.kind === 'number') return value ? el('span', { class: 'fact' }, `${value.toLocaleString()} ${value === 1 ? glop.one(def.name) : def.name.toLowerCase()}`) : null;
   return el('span', { class: 'fact' }, value);
 };
-const USUAL = { asset: ['status', 'comments'], task: [], file: ['folder'], event: ['kind'], tool: ['type', 'stages', 'tags'], validation: ['needed', 'on', 'type', 'stages', 'tags'] };
+const USUAL = { asset: ['status', 'comments'], task: [], event: ['kind'], tool: ['type', 'stages', 'tags'], validation: ['needed', 'on', 'type', 'stages', 'tags'] };
 glop.usual = collection => USUAL[collection.type]?.length ? USUAL[collection.type] : collection.properties.map(p => p.id).filter(id => id !== 'column' && id !== 'board');
 /* Each on its own row, and only when there is something to say: where it stands and `beside`, such as its stage, its labels, then the rest as quiet text ending with when it last changed. */
 glop.properties = (collection, record, only, at, beside) => {
@@ -180,14 +180,14 @@ glop.text = (source, show) => {
 };
 glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\r?\n?/gm, '').replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row) => row.split('|').map(c => c.trim()).join(', ')).replace(/^\s*[-*] /gm, '· ').replace(/[`*#>]/g, '').replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
 
-/* How far an asset is, one segment for each planned stage in the color of its tab. A feed from before stages had one draws none. */
+/* How far an asset is, one segment for each planned stage in the color of its tab. */
 glop.progress = record => {
   const planned = (record.detail?.stages || []).filter(s => s.planned), sum = k => planned.reduce((n, s) => n + s[k], 0);
   return planned.length ? el('div', { class: 'mini', role: 'img', 'aria-label': `${sum('approved')} of ${sum('planned')} steps approved` }, planned.map(s => el('i', { class: s.tone, title: s.name }))) : null;
 };
 /* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. */
 glop.card = (ctx, record) => {
-  const { data, collection, panel = {} } = ctx, how = panel.card || {}, link = `${data}/${record.id}`, inner = { ...ctx, record };
+  const { data, collection, tab = {} } = ctx, how = tab.card || {}, link = `${data}/${record.id}`, inner = { ...ctx, record };
   const cover = how.cover !== false && record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(record), stage = record.detail?.stages && collection.properties.find(p => p.id === 'stage');
   return el('article', { key: link, class: 'card' + (record.problems?.length ? ' bad' : '') },
     el('h3', {}, el('a', { href: glop.linkTo(link) }, record.name),
@@ -204,7 +204,6 @@ glop.forked = record => `Forked from ${record.detail.fork.parent.name} at ${reco
 
 /* Widgets a layout can add to a card by name. */
 add.widget('activity', ({ record }) => record.activity?.length ? el('p', { class: 'latest' }, glop.icon('clock'), record.activity[0].name) : null);
-add.widget('folder', ({ record }) => record.properties.folder ? el('p', { class: 'latest' }, glop.icon('folder'), record.properties.folder) : null);
 
 /* What happened, newest first, under a heading for each day. A log about many things leads with which one an event is about. In a log of its own that would repeat, so there what happened leads. */
 const day = at => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });

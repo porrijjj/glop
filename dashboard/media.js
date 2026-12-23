@@ -497,11 +497,11 @@ function viewer(node, state) {
   const light = el('input', { type: 'range', min: 25, max: 92, value: 76, 'aria-label': 'Background brightness', oninput: () => stages.forEach(s => s.light(light.value)) });
   const grid = el('input', { type: 'checkbox', onchange: () => { gridded = grid.checked; stages.forEach(s => s.grid(gridded)); } });
   /* How the model is drawn lies over the picture, so each choice is one click. The small tab above it puts it away for every model. */
-  const panel = el('div', { class: 'drawer' }, surfaces, el('label', { class: 'light' }, icon('sun'), light), el('label', { class: 'tick' }, grid, 'Grid'));
+  const drawer = el('div', { class: 'drawer' }, surfaces, el('label', { class: 'light' }, icon('sun'), light), el('label', { class: 'tick' }, grid, 'Grid'));
   const tab = el('button', { type: 'button', class: 'tab', title: 'Rendering', 'aria-label': 'Rendering', onclick: () => { glop.remember('rendering', { closed: rendering() }); } }, icon('down'));
-  const folded = () => { const on = rendering(); panel.hidden = !on; tab.setAttribute('aria-expanded', on); };
+  const folded = () => { const on = rendering(); drawer.hidden = !on; tab.setAttribute('aria-expanded', on); };
   /* A model always stands clear of these choices, on however many lines they need at this width, so showing or hiding them never moves it. */
-  const room = () => { const was = panel.hidden; panel.hidden = false; const high = panel.offsetHeight; panel.hidden = was; return high + 3; };
+  const room = () => { const was = drawer.hidden; drawer.hidden = false; const high = drawer.offsetHeight; drawer.hidden = was; return high + 3; };
   const clips = el('select', { 'aria-label': 'Animation', onchange: () => choose(clips.value) });
   const playback = footer(t => { pause(); seek(t); }, () => running ? pause() : start(), clips); playback.node.hidden = true;
   const long = () => Math.max(...stages.map(s => s.long()));
@@ -538,7 +538,7 @@ function viewer(node, state) {
     all: () => glop.remember(state.key, { only: null }),
     moment(spot) { pause(); if (spot.clip && spot.clip !== clips.value && [...clips.options].some(o => o.value === spot.clip)) choose(spot.clip); seek(spot.time); },
   }));
-  const pair = state.pair && twin(stages.map(s => s.node), state.key), scene = el('div', { class: 'scene' }, pair ? pair.frame : stages[0].node, el('div', { class: 'dock' }, tab, panel));
+  const pair = state.pair && twin(stages.map(s => s.node), state.key), scene = el('div', { class: 'scene' }, pair ? pair.frame : stages[0].node, el('div', { class: 'dock' }, tab, drawer));
   node.append(scene, ...pair ? [pair.ends] : [], playback.node);
   folded();
   const broken = each(state).map((s, i) => careful(state.pair ? stages[i].node : node, () => each(state)[i].m));  // alone, its controls go too
@@ -764,8 +764,8 @@ glop.words = (m, key) => el('div', { class: 'page' }, written(m, (path, says) =>
 /* Files, one look everywhere: a picture of each with its name, then a plain list of those with nothing to see. Choose one to open it full size, or on its own site when it can only be seen there. A file with an `href` opens there instead. */
 const SEEN = ['image', 'gif', 'video', 'sound', '3d', 'web-video', 'web-page', 'text'];
 const leave = m => { const to = original(m); return el('a', { class: 'open', ...to, 'aria-label': `${to.title}: ${m.name}` }); };
-/* Its name opens it too, since a click on the wave of a sound plays it. */
-glop.tile = (m, key, open) => el('figure', {}, el('div', { class: 'tile' }, open, glop.cover(m, key)), el('figcaption', { onclick: open ? e => through(e, e.currentTarget.parentNode.querySelector('.open')) : null }, m.name));
+/* `comments` is how many of them are open. Its name opens it too, since a click on the wave of a sound plays it. */
+glop.tile = (m, key, open) => el('figure', {}, el('div', { class: 'tile' }, open, glop.cover(m, key)), el('figcaption', { onclick: open ? e => through(e, e.currentTarget.parentNode.querySelector('.open')) : null }, m.name, m.comments ? el('span', { class: 'talked' }, icon('comment', `${m.comments} open ${m.comments === 1 ? 'comment' : 'comments'}`), String(m.comments)) : null));
 /* What needs you comes first, and what is done comes last. */
 const TURN = { 'needs changes': 0, 'in review': 1, approved: 3 }, turn = c => TURN[c.id] ?? 2;
 /* With `stands`, the statuses there are, the files come in a group for each status, the maker's own first. Then everything has a picture, also what cannot be seen. */
@@ -780,10 +780,6 @@ glop.shelf = (files, key, stands) => {
   return el('div', { class: 'shelf' }, tiles(files.filter(m => SEEN.includes(m.kind))),
     rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, m.kind === 'missing' ? el('span', { class: 'soft' }, `${m.name} is missing`) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);
 };
-/* A file that belongs to something written: a card like any other, with its name, its picture and one small `fact`. */
-glop.fileCard = (m, key, fact) => el('article', { key, class: 'card' },
-  el('h3', {}, m.kind === 'missing' ? m.name : el('button', { type: 'button', onclick: () => glop.zoom(m) }, m.name)),
-  el('div', { class: 'cover' }, glop.cover(m, key)), fact ? glop.foot(el('p', { class: 'quiet' }, fact)) : null);
 /* Opens a file over whatever you are looking at, also over another file. */
 glop.zoomed = [];
 glop.zoom = m => { glop.zoomed.push(m); glop.draw(); };

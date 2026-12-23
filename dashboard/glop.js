@@ -145,32 +145,13 @@ let joined = {};
 glop.feeds = feeds;
 /* Worked out from every feed together, and again only when one changes. */
 glop.once = (key, make) => joined[key] ??= make();
-/* A feed from before assets had a type: its one top part becomes the whole asset, what is left are real parts, and results move to the validations they belong to. This is the only place that knows how such a feed looked. */
-function renewed(feed) {
-  const old = Object.values(feed.collections).filter(c => c.type === 'asset' && c.records.some(r => r.detail)); if (!old.length) return feed;
-  const rules = feed.collections.validations?.records || [], worst = all => ['fail', 'open', 'pass'].find(o => all.some(r => r.outcome === o)) || null;
-  for (const { records } of old) for (const r of records) {
-    const d = r.detail; if (!d) continue;
-    const tops = d.parts.filter(p => !d.parts.some(q => q.id === p.parent)), whole = tops.length === 1 ? tops[0].id : null, id = k => whole && k.startsWith(whole + '.') ? k.slice(whole.length + 1) : k;
-    const steps = d.steps.map(({ report, ...s }) => {
-      const found = report?.results || [], ruled = rules.filter(v => v.properties.stages?.includes(s.stage)).map(v => ({ id: v.id, name: v.name, proves: v.about, required: v.properties.needed === 'yes' }));
-      for (const x of found) if (!ruled.some(v => v.id === x.validation)) ruled.push({ id: x.validation, name: x.name, proves: '', required: false });
-      const validations = ruled.map(v => { const results = found.filter(x => x.validation === v.id); return { ...v, results, outcome: report?.current ? worst(results) : null }; });
-      const failed = report?.current ? found.filter(x => x.outcome === 'fail').map(x => x.file) : [], stands = f => failed.includes(f.listed) ? 'needs changes' : s.status === 'needs changes' && failed.length && !failed.includes(undefined) ? 'in review' : s.status;
-      return { ...s, files: s.files.map(f => ({ ...f, status: stands(f) })), id: id(s.id), part: s.part === whole ? null : s.part, waiting: s.waiting.map(id), attachments: [], validations, reviewed: report?.current && report.review ? report.review.verdict === 'approved' ? 'pass' : 'fail' : null, report: report && { current: report.current, review: report.review } };
-    });
-    const stages = d.stages.filter(g => steps.some(s => s.stage === g.id)).map(g => { const own = steps.filter(s => s.stage === g.id); return { ...g, holds: own.some(s => s.files.length > 1 || s.live.length > 1) ? 'several' : 'one', started: own.some(s => s.files.length || s.live.length) }; });
-    for (const g of stages) if (!steps.some(s => s.part === null && s.stage === g.id)) steps.push({ id: g.id, part: null, stage: g.id, status: 'waiting', waiting: [], files: [], live: [], attachments: [], validations: [], report: null });
-    r.detail = { ...d, stages, steps, parts: d.parts.filter(p => p.id !== whole).map(p => p.parent === whole ? { ...p, parent: undefined } : p), comments: d.comments.map(c => ({ ...c, step: id(c.step) })) };
-  }
-  return { ...feed, notices: [...feed.notices || [], `${feed.name} was published with an earlier core. Update the skill to use types and tags.`] };
-}
+/* This page reads one format. A feed in another is left out, and says what to update. */
+const FEED = 2;
 glop.feed = (id, data) => {
-  if (data.format > 2) data = { format: 2, name: data.name, pages: [], collections: {}, notices: ['Published for a newer dashboard.'] };
-  if (data.format < 2) data = renewed(data);
+  if (data.format !== FEED) data = { pages: [], collections: {}, notices: [`${data.name || id} was published by another version of the dashboard. Update the ${data.name || id} skill.`] };
   feeds[id] = data; joined = {};
 };
-/* "tasks", "files" and "tasks.activity" come from the project, "models.assets" from what an extension published.
+/* "tasks" and "tasks.activity" come from the project, "models.assets" from what an extension published.
    "activity" is every log together. */
 glop.collection = name => {
   if (name === 'activity') return glop.once('activity', joinLogs);
@@ -196,14 +177,14 @@ glop.find = link => {
   const record = collection?.records.find(r => r.id === link.slice(cut + 1));
   return record ? { name, collection, record, link } : null;
 };
-/* The records a panel asked for, before the viewer's own search. */
-glop.pick = panel => {
-  const c = glop.collection(panel.data);
+/* The records a tab asked for, before the viewer's own search. */
+glop.pick = tab => {
+  const c = glop.collection(tab.data);
   if (!c) return null;
-  const want = Object.entries(panel.filter || {}).map(([k, v]) => [k, [v].flat()]);
+  const want = Object.entries(tab.filter || {}).map(([k, v]) => [k, [v].flat()]);
   let rows = c.records.filter(r => want.every(([k, v]) => [r.properties[k]].flat().some(own => v.includes(own))));
-  if (panel.sort) {
-    const down = panel.sort[0] === '-', k = panel.sort.replace(/^-/, ''), of = r => r[k] ?? r.properties[k] ?? '';
+  if (tab.sort) {
+    const down = tab.sort[0] === '-', k = tab.sort.replace(/^-/, ''), of = r => r[k] ?? r.properties[k] ?? '';
     rows = [...rows].sort((a, b) => (of(a) < of(b) ? -1 : of(a) > of(b) ? 1 : 0) * (down ? -1 : 1));
   }
   return { collection: c, rows };
@@ -223,7 +204,7 @@ function adder(from) {
   };
   return Object.freeze({
     /* Every view says what you do in it. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one centered column.
-       { fills: true } also gives a view the height of the window whenever it has a row to itself. It scrolls inside. */
+       { fills: true } also gives a view the height of the window. It scrolls inside. */
     view: put(views, 'view'), widget: put(widgets, 'widget'),
     /* Show a widget in one of core's slots, on records this extension published. */
     fill(slot, n) {
@@ -244,24 +225,21 @@ glop.widget = (name, ctx) => {
   return w ? glop.safe('Widget failed', () => boxed(w.from, w.run(ctx, w.from ? lent : glop))) : glop.broken(`Missing widget: ${name}`);
 };
 glop.slot = (slot, ctx) => (slots.get(slot) || []).filter(s => !s.from || ctx.data?.split('.')[0] === s.from).map(s => glop.widget(s.widget, ctx));
-/* How a tab lies in the window, from what its views say. It is for reading when all of them are, and fills the height when they have one row to themselves and all are made to. */
-glop.lies = tab => {
-  const all = tab.panels.map(p => views.get(p.view));
-  return [all.length && all.every(v => v?.kind === 'read') ? 'reading' : null, all.length <= (tab.columns || 1) && all.every(v => v?.fills) ? 'fills' : null].filter(Boolean);
-};
-glop.panel = (panel, page, tab) => {
-  const key = `${page}/${tab}/${panel.id}`, v = views.get(panel.view), found = panel.data ? glop.pick(panel) : null;
+/* A tab is its view. How it lies in the window follows from what the view says. */
+glop.lies = tab => { const v = views.get(tab.view); return v?.kind === 'read' ? 'reading' : v?.fills ? 'fills' : null; };
+glop.view = (tab, page) => {
+  const key = `${page}/${tab.id}`, v = views.get(tab.view), found = tab.data ? glop.pick(tab) : null;
   let body;
-  if (!v) body = glop.broken(`Missing view: ${panel.view}`);
-  else if (panel.data && !found) body = el('p', { class: 'empty' }, `No data for ${panel.data}. The skill that publishes it may not be installed.`);
-  else body = glop.safe(`${panel.name || 'View'} failed`, () => boxed(v.from, v.run({ key, panel, data: panel.data, ...found, options: panel.options || {} }, v.from ? lent : glop)));
-  return el('section', { key, class: 'panel', 'aria-label': panel.name || null }, panel.name ? el('h2', {}, panel.name) : null, body);
+  if (!v) body = glop.broken(`Missing view: ${tab.view}`);
+  else if (tab.data && !found) body = el('p', { class: 'empty' }, `No data for ${tab.data}. The skill that publishes it may not be installed.`);
+  else body = glop.safe(`${tab.name || 'View'} failed`, () => boxed(v.from, v.run({ key, tab, data: tab.data, ...found, options: tab.options || {} }, v.from ? lent : glop)));
+  return el('div', { key, class: 'shows' }, body);
 };
 
 /* ---------- layout ---------- */
 
 glop.pages = () => {
-  const own = feeds.project, turn = k => k === 'project' ? 1 : feeds[k].area ?? !!feeds[k].collections.assets ? 0 : 2;  // what the skills make, then the project's own, then anything extra
+  const own = feeds.project, turn = k => k === 'project' ? 1 : feeds[k].area ? 0 : 2;  // what the skills make, then the project's own, then anything extra
   const offered = Object.keys(feeds).sort((a, b) => turn(a) - turn(b) || (a < b ? -1 : 1)).flatMap(k => feeds[k].pages || []), byId = new Map();
   for (const p of [...own?.pages || [], ...offered]) if (!byId.has(p.id)) byId.set(p.id, p);  // nobody replaces the project's own
   if (!own?.layout) return offered.filter(p => byId.get(p.id) === p);
