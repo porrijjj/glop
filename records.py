@@ -347,7 +347,7 @@ def area_collections(area, folder, found, shelf):
                 if picture := cover(row["files"]):
                     row["cover"] = picture
             rows.append(row)
-        return {"name": name, "type": type_, "properties": [*kinds, prop("Stage", "choice", stages, id="stages"), *extra], "records": rows}
+        return {"name": name, "type": type_, "about": about.capitalize(), "properties": [*kinds, prop("Stage", "choice", stages, id="stages"), *extra], "records": rows}
     return {
         "assets": assets, "activity": log_of("Activity", logs),
         "validations": table("Validations", "validation", area["validations"], "proves",

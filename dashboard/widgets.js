@@ -261,7 +261,7 @@ const title = r => el('span', { class: 'name' }, el('span', {}, r.name), glop.ma
 /* In both kinds of row the small picture of a sound plays it, and anywhere else opens the record. `value` is what the list is sorted by. */
 glop.listRow = (ctx, r, on, value) => el('li', { key: r.id }, ctx.pictured ? tiny(r) : null, el('a', { class: 'named', href: glop.address({ ...glop.place(), on: r.id }), 'aria-current': on ? 'true' : null }, title(r), glop.properties(ctx.collection, r, [STANDS[ctx.collection.type]])), value ? el('span', { class: 'value' }, value) : null);
 glop.tableRow = (ctx, r, columns) => el('tr', { key: r.id, onclick: e => { if (!e.target.closest('a, button')) glop.through(e, e.currentTarget.querySelector('a')); } }, columns.map(c => c.id === 'name'
-  ? el('th', { scope: 'row' }, el('div', {}, ctx.pictured ? tiny(r) : null, el('a', { href: glop.linkTo(`${ctx.data}/${r.id}`) }, title(r)))) : el('td', {}, c.show(r))));
+  ? el('th', { scope: 'row' }, el('div', {}, ctx.pictured ? tiny(r) : null, el('a', { href: glop.linkTo(`${ctx.data}/${r.id}`) }, title(r)))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
 /* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. */
 glop.card = (ctx, record) => {
   const { data, collection, tab = {} } = ctx, how = tab.card || {}, link = `${data}/${record.id}`, inner = { ...ctx, record };

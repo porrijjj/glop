@@ -92,10 +92,10 @@ add.view('board', ctx => {
       el('div', { class: 'stack', 'data-place': `${key}/${c.id}` }, c.rows.length ? c.rows.map(r => glop.card(ctx, r)) : el('p', { class: 'soft' }, `No ${many(one(collection))}`))))));
 }, { kind: 'work', fills: true, name: 'Board', icon: 'board' });
 
-/* A click on a heading sorts by it, and another click turns it around. The headings and the names stay in view. */
+/* A click on a heading sorts by it, and another click turns it around. The headings and the names stay in view. When the collection names the text of its records, that stands in full beside the name. Nobody looks for an order in it, so nothing sorts by it. */
 add.view('table', ctx => {
-  const { key, sort, columns } = ctx;
-  const head = c => { const on = sort.by === c; return el('th', { scope: 'col', 'aria-sort': on ? sort.down ? 'descending' : 'ascending' : null }, el('button', { type: 'button', title: on ? null : `Sort by ${c.name}`, onclick: () => on ? sort.set(c.id, !sort.down) : sort.set(c.id) }, c.name, on ? icon(sort.down ? 'down' : 'up') : null)); };
+  const { key, sort, collection } = ctx, [name, ...rest] = ctx.columns, columns = name && collection.about ? [name, { id: 'about', name: collection.about, text: true, show: r => glop.plain(r.about) }, ...rest] : ctx.columns;
+  const head = c => { if (c.text) return el('th', { scope: 'col' }, c.name); const on = sort.by === c; return el('th', { scope: 'col', 'aria-sort': on ? sort.down ? 'descending' : 'ascending' : null }, el('button', { type: 'button', title: on ? null : `Sort by ${c.name}`, onclick: () => on ? sort.set(c.id, !sort.down) : sort.set(c.id) }, c.name, on ? icon(sort.down ? 'down' : 'up') : null)); };
   const drawn = rows => el('table', {}, el('thead', {}, el('tr', {}, columns.map(head))), el('tbody', {}, rows.map(r => glop.tableRow(ctx, r, columns))));
   return el('div', {}, ctx.none || el('div', { class: 'table', 'data-place': key + '/rows' }, parts(ctx, drawn)));
 }, { kind: 'work', fills: true, name: 'Table', icon: 'table' });
