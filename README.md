@@ -57,7 +57,7 @@ A **board** is a folder with a `board.json`, and each other JSON file in it is o
 
 A task, and each note in its activity, can list `files` in the same way: paths starting from the folder the task is in, or links to other websites.
 
-After updating the core, `python convert.py PROJECT` brings boards saved in an earlier format up to the current one. Until then, the dashboard skips those boards and says so. Running it again changes nothing.
+After updating the core, `python convert.py PROJECT` brings boards saved in an earlier format up to the current one. It leaves followed folders alone, so run it on each of those whose boards should be updated too. Until then, the dashboard skips those boards and says so. Running it again changes nothing.
 
 ## Dashboard
 

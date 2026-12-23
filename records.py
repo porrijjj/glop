@@ -275,7 +275,7 @@ def board_collections(found, shelf):
         folder = file.parent
         marks = [shelf.look(f) for f in folder.glob("*.json")]
         try:
-            board, tasks = read_board(file)
+            board, tasks = read_board(file, f"the followed folder {home.name}" if home.followed else "the project")  # by its name, because a notice never holds a path from this computer
         except Invalid as e:
             notices.append(f"Skipped board in {where(folder, home)}: {e}")
             continue
