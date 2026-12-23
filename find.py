@@ -80,8 +80,8 @@ def leads_away(entry):
         return True
 
 
-def walk(root):
-    """Every file below root, skipping tools' own folders, published dashboards and other checkouts."""
+def walk(root, checkouts=None):
+    """Every file below root, skipping tools' own folders, published dashboards and other checkouts. Those are added to `checkouts`."""
     stack = [Path(root)]
     while stack:
         here = stack.pop()
@@ -90,7 +90,11 @@ def walk(root):
         except OSError:
             continue
         names = {e.name for e in rows}
-        if here != Path(root) and ({"version.js", "feeds"} <= names or any(e.name == ".git" and e.is_file() for e in rows)):
+        if here != Path(root) and ".git" in names:  # a file in a worktree or submodule, a folder in a clone
+            if checkouts is not None:
+                checkouts.append(here)
+            continue
+        if here != Path(root) and {"version.js", "feeds"} <= names:
             continue
         stack += [Path(e.path) for e in reversed(rows) if e.is_dir() and e.name not in SKIP]
         for e in rows:
@@ -101,7 +105,7 @@ def walk(root):
 def find(project, shown):
     """Return assets, boards, loose files and notices. `shown` says whether a loose file can be displayed."""
     project = Path(project).resolve()
-    assets, boards, loose, notices = {}, {}, {}, []
+    assets, boards, loose, notices, checkouts = {}, {}, {}, [], []
     try:
         others = followed(project)
     except Invalid as e:
@@ -111,7 +115,7 @@ def find(project, shown):
         if not folder.path.is_dir():
             notices.append(f"{folder.name} is followed but its folder is gone")
             continue
-        files = list(walk(folder.path))
+        files = list(walk(folder.path, checkouts))
         for f in files:
             if f.name == "asset.json":
                 assets.setdefault(f, folder)
@@ -120,4 +124,9 @@ def find(project, shown):
         if folder.followed:
             owned = {p.parent for p in [*assets, *boards]}
             loose |= {f: folder for f in files if shown(f) and not owned & set(f.parents)}
+    shown_anyway = {f.path for f in others}
+    hidden = [c for c in dict.fromkeys(checkouts) if c not in shown_anyway and any(f.name in ("asset.json", "board.json") for f in walk(c))]
+    if hidden:
+        names = ", ".join(c.relative_to(project).as_posix() if c.is_relative_to(project) else c.name for c in hidden)
+        notices.append(f"Work in other Git checkouts is not shown: {names}. To show one, pass its folder to --follow.")
     return assets, boards, loose, notices

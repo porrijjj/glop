@@ -62,7 +62,7 @@ python dashboard.py PROJECT --follow FOLDER --name "Hair tests"
 ~~~
 
 - It opens from disk with no server, refreshes itself and keeps your place.
-- It finds every `asset.json` and `board.json` in the project, however deep, hidden folders included. Other checkouts and `dist` are skipped.
+- It finds every `asset.json` and `board.json` in the project, however deep, hidden folders included. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or boards, and `--follow` shows one anyway.
 - `--follow` adds a folder from anywhere on the computer. Assets and boards in it show as usual, and loose pictures, sounds, videos and models show under Folders. The list stays in `PROJECT/.glop`, which Git ignores.
 - What moved and when is logged beside each asset and board in `activity.jsonl`. Nobody writes it by hand.
 - `dashboard/` in a project is made by this command. Never edit it. Git ignores it.
