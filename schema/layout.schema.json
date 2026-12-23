@@ -15,16 +15,15 @@
     "pages": {
       "type": "array", "minItems": 1,
       "items": {
-        "anyOf": [
-          {"description": "The id of a page someone else supplies.", "$ref": "#/$defs/id"},
-          {
-            "type": "object", "additionalProperties": false, "required": ["id", "name", "tabs"],
-            "properties": {
-              "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "icon": {"$ref": "#/$defs/id"},
-              "tabs": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/tab"}}
-            }
+        "if": {"type": "string"},
+        "then": {"description": "The id of a page someone else supplies.", "$ref": "#/$defs/id"},
+        "else": {
+          "type": "object", "additionalProperties": false, "required": ["id", "name", "tabs"],
+          "properties": {
+            "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "icon": {"$ref": "#/$defs/id"},
+            "tabs": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/tab"}}
           }
-        ]
+        }
       }
     }
   },

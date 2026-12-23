@@ -46,10 +46,14 @@ def validator(name):
     return Draft202012Validator(schema(f"{name}.schema.json"), registry=SHARED)
 
 
-def shape(name, value):
+def confirm_format(name, value):
     number, wanted = value.get("format") if isinstance(value, dict) else None, validator(name).schema.get("properties", {}).get("format", {}).get("const")
     if wanted and type(number) is int and number != wanted:  # nothing else in it can be judged by this format's rules
         raise Invalid(f"This {name} is saved in format {number} and this core reads format {wanted}, so update whichever is older.")
+
+
+def shape(name, value):
+    confirm_format(name, value)
     found = list(problems(validator(name), value, name))
     if found:
         raise Invalid("\n".join(found))

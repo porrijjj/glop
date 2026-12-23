@@ -22,7 +22,7 @@ import find
 import records
 from disk import alone, when, write
 from media import Shelf
-from status import Invalid, confirm_area, read_json, shape
+from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
 
 CORE = Path(__file__).resolve().parent
 APP = 13  # Raise this with every change to the page, because the newest copy runs the dashboard.
@@ -119,9 +119,34 @@ class Extension:
         return f'@scope ([data-from="{self.id}"]) {{\n{text}\n}}\n'
 
 
+WORDS = {"array": "a list", "object": "an object", "string": "text", "number": "a number", "boolean": "true or false"}
+
+
+def misshapen(layout, e):
+    """What is wrong with a layout and where, in one sentence. Pages and tabs go by their id, and nothing long is repeated."""
+    at, place = layout, []
+    for k in e.absolute_path:
+        at = at[k]
+        place.append(str(at["id"] if isinstance(k, int) and isinstance(at, dict) and isinstance(at.get("id"), str) else k))
+    where, rule = ".".join(place) or "the layout", e.validator_value
+    if e.validator == "additionalProperties":
+        return f"{where} cannot have {', '.join(sorted(set(at) - set(e.schema['properties'])))}."
+    if e.validator == "required":
+        return f"{where} needs {next(k for k in rule if k not in at)}."
+    if e.validator == "type":
+        return f"{where} has to be {' or '.join(WORDS[t] for t in ([rule] if isinstance(rule, str) else rule))}."
+    if e.validator == "minItems":
+        return f"{where} needs at least one entry."
+    if e.validator == "uniqueItems":
+        return f"{where} lists something twice."
+    return f"{where} cannot be {json.dumps(at, ensure_ascii=False)[:60]}."
+
+
 def read_layout(file):
     layout = read_json(file) if file.is_file() else {"format": 1}
-    shape("layout", layout)
+    confirm_format("layout", layout)
+    for e in validator("layout").iter_errors(layout):
+        raise Invalid(misshapen(layout, e))
     for tab in (t for p in layout.get("pages", []) if isinstance(p, dict) for t in p["tabs"]):
         if tab["view"] == "board" and tab.get("data") == "tasks" and not isinstance(tab.get("filter", {}).get("board"), str):
             raise Invalid(f"Tab {tab['name']} has to show exactly one board, so name it in its filter as \"board\": \"ID\".")
