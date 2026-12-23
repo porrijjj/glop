@@ -56,12 +56,24 @@ const round = n => Math.round(n * 1000) / 1000;
 /* A file with nothing to see looks the same on a card and full size: what is wrong, then its name. */
 const ABSENT = { missing: ['file', 'Missing file'], damaged: ['failed', 'Unreadable file'], text: ['file', 'Text'], file: ['file', 'No preview'], unavailable: ['file', 'Link unavailable'], 'no-reference': ['file', 'Missing reference'], 'web-page': ['open', 'Web page', 'site'] };
 const absent = (m, why) => { const [sign, says, of = 'name'] = ABSENT[why]; return el('div', { class: 'absent ' + why }, icon(sign), el('strong', {}, says), el('span', {}, m[of])); };
+/* An address can end like a picture and still open a page about it. From here that looks the same as a picture that is gone, so whatever will not load counts as a page from then on. */
+const pages = new Set(), seenAs = m => pages.has(m.src) ? { ...m, kind: 'web-page' } : m;
 /* Puts that in place of everything else in `node` while a file is damaged or another site does not answer, and takes it away once it is repaired. `now` gives the file as it is by then. */
-const careful = (node, now) => { let note; return bad => { note?.remove(); if (bad) node.append(note = absent(now(), now().link ? 'unavailable' : 'damaged')); }; };
+const careful = (node, now) => {
+  let note;
+  return bad => {
+    note?.remove(); if (!bad) return;
+    const m = now(), page = m.link && m.kind !== 'web-video' && navigator.onLine;  // a video's own page is known, and with no connection nothing loads
+    node.append(note = absent(m, page ? 'web-page' : m.link ? 'unavailable' : 'damaged'));
+    if (page) { pages.add(m.src); glop.draw(); }
+  };
+};
 const watched = (img, node, now) => { const broken = careful(node, now); img.addEventListener('error', () => broken(true)); img.addEventListener('load', () => broken(img.naturalWidth === now().blank)); return img; };
 /* Another site never learns which page asks for its picture. */
 const photo = (m, props) => el('img', { referrerpolicy: 'no-referrer', src: m.src, ...props });
 const begin = media => media.play().catch(() => {});  // it says so itself when it cannot play
+/* While a picture or a player waits for a site that never answers, the browser keeps it and everything around it. A picture stops waiting only once it has another one, so it gets a single clear dot. */
+const letGo = node => { if (!node.pause) { node.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; return; } node.pause(); node.removeAttribute('src'); node.load(); };
 /* Where the original is, and what a link to it says. */
 const original = m => m.link ? { href: m.link, target: '_blank', rel: 'noopener noreferrer', title: m.kind === 'web-video' ? `Watch on ${m.site}` : 'Open link' } : m.path ? { href: m.path, target: '_blank', rel: 'noopener', title: 'Open file' } : null;
 
@@ -259,10 +271,12 @@ function giveBack(set) {
   set.renderer.dispose(); set.renderer.forceContextLoss();
 }
 
-/* Small pictures share one painter, because a browser allows only a few. */
+/* Small pictures share one painter, because a browser allows only a few. Only the newest save of a file keeps its picture, since a live one can be saved all day. */
 let small, line = Promise.resolve();
-const pictures = new Map();
+const pictures = new Map(), newest = new Map();
 const shot = m => {
+  const was = newest.get(m.path); newest.set(m.path, m.sha256);
+  if (was !== m.sha256 && ![...newest.values()].includes(was)) pictures.delete(was);
   if (!pictures.has(m.sha256)) pictures.set(m.sha256, line = line.catch(() => {}).then(async () => {
     const { T, model, clips } = await scene(m);
     small ??= (() => { const r = painter(T); r.setSize(480, 320); return { r, ...studio(T, r) }; })();
@@ -309,9 +323,7 @@ addEventListener('wheel', e => { const at = sceneAt(e); if (at && at !== active 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && active && !e.defaultPrevented) { e.preventDefault(); activate(null); } });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) activate(null); });
 
-/* A model always stands this far above the bottom, clear of the rendering choices, so showing or hiding them never moves it. */
-const ROOM = 48;
-/* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned or asked to go to a moment. */
+/* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned or asked to go to a moment, and says how much room to leave at the bottom. */
 function stage(state, hears) {
   const says = () => `${state.m.name}, 3D model. Drag to turn, click then scroll to zoom, Escape to stop`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
   let canvas = sheet(), T, renderer, controls, camera, set, now, shown, mixer, action, resting = true, gridded = false, need = true, ball, focus, told = 0, how = 'Clay', quiet = false, only = null, applied = null, before = null;
@@ -386,7 +398,7 @@ function stage(state, hears) {
     const back = camera.position.clone().sub(controls.target).setLength(ball.away);
     look({ position: back.add(ball.center), target: ball.center }); hears.turned(me);
   }
-  const fit = () => { const w = node.clientWidth, h = node.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false); const clear = Math.max(1, h - ROOM); camera.aspect = w / clear; camera.setViewOffset(w, clear, 0, 0, w, h); need = true; };
+  const fit = () => { const w = node.clientWidth, h = node.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false); const clear = Math.max(1, h - hears.room()); camera.aspect = w / clear; camera.setViewOffset(w, clear, 0, 0, w, h); need = true; };
   const size = new ResizeObserver(() => { if (renderer) { fit(); draw(); } }); // a new size empties the canvas, so it is drawn again at once
   function draw() { need = false; renderer.render(set.s, camera); if (layer.children.length) pins(); }
   function pins() {
@@ -465,6 +477,8 @@ function viewer(node, state) {
   const panel = el('div', { class: 'drawer' }, surfaces, el('label', { class: 'light' }, icon('sun'), light), el('label', { class: 'tick' }, grid, 'Grid'));
   const tab = el('button', { type: 'button', class: 'tab', title: 'Rendering', 'aria-label': 'Rendering', onclick: () => { glop.remember('rendering', { closed: rendering() }); } }, icon('down'));
   const folded = () => { const on = rendering(); panel.hidden = !on; tab.setAttribute('aria-expanded', on); };
+  /* A model always stands clear of these choices, on however many lines they need at this width, so showing or hiding them never moves it. */
+  const room = () => { const was = panel.hidden; panel.hidden = false; const high = panel.offsetHeight; panel.hidden = was; return high + 3; };
   const clips = el('select', { 'aria-label': 'Animation', onchange: () => choose(clips.value) }), play = el('button', { type: 'button', class: 'play', 'aria-label': 'Play', onclick: () => running ? pause() : start() }, icon('play'));
   const bar = timebar(t => { pause(); seek(t); }), said = el('span', { class: 'clock' }), playback = el('div', { class: 'controls', hidden: true }, play, bar.node, said, clips);
   const long = () => Math.max(...stages.map(s => s.long()));
@@ -486,7 +500,7 @@ function viewer(node, state) {
     stages.forEach(s => s.only(name)); if (name !== shownOnly) { shownOnly = name; turned(biggest()); }
   };
   const stages = each(state).map((s, i) => stage(s, {
-    turned, broken: (s, bad) => broken[stages.indexOf(s)](bad),
+    turned, room, broken: (s, bad) => broken[stages.indexOf(s)](bad),
     ready(first) {
       const names = [...new Set(stages.flatMap(s => s.clips()))];
       const was = { clip: clips.value, at, running };  // a new save of the same model carries on where it was
@@ -542,7 +556,7 @@ function player(node, state, media, extra) {
   };
   let started = false;
   tick(); update(state); started = true;
-  return { update, end() { ended = true; media.pause(); media.removeAttribute('src'); media.load(); if (playing === media) playing = null; } };
+  return { update, end() { ended = true; letGo(media); if (playing === media) playing = null; } };
 }
 
 /* ---------- full size ---------- */
@@ -598,7 +612,7 @@ const view = (m, state, key) => m.kind === 'missing' ? el('div', { class: 'view'
   : still(`${key}:${m.kind}`, { class: `view ${kindOf(m)}` }, { ...state, m, key }, FULL[m.kind]);
 
 /* how: { title, beside, instead, tools, notes, close } are all optional. `beside` follows the title. `instead` covers the file, which keeps its place underneath. `notes` turns comments on, see glop.remarks. `close` is for a dialog. */
-glop.full = (m, how = {}, key = 'full') => framed(m, key, state => view(m, state, key), how);
+glop.full = (m, how = {}, key = 'full') => { m = seenAs(m); return framed(m, key, state => view(m, state, key), how); };
 
 /* ---------- two at once ---------- */
 
@@ -634,6 +648,7 @@ function matched(node, { all, names, key }) {
 }
 /* Sounds, videos and files of two kinds have only one way: side by side. The files of two versions often share a name, so here each goes by the name of its side. */
 glop.compare = (a, b, names, key = 'compare', how = {}) => {
+  [a, b] = [a, b].map(seenAs);
   const all = (...kinds) => kinds.includes(a.kind) && kinds.includes(b.kind), pictures = all('image', 'gif'), both = pictures || all('3d'), title = how.title || el('span', { class: 'file-name' }, el('strong', {}, names[0]), el('span', { class: 'soft' }, 'vs'), el('strong', {}, names[1]));
   const switcher = both ? glop.either('Comparison', WAYS, way(key), to => glop.remember(key, { way: to })) : null;
   const sides = [a, b].map((m, i) => ({ ...m, name: names[i] }));
@@ -647,20 +662,20 @@ glop.compare = (a, b, names, key = 'compare', how = {}) => {
 
 const hover = (node, on, off) => { const over = node.closest('.card, .tile') || node; over.addEventListener('pointerenter', on); over.addEventListener('pointerleave', off); };
 const COVER = {
-  image: (node, { m }) => { const img = photo(m, { alt: '', loading: 'lazy' }); node.append(img); watched(img, node, () => m); return { update: s => { m = s.m; if (img.getAttribute('src') !== s.m.src) img.src = s.m.src; } }; },
+  image: (node, { m }) => { const img = photo(m, { alt: '', loading: 'lazy' }); node.append(img); watched(img, node, () => m); return { update: s => { m = s.m; if (img.getAttribute('src') !== s.m.src) img.src = s.m.src; }, end: () => letGo(img) }; },
   /* Anything that moves shows a still first frame, so a wall of cards stays calm, and moves while you point at its card. */
   gif: (node, { m }) => {
     const c = el('canvas'), img = watched(photo({}), node, () => m); let src = m.src;
     img.onload = () => { c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); };
     img.src = src; node.append(c, el('span', { class: 'badge' }, 'GIF'));
     hover(node, () => { const live = photo({ src }, { alt: '' }); c.replaceWith(live); node._gif = live; }, () => node._gif?.replaceWith(c));
-    return { update: s => { m = s.m; if (m.src !== src) img.src = src = m.src; } };
+    return { update: s => { m = s.m; if (m.src !== src) img.src = src = m.src; }, end: () => letGo(img) };
   },
   video: (node, { m }) => {
     const v = el('video', { src: m.src + '#t=0.1', playsinline: true, loop: true, preload: 'metadata' }); v.muted = true; node.append(v, el('span', { class: 'badge' }, icon('play')));
     const broken = careful(node, () => m); v.onerror = () => broken(true); v.onloadedmetadata = () => broken(false);
     hover(node, () => begin(v), () => v.pause());
-    return { update: s => { m = s.m; const src = m.src + '#t=0.1'; if (v.getAttribute('src') !== src) v.src = src; } };
+    return { update: s => { m = s.m; const src = m.src + '#t=0.1'; if (v.getAttribute('src') !== src) v.src = src; }, end: () => letGo(v) };
   },
   sound: (node, { m }) => {
     let src = m.src; const a = new Audio(), wave = el('div', { class: 'wave' }), b = el('button', { type: 'button', class: 'badge', onclick: e => { e.preventDefault(); e.stopPropagation(); if (!a.src) a.src = src; a.paused ? begin(a) : a.pause(); } }), broken = careful(node, () => m);
@@ -680,7 +695,7 @@ const COVER = {
     a.preload = 'metadata'; a.onerror = () => broken(true); a.onloadedmetadata = () => { broken(false); face(); };
     const named = () => b.setAttribute('aria-label', 'Play ' + m.name);
     named(); face(); draw(m); size.observe(wave); node.append(wave, b);
-    return { update: s => { m = s.m; named(); if (m.src !== src) { src = m.src; a.pause(); a.removeAttribute('src'); a.load(); broken(false); draw(m); face(); } }, end: () => { size.disconnect(); a.pause(); } };
+    return { update: s => { m = s.m; named(); if (m.src !== src) { src = m.src; a.pause(); a.removeAttribute('src'); a.load(); broken(false); draw(m); face(); } }, end: () => { size.disconnect(); letGo(a); } };
   },
   '3d': (node, state) => {
     let m = state.m, stop = null, wait, down; const broken = careful(node, () => m), c = el('canvas', { width: 480, height: 320 }), sign = el('span', { class: 'badge' }, '3D'), pen = c.getContext('2d');
@@ -697,7 +712,7 @@ const COVER = {
 };
 /* A video that only plays on its own site: its picture, with the mark of a video. */
 COVER['web-video'] = (node, state) => { const own = COVER.image(node, state); node.append(el('span', { class: 'badge' }, icon('play'))); return own; };
-glop.cover = (m, key) => COVER[m.kind] ? still(`${key}:${m.kind}`, { class: 'thumb ' + m.kind.replace('3d', 'model') }, { m }, COVER[m.kind])
+glop.cover = (m, key) => COVER[(m = seenAs(m)).kind] ? still(`${key}:${m.kind}`, { class: 'thumb ' + m.kind.replace('3d', 'model') }, { m }, COVER[m.kind])
   : el('div', { class: 'thumb' }, absent(m, ABSENT[m.kind] ? m.kind : 'file'));
 
 /* Several files: a picture of each, then a plain list of those with nothing to see. Choose one to open it full size, or on its own site when it can only be seen there. */
@@ -705,6 +720,7 @@ const SEEN = ['image', 'gif', 'video', 'sound', '3d', 'web-video', 'web-page'];
 const leave = m => { const to = original(m); return el('a', { class: 'open', ...to, 'aria-label': `${to.title}: ${m.name}` }); };
 glop.tile = (m, key, open, ...under) => el('figure', {}, el('div', { class: 'tile' }, open, glop.cover(m, key)), el('figcaption', {}, m.name), under);
 glop.shelf = (files, key) => {
+  files = files.map(seenAs);
   const open = (m, kind, ...inside) => el('button', { type: 'button', class: kind, 'aria-label': `Open ${m.name}`, onclick: () => glop.zoom(m) }, inside), seen = files.filter(m => SEEN.includes(m.kind)), rest = files.filter(m => !seen.includes(m));
   return el('div', { class: 'shelf' }, seen.length ? el('div', { class: 'tiles' }, seen.map((m, i) => glop.tile(m, `${key}:${i}`, m.kind.startsWith('web-') ? leave(m) : open(m, 'open')))) : null,
     rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, m.kind === 'missing' ? el('span', { class: 'soft' }, `${m.name} is missing`) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);

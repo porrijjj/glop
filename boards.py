@@ -4,7 +4,7 @@ from datetime import date
 from status import Invalid, read_json, shape, unique, validator
 
 FORMAT = validator("board").schema["properties"]["format"]["const"]
-OLDER = "saved in an earlier format. Run convert.py on the project to update it."
+OLDER = "saved in an earlier format. Run convert.py on {} to update it."
 NEWER = "saved in a newer format than this core knows. Update the core to read it."
 
 
@@ -27,10 +27,11 @@ def fits(prop, value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def confirm_board(board):
+def confirm_board(board, within="the project"):
+    """`within` is what to run convert.py on for this board."""
     number = saved_format(board)
     if number and number != FORMAT:  # nothing else in it can be judged by this format's rules
-        raise Invalid(OLDER if number < FORMAT else NEWER)
+        raise Invalid(OLDER.format(within) if number < FORMAT else NEWER)
     shape("board", board)
     found = unique(board["columns"], "column") + unique(board.get("properties", []), "property")
     for p in board.get("properties", []):
@@ -55,10 +56,10 @@ def confirm_task(board, task):
         raise Invalid("\n".join(found))
 
 
-def read_board(path):
+def read_board(path, within="the project"):
     """Return the board and {task id: task, or the Invalid that says what is wrong with it}."""
     board, tasks = read_json(path), {}
-    confirm_board(board)
+    confirm_board(board, within)
     for file in sorted(path.parent.glob("*.json")):
         if file.name == path.name:
             continue

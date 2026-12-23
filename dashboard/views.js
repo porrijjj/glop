@@ -151,7 +151,7 @@ function asset({ name, collection, record, link }, mark) {
     step.waiting.length ? glop.notice('plain', `Waiting for ${step.waiting.map(label).join(' and ')} to be approved.`) : null,
     step.inherited ? glop.notice('plain', `Inherited from ${d.fork.parent.name}. Fork again at this stage to edit it.`) : null,
     glop.work({ collection, record, link, step, ctx, open: get('file'), at: file => to({ file }) }), glop.slot('step', ctx),
-    glop.foot(el('div', { class: 'facts' }, glop.property(collection.properties.find(p => p.id === 'status'), step.status), step.maker ? `Made by ${step.maker}` : null,
+    glop.foot(el('div', { class: 'facts' }, glop.property(collection.properties.find(p => p.id === 'status'), step.status, record, collection), step.maker ? `Made by ${step.maker}` : null,
       d.fork ? el('span', {}, 'Forked from ', d.fork.parent.known ? el('a', { href: mark ? glop.linkTo(`${name}/${d.fork.parent.id}`) : browseTo(place, d.fork.parent.id) }, d.fork.parent.name) : d.fork.parent.name, ` at ${d.fork.stageName}`) : null,
       el('span', { class: 'push' }), dates(record))),
     record.activity?.length ? el('section', { class: 'activity' }, el('h3', {}, 'Activity'), glop.log(record.activity.slice(0, 40))) : null];
