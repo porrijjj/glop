@@ -11,7 +11,7 @@ const ICONS = {
   refresh: 'M20 11.340a8 8 0 1 0-2.300 6.300M20 5.340v6h-6', search: 'm20 20-4.500-4.500M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z', down: 'm6 9 6 6 6-6', up: 'm6 15 6-6 6 6', table: 'M4 5.250h4M11 5.250h9M4 11.250h4M11 11.250h9M4 17.250h4M11 17.250h9', left: 'm15 6-6 6 6 6', right: 'm9 6 6 6-6 6', close: 'M6 6l12 12M18 6 6 18',
   play: 'M8 5.500v13l10.500-6.500z', pause: 'M8 5.500v13M16 5.500v13', stop: 'M6.500 6.500h11v11h-11z', details: 'M5 3h14v18H5zM8.500 8h7M8.500 12h7M8.500 16h4', comment: 'M20 5H4v11h4v4l5-4h7z', reset: 'M4 11.340a8 8 0 1 1 2.300 6.300M4 5.340v6h6',
   sliders: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5', shown: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z', hidden: 'M4 4l16 16M9.500 5.900A9 9 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-2.700 3.400M6 7.600A16 16 0 0 0 2.500 12S6 18.500 12 18.500a9 9 0 0 0 4-1', full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', fit: 'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M8 9h8v6H8z', actual: 'M5 8.500 7.500 7v10M16.500 8.500 19 7v10M12 10v.010M12 15v.010',
-  file: 'M6 3h8l4 4v14H6zM14 3v4h4', info: 'M12 11v5M12 8v.010M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', passed: 'm8.500 12.300 2.500 2.500 4.500-5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', warning: 'M12 10v4M12 17v.010M12 4 3 20h18z', failed: 'M12 8v5M12 16v.010M8.300 3h7.400L21 8.300v7.400L15.700 21H8.300L3 15.700V8.300z', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', list: 'M4 5h16v14H4zM10 5v14M6.500 9h1M6.500 12h1M6.500 15h1', descending: 'M12 5v14M6.500 13.500 12 19l5.500-5.500', ascending: 'M12 19V5M6.500 10.500 12 5l5.500 5.500', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4', info: 'M12 11v5M12 8v.010M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', passed: 'm8.500 12.300 2.500 2.500 4.500-5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', warning: 'M12 10v4M12 17v.010M12 4 3 20h18z', failed: 'M12 8v5M12 16v.010M8.300 3h7.400L21 8.300v7.400L15.700 21H8.300L3 15.700V8.300z', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', list: 'M4 5h16v14H4zM10 5v14M6.500 9h1M6.500 12h1M6.500 15h1', descending: 'M12 5v14M6.500 13.500 12 19l5.500-5.500', ascending: 'M12 19V5M6.500 10.500 12 5l5.500 5.500', target: 'M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5M18.500 12a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
 };
 glop.icon = (name, label) => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -27,18 +27,19 @@ pixel(); addEventListener('resize', pixel);
 glop.one = w => w.toLowerCase().replace(/ies$/, 'y').replace(/(x|ch|sh|ss)es$/, '$1').replace(/([^s])s$/, '$1');
 glop.many = w => w.endsWith('y') ? w.slice(0, -1) + 'ies' : /(s|x|ch|sh)$/.test(w) ? w + 'es' : w + 's';
 
-/* The edge of an area that can be dragged to give it more or less room, kept for every place it is used. It lies in that area, at its `right` or `left` side or along its top, `above`. The styles of what holds the area say how far it can go, and take the size from `--` and its name. */
-glop.edge = (name, label, side = 'right') => {
+/* The edge of an area that can be dragged to give it more or less room. Its size is kept for the next visit and every place it is used. With `where`, the key of a memory, it belongs to that place alone and lasts until the page is loaded again. It lies in that area, at its `right` or `left` side or along its top, `above`. The styles of what holds the area say how far it can go, and take the size from `--` and its name. */
+const sized = (name, at) => at ? glop.memory(at).passing?.[name] : glop.lasting.get('size:' + name, null), resize = (name, at, to) => at ? glop.remember(at, { passing: { ...glop.memory(at).passing, [name]: to } }) : glop.lasting.set('size:' + name, to);
+glop.edge = (name, label, side = 'right', where) => {
   const up = side === 'above', back = side !== 'right', size = node => node.parentNode[up ? 'offsetHeight' : 'offsetWidth'], set = (node, to) => node.parentNode.parentNode.style.setProperty('--' + name, to + 'px');
-  const at = e => (up ? e.clientY : e.clientX) * (back ? -1 : 1), keep = node => glop.lasting.set('size:' + name, size(node)), less = up ? 'ArrowDown' : back ? 'ArrowRight' : 'ArrowLeft', more = up ? 'ArrowUp' : back ? 'ArrowLeft' : 'ArrowRight';
+  const at = e => (up ? e.clientY : e.clientX) * (back ? -1 : 1), keep = node => resize(name, where, size(node)), less = up ? 'ArrowDown' : back ? 'ArrowRight' : 'ArrowLeft', more = up ? 'ArrowUp' : back ? 'ArrowLeft' : 'ArrowRight';
   return el('div', { key: 'edge:' + name, class: 'edge ' + side, role: 'separator', 'aria-orientation': up ? 'horizontal' : 'vertical', 'aria-label': label, title: label, tabindex: 0,
     onpointerdown: e => { if (e.button) return; e.preventDefault(); const n = e.currentTarget; n.setPointerCapture(e.pointerId); n._from = size(n) - at(e); n._moved = false; },
     onpointermove: e => { const n = e.currentTarget; if (n.hasPointerCapture(e.pointerId) && (n._moved ||= Math.abs(n._from + at(e) - size(n)) > 1)) set(n, n._from + at(e)); },
     onpointerup: e => { const n = e.currentTarget; if (n.hasPointerCapture(e.pointerId) && n._moved) keep(n); },
-    ondblclick: () => glop.lasting.set('size:' + name, null),
+    ondblclick: () => resize(name, where, null),
     onkeydown: e => { const n = e.currentTarget, way = { [less]: -20, [more]: 20 }[e.key]; if (way) { e.preventDefault(); set(n, size(n) + way); keep(n); } } });
 };
-glop.edge.kept = (...names) => names.map(name => [name, glop.lasting.get('size:' + name, null)]).filter(([, size]) => size).map(([name, size]) => `--${name}:${size}px`).join(';') || null;
+glop.edge.kept = (names, at) => names.map(name => [name, sized(name, at)]).filter(([, size]) => size).map(([name, size]) => `--${name}:${size}px`).join(';') || null;
 
 /* The way back, with the name of what it goes back to. `to` is an address or what to do. */
 glop.back = (name, to) => { const says = name ? `Back to ${name}` : 'Back', does = typeof to === 'function'; return el(does ? 'button' : 'a', { key: 'back', class: 'button plain back', ...does ? { type: 'button', onclick: to } : { href: to }, title: says, 'aria-label': says }, glop.icon('left'), el('span', {}, name || 'Back')); };
@@ -73,6 +74,11 @@ glop.choose = ({ id, label, options, picked, set, end }) => {
     options.map(o => choice('choice:' + o.id, 'menuitemradio', o.id === picked, done(() => set(o.id)), el('span', {}, o.name))),
     end ? [el('hr', { key: 'line' }), choice('end', 'menuitem', null, done(end.run), el('span', {}, end.name))] : null]);
 };
+
+/* One button for pointing at something and for what you pointed at. Empty, it is only the target, called `label`. `on` while you point, and pressing it stops. `says` is what you picked, which the button then holds until `clear`, called `off`. */
+glop.target = ({ label, on, says, run, clear, off }) => el('span', { class: 'target' },
+  el('button', { type: 'button', 'aria-pressed': String(!!on), 'aria-label': says ? `${says}, point at another spot` : label, title: [says, on ? 'Stop pointing (Esc)' : says ? 'Point at another spot' : label].filter(Boolean).join('\n'), onclick: run }, glop.icon('target'), says ? el('span', {}, says) : null),
+  says ? el('button', { type: 'button', 'aria-label': off, title: off, onclick: e => { e.currentTarget.previousSibling.focus(); clear(); } }, glop.icon('close')) : null);
 
 /* Pick one of a few. They are joined, so they read as one choice. Change what is picked with `node.pick(value)`. */
 glop.either = (label, options, picked, run) => {
@@ -260,9 +266,9 @@ glop.stages = (collection, record) => {
   const all = collection.properties.find(p => glop.isStatus(collection, p))?.choices || [];
   return (record.detail?.stages || []).map(g => { const now = all.find(c => c.id === g.status); return { ...g, tone: now?.tone || 'none', says: now ? now.name + (g.planned > 1 ? ` · ${g.finished} of ${g.planned} done` : '') : 'Optional · not started' }; });
 };
-/* The same small, one piece for each stage. */
+/* The same small, one piece for each stage that counts, which an optional one does once it has a step. */
 glop.progress = (collection, record) => {
-  const all = glop.stages(collection, record).map(g => [g.tone, `${g.name}: ${g.says}`]);
+  const all = glop.stages(collection, record).filter(g => !g.optional).map(g => [g.tone, `${g.name}: ${g.says}`]);
   return all.length ? el('div', { class: 'mini', role: 'img', 'aria-label': all.map(([, says]) => says).join(', ') }, all.map(([tone, says]) => el('i', { class: tone, title: says }))) : null;
 };
 /* A record is drawn as a card, a list row or a table row. A list shows the open one beside it, and anywhere else it opens over the page. */

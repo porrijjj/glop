@@ -70,7 +70,7 @@ function footer(seek, press, ...more) {
   return { node: el('div', { class: 'controls' }, button, bar.node, said, more), bar, face, time(t, long) { bar.time(t, long); said.textContent = both(t, long); } };
 }
 
-/* A file with nothing to see looks the same on a card and full size: what is wrong, then its name. */
+/* A file with nothing to see looks the same on a card and full size: what is wrong, then its name, unless that already stands over or under it. */
 const ABSENT = { missing: ['file', 'Missing file'], damaged: ['failed', 'Unreadable file'], unlisted: ['file', 'File not listed'], file: ['file', 'No preview'], nothing: ['file', 'Nothing handed in yet'], unavailable: ['file', 'Link unavailable'], 'no-reference': ['file', 'Missing reference'], 'web-page': ['open', 'Web page', 'site'] };
 const absent = (m, why) => { const [sign, says, of = 'name'] = ABSENT[why]; return el('div', { class: 'absent ' + why }, icon(sign), el('strong', {}, says), el('span', {}, m[of])); };
 /* An address can end like a picture and still open a page about it. From here that looks the same as a picture that is gone, so whatever will not load counts as a page from then on. */
@@ -613,7 +613,7 @@ const kindOf = m => ({ '3d': 'model', text: 'words' })[m.kind] || m.kind;
 
 /* Every file is shown by the one viewer: what you can do with it, and the file itself with a side bar beside it. A frame has its name and the buttons in its header. Where a file fills its space, whatever is above it holds the buttons, and its name lies in its corner unless that says it already. Two files each have their name in the corner. */
 const shown = (e, key) => e.currentTarget.closest('.full') || [...document.querySelectorAll('.full')].findLast(n => n._key === key);
-/* The side bar holds the comments, how a model is drawn or what is known about a file, one at a time. What is open belongs to the `place`, so it stays as you go from file to file there and changes nothing anywhere else. A file that has nothing for it has no side bar. */
+/* The side bar holds the comments, how a model is drawn or what is known about a file, one at a time. What is open and how much room it has belong to the `place`, so they stay as you go from file to file there and change nothing anywhere else. A file that has nothing for it has no side bar. */
 function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], place = key }) {
   const at = 'sidebar:' + place, open = glop.memory(at).open, two = about.length > 1, show = to => { if (open === 'comments' && to !== open) talk?.leave(); glop.remember(at, { open: to }); };
   const talk = notes && glop.talk(notes, m, key, learned.get(key)?.clips, { shown: open === 'comments', show: () => show('comments') }), from = original(seen);
@@ -628,7 +628,7 @@ function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], plac
   /* The button that opened it gets the focus back. */
   const shut = e => { const all = shown(e, key), near = all.closest('.record, dialog, main') || all; show(null); setTimeout(() => (all.querySelector(`[data-opens="${now}"]`) || near.querySelector(`[data-opens="${now}"]`))?.focus({ preventScroll: true })); };
   const its = {
-    key, kind: kindOf(m), hint: talk?.hint, onshut: talk?.onshut, aside: now ? sidebar(now, `${key}/${now}`, bar[0], facts && two ? `File info for ${facts.name}` : bar[0], shut, bar[1]()) : null, body: () => body({ ...talk?.state, objects: glop.memory(key), named }), corner: two ? null : () => named(0),
+    key, kind: kindOf(m), hint: talk?.hint, onshut: talk?.onshut, at, aside: now ? sidebar(at, now, `${key}/${now}`, bar[0], facts && two ? `File info for ${facts.name}` : bar[0], shut, bar[1]()) : null, body: () => body({ ...talk?.state, objects: glop.memory(key), named }), corner: two ? null : () => named(0),
     title: el('span', { class: 'file-name' }, two ? [title ? el('strong', {}, title) : null, el(title ? 'span' : 'strong', { class: title ? 'soft' : null }, about.map(f => f.name).join(' vs '))] : named(0), !title && seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null),
     tools: [
       tools,
@@ -642,7 +642,7 @@ function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], plac
   return { ...its, above: alone(key) ? null : its.tools };
 }
 /* A side bar beside a file, or below it when there is little room. It never lies over the file, and its edge can be dragged. */
-const sidebar = (kind, key, title, label, shut, inside) => { const says = title.toLowerCase(); return el('aside', { key, class: 'sidebar', 'aria-label': label }, glop.edge('sidebar', `Resize ${says}`, 'left'), glop.edge('sidebar-height', `Resize ${says}`, 'above'),
+const sidebar = (at, kind, key, title, label, shut, inside) => { const says = title.toLowerCase(); return el('aside', { key, class: 'sidebar', 'aria-label': label }, glop.edge('sidebar', `Resize ${says}`, 'left', at), glop.edge('sidebar-height', `Resize ${says}`, 'above', at),
   el('header', {}, el('h3', {}, title), el('button', { type: 'button', class: 'plain', title: 'Close', 'aria-label': `Close ${says}`, onclick: shut }, icon('close'))), el('div', { class: 'holds ' + kind.replace(/:.*/, ''), 'data-place': key }, inside)); };
 /* How models are drawn. Which objects are hidden belongs to one model, and the rest is the same for all. */
 function options(m, key) {
@@ -685,10 +685,10 @@ function known(m, named) {
 }
 const header = p => el('header', { class: 'bar' }, p.title, el('span', { class: 'push' }), el('div', { class: 'tools' }, p.tools));
 /* The name of a file over its corner, in the same place for every kind of file. */
-const corner = (name, tag = 'div') => el(tag, { key: 'corner', class: 'corner' }, name);
+const corner = name => el('div', { key: 'corner', class: 'corner' }, name);
 /* The body has a key, so the file stays as you left it when the header comes or goes. */
 const inside = (p, head, how, name) => el('div', { class: ['full', p.kind, how].filter(Boolean).join(' '), key: p.key, onshut: p.onshut }, head,
-  el('div', { key: 'body', class: 'body' + (p.aside ? ' both' : ''), style: p.aside ? glop.edge.kept('sidebar', 'sidebar-height') : null }, p.body(), name && corner(name), p.hint ? el('p', { key: 'hint', class: 'hint', role: 'status' }, p.hint) : null, p.aside));
+  el('div', { key: 'body', class: 'body' + (p.aside ? ' both' : ''), style: p.aside ? glop.edge.kept(['sidebar', 'sidebar-height'], p.at) : null }, p.body(), name && corner(name), p.hint ? el('p', { key: 'hint', class: 'hint', role: 'status' }, p.hint) : null, p.aside));
 const framed = p => inside(p, header(p)), alone = key => document.fullscreenElement?._key === key;
 /* A file that fills all the space it is given, with nothing around it. `titled` when what is above it says its name. With the whole screen to itself it needs its own header, since what held its buttons is out of sight. */
 glop.filled = (p, titled) => alone(p.key) ? inside(p, header(p), 'fill') : inside(p, null, 'fill', titled ? null : p.corner?.());
@@ -734,7 +734,7 @@ function matched(node, { all, names, named, key }) {
   update({ all, names, named });
   return { ...seen, update, end() { seen.end(); images.forEach(letGo); } };
 }
-/* Sounds, videos and files of two kinds have only one way: side by side. The files of two versions often share a name, so here each goes by the name of its side. */
+/* Every comparison has the same frame. Sounds, videos, files of two kinds and one that is gone have only one way: side by side. The files of two versions often share a name, so here each goes by the name of its side. */
 glop.pair = (a, b, names, key = 'compare', how = {}) => {
   [a, b] = [a, b].map(seenAs);
   const all = (...kinds) => kinds.includes(a.kind) && kinds.includes(b.kind), pictures = all('image', 'gif'), both = pictures || all('3d');
@@ -742,13 +742,15 @@ glop.pair = (a, b, names, key = 'compare', how = {}) => {
   const sides = [a, b].map((m, i) => ({ ...m, name: names[i] }));
   const body = ({ objects, named }) => pictures ? still(key + ':pictures', { class: 'view pictures' }, { all: sides, names, named, key }, matched)
     : all('3d') ? still(key + ':models', { class: 'view model' }, { pair: sides.map(m => ({ m })), names, named, key, objects }, viewer)
-    : el('div', { class: 'view pair' }, sides.map((m, i) => el('figure', {}, view(m, {}, key + i), corner(named(i), 'figcaption'))));
+    : el('div', { class: 'view pair' }, el('div', { class: 'twin' }, sides.map((m, i) => el('div', { key: 'side' + i, class: 'pane' }, view(m, {}, key + i), corner(named(i))))));
   return pieces(both ? a : { ...a, kind: 'pair' }, key, body, { title: how.title, seen: {}, about: sides, place: how.place, tools: [how.tools, switcher] });
 };
 glop.compare = (a, b, names, key, how) => framed(glop.pair(a, b, names, key, how));
 
 /* ---------- small, on a card ---------- */
 
+/* Some links the viewer cannot show, so they open on their own site. The sign in the corner of a cover says so, in place of what the file is. */
+const leaves = m => m.kind.startsWith('web-'), badge = (m, ...says) => leaves(m) ? el('span', { class: 'badge leaves' }, icon('open', 'Opens in a new tab')) : el('span', { class: 'badge' }, says);
 const hover = (node, on, off) => { const over = node.closest('.card, .tile') || node; over.addEventListener('pointerenter', on); over.addEventListener('pointerleave', off); };
 const COVER = {
   image: (node, { m }) => { const img = photo(m, { alt: '', loading: 'lazy' }); node.append(img); watched(img, node, () => m); return { update: s => { m = s.m; if (img.getAttribute('src') !== s.m.src) img.src = s.m.src; }, end: () => letGo(img) }; },
@@ -756,19 +758,19 @@ const COVER = {
   gif: (node, { m }) => {
     const c = el('canvas'), img = watched(photo({}), node, () => m); let src = m.src;
     img.onload = () => { c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); };
-    img.src = src; node.append(c, el('span', { class: 'badge' }, 'GIF'));
+    img.src = src; node.append(c, badge(m, 'GIF'));
     hover(node, () => { const live = photo({ src }, { alt: '' }); c.replaceWith(live); node._gif = live; }, () => node._gif?.replaceWith(c));
     return { update: s => { m = s.m; if (m.src !== src) img.src = src = m.src; }, end: () => letGo(img) };
   },
   video: (node, { m }) => {
-    const v = el('video', { src: m.src + '#t=0.1', playsinline: true, loop: true, preload: 'metadata' }); v.muted = true; node.append(v, el('span', { class: 'badge' }, icon('play')));
+    const v = el('video', { src: m.src + '#t=0.1', playsinline: true, loop: true, preload: 'metadata' }); v.muted = true; node.append(v, badge(m, icon('play')));
     const broken = careful(node, () => m); v.onerror = () => broken(true); v.onloadedmetadata = () => broken(false);
     hover(node, () => begin(v), () => v.pause());
     return { update: s => { m = s.m; const src = m.src + '#t=0.1'; if (v.getAttribute('src') !== src) v.src = src; }, end: () => letGo(v) };
   },
   sound: (node, state) => { const a = new Audio(); a.preload = 'metadata'; return player(node, state, a, { small: true }); },
   '3d': (node, state) => {
-    let m = state.m, stop = null, wait, down; const broken = careful(node, () => m), c = el('canvas', { width: 480, height: 320 }), sign = el('span', { class: 'badge' }, '3D'), pen = c.getContext('2d');
+    let m = state.m, stop = null, wait, down; const broken = careful(node, () => m), c = el('canvas', { width: 480, height: 320 }), sign = badge(m, '3D'), pen = c.getContext('2d');
     const rest = p => { pen.clearRect(0, 0, 480, 320); pen.drawImage(p.c, 0, 0); };
     const draw = () => shot(m).then(p => { stop?.(); stop = null; rest(p); sign.replaceChildren(...p.moves ? [icon('play')] : [], '3D'); broken(false); }).catch(e => { broken(true); console.error(e); });
     hover(node, () => { clearTimeout(wait); wait = setTimeout(() => { stop ??= act(m, c); }, 80); }, () => { clearTimeout(wait); if (stop) { stop(); stop = null; shot(m).then(rest); } });
@@ -780,11 +782,11 @@ const COVER = {
     return { update: s => { if (s.m.sha256 !== m.sha256) { m = s.m; draw(); } }, end: () => { eye.disconnect(); clearTimeout(wait); stop?.(); } };
   },
 };
-/* A video that only plays on its own site: its picture, with the mark of a video. */
-COVER['web-video'] = (node, state) => { const own = COVER.image(node, state); node.append(el('span', { class: 'badge' }, icon('play'))); return own; };
+/* A video that only plays on its own site: its picture. */
+COVER['web-video'] = (node, state) => { const own = COVER.image(node, state); node.append(badge(state.m)); return own; };
 glop.cover = (m, key) => m.kind === 'text' ? el('div', { class: 'thumb words', key }, el('div', { class: 'page', inert: true, 'aria-hidden': 'true' }, written({ ...m, text: opening(m.text) }, () => null, () => null)))
   : COVER[(m = seenAs(m)).kind] ? still(`${key}:${m.kind}`, { class: 'thumb ' + m.kind.replace('3d', 'model') }, { m }, COVER[m.kind])
-  : el('div', { class: 'thumb' }, absent(m, ABSENT[m.kind] ? m.kind : 'file'));
+  : el('div', { class: 'thumb' }, absent(m, ABSENT[m.kind] ? m.kind : 'file'), leaves(m) ? badge(m) : null);
 
 /* ---------- documents ---------- */
 
@@ -825,14 +827,14 @@ glop.inline = (m, key, says) => {
 
 /* Files, one look everywhere: a picture of each with its name, then a plain list of those with nothing to see. Choose one to open it full size, or on its own site when it can only be seen there. With `to` it opens that link instead. */
 const SEEN = ['image', 'gif', 'video', 'sound', '3d', 'web-video', 'web-page', 'text'];
-const leave = m => { const to = original(m); return el('a', { class: 'open', ...to, 'aria-label': `${to.title}: ${m.name}` }); };
+const leave = m => { const to = original(m); return el('a', { class: 'open', ...to, 'aria-label': `${to.title}: ${m.name}, opens in a new tab` }); };
 /* `comments` is how many of them are open. Its name opens it too, since a click on the wave of a sound plays it. */
 glop.tile = (m, key, open) => el('figure', {}, el('div', { class: 'tile' }, open, glop.cover(m, key)), el('figcaption', { onclick: open ? e => glop.through(e, e.currentTarget.parentNode.querySelector('.open')) : null }, m.name, m.comments ? el('span', { class: 'talked' }, icon('comment', `${m.comments} open ${m.comments === 1 ? 'comment' : 'comments'}`), String(m.comments)) : null));
 /* With `stands`, the statuses there are, the files come in a group for each status, the maker's own first. Then everything has a picture, also what cannot be seen. */
 glop.shelf = (files, key, stands) => {
   files = files.map((m, i) => ({ ...seenAs(m), key: `${key}:${m.id ?? i}` }));
   const open = (m, kind, ...inside) => el('button', { type: 'button', class: kind, 'aria-label': `Open ${m.name}`, onclick: () => glop.open(m.to || glop.fileLink(m)) }, inside);
-  const way = m => m.kind === 'nothing' ? null : m.kind.startsWith('web-') ? leave(m) : open(m, 'open');
+  const way = m => m.kind === 'nothing' ? null : leaves(m) ? leave(m) : open(m, 'open');
   const tiles = rows => rows.length ? el('div', { class: 'tiles' }, rows.map(m => glop.tile(m, m.key, way(m)))) : null;
   if (stands) return el('div', { class: 'shelf' }, glop.groups(key, [{ id: 'live', name: 'Working', tone: 'blue' }, ...stands].map(c => ({ ...c, rows: files.filter(m => (m.live ? 'live' : m.status) === c.id) })), tiles));
   const rest = files.filter(m => !SEEN.includes(m.kind));

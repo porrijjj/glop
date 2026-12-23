@@ -120,7 +120,7 @@ add.view('list', ctx => {
   if (record && !narrow && followed.get(ctx.key) !== record.id) { followed.set(ctx.key, record.id); queueMicrotask(follow); }
   if (record && ctx.key === glop.here) glop.main(`${ctx.data}/${record.id}`);
   const back = narrow ? glop.back(collection.name, glop.address({ page: place.page, tab: place.tab })) : null;
-  return el('div', { class: 'list' + (narrow ? ' narrow' : ''), style: glop.edge.kept('list') }, measured(ctx.key),
+  return el('div', { class: 'list' + (narrow ? ' narrow' : ''), style: glop.edge.kept(['list']) }, measured(ctx.key),
     narrow && record ? null : el('nav', { key: 'side', class: 'side', 'aria-label': collection.name }, el('div', { class: 'along', 'data-place': ctx.key + '/along' }, ctx.none,
       parts(ctx, rows => el('ul', {}, rows.map(r => glop.listRow(ctx, r, r === record, sort.value(r)))))), narrow ? null : glop.edge('list', 'Resize list')),
     record ? glop.detail({ name: ctx.data, collection, record, link: `${ctx.data}/${record.id}` }, glop.inside(null, { on: record.id }), { back }) : null);

@@ -90,16 +90,17 @@ glop.safe = (what, run) => { try { return run(); } catch (e) { return glop.broke
 
 const store = 'glop:' + location.pathname;
 const load = (box, k, other) => { try { return JSON.parse(box.getItem(k)) ?? other; } catch { return other; } };
-const save = (box, k, v) => { try { box.setItem(k, JSON.stringify(v)); } catch { /* private windows keep it until they close */ } };
+const save = (box, k, v, only) => { try { box.setItem(k, JSON.stringify(v, only)); } catch { /* private windows keep it until they close */ } };
 /* An app that shows this page in a preview can refuse storage. Then `kept` holds everything while the page is open. */
 const kept = {};
 const box = name => {
   try { return window[name]; } catch { return { getItem: k => kept[k.slice(store.length)] ?? null, setItem: (k, v) => { kept[k.slice(store.length)] = String(v); }, removeItem: k => { delete kept[k.slice(store.length)]; } }; }
 };
 const tab = box('sessionStorage'), lasting = box('localStorage');
-const memories = load(tab, store, {});
+/* What a memory has under `passing` is never stored, so loading the page again forgets it. */
+const memories = load(tab, store, {}), stored = (k, v) => k === 'passing' ? undefined : v;
 glop.memory = key => memories[key] ??= {};
-glop.remember = (key, change, quiet) => { Object.assign(glop.memory(key), change); save(tab, store, memories); if (!quiet) glop.draw(); };
+glop.remember = (key, change, quiet) => { Object.assign(glop.memory(key), change); save(tab, store, memories, stored); if (!quiet) glop.draw(); };
 glop.lasting = { get: (k, other) => load(lasting, store + ':' + k, other), set: (k, v) => { save(lasting, store + ':' + k, v); glop.draw(); } };
 
 /* How far everything with a `data-place` is scrolled. The page itself never scrolls, so whatever should come back where you left it has one. */
