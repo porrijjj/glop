@@ -34,7 +34,7 @@ const dialog = glop.dialog = (key, close, kind, ...inside) => el('dialog', { key
 function over(place) {
   if (!place.open) return null;
   const found = glop.find(place.open), close = () => glop.go({ open: null, 'o-step': null, 'o-sub': null, 'o-file': null });
-  return dialog('open', close, found?.record.detail?.steps ? 'big' : '',
+  return dialog('open', close, found?.record.detail?.steps ? 'big' : ['tool', 'validation'].includes(found?.collection.type) ? 'document' : '',
     el('div', { class: 'over' }, el('button', { type: 'button', class: 'plain', title: 'Close', 'aria-label': 'Close', onclick: close }, icon('close'))),
     el('div', { class: 'inside' }, found ? glop.detail(found, 'o-') : el('p', { class: 'empty' }, 'This record is no longer available.')));
 }

@@ -319,13 +319,11 @@ function act(m, canvas) {
     if (over) return throwAway(model);
     acting ??= studio(T, small.r);
     const camera = new T.PerspectiveCamera(32, 1.5), mixer = clips.length ? new T.AnimationMixer(model) : null, began = performance.now(), long = clips[0]?.duration || 1, pen = canvas.getContext('2d');
-    const ball = acting.frame(model, camera), controls = canvas.closest('.side') ? null : new T.OrbitControls(camera, canvas); let need = true; // in a list, the row's link lies over it
+    const ball = acting.frame(model, camera), controls = new T.OrbitControls(camera, canvas); let need = true;
     mixer?.clipAction(clips[0]).play();
-    if (controls) {
-      canvas.style.touchAction = ''; controls.enableZoom = false; controls.target.copy(ball.center); controls.update(); controls.addEventListener('change', () => { need = true; });
-    }
+    canvas.style.touchAction = ''; controls.enableZoom = false; controls.target.copy(ball.center); controls.update(); controls.addEventListener('change', () => { need = true; });
     const step = now => {
-      if (over || !canvas.isConnected) { controls?.dispose(); canvas.style.touchAction = ''; return throwAway(model); }
+      if (over || !canvas.isConnected) { controls.dispose(); canvas.style.touchAction = ''; return throwAway(model); }
       requestAnimationFrame(step);
       if (!mixer && !need) return;
       need = false; mixer?.setTime(Math.max(0, now - began) / 1000 % long); acting.s.add(model); small.r.render(acting.s, camera); acting.s.remove(model);
@@ -348,7 +346,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 
 /* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned, given another size or asked to go to a moment. It says how much room to leave at the bottom, and what has to show. */
 function stage(state, hears) {
-  const says = () => `${state.m.name}, 3D model. Drag to turn, click then scroll to zoom, Escape to stop`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
+  const says = () => `${state.m.name}, 3D model. Drag to turn${state.bare ? '' : ', click then scroll to zoom, Escape to stop'}`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
   let canvas = sheet(), T, renderer, controls, camera, set, now, shown, mixer, action, resting = true, gridded = false, need = true, ball, focus, told = 0, how = 'Clay', quiet = false, only = null, applied = null, before = null;
   const node = el('div', { class: 'stage' }, canvas, layer, note);
   const hush = run => { quiet = true; run(); controls.update(); quiet = false; };
@@ -393,7 +391,7 @@ function stage(state, hears) {
   /* Everything a model needs to be drawn, borrowed each time it wakes. The view it had stays. */
   function open() {
     const from = camera && { position: camera.position, target: controls.target };
-    set = borrow(T); renderer = set.renderer; set.canvas.setAttribute('aria-label', says()); swap(set.canvas); camera = new T.PerspectiveCamera(32, 1.5); controls = new T.OrbitControls(camera, canvas);
+    set = borrow(T); renderer = set.renderer; set.canvas.setAttribute('aria-label', says()); swap(set.canvas); camera = new T.PerspectiveCamera(32, 1.5); controls = new T.OrbitControls(camera, canvas); if (state.bare) { controls.enableZoom = false; canvas.style.touchAction = 'pan-y'; }
     controls.addEventListener('change', () => { need = true; if (!quiet) { hears.moved(); hears.turned(me); } });
     set.s.add(now.model); paint(); size.observe(node); fit(); me.grid(gridded);
     if (from) { look(from); settle(); } else me.frame();
@@ -489,10 +487,10 @@ const coming = new WeakMap(), eye = new IntersectionObserver(rows => {
   for (const near of [false, true]) for (const [node, is] of last) if (is === near) coming.get(node)?.(near);
 }, { scrollMargin: '300px' });
 
-/* One set of controls for one model, or for two that turn and play together. */
+/* One set of controls for one model, or for two that turn and play together. A `bare` one is part of a text: it is turned by dragging, moves while you point at it, and has no other choices. */
 function viewer(node, state) {
   const each = s => s.pair || [s];
-  let running = false, at = 0, clock, frame, gridded = false, surface = 'Clay';
+  let running = false, at = 0, clock, frame, gridded = false, surface = state.bare ? 'Materials' : 'Clay';
   const surfaces = glop.either('Surface', Object.keys(SURFACES), surface, to => { surface = to; stages.forEach(s => s.paint(to)); });
   const light = el('input', { type: 'range', min: 25, max: 92, value: 76, 'aria-label': 'Background brightness', oninput: () => stages.forEach(s => s.light(light.value)) });
   const grid = el('input', { type: 'checkbox', onchange: () => { gridded = grid.checked; stages.forEach(s => s.grid(gridded)); } });
@@ -501,7 +499,7 @@ function viewer(node, state) {
   const tab = el('button', { type: 'button', class: 'tab', title: 'Rendering', 'aria-label': 'Rendering', onclick: () => { glop.remember('rendering', { closed: rendering() }); } }, icon('down'));
   const folded = () => { const on = rendering(); drawer.hidden = !on; tab.setAttribute('aria-expanded', on); };
   /* A model always stands clear of these choices, on however many lines they need at this width, so showing or hiding them never moves it. */
-  const room = () => { const was = drawer.hidden; drawer.hidden = false; const high = drawer.offsetHeight; drawer.hidden = was; return high + 3; };
+  const room = () => { if (state.bare) return 0; const was = drawer.hidden; drawer.hidden = false; const high = drawer.offsetHeight; drawer.hidden = was; return high + 3; };
   const clips = el('select', { 'aria-label': 'Animation', onchange: () => choose(clips.value) });
   const playback = footer(t => { pause(); seek(t); }, () => running ? pause() : start(), clips); playback.node.hidden = true;
   const long = () => Math.max(...stages.map(s => s.long()));
@@ -528,17 +526,18 @@ function viewer(node, state) {
     ready(first) {
       const names = [...new Set(stages.flatMap(s => s.clips()))];
       const was = { clip: clips.value, at, running };  // a new save of the same model carries on where it was
-      pause(); playback.node.hidden = !names.length; clips.hidden = names.length < 2; clips.replaceChildren(...names.map(n => el('option', { value: n }, n || 'Animation')));
+      pause(); playback.node.hidden = state.bare || !names.length; clips.hidden = names.length < 2; clips.replaceChildren(...names.map(n => el('option', { value: n }, n || 'Animation')));
       stages.forEach(s => { s.paint(surface); s.light(light.value); s.grid(gridded); });
       if (names.length) choose(!first && names.includes(was.clip) ? was.clip : names[0]);
       if (names.length && !first && clips.value === was.clip) { seek(Math.min(was.at, long())); if (was.running) start(); }
       if (first) reset();
-      tell(state.key, { objects: shared() }); alone();
+      if (!state.bare) tell(state.key, { objects: shared() }); alone();
     },
     all: () => glop.remember(state.key, { only: null }),
     moment(spot) { pause(); if (spot.clip && spot.clip !== clips.value && [...clips.options].some(o => o.value === spot.clip)) choose(spot.clip); seek(spot.time); },
   }));
-  const pair = state.pair && twin(stages.map(s => s.node), state.key), scene = el('div', { class: 'scene' }, pair ? pair.frame : stages[0].node, el('div', { class: 'dock' }, tab, drawer));
+  const pair = state.pair && twin(stages.map(s => s.node), state.key), scene = el('div', { class: state.bare ? 'bare' : 'scene' }, pair ? pair.frame : stages[0].node, state.bare ? [] : el('div', { class: 'dock' }, tab, drawer));
+  if (state.bare) { node.onpointerenter = () => { if (stages[0].long()) start(); }; node.onpointerleave = pause; }
   node.append(scene, ...pair ? [pair.ends] : [], playback.node);
   folded();
   const broken = each(state).map((s, i) => careful(state.pair ? stages[i].node : node, () => each(state)[i].m));  // alone, its controls go too
@@ -548,7 +547,7 @@ function viewer(node, state) {
   });
   eye.observe(node);
   pair?.name(state.names);
-  return { reset, update(s) { state = s; each(s).forEach((x, i) => stages[i].update(x)); alone(); playback.bar.update(s); pair?.name(s.names); folded(); }, end() { hold(); learned.delete(state.key); eye.unobserve(node); coming.delete(node); if (active === scene) activate(null); stages.forEach(s => s.end()); } };
+  return { reset, update(s) { state = { ...s, bare: state.bare, key: state.key }; each(s).forEach((x, i) => stages[i].update(x)); alone(); playback.bar.update(s); pair?.name(s.names); folded(); }, end() { hold(); learned.delete(state.key); eye.unobserve(node); coming.delete(node); if (active === scene) activate(null); stages.forEach(s => s.end()); } };
 }
 
 /* ---------- sound and video ---------- */
@@ -745,19 +744,46 @@ const COVER = {
 };
 /* A video that only plays on its own site: its picture, with the mark of a video. */
 COVER['web-video'] = (node, state) => { const own = COVER.image(node, state); node.append(el('span', { class: 'badge' }, icon('play'))); return own; };
-glop.cover = (m, key) => m.kind === 'text' ? el('div', { class: 'thumb words', key }, el('div', { class: 'page', inert: true, 'aria-hidden': 'true' }, written({ ...m, text: opening(m.text) }, () => null)))
+glop.cover = (m, key) => m.kind === 'text' ? el('div', { class: 'thumb words', key }, el('div', { class: 'page', inert: true, 'aria-hidden': 'true' }, written({ ...m, text: opening(m.text) }, () => null, () => null)))
   : COVER[(m = seenAs(m)).kind] ? still(`${key}:${m.kind}`, { class: 'thumb ' + m.kind.replace('3d', 'model') }, { m }, COVER[m.kind])
   : el('div', { class: 'thumb' }, absent(m, ABSENT[m.kind] ? m.kind : 'file'));
 
 /* ---------- documents ---------- */
 
-/* A document is media like any other: a card shows its first lines, and it opens as text to read. It can show the other files listed with it at their place in the text, and `shows` holds those by the path it calls them. Nothing else is ever loaded. */
-const written = (m, show) => m.markdown ? glop.text(m.text, show) : el('pre', {}, m.text);
+/* A document is media like any other: a card shows its first lines, and it opens as text to read. It can show the other files listed with it at their place in the text, as part of it or on a shelf, and `shows` holds those by the path it calls them. Nothing else is ever loaded. */
+const written = (m, show, shelf) => m.markdown ? glop.text(m.text, show, shelf) : el('pre', {}, m.text);
 const opening = text => text.slice(0, 1200);
-glop.words = (m, key) => el('div', { class: 'page' }, written(m, (path, says) => {
-  const f = m.shows?.[path], open = f && el('button', { type: 'button', class: 'open', 'aria-label': `Open ${says || f.name}`, onclick: () => glop.zoom(f) });
-  return !f ? el('figure', {}, absent({ name: `${path} is not listed with this document, so it is not shown.` }, 'unlisted')) : f.kind === 'missing' ? el('figure', {}, absent(f, 'missing')) : glop.tile({ ...f, name: says || f.name }, `${key}:${path}`, open);
-}));
+glop.words = (m, key) => {
+  let n = 0;
+  const lost = path => ({ kind: 'unlisted', name: `${path} is not listed with this document, so it is not shown.` });
+  return el('div', { class: 'page' }, written(m, (path, says) => glop.inline(m.shows?.[path] || lost(path), `${key}:${path}`, says || ''),
+    rows => glop.shelf(rows.map(([says, path]) => m.shows?.[path] ? { ...m.shows[path], name: says || m.shows[path].name } : lost(path)), `${key}:files${n++}`)));
+};
+
+/* The third look of a file, between small on a card and full size: a part of the text. It is as wide as the column at most and never larger than it is, with nothing around it. `says` is what someone wrote about it, and a file of its own only has the name it was given. */
+const INLINE = {
+  image: (node, { m }) => {
+    const img = photo(m, { alt: '' }), open = el('button', { type: 'button', class: 'look', onclick: () => glop.zoom(m) }, img); watched(img, node, () => m); node.append(open);
+    const update = s => { m = s.m; open.setAttribute('aria-label', `Open ${m.name}`); if (img.getAttribute('src') !== m.src) img.src = m.src; }; update({ m });
+    return { update, end: () => letGo(img) };
+  },
+  video: (node, { m }) => {
+    const v = el('video', { src: m.src, controls: true, playsinline: true, preload: 'metadata' }), broken = careful(node, () => m), me = { halt: () => v.pause() }; v.onplay = () => claim(me); v.onerror = () => broken(true); v.onloadedmetadata = () => broken(false); node.append(v);
+    const update = s => { m = s.m; v.setAttribute('aria-label', m.name); if (v.getAttribute('src') !== m.src) v.src = m.src; }; update({ m });
+    return { update, end() { letGo(v); if (playing === me) playing = null; } };
+  },
+  sound: COVER.sound,
+  '3d': (node, { m }) => viewer(node, { m, key: node._key, bare: true }),
+};
+INLINE.gif = INLINE.image;
+glop.inline = (m, key, says) => {
+  m = seenAs(m);
+  const own = m.name === (m.listed || '').split('/').at(-1) ? null : m.name, kind = kindOf(m), words = says ?? (m.kind in INLINE ? own : null);
+  const shown = m.kind in INLINE ? still(`${key}:${m.kind}`, { class: 'inline ' + kind }, { m: { ...m, name: words || m.name } }, INLINE[m.kind])
+    : m.kind === 'text' ? el('pre', { key }, m.text) : m.kind === 'file' ? glop.shelf([m], key) : m.kind === 'web-page' ? el('a', original(m), m.name)
+    : m.kind === 'web-video' ? el('a', { key, class: 'inline', ...original(m) }, glop.cover(m, key)) : absent(m, m.kind);
+  return el('figure', {}, shown, words ? el('figcaption', {}, words) : null);
+};
 
 /* Files, one look everywhere: a picture of each with its name, then a plain list of those with nothing to see. Choose one to open it full size, or on its own site when it can only be seen there. A file with an `href` opens there instead. */
 const SEEN = ['image', 'gif', 'video', 'sound', '3d', 'web-video', 'web-page', 'text'];
@@ -770,10 +796,10 @@ glop.shelf = (files, key, stands) => {
   const open = (m, kind, ...inside) => el('button', { type: 'button', class: kind, 'aria-label': `Open ${m.name}`, onclick: () => glop.zoom(m) }, inside);
   const way = m => m.kind === 'nothing' ? null : m.href ? el('a', { class: 'open', href: m.href, 'aria-label': `Open ${m.name}` }) : m.kind.startsWith('web-') ? leave(m) : open(m, 'open');
   const tiles = rows => rows.length ? el('div', { class: 'tiles' }, rows.map(m => glop.tile(m, m.key, way(m)))) : null;
-  if (stands) return el('div', { class: 'shelf' }, glop.groups(key, [{ id: 'live', name: 'Working', tone: 'blue' }, ...glop.turns(stands)].map(c => ({ ...c, rows: files.filter(m => (m.live ? 'live' : m.status) === c.id) })), tiles));
+  if (stands) return el('div', { class: 'shelf' }, glop.groups(key, [{ id: 'live', name: 'Working', tone: 'blue' }, ...stands].map(c => ({ ...c, rows: files.filter(m => (m.live ? 'live' : m.status) === c.id) })), tiles));
   const rest = files.filter(m => !SEEN.includes(m.kind));
   return el('div', { class: 'shelf' }, tiles(files.filter(m => SEEN.includes(m.kind))),
-    rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, m.kind === 'missing' ? el('span', { class: 'soft' }, `${m.name} is missing`) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);
+    rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, m.kind === 'missing' || m.kind === 'unlisted' ? el('span', { class: 'soft' }, m.kind === 'missing' ? `${m.name} is missing` : m.name) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);
 };
 /* Opens a file over whatever you are looking at, also over another file. */
 glop.zoomed = [];

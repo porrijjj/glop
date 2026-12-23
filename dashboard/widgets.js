@@ -101,9 +101,6 @@ glop.group = (key, { name, tone, count, open = true }, ...inside) => {
 };
 /* Several groups, leaving out the empty ones: { id, name, tone, rows, open } each, and `draw` for the rows of one. */
 glop.groups = (key, all, draw) => all.filter(g => g.rows.length).map(g => glop.group(`${key}:${g.id}`, { ...g, count: g.rows.length }, draw(g.rows)));
-/* The choices of a status, what needs you first and what is done last. */
-const TURN = { 'needs changes': 0, 'in review': 1, approved: 3 }, turn = c => TURN[c.id] ?? 2;
-glop.turns = choices => [...choices].sort((a, b) => turn(a) - turn(b));
 const STANDS = { asset: 'status', task: 'column' }, stands = (collection, def) => STANDS[collection?.type] === def.id;
 
 /* "full" adds the year and time zone, for places where the exact moment matters. "clock" leaves out the date, for places under a day's own heading. "date" is only the day, with its year when that is not this one. */
@@ -133,8 +130,6 @@ glop.property = (def, value, record, collection) => {
   return el('span', { class: 'fact' }, value);
 };
 const USUAL = { asset: ['status', 'comments'], task: [], event: ['kind'], tool: ['type', 'stages', 'tags'], validation: ['needed', 'on', 'type', 'stages', 'tags'] };
-/* The properties of a collection in the order it lists them, what says where a record stands first. */
-glop.placed = collection => collection.properties.toSorted((a, b) => stands(collection, b) - stands(collection, a));
 glop.usual = collection => USUAL[collection.type]?.length ? USUAL[collection.type] : collection.properties.map(p => p.id).filter(id => id !== 'column' && id !== 'board');
 /* Each on its own row, and only when there is something to say: where it stands and `beside`, such as its stage, its labels, then the rest as quiet text ending with when it last changed. */
 glop.properties = (collection, record, only, at, beside) => {
@@ -160,21 +155,20 @@ function inline(text, show) {
 }
 /* Words and the files among them, each in a block of its own. */
 const paragraphs = all => {
-  const out = [], file = n => n.nodeName === 'FIGURE';
+  const out = [];
   for (const n of all.filter(n => n != null)) {
-    const last = out.at(-1);
-    if (last && file(last[0]) === file(n)) last.push(n); else if (n.nodeType || n.trim()) out.push([n]);
+    if (n.nodeName === 'FIGURE') out.push(n); else if (Array.isArray(out.at(-1))) out.at(-1).push(n); else if (n.nodeType || n.trim()) out.push([n]);
   }
-  return out.map(own => el(file(own[0]) ? 'div' : 'p', { class: file(own[0]) ? 'figures' : null }, own));
+  return out.map(n => Array.isArray(n) ? el('p', {}, n) : n);
 };
-/* `show` draws a file at its place in the text, from its path and the words that go with it. Those that follow each other stand side by side. */
-glop.text = (source, show) => {
+/* `show` draws a file at its place in the text, from its path and the words that go with it. `shelf` draws a block marked `files`, which has one [name](path) on each line. */
+glop.text = (source, show, shelf) => {
   const out = [], lines = String(source || '').replace(/\r/g, '').split('\n');
   for (let i = 0; i < lines.length;) {
     const l = lines[i];
     const run = (test, strip) => { const rows = []; while (i < lines.length && test.test(lines[i])) rows.push(lines[i++].replace(strip, '')); return rows; };
     if (!l.trim()) { i++; continue; }
-    if (l.startsWith('```')) { const code = []; for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]); i++; out.push(el('pre', {}, code.join('\n'))); }
+    if (l.startsWith('```')) { const code = []; for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]); i++; out.push(shelf && /^```files\s*$/.test(l) ? shelf(code.filter(c => c.trim()).map(c => c.match(/\[([^\]]*)\]\(([^)]+)\)/)?.slice(1) || ['', c.trim()])) : el('pre', {}, code.join('\n'))); }
     else if (/^#{1,4} /.test(l)) { out.push(el('h4', {}, inline(l.replace(/^#+ /, ''), show))); i++; }
     else if (/^\s*[-*] /.test(l)) out.push(el('ul', {}, run(/^\s*[-*] /, /^\s*[-*] /).map(t => el('li', {}, inline(t, show)))));
     else if (/^\s*\d+\. /.test(l)) out.push(el('ol', {}, run(/^\s*\d+\. /, /^\s*\d+\. /).map(t => el('li', {}, inline(t, show)))));
@@ -203,7 +197,7 @@ const breaks = r => r.problems?.length ? el('span', { class: 'bad' }, glop.icon(
 /* In both kinds of row the small picture of a sound plays it, and anywhere else opens the record. `value` is what the list is sorted by. */
 glop.listRow = (ctx, r, on, value) => el('li', { key: r.id, class: 'small' }, tiny(r), el('a', { class: 'named', href: glop.opens(ctx, r), 'aria-current': on ? 'true' : null }, title(r), glop.properties(ctx.collection, r, [STANDS[ctx.collection.type]])), breaks(r), value ? el('span', { class: 'value' }, value) : null);
 glop.tableRow = (ctx, r, columns) => el('tr', { key: r.id, class: 'small', onclick: e => { if (!e.target.closest('a, button')) glop.through(e, e.currentTarget.querySelector('a')); } }, columns.map(c => c.id === 'name'
-  ? el('th', { scope: 'row' }, el('div', {}, ctx.pictured ? tiny(r) : null, el('a', { href: glop.opens(ctx, r) }, title(r)), breaks(r))) : el('td', {}, c.show?.(r))));
+  ? el('th', { scope: 'row' }, el('div', {}, ctx.pictured ? tiny(r) : null, el('a', { href: glop.opens(ctx, r) }, title(r)), breaks(r))) : el('td', {}, c.show(r))));
 /* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. */
 glop.card = (ctx, record) => {
   const { data, collection, tab = {} } = ctx, how = tab.card || {}, link = `${data}/${record.id}`, inner = { ...ctx, record };
