@@ -233,7 +233,7 @@ glop.panel = (panel, page, tab) => {
 /* ---------- layout ---------- */
 
 glop.pages = () => {
-  const own = feeds.project, turn = k => k === 'project' ? 1 : feeds[k].area ? 0 : 2;  // what the skills make, then the project's own, then anything extra
+  const own = feeds.project, turn = k => k === 'project' ? 1 : feeds[k].area ?? !!feeds[k].collections.assets ? 0 : 2;  // what the skills make, then the project's own, then anything extra
   const offered = Object.keys(feeds).sort((a, b) => turn(a) - turn(b) || (a < b ? -1 : 1)).flatMap(k => feeds[k].pages || []), byId = new Map();
   for (const p of [...own?.pages || [], ...offered]) if (!byId.has(p.id)) byId.set(p.id, p);  // nobody replaces the project's own
   if (!own?.layout) return offered.filter(p => byId.get(p.id) === p);

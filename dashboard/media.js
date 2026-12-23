@@ -14,7 +14,7 @@ const pin = (s, state, style) => el('button', { type: 'button', class: 'pin' + (
 /* A time bar: drag to move, or while pointing, click a moment or drag a stretch. With `play`, letting go plays from there. */
 function timebar(seek, peaks, play) {
   const fill = el('i', { class: 'played' }), range = el('i', { class: 'range', hidden: true }), marks = el('div', { class: 'marks' });
-  const bars = peaks ? el('div', { class: 'wave' }, peaks.map(p => el('i', { style: `height:${Math.max(3, p * 100)}%` }))) : null;
+  const heights = all => all.map(p => el('i', { style: `height:${Math.max(3, p * 100)}%` })), bars = peaks ? el('div', { class: 'wave' }, heights(peaks)) : null;
   const node = el('div', { class: 'timebar' + (peaks ? ' tall' : ''), role: 'slider', tabindex: 0, 'aria-label': 'Time', 'aria-valuemin': 0 }, bars, fill, range, marks);
   let state = {}, length = 0, from = null;
   const at = e => { const r = node.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * length; };
@@ -26,9 +26,11 @@ function timebar(seek, peaks, play) {
     const t = at(e), a = Math.min(from, t), b = Math.max(from, t); from = null;
     if (state.picking) { range.hidden = true; const wide = b - a > length * 0.01; state.onpick({ time: round(wide ? a : t), ...(wide ? { until: round(b) } : {}) }); } else play?.();
   };
+  node.onpointercancel = () => { from = null; range.hidden = true; };
   node.onkeydown = e => { const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (step && length) { e.preventDefault(); seek(Math.max(0, Math.min(length, (+node.getAttribute('aria-valuenow') || 0) + step * length / 50))); } };
   return {
     node,
+    wave(all) { if (bars) bars.replaceChildren(...heights(all)); },
     time(t, total) {
       if (total !== length) { length = total || 0; node.setAttribute('aria-valuemax', length); this.update(state); }
       node.setAttribute('aria-valuenow', t.toFixed(2)); node.setAttribute('aria-valuetext', glop.clock(t));
@@ -64,6 +66,7 @@ function picture(content, when) {
   const ready = () => state.picking || state.direct && !when;
   layer.onpointerdown = e => { if (!ready() || e.target !== layer) return; layer.setPointerCapture(e.pointerId); from = at(e); };
   layer.onpointermove = e => { if (from) { draft.hidden = false; draft.style = place(box(from, at(e))); } };
+  layer.onpointercancel = () => { from = null; draft.hidden = true; };  // the finger scrolls the page instead
   layer.onpointerup = e => {
     if (!from) return;
     let b = box(from, at(e)); draft.hidden = true;
@@ -194,36 +197,61 @@ function act(m, canvas) {
 const ROOM = 48;
 /* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned or asked to go to a moment. */
 function stage(state, name, hears) {
-  const canvas = el('canvas', { 'aria-label': `${name || '3D model'}. Drag to rotate, scroll to zoom`, tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
+  const sheet = () => el('canvas', { 'aria-label': `${name || '3D model'}. Drag to rotate, scroll to zoom`, tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
+  let canvas = sheet(), T, renderer, controls, camera, set, now, shown, mixer, action, resting = true, gridded = false, need = true, ball, focus, told = 0, how = 'Clay', quiet = false, made = {};
   const node = el('div', { class: 'stage' }, canvas, layer, note);
-  let T, renderer, controls, camera, set, now, mixer, action, ended = false, need = true, ball, focus, told = 0, how = 'Clay', quiet = false;
   const hush = run => { quiet = true; run(); controls.update(); quiet = false; };
-  const made = {};
   const paint = () => {
-    if (!now) return;
+    if (!renderer) return;
     const look = SURFACES[how] && (made[how] ??= SURFACES[how](T));
     now.model.traverse(o => { if (o.isMesh) o.material = Array.isArray(look) ? look[o.userData.part % look.length] : look || o.userData.own; });
     set.shadow(how !== 'Silhouette'); need = true;
   };
+  /* Leaving or a newer file moves `told` on, so a model that arrives late is thrown away. */
   async function show(m) {
     const turn = ++told;
     try {
       const next = await scene(m);
-      if (ended || turn !== told) return throwAway(next.model);
-      if (!renderer) {
-        T = next.T; renderer = painter(T, canvas); set = studio(T, renderer); camera = new T.PerspectiveCamera(32, 1.5); controls = new T.OrbitControls(camera, canvas);
-        controls.addEventListener('change', () => { need = true; if (!quiet) hears.turned(me); });
-        size.observe(node); loop();
-      }
+      if (turn !== told) return throwAway(next.model);
       const first = !now;
-      if (now) { set.s.remove(now.model); throwAway(now.model); }
-      now = next; mixer = new T.AnimationMixer(now.model); action = null; set.s.add(now.model); paint();
-      if (first) { fit(); me.frame(); }
+      if (now) { set?.s.remove(now.model); throwAway(now.model); }
+      T = next.T; now = next; shown = m.sha256; mixer = new T.AnimationMixer(now.model); action = null;
+      if (renderer) { set.s.add(now.model); paint(); } else open();
       note.hidden = true; hears.broken(me, false); hears.ready(first); me.update(state);
     } catch (e) { if (turn === told) { console.error(e); hears.broken(me, true); } }
   }
+  /* A canvas can't go from a drawing to a picture or back, so another takes its place. It keeps the focus. */
+  function swap(next) {
+    const held = document.activeElement === canvas;
+    canvas.after(next); if (held) next.focus({ preventScroll: true });
+    canvas.remove(); canvas = next;
+  }
+  /* Everything a model needs to be drawn, made again each time it wakes. The view it had stays. */
+  function open() {
+    const from = camera && { position: camera.position, target: controls.target };
+    swap(sheet()); renderer = painter(T, canvas); set = studio(T, renderer); camera = new T.PerspectiveCamera(32, 1.5); controls = new T.OrbitControls(camera, canvas);
+    controls.addEventListener('change', () => { need = true; if (!quiet) hears.turned(me); });
+    set.s.add(now.model); paint(); size.observe(node); fit(); me.frame(); me.grid(gridded);
+    if (from) look(from);
+    loop(renderer);
+  }
+  /* What was drawn stays as a picture until it wakes. */
+  function close() {
+    if (!renderer) return;
+    renderer.render(set.s, camera);
+    const last = sheet(); last.width = canvas.width; last.height = canvas.height; last.getContext('2d').drawImage(canvas, 0, 0);
+    swap(last); free();
+  }
+  /* Gives back everything the browser holds for drawing. The model can be drawn again later. */
+  function free() {
+    size.disconnect(); controls?.dispose(); if (now) throwAway(now.model);
+    for (const x of Object.values(made).flat()) { x.matcap?.dispose(); x.dispose(); }
+    renderer?.dispose(); renderer?.forceContextLoss(); renderer = set = null; made = {};
+  }
+  const look = from => hush(() => { camera.position.copy(from.position); controls.target.copy(from.target); });
   const fit = () => { const w = node.clientWidth, h = node.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false); const clear = Math.max(1, h - ROOM); camera.aspect = w / clear; camera.setViewOffset(w, clear, 0, 0, w, h); need = true; };
-  const size = new ResizeObserver(() => renderer && fit());
+  const size = new ResizeObserver(() => { if (renderer) { fit(); draw(); } }); // a new size empties the canvas, so it is drawn again at once
+  function draw() { need = false; renderer.render(set.s, camera); if (layer.children.length) pins(); }
   function pins() {
     const v = new T.Vector3();
     for (const p of layer.children) {
@@ -232,16 +260,15 @@ function stage(state, name, hears) {
       v.project(camera); p.style.left = (v.x + 1) * 50 + '%'; p.style.top = (1 - v.y) * 50 + '%'; p.hidden = v.z > 1; p.classList.toggle('behind', !!hit && hit.distance < far - ball.radius * 0.02);
     }
   }
-  function loop() {
-    if (ended) return;
-    requestAnimationFrame(loop);
-    if (!need || !now) return;
-    need = false; renderer.render(set.s, camera); if (layer.children.length) pins();
+  function loop(own) {
+    if (own !== renderer) return;
+    requestAnimationFrame(() => loop(own));
+    if (need) draw();
   }
   let down;
-  canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
-  canvas.addEventListener('pointerup', e => {
-    if (!state.picking || !now || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+  node.addEventListener('pointerdown', e => { down = e.target === canvas ? [e.clientX, e.clientY] : null; }, true);
+  node.addEventListener('pointerup', e => {
+    if (!state.picking || !renderer || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
     const r = canvas.getBoundingClientRect(), ray = new T.Raycaster();
     ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
     const hit = ray.intersectObject(now.model, true)[0];
@@ -254,17 +281,18 @@ function stage(state, name, hears) {
     node, size: () => ball?.radius || 0, clips: () => now?.clips.map(c => c.name) || [], long: () => action?.getClip().duration || 0,
     paint(to) { how = to; paint(); },
     light(tone) { node.style.setProperty('--tone', tone + '%'); },
-    grid(on) { if (set && set.grid() !== on) set.grid(); need = true; },
-    frame() { if (now) hush(() => { ball = set.frame(now.model, camera); controls.target.copy(ball.center); }); },
-    follow(other) { const from = other.view(); if (camera && from) hush(() => { camera.position.copy(from.position); controls.target.copy(from.target); }); },
+    grid(on) { gridded = on; if (set && set.grid() !== on) set.grid(); need = true; },
+    frame() { if (renderer) hush(() => { ball = set.frame(now.model, camera); controls.target.copy(ball.center); }); },
+    follow(other) { const from = other.view(); if (camera && from) look(from); },
     view: () => camera && { position: camera.position, target: controls.target },
     choose(clip) { mixer?.stopAllAction(); const c = now?.clips.find(c => c.name === clip); action = c ? mixer.clipAction(c) : null; action?.play(); },
     seek(t) { if (!action) return; action.time = Math.min(t, action.getClip().duration); mixer.update(0); need = true; },
     update(s) {
       const moved = s.m.sha256 !== state.m.sha256;
       state = s;
+      if (resting) return;  // it catches up when it wakes
       if (moved) return show(s.m);
-      if (!now) return;
+      if (!renderer) return;
       canvas.classList.toggle('picking', !!s.picking);
       layer.replaceChildren(...(s.spots || []).filter(x => x.spot?.position).map(x => { const p = pin(x, s, ''); p._spot = x.spot; return p; }));
       if (s.focus !== focus) {
@@ -274,16 +302,17 @@ function stage(state, name, hears) {
       }
       need = true;
     },
-    end() { ended = true; size.disconnect(); controls?.dispose(); if (now) throwAway(now.model); renderer?.dispose(); renderer?.forceContextLoss(); },
-    start: () => show(state.m),
+    wake() { if (!resting) return; resting = false; if (shown !== state.m.sha256) return show(state.m); open(); me.update(state); },
+    rest() { resting = true; told++; close(); },
+    end() { resting = true; told++; free(); },
   };
   return me;
 }
 
 /* One set of controls for one model, or for two that turn and play together. */
 function viewer(node, state) {
-  const each = s => s.pair || [s], tool = (name, label, run) => el('button', { type: 'button', class: 'plain', title: label, 'aria-label': label, onclick: run }, icon(name));
-  let running = false, at = 0, clock, ended = false, gridded = false, surface = 'Clay';
+  const each = s => s.pair || [s];
+  let running = false, at = 0, clock, frame, gridded = false, surface = 'Clay';
   const surfaces = glop.either('Surface', Object.keys(SURFACES), surface, to => { surface = to; stages.forEach(s => s.paint(to)); });
   const light = el('input', { type: 'range', min: 25, max: 92, value: 76, 'aria-label': 'Background brightness', oninput: () => stages.forEach(s => s.light(light.value)) });
   const grid = el('input', { type: 'checkbox', onchange: () => { gridded = grid.checked; stages.forEach(s => s.grid(gridded)); } });
@@ -296,9 +325,10 @@ function viewer(node, state) {
   const long = () => Math.max(...stages.map(s => s.long()));
   const seek = t => { at = t; stages.forEach(s => s.seek(t)); bar.time(t, long()); said.textContent = both(t, long()); };
   const face = (name, label) => { play.replaceChildren(icon(name)); play.setAttribute('aria-label', label); };
-  const pause = () => { running = false; face('play', 'Play'); };
-  const start = () => { running = true; clock = performance.now(); face('pause', 'Pause'); requestAnimationFrame(tick); };
-  const tick = now => { if (!running || ended) return; seek((at + Math.max(0, now - clock) / 1000) % long()); clock = now; requestAnimationFrame(tick); };
+  const hold = () => cancelAnimationFrame(frame), run = () => { hold(); clock = performance.now(); frame = requestAnimationFrame(tick); };
+  const pause = () => { running = false; hold(); face('play', 'Play'); };
+  const start = () => { running = true; face('pause', 'Pause'); run(); };
+  const tick = now => { seek((at + Math.max(0, now - clock) / 1000) % long()); clock = now; frame = requestAnimationFrame(tick); };
   const choose = name => { clips.value = name; stages.forEach(s => s.choose(name)); seek(0); };
   /* Everything takes the view of the biggest, so sizes compare fairly. */
   const reset = () => { stages.forEach(s => s.frame()); const big = stages.reduce((a, s) => s.size() > a.size() ? s : a); turned(big); };
@@ -307,9 +337,11 @@ function viewer(node, state) {
     turned, broken: (s, bad) => broken[stages.indexOf(s)](bad),
     ready(first) {
       const names = [...new Set(stages.flatMap(s => s.clips()))];
+      const was = { clip: clips.value, at, running };  // a new save of the same model carries on where it was
       pause(); playback.hidden = !names.length; clips.hidden = names.length < 2; clips.replaceChildren(...names.map(n => el('option', { value: n }, n || 'Animation')));
       stages.forEach(s => { s.paint(surface); s.light(light.value); s.grid(gridded); });
-      if (names.length) choose(names[0]);
+      if (names.length) choose(!first && names.includes(was.clip) ? was.clip : names[0]);
+      if (names.length && !first && clips.value === was.clip) { seek(Math.min(was.at, long())); if (was.running) start(); }
       if (first) reset();
     },
     moment(spot) { pause(); if (spot.clip && spot.clip !== clips.value && [...clips.options].some(o => o.value === spot.clip)) choose(spot.clip); seek(spot.time); },
@@ -318,17 +350,21 @@ function viewer(node, state) {
   node.append(scene, ...pair ? [pair.ends] : [], playback);
   folded();
   const broken = each(state).map((s, i) => careful(state.pair ? stages[i].node : node, s.m));  // alone, its controls go too
-  /* A page can hold many models, so each one loads as you come near it. */
-  const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { eye.disconnect(); stages.forEach(s => s.start()); } }, { scrollMargin: '300px' });
+  /* A browser draws only a few models at once, so each one wakes as you come near it and rests when you leave. */
+  const eye = new IntersectionObserver(rows => {
+    const near = rows.at(-1).isIntersecting;
+    stages.forEach(s => near ? s.wake() : s.rest());
+    if (!near) hold(); else if (running) run();  // a movement goes on from where it was
+  }, { scrollMargin: '300px' });
   eye.observe(node);
-  return { reset, update(s) { each(s).forEach((x, i) => stages[i].update(x)); bar.update(s); pair?.draw(); folded(); }, end() { ended = true; eye.disconnect(); stages.forEach(s => s.end()); } };
+  return { reset, update(s) { if (s.covered) pause(); each(s).forEach((x, i) => stages[i].update(x)); bar.update(s); pair?.draw(); folded(); }, end() { hold(); eye.disconnect(); stages.forEach(s => s.end()); } };
 }
 
 /* ---------- sound and video ---------- */
 
 function player(node, state, media, extra) {
   const button = el('button', { type: 'button', class: 'play', 'aria-label': 'Play', onclick: () => media.paused ? media.play() : media.pause() }, icon('play')), clock = el('span', { class: 'clock' });
-  const sound = media.nodeName === 'AUDIO', bar = timebar(t => { until = null; media.currentTime = t; }, state.m.peaks || (sound ? Array(60).fill(0.25) : null), sound ? () => media.play() : null);
+  const sound = media.nodeName === 'AUDIO', peaks = m => m.peaks || (sound ? Array(60).fill(0.25) : null), bar = timebar(t => { until = null; media.currentTime = t; }, peaks(state.m), sound ? () => media.play() : null);
   let focus, until = null, ended = false, again = () => {};
   const tick = () => { if (until != null && media.currentTime >= until) { media.currentTime = until; until = null; media.pause(); } const long = Number.isFinite(media.duration) ? media.duration : state.m.seconds || 0; bar.time(media.currentTime, long); clock.textContent = both(media.currentTime, long); again(); };
   const loop = () => { if (ended || media.paused) return; tick(); requestAnimationFrame(loop); };
@@ -336,13 +372,14 @@ function player(node, state, media, extra) {
   media.onpause = () => { button.replaceChildren(icon('play')); button.setAttribute('aria-label', 'Play'); tick(); };
   media.onseeked = tick;
   /* Some recorders leave the length out. Jumping past the end makes the browser work it out. */
-  media.onloadedmetadata = () => { broken(false); if (media.duration === Infinity) { media.ondurationchange = () => { if (Number.isFinite(media.duration)) { media.ondurationchange = null; media.currentTime = 0; } }; media.currentTime = 1e7; } tick(); };
+  media.onloadedmetadata = () => { broken(false); if (media.duration === Infinity) { const t = media.currentTime; media.ondurationchange = () => { if (Number.isFinite(media.duration)) { media.ondurationchange = null; media.currentTime = t; } }; media.currentTime = 1e7; } tick(); };
   media.onerror = () => broken(true);
   node.append(...extra ? [extra.node] : [], el('div', { class: 'controls' }, button, bar.node, clock));
   const broken = careful(node, state.m);
   again = () => extra?.update(state);
   const update = s => {
-    if (s.m.sha256 !== state.m.sha256) { const t = media.currentTime; media.src = s.m.src; media.currentTime = t; }
+    if (s.m.sha256 !== state.m.sha256) { const t = media.currentTime, on = !media.paused; media.src = s.m.src; media.currentTime = t; bar.wave(peaks(s.m)); if (on) media.play().catch(() => {}); }
+    if (s.covered && !state.covered) media.pause();
     state = s; bar.update(s); extra?.update(s);
     /* Choosing a comment goes to its moment. A sound also plays from there, up to the end of a range. One you are still writing, or had open before a reload, stays quiet. */
     if (s.focus !== focus) {
@@ -376,14 +413,14 @@ const kindOf = m => ({ '3d': 'model', text: 'words' })[m.kind] || m.kind;
 function framed(m, key, body, { title, beside, instead, tools, notes, close, seen = m }) {
   const file = !instead, talk = file && notes && glop.talk(notes, m, key), own = e => e.currentTarget.closest('.full');
   return el('div', { class: `full ${kindOf(m)}`, key },
-    el('header', { class: 'bar' }, title || el('span', { class: 'file-name' }, el('strong', {}, seen.name), seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null), beside, el('span', { class: 'push' }), file ? tools : null,
+    el('header', { class: 'bar' }, title || el('span', { class: 'file-name' }, el('strong', {}, seen.name), seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null, m.live ? glop.status('Live', 'blue') : null), beside, el('span', { class: 'push' }), file ? tools : null,
       talk?.point ? el('button', { type: 'button', class: 'plain', 'aria-pressed': String(talk.picking), onclick: talk.point }, icon('comment'), 'Comment') : null,
       talk ? el('button', { type: 'button', class: 'plain', title: talk.listed ? 'Hide comments' : 'Show comments', 'aria-label': talk.listed ? 'Hide comments' : 'Show comments', 'aria-pressed': String(talk.listed), onclick: talk.list }, icon('list'), talk.open ? String(talk.open) : null) : null,
       (file && TOOLS[m.kind] || []).map(([name, label, run]) => button(name, label, e => run(own(e).querySelector('.view')._live))),
       seen.path ? el('a', { class: 'button plain', href: seen.path, target: '_blank', rel: 'noopener', title: 'Open file', 'aria-label': 'Open file' }, icon('open')) : null,
       file && ['image', 'gif', 'video', '3d'].includes(m.kind) && document.fullscreenEnabled ? button('full', 'Full screen', e => document.fullscreenElement ? document.exitFullscreen() : own(e).requestFullscreen()) : null,
       close ? button('close', 'Close', close) : null),
-    el('div', { class: 'body' + (talk?.aside ? ' both' : ''), hidden: !file }, body(talk?.state), talk?.aside), instead, talk?.hint ? el('p', { class: 'hint' }, talk.hint) : null, talk?.bubble);
+    el('div', { class: 'body' + (talk?.aside ? ' both' : ''), hidden: !file }, body({ ...talk?.state, covered: !file }), talk?.aside), instead, talk?.hint ? el('p', { class: 'hint' }, talk.hint) : null, talk?.bubble);
 }
 const view = (m, state, key) => m.kind === 'missing' ? el('div', { class: 'view', key }, absent(m, 'missing'))
   : m.kind === 'text' ? el('div', { class: 'view words', key }, m.markdown ? glop.text(m.text) : el('pre', {}, m.text))
@@ -391,7 +428,7 @@ const view = (m, state, key) => m.kind === 'missing' ? el('div', { class: 'view'
   : still(`${key}:${m.kind}`, { class: `view ${kindOf(m)}` }, { ...state, m }, FULL[m.kind]);
 
 /* how: { title, beside, instead, tools, notes, close } are all optional. `beside` follows the title. `instead` covers the file, which keeps its place underneath. `notes` turns comments on, see glop.remarks. `close` is for a dialog. */
-glop.full = (m, how = {}, key = 'full') => framed(m, key, state => view(m, state, key), m.kind === 'missing' ? { ...how, notes: null } : how);
+glop.full = (m, how = {}, key = 'full') => framed(m, key, state => view(m, state, key), how);
 
 /* ---------- two at once ---------- */
 
@@ -424,9 +461,9 @@ function matched(node, { a, b, names, key }) {
 glop.compare = (a, b, names, key = 'compare', how = {}) => {
   const all = kind => a.kind === kind && b.kind === kind, both = all('image') || all('3d'), title = how.title || el('span', { class: 'file-name' }, el('strong', {}, names[0]), el('span', { class: 'soft' }, 'vs'), el('strong', {}, names[1]));
   const switcher = both ? glop.either('Comparison', WAYS, way(key), to => glop.remember(key, { way: to })) : null;
-  const body = () => all('image') ? still(key + ':pictures', { class: 'view pictures' }, { a, b, names, key }, matched)
-    : all('3d') ? still(key + ':models', { class: 'view model' }, { pair: [{ m: a }, { m: b }], names, key }, viewer)
-    : el('div', { class: 'view pair' }, [a, b].map((m, i) => el('figure', {}, el('figcaption', {}, names[i]), view(m, {}, key + i))));
+  const body = ({ covered }) => all('image') ? still(key + ':pictures', { class: 'view pictures' }, { a, b, names, key }, matched)
+    : all('3d') ? still(key + ':models', { class: 'view model' }, { pair: [{ m: a }, { m: b }], names, key, covered }, viewer)
+    : el('div', { class: 'view pair' }, [a, b].map((m, i) => el('figure', {}, el('figcaption', {}, names[i]), view(m, { covered }, key + i))));
   return framed(both ? a : { ...a, kind: 'pair' }, key, body, { ...how, title, seen: {}, tools: [how.tools, switcher] });
 };
 

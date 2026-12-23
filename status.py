@@ -102,6 +102,11 @@ def revisions(steps, waits, order):
     return out
 
 
+def counted(asset, revision):
+    """The asset without its reports about earlier files. Those count for nothing, so nothing in them can be wrong."""
+    return {**asset, "steps": [{k: v for k, v in s.items() if k != "report" or v["revision"] == revision[key(s)]} for s in asset["steps"]]}
+
+
 def report_problems(area, step, at):
     """A current approval has to be earned. Return every reason it was not."""
     report, rules = step["report"], area["approval"]
@@ -127,8 +132,12 @@ def report_problems(area, step, at):
         found.append(f"{at}: review must be by {' or '.join(rules['by'])}")
     if review["verdict"] == "approved":
         outcomes = {r["outcome"] for r in report["results"]}
-        missing = [c["name"] for c in validations.values() if c["required"] and c["id"] not in {r["validation"] for r in report["results"]}]
-        found += [f"{at}: approved without required validation {c}" for c in missing]
+        for c in (c for c in validations.values() if c["required"]):
+            about = [r.get("file") for r in report["results"] if r["validation"] == c["id"]]
+            if not about:
+                found.append(f"{at}: approved without required validation {c['name']}")
+            elif None not in about:  # nothing covers the whole step, so every file needs its own
+                found += [f"{at}: approved without required validation {c['name']} for {f}" for f in sorted(listed - set(about))]
         if "fail" in outcomes:
             found.append(f"{at}: approved with a failed validation result")
         if "open" in outcomes and rules["open_results"] == "block":
@@ -227,12 +236,13 @@ def status(area, asset, root=None):
         raise Invalid(f"Asset belongs to {asset['area']}, expected {area['name']}")
     steps, waits, order = plan(area, asset)
     revision = revisions(steps, waits, order)
-    found = list(own_data(area, asset))
-    for k, s in steps.items():
+    now = counted(asset, revision)
+    found = list(own_data(area, now))
+    for s in now["steps"]:
         if "report" in s:
-            found += report_problems(area, s, k)
+            found += report_problems(area, s, key(s))
     if root:
-        found += file_problems(asset, root)
+        found += file_problems(now, root)
     if found:
         raise Invalid("\n".join(found))
     out = {}

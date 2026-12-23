@@ -18,7 +18,7 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 
 - An **area** declares its stages, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
 - An **asset** is a folder with an `asset.json`. It has parts, and one part at one stage is a **step**. See [asset.schema.json](schema/asset.schema.json).
-- A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about.
+- A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
 - A report belongs to one **revision**, a fingerprint of the files and everything they were built on. Change any of them and the approval stops counting.
 - **Status** is always worked out from the above. There is no field to write it in.
 - While a maker is still working, list the files they keep saving under `live`. They show as they change and are never reviewed.

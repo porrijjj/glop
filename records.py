@@ -7,7 +7,7 @@ import activity
 import comments
 from boards import read_board
 from disk import when
-from status import Invalid, file_problems, key, line_endings_changed, only_line_endings, read_json, shape, status
+from status import Invalid, counted, file_problems, key, line_endings_changed, only_line_endings, read_json, shape, status
 
 TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "ready": "blue", "waiting": "plain", "approved": "green"}
 NEWEST = 200
@@ -80,7 +80,7 @@ def asset_record(area, asset, file, home, shelf, record_id):
         shape("asset", asset)
         now, row["problems"] = on_disk(asset, folder, shelf)
         steps = status(area, now)
-        row["problems"] += file_problems(now, folder, shelf.digest)
+        row["problems"] += file_problems(counted(now, {k: s["revision"] for k, s in steps.items()}), folder, shelf.digest)
     except Invalid as e:
         row["problems"] += str(e).splitlines()
     except OSError as e:
