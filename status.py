@@ -110,13 +110,21 @@ def revisions(steps, waits, order):
     return out
 
 
+def within_reach(steps, waits, order):
+    """The files each step can be compared with: its own, and those of every step it is built on."""
+    out = {}
+    for k in order:
+        out[k] = {f["path"] for f in steps[k].get("files", [])}.union(*(out[w] for w in waits[k]))
+    return out
+
+
 def counted(asset, revision):
     """The asset without its reports about earlier files. Those count for nothing, so nothing in them can be wrong."""
     return {**asset, "steps": [{k: v for k, v in s.items() if k != "report" or v["revision"] == revision[key(s)]} for s in asset["steps"]]}
 
 
-def report_problems(area, step, at):
-    """A current approval has to be earned. Return every reason it was not."""
+def report_problems(area, step, at, reach):
+    """A current approval has to be earned. Return every reason it was not. `reach` holds the files it can be compared with."""
     report, rules = step["report"], area["approval"]
     validations = {c["id"]: c for c in area["validations"] if step["stage"] in c["stages"]}
     found, seen, listed = [], set(), {f["path"] for f in step.get("files", [])}
@@ -128,6 +136,9 @@ def report_problems(area, step, at):
             found.append(f"{at}: {r['validation']} does not apply to this stage")
         elif validations[r["validation"]]["evidence"] and "evidence" not in r:
             found.append(f"{at}: {validations[r['validation']]['name']} requires evidence")
+        proof = {f["path"] for f in r.get("evidence", [])}
+        found += [f"{at}: evidence {f['path']} compares against {f['against']}, which is not a file of this step, a step it is built on, or another evidence file of the same result"
+                  for f in r.get("evidence", []) if "against" in f and f["against"] not in (reach | proof) - {f["path"]}]
         if name in seen:
             found.append(f"{at}: {validations.get(r['validation'], {}).get('name', r['validation'])} reported twice for the same location")
         seen.add(name)
@@ -245,10 +256,10 @@ def status(area, asset, root=None):
     steps, waits, order = plan(area, asset)
     revision = revisions(steps, waits, order)
     now = counted(asset, revision)
-    found = list(own_data(area, now))
+    found, reach = list(own_data(area, now)), within_reach(steps, waits, order)
     for s in now["steps"]:
         if "report" in s:
-            found += report_problems(area, s, key(s))
+            found += report_problems(area, s, key(s), reach[key(s)])
     if root:
         found += file_problems(now, root)
     if found:

@@ -11,6 +11,7 @@ from media import linked
 from status import Invalid, counted, file_problems, key, line_endings_changed, only_line_endings, read_json, shape, status
 
 TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "ready": "blue", "waiting": "plain", "approved": "green"}
+WORST_FIRST = ("fail", "open", "pass")
 NEWEST = 200
 
 
@@ -62,13 +63,60 @@ def changed(shelf, asset, file):
     return max((m[0] for m in marks if m), default=0) / 1e9
 
 
-def report(shelf, folder, area, step, revision):
+def compared(shelf, folder, evidence, listed):
+    """Each reference a result names, once, with every file compared with it. `listed` holds the files of the asset by path.
+
+    A reference that is gone stays, as missing. One that is no longer what was recorded says it changed.
+    """
+    known, groups = {**listed, **{f["path"]: f for f in evidence}}, {}
+    for f in evidence:
+        if "against" in f:
+            groups.setdefault(f["against"], []).append(f)
+    out = []
+    for path, own in groups.items():
+        kept = known.get(path)
+        shown, = files(shelf, folder, [kept]) if kept else [{"kind": "missing", "name": Path(path).name, "listed": path}]
+        out.append({"reference": shown, "changed": bool(kept) and shown.get("sha256", kept["sha256"]) != kept["sha256"], "files": files(shelf, folder, own)})
+    return out
+
+
+def outcome(step, path, revision):
+    """The worst that was found about one file, or None while nothing found still counts."""
+    report = step.get("report")
+    if not report or report["revision"] != revision:
+        return None
+    return min((r["outcome"] for r in report["results"] if r.get("file", path) == path), key=WORST_FIRST.index, default=None)
+
+
+def there(rows):
+    return any(f["kind"] != "missing" for f in rows)
+
+
+def step_reach(s):
+    """How far a step is, from 0 to 1, and the color that goes with it. Waiting work that already has files is under way."""
+    started = there(s["files"]) or there(s["live"])
+    tone = TONES[s["status"]] if started or s["status"] == "approved" else "plain"
+    if started and tone == "plain":
+        tone = "blue"
+    return {"tone": tone, "share": {"plain": 0, "blue": .5}.get(tone, 1)}
+
+
+def stage_reach(steps):
+    """The same for a stage, with how many of its steps are planned and approved."""
+    done = sum(s["status"] == "approved" for s in steps)
+    share = max(done, .35 if any(there(s["files"]) or there(s["live"]) for s in steps) else 0) / len(steps) if steps else 0
+    tone = "red" if any(s["status"] == "needs changes" for s in steps) else "green" if steps and done == len(steps) else "blue" if share else "plain"
+    return {"tone": tone, "share": share, "planned": len(steps), "approved": done}
+
+
+def report(shelf, folder, area, step, revision, listed):
     raw = step.get("report")
     if not raw:
         return None
     names = {v["id"]: v["name"] for v in area["validations"]}
     results = [{**{k: r[k] for k in ("validation", "file", "where", "outcome", "finding", "data") if k in r},
-                "name": names.get(r["validation"], r["validation"]), "evidence": files(shelf, folder, r.get("evidence", []))}
+                "name": names.get(r["validation"], r["validation"]), "evidence": files(shelf, folder, r.get("evidence", [])),
+                **({"compared": pairs} if (pairs := compared(shelf, folder, r.get("evidence", []), listed)) else {})}
                for r in raw["results"]]
     review = raw.get("review")
     return {"current": raw["revision"] == revision, "results": results,
@@ -115,14 +163,17 @@ def asset_record(area, asset, file, home, shelf, record_id):
 
     stages = {s["id"]: s for s in area["stages"]}
     order = list(stages)
+    listed = {f["path"]: f for s in asset["steps"] for f in s.get("files", [])}
     detail = []
     for s in now["steps"]:
         k = key(s)
+        shown = [{**f, "outcome": outcome(s, f["listed"], steps[k]["revision"])} for f in files(shelf, folder, s.get("files", []))]
         detail.append({
             "id": k, "part": s["part"], "stage": s["stage"], **steps[k], "maker": s.get("maker"),
             "inherited": k in asset.get("fork", {}).get("inherited", {}),
-            "files": files(shelf, folder, s.get("files", [])), "live": files(shelf, folder, s.get("live", [])),
-            "report": report(shelf, folder, area, s, steps[k]["revision"]), **({"data": s["data"]} if "data" in s else {})})
+            "files": shown, "live": [{**f, "outcome": None} for f in files(shelf, folder, s.get("live", []))],
+            "report": report(shelf, folder, area, s, steps[k]["revision"], listed), **({"data": s["data"]} if "data" in s else {})})
+        detail[-1] |= step_reach(detail[-1])
     done = sum(s["status"] == "approved" for s in detail)
     worst = min((s["status"] for s in detail), key=list(TONES).index)
     started = [s for s in detail if s["files"] or s["live"]]
@@ -134,7 +185,7 @@ def asset_record(area, asset, file, home, shelf, record_id):
         row["cover"] = picture
     if "about" in asset:
         row["about"] = asset["about"]
-    row["detail"] = {"file": file.as_posix(), "stages": area["stages"], "parts": asset["parts"], "steps": detail, "comments": notes,
+    row["detail"] = {"file": file.as_posix(), "stages": [{**g, **stage_reach([s for s in detail if s["stage"] == g["id"]])} for g in area["stages"]], "parts": asset["parts"], "steps": detail, "comments": notes,
                      **({"fork": {**asset["fork"], "stageName": stages[asset["fork"]["stage"]]["name"]}} if "fork" in asset else {}),
                      **({"data": asset["data"]} if "data" in asset else {})}
     return row, asset_events(area, asset, row, log, notes)

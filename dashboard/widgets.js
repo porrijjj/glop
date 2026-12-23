@@ -10,7 +10,7 @@ const ICONS = {
   fork: 'M6 8v8M18 8v1a3 3 0 0 1-3 3H9a3 3 0 0 0-3 3M8.500 5.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM20.500 5.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM8.500 18.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0Z',
   refresh: 'M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6', search: 'm20 20-4.500-4.500M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z', down: 'm6 9 6 6 6-6', side: 'M4 5h16v14H4zM9.5 5v14', left: 'm15 6-6 6 6 6', right: 'm9 6 6 6-6 6', close: 'M6 6l12 12M18 6 6 18',
   play: 'M8 5.500v13l10.500-6.500z', pause: 'M8 5.500v13M16 5.500v13', comment: 'M20 5H4v11h4v4l5-4h7z', reset: 'M4 11a8 8 0 1 1 2.300 6.300M4 5v6h6',
-  sun: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  sun: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', fit: 'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M8 9h8v6H8z', actual: 'M5 8.500 7.500 7v10M16.500 8.500 19 7v10M12 10v.010M12 15v.010',
   file: 'M6 3h8l4 4v14H6zM14 3v4h4', info: 'M12 11v5M12 8v.010M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', passed: 'm8.500 12.300 2.500 2.500 4.500-5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', warning: 'M12 10v4M12 17v.010M12 4 3 20h18z', failed: 'M12 8v5M12 16v.010M8.300 3h7.400L21 8.300v7.400L15.700 21H8.300L3 15.700V8.300z', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', list: 'M8 6h12M8 12h12M8 18h12M4 6h.010M4 12h.010M4 18h.010', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
 };
 glop.icon = (name, label) => {
@@ -162,16 +162,15 @@ glop.text = source => {
 };
 glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\r?\n?/gm, '').replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row) => row.split('|').map(c => c.trim()).join(', ')).replace(/^\s*[-*] /gm, '· ').replace(/[`*#>]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
 
-/* How far an asset is, one segment for each stage in the colors of its stage bar. */
+/* How far an asset is, one segment for each planned stage in the color of its tab. A feed from before stages had one draws none. */
 glop.progress = record => {
-  const d = record.detail; if (!d?.stages) return null;
-  return el('div', { class: 'mini', role: 'img', 'aria-label': `${d.steps.filter(s => s.status === 'approved').length} of ${d.steps.length} steps approved` },
-    d.stages.map(s => { const own = d.steps.filter(x => x.stage === s.id); return own.length ? el('i', { class: own.some(x => x.status === 'needs changes') ? 'red' : own.every(x => x.status === 'approved') ? 'green' : own.some(x => x.files.length || x.live.length) ? 'blue' : '', title: s.name }) : null; }));
+  const planned = (record.detail?.stages || []).filter(s => s.planned), sum = k => planned.reduce((n, s) => n + s[k], 0);
+  return planned.length ? el('div', { class: 'mini', role: 'img', 'aria-label': `${sum('approved')} of ${sum('planned')} steps approved` }, planned.map(s => el('i', { class: s.tone, title: s.name }))) : null;
 };
 /* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. */
 glop.card = (ctx, record) => {
   const { data, collection, panel = {} } = ctx, how = panel.card || {}, link = `${data}/${record.id}`, inner = { ...ctx, record };
-  const cover = how.cover !== false && record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(record), stage = progress && collection.properties.find(p => p.id === 'stage');
+  const cover = how.cover !== false && record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(record), stage = record.detail?.stages && collection.properties.find(p => p.id === 'stage');
   return el('article', { key: link, class: 'card' + (record.problems?.length ? ' bad' : '') },
     el('h3', {}, el('a', { href: glop.linkTo(link) }, record.name),
       record.detail?.fork ? el('span', { class: 'soft', title: glop.forked(record) }, glop.icon('fork', 'Fork')) : null),

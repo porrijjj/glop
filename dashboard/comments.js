@@ -71,7 +71,7 @@ glop.talk = (notes, m, key) => {
     state: {
       /* A resolved comment leaves the file. Choosing it in the list brings its pin back while it is chosen. */
       spots: [...notes.rows.filter(c => c.spot && here(c) && (!c.resolved || say.focus === c.id)).map(c => ({ id: c.id, n: c.n, spot: c.spot, text: c.text, done: !!c.resolved })), ...say.spot ? [{ id: 'draft', n: '+', spot: say.spot, text: 'New comment' }] : []],
-      picking: !!say.picking, focus: say.focus, direct: true, onpick: spot => { set({ ...rest, spot, focus: 'draft' }); reveal('draft'); }, onaway: () => { if (say.focus) shut(); },
+      picking: !!say.picking, focus: say.focus, onpick: spot => { set({ ...rest, spot, focus: 'draft' }); reveal('draft'); }, onaway: () => { if (say.focus) shut(); },
       onspot: id => say.focus === id ? shut() : (set({ ...away(), focus: id }), reveal(id)),
     },
     bubble: say.focus === 'draft' && say.spot ? bubble(el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(say.note, say.spot, { ...rest, note: '', spot: null }); } },

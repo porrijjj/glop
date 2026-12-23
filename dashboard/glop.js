@@ -135,7 +135,7 @@ glop.go = (change, replace) => {
   if (replace) location.replace(to); else location.hash = to;
 };
 /* Open any record over the page you are on. What is chosen inside it starts fresh. */
-glop.linkTo = link => glop.address({ ...glop.place(), open: link, 'o-step': null });
+glop.linkTo = link => glop.address({ ...glop.place(), open: link, 'o-step': null, 'o-file': null });
 
 /* ---------- data ---------- */
 

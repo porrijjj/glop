@@ -30,12 +30,12 @@ glop.frame = () => {
     el('p', { class: 'said', role: 'status', hidden: !message }, message)];
 };
 
-const dialog = (key, close, kind, ...inside) => el('dialog', { key, class: kind || null, 'data-place': key, oncancel: e => { e.preventDefault(); close(); }, onclick: e => { if (e.target === e.currentTarget) close(); } }, inside);
+const dialog = glop.dialog = (key, close, kind, ...inside) => el('dialog', { key, class: kind || null, 'data-place': key, oncancel: e => { e.preventDefault(); close(); }, onclick: e => { if (e.target === e.currentTarget) close(); } }, inside);
 /* A file on its own needs no second bar: its viewer fills the dialog, and the viewer's header closes it. */
 const alone = (key, close, file, name, foot) => dialog(key, close, 'zoom', glop.full(file, { close }, name), foot);
 function over(place) {
   if (!place.open) return null;
-  const found = glop.find(place.open), close = () => glop.go({ open: null, 'o-step': null });
+  const found = glop.find(place.open), close = () => glop.go({ open: null, 'o-step': null, 'o-file': null });
   if (found?.collection.type === 'file' && found.record.files.length === 1) return alone('open', close, found.record.files[0], found.link, glop.foot(glop.properties(found.collection, found.record, null, found.record.at)));
   return dialog('open', close, found?.record.detail?.steps ? 'big' : '',
     el('div', { class: 'over' }, el('button', { type: 'button', class: 'plain', title: 'Close', 'aria-label': 'Close', onclick: close }, icon('close'))),
