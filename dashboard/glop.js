@@ -18,7 +18,6 @@ glop.el = (tag, props = {}, ...kids) => {
     else n.setAttribute(k, v === true ? '' : v);
   }
   n.append(...kids.flat(9).filter(k => k != null && k !== false && k !== ''));
-  if (n._value != null && tag === 'select') n.value = n._value;
   return n;
 };
 const { el } = glop;
@@ -57,7 +56,6 @@ function morph(a, b) {
   for (const k of a._on = b._on || []) a[k] = b[k];
   if (a._still) { a._still = b._still; try { a._live?.update?.(b._still.state); } catch (e) { console.error(e); } return a; }
   apart(b);
-  const picked = a.nodeName === 'SELECT' ? a.value : null;  // its options may be other ones by now
   const old = new Map(), loose = [];
   for (const c of a.childNodes) c._key != null ? old.set(c._key, c) : loose.push(c);
   const wanted = new Set([...b.childNodes].map(c => c._key));
@@ -71,7 +69,7 @@ function morph(a, b) {
     morph(have, want);
   }
   for (const c of [...old.values(), ...loose]) { c.remove(); unmount(c); }
-  if (b._value !== undefined && b._value !== a._value) a.value = b._value; else if (picked != null) a.value = picked;
+  if (b._value !== undefined && b._value !== a._value) a.value = b._value;
   if (a.type === 'checkbox') a.checked = b.checked;  // a click changes only the box itself
   a._value = b._value;
   return a;
@@ -199,7 +197,7 @@ function resume(d) {
 }
 /* Escape first puts away what is open inside, each with an `onshut` of its own, and only then the popup. An open menu and the whole screen take it before this. */
 addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || document.fullscreenElement || e.target.closest?.('select, option')?.matches(':is(option, :open)') || document.querySelector(':popover-open')) return;
+  if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || document.fullscreenElement || document.querySelector(':popover-open')) return;
   const top = document.querySelector('dialog'), small = [...(top || document.querySelector('main') || document).querySelectorAll('*')].findLast(n => n.onshut);
   if (!small && !top) return;
   e.preventDefault(); if (small) small.onshut(); else glop.close();

@@ -5,9 +5,7 @@ const { el, icon } = glop;
 
 /* ---------- one collection, in any view: they share the toolbar, the groups and how a record opens ---------- */
 
-const holds = (r, id, v) => [r.properties[id]].flat().includes(v), chosen = (label, value, all, run, off) => el('select', { 'aria-label': label, value, disabled: off, onchange: e => run(e.target.value) }, all.map(([id, name]) => el('option', { value: id }, name)));
-/* As wide as its longest choice, whichever one is picked. */
-const filter = (select, names) => el('span', { class: 'filter', 'data-choices': names.join('\n') }, select);
+const holds = (r, id, v) => [r.properties[id]].flat().includes(v);
 const one = c => glop.one(c.name), many = glop.many;
 
 /* What records have to show and sort by, one column each: `of` is what orders them, `show` draws it, `says` names both ways, from the top first, and `up` is for one that starts from the bottom. Something without a value always comes last. */
@@ -28,11 +26,11 @@ const columnsOf = ({ collection, rows }) => [{ id: 'name', name: 'Name', says: L
 function sorted(ctx, columns) {
   const kept = 'sort:' + ctx.key, asked = ctx.tab.sort || (columns.some(c => c.id === 'at') ? '-at' : 'name'), mine = glop.lasting.get(kept, null) || { by: asked.replace(/^-/, ''), down: asked[0] === '-' };
   const by = columns.find(c => c.id === mine.by) || columns[0], down = mine.down ?? !by.up, set = (id, down) => glop.lasting.set(kept, { by: id, down: down ?? !columns.find(c => c.id === id).up });
-  const order = (a, b) => typeof a === 'string' ? a.localeCompare(b, undefined, { numeric: true }) : a - b, lead = c => (LEADS.indexOf(c.id) + 1) || LEADS.length + 1, menu = columns.toSorted((a, b) => lead(a) - lead(b)).map(c => [c.id, c.name]);
+  const order = (a, b) => typeof a === 'string' ? a.localeCompare(b, undefined, { numeric: true }) : a - b, lead = c => (LEADS.indexOf(c.id) + 1) || LEADS.length + 1, menu = columns.toSorted((a, b) => lead(a) - lead(b));
   return {
     by, down, set, value: by.brief ? by.show : () => null,
     rows: rows => rows.toSorted((a, b) => (by.of(a) == null) - (by.of(b) == null) || (by.of(a) == null ? 0 : order(by.of(a), by.of(b)) * (down ? -1 : 1)) || order(a.name, b.name)),
-    controls: columns.length > 1 ? el('span', { class: 'sort' }, filter(chosen('Sort', by.id, menu, id => set(id)), menu.map(m => m[1])),
+    controls: columns.length > 1 ? el('span', { class: 'sort' }, glop.choose({ id: 'sort:' + ctx.key, label: 'Sort', options: menu, picked: by.id, set: id => set(id) }),
       el('button', { type: 'button', title: by.says[down ? 0 : 1], 'aria-label': by.says[down ? 0 : 1], onclick: () => set(by.id, !down) }, icon(down ? 'descending' : 'ascending'))) : null,
   };
 }
@@ -246,7 +244,7 @@ function shownAt({ name, collection, record, link }, step, place) {
   const notes = m => glop.remarks(link, record, step, path => path === m.listed || m === all[0] && !holds.some(f => f.listed === path));
   const viewer = (m, how = {}) => {
     const view = `${key}:${fileId(m)}`, beside = step.attachments.includes(m), alike = others.map(([r, s]) => [r, beside ? s.attachments : files(s)]).map(([r, own]) => [r, own.find(f => f.listed === m.listed && f.kind === m.kind) || !beside && own.find(f => f.kind === m.kind)]).filter(([, f]) => f && there(f)), against = alike.find(([r]) => r.id === glop.memory(view).against);
-    const tools = [how.tools, alike.length ? el('select', { 'aria-label': 'Compare with', value: against?.[0].id || '', onchange: e => glop.remember(view, { against: e.target.value }) }, el('option', { value: '' }, 'Compare with'), alike.map(([r]) => el('option', { value: r.id }, r.name))) : null];
+    const tools = [how.tools, alike.length ? glop.choose({ id: `against:${place}:${view}`, label: 'Compare with', options: alike.map(([r]) => ({ id: r.id, name: r.name })), picked: against?.[0].id, set: id => glop.remember(view, { against: id }), end: against && { name: 'Stop comparing', run: () => glop.remember(view, { against: null }) } }) : null];
     return against ? glop.pair(m, against[1], [record.name, against[0].name], 'compare:' + view, { title: how.title, tools, place }) : glop.viewer(m, { ...how, tools, place, notes: notes(m) }, view);
   };
   /* What an extension adds to a step goes under its files. */
@@ -329,7 +327,7 @@ const rest = x => { const drawn = (x.compared || []).flatMap(c => [c.reference, 
 glop.beside = ({ reference, changed, files }, key) => {
   const f = files.find(f => f.listed === glop.memory(key).file) || files[0], call = reference.name === f.name ? 'listed' : 'name', gone = reference.kind === 'missing';
   return el('div', { key, class: 'against' }, changed ? glop.notice('amber', 'Reference changed') : null, glop.compare(gone ? { ...reference, kind: 'no-reference' } : reference, f, [reference[call], f[call]], key, {
-    tools: files.length > 1 ? el('select', { 'aria-label': 'Files', value: f.listed, onchange: e => glop.remember(key, { file: e.target.value }) }, files.map(x => el('option', { value: x.listed }, x.name))) : null }));
+    tools: files.length > 1 ? glop.choose({ id: 'files:' + key, label: 'Files', options: files.map(x => ({ id: x.listed, name: x.name })), picked: f.listed, set: file => glop.remember(key, { file }) }) : null }));
 };
 
 });

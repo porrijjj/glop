@@ -479,12 +479,13 @@ const coming = new WeakMap(), eye = new IntersectionObserver(rows => {
   for (const near of [false, true]) for (const [node, is] of last) if (is === near) coming.get(node)?.(near);
 }, { scrollMargin: '300px' });
 
+let viewers = 0;  // each has a menu of its own
 /* One set of controls for one model, or for two that turn and play together. A `bare` one is part of a text: it is turned by dragging, moves while you point at it, and has no choices. */
 function viewer(node, state) {
   const each = s => s.pair || [s];
   let running = false, at = 0, clock, frame;
-  const clips = el('select', { 'aria-label': 'Animation', onchange: () => { choose(clips.value); } });
-  const playback = footer(t => { pause(); seek(t); }, () => running ? pause() : start(), clips); playback.node.hidden = true;
+  let clip, clips = [];
+  const choice = el('span', { hidden: true }), id = `clips:${++viewers}`, playback = footer(t => { pause(); seek(t); }, () => running ? pause() : start(), choice); playback.node.hidden = true;
   const long = () => Math.max(...stages.map(s => s.long()));
   const seek = t => { at = t; stages.forEach(s => s.seek(t)); playback.time(t, long()); };
   const hold = () => cancelAnimationFrame(frame), run = () => { hold(); clock = performance.now(); frame = requestAnimationFrame(tick); };
@@ -492,8 +493,8 @@ function viewer(node, state) {
   const start = () => { running = true; playback.face(true); run(); };
   const tick = now => { seek((at + Math.max(0, now - clock) / 1000) % long()); clock = now; frame = requestAnimationFrame(tick); };
   /* A moment belongs to one animation, so the time bar has only those of the one that is chosen. */
-  const mark = () => { const clip = clips.value; playback.bar.update({ ...state, spots: state.spots?.filter(x => !x.spot.clip || x.spot.clip === clip), onpick: spot => state.onpick(clip ? { ...spot, clip } : spot) }); };
-  const choose = name => { clips.value = name; stages.forEach(s => s.choose(name)); seek(0); mark(); };
+  const mark = () => { playback.bar.update({ ...state, spots: state.spots?.filter(x => !x.spot.clip || x.spot.clip === clip), onpick: spot => state.onpick(clip ? { ...spot, clip } : spot) }); };
+  const choose = name => { clip = name; choice.replaceChildren(glop.choose({ id, label: 'Animation', options: clips.map(c => ({ id: c, name: c || 'Animation' })), picked: clip, set: name => { choose(name); choice.querySelector('button').focus(); } })); stages.forEach(s => s.choose(name)); seek(0); mark(); };
   /* One view shows all of everything, so sizes compare fairly. Until you turn it, it is fitted again to every new size, but not when only the side bar beside it takes or gives back room. */
   let untouched = true, back = null;
   const rooms = new Map(), sized = s => {
@@ -509,18 +510,18 @@ function viewer(node, state) {
   const stages = each(state).map((s, i) => stage(s, {
     turned, moved, seen, sized, broken: (s, bad) => broken[stages.indexOf(s)](bad),
     ready(first) {
-      const names = [...new Set(stages.flatMap(s => s.clips()))];
-      const was = { clip: clips.value, at, running };  // a new save of the same model carries on where it was
-      pause(); playback.node.hidden = state.bare || !names.length; clips.hidden = names.length < 2; clips.replaceChildren(...names.map(n => el('option', { value: n }, n || 'Animation')));
-      if (names.length) choose(!first && names.includes(was.clip) ? was.clip : names[0]);
-      if (names.length && !first && clips.value === was.clip) { seek(Math.min(was.at, long())); if (was.running) start(); }
+      clips = [...new Set(stages.flatMap(s => s.clips()))];
+      const was = { clip, at, running };  // a new save of the same model carries on where it was
+      pause(); playback.node.hidden = state.bare || !clips.length; choice.hidden = clips.length < 2;
+      if (clips.length) choose(!first && clips.includes(was.clip) ? was.clip : clips[0]);
+      if (clips.length && !first && clip === was.clip) { seek(Math.min(was.at, long())); if (was.running) start(); }
       if (first) reset();
-      if (back) { const { clip, at, view } = back; if (names.includes(clip)) { choose(clip); seek(Math.min(at, long())); } if (view) { untouched = false; stages.forEach(s => s.follow({ view: () => view })); } if (stages.every(s => s.box())) back = null; }
-      if (!state.bare) tell(state.key, { objects: shared(), clips: names }); dress();
+      if (back) { const { clip, at, view } = back; if (clips.includes(clip)) { choose(clip); seek(Math.min(at, long())); } if (view) { untouched = false; stages.forEach(s => s.follow({ view: () => view })); } if (stages.every(s => s.box())) back = null; }
+      if (!state.bare) tell(state.key, { objects: shared(), clips }); dress();
     },
     all: () => glop.remember(state.key, { off: [], solo: null }),
     moment(spot) {
-      pause(); if (spot.clip && spot.clip !== clips.value) { if (![...clips.options].some(o => o.value === spot.clip)) return; choose(spot.clip); }  // a newer save may not have it any more
+      pause(); if (spot.clip && spot.clip !== clip) { if (!clips.includes(spot.clip)) return; choose(spot.clip); }  // a newer save may not have it any more
       seek(spot.time);
     },
   }));
@@ -534,7 +535,7 @@ function viewer(node, state) {
   });
   eye.observe(node); if (!state.bare) dressed.add(dress); dress();
   pair?.name(state.names);
-  const where = () => { const v = !untouched && stages[0].view(); return back || { clip: clips.value, at, view: v ? { position: v.position.clone(), target: v.target.clone() } : null }; };
+  const where = () => { const v = !untouched && stages[0].view(); return back || { clip, at, view: v ? { position: v.position.clone(), target: v.target.clone() } : null }; };
   return { reset, where, resume(at) { back = at; }, update(s) { state = { ...s, bare: state.bare, key: state.key }; each(s).forEach((x, i) => stages[i].update(x)); dress(); mark(); pair?.name(s.names); }, end() { hold(); dressed.delete(dress); learned.delete(state.key); eye.unobserve(node); coming.delete(node); stages.forEach(s => s.end()); } };
 }
 
