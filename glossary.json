@@ -13,7 +13,7 @@
   "thumbnail": "A small preview of a file, shown on a card, shelf, list row or table row.",
   "inline": "Media shown directly inside a document as part of the text, without a header, frame or toolbar.",
   "full view": "A file opened large with its controls and comments, either filling the Main subtab or inside a popup.",
-  "info": "The facts tracked for a file: its note, sources, tools, license, area properties and file details. Opened from the File info button in the viewer.",
+  "info": "The facts tracked for a file: its note, sources, tools, license, area properties and file details. Opened from the file's name in the viewer.",
   "source": "Outside material included in a file, or another file of the asset it was built from.",
   "author": "The person or organization outside the project who created a source or tool. Different from a maker, who works on the asset inside glop.",
   "license": "The terms under which a source or tool may be used. Glop records licenses for reference and never judges them.",

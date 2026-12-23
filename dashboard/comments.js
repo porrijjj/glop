@@ -1,4 +1,4 @@
-/* Comments on a file. Point at a spot and write, choose a pin to read, answer or remove. The list below the file is optional.
+/* Comments on a file, all read and written beside it. Point at a spot to say what one is about, and choose a pin to go to its comment.
    They are kept in this browser until an agent saves them beside the asset. */
 glop.extend((add, glop) => {
 'use strict';
@@ -27,27 +27,21 @@ glop.remarks = (link, record, step, about) => {
 /* `clips` are the animations of the model it is on. With only one, there is no need to say which. */
 const said = (s, clips = []) => [s.time != null ? glop.clock(s.time) + (s.until ? ` to ${glop.clock(s.until)}` : '') + (s.clip && clips.some(c => c !== s.clip) ? ` of ${s.clip}` : '') : null, s.object, s.box && s.time == null ? (s.box[2] ? 'Region' : 'Spot') : null, s.position && !s.object ? 'Surface' : null].filter(Boolean).join(', ');
 const HOW = { image: 'Click a spot or drag a box.', gif: 'Click a spot or drag a box.', video: 'Click or drag on the frame, or mark the time bar.', sound: 'Click a moment or drag across a range.', '3d': 'Click a point on the surface. Dragging still rotates the model.' };
+const MISSED = { '3d': 'Missed the model. Click on its surface.' };
 
 /* ---------- how they look ---------- */
 
-/* A click anywhere else puts an open bubble away, whatever kind of file it is on. Turning a model, scrubbing and playing do not. */
-let pressed;
-addEventListener('pointerdown', e => { pressed = [e.clientX, e.clientY]; }, true);
-addEventListener('pointerup', e => {
-  if (!pressed || Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 4 ) return;
-  const row = e.target.closest?.('.record .end, dialog > .bar'), card = row ? row.closest('.record, dialog').querySelector('.full') : e.target.closest?.('.full'), busy = e.target.closest?.('.bubble, .pin, :is(.full, .end, dialog > .bar) :is(button, a, input, select)');  // the buttons of a file can sit in what is above it
-  document.querySelectorAll('.bubble').forEach(b => { if (!busy || b.closest('.full') !== card) b.onshut(); });
-}, true);
-/* Everything one file's viewer draws for its comments: pins, the bubble at a pin, the list, and what the buttons do. */
-glop.talk = (notes, m, key, clips) => {
+/* Everything one file's viewer needs for its comments: its pins, what the hint says while you point, and what is beside it. `shown` says whether they are open there, and `show` opens them. */
+glop.talk = (notes, m, key, clips, { shown, show }) => {
   const at = 'say:' + key, say = glop.memory(at), set = (change, quiet) => glop.remember(at, change, quiet), now = () => new Date().toISOString();
-  const pane = 'list:' + key, listed = !!glop.memory(pane).open, here = c => c.file.path === m.listed;
-  const rest = { focus: null, picking: false, answering: null, answer: '' };
-  /* Leaving a new comment with nothing written drops its pin too. */
-  const away = () => ({ ...rest, ...(say.note || '').trim() ? {} : { spot: null } }), shut = () => set(away());
-  /* The chosen comment is brought into view, in its bubble or in the list. */
-  const reveal = id => setTimeout(() => { const b = [...document.querySelectorAll('.bubble, .comment.on')].findLast(n => n._key === id || n._key === 'bubble:' + id); b?.querySelector('textarea')?.focus({ preventScroll: true }); b?.scrollIntoView({ block: 'nearest' }); });
-  const send = (text, spot, done) => { if (!text?.trim()) return; set(done, true); notes.add({ file: { path: m.listed, sha256: m.sha256 }, ...(spot ? { spot } : {}), at: now(), text: text.trim() }); };
+  const here = c => c.file.path === m.listed, picking = shown && !!say.picking, focus = shown ? say.focus : null, spot = say.spot;
+  const quiet = { picking: false, missed: false }, rest = { ...quiet, focus: null, answering: null, answer: '' };
+  /* Leaving a new comment with nothing written lets go of its spot too. */
+  const away = () => ({ ...rest, ...(say.text || '').trim() ? {} : { spot: null } });
+  /* What you chose or pointed at is brought into view beside the file. */
+  const reveal = id => setTimeout(() => { const own = [...document.querySelectorAll('.full')].findLast(n => n._key === key), n = own?.querySelector(id === 'draft' ? '.say textarea' : '.comment.on'); if (id === 'draft') n?.focus({ preventScroll: true }); n?.scrollIntoView({ block: 'nearest' }); });
+  const choose = id => { if (focus === id) return set(away()); set({ ...id === 'draft' ? rest : away(), focus: id }, true); show(); reveal(id); };
+  const send = () => { const text = (say.text || '').trim(); if (!text) return; set({ ...rest, text: '', spot: null }, true); notes.add({ file: { path: m.listed, sha256: m.sha256 }, ...(spot ? { spot } : {}), at: now(), text }); };
   /* Enter sends, Shift and Enter starts a new line. */
   const keys = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } };
   const box = (label, name, rows = 2, more) => el('textarea', { rows, 'aria-label': label, value: say[name] || '', onkeydown: keys, oninput: e => set({ [name]: e.target.value }, true), ...more });
@@ -61,28 +55,27 @@ glop.talk = (notes, m, key, clips) => {
         box('Reply', 'answer'), el('div', { class: 'row' }, el('button', { value: 'reply' }, 'Reply'), c.resolved ? el('button', { value: 'reopen' }, 'Reopen') : el('button', { value: 'resolve' }, 'Resolve'), el('button', { type: 'button', class: 'plain', onclick: () => set({ answering: null }) }, 'Cancel')))
       : c.mine ? el('button', { type: 'button', class: 'link', onclick: () => { set(rest, true); notes.remove(c.id); } }, 'Remove') : el('button', { type: 'button', class: 'link', onclick: () => set({ answering: c.id }) }, 'Reply'));
   };
-  const line = c => el('li', { key: c.id, class: 'comment' + (say.focus === c.id ? ' on' : '') },
-    el('button', { type: 'button', class: 'pin' + (say.focus === c.id ? ' on' : '') + (c.resolved ? ' done' : ''), 'aria-label': `Show comment ${c.n}`, onclick: () => set({ ...away(), focus: say.focus === c.id ? null : c.id }) }, String(c.n)), words(c));
+  const line = c => el('li', { key: c.id, class: 'comment' + (focus === c.id ? ' on' : '') },
+    el('button', { type: 'button', class: 'pin' + (focus === c.id ? ' on' : '') + (c.resolved ? ' done' : ''), 'aria-label': `Show comment ${c.n}`, onclick: () => choose(c.id) }, String(c.n)), words(c));
 
-  const chosen = notes.rows.find(c => c.id === say.focus && c.spot && here(c)), open = notes.rows.filter(c => !c.resolved), done = notes.rows.filter(c => c.resolved);
-  const bubble = inside => el('div', { class: 'bubble', key: 'bubble:' + say.focus, onshut: shut }, inside);
+  const open = notes.rows.filter(c => !c.resolved), done = notes.rows.filter(c => c.resolved);
   return {
-    open: open.length, listed, picking: !!say.picking, hint: say.picking ? HOW[m.kind] : null,
-    point: HOW[m.kind] ? () => set({ ...away(), picking: !say.picking }) : null, list: () => glop.remember(pane, { open: !listed }),
+    open: open.length, hint: !picking ? null : say.missed && MISSED[m.kind] || HOW[m.kind], leave: () => set(away(), true),
+    /* What Escape lets go of: pointing first, then the comment you chose, then the spot of a new one. */
+    onshut: picking ? () => set(quiet) : focus && focus !== 'draft' ? () => set(rest) : shown && spot ? () => set({ ...rest, spot: null }) : null,
     state: {
       /* A resolved comment leaves the file. Choosing it in the list brings its pin back while it is chosen. */
-      spots: [...notes.rows.filter(c => c.spot && here(c) && (!c.resolved || say.focus === c.id)).map(c => ({ id: c.id, n: c.n, spot: c.spot, text: c.text, done: !!c.resolved })), ...say.spot ? [{ id: 'draft', n: '+', spot: say.spot, text: 'New comment' }] : []],
-      picking: !!say.picking, focus: say.focus, onpick: spot => { set({ ...rest, spot, focus: 'draft' }); reveal('draft'); }, onaway: () => { if (say.focus) shut(); },
-      onspot: id => say.focus === id ? shut() : (set({ ...away(), focus: id }), reveal(id)),
+      spots: [...notes.rows.filter(c => c.spot && here(c) && (!c.resolved || focus === c.id)).map(c => ({ id: c.id, n: c.n, spot: c.spot, text: c.text, done: !!c.resolved })), ...spot ? [{ id: 'draft', n: '+', spot, text: 'New comment' }] : []],
+      picking, focus, onpick: spot => { set({ ...rest, spot, focus: 'draft' }); reveal('draft'); }, onmiss: () => set({ missed: true }), onspot: choose,
     },
-    bubble: say.focus === 'draft' && say.spot ? bubble(el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(say.note, say.spot, { ...rest, note: '', spot: null }); } },
-        box('New comment', 'note', 2, { placeholder: 'What should change?' }), el('div', { class: 'row' }, el('span', { class: 'soft' }, said(say.spot, clips)), el('span', { class: 'push' }), el('button', { type: 'button', class: 'plain', onclick: () => set({ ...rest, note: '', spot: null }) }, 'Cancel'), el('button', { class: 'main' }, 'Add'))))
-      : chosen && !listed ? bubble(words(chosen)) : null,
-    aside: !listed ? null : el('aside', { class: 'comments', key: 'comments', 'aria-label': 'Comments' }, glop.edge('comments', 'Resize comments', true), el('div', { class: 'remarks' },
-      !m.sha256 ? null : el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(say.text, null, { text: '' }); } }, box('Comment on the whole file', 'text', 2, { placeholder: 'Comment on the whole file' }), el('div', { class: 'row' }, el('button', {}, 'Add comment'))),
+    body: () => el('div', { class: 'remarks' },
+      !m.sha256 ? null : el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(); } },
+        spot ? el('p', { class: 'aimed' }, icon('comment'), el('strong', {}, said(spot, clips)), el('button', { type: 'button', class: 'plain', title: 'Clear spot', 'aria-label': 'Clear spot', onclick: () => set({ ...rest, spot: null }) }, icon('close'))) : null,
+        box(`Comment on ${spot ? said(spot, clips) : 'the whole file'}`, 'text', 2, { placeholder: `Comment on ${spot ? 'this spot' : 'the whole file'}` }),
+        el('div', { class: 'row' }, HOW[m.kind] ? el('button', { type: 'button', 'aria-pressed': String(picking), title: picking ? 'Stop pointing (Esc)' : 'Point at a spot on the file', onclick: () => set(picking ? quiet : { ...rest, picking: true }) }, 'Point at a spot') : null, el('span', { class: 'push' }), el('button', { class: 'main', 'aria-label': 'Add comment' }, 'Add'))),
       notes.unsent ? el('div', { class: 'send' }, el('span', {}, `${notes.unsent} not sent`), el('button', { type: 'button', onclick: notes.copy }, icon('copy'), 'Copy for agent')) : null,
       open.length ? el('ol', {}, open.map(line)) : el('p', { class: 'soft' }, 'No open comments.'),
-      done.length ? el('details', {}, el('summary', {}, `${done.length} resolved`), el('ol', {}, done.map(line))) : null)),
+      done.length ? el('details', { open: done.some(c => c.id === focus) }, el('summary', {}, `${done.length} resolved`), el('ol', {}, done.map(line))) : null),
   };
 };
 

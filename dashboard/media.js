@@ -164,7 +164,7 @@ function lens(scene, sheets, key) {
       const other = [...held].find(([id]) => id !== e.pointerId)?.[1];  // a second finger
       if (other) zoom(...at([(to[0] + other[0]) / 2, (to[1] + other[1]) / 2]), far(to, other) / (far(was, other) || 1)); else move(to[0] - was[0], to[1] - was[1]);
     };
-    f.onpointerup = f.onpointercancel = e => { if (!held.delete(e.pointerId)) return; if (!held.size) scene.classList.remove('moving'); if (!moved && e.type === 'pointerup') state.onaway?.(); };
+    f.onpointerup = f.onpointercancel = e => { if (!held.delete(e.pointerId)) return; if (!held.size) scene.classList.remove('moving'); };
     f.onmousedown = e => { if (e.button === 1) e.preventDefault(); };  // or the browser starts scrolling by itself
     f.ondblclick = e => { if (!state.picking && !e.target.closest('.pin')) me.rest(); };
   }
@@ -247,10 +247,10 @@ const SURFACES = {
   Silhouette: T => flat(T, 0x1c2530),
   Wireframe: T => flat(T, 0x26323d, { wireframe: true }),
 };
-/* How every model that fills its view is drawn. It is one choice for all of them, kept for the next visit, like whether the side bar with the choices is open and at which section. A small picture and a model in a text keep the look they start with. While you drag the brightness it is only tried. */
+/* How every model that fills its view is drawn. It is one choice for all of them, kept for the next visit, like which section of the choices is open. A small picture and a model in a text keep the look they start with. While you drag the brightness it is only tried. */
 const USUAL = { surface: 'Clay', light: 76, grid: false, section: 'Rendering' }, dressed = new Set(), choices = () => glop.lasting.get('display', {});
 let trying = null;
-const display = () => { const now = { ...USUAL, open: innerWidth > 675, ...choices(), ...trying }; return now.surface in SURFACES ? now : { ...now, surface: USUAL.surface }; };
+const display = () => { const now = { ...USUAL, ...choices(), ...trying }; return now.surface in SURFACES ? now : { ...now, surface: USUAL.surface }; };
 const setDisplay = change => { trying = null; glop.lasting.set('display', { ...choices(), ...change }); };
 /* Which objects of one model are out of sight: those you hid, or while one is shown solo, all others. */
 const hiding = ({ off = [], solo } = {}, all) => all.includes(solo) ? name => name !== solo : name => off.includes(name);
@@ -336,8 +336,8 @@ function act(m, canvas) {
   return () => { over = true; };
 }
 
-/* The wheel zooms a picture or a model that fills its space: on Main, in a popup or on the whole screen. One inside something you scroll, such as a document or what was found, leaves the wheel to that. */
-const zoomable = node => !node.closest('.inline') && !!node.closest('.full')?.matches('.fill, :fullscreen'), wheeling = node => zoomable(node) ? ', scroll to zoom' : '';
+/* The wheel zooms a picture or a model in every full view, also in one on a page that scrolls. One inside a document or what was found leaves the wheel to that. */
+const zoomable = node => !!node.closest('.full') && !node.closest('.inline, .against'), wheeling = node => zoomable(node) ? ', scroll to zoom' : '';
 addEventListener('wheel', e => { const at = e.target.closest?.('.stage, .lens'); if (at && !zoomable(at)) e.stopPropagation(); }, { capture: true, passive: true });
 document.addEventListener('fullscreenchange', () => glop.draw());
 
@@ -407,7 +407,7 @@ function stage(state, hears) {
     face({ position: back.add(ball.center), target: ball.center }); hears.turned(me);
   }
   const fit = () => { const w = node.clientWidth, h = node.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); need = true; };
-  const size = new ResizeObserver(() => { if (renderer) { fit(); hears.sized(); draw(); } }); // a new size empties the canvas, so it is drawn again at once
+  const size = new ResizeObserver(() => { if (renderer) { fit(); hears.sized(me); draw(); } }); // a new size empties the canvas, so it is drawn again at once
   function draw() { need = false; renderer.render(set.s, camera); if (layer.children.length) pins(); }
   function pins() {
     const v = new T.Vector3();
@@ -423,13 +423,14 @@ function stage(state, hears) {
     if (need) draw();
   }
   let down;
+  node.addEventListener('wheel', e => { if (e.target !== canvas && zoomable(node)) { e.preventDefault(); canvas.dispatchEvent(new WheelEvent('wheel', e)); } }, { passive: false });  // over a pin it zooms too
   node.addEventListener('pointerdown', e => { down = e.target === canvas ? [e.clientX, e.clientY] : null; }, true);
   node.addEventListener('pointerup', e => {
     if (!state.picking || !renderer || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
     const r = canvas.getBoundingClientRect(), ray = new T.Raycaster();
     ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
     const hit = ray.intersectObject(now.model, true)[0];
-    if (!hit) return;
+    if (!hit) return state.onmiss?.();
     const own = now.objects.find(o => o.pieces.includes(hit.object)); let o = own?.given ? own : hit.object; while (o && !o.name) o = o.parent;
     const three = v => v.toArray().map(n => Number(n.toPrecision(5))), clip = action?.getClip().name;
     state.onpick({ position: three(hit.point), ...(o ? { object: o.name } : {}), camera: { position: three(camera.position), target: three(controls.target) }, ...(action ? { time: round(action.time), ...(clip ? { clip } : {}) } : {}) });
@@ -477,7 +478,7 @@ const coming = new WeakMap(), eye = new IntersectionObserver(rows => {
 function viewer(node, state) {
   const each = s => s.pair || [s];
   let running = false, at = 0, clock, frame;
-  const clips = el('select', { 'aria-label': 'Animation', onchange: () => { choose(clips.value); state.onaway?.(); } });
+  const clips = el('select', { 'aria-label': 'Animation', onchange: () => { choose(clips.value); } });
   const playback = footer(t => { pause(); seek(t); }, () => running ? pause() : start(), clips); playback.node.hidden = true;
   const long = () => Math.max(...stages.map(s => s.long()));
   const seek = t => { at = t; stages.forEach(s => s.seek(t)); playback.time(t, long()); };
@@ -488,8 +489,12 @@ function viewer(node, state) {
   /* A moment belongs to one animation, so the time bar has only those of the one that is chosen. */
   const mark = () => { const clip = clips.value; playback.bar.update({ ...state, spots: state.spots?.filter(x => !x.spot.clip || x.spot.clip === clip), onpick: spot => state.onpick(clip ? { ...spot, clip } : spot) }); };
   const choose = name => { clips.value = name; stages.forEach(s => s.choose(name)); seek(0); mark(); };
-  /* One view shows all of everything, so sizes compare fairly. Until you turn it, it is fitted again to every new size. */
+  /* One view shows all of everything, so sizes compare fairly. Until you turn it, it is fitted again to every new size, but not when only the side bar beside it takes or gives back room. */
   let untouched = true, back = null;
+  const rooms = new Map(), sized = s => {
+    const body = node.closest('.body'), size = n => n && `${n.clientWidth} ${n.clientHeight}`, was = rooms.get(s), now = { all: size(body), own: size(node) }; rooms.set(s, now);
+    if (untouched && !(was && body && was.all === now.all && was.own !== now.own)) reset();
+  };
   const reset = () => { untouched = true; stages.forEach(s => s.frame()); }, moved = () => { untouched = false; };
   const turned = from => stages.forEach(s => { if (s !== from) s.follow(from); });
   const seen = () => stages.map(s => s.box()).filter(Boolean).reduce((a, b) => a.union(b));
@@ -497,7 +502,7 @@ function viewer(node, state) {
   const shared = () => { const all = stages.map(s => s.objects()); return all.some(a => a.length > 1) ? all[0].filter(o => all.length < 2 || o.given && all[1].some(x => x.name === o.name)).map(o => o.name) : []; };
   const dress = () => { const look = state.bare ? { ...USUAL, surface: 'Materials' } : display(), gone = hiding(state.objects, shared()); stages.forEach(s => { s.dress(look); s.hide(gone); }); };
   const stages = each(state).map((s, i) => stage(s, {
-    turned, moved, seen, sized: () => { if (untouched) reset(); }, broken: (s, bad) => broken[stages.indexOf(s)](bad),
+    turned, moved, seen, sized, broken: (s, bad) => broken[stages.indexOf(s)](bad),
     ready(first) {
       const names = [...new Set(stages.flatMap(s => s.clips()))];
       const was = { clip: clips.value, at, running };  // a new save of the same model carries on where it was
@@ -600,38 +605,44 @@ TOOLS.gif = TOOLS.image;
 const button = (name, label, run, disabled) => el('button', { key: name, type: 'button', class: 'plain', title: label, 'aria-label': label, disabled, onclick: run }, icon(name));
 const kindOf = m => ({ '3d': 'model', text: 'words' })[m.kind] || m.kind;
 
-/* Every file is shown by the one viewer: what you can do with it, and the file itself with its comments. A frame has the buttons in its header. Where a file fills its space, whatever is above it holds them. */
+/* Every file is shown by the one viewer: what you can do with it, and the file itself with a side bar beside it. A frame has the buttons in its header. Where a file fills its space, whatever is above it holds them. */
 const shown = (e, key) => e.currentTarget.closest('.full') || [...document.querySelectorAll('.full')].findLast(n => n._key === key);
-function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], apart }) {
-  const talk = notes && glop.talk(notes, m, key, learned.get(key)?.clips), from = original(seen), told = apart ? 'info:' + key : 'info', open = glop.memory(told), facts = about.map((m, i) => ({ m, side: about.length < 2 ? 'only' : i ? 'second' : 'first' })).filter(x => x.m.info);
+/* The side bar holds the comments, how a model is drawn or what is known about a file, one at a time. What is open belongs to the `place`, so it stays as you go from file to file there and changes nothing anywhere else. A file that has nothing for it has no side bar. */
+function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], place = key }) {
+  const at = 'sidebar:' + place, open = glop.memory(at).open, two = about.length > 1, show = to => { if (open === 'comments' && to !== open) talk?.leave(); glop.remember(at, { open: to }); };
+  const talk = notes && glop.talk(notes, m, key, learned.get(key)?.clips, { shown: open === 'comments', show: () => show('comments') }), from = original(seen);
+  const now = { comments: talk, options: m.kind === '3d', info: about[0].info, 'info:2': about[1]?.info }[open] ? open : null, facts = now?.startsWith('info') && about[now === 'info' ? 0 : 1];
+  const toggle = (to, how, ...inside) => el('button', { key: to, type: 'button', class: 'plain', 'data-opens': to, 'aria-pressed': String(now === to), onclick: () => show(now === to ? null : to), ...how }, inside);
+  const named = (f, i) => {
+    const name = !two && title || f.name, to = i ? 'info:2' : 'info', says = two ? `File info for ${name}` : 'File info';
+    return f.info ? toggle(to, { title: now === to ? says.replace('F', 'Close f') : says, 'aria-label': `${name}, ${now === to ? 'close ' : ''}file info` }, el('strong', {}, name), icon('info')) : el('strong', { key: to }, name);
+  };
+  const names = () => about.map((f, i) => [i ? el('span', { class: 'soft' }, 'vs') : null, named(f, i)]), label = 'Display options', bar = now && { comments: ['Comments', () => talk.body()], options: [label, () => options(m, key)] }[now] || ['File info', () => known(facts, two)];
+  /* The button that opened it gets the focus back. */
+  const shut = e => { const all = shown(e, key), near = all.closest('.record, dialog, main') || all; show(null); setTimeout(() => (all.querySelector(`[data-opens="${now}"]`) || near.querySelector(`[data-opens="${now}"]`))?.focus({ preventScroll: true })); };
   const its = {
-    key, kind: kindOf(m), hint: talk?.hint, bubble: talk?.bubble, aside: talk?.aside, options: options(m, key, facts.filter(x => open[x.side]).map(x => x.side), () => glop.remember(told, { only: false, first: false, second: false }, true)), info: facts.filter(x => open[x.side]).map(x => known(x.m, x.side, () => glop.remember(told, { [x.side]: false }))), body: () => body({ ...talk?.state, objects: glop.memory(key) }),
-    title: title || el('span', { class: 'file-name' }, el('strong', {}, seen.name), seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null),
-    tools: [tools,
-      talk?.point ? el('button', { key: 'comment', type: 'button', class: 'plain', 'aria-pressed': String(talk.picking), onclick: talk.point }, icon('comment'), 'Comment') : null,
-      talk ? el('button', { key: 'list', type: 'button', class: 'plain', title: talk.listed ? 'Hide comments' : 'Show comments', 'aria-label': talk.listed ? 'Hide comments' : 'Show comments', 'aria-pressed': String(talk.listed), onclick: talk.list }, icon('comments'), talk.open ? String(talk.open) : null) : null,
+    key, kind: kindOf(m), hint: talk?.hint, onshut: talk?.onshut, aside: now ? sidebar(now, `${key}/${now}`, bar[0], facts && two ? `File info for ${facts.name}` : bar[0], shut, bar[1]()) : null, body: () => body({ ...talk?.state, objects: glop.memory(key) }),
+    title: el('span', { class: 'file-name' }, two && title ? el('strong', { key: 'title' }, title) : null, names(), !title && seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null),
+    tools: [
+      talk ? toggle('comments', (says => ({ title: now === 'comments' ? says : 'Comments', 'aria-label': says }))(now === 'comments' ? 'Close comments' : talk.open ? `Comments, ${talk.open} open` : 'Comments'), icon('comment'), talk.open ? String(talk.open) : null) : null,
+      m.kind === '3d' ? toggle('options', (says => ({ title: says, 'aria-label': says }))(now === 'options' ? 'Close display options' : label), icon('sliders')) : null,
+      tools,
       (TOOLS[m.kind]?.(key) || []).map(([name, label, run, off]) => button(name, label, e => run(shown(e, key).querySelector('.view')._live), off)),
-      facts.map(({ m, side }) => { const label = side === 'only' ? 'File info' : `File info: ${m.name}`; return el('button', { key: 'info:' + side, type: 'button', class: 'plain', title: label, 'aria-label': label, 'aria-pressed': String(!!open[side]), onclick: () => { if (m.kind === '3d' && !open[side] && display().open) setDisplay({ open: false }); glop.remember(told, { [side]: !open[side] }); } }, icon('info')); }),
       from ? el('a', { class: 'button plain', ...from, 'aria-label': from.title }, icon('open')) : null,
       ['image', 'gif', 'video', '3d'].includes(m.kind) && document.fullscreenEnabled ? button('full', alone(key) ? 'Exit full screen' : 'Full screen', e => document.fullscreenElement ? document.exitFullscreen() : shown(e, key).requestFullscreen()) : null],
   };
-  /* What is above a file shows these: the row of subtabs, or the header of the popup. A button is in one place at a time, so this is empty while the header has them. */
-  return { ...its, above: alone(key) ? null : its.tools };
+  /* What is above a file shows these: the header of the popup, or the row of subtabs, where the name comes first. A button is in one place at a time, so there are none while the file has a header of its own. */
+  return { ...its, above: alone(key) ? null : its.tools, row: alone(key) ? null : [el('span', { key: 'name', class: 'file-name' }, names()), its.tools] };
 }
-/* A side bar over the right edge of a file, or along its bottom when there is little room, so the file never moves for it. There is one at a time at that place. */
-const sidebar = (key, kind, title, button, onshut, ...inside) => el('aside', { key, class: 'sidebar ' + kind, 'aria-label': title, onshut }, el('header', {}, el('h3', {}, title), button), inside);
+/* A side bar beside a file, or below it when there is little room. It never lies over the file, and its edge can be dragged. */
+const sidebar = (kind, key, title, label, shut, inside) => { const says = title.toLowerCase(); return el('aside', { key, class: 'sidebar', 'aria-label': label }, glop.edge('sidebar', `Resize ${says}`, 'left'), glop.edge('sidebar-height', `Resize ${says}`, 'above'),
+  el('header', {}, el('h3', {}, title), el('button', { type: 'button', class: 'plain', title: 'Close', 'aria-label': `Close ${says}`, onclick: shut }, icon('close'))), el('div', { class: 'holds ' + kind.replace(/:.*/, ''), 'data-place': key }, inside)); };
 /* How models are drawn. Which objects are hidden belongs to one model, and the rest is the same for all. */
-function options(m, key, sides, clear) {
-  if (m.kind !== '3d') return null;
-  const now = display(), busy = sides.length > 0, turn = open => e => {
-    const full = e.currentTarget.closest('.full'); if (open) clear(); setDisplay({ open });
-    setTimeout(() => full.querySelector('.sliders')?.focus({ preventScroll: true }));  // the button is at the same place, and keeps the focus
-  };
-  const button = says => el('button', { type: 'button', class: 'plain sliders', title: says, 'aria-label': says, 'aria-expanded': String(now.open && !busy), onclick: turn(!now.open || busy) }, icon('sliders'));
-  if (!now.open || busy) return sides.some(s => s !== 'first') ? null : el('div', { key: 'options', class: 'floating' }, button('Display options'));
+function options(m, key) {
+  const now = display();
   const own = glop.memory(key), all = learned.get(key)?.objects || [], gone = hiding(own, all), hidden = all.filter(gone), solo = all.includes(own.solo) ? own.solo : null, show = change => glop.remember(key, change);
   const section = (name, says, ...inside) => { const open = now.section === name; return el('section', { key: name, class: open ? 'open' : null }, el('h4', {}, el('button', { type: 'button', class: 'plain', 'aria-expanded': String(open), onclick: () => setDisplay({ section: open ? '' : name }) }, icon('right'), name, open || !says ? null : el('span', { class: 'soft' }, says))), open ? el('div', { class: 'choices' }, inside) : null); };
-  return sidebar('options', 'options', 'Display options', button('Close display options'), null,
+  return [
     section('Rendering', now.surface, Object.keys(SURFACES).map(name => el('button', { type: 'button', class: 'plain', 'aria-pressed': String(now.surface === name), onclick: () => setDisplay({ surface: name }) }, name))),
     all.length ? section('Objects', solo ? `Solo: ${solo}` : !hidden.length ? 'All shown' : hidden.length === all.length ? 'None shown' : `${all.length - hidden.length} of ${all.length} shown`,
       el('button', { type: 'button', class: 'link', title: 'Show all objects', disabled: !hidden.length, onclick: () => show({ off: [], solo: null }) }, 'Show all'),
@@ -640,9 +651,9 @@ function options(m, key, sides, clear) {
         el('button', { type: 'button', class: 'link', title: solo === name ? 'End solo' : 'Show only this object', 'aria-label': `Solo ${name}`, 'aria-pressed': String(solo === name), onclick: () => show({ solo: solo === name ? null : name }) }, 'Solo')); })) : null,
     section('Scene', now.grid ? 'Grid on' : null,
       el('label', {}, 'Brightness', el('input', { type: 'range', min: 20, max: 96, value: now.light, 'aria-label': 'Scene brightness', oninput: e => { trying = { light: +e.target.value }; dressed.forEach(dress => dress()); }, onchange: e => setDisplay({ light: +e.target.value }) })),
-      el('label', {}, el('input', { type: 'checkbox', checked: now.grid, onchange: e => setDisplay({ grid: e.target.checked }) }), 'Grid')));
+      el('label', {}, el('input', { type: 'checkbox', checked: now.grid, onchange: e => setDisplay({ grid: e.target.checked }) }), 'Grid'))];
 }
-/* What is known about a file, over the edge of it: why it is there, what it is, what is in it from elsewhere and what made it. It stays open as you go from file to file. */
+/* What is known about a file: why it is there, what it is, what is in it from elsewhere and what made it. In a comparison it says which of the two it is about. */
 const TYPES = { image: 'Image', gif: 'Animated GIF', video: 'Video', sound: 'Sound', '3d': '3D model', text: 'Text', file: 'Other file', 'web-video': 'Web video', 'web-page': 'Web page' };
 const NOT = 'Not recorded', LACKING = { author: 'Author', license: 'License', sources: 'Sources', tools: 'Made with' };
 const away = (link, words) => /^https?:/.test(link) ? el('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, words) : words;
@@ -656,19 +667,19 @@ const origin = e => {
     ['License', terms && [terms.link ? away(terms.link, terms.name) : terms.name, copy ? [' ', copy.kind === 'missing' ? el('span', { class: 'soft' }, 'Saved copy missing') : el('button', { type: 'button', class: 'link', onclick: () => glop.open(glop.fileLink(copy)) }, 'Saved copy')] : null]],
     ['Credit', terms?.credit], ['Note', e.note], ...(e.unrecorded || []).map(k => [LACKING[k], el('span', { class: 'soft' }, NOT)])]));
 };
-function known(m, side, shut) {
+function known(m, named) {
   const { note, facts, sources, tools, unrecorded = [] } = m.info, size = learned.get('size:' + m.src) || {}, long = size.long || m.seconds, soft = words => el('p', { class: 'soft' }, words);
   const own = facts.map(f => [f.name, (FACTS[f.kind] || (f => f.value))(f)]), at = facts.findIndex(f => f.id === 'size') + 1 || own.length;
   own.splice(at, 0, ['Dimensions', size.w && `${size.w} × ${size.h}`], ['Length', long && glop.clock(long)]);
   /* What came along with another file says nothing about this one, which may not have its own recorded. */
   const part = (name, id, rows) => el('section', {}, el('h4', {}, name), !rows ? soft(NOT) : !rows.length ? soft('Nothing from outside included') : rows.map(origin), rows?.length && unrecorded.includes(id) ? soft(`${NOT} for this file itself`) : null);
-  return sidebar('info:' + side, 'info' + (side === 'first' ? ' left' : ''), 'File info', button('close', 'Close', shut), shut, el('div', { class: 'facts' },
-    note ? el('p', {}, note) : null, pairs(own), !sources && !tools ? soft('No sources or tools recorded.') : [part('Sources', 'sources', sources), part('Made with', 'tools', tools)]));
+  return el('div', { class: 'facts' }, named ? el('h4', {}, m.name) : null,
+    note ? el('p', {}, note) : null, pairs(own), !sources && !tools ? soft('No sources or tools recorded.') : [part('Sources', 'sources', sources), part('Made with', 'tools', tools)]);
 }
 const header = p => el('header', { class: 'bar' }, p.title, el('span', { class: 'push' }), el('div', { class: 'tools' }, p.tools));
 /* The body has a key, so the file stays as you left it when the header comes or goes. */
-const inside = (p, head, how) => el('div', { class: ['full', p.kind, how].filter(Boolean).join(' '), key: p.key }, head,
-  el('div', { key: 'body', class: 'body' + (p.aside ? ' both' : ''), style: p.aside ? glop.edge.kept('comments') : null }, p.body(), p.aside, p.options, p.info), p.hint ? el('p', { class: 'hint' }, p.hint) : null, p.bubble);
+const inside = (p, head, how) => el('div', { class: ['full', p.kind, how].filter(Boolean).join(' '), key: p.key, onshut: p.onshut }, head,
+  el('div', { key: 'body', class: 'body' + (p.aside ? ' both' : ''), style: p.aside ? glop.edge.kept('sidebar', 'sidebar-height') : null }, p.body(), p.hint ? el('p', { key: 'hint', class: 'hint', role: 'status' }, p.hint) : null, p.aside));
 const framed = p => inside(p, header(p)), alone = key => document.fullscreenElement?._key === key;
 /* A file that fills all the space it is given, with nothing around it. With the whole screen to itself it needs its own header, since what held its buttons is out of sight. */
 glop.filled = p => inside(p, alone(p.key) ? header(p) : null, 'fill');
@@ -678,10 +689,9 @@ const view = (m, state, key) => m.kind === 'missing' ? el('div', { class: 'view'
   : !FULL[m.kind] ? el('div', { class: 'view', key }, absent(m, ABSENT[m.kind] ? m.kind : 'file'))
   : still(`${key}:${m.kind}`, { class: `view ${kindOf(m)}` }, { ...state, m, key }, FULL[m.kind]);
 
-/* how: { title, tools, notes } are all optional. `notes` turns comments on, see glop.remarks. */
+/* how: { title, tools, notes, place } are all optional. `title` stands in for the file's name, `notes` turns comments on, see glop.remarks, and `place` is what the side bar belongs to, which is the viewer itself without one. */
 glop.viewer = (m, how = {}, key = 'full') => { m = seenAs(m); return pieces(m, key, state => view(m, state, key), how); };
-/* Several of these can be on one page, so each opens its info by itself. */
-glop.full = (m, how, key) => framed(glop.viewer(m, { ...how, apart: true }, key));
+glop.full = (m, how, key) => framed(glop.viewer(m, how, key));
 
 /* ---------- two at once ---------- */
 
@@ -718,15 +728,15 @@ function matched(node, { all, names, key }) {
 /* Sounds, videos and files of two kinds have only one way: side by side. The files of two versions often share a name, so here each goes by the name of its side. */
 glop.pair = (a, b, names, key = 'compare', how = {}) => {
   [a, b] = [a, b].map(seenAs);
-  const all = (...kinds) => kinds.includes(a.kind) && kinds.includes(b.kind), pictures = all('image', 'gif'), both = pictures || all('3d'), title = how.title || el('span', { class: 'file-name' }, el('strong', {}, names[0]), el('span', { class: 'soft' }, 'vs'), el('strong', {}, names[1]));
+  const all = (...kinds) => kinds.includes(a.kind) && kinds.includes(b.kind), pictures = all('image', 'gif'), both = pictures || all('3d');
   const switcher = both ? glop.either('Comparison', WAYS, way(key), to => glop.remember(key, { way: to })) : null;
   const sides = [a, b].map((m, i) => ({ ...m, name: names[i] }));
   const body = ({ objects }) => pictures ? still(key + ':pictures', { class: 'view pictures' }, { all: sides, names, key }, matched)
     : all('3d') ? still(key + ':models', { class: 'view model' }, { pair: sides.map(m => ({ m })), names, key, objects }, viewer)
     : el('div', { class: 'view pair' }, sides.map((m, i) => el('figure', {}, el('figcaption', {}, names[i]), view(m, {}, key + i))));
-  return pieces(both ? a : { ...a, kind: 'pair' }, key, body, { title, seen: {}, about: sides, apart: how.apart, tools: [how.tools, switcher] });
+  return pieces(both ? a : { ...a, kind: 'pair' }, key, body, { title: how.title, seen: {}, about: sides, place: how.place, tools: [how.tools, switcher] });
 };
-glop.compare = (a, b, names, key, how) => framed(glop.pair(a, b, names, key, { ...how, apart: true }));
+glop.compare = (a, b, names, key, how) => framed(glop.pair(a, b, names, key, how));
 
 /* ---------- small, on a card ---------- */
 
