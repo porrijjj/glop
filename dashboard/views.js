@@ -9,13 +9,13 @@ const holds = (r, id, v) => [r.properties[id]].flat().includes(v);
 const one = c => glop.one(c.name), many = glop.many;
 
 /* What records have to show and sort by, one column each: `of` is what orders them, `show` draws it, `says` names both ways, from the top first, and `up` is for one that starts from the bottom. Something without a value always comes last. */
-const RECENT = ['Newest first', 'Oldest first'], LETTERS = ['Z to A', 'A to Z'], LEADS = ['approved', 'at', 'created', 'name'];
+const RECENT = ['Newest first', 'Oldest first'], LETTERS = ['Z to A', 'A to Z'], LEADS = ['progress', 'at', 'created', 'name'];
 function columnOf(p, collection) {
   /* When a record began and last changed is on the record itself, to the second. Any other date is a day. */
   const own = p.id === 'at' || p.id === 'created', value = own ? r => r[p.id] : r => r.properties[p.id], drawn = r => { const v = glop.property(p, value(r), r, collection); return Array.isArray(v) ? el('div', { class: 'pills' }, v) : v; };
   const kinds = {
     choice: { says: ['Descending', 'Ascending'], up: true, show: drawn, of: r => { const at = glop.choices(p, r.properties.board).findIndex(c => c.id === [value(r)].flat()[0]); return at < 0 ? null : at; } },
-    share: { says: p.id === 'approved' ? ['Most approved first', 'Least approved first'] : ['Highest first', 'Lowest first'], brief: true, show: r => value(r) == null ? null : `${Math.round(value(r) * 100)}%` },
+    share: { says: p.id === 'progress' ? ['Most done first', 'Least done first'] : ['Highest first', 'Lowest first'], brief: true, show: r => value(r) == null ? null : `${Math.round(value(r) * 100)}%` },
     number: { says: ['Highest first', 'Lowest first'], brief: true, show: r => value(r) ? value(r).toLocaleString() : null },
     date: { says: RECENT, brief: true, show: r => value(r) ? glop.time(own ? value(r) : value(r) + 'T00:00', 'date') : null },
   };
@@ -269,7 +269,7 @@ function shownAt({ name, collection, record, link }, step, place) {
     },
   };
 }
-const waits = (d, step) => `Waiting for ${and(step.waiting.map(id => { const s = named(d.steps, id); return s ? stepName(d, s, step) : id; }))} to be approved.`;
+const waits = (d, step) => `Waiting for ${and(step.waiting.map(id => { const s = named(d.steps, id); return s ? stepName(d, s, step) : id; }))} to be done.`;
 
 /* ---------- what was found ---------- */
 

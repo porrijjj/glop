@@ -36,14 +36,14 @@
       }
     },
     "steps": {
-      "description": "The planned work. One step is the whole asset, or one part, at one stage. Status is worked out, never written here.",
+      "description": "The planned work. A stage the type does not call optional counts even without a step here. One step is the whole asset, or one part, at one stage. Status is worked out, never written here.",
       "type": "array", "minItems": 1,
       "items": {
         "type": "object", "additionalProperties": false, "required": ["stage"],
         "properties": {
           "part": {"description": "Left out for the whole asset.", "$ref": "#/$defs/id"},
           "stage": {"$ref": "#/$defs/id"},
-          "after": {"description": "Steps that must be approved first, as stage or part.stage, beyond those the core works out by itself.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
+          "after": {"description": "Steps that must be done first, as stage or part.stage, beyond those the core works out by itself.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
           "maker": {"$ref": "#/$defs/text"},
           "note": {"description": "What a reviewer has to know. Part of the revision.", "$ref": "#/$defs/text"},
           "live": {

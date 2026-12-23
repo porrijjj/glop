@@ -254,10 +254,10 @@ glop.text = (source, show, shelf) => {
 };
 glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\r?\n?/gm, '').replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row) => row.split('|').map(c => c.trim()).join(', ')).replace(/^\s*[-*] /gm, '· ').replace(/[`*#>]/g, '').replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
 
-/* The stages of an asset, each with its status in words and that status's color. */
+/* The stages of an asset, each with its status in words and that status's color. An optional one nobody has started has neither. */
 glop.stages = (collection, record) => {
   const all = collection.properties.find(p => glop.isStatus(collection, p))?.choices || [];
-  return (record.detail?.stages || []).map(g => { const now = all.find(c => c.id === g.status); return { ...g, tone: now.tone, says: now.name + (g.planned > 1 ? ` · ${g.approved} of ${g.planned} approved` : '') }; });
+  return (record.detail?.stages || []).map(g => { const now = all.find(c => c.id === g.status); return { ...g, tone: now?.tone || 'none', says: now ? now.name + (g.planned > 1 ? ` · ${g.finished} of ${g.planned} done` : '') : 'Optional · not started' }; });
 };
 /* The same small, one piece for each stage. */
 glop.progress = (collection, record) => {

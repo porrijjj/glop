@@ -13,12 +13,13 @@ from boards import read_board, task_files
 from disk import when
 from info import Info, fact, updated
 from media import linked
-from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, key, line_endings_changed, listed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, worst
+from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, key, line_endings_changed, listed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, with_missing, worst
 
-TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "ready": "blue", "waiting": "plain", "approved": "green"}
+# From least to most: several steps together have the first of these that any of them has. `faint` is a lighter gray than `plain`.
+TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "in progress": "blue", "to do": "plain", "waiting": "faint", "done": "green"}
 # Statuses people look for together: ticking one of these in a filter ticks its choices. `invalid` is a record with a problem that hides its status.
-GROUPS = [{"id": "not-approved", "name": "Not approved", "choices": [*(s for s in TONES if s != "approved"), "invalid"]},
-          {"id": "to-work-on", "name": "To work on", "choices": ["needs changes", "ready"]}, {"id": "to-review", "name": "To review", "choices": ["in review", "changed"]}]
+GROUPS = [{"id": "not-done", "name": "Not done", "choices": [*(s for s in TONES if s != "done"), "invalid"]},
+          {"id": "needs-work", "name": "Needs work", "choices": ["needs changes", "in progress", "to do"]}, {"id": "to-review", "name": "To review", "choices": ["in review", "changed"]}]
 PICTURE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")  # ![what it shows](picture.png), as the page reads it
 SHELF = re.compile(r"^```[ \t]*files[ \t]*\n(.*?)(?:^```|\Z)", re.MULTILINE | re.DOTALL)  # a file shelf in the text, one [name](path) on each line
 LINE = re.compile(r"^[ \t]*\[[^\]]*\]\(([^)]+)\)[ \t]*$", re.MULTILINE)
@@ -119,8 +120,10 @@ def least(steps):
 
 
 def stage_now(stage, steps):
-    """A stage of an asset: where it stands, how many steps are planned and approved there, and whether any has a file."""
-    return {**stage, "status": least(steps), "planned": len(steps), "approved": sum(s["status"] == "approved" for s in steps), "started": any(s["files"] or s["live"] for s in steps)}
+    """A stage of an asset: where it stands, how many steps are planned there and how many of them are `finished`, and whether any has a file. One without a step is `optional`, and stands nowhere."""
+    if not steps:
+        return {**stage, "optional": True, "planned": 0, "finished": 0, "started": False}
+    return {**stage, "status": least(steps), "planned": len(steps), "finished": sum(s["status"] == "done" for s in steps), "started": any(s["files"] or s["live"] for s in steps)}
 
 
 def validated(show, rules, step, revision, own):
@@ -161,7 +164,7 @@ def asset_record(area, asset, file, shelf, record_id):
     try:
         shape("asset", asset)
         now, row["problems"] = on_disk(asset, folder, shelf)
-        steps = status(area, now)
+        steps, now = status(area, now), with_missing(area, now)
         row["problems"] += file_problems(counted(now, {k: s["revision"] for k, s in steps.items()}), folder, shelf.digest)
     except Invalid as e:
         row["problems"] += str(e).splitlines()
@@ -204,19 +207,19 @@ def asset_record(area, asset, file, shelf, record_id):
             "live": [{**f, "outcome": None} for f in show(s.get("live", []), said=lambda m: [*([fact("maker", "Made by", "text", s["maker"])] if "maker" in s else []), *updated(m)])],
             "validations": validated(show, rules, s, revision, own),
             "reviewed": reviewed(s, revision), "report": report(show, s, revision), **({"data": s["data"]} if "data" in s else {})})
-    done = sum(s["status"] == "approved" for s in detail)
-    stands, planned = least(detail), [stage_now(g, own) for g in stages if (own := [s for s in detail if s["stage"] == g["id"]])]
-    about = planned[-1] if stands == "approved" else next(g for g in planned if g["status"] == stands)  # the stage its status is about
+    done = sum(s["status"] == "done" for s in detail)
+    stands, along = least(detail), [stage_now(g, [s for s in detail if s["stage"] == g["id"]]) for g in stages]
+    about = [g for g in along if g.get("status") == stands][-1 if stands == "done" else 0]  # the stage its status is about
     started = [s for s in detail if s["files"] or s["live"]]
     newest = sorted(started, key=lambda s: (-order.index(s["stage"]), s["part"] is not None))  # the whole asset before its parts
     picture = cover(f for s in newest for f in s["live"] + s["files"])
-    row["properties"] |= {"type": asset["type"], "tags": asset.get("tags", []), "status": stands, "approved": done / len(detail), "stage": about["id"]}
+    row["properties"] |= {"type": asset["type"], "tags": asset.get("tags", []), "status": stands, "progress": done / len(detail), "stage": about["id"]}
     row["at"] = max([f["at"] for s in started for f in s["live"] + s["files"] + s["attachments"] if "at" in f], default=None) or when(file.stat().st_mtime)
     if picture:
         row["cover"] = picture
     if "about" in asset:
         row["about"] = asset["about"]
-    row["detail"] = {"file": file.as_posix(), "stages": planned, "parts": asset.get("parts", []), "steps": detail, "comments": notes,
+    row["detail"] = {"file": file.as_posix(), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": notes,
                      **({"fork": {**asset["fork"], "stageName": next(s["name"] for s in area["stages"] if s["id"] == asset["fork"]["stage"])}} if "fork" in asset else {}),
                      **({"data": asset["data"]} if "data" in asset else {})}
     return row, asset_events(area, asset, row, log, notes)
@@ -258,7 +261,7 @@ def asset_events(area, asset, row, log, notes):
         step = step_name(area, asset, r["of"])
         said = {"moved": r["to"], "updated": "files updated", "added": "added to plan", "removed": "removed from plan"}[what]
         out.append(event(row["id"], n, r["at"], f"{step}: {said}", what if what in ("moved", "updated") else "plan", r.get("by"),
-                         tone=TONES.get(r["to"], "plain") if what == "moved" else "blue" if what == "updated" else "plain"))
+                         tone={**TONES, "approved": TONES["done"]}.get(r["to"], "plain") if what == "moved" else "blue" if what == "updated" else "plain"))
     for s in row.get("detail", {"steps": []})["steps"]:  # only the newest export, so a busy maker does not fill the log
         newest = max((f["at"] for f in s["live"] if "at" in f), default=None)
         if newest:
@@ -333,7 +336,7 @@ def area_collections(area, folder, found, shelf):
     stages = [{"id": s["id"], "name": s["name"], "types": [t["id"] for t in area["types"] if s["id"] in t["stages"]]} for s in area["stages"]]
     kinds = [prop("Type", "choice", area["types"]), prop("Tags", "choice", area["tags"])]
     assets = {"name": "Assets", "type": "asset", "records": rows, "properties": [
-        prop("Status", "choice", STATUSES, groups=GROUPS), *kinds, prop("Stage", "choice", stages), prop("Progress", "share", id="approved"),
+        prop("Status", "choice", STATUSES, groups=GROUPS), *kinds, prop("Stage", "choice", stages), prop("Progress", "share"),
         prop("Comments", "number"), *DATES]}
 
     info = Info([entry(f) for r in area["validations"] + area["tools"] for f in r.get("files", [])], area.get("file_properties", []))

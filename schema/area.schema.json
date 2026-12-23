@@ -15,7 +15,8 @@
         "type": "object", "additionalProperties": false, "required": ["id", "name", "about", "stages"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "about": {"$ref": "#/$defs/text"},
-          "stages": {"description": "The stages this type goes through, in working order. This order counts everywhere.", "$ref": "#/$defs/ids"}
+          "stages": {"description": "The stages this type goes through, in working order. This order counts everywhere.", "$ref": "#/$defs/ids"},
+          "optional": {"description": "The stages an asset may leave out. Any other one counts as work to do, also when the asset has no step for it.", "$ref": "#/$defs/ids"}
         }
       }
     },
