@@ -148,11 +148,17 @@ glop.choices = (def, board) => {
 /* A record can hold one choice or several. */
 glop.chosen = (def, record) => { const own = [record?.properties[def.id] ?? []].flat(); return glop.choices(def, record?.properties.board).filter(c => own.includes(c.id)); };
 
-/* Where a record stands. A problem with its data shows at the same spot everywhere: its sign after the status, or in place of it when that cannot be worked out. The sign says what the problem is. */
+/* Where a record stands. The model gives no status when its data has a problem that hides it, and that is all Invalid says. */
+glop.INVALID = { id: 'invalid', name: 'Invalid', tone: 'invalid' };
+glop.hidden = (def, record) => record?.properties[def.id] == null && !!record?.problems?.length;
 const standing = (def, value, record) => {
-  const now = value ? glop.choices(def, record?.properties.board).find(c => c.id === value) || { name: value } : null, problems = record?.problems || [], more = problems.length - 1, says = problems.length ? problems[0].split('\n')[0] + (more ? ` (and ${more} more)` : '') : null;
-  const all = [now ? glop.status(now.name, now.tone) : null, says ? el('span', { class: 'status broken', title: says }, glop.icon('failed', says), now ? null : 'Invalid') : null].filter(Boolean);
-  return all.length ? all : null;
+  const now = value ? glop.choices(def, record?.properties.board).find(c => c.id === value) || { name: value } : glop.hidden(def, record) ? glop.INVALID : null;
+  return now && glop.status(now.name, now.tone);
+};
+/* What follows a name wherever it stands: that it is a fork, then that its data has a problem. Each says more when you point at it. */
+glop.marks = record => {
+  const [bad, ...more] = record.problems || [], mark = (name, says, kind) => el('span', { class: 'mark ' + kind, title: says }, glop.icon(name, says));
+  return [record.detail?.fork ? mark('fork', glop.forked(record), 'fork') : null, bad ? mark('failed', bad.split('\n')[0] + (more.length ? ` (and ${more.length} more)` : ''), 'bad') : null];
 };
 /* One property, shown the way its kind calls for. */
 glop.property = (def, value, record, collection) => {
@@ -226,7 +232,7 @@ glop.progress = record => {
 /* A click on one thing that counts as a click on another, in a new tab if asked. */
 glop.through = (e, to) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
 const tiny = r => el('div', { class: 'tiny' }, r.cover ? glop.cover(r.cover, 'tiny:' + r.id) : el('div', { class: 'thumb' }, glop.icon('shapes')));
-const title = r => el('span', { class: 'name' }, r.name, r.detail?.fork ? glop.icon('fork', `Forked from ${r.detail.fork.parent.name}`) : null);
+const title = r => el('span', { class: 'name' }, el('span', {}, r.name), glop.marks(r));
 /* In both kinds of row the small picture of a sound plays it, and anywhere else opens the record. `value` is what the list is sorted by. */
 glop.listRow = (ctx, r, on, value) => el('li', { key: r.id }, ctx.pictured ? tiny(r) : null, el('a', { class: 'named', href: glop.address({ ...glop.place(), on: r.id }), 'aria-current': on ? 'true' : null }, title(r), glop.properties(ctx.collection, r, [STANDS[ctx.collection.type]])), value ? el('span', { class: 'value' }, value) : null);
 glop.tableRow = (ctx, r, columns) => el('tr', { key: r.id, onclick: e => { if (!e.target.closest('a, button')) glop.through(e, e.currentTarget.querySelector('a')); } }, columns.map(c => c.id === 'name'
@@ -236,8 +242,7 @@ glop.card = (ctx, record) => {
   const { data, collection, tab = {} } = ctx, how = tab.card || {}, link = `${data}/${record.id}`, inner = { ...ctx, record };
   const cover = how.cover !== false && record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(record), stage = record.detail?.stages && collection.properties.find(p => p.id === 'stage');
   return el('article', { key: link, class: 'card' + (record.problems?.length ? ' bad' : '') },
-    el('h3', {}, el('a', { href: glop.linkTo(link) }, record.name),
-      record.detail?.fork ? el('span', { class: 'soft', title: glop.forked(record) }, glop.icon('fork', 'Fork')) : null),
+    el('h3', {}, el('a', { href: glop.linkTo(link) }, record.name, glop.marks(record))),
     how.about !== false && record.about ? el('p', { class: 'about' }, glop.plain(record.about)) : null,
     record.problems?.length ? el('p', { class: 'about red-text' }, record.problems[0]) : null,
     cover || progress ? el('div', { class: 'cover' }, cover, progress) : null,

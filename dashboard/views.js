@@ -127,7 +127,7 @@ add.view('list', ctx => {
 /* ---------- one record ---------- */
 
 /* The title and every row of tabs under it stay put, and the rest scrolls under them. `at` is what is chosen inside, see glop.inside. The popup has the title in its own header. `list` is given in a list: there the title is up here, after the way back when there is one. */
-glop.title = r => el('h2', {}, r.name, r.detail?.fork ? el('span', { title: glop.forked(r) }, icon('fork', glop.forked(r))) : null);
+glop.title = r => el('h2', {}, r.name, glop.marks(r));
 glop.detail = (found, at, list) => {
   const { record, link } = found, d = record.detail?.steps && record.detail;
   let open = {};
