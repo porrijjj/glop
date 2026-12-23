@@ -139,18 +139,31 @@ def install_app(out):
     write(out.parent / "Dashboard.html", (home / "Dashboard.html").read_bytes())
 
 
+def confirm_ours(out, page):
+    """Refuse to publish over anything else. Every dashboard has had its version.js from the start, and only glop writes one like it."""
+    version = out / "version.js"
+    if page.is_file() and b"dashboard/app/glop.js" not in page.read_bytes():
+        raise SystemExit(f"{page} is something else. Move or rename it, because the dashboard is published there.")
+    if {p.name for p in out.glob("*")} - {"publishing"} and not (version.is_file() and version.read_bytes().startswith(b"glop.version(")):
+        raise SystemExit(f"{out} already holds something else. Move or rename that folder, because the dashboard is published there.")
+
+
 def publish(project, uses=()):
     """Write whatever changed. Return (what to watch, notices)."""
     project = Path(project).resolve()
     out, page = project / "dashboard", project / "Dashboard.html"
-    if page.is_file() and b"dashboard/app/glop.js" not in page.read_bytes():
-        raise SystemExit(f"{page} is something else. Move or rename it, because the dashboard is published there.")
+    lock = out / "publishing"
+    try:
+        confirm_ours(out, page)
+    except (SystemExit, OSError):
+        if not lock.is_file():  # nobody is publishing here right now, so leave everything as it was
+            raise
     out.mkdir(exist_ok=True)
-    mark = out / ".gitignore"
-    if not (mark.is_file() and mark.read_text("utf-8").strip() == "*") and any(out.iterdir()):
-        raise SystemExit(f"{out} already holds something else. Move or rename that folder, because the dashboard is published there.")
-    write(mark, "*\n")
-    with alone(out / "publishing"):  # several skills may publish here at once
+    with alone(lock):  # several skills may publish here at once
+        confirm_ours(out, page)
+        if not (out / "version.js").is_file():
+            write(out / "version.js", script("version", {"at": when(), "app": "", "feeds": {}, "code": {}}))
+        write(out / ".gitignore", "*\n")
         return publish_all(project, out, uses)
 
 
