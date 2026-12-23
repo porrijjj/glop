@@ -20,8 +20,7 @@ function narrow(ctx, hint = `Find ${/^[aeiou]/.test(one(ctx.collection)) ? 'an' 
   glop.shown.set(key, found.map(r => `${ctx.data}/${r.id}`));
   return { found, bar };
 }
-/* "Tools" to "tool" and back, for the words around a view. */
-const one = c => c.name.toLowerCase().replace(/s$/, ''), many = w => w.endsWith('y') ? w.slice(0, -1) + 'ies' : /(s|x|ch)$/.test(w) ? w + 'es' : w + 's';
+const one = c => glop.one(c.name), many = glop.many;
 const none = (ctx, found) => found.length ? null : el('p', { class: 'empty' }, ctx.rows.length ? 'Nothing matches.' : ctx.collection.type === 'event' ? 'Nothing has happened yet.' : `No ${many(one(ctx.collection))} yet.`);
 
 add.view('cards', ctx => {
@@ -48,7 +47,7 @@ add.view('board', ctx => {
 add.view('list', ctx => {
   const { found, bar } = narrow(ctx);
   return el('div', {}, ctx.rows.length ? bar : null, none(ctx, found), found.length ? el('ul', { class: 'rows' }, found.map(r => el('li', { key: r.id },
-    el('h3', {}, r.detail || r.files || r.activity ? el('a', { href: glop.linkTo(`${ctx.data}/${r.id}`) }, r.name) : r.name), r.about ? el('p', {}, r.about) : null, glop.properties(ctx.collection, r, ctx.panel.card?.properties)))) : null);
+    el('h3', {}, r.detail || r.files || r.activity ? el('a', { href: glop.linkTo(`${ctx.data}/${r.id}`) }, r.name) : r.name), r.about ? el('p', {}, glop.plain(r.about)) : null, glop.properties(ctx.collection, r, ctx.panel.card?.properties)))) : null);
 });
 
 /* Everything that happened, newest first. */

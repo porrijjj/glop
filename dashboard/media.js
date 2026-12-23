@@ -45,6 +45,13 @@ function timebar(seek, peaks) {
 }
 const round = n => Math.round(n * 1000) / 1000;
 
+/* A picture that cannot be drawn says so instead of showing the browser's broken sign. */
+const careful = (img, node, words) => {
+  const note = el('span', { class: 'none', hidden: true }, words); node.append(note);
+  img.addEventListener('error', () => { note.hidden = false; img.hidden = true; }); img.addEventListener('load', () => { img.hidden = false; note.hidden = true; });
+  return img;
+};
+
 /* Pins and boxes over a picture. */
 function picture(content, when) {
   const layer = el('div', { class: 'layer' }), draft = el('i', { class: 'box draft', hidden: true }), node = el('div', { class: 'picture' }, content, layer, draft);
@@ -147,7 +154,12 @@ function viewer(node, state) {
     tool('full', 'Full screen', () => document.fullscreenElement ? document.exitFullscreen() : node.requestFullscreen()));
   node.append(tools, el('div', { class: 'stage' }, canvas, layer, note), bar.node);
   let T, renderer, controls, camera, set, now, mixer, action, running = false, clock, ended = false, need = true, ball, focus, told = 0, clay, wire, quiet = false;
-  const reset = () => { ball = set.frame(now.model, camera); controls.target.copy(ball.center); controls.update(); };
+  const others = () => [...linked.get(state.link) || []].filter(v => v !== me);
+  const reset = () => {
+    quiet = true; ball = set.frame(now.model, camera); controls.target.copy(ball.center); controls.update(); quiet = false;
+    const big = others().reduce((a, v) => v.size() > a.size() ? v : a, me); // models shown together share the view of the biggest
+    big.lead();
+  };
   const paint = how => { surface.value = how; now?.model.traverse(o => { if (o.isMesh) o.material = how === 'Clay' ? clay : how === 'Wireframe' ? wire : o.userData.own; }); need = true; };
   const seek = t => { if (!action) return; action.time = t; mixer.update(0); bar.time(t, action.getClip().duration); need = true; };
   const pause = () => { running = false; play.replaceChildren(icon('play')); play.setAttribute('aria-label', 'Play'); };
@@ -161,7 +173,7 @@ function viewer(node, state) {
       if (!renderer) {
         T = next.T; renderer = painter(T, canvas); set = studio(T, renderer); camera = new T.PerspectiveCamera(32, 1.5); controls = new T.OrbitControls(camera, canvas);
         clay = new T.MeshStandardMaterial({ color: 0xd9c8b2, roughness: 0.82, side: T.DoubleSide }); wire = new T.MeshBasicMaterial({ color: 0x26323d, wireframe: true });
-        controls.addEventListener('change', () => { need = true; if (!quiet) for (const v of linked.get(state.link) || []) if (v !== me) v.follow(camera, controls.target); });
+        controls.addEventListener('change', () => { need = true; if (!quiet) me.tell(); });
         size.observe(canvas.parentNode); loop();
       }
       const first = !now;
@@ -180,6 +192,7 @@ function viewer(node, state) {
   function pins() {
     const v = new T.Vector3();
     for (const p of layer.children) {
+      if (action && p._spot.time != null && Math.abs(action.time - p._spot.time) > 0.12) { p.hidden = true; continue; } // it is about another moment
       v.fromArray(p._spot.position); const far = v.distanceTo(camera.position), way = v.clone().sub(camera.position).normalize(), hit = new T.Raycaster(camera.position, way).intersectObject(now.model, true)[0];
       v.project(camera); p.style.left = (v.x + 1) * 50 + '%'; p.style.top = (1 - v.y) * 50 + '%'; p.hidden = v.z > 1; p.classList.toggle('behind', !!hit && hit.distance < far - ball.radius * 0.02);
     }
@@ -218,7 +231,8 @@ function viewer(node, state) {
     }
     need = true;
   }
-  const me = { follow(c, target) { if (!camera) return; quiet = true; camera.position.copy(c.position); controls.target.copy(target); controls.update(); quiet = false; } };
+  const me = { size: () => ball?.radius || 0, tell() { for (const v of others()) v.follow(camera, controls.target); },
+    lead() { if (this === me && ball) { quiet = true; ball = set.frame(now.model, camera); controls.target.copy(ball.center); controls.update(); quiet = false; me.tell(); } }, follow(c, target) { if (!camera) return; quiet = true; camera.position.copy(c.position); controls.target.copy(target); controls.update(); quiet = false; } };
   const join = () => { if (state.link) { if (!linked.has(state.link)) linked.set(state.link, new Set()); linked.get(state.link).add(me); } };
   join(); show(state.m);
   return { update, end() { ended = true; linked.get(state.link)?.delete(me); size.disconnect(); controls?.dispose(); if (now) throwAway(now.model); renderer?.dispose(); renderer?.forceContextLoss(); } };
@@ -234,7 +248,9 @@ function player(node, state, media, extra) {
   const loop = () => { if (ended || media.paused) return; tick(); requestAnimationFrame(loop); };
   media.onplay = () => { claim(media); button.replaceChildren(icon('pause')); button.setAttribute('aria-label', 'Pause'); loop(); };
   media.onpause = () => { button.replaceChildren(icon('play')); button.setAttribute('aria-label', 'Play'); tick(); };
-  media.onseeked = media.onloadedmetadata = tick;
+  media.onseeked = tick;
+  /* Some recorders leave the length out. Jumping past the end makes the browser work it out. */
+  media.onloadedmetadata = () => { if (media.duration === Infinity) { media.ondurationchange = () => { if (Number.isFinite(media.duration)) { media.ondurationchange = null; media.currentTime = 0; } }; media.currentTime = 1e7; } tick(); };
   media.onerror = () => { clock.textContent = 'This browser cannot play it'; };
   node.append(...extra ? [extra.node] : [], el('div', { class: 'controls' }, button, bar.node, clock));
   again = () => extra?.update(state);
@@ -250,7 +266,7 @@ function player(node, state, media, extra) {
 /* ---------- full size ---------- */
 
 const FULL = {
-  image: (node, state) => { const img = el('img', { src: state.m.src, alt: state.m.name }), p = picture(img); node.append(p.node); p.update(state); return { update(s) { if (s.m.src !== state.m.src) img.src = s.m.src; state = s; p.update(s); } }; },
+  image: (node, state) => { const img = el('img', { src: state.m.src, alt: state.m.name }), p = picture(img); node.append(p.node); careful(img, node, 'This picture is damaged and cannot be shown.'); p.update(state); return { update(s) { if (s.m.src !== state.m.src) img.src = s.m.src; state = s; p.update(s); } }; },
   video: (node, state) => { const v = el('video', { src: state.m.src, playsinline: true, preload: 'auto', 'aria-label': state.m.name }); v.onclick = () => v.paused ? v.play() : v.pause(); return player(node, state, v, picture(v, () => v.currentTime)); },
   sound: (node, state) => { const a = el('audio', { src: state.m.src, preload: 'auto' }); node.append(a); return player(node, state, a); },
   '3d': viewer,
@@ -277,10 +293,10 @@ glop.compare = (a, b, names, key = 'compare') => {
 
 const hover = (node, on, off) => { const over = node.closest('.card, button') || node; over.addEventListener('pointerenter', on); over.addEventListener('pointerleave', off); };
 const COVER = {
-  image: (node, { m }) => { const img = el('img', { src: m.src, alt: '', loading: 'lazy' }); node.append(img); return { update: s => { if (img.getAttribute('src') !== s.m.src) img.src = s.m.src; } }; },
+  image: (node, { m }) => { const img = el('img', { src: m.src, alt: '', loading: 'lazy' }); node.append(img); careful(img, node, 'Damaged file'); return { update: s => { if (img.getAttribute('src') !== s.m.src) img.src = s.m.src; } }; },
   /* A still first frame, so a wall of cards stays calm. It moves while you point at it. */
   gif: (node, { m }) => {
-    const c = el('canvas'), img = new Image(); let src = m.src;
+    const c = el('canvas'), img = careful(new Image(), node, 'Damaged file'); let src = m.src;
     img.onload = () => { c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); };
     img.src = src; node.append(c, el('span', { class: 'badge' }, 'GIF'));
     hover(node, () => { const live = el('img', { src, alt: '' }); c.replaceWith(live); node._gif = live; }, () => node._gif?.replaceWith(c));
@@ -301,7 +317,7 @@ const COVER = {
   },
   '3d': (node, state) => {
     let m = state.m, c;
-    const draw = () => shot(m).then(p => { const n = el('canvas'); n.width = p.width; n.height = p.height; n.getContext('2d').drawImage(p, 0, 0); c?.remove(); node.prepend(c = n); }).catch(e => { c?.remove(); node.prepend(c = el('span', { class: 'none' }, 'Could not be drawn')); console.error(e); });
+    const draw = () => shot(m).then(p => { const n = el('canvas'); n.width = p.width; n.height = p.height; n.getContext('2d').drawImage(p, 0, 0); c?.remove(); node.prepend(c = n); }).catch(e => { c?.remove(); node.prepend(c = el('span', { class: 'none' }, 'Damaged file')); console.error(e); });
     const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { eye.disconnect(); draw(); } }, { rootMargin: '200px' });
     eye.observe(node); node.append(el('span', { class: 'badge' }, '3D'));
     return { update: s => { if (s.m.sha256 !== m.sha256) { m = s.m; draw(); } }, end: () => eye.disconnect() };

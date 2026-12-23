@@ -22,6 +22,10 @@ glop.icon = (name, label) => {
 };
 glop.icons = Object.keys(ICONS);
 
+/* "Copies" to "copy" and back, for the words around a view. */
+glop.one = w => w.toLowerCase().replace(/ies$/, 'y').replace(/(x|ch|sh|ss)es$/, '$1').replace(/([^s])s$/, '$1');
+glop.many = w => w.endsWith('y') ? w.slice(0, -1) + 'ies' : /(s|x|ch|sh)$/.test(w) ? w + 'es' : w + 's';
+
 glop.pill = (text, tone = 'plain') => el('span', { class: 'pill ' + tone }, text);
 
 /* "full" adds the year and time zone, for places where the exact moment matters. */
@@ -46,7 +50,7 @@ glop.property = (def, value, record) => {
   if (def.kind === 'choice') { const all = glop.choices(def, record?.properties.board); return [value].flat().map(v => { const c = all.find(c => c.id === v); return glop.pill(c?.name || v, c?.tone); }); }
   if (def.kind === 'share') return el('span', { class: 'share', title: `${def.name}: ${Math.round(value * 100)}%` }, el('span', { class: 'bar' }, el('i', { style: `width:${value * 100}%` })), Math.round(value * 100) + '%');
   if (def.kind === 'date') return el('span', { class: 'fact' }, def.name + ' ' + new Date(value + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
-  if (def.kind === 'number') return value ? el('span', { class: 'fact' }, `${value.toLocaleString()} ${def.name.toLowerCase()}`) : null;
+  if (def.kind === 'number') return value ? el('span', { class: 'fact' }, `${value.toLocaleString()} ${value === 1 ? glop.one(def.name) : def.name.toLowerCase()}`) : null;
   return el('span', { class: 'fact' }, value);
 };
 const USUAL = { asset: ['live', 'status', 'stage', 'approved', 'comments'], task: [], file: ['folder'], event: ['kind'], tool: ['stages'], validation: ['stages', 'needed'] };
@@ -86,7 +90,7 @@ glop.text = source => {
   }
   return el('div', { class: 'text' }, out);
 };
-glop.plain = source => String(source || '').replace(/^\s*[-*] /gm, '· ').replace(/[`*#>]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
+glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\r?\n?/gm, '').replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row) => row.split('|').map(c => c.trim()).join(', ')).replace(/^\s*[-*] /gm, '· ').replace(/[`*#>]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
 
 /* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. */
 glop.card = (ctx, record) => {
