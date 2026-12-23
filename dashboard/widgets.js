@@ -76,12 +76,10 @@ glop.choose = ({ id, label, options, picked, set, end }) => {
     end ? [el('hr', { key: 'line' }), choice('end', 'menuitem', null, done(end.run), el('span', {}, end.name))] : null]);
 };
 
-/* A button that is only an icon, called `label`, until it has a `value`. Then it holds that, with an X called `off` that runs `clear`. `on` says whether it is switched on, for one that can be, and `title` is what it says when you point at it, if that is not its label. */
-glop.held = ({ icon, label, title = label, on, value, run, clear, off }) => el('span', { class: 'held' },
-  el('button', { type: 'button', 'aria-pressed': on == null ? null : String(on), 'aria-label': value ? `${value}, ${label[0].toLowerCase()}${label.slice(1)}` : label, title: [value, title].filter(Boolean).join('\n'), onclick: run }, glop.icon(icon), value ? el('span', {}, value) : null),
-  value ? el('button', { type: 'button', 'aria-label': off, title: off, onclick: e => { e.currentTarget.previousSibling.focus(); clear(); } }, glop.icon('close')) : null);
+/* Buttons and menus that belong to one thing, in one outline with a line between them. One that is only an icon gets a square part. */
+glop.joined = (...controls) => el('span', { class: 'joined' }, controls);
 
-/* Pick one of a few. They are joined, so they read as one choice. Change what is picked with `node.pick(value)`. */
+/* Pick one of a few. They look like one control, so they read as one choice. Change what is picked with `node.pick(value)`. */
 glop.either = (label, options, picked, run) => {
   const buttons = options.map(o => { const { id, name, icon } = o.id ? o : { id: o, name: o }; return el('button', { type: 'button', value: id, title: icon ? name : null, 'aria-label': icon ? name : null, onclick: () => { node.pick(id); run(id); } }, icon ? glop.icon(icon) : name); });
   const node = el('div', { class: 'either', role: 'group', 'aria-label': label }, buttons);

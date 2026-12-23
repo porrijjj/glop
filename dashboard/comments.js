@@ -46,6 +46,12 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
   const keys = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } };
   const box = (label, name, rows = 2, more) => el('textarea', { rows, 'aria-label': label, value: say[name] || '', onkeydown: keys, oninput: e => set({ [name]: e.target.value }, true), ...more });
 
+  /* The button that points at a spot. Once it holds one it says so, joined with an X that lets go of it. */
+  const point = () => {
+    const held = spot && said(spot, clips), label = spot ? 'Point at another spot' : 'Point at a spot';
+    const button = el('button', { type: 'button', class: held ? null : 'square', 'aria-pressed': String(picking), 'aria-label': held ? `${held}, ${label.replace('P', 'p')}` : label, title: [held, picking ? 'Stop pointing (Esc)' : label].filter(Boolean).join('\n'), onclick: () => set(picking ? quiet : { ...rest, picking: true }) }, icon('target'), held ? el('span', {}, held) : null);
+    return held ? glop.joined(button, el('button', { type: 'button', title: 'Clear spot', 'aria-label': 'Clear spot', onclick: () => { set({ ...rest, spot: null }); reveal('draft'); } }, icon('close'))) : button;
+  };
   const words = c => {
     const old = here(c) && m.sha256 && c.file.sha256 !== m.sha256;
     return el('div', {}, el('p', { class: 'soft' }, el('strong', {}, c.by), ' ', glop.time(c.at), c.spot ? ` · ${said(c.spot, clips)}` : null, !here(c) ? ` · ${c.file.path}` : old ? ' · earlier file' : null, c.unsent ? [' ', glop.status('Not sent', 'amber')] : null),
@@ -71,7 +77,7 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
     body: () => el('div', { class: 'remarks' },
       !m.sha256 ? null : el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(); } },
         box(`Comment on ${spot ? said(spot, clips) : 'the whole file'}`, 'text', 2, { placeholder: `Comment on ${spot ? 'this spot' : 'the whole file'}` }),
-        el('div', { class: 'row' }, HOW[m.kind] ? glop.held({ icon: 'target', label: spot ? 'Point at another spot' : 'Point at a spot', title: picking ? 'Stop pointing (Esc)' : undefined, on: !!picking, value: spot && said(spot, clips), run: () => set(picking ? quiet : { ...rest, picking: true }), clear: () => set({ ...rest, spot: null }), off: 'Clear spot' }) : null, el('span', { class: 'push' }), el('button', { class: 'main', 'aria-label': 'Add comment' }, 'Add'))),
+        el('div', { class: 'row' }, HOW[m.kind] ? point() : null, el('span', { class: 'push' }), el('button', { class: 'main', 'aria-label': 'Add comment' }, 'Add'))),
       notes.unsent ? el('div', { class: 'send' }, el('span', {}, `${notes.unsent} not sent`), el('button', { type: 'button', onclick: notes.copy }, icon('copy'), 'Copy for agent')) : null,
       open.length ? el('ol', {}, open.map(line)) : el('p', { class: 'soft' }, 'No open comments.'),
       done.length ? el('details', { open: done.some(c => c.id === focus) }, el('summary', {}, `${done.length} resolved`), el('ol', {}, done.map(line))) : null),

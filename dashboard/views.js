@@ -30,7 +30,7 @@ function sorted(ctx, columns) {
   return {
     by, down, set, value: by.brief ? by.show : () => null,
     rows: rows => rows.toSorted((a, b) => (by.of(a) == null) - (by.of(b) == null) || (by.of(a) == null ? 0 : order(by.of(a), by.of(b)) * (down ? -1 : 1)) || order(a.name, b.name)),
-    controls: columns.length > 1 ? el('span', { class: 'sort' }, glop.choose({ id: 'sort:' + ctx.key, label: 'Sort', options: menu, picked: by.id, set: id => set(id) }),
+    controls: columns.length > 1 ? glop.joined(glop.choose({ id: 'sort:' + ctx.key, label: 'Sort', options: menu, picked: by.id, set: id => set(id) }),
       el('button', { type: 'button', title: by.says[down ? 0 : 1], 'aria-label': by.says[down ? 0 : 1], onclick: () => set(by.id, !down) }, icon(down ? 'descending' : 'ascending'))) : null,
   };
 }
