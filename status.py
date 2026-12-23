@@ -11,6 +11,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
+from referencing import Registry, Resource
 
 ROOT = Path(__file__).resolve().parent
 
@@ -32,9 +33,16 @@ def problems(validator, value, at):
         yield f"{'.'.join([at, *map(str, e.absolute_path)])}: {e.message}"
 
 
+def schema(file):
+    return read_json(ROOT / "schema" / file)
+
+
+SHARED = Registry(retrieve=lambda file: Resource.from_contents(schema(file)))  # a schema can point to another by its file name
+
+
 @lru_cache
 def validator(name):
-    return Draft202012Validator(read_json(ROOT / "schema" / f"{name}.schema.json"))
+    return Draft202012Validator(schema(f"{name}.schema.json"), registry=SHARED)
 
 
 def shape(name, value):

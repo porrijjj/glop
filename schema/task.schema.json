@@ -14,7 +14,7 @@
       "description": "Assets this task is about, as area.asset. Moving the task never approves them.",
       "type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9-]*$"}
     },
-    "files": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/path"}},
+    "files": {"description": "Paths start from the folder the task is in.", "$ref": "files.schema.json"},
     "activity": {
       "description": "What happened, oldest first. Add to it, never rewrite it.",
       "type": "array",
@@ -25,14 +25,13 @@
           "by": {"$ref": "#/$defs/text"},
           "title": {"description": "What happened, in a few words.", "$ref": "#/$defs/text"},
           "text": {"$ref": "#/$defs/text"},
-          "files": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/path"}}
+          "files": {"description": "Paths start from the folder the task is in.", "$ref": "files.schema.json"}
         }
       }
     }
   },
   "$defs": {
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
-    "text": {"type": "string", "pattern": "\\S"},
-    "path": {"description": "From the folder the task is in.", "type": "string", "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\:]+$"}
+    "text": {"type": "string", "pattern": "\\S"}
   }
 }

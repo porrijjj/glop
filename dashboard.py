@@ -27,7 +27,7 @@ from media import Shelf, shown
 from status import Invalid, confirm_area, read_json, shape
 
 CORE = Path(__file__).resolve().parent
-APP = 8  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
+APP = 10  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
 FEED = 1
 OWN = {"project", "tasks", "files", "folders", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
@@ -219,6 +219,12 @@ def sources(out):
     return json.loads(file.read_text("utf-8")) if file.is_file() else {"page": None, "extensions": {}, "missing": []}
 
 
+def own_core(folder):
+    """The copy of the core a skill brought with it, or None."""
+    core = (Path(folder) / "core").resolve()
+    return core if (core / "dashboard.py").is_file() else None
+
+
 def runs_page(known):
     """The newest page wins, whichever skill brought it. It also publishes everything that belongs to no skill.
 
@@ -256,9 +262,9 @@ def publish_all(project, out, uses):
     extensions = {}
 
     def join(folders, listed=False):
-        """`listed` folders are here because the project names them. One that also publishes with its own core keeps it."""
+        """`listed` folders are here because the project names them. One with its own core is left to it, see `others`."""
         for folder in dict.fromkeys(Path(p).resolve() for p in folders):
-            if listed and any(Path(r["folder"]) == folder and not r["used"] and r["core"] != CORE.as_posix() and (Path(r["core"]) / "dashboard.py").is_file() for r in known["extensions"].values()):
+            if listed and own_core(folder) not in (None, CORE):
                 continue
             for name in Extension.FILES:
                 shelf.look(folder / name)
@@ -314,16 +320,25 @@ def publish_project(layout, project, out, shelf, boards, loose, lost, notices):
 
 
 def others(project, uses):
-    """The rest of this dashboard as {core: folders}: skills that published here before, and installed neighbours whose assets are here.
+    """The rest of this dashboard as {core: folders}: skills the project lists, skills that published here before, and installed neighbours whose assets are here.
 
     Each is run with its own core, so skills never have to agree on a version.
     """
-    known, mine = sources(Path(project).resolve() / "dashboard"), {Path(u).resolve() for u in uses}
+    project = Path(project).resolve()
+    known, mine = sources(project / "dashboard"), {Path(u).resolve() for u in uses}
+    try:
+        listed = {(project / u).resolve() for u in project_layout(project).get("use", [])}
+    except Invalid:  # whoever runs the page says what is wrong with it
+        listed = set()
     found = {}
+    for folder in sorted(listed - mine):
+        if own_core(folder) not in (None, CORE):
+            found[own_core(folder).as_posix()] = [folder.as_posix()]
+            mine.add(folder)  # so it is not found again below
     for row in known["extensions"].values():
         if not row["used"] and Path(row["folder"]) not in mine and (Path(row["core"]) / "dashboard.py").is_file():
             found.setdefault(row["core"], []).append(row["folder"])
-    for near in sorted({p for u in mine for p in u.parent.iterdir()} - mine) if known["missing"] else []:
+    for near in sorted({p for u in uses for p in Path(u).resolve().parent.iterdir()} - mine) if known["missing"] else []:
         try:
             if (near / "core" / "dashboard.py").is_file() and read_json(near / "area.json").get("id") in known["missing"]:
                 found.setdefault((near / "core").as_posix(), []).append(near.as_posix())
