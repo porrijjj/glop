@@ -113,7 +113,7 @@ const tell = (key, now) => { const was = JSON.stringify(learned.get(key)); learn
 const CLOSEST = 16;
 function lens(scene, sheets, key) {
   const frames = sheets.map(s => el('div', { class: 'lens' }, s)), held = new Map(), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-  let size, view = null, state = {}, room = [0, 0], start, moved, focus;
+  let size, view = null, state = {}, room = [0, 0], start, moved, focus, ended = false;
   const measure = () => { const r = (frames.find(f => f.clientWidth) || frames[0]).getBoundingClientRect(); return [r.width, r.height]; };
   const whole = () => Math.min(room[0] / size[0], room[1] / size[1], 1);
   const middle = scale => ({ scale, x: (room[0] - size[0] * scale) / 2, y: (room[1] - size[1] * scale) / 2 }), now = () => view || middle(whole());
@@ -151,14 +151,14 @@ function lens(scene, sheets, key) {
   const me = {
     frames, rest() { view = null; draw(); }, actual() { view = middle(1); draw(); },
     /* A new save keeps the view. */
-    load(w, h) { size = [w, h]; scene.style.setProperty('--w', w); scene.style.setProperty('--h', h); room = measure(); draw(); },
+    load(w, h) { if (ended) return; size = [w, h]; scene.style.setProperty('--w', w); scene.style.setProperty('--h', h); room = measure(); draw(); },
     update(s) {
       state = s; if (s.focus === focus) return;
       focus = s.focus; const b = view && s.spots?.find(x => x.id === focus)?.spot?.box; if (!b) return;
       const x = view.x + (b[0] + b[2] / 2) * size[0] * view.scale, y = view.y + (b[1] + b[3] / 2) * size[1] * view.scale;
       if (x < 0 || y < 0 || x > room[0] || y > room[1]) move(room[0] / 2 - x, room[1] / 2 - y);  // choosing a comment out of sight goes to it
     },
-    end() { sizes.disconnect(); learned.delete(key); if (active === scene) activate(null); },
+    end() { ended = true; sizes.disconnect(); learned.delete(key); if (active === scene) activate(null); },
   };
   return me;
 }
@@ -205,12 +205,13 @@ async function objects(gltf) {
   for (const o of rows) { const name = o.given || UNNAMED; let k = 2; o.name = name; while (taken.has(o.name)) o.name = `${name} ${k++}`; taken.add(o.name); o.called.add(o.name); }
   return rows.sort((a, b) => !a.given - !b.given || a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
-/* The space some pieces take up, without anything attached to them. */
-function around(T, pieces) {
-  const box = new T.Box3(), one = new T.Box3();
-  for (const o of pieces) {
+/* The space a whole model takes up, or only `one` object of it, without anything attached to that. */
+function around(T, model, one) {
+  if (!one) return new T.Box3().setFromObject(model);
+  const box = new T.Box3(), own = new T.Box3();
+  for (const o of one.pieces) {
     const from = o.boundingBox === undefined ? o.geometry : o; o.updateWorldMatrix(true, false); from.computeBoundingBox();
-    box.union(one.copy(from.boundingBox).applyMatrix4(o.matrixWorld));
+    box.union(own.copy(from.boundingBox).applyMatrix4(o.matrixWorld));
   }
   return box;
 }
@@ -230,7 +231,7 @@ const SURFACES = {
   Clay: T => new T.MeshStandardMaterial({ color: 0xd9c8b2, roughness: 0.82, side: T.DoubleSide }),
   Materials: null,
   MatCap: satin,
-  'Part colors': T => [0x6588b3, 0xd59863, 0x589d8f, 0xbd7995, 0x8c81b3, 0xd4b657, 0x73a5c5, 0xaa755e].map(c => flat(T, c)),
+  'Object colors': T => [0x6588b3, 0xd59863, 0x589d8f, 0xbd7995, 0x8c81b3, 0xd4b657, 0x73a5c5, 0xaa755e].map(c => flat(T, c)),
   Silhouette: T => flat(T, 0x1c2530),
   Wireframe: T => flat(T, 0x26323d, { wireframe: true }),
 };
@@ -241,19 +242,24 @@ function studio(T, renderer) {
   const floor = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ opacity: 0.2 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 6; s.add(sun, sun.target, floor);
   const lines = new T.GridHelper(1, 20, 0x66707a, 0x66707a); lines.material.transparent = true; lines.material.opacity = 0.35; lines.visible = false; s.add(lines);
-  /* A floor, light and shadow the size of the model, and a camera that sees from close by it to well behind it. `away` is how far back all of it shows, or all of `one` object when only that is shown. */
-  const fit = (model, camera, one) => {
-    const box = new T.Box3().setFromObject(model), ball = box.getBoundingSphere(new T.Sphere()), r = ball.radius || 1;
+  /* How far back all of a box shows, from the side the camera looks from: every corner, whatever its shape, with a little room around it. */
+  const back = (box, middle, camera) => {
+    const up = Math.tan(camera.fov * Math.PI / 360) * .94, turn = camera.quaternion.clone().invert(), { min, max } = box, v = new T.Vector3();
+    return Math.max(...[min.x, max.x].flatMap(x => [min.y, max.y].flatMap(y => [min.z, max.z].map(z => { v.set(x, y, z).sub(middle).applyQuaternion(turn); return v.z + Math.max(Math.abs(v.y), Math.abs(v.x) / camera.aspect) / up; })))) || 1;
+  };
+  /* A floor, light and shadow the size of the model, and a camera that sees from close by it to well behind it. `seen` is what has to show: the model, one object of it, or two models compared. `away` is how far back all of that does. */
+  const fit = (model, camera, seen) => {
+    const box = around(T, model), ball = box.getBoundingSphere(new T.Sphere()), r = ball.radius || 1;
     floor.position.set(ball.center.x, box.min.y - r * 0.002, ball.center.z); floor.scale.setScalar(r * 14); lines.position.copy(floor.position); lines.scale.setScalar(r * 5);
     sun.position.copy(ball.center).add(new T.Vector3(1.4, 2.4, 1.6).multiplyScalar(r)); sun.target.position.copy(ball.center);
     Object.assign(sun.shadow.camera, { left: -r * 1.6, right: r * 1.6, top: r * 1.6, bottom: -r * 1.6, near: r * 0.1, far: r * 7 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = r * 0.01;
-    const back = (b, room = .95) => (b.radius || 1) / Math.sin(camera.fov * Math.PI / 360) / Math.min(1, camera.aspect) * room, seen = one ? around(T, one.pieces).getBoundingSphere(new T.Sphere()) : ball, away = back(seen, one ? 1.05 : .95);  // an object is often long and thin, and all of it has to show
-    camera.near = away / 200; camera.far = Math.max(back(ball), camera.position.distanceTo(ball.center)) * 40; camera.updateProjectionMatrix();
-    return Object.assign(seen, { away });
+    const all = (seen || box).getBoundingSphere(new T.Sphere()), away = back(seen || box, all.center, camera);
+    camera.near = away / 200; camera.far = Math.max(away, camera.position.distanceTo(all.center)) * 40; camera.updateProjectionMatrix();
+    return Object.assign(all, { away });
   };
-  return { s, fit, grid: () => lines.visible = !lines.visible, shadow: on => { floor.visible = on; }, frame(model, camera, one) {
-    const ball = fit(model, camera, one);
-    camera.position.copy(ball.center).add(new T.Vector3(0.62, 0.34, 1).normalize().multiplyScalar(ball.away)); camera.lookAt(ball.center);
+  return { s, fit, grid: () => lines.visible = !lines.visible, shadow: on => { floor.visible = on; }, frame(model, camera, seen) {
+    const side = new T.Vector3(0.62, 0.34, 1).normalize(); camera.position.copy(side); camera.lookAt(0, 0, 0);
+    const ball = fit(model, camera, seen); camera.position.copy(ball.center).addScaledVector(side, ball.away);
     return ball;
   } };
 }
@@ -323,7 +329,7 @@ addEventListener('wheel', e => { const at = sceneAt(e); if (at && at !== active 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && active && !e.defaultPrevented) { e.preventDefault(); activate(null); } });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) activate(null); });
 
-/* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned or asked to go to a moment, and says how much room to leave at the bottom. */
+/* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned, given another size or asked to go to a moment. It says how much room to leave at the bottom, and what has to show. */
 function stage(state, hears) {
   const says = () => `${state.m.name}, 3D model. Drag to turn, click then scroll to zoom, Escape to stop`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
   let canvas = sheet(), T, renderer, controls, camera, set, now, shown, mixer, action, resting = true, gridded = false, need = true, ball, focus, told = 0, how = 'Clay', quiet = false, only = null, applied = null, before = null;
@@ -343,7 +349,7 @@ function stage(state, hears) {
     const one = chosen(), name = one && one.name;
     if (!renderer || name === applied) return;
     if (applied == null) before = { position: camera.position.clone(), target: controls.target.clone() };
-    applied = name; paint(); ball = set.fit(now.model, camera, one);
+    applied = name; paint(); ball = set.fit(now.model, camera, hears.seen(only));
     if (one) look({ position: camera.position.clone().sub(controls.target).setLength(ball.away).add(ball.center), target: ball.center });
     else if (before) look(before);
   }
@@ -371,7 +377,7 @@ function stage(state, hears) {
   function open() {
     const from = camera && { position: camera.position, target: controls.target };
     set = borrow(T); renderer = set.renderer; set.canvas.setAttribute('aria-label', says()); swap(set.canvas); camera = new T.PerspectiveCamera(32, 1.5); controls = new T.OrbitControls(camera, canvas);
-    controls.addEventListener('change', () => { need = true; if (!quiet) hears.turned(me); });
+    controls.addEventListener('change', () => { need = true; if (!quiet) { hears.moved(); hears.turned(me); } });
     set.s.add(now.model); paint(); size.observe(node); fit(); me.grid(gridded);
     if (from) { look(from); settle(); } else me.frame();
     loop(renderer);
@@ -393,13 +399,13 @@ function stage(state, hears) {
   /* What is around a model fits the newest save. The view stays, unless the save made the model so big that you would be inside it or so small that you would lose it. Then you look from the same side, as far back as it needs. */
   const shows = b => { const far = camera.position.distanceTo(b.center); return far > b.radius && far < b.away * 6; };
   function settle() {
-    const had = shows(ball); ball = set.fit(now.model, camera, chosen());
+    const had = shows(ball); ball = set.fit(now.model, camera, hears.seen(only));
     if (!had || shows(ball)) return;
     const back = camera.position.clone().sub(controls.target).setLength(ball.away);
     look({ position: back.add(ball.center), target: ball.center }); hears.turned(me);
   }
   const fit = () => { const w = node.clientWidth, h = node.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false); const clear = Math.max(1, h - hears.room()); camera.aspect = w / clear; camera.setViewOffset(w, clear, 0, 0, w, h); need = true; };
-  const size = new ResizeObserver(() => { if (renderer) { fit(); draw(); } }); // a new size empties the canvas, so it is drawn again at once
+  const size = new ResizeObserver(() => { if (renderer) { fit(); hears.sized(); draw(); } }); // a new size empties the canvas, so it is drawn again at once
   function draw() { need = false; renderer.render(set.s, camera); if (layer.children.length) pins(); }
   function pins() {
     const v = new T.Vector3();
@@ -427,11 +433,11 @@ function stage(state, hears) {
     state.onpick({ position: three(hit.point), ...(o ? { object: o.name } : {}), camera: { position: three(camera.position), target: three(controls.target) }, ...(action ? { time: round(action.time), ...(clip ? { clip } : {}) } : {}) });
   });
   const me = {
-    node, size: () => ball?.radius || 0, clips: () => now?.clips.map(c => c.name) || [], long: () => action?.getClip().duration || 0,
+    node, box: name => now && around(T, now.model, now.objects.find(o => o.name === name)), clips: () => now?.clips.map(c => c.name) || [], long: () => action?.getClip().duration || 0,
     paint(to) { how = to; paint(); },
     light(tone) { node.style.setProperty('--tone', tone + '%'); },
     grid(on) { gridded = on; if (set && set.grid() !== on) set.grid(); need = true; },
-    frame() { if (renderer) hush(() => { ball = set.frame(now.model, camera, chosen()); controls.target.copy(ball.center); }); },
+    frame() { if (renderer) hush(() => { ball = set.frame(now.model, camera, hears.seen(only)); controls.target.copy(ball.center); }); },
     objects: () => now?.objects || [], only(name) { only = name; apply(); },
     follow(other) { const from = other.view(); if (camera && from) look(from); },
     view: () => camera && { position: camera.position, target: controls.target },
@@ -448,7 +454,7 @@ function stage(state, hears) {
       if (s.focus !== focus) {
         focus = s.focus; const spot = s.spots?.find(x => x.id === focus)?.spot;
         if (spot?.position && applied && !chosen()?.called.has(spot.object)) { before = null; hears.all(); }  // its object is hidden
-        if (spot?.camera) { camera.position.fromArray(spot.camera.position); controls.target.fromArray(spot.camera.target); controls.update(); }
+        if (spot?.camera) { hears.moved(); camera.position.fromArray(spot.camera.position); controls.target.fromArray(spot.camera.target); controls.update(); }
         if (spot?.time != null) hears.moment(spot);
       }
       need = true;
@@ -489,18 +495,20 @@ function viewer(node, state) {
   const start = () => { running = true; face('pause', 'Pause'); run(); };
   const tick = now => { seek((at + Math.max(0, now - clock) / 1000) % long()); clock = now; frame = requestAnimationFrame(tick); };
   const choose = name => { clips.value = name; stages.forEach(s => s.choose(name)); seek(0); };
-  /* Everything takes the view of the biggest, so sizes compare fairly. */
-  const reset = () => { stages.forEach(s => s.frame()); turned(biggest()); };
-  const turned = from => stages.forEach(s => { if (s !== from) s.follow(from); }), biggest = () => stages.reduce((a, s) => s.size() > a.size() ? s : a);
+  /* One view shows all of everything, so sizes compare fairly. Until you turn it, it is fitted again to every new size. */
+  let untouched = true;
+  const reset = () => { untouched = true; stages.forEach(s => s.frame()); }, moved = () => { untouched = false; };
+  const turned = from => stages.forEach(s => { if (s !== from) s.follow(from); });
+  const seen = name => stages.map(s => s.box(name)).filter(Boolean).reduce((a, b) => a.union(b));
   /* Two models can show one object only when both have it, and nobody can say that of two without a name. */
   const shared = () => { const all = stages.map(s => s.objects()); return all.some(a => a.length > 1) ? all[0].filter(o => all.length < 2 || o.given && all[1].some(x => x.name === o.name)).map(o => o.name) : []; };
   let shownOnly = null;
   const alone = () => {
     const name = shared().includes(state.only) ? state.only : null;
-    stages.forEach(s => s.only(name)); if (name !== shownOnly) { shownOnly = name; turned(biggest()); }
+    stages.forEach(s => s.only(name)); if (name !== shownOnly) { shownOnly = name; if (untouched) reset(); }
   };
   const stages = each(state).map((s, i) => stage(s, {
-    turned, room, broken: (s, bad) => broken[stages.indexOf(s)](bad),
+    turned, moved, room, seen, sized: () => { if (untouched) reset(); }, broken: (s, bad) => broken[stages.indexOf(s)](bad),
     ready(first) {
       const names = [...new Set(stages.flatMap(s => s.clips()))];
       const was = { clip: clips.value, at, running };  // a new save of the same model carries on where it was
@@ -567,7 +575,7 @@ const FULL = {
     const update = s => { if (s.m.src !== state.m.src) img.src = s.m.src; img.alt = zooms(s.m.name); state = s; p.update(s); seen.update(s); };
     img.addEventListener('load', () => seen.load(img.naturalWidth, img.naturalHeight));
     scene.append(...seen.frames); node.append(scene); watched(img, node, () => state.m); update(state);
-    return { ...seen, update };
+    return { ...seen, update, end() { seen.end(); letGo(img); } };
   },
   video: (node, state) => { const v = el('video', { src: state.m.src, playsinline: true, preload: 'auto', 'aria-label': state.m.name }); v.onclick = () => v.paused ? begin(v) : v.pause(); return player(node, state, v, picture(v, () => v.currentTime)); },
   sound: (node, state) => { const a = el('audio', { src: state.m.src, preload: 'auto' }); node.append(a); return player(node, state, a); },
@@ -583,12 +591,13 @@ const TOOLS = {
   image: key => { const { away, small = true } = learned.get(key) || {}; return [away ? ['fit', 'Fit to view', live => live.rest()] : ['actual', 'Actual size', live => live.actual(), small]]; },
 };
 TOOLS.gif = TOOLS.image;
-const button = (name, label, run, disabled) => el('button', { type: 'button', class: 'plain', title: label, 'aria-label': label, disabled, onclick: run }, icon(name));
+/* Every button of the header has a key, so a button that comes or goes while you press another never turns that one into its neighbor. */
+const button = (name, label, run, disabled) => el('button', { key: name, type: 'button', class: 'plain', title: label, 'aria-label': label, disabled, onclick: run }, icon(name));
 /* The objects of a model, to show one by itself. A model with only one has nothing to choose. */
 const choose = key => {
   const all = learned.get(key)?.objects || [], picked = glop.memory(key).only, only = all.includes(picked) ? picked : '', to = name => glop.remember(key, { only: name || null });
   return all.length ? [el('select', { 'aria-label': 'Objects', value: only, onchange: e => to(e.target.value) }, el('option', { value: '' }, 'Objects'), el('optgroup', { label: 'Show only' }, all.map(n => el('option', { value: n }, n)))),
-    only ? el('button', { type: 'button', onclick: () => to(null) }, 'Show all') : null] : null;
+    only ? el('button', { key: 'all', type: 'button', onclick: () => to(null) }, 'Show all') : null] : null;
 };
 const kindOf = m => ({ '3d': 'model', text: 'words' })[m.kind] || m.kind;
 
@@ -597,8 +606,8 @@ function framed(m, key, body, { title, beside, instead, tools, notes, close, see
   const file = !instead, talk = file && notes && glop.talk(notes, m, key), own = e => e.currentTarget.closest('.full'), from = original(seen);
   return el('div', { class: `full ${kindOf(m)}`, key },
     el('header', { class: 'bar' }, title || el('span', { class: 'file-name' }, el('strong', {}, seen.name), seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null), beside, el('span', { class: 'push' }), file ? [tools, choose(key)] : null,
-      talk?.point ? el('button', { type: 'button', class: 'plain', 'aria-pressed': String(talk.picking), onclick: talk.point }, icon('comment'), 'Comment') : null,
-      talk ? el('button', { type: 'button', class: 'plain', title: talk.listed ? 'Hide comments' : 'Show comments', 'aria-label': talk.listed ? 'Hide comments' : 'Show comments', 'aria-pressed': String(talk.listed), onclick: talk.list }, icon('list'), talk.open ? String(talk.open) : null) : null,
+      talk?.point ? el('button', { key: 'comment', type: 'button', class: 'plain', 'aria-pressed': String(talk.picking), onclick: talk.point }, icon('comment'), 'Comment') : null,
+      talk ? el('button', { key: 'list', type: 'button', class: 'plain', title: talk.listed ? 'Hide comments' : 'Show comments', 'aria-label': talk.listed ? 'Hide comments' : 'Show comments', 'aria-pressed': String(talk.listed), onclick: talk.list }, icon('list'), talk.open ? String(talk.open) : null) : null,
       (file && TOOLS[m.kind]?.(key) || []).map(([name, label, run, off]) => button(name, label, e => run(own(e).querySelector('.view')._live), off)),
       from ? el('a', { class: 'button plain', ...from, 'aria-label': from.title }, icon('open')) : null,
       file && ['image', 'gif', 'video', '3d'].includes(m.kind) && document.fullscreenEnabled ? button('full', 'Full screen', e => document.fullscreenElement ? document.exitFullscreen() : own(e).requestFullscreen()) : null,
@@ -644,7 +653,7 @@ function matched(node, { all, names, key }) {
   const update = s => { all = s.all; all.forEach((m, i) => { images[i].alt = zooms(m.name); if (images[i].getAttribute('src') !== m.src) images[i].src = m.src; }); pair.name(s.names); };
   images.forEach((img, i) => watched(img, panes[i], () => all[i])); scene.append(pair.frame); node.append(scene, pair.ends);
   update({ all, names });
-  return { ...seen, update };
+  return { ...seen, update, end() { seen.end(); images.forEach(letGo); } };
 }
 /* Sounds, videos and files of two kinds have only one way: side by side. The files of two versions often share a name, so here each goes by the name of its side. */
 glop.compare = (a, b, names, key = 'compare', how = {}) => {
