@@ -71,8 +71,8 @@ function footer(seek, press, ...more) {
 }
 
 /* A file with nothing to see looks the same on a card and full size: what is wrong, then its name, unless that already stands over or under it. */
-const ABSENT = { missing: ['file', 'Missing file'], damaged: ['failed', 'Unreadable file'], unlisted: ['file', 'File not listed'], file: ['file', 'No preview'], nothing: ['file', 'Nothing handed in yet'], unavailable: ['file', 'Link unavailable'], 'no-reference': ['file', 'Missing reference'], 'web-page': ['open', 'Web page', 'site'] };
-const absent = (m, why) => { const [sign, says, of = 'name'] = ABSENT[why]; return el('div', { class: 'absent ' + why }, icon(sign), el('strong', {}, says), el('span', {}, m[of])); };
+const ABSENT = { missing: ['file', 'Missing file'], damaged: ['failed', 'Unreadable file'], unlisted: ['file', 'File not listed'], file: ['file', 'No preview'], nothing: ['file', 'Nothing handed in yet'], unavailable: ['file', 'Link unavailable'], 'no-reference': ['file', 'Missing reference'], 'no-asset': ['file', 'Missing asset'] };
+const absent = (m, why) => { const [sign, says] = ABSENT[why]; return el('div', { class: 'absent ' + why }, icon(sign), el('strong', {}, says), m.name ? el('span', {}, m.name) : null); };
 /* An address can end like a picture and still open a page about it. From here that looks the same as a picture that is gone, so whatever will not load counts as a page from then on. */
 const pages = new Set(), seenAs = m => pages.has(m.src) ? { ...m, kind: 'web-page' } : m;
 /* Puts that in place of everything else in `node` while a file is damaged or another site does not answer, and takes it away once it is repaired. `now` gives the file as it is by then. */
@@ -81,8 +81,8 @@ const careful = (node, now) => {
   return bad => {
     note?.remove(); if (!bad) return;
     const m = now(), page = m.link && m.kind !== 'web-video' && navigator.onLine;  // a video's own page is known, and with no connection nothing loads
-    node.append(note = absent(m, page ? 'web-page' : m.link ? 'unavailable' : 'damaged'));
-    if (page) { pages.add(m.src); glop.draw(); }
+    if (page) { pages.add(m.src); return glop.draw(); }
+    node.append(note = absent(m, m.link ? 'unavailable' : 'damaged'));
   };
 };
 const watched = (img, node, now) => { const broken = careful(node, now); img.addEventListener('error', () => broken(true)); img.addEventListener('load', () => broken(img.naturalWidth === now().blank)); return img; };
@@ -158,7 +158,7 @@ function lens(scene, sheets, key) {
     f.addEventListener('wheel', e => { if (!size) return; e.preventDefault(); zoom(...at([e.clientX, e.clientY]), Math.exp(-e.deltaY * [1, 16, room[1]][e.deltaMode] * .0018)); }, { passive: false });
     f.onpointerdown = e => { if (!size || e.button > 1 || !e.button && state.picking || e.target.closest('.pin')) return; if (!held.size) { start = [e.clientX, e.clientY]; moved = false; } held.set(e.pointerId, [e.clientX, e.clientY]); };
     f.onpointermove = e => {
-      const was = held.get(e.pointerId), to = [e.clientX, e.clientY]; if (!was || !moved && far(start, to) < 4) return;
+      const was = held.get(e.pointerId), to = [e.clientX, e.clientY]; if (!was || !moved && far(start, to) < 4 || !view && !zoomable(f)) return;  // where the wheel is not its own, all of it always shows until you ask for its actual size
       if (!f.hasPointerCapture(e.pointerId)) f.setPointerCapture(e.pointerId);
       moved = true; scene.classList.add('moving'); held.set(e.pointerId, to);
       const other = [...held].find(([id]) => id !== e.pointerId)?.[1];  // a second finger
@@ -183,7 +183,7 @@ function lens(scene, sheets, key) {
   };
   return me;
 }
-const zooms = (name, node) => `${name}, image. Drag to pan${wheeling(node)}`;
+const zooms = (name, node) => `${name}, image${zoomable(node) ? '. Drag to pan' : ''}${wheeling(node)}`;
 
 /* ---------- 3D ---------- */
 
@@ -664,7 +664,7 @@ function options(m, key) {
 const TYPES = { image: 'Image', gif: 'Animated GIF', video: 'Video', sound: 'Sound', '3d': '3D model', text: 'Text', file: 'Other file', 'web-video': 'Web video', 'web-page': 'Web page' };
 const NOT = 'Not recorded', LACKING = { author: 'Author', license: 'License', sources: 'Sources', tools: 'Made with' };
 const away = (link, words) => /^https?:/.test(link) ? el('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, words) : words;
-const site = link => { try { return new URL(link).hostname.replace(/^www\./, ''); } catch { return link; } };
+const host = link => { try { return new URL(link).host; } catch { return link; } }, site = link => host(link).replace(/^www\./, '');
 const pairs = rows => el('dl', {}, rows.filter(([, v]) => v != null && v !== '').map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v))));
 const FACTS = { 'file-type': f => glop.pill(TYPES[f.value] || f.value, f.name), choice: f => glop.pill(f.value, f.name), bytes: f => glop.size(f.value), time: f => glop.time(f.value, 'full'), date: f => glop.time(f.value + 'T00:00', 'date'), number: f => f.value.toLocaleString() };
 const origin = e => {
@@ -692,9 +692,8 @@ const inside = (p, head, how, name) => el('div', { class: ['full', p.kind, how].
 const framed = p => inside(p, header(p)), alone = key => document.fullscreenElement?._key === key;
 /* A file that fills all the space it is given, with nothing around it. `titled` when what is above it says its name. With the whole screen to itself it needs its own header, since what held its buttons is out of sight. */
 glop.filled = (p, titled) => alone(p.key) ? inside(p, header(p), 'fill') : inside(p, null, 'fill', titled ? null : p.corner?.());
-const view = (m, state, key) => m.kind === 'missing' ? el('div', { class: 'view', key }, absent(m, 'missing'))
+const view = (m, state, key) => leaves(m) ? el('div', { class: 'view', key }, el('a', original(m), glop.cover(m, key))) : m.kind === 'missing' ? el('div', { class: 'view', key }, absent(m, 'missing'))
   : m.kind === 'text' ? el('div', { class: 'view words', key, 'data-place': key }, glop.words(m, key))
-  : m.kind === 'web-video' ? el('div', { class: 'view', key }, el('a', original(m), glop.cover(m, key)))
   : !FULL[m.kind] ? el('div', { class: 'view', key }, absent(m, ABSENT[m.kind] ? m.kind : 'file'))
   : still(`${key}:${m.kind}`, { class: `view ${kindOf(m)}` }, { ...state, m, key }, FULL[m.kind]);
 
@@ -749,8 +748,14 @@ glop.compare = (a, b, names, key, how) => framed(glop.pair(a, b, names, key, how
 
 /* ---------- small, on a card ---------- */
 
-/* Some links the viewer cannot show, so they open on their own site. The sign in the corner of a cover says so, in place of what the file is. */
-const leaves = m => m.kind.startsWith('web-'), badge = (m, ...says) => leaves(m) ? el('span', { class: 'badge leaves' }, icon('open', 'Opens in a new tab')) : el('span', { class: 'badge' }, says);
+/* Some links the viewer cannot show, so they open on their own site. They look alike: the site's own icon and address, over their picture if there is one, and a sign in the corner that says so. */
+const leaves = m => m.kind.startsWith('web-'), leaving = m => [el('div', { class: 'leaves' }, emblem(host(m.link)), el('span', {}, site(m.link))), el('span', { class: 'badge' }, icon('open', 'Opens in a new tab'))];
+/* The icon comes from the site itself and from nowhere else. Many have none there or refuse it, and get a globe. */
+const iconless = new Set(), emblem = at => {
+  const img = iconless.has(at) ? icon('globe') : photo({ src: `https://${at}/favicon.ico` }, { alt: '', loading: 'lazy' }), box = el('div', { class: 'emblem' }, img);
+  img.onload = () => box.classList.add('found'); img.onerror = () => { if (navigator.onLine) iconless.add(at); img.replaceWith(icon('globe')); };
+  return box;
+};
 const hover = (node, on, off) => { const over = node.closest('.card, .tile') || node; over.addEventListener('pointerenter', on); over.addEventListener('pointerleave', off); };
 const COVER = {
   image: (node, { m }) => { const img = photo(m, { alt: '', loading: 'lazy' }); node.append(img); watched(img, node, () => m); return { update: s => { m = s.m; if (img.getAttribute('src') !== s.m.src) img.src = s.m.src; }, end: () => letGo(img) }; },
@@ -758,19 +763,19 @@ const COVER = {
   gif: (node, { m }) => {
     const c = el('canvas'), img = watched(photo({}), node, () => m); let src = m.src;
     img.onload = () => { c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); };
-    img.src = src; node.append(c, badge(m, 'GIF'));
+    img.src = src; node.append(c, el('span', { class: 'badge' }, 'GIF'));
     hover(node, () => { const live = photo({ src }, { alt: '' }); c.replaceWith(live); node._gif = live; }, () => node._gif?.replaceWith(c));
     return { update: s => { m = s.m; if (m.src !== src) img.src = src = m.src; }, end: () => letGo(img) };
   },
   video: (node, { m }) => {
-    const v = el('video', { src: m.src + '#t=0.1', playsinline: true, loop: true, preload: 'metadata' }); v.muted = true; node.append(v, badge(m, icon('play')));
+    const v = el('video', { src: m.src + '#t=0.1', playsinline: true, loop: true, preload: 'metadata' }); v.muted = true; node.append(v, el('span', { class: 'badge' }, icon('play')));
     const broken = careful(node, () => m); v.onerror = () => broken(true); v.onloadedmetadata = () => broken(false);
     hover(node, () => begin(v), () => v.pause());
     return { update: s => { m = s.m; const src = m.src + '#t=0.1'; if (v.getAttribute('src') !== src) v.src = src; }, end: () => letGo(v) };
   },
   sound: (node, state) => { const a = new Audio(); a.preload = 'metadata'; return player(node, state, a, { small: true }); },
   '3d': (node, state) => {
-    let m = state.m, stop = null, wait, down; const broken = careful(node, () => m), c = el('canvas', { width: 480, height: 320 }), sign = badge(m, '3D'), pen = c.getContext('2d');
+    let m = state.m, stop = null, wait, down; const broken = careful(node, () => m), c = el('canvas', { width: 480, height: 320 }), sign = el('span', { class: 'badge' }, '3D'), pen = c.getContext('2d');
     const rest = p => { pen.clearRect(0, 0, 480, 320); pen.drawImage(p.c, 0, 0); };
     const draw = () => shot(m).then(p => { stop?.(); stop = null; rest(p); sign.replaceChildren(...p.moves ? [icon('play')] : [], '3D'); broken(false); }).catch(e => { broken(true); console.error(e); });
     hover(node, () => { clearTimeout(wait); wait = setTimeout(() => { stop ??= act(m, c); }, 80); }, () => { clearTimeout(wait); if (stop) { stop(); stop = null; shot(m).then(rest); } });
@@ -782,11 +787,11 @@ const COVER = {
     return { update: s => { if (s.m.sha256 !== m.sha256) { m = s.m; draw(); } }, end: () => { eye.disconnect(); clearTimeout(wait); stop?.(); } };
   },
 };
-/* A video that only plays on its own site: its picture. */
-COVER['web-video'] = (node, state) => { const own = COVER.image(node, state); node.append(badge(state.m)); return own; };
+COVER['web-page'] = (node, { m }) => { node.append(...leaving(m)); };
+COVER['web-video'] = (node, state) => { const own = COVER.image(node, state); node.append(...leaving(state.m)); return own; };
 glop.cover = (m, key) => m.kind === 'text' ? el('div', { class: 'thumb words', key }, el('div', { class: 'page', inert: true, 'aria-hidden': 'true' }, written({ ...m, text: opening(m.text) }, () => null, () => null)))
-  : COVER[(m = seenAs(m)).kind] ? still(`${key}:${m.kind}`, { class: 'thumb ' + m.kind.replace('3d', 'model') }, { m }, COVER[m.kind])
-  : el('div', { class: 'thumb' }, absent(m, ABSENT[m.kind] ? m.kind : 'file'), leaves(m) ? badge(m) : null);
+  : COVER[(m = seenAs(m)).kind] ? still(`${key}:${leaves(m) ? m.link : m.kind}`, { class: 'thumb ' + m.kind.replace('3d', 'model') }, { m }, COVER[m.kind])
+  : el('div', { class: 'thumb' }, absent(m, ABSENT[m.kind] ? m.kind : 'file'));
 
 /* ---------- documents ---------- */
 

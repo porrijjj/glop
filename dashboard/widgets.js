@@ -11,6 +11,7 @@ const ICONS = {
   refresh: 'M20 11.340a8 8 0 1 0-2.300 6.300M20 5.340v6h-6', search: 'm20 20-4.500-4.500M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z', down: 'm6 9 6 6 6-6', up: 'm6 15 6-6 6 6', table: 'M4 5.250h4M11 5.250h9M4 11.250h4M11 11.250h9M4 17.250h4M11 17.250h9', left: 'm15 6-6 6 6 6', right: 'm9 6 6 6-6 6', close: 'M6 6l12 12M18 6 6 18',
   play: 'M8 5.500v13l10.500-6.500z', pause: 'M8 5.500v13M16 5.500v13', stop: 'M6.500 6.500h11v11h-11z', details: 'M5 3h14v18H5zM8.500 8h7M8.500 12h7M8.500 16h4', comment: 'M20 5H4v11h4v4l5-4h7z', reset: 'M4 11.340a8 8 0 1 1 2.300 6.300M4 5.340v6h6',
   sliders: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5', shown: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z', hidden: 'M4 4l16 16M9.500 5.900A9 9 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-2.700 3.400M6 7.600A16 16 0 0 0 2.500 12S6 18.500 12 18.500a9 9 0 0 0 4-1', full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', fit: 'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M8 9h8v6H8z', actual: 'M5 8.500 7.500 7v10M16.500 8.500 19 7v10M12 10v.010M12 15v.010',
+  globe: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3c5 5.500 5 12.500 0 18M12 3c-5 5.500-5 12.500 0 18',
   file: 'M6 3h8l4 4v14H6zM14 3v4h4', info: 'M12 11v5M12 8v.010M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', passed: 'm8.500 12.300 2.500 2.500 4.500-5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', warning: 'M12 10v4M12 17v.010M12 4 3 20h18z', failed: 'M12 8v5M12 16v.010M8.300 3h7.400L21 8.300v7.400L15.700 21H8.300L3 15.700V8.300z', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', list: 'M4 5h16v14H4zM10 5v14M6.500 9h1M6.500 12h1M6.500 15h1', descending: 'M12 5v14M6.500 13.500 12 19l5.500-5.500', ascending: 'M12 19V5M6.500 10.500 12 5l5.500 5.500', target: 'M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5M18.500 12a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
 };
 glop.icon = (name, label) => {
@@ -75,10 +76,10 @@ glop.choose = ({ id, label, options, picked, set, end }) => {
     end ? [el('hr', { key: 'line' }), choice('end', 'menuitem', null, done(end.run), el('span', {}, end.name))] : null]);
 };
 
-/* One button for pointing at something and for what you pointed at. Empty, it is only the target, called `label`. `on` while you point, and pressing it stops. `says` is what you picked, which the button then holds until `clear`, called `off`. */
-glop.target = ({ label, on, says, run, clear, off }) => el('span', { class: 'target' },
-  el('button', { type: 'button', 'aria-pressed': String(!!on), 'aria-label': says ? `${says}, point at another spot` : label, title: [says, on ? 'Stop pointing (Esc)' : says ? 'Point at another spot' : label].filter(Boolean).join('\n'), onclick: run }, glop.icon('target'), says ? el('span', {}, says) : null),
-  says ? el('button', { type: 'button', 'aria-label': off, title: off, onclick: e => { e.currentTarget.previousSibling.focus(); clear(); } }, glop.icon('close')) : null);
+/* A button that is only an icon, called `label`, until it has a `value`. Then it holds that, with an X called `off` that runs `clear`. `on` says whether it is switched on, for one that can be, and `title` is what it says when you point at it, if that is not its label. */
+glop.held = ({ icon, label, title = label, on, value, run, clear, off }) => el('span', { class: 'held' },
+  el('button', { type: 'button', 'aria-pressed': on == null ? null : String(on), 'aria-label': value ? `${value}, ${label[0].toLowerCase()}${label.slice(1)}` : label, title: [value, title].filter(Boolean).join('\n'), onclick: run }, glop.icon(icon), value ? el('span', {}, value) : null),
+  value ? el('button', { type: 'button', 'aria-label': off, title: off, onclick: e => { e.currentTarget.previousSibling.focus(); clear(); } }, glop.icon('close')) : null);
 
 /* Pick one of a few. They are joined, so they read as one choice. Change what is picked with `node.pick(value)`. */
 glop.either = (label, options, picked, run) => {
@@ -292,6 +293,8 @@ glop.card = (ctx, record) => {
     (how.body || []).map(p => glop.widget(p, inner)), glop.slot('card', inner),
     glop.foot(glop.properties(collection, record, how.properties, record.at, stage && glop.chosen(stage, record)[0]?.name)));
 };
+/* In the place of a card, for an asset that something points to and the project does not have. */
+glop.lost = link => el('article', { key: link, class: 'card lost' }, el('h3', {}, link.replace('.assets/', '.')), el('div', { class: 'cover' }, glop.cover({ kind: 'no-asset' }, link)));
 /* Pills and dates, always together and always last. */
 glop.foot = (...rows) => rows.some(Boolean) ? el('div', { class: 'foot' }, rows) : null;
 glop.forked = record => `Forked from ${record.detail.fork.parent.name} at ${record.detail.fork.stageName}`;
