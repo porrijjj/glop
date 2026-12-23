@@ -61,6 +61,6 @@
     "text": {"type": "string", "pattern": "\\S"},
     "ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
     "files": {"description": "Files that show what it does, or what a good and a bad result look like.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/path"}},
-    "path": {"description": "From the folder this file is in.", "type": "string", "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\:]+$"}
+    "path": {"description": "Path starting from the folder this file is in.", "type": "string", "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\:]+$"}
   }
 }

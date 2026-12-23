@@ -11,7 +11,7 @@ import json
 import sys
 from pathlib import Path
 
-from boards import confirm_board
+from boards import confirm_board, saved_format
 from disk import write
 from find import walk
 from status import Invalid, read_json
@@ -26,7 +26,7 @@ def board_2(board):
 def convert(file):
     """Return whether the board had to change. A board that would still break a rule is left alone."""
     board = read_json(file)
-    if not isinstance(board, dict) or board.get("format") != 1:
+    if saved_format(board) != 1:
         confirm_board(board)
         return False
     try:
@@ -44,10 +44,12 @@ if __name__ == "__main__":
     place, failed = ap.parse_args().place, False
     if not place.exists():
         raise SystemExit(f"{place} does not exist")
+    place = place.resolve()
     for file in sorted(f for f in walk(place) if f.name == "board.json") if place.is_dir() else [place]:
+        folder = file.parent.name if file.parent in (place, place.parent) else file.parent.relative_to(place).as_posix()
         try:
-            print(file, "converted" if convert(file) else "already up to date", sep=": ")
+            print(folder, "converted" if convert(file) else "already up to date", sep=": ")
         except (Invalid, OSError) as e:
             failed = True
-            print(file, f"not converted. {e}", sep=": ")
+            print(folder, f"not converted - {'; '.join(str(e).splitlines())}", sep=": ")
     raise SystemExit(failed)

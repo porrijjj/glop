@@ -1,7 +1,17 @@
 """Read a board and the tasks in its folder. A task sits in the column someone put it in."""
 from datetime import date
 
-from status import Invalid, read_json, shape, unique
+from status import Invalid, read_json, shape, unique, validator
+
+FORMAT = validator("board").schema["properties"]["format"]["const"]
+OLDER = "saved in an earlier format. Run convert.py on the project to update it."
+NEWER = "saved in a newer format than this core knows. Update the core to read it."
+
+
+def saved_format(board):
+    """The number a board says it was saved in, or None when it says nothing that could be one."""
+    number = board.get("format") if isinstance(board, dict) else None
+    return number if type(number) is int and number > 0 else None
 
 
 def fits(prop, value):
@@ -18,6 +28,9 @@ def fits(prop, value):
 
 
 def confirm_board(board):
+    number = saved_format(board)
+    if number and number != FORMAT:  # nothing else in it can be judged by this format's rules
+        raise Invalid(OLDER if number < FORMAT else NEWER)
     shape("board", board)
     found = unique(board["columns"], "column") + unique(board.get("properties", []), "property")
     for p in board.get("properties", []):
