@@ -193,9 +193,13 @@ def sources(out):
 
 
 def runs_page(known):
-    """The newest page wins, whichever skill brought it. It also publishes everything that belongs to no skill."""
+    """The newest page wins, whichever skill brought it. It also publishes everything that belongs to no skill.
+
+    A core that no skill here uses any more is never run again, so it cannot keep the page.
+    """
     page = known["page"]
-    return not page or page["core"] == CORE.as_posix() or page["number"] < APP or not (Path(page["core"]) / "dashboard.py").is_file()
+    used = page and any(r["core"] == page["core"] and not r["used"] for r in known["extensions"].values())
+    return not used or page["core"] == CORE.as_posix() or page["number"] < APP or not (Path(page["core"]) / "dashboard.py").is_file()
 
 
 def drop_removed(out, known, used):
@@ -210,12 +214,7 @@ def drop_removed(out, known, used):
 
 
 def publish_all(project, out, uses):
-    known = sources(out)
-    first = runs_page(known)
-    if first:
-        install_app(out)
-        known["page"] = {"core": CORE.as_posix(), "number": APP}
-    shelf, notices = Shelf(out), []
+    known, shelf, notices = sources(out), Shelf(out), []
     for name in ("dashboard.json", ".glop/follow.json"):
         shelf.look(project / name)
     layout, used = {"format": 1}, None
@@ -227,20 +226,27 @@ def publish_all(project, out, uses):
     assets, boards, loose, more = find.find(project, shown)
     notices += more
 
-    extensions = []
-    for folder in dict.fromkeys(Path(p).resolve() for p in [*uses, *(used or [] if first else [])]):
-        for name in Extension.FILES:
-            shelf.look(folder / name)
-        try:
-            e = Extension(folder)
-            if e.id in [x.id for x in extensions]:
-                raise Invalid(f"{e.id} is already in use")
-            extensions.append(e)
-        except Invalid as problem:
-            notices.append(f"{folder.name} was left out. {problem}")
+    extensions = {}
+
+    def join(folders):
+        for folder in dict.fromkeys(Path(p).resolve() for p in folders):
+            for name in Extension.FILES:
+                shelf.look(folder / name)
+            try:
+                e = Extension(folder)
+                if extensions.setdefault(e.id, e).folder != folder:
+                    raise Invalid(f"{e.id} is already in use")
+                known["extensions"][e.id] = {"folder": folder.as_posix(), "used": folder in (used or ()), "core": CORE.as_posix()}
+            except Invalid as problem:
+                notices.append(f"{folder.name} was left out. {problem}")
     drop_removed(out, known, used)
-    known["extensions"] |= {e.id: {"folder": e.folder.as_posix(), "used": e.folder in (used or ()), "core": CORE.as_posix()} for e in extensions}
-    for e in extensions:
+    join(uses)
+    first = runs_page(known)
+    if first:
+        install_app(out)
+        known["page"] = {"core": CORE.as_posix(), "number": APP}
+        join(p for p in used or () if p not in [Path(u).resolve() for u in uses])
+    for e in extensions.values():
         publish_extension(e, assets, project, out, shelf)
 
     shown_areas, lost = {p.stem for p in (out / "feeds").glob("*.js")}, {}
