@@ -111,29 +111,33 @@ With no setup, each skill brings a page and each board gets a tab. To arrange yo
 ~~~json
 {"format": 1, "name": "My game", "pages": [
   {"id": "today", "name": "Today", "tabs": [
-    {"id": "to-review", "name": "To review", "view": "browse", "data": "sounds.assets", "filter": {"status": "in review"}, "sort": "-at"},
-    {"id": "due", "name": "Due", "view": "list", "data": "tasks", "filter": {"board/column": ["props/making", "release/doing"]}, "sort": "due"},
-    {"id": "news", "name": "News", "view": "log", "data": "activity", "choose": ["source", "kind"]}]},
+    {"id": "to-review", "name": "To review", "views": ["list", "grid"], "data": "sounds.assets", "filter": {"status": "in review"}, "sort": "-at"},
+    {"id": "due", "name": "Due", "views": ["table"], "data": "tasks", "filter": {"board/column": ["props/making", "release/doing"]}, "sort": "due"},
+    {"id": "news", "name": "News", "views": ["timeline"], "data": "activity", "choose": ["source", "kind"]}]},
   "sounds", "tasks"]}
 ~~~
 
-A page given by name, like `"tasks"` above, is one that a skill or the core supplies. A tab shows one view. With `board` and `tasks` it shows one board, named in its `filter`.
+A page given by name, like `"tasks"` above, is one that a skill or the core supplies.
 
-A `filter` names any property of a record. Tasks also have `board/column`, because two boards can use one column id for different things.
+A tab shows the records of one collection. `views` lists the ways to look at them, one at a time: the tab starts with the first, and more than one shows a switch.
+
+| View | Shows | Good for |
+|---|---|---|
+| `list` | Records down the left side, the open one beside them | Working through them one by one |
+| `grid` | Cards | Finding something by look |
+| `table` | Rows with columns, sorted by a click on a column heading | Comparing many |
+| `board` | Cards in columns, made from any property with choices | Seeing where work stands |
+| `timeline` | What happened, day by day, newest first | Activity, and nothing else |
+
+With `tasks`, `board` shows exactly one board, named in the tab's `filter`. A click on a record opens it in the list when the tab has one, and in a popup when it doesn't.
+
+`filter` names any property, and `choose` the ones people can filter by. Tasks also have `board/column`, because two boards can use one column id for different things. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. `at` is when a record last changed, and `created` when it first showed up.
 
 | Data | What it holds |
 |---|---|
 | `AREA.assets`, `AREA.validations`, `AREA.tools` | What one skill publishes |
 | `tasks` | Every task |
 | `activity`, `AREA.activity`, `tasks.activity` | Everything that happened, or one source of it |
-
-| View | Shows records as |
-|---|---|
-| `cards` | A grid of cards |
-| `board` | Columns made from any property with choices |
-| `list` | Rows |
-| `browse` | A list at the side, beside the asset you are working on |
-| `log` | What happened, day by day, newest first |
 
 ### Extend it
 
@@ -142,7 +146,7 @@ A skill, or any folder a project lists under `use`, can add to the dashboard. St
 | File in the extension | Adds |
 |---|---|
 | `dashboard/layout.json` | Pages, and an `id` when there is no `area.json` |
-| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.media(path)` prepares a file to be shown |
+| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.media(path)` prepares a file to be shown. A table shows the properties in the order you list them |
 | `dashboard/views.js` | Views and widgets |
 | `dashboard/views.css` | Styles for those only |
 
@@ -158,7 +162,7 @@ Every view says which kind it is. `work` is for views you scan or work in, and u
 
 Put content first and small facts last, as the built-in views do: title, words, picture or player, then the status, pills and dates at the bottom.
 
-An extension's names start with its id, as in `sounds.mixer`. It cannot replace anything of the core's or another extension's, and its widgets fill slots only on its own records. If one breaks, only its own place says so.
+An extension's names start with its id, so a tab asks for the view above with `"views": ["sounds.mixer"]`. It cannot replace anything of the core's or another extension's, and its widgets fill slots only on its own records. If one breaks, only its own place says so.
 
 ## License
 

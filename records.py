@@ -239,6 +239,7 @@ def event(owner, n, at, name, kind, by=None, about=None, files=None, tone="plain
             **({"about": about} if about else {}), **({"files": files} if files else {})}
 
 
+DATES = [prop("Updated", "date", id="at"), prop("Created", "date", id="created")]  # every record keeps these itself
 KINDS = [{"id": k, "name": n} for k, n in (("moved", "Status change"), ("updated", "File update"), ("plan", "Plan change"), ("comment", "Comment"), ("note", "Note"))]
 EVENT_PROPERTIES = [prop("Event", "choice", KINDS, id="kind", all="All activity"), prop("By")]
 
@@ -326,10 +327,10 @@ def area_collections(area, folder, found, shelf):
         logs.append((f"{prefix}.assets", row, {}, row["activity"]))
     link_forks(rows)
     stages = [{"id": s["id"], "name": s["name"], "types": [t["id"] for t in area["types"] if s["id"] in t["stages"]]} for s in area["stages"]]
-    kinds = [prop("Type", "choice", area["types"]), prop("Tag", "choice", area["tags"], id="tags")]
+    kinds = [prop("Type", "choice", area["types"]), prop("Tags", "choice", area["tags"])]
     assets = {"name": "Assets", "type": "asset", "records": rows, "properties": [
-        *kinds, prop("Status", "choice", STATUSES), prop("Stage", "choice", stages), prop("Approved", "share"),
-        prop("Comments", "number")]}
+        prop("Status", "choice", STATUSES), *kinds, prop("Stage", "choice", stages), prop("Progress", "share", id="approved"),
+        prop("Comments", "number"), *DATES]}
 
     def listed(name, type_, items, about, extra, also):
         rows = []
@@ -413,5 +414,5 @@ def board_collections(project, found, shelf):
         if p["kind"] != "choice":
             p.pop("choices", None)
     which = prop("Board", "choice", boards)
-    tasks = {"name": "Tasks", "type": "task", "records": rows, "properties": [prop("Column", "choice", columns.values()), which, *props.values()]}
+    tasks = {"name": "Tasks", "type": "task", "records": rows, "properties": [prop("Column", "choice", columns.values()), *props.values(), which, *DATES]}
     return {"tasks": tasks, "tasks.activity": log_of("Tasks", logs, [which])}, boards, notices
