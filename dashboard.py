@@ -78,7 +78,7 @@ class Extension:
         def tab(name, icon, data, **more):
             return {"id": name.lower(), "name": name, "icon": icon, "data": f"{self.id}.{data}", **more}
         return [{"id": self.id, "name": self.name, "icon": "shapes", "tabs": [
-            tab("Assets", "shapes", "assets", choose=["type", "tags"], sort="-at"),
+            tab("Assets", "shapes", "assets", choose=["status", "type", "tags"], sort="-at"),
             tab("Activity", "clock", "activity", choose=["kind"]),
             tab("Validations", "check", "validations", choose=["type", "tags", "stages"]),
             tab("Tools", "wrench", "tools", choose=["type", "tags", "stages"])]}]

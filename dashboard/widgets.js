@@ -42,6 +42,26 @@ glop.edge.kept = name => { const size = glop.lasting.get('size:' + name, null); 
 /* The way back, with the name of what it goes back to. `to` is an address or what to do. */
 glop.back = (name, to) => { const says = name ? `Back to ${name}` : 'Back', does = typeof to === 'function'; return el(does ? 'button' : 'a', { key: 'back', class: 'button plain back', ...does ? { type: 'button', onclick: to } : { href: to }, title: says, 'aria-label': says }, glop.icon('left'), el('span', {}, name || 'Back')); };
 
+/* A filter: a menu to tick any of `options` in, which stays open until Escape or a click outside. `every` is what it says without a tick, `kinds` names several of them, and `picked` holds the ids of the ticked ones, which `set` changes. A group is only a shortcut: it ticks its choices in place of what was ticked. `names` are all it could ever say, so it keeps one width. */
+glop.picks = ({ id, label, every, kinds, options, groups = [], picked, set, names, off }) => {
+  const on = options.filter(o => picked.includes(o.id)), group = groups.find(g => g.choices.length === picked.length && g.choices.every(c => picked.includes(c)));
+  const says = !picked.length ? every : group ? group.name : on.length === 1 ? on[0].name : `${on.length} ${kinds}`;
+  const row = (key, role, checked, run, ...inside) => el('button', { key, type: 'button', role, tabindex: -1, 'aria-checked': checked == null ? null : String(checked), onclick: run }, inside, checked ? glop.icon('check') : null);
+  const walk = e => {
+    const rows = [...e.currentTarget.querySelectorAll('button')], at = rows.indexOf(document.activeElement), to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[e.key];
+    if (e.key === 'Tab') e.currentTarget.hidePopover();
+    else if (to != null) { e.preventDefault(); rows.at(to % rows.length).focus(); }
+    else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey) [...rows.slice(at + 1), ...rows].find(r => r.innerText.toLowerCase().startsWith(e.key.toLowerCase()))?.focus();
+  };
+  return el('span', { key: id, class: 'filter', 'data-choices': [every, ...names, ...groups.map(g => g.name), `${options.length} ${kinds}`].join('\n') },
+    el('button', { type: 'button', class: 'pick', 'aria-label': `${label}: ${says}`, 'aria-haspopup': 'menu', popovertarget: id, disabled: off, onkeydown: e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); document.getElementById(id).showPopover({ source: e.currentTarget }); } } }, el('span', {}, says)),
+    el('div', { id, class: 'picks', popover: 'auto', role: 'menu', 'aria-label': label, onkeydown: walk, ontoggle: e => { if (e.newState === 'open') (e.currentTarget.querySelector('[aria-checked=true]') || e.currentTarget.firstChild).focus(); } },
+      row('all', 'menuitemcheckbox', !picked.length, () => set(() => []), el('span', {}, every)),
+      groups.map(g => row('group:' + g.id, 'menuitem', null, () => set(() => g.choices), el('span', {}, g.name), el('span', { class: 'dots' }, g.tones.map(t => el('i', { class: 'status ' + t }))))),
+      groups.length ? el('hr', { key: 'line' }) : null,
+      options.map(o => row('choice:' + o.id, 'menuitemcheckbox', picked.includes(o.id), () => set(now => now.includes(o.id) ? now.filter(id => id !== o.id) : [...now, o.id]), el('span', { class: o.tone ? 'status ' + o.tone : null }, o.name)))));
+};
+
 /* Pick one of a few. They are joined, so they read as one choice. Change what is picked with `node.pick(value)`. */
 glop.either = (label, options, picked, run) => {
   const buttons = options.map(o => { const { id, name, icon } = o.id ? o : { id: o, name: o }; return el('button', { type: 'button', value: id, title: icon ? name : null, 'aria-label': icon ? name : null, onclick: () => { node.pick(id); run(id); } }, icon ? glop.icon(icon) : name); });

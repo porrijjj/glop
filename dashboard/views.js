@@ -39,27 +39,30 @@ function sorted(ctx, columns) {
 /* What every view of a tab is given: the records left after search and filters, in order, and the toolbar that says so. It is the same bar in the same place whichever view is under it, and a tab with several views has the switch at its end.
    A choice says which `types` it goes with, so choosing a type leaves only the tags and stages that do, and lets go of any other that was chosen. */
 glop.narrow = (ctx, shown) => {
-  const { key, tab, collection, rows } = ctx, mine = glop.memory(key), picks = Object.fromEntries(Object.entries(mine.picks || {}).filter(([, v]) => v)), log = collection.type === 'event', hint = log ? 'Filter activity' : `Find ${/^[aeiou]/.test(one(collection)) ? 'an' : 'a'} ${one(collection)}`;
+  const { key, tab, collection, rows } = ctx, mine = glop.memory(key), picks = mine.picks || {}, picked = p => picks[p.id] || [], log = collection.type === 'event', hint = log ? 'Filter activity' : `Find ${/^[aeiou]/.test(one(collection)) ? 'an' : 'a'} ${one(collection)}`;
   const words = (mine.search || '').toLowerCase().split(/\s+/).filter(Boolean);
   const said = r => [r.name, r.about, ...collection.properties.map(p => p.kind === 'choice' ? glop.chosen(p, r).map(c => c.name) : r.properties[p.id])].join(' ').toLowerCase();
-  const found = rows.filter(r => Object.entries(picks).every(([k, v]) => holds(r, k, v)) && words.every(w => said(r).includes(w)));
   /* A project can ask for a filter this collection does not have. */
-  const filters = (tab.choose || []).map(id => collection.properties.find(p => p.id === id)).filter(Boolean), used = p => (p.choices || []).filter(c => rows.some(r => holds(r, p.id, c.id)));
-  const fits = (p, type) => used(p).filter(c => p.id === 'type' || !type || (!c.types || c.types.includes(type)) && rows.some(r => holds(r, p.id, c.id) && (!('type' in r.properties) || holds(r, 'type', type))));
-  const pick = (id, v) => { const next = { ...picks, [id]: v }; for (const p of filters) if (next[p.id] && !fits(p, next.type).some(c => c.id === next[p.id])) next[p.id] = ''; glop.remember(key, { picks: next }); };
+  const filters = (tab.choose || []).map(id => collection.properties.find(p => p.id === id)).filter(Boolean), stands = p => glop.isStatus(collection, p);
+  const options = p => [...p.choices || [], ...stands(p) ? [glop.INVALID] : []], is = (r, p, c) => c === glop.INVALID ? glop.hidden(p, r) : holds(r, p.id, c.id), used = p => options(p).filter(c => rows.some(r => is(r, p, c)));
+  const any = (r, p, ids) => !ids.length || options(p).some(c => ids.includes(c.id) && is(r, p, c));
+  const found = rows.filter(r => filters.every(p => any(r, p, picked(p))) && words.every(w => said(r).includes(w)));
+  const type = filters.find(p => p.id === 'type'), fits = (p, types) => used(p).filter(c => p === type || !types.length || !c.types || c.types.some(t => types.includes(t)) && rows.some(r => is(r, p, c) && any(r, type, types)));
+  const pick = (p, change) => { const now = glop.memory(key).picks || {}, next = { ...now, [p.id]: change(now[p.id] || []) }, types = next.type || []; for (const o of filters) next[o.id] = (next[o.id] || []).filter(id => !options(o).find(c => c.id === id)?.types || fits(o, types).some(c => c.id === id)); glop.remember(key, { picks: next }); };
   const columns = log || !rows.length ? [] : columnsOf(ctx), sort = columns.length ? sorted(ctx, columns) : null, views = glop.views(tab);
   const change = to => { glop.lasting.set('view:' + key, to); if (to !== 'list') glop.go({ on: null, step: null, sub: null }); };
   const bar = el('div', { key: 'toolbar', class: 'toolbar' },
     el('label', { class: 'search' }, icon('search'), el('input', { type: 'search', placeholder: hint, 'aria-label': hint, value: mine.search || '', oninput: e => glop.remember(key, { search: e.target.value }) })),
     filters.map(p => {
-      const all = used(p), here = fits(p, picks.type), named = p.name.toLowerCase(), every = p.all || `All ${/[^su]s$/.test(named) ? named : many(named)}`;
-      if (all.length < 2 && !picks[p.id]) return null;
-      return filter(chosen(p.name, picks[p.id] || '', [['', every], ...(p.choices || []).filter(c => here.includes(c) || c.id === picks[p.id]).map(c => [c.id, c.name])], v => pick(p.id, v), !here.length && !picks[p.id]), [every, ...all.map(c => c.name)]);
+      const all = used(p), here = fits(p, picks.type || []), named = p.name.toLowerCase(), kinds = /[^su]s$/.test(named) ? named : many(named), tone = c => stands(p) ? c : { ...c, tone: null };
+      if (all.length < 2 && !picked(p).length) return null;
+      return glop.picks({ id: `pick:${key}/${p.id}`, label: p.name, every: p.all || `All ${kinds}`, kinds, options: options(p).filter(c => here.includes(c) || picked(p).includes(c.id)).map(tone), groups: (p.groups || []).filter(g => all.some(c => g.choices.includes(c.id))).map(g => ({ ...g, tones: [...new Set(options(p).filter(c => g.choices.includes(c.id)).map(c => tone(c).tone).filter(Boolean))] })),
+        picked: picked(p), set: change => pick(p, change), names: options(p).filter(c => all.includes(c) || p.groups?.some(g => g.choices.includes(c.id))).map(c => c.name), off: !here.length && !picked(p).length });
     }), sort?.controls,
     el('span', { class: 'count', role: 'status' }, `${found.length === rows.length ? '' : `${found.length} of `}${rows.length} ${log ? (rows.length === 1 ? 'event' : 'events') : rows.length === 1 ? one(collection) : many(one(collection))}`),
     views.length > 1 ? glop.either('View', views, shown, change) : null);
   const none = found.length ? null : el('p', { class: 'empty' }, !rows.length ? log ? 'No activity yet.' : `No ${many(one(collection))} yet.`
-    : log ? 'No matching activity.' : picks.type && Object.keys(picks).length === 1 && !words.length ? `No ${many(one(collection))} of this type.` : `No matching ${many(one(collection))}.`);
+    : log ? 'No matching activity.' : type && picked(type).length === 1 && filters.every(p => p === type || !picked(p).length) && !words.length ? `No ${many(one(collection))} of this type.` : `No matching ${many(one(collection))}.`);
   return { bar, none, sort, columns, rows: sort ? sort.rows(found) : found, pictured: rows.some(r => r.cover) };
 };
 /* The groups a tab asks for, in the order of its choices, and what fits none of them last. */

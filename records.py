@@ -16,6 +16,9 @@ from media import linked
 from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, key, line_endings_changed, listed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, worst
 
 TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "ready": "blue", "waiting": "plain", "approved": "green"}
+# Statuses people look for together: ticking one of these in a filter ticks its choices. `invalid` is a record with a problem that hides its status.
+GROUPS = [{"id": "not-approved", "name": "Not approved", "choices": [*(s for s in TONES if s != "approved"), "invalid"]},
+          {"id": "to-work-on", "name": "To work on", "choices": ["needs changes", "ready"]}, {"id": "to-review", "name": "To review", "choices": ["in review", "changed"]}]
 PICTURE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")  # ![what it shows](picture.png), as the page reads it
 SHELF = re.compile(r"^```[ \t]*files[ \t]*\n(.*?)(?:^```|\Z)", re.MULTILINE | re.DOTALL)  # a file shelf in the text, one [name](path) on each line
 LINE = re.compile(r"^[ \t]*\[[^\]]*\]\(([^)]+)\)[ \t]*$", re.MULTILINE)
@@ -26,8 +29,8 @@ def choices(rows):
     return [{k: r[k] for k in ("id", "name", "tone", "types") if k in r} for r in rows]
 
 
-def prop(name, kind="text", of=None, id=None, all=None):
-    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {})}
+def prop(name, kind="text", of=None, id=None, all=None, groups=None):
+    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {}), **({"groups": groups} if groups else {})}
 
 
 STATUSES = [{"id": s, "name": s.capitalize(), "tone": t} for s, t in TONES.items()]
@@ -330,7 +333,7 @@ def area_collections(area, folder, found, shelf):
     stages = [{"id": s["id"], "name": s["name"], "types": [t["id"] for t in area["types"] if s["id"] in t["stages"]]} for s in area["stages"]]
     kinds = [prop("Type", "choice", area["types"]), prop("Tags", "choice", area["tags"])]
     assets = {"name": "Assets", "type": "asset", "records": rows, "properties": [
-        prop("Status", "choice", STATUSES), *kinds, prop("Stage", "choice", stages), prop("Progress", "share", id="approved"),
+        prop("Status", "choice", STATUSES, groups=GROUPS), *kinds, prop("Stage", "choice", stages), prop("Progress", "share", id="approved"),
         prop("Comments", "number"), *DATES]}
 
     info = Info([entry(f) for r in area["validations"] + area["tools"] for f in r.get("files", [])], area.get("file_properties", []))

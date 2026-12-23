@@ -199,7 +199,7 @@ function resume(d) {
 }
 /* Escape first puts away what is open inside, each with an `onshut` of its own, and only then the popup. An open menu and the whole screen take it before this. */
 addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || document.fullscreenElement || e.target.closest?.('select, option')?.matches(':is(option, :open)')) return;
+  if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || document.fullscreenElement || e.target.closest?.('select, option')?.matches(':is(option, :open)') || document.querySelector(':popover-open')) return;
   const top = document.querySelector('dialog'), small = [...(top || document.querySelector('main') || document).querySelectorAll('*')].findLast(n => n.onshut);
   if (!small && !top) return;
   e.preventDefault(); if (small) small.onshut(); else glop.close();
