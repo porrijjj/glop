@@ -376,7 +376,7 @@ def board_collections(project, found, shelf):
         except Invalid as e:
             notices.append(f"Skipped board in {place}: {e}")
             continue
-        notices += [f"Task {k} on {board['name']} breaks a rule: {t}" for k, t in tasks.items() if isinstance(t, Invalid)]
+        notices += [f"Invalid task {k} on {board['name']}: {t}" for k, t in tasks.items() if isinstance(t, Invalid)]
         if any(b["id"] == board["id"] for b in boards):
             notices.append(f"Duplicate board ID {board['id']}. Skipped board in {place}.")
             continue
