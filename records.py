@@ -7,7 +7,7 @@ import activity
 import comments
 from boards import read_board
 from disk import when
-from status import Invalid, file_problems, key, read_json, shape, status
+from status import Invalid, file_problems, key, line_endings_changed, only_line_endings, read_json, shape, status
 
 TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "ready": "blue", "waiting": "plain", "approved": "green"}
 NEWEST = 200
@@ -34,14 +34,16 @@ def files(shelf, folder, rows):
 
 
 def on_disk(asset, folder, shelf):
-    """The asset as its files are now, so an edit after submission counts as a change."""
-    now = copy.deepcopy(asset)
+    """The asset as its files are now, so an edit after submission counts as a change. Also names those where only Git changed the line endings."""
+    now, found = copy.deepcopy(asset), []
     for s in now["steps"]:
         for f in s.get("files", []):
             path = folder / f["path"]
             if path.is_file():
-                f["sha256"] = shelf.digest(path)
-    return now
+                recorded, f["sha256"] = f["sha256"], shelf.digest(path)
+                if recorded != f["sha256"] and only_line_endings(path, recorded):
+                    found.append(line_endings_changed(key(s), f["path"]))
+    return now, found
 
 
 def changed(shelf, asset, file):
@@ -76,7 +78,7 @@ def asset_record(area, asset, file, home, shelf, record_id):
     now, steps, notes, log = {}, None, [], []
     try:
         shape("asset", asset)
-        now = on_disk(asset, folder, shelf)
+        now, row["problems"] = on_disk(asset, folder, shelf)
         steps = status(area, now)
         row["problems"] += file_problems(now, folder, shelf.digest)
     except Invalid as e:

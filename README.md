@@ -29,6 +29,12 @@ python status.py AREA.json ASSET.json --files FOLDER
 python fork.py AREA.json ASSET.json STAGE NEW_FOLDER    # try something different from one stage onward
 ~~~
 
+Git can change line endings when it checks files out, and then an approved file counts as changed. In a project that uses Git, name the folders your assets are in, in `.gitattributes`, before you save the first one:
+
+~~~
+art/** -text
+~~~
+
 A **fork** keeps every approved step before that stage, fixed, and starts the rest empty. Later changes to the original never reach it.
 
 ## Comments

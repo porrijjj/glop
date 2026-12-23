@@ -172,6 +172,19 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
+def only_line_endings(path, recorded):
+    """Whether this text would be the recorded file if its lines ended the other way. Git can change them on the way."""
+    data = path.read_bytes()
+    if b"\0" in data[:8000]:  # not text, so Git leaves it alone
+        return False
+    lines = data.replace(b"\r\n", b"\n")
+    return recorded in [sha256(d).hexdigest() for d in (lines, lines.replace(b"\n", b"\r\n"))]
+
+
+def line_endings_changed(at, path):
+    return f"{at}: only the line endings of {path} changed. Mark its folder -text in .gitattributes, then check it out from Git again"
+
+
 def file_problems(asset, root, digest=digest):
     root = Path(root).resolve()
     for s in asset["steps"]:
@@ -180,7 +193,7 @@ def file_problems(asset, root, digest=digest):
             if not path.is_file():
                 yield f"{key(s)}: missing {f['path']}"
             elif digest(path) != f["sha256"]:
-                yield f"{key(s)}: {f['path']} is not the recorded file"
+                yield line_endings_changed(key(s), f["path"]) if only_line_endings(path, f["sha256"]) else f"{key(s)}: {f['path']} is not the recorded file"
 
 
 def fork_problems(area, asset, out):
