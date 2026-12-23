@@ -108,20 +108,21 @@ add.view('timeline', ({ key, rows, none }) => {
 }, { kind: 'read', name: 'Timeline', icon: 'clock' });
 
 /* The records down the left side and the open one beside them. The edge between them can be dragged. In a narrow window there is room for one of the two, so an open record takes the place of the list and has a way back. */
-const slim = matchMedia('(max-width: 820px)');
-slim.onchange = () => glop.draw();
+const SLIM = 820, room = new Map(), slim = key => (room.get(key) ?? innerWidth) <= SLIM;
+/* Tells how wide the box of a list is, which need not be the window. */
+const measured = key => glop.still('room', { class: 'room-of' }, {}, node => { const o = new ResizeObserver(([e]) => { const was = slim(key); room.set(key, e.contentRect.width); if (was !== slim(key)) glop.draw(); }); o.observe(node); return { update() {}, end: () => o.disconnect() }; });
 /* A link can lead to a record far down the list, so another open one brings its row into view. Otherwise the list stays where you put it. */
 const followed = new Map(), follow = () => {
   const row = document.querySelector('.side li:has([aria-current])'), list = row?.closest('.along'), a = row?.getBoundingClientRect(), b = list?.getBoundingClientRect(), off = row && (a.top + a.bottom) / 2;
   if (row && (off < b.top || off > b.bottom)) list.scrollTop += off - (b.top + b.bottom) / 2;
 };
 add.view('list', ctx => {
-  const { collection, sort } = ctx, narrow = slim.matches, place = glop.place(), all = glop.collection(ctx.data).records;
+  const { collection, sort } = ctx, narrow = slim(ctx.key), place = glop.place(), all = glop.collection(ctx.data).records;
   const record = all.find(r => r.id === place.on) || (narrow ? null : ctx.rows[0]);
   if (record && !narrow && followed.get(ctx.key) !== record.id) { followed.set(ctx.key, record.id); queueMicrotask(follow); }
   if (record && ctx.key === glop.here) glop.main(`${ctx.data}/${record.id}`);
   const back = narrow ? glop.back(collection.name, glop.address({ page: place.page, tab: place.tab })) : null;
-  return el('div', { class: 'list' + (narrow ? ' narrow' : ''), style: glop.edge.kept('list') },
+  return el('div', { class: 'list' + (narrow ? ' narrow' : ''), style: glop.edge.kept('list') }, measured(ctx.key),
     narrow && record ? null : el('nav', { key: 'side', class: 'side', 'aria-label': collection.name }, el('div', { class: 'along', 'data-place': ctx.key + '/along' }, ctx.none,
       parts(ctx, rows => el('ul', {}, rows.map(r => glop.listRow(ctx, r, r === record, sort.value(r)))))), narrow ? null : glop.edge('list', 'Resize list')),
     record ? glop.detail({ name: ctx.data, collection, record, link: `${ctx.data}/${record.id}` }, glop.inside(null, { on: record.id }), { back }) : null);
