@@ -55,14 +55,33 @@ add.view('log', ctx => {
     found.length > shown ? el('button', { type: 'button', onclick: () => glop.remember(ctx.key, { more: shown + 100 }) }, 'Show older') : null);
 });
 
-/* A list beside the one you are working on. */
+/* The list beside an open record. Its edge can be dragged, and it folds to a strip of pictures. In a narrow window it starts folded and opens over the record. */
+const slim = matchMedia('(max-width: 820px)'), LIST = 'list', NARROWEST = 180;
+slim.onchange = () => glop.draw();
+const list = change => change ? glop.lasting.set(LIST, { ...list(), ...change }) : glop.lasting.get(LIST, {});
+let openOver = null;  // the panel whose list lies over its record
+const openList = key => { openOver = key; glop.draw(); };
+document.addEventListener('pointerdown', e => { if (openOver && !e.target.closest('.side')) openList(null); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && openOver) openList(null); });
+function edge() {
+  const set = (node, w) => node.closest('.browse').style.setProperty('--list', w + 'px'), wide = node => node.closest('.side').offsetWidth, most = node => node.closest('.browse').clientWidth / 2;
+  const keep = (node, w) => w < NARROWEST - 40 ? list({ folded: true }) : list({ width: Math.round(Math.max(NARROWEST, Math.min(most(node), w))) });
+  return el('div', { class: 'edge', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize list', title: 'Resize list', tabindex: 0,
+    onpointerdown: e => { if (e.button) return; e.preventDefault(); const n = e.currentTarget; n.setPointerCapture(e.pointerId); n._from = wide(n) - e.clientX; },
+    onpointermove: e => { const n = e.currentTarget; if (n.hasPointerCapture(e.pointerId)) set(n, n._from + e.clientX); },
+    onpointerup: e => { const n = e.currentTarget; if (n.hasPointerCapture(e.pointerId)) keep(n, n._from + e.clientX); },
+    ondblclick: () => list({ width: null }),
+    onkeydown: e => { const way = { ArrowLeft: -20, ArrowRight: 20 }[e.key]; if (way) { e.preventDefault(); keep(e.currentTarget, wide(e.currentTarget) + way); } } });
+}
 add.view('browse', ctx => {
-  const { found, bar } = narrow(ctx), at = 'on-' + ctx.panel.id, place = glop.place();
+  const { found, bar } = narrow(ctx), { width, folded } = list(), over = slim.matches, open = over ? openOver === ctx.key : !folded, at = 'on-' + ctx.panel.id, place = glop.place();
   const record = ctx.rows.find(r => r.id === place[at]) || found[0];
-  return el('div', { class: 'browse' },
-    el('nav', { class: 'side', 'aria-label': ctx.collection.name }, bar, none(ctx, found), el('ul', {}, found.map(r => el('li', { key: r.id }, el('a', { href: glop.address({ ...place, [at]: r.id, step: keepStep(record, r, place.step) }), 'aria-current': r === record ? 'true' : null },
-      r.cover ? glop.cover(r.cover, 'side:' + r.id) : el('div', { class: 'thumb' }), el('span', { class: 'name' }, r.name, r.detail?.fork ? icon('fork', `Forked from ${r.detail.fork.parent.name}`) : null),
-      r.problems?.length ? el('span', { class: 'bad' }, icon('failed', 'Breaks a rule')) : null, r.properties.approved != null ? el('span', { class: 'share-text', title: 'Steps approved' }, Math.round(r.properties.approved * 100) + '%') : null))))),
+  const says = open ? 'Collapse list' : 'Expand list';
+  bar.append(el('button', { type: 'button', class: 'plain fold', title: says, 'aria-label': says, 'aria-expanded': String(open), onclick: () => over ? openList(open ? null : ctx.key) : list({ folded: open }) }, icon('side')));
+  return el('div', { class: 'browse' + (open ? '' : ' folded') + (over ? ' atop' : ''), style: width ? `--list:${width}px` : null },
+    el('nav', { class: 'side', 'aria-label': ctx.collection.name }, el('div', { class: 'sheet' }, bar, none(ctx, found), el('ul', { 'data-place': ctx.key + '/list' }, found.map(r => el('li', { key: r.id }, el('a', { href: glop.address({ ...place, [at]: r.id, step: keepStep(record, r, place.step) }), 'aria-current': r === record ? 'true' : null, title: open ? null : r.name, onclick: () => { openOver = null; } },
+      r.cover ? glop.cover(r.cover, 'side:' + r.id) : el('div', { class: 'thumb' }, el('b', {}, r.name.trim()[0])), el('span', { class: 'name' }, r.name, r.detail?.fork ? icon('fork', `Forked from ${r.detail.fork.parent.name}`) : null),
+      r.problems?.length ? el('span', { class: 'bad' }, icon('failed', 'Breaks a rule')) : null, r.properties.approved != null ? el('span', { class: 'share-text', title: 'Steps approved' }, Math.round(r.properties.approved * 100) + '%') : null))))), open && !over ? edge() : null),
     record ? glop.detail({ name: ctx.data, collection: ctx.collection, record, link: `${ctx.data}/${record.id}` }, '') : null);
 });
 /* Moving to another asset stays on the same step when it has one, so alternatives are easy to flick through. */

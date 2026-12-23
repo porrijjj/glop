@@ -319,7 +319,7 @@ function viewer(node, state) {
   folded();
   const broken = each(state).map((s, i) => careful(state.pair ? stages[i].node : node, s.m));  // alone, its controls go too
   /* A page can hold many models, so each one loads as you come near it. */
-  const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { eye.disconnect(); stages.forEach(s => s.start()); } }, { rootMargin: '300px' });
+  const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { eye.disconnect(); stages.forEach(s => s.start()); } }, { scrollMargin: '300px' });
   eye.observe(node);
   return { reset, update(s) { each(s).forEach((x, i) => stages[i].update(x)); bar.update(s); pair?.draw(); folded(); }, end() { ended = true; eye.disconnect(); stages.forEach(s => s.end()); } };
 }
@@ -464,7 +464,7 @@ const COVER = {
     /* The picture lies above the card's own link so it can be dragged. A plain click still opens the card, in a new tab if asked. */
     c.onpointerdown = e => { down = [e.clientX, e.clientY]; };
     c.onclick = e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; c.closest('.card, .tile')?.querySelector('h3 a, .open')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey })); };
-    const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { eye.disconnect(); draw(); } }, { rootMargin: '200px' });
+    const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { eye.disconnect(); draw(); } }, { scrollMargin: '200px' });
     eye.observe(node); node.prepend(c); node.append(sign);
     return { update: s => { if (s.m.sha256 !== m.sha256) { m = s.m; draw(); } }, end: () => { eye.disconnect(); clearTimeout(wait); stop?.(); } };
   },
