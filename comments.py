@@ -2,6 +2,7 @@
 
 python comments.py ASSET.json                        open comments, and where each one points
 python comments.py ASSET.json add [--by NAME]        save comments and answers copied from the dashboard, read from standard input
+                                                     text that names another asset is refused
 python comments.py ASSET.json reply ID TEXT --by NAME
 python comments.py ASSET.json resolve ID TEXT --by NAME    say what changed
 python comments.py ASSET.json reopen ID TEXT --by NAME
@@ -10,13 +11,16 @@ Comments never change a step's status. Only a review does.
 """
 import argparse
 import json
+import re
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
-from disk import when, write
+from disk import alone, when, write
 from status import Invalid, digest, key, read_json, shape, unique
 
 ANSWERS = ("reply", "resolve", "reopen")
+OPENING = re.compile(r"[\[{]")
 
 
 def read(asset_file):
@@ -41,18 +45,33 @@ def save(asset_file, rows):
     write(Path(asset_file).with_name("comments.json"), json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
 
 
+@contextmanager
+def changing(asset_file):
+    """The comments, while nobody else can change them. It holds the asset's own file, so nothing extra is left beside it."""
+    if not Path(asset_file).is_file():
+        raise Invalid(f"there is no {asset_file}")
+    with alone(asset_file):
+        yield read(asset_file)
+
+
 def pasted(text):
-    """The comments and answers inside whatever was copied. Words around them may hold brackets too."""
-    out, at, reader = [], text.find("["), json.JSONDecoder()
-    while at >= 0:
-        end = at + 1
+    """The comments and answers inside whatever was copied. Words around them may hold brackets too.
+
+    The dashboard copies {"asset": "AREA.ASSET", "comments": [...]} for each asset. Every row then says which asset it is for.
+    A list by itself names none, so it is for the asset it is added to.
+    """
+    out, at, reader = [], 0, json.JSONDecoder()
+    while start := OPENING.search(text, at):
+        at = start.end()
         try:
-            rows, stop = reader.raw_decode(text, at)
-            if rows and all(isinstance(r, dict) and isinstance(r.get("id"), str) for r in rows):
-                out, end = out + rows, stop
+            found, stop = reader.raw_decode(text, start.start())
         except ValueError:
-            pass
-        at = text.find("[", end)
+            continue
+        named = isinstance(found, dict) and "asset" in found
+        rows = found.get("comments") if named else found
+        if rows and isinstance(rows, list) and all(isinstance(r, dict) and isinstance(r.get("id"), str) for r in rows):
+            out += [{**r, "asset": found["asset"]} if named else r for r in rows]
+            at = stop
     if not out:
         raise Invalid("no comments found in that text")
     return out
@@ -75,9 +94,21 @@ def apply(comment, what, words):
 
 def add(asset_file, new, by):
     """Save pasted comments and answers. Return both, without the ones that were already there."""
-    rows, asset = read(asset_file), read_json(asset_file)
+    with changing(asset_file) as rows:
+        added, answered = merge(rows, read_json(asset_file), new, by)
+        if added or answered:
+            save(asset_file, rows + added)
+    return added, answered
+
+
+def merge(rows, asset, new, by):
+    """Put new answers on the comments they answer. Return the new comments and answers."""
     shape("asset", asset)
-    new = [{**r, "by": r.get("by", by)} for r in new]
+    own = f"{asset['area']}.{asset['id']}"
+    found = [f"{r['id']}: this is for {r['asset']}, not {own}. Add it with that asset's own file" for r in new if r.get("asset", own) != own]
+    if found:
+        raise Invalid("\n".join(found))
+    new = [{**{k: v for k, v in r.items() if k != "asset"}, "by": r.get("by", by)} for r in new]
     shape("comments", {"format": 1, "comments": [r for r in new if "answer" not in r]})
     known, steps = {c["id"]: c for c in rows}, {key(s) for s in asset["steps"]}
     added, answered, found = [], [], []
@@ -100,22 +131,20 @@ def add(asset_file, new, by):
             found.append(f"{row['id']}: another comment already has this id")
     if found:
         raise Invalid("\n".join(found))
-    if added or answered:
-        save(asset_file, rows + added)
     return added, answered
 
 
 def answer(asset_file, comment_id, what, by, text):
-    rows = read(asset_file)
-    row = next((c for c in rows if c["id"] == comment_id), None)
-    if not row:
-        raise Invalid(f"no comment {comment_id}")
-    if what == "resolve" and "resolved" in row:
-        raise Invalid(f"{comment_id} is already resolved")
-    if what == "reopen" and "resolved" not in row:
-        raise Invalid(f"{comment_id} is still open")
-    apply(row, what, said(by, text))
-    save(asset_file, rows)
+    with changing(asset_file) as rows:
+        row = next((c for c in rows if c["id"] == comment_id), None)
+        if not row:
+            raise Invalid(f"no comment {comment_id}")
+        if what == "resolve" and "resolved" in row:
+            raise Invalid(f"{comment_id} is already resolved")
+        if what == "reopen" and "resolved" not in row:
+            raise Invalid(f"{comment_id} is still open")
+        apply(row, what, said(by, text))
+        save(asset_file, rows)
 
 
 def clock(seconds):

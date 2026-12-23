@@ -5,11 +5,12 @@ Followed folders can be anywhere. The list stays on this computer, because it ho
 """
 import json
 import os
-from hashlib import sha256
 import stat
+from contextlib import contextmanager
+from hashlib import sha256
 from pathlib import Path
 
-from disk import write
+from disk import alone, write
 from status import Invalid, read_json
 
 SKIP = {".git", ".glop", "dist", ".venv", "venv", "node_modules", "__pycache__", ".cache", ".ruff_cache", ".pytest_cache"}
@@ -36,11 +37,17 @@ def followed(project):
     return [Folder((Path(project) / r["path"]).resolve(), r["name"], True, Path(project) / ".glop" / "logs") for r in rows]
 
 
-def save(project, folders):
+@contextmanager
+def changing(project):
+    """The followed folders, while nobody else can change them. Whatever is in the list afterwards is saved."""
     home = Path(project) / ".glop"
-    write(home / ".gitignore", "*\n")
-    rows = [{"path": f.path.as_posix(), "name": f.name} for f in folders]
-    write(home / "follow.json", json.dumps(rows, indent=2, ensure_ascii=False) + "\n")
+    home.mkdir(exist_ok=True)
+    with alone(home / "following"):
+        write(home / ".gitignore", "*\n")
+        folders = followed(project)
+        yield folders
+        rows = [{"path": f.path.as_posix(), "name": f.name} for f in folders]
+        write(home / "follow.json", json.dumps(rows, indent=2, ensure_ascii=False) + "\n")
 
 
 def follow(project, path, name=None):
@@ -49,18 +56,20 @@ def follow(project, path, name=None):
         raise SystemExit(f"{path} is not a folder")
     if Path(project).resolve().is_relative_to(path):
         raise SystemExit("That folder holds the whole project. Follow something smaller.")
-    others, name = [f for f in followed(project) if f.path != path], name or path.name or path.as_posix()
-    if name in [f.name for f in others]:
-        raise SystemExit(f"Another followed folder is called {name}. Give this one its own --name.")
-    save(project, [*others, Folder(path, name)])
+    name = name or path.name or path.as_posix()
+    with changing(project) as folders:
+        folders[:] = [f for f in folders if f.path != path]
+        if name in [f.name for f in folders]:
+            raise SystemExit(f"Another followed folder is called {name}. Give this one its own --name.")
+        folders.append(Folder(path, name))
 
 
 def unfollow(project, path):
     path = Path(path).resolve()
-    rows = followed(project)
-    if path not in [f.path for f in rows]:
-        raise SystemExit(f"{path} is not followed")
-    save(project, [f for f in rows if f.path != path])
+    with changing(project) as folders:
+        if path not in [f.path for f in folders]:
+            raise SystemExit(f"{path} is not followed")
+        folders[:] = [f for f in folders if f.path != path]
 
 
 def leads_away(entry):
@@ -71,8 +80,8 @@ def leads_away(entry):
         return True
 
 
-def walk(root):
-    """Every file below root, skipping tools' own folders, published dashboards and other checkouts."""
+def walk(root, checkouts=None):
+    """Every file below root, skipping tools' own folders, published dashboards and other checkouts. Those are added to `checkouts`."""
     stack = [Path(root)]
     while stack:
         here = stack.pop()
@@ -81,7 +90,11 @@ def walk(root):
         except OSError:
             continue
         names = {e.name for e in rows}
-        if here != Path(root) and ({"version.js", "feeds"} <= names or any(e.name == ".git" and e.is_file() for e in rows)):
+        if here != Path(root) and ".git" in names:  # a file in a worktree or submodule, a folder in a clone
+            if checkouts is not None:
+                checkouts.append(here)
+            continue
+        if here != Path(root) and {"version.js", "feeds"} <= names:
             continue
         stack += [Path(e.path) for e in reversed(rows) if e.is_dir() and e.name not in SKIP]
         for e in rows:
@@ -89,10 +102,19 @@ def walk(root):
                 yield Path(e.path)
 
 
+def imported(checkout):
+    """A submodule is another project's work that this one uses, so nobody expects to see it here."""
+    mark = checkout / ".git"
+    try:
+        return mark.is_file() and "/modules/" in mark.read_text("utf-8").replace("\\", "/")
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
 def find(project, shown):
     """Return assets, boards, loose files and notices. `shown` says whether a loose file can be displayed."""
     project = Path(project).resolve()
-    assets, boards, loose, notices = {}, {}, {}, []
+    assets, boards, loose, notices, checkouts = {}, {}, {}, [], []
     try:
         others = followed(project)
     except Invalid as e:
@@ -102,7 +124,7 @@ def find(project, shown):
         if not folder.path.is_dir():
             notices.append(f"{folder.name} is followed but its folder is gone")
             continue
-        files = list(walk(folder.path))
+        files = list(walk(folder.path, checkouts))
         for f in files:
             if f.name == "asset.json":
                 assets.setdefault(f, folder)
@@ -111,4 +133,9 @@ def find(project, shown):
         if folder.followed:
             owned = {p.parent for p in [*assets, *boards]}
             loose |= {f: folder for f in files if shown(f) and not owned & set(f.parents)}
+    shown_anyway = {f.path for f in others}
+    hidden = [c for c in dict.fromkeys(checkouts) if c not in shown_anyway and not imported(c) and any(f.name in ("asset.json", "board.json") for f in walk(c))]
+    if hidden:
+        names = ", ".join(c.relative_to(project).as_posix() if c.is_relative_to(project) else c.name for c in hidden)
+        notices.append(f"Work in other Git checkouts is not shown: {names}. To show one, pass its folder to --follow.")
     return assets, boards, loose, notices
