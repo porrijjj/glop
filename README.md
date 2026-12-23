@@ -18,7 +18,7 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 
 - An **area** declares its stages, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
 - A tool or validation in `area.json` can list `files`, such as pictures, clips, sounds or models, that show what it does or what a good and a bad result look like. Paths start from the folder `area.json` is in, and the first one that can be shown becomes the cover on its card.
-- Anything listed under `files` can be a path, a path with a readable name (`{"path": "...", "name": "..."}`), or a **link** to another website (`{"link": "https://...", "name": "..."}`, with `name` optional). Images, videos and sounds open in the viewer; a YouTube video or a web page opens in a new browser tab, and so does an address that ends like a file but opens a page. A step's own files cannot be links, because a website can change after a review.
+- Anything listed under `files` can be a path, a path with a readable name (`{"path": "...", "name": "..."}`), or a **link** to another website (`{"link": "https://...", "name": "..."}`, with `name` optional). Images, videos and sounds open in the viewer; a YouTube video or a web page opens in a new browser tab, even if its address ends like a file. A step's own files cannot be links, because a website can change after a review.
 - An **asset** is a folder with an `asset.json`. It has parts, and one part at one stage is a **step**. See [asset.schema.json](schema/asset.schema.json).
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
 - A report belongs to one **revision**, a fingerprint of the files and everything they were built on. Change any of them and the approval stops counting. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
@@ -57,7 +57,7 @@ A **board** is a folder with a `board.json`, and each other JSON file in it is o
 
 A task, and each note in its activity, can list `files` in the same way: paths starting from the folder the task is in, or links to other websites.
 
-After updating the core, `python convert.py PROJECT` brings boards saved in an earlier format up to the current one. It leaves followed folders alone, so run it on each of those whose boards should be updated too. Until then, the dashboard skips those boards and says so. Running it again changes nothing.
+After updating the core, `python convert.py PROJECT` brings boards saved in an earlier format up to the current one. It leaves followed folders alone, so run it on any followed folder that has older boards too. Until then, the dashboard skips those boards and says so. Running it again changes nothing.
 
 ## Dashboard
 
