@@ -73,6 +73,7 @@
         }
       }
     },
+    "file_properties": {"description": "What an asset's files can say about themselves, such as how one was made.", "$ref": "properties.schema.json"},
     "approval": {
       "type": "object", "additionalProperties": false, "required": ["by", "open_results"],
       "properties": {

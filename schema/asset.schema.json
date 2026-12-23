@@ -45,9 +45,10 @@
           "stage": {"$ref": "#/$defs/id"},
           "after": {"description": "Steps that must be approved first, as stage or part.stage, beyond those the core works out by itself.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
           "maker": {"$ref": "#/$defs/text"},
+          "note": {"description": "What a reviewer has to know. Part of the revision.", "$ref": "#/$defs/text"},
           "live": {
             "description": "Files the maker is still changing. Shown as they change, and never part of a revision.",
-            "type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/path"}
+            "type": "array", "minItems": 1, "uniqueItems": true, "items": {"if": {"type": "string"}, "then": {"$ref": "#/$defs/path"}, "else": {"$ref": "files.schema.json#/$defs/named"}}
           },
           "files": {"description": "The main file, or several in a stage that holds several.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/file"}},
           "attachments": {
@@ -72,7 +73,9 @@
       "properties": {
         "name": {"$ref": "#/$defs/text"},
         "path": {"$ref": "#/$defs/path"},
-        "sha256": {"$ref": "#/$defs/hash"}
+        "sha256": {"$ref": "#/$defs/hash"},
+        "note": {"$ref": "files.schema.json#/$defs/note"}, "sources": {"$ref": "files.schema.json#/$defs/sources"},
+        "tools": {"$ref": "files.schema.json#/$defs/tools"}, "properties": {"$ref": "files.schema.json#/$defs/properties"}
       }
     },
     "evidence": {
@@ -81,6 +84,8 @@
         "name": {"$ref": "#/$defs/text"},
         "path": {"$ref": "#/$defs/path"},
         "sha256": {"$ref": "#/$defs/hash"},
+        "note": {"$ref": "files.schema.json#/$defs/note"}, "sources": {"$ref": "files.schema.json#/$defs/sources"},
+        "tools": {"$ref": "files.schema.json#/$defs/tools"}, "properties": {"$ref": "files.schema.json#/$defs/properties"},
         "against": {"description": "The reference this file is compared with: a file handed in at this step or one it is built on, or another evidence file of the same result.", "$ref": "#/$defs/path"}
       }
     },

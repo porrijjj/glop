@@ -13,7 +13,7 @@ from shutil import copy2
 from tempfile import TemporaryDirectory
 
 from disk import write
-from status import Invalid, before, fingerprint, key, plan, read_json, recorded, status
+from status import Invalid, before, copies, fingerprint, key, plan, read_json, recorded, status
 
 PLANNED = ("part", "stage", "after")
 
@@ -54,9 +54,9 @@ def fork(area, asset_file, stage, folder, name=None):
         out = Path(tmp) / "asset"
         out.mkdir()
         for s in new["steps"]:
-            for f in recorded(s):
-                (out / f["path"]).parent.mkdir(parents=True, exist_ok=True)
-                copy2(source / f["path"], out / f["path"])
+            for path in dict.fromkeys(p for f in recorded(s) for p in [f["path"], *copies(f)]):
+                (out / path).parent.mkdir(parents=True, exist_ok=True)
+                copy2(source / path, out / path)
         status(area, new, out)  # in case one was edited while it was being copied
         write(out / asset_file.name, json.dumps(new, indent=2, ensure_ascii=False) + "\n")  # last, so a dashboard never finds half a fork
         out.rename(folder)

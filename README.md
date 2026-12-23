@@ -23,7 +23,7 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 - A stage holds one main file or several. Files that belong with them, such as the working file a model was exported from, are **attachments**.
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
 - An evidence file in a result can name its **reference** under `against`: a file handed in at this step or a step it is built on, or another evidence file of the same result. The core does not line pictures up; to compare lined-up pictures, hand in the lined-up copy as evidence.
-- A report belongs to one **revision**, a fingerprint of the files, the attachments and everything they were built on. Change any of them and the approval stops counting. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
+- A report belongs to one **revision**, a fingerprint of the files, the attachments, where they came from and everything they were built on. Change any of them and the approval stops counting. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
 - **Status** is always worked out from the above. There is no field to write it in. A review is about the whole step, so its files share its status, but one that a result failed needs changes by itself while the others stay in review.
 - While a maker is still working, list the files they keep saving under `live`. They show as they change and are never reviewed.
 
@@ -47,6 +47,41 @@ A review lists the validations whose results the reviewer saw, under `validation
 - A tool or validation in `area.json` can list `files`, such as pictures, clips, sounds or models, that show what it does or what a good and a bad result look like. Paths start from the folder `area.json` is in, and the first one that can be shown becomes the cover on its card.
 - Anything listed under `files` can be a path, a path with a readable name (`{"path": "...", "name": "..."}`), or a **link** to another website (`{"link": "https://...", "name": "..."}`, with `name` optional). Images, videos and sounds open in the viewer; a YouTube video or a web page opens in a new browser tab, even if its address ends like a file. A step's own files cannot be links, because a website can change after a review.
 - A Markdown **document** can show pictures, sounds, videos and models between its words, written as `![What it shows](picture.png)`. The path starts from the document's own folder, and the file must be listed beside the document, as one of the step's files or attachments, or under the same `files`. Nothing else is shown, and nothing is loaded from the internet.
+- Files written that way always show in the text, one below the other. For a **shelf** of thumbnails, write a fenced block with the word `files` after the opening fence and one link on each line:
+
+~~~
+```files
+[Good](outline-good.png)
+[Bad](outline-bad.png)
+```
+~~~
+
+### Where a file came from
+
+A file can say why it is there, what is in it and what made it. All of it is optional, on a step's files, attachments, live files and evidence, and on anything under `files`. The dashboard shows it under **File info** when the file is open.
+
+~~~json
+{
+  "path": "mix/bell.wav", "sha256": "...",
+  "note": "The version for the game, without the echo.",
+  "sources": [
+    {"path": "layers/strike.wav"},
+    {"name": "Small bell, one strike", "author": "Mara Quill", "link": "https://example.com/bell", "changed": true,
+     "license": {"name": "CC BY 4.0", "link": "https://creativecommons.org/licenses/by/4.0/", "credit": "Small bell, one strike, by Mara Quill (CC BY 4.0)"}}],
+  "tools": [{"name": "Layer mixer", "version": "2.1"}],
+  "properties": {"origin": "recorded"}
+}
+~~~
+
+- `sources` is what is in the file from somewhere else, or `"none"` when nothing is. `tools` is what made it. Leave out what you don't know, and it shows as not recorded.
+- A source or tool has a `name`, and can have an `author`, `version`, `link`, `via` (the page it was really downloaded from), `changed`, `note` and `license`. A license can hold its `link`, the path of a saved `copy`, and a `credit`, which is only for a line the license requires.
+- With a `path` in place of a `link`, it is another file listed in the same asset, task or area, and everything recorded about that file comes along. Never copy it by hand.
+- `properties` holds values for the `file_properties` an area defines, in the same shape as the `properties` of a board.
+- A step can have a `note` too, for what a reviewer has to know.
+- `sources`, `tools`, `properties` and a step's `note` are part of the revision, so changing them after a review reopens it. A file's own `note` and `name` are not.
+- The core records licenses and never judges them.
+
+When recording an AI model under `tools`, list its code and each set of weights separately, with the prompt, seed and settings in its `note`. A license covers only what its own authors own, and a download often bundles weights from more than one place. Look at every set of weights in the download and record each one with its own author and license.
 
 ### Commands
 

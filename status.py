@@ -4,6 +4,7 @@ python status.py AREA.json ASSET.json [--files ROOT]
 """
 import argparse
 import json
+from datetime import date
 from functools import lru_cache
 from graphlib import CycleError, TopologicalSorter
 from hashlib import sha256
@@ -64,6 +65,23 @@ def unique(rows, what):
     return [f"Duplicate {what}: {i}" for i in sorted({i for i in ids if ids.count(i) > 1})]
 
 
+def fits(prop, value):
+    if prop["kind"] == "choice":
+        return value in [c["id"] for c in prop["choices"]]
+    if prop["kind"] == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if prop["kind"] == "date":
+        try:
+            return isinstance(value, str) and date.fromisoformat(value).isoformat() == value  # as 2026-01-31 only
+        except ValueError:
+            return False
+    return isinstance(value, str) and bool(value.strip())
+
+
+def property_problems(properties):
+    return unique(properties, "property") + [f for p in properties for f in unique(p.get("choices", []), f"{p['id']} choice")]
+
+
 def names(ids):
     return ", ".join(ids)
 
@@ -85,6 +103,8 @@ def confirm_area(area):
         found += [f"{at}: type {t} has none of stages {names(row['stages'])}, so remove {t} or add one of its stages" for t in own if t in types and not set(types[t]) & set(row["stages"])]
         found += [f"{at}: stage {s} is not in any of its types ({names(own)}), so remove {s} or add a type that uses it" for s in row["stages"] if s in stages and not any(s in types.get(t, []) for t in own)]
         found += [f"{at}: tag {t} does not support any of its types ({names(own)}), so remove {t} or add a type it supports" for t in row.get("tags", []) if t in tags and not set(tags[t]) & set(own)]
+    found += property_problems(area.get("file_properties", []))
+    found += info_problems([(row["name"], entry(f)) for row in area["validations"] + area["tools"] for f in row.get("files", [])], "area", area)
     for kind, schema in area.get("data", {}).items():
         try:
             Draft202012Validator.check_schema(schema)
@@ -195,8 +215,11 @@ def plan(area, asset):
 
 
 def made(step):
-    """One line for each file a step hands in. A file that turns from a main file into an attachment changes its line."""
-    return sorted(f"{f['path']} {f['sha256']}" for f in step.get("files", [])) + sorted(f"attachment {f['path']} {f['sha256']}" for f in step.get("attachments", []))
+    """One line for each file a step hands in, with what is recorded about where it came from. A file that turns from a main file into an attachment changes its line. The step's own note is a line too."""
+    def line(f):
+        said = {k: f[k] for k in ("sources", "tools", "properties") if k in f}
+        return f"{f['path']} {f['sha256']}" + (f" {json.dumps(said, sort_keys=True, ensure_ascii=False)}" if said else "")
+    return sorted(map(line, step.get("files", []))) + sorted("attachment " + line(f) for f in step.get("attachments", [])) + ([f"note {json.dumps(step['note'], ensure_ascii=False)}"] if "note" in step else [])
 
 
 def fingerprint(step):
@@ -339,6 +362,63 @@ def recorded(step):
     return handed_in(step) + [f for r in [*report["results"], report.get("review", {})] for f in r.get("evidence", [])]
 
 
+def entry(f):
+    """A file as an object, also where only its path is written."""
+    return {"path": f} if isinstance(f, str) else f
+
+
+def listed(asset):
+    """Every file an asset lists, with the step it belongs to. What was handed in comes first."""
+    steps = asset["steps"]
+    return [(key(s), f) for s in steps for f in handed_in(s)] + [(key(s), entry(f)) for s in steps for f in s.get("live", []) + recorded(s)[len(handed_in(s)):]]
+
+
+def origins(f, kinds=("sources", "tools")):
+    """The sources and tools written with a file. Its sources can also be "none"."""
+    kinds = [kinds] if isinstance(kinds, str) else kinds
+    return [e for k in kinds if isinstance(f.get(k), list) for e in f[k]]
+
+
+def copies(f):
+    """The saved copies of licenses a file needs."""
+    return [e["license"]["copy"] for e in origins(f) if "copy" in e.get("license", {})]
+
+
+def known_files(rows):
+    """What is recorded about each file, by its path. A file listed twice, such as evidence that was also handed in, needs it only once."""
+    known = {}
+    for f in rows:
+        if "path" in f:
+            known[f["path"]] = {k: v for k, v in f.items() if k not in ("path", "sha256", "against")} | known.get(f["path"], {})
+    return known
+
+
+def info_problems(rows, owner, area=None):
+    """What is wrong with the sources, tools and properties of files. `rows` says for each file where it is listed. Nothing here judges a license."""
+    known, fields, found = known_files(f for _, f in rows), {p["id"]: p for p in (area or {}).get("file_properties", [])}, []
+    for at, f in rows:
+        file = f.get("path") or f["link"]
+        for to in (e["path"] for e in origins(f) if "path" in e):
+            if to == file:
+                found.append(f"{at}: {file} cannot list itself as a source or tool, so remove that path")
+            elif to not in known:
+                found.append(f"{at}: {file} references {to}, which is not a file of this {owner}, so name a file of this {owner} or use link for something outside")
+        for k, v in f.get("properties", {}).items():
+            if not fields:
+                found.append(f"{at}: {file} has file property {k}, which {area['name'] if area else 'a ' + owner} does not define, so remove it")
+            elif k not in fields:
+                found.append(f"{at}: {file} has unknown file property {k}, so use {names(fields)} or remove it")
+            elif not fits(fields[k], v):
+                found.append(f"{at}: {file} has {fields[k]['name']} {v!r}, which is not a valid {fields[k]['kind']} value")
+    try:
+        TopologicalSorter({p: [e["path"] for e in origins(f) if e.get("path", p) != p] for p, f in known.items()}).prepare()
+    except CycleError as e:
+        loop = e.args[1][::-1]
+        at = next(at for at, f in rows if f.get("path") == loop[0])
+        found.append(f"{at}: {loop[0]} references itself through {' -> '.join(loop[1:-1])}, so remove the loop in its sources or tools")
+    return list(dict.fromkeys(found))
+
+
 def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
@@ -365,6 +445,7 @@ def file_problems(asset, root, digest=digest):
                 yield f"{key(s)}: missing file {f['path']}"
             elif digest(path) != f["sha256"]:
                 yield line_endings_changed(key(s), f["path"]) if only_line_endings(path, f["sha256"]) else f"{key(s)}: {f['path']} does not match the recorded revision"
+            yield from (f"{key(s)}: missing file {c}" for c in copies(f) if not (root / c).is_file())
 
 
 def fork_problems(area, asset):
@@ -398,7 +479,7 @@ def status(area, asset, root=None):
     steps, waits, order = plan(area, asset)
     revision = revisions(steps, waits, order)
     now = counted(asset, revision)
-    found, reach = list(own_data(area, now)), within_reach(steps, waits, order)
+    found, reach = [*own_data(area, now), *info_problems(listed(now), "asset", area)], within_reach(steps, waits, order)
     for s in now["steps"]:
         if "report" in s:
             found += report_problems(area, s, key(s), reach[key(s)])

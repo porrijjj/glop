@@ -14,12 +14,50 @@
     "named": {
       "description": "A file on disk with a readable name.",
       "type": "object", "additionalProperties": false, "required": ["path"],
-      "properties": {"path": {"$ref": "#/$defs/path"}, "name": {"$ref": "#/$defs/text"}}
+      "properties": {
+        "path": {"$ref": "#/$defs/path"}, "name": {"$ref": "#/$defs/text"},
+        "note": {"$ref": "#/$defs/note"}, "sources": {"$ref": "#/$defs/sources"}, "tools": {"$ref": "#/$defs/tools"}, "properties": {"$ref": "#/$defs/properties"}
+      }
     },
     "link": {
       "description": "Something on another website. A step's own files can never be links, because a website can change after a review.",
       "type": "object", "additionalProperties": false, "required": ["link"],
-      "properties": {"link": {"type": "string", "pattern": "^https?://[^\\s/?#\\\\@:]+(:\\d+)?([/?#][^\\s\\\\]*)?$"}, "name": {"$ref": "#/$defs/text"}}
-    }
+      "properties": {
+        "link": {"$ref": "#/$defs/address"}, "name": {"$ref": "#/$defs/text"},
+        "note": {"$ref": "#/$defs/note"}, "sources": {"$ref": "#/$defs/sources"}, "tools": {"$ref": "#/$defs/tools"}, "properties": {"$ref": "#/$defs/properties"}
+      }
+    },
+    "address": {"type": "string", "pattern": "^https?://[^\\s/?#\\\\@:]+(:\\d+)?([/?#][^\\s\\\\]*)?$"},
+    "note": {"description": "One sentence on why the file is there.", "$ref": "#/$defs/text"},
+    "sources": {
+      "description": "What is in the file from somewhere else, or \"none\" when nothing is. Left out while nobody has recorded it.",
+      "if": {"type": "string"}, "then": {"const": "none"}, "else": {"$ref": "#/$defs/tools"}
+    },
+    "tools": {"description": "What made the file.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/origin"}},
+    "origin": {
+      "description": "One source or tool. With a path it is another file listed here, and whatever that file was made from comes along.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "link": {"$ref": "#/$defs/address"},
+        "path": {"$ref": "#/$defs/path"},
+        "author": {"$ref": "#/$defs/text"},
+        "version": {"$ref": "#/$defs/text"},
+        "changed": {"description": "Whether it was edited before it went into the file.", "type": "boolean"},
+        "via": {"description": "The page it was really downloaded from, when that is not the author's own.", "$ref": "#/$defs/address"},
+        "note": {"$ref": "#/$defs/text"},
+        "license": {
+          "description": "Recorded and shown, never judged.",
+          "type": "object", "additionalProperties": false, "required": ["name"],
+          "properties": {
+            "name": {"$ref": "#/$defs/text"}, "link": {"$ref": "#/$defs/address"},
+            "copy": {"description": "A saved copy of its text.", "$ref": "#/$defs/path"},
+            "credit": {"description": "Only a line the license requires.", "$ref": "#/$defs/text"}
+          }
+        }
+      },
+      "if": {"required": ["path"]}, "then": {"not": {"required": ["link"]}}, "else": {"required": ["name"]}
+    },
+    "properties": {"description": "Values for the area's file_properties, by id.", "type": "object", "additionalProperties": {"type": ["string", "number"]}}
   }
 }
