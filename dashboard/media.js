@@ -612,7 +612,7 @@ function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], apar
     title: title || el('span', { class: 'file-name' }, el('strong', {}, seen.name), seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null),
     tools: [tools,
       talk?.point ? el('button', { key: 'comment', type: 'button', class: 'plain', 'aria-pressed': String(talk.picking), onclick: talk.point }, icon('comment'), 'Comment') : null,
-      talk ? el('button', { key: 'list', type: 'button', class: 'plain', title: talk.listed ? 'Hide comments' : 'Show comments', 'aria-label': talk.listed ? 'Hide comments' : 'Show comments', 'aria-pressed': String(talk.listed), onclick: talk.list }, icon('list'), talk.open ? String(talk.open) : null) : null,
+      talk ? el('button', { key: 'list', type: 'button', class: 'plain', title: talk.listed ? 'Hide comments' : 'Show comments', 'aria-label': talk.listed ? 'Hide comments' : 'Show comments', 'aria-pressed': String(talk.listed), onclick: talk.list }, icon('comments'), talk.open ? String(talk.open) : null) : null,
       (TOOLS[m.kind]?.(key) || []).map(([name, label, run, off]) => button(name, label, e => run(shown(e, key).querySelector('.view')._live), off)),
       facts.map(({ m, side }) => { const label = side === 'only' ? 'File info' : `File info: ${m.name}`; return el('button', { key: 'info:' + side, type: 'button', class: 'plain', title: label, 'aria-label': label, 'aria-pressed': String(!!open[side]), onclick: () => { if (m.kind === '3d' && !open[side] && display().open) setDisplay({ open: false }); glop.remember(told, { [side]: !open[side] }); } }, icon('info')); }),
       from ? el('a', { class: 'button plain', ...from, 'aria-label': from.title }, icon('open')) : null,
