@@ -101,7 +101,7 @@ glop.memory = key => memories[key] ??= {};
 glop.remember = (key, change, quiet) => { Object.assign(glop.memory(key), change); save(tab, store, memories); if (!quiet) glop.draw(); };
 glop.lasting = { get: (k, other) => load(lasting, store + ':' + k, other), set: (k, v) => { save(lasting, store + ':' + k, v); glop.draw(); } };
 
-/* How far everything is scrolled. The page itself never does: whatever scrolls has a `data-place` of its own. */
+/* How far everything with a `data-place` is scrolled. The page itself never scrolls, so whatever should come back where you left it has one. */
 const places = () => Object.fromEntries([...document.querySelectorAll('[data-place]')].filter(n => n.scrollLeft || n.scrollTop).map(n => [n.dataset.place, [n.scrollLeft, n.scrollTop]]));
 const putBack = old => document.querySelectorAll('[data-place]').forEach(n => { if (old[n.dataset.place]) n.scrollTo(...old[n.dataset.place]); });
 

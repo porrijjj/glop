@@ -150,7 +150,7 @@ function asset({ name, collection, record, link }, mark) {
       const tone = !s || !has(s) && s.status !== 'approved' ? '' : TONE[s.status] === 'plain' ? 'blue' : TONE[s.status];
       return { name: p.name, tone, share: tone === 'blue' ? 50 : tone ? 100 : 0, href: s ? go(s) : null, on: s === step && 'step', title: s ? named(s.status) : 'Not planned at this stage' };
     }))];
-  const body = [glop.problems(record.problems),
+  const body = [record.about ? glop.text(record.about) : null, glop.problems(record.problems),
     step.waiting.length ? glop.notice('plain', `Waiting for ${step.waiting.map(label).join(' and ')} to be approved.`) : null,
     step.inherited ? glop.notice('plain', `Inherited from ${d.fork.parent.name}. Fork again at this stage to edit it.`) : null,
     work({ collection, record, link, step, ctx }), glop.slot('step', ctx),
@@ -166,7 +166,7 @@ const browseTo = (place, id) => { const at = Object.keys(place).find(k => k.star
 /* Every file of the step is a card of its own, with its comments, what it is compared with and its validation. */
 const SIDES = ['Asset', 'Validation'];
 function work({ collection, record, link, step, ctx }) {
-  const files = [...step.live.map(m => ({ ...m, live: true })), ...step.files], paths = new Set(files.map(f => f.listed));
+  const files = [...step.live.map(m => ({ ...m, live: true })), ...step.files], paths = new Set(step.files.map(f => f.listed));
   if (!files.length) return el('p', { class: 'empty' }, step.status === 'waiting' ? 'Waiting on earlier steps.' : 'Ready to start. No files yet.');
   const others = family(collection, record).filter(r => r !== record).map(r => [r, (s => s ? [...s.live, ...s.files] : [])(r.detail.steps.find(s => s.id === step.id))]);
   return files.map((m, i) => {
@@ -178,7 +178,7 @@ function work({ collection, record, link, step, ctx }) {
       tools: alike.length ? el('select', { 'aria-label': 'Compare with', value: against?.[0].id || '', onchange: e => glop.remember(key, { against: e.target.value }) }, el('option', { value: '' }, 'Compare with'), alike.map(([r]) => el('option', { value: r.id }, r.name))) : null,
     };
     /* A comment about a file the step no longer lists stays with the first one, and a result with the first one that is reviewed, so neither is lost. */
-    return against ? glop.compare(m, against[1], [record.name, against[0].name], 'compare:' + key, how) : glop.full(m, { ...how, notes: glop.remarks(link, record, step, path => path === m.listed || !i && !paths.has(path)) }, key);
+    return against ? glop.compare(m, against[1], [record.name, against[0].name], 'compare:' + key, how) : glop.full(m, { ...how, notes: glop.remarks(link, record, step, path => path === m.listed || !i && !files.some(f => f.listed === path)) }, key);
   });
 }
 
@@ -187,7 +187,7 @@ function work({ collection, record, link, step, ctx }) {
 const OUTCOME = { pass: ['green', 'Pass'], fail: ['red', 'Fail'], open: ['amber', 'Open'] };
 /* The review, then the results `about` this file and those about every file of the step. */
 function validation(step, m, key, ctx, about) {
-  if (m.live) return el('div', { class: 'validation' }, glop.notice('plain', 'This live file has not been reviewed yet, and it will be once it is handed in.'));
+  if (m.live) return el('div', { class: 'validation' }, glop.notice('plain', 'This file has not been reviewed yet, and it will be once it is handed in.'));
   const r = step.report;
   if (!r) return el('p', { class: 'empty' }, 'No validation report yet.');
   const v = r.review;
