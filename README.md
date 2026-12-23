@@ -129,3 +129,7 @@ glop.extend((add, { el }) => {
 Put content first and small facts last, as the built-in views do: title, words, picture or player, then the status, pills and dates at the bottom.
 
 An extension's names start with its id, as in `sounds.mixer`. It cannot replace anything of the core's or another extension's, and its widgets fill slots only on its own records. If one breaks, only its own place says so.
+
+## License
+
+[MIT](LICENSE)
