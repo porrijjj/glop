@@ -74,6 +74,7 @@ function morph(a, b) {
   a._value = b._value;
   return a;
 }
+glop.morph = morph;
 
 /* A message in its place. The color says how much it matters and the icon says the same without color. */
 const SIGNS = { plain: ['info', 'Note'], green: ['passed', 'Passed'], amber: ['warning', 'Warning'], red: ['failed', 'Failed'] };

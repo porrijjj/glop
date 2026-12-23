@@ -233,7 +233,7 @@ glop.draws('file', (_, id) => {
   return own ? shownAt(own.found, own.step, 'over:' + own.found.link).popup(own.id) : m && { name: m.name, look: 'zoom', show: () => opened(glop.viewer(m, {}, 'over:' + id)) };
 });
 /* A file in the popup is the same as on Main, with its buttons in what is above it. */
-const opened = (p, beside, foot) => ({ title: p.title, tools: p.above, beside, body: [glop.filled(p), foot] });
+const opened = (p, beside, foot) => ({ title: p.title, tools: p.above, beside, body: [glop.filled(p, true), foot] });
 glop.draws('part', (_, id) => { const own = held().all.get(id); return own && shownAt(own.found, own.step, 'over:' + own.found.link).popup(); });
 
 /* What a step has to show. In a stage that holds one it is that file, and in one that holds several it is a shelf of them. The buttons of a file go to whatever is above it: the subtabs, or the header of its popup. `place` is where it is shown, which its side bar belongs to. */
@@ -259,7 +259,7 @@ function shownAt({ name, collection, record, link }, step, place) {
   const beside = part && glop.property(collection.properties.find(p => p.id === 'status'), step.status, null, collection), title = part?.name;
   const p = one && !part ? viewer(one, { tools: choice(one, (_, to) => glop.remember(key, { which: to })) }) : null;
   return {
-    file, fills: !!one, tools: p?.row, body: one ? !part && [glop.filled(p), beneath] : all.length ? shelf() : [none(), beneath],
+    file, fills: !!one, tools: p?.above, body: one ? !part && [glop.filled(p), beneath] : all.length ? shelf() : [none(), beneath],
     tile: part && { ...(all[0] || { kind: 'nothing' }), live: false, id: step.id, name: part.name, status: step.status, comments: all.reduce((n, m) => n + talked(m), 0), to: several ? partLink(link, step) : all.length ? fileAt(link, step, all[0]) : null },
     /* One of its files, or a part with all of them. A part that holds one file goes by its own name. */
     popup: id => {

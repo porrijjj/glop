@@ -534,9 +534,9 @@ function viewer(node, state) {
     if (!near) hold(); else if (running) run();  // a movement goes on from where it was
   });
   eye.observe(node); if (!state.bare) dressed.add(dress); dress();
-  pair?.name(state.names);
+  pair?.name(state.names, state.named);
   const where = () => { const v = !untouched && stages[0].view(); return back || { clip, at, view: v ? { position: v.position.clone(), target: v.target.clone() } : null }; };
-  return { reset, where, resume(at) { back = at; }, update(s) { state = { ...s, bare: state.bare, key: state.key }; each(s).forEach((x, i) => stages[i].update(x)); dress(); mark(); pair?.name(s.names); }, end() { hold(); dressed.delete(dress); learned.delete(state.key); eye.unobserve(node); coming.delete(node); stages.forEach(s => s.end()); } };
+  return { reset, where, resume(at) { back = at; }, update(s) { state = { ...s, bare: state.bare, key: state.key }; each(s).forEach((x, i) => stages[i].update(x)); dress(); mark(); pair?.name(s.names, s.named); }, end() { hold(); dressed.delete(dress); learned.delete(state.key); eye.unobserve(node); coming.delete(node); stages.forEach(s => s.end()); } };
 }
 
 /* ---------- sound and video ---------- */
@@ -611,7 +611,7 @@ TOOLS.gif = TOOLS.image;
 const button = (name, label, run, disabled) => el('button', { key: name, type: 'button', class: 'plain', title: label, 'aria-label': label, disabled, onclick: run }, icon(name));
 const kindOf = m => ({ '3d': 'model', text: 'words' })[m.kind] || m.kind;
 
-/* Every file is shown by the one viewer: what you can do with it, and the file itself with a side bar beside it. A frame has the buttons in its header. Where a file fills its space, whatever is above it holds them. */
+/* Every file is shown by the one viewer: what you can do with it, and the file itself with a side bar beside it. A frame has its name and the buttons in its header. Where a file fills its space, whatever is above it holds the buttons, and its name lies in its corner unless that says it already. Two files each have their name in the corner. */
 const shown = (e, key) => e.currentTarget.closest('.full') || [...document.querySelectorAll('.full')].findLast(n => n._key === key);
 /* The side bar holds the comments, how a model is drawn or what is known about a file, one at a time. What is open belongs to the `place`, so it stays as you go from file to file there and changes nothing anywhere else. A file that has nothing for it has no side bar. */
 function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], place = key }) {
@@ -619,26 +619,27 @@ function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], plac
   const talk = notes && glop.talk(notes, m, key, learned.get(key)?.clips, { shown: open === 'comments', show: () => show('comments') }), from = original(seen);
   const now = { comments: talk, options: m.kind === '3d', info: about[0].info, 'info:2': about[1]?.info }[open] ? open : null, facts = now?.startsWith('info') && about[now === 'info' ? 0 : 1];
   const toggle = (to, how, ...inside) => el('button', { key: to, type: 'button', class: 'plain', 'data-opens': to, 'aria-pressed': String(now === to), onclick: () => show(now === to ? null : to), ...how }, inside);
-  const named = (f, i) => {
-    const name = !two && title || f.name, to = i ? 'info:2' : 'info', says = two ? `File info for ${name}` : 'File info';
-    return f.info ? toggle(to, { title: now === to ? says.replace('F', 'Close f') : says, 'aria-label': `${name}, ${now === to ? 'close ' : ''}file info` }, el('strong', {}, name), icon('info')) : el('strong', { key: to }, name);
+  /* The name of a file opens File info when something is known about it. */
+  const named = i => {
+    const f = about[i], name = !two && title || f.name, to = i ? 'info:2' : 'info', on = now === to, says = two ? `file info for ${name}` : 'file info';
+    return f.info ? toggle(to, { title: on ? 'Close ' + says : says.replace('f', 'F'), 'aria-label': `${name}, ${on ? 'close ' : ''}file info` }, el('strong', {}, name), icon('info')) : el('strong', { key: to }, name);
   };
-  const names = () => about.map((f, i) => [i ? el('span', { class: 'soft' }, 'vs') : null, named(f, i)]), label = 'Display options', bar = now && { comments: ['Comments', () => talk.body()], options: [label, () => options(m, key)] }[now] || ['File info', () => known(facts, two)];
+  const label = 'Display options', bar = now && { comments: ['Comments', () => talk.body()], options: [label, () => options(m, key)] }[now] || ['File info', () => known(facts, two)];
   /* The button that opened it gets the focus back. */
   const shut = e => { const all = shown(e, key), near = all.closest('.record, dialog, main') || all; show(null); setTimeout(() => (all.querySelector(`[data-opens="${now}"]`) || near.querySelector(`[data-opens="${now}"]`))?.focus({ preventScroll: true })); };
   const its = {
-    key, kind: kindOf(m), hint: talk?.hint, onshut: talk?.onshut, aside: now ? sidebar(now, `${key}/${now}`, bar[0], facts && two ? `File info for ${facts.name}` : bar[0], shut, bar[1]()) : null, body: () => body({ ...talk?.state, objects: glop.memory(key) }),
-    title: el('span', { class: 'file-name' }, two && title ? el('strong', { key: 'title' }, title) : null, names(), !title && seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null),
+    key, kind: kindOf(m), hint: talk?.hint, onshut: talk?.onshut, aside: now ? sidebar(now, `${key}/${now}`, bar[0], facts && two ? `File info for ${facts.name}` : bar[0], shut, bar[1]()) : null, body: () => body({ ...talk?.state, objects: glop.memory(key), named }), corner: two ? null : () => named(0),
+    title: el('span', { class: 'file-name' }, two ? [title ? el('strong', {}, title) : null, el(title ? 'span' : 'strong', { class: title ? 'soft' : null }, about.map(f => f.name).join(' vs '))] : named(0), !title && seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null),
     tools: [
+      tools,
       talk ? toggle('comments', (says => ({ title: now === 'comments' ? says : 'Comments', 'aria-label': says }))(now === 'comments' ? 'Close comments' : talk.open ? `Comments, ${talk.open} open` : 'Comments'), icon('comment'), talk.open ? String(talk.open) : null) : null,
       m.kind === '3d' ? toggle('options', (says => ({ title: says, 'aria-label': says }))(now === 'options' ? 'Close display options' : label), icon('sliders')) : null,
-      tools,
       (TOOLS[m.kind]?.(key) || []).map(([name, label, run, off]) => button(name, label, e => run(shown(e, key).querySelector('.view')._live), off)),
       from ? el('a', { class: 'button plain', ...from, 'aria-label': from.title }, icon('open')) : null,
       ['image', 'gif', 'video', '3d'].includes(m.kind) && document.fullscreenEnabled ? button('full', alone(key) ? 'Exit full screen' : 'Full screen', e => document.fullscreenElement ? document.exitFullscreen() : shown(e, key).requestFullscreen()) : null],
   };
-  /* What is above a file shows these: the header of the popup, or the row of subtabs, where the name comes first. A button is in one place at a time, so there are none while the file has a header of its own. */
-  return { ...its, above: alone(key) ? null : its.tools, row: alone(key) ? null : [el('span', { key: 'name', class: 'file-name' }, names()), its.tools] };
+  /* What is above a file shows these: the header of the popup, or the row of subtabs. A button is in one place at a time, so there are none while the file has a header of its own. */
+  return { ...its, above: alone(key) ? null : its.tools };
 }
 /* A side bar beside a file, or below it when there is little room. It never lies over the file, and its edge can be dragged. */
 const sidebar = (kind, key, title, label, shut, inside) => { const says = title.toLowerCase(); return el('aside', { key, class: 'sidebar', 'aria-label': label }, glop.edge('sidebar', `Resize ${says}`, 'left'), glop.edge('sidebar-height', `Resize ${says}`, 'above'),
@@ -683,12 +684,14 @@ function known(m, named) {
     note ? el('p', {}, note) : null, pairs(own), !sources && !tools ? soft('No sources or tools recorded.') : [part('Sources', 'sources', sources), part('Made with', 'tools', tools)]);
 }
 const header = p => el('header', { class: 'bar' }, p.title, el('span', { class: 'push' }), el('div', { class: 'tools' }, p.tools));
+/* The name of a file over its corner, in the same place for every kind of file. */
+const corner = (name, tag = 'div') => el(tag, { key: 'corner', class: 'corner' }, name);
 /* The body has a key, so the file stays as you left it when the header comes or goes. */
-const inside = (p, head, how) => el('div', { class: ['full', p.kind, how].filter(Boolean).join(' '), key: p.key, onshut: p.onshut }, head,
-  el('div', { key: 'body', class: 'body' + (p.aside ? ' both' : ''), style: p.aside ? glop.edge.kept('sidebar', 'sidebar-height') : null }, p.body(), p.hint ? el('p', { key: 'hint', class: 'hint', role: 'status' }, p.hint) : null, p.aside));
+const inside = (p, head, how, name) => el('div', { class: ['full', p.kind, how].filter(Boolean).join(' '), key: p.key, onshut: p.onshut }, head,
+  el('div', { key: 'body', class: 'body' + (p.aside ? ' both' : ''), style: p.aside ? glop.edge.kept('sidebar', 'sidebar-height') : null }, p.body(), name && corner(name), p.hint ? el('p', { key: 'hint', class: 'hint', role: 'status' }, p.hint) : null, p.aside));
 const framed = p => inside(p, header(p)), alone = key => document.fullscreenElement?._key === key;
-/* A file that fills all the space it is given, with nothing around it. With the whole screen to itself it needs its own header, since what held its buttons is out of sight. */
-glop.filled = p => inside(p, alone(p.key) ? header(p) : null, 'fill');
+/* A file that fills all the space it is given, with nothing around it. `titled` when what is above it says its name. With the whole screen to itself it needs its own header, since what held its buttons is out of sight. */
+glop.filled = (p, titled) => alone(p.key) ? inside(p, header(p), 'fill') : inside(p, null, 'fill', titled ? null : p.corner?.());
 const view = (m, state, key) => m.kind === 'missing' ? el('div', { class: 'view', key }, absent(m, 'missing'))
   : m.kind === 'text' ? el('div', { class: 'view words', key, 'data-place': key }, glop.words(m, key))
   : m.kind === 'web-video' ? el('div', { class: 'view', key }, el('a', original(m), glop.cover(m, key)))
@@ -706,8 +709,8 @@ const WAYS = ['Side by side', 'Split', 'Overlay'], way = key => glop.memory(key)
 /* A drag moves a picture and turns a model, so you compare by dragging the divider or the slider. */
 function twin(panes, key) {
   const mine = glop.memory(key), divider = el('i', { class: 'divider' }), frame = el('div', { class: 'twin' }, panes, divider);
-  const range = el('input', { type: 'range', min: 0, max: 100, value: mine.cut ?? 50 }), sides = [el('span'), el('span')], tags = panes.map(() => el('span', { class: 'name' })), ends = el('div', { class: 'ends' }, sides[0], range, sides[1]);
-  panes.forEach((p, i) => p.append(tags[i]));
+  const range = el('input', { type: 'range', min: 0, max: 100, value: mine.cut ?? 50 }), sides = [el('span'), el('span')], corners = panes.map(() => corner(null)), ends = el('div', { class: 'ends' }, sides[0], range, sides[1]);
+  frame.append(...corners);  // not in the pictures, which are cut and faded
   const draw = () => {
     const cut = +range.value, split = way(key) === 'Split', over = way(key) === 'Overlay';
     frame.classList.toggle('stacked', split || over); ends.hidden = !split && !over; divider.hidden = !split; divider.style.left = cut + '%';
@@ -717,18 +720,18 @@ function twin(panes, key) {
   divider.onpointerdown = e => { if (e.button) return; divider.setPointerCapture(e.pointerId); slide(e); };
   divider.onpointermove = e => { if (divider.hasPointerCapture(e.pointerId)) slide(e); };
   divider.onpointerup = keep; range.oninput = draw; range.onchange = keep;
-  /* What each side is called. Choosing another asset to compare with changes it. */
-  const name = names => { range.setAttribute('aria-label', `Compare ${names[0]} and ${names[1]}`); names.forEach((n, i) => { tags[i].textContent = sides[i].textContent = n; }); draw(); };
+  /* What each side is called, and how that is drawn. Choosing another asset to compare with changes it. */
+  const name = (names, named) => { range.setAttribute('aria-label', `Compare ${names[0]} and ${names[1]}`); names.forEach((n, i) => { sides[i].textContent = n; const was = corners[i].firstChild; was ? glop.morph(was, named(i)) : corners[i].append(named(i)); }); draw(); };
   return { frame, ends, name };
 }
 /* Both pictures are drawn at one size, that of the larger one, and move together. */
-function matched(node, { all, names, key }) {
+function matched(node, { all, names, named, key }) {
   const images = all.map(() => photo({}, { draggable: 'false' })), scene = el('div', { class: 'scene' }), seen = lens(scene, images.map(img => el('div', { class: 'picture' }, img)), key), panes = seen.frames.map(f => el('div', { class: 'pane' }, f)), pair = twin(panes, key);
   const area = i => i.naturalWidth * i.naturalHeight, load = () => { const big = images.reduce((a, i) => area(i) > area(a) ? i : a); seen.load(big.naturalWidth, big.naturalHeight); };
   images.forEach((img, i) => img.addEventListener('load', () => { load(); measured(all[i], { w: img.naturalWidth, h: img.naturalHeight }); }));
-  const update = s => { all = s.all; all.forEach((m, i) => { images[i].alt = zooms(m.name, node); if (images[i].getAttribute('src') !== m.src) images[i].src = m.src; }); pair.name(s.names); };
+  const update = s => { all = s.all; all.forEach((m, i) => { images[i].alt = zooms(m.name, node); if (images[i].getAttribute('src') !== m.src) images[i].src = m.src; }); pair.name(s.names, s.named); };
   images.forEach((img, i) => watched(img, panes[i], () => all[i])); scene.append(pair.frame); node.append(scene, pair.ends);
-  update({ all, names });
+  update({ all, names, named });
   return { ...seen, update, end() { seen.end(); images.forEach(letGo); } };
 }
 /* Sounds, videos and files of two kinds have only one way: side by side. The files of two versions often share a name, so here each goes by the name of its side. */
@@ -737,9 +740,9 @@ glop.pair = (a, b, names, key = 'compare', how = {}) => {
   const all = (...kinds) => kinds.includes(a.kind) && kinds.includes(b.kind), pictures = all('image', 'gif'), both = pictures || all('3d');
   const switcher = both ? glop.either('Comparison', WAYS, way(key), to => glop.remember(key, { way: to })) : null;
   const sides = [a, b].map((m, i) => ({ ...m, name: names[i] }));
-  const body = ({ objects }) => pictures ? still(key + ':pictures', { class: 'view pictures' }, { all: sides, names, key }, matched)
-    : all('3d') ? still(key + ':models', { class: 'view model' }, { pair: sides.map(m => ({ m })), names, key, objects }, viewer)
-    : el('div', { class: 'view pair' }, sides.map((m, i) => el('figure', {}, el('figcaption', {}, names[i]), view(m, {}, key + i))));
+  const body = ({ objects, named }) => pictures ? still(key + ':pictures', { class: 'view pictures' }, { all: sides, names, named, key }, matched)
+    : all('3d') ? still(key + ':models', { class: 'view model' }, { pair: sides.map(m => ({ m })), names, named, key, objects }, viewer)
+    : el('div', { class: 'view pair' }, sides.map((m, i) => el('figure', {}, view(m, {}, key + i), corner(named(i), 'figcaption'))));
   return pieces(both ? a : { ...a, kind: 'pair' }, key, body, { title: how.title, seen: {}, about: sides, place: how.place, tools: [how.tools, switcher] });
 };
 glop.compare = (a, b, names, key, how) => framed(glop.pair(a, b, names, key, how));
