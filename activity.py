@@ -86,8 +86,8 @@ def keep(folder, now, modified, files=None, by=None, unclear=()):
 
 
 def asset_files(asset):
-    return {key(s): sha256("".join(sorted(f["path"] + f["sha256"] for f in s["files"])).encode()).hexdigest()[:12]
-            for s in asset["steps"] if s.get("files")}
+    listed = lambda rows, mark="": sorted(mark + f["path"] + f["sha256"] for f in rows)  # noqa: E731
+    return {key(s): sha256("".join(listed(s["files"]) + listed(s.get("attachments", []), "attachment ")).encode()).hexdigest()[:12] for s in asset["steps"] if s.get("files")}
 
 
 def asset_now(steps, files):

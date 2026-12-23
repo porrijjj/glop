@@ -3,19 +3,42 @@
   "title": "Area: what one kind of work is made of",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "id", "name", "stages", "validations", "tools", "approval"],
+  "required": ["format", "id", "name", "types", "stages", "tags", "validations", "tools", "approval"],
   "properties": {
-    "format": {"const": 1},
+    "format": {"const": 2},
     "id": {"$ref": "#/$defs/id"},
     "name": {"$ref": "#/$defs/text"},
-    "stages": {
-      "description": "In working order. A part goes through them from first to last.",
+    "types": {
+      "description": "The kinds of asset this area makes. An asset has exactly one.",
       "type": "array", "minItems": 1,
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["id", "name", "goal", "done"],
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "about", "stages"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "about": {"$ref": "#/$defs/text"},
+          "stages": {"description": "The stages this type goes through, in working order. This order counts everywhere.", "$ref": "#/$defs/ids"}
+        }
+      }
+    },
+    "stages": {
+      "description": "Every stage the types pick from. The order here means nothing.",
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "goal", "done", "holds"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
-          "goal": {"$ref": "#/$defs/text"}, "done": {"$ref": "#/$defs/text"}
+          "goal": {"$ref": "#/$defs/text"}, "done": {"$ref": "#/$defs/text"},
+          "holds": {"enum": ["one", "several"], "description": "Whether a step here hands in one main file or several."}
+        }
+      }
+    },
+    "tags": {
+      "description": "Labels an asset can carry besides its type.",
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "about", "types"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "about": {"$ref": "#/$defs/text"},
+          "types": {"description": "The types that can carry it.", "$ref": "#/$defs/ids"}
         }
       }
     },
@@ -23,12 +46,17 @@
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false,
-        "required": ["id", "name", "proves", "stages", "required", "evidence"],
+        "required": ["id", "name", "proves", "types", "stages", "on", "required", "evidence"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "proves": {"$ref": "#/$defs/text"},
-          "stages": {"$ref": "#/$defs/ids"},
-          "required": {"type": "boolean", "description": "A step cannot be approved without this result."},
-          "evidence": {"type": "boolean", "description": "Every result must include a saved file."},
+          "types": {"$ref": "#/$defs/ids"}, "stages": {"$ref": "#/$defs/ids"},
+          "tags": {"description": "Applies only to assets that carry at least one of these.", "$ref": "#/$defs/ids"},
+          "on": {
+            "description": "Whether it runs on the whole asset, on each part, or on both.",
+            "type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["whole", "part"]}
+          },
+          "required": {"type": "boolean", "description": "Where it applies, a step cannot be approved without this result."},
+          "evidence": {"type": "boolean", "description": "A result counts only with a saved file."},
           "files": {"$ref": "#/$defs/files"}
         }
       }
@@ -36,10 +64,12 @@
     "tools": {
       "type": "array",
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["id", "name", "use", "stages", "run"],
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "use", "types", "stages", "run"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "use": {"$ref": "#/$defs/text"},
-          "stages": {"$ref": "#/$defs/ids"}, "run": {"$ref": "#/$defs/text"}, "files": {"$ref": "#/$defs/files"}
+          "types": {"$ref": "#/$defs/ids"}, "stages": {"$ref": "#/$defs/ids"},
+          "tags": {"description": "Suggested only for assets that carry at least one of these.", "$ref": "#/$defs/ids"},
+          "run": {"$ref": "#/$defs/text"}, "files": {"$ref": "#/$defs/files"}
         }
       }
     },

@@ -28,7 +28,7 @@ from status import Invalid, confirm_area, read_json, shape
 
 CORE = Path(__file__).resolve().parent
 APP = 13  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
-FEED = 1
+FEED = 2  # Raise this when an older page would misread a feed.
 OWN = {"project", "tasks", "files", "folders", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
     r"""/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\.|[^)\\])*\)?|\\.""", re.S | re.I)
@@ -81,10 +81,10 @@ class Extension:
         def tab(name, icon, view, data, **more):
             return {"id": name.lower(), "name": name, "icon": icon, "panels": [{"id": name.lower(), "view": view, "data": f"{self.id}.{data}", **more}]}
         return [{"id": self.id, "name": self.name, "icon": "shapes", "tabs": [
-            tab("Assets", "shapes", "browse", "assets", choose=["status", "stage"]),
+            tab("Assets", "shapes", "browse", "assets", choose=["type", "tags"]),
             tab("Activity", "clock", "log", "activity", choose=["kind"]),
-            tab("Validation", "check", "cards", "validations", choose=["stages", "needed"]),
-            tab("Tools", "wrench", "cards", "tools", choose=["stages"])]}]
+            tab("Validations", "check", "cards", "validations", choose=["type", "tags", "stages"]),
+            tab("Tools", "wrench", "cards", "tools", choose=["type", "tags", "stages"])]}]
 
     def collections(self, project, shelf):
         if not self.data.is_file():

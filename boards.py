@@ -1,11 +1,9 @@
 """Read a board and the tasks in its folder. A task sits in the column someone put it in."""
 from datetime import date
 
-from status import Invalid, read_json, shape, unique, validator
+from status import NEWER, OLDER, Invalid, read_json, shape, unique, validator
 
 FORMAT = validator("board").schema["properties"]["format"]["const"]
-OLDER = "saved in an earlier format. Run convert.py on {} to update it."
-NEWER = "saved in a newer format than this core knows. Update the core to read it."
 
 
 def saved_format(board):

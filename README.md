@@ -16,20 +16,45 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 
 ## Assets
 
-- An **area** declares its stages, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
-- A tool or validation in `area.json` can list `files`, such as pictures, clips, sounds or models, that show what it does or what a good and a bad result look like. Paths start from the folder `area.json` is in, and the first one that can be shown becomes the cover on its card.
-- Anything listed under `files` can be a path, a path with a readable name (`{"path": "...", "name": "..."}`), or a **link** to another website (`{"link": "https://...", "name": "..."}`, with `name` optional). Images, videos and sounds open in the viewer; a YouTube video or a web page opens in a new browser tab, even if its address ends like a file. A step's own files cannot be links, because a website can change after a review.
-- An **asset** is a folder with an `asset.json`. It has parts, and one part at one stage is a **step**. See [asset.schema.json](schema/asset.schema.json).
+- An **area** declares its asset types, stages, tags, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
+- An **asset** is one thing, in a folder with an `asset.json`. Five footsteps are five assets that share a tag. See [asset.schema.json](schema/asset.schema.json).
+- Its one **type** decides which stages it can plan, in which order, and which validations and tools go with it. Its **tags** narrow that further: a validation or tool that names tags is only for assets with at least one of them. An asset plans only the stages it needs.
+- The whole asset, or one of its **parts**, at one stage is a **step**. A part is a section made and reviewed separately, and it can hold parts of its own. The whole asset is not a part, and most assets have none. A stage planned for a part is also planned for the whole asset.
+- A stage holds one main file or several. Files that belong with them, such as the working file a model was exported from, are **attachments**.
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
 - An evidence file in a result can name its **reference** under `against`: a file handed in at this step or a step it is built on, or another evidence file of the same result. The core does not line pictures up; to compare lined-up pictures, hand in the lined-up copy as evidence.
-- A report belongs to one **revision**, a fingerprint of the files and everything they were built on. Change any of them and the approval stops counting. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
-- **Status** is always worked out from the above. There is no field to write it in.
+- A report belongs to one **revision**, a fingerprint of the files, the attachments and everything they were built on. Change any of them and the approval stops counting. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
+- **Status** is always worked out from the above. There is no field to write it in. A review is about the whole step, so its files share its status, but one that a result failed needs changes by itself while the others stay in review.
 - While a maker is still working, list the files they keep saving under `live`. They show as they change and are never reviewed.
+
+### What waits for what
+
+Nobody has to write this down:
+
+- A step waits for the stage before it in the same section. A part with no stage before it waits for the stage before it of whatever it is inside.
+- Within one stage, the whole asset waits for its parts, and a part waits for the parts inside it.
+
+`after` adds anything beyond that.
+
+### When an approval counts
+
+A validation says which types, stages and tags it is for, and whether it runs `on` the `whole` asset, each `part`, or both. Where it applies and is required, a step needs its result to be approved.
+
+A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only when that list covers every required validation that applies now. So as long as the asset's stages and tags still fit its type, a change to its type, its tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `status.py` says what is missing. A result that no longer applies stays in the file and does not count.
+
+### Files
+
+- A tool or validation in `area.json` can list `files`, such as pictures, clips, sounds or models, that show what it does or what a good and a bad result look like. Paths start from the folder `area.json` is in, and the first one that can be shown becomes the cover on its card.
+- Anything listed under `files` can be a path, a path with a readable name (`{"path": "...", "name": "..."}`), or a **link** to another website (`{"link": "https://...", "name": "..."}`, with `name` optional). Images, videos and sounds open in the viewer; a YouTube video or a web page opens in a new browser tab, even if its address ends like a file. A step's own files cannot be links, because a website can change after a review.
+- A Markdown **document** can show pictures, sounds, videos and models between its words, written as `![What it shows](picture.png)`. The path starts from the document's own folder, and the file must be listed beside the document, as one of the step's files or attachments, or under the same `files`. Nothing else is shown, and nothing is loaded from the internet.
+
+### Commands
 
 ~~~sh
 pip install -r requirements.txt
 python status.py AREA.json ASSET.json --files FOLDER
 python fork.py AREA.json ASSET.json STAGE NEW_FOLDER    # try something different from one stage onward
+python convert.py PROJECT                               # bring older boards and assets up to the current formats
 ~~~
 
 Git can change line endings when it checks files out, and then an approved file counts as changed. In a project that uses Git, name the folders your assets are in, in `.gitattributes`, before you save the first one:
@@ -38,7 +63,23 @@ Git can change line endings when it checks files out, and then an approved file 
 art/** -text
 ~~~
 
-A **fork** keeps every approved step before that stage, fixed, and starts the rest empty. Later changes to the original never reach it.
+A **fork** keeps the type, the tags and every approved step before that stage, with its files fixed, and starts the rest empty. Later changes to the original never reach it.
+
+### After updating the core
+
+`convert.py` brings boards and assets saved in an earlier format up to the current one. Until then, the dashboard skips those boards, and shows those assets with only a message that says so. Running it again changes nothing.
+
+~~~sh
+python convert.py PROJECT                            # uses the area of the skill this core is in
+python convert.py PROJECT --area AREA.json           # or name the area. Repeat it for several
+python convert.py PLACE/asset.json --type ID         # one asset, when its area has several types
+python convert.py FOLDER --project PROJECT           # a followed folder, which it otherwise leaves alone
+~~~
+
+- `--type` goes for every asset converted in that run, so convert assets of different types separately.
+- An asset, its comments and its activity log change together or not at all. An approval that counted still counts for the same files, and no other one starts to.
+- An asset that does not fit is left as it was, with the reason: one with several top parts is several assets, and a stage that holds one cannot keep two files.
+- An `area.json` is changed by hand.
 
 ## Comments
 
@@ -57,8 +98,6 @@ The copied text names its asset, and `add` refuses comments meant for another on
 A **board** is a folder with a `board.json`, and each other JSON file in it is one **task**. Make as many boards as a project needs, each with its own columns and properties. See [board.schema.json](schema/board.schema.json) and [task.schema.json](schema/task.schema.json). Finishing a task never approves an asset.
 
 A task, and each note in its activity, can list `files` in the same way: paths starting from the folder the task is in, or links to other websites.
-
-After updating the core, `python convert.py PROJECT` brings boards saved in an earlier format up to the current one. It leaves followed folders alone, so run it on any followed folder that has older boards too. Until then, the dashboard skips those boards and says so. Running it again changes nothing.
 
 ## Dashboard
 
