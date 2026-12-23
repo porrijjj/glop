@@ -193,6 +193,28 @@ def log_of(name, rows, extra=()):
     return {"name": name, "type": "event", "properties": [*EVENT_PROPERTIES, prop("Of"), *extra], "records": events[:500]}
 
 
+def link_forks(rows):
+    """Say which parents are here. Parents that lead back to the asset itself would never end, so those links are dropped."""
+    parents = {r["id"]: r["detail"]["fork"]["parent"]["id"] for r in rows if "fork" in r.get("detail", {})}
+
+    def leads_back(id):
+        seen, at = set(), parents[id]
+        while at in parents and at != id and at not in seen:
+            seen.add(at)
+            at = parents[at]
+        return at == id
+    for row in rows:
+        if row["id"] not in parents:
+            continue
+        if leads_back(row["id"]):
+            row["problems"].append("fork: its parents lead back to itself. Correct the parent in asset.json")
+            del row["detail"]["fork"]
+            for s in row["detail"]["steps"]:
+                s["inherited"] = False
+        else:
+            row["detail"]["fork"]["parent"]["known"] = any(r["id"] == parents[row["id"]] for r in rows)
+
+
 def area_collections(area, found, shelf):
     """Everything one area shows, plus the areas of assets it does not know."""
     rows, logs, taken = [], [], set()
@@ -215,10 +237,7 @@ def area_collections(area, found, shelf):
             row["created"] = row["activity"][-1]["at"]
         rows.append(row)
         logs.append((f"{prefix}.assets", row, {}, row["activity"]))
-    for row in rows:
-        fork = row.get("detail", {}).get("fork")
-        if fork:
-            fork["parent"]["known"] = any(r["id"] == fork["parent"]["id"] for r in rows)
+    link_forks(rows)
     stages = choices(area["stages"])
     assets = {"name": "Assets", "type": "asset", "records": rows, "properties": [
         prop("Status", "choice", STATUSES), prop("Stage", "choice", stages), prop("Approved", "share"),
