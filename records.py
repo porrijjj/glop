@@ -11,7 +11,7 @@ import comments
 from boards import read_board
 from disk import when
 from media import linked
-from status import Invalid, confirm_format, counted, file_problems, handed_in, key, line_endings_changed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, worst
+from status import Invalid, confirm_format, counted, current, file_problems, file_status, handed_in, key, line_endings_changed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, worst
 
 TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "ready": "blue", "waiting": "plain", "approved": "green"}
 PICTURE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")  # ![what it shows](picture.png), as the page reads it
@@ -95,10 +95,6 @@ def compared(shelf, folder, evidence, listed):
         shown, = files(shelf, folder, [kept]) if kept else [{"kind": "missing", "name": Path(path).name, "listed": path}]
         out.append({"reference": shown, "changed": bool(kept) and shown.get("sha256", kept["sha256"]) != kept["sha256"], "files": files(shelf, folder, own)})
     return out
-
-
-def current(step, revision):
-    return "report" in step and step["report"]["revision"] == revision
 
 
 def outcome(rules, step, path, revision):
@@ -197,7 +193,7 @@ def asset_record(area, asset, file, home, shelf, record_id):
         k, rules = key(s), validations_for(area, asset, s)
         revision = steps[k]["revision"]
         # Read together, so a document can show a file that is listed beside it as an attachment, or the other way round.
-        shown = [{**f, "outcome": outcome(rules, s, f["listed"], revision)} for f in files(shelf, folder, handed_in(s))]
+        shown = [{**f, "outcome": outcome(rules, s, f["listed"], revision), "status": file_status(rules, s, f["listed"], revision, steps[k]["status"])} for f in files(shelf, folder, handed_in(s))]
         main = len(s.get("files", []))
         detail.append({
             "id": k, "part": s.get("part"), "stage": s["stage"], **steps[k], "maker": s.get("maker"),

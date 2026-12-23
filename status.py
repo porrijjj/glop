@@ -240,6 +240,22 @@ def results_for(validations, step):
             if r["validation"] in validations and ("evidence" in r or not validations[r["validation"]]["evidence"])]
 
 
+def current(step, revision):
+    """Whether what was said about this step is about the files as they are now."""
+    return "report" in step and step["report"]["revision"] == revision
+
+
+def file_status(validations, step, path, revision, stands):
+    """Where one file stands, when `stands` is the status of its step. Nobody approves a single file, but one that failed stands apart from the others.
+
+    They only wait for the review, unless something failed about all of them or the reviewer asked for changes without naming a file.
+    """
+    failed = {r.get("file") for r in results_for(validations, step) if r["outcome"] == "fail"} if current(step, revision) else set()
+    if path in failed:
+        return "needs changes"
+    return "in review" if stands == "needs changes" and failed and None not in failed else stands
+
+
 def worst(results):
     """The worst outcome among these results, or None when there are none."""
     return min((r["outcome"] for r in results), key=WORST_FIRST.index, default=None)
@@ -290,7 +306,7 @@ def step_status(area, asset, step, revision, waiting):
         return "ready", []
     if not report:
         return "in review", []
-    if report["revision"] != revision:
+    if not current(step, revision):
         return "changed", []
     results, review = results_for(validations, step), report.get("review")
     outcomes = {v: worst(r for r in results if r["validation"] == v) for v in validations}
