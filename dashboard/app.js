@@ -8,6 +8,7 @@ glop.say = text => { message = text; glop.draw(); setTimeout(() => { if (message
 glop.frame = () => {
   const own = glop.feeds.project, pages = glop.pages(), place = glop.place();
   const page = pages.find(p => p.id === place.page) || pages[0], tab = page?.tabs.find(t => t.id === place.tab) || page?.tabs[0];
+  glop.here = `${page?.id}/${tab?.id}`;
   document.title = [own?.name, page?.name].filter(Boolean).join(', ') || 'Dashboard';
   const notices = [...glop.trouble, ...Object.values(glop.feeds).flatMap(f => f.notices || [])], unsent = glop.unsent(), count = unsent.reduce((n, [, r]) => n + r.length, 0);
   const shut = e => { e.currentTarget.closest('details').open = false; };
@@ -23,20 +24,16 @@ glop.frame = () => {
       el('button', { type: 'button', class: 'plain', 'aria-label': 'Refresh now', title: 'Refresh now', onclick: () => glop.check().then(() => glop.say('Up to date.')) }, icon('refresh'))),
     page?.tabs.length > 1 ? glop.tabs(`tabs:${page.id}`, page.name, page.tabs.map(t => ({ name: t.name, icon: t.icon, href: glop.address({ page: page.id, tab: t.id }), on: t === tab && 'page' }))) : null,
     notices.length ? el('details', { key: 'notices', class: 'notices' }, el('summary', {}, icon('warning'), notices.length === 1 ? '1 warning' : `${notices.length} warnings`), el('ul', {}, notices.map(n => el('li', {}, n)))) : null,
-    el('main', { key: `${page?.id}/${tab?.id}` }, !page ? el('p', { class: 'empty' }, 'No assets or boards yet. They appear here once saved.')
+    el('main', { key: glop.here }, !page ? el('p', { class: 'empty' }, 'No assets or boards yet. They appear here once saved.')
       : page.missing ? el('p', { class: 'empty' }, `Page ${page.id} is not available. The skill that provides it may not be installed.`)
       : glop.view(tab, page.id)),
-    over(place), glop.zoomed.map((m, i) => glop.popup('zoom:' + i, () => { glop.zoomed.length = i; glop.draw(); }, glop.viewer(m, {}, 'zoom:' + i))),
+    glop.over(),
     el('p', { class: 'said', role: 'status', hidden: !message }, message)];
 };
 
-const dialog = glop.dialog = (key, close, kind, ...inside) => el('dialog', { key, class: kind || null, 'data-place': key, oncancel: e => { e.preventDefault(); close(); }, onclick: e => { if (e.target === e.currentTarget) close(); } }, inside);
-function over(place) {
-  if (!place.open) return null;
-  const found = glop.find(place.open), close = () => glop.go({ open: null, 'o-step': null, 'o-sub': null, 'o-file': null });
-  return dialog('open', close, found?.record.detail?.steps ? 'big' : ['tool', 'validation'].includes(found?.collection.type) ? 'document' : '',
-    el('div', { class: 'over' }, el('button', { type: 'button', class: 'plain', title: 'Close', 'aria-label': 'Close', onclick: close }, icon('close'))),
-    el('div', { class: 'inside' }, found ? glop.detail(found, 'o-') : el('p', { class: 'empty' }, 'This record is no longer available.')));
-}
+glop.draws('record', (link, id) => {
+  const found = glop.find(id);
+  return found && { name: found.record.name, look: found.record.detail?.steps ? 'big' : ['tool', 'validation'].includes(found.collection.type) ? 'document' : null, show: () => ({ title: glop.title(found.record), body: el('div', { class: 'inside' }, glop.detail(found, glop.inside(link))) }) };
+});
 document.addEventListener('pointerdown', e => document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
 });

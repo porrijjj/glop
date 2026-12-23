@@ -48,7 +48,7 @@ glop.narrow = (ctx, shown) => {
   const fits = (p, type) => used(p).filter(c => p.id === 'type' || !type || (!c.types || c.types.includes(type)) && rows.some(r => holds(r, p.id, c.id) && (!('type' in r.properties) || holds(r, 'type', type))));
   const pick = (id, v) => { const next = { ...picks, [id]: v }; for (const p of filters) if (next[p.id] && !fits(p, next.type).some(c => c.id === next[p.id])) next[p.id] = ''; glop.remember(key, { picks: next }); };
   const columns = log || !rows.length ? [] : columnsOf(ctx), sort = columns.length ? sorted(ctx, columns) : null, views = glop.views(tab);
-  const change = to => { glop.lasting.set('view:' + key, to); if (to !== 'list') glop.go({ on: null, step: null, sub: null, file: null }); };
+  const change = to => { glop.lasting.set('view:' + key, to); if (to !== 'list') glop.go({ on: null, step: null, sub: null }); };
   const bar = el('div', { key: 'toolbar', class: 'toolbar' },
     el('label', { class: 'search' }, icon('search'), el('input', { type: 'search', placeholder: hint, 'aria-label': hint, value: mine.search || '', oninput: e => glop.remember(key, { search: e.target.value }) })),
     filters.map(p => {
@@ -114,47 +114,49 @@ const followed = new Map(), follow = () => {
 };
 add.view('list', ctx => {
   const { collection, sort } = ctx, narrow = slim.matches, place = glop.place(), all = glop.collection(ctx.data).records;
-  const record = all.find(r => r.id === place.on) || (narrow ? null : ctx.rows[0]), says = `Back to ${collection.name}`;
+  const record = all.find(r => r.id === place.on) || (narrow ? null : ctx.rows[0]);
   if (record && !narrow && followed.get(ctx.key) !== record.id) { followed.set(ctx.key, record.id); queueMicrotask(follow); }
-  const back = narrow ? el('a', { class: 'button plain back', href: glop.address({ page: place.page, tab: place.tab }), title: says, 'aria-label': says }, icon('left'), collection.name) : null;
+  if (record && ctx.key === glop.here) glop.main(`${ctx.data}/${record.id}`);
+  const back = narrow ? glop.back(collection.name, glop.address({ page: place.page, tab: place.tab })) : null;
   return el('div', { class: 'list' + (narrow ? ' narrow' : ''), style: glop.edge.kept('list') },
     narrow && record ? null : el('nav', { key: 'side', class: 'side', 'aria-label': collection.name }, el('div', { class: 'along', 'data-place': ctx.key + '/along' }, ctx.none,
       parts(ctx, rows => el('ul', {}, rows.map(r => glop.listRow(ctx, r, r === record, sort.value(r)))))), narrow ? null : glop.edge('list', 'Resize list')),
-    record ? glop.detail({ name: ctx.data, collection, record, link: `${ctx.data}/${record.id}` }, '', { back }) : null);
+    record ? glop.detail({ name: ctx.data, collection, record, link: `${ctx.data}/${record.id}` }, glop.inside(null, { on: record.id }), { back }) : null);
 }, { kind: 'work', fills: true, name: 'List', icon: 'list' });
 
 /* ---------- one record ---------- */
 
-/* The title and every row of tabs under it stay put, and the rest scrolls under them. `list` is given in a list: its title is always up there, after the way back when there is one. */
-glop.detail = (found, mark, list) => {
-  const { record, link } = found, d = record.detail?.steps && record.detail, titled = d || list;
+/* The title and every row of tabs under it stay put, and the rest scrolls under them. `at` is what is chosen inside, see glop.inside. The popup has the title in its own header. `list` is given in a list: there the title is up here, after the way back when there is one. */
+glop.title = r => el('h2', {}, r.name, r.detail?.fork ? el('span', { title: glop.forked(r) }, icon('fork', glop.forked(r))) : null);
+glop.detail = (found, at, list) => {
+  const { record, link } = found, d = record.detail?.steps && record.detail;
   let open = {};
-  const body = glop.safe('Could not display this record', () => { if (!d) return plain(found, titled, mark); open = asset(found, mark); return open.body; });
+  const body = glop.safe('Could not display this record', () => { if (!d) return plain(found, at); open = asset(found, at); return open.body; });
   return el('section', { key: link, class: 'record' },
-    titled ? el('header', { class: 'head' }, el('div', { class: 'title' }, list?.back || null, el('h2', {}, record.name, d?.fork ? el('span', { title: glop.forked(record) }, icon('fork', glop.forked(record))) : null)), open.rows) : null,
-    open.page === 'fills' ? body : el('div', { class: 'under', 'data-place': mark + link + (open.at || '') }, el('article', { class: 'detail' + (d && open.page !== 'ticket' ? ' asset' : '') }, body)), open.over);
+    list || open.rows ? el('header', { class: 'head' }, list ? el('div', { class: 'title' }, list.back, glop.title(record)) : null, open.rows) : null,
+    open.page === 'fills' ? body : el('div', { class: 'under', 'data-place': (at.over ? 'over:' : '') + link + (open.at || '') }, el('article', { class: 'detail' + (d && open.page !== 'ticket' ? ' asset' : '') }, body)));
 };
 
 /* A tool or a validation is a document: its words, then what its files say and show, as part of the text. Those a Markdown file already shows do not come again. */
 const SHOWN = { task: c => c.properties.map(p => p.id).filter(id => id !== 'column'), asset: () => ['type', 'tags'] };
 const EXPLAINED = ['tool', 'validation'], same = f => f.path || f.link;
-function plain({ collection, record, link, name }, titled, mark) {
+function plain({ collection, record, link, name }, at) {
   const files = record.files || [], explains = EXPLAINED.includes(collection.type), documents = explains ? files.filter(f => f.markdown) : [], drawn = documents.flatMap(d => Object.values(d.shows || {})).map(same), rest = files.filter(f => !documents.includes(f) && !drawn.includes(same(f)));
   const linked = (record.links || []).map(l => [l, glop.find(l)]), ctx = { data: name, collection, record };
-  return [titled ? null : el('h2', {}, record.name), glop.problems(record.problems),
+  return [glop.problems(record.problems),
     record.about ? glop.text(record.about) : null,
     documents.map((d, i) => glop.words(d, `${link}:${i}`)), !rest.length ? null : explains ? el('div', { class: 'page' }, el('div', { class: 'text' }, rest.map((f, i) => glop.inline(f, `${link}:own${i}`)))) : glop.shelf(rest, link), attached(record),
     linked.length ? el('section', {}, el('h3', {}, 'Assets'), el('div', { class: 'cards small' }, linked.map(([l, f]) => f ? glop.card({ data: f.name, collection: f.collection, tab: { card: { about: false, properties: ['status'] } } }, f.record) : el('p', { class: 'soft', key: l }, `${l.replace('.assets/', ': ')} is not in this project`)))) : null,
     glop.slot('detail', ctx),
-    glop.foot(glop.properties(collection, record, SHOWN[collection.type]?.(collection)), dates(record, name, mark)),
+    glop.foot(glop.properties(collection, record, SHOWN[collection.type]?.(collection)), dates(record, name, at)),
     record.activity ? el('section', { class: 'activity' }, el('header', {}, el('h3', {}, 'Activity'), glop.stands(collection, record)), record.activity.length ? glop.timeline(record.activity) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
 }
 
-const dates = (r, name, mark) => r.at ? el('p', { class: 'dates' }, r.created ? el('span', {}, 'Created ', glop.time(r.created, 'full')) : null, el('span', {}, 'Updated ', glop.time(r.at, 'full')), origin(r, name, mark)) : null;
+const dates = (r, name, at) => r.at ? el('p', { class: 'dates' }, r.created ? el('span', {}, 'Created ', glop.time(r.created, 'full')) : null, el('span', {}, 'Updated ', glop.time(r.at, 'full')), origin(r, name, at)) : null;
 /* The original opens where this one is: in the list, or in the popup. */
-function origin(r, name, mark) {
+function origin(r, name, at) {
   const fork = r.detail?.fork;
-  return fork ? el('span', {}, 'Forked from ', fork.parent.known ? el('a', { href: mark ? glop.linkTo(`${name}/${fork.parent.id}`) : glop.address({ ...glop.place(), on: fork.parent.id, file: null }) }, fork.parent.name) : fork.parent.name, ` at ${fork.stageName}`) : null;
+  return fork ? el('span', {}, 'Forked from ', fork.parent.known ? el('a', { href: at.over ? glop.linkTo(`${name}/${fork.parent.id}`) : at.to({ on: fork.parent.id }) }, fork.parent.name) : fork.parent.name, ` at ${fork.stageName}`) : null;
 }
 /* What was handed in beside the main files, at every stage. */
 const attached = record => {
@@ -182,48 +184,87 @@ function family(collection, record) {
 }
 
 /* The stages of its type, then the subtabs of the open one: Main, Validations and Parts. Everything about the asset as a whole is behind Details, at the end of the first row. */
-function asset(found, mark) {
-  const { name, collection, record, link } = found, d = record.detail, place = glop.place(), get = k => place[mark + k], to = change => glop.address({ ...place, ...mark ? {} : { on: record.id }, ...Object.fromEntries(Object.entries({ file: null, ...change }).map(([k, v]) => [mark + k, v])) });
+function asset(found, { over, get, to }) {
+  const { name, collection, record, link } = found, d = record.detail;
   const stage = d.stages.find(g => g.id === get('step') && g.started) || usualStage(d), whole = d.steps.find(s => s.part == null && s.stage === stage?.id);
   const parts = inOrder(d.parts).map(p => d.steps.find(s => s.part === p.id && s.stage === stage?.id)).filter(Boolean);
   const pages = stage ? ['Main', whole.note || [whole, ...parts].some(s => s.validations.length) ? 'Validations' : null, parts.length ? 'Parts' : null].filter(Boolean) : [];
   const details = !stage || get('sub') === 'details', page = details ? 'Details' : pages.find(p => p.toLowerCase() === get('sub')) || 'Main', own = s => ({ data: name, collection, record, step: s });
-  const work = step => shownAt({ ...found, step, open: get('file'), at: file => to({ file }), ctx: own(step) }), main = !details && page === 'Main' ? work(whole) : null;
+  const work = step => shownAt(found, step), main = !details && page === 'Main' ? work(whole) : null;
   const rows = [
-    glop.tabs(`${mark}${link}/stages`, 'Stages', d.stages.map(g => ({ name: g.name, tone: g.tone, share: g.share * 100, href: g.started ? to({ step: g.id, sub: null }) : null, on: !details && g === stage && 'step', title: !g.started ? 'Not started' : g.planned > 1 ? `${g.approved} of ${g.planned} approved` : null })),
+    glop.tabs(`${over ? 'over:' : ''}${link}/stages`, 'Stages', d.stages.map(g => ({ name: g.name, tone: g.tone, share: g.share * 100, href: g.started ? to({ step: g.id, sub: null }) : null, on: !details && g === stage && 'step', title: !g.started ? 'Not started' : g.planned > 1 ? `${g.approved} of ${g.planned} approved` : null })),
       el('a', { class: 'button plain' + (record.problems?.length ? ' bad' : ''), href: details && stage ? to({ sub: null }) : to({ sub: 'details' }), title: 'Details', 'aria-label': 'Details', 'aria-current': details ? 'true' : null }, icon('details'))),
-    details ? null : glop.tabs(`${mark}${link}/pages`, 'Subtabs', pages.map(p => ({ name: p, href: to({ sub: p === 'Main' ? null : p.toLowerCase() }), on: p === page && 'page' })), main?.tools)];
-  const body = details ? plain(found, true, mark) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => work(s).tile), `parts:${link}`, stands(collection)) : validated(d, link, [whole, ...parts].map(step => ({ step, ctx: own(step), file: work(step).file })));
-  return { rows, body, page: details ? 'ticket' : main?.fills ? 'fills' : 'reads', at: `/${stage?.id}/${page}`, over: details ? null : [main?.over, page === 'Parts' ? parts.map(s => work(s).popup) : null] };
+    details ? null : glop.tabs(`${over ? 'over:' : ''}${link}/pages`, 'Subtabs', pages.map(p => ({ name: p, href: to({ sub: p === 'Main' ? null : p.toLowerCase() }), on: p === page && 'page' })), main?.tools)];
+  const body = details ? plain(found, { over, to }) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => work(s).tile), `parts:${link}`, stands(collection)) : validated(d, link, [whole, ...parts].map(step => ({ step, ctx: own(step), file: work(step).file })));
+  return { rows, body, page: details ? 'ticket' : main?.fills ? 'fills' : 'reads', at: `/${stage?.id}/${page}` };
 }
 
 const stands = collection => collection.properties.find(p => p.id === 'status').choices;
-/* What a step has to show. In a stage that holds one it is that file, and in one that holds several it is a shelf of them. The buttons of a file go to whatever is above it: the subtabs, or the header of its popup. `open` is the file that is open and `at` gives the address of another. */
-function shownAt({ collection, record, link, step, open, at, ctx }) {
-  const d = record.detail, all = files(step), key = `${link}:${step.id}`, part = step.part && named(d.parts, step.part), several = named(d.stages, step.stage).holds === 'several';
-  const others = family(collection, record).filter(r => r !== record).map(r => [r, (s => s ? files(s) : [])(named(r.detail.steps, step.id))]);
+/* Every part and file an asset holds now, by its link, and the link of a file by what it is. So whatever shows one of them opens the same popup. */
+const held = () => glop.once('held', () => {
+  const all = new Map(), alike = new Map();
+  for (const [id, feed] of Object.entries(glop.feeds)) for (const [k, collection] of Object.entries(feed.collections)) for (const record of collection.type === 'asset' ? collection.records : []) {
+    const name = `${id}.${k}`, link = `${name}/${record.id}`, found = { name, collection, record, link };
+    for (const step of record.detail?.steps || []) {
+      if (step.part) all.set(partLink(link, step), { found, step });
+      for (const m of [...files(step), ...step.attachments]) { all.set(fileAt(link, step, m), { found, step, id: fileId(m) }); if (m.path) alike.set(m.path + m.sha256, fileAt(link, step, m)); }
+    }
+  }
+  return { all, alike };
+});
+const safe = s => String(s).replace(/[%?]/g, encodeURIComponent), partLink = (link, step) => `part/${link}/${step.id}`, fileAt = (link, step, m) => `file/${link}/${step.id}/${safe(fileId(m))}`;
+/* The link of any file. One no asset holds now goes by what is in it and its name, and stays as it was when you opened it. */
+const known = new Map(), plainLink = m => `file/${safe(m.sha256?.slice(0, 12) || m.link || m.listed)}/${safe(m.name)}`;
+glop.fileLink = m => {
+  const own = m.path && held().alike.get(m.path + m.sha256);
+  if (own) return own;
+  const link = plainLink(m); known.set(link, m); return link;
+};
+/* After a reload nobody has shown it yet, so it is looked for in everything the feeds hold. */
+const kept = link => known.get(link) || glop.once('kept', () => {
+  const all = {}, walk = v => { if (!v || typeof v !== 'object') return; if (v.kind && v.name && (v.sha256 || v.link)) all[plainLink(v)] ??= v; Object.values(v).forEach(walk); };
+  walk(Object.values(glop.feeds).map(f => f.collections)); return all;
+})[link];
+/* What you can do with a file follows from the file, wherever it was opened. */
+glop.draws('file', (_, id) => {
+  const own = held().all.get(id), m = own ? null : kept(id);
+  return own ? shownAt(own.found, own.step).popup(own.id) : m && { name: m.name, look: 'zoom', show: () => opened(glop.viewer(m, {}, 'over:' + id)) };
+});
+/* A file in the popup is the same as on Main, with its buttons in what is above it. */
+const opened = (p, beside, foot) => ({ title: p.title, tools: p.above, beside, body: [glop.filled(p), foot] });
+glop.draws('part', (_, id) => { const own = held().all.get(id); return own && shownAt(own.found, own.step).popup(); });
+
+/* What a step has to show. In a stage that holds one it is that file, and in one that holds several it is a shelf of them. The buttons of a file go to whatever is above it: the subtabs, or the header of its popup. */
+function shownAt({ name, collection, record, link }, step) {
+  const d = record.detail, all = files(step), key = `${link}:${step.id}`, part = step.part && named(d.parts, step.part), several = named(d.stages, step.stage).holds === 'several', holds = [...all, ...step.attachments];
+  const others = family(collection, record).filter(r => r !== record).map(r => [r, named(r.detail.steps, step.id)]).filter(([, s]) => s);
   /* A comment about a file the step no longer lists stays with the first one, so it is never lost. */
-  const notes = m => glop.remarks(link, record, step, path => path === m.listed || m === all[0] && !all.some(f => f.listed === path));
+  const notes = m => glop.remarks(link, record, step, path => path === m.listed || m === all[0] && !holds.some(f => f.listed === path));
   const viewer = (m, how = {}) => {
-    const mine = glop.memory(`${key}:${fileId(m)}`), alike = others.map(([r, own]) => [r, own.find(f => f.listed === m.listed && f.kind === m.kind) || own.find(f => f.kind === m.kind)]).filter(([, f]) => f && there(f)), against = alike.find(([r]) => r.id === mine.against), view = `${key}:${fileId(m)}`;
+    const view = `${key}:${fileId(m)}`, beside = step.attachments.includes(m), alike = others.map(([r, s]) => [r, beside ? s.attachments : files(s)]).map(([r, own]) => [r, own.find(f => f.listed === m.listed && f.kind === m.kind) || !beside && own.find(f => f.kind === m.kind)]).filter(([, f]) => f && there(f)), against = alike.find(([r]) => r.id === glop.memory(view).against);
     const tools = [how.tools, alike.length ? el('select', { 'aria-label': 'Compare with', value: against?.[0].id || '', onchange: e => glop.remember(view, { against: e.target.value }) }, el('option', { value: '' }, 'Compare with'), alike.map(([r]) => el('option', { value: r.id }, r.name))) : null];
     return against ? glop.pair(m, against[1], [record.name, against[0].name], 'compare:' + view, { title: how.title, tools }) : glop.viewer(m, { ...how, tools, notes: notes(m) }, view);
   };
   /* What an extension adds to a step goes under its files. */
-  const extra = glop.slot('step', ctx).filter(n => n.childNodes.length), beneath = extra.length ? el('div', { class: 'beneath' }, extra) : null, shut = to => () => location.assign(at(to));
+  const extra = glop.slot('step', { data: name, collection, record, step }).filter(n => n.childNodes.length), beneath = extra.length ? el('div', { class: 'beneath' }, extra) : null;
   const none = () => el('p', { class: 'empty' }, step.waiting.length ? waits(d, step) : !part && d.steps.some(s => s.part && s.stage === step.stage && files(s).length) ? 'No file handed in for the whole asset yet. Individual parts are under Parts.' : 'Nothing handed in yet.');
   const file = path => all.find(f => f.listed === path)?.name;
   /* The maker's own file and the one handed in are the same thing at two moments, so you see one and can switch. */
-  const which = glop.memory(key).which, two = !several && step.live.length && step.files.length, one = several ? null : (two && which === 'Handed in' ? all.find(m => !m.live) : all[0]);
-  const choice = two ? glop.either('File', ['Working', 'Handed in'], one.live ? 'Working' : 'Handed in', to => glop.remember(key, { which: to })) : null;
-  const shelf = () => [glop.shelf(all.map(m => ({ ...m, id: fileId(m), comments: notes(m).rows.filter(c => !c.resolved).length, href: at(`${step.id}/${fileId(m)}`) })), key, stands(collection)), beneath];
-  const chosen = several && all.find(m => open === `${step.id}/${fileId(m)}`), over = chosen ? glop.popup(`file:${open}`, shut(part ? step.id : null), viewer(chosen)) : null;
-  const status = () => glop.property(collection.properties.find(p => p.id === 'status'), step.status, null, collection), title = part && el('span', { class: 'file-name' }, el('strong', {}, part.name));
-  const p = one && !part ? viewer(one, { tools: choice }) : null;
+  const two = !several && step.live.length && step.files.length, one = several ? null : (two && glop.memory(key).which === 'Handed in' ? all.find(m => !m.live) : all[0]);
+  const choice = (m, turn) => two && all.includes(m) ? glop.either('File', ['Working', 'Handed in'], m.live ? 'Working' : 'Handed in', to => turn(all.find(f => !f.live === (to === 'Handed in')), to)) : null;
+  const talked = m => notes(m).rows.filter(c => !c.resolved).length, stood = stands(collection);
+  const shelf = () => [glop.shelf(all.map(m => ({ ...m, id: fileId(m), comments: talked(m), to: fileAt(link, step, m) })), key, stood), beneath];
+  const beside = part && glop.property(collection.properties.find(p => p.id === 'status'), step.status, null, collection), title = part && el('span', { class: 'file-name' }, el('strong', {}, part.name));
+  const p = one && !part ? viewer(one, { tools: choice(one, (_, to) => glop.remember(key, { which: to })) }) : null;
   return {
-    file, over, fills: !!one, tools: p?.above, body: one ? !part && [glop.filled(p), beneath] : all.length ? shelf() : [none(), beneath],
-    tile: part && { ...(all[0] || { kind: 'nothing' }), live: false, id: step.id, name: part.name, status: step.status, comments: glop.remarks(link, record, step, () => true).rows.filter(c => !c.resolved).length, href: at(step.id) },
-    popup: !part || !all.length || open !== step.id && !chosen ? null : [glop.popup(`part:${step.id}`, shut(null), several ? { key, kind: 'several', title, body: () => [noted(step), shelf()] } : viewer(one, { title, tools: choice }), { beside: status(), foot: several ? null : [noted(step), beneath] }), over],
+    file, fills: !!one, tools: p?.above, body: one ? !part && [glop.filled(p), beneath] : all.length ? shelf() : [none(), beneath],
+    tile: part && { ...(all[0] || { kind: 'nothing' }), live: false, id: step.id, name: part.name, status: step.status, comments: all.reduce((n, m) => n + talked(m), 0), to: several ? partLink(link, step) : all.length ? fileAt(link, step, all[0]) : null },
+    /* One of its files, or a part with all of them. A part that holds one file goes by its own name. */
+    popup: id => {
+      const m = holds.find(f => fileId(f) === id), whole = part && !several && all.includes(m);
+      return { name: whole || !m ? part.name : m.name, look: 'zoom', show: () => !m ? opened({ key, kind: 'several', title, body: () => [noted(step), all.length ? shelf() : none()] }, beside)
+        : opened(viewer(m, { title: whole ? title : null, tools: choice(m, f => glop.turn(fileAt(link, step, f))) }), whole && beside, whole && (step.note || beneath) && el('div', { class: 'under-file' }, noted(step), beneath)) };
+    },
   };
 }
 const waits = (d, step) => `Waiting for ${and(step.waiting.map(id => { const s = named(d.steps, id); return s ? stepName(d, s, step) : id; }))} to be approved.`;

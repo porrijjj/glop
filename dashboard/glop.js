@@ -125,19 +125,85 @@ function takeOver() {
 glop.place = () => {
   const [path, query] = location.hash.replace(/^#\/?/, '').split('?');
   const [page, tab] = path.split('/').map(decodeURIComponent);
-  return { page, tab, ...Object.fromEntries(new URLSearchParams(query)) };
+  const at = new URLSearchParams(query);
+  return { page, tab, ...Object.fromEntries(at), over: at.getAll('over') };
 };
+const query = at => new URLSearchParams(Object.entries(at).flatMap(([k, v]) => [v].flat().map(v => [k, v])).filter(([, v]) => v != null && v !== '')).toString();
 glop.address = ({ page, tab, ...at }) => {
-  const query = new URLSearchParams(Object.entries(at).filter(([, v]) => v != null && v !== '')).toString();
-  return `#/${encodeURIComponent(page || '')}/${encodeURIComponent(tab || '')}${query ? '?' + query : ''}`;
+  const asked = query(at);
+  return `#/${encodeURIComponent(page || '')}/${encodeURIComponent(tab || '')}${asked ? '?' + asked : ''}`;
 };
 glop.go = (change, replace) => {
   const to = glop.address({ ...glop.place(), ...change });
   if (to === location.hash) return;
   if (replace) location.replace(to); else location.hash = to;
 };
-/* Open any record over the page you are on. What is chosen inside it starts fresh. */
-glop.linkTo = link => glop.address({ ...glop.place(), open: link, 'o-step': null, 'o-sub': null, 'o-file': null });
+/* ---------- what is open over the page ---------- */
+
+/* Everything that opens over the page is one link in a list in the address, from the bottom up: `over=tasks/props/crate&over=models.assets/crate?step=shape`. What it shows follows from its link alone, and what was chosen inside comes after a `?`.
+   `glop.open` puts one on top and `glop.close` takes the top one away, and nothing else does. None of them knows what is under it. */
+const bare = link => link.split('?')[0], kinds = new Map();
+let main = null;
+/* The record a tab shows beside its list. */
+glop.main = link => { main = link; };
+/* The address with a link on top. One that is already open further down, or beside the list, comes back to the top instead. */
+glop.linkTo = link => {
+  const place = glop.place(), at = place.over.findIndex(l => bare(l) === bare(link));
+  return glop.address({ ...place, over: at >= 0 ? place.over.slice(0, at + 1) : bare(link) === main ? [] : [...place.over, link] });
+};
+glop.open = link => { location.hash = glop.linkTo(link); };
+glop.close = () => glop.go({ over: glop.place().over.slice(0, -1) });
+/* Shows another link in place of the top one, such as the other version of a file. */
+glop.turn = link => glop.go({ over: [...glop.place().over.slice(0, -1), link] }, true);
+/* What is chosen inside an open record: `get` reads it, and `to` is the address with a change. Beside the list it is part of the address itself. */
+glop.inside = (link, more) => {
+  const place = glop.place(), i = place.over.indexOf(link), own = i < 0 ? place : Object.fromEntries(new URLSearchParams(link.split('?')[1]));
+  return { over: i >= 0, get: k => own[k], to: change => {
+    if (i < 0) return glop.address({ ...place, ...more, ...change });
+    const asked = query({ ...own, ...change });
+    return glop.address({ ...place, over: place.over.with(i, bare(link) + (asked ? '?' + asked : '')) });
+  } };
+};
+/* How to draw one kind of link: `file` draws `file/...`, and a link of no kind is a record. `draw(link, id)` returns { name, look, show }, or nothing when it is gone. `id` leaves out what was chosen inside, `look` says how large the popup is, and `show()` returns { title, beside, tools, body } for its header and what is under it. */
+glop.draws = (kind, draw) => { kinds.set(kind, draw); };
+const drawn = link => {
+  const id = bare(link), kind = kinds.has(id.split('/')[0]) ? id.split('/')[0] : 'record';
+  return { id, ...kinds.get(kind)(link, id) || { show: () => ({ body: el('p', { class: 'empty' }, `This ${kind} is no longer available.`) }) } };
+};
+/* The popup. There is one, and it shows the last link of the list, with the way back to the one before it. */
+glop.over = () => {
+  const [before, now] = glop.place().over.slice(-2).map(drawn).reduce((a, x) => [a[1], x], []);
+  if (!now) return null;
+  const shown = glop.safe('Could not display this', now.show), { title, beside, tools, body } = shown.nodeType ? { body: shown } : shown;
+  const inside = [body].flat().filter(Boolean); inside.forEach((n, i) => { n._key ??= now.id + i; });
+  return el('dialog', { key: 'over', class: now.look, 'aria-label': now.name, 'data-place': 'over:' + now.id, oncancel: e => { e.preventDefault(); glop.close(); }, onclose: glop.close, onclick: e => { if (e.target === e.currentTarget) glop.close(); } },
+    el('header', { key: 'bar', class: 'bar' }, before ? glop.back(before.name, glop.close) : null, title || (now.name ? el('h2', {}, now.name) : null), beside, el('span', { class: 'push' }), el('div', { key: 'tools', class: 'tools' }, tools),
+      el('button', { key: 'close', type: 'button', class: 'plain', title: 'Close', 'aria-label': 'Close', onclick: glop.close }, glop.icon('close'))), inside);
+};
+/* What you went on from is drawn again when you go back to it. This puts it where it was: how far it is scrolled, what had the focus, and what every model, picture and player showed, which each says itself with `where()` and takes back with `resume(at)`. */
+const passed = new Map(), stops = d => [...d.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(n => !n.closest('dialog > .bar'));
+function pass(d) {
+  const live = {}; each(d, n => { const at = n._live?.where?.(); if (at) live[n._key] = at; });
+  passed.set(d.dataset.place, { live, focus: stops(d).indexOf(document.activeElement), places: [...d.querySelectorAll('[data-place]')].map(n => [n.dataset.place, n.scrollLeft, n.scrollTop]) });
+}
+function resume(d) {
+  const was = passed.get(d.dataset.place), lost = () => !d.contains(document.activeElement) || document.activeElement === d;
+  if (was) {
+    each(d, n => { if (was.live[n._key]) n._live?.resume?.(was.live[n._key]); });
+    /* A picture that loads late moves what is under it, so its place is found again until you move it yourself. */
+    const put = () => was.places.forEach(([k, x, y]) => d.querySelectorAll('[data-place]').forEach(n => { if (n.dataset.place === k) n.scrollTo(x, y); })), until = new AbortController(), { signal } = until;
+    put(); d.addEventListener('load', put, { capture: true, signal }); for (const e of ['wheel', 'pointerdown', 'keydown']) addEventListener(e, () => until.abort(), { capture: true, signal }); setTimeout(() => until.abort(), 3000);
+    if (lost()) stops(d)[was.focus]?.focus({ preventScroll: true });
+  }
+  if (lost()) d.querySelector('.bar button')?.focus({ preventScroll: true });
+}
+/* Escape first puts away what is open inside, each with an `onshut` of its own, and only then the popup. An open menu and the whole screen take it before this. */
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || document.fullscreenElement || e.target.closest?.('select, option')?.matches(':is(option, :open)')) return;
+  const top = document.querySelector('dialog'), small = [...(top || document.querySelector('main') || document).querySelectorAll('*')].findLast(n => n.onshut);
+  if (!small && !top) return;
+  e.preventDefault(); if (small) small.onshut(); else glop.close();
+});
 
 /* ---------- data ---------- */
 
@@ -257,12 +323,19 @@ glop.draw = () => {
   waiting = true;
   setTimeout(() => {
     waiting = false;
+    main = null;
     const root = document.getElementById('app'), next = el('div', { id: 'app' }, glop.safe('Could not render this page', glop.frame));
     for (const n of root.querySelectorAll(LEFT)) left[n.dataset.place] = [n.scrollLeft, n.scrollTop];
+    const [was, now] = [root, next].map(n => n.querySelector(':scope > dialog')), from = was?.dataset.place, moved = from !== now?.dataset.place;
+    if (was && moved) pass(was);
+    if (was && !now) { was.onclose = null; was.close(); }  // which gives the focus back to what opened it
     morph(root, next);
+    if (was && now && moved) resume(was);
+    const list = glop.place().over.map(l => 'over:' + bare(l));
+    for (const k of passed.keys()) if (!list.includes(k)) passed.delete(k);
     /* A view you come back to is where you left it. */
     for (const n of root.querySelectorAll(LEFT)) { if (!n._been && left[n.dataset.place]) n.scrollTo(...left[n.dataset.place]); n._been = true; }
-    document.querySelectorAll('dialog:not([open])').forEach(d => d.showModal());
+    root.querySelector(':scope > dialog:not([open])')?.showModal();
   });
 };
 const script = (src, from) => new Promise((done, fail) => {

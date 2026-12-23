@@ -35,8 +35,8 @@ let pressed;
 addEventListener('pointerdown', e => { pressed = [e.clientX, e.clientY]; }, true);
 addEventListener('pointerup', e => {
   if (!pressed || Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 4 ) return;
-  const row = e.target.closest?.('.record .end'), card = row ? row.closest('.record').querySelector('.full') : e.target.closest?.('.full'), busy = e.target.closest?.('.bubble, .pin, :is(.full, .end) :is(button, a, input, select)');  // the buttons of a file can sit in the row above it
-  document.querySelectorAll('.bubble').forEach(b => { if (!busy || b.closest('.full') !== card) b.onclose(); });
+  const row = e.target.closest?.('.record .end, dialog > .bar'), card = row ? row.closest('.record, dialog').querySelector('.full') : e.target.closest?.('.full'), busy = e.target.closest?.('.bubble, .pin, :is(.full, .end, dialog > .bar) :is(button, a, input, select)');  // the buttons of a file can sit in what is above it
+  document.querySelectorAll('.bubble').forEach(b => { if (!busy || b.closest('.full') !== card) b.onshut(); });
 }, true);
 /* Everything one file's viewer draws for its comments: pins, the bubble at a pin, the list, and what the buttons do. */
 glop.talk = (notes, m, key, clips) => {
@@ -65,7 +65,7 @@ glop.talk = (notes, m, key, clips) => {
     el('button', { type: 'button', class: 'pin' + (say.focus === c.id ? ' on' : '') + (c.resolved ? ' done' : ''), 'aria-label': `Show comment ${c.n}`, onclick: () => set({ ...away(), focus: say.focus === c.id ? null : c.id }) }, String(c.n)), words(c));
 
   const chosen = notes.rows.find(c => c.id === say.focus && c.spot && here(c)), open = notes.rows.filter(c => !c.resolved), done = notes.rows.filter(c => c.resolved);
-  const bubble = inside => el('div', { class: 'bubble', key: 'bubble:' + say.focus, onclose: shut, onkeydown: e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } } }, inside);
+  const bubble = inside => el('div', { class: 'bubble', key: 'bubble:' + say.focus, onshut: shut }, inside);
   return {
     open: open.length, listed, picking: !!say.picking, hint: say.picking ? HOW[m.kind] : null,
     point: HOW[m.kind] ? () => set({ ...away(), picking: !say.picking }) : null, list: () => glop.remember(pane, { open: !listed }),

@@ -39,6 +39,9 @@ glop.edge = (name, label, up) => {
 };
 glop.edge.kept = name => { const size = glop.lasting.get('size:' + name, null); return size ? `--${name}:${size}px` : null; };
 
+/* The way back, with the name of what it goes back to. `to` is an address or what to do. */
+glop.back = (name, to) => { const says = name ? `Back to ${name}` : 'Back', does = typeof to === 'function'; return el(does ? 'button' : 'a', { key: 'back', class: 'button plain back', ...does ? { type: 'button', onclick: to } : { href: to }, title: says, 'aria-label': says }, glop.icon('left'), el('span', {}, name || 'Back')); };
+
 /* Pick one of a few. They are joined, so they read as one choice. Change what is picked with `node.pick(value)`. */
 glop.either = (label, options, picked, run) => {
   const buttons = options.map(o => { const { id, name, icon } = o.id ? o : { id: o, name: o }; return el('button', { type: 'button', value: id, title: icon ? name : null, 'aria-label': icon ? name : null, onclick: () => { node.pick(id); run(id); } }, icon ? glop.icon(icon) : name); });
