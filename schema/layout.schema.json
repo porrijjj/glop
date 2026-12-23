@@ -36,7 +36,7 @@
         "id": {"description": "Keeps this tab's own search, filters and scroll.", "$ref": "#/$defs/id"},
         "name": {"$ref": "#/$defs/text"}, "icon": {"$ref": "#/$defs/id"},
         "views": {
-          "description": "Only for a tab that offers fewer views than fit its records, or a view from an extension: list, grid, table, board or timeline. The tab starts with the first. Without it, a tab offers every view that fits.",
+          "description": "Only for a tab that offers fewer views than fit its records or starts with another one, or for a view from an extension: list, grid, table, board or timeline. The tab starts with the first. Without it, a tab offers every view that fits.",
           "type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^([a-z0-9-]+\\.)?[a-z0-9-]+$"}
         },
         "data": {"type": "string", "pattern": "^([a-z0-9-]+\\.)?[a-z0-9-]+$"},

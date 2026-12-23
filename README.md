@@ -154,7 +154,7 @@ With no setup, each skill brings a page and each board gets a tab. To arrange yo
 
 A page given by name, like `"tasks"` above, is one that a skill or the core supplies.
 
-A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when it shows one board, and only the timeline for activity. Assets start in the list, a board in the board, and everything else in the grid. To offer fewer, name them in `views`, and the tab starts with the first.
+A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when it shows one board, and only the timeline for activity. Assets start in the list, a board in the board, and everything else in the grid. To offer fewer or start with another, name them in `views`, and the tab starts with the first.
 
 | View | Shows | Good for |
 |---|---|---|
