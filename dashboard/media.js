@@ -56,7 +56,7 @@ function timebar(seek, { peaks, play, small } = {}) {
       state = s; node.classList.toggle('picking', !!s.picking);
       marks.replaceChildren(...(!length ? [] : (s.spots || []).filter(x => x.spot?.time != null).flatMap(x => [
         el('i', { class: (x.spot.until ? 'stretch' : 'moment') + (x.id === s.focus ? ' on' : ''), style: `left:${x.spot.time / length * 100}%;${x.spot.until ? `width:${(x.spot.until - x.spot.time) / length * 100}%` : ''}` }),
-        pin(x, s, `left:${x.spot.time / length * 100}%`)]).filter(Boolean)));
+        pin(x, s, `left:clamp(13px, ${x.spot.time / length * 100}%, 100% - 13px)`)]).filter(Boolean)));
     },
   };
 }
