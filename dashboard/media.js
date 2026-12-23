@@ -563,7 +563,7 @@ function player(node, state, media, { extra, small } = {}) {
   const ready = () => { if (!media.src) media.src = state.m.src; }, start = () => { ready(); begin(media); }, halt = () => { until = null; media.pause(); if (small) media.currentTime = 0; };
   const face = () => { if (below) return below.face(!media.paused); const says = media.paused ? 'Play' : 'Stop'; button.replaceChildren(icon(media.paused ? 'play' : 'stop')); button.title = says; button.setAttribute('aria-label', `${says} ${state.m.name}`); };
   const tick = () => {
-    if (until != null && media.currentTime >= until) halt();
+    if (until != null && media.currentTime >= until) { const end = until; halt(); media.currentTime = end; }  // it rests at the end of the range, however late this frame came
     const long = Number.isFinite(media.duration) ? media.duration : state.m.seconds || 0; wave?.time(media.currentTime, long); if (below) below.time(media.currentTime, long); else clock.textContent = long ? glop.clock(long) : ''; again();
   };
   const loop = () => { if (ended || media.paused) return; tick(); requestAnimationFrame(loop); };
