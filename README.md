@@ -17,9 +17,10 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 ## Assets
 
 - An **area** declares its stages, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
+- A tool or validation in `area.json` can list `files`, such as pictures, clips, sounds or models, that show what it does or what a good and a bad result look like. Paths start from the folder `area.json` is in, and the first one that can be shown becomes the cover on its card.
 - An **asset** is a folder with an `asset.json`. It has parts, and one part at one stage is a **step**. See [asset.schema.json](schema/asset.schema.json).
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
-- A report belongs to one **revision**, a fingerprint of the files and everything they were built on. Change any of them and the approval stops counting.
+- A report belongs to one **revision**, a fingerprint of the files and everything they were built on. Change any of them and the approval stops counting. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
 - **Status** is always worked out from the above. There is no field to write it in.
 - While a maker is still working, list the files they keep saving under `live`. They show as they change and are never reviewed.
 
@@ -52,6 +53,8 @@ The copied text names its asset, and `add` refuses comments meant for another on
 ## Boards and tasks
 
 A **board** is a folder with a `board.json`, and each other JSON file in it is one **task**. Make as many boards as a project needs, each with its own columns and properties. See [board.schema.json](schema/board.schema.json) and [task.schema.json](schema/task.schema.json). Finishing a task never approves an asset.
+
+After updating the core, `python convert.py PROJECT` brings boards saved in an earlier format up to the current one. Until then, the dashboard skips those boards and says so. Running it again changes nothing.
 
 ## Dashboard
 

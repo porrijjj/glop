@@ -27,7 +27,7 @@ from media import Shelf, shown
 from status import Invalid, confirm_area, read_json, shape
 
 CORE = Path(__file__).resolve().parent
-APP = 7  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
+APP = 8  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
 FEED = 1
 OWN = {"project", "tasks", "files", "folders", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
@@ -190,7 +190,7 @@ def publish(project, uses=()):
 
 
 def publish_extension(e, assets, project, out, shelf):
-    found, own = records.area_collections(e.area, assets, shelf) if e.area else {}, []
+    found, own = records.area_collections(e.area, e.folder, assets, shelf) if e.area else {}, []
     try:
         added = e.collections(project, shelf)
         clash = sorted(set(found) & set(added))

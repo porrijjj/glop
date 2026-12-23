@@ -8,6 +8,11 @@
   --green: light-dark(#316e53, #8ad0ad); --green-wash: light-dark(#e0f1e6, #1d3a2c); --green-fill: light-dark(#30855d, #57b68a);
   --amber: light-dark(#935308, #ecbf72); --amber-wash: light-dark(#fcf0d4, #40321a); --amber-fill: light-dark(#c98718, #dda644);
   --red: light-dark(#97372b, #f0a097); --red-wash: light-dark(#fff0ee, #47241f); --red-fill: light-dark(#c4493a, #e67d70);
+  /* Pills only. The four above say where something stands, so a pill never uses them. */
+  --violet: light-dark(#534381, #ccc0ff); --violet-wash: light-dark(#e7e0ff, #342d4c); --teal: light-dark(#0a5b5f, #7edde2); --teal-wash: light-dark(#baf0f3, #003b3e);
+  --pink: light-dark(#75365b, #f6b3d7); --pink-wash: light-dark(#ffd7ec, #472739); --olive: light-dark(#4c5526, #c5d38f); --olive-wash: light-dark(#dfedb0, #303714);
+  --orchid: light-dark(#55285c, #f5cffa); --orchid-wash: light-dark(#efbdf6, #643b6a); --cyan: light-dark(#004652, #a8ebf9); --cyan-wash: light-dark(#8ce0f1, #005969);
+  --lime: light-dark(#354316, #d3e7b4); --lime-wash: light-dark(#bfdf86, #425517); --indigo: light-dark(#343470, #d4daff); --indigo-wash: light-dark(#bec4ff, #44467d);
   --plain-fill: light-dark(#858580, #8d8f91); --backdrop: light-dark(#e6e9ed, #2b2f33);
   --round: 6px; --card: 10px; --reading: 960px; --ring: 2px; --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
@@ -58,8 +63,8 @@ select { appearance: none; font-weight: 500; text-overflow: ellipsis; cursor: po
 
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; font-size: 13px; } .toolbar select { width: 142px; } .count { margin-left: auto; color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
 .search { display: flex; align-items: center; gap: 8px; flex: 1 1 145px; max-width: 350px; color: var(--soft); padding: 0 9px; } .search input { border: 0; outline: 0; background: none; width: 100%; padding: 0; color: var(--ink); min-height: 31px; } .search:focus-within { outline: 2px solid #4380c2; outline-offset: 1px; }
-.pill { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 400; background: var(--sunk); color: var(--soft); white-space: nowrap; }
-.pill.blue { background: var(--blue-wash); color: var(--blue); } .pill.green { background: var(--green-wash); color: var(--green); } .pill.amber { background: var(--amber-wash); color: var(--amber); } .pill.red { background: var(--red-wash); color: var(--red); }
+.pill { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 400; white-space: nowrap; }
+.pill.violet { background: var(--violet-wash); color: var(--violet); } .pill.teal { background: var(--teal-wash); color: var(--teal); } .pill.pink { background: var(--pink-wash); color: var(--pink); } .pill.olive { background: var(--olive-wash); color: var(--olive); } .pill.orchid { background: var(--orchid-wash); color: var(--orchid); } .pill.cyan { background: var(--cyan-wash); color: var(--cyan); } .pill.lime { background: var(--lime-wash); color: var(--lime); } .pill.indigo { background: var(--indigo-wash); color: var(--indigo); }
 .properties { display: grid; gap: 6px; font-size: 12px; } .status { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; } .status::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--plain-fill); } .status.blue::before { background: var(--blue-fill); } .status.green::before { background: var(--green-fill); } .status.amber::before { background: var(--amber-fill); } .status.red::before { background: var(--red-fill); } .soft > .status { font-size: inherit; gap: 5px; vertical-align: baseline; } .soft > .status::before { width: 7px; height: 7px; } .standing { display: flex; flex-wrap: wrap; align-items: baseline; } .standing > .soft::before { content: '·'; margin-inline: 6px; } .pills { display: flex; flex-wrap: wrap; gap: 4px; } .quiet { color: var(--soft); overflow-wrap: anywhere; } .quiet > * { white-space: nowrap; } .quiet > :not(:last-child)::after { content: '·'; margin-inline: 6px; }
 .activity > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; } .activity > header > h3 { margin: 0; }
 .stands .status { font-size: 15px; gap: 8px; } .stands .status::before { width: 11px; height: 11px; }
