@@ -11,7 +11,7 @@ from pathlib import Path
 from disk import alone, when
 from status import Invalid, key, shape
 
-NOT_STARTED = ("waiting", "ready")
+NOTHING_YET = ("waiting", "to do", "in progress")
 
 
 def whole(data):
@@ -86,13 +86,13 @@ def keep(folder, now, modified, files=None, by=None, unclear=()):
 
 
 def asset_files(asset):
-    return {key(s): sha256("".join(sorted(f["path"] + f["sha256"] for f in s["files"])).encode()).hexdigest()[:12]
-            for s in asset["steps"] if s.get("files")}
+    listed = lambda rows, mark="": sorted(mark + f["path"] + f["sha256"] for f in rows)  # noqa: E731
+    return {key(s): sha256("".join(listed(s["files"]) + listed(s.get("attachments", []), "attachment ")).encode()).hexdigest()[:12] for s in asset["steps"] if s.get("files")}
 
 
 def asset_now(steps, files):
-    """Waiting and ready both mean no work yet when there are no files. Moving between them is not news."""
-    return {k: "not started" if s["status"] in NOT_STARTED and k not in files else s["status"] for k, s in steps.items()}
+    """Moving between waiting, to do and in progress is not news. The live file already is. What makes a step done is its review, so the log says it was approved."""
+    return {k: "not started" if s["status"] in NOTHING_YET and k not in files else "approved" if s["status"] == "done" else s["status"] for k, s in steps.items()}
 
 
 def asset_by(asset, steps):
@@ -100,7 +100,7 @@ def asset_by(asset, steps):
     out = {}
     for s in asset["steps"]:
         now, review = steps[key(s)]["status"], s.get("report", {}).get("review")
-        if now in ("approved", "needs changes", "in review"):
+        if now in ("done", "needs changes", "in review"):
             out[key(s)] = review["by"] if review and now != "in review" else s.get("maker")
     return out
 
@@ -108,6 +108,16 @@ def asset_by(asset, steps):
 def began(rows, k):
     """When the log first knew this step or task."""
     return next((r["at"] for r in rows if (r["of"] == k if "of" in r else k in r["to"])), None)
+
+
+def handed_in(rows):
+    """When each step got the files it has now."""
+    known, out = {}, {}
+    for r in rows:
+        old = dict(known)
+        replay(known, r)
+        out |= {k: r["at"] for k, (_, files) in known.items() if files and files != old.get(k, (None, None))[1]}
+    return out
 
 
 def moves(rows):

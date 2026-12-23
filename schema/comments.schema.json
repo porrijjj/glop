@@ -12,7 +12,7 @@
         "type": "object", "additionalProperties": false, "required": ["id", "step", "file", "at", "by", "text"],
         "properties": {
           "id": {"$ref": "#/$defs/id"},
-          "step": {"description": "As part.stage.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9-]*$"},
+          "step": {"description": "As stage for the whole asset, or part.stage.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)?$"},
           "file": {
             "description": "The exact file it was made on. A later one may already have fixed it.",
             "type": "object", "additionalProperties": false, "required": ["path", "sha256"],

@@ -3,10 +3,12 @@
   "title": "Asset: one thing being made, and the proof behind it",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "area", "id", "name", "parts", "steps"],
+  "required": ["format", "area", "type", "id", "name", "steps"],
   "properties": {
-    "format": {"const": 2},
+    "format": {"const": 3},
     "area": {"$ref": "#/$defs/id"},
+    "type": {"description": "One of the area's types. It decides the stages, validations and tools.", "$ref": "#/$defs/id"},
+    "tags": {"description": "Any of the area's tags that support this type.", "type": "array", "items": {"$ref": "#/$defs/id"}},
     "id": {"$ref": "#/$defs/id"},
     "name": {"$ref": "#/$defs/text"},
     "about": {"$ref": "#/$defs/text"},
@@ -20,33 +22,39 @@
         },
         "stage": {"description": "The first stage that can differ from the parent.", "$ref": "#/$defs/id"},
         "inherited": {
-          "description": "The approved revision of every earlier step, as part.stage. These steps are fixed.",
+          "description": "A fingerprint of the files of every earlier step, as stage or part.stage. Those files are fixed.",
           "type": "object", "additionalProperties": {"$ref": "#/$defs/hash"}
         }
       }
     },
     "parts": {
+      "description": "Sections made and reviewed separately. The whole asset is not one of them. Left out when there are none.",
       "type": "array", "minItems": 1,
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "name"],
-        "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "parent": {"$ref": "#/$defs/id"}}
+        "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "parent": {"description": "The part it is inside, if any.", "$ref": "#/$defs/id"}}
       }
     },
     "steps": {
-      "description": "The planned work. One step is one part at one stage. Status is worked out, never written here.",
+      "description": "The planned work. A stage the type does not call optional counts even without a step here. One step is the whole asset, or one part, at one stage. Status is worked out, never written here.",
       "type": "array", "minItems": 1,
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["part", "stage"],
+        "type": "object", "additionalProperties": false, "required": ["stage"],
         "properties": {
-          "part": {"$ref": "#/$defs/id"},
+          "part": {"description": "Left out for the whole asset.", "$ref": "#/$defs/id"},
           "stage": {"$ref": "#/$defs/id"},
-          "after": {"description": "Other steps that must be approved first, as part.stage.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
+          "after": {"description": "Steps that must be done first, as stage or part.stage, beyond those the core works out by itself.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
           "maker": {"$ref": "#/$defs/text"},
+          "note": {"description": "What a reviewer has to know. Part of the revision.", "$ref": "#/$defs/text"},
           "live": {
             "description": "Files the maker is still changing. Shown as they change, and never part of a revision.",
-            "type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/path"}
+            "type": "array", "minItems": 1, "uniqueItems": true, "items": {"if": {"type": "string"}, "then": {"$ref": "#/$defs/path"}, "else": {"$ref": "files.schema.json#/$defs/named"}}
           },
-          "files": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/file"}},
+          "files": {"description": "The main file, or several in a stage that holds several.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/file"}},
+          "attachments": {
+            "description": "Other files that belong with the main one, such as its working source file. Part of the revision, and only beside files.",
+            "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/file"}
+          },
           "report": {"$ref": "#/$defs/report"},
           "data": {"type": "object"}
         },
@@ -65,7 +73,20 @@
       "properties": {
         "name": {"$ref": "#/$defs/text"},
         "path": {"$ref": "#/$defs/path"},
-        "sha256": {"$ref": "#/$defs/hash"}
+        "sha256": {"$ref": "#/$defs/hash"},
+        "note": {"$ref": "files.schema.json#/$defs/note"}, "sources": {"$ref": "files.schema.json#/$defs/sources"},
+        "tools": {"$ref": "files.schema.json#/$defs/tools"}, "properties": {"$ref": "files.schema.json#/$defs/properties"}
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false, "required": ["path", "sha256"],
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "path": {"$ref": "#/$defs/path"},
+        "sha256": {"$ref": "#/$defs/hash"},
+        "note": {"$ref": "files.schema.json#/$defs/note"}, "sources": {"$ref": "files.schema.json#/$defs/sources"},
+        "tools": {"$ref": "files.schema.json#/$defs/tools"}, "properties": {"$ref": "files.schema.json#/$defs/properties"},
+        "against": {"description": "The reference this file is compared with: a file handed in at this step or one it is built on, or another evidence file of the same result.", "$ref": "#/$defs/path"}
       }
     },
     "report": {
@@ -79,22 +100,26 @@
             "type": "object", "additionalProperties": false, "required": ["validation", "outcome", "finding"],
             "properties": {
               "validation": {"$ref": "#/$defs/id"},
-              "file": {"description": "The step file this validation result applies to. Omit when the result covers the entire step.", "$ref": "#/$defs/path"},
+              "file": {"description": "The file or attachment of this step it is about. Omit when it covers the entire step.", "$ref": "#/$defs/path"},
               "where": {"description": "Tells apart several results from the same validation.", "$ref": "#/$defs/text"},
               "outcome": {"enum": ["pass", "fail", "open"]},
               "finding": {"$ref": "#/$defs/text"},
-              "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/file"}},
+              "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidence"}},
               "data": {"type": "object"}
             }
           }
         },
         "review": {
-          "type": "object", "additionalProperties": false, "required": ["by", "kind", "verdict", "finding"],
+          "type": "object", "additionalProperties": false, "required": ["by", "kind", "verdict", "finding", "validations"],
           "properties": {
             "by": {"$ref": "#/$defs/text"},
             "kind": {"enum": ["person", "agent"]},
             "verdict": {"enum": ["approved", "needs changes"]},
             "finding": {"$ref": "#/$defs/text"},
+            "validations": {
+              "description": "The validations whose results the reviewer saw. A result added later is not covered until someone reviews again.",
+              "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}
+            },
             "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/file"}},
             "data": {"type": "object"}
           }

@@ -31,11 +31,6 @@ def kind(path):
     return KINDS.get(Path(path).suffix.lower(), "file")
 
 
-def shown(path):
-    """Worth showing by itself when nobody listed it."""
-    return kind(path) not in ("file", "text")
-
-
 def complete(path, size):
     """A scene file states its own length, so an export that is still being written shows."""
     if path.suffix.lower() != ".glb":

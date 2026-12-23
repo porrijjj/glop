@@ -18,7 +18,6 @@ glop.el = (tag, props = {}, ...kids) => {
     else n.setAttribute(k, v === true ? '' : v);
   }
   n.append(...kids.flat(9).filter(k => k != null && k !== false && k !== ''));
-  if (n._value != null && tag === 'select') n.value = n._value;
   return n;
 };
 const { el } = glop;
@@ -70,10 +69,12 @@ function morph(a, b) {
     morph(have, want);
   }
   for (const c of [...old.values(), ...loose]) { c.remove(); unmount(c); }
-  if (b._value !== undefined && b._value !== a._value) { a.value = b._value; }
+  if (b._value !== undefined && b._value !== a._value) a.value = b._value;
+  if (a.type === 'checkbox') a.checked = b.checked;  // a click changes only the box itself
   a._value = b._value;
   return a;
 }
+glop.morph = morph;
 
 /* A message in its place. The color says how much it matters and the icon says the same without color. */
 const SIGNS = { plain: ['info', 'Note'], green: ['passed', 'Passed'], amber: ['warning', 'Warning'], red: ['failed', 'Failed'] };
@@ -89,16 +90,17 @@ glop.safe = (what, run) => { try { return run(); } catch (e) { return glop.broke
 
 const store = 'glop:' + location.pathname;
 const load = (box, k, other) => { try { return JSON.parse(box.getItem(k)) ?? other; } catch { return other; } };
-const save = (box, k, v) => { try { box.setItem(k, JSON.stringify(v)); } catch { /* private windows keep it until they close */ } };
+const save = (box, k, v, only) => { try { box.setItem(k, JSON.stringify(v, only)); } catch { /* private windows keep it until they close */ } };
 /* An app that shows this page in a preview can refuse storage. Then `kept` holds everything while the page is open. */
 const kept = {};
 const box = name => {
   try { return window[name]; } catch { return { getItem: k => kept[k.slice(store.length)] ?? null, setItem: (k, v) => { kept[k.slice(store.length)] = String(v); }, removeItem: k => { delete kept[k.slice(store.length)]; } }; }
 };
 const tab = box('sessionStorage'), lasting = box('localStorage');
-const memories = load(tab, store, {});
+/* What a memory has under `passing` is never stored, so loading the page again forgets it. */
+const memories = load(tab, store, {}), stored = (k, v) => k === 'passing' ? undefined : v;
 glop.memory = key => memories[key] ??= {};
-glop.remember = (key, change, quiet) => { Object.assign(glop.memory(key), change); save(tab, store, memories); if (!quiet) glop.draw(); };
+glop.remember = (key, change, quiet) => { Object.assign(glop.memory(key), change); save(tab, store, memories, stored); if (!quiet) glop.draw(); };
 glop.lasting = { get: (k, other) => load(lasting, store + ':' + k, other), set: (k, v) => { save(lasting, store + ':' + k, v); glop.draw(); } };
 
 /* How far everything with a `data-place` is scrolled. The page itself never scrolls, so whatever should come back where you left it has one. */
@@ -123,19 +125,85 @@ function takeOver() {
 glop.place = () => {
   const [path, query] = location.hash.replace(/^#\/?/, '').split('?');
   const [page, tab] = path.split('/').map(decodeURIComponent);
-  return { page, tab, ...Object.fromEntries(new URLSearchParams(query)) };
+  const at = new URLSearchParams(query);
+  return { page, tab, ...Object.fromEntries(at), over: at.getAll('over') };
 };
+const query = at => new URLSearchParams(Object.entries(at).flatMap(([k, v]) => [v].flat().map(v => [k, v])).filter(([, v]) => v != null && v !== '')).toString();
 glop.address = ({ page, tab, ...at }) => {
-  const query = new URLSearchParams(Object.entries(at).filter(([, v]) => v != null && v !== '')).toString();
-  return `#/${encodeURIComponent(page || '')}/${encodeURIComponent(tab || '')}${query ? '?' + query : ''}`;
+  const asked = query(at);
+  return `#/${encodeURIComponent(page || '')}/${encodeURIComponent(tab || '')}${asked ? '?' + asked : ''}`;
 };
 glop.go = (change, replace) => {
   const to = glop.address({ ...glop.place(), ...change });
   if (to === location.hash) return;
   if (replace) location.replace(to); else location.hash = to;
 };
-/* Open any record over the page you are on. What is chosen inside it starts fresh. */
-glop.linkTo = link => glop.address({ ...glop.place(), open: link, 'o-step': null });
+/* ---------- what is open over the page ---------- */
+
+/* Everything that opens over the page is one link in a list in the address, from the bottom up: `over=tasks/props/crate&over=models.assets/crate?step=shape`. What it shows follows from its link alone, and what was chosen inside comes after a `?`.
+   `glop.open` puts one on top and `glop.close` takes the top one away, and nothing else does. None of them knows what is under it. */
+const bare = link => link.split('?')[0], kinds = new Map();
+let main = null;
+/* The record a tab shows beside its list. */
+glop.main = link => { main = link; };
+/* The address with a link on top. One that is already open further down, or beside the list, comes back to the top instead. */
+glop.linkTo = link => {
+  const place = glop.place(), at = place.over.findIndex(l => bare(l) === bare(link));
+  return glop.address({ ...place, over: at >= 0 ? place.over.slice(0, at + 1) : bare(link) === main ? [] : [...place.over, link] });
+};
+glop.open = link => { location.hash = glop.linkTo(link); };
+glop.close = () => glop.go({ over: glop.place().over.slice(0, -1) });
+/* Shows another link in place of the top one, such as the other version of a file. */
+glop.turn = link => glop.go({ over: [...glop.place().over.slice(0, -1), link] }, true);
+/* What is chosen inside an open record: `get` reads it, and `to` is the address with a change. Beside the list it is part of the address itself. */
+glop.inside = (link, more) => {
+  const place = glop.place(), i = place.over.indexOf(link), own = i < 0 ? place : Object.fromEntries(new URLSearchParams(link.split('?')[1]));
+  return { over: i >= 0, get: k => own[k], to: change => {
+    if (i < 0) return glop.address({ ...place, ...more, ...change });
+    const asked = query({ ...own, ...change });
+    return glop.address({ ...place, over: place.over.with(i, bare(link) + (asked ? '?' + asked : '')) });
+  } };
+};
+/* How to draw one kind of link: `file` draws `file/...`, and a link of no kind is a record. `draw(link, id)` returns { name, look, show }, or nothing when it is gone. `id` leaves out what was chosen inside, `look` says how large the popup is, and `show()` returns { title, beside, tools, body } for its header and what is under it. */
+glop.draws = (kind, draw) => { kinds.set(kind, draw); };
+const drawn = link => {
+  const id = bare(link), kind = kinds.has(id.split('/')[0]) ? id.split('/')[0] : 'record';
+  return { id, ...kinds.get(kind)(link, id) || { show: () => ({ body: el('p', { class: 'empty' }, `This ${kind} is no longer available.`) }) } };
+};
+/* The popup. There is one, and it shows the last link of the list, with the way back to the one before it. */
+glop.over = () => {
+  const [before, now] = glop.place().over.slice(-2).map(drawn).reduce((a, x) => [a[1], x], []);
+  if (!now) return null;
+  const shown = glop.safe('Could not display this', now.show), { title, beside, tools, body } = shown.nodeType ? { body: shown } : shown;
+  const inside = [body].flat().filter(Boolean); inside.forEach((n, i) => { n._key ??= now.id + i; });
+  return el('dialog', { key: 'over', class: now.look, 'aria-label': now.name, 'data-place': 'over:' + now.id, oncancel: e => { e.preventDefault(); glop.close(); }, onclose: glop.close, onclick: e => { if (e.target === e.currentTarget) glop.close(); } },
+    el('header', { key: 'bar', class: 'bar' }, before ? glop.back(before.name, glop.close) : null, title || (now.name ? el('h2', {}, now.name) : null), beside, el('span', { class: 'push' }), el('div', { key: 'tools', class: 'tools' }, tools),
+      el('button', { key: 'close', type: 'button', class: 'plain', title: 'Close', 'aria-label': 'Close', onclick: glop.close }, glop.icon('close'))), inside);
+};
+/* What you went on from is drawn again when you go back to it. This puts it where it was: how far it is scrolled, what had the focus, and what every model, picture and player showed, which each says itself with `where()` and takes back with `resume(at)`. */
+const passed = new Map(), stops = d => [...d.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(n => !n.closest('dialog > .bar'));
+function pass(d) {
+  const live = {}; each(d, n => { const at = n._live?.where?.(); if (at) live[n._key] = at; });
+  passed.set(d.dataset.place, { live, focus: stops(d).indexOf(document.activeElement), places: [...d.querySelectorAll('[data-place]')].map(n => [n.dataset.place, n.scrollLeft, n.scrollTop]) });
+}
+function resume(d) {
+  const was = passed.get(d.dataset.place), lost = () => !d.contains(document.activeElement) || document.activeElement === d;
+  if (was) {
+    each(d, n => { if (was.live[n._key]) n._live?.resume?.(was.live[n._key]); });
+    /* A picture that loads late moves what is under it, so its place is found again until you move it yourself. */
+    const put = () => was.places.forEach(([k, x, y]) => d.querySelectorAll('[data-place]').forEach(n => { if (n.dataset.place === k) n.scrollTo(x, y); })), until = new AbortController(), { signal } = until;
+    put(); d.addEventListener('load', put, { capture: true, signal }); for (const e of ['wheel', 'pointerdown', 'keydown']) addEventListener(e, () => until.abort(), { capture: true, signal }); setTimeout(() => until.abort(), 3000);
+    if (lost()) stops(d)[was.focus]?.focus({ preventScroll: true });
+  }
+  if (lost()) d.querySelector('.bar button')?.focus({ preventScroll: true });
+}
+/* Escape first puts away what is open inside, each with an `onshut` of its own, and only then the popup. An open menu and the whole screen take it before this. */
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || document.fullscreenElement || document.querySelector(':popover-open')) return;
+  const top = document.querySelector('dialog'), small = [...(top || document.querySelector('main') || document).querySelectorAll('*')].findLast(n => n.onshut);
+  if (!small && !top) return;
+  e.preventDefault(); if (small) small.onshut(); else glop.close();
+});
 
 /* ---------- data ---------- */
 
@@ -144,11 +212,13 @@ let joined = {};
 glop.feeds = feeds;
 /* Worked out from every feed together, and again only when one changes. */
 glop.once = (key, make) => joined[key] ??= make();
+/* This page reads one format. A feed in another is left out, and says what to update. */
+const FEED = 2;
 glop.feed = (id, data) => {
-  if (data.format > 1) data = { format: 1, name: data.name, pages: [], collections: {}, notices: ['Published for a newer dashboard.'] };
+  if (data.format !== FEED) data = { pages: [], collections: {}, notices: [`${data.name || id} was published by another version of the dashboard. Update the ${data.name || id} skill.`] };
   feeds[id] = data; joined = {};
 };
-/* "tasks", "files" and "tasks.activity" come from the project, "models.assets" from what an extension published.
+/* "tasks" and "tasks.activity" come from the project, "models.assets" from what an extension published.
    "activity" is every log together. */
 glop.collection = name => {
   if (name === 'activity') return glop.once('activity', joinLogs);
@@ -174,17 +244,12 @@ glop.find = link => {
   const record = collection?.records.find(r => r.id === link.slice(cut + 1));
   return record ? { name, collection, record, link } : null;
 };
-/* The records a panel asked for, before the viewer's own search. */
-glop.pick = panel => {
-  const c = glop.collection(panel.data);
+/* The records a tab asked for, before anyone searches or filters them. */
+glop.pick = tab => {
+  const c = glop.collection(tab.data);
   if (!c) return null;
-  const want = Object.entries(panel.filter || {}).map(([k, v]) => [k, [v].flat()]);
-  let rows = c.records.filter(r => want.every(([k, v]) => [r.properties[k]].flat().some(own => v.includes(own))));
-  if (panel.sort) {
-    const down = panel.sort[0] === '-', k = panel.sort.replace(/^-/, ''), of = r => r[k] ?? r.properties[k] ?? '';
-    rows = [...rows].sort((a, b) => (of(a) < of(b) ? -1 : of(a) > of(b) ? 1 : 0) * (down ? -1 : 1));
-  }
-  return { collection: c, rows };
+  const want = Object.entries(tab.filter || {}).map(([k, v]) => [k, [v].flat()]);
+  return { collection: c, rows: c.records.filter(r => want.every(([k, v]) => [r.properties[k]].flat().some(own => v.includes(own)))) };
 };
 
 /* ---------- views, widgets and slots: core and extensions add them the same way ---------- */
@@ -201,7 +266,7 @@ function adder(from) {
   };
   return Object.freeze({
     /* Every view says what you do in it. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one centered column.
-       { fills: true } also gives a view the height of the window whenever it has a row to itself. It scrolls inside. */
+       { fills: true } also gives a view the height of the window. It scrolls inside. { name, icon } is how the switch shows it in a tab with several. */
     view: put(views, 'view'), widget: put(widgets, 'widget'),
     /* Show a widget in one of core's slots, on records this extension published. */
     fill(slot, n) {
@@ -222,45 +287,55 @@ glop.widget = (name, ctx) => {
   return w ? glop.safe('Widget failed', () => boxed(w.from, w.run(ctx, w.from ? lent : glop))) : glop.broken(`Missing widget: ${name}`);
 };
 glop.slot = (slot, ctx) => (slots.get(slot) || []).filter(s => !s.from || ctx.data?.split('.')[0] === s.from).map(s => glop.widget(s.widget, ctx));
-/* How a tab lies in the window, from what its views say. It is for reading when all of them are, and fills the height when they have one row to themselves and all are made to. */
-glop.lies = tab => {
-  const all = tab.panels.map(p => views.get(p.view));
-  return [all.length && all.every(v => v?.kind === 'read') ? 'reading' : null, all.length <= (tab.columns || 1) && all.every(v => v?.fills) ? 'fills' : null].filter(Boolean);
-};
-glop.panel = (panel, page, tab) => {
-  const key = `${page}/${tab}/${panel.id}`, v = views.get(panel.view), found = panel.data ? glop.pick(panel) : null;
-  let body;
-  if (!v) body = glop.broken(`Missing view: ${panel.view}`);
-  else if (panel.data && !found) body = el('p', { class: 'empty' }, `No data for ${panel.data}. The skill that publishes it may not be installed.`);
-  else body = glop.safe(`${panel.name || 'View'} failed`, () => boxed(v.from, v.run({ key, panel, data: panel.data, ...found, options: panel.options || {} }, v.from ? lent : glop)));
-  return el('section', { key, class: 'panel', 'aria-label': panel.name || null }, panel.name ? el('h2', {}, panel.name) : null, body);
+/* A tab shows its records in one view at a time. An open record is always in the list, and otherwise it is the view you chose last, or the one the tab starts with. */
+glop.shows = (tab, key) => { const { all, first } = glop.offered(tab), mine = glop.lasting.get('view:' + key); return glop.place().on && all.includes('list') ? 'list' : all.includes(mine) ? mine : first; };
+glop.views = tab => glop.offered(tab).all.map(id => ({ id, name: views.get(id)?.name || id, icon: views.get(id)?.icon || 'grid' }));
+glop.view = (tab, page) => {
+  const key = `${page}/${tab.id}`, name = glop.shows(tab, key), v = views.get(name), found = tab.data ? glop.pick(tab) : null, ctx = { key, tab, data: tab.data, ...found, options: tab.options || {} };
+  const { bar, ...seen } = found ? glop.narrow(ctx, name) : {};
+  const body = !v ? glop.broken(`Missing view: ${name}`)
+    : tab.data && !found ? el('p', { class: 'empty' }, `No data for ${tab.data}. The skill that publishes it may not be installed.`)
+    : glop.safe(`${tab.name || 'View'} failed`, () => boxed(v.from, v.run({ ...ctx, ...seen }, v.from ? lent : glop)));
+  return el('div', { key, class: 'shows' }, bar, el('div', { key: name, class: 'room' + (v?.fills ? ' fills' : v?.kind === 'read' ? ' reading' : ''), 'data-place': `${key}/${name}` }, body));
 };
 
 /* ---------- layout ---------- */
 
 glop.pages = () => {
-  const own = feeds.project, turn = k => k === 'project' ? 1 : feeds[k].area ?? !!feeds[k].collections.assets ? 0 : 2;  // what the skills make, then the project's own, then anything extra
+  const own = feeds.project, turn = k => k === 'project' ? 1 : feeds[k].area ? 0 : 2;  // what the skills make, then the project's own, then anything extra
   const offered = Object.keys(feeds).sort((a, b) => turn(a) - turn(b) || (a < b ? -1 : 1)).flatMap(k => feeds[k].pages || []), byId = new Map();
   for (const p of [...own?.pages || [], ...offered]) if (!byId.has(p.id)) byId.set(p.id, p);  // nobody replaces the project's own
   if (!own?.layout) return offered.filter(p => byId.get(p.id) === p);
   return own.layout.map(p => typeof p !== 'string' ? p : byId.get(p) || { id: p, name: p, missing: true, tabs: [] });
 };
 
-/* A browser shows the focus ring again on any key, even around what you clicked, and a click there does not take it away. So the last thing you used decides: a pointer hides it and Tab brings it back. */
+/* A browser shows the focus ring again on any key, even around what you clicked, and a click there does not take it away. So the last thing you used decides: a pointer hides it and Tab brings it back. Until then there is none, also not on what a popup focuses as it opens. */
+document.documentElement.dataset.pointer = '';
 addEventListener('pointerdown', () => { document.documentElement.dataset.pointer = ''; }, true);
 addEventListener('keydown', e => { if (e.key === 'Tab') delete document.documentElement.dataset.pointer; }, true);
 
 /* ---------- drawing the whole thing, and noticing changes ---------- */
 
 let waiting = false;
+const left = {}, LEFT = '.room, .room [data-place]:not(.under, nav)';
 glop.draw = () => {
   if (waiting) return;
   waiting = true;
   setTimeout(() => {
     waiting = false;
+    main = null;
     const root = document.getElementById('app'), next = el('div', { id: 'app' }, glop.safe('Could not render this page', glop.frame));
+    for (const n of root.querySelectorAll(LEFT)) left[n.dataset.place] = [n.scrollLeft, n.scrollTop];
+    const [was, now] = [root, next].map(n => n.querySelector(':scope > dialog')), from = was?.dataset.place, moved = from !== now?.dataset.place;
+    if (was && moved) pass(was);
+    if (was && !now) { was.onclose = null; was.close(); }  // which gives the focus back to what opened it
     morph(root, next);
-    document.querySelectorAll('dialog:not([open])').forEach(d => d.showModal());
+    if (was && now && moved) resume(was);
+    const list = glop.place().over.map(l => 'over:' + bare(l));
+    for (const k of passed.keys()) if (!list.includes(k)) passed.delete(k);
+    /* A view you come back to is where you left it. */
+    for (const n of root.querySelectorAll(LEFT)) { if (!n._been && left[n.dataset.place]) n.scrollTo(...left[n.dataset.place]); n._been = true; }
+    root.querySelector(':scope > dialog:not([open])')?.showModal();
   });
 };
 const script = (src, from) => new Promise((done, fail) => {

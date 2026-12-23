@@ -16,14 +16,74 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 
 ## Assets
 
-- An **area** declares its stages, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
-- A tool or validation in `area.json` can list `files`, such as pictures, clips, sounds or models, that show what it does or what a good and a bad result look like. Paths start from the folder `area.json` is in, and the first one that can be shown becomes the cover on its card.
-- Anything listed under `files` can be a path, a path with a readable name (`{"path": "...", "name": "..."}`), or a **link** to another website (`{"link": "https://...", "name": "..."}`, with `name` optional). Images, videos and sounds open in the viewer; a YouTube video or a web page opens in a new browser tab, even if its address ends like a file. A step's own files cannot be links, because a website can change after a review.
-- An **asset** is a folder with an `asset.json`. It has parts, and one part at one stage is a **step**. See [asset.schema.json](schema/asset.schema.json).
+- An **area** declares its asset types, stages, tags, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
+- An **asset** is one thing, in a folder with an `asset.json`. Five footsteps are five assets that share a tag. See [asset.schema.json](schema/asset.schema.json).
+- Its one **type** sets its stages, in working order, and which validations and tools go with it. Its **tags** narrow that further: a validation or tool that names tags is only for assets with at least one of them. Every stage of the type counts until it is done, even when the asset file has no step for it yet, unless the type lists that stage under `optional`. An optional stage never holds an asset back while it has no step, and counts like any other once it does, even with only a live file.
+- The whole asset, or one of its **parts**, at one stage is a **step**. A part is a section made and reviewed separately, and it can hold parts of its own. The whole asset is not a part, and most assets have none. A stage planned for a part is also planned for the whole asset.
+- A stage holds one main file or several. Files that belong with them, such as the working file a model was exported from, are **attachments**.
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
-- A report belongs to one **revision**, a fingerprint of the files and everything they were built on. Change any of them and the approval stops counting. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
-- **Status** is always worked out from the above. There is no field to write it in.
-- While a maker is still working, list the files they keep saving under `live`. They show as they change and are never reviewed.
+- An evidence file in a result can name its **reference** under `against`: a file handed in at this step or a step it is built on, or another evidence file of the same result. The core does not line pictures up; to compare lined-up pictures, hand in the lined-up copy as evidence.
+- A report belongs to one **revision**, a fingerprint of the files, the attachments, where they came from and everything they were built on. Change any of them and the approval stops counting. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
+- **Status** is always worked out from the above. There is no field to write it in. A review is about the whole step, so its files share its status, but one that a result failed needs changes by itself while the others stay in review. A stage and the whole asset have the status of the step that comes first in this order: needs changes, changed, in review, in progress, to do, waiting, done. The stage named beside an asset is the first one with its status, or the last one when all are done.
+- While a maker is still working, list the files they keep saving under `live`. They show as they change, are never reviewed, and put a To do step into In progress without changing any other status.
+
+### What waits for what
+
+Nobody has to write this down:
+
+- A step waits for the stage before it in the same section. A part with no stage before it waits for the stage before it of whatever it is inside.
+- Within one stage, the whole asset waits for its parts, and a part waits for the parts inside it.
+
+`after` adds anything beyond that.
+
+### When an approval counts
+
+A validation says which types, stages and tags it is for, and whether it runs `on` the `whole` asset, each `part`, or both. Where it applies and is required, a step needs its result to be approved.
+
+A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only when that list covers every required validation that applies now. So as long as the asset's stages and tags still fit its type, a change to its type, its tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `status.py` says what is missing. A result that no longer applies stays in the file and does not count.
+
+### Files
+
+- A tool or validation in `area.json` can list `files`, such as pictures, clips, sounds or models, that show what it does or what a good and a bad result look like. Paths start from the folder `area.json` is in, and the first one that can be shown becomes the cover on its card.
+- Anything listed under `files` can be a path, a path with a readable name (`{"path": "...", "name": "..."}`), or a **link** to another website (`{"link": "https://...", "name": "..."}`, with `name` optional). Images, videos and sounds open in the viewer; a YouTube video or a web page opens in a new browser tab, even if its address ends like a file, and shows the icon of its website, which comes straight from there. A step's own files cannot be links, because a website can change after a review.
+- A Markdown **document** can show pictures, sounds, videos and models between its words, written as `![What it shows](picture.png)`. The path starts from the document's own folder, and the file must be listed beside the document, as one of the step's files or attachments, or under the same `files`. Nothing else is shown, and nothing is loaded from the internet.
+- Files written that way always show in the text, one below the other. For a **shelf** of thumbnails, write a fenced block with the word `files` after the opening fence and one link on each line:
+
+~~~
+```files
+[Good](outline-good.png)
+[Bad](outline-bad.png)
+```
+~~~
+
+### Where a file came from
+
+A file can say why it is there, what is in it and what made it. All of it is optional, on a step's files, attachments, live files and evidence, and on anything under `files`. The dashboard shows it under **File info** when the file is open.
+
+~~~json
+{
+  "path": "mix/bell.wav", "sha256": "...",
+  "note": "The version for the game, without the echo.",
+  "sources": [
+    {"path": "layers/strike.wav"},
+    {"name": "Small bell, one strike", "author": "Mara Quill", "link": "https://example.com/bell", "changed": true,
+     "license": {"name": "CC BY 4.0", "link": "https://creativecommons.org/licenses/by/4.0/", "credit": "Small bell, one strike, by Mara Quill (CC BY 4.0)"}}],
+  "tools": [{"name": "Layer mixer", "version": "2.1"}],
+  "properties": {"origin": "recorded"}
+}
+~~~
+
+- `sources` is what is in the file from somewhere else, or `"none"` when nothing is. `tools` is what made it. Leave out what you don't know, and it shows as not recorded.
+- A source or tool has a `name`, and can have an `author`, `version`, `link`, `via` (the page it was really downloaded from), `changed`, `note` and `license`. A license can hold its `link`, the path of a saved `copy`, and a `credit`, which is only for a line the license requires.
+- With a `path` in place of a `link`, it is another file listed in the same asset, task or area, and everything recorded about that file comes along. Never copy it by hand.
+- `properties` holds values for the `file_properties` an area defines, in the same shape as the `properties` of a board.
+- A step can have a `note` too, for what a reviewer has to know.
+- `sources`, `tools`, `properties` and a step's `note` are part of the revision, so changing them after a review reopens it. A file's own `note` and `name` are not.
+- The core records licenses and never judges them.
+
+When recording an AI model under `tools`, list its code and each set of weights separately, with the prompt, seed and settings in its `note`. A license covers only what its own authors own, and a download often bundles weights from more than one place. Look at every set of weights in the download and record each one with its own author and license.
+
+### Commands
 
 ~~~sh
 pip install -r requirements.txt
@@ -37,7 +97,7 @@ Git can change line endings when it checks files out, and then an approved file 
 art/** -text
 ~~~
 
-A **fork** keeps every approved step before that stage, fixed, and starts the rest empty. Later changes to the original never reach it.
+A **fork** keeps the type, the tags and every step that is done before that stage, with its files fixed, and starts the rest empty. Later changes to the original never reach it.
 
 ## Comments
 
@@ -57,19 +117,16 @@ A **board** is a folder with a `board.json`, and each other JSON file in it is o
 
 A task, and each note in its activity, can list `files` in the same way: paths starting from the folder the task is in, or links to other websites.
 
-After updating the core, `python convert.py PROJECT` brings boards saved in an earlier format up to the current one. It leaves followed folders alone, so run it on any followed folder that has older boards too. Until then, the dashboard skips those boards and says so. Running it again changes nothing.
-
 ## Dashboard
 
 ~~~sh
 python dashboard.py PROJECT            # publish once, then open PROJECT/Dashboard.html
 python dashboard.py PROJECT --watch    # keep it up to date while work goes on
-python dashboard.py PROJECT --follow FOLDER --name "Hair tests"
 ~~~
 
 - It opens from disk with no server, refreshes itself and keeps your place.
-- It finds every `asset.json` and `board.json` in the project, however deep, hidden folders included. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or boards, and `--follow` shows one anyway.
-- `--follow` adds a folder from anywhere on the computer. Assets and boards in it show as usual, and loose pictures, sounds, videos and models show under Folders. The list stays in `PROJECT/.glop`, which Git ignores.
+- It finds every `asset.json` and `board.json` in the project, however deep, hidden folders included. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or boards.
+- Every file says which `format` it is in. One in another format than this core reads is not shown, and a message says what to update.
 - What moved and when is logged beside each asset and board in `activity.jsonl`. Nobody writes it by hand.
 - `dashboard/` in a project is made by this command. Never edit it. Git ignores it.
 
@@ -88,30 +145,34 @@ With no setup, each skill brings a page and each board gets a tab. To arrange yo
 
 ~~~json
 {"format": 1, "name": "My game", "pages": [
-  {"id": "planning", "name": "Planning", "tabs": [
-    {"id": "boards", "name": "Boards", "columns": 2, "panels": [
-      {"id": "props", "view": "board", "data": "tasks", "filter": {"board": "props"}},
-      {"id": "sound", "view": "board", "data": "tasks", "filter": {"board": "sound"}}]},
-    {"id": "completed", "name": "Completed", "panels": [{"id": "completed", "view": "cards", "data": "tasks", "filter": {"board/column": ["props/done", "sound/done"]}}]},
-    {"id": "activity", "name": "Activity", "panels": [{"id": "activity", "view": "log", "data": "activity", "choose": ["source", "kind"]}]}]},
-  "tasks"]}
+  {"id": "today", "name": "Today", "tabs": [
+    {"id": "to-review", "name": "To review", "data": "sounds.assets", "filter": {"status": "in review"}, "sort": "-at"},
+    {"id": "due", "name": "Due", "views": ["table"], "data": "tasks", "filter": {"board/column": ["props/making", "release/doing"]}, "sort": "due"},
+    {"id": "news", "name": "News", "data": "activity", "choose": ["source", "kind"]}]},
+  "sounds", "tasks"]}
 ~~~
 
-A page given by name, like `"tasks"` above, is one that a skill or the core supplies. A `filter` names any property of a record. Tasks also have `board/column`, because two boards can use one column id for different things.
+A page given by name, like `"tasks"` above, is one that a skill or the core supplies.
+
+A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when it shows one board, and only the timeline for activity. Assets start in the list, a board in the board, and everything else in the grid. To offer fewer or start with another, name them in `views`, and the tab starts with the first.
+
+| View | Shows | Good for |
+|---|---|---|
+| `list` | Records down the left side, the open one beside them | Working through them one by one |
+| `grid` | Cards | Finding something by look |
+| `table` | Rows with columns, sorted by a click on a column heading | Comparing many |
+| `board` | Cards in columns, made from any property with choices | Seeing where work stands |
+| `timeline` | What happened, day by day, newest first | Activity, and nothing else |
+
+A board tab names its one board in `filter`, as `"board": "ID"`. Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
+
+`filter` names any property, and `choose` the ones people can filter by. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Tasks also have `board/column`, because two boards can use one column id for different things. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. `at` is when a record last changed, and `created` when it first showed up.
 
 | Data | What it holds |
 |---|---|
 | `AREA.assets`, `AREA.validations`, `AREA.tools` | What one skill publishes |
-| `tasks`, `files` | Every task, and loose files in followed folders |
+| `tasks` | Every task |
 | `activity`, `AREA.activity`, `tasks.activity` | Everything that happened, or one source of it |
-
-| View | Shows records as |
-|---|---|
-| `cards` | A grid of cards |
-| `board` | Columns made from any property with choices |
-| `list` | Rows |
-| `browse` | A side panel with a list, beside the asset you are working on |
-| `log` | What happened, day by day, newest first |
 
 ### Extend it
 
@@ -120,7 +181,7 @@ A skill, or any folder a project lists under `use`, can add to the dashboard. St
 | File in the extension | Adds |
 |---|---|
 | `dashboard/layout.json` | Pages, and an `id` when there is no `area.json` |
-| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.media(path)` prepares a file to be shown |
+| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.media(path)` prepares a file to be shown. A table shows the properties in the order you list them. Give the records' own text a name in `about`, such as `"Definition"`, and a table has a column for it too |
 | `dashboard/views.js` | Views and widgets |
 | `dashboard/views.css` | Styles for those only |
 
@@ -136,7 +197,7 @@ Every view says which kind it is. `work` is for views you scan or work in, and u
 
 Put content first and small facts last, as the built-in views do: title, words, picture or player, then the status, pills and dates at the bottom.
 
-An extension's names start with its id, as in `sounds.mixer`. It cannot replace anything of the core's or another extension's, and its widgets fill slots only on its own records. If one breaks, only its own place says so.
+An extension's names start with its id, so a tab asks for the view above with `"views": ["sounds.mixer"]`. It cannot replace anything of the core's or another extension's, and its widgets fill slots only on its own records. If one breaks, only its own place says so.
 
 ## License
 

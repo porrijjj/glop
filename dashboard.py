@@ -2,8 +2,6 @@
 
 python dashboard.py PROJECT                         publish once
 python dashboard.py PROJECT --watch                 keep publishing as files change, until nothing has changed for two hours
-python dashboard.py PROJECT --follow FOLDER [--name NAME]     also show work from a folder anywhere on this computer
-python dashboard.py PROJECT --unfollow FOLDER
 
 It shows every asset and board in the project. Arrange pages in PROJECT/dashboard.json, or leave that out.
 Several skills can share one dashboard. Whichever runs also updates the others, and finds installed ones whose assets are here.
@@ -23,13 +21,13 @@ from pathlib import Path
 import find
 import records
 from disk import alone, when, write
-from media import Shelf, shown
-from status import Invalid, confirm_area, read_json, shape
+from media import Shelf
+from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
 
 CORE = Path(__file__).resolve().parent
-APP = 11  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
-FEED = 1
-OWN = {"project", "tasks", "files", "folders", "activity"}
+APP = 13  # Raise this with every change to the page, because the newest copy runs the dashboard.
+FEED = 2  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
+OWN = {"project", "tasks", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
     r"""/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\.|[^)\\])*\)?|\\.""", re.S | re.I)
 NOBODY = "No installed skill handles"
@@ -60,8 +58,7 @@ class Extension:
         if self.area:
             confirm_area(self.area)
         layout = home / "layout.json"
-        self.layout = read_json(layout) if layout.is_file() else {"format": 1}
-        shape("layout", self.layout)
+        self.layout = read_layout(layout)
         self.id = self.area["id"] if self.area else self.layout.get("id")
         if not self.id:
             raise Invalid(f"{self.folder.name} has no area.json and no ID in dashboard/layout.json")
@@ -78,13 +75,13 @@ class Extension:
         if not self.area:
             return []
 
-        def tab(name, icon, view, data, **more):
-            return {"id": name.lower(), "name": name, "icon": icon, "panels": [{"id": name.lower(), "view": view, "data": f"{self.id}.{data}", **more}]}
+        def tab(name, icon, data, **more):
+            return {"id": name.lower(), "name": name, "icon": icon, "data": f"{self.id}.{data}", **more}
         return [{"id": self.id, "name": self.name, "icon": "shapes", "tabs": [
-            tab("Assets", "shapes", "browse", "assets", choose=["status", "stage"]),
-            tab("Activity", "clock", "log", "activity", choose=["kind"]),
-            tab("Validation", "check", "cards", "validations", choose=["stages", "needed"]),
-            tab("Tools", "wrench", "cards", "tools", choose=["stages"])]}]
+            tab("Assets", "shapes", "assets", choose=["status", "type", "tags"], sort="-at"),
+            tab("Activity", "clock", "activity", choose=["kind"]),
+            tab("Validations", "check", "validations", choose=["type", "tags", "stages"]),
+            tab("Tools", "wrench", "tools", choose=["type", "tags", "stages"])]}]
 
     def collections(self, project, shelf):
         if not self.data.is_file():
@@ -122,30 +119,59 @@ class Extension:
         return f'@scope ([data-from="{self.id}"]) {{\n{text}\n}}\n'
 
 
-def project_layout(project):
-    file = project / "dashboard.json"
+WORDS = {"array": "a list", "object": "an object", "string": "text", "number": "a number", "boolean": "true or false"}
+
+
+def misshapen(layout, e):
+    """What is wrong with a layout and where, in one sentence. Pages and tabs go by their id, and nothing long is repeated."""
+    at, place = layout, []
+    for k in e.absolute_path:
+        at = at[k]
+        place.append(str(at["id"] if isinstance(k, int) and isinstance(at, dict) and isinstance(at.get("id"), str) else k))
+    where, rule = ".".join(place) or "the layout", e.validator_value
+    if e.validator == "additionalProperties":
+        return f"{where} cannot have {', '.join(sorted(set(at) - set(e.schema['properties'])))}."
+    if e.validator == "required":
+        return f"{where} needs {next(k for k in rule if k not in at)}."
+    if e.validator == "type":
+        return f"{where} has to be {' or '.join(WORDS[t] for t in ([rule] if isinstance(rule, str) else rule))}."
+    if e.validator == "minItems":
+        return f"{where} needs at least one entry."
+    if e.validator == "uniqueItems":
+        return f"{where} lists something twice."
+    return f"{where} cannot be {json.dumps(at, ensure_ascii=False)[:60]}."
+
+
+def read_layout(file):
     layout = read_json(file) if file.is_file() else {"format": 1}
-    shape("layout", layout)
+    confirm_format("layout", layout)
+    for e in validator("layout").iter_errors(layout):
+        raise Invalid(misshapen(layout, e))
+    for tab in (t for p in layout.get("pages", []) if isinstance(p, dict) for t in p["tabs"]):
+        views = tab.get("views", [])
+        if not views and "data" not in tab:
+            raise Invalid(f"Tab {tab['name']} has nothing to show, so give it data or an extension's own view.")
+        if "board" in views and tab.get("data") == "tasks" and not isinstance(tab.get("filter", {}).get("board"), str):
+            raise Invalid(f"Tab {tab['name']} has to show exactly one board, so name it in its filter as \"board\": \"ID\".")
+        if "timeline" in views and len(views) > 1:
+            raise Invalid(f"Tab {tab['name']} can only show its activity as a timeline, so leave the other views out.")
     return layout
 
 
-def own_pages(boards, files):
-    """Boards and followed folders get a page only once there is something in them."""
+def own_pages(boards):
+    """Boards get a page only once there is one."""
     pages = []
     if boards:
-        def tab(id, name, icon, view, data, **more):
-            return {"id": id, "name": name, "icon": icon, "panels": [{"id": id, "view": view, "data": data, **more}]}
+        def tab(id, name, icon, data, **more):
+            return {"id": id, "name": name, "icon": icon, "data": data, **more}
         done = [f"{b['id']}/{c['id']}" for b in boards for c in b["columns"] if c.get("done")]
-        tabs = [tab(f"board-{b['id']}", b["name"], "board", "board", "tasks",
+        tabs = [tab(f"board-{b['id']}", b["name"], "board", "tasks",
                     filter={"board": b["id"], "column": [c["id"] for c in b["columns"] if not c.get("done")]},
                     choose=[p["id"] for p in b.get("properties", []) if p["kind"] == "choice"]) for b in boards]
         if done:
-            tabs.append(tab("completed", "Completed", "check", "cards", "tasks", filter={"board/column": done}, choose=["board"], sort="-at"))
-        tabs.append(tab("activity", "Activity", "clock", "log", "tasks.activity", choose=["board", "kind"]))
+            tabs.append(tab("completed", "Completed", "check", "tasks", filter={"board/column": done}, choose=["board"], sort="-at"))
+        tabs.append(tab("activity", "Activity", "clock", "tasks.activity", choose=["board", "kind"]))
         pages.append({"id": "tasks", "name": "Tasks", "icon": "board", "tabs": tabs})
-    if files:
-        pages.append({"id": "folders", "name": "Folders", "icon": "folder", "tabs": [
-            {"id": "files", "name": "Files", "icon": "folder", "panels": [{"id": "files", "view": "cards", "data": "files", "choose": ["folder", "kind"]}]}]})
     return pages
 
 
@@ -254,15 +280,14 @@ def drop_removed(out, known, used):
 
 def publish_all(project, out, uses):
     known, shelf, notices = sources(out), Shelf(out), []
-    for name in ("dashboard.json", ".glop/follow.json"):
-        shelf.look(project / name)
+    shelf.look(project / "dashboard.json")
     layout, used = {"format": 1}, None
     try:
-        layout = project_layout(project)
+        layout = read_layout(project / "dashboard.json")
         used = [(project / u).resolve() for u in layout.get("use", [])]
     except Invalid as e:
         notices.append(f"Ignored dashboard.json: {e}")
-    assets, boards, loose, more = find.find(project, shown)
+    assets, boards, more = find.find(project)
     notices += more
 
     extensions = {}
@@ -305,23 +330,21 @@ def publish_all(project, out, uses):
     known["missing"] = sorted(lost)
     write(out / "sources.json", json.dumps(known, indent=1))
     if first:
-        notices = publish_project(layout, project, out, shelf, boards, loose, lost, notices)
+        notices = publish_project(layout, project, out, shelf, boards, lost, notices)
     publish_version(out)
     shelf.tidy([p.read_text("utf-8") for p in (out / "feeds").glob("*.js")])
     return shelf.watched, notices
 
 
-def publish_project(layout, project, out, shelf, boards, loose, lost, notices):
-    """Everything that belongs to no skill: the layout, boards, followed files and what needs attention."""
+def publish_project(layout, project, out, shelf, boards, lost, notices):
+    """Everything that belongs to no skill: the layout, boards and what needs attention."""
     notices = [*notices, *(f"{NOBODY} {area}, so {len(names)} {'asset is' if len(names) == 1 else 'assets are'} not shown." for area, names in lost.items())]
 
-    tasks, board_rows, more = records.board_collections(boards, shelf)
-    notices += more
-    files, more = records.loose_collection(loose, shelf)
+    tasks, board_rows, more = records.board_collections(project, boards, shelf)
     notices += more
     write(out / "feeds" / "project.js", script("feed", "project", {
-        "format": FEED, "name": layout.get("name") or project.name, "layout": layout.get("pages"), "pages": own_pages(board_rows, files["records"]),
-        "boards": board_rows, "collections": {**tasks, "files": files}, "notices": notices}))
+        "format": FEED, "name": layout.get("name") or project.name, "layout": layout.get("pages"), "pages": own_pages(board_rows),
+        "boards": board_rows, "collections": tasks, "notices": notices}))
     return notices
 
 
@@ -333,7 +356,7 @@ def others(project, uses):
     project = Path(project).resolve()
     known, mine = sources(project / "dashboard"), {Path(u).resolve() for u in uses}
     try:
-        listed = {(project / u).resolve() for u in project_layout(project).get("use", [])}
+        listed = {(project / u).resolve() for u in read_layout(project / "dashboard.json").get("use", [])}
     except Invalid:  # whoever runs the page says what is wrong with it
         listed = set()
     found = {}
@@ -401,9 +424,9 @@ def watch(project, uses, idle=7200):
             return None
 
     def listing():
-        assets, boards, loose, _ = find.find(project, shown)
+        assets, boards, _ = find.find(project)
         folders = {p.parent for p in boards}
-        return {*assets, *boards, *loose, *(f for d in folders for f in d.glob("*.json"))}
+        return {*assets, *boards, *(f for d in folders for f in d.glob("*.json"))}
 
     known = listing()  # before publishing, so anything that appears meanwhile is noticed
     watched, _ = publish_everyone(project, uses)
@@ -444,19 +467,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project", type=Path)
     ap.add_argument("--use", type=Path, action="append", default=[], metavar="FOLDER", help="a skill or extension to show, this skill when left out")
-    ap.add_argument("--follow", type=Path, metavar="FOLDER")
-    ap.add_argument("--unfollow", type=Path, metavar="FOLDER")
-    ap.add_argument("--name")
     ap.add_argument("--watch", action="store_true")
     ap.add_argument("--report", action="store_true", help=argparse.SUPPRESS)  # one skill asking another to publish
     args = ap.parse_args()
     if not args.project.is_dir():
         raise SystemExit(f"{args.project} is not a folder")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    if args.follow:
-        find.follow(args.project, args.follow, args.name)
-    if args.unfollow:
-        find.unfollow(args.project, args.unfollow)
     uses = args.use or [p for p in [CORE.parent] if (p / "area.json").is_file()]
     if args.report:
         marks, found = publish(args.project, uses)
