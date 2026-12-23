@@ -101,10 +101,14 @@ glop.memory = key => memories[key] ??= {};
 glop.remember = (key, change, quiet) => { Object.assign(glop.memory(key), change); save(tab, store, memories); if (!quiet) glop.draw(); };
 glop.lasting = { get: (k, other) => load(lasting, store + ':' + k, other), set: (k, v) => { save(lasting, store + ':' + k, v); glop.draw(); } };
 
+/* How far everything is scrolled. Something that scrolls inside the page has a `data-place` of its own. */
+const places = () => ({ y: scrollY, inside: Object.fromEntries([...document.querySelectorAll('[data-place]')].filter(n => n.scrollLeft || n.scrollTop).map(n => [n.dataset.place, [n.scrollLeft, n.scrollTop]])) });
+const putBack = ({ y, inside }) => { scrollTo(0, y); document.querySelectorAll('[data-place]').forEach(n => { if (inside?.[n.dataset.place]) n.scrollTo(...inside[n.dataset.place]); }); };
+
 /* A preview swaps in a fresh copy of the page when a file changes. The fresh copy asks the one it replaces for your place and your unsent comments. */
 const answers = [];
 addEventListener('message', ({ data, source }) => {
-  if (data?.glop === 'where') source.postMessage({ glop: 'here', name: feeds.project?.name, at: location.hash, memories, kept, scroll: scrollY }, '*');
+  if (data?.glop === 'where') source.postMessage({ glop: 'here', name: feeds.project?.name, at: location.hash, memories, kept, places: places() }, '*');
   if (data?.glop === 'here') answers.push(data);
 });
 if (parent !== window) for (let i = 0; i < parent.frames.length; i++) if (parent.frames[i] !== window) parent.frames[i].postMessage({ glop: 'where' }, '*');
@@ -112,7 +116,7 @@ function takeOver() {
   const old = answers.find(a => a.name && a.name === feeds.project?.name);
   if (!old || location.hash.length > 1) return;
   Object.assign(memories, old.memories); Object.assign(kept, old.kept);
-  tab.setItem(store + ':scroll', old.scroll);
+  if (old.places) save(tab, store + ':places', old.places);
   if (old.at) location.replace(old.at); else glop.draw();
 }
 
@@ -188,12 +192,13 @@ const SLOTS = ['card', 'detail', 'step', 'validation'];
 glop.trouble = trouble;
 function adder(from) {
   const name = n => from ? `${from}.${n}` : n;
-  const put = (map, what) => (n, run) => {
+  const put = (map, what) => (n, run, how) => {
     if (!/^[a-z0-9-]+$/.test(n) || typeof run !== 'function') throw Error(`Each ${what} needs a lowercase name and a function`);
     if (map.has(name(n))) throw Error(`Duplicate ${what}: ${name(n)}`);
-    map.set(name(n), { run, from });
+    map.set(name(n), { ...how, run, from });
   };
   return Object.freeze({
+    /* { fills: true } gives a view the height of the window whenever it has a row to itself. It scrolls inside. */
     view: put(views, 'view'), widget: put(widgets, 'widget'),
     /* Show a widget in one of core's slots, on records this extension published. */
     fill(slot, n) {
@@ -214,6 +219,8 @@ glop.widget = (name, ctx) => {
   return w ? glop.safe('Widget failed', () => boxed(w.from, w.run(ctx, w.from ? lent : glop))) : glop.broken(`Missing widget: ${name}`);
 };
 glop.slot = (slot, ctx) => (slots.get(slot) || []).filter(s => !s.from || ctx.data?.split('.')[0] === s.from).map(s => glop.widget(s.widget, ctx));
+/* Views with one row of the tab to themselves, all made to fill it. */
+glop.fills = tab => tab.panels.length <= (tab.columns || 1) && tab.panels.every(p => views.get(p.view)?.fills);
 glop.panel = (panel, page, tab) => {
   const key = `${page}/${tab}/${panel.id}`, v = views.get(panel.view), found = panel.data ? glop.pick(panel) : null;
   let body;
@@ -265,7 +272,7 @@ glop.check = async () => {
     await script('version.js?' + Date.now());
     const now = latest;
     if (version && (now.app !== version.app || JSON.stringify(now.code) !== JSON.stringify(version.code))) {
-      tab.setItem(store + ':scroll', scrollY);
+      save(tab, store + ':places', places());
       return location.reload();
     }
     let moved = !version || now.at !== version.at;
@@ -291,8 +298,8 @@ glop.check = async () => {
   }
   await glop.check();
   takeOver();
-  const y = tab.getItem(store + ':scroll');
-  if (y) { tab.removeItem(store + ':scroll'); setTimeout(() => scrollTo(0, +y), 60); }
+  const old = load(tab, store + ':places');
+  if (old) { tab.removeItem(store + ':places'); setTimeout(() => putBack(old), 60); }
   addEventListener('hashchange', glop.draw);
   const look = () => { if (!document.hidden) glop.check(); };
   setInterval(look, 2000);

@@ -29,18 +29,18 @@ add.view('cards', ctx => {
 
 /* Columns come from any choice property. Tasks use their column, assets could use their status. */
 add.view('board', ctx => {
-  const { panel, collection } = ctx, id = panel.group || 'column', by = collection.properties.find(p => p.id === id);
+  const { key, panel, collection } = ctx, id = panel.group || 'column', by = collection.properties.find(p => p.id === id);
   if (!by?.choices) return glop.broken(`Board view requires a choice property; ${collection.name} has none named ${id}`);
   const only = panel.filter?.[id] && [panel.filter[id]].flat(), { found, bar } = narrow(ctx);
   const boards = collection.type === 'task' ? [panel.filter?.board ?? []].flat() : [], all = new Map((boards.length ? boards : [null]).flatMap(b => glop.choices(by, b)).toReversed().map(c => [c.id, c]));
   const columns = [...all.values()].toReversed().filter(c => !only || only.includes(c.id));
   const lost = found.filter(r => !all.has(r.properties[id]));
-  return el('div', {}, bar, lost.map(r => glop.card(ctx, r)), el('div', { class: 'board', style: `--columns:${columns.length}` }, columns.map(c => {
+  return el('div', {}, bar, lost.map(r => glop.card(ctx, r)), el('div', { class: 'board', 'data-place': key, style: `--columns:${columns.length}` }, columns.map(c => {
     const rows = found.filter(r => r.properties[id] === c.id);
     return el('section', { key: c.id, class: 'column', 'aria-label': c.name }, el('h3', {}, glop.status(c.name, c.tone), el('span', { class: 'soft' }, String(rows.length))),
-      rows.length ? rows.map(r => glop.card(ctx, r)) : el('p', { class: 'soft' }, `No ${many(one(collection))}`));
+      el('div', { class: 'stack', 'data-place': `${key}/${c.id}` }, rows.length ? rows.map(r => glop.card(ctx, r)) : el('p', { class: 'soft' }, `No ${many(one(collection))}`)));
   })));
-});
+}, { fills: true });
 
 add.view('list', ctx => {
   const { found, bar } = narrow(ctx);
