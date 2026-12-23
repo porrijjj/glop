@@ -110,25 +110,14 @@ def outcome(rules, step, path, revision):
     return worst(r for r in results_for(rules, step) if r.get("file", path) == path) if current(step, revision) else None
 
 
-def there(rows):
-    return any(f["kind"] != "missing" for f in rows)
+def least(steps):
+    """The status of several steps together, a stage or a whole asset: the least of theirs."""
+    return min((s["status"] for s in steps), key=list(TONES).index)
 
 
-def step_reach(s):
-    """How far a step is, from 0 to 1, and the color that goes with it. Waiting work that already has files is under way."""
-    started = there(s["files"]) or there(s["live"])
-    tone = TONES[s["status"]] if started or s["status"] == "approved" else "plain"
-    if started and tone == "plain":
-        tone = "blue"
-    return {"tone": tone, "share": {"plain": 0, "blue": .5}.get(tone, 1)}
-
-
-def stage_reach(steps):
-    """The same for a stage, with how many of its steps are planned and approved, and whether any has a file."""
-    done = sum(s["status"] == "approved" for s in steps)
-    share = max(done, .35 if any(there(s["files"]) or there(s["live"]) for s in steps) else 0) / len(steps) if steps else 0
-    tone = "red" if any(s["status"] == "needs changes" for s in steps) else "green" if steps and done == len(steps) else "blue" if share else "plain"
-    return {"tone": tone, "share": share, "planned": len(steps), "approved": done, "started": any(s["files"] or s["live"] for s in steps)}
+def stage_now(stage, steps):
+    """A stage of an asset: where it stands, how many steps are planned and approved there, and whether any has a file."""
+    return {**stage, "status": least(steps), "planned": len(steps), "approved": sum(s["status"] == "approved" for s in steps), "started": any(s["files"] or s["live"] for s in steps)}
 
 
 def validated(show, rules, step, revision, own):
@@ -212,19 +201,19 @@ def asset_record(area, asset, file, shelf, record_id):
             "live": [{**f, "outcome": None} for f in show(s.get("live", []), said=lambda m: [*([fact("maker", "Made by", "text", s["maker"])] if "maker" in s else []), *updated(m)])],
             "validations": validated(show, rules, s, revision, own),
             "reviewed": reviewed(s, revision), "report": report(show, s, revision), **({"data": s["data"]} if "data" in s else {})})
-        detail[-1] |= step_reach(detail[-1])
     done = sum(s["status"] == "approved" for s in detail)
-    stands = min((s["status"] for s in detail), key=list(TONES).index)
+    stands, planned = least(detail), [stage_now(g, own) for g in stages if (own := [s for s in detail if s["stage"] == g["id"]])]
+    about = planned[-1] if stands == "approved" else next(g for g in planned if g["status"] == stands)  # the stage its status is about
     started = [s for s in detail if s["files"] or s["live"]]
     newest = sorted(started, key=lambda s: (-order.index(s["stage"]), s["part"] is not None))  # the whole asset before its parts
     picture = cover(f for s in newest for f in s["live"] + s["files"])
-    row["properties"] |= {"type": asset["type"], "tags": asset.get("tags", []), "status": stands, "approved": done / len(detail), "stage": newest[0]["stage"] if newest else min((s["stage"] for s in detail), key=order.index)}
+    row["properties"] |= {"type": asset["type"], "tags": asset.get("tags", []), "status": stands, "approved": done / len(detail), "stage": about["id"]}
     row["at"] = max([f["at"] for s in started for f in s["live"] + s["files"] + s["attachments"] if "at" in f], default=None) or when(file.stat().st_mtime)
     if picture:
         row["cover"] = picture
     if "about" in asset:
         row["about"] = asset["about"]
-    row["detail"] = {"file": file.as_posix(), "stages": [{**g, **stage_reach(own)} for g in stages if (own := [s for s in detail if s["stage"] == g["id"]])], "parts": asset.get("parts", []), "steps": detail, "comments": notes,
+    row["detail"] = {"file": file.as_posix(), "stages": planned, "parts": asset.get("parts", []), "steps": detail, "comments": notes,
                      **({"fork": {**asset["fork"], "stageName": next(s["name"] for s in area["stages"] if s["id"] == asset["fork"]["stage"])}} if "fork" in asset else {}),
                      **({"data": asset["data"]} if "data" in asset else {})}
     return row, asset_events(area, asset, row, log, notes)

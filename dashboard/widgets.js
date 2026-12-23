@@ -68,7 +68,7 @@ glop.tabs = (key, label, all, end) => {
     onclick: e => { if (held?.moved) e.preventDefault(); held = null; },
     onscroll: e => ends(e.currentTarget),
     onwheel: e => { const row = e.currentTarget, was = row.scrollLeft; if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { row.scrollLeft += e.deltaY; if (row.scrollLeft !== was) e.preventDefault(); } },
-  }, all.map(t => el(t.href ? 'a' : 'span', { draggable: 'false', class: t.tone == null ? null : 'step ' + t.tone, style: t.tone == null ? null : `--share:${t.share}%`, href: t.href, 'aria-current': t.on || null, title: t.title, onfocus: clear }, t.icon ? glop.icon(t.icon) : null, t.name))),
+  }, all.map(t => el(t.href ? 'a' : 'span', { draggable: 'false', class: t.tone == null ? null : 'step ' + t.tone, href: t.href, ...t.href ? {} : { role: 'link', 'aria-disabled': 'true' }, 'aria-current': t.on || null, title: t.title, onfocus: clear }, t.icon ? glop.icon(t.icon) : null, t.name))),
     arrow('left', 'Scroll tabs left', -1), arrow('right', 'Scroll tabs right', 1)), end ? el('div', { class: 'end' }, end) : null);
 };
 const ends = row => { row.parentNode.classList.toggle('before', row.scrollLeft > 1); row.parentNode.classList.toggle('after', row.scrollLeft < row.scrollWidth - row.clientWidth - 1); };
@@ -223,10 +223,15 @@ glop.text = (source, show, shelf) => {
 };
 glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\r?\n?/gm, '').replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row) => row.split('|').map(c => c.trim()).join(', ')).replace(/^\s*[-*] /gm, '· ').replace(/[`*#>]/g, '').replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
 
-/* How far an asset is, one segment for each planned stage in the color of its tab. */
-glop.progress = record => {
-  const planned = (record.detail?.stages || []).filter(s => s.planned), sum = k => planned.reduce((n, s) => n + s[k], 0);
-  return planned.length ? el('div', { class: 'mini', role: 'img', 'aria-label': `${sum('approved')} of ${sum('planned')} steps approved` }, planned.map(s => el('i', { class: s.tone, title: s.name }))) : null;
+/* The stages of an asset, each with its status in words and that status's color. */
+glop.stages = (collection, record) => {
+  const all = collection.properties.find(p => glop.isStatus(collection, p))?.choices || [];
+  return (record.detail?.stages || []).map(g => { const now = all.find(c => c.id === g.status); return { ...g, tone: now.tone, says: now.name + (g.planned > 1 ? ` · ${g.approved} of ${g.planned} approved` : '') }; });
+};
+/* The same small, one piece for each stage. */
+glop.progress = (collection, record) => {
+  const all = glop.stages(collection, record).map(g => [g.tone, `${g.name}: ${g.says}`]);
+  return all.length ? el('div', { class: 'mini', role: 'img', 'aria-label': all.map(([, says]) => says).join(', ') }, all.map(([tone, says]) => el('i', { class: tone, title: says }))) : null;
 };
 /* A record is drawn as a card, a list row or a table row. A list shows the open one beside it, and anywhere else it opens over the page. */
 /* A click on one thing that counts as a click on another, in a new tab if asked. */
@@ -240,7 +245,7 @@ glop.tableRow = (ctx, r, columns) => el('tr', { key: r.id, onclick: e => { if (!
 /* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. */
 glop.card = (ctx, record) => {
   const { data, collection, tab = {} } = ctx, how = tab.card || {}, link = `${data}/${record.id}`, inner = { ...ctx, record };
-  const cover = how.cover !== false && record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(record), stage = record.detail?.stages && collection.properties.find(p => p.id === 'stage');
+  const cover = how.cover !== false && record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(collection, record), stage = record.detail?.stages && collection.properties.find(p => p.id === 'stage');
   return el('article', { key: link, class: 'card' + (record.problems?.length ? ' bad' : '') },
     el('h3', {}, el('a', { href: glop.linkTo(link) }, record.name, glop.marks(record))),
     how.about !== false && record.about ? el('p', { class: 'about' }, glop.plain(record.about)) : null,

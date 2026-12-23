@@ -32,7 +32,7 @@
   "maker": "The person or agent that made the files.",
   "reviewer": "The person or agent that reviewed the files.",
   "revision": "The fingerprint of a step's files, its attachments and every upstream step they depend on.",
-  "status": "Where a file, step, part or asset stands, calculated from its files and report. Shown as a colored dot and bold label.",
+  "status": "Where a file, step, part, stage or asset stands, calculated from its files and report. Shown as a colored dot and bold label.",
   "waiting": "Status: an earlier step is not approved yet.",
   "ready": "Status: earlier steps are approved and work can start.",
   "in review": "Status: files are handed in and await a review, or a required validation has no result that the last review saw.",
