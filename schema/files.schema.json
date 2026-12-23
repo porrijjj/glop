@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Files: what a task, a note, a tool or a validation shows. Task and area files point here",
+  "title": "Files: what a task, an activity note, a tool or a validation shows. Task and area schemas point here.",
   "type": "array",
   "uniqueItems": true,
   "items": {
@@ -12,7 +12,7 @@
     "text": {"type": "string", "pattern": "\\S"},
     "path": {"description": "Path starting from the folder this file is in.", "type": "string", "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\:]+$"},
     "named": {
-      "description": "A file in the project with a readable name.",
+      "description": "A file on disk with a readable name.",
       "type": "object", "additionalProperties": false, "required": ["path"],
       "properties": {"path": {"$ref": "#/$defs/path"}, "name": {"$ref": "#/$defs/text"}}
     },

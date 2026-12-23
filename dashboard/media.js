@@ -2,9 +2,14 @@
    A spot is saved as shares of a picture, seconds, or a place on a 3D surface. See comments.schema.json. */
 glop.extend((add, glop) => {
 'use strict';
-const { el, icon, still } = glop;
+const { el, icon } = glop;
 
 /* ---------- shared pieces ---------- */
+
+/* Another site is asked for something only once the page itself has loaded, so a slow one never holds it up. Until then its place is empty. */
+let loaded = document.readyState === 'complete';
+if (!loaded) addEventListener('load', () => { loaded = true; glop.draw(); }, { once: true });
+const still = (key, props, state, make) => loaded || ![state.m, state.a, state.b].some(m => m?.link) ? glop.still(key, props, state, make) : el('div', props);
 
 let playing = null; // one thing plays at a time
 const claim = player => { if (playing && playing !== player) playing.pause(); playing = player; };
