@@ -12,8 +12,10 @@ function narrow(ctx, hint = `Find ${/^[aeiou]/.test(one(ctx.collection)) ? 'an' 
   const bar = el('div', { class: 'toolbar' },
     (panel.choose || []).map(id => {
       const p = collection.properties.find(p => p.id === id), here = p?.choices?.filter(c => rows.some(r => [r.properties[id]].flat().includes(c.id)));
-      return here?.length > 1 || picks[id] ? el('select', { 'aria-label': p.name, value: picks[id] || '', onchange: e => glop.remember(key, { picks: { ...picks, [id]: e.target.value } }) },
-        el('option', { value: '' }, p.all || `All ${many(p.name.toLowerCase())}`), here.map(c => el('option', { value: c.id }, c.name))) : null;
+      if (!(here?.length > 1 || picks[id])) return null;
+      const all = p.all || `All ${many(p.name.toLowerCase())}`;
+      return el('span', { class: 'filter', 'data-choices': [all, ...here.map(c => c.name)].join('\n') },
+        el('select', { 'aria-label': p.name, value: picks[id] || '', onchange: e => glop.remember(key, { picks: { ...picks, [id]: e.target.value } }) }, el('option', { value: '' }, all), here.map(c => el('option', { value: c.id }, c.name))));
     }),
     el('label', { class: 'search' }, icon('search'), el('input', { type: 'search', placeholder: hint, 'aria-label': hint, value: mine.search || '', oninput: e => glop.remember(key, { search: e.target.value }) })),
     el('span', { class: 'count', role: 'status' }, `${found.length === rows.length ? '' : `${found.length} of `}${rows.length} ${collection.type === 'event' ? (rows.length === 1 ? 'event' : 'events') : rows.length === 1 ? one(collection) : many(one(collection))}`));
@@ -96,21 +98,23 @@ const keepStep = (from, to, step) => to.detail?.steps.some(s => s.id === (step |
 
 /* ---------- one record ---------- */
 
+/* A file on its own is drawn by its viewer, whose header already holds the name. */
+const single = ({ collection, record }) => collection.type === 'file' && record.files?.length === 1;
 /* The title and every row of tabs under it stay put, and the rest scrolls under them. `list` is given beside a list: its title is always up there, after the button that brings the list back. */
 glop.detail = (found, mark, list) => {
-  const { record, link } = found, d = record.detail?.steps && record.detail;
+  const { record, link } = found, d = record.detail?.steps && record.detail, titled = d || list && !single(found);
   let rows = null;
-  const body = glop.safe('Could not display this record', () => { if (!d) return plain(found, !!list); const open = asset(found, mark); rows = open.rows; return open.body; });
+  const body = glop.safe('Could not display this record', () => { if (!d) return plain(found, titled); const open = asset(found, mark); rows = open.rows; return open.body; });
   return el('section', { key: link, class: 'record' },
-    d || list ? el('header', { class: 'head' }, el('div', { class: 'title' }, list?.away || null, el('h2', {}, record.name, d?.fork ? el('span', { title: glop.forked(record) }, icon('fork', glop.forked(record))) : null)), rows) : null,
+    titled || list?.away ? el('header', { class: 'head' }, el('div', { class: 'title' }, list?.away || null, titled ? el('h2', {}, record.name, d?.fork ? el('span', { title: glop.forked(record) }, icon('fork', glop.forked(record))) : null) : null), rows) : null,
     el('div', { class: 'under', 'data-place': mark + link }, el('article', { class: 'detail' + (d ? ' asset' : '') }, body)));
 };
 
 function plain({ collection, record, link, name }, titled) {
   const linked = (record.links || []).map(l => [l, glop.find(l)]), ctx = { data: name, collection, record };
-  return [titled || record.files?.length === 1 && collection.type === 'file' ? null : el('h2', {}, record.name), glop.problems(record.problems),
+  return [titled || single(ctx) ? null : el('h2', {}, record.name), glop.problems(record.problems),
     record.about ? glop.text(record.about) : null,
-    record.files?.length === 1 && collection.type === 'file' ? glop.full(record.files[0], {}, link) : record.files?.length ? glop.shelf(record.files, link) : null,
+    single(ctx) ? glop.full(record.files[0], {}, link) : record.files?.length ? glop.shelf(record.files, link) : null,
     linked.length ? el('section', {}, el('h3', {}, 'Assets'), el('div', { class: 'cards small' }, linked.map(([l, f]) => f ? glop.card({ data: f.name, collection: f.collection, panel: { card: { about: false, properties: ['status'] } } }, f.record) : el('p', { class: 'soft', key: l }, `${l.replace('.assets/', ': ')} is not in this project`)))) : null,
     glop.slot('detail', ctx),
     glop.foot(glop.properties(collection, record, collection.type === 'task' ? collection.properties.map(p => p.id).filter(id => id !== 'column') : undefined), dates(record)),
