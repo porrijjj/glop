@@ -329,7 +329,7 @@ def report_problems(area, step, at, reach):
 def step_status(area, asset, step, revision, waiting):
     """Where a step stands, and the required validations its approval does not cover.
 
-    An approval counts only while it is earned by the rules of today. Nothing in the asset is wrong when it is not, so it is never refused.
+    A reviewer approves a step, and that makes it done. An approval counts only while it is earned by the rules of today. Nothing in the asset is wrong when it is not, so it is never refused.
     """
     report, validations = step.get("report"), validations_for(area, asset, step)
     if waiting:
@@ -349,7 +349,7 @@ def step_status(area, asset, step, revision, waiting):
     unsettled = {v for v, o in outcomes.items() if o == "open"} if area["approval"]["open_results"] == "block" else set()
     lacking = {*without_result(validations, step), *unsettled}
     reopened = [v for v, row in validations.items() if row["required"] and (v in lacking or v not in review["validations"])]
-    return "in review" if reopened or unsettled else "approved", reopened
+    return "in review" if reopened or unsettled else "done", reopened
 
 
 def own_data(area, asset):
@@ -460,7 +460,7 @@ def file_problems(asset, root, digest=digest):
 
 
 def fork_problems(area, asset):
-    """The files of everything before the split stay exactly as the parent had them. Whether they are still approved follows today's rules, like anywhere else."""
+    """The files of everything before the split stay exactly as the parent had them. Whether they are still done follows today's rules, like anywhere else."""
     fork, steps = asset.get("fork"), {key(s): s for s in asset["steps"]}
     if not fork:
         return
@@ -503,7 +503,7 @@ def status(area, asset, root=None):
     steps, held, order = plan(area, with_missing(area, asset))
     revision, out = revisions(steps, held, order) | revision, {}
     for k in order:
-        waiting = [w for w in (waits if "files" in steps[k] else held)[k] if out[w]["status"] != "approved"]
+        waiting = [w for w in (waits if "files" in steps[k] else held)[k] if out[w]["status"] != "done"]
         stands, reopened = step_status(area, asset, steps[k], revision[k], waiting)
         out[k] = {"status": stands, "revision": revision[k], "waiting": waiting, **({"reopened": reopened} if reopened else {})}
     return {k: out[k] for k in steps}

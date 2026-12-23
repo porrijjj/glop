@@ -43,7 +43,7 @@
         "properties": {
           "part": {"description": "Left out for the whole asset.", "$ref": "#/$defs/id"},
           "stage": {"$ref": "#/$defs/id"},
-          "after": {"description": "Steps that must be approved first, as stage or part.stage, beyond those the core works out by itself.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
+          "after": {"description": "Steps that must be done first, as stage or part.stage, beyond those the core works out by itself.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
           "maker": {"$ref": "#/$defs/text"},
           "note": {"description": "What a reviewer has to know. Part of the revision.", "$ref": "#/$defs/text"},
           "live": {

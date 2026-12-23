@@ -16,9 +16,9 @@ from media import linked
 from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, key, line_endings_changed, listed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, with_missing, worst
 
 # From least to most: several steps together have the first of these that any of them has. `faint` is a lighter gray than `plain`.
-TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "in progress": "blue", "to do": "plain", "waiting": "faint", "approved": "green"}
+TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "in progress": "blue", "to do": "plain", "waiting": "faint", "done": "green"}
 # Statuses people look for together: ticking one of these in a filter ticks its choices. `invalid` is a record with a problem that hides its status.
-GROUPS = [{"id": "not-approved", "name": "Not approved", "choices": [*(s for s in TONES if s != "approved"), "invalid"]},
+GROUPS = [{"id": "not-done", "name": "Not done", "choices": [*(s for s in TONES if s != "done"), "invalid"]},
           {"id": "needs-work", "name": "Needs work", "choices": ["needs changes", "in progress", "to do"]}, {"id": "to-review", "name": "To review", "choices": ["in review", "changed"]}]
 PICTURE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")  # ![what it shows](picture.png), as the page reads it
 SHELF = re.compile(r"^```[ \t]*files[ \t]*\n(.*?)(?:^```|\Z)", re.MULTILINE | re.DOTALL)  # a file shelf in the text, one [name](path) on each line
@@ -120,10 +120,10 @@ def least(steps):
 
 
 def stage_now(stage, steps):
-    """A stage of an asset: where it stands, how many steps are planned and approved there, and whether any has a file. One without a step is `optional`, and stands nowhere."""
+    """A stage of an asset: where it stands, how many steps are planned there and how many of them are done, as `approved`, and whether any has a file. One without a step is `optional`, and stands nowhere."""
     if not steps:
         return {**stage, "optional": True, "planned": 0, "approved": 0, "started": False}
-    return {**stage, "status": least(steps), "planned": len(steps), "approved": sum(s["status"] == "approved" for s in steps), "started": any(s["files"] or s["live"] for s in steps)}
+    return {**stage, "status": least(steps), "planned": len(steps), "approved": sum(s["status"] == "done" for s in steps), "started": any(s["files"] or s["live"] for s in steps)}
 
 
 def validated(show, rules, step, revision, own):
@@ -207,9 +207,9 @@ def asset_record(area, asset, file, shelf, record_id):
             "live": [{**f, "outcome": None} for f in show(s.get("live", []), said=lambda m: [*([fact("maker", "Made by", "text", s["maker"])] if "maker" in s else []), *updated(m)])],
             "validations": validated(show, rules, s, revision, own),
             "reviewed": reviewed(s, revision), "report": report(show, s, revision), **({"data": s["data"]} if "data" in s else {})})
-    done = sum(s["status"] == "approved" for s in detail)
+    done = sum(s["status"] == "done" for s in detail)
     stands, along = least(detail), [stage_now(g, [s for s in detail if s["stage"] == g["id"]]) for g in stages]
-    about = [g for g in along if g.get("status") == stands][-1 if stands == "approved" else 0]  # the stage its status is about
+    about = [g for g in along if g.get("status") == stands][-1 if stands == "done" else 0]  # the stage its status is about
     started = [s for s in detail if s["files"] or s["live"]]
     newest = sorted(started, key=lambda s: (-order.index(s["stage"]), s["part"] is not None))  # the whole asset before its parts
     picture = cover(f for s in newest for f in s["live"] + s["files"])
@@ -261,7 +261,7 @@ def asset_events(area, asset, row, log, notes):
         step = step_name(area, asset, r["of"])
         said = {"moved": r["to"], "updated": "files updated", "added": "added to plan", "removed": "removed from plan"}[what]
         out.append(event(row["id"], n, r["at"], f"{step}: {said}", what if what in ("moved", "updated") else "plan", r.get("by"),
-                         tone=TONES.get(r["to"], "plain") if what == "moved" else "blue" if what == "updated" else "plain"))
+                         tone={**TONES, "approved": TONES["done"]}.get(r["to"], "plain") if what == "moved" else "blue" if what == "updated" else "plain"))
     for s in row.get("detail", {"steps": []})["steps"]:  # only the newest export, so a busy maker does not fill the log
         newest = max((f["at"] for f in s["live"] if "at" in f), default=None)
         if newest:

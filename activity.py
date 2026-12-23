@@ -91,8 +91,8 @@ def asset_files(asset):
 
 
 def asset_now(steps, files):
-    """Moving between waiting, to do and in progress is not news. The live file already is."""
-    return {k: "not started" if s["status"] in NOTHING_YET and k not in files else s["status"] for k, s in steps.items()}
+    """Moving between waiting, to do and in progress is not news. The live file already is. What makes a step done is its review, so the log says it was approved."""
+    return {k: "not started" if s["status"] in NOTHING_YET and k not in files else "approved" if s["status"] == "done" else s["status"] for k, s in steps.items()}
 
 
 def asset_by(asset, steps):
@@ -100,7 +100,7 @@ def asset_by(asset, steps):
     out = {}
     for s in asset["steps"]:
         now, review = steps[key(s)]["status"], s.get("report", {}).get("review")
-        if now in ("approved", "needs changes", "in review"):
+        if now in ("done", "needs changes", "in review"):
             out[key(s)] = review["by"] if review and now != "in review" else s.get("maker")
     return out
 

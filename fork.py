@@ -2,7 +2,7 @@
 
 python fork.py AREA.json ASSET.json STAGE NEW_FOLDER [--name NAME]
 
-The fork keeps the type and tags. Every step before STAGE must be approved. Its files, attachments and report are copied, and the files stay fixed.
+The fork keeps the type and tags. Every step before STAGE must be done. Its files, attachments and report are copied, and the files stay fixed.
 STAGE and everything after it start empty. Later changes to the original never reach the fork.
 """
 import argparse
@@ -27,7 +27,7 @@ def split(area, asset, stage, name, new_id):
         raise Invalid("give the fork its own name")
     fixed = {key(s) for s in before(area, whole, stage)}
     steps, waits, _ = plan(area, whole)
-    found = [f"approve {k} before forking at {stage}" for k in sorted(fixed) if now[k]["status"] != "approved"]
+    found = [f"approve {k} before forking at {stage}" for k in sorted(fixed) if now[k]["status"] != "done"]
     found += [f"{k} was built on {w}, so fork at an earlier stage" for k in sorted(fixed) for w in waits[k] if w not in fixed]
     if found:
         raise Invalid("\n".join(found))
