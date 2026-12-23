@@ -135,12 +135,12 @@ def own_pages(boards, files):
     if boards:
         def tab(id, name, icon, view, data, **more):
             return {"id": id, "name": name, "icon": icon, "panels": [{"id": id, "view": view, "data": data, **more}]}
-        done = sorted({c["id"] for b in boards for c in b["columns"] if c.get("done")})
+        done = [f"{b['id']}/{c['id']}" for b in boards for c in b["columns"] if c.get("done")]
         tabs = [tab(f"board-{b['id']}", b["name"], "board", "board", "tasks",
                     filter={"board": b["id"], "column": [c["id"] for c in b["columns"] if not c.get("done")]},
                     choose=[p["id"] for p in b.get("properties", []) if p["kind"] == "choice"]) for b in boards]
         if done:
-            tabs.append(tab("completed", "Completed", "check", "cards", "tasks", filter={"column": done}, choose=["board"], sort="-at"))
+            tabs.append(tab("completed", "Completed", "check", "cards", "tasks", filter={"board/column": done}, choose=["board"], sort="-at"))
         tabs.append(tab("activity", "Activity", "clock", "log", "tasks.activity", choose=["board", "kind"]))
         pages.append({"id": "tasks", "name": "Tasks", "icon": "board", "tabs": tabs})
     if files:

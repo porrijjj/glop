@@ -80,12 +80,12 @@ With no setup, each skill brings a page and each board gets a tab. To arrange yo
     {"id": "boards", "name": "Boards", "columns": 2, "panels": [
       {"id": "props", "view": "board", "data": "tasks", "filter": {"board": "props"}},
       {"id": "sound", "view": "board", "data": "tasks", "filter": {"board": "sound"}}]},
-    {"id": "completed", "name": "Completed", "panels": [{"id": "completed", "view": "cards", "data": "tasks", "filter": {"column": "done"}}]},
+    {"id": "completed", "name": "Completed", "panels": [{"id": "completed", "view": "cards", "data": "tasks", "filter": {"board/column": ["props/done", "sound/done"]}}]},
     {"id": "activity", "name": "Activity", "panels": [{"id": "activity", "view": "log", "data": "activity", "choose": ["source", "kind"]}]}]},
   "tasks"]}
 ~~~
 
-A page given by name, like `"tasks"` above, is one that a skill or the core supplies.
+A page given by name, like `"tasks"` above, is one that a skill or the core supplies. A `filter` names any property of a record. Tasks also have `board/column`, because two boards can use one column id for different things.
 
 | Data | What it holds |
 |---|---|

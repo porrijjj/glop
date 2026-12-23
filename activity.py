@@ -105,6 +105,11 @@ def asset_by(asset, steps):
     return out
 
 
+def began(rows, k):
+    """When the log first knew this step or task."""
+    return next((r["at"] for r in rows if (r["of"] == k if "of" in r else k in r["to"])), None)
+
+
 def moves(rows):
     """Every line about one step or task, with what kind of news it is."""
     known = {}

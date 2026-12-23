@@ -273,10 +273,11 @@ def board_collections(found, shelf):
             shown = files(shelf, folder, t.get("files", []))
             covers = [f for f in [*(f for e in events for f in reversed(e.get("files", []))), *shown] if f["kind"] not in ("missing", "file", "text")]
             row.update(name=t["name"], files=shown, activity=events, links=[a.replace(".", ".assets/", 1) for a in t.get("assets", [])],
-                       properties={"board": board["id"], "column": t["column"], **t.get("properties", {})})
-            if events or log:
-                row["at"] = events[0]["at"] if events else log[0]["at"]
-                row["created"] = events[-1]["at"] if events else log[0]["at"]
+                       properties={"board": board["id"], "column": t["column"], "board/column": f"{board['id']}/{t['column']}", **t.get("properties", {})})
+            dates = [e["at"] for e in events] or [activity.began(log, k)]
+            if dates[0]:
+                row["at"] = dates[0]
+                row["created"] = min(filter(None, [dates[-1], activity.began(log, k)]))
             if "about" in t:
                 row["about"] = t["about"]
             if covers:
