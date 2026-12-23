@@ -30,7 +30,7 @@ glop.frame = () => {
     el('p', { class: 'said', role: 'status', hidden: !message }, message)];
 };
 
-const dialog = (key, close, kind, ...inside) => el('dialog', { key, class: kind || null, oncancel: e => { e.preventDefault(); close(); }, onclick: e => { if (e.target === e.currentTarget) close(); } }, inside);
+const dialog = (key, close, kind, ...inside) => el('dialog', { key, class: kind || null, 'data-place': key, oncancel: e => { e.preventDefault(); close(); }, onclick: e => { if (e.target === e.currentTarget) close(); } }, inside);
 /* A file on its own needs no second bar: its viewer fills the dialog, and the viewer's header closes it. */
 const alone = (key, close, file, name, foot) => dialog(key, close, 'zoom', glop.full(file, { close }, name), foot);
 function over(place) {
