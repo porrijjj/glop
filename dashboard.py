@@ -15,6 +15,7 @@ import re
 import subprocess
 import sys
 import time
+from contextlib import redirect_stdout
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
@@ -90,8 +91,9 @@ class Extension:
             return {}
         spec = importlib.util.spec_from_file_location(f"dashboard_data_{self.id.replace('-', '_')}", self.data)
         module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        found = module.collections(project, shelf)
+        with redirect_stdout(sys.stderr):  # whoever asked this skill to publish reads its answer from stdout
+            spec.loader.exec_module(module)
+            found = module.collections(project, shelf)
         for name, c in found.items():
             if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
                 raise Invalid(f"{name} is not a usable name")
@@ -296,7 +298,7 @@ def publish_all(project, out, uses):
 
 def publish_project(layout, project, out, shelf, boards, loose, lost, notices):
     """Everything that belongs to no skill: the layout, boards, followed files and what needs attention."""
-    notices = [*notices, *(f"No installed skill makes {area}, so {len(names)} of its assets are not shown." for area, names in lost.items())]
+    notices = [*notices, *(f"{NOBODY} {area}, so {len(names)} of its assets are not shown." for area, names in lost.items())]
 
     tasks, board_rows, more = records.board_collections(boards, shelf)
     notices += more
@@ -330,7 +332,7 @@ def others(project, uses):
 def publish_everyone(project, uses):
     """Publish, then have every other skill on this dashboard do the same."""
     watched, notices = publish(project, uses)
-    more = others(project, uses)
+    more, said = others(project, uses), []
     for core, folders in more.items():
         command = [sys.executable, str(Path(core) / "dashboard.py"), str(project), "--report", *(a for f in folders for a in ("--use", f))]
         names = " and ".join(Path(f).name for f in folders)
@@ -338,17 +340,19 @@ def publish_everyone(project, uses):
             done = subprocess.run(command, capture_output=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             row = json.loads(done.stdout)
         except subprocess.TimeoutExpired:
-            notices.append(f"{names} took too long and was left as it was.")
+            said.append(f"{names} took too long and was left as it was.")
             continue
         except ValueError:
-            notices.append(f"{names} could not publish. {(done.stderr.decode('utf-8', 'replace').strip().splitlines() or ['It said nothing.'])[-1]}")
+            said.append(f"{names} could not publish. {(done.stderr.decode('utf-8', 'replace').strip().splitlines() or ['It said nothing.'])[-1]}")
             continue
         watched |= {Path(p): mark for p, mark in row["watched"].items()}
-        notices += [n for n in row["notices"] if n not in notices]
-    if more and any(n.startswith("No installed skill makes") for n in notices):  # it may have just turned up
+        said += row["notices"]
+    if more and any(n.startswith(NOBODY) for n in [*notices, *said]):  # it may have just turned up
         again, notices = publish(project, uses)
         watched |= again
-    return watched, notices
+        missing = tuple(f"{NOBODY} {area}," for area in sources(Path(project).resolve() / "dashboard")["missing"])
+        said = [n for n in said if n.startswith(missing) or not n.startswith(NOBODY)]
+    return watched, list(dict.fromkeys([*notices, *said]))
 
 
 def publish_version(out):
