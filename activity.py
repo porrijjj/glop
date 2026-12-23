@@ -110,6 +110,16 @@ def began(rows, k):
     return next((r["at"] for r in rows if (r["of"] == k if "of" in r else k in r["to"])), None)
 
 
+def handed_in(rows):
+    """When each step got the files it has now."""
+    known, out = {}, {}
+    for r in rows:
+        old = dict(known)
+        replay(known, r)
+        out |= {k: r["at"] for k, (_, files) in known.items() if files and files != old.get(k, (None, None))[1]}
+    return out
+
+
 def moves(rows):
     """Every line about one step or task, with what kind of news it is."""
     known = {}
