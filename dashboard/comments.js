@@ -14,13 +14,13 @@ const add_ = (link, row) => keep(link, [...unsent(link), row]);
 glop.unsent = () => Object.keys(drafts()).map(link => [link, unsent(link)]).filter(([, rows]) => rows.length);
 
 
-/* What the viewer needs to show and change the comments of one step. Look dev passes its own, kept in memory. */
-glop.remarks = (link, record, step, show) => {
-  const mine = unsent(link), rows = [...record.detail.comments.filter(c => c.step === step.id), ...mine.filter(x => !x.answer && x.step === step.id).map(x => ({ ...x, by: 'You', unsent: true, mine: true }))];
+/* What the viewer needs to show and change the comments on one file of a step. `about` says whether a path is that file. Look dev passes its own, kept in memory. */
+glop.remarks = (link, record, step, about) => {
+  const all = unsent(link), rows = [...record.detail.comments, ...all.filter(x => !x.answer)].filter(c => c.step === step.id && about(c.file.path)).map(c => record.detail.comments.includes(c) ? c : { ...c, by: 'You', unsent: true, mine: true }).sort((a, b) => !!a.resolved - !!b.resolved), mine = all.filter(x => rows.some(c => c.id === x.id));
   return {
-    rows: rows.map((c, i) => ({ ...c, n: i + 1, waiting: mine.filter(x => x.answer && x.id === c.id) })), show,
+    rows: rows.map((c, i) => ({ ...c, n: i + 1, waiting: mine.filter(x => x.answer && x.id === c.id) })),
     add: row => add_(link, { id: 'c-' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), step: step.id, ...row }),
-    answer: row => add_(link, row), remove: id => keep(link, mine.filter(x => x.id !== id)),
+    answer: row => add_(link, row), remove: id => keep(link, all.filter(x => x.id !== id)),
     unsent: mine.length, copy: () => glop.copy([[link, mine]]),
   };
 };
@@ -29,13 +29,22 @@ const HOW = { image: 'Click a spot or drag a box.', gif: 'Click a spot or drag a
 
 /* ---------- how they look ---------- */
 
+/* A click anywhere else puts an open bubble away, whatever kind of file it is on. Turning a model, scrubbing and playing do not. */
+let pressed;
+addEventListener('pointerdown', e => { pressed = [e.clientX, e.clientY]; }, true);
+addEventListener('pointerup', e => {
+  if (!pressed || Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 4 ) return;
+  const card = e.target.closest?.('.full'), busy = e.target.closest?.('.bubble, .pin, .full :is(button, a, input, select)');
+  document.querySelectorAll('.bubble').forEach(b => { if (!busy || b.closest('.full') !== card) b.onclose(); });
+}, true);
 /* Everything one file's viewer draws for its comments: pins, the bubble at a pin, the list, and what the buttons do. */
 glop.talk = (notes, m, key) => {
   const at = 'say:' + key, say = glop.memory(at), set = (change, quiet) => glop.remember(at, change, quiet), now = () => new Date().toISOString();
-  const pane = notes.pane || 'comment-list', listed = !(glop.memory(pane).closed ?? !!notes.closed), here = c => c.file.path === m.listed;
+  const pane = 'list:' + key, listed = !!glop.memory(pane).open, here = c => c.file.path === m.listed;
   const rest = { focus: null, picking: false, answering: null, answer: '' };
   const shut = () => set({ ...rest, ...(say.note || '').trim() ? {} : { spot: null } });
-  const type = () => setTimeout(() => document.querySelector('.bubble textarea')?.focus({ preventScroll: true }));
+  /* A bubble near the edge of the window is brought into view. */
+  const reveal = () => setTimeout(() => { const b = document.querySelector('.bubble'); b?.querySelector('textarea')?.focus({ preventScroll: true }); b?.scrollIntoView({ block: 'nearest' }); });
   const send = (text, spot, done) => { if (!text?.trim()) return; set(done, true); notes.add({ file: { path: m.listed, sha256: m.sha256 }, ...(spot ? { spot } : {}), at: now(), text: text.trim() }); };
   /* Enter sends, Shift and Enter starts a new line. */
   const keys = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } };
@@ -51,17 +60,18 @@ glop.talk = (notes, m, key) => {
       : c.mine ? el('button', { type: 'button', class: 'link', onclick: () => { set(rest, true); notes.remove(c.id); } }, 'Remove') : el('button', { type: 'button', class: 'link', onclick: () => set({ answering: c.id }) }, 'Reply'));
   };
   const line = c => el('li', { key: c.id, class: 'comment' + (say.focus === c.id ? ' on' : '') },
-    el('button', { type: 'button', class: 'pin' + (say.focus === c.id ? ' on' : '') + (c.resolved ? ' done' : ''), 'aria-label': `Show comment ${c.n}`, onclick: () => here(c) ? set({ ...rest, focus: say.focus === c.id ? null : c.id }) : notes.show?.(c) }, String(c.n)), words(c));
+    el('button', { type: 'button', class: 'pin' + (say.focus === c.id ? ' on' : '') + (c.resolved ? ' done' : ''), 'aria-label': `Show comment ${c.n}`, onclick: () => set({ ...rest, focus: say.focus === c.id ? null : c.id }) }, String(c.n)), words(c));
 
   const chosen = notes.rows.find(c => c.id === say.focus && c.spot && here(c)), open = notes.rows.filter(c => !c.resolved), done = notes.rows.filter(c => c.resolved);
-  const bubble = inside => el('div', { class: 'bubble', key: 'bubble:' + say.focus, onkeydown: e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } } }, inside);
+  const bubble = inside => el('div', { class: 'bubble', key: 'bubble:' + say.focus, onclose: shut, onkeydown: e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } } }, inside);
   return {
     open: open.length, listed, picking: !!say.picking, hint: say.picking ? HOW[m.kind] : null,
-    point: HOW[m.kind] ? () => set({ ...rest, picking: !say.picking }) : null, list: () => glop.remember(pane, { closed: listed }),
+    point: HOW[m.kind] ? () => set({ ...rest, picking: !say.picking }) : null, list: () => glop.remember(pane, { open: !listed }),
     state: {
-      spots: [...notes.rows.filter(c => c.spot && here(c)).map(c => ({ id: c.id, n: c.n, spot: c.spot, text: c.text, done: !!c.resolved })), ...say.spot ? [{ id: 'draft', n: '+', spot: say.spot, text: 'New comment' }] : []],
-      picking: !!say.picking, focus: say.focus, direct: true, onpick: spot => { set({ ...rest, spot, focus: 'draft' }); type(); }, onaway: () => { if (say.focus) shut(); },
-      onspot: id => say.focus === id ? shut() : (set({ ...rest, focus: id }), id === 'draft' && type()),
+      /* A resolved comment leaves the file. Choosing it in the list brings its pin back while it is chosen. */
+      spots: [...notes.rows.filter(c => c.spot && here(c) && (!c.resolved || say.focus === c.id)).map(c => ({ id: c.id, n: c.n, spot: c.spot, text: c.text, done: !!c.resolved })), ...say.spot ? [{ id: 'draft', n: '+', spot: say.spot, text: 'New comment' }] : []],
+      picking: !!say.picking, focus: say.focus, direct: true, onpick: spot => { set({ ...rest, spot, focus: 'draft' }); reveal(); }, onaway: () => { if (say.focus) shut(); },
+      onspot: id => say.focus === id ? shut() : (set({ ...rest, focus: id }), reveal()),
     },
     bubble: say.focus === 'draft' && say.spot ? bubble(el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(say.note, say.spot, { ...rest, note: '', spot: null }); } },
         box('New comment', 'note', 2, { placeholder: 'What should change?' }), el('div', { class: 'row' }, el('span', { class: 'soft' }, said(say.spot)), el('span', { class: 'push' }), el('button', { type: 'button', class: 'plain', onclick: () => set({ ...rest, note: '', spot: null }) }, 'Cancel'), el('button', { class: 'main' }, 'Add'))))

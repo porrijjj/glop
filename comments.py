@@ -49,7 +49,7 @@ def save(asset_file, rows):
 def changing(asset_file):
     """The comments, while nobody else can change them. It holds the asset's own file, so nothing extra is left beside it."""
     if not Path(asset_file).is_file():
-        raise Invalid(f"there is no {asset_file}")
+        raise Invalid(f"Asset file not found: {asset_file}")
     with alone(asset_file):
         yield read(asset_file)
 
@@ -73,7 +73,7 @@ def pasted(text):
             out += [{**r, "asset": found["asset"]} if named else r for r in rows]
             at = stop
     if not out:
-        raise Invalid("no comments found in that text")
+        raise Invalid("No comments found in pasted text")
     return out
 
 
@@ -105,7 +105,7 @@ def merge(rows, asset, new, by):
     """Put new answers on the comments they answer. Return the new comments and answers."""
     shape("asset", asset)
     own = f"{asset['area']}.{asset['id']}"
-    found = [f"{r['id']}: this is for {r['asset']}, not {own}. Add it with that asset's own file" for r in new if r.get("asset", own) != own]
+    found = [f"Comment {r['id']}: belongs to {r['asset']}, expected {own}. Add it to that asset's file." for r in new if r.get("asset", own) != own]
     if found:
         raise Invalid("\n".join(found))
     new = [{**{k: v for k, v in r.items() if k != "asset"}, "by": r.get("by", by)} for r in new]
@@ -116,19 +116,19 @@ def merge(rows, asset, new, by):
         old = known.get(row["id"])
         if "answer" in row:
             if not old or row["answer"] not in ANSWERS:
-                found.append(f"{row['id']}: {'unknown answer ' + str(row['answer']) if old else 'there is no such comment to answer'}")
+                found.append(f"Comment {row['id']}: {'unknown action ' + str(row['answer']) if old else 'comment not found'}")
             elif not row.get("at"):
-                found.append(f"{row['id']}: the answer does not say when it was given")
+                found.append(f"Comment {row['id']}: reply is missing a timestamp")
             elif row["at"] not in [r["at"] for r in [*old.get("replies", []), old.get("resolved", {"at": None})]]:
                 apply(old, row["answer"], said(row["by"], row.get("text"), row["at"]))
                 answered.append(row)
         elif not old:
             if row["step"] not in steps:
-                found.append(f"{row['id']}: this asset has no step {row['step']}")
+                found.append(f"Comment {row['id']}: asset has no step {row['step']}")
             known[row["id"]] = row
             added.append(row)
         elif old["at"] != row["at"]:
-            found.append(f"{row['id']}: another comment already has this id")
+            found.append(f"Comment {row['id']}: duplicate comment ID")
     if found:
         raise Invalid("\n".join(found))
     return added, answered
@@ -138,11 +138,11 @@ def answer(asset_file, comment_id, what, by, text):
     with changing(asset_file) as rows:
         row = next((c for c in rows if c["id"] == comment_id), None)
         if not row:
-            raise Invalid(f"no comment {comment_id}")
+            raise Invalid(f"Comment {comment_id} not found")
         if what == "resolve" and "resolved" in row:
-            raise Invalid(f"{comment_id} is already resolved")
+            raise Invalid(f"Comment {comment_id} is already resolved")
         if what == "reopen" and "resolved" not in row:
-            raise Invalid(f"{comment_id} is still open")
+            raise Invalid(f"Comment {comment_id} is already open")
         apply(row, what, said(by, text))
         save(asset_file, rows)
 
@@ -199,7 +199,7 @@ if __name__ == "__main__":
                 print(f"{a['id']}: {a['answer']}")
             print(f"{len(added)} added, {len(answered)} answered")
         elif not args.id or not args.text:
-            raise Invalid(f"{args.what} needs the comment's id and what to say")
+            raise Invalid(f"{args.what} requires a comment ID and text")
         else:
             answer(args.asset, args.id, args.what, args.by, args.text)
             print(f"{args.id}: done")

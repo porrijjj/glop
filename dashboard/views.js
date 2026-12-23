@@ -13,11 +13,10 @@ function narrow(ctx, hint = `Find ${/^[aeiou]/.test(one(ctx.collection)) ? 'an' 
     (panel.choose || []).map(id => {
       const p = collection.properties.find(p => p.id === id), here = p?.choices?.filter(c => rows.some(r => [r.properties[id]].flat().includes(c.id)));
       return here?.length > 1 || picks[id] ? el('select', { 'aria-label': p.name, value: picks[id] || '', onchange: e => glop.remember(key, { picks: { ...picks, [id]: e.target.value } }) },
-        el('option', { value: '' }, `All ${many(p.name.toLowerCase())}`), here.map(c => el('option', { value: c.id }, c.name))) : null;
+        el('option', { value: '' }, p.all || `All ${many(p.name.toLowerCase())}`), here.map(c => el('option', { value: c.id }, c.name))) : null;
     }),
     el('label', { class: 'search' }, icon('search'), el('input', { type: 'search', placeholder: hint, 'aria-label': hint, value: mine.search || '', oninput: e => glop.remember(key, { search: e.target.value }) })),
     el('span', { class: 'count', role: 'status' }, `${found.length === rows.length ? '' : `${found.length} of `}${rows.length} ${collection.type === 'event' ? (rows.length === 1 ? 'event' : 'events') : rows.length === 1 ? one(collection) : many(one(collection))}`));
-  glop.shown.set(key, found.map(r => `${ctx.data}/${r.id}`));
   return { found, bar };
 }
 const one = c => glop.one(c.name), many = glop.many;
@@ -36,7 +35,6 @@ add.view('board', ctx => {
   const boards = collection.type === 'task' ? [panel.filter?.board ?? []].flat() : [], all = new Map((boards.length ? boards : [null]).flatMap(b => glop.choices(by, b)).toReversed().map(c => [c.id, c]));
   const columns = [...all.values()].toReversed().filter(c => !only || only.includes(c.id));
   const lost = found.filter(r => !all.has(r.properties[id]));
-  glop.shown.set(ctx.key, [...lost, ...columns.flatMap(c => found.filter(r => r.properties[id] === c.id))].map(r => `${ctx.data}/${r.id}`));
   return el('div', {}, bar, lost.map(r => glop.card(ctx, r)), el('div', { class: 'board', style: `--columns:${columns.length}` }, columns.map(c => {
     const rows = found.filter(r => r.properties[id] === c.id);
     return el('section', { key: c.id, class: 'column', 'aria-label': c.name }, el('h3', {}, glop.status(c.name, c.tone), el('span', { class: 'soft' }, String(rows.length))),
@@ -62,7 +60,7 @@ add.view('browse', ctx => {
   const { found, bar } = narrow(ctx), at = 'on-' + ctx.panel.id, place = glop.place();
   const record = ctx.rows.find(r => r.id === place[at]) || found[0];
   return el('div', { class: 'browse' },
-    el('nav', { class: 'side', 'aria-label': ctx.collection.name }, bar, none(ctx, found), el('ul', {}, found.map(r => el('li', { key: r.id }, el('a', { href: glop.address({ ...place, [at]: r.id, step: keepStep(record, r, place.step), file: null, against: null }), 'aria-current': r === record ? 'true' : null },
+    el('nav', { class: 'side', 'aria-label': ctx.collection.name }, bar, none(ctx, found), el('ul', {}, found.map(r => el('li', { key: r.id }, el('a', { href: glop.address({ ...place, [at]: r.id, step: keepStep(record, r, place.step) }), 'aria-current': r === record ? 'true' : null },
       r.cover ? glop.cover(r.cover, 'side:' + r.id) : el('div', { class: 'thumb' }), el('span', { class: 'name' }, r.name, r.detail?.fork ? icon('fork', `Forked from ${r.detail.fork.parent.name}`) : null),
       r.problems?.length ? el('span', { class: 'bad' }, icon('failed', 'Breaks a rule')) : null, r.properties.approved != null ? el('span', { class: 'share-text', title: 'Steps approved' }, Math.round(r.properties.approved * 100) + '%') : null))))),
     record ? glop.detail({ name: ctx.data, collection: ctx.collection, record, link: `${ctx.data}/${record.id}` }, '') : null);
@@ -101,12 +99,11 @@ function family(collection, record) {
 
 function asset({ name, collection, record, link }, mark) {
   const d = record.detail, place = glop.place(), get = k => place[mark + k], to = (change) => glop.address({ ...place, ...Object.fromEntries(Object.entries(change).map(([k, v]) => [mark + k, v])) });
-  const step = d.steps.find(s => s.id === get('step')) || usualStep(d), side = get('side') === 'validation' ? 'validation' : 'work', parts = tree(d.parts), stage = d.stages.find(s => s.id === step.stage);
+  const step = d.steps.find(s => s.id === get('step')) || usualStep(d), parts = tree(d.parts);
   const label = id => { const s = d.steps.find(s => s.id === id); return s ? `${d.parts.find(p => p.id === s.part).name}, ${d.stages.find(g => g.id === s.stage).name}` : id; };
-  const go = s => to({ step: s?.id, file: null, against: null }), ctx = { data: name, collection, record, step };
+  const go = s => to({ step: s?.id }), ctx = { data: name, collection, record, step };
   return [
-    el('header', { class: 'title' }, el('h2', {}, record.name, d.fork ? el('span', { title: glop.forked(record) }, icon('fork', glop.forked(record))) : null),
-      el('div', { class: 'switch', role: 'tablist' }, [['work', 'Work'], ['validation', 'Validation']].map(([k, n]) => el('a', { role: 'tab', 'aria-selected': String(side === k), href: to({ side: k === 'work' ? null : k }) }, n)))),
+    el('header', { class: 'title' }, el('h2', {}, record.name, d.fork ? el('span', { title: glop.forked(record) }, icon('fork', glop.forked(record))) : null)),
     glop.problems(record.problems),
     el('nav', { class: 'stages', 'aria-label': 'Stages' }, d.stages.map(g => {
       const own = d.steps.filter(s => s.stage === g.id), done = own.filter(s => s.status === 'approved').length, next = own.find(s => s.part === step.part) || own[0];
@@ -120,42 +117,47 @@ function asset({ name, collection, record, link }, mark) {
     })),
     step.waiting.length ? glop.notice('plain', `Waiting for ${step.waiting.map(label).join(' and ')} to be approved.`) : null,
     step.inherited ? glop.notice('plain', `Inherited from ${d.fork.parent.name}. Fork again at this stage to edit it.`) : null,
-    side === 'work' ? [work({ name, collection, record, link, step, get, to }), glop.slot('step', ctx)] : validation(step, link, ctx),
+    work({ collection, record, link, step, ctx }), glop.slot('step', ctx),
     glop.foot(el('div', { class: 'facts' }, glop.status(named(step.status), TONE[step.status]), step.maker ? `Made by ${step.maker}` : null,
       d.fork ? el('span', {}, 'Forked from ', d.fork.parent.known ? el('a', { href: mark ? glop.linkTo(`${name}/${d.fork.parent.id}`) : browseTo(place, d.fork.parent.id) }, d.fork.parent.name) : d.fork.parent.name, ` at ${d.fork.stageName}`) : null,
       el('span', { class: 'push' }), dates(record))),
-    el('details', { class: 'about-stage' }, el('summary', {}, `${stage.name} stage guide`), el('p', {}, stage.goal), el('p', { class: 'soft' }, 'Complete when: ' + stage.done)),
     record.activity?.length ? el('section', { class: 'activity' }, el('h3', {}, 'Activity'), glop.log(record.activity.slice(0, 40))) : null];
 }
 const named = s => s[0].toUpperCase() + s.slice(1);
-const browseTo = (place, id) => { const at = Object.keys(place).find(k => k.startsWith('on-')) || 'on-assets'; return glop.address({ ...place, [at]: id, file: null, against: null }); };
+const browseTo = (place, id) => { const at = Object.keys(place).find(k => k.startsWith('on-')) || 'on-assets'; return glop.address({ ...place, [at]: id }); };
 
-function work({ collection, record, link, step, get, to }) {
-  const files = [...step.live.map(m => ({ ...m, live: true })), ...step.files], name = f => (f.live ? 'live:' : '') + f.listed, m = files.find(f => name(f) === get('file')) || files[0];
-  if (!m) return el('p', { class: 'empty' }, step.status === 'waiting' ? 'Waiting on earlier steps.' : 'Ready to start. No files yet.');
-  const others = family(collection, record).filter(r => r !== record && r.detail.steps.some(s => s.id === step.id && has(s))), against = others.find(r => r.id === get('against'));
-  const at = f => `${link}:${step.id}:${name(f)}`, theirs = against && (s => [...s.live, ...s.files])(against.detail.steps.find(s => s.id === step.id)), other = theirs && (theirs.find(f => f.kind === m.kind) || theirs[0]);
-  /* A comment on another file of this step opens that file with the comment chosen. */
-  const notes = glop.remarks(link, record, step, c => { const f = files.find(f => f.listed === c.file.path); if (f) { glop.memory('say:' + at(f)).focus = c.id; location.hash = to({ file: name(f) }); } });
-  const how = {
-    title: files.length > 1 ? el('nav', { class: 'files', 'aria-label': 'Files' }, files.map(f => el('a', { class: 'file', href: to({ file: name(f) }), 'aria-current': f === m ? 'true' : null }, f.name))) : null,
-    tools: others.length ? el('select', { 'aria-label': 'Compare with', value: against?.id || '', onchange: e => location.hash = to({ against: e.target.value }) }, el('option', { value: '' }, 'Compare with'), others.map(r => el('option', { value: r.id }, r.name))) : null,
-  };
-  return against ? glop.compare(m, other, [record.name, against.name], 'compare:' + at(m), how) : glop.full(m, { ...how, notes }, at(m));
+/* Every file of the step is a card of its own, with its comments, what it is compared with and its validation. */
+const SIDES = ['Asset', 'Validation'];
+function work({ collection, record, link, step, ctx }) {
+  const files = [...step.live.map(m => ({ ...m, live: true })), ...step.files], paths = new Set(files.map(f => f.listed));
+  if (!files.length) return el('p', { class: 'empty' }, step.status === 'waiting' ? 'Waiting on earlier steps.' : 'Ready to start. No files yet.');
+  const others = family(collection, record).filter(r => r !== record).map(r => [r, (s => s ? [...s.live, ...s.files] : [])(r.detail.steps.find(s => s.id === step.id))]);
+  return files.map((m, i) => {
+    const key = `${link}:${step.id}:${m.live ? 'live:' : ''}${m.listed}`, mine = glop.memory(key), side = mine.side || SIDES[0];
+    const alike = others.map(([r, all]) => [r, all.find(f => f.listed === m.listed && f.kind === m.kind) || all.find(f => f.kind === m.kind)]).filter(([, f]) => f && there(f)), against = alike.find(([r]) => r.id === mine.against);
+    const how = {
+      beside: glop.either('View', SIDES, side, to => glop.remember(key, { side: to })),
+      instead: side === 'Validation' ? validation(step, m, key, ctx) : null,
+      tools: alike.length ? el('select', { 'aria-label': 'Compare with', value: against?.[0].id || '', onchange: e => glop.remember(key, { against: e.target.value }) }, el('option', { value: '' }, 'Compare with'), alike.map(([r]) => el('option', { value: r.id }, r.name))) : null,
+    };
+    /* A comment on a file the step no longer lists stays with the first one, so it is never lost. */
+    return against ? glop.compare(m, against[1], [record.name, against[0].name], 'compare:' + key, how) : glop.full(m, { ...how, notes: glop.remarks(link, record, step, path => path === m.listed || !i && !paths.has(path)) }, key);
+  });
 }
 
 /* ---------- what was found ---------- */
 
 const OUTCOME = { pass: ['green', 'Pass'], fail: ['red', 'Fail'], open: ['amber', 'Open'] };
-function validation(step, link, ctx) {
+/* The review, then the results about this file and those about every file of the step. */
+function validation(step, m, key, ctx) {
   const r = step.report;
-  if (!r) return el('p', { class: 'empty' }, has(step) ? 'No validation report yet.' : 'No files to validate yet.');
+  if (!r) return el('p', { class: 'empty' }, 'No validation report yet.');
   const v = r.review;
   return el('div', { class: 'validation' }, r.current ? null : glop.notice('amber', 'Files changed after this report, so it no longer applies.'),
-    v ? el('section', { class: 'finding' }, el('h3', {}, 'Review'), outcome(v.verdict === 'approved' ? ['green', 'Approved'] : ['red', 'Needs changes'], v.finding), v.evidence.length ? glop.shelf(v.evidence, link + step.id + 'review') : null,
+    v ? el('section', { class: 'finding' }, el('h3', {}, 'Review'), outcome(v.verdict === 'approved' ? ['green', 'Approved'] : ['red', 'Needs changes'], v.finding), v.evidence.length ? glop.shelf(v.evidence, key + 'review') : null,
       el('p', { class: 'facts' }, `Reviewed by ${v.by} (${v.kind})`)) : glop.notice('plain', 'Not reviewed yet.'),
-    r.results.map((x, i) => el('section', { key: x.validation + (x.where || ''), class: 'finding' }, el('h3', {}, x.name, x.where ? el('span', { class: 'soft' }, x.where) : null),
-      outcome(OUTCOME[x.outcome], x.finding), x.evidence.length ? glop.shelf(x.evidence, `${link}${step.id}${i}`) : null, glop.slot('validation', { ...ctx, result: x }))));
+    r.results.filter(x => !x.file || x.file === m.listed).map((x, i) => el('section', { key: x.validation + (x.file || '') + (x.where || ''), class: 'finding' }, el('h3', {}, x.name, x.where ? el('span', { class: 'soft' }, x.where) : null),
+      outcome(OUTCOME[x.outcome], x.finding), x.evidence.length ? glop.shelf(x.evidence, key + i) : null, glop.slot('validation', { ...ctx, result: x }))));
 }
 const outcome = ([tone, name], finding) => glop.notice(tone, glop.text(finding), name);
 });

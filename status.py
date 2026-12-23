@@ -24,7 +24,7 @@ def read_json(path):
     try:
         return json.loads(path.read_text("utf-8-sig"))
     except (OSError, ValueError) as e:
-        raise Invalid(f"{path.name} could not be read: {e}") from None
+        raise Invalid(f"Could not read {path.name}: {e}") from None
 
 
 def problems(validator, value, at):
@@ -45,7 +45,7 @@ def shape(name, value):
 
 def unique(rows, what):
     ids = [r["id"] for r in rows]
-    return [f"{what} listed twice: {i}" for i in sorted({i for i in ids if ids.count(i) > 1})]
+    return [f"Duplicate {what}: {i}" for i in sorted({i for i in ids if ids.count(i) > 1})]
 
 
 def confirm_area(area):
@@ -53,12 +53,12 @@ def confirm_area(area):
     stages = {s["id"] for s in area["stages"]}
     found = unique(area["stages"], "stage") + unique(area["validations"], "validation") + unique(area["tools"], "tool")
     for row in area["validations"] + area["tools"]:
-        found += [f"{row['id']}: unknown stage {s}" for s in row["stages"] if s not in stages]
+        found += [f"{row['name']}: unknown stage {s}" for s in row["stages"] if s not in stages]
     for kind, schema in area.get("data", {}).items():
         try:
             Draft202012Validator.check_schema(schema)
         except SchemaError as e:
-            found.append(f"{kind} data has a broken schema: {e.message}")
+            found.append(f"Invalid {kind} data schema: {e.message}")
     if found:
         raise Invalid("\n".join(found))
 
@@ -73,23 +73,23 @@ def plan(area, asset):
     parts = {p["id"] for p in asset["parts"]}
     steps = {key(s): s for s in asset["steps"]}
     found = unique(asset["parts"], "part")
-    found += [f"part {p['id']}: unknown parent {p['parent']}" for p in asset["parts"] if p.get("parent", p["id"]) not in parts]
+    found += [f"Part {p['name']}: unknown parent {p['parent']}" for p in asset["parts"] if p.get("parent", p["id"]) not in parts]
     if len(steps) != len(asset["steps"]):
-        found.append("a step is listed twice")
+        found.append("Duplicate step in asset plan")
     waits = {}
     for k, s in steps.items():
         if s["part"] not in parts or s["stage"] not in order:
-            found.append(f"{k}: unknown part or stage")
+            found.append(f"Step {k} references an unknown part or stage")
             continue
         earlier = [f"{s['part']}.{o}" for o in order[: order.index(s["stage"])] if f"{s['part']}.{o}" in steps]
         waits[k] = sorted({*earlier[-1:], *s.get("after", [])})
-        found += [f"{k}: waits for unknown step {w}" for w in waits[k] if w not in steps]
+        found += [f"Step {k}: waits for unknown step {w}" for w in waits[k] if w not in steps]
     if found:
         raise Invalid("\n".join(found))
     try:
         return steps, waits, list(TopologicalSorter(waits).static_order())
     except CycleError as e:
-        raise Invalid(f"steps wait for each other: {' > '.join(e.args[1])}") from None
+        raise Invalid(f"Circular step dependency: {' -> '.join(e.args[1])}") from None
 
 
 def revisions(steps, waits, order):
@@ -106,31 +106,33 @@ def report_problems(area, step, at):
     """A current approval has to be earned. Return every reason it was not."""
     report, rules = step["report"], area["approval"]
     validations = {c["id"]: c for c in area["validations"] if step["stage"] in c["stages"]}
-    found, seen = [], set()
+    found, seen, listed = [], set(), {f["path"] for f in step.get("files", [])}
     for r in report["results"]:
-        name = (r["validation"], r.get("where"))
+        name = (r["validation"], r.get("file"), r.get("where"))
+        if "file" in r and r["file"] not in listed:
+            found.append(f"{at}: validation result references {r['file']}, which is not a file of this step")
         if r["validation"] not in validations:
-            found.append(f"{at}: {r['validation']} is not a validation for this stage")
+            found.append(f"{at}: {r['validation']} does not apply to this stage")
         elif validations[r["validation"]]["evidence"] and "evidence" not in r:
-            found.append(f"{at}: {r['validation']} needs evidence")
+            found.append(f"{at}: {validations[r['validation']]['name']} requires evidence")
         if name in seen:
-            found.append(f"{at}: {r['validation']} reported twice for the same place")
+            found.append(f"{at}: {validations.get(r['validation'], {}).get('name', r['validation'])} reported twice for the same location")
         seen.add(name)
     review = report.get("review")
     if not review:
         return found
     if review["by"].strip().casefold() == step["maker"].strip().casefold():
-        found.append(f"{at}: the maker cannot review their own work")
+        found.append(f"{at}: maker cannot review their own work")
     if review["kind"] not in rules["by"]:
-        found.append(f"{at}: this area needs a review by {' or '.join(rules['by'])}")
+        found.append(f"{at}: review must be by {' or '.join(rules['by'])}")
     if review["verdict"] == "approved":
         outcomes = {r["outcome"] for r in report["results"]}
-        missing = [c["id"] for c in validations.values() if c["required"] and c["id"] not in {r["validation"] for r in report["results"]}]
-        found += [f"{at}: approved without {c}" for c in missing]
+        missing = [c["name"] for c in validations.values() if c["required"] and c["id"] not in {r["validation"] for r in report["results"]}]
+        found += [f"{at}: approved without required validation {c}" for c in missing]
         if "fail" in outcomes:
-            found.append(f"{at}: approved with a failed result")
+            found.append(f"{at}: approved with a failed validation result")
         if "open" in outcomes and rules["open_results"] == "block":
-            found.append(f"{at}: approved with an open result")
+            found.append(f"{at}: approved with an open validation result")
     return found
 
 
@@ -159,7 +161,7 @@ def own_data(area, asset):
         if schema:
             yield from problems(Draft202012Validator(schema), row.get("data", {}), f"{at} data")
         elif "data" in row:
-            yield f"{at}: this area declares no {kind} data"
+            yield f"{at}: area does not allow {kind} data"
 
 
 def recorded(step):
@@ -182,7 +184,7 @@ def only_line_endings(path, recorded):
 
 
 def line_endings_changed(at, path):
-    return f"{at}: only the line endings of {path} changed. Mark its folder -text in .gitattributes, then check it out from Git again"
+    return f"{at}: only the line endings of {path} changed. Add -text for its folder in .gitattributes, then restore the file from Git."
 
 
 def file_problems(asset, root, digest=digest):
@@ -191,9 +193,9 @@ def file_problems(asset, root, digest=digest):
         for f in recorded(s):
             path = root / f["path"]
             if not path.is_file():
-                yield f"{key(s)}: missing {f['path']}"
+                yield f"{key(s)}: missing file {f['path']}"
             elif digest(path) != f["sha256"]:
-                yield line_endings_changed(key(s), f["path"]) if only_line_endings(path, f["sha256"]) else f"{key(s)}: {f['path']} is not the recorded file"
+                yield line_endings_changed(key(s), f["path"]) if only_line_endings(path, f["sha256"]) else f"{key(s)}: {f['path']} does not match the recorded revision"
 
 
 def fork_problems(area, asset, out):
@@ -202,14 +204,14 @@ def fork_problems(area, asset, out):
     if not fork:
         return
     if fork["stage"] not in [s["id"] for s in area["stages"]]:
-        yield f"fork: unknown stage {fork['stage']}"
+        yield f"Fork: unknown stage {fork['stage']}"
         return
     fixed = {key(s) for s in before(area, asset, fork["stage"])}
     if fixed != set(fork["inherited"]):
-        yield f"fork: the steps before {fork['stage']} are not the ones it inherited"
+        yield f"Fork: steps before {fork['stage']} do not match inherited steps"
     for k in sorted(fixed & set(fork["inherited"])):
         if out[k]["revision"] != fork["inherited"][k] or out[k]["status"] != "approved":
-            yield f"{k}: fixed when this was forked from {fork['parent']['name']}. Fork again at that stage to change it"
+            yield f"{k}: inherited from {fork['parent']['name']}. Fork again at this stage to edit it."
 
 
 def before(area, asset, stage):
@@ -222,7 +224,7 @@ def status(area, asset, root=None):
     confirm_area(area)
     shape("asset", asset)
     if asset["area"] != area["id"]:
-        raise Invalid(f"asset belongs to {asset['area']}, not {area['id']}")
+        raise Invalid(f"Asset belongs to {asset['area']}, expected {area['name']}")
     steps, waits, order = plan(area, asset)
     revision = revisions(steps, waits, order)
     found = list(own_data(area, asset))

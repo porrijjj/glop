@@ -79,6 +79,7 @@
             "type": "object", "additionalProperties": false, "required": ["validation", "outcome", "finding"],
             "properties": {
               "validation": {"$ref": "#/$defs/id"},
+              "file": {"description": "The step file this validation result applies to. Omit when the result covers the entire step.", "$ref": "#/$defs/path"},
               "where": {"description": "Tells apart several results from the same validation.", "$ref": "#/$defs/text"},
               "outcome": {"enum": ["pass", "fail", "open"]},
               "finding": {"$ref": "#/$defs/text"},

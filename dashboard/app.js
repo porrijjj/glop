@@ -9,7 +9,6 @@ glop.frame = () => {
   const own = glop.feeds.project, pages = glop.pages(), place = glop.place();
   const page = pages.find(p => p.id === place.page) || pages[0], tab = page?.tabs.find(t => t.id === place.tab) || page?.tabs[0];
   document.title = [own?.name, page?.name].filter(Boolean).join(', ') || 'Dashboard';
-  glop.shown.clear();
   const notices = [...glop.trouble, ...Object.values(glop.feeds).flatMap(f => f.notices || [])], unsent = glop.unsent(), count = unsent.reduce((n, [, r]) => n + r.length, 0);
   const shut = e => { e.currentTarget.closest('details').open = false; };
   return [
@@ -33,18 +32,14 @@ glop.frame = () => {
 
 const dialog = (key, close, kind, ...inside) => el('dialog', { key, class: 'sheet ' + kind, oncancel: e => { e.preventDefault(); close(); }, onclick: e => { if (e.target === e.currentTarget) close(); } }, inside);
 /* A file on its own needs no second bar: its viewer fills the dialog, and the viewer's header closes it. */
-const alone = (key, close, file, name, lead, foot) => dialog(key, close, 'zoom', glop.full(file, { lead, close }, name), foot);
-const sheet = (key, close, kind, body, bar) => dialog(key, close, kind,
-  el('div', { class: 'over' }, bar, el('span', { class: 'push' }), el('button', { type: 'button', class: 'plain', 'aria-label': 'Close', onclick: close }, icon('close'))), el('div', { class: 'inside' }, body));
+const alone = (key, close, file, name, foot) => dialog(key, close, 'zoom', glop.full(file, { close }, name), foot);
 function over(place) {
   if (!place.open) return null;
-  const found = glop.find(place.open), close = () => glop.go({ open: null, 'o-step': null, 'o-side': null, 'o-file': null, 'o-against': null });
-  const row = [...glop.shown.values()].find(r => r.includes(place.open)) || [], at = row.indexOf(place.open);
-  const step = (by, name, label) => el('button', { type: 'button', class: 'plain', 'aria-label': label, title: label, disabled: !row[at + by], onclick: () => { location.replace(glop.linkTo(row[at + by])); document.querySelector('dialog[open]')?.scrollTo(0, 0); } }, icon(name));
-  const bar = row.length > 1 ? [step(-1, 'left', 'Previous'), step(1, 'right', 'Next'), el('span', { class: 'soft' }, `${at + 1} of ${row.length}`)] : null;
-  if (found?.collection.type === 'file' && found.record.files.length === 1) return alone('open', close, found.record.files[0], found.link, bar, glop.foot(glop.properties(found.collection, found.record, null, found.record.at)));
-  return sheet('open', close, found?.record.detail?.steps ? 'big' : '', found ? glop.detail(found, 'o-') : el('p', { class: 'empty' }, 'This record is no longer available.'),
-    bar);
+  const found = glop.find(place.open), close = () => glop.go({ open: null, 'o-step': null });
+  if (found?.collection.type === 'file' && found.record.files.length === 1) return alone('open', close, found.record.files[0], found.link, glop.foot(glop.properties(found.collection, found.record, null, found.record.at)));
+  return dialog('open', close, found?.record.detail?.steps ? 'big' : '',
+    el('div', { class: 'over' }, el('button', { type: 'button', class: 'plain', title: 'Close', 'aria-label': 'Close', onclick: close }, icon('close'))),
+    el('div', { class: 'inside' }, found ? glop.detail(found, 'o-') : el('p', { class: 'empty' }, 'This record is no longer available.')));
 }
 document.addEventListener('pointerdown', e => document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
 });

@@ -18,7 +18,7 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 
 - An **area** declares its stages, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
 - An **asset** is a folder with an `asset.json`. It has parts, and one part at one stage is a **step**. See [asset.schema.json](schema/asset.schema.json).
-- A step lists its files and one **report**: the results of its validations and a review.
+- A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about.
 - A report belongs to one **revision**, a fingerprint of the files and everything they were built on. Change any of them and the approval stops counting.
 - **Status** is always worked out from the above. There is no field to write it in.
 - While a maker is still working, list the files they keep saving under `live`. They show as they change and are never reviewed.
@@ -126,6 +126,6 @@ glop.extend((add, { el }) => {
 })
 ~~~
 
-Put content first and small facts last, as the built-in views do: title, words, picture or player, then pills and dates at the bottom.
+Put content first and small facts last, as the built-in views do: title, words, picture or player, then the status, pills and dates at the bottom.
 
 An extension's names start with its id, as in `sounds.mixer`. It cannot replace anything of the core's or another extension's, and its widgets fill slots only on its own records. If one breaks, only its own place says so.

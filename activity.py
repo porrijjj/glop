@@ -36,7 +36,7 @@ def read(folder):
             row = json.loads(line)
             shape("activity", row)
         except (ValueError, Invalid) as e:
-            raise Invalid(f"activity.jsonl, line {n}: {e}") from None
+            raise Invalid(f"Activity log line {n}: {e}") from None
         rows.append(row)
     return rows
 

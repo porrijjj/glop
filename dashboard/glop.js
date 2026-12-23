@@ -131,7 +131,7 @@ glop.go = (change, replace) => {
   if (replace) location.replace(to); else location.hash = to;
 };
 /* Open any record over the page you are on. What is chosen inside it starts fresh. */
-glop.linkTo = link => glop.address({ ...glop.place(), open: link, 'o-step': null, 'o-side': null, 'o-file': null, 'o-against': null });
+glop.linkTo = link => glop.address({ ...glop.place(), open: link, 'o-step': null });
 
 /* ---------- data ---------- */
 
@@ -156,7 +156,7 @@ function joinLogs() {
   for (const [id, f] of Object.entries(feeds)) for (const [k, c] of Object.entries(f.collections)) {
     if (k === 'activity' || k === 'tasks.activity') logs.push([k === 'activity' ? id : 'tasks', k === 'activity' ? f.name : 'Tasks', c]);
   }
-  const properties = new Map([['source', { id: 'source', name: 'Source', kind: 'choice', choices: logs.map(([id, name]) => ({ id, name })) }]]);
+  const properties = new Map([['source', { id: 'source', name: 'Source', kind: 'choice', all: 'Everywhere', choices: logs.map(([id, name]) => ({ id, name })) }]]);
   for (const [, , c] of logs) for (const p of c.properties) if (!properties.has(p.id)) properties.set(p.id, p);
   const records = logs.flatMap(([id, , c]) => c.records.map(r => ({ ...r, id: id + ':' + r.id, properties: { ...r.properties, source: id } })));
   records.sort((a, b) => a.at < b.at ? 1 : -1);
@@ -168,8 +168,6 @@ glop.find = link => {
   const record = collection?.records.find(r => r.id === link.slice(cut + 1));
   return record ? { name, collection, record, link } : null;
 };
-/* What each panel on this tab shows, in order, so an open record knows what comes before and after it. */
-glop.shown = new Map();
 /* The records a panel asked for, before the viewer's own search. */
 glop.pick = panel => {
   const c = glop.collection(panel.data);

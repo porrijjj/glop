@@ -32,7 +32,7 @@ FEED = 1
 OWN = {"project", "tasks", "files", "folders", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
     r"""/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\.|[^)\\])*\)?|\\.""", re.S | re.I)
-NOBODY = "No installed skill makes"
+NOBODY = "No installed skill handles"
 
 
 def script(call, *values):
@@ -64,9 +64,9 @@ class Extension:
         shape("layout", self.layout)
         self.id = self.area["id"] if self.area else self.layout.get("id")
         if not self.id:
-            raise Invalid(f"{self.folder.name} has no area.json, and no id in dashboard/layout.json")
+            raise Invalid(f"{self.folder.name} has no area.json and no ID in dashboard/layout.json")
         if self.id in OWN or self.area and self.layout.get("id", self.id) != self.id:
-            raise Invalid(f"{self.folder.name} cannot be called {self.layout.get('id', self.id)}")
+            raise Invalid(f"{self.folder.name} cannot use reserved ID {self.layout.get('id', self.id)}")
         self.name = self.layout.get("name") or (self.area["name"] if self.area else self.id)
         self.code = [p for p in (home / "views.js", home / "views.css") if p.is_file()]
         self.data = home / "data.py"
@@ -96,7 +96,7 @@ class Extension:
             found = module.collections(project, shelf)
         for name, c in found.items():
             if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
-                raise Invalid(f"{name} is not a usable name")
+                raise Invalid(f"{name} is not a valid collection name")
             try:
                 shape("collection", c)
             except Invalid as e:
@@ -109,7 +109,7 @@ class Extension:
         try:
             text = file.read_text("utf-8-sig")
         except UnicodeError:
-            raise Invalid("Save it as UTF-8") from None
+            raise Invalid("Save the file as UTF-8.") from None
         if file.suffix != ".css":
             return text
         depth = 0
@@ -118,7 +118,7 @@ class Extension:
             if depth < 0:  # it would end the scope, and the rest would restyle everyone's records
                 break
         if depth:
-            raise Invalid("A { is never closed" if depth > 0 else "It has a } too many")
+            raise Invalid("Unclosed '{' in stylesheet." if depth > 0 else "Extra '}' in stylesheet.")
         return f'@scope ([data-from="{self.id}"]) {{\n{text}\n}}\n'
 
 
@@ -165,9 +165,9 @@ def confirm_ours(out, page):
     """Refuse to publish over anything else. Every dashboard has had its version.js from the start, and only glop writes one like it."""
     version = out / "version.js"
     if page.is_file() and b"dashboard/app/glop.js" not in page.read_bytes():
-        raise SystemExit(f"{page} is something else. Move or rename it, because the dashboard is published there.")
+        raise SystemExit(f"{page} is not a glop dashboard. Move or rename it before publishing.")
     if {p.name for p in out.glob("*")} - {"publishing"} and not (version.is_file() and version.read_bytes().startswith(b"glop.version(")):
-        raise SystemExit(f"{out} already holds something else. Move or rename that folder, because the dashboard is published there.")
+        raise SystemExit(f"{out} already contains other files. Move or rename that folder before publishing.")
 
 
 def publish(project, uses=()):
@@ -195,16 +195,16 @@ def publish_extension(e, assets, project, out, shelf):
         added = e.collections(project, shelf)
         clash = sorted(set(found) & set(added))
         if clash:
-            raise Invalid(f"{clash[0]} is already taken")
+            raise Invalid(f"Collection name {clash[0]} is already taken")
         found |= added
     except (Exception, SystemExit) as problem:  # one extension's mistake must not take the dashboard down
-        own.append(f"{e.name}: its data.py failed. {type(problem).__name__}: {problem}")
+        own.append(f"{e.name}: data.py failed ({type(problem).__name__}: {problem})")
     code = {}
     for p in e.code:
         try:
             code[e.id + p.suffix] = e.script_or_styles(p)
         except Invalid as problem:
-            own.append(f"{e.name}: its {p.name} was left out. {problem}")
+            own.append(f"{e.name}: skipped {p.name}. {problem}")
     for p in (out / "code").glob(f"{e.id}.*"):
         if p.name not in code:
             p.unlink()
@@ -249,7 +249,7 @@ def publish_all(project, out, uses):
         layout = project_layout(project)
         used = [(project / u).resolve() for u in layout.get("use", [])]
     except Invalid as e:
-        notices.append(f"dashboard.json was ignored. {e}")
+        notices.append(f"Ignored dashboard.json: {e}")
     assets, boards, loose, more = find.find(project, shown)
     notices += more
 
@@ -262,10 +262,10 @@ def publish_all(project, out, uses):
             try:
                 e = Extension(folder)
                 if extensions.setdefault(e.id, e).folder != folder:
-                    raise Invalid(f"{e.id} is already in use")
+                    raise Invalid(f"Extension ID {e.id} is already in use")
                 known["extensions"][e.id] = {"folder": folder.as_posix(), "used": folder in (used or ()), "core": CORE.as_posix()}
             except Invalid as problem:
-                notices.append(f"{folder.name} was left out. {problem}")
+                notices.append(f"Skipped {folder.name}: {problem}")
     drop_removed(out, known, used)
     join(uses)
     first = runs_page(known)
@@ -282,11 +282,11 @@ def publish_all(project, out, uses):
         try:
             asset = read_json(file)
             if not isinstance(asset, dict) or not isinstance(asset.get("area"), str):
-                raise Invalid("Its asset.json does not name an area")
+                raise Invalid("asset.json does not name an area")
             if asset["area"] not in shown_areas:
                 lost.setdefault(asset["area"], []).append(file.parent.name)
         except Invalid as e:
-            notices.append(f"{file.parent.name} was skipped. {e}")
+            notices.append(f"Skipped {file.parent.name}: {e}")
     known["missing"] = sorted(lost)
     write(out / "sources.json", json.dumps(known, indent=1))
     if first:
@@ -298,7 +298,7 @@ def publish_all(project, out, uses):
 
 def publish_project(layout, project, out, shelf, boards, loose, lost, notices):
     """Everything that belongs to no skill: the layout, boards, followed files and what needs attention."""
-    notices = [*notices, *(f"{NOBODY} {area}, so {len(names)} of its assets are not shown." for area, names in lost.items())]
+    notices = [*notices, *(f"{NOBODY} {area}, so {len(names)} {'asset is' if len(names) == 1 else 'assets are'} not shown." for area, names in lost.items())]
 
     tasks, board_rows, more = records.board_collections(boards, shelf)
     notices += more
@@ -340,10 +340,10 @@ def publish_everyone(project, uses):
             done = subprocess.run(command, capture_output=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             row = json.loads(done.stdout)
         except subprocess.TimeoutExpired:
-            said.append(f"{names} took too long and was left as it was.")
+            said.append(f"{names} timed out while publishing; previous data kept.")
             continue
         except ValueError:
-            said.append(f"{names} could not publish. {(done.stderr.decode('utf-8', 'replace').strip().splitlines() or ['It said nothing.'])[-1]}")
+            said.append(f"{names} failed to publish: {(done.stderr.decode('utf-8', 'replace').strip().splitlines() or ['No error output.'])[-1]}")
             continue
         watched |= {Path(p): mark for p, mark in row["watched"].items()}
         said += row["notices"]

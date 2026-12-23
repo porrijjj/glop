@@ -33,7 +33,7 @@ def followed(project):
     file = Path(project) / ".glop" / "follow.json"
     rows = read_json(file) if file.is_file() else []
     if not isinstance(rows, list) or not all(isinstance(r, dict) and isinstance(r.get("path"), str) and isinstance(r.get("name"), str) for r in rows):
-        raise Invalid("follow.json needs a list of folders, each with a path and a name")
+        raise Invalid("follow.json must be a list of folders, each with a path and name.")
     return [Folder((Path(project) / r["path"]).resolve(), r["name"], True, Path(project) / ".glop" / "logs") for r in rows]
 
 
@@ -53,14 +53,14 @@ def changing(project):
 def follow(project, path, name=None):
     path = Path(path).resolve()
     if not path.is_dir():
-        raise SystemExit(f"{path} is not a folder")
+        raise SystemExit(f"Not a folder: {path}")
     if Path(project).resolve().is_relative_to(path):
-        raise SystemExit("That folder holds the whole project. Follow something smaller.")
+        raise SystemExit("That folder contains the whole project. Follow a subfolder.")
     name = name or path.name or path.as_posix()
     with changing(project) as folders:
         folders[:] = [f for f in folders if f.path != path]
         if name in [f.name for f in folders]:
-            raise SystemExit(f"Another followed folder is called {name}. Give this one its own --name.")
+            raise SystemExit(f"Another followed folder is already named {name}. Pass a distinct --name.")
         folders.append(Folder(path, name))
 
 
@@ -68,7 +68,7 @@ def unfollow(project, path):
     path = Path(path).resolve()
     with changing(project) as folders:
         if path not in [f.path for f in folders]:
-            raise SystemExit(f"{path} is not followed")
+            raise SystemExit(f"Not a followed folder: {path}")
         folders[:] = [f for f in folders if f.path != path]
 
 
@@ -119,10 +119,10 @@ def find(project, shown):
         others = followed(project)
     except Invalid as e:
         others = []
-        notices.append(f"No followed folder is shown. {e}")
+        notices.append(f"Followed folders could not be loaded: {e}")
     for folder in [Folder(project, project.name), *others]:
         if not folder.path.is_dir():
-            notices.append(f"{folder.name} is followed but its folder is gone")
+            notices.append(f"Followed folder {folder.name} was not found on disk.")
             continue
         files = list(walk(folder.path, checkouts))
         for f in files:
@@ -137,5 +137,5 @@ def find(project, shown):
     hidden = [c for c in dict.fromkeys(checkouts) if c not in shown_anyway and not imported(c) and any(f.name in ("asset.json", "board.json") for f in walk(c))]
     if hidden:
         names = ", ".join(c.relative_to(project).as_posix() if c.is_relative_to(project) else c.name for c in hidden)
-        notices.append(f"Work in other Git checkouts is not shown: {names}. To show one, pass its folder to --follow.")
+        notices.append(f"Skipped other Git checkouts: {names}. Pass a folder to --follow to include it.")
     return assets, boards, loose, notices
