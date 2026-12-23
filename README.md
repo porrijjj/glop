@@ -54,7 +54,6 @@ A review lists the validations whose results the reviewer saw, under `validation
 pip install -r requirements.txt
 python status.py AREA.json ASSET.json --files FOLDER
 python fork.py AREA.json ASSET.json STAGE NEW_FOLDER    # try something different from one stage onward
-python convert.py PROJECT                               # bring older boards and assets up to the current formats
 ~~~
 
 Git can change line endings when it checks files out, and then an approved file counts as changed. In a project that uses Git, name the folders your assets are in, in `.gitattributes`, before you save the first one:
@@ -64,22 +63,6 @@ art/** -text
 ~~~
 
 A **fork** keeps the type, the tags and every approved step before that stage, with its files fixed, and starts the rest empty. Later changes to the original never reach it.
-
-### After updating the core
-
-`convert.py` brings boards and assets saved in an earlier format up to the current one. Until then, the dashboard skips those boards, and shows those assets with only a message that says so. Running it again changes nothing.
-
-~~~sh
-python convert.py PROJECT                            # uses the area of the skill this core is in
-python convert.py PROJECT --area AREA.json           # or name the area. Repeat it for several
-python convert.py PLACE/asset.json --type ID         # one asset, when its area has several types
-python convert.py FOLDER --project PROJECT           # a followed folder, which it otherwise leaves alone
-~~~
-
-- `--type` goes for every asset converted in that run, so convert assets of different types separately.
-- An asset, its comments and its activity log change together or not at all. An approval that counted still counts for the same files, and no other one starts to.
-- An asset that does not fit is left as it was, with the reason: one with several top parts is several assets, and a stage that holds one cannot keep two files.
-- An `area.json` is changed by hand.
 
 ## Comments
 
@@ -104,12 +87,11 @@ A task, and each note in its activity, can list `files` in the same way: paths s
 ~~~sh
 python dashboard.py PROJECT            # publish once, then open PROJECT/Dashboard.html
 python dashboard.py PROJECT --watch    # keep it up to date while work goes on
-python dashboard.py PROJECT --follow FOLDER --name "Hair tests"
 ~~~
 
 - It opens from disk with no server, refreshes itself and keeps your place.
-- It finds every `asset.json` and `board.json` in the project, however deep, hidden folders included. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or boards, and `--follow` shows one anyway.
-- `--follow` adds a folder from anywhere on the computer. Assets and boards in it show as usual, and loose pictures, sounds, videos and models show under Folders. The list stays in `PROJECT/.glop`, which Git ignores.
+- It finds every `asset.json` and `board.json` in the project, however deep, hidden folders included. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or boards.
+- Every file says which `format` it is in. One in another format than this core reads is not shown, and a message says what to update.
 - What moved and when is logged beside each asset and board in `activity.jsonl`. Nobody writes it by hand.
 - `dashboard/` in a project is made by this command. Never edit it. Git ignores it.
 
@@ -128,21 +110,21 @@ With no setup, each skill brings a page and each board gets a tab. To arrange yo
 
 ~~~json
 {"format": 1, "name": "My game", "pages": [
-  {"id": "planning", "name": "Planning", "tabs": [
-    {"id": "boards", "name": "Boards", "columns": 2, "panels": [
-      {"id": "props", "view": "board", "data": "tasks", "filter": {"board": "props"}},
-      {"id": "sound", "view": "board", "data": "tasks", "filter": {"board": "sound"}}]},
-    {"id": "completed", "name": "Completed", "panels": [{"id": "completed", "view": "cards", "data": "tasks", "filter": {"board/column": ["props/done", "sound/done"]}}]},
-    {"id": "activity", "name": "Activity", "panels": [{"id": "activity", "view": "log", "data": "activity", "choose": ["source", "kind"]}]}]},
-  "tasks"]}
+  {"id": "today", "name": "Today", "tabs": [
+    {"id": "to-review", "name": "To review", "view": "browse", "data": "sounds.assets", "filter": {"status": "in review"}, "sort": "-at"},
+    {"id": "due", "name": "Due", "view": "list", "data": "tasks", "filter": {"board/column": ["props/making", "release/doing"]}, "sort": "due"},
+    {"id": "news", "name": "News", "view": "log", "data": "activity", "choose": ["source", "kind"]}]},
+  "sounds", "tasks"]}
 ~~~
 
-A page given by name, like `"tasks"` above, is one that a skill or the core supplies. A `filter` names any property of a record. Tasks also have `board/column`, because two boards can use one column id for different things.
+A page given by name, like `"tasks"` above, is one that a skill or the core supplies. A tab shows one view. With `board` and `tasks` it shows one board, named in its `filter`.
+
+A `filter` names any property of a record. Tasks also have `board/column`, because two boards can use one column id for different things.
 
 | Data | What it holds |
 |---|---|
 | `AREA.assets`, `AREA.validations`, `AREA.tools` | What one skill publishes |
-| `tasks`, `files` | Every task, and loose files in followed folders |
+| `tasks` | Every task |
 | `activity`, `AREA.activity`, `tasks.activity` | Everything that happened, or one source of it |
 
 | View | Shows records as |
@@ -150,7 +132,7 @@ A page given by name, like `"tasks"` above, is one that a skill or the core supp
 | `cards` | A grid of cards |
 | `board` | Columns made from any property with choices |
 | `list` | Rows |
-| `browse` | A side panel with a list, beside the asset you are working on |
+| `browse` | A list at the side, beside the asset you are working on |
 | `log` | What happened, day by day, newest first |
 
 ### Extend it

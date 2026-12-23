@@ -1,15 +1,7 @@
 """Read a board and the tasks in its folder. A task sits in the column someone put it in."""
 from datetime import date
 
-from status import NEWER, OLDER, Invalid, read_json, shape, unique, validator
-
-FORMAT = validator("board").schema["properties"]["format"]["const"]
-
-
-def saved_format(board):
-    """The number a board says it was saved in, or None when it says nothing that could be one."""
-    number = board.get("format") if isinstance(board, dict) else None
-    return number if type(number) is int and number > 0 else None
+from status import Invalid, read_json, shape, unique
 
 
 def fits(prop, value):
@@ -25,11 +17,7 @@ def fits(prop, value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def confirm_board(board, within="the project"):
-    """`within` is what to run convert.py on for this board."""
-    number = saved_format(board)
-    if number and number != FORMAT:  # nothing else in it can be judged by this format's rules
-        raise Invalid(OLDER.format(within) if number < FORMAT else NEWER)
+def confirm_board(board):
     shape("board", board)
     found = unique(board["columns"], "column") + unique(board.get("properties", []), "property")
     for p in board.get("properties", []):
@@ -54,10 +42,10 @@ def confirm_task(board, task):
         raise Invalid("\n".join(found))
 
 
-def read_board(path, within="the project"):
+def read_board(path):
     """Return the board and {task id: task, or the Invalid that says what is wrong with it}."""
     board, tasks = read_json(path), {}
-    confirm_board(board, within)
+    confirm_board(board)
     for file in sorted(path.parent.glob("*.json")):
         if file.name == path.name:
             continue
