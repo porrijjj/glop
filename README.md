@@ -154,17 +154,17 @@ With no setup, each skill brings a page and each board gets a tab. To arrange yo
 
 A page given by name, like `"tasks"` above, is one that a skill or the core supplies.
 
-A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when it shows one board, and only the timeline for activity. Assets start in the list, a board in the board, and everything else in the grid. To offer fewer or start with another, name them in `views`, and the tab starts with the first.
+A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when there is something to group them by, and only the timeline for activity. Assets start in the list, a board in the board, and everything else in the grid. To offer fewer or start with another, name them in `views`, and the tab starts with the first.
 
 | View | Shows | Good for |
 |---|---|---|
 | `list` | Records down the left side, the open one beside them | Working through them one by one |
 | `grid` | Cards | Finding something by look |
 | `table` | Rows with columns, sorted by a click on a column heading | Comparing many |
-| `board` | Cards in columns, made from any property with choices | Seeing where work stands |
+| `board` | Cards in columns, one for each group | Seeing where work stands |
 | `timeline` | What happened, day by day, newest first | Activity, and nothing else |
 
-A board tab names its one board in `filter`, as `"board": "ID"`. Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
+`group` names the property a tab starts grouped by, which can be any with a fixed list of choices. The viewer can choose another, or none, and every view of the tab follows: the list, grid and table with headings, the board with columns. A tab that shows one board, named in its `filter` as `"board": "ID"`, starts grouped by status. Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
 
 `filter` names any property, and `choose` the ones people can filter by. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset and task has a `status`. That of a task is the id of its column. Tasks also have `board/status`, because two boards can use one column id for different things. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. `at` is when a record last changed, and `created` when it first showed up.
 

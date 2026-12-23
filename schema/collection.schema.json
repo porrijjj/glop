@@ -18,6 +18,7 @@
           "kind": {"enum": ["text", "number", "date", "choice", "share"]},
           "all": {"description": "What its filter says when nothing is chosen, when \"All\" and its name would read badly.", "type": "string", "minLength": 1},
           "choices": {"type": "array"},
+          "names": {"description": "Its choices are names of things, such as boards, and not labels, so they are shown as plain text.", "const": true},
           "groups": {
             "description": "Only for a choice: some of its choices that people look for together. Its filter offers each as a shortcut that ticks them.",
             "type": "array",

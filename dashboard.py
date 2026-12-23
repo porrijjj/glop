@@ -151,8 +151,6 @@ def read_layout(file):
         views = tab.get("views", [])
         if not views and "data" not in tab:
             raise Invalid(f"Tab {tab['name']} has nothing to show, so give it data or an extension's own view.")
-        if "board" in views and tab.get("data") == "tasks" and not isinstance(tab.get("filter", {}).get("board"), str):
-            raise Invalid(f"Tab {tab['name']} has to show exactly one board, so name it in its filter as \"board\": \"ID\".")
         if "timeline" in views and len(views) > 1:
             raise Invalid(f"Tab {tab['name']} can only show its activity as a timeline, so leave the other views out.")
     return layout

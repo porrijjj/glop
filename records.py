@@ -28,8 +28,9 @@ def choices(rows):
     return [{k: r[k] for k in ("id", "name", "tone", "done", "types") if k in r} for r in rows]
 
 
-def prop(name, kind="text", of=None, id=None, all=None, groups=None):
-    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {}), **({"groups": groups} if groups else {})}
+def prop(name, kind="text", of=None, id=None, all=None, groups=None, names=False):
+    """`names` is for choices that are names of things, such as boards, and not labels."""
+    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"names": True} if names else {}), **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {}), **({"groups": groups} if groups else {})}
 
 
 def stands(rows, *groups):
@@ -438,6 +439,6 @@ def board_collections(project, found, shelf):
     for p in props.values():
         if p["kind"] != "choice":
             p.pop("choices", None)
-    which = prop("Board", "choice", boards)
+    which = prop("Board", "choice", boards, names=True)
     tasks = {"name": "Tasks", "type": "task", "records": rows, "properties": [stands(columns.values()), *props.values(), which, *DATES]}
     return {"tasks": tasks, "tasks.activity": log_of("Tasks", logs, [which])}, boards, notices
