@@ -101,9 +101,9 @@ glop.memory = key => memories[key] ??= {};
 glop.remember = (key, change, quiet) => { Object.assign(glop.memory(key), change); save(tab, store, memories); if (!quiet) glop.draw(); };
 glop.lasting = { get: (k, other) => load(lasting, store + ':' + k, other), set: (k, v) => { save(lasting, store + ':' + k, v); glop.draw(); } };
 
-/* How far everything is scrolled. Something that scrolls inside the page has a `data-place` of its own. */
-const places = () => ({ y: scrollY, inside: Object.fromEntries([...document.querySelectorAll('[data-place]')].filter(n => n.scrollLeft || n.scrollTop).map(n => [n.dataset.place, [n.scrollLeft, n.scrollTop]])) });
-const putBack = ({ y, inside }) => { scrollTo(0, y); document.querySelectorAll('[data-place]').forEach(n => { if (inside?.[n.dataset.place]) n.scrollTo(...inside[n.dataset.place]); }); };
+/* How far everything is scrolled. The page itself never does: whatever scrolls has a `data-place` of its own. */
+const places = () => Object.fromEntries([...document.querySelectorAll('[data-place]')].filter(n => n.scrollLeft || n.scrollTop).map(n => [n.dataset.place, [n.scrollLeft, n.scrollTop]]));
+const putBack = old => document.querySelectorAll('[data-place]').forEach(n => { if (old[n.dataset.place]) n.scrollTo(...old[n.dataset.place]); });
 
 /* A preview swaps in a fresh copy of the page when a file changes. The fresh copy asks the one it replaces for your place and your unsent comments. */
 const answers = [];
