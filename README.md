@@ -164,7 +164,7 @@ A tab shows the records of one collection. `views` lists the ways to look at the
 | `board` | Cards in columns, made from any property with choices | Seeing where work stands |
 | `timeline` | What happened, day by day, newest first | Activity, and nothing else |
 
-With `tasks`, `board` shows exactly one board, named in the tab's `filter`. A click on a record opens it in the list when the tab has one, and in a popup when it doesn't.
+With `tasks`, `board` shows exactly one board, named in the tab's `filter`. Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
 
 `filter` names any property, and `choose` the ones people can filter by. Tasks also have `board/column`, because two boards can use one column id for different things. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. `at` is when a record last changed, and `created` when it first showed up.
 

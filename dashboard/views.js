@@ -121,7 +121,7 @@ add.view('list', ctx => {
 glop.detail = (found, mark, list) => {
   const { record, link } = found, d = record.detail?.steps && record.detail, titled = d || list;
   let open = {};
-  const body = glop.safe('Could not display this record', () => { if (!d) return plain(found, titled); open = asset(found, mark); return open.body; });
+  const body = glop.safe('Could not display this record', () => { if (!d) return plain(found, titled, mark); open = asset(found, mark); return open.body; });
   return el('section', { key: link, class: 'record' },
     titled ? el('header', { class: 'head' }, el('div', { class: 'title' }, list?.back || null, el('h2', {}, record.name, d?.fork ? el('span', { title: glop.forked(record) }, icon('fork', glop.forked(record))) : null)), open.rows) : null,
     open.page === 'fills' ? body : el('div', { class: 'under', 'data-place': mark + link + (open.at || '') }, el('article', { class: 'detail' + (d && open.page !== 'ticket' ? ' asset' : '') }, body)), open.over);
@@ -130,7 +130,7 @@ glop.detail = (found, mark, list) => {
 /* A tool or a validation is a document: its words, then what its files say and show, as part of the text. Those a Markdown file already shows do not come again. */
 const SHOWN = { task: c => c.properties.map(p => p.id).filter(id => id !== 'column'), asset: () => ['type', 'tags'] };
 const EXPLAINED = ['tool', 'validation'], same = f => f.path || f.link;
-function plain({ collection, record, link, name }, titled) {
+function plain({ collection, record, link, name }, titled, mark) {
   const files = record.files || [], explains = EXPLAINED.includes(collection.type), documents = explains ? files.filter(f => f.markdown) : [], drawn = documents.flatMap(d => Object.values(d.shows || {})).map(same), rest = files.filter(f => !documents.includes(f) && !drawn.includes(same(f)));
   const linked = (record.links || []).map(l => [l, glop.find(l)]), ctx = { data: name, collection, record };
   return [titled ? null : el('h2', {}, record.name), glop.problems(record.problems),
@@ -138,14 +138,15 @@ function plain({ collection, record, link, name }, titled) {
     documents.map((d, i) => glop.words(d, `${link}:${i}`)), !rest.length ? null : explains ? el('div', { class: 'page' }, el('div', { class: 'text' }, rest.map((f, i) => glop.inline(f, `${link}:own${i}`)))) : glop.shelf(rest, link), attached(record),
     linked.length ? el('section', {}, el('h3', {}, 'Assets'), el('div', { class: 'cards small' }, linked.map(([l, f]) => f ? glop.card({ data: f.name, collection: f.collection, tab: { card: { about: false, properties: ['status'] } } }, f.record) : el('p', { class: 'soft', key: l }, `${l.replace('.assets/', ': ')} is not in this project`)))) : null,
     glop.slot('detail', ctx),
-    glop.foot(glop.properties(collection, record, SHOWN[collection.type]?.(collection)), dates(record)),
+    glop.foot(glop.properties(collection, record, SHOWN[collection.type]?.(collection)), dates(record, name, mark)),
     record.activity ? el('section', { class: 'activity' }, el('header', {}, el('h3', {}, 'Activity'), glop.stands(collection, record)), record.activity.length ? glop.timeline(record.activity) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
 }
 
-const dates = r => r.at ? el('p', { class: 'dates' }, r.created ? el('span', {}, 'Created ', glop.time(r.created, 'full')) : null, el('span', {}, 'Updated ', glop.time(r.at, 'full')), origin(r)) : null;
-function origin(r) {
-  const fork = r.detail?.fork, place = glop.place();
-  return fork ? el('span', {}, 'Forked from ', fork.parent.known && place.on ? el('a', { href: glop.address({ ...place, on: fork.parent.id, file: null }) }, fork.parent.name) : fork.parent.name, ` at ${fork.stageName}`) : null;
+const dates = (r, name, mark) => r.at ? el('p', { class: 'dates' }, r.created ? el('span', {}, 'Created ', glop.time(r.created, 'full')) : null, el('span', {}, 'Updated ', glop.time(r.at, 'full')), origin(r, name, mark)) : null;
+/* The original opens where this one is: in the list, or in the popup. */
+function origin(r, name, mark) {
+  const fork = r.detail?.fork;
+  return fork ? el('span', {}, 'Forked from ', fork.parent.known ? el('a', { href: mark ? glop.linkTo(`${name}/${fork.parent.id}`) : glop.address({ ...glop.place(), on: fork.parent.id, file: null }) }, fork.parent.name) : fork.parent.name, ` at ${fork.stageName}`) : null;
 }
 /* What was handed in beside the main files, at every stage. */
 const attached = record => {
@@ -184,7 +185,7 @@ function asset(found, mark) {
     glop.tabs(`${mark}${link}/stages`, 'Stages', d.stages.map(g => ({ name: g.name, tone: g.tone, share: g.share * 100, href: g.started ? to({ step: g.id, sub: null }) : null, on: !details && g === stage && 'step', title: !g.started ? 'Not started' : g.planned > 1 ? `${g.approved} of ${g.planned} approved` : null })),
       el('a', { class: 'button plain' + (record.problems?.length ? ' bad' : ''), href: details && stage ? to({ sub: null }) : to({ sub: 'details' }), title: 'Details', 'aria-label': 'Details', 'aria-current': details ? 'true' : null }, icon('details'))),
     details ? null : glop.tabs(`${mark}${link}/pages`, 'Subtabs', pages.map(p => ({ name: p, href: to({ sub: p === 'Main' ? null : p.toLowerCase() }), on: p === page && 'page' })), main?.tools)];
-  const body = details ? plain(found, true) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => work(s).tile), `parts:${link}`, stands(collection)) : validated(d, link, [whole, ...parts].map(step => ({ step, ctx: own(step), file: work(step).file })));
+  const body = details ? plain(found, true, mark) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => work(s).tile), `parts:${link}`, stands(collection)) : validated(d, link, [whole, ...parts].map(step => ({ step, ctx: own(step), file: work(step).file })));
   return { rows, body, page: details ? 'ticket' : main?.fills ? 'fills' : 'reads', at: `/${stage?.id}/${page}`, over: details ? null : [main?.over, page === 'Parts' ? parts.map(s => work(s).popup) : null] };
 }
 

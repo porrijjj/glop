@@ -219,22 +219,21 @@ glop.progress = record => {
   const planned = (record.detail?.stages || []).filter(s => s.planned), sum = k => planned.reduce((n, s) => n + s[k], 0);
   return planned.length ? el('div', { class: 'mini', role: 'img', 'aria-label': `${sum('approved')} of ${sum('planned')} steps approved` }, planned.map(s => el('i', { class: s.tone, title: s.name }))) : null;
 };
-/* A record is drawn as a card, a list row or a table row. In a tab that has a list it opens there, and anywhere else over the page. */
-glop.opens = ({ tab, data }, record) => tab?.views?.includes('list') ? glop.address({ ...glop.place(), on: record.id, file: null }) : glop.linkTo(`${data}/${record.id}`);
+/* A record is drawn as a card, a list row or a table row. A list shows the open one beside it, and anywhere else it opens over the page. */
 /* A click on one thing that counts as a click on another, in a new tab if asked. */
 glop.through = (e, to) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
 const tiny = r => r.cover ? glop.cover(r.cover, 'tiny:' + r.id) : el('div', { class: 'thumb' }, glop.icon('shapes'));
 const title = r => el('span', { class: 'name' }, r.name, r.detail?.fork ? glop.icon('fork', `Forked from ${r.detail.fork.parent.name}`) : null);
 /* In both kinds of row the small picture of a sound plays it, and anywhere else opens the record. `value` is what the list is sorted by. */
-glop.listRow = (ctx, r, on, value) => el('li', { key: r.id, class: 'small' }, tiny(r), el('a', { class: 'named', href: glop.opens(ctx, r), 'aria-current': on ? 'true' : null }, title(r), glop.properties(ctx.collection, r, [STANDS[ctx.collection.type]])), value ? el('span', { class: 'value' }, value) : null);
+glop.listRow = (ctx, r, on, value) => el('li', { key: r.id, class: 'small' }, tiny(r), el('a', { class: 'named', href: glop.address({ ...glop.place(), on: r.id, file: null }), 'aria-current': on ? 'true' : null }, title(r), glop.properties(ctx.collection, r, [STANDS[ctx.collection.type]])), value ? el('span', { class: 'value' }, value) : null);
 glop.tableRow = (ctx, r, columns) => el('tr', { key: r.id, class: 'small', onclick: e => { if (!e.target.closest('a, button')) glop.through(e, e.currentTarget.querySelector('a')); } }, columns.map(c => c.id === 'name'
-  ? el('th', { scope: 'row' }, el('div', {}, ctx.pictured ? tiny(r) : null, el('a', { href: glop.opens(ctx, r) }, title(r)))) : el('td', {}, c.show(r))));
+  ? el('th', { scope: 'row' }, el('div', {}, ctx.pictured ? tiny(r) : null, el('a', { href: glop.linkTo(`${ctx.data}/${r.id}`) }, title(r)))) : el('td', {}, c.show(r))));
 /* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. */
 glop.card = (ctx, record) => {
   const { data, collection, tab = {} } = ctx, how = tab.card || {}, link = `${data}/${record.id}`, inner = { ...ctx, record };
   const cover = how.cover !== false && record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(record), stage = record.detail?.stages && collection.properties.find(p => p.id === 'stage');
   return el('article', { key: link, class: 'card' + (record.problems?.length ? ' bad' : '') },
-    el('h3', {}, el('a', { href: glop.opens(ctx, record) }, record.name),
+    el('h3', {}, el('a', { href: glop.linkTo(link) }, record.name),
       record.detail?.fork ? el('span', { class: 'soft', title: glop.forked(record) }, glop.icon('fork', 'Fork')) : null),
     how.about !== false && record.about ? el('p', { class: 'about' }, glop.plain(record.about)) : null,
     record.problems?.length ? el('p', { class: 'about red-text' }, record.problems[0]) : null,
