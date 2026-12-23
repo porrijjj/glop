@@ -29,6 +29,9 @@ CORE = Path(__file__).resolve().parent
 APP = 2  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
 FEED = 1
 OWN = {"project", "tasks", "files", "folders", "activity"}
+NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
+    r"""/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\.|[^)\\])*\)?|\\.""", re.S | re.I)
+NOBODY = "No installed skill makes"
 
 
 def script(call, *values):
@@ -98,6 +101,23 @@ class Extension:
                 raise Invalid(f"{name}: {e}") from None
         json.dumps(found)  # refuses anything a page cannot load
         return found
+
+    def script_or_styles(self, file):
+        """One of its files as the page loads it."""
+        try:
+            text = file.read_text("utf-8-sig")
+        except UnicodeError:
+            raise Invalid("Save it as UTF-8") from None
+        if file.suffix != ".css":
+            return text
+        depth = 0
+        for brace in re.findall("[{}]", NOT_CODE.sub(" ", text)):
+            depth += 1 if brace == "{" else -1
+            if depth < 0:  # it would end the scope, and the rest would restyle everyone's records
+                break
+        if depth:
+            raise Invalid("A { is never closed" if depth > 0 else "It has a } too many")
+        return f'@scope ([data-from="{self.id}"]) {{\n{text}\n}}\n'
 
 
 def project_layout(project):
@@ -177,13 +197,18 @@ def publish_extension(e, assets, project, out, shelf):
         found |= added
     except (Exception, SystemExit) as problem:  # one extension's mistake must not take the dashboard down
         own.append(f"{e.name}: its data.py failed. {type(problem).__name__}: {problem}")
-    write(out / "feeds" / f"{e.id}.js", script("feed", e.id, {"format": FEED, "name": e.name, "pages": e.pages(), "collections": found, "notices": own}))
-    for p in (out / "code").glob(f"{e.id}.*"):
-        if p.suffix not in [c.suffix for c in e.code]:
-            p.unlink()
+    code = {}
     for p in e.code:
-        text = p.read_text("utf-8")
-        write(out / "code" / (e.id + p.suffix), f'@scope ([data-from="{e.id}"]) {{\n{text}\n}}\n' if p.suffix == ".css" else text)
+        try:
+            code[e.id + p.suffix] = e.script_or_styles(p)
+        except Invalid as problem:
+            own.append(f"{e.name}: its {p.name} was left out. {problem}")
+    for p in (out / "code").glob(f"{e.id}.*"):
+        if p.name not in code:
+            p.unlink()
+    for name, text in code.items():
+        write(out / "code" / name, text)
+    write(out / "feeds" / f"{e.id}.js", script("feed", e.id, {"format": FEED, "name": e.name, "pages": e.pages(), "collections": found, "notices": own}))
 
 
 def sources(out):
