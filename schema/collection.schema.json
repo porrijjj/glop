@@ -8,6 +8,7 @@
     "name": {"$ref": "#/$defs/text"},
     "type": {"description": "Decides how a card and its details are laid out.", "$ref": "#/$defs/id"},
     "properties": {
+      "description": "In the order a table shows them. A property with the id at or created shows that date of the record, so it has no value of its own. The kind decides what sorting goes by: a choice by the order of its choices, using the first when a record has several, and anything else by its value.",
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "name", "kind"],

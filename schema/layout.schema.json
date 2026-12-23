@@ -31,15 +31,18 @@
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
     "text": {"type": "string", "pattern": "\\S"},
     "tab": {
-      "type": "object", "additionalProperties": false, "required": ["id", "name", "view"],
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "views"],
       "properties": {
         "id": {"description": "Keeps this tab's own search, filters and scroll.", "$ref": "#/$defs/id"},
         "name": {"$ref": "#/$defs/text"}, "icon": {"$ref": "#/$defs/id"},
-        "view": {"type": "string", "pattern": "^([a-z0-9-]+\\.)?[a-z0-9-]+$"},
+        "views": {
+          "description": "The ways to look at the same records: grid, board, table, list or timeline, or a view from an extension. The tab starts with the first, and more than one shows a switch.",
+          "type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^([a-z0-9-]+\\.)?[a-z0-9-]+$"}
+        },
         "data": {"type": "string", "pattern": "^([a-z0-9-]+\\.)?[a-z0-9-]+$"},
         "filter": {"description": "Show only records whose properties match.", "type": "object", "additionalProperties": {"type": ["string", "number", "array"]}},
         "choose": {"description": "Properties the viewer can filter by.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
-        "sort": {"description": "A property, with - in front for highest first.", "type": "string", "pattern": "^-?[a-z0-9][a-z0-9-]*$"},
+        "sort": {"description": "The property it starts sorted by, with - in front for the other way round.", "type": "string", "pattern": "^-?[a-z0-9][a-z0-9-]*$"},
         "group": {"description": "The property a board makes its columns from.", "$ref": "#/$defs/id"},
         "card": {
           "type": "object", "additionalProperties": false,
