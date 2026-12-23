@@ -72,6 +72,7 @@ function morph(a, b) {
   }
   for (const c of [...old.values(), ...loose]) { c.remove(); unmount(c); }
   if (b._value !== undefined && b._value !== a._value) a.value = b._value; else if (picked != null) a.value = picked;
+  if (a.type === 'checkbox') a.checked = b.checked;  // a click changes only the box itself
   a._value = b._value;
   return a;
 }

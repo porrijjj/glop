@@ -5,7 +5,7 @@
   "type": "A kind of asset defined by an area. Every asset has one type, which decides its stages, validations and tools.",
   "tag": "A label defined by an area for one or more asset types. Tags filter assets, narrow which validations apply and suggest matching tools.",
   "part": "A section of an asset made and reviewed separately. The whole asset is not a part, and an asset without separate sections has no parts.",
-  "object": "One named thing inside a 3D file that can be viewed on its own. Different from a part, which is a section of an asset made and reviewed separately.",
+  "object": "One named thing inside a 3D file that can be hidden, shown or soloed in the viewer. Different from a part, which is a section of an asset made and reviewed separately.",
   "stage": "One stretch of work in an asset type's order, such as Reference or Shape. Each stage holds either one main file or several.",
   "step": "The whole asset, or one of its parts, at one stage.",
   "attachment": "A supporting file handed in alongside a step's main file, such as a working source file. Attachments are part of the step's revision and appear on Details.",
