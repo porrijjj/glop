@@ -73,27 +73,33 @@ def asset_record(area, asset, file, home, shelf, record_id):
     folder = file.parent
     shelf.look(folder / "comments.json")
     row = {"id": record_id, "name": str(asset.get("name") or folder.name), "properties": {"folder": where(folder, home)}, "problems": []}
+    now, steps, notes, log = {}, None, [], []
     try:
         shape("asset", asset)
         now = on_disk(asset, folder, shelf)
         steps = status(area, now)
         row["problems"] += file_problems(now, folder, shelf.digest)
     except Invalid as e:
-        return {**row, "problems": str(e).splitlines()}, []
+        row["problems"] += str(e).splitlines()
     except OSError as e:
         shelf.try_again(file)
-        return {**row, "problems": [f"A file could not be read: {e}"]}, []
-    notes = []
+        steps = None
+        row["problems"].append(f"A file could not be read: {e}")
     try:
         notes = comments.read(file)
     except Invalid as e:
         row["problems"] += str(e).splitlines()
-    log = []
+    row["properties"]["comments"] = sum("resolved" not in c for c in notes)
     try:
-        own = activity.asset_files(now)
-        log = activity.keep(home.log(folder), activity.asset_now(steps, own), changed(shelf, now, file), own, activity.asset_by(now, steps))
+        if steps:
+            own = activity.asset_files(now)
+            log = activity.keep(home.log(folder), activity.asset_now(steps, own), changed(shelf, now, file), own, activity.asset_by(now, steps))
+        else:  # nobody can say where its steps stand, so only show what was known before
+            log = activity.read(home.log(folder))
     except (Invalid, OSError) as e:
         row["problems"].append(f"The activity log was not updated: {e}")
+    if not steps:
+        return row, asset_events(area, now, row, log, notes)
 
     stages = {s["id"]: s for s in area["stages"]}
     order = list(stages)
@@ -110,8 +116,7 @@ def asset_record(area, asset, file, home, shelf, record_id):
     started = [s for s in detail if s["files"] or s["live"]]
     latest = max(started, key=lambda s: order.index(s["stage"]), default=None)
     pictures = [f for s in sorted(started, key=lambda s: -order.index(s["stage"])) for f in s["live"] + s["files"] if f["kind"] not in ("missing", "file", "text")]
-    row["properties"] |= {"status": worst, "approved": done / len(detail), "stage": latest["stage"] if latest else detail[0]["stage"],
-                          "comments": sum("resolved" not in c for c in notes)}
+    row["properties"] |= {"status": worst, "approved": done / len(detail), "stage": latest["stage"] if latest else detail[0]["stage"]}
     row["at"] = max([f["at"] for s in started for f in s["live"] + s["files"] if "at" in f], default=None) or when(file.stat().st_mtime)
     if any(f["kind"] != "missing" for s in detail for f in s["live"]):
         row["properties"]["live"] = "yes"
@@ -127,7 +132,7 @@ def asset_record(area, asset, file, home, shelf, record_id):
 
 def step_name(area, asset, k):
     part, _, stage = k.partition(".")
-    parts = {p["id"]: p["name"] for p in asset["parts"]}
+    parts = {p["id"]: p["name"] for p in asset.get("parts", [])}
     stages = {s["id"]: s["name"] for s in area["stages"]}
     return f"{parts.get(part, part)}, {stages.get(stage, stage)}"
 
@@ -150,6 +155,7 @@ EVENT_PROPERTIES = [prop("Kind", "choice", KINDS), prop("By")]
 
 
 def asset_events(area, asset, row, log, notes):
+    """Everything that happened to an asset. It may be empty when its own file breaks a rule."""
     out = []
     if log:
         fork = asset.get("fork")
@@ -159,15 +165,16 @@ def asset_events(area, asset, row, log, notes):
         said = {"moved": r["to"], "updated": "new files", "added": "added to the plan", "removed": "taken out of the plan"}[what]
         out.append(event(row["id"], n, r["at"], f"{step}: {said}", what if what in ("moved", "updated") else "plan", r.get("by"),
                          tone=TONES.get(r["to"], "plain") if what == "moved" else "blue" if what == "updated" else "plain"))
-    for s in row["detail"]["steps"]:  # only the newest export, so a busy maker does not fill the log
+    for s in row.get("detail", {"steps": []})["steps"]:  # only the newest export, so a busy maker does not fill the log
         newest = max((f["at"] for f in s["live"] if "at" in f), default=None)
         if newest:
             out.append(event(row["id"], s["id"] + ".live", newest, f"{step_name(area, asset, s['id'])}: live file updated", "updated", s["maker"], tone="blue"))
     for c in notes:
-        out.append(event(row["id"], c["id"], c["at"], f"Comment on {step_name(area, asset, c['step'])}", "comment", c["by"], c["text"], tone="amber"))
-        out += [event(row["id"], f"{c['id']}.{i}", r["at"], "Reply", "comment", r["by"], r["text"], tone="amber") for i, r in enumerate(c.get("replies", []))]
+        n = f"comment.{c['id']}"  # people choose a comment's id, so it could be the number of a line in the log
+        out.append(event(row["id"], n, c["at"], f"Comment on {step_name(area, asset, c['step'])}", "comment", c["by"], c["text"], tone="amber"))
+        out += [event(row["id"], f"{n}.{i}", r["at"], "Reply", "comment", r["by"], r["text"], tone="amber") for i, r in enumerate(c.get("replies", []))]
         if "resolved" in c:
-            out.append(event(row["id"], c["id"] + ".resolved", c["resolved"]["at"], "Comment resolved", "comment", c["resolved"]["by"], c["resolved"]["text"], tone="green"))
+            out.append(event(row["id"], n + ".resolved", c["resolved"]["at"], "Comment resolved", "comment", c["resolved"]["by"], c["resolved"]["text"], tone="green"))
     return out
 
 
