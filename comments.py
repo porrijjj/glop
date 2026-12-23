@@ -1,0 +1,178 @@
+"""Read and answer the comments people leave on an asset's files.
+
+python comments.py ASSET.json                        open comments, and where each one points
+python comments.py ASSET.json add [--by NAME]        save comments and answers copied from the dashboard, read from standard input
+python comments.py ASSET.json reply ID TEXT --by NAME
+python comments.py ASSET.json resolve ID TEXT --by NAME    say what changed
+python comments.py ASSET.json reopen ID TEXT --by NAME
+
+Comments never change a step's status. Only a review does.
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from disk import when, write
+from status import Invalid, digest, key, read_json, shape, unique
+
+ANSWERS = ("reply", "resolve", "reopen")
+
+
+def read(asset_file):
+    file = Path(asset_file).with_name("comments.json")
+    if not file.is_file():
+        return []
+    doc = read_json(file)
+    confirm(doc)
+    return doc["comments"]
+
+
+def confirm(doc):
+    shape("comments", doc)
+    found = unique(doc["comments"], "comment")
+    if found:
+        raise Invalid("\n".join(found))
+
+
+def save(asset_file, rows):
+    doc = {"format": 1, "comments": rows}
+    confirm(doc)
+    write(Path(asset_file).with_name("comments.json"), json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+
+
+def pasted(text):
+    """The comments and answers inside whatever was copied. Words around them may hold brackets too."""
+    out, at, reader = [], text.find("["), json.JSONDecoder()
+    while at >= 0:
+        end = at + 1
+        try:
+            rows, stop = reader.raw_decode(text, at)
+            if rows and all(isinstance(r, dict) and isinstance(r.get("id"), str) for r in rows):
+                out, end = out + rows, stop
+        except ValueError:
+            pass
+        at = text.find("[", end)
+    if not out:
+        raise Invalid("no comments found in that text")
+    return out
+
+
+def said(by, text, at=None):
+    return {"at": at or when(), "by": by, "text": text}
+
+
+def apply(comment, what, words):
+    """Add an answer. When it would change nothing, such as resolving twice, its words are kept as a reply."""
+    replies = comment.get("replies", [])
+    if what == "resolve" and "resolved" not in comment:
+        comment["resolved"] = words
+        return
+    if what == "reopen" and "resolved" in comment:
+        replies.append(comment.pop("resolved"))
+    comment["replies"] = [*replies, words]
+
+
+def add(asset_file, new, by):
+    """Save pasted comments and answers. Return both, without the ones that were already there."""
+    rows, asset = read(asset_file), read_json(asset_file)
+    shape("asset", asset)
+    new = [{**r, "by": r.get("by", by)} for r in new]
+    shape("comments", {"format": 1, "comments": [r for r in new if "answer" not in r]})
+    known, steps = {c["id"]: c for c in rows}, {key(s) for s in asset["steps"]}
+    added, answered, found = [], [], []
+    for row in new:
+        old = known.get(row["id"])
+        if "answer" in row:
+            if not old or row["answer"] not in ANSWERS:
+                found.append(f"{row['id']}: {'unknown answer ' + str(row['answer']) if old else 'there is no such comment to answer'}")
+            elif not row.get("at"):
+                found.append(f"{row['id']}: the answer does not say when it was given")
+            elif row["at"] not in [r["at"] for r in [*old.get("replies", []), old.get("resolved", {"at": None})]]:
+                apply(old, row["answer"], said(row["by"], row.get("text"), row["at"]))
+                answered.append(row)
+        elif not old:
+            if row["step"] not in steps:
+                found.append(f"{row['id']}: this asset has no step {row['step']}")
+            known[row["id"]] = row
+            added.append(row)
+        elif old["at"] != row["at"]:
+            found.append(f"{row['id']}: another comment already has this id")
+    if found:
+        raise Invalid("\n".join(found))
+    if added or answered:
+        save(asset_file, rows + added)
+    return added, answered
+
+
+def answer(asset_file, comment_id, what, by, text):
+    rows = read(asset_file)
+    row = next((c for c in rows if c["id"] == comment_id), None)
+    if not row:
+        raise Invalid(f"no comment {comment_id}")
+    if what == "resolve" and "resolved" in row:
+        raise Invalid(f"{comment_id} is already resolved")
+    if what == "reopen" and "resolved" not in row:
+        raise Invalid(f"{comment_id} is still open")
+    apply(row, what, said(by, text))
+    save(asset_file, rows)
+
+
+def clock(seconds):
+    seconds = round(seconds, 2)
+    return f"{int(seconds // 60)}:{seconds % 60:05.2f}"
+
+
+def place(spot):
+    """A spot in words, for whoever has to act on it."""
+    out = []
+    if "time" in spot:
+        out.append(f"at {clock(spot['time'])}" + (f" to {clock(spot['until'])}" if "until" in spot else "") + (f" of {spot['clip']}" if "clip" in spot else ""))
+    if "box" in spot:
+        x, y, w, h = spot["box"]
+        out.append(f"{x:.0%} across and {y:.0%} down" + (f", {w:.0%} wide and {h:.0%} tall" if w or h else ""))
+    if "position" in spot:
+        out.append((f"on {spot['object']} " if "object" in spot else "") + "at " + ", ".join(f"{n:.3f}" for n in spot["position"]))
+    if "camera" in spot:
+        out.append("seen from " + ", ".join(f"{n:.3f}" for n in spot["camera"]["position"]))
+    return "; ".join(out) or "the whole file"
+
+
+def tell(asset_file, rows):
+    for c in rows:
+        file = Path(asset_file).parent / c["file"]["path"]
+        now = "" if file.is_file() and digest(file) == c["file"]["sha256"] else " (changed since)" if file.is_file() else " (no longer there)"
+        print(f"{c['id']}  {c['step']}  {c['file']['path']}{now}\n  {place(c.get('spot', {}))}\n  {c['by']}: {c['text']}")
+        for r in c.get("replies", []):
+            print(f"    {r['by']}: {r['text']}")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("asset", type=Path)
+    ap.add_argument("what", nargs="?", default="list", choices=["list", "add", *ANSWERS])
+    ap.add_argument("id", nargs="?")
+    ap.add_argument("text", nargs="?")
+    ap.add_argument("--by", default="Reviewer")
+    args = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        if args.what == "list":
+            rows = [c for c in read(args.asset) if "resolved" not in c]
+            tell(args.asset, rows)
+            print(f"{len(rows)} open")
+        elif args.what == "add":
+            sys.stdin.reconfigure(encoding="utf-8")
+            added, answered = add(args.asset, pasted(sys.stdin.read()), args.by)
+            for c in added:
+                print(f"{c['id']}: added on {c['step']}")
+            for a in answered:
+                print(f"{a['id']}: {a['answer']}")
+            print(f"{len(added)} added, {len(answered)} answered")
+        elif not args.id or not args.text:
+            raise Invalid(f"{args.what} needs the comment's id and what to say")
+        else:
+            answer(args.asset, args.id, args.what, args.by, args.text)
+            print(f"{args.id}: done")
+    except Invalid as e:
+        raise SystemExit(f"{'Not read' if args.what == 'list' else 'Not saved'}\n{e}")

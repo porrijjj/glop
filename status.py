@@ -4,11 +4,13 @@ python status.py AREA.json ASSET.json [--files ROOT]
 """
 import argparse
 import json
+from functools import lru_cache
 from graphlib import CycleError, TopologicalSorter
 from hashlib import sha256
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError
 
 ROOT = Path(__file__).resolve().parent
 
@@ -17,13 +19,26 @@ class Invalid(ValueError):
     """The data breaks a rule. The message lists every problem found."""
 
 
-def problems(schema, value, at):
-    for e in Draft202012Validator(schema).iter_errors(value):
+def read_json(path):
+    path = Path(path)
+    try:
+        return json.loads(path.read_text("utf-8-sig"))
+    except (OSError, ValueError) as e:
+        raise Invalid(f"{path.name} could not be read: {e}") from None
+
+
+def problems(validator, value, at):
+    for e in validator.iter_errors(value):
         yield f"{'.'.join([at, *map(str, e.absolute_path)])}: {e.message}"
 
 
+@lru_cache
+def validator(name):
+    return Draft202012Validator(read_json(ROOT / "schema" / f"{name}.schema.json"))
+
+
 def shape(name, value):
-    found = list(problems(json.loads((ROOT / "schema" / f"{name}.schema.json").read_text("utf-8")), value, name))
+    found = list(problems(validator(name), value, name))
     if found:
         raise Invalid("\n".join(found))
 
@@ -39,6 +54,11 @@ def confirm_area(area):
     found = unique(area["stages"], "stage") + unique(area["validations"], "validation") + unique(area["tools"], "tool")
     for row in area["validations"] + area["tools"]:
         found += [f"{row['id']}: unknown stage {s}" for s in row["stages"] if s not in stages]
+    for kind, schema in area.get("data", {}).items():
+        try:
+            Draft202012Validator.check_schema(schema)
+        except SchemaError as e:
+            found.append(f"{kind} data has a broken schema: {e.message}")
     if found:
         raise Invalid("\n".join(found))
 
@@ -137,22 +157,51 @@ def own_data(area, asset):
     for kind, row, at in rows:
         schema = area.get("data", {}).get(kind)
         if schema:
-            yield from problems(schema, row.get("data", {}), f"{at} data")
+            yield from problems(Draft202012Validator(schema), row.get("data", {}), f"{at} data")
         elif "data" in row:
             yield f"{at}: this area declares no {kind} data"
 
 
-def file_problems(asset, root):
+def recorded(step):
+    """Every file a step lists: its own, and the evidence in its report."""
+    report = step.get("report", {"results": []})
+    return step.get("files", []) + [f for r in [*report["results"], report.get("review", {})] for f in r.get("evidence", [])]
+
+
+def digest(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def file_problems(asset, root, digest=digest):
     root = Path(root).resolve()
     for s in asset["steps"]:
-        report = s.get("report", {"results": []})
-        rows = s.get("files", []) + [f for r in [*report["results"], report.get("review", {})] for f in r.get("evidence", [])]
-        for f in rows:
+        for f in recorded(s):
             path = root / f["path"]
             if not path.is_file():
                 yield f"{key(s)}: missing {f['path']}"
-            elif sha256(path.read_bytes()).hexdigest() != f["sha256"]:
+            elif digest(path) != f["sha256"]:
                 yield f"{key(s)}: {f['path']} is not the recorded file"
+
+
+def fork_problems(area, asset, out):
+    """Everything before the split stays exactly as the parent had it approved."""
+    fork = asset.get("fork")
+    if not fork:
+        return
+    if fork["stage"] not in [s["id"] for s in area["stages"]]:
+        yield f"fork: unknown stage {fork['stage']}"
+        return
+    fixed = {key(s) for s in before(area, asset, fork["stage"])}
+    if fixed != set(fork["inherited"]):
+        yield f"fork: the steps before {fork['stage']} are not the ones it inherited"
+    for k in sorted(fixed & set(fork["inherited"])):
+        if out[k]["revision"] != fork["inherited"][k] or out[k]["status"] != "approved":
+            yield f"{k}: fixed when this was forked from {fork['parent']['name']}. Fork again at that stage to change it"
+
+
+def before(area, asset, stage):
+    order = [s["id"] for s in area["stages"]]
+    return [s for s in asset["steps"] if s["stage"] in order[: order.index(stage)]]
 
 
 def status(area, asset, root=None):
@@ -175,6 +224,9 @@ def status(area, asset, root=None):
     for k in order:
         waiting = [w for w in waits[k] if out[w]["status"] != "approved"]
         out[k] = {"status": step_status(steps[k], revision[k], waiting), "revision": revision[k], "waiting": waiting}
+    found = list(fork_problems(area, asset, out))
+    if found:
+        raise Invalid("\n".join(found))
     return {k: out[k] for k in steps}
 
 
@@ -185,7 +237,7 @@ if __name__ == "__main__":
     ap.add_argument("--files", type=Path, metavar="ROOT", help="also confirm every listed file on disk")
     args = ap.parse_args()
     try:
-        result = status(*(json.loads(p.read_text("utf-8")) for p in (args.area, args.asset)), args.files)
+        result = status(read_json(args.area), read_json(args.asset), args.files)
     except Invalid as e:
         raise SystemExit(f"Invalid\n{e}")
     for name, row in result.items():

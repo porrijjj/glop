@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Task: one thing to do, on one board",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "name", "column"],
+  "properties": {
+    "format": {"const": 1},
+    "name": {"$ref": "#/$defs/text"},
+    "about": {"$ref": "#/$defs/text"},
+    "column": {"$ref": "#/$defs/id"},
+    "properties": {"type": "object"},
+    "assets": {
+      "description": "Assets this task is about, as area.asset. Moving the task never approves them.",
+      "type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9-]*$"}
+    },
+    "files": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/path"}},
+    "activity": {
+      "description": "What happened, oldest first. Add to it, never rewrite it.",
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["at", "by", "title"],
+        "properties": {
+          "at": {"type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d(:\\d\\d)?(Z|[+-]\\d\\d:\\d\\d)$"},
+          "by": {"$ref": "#/$defs/text"},
+          "title": {"description": "What happened, in a few words.", "$ref": "#/$defs/text"},
+          "text": {"$ref": "#/$defs/text"},
+          "files": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/path"}}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "text": {"type": "string", "pattern": "\\S"},
+    "path": {"description": "From the folder the task is in.", "type": "string", "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\:]+$"}
+  }
+}

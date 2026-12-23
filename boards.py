@@ -1,0 +1,58 @@
+"""Read a board and the tasks in its folder. A task sits in the column someone put it in."""
+from datetime import date
+
+from status import Invalid, read_json, shape, unique
+
+
+def fits(prop, value):
+    if prop["kind"] == "choice":
+        return value in [c["id"] for c in prop["choices"]]
+    if prop["kind"] == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if prop["kind"] == "date":
+        try:
+            return isinstance(value, str) and date.fromisoformat(value).isoformat() == value  # as 2026-01-31 only
+        except ValueError:
+            return False
+    return isinstance(value, str) and bool(value.strip())
+
+
+def confirm_board(board):
+    shape("board", board)
+    found = unique(board["columns"], "column") + unique(board.get("properties", []), "property")
+    for p in board.get("properties", []):
+        found += unique(p.get("choices", []), f"{p['id']} choice")
+    found += [f"{p['id']}: every task already has this" for p in board.get("properties", []) if p["id"] in ("board", "column")]
+    if found:
+        raise Invalid("\n".join(found))
+
+
+def confirm_task(board, task):
+    shape("task", task)
+    known = {p["id"]: p for p in board.get("properties", [])}
+    found = []
+    if task["column"] not in [c["id"] for c in board["columns"]]:
+        found.append(f"{board['name']} has no column {task['column']}")
+    for k, v in task.get("properties", {}).items():
+        if k not in known:
+            found.append(f"{board['name']} has no property {k}")
+        elif not fits(known[k], v):
+            found.append(f"{k}: {v!r} is not a {known[k]['kind']} this board allows")
+    if found:
+        raise Invalid("\n".join(found))
+
+
+def read_board(path):
+    """Return the board and {task id: task, or the Invalid that says what is wrong with it}."""
+    board, tasks = read_json(path), {}
+    confirm_board(board)
+    for file in sorted(path.parent.glob("*.json")):
+        if file.name == path.name:
+            continue
+        try:
+            task = read_json(file)
+            confirm_task(board, task)
+        except Invalid as e:
+            task = e
+        tasks[file.stem] = task
+    return board, tasks

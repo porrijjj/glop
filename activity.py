@@ -1,0 +1,103 @@
+"""Keep a log of what moved, and when, beside each asset and board.
+
+Nobody writes entries by hand. Comparing where things stand with the last line about each one shows what moved.
+Running this twice, or from two places, adds nothing new.
+"""
+import json
+import time
+from hashlib import sha256
+from pathlib import Path
+
+from disk import alone, when
+from status import Invalid, key, shape
+
+NOT_STARTED = ("waiting", "ready")
+
+
+def read(folder):
+    file = Path(folder) / "activity.jsonl"
+    if not file.is_file():
+        return []
+    rows = []
+    for n, line in enumerate(file.read_text("utf-8").split("\n"), 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+            shape("activity", row)
+        except (ValueError, Invalid) as e:
+            raise Invalid(f"activity.jsonl, line {n}: {e}") from None
+        rows.append(row)
+    return rows
+
+
+def replay(known, row):
+    """Bring `known`, which maps each step or task to (where it stands, its files), up to date with one line."""
+    if "of" in row:
+        known[row["of"]] = (row["to"], row.get("files"))
+    else:
+        known.clear()
+        known.update({k: (to, row.get("files", {}).get(k)) for k, to in row["to"].items()})
+
+
+def news(rows, now, at, files, by, unclear):
+    """The lines that would bring the log up to date."""
+    if not rows:
+        return [{"at": at, "to": now, **({"files": files} if files else {})}]
+    known = {}
+    for r in rows:
+        replay(known, r)
+    gone = [k for k, (to, _) in known.items() if to and k not in now and k not in unclear]
+    return [{"at": max(at, rows[-1]["at"]), "of": k, "to": now.get(k), **({"files": files[k]} if files.get(k) else {}), **({"by": by[k]} if by.get(k) else {})}
+            for k in [*now, *gone] if (now.get(k), files.get(k)) != known.get(k)]
+
+
+def keep(folder, now, modified, files=None, by=None, unclear=()):
+    """Add a line for everything that moved, and return the whole log.
+
+    `now` maps each step or task to where it stands. `modified` is when the files changed.
+    `unclear` names the ones that cannot be read right now, which does not mean they are gone.
+    """
+    given = now, when(min(modified, time.time())), files or {}, by or {}, unclear
+    rows = read(folder)
+    if not news(rows, *given):
+        return rows
+    file = Path(folder) / "activity.jsonl"
+    with alone(file):
+        rows = read(folder)  # someone else may have just written the same news
+        new = news(rows, *given)
+        if new:
+            old = file.read_bytes()
+            with file.open("ab") as f:
+                f.write((b"\n" if old and not old.endswith(b"\n") else b"") + "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in new).encode("utf-8", "replace"))
+    return rows + new
+
+
+def asset_files(asset):
+    return {key(s): sha256("".join(sorted(f["path"] + f["sha256"] for f in s["files"])).encode()).hexdigest()[:12]
+            for s in asset["steps"] if s.get("files")}
+
+
+def asset_now(steps, files):
+    """Waiting and ready both mean no work yet when there are no files. Moving between them is not news."""
+    return {k: "not started" if s["status"] in NOT_STARTED and k not in files else s["status"] for k, s in steps.items()}
+
+
+def asset_by(asset, steps):
+    """Who caused each status: the reviewer for a verdict, the maker for new work. Nobody is named for a change after the report."""
+    out = {}
+    for s in asset["steps"]:
+        now, review = steps[key(s)]["status"], s.get("report", {}).get("review")
+        if now in ("approved", "needs changes", "in review"):
+            out[key(s)] = review["by"] if review and now != "in review" else s.get("maker")
+    return out
+
+
+def moves(rows):
+    """Every line about one step or task, with what kind of news it is."""
+    known = {}
+    for n, r in enumerate(rows):
+        if "of" in r:
+            before = known.get(r["of"], (None, None))[0]
+            yield n, r, "removed" if r["to"] is None else "added" if before is None else "moved" if before != r["to"] else "updated"
+        replay(known, r)

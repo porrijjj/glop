@@ -1,0 +1,147 @@
+"""Get files ready for a page that opens from disk, where nothing can be fetched.
+
+Each file is copied once under a name made from its contents, so a page never shows a half-written file.
+"""
+import base64
+import gzip
+import json
+import re
+import time
+import wave
+from array import array
+from hashlib import sha256
+from pathlib import Path
+
+from disk import when, write
+
+KINDS = {
+    ".png": "image", ".jpg": "image", ".jpeg": "image", ".webp": "image", ".avif": "image", ".svg": "image", ".gif": "gif",
+    ".mp4": "video", ".webm": "video", ".mov": "video",
+    ".wav": "sound", ".mp3": "sound", ".ogg": "sound", ".flac": "sound", ".m4a": "sound",
+    ".glb": "3d",
+    ".md": "text", ".txt": "text", ".json": "text", ".csv": "text",
+}
+LARGEST = {"3d": 150 << 20, "text": 200 << 10}
+BARS = 160
+
+
+def kind(path):
+    return KINDS.get(Path(path).suffix.lower(), "file")
+
+
+def shown(path):
+    """Worth showing by itself when nobody listed it."""
+    return kind(path) not in ("file", "text")
+
+
+def complete(path, size):
+    """A scene file states its own length, so an export that is still being written shows."""
+    if path.suffix.lower() != ".glb":
+        return True
+    with path.open("rb") as f:
+        head = f.read(12)
+    return head[:4] == b"glTF" and int.from_bytes(head[8:12], "little") == size
+
+
+def loudness(path):
+    """Heights for a waveform, read sparsely so a long file stays quick. Only WAV can be read without a decoder."""
+    try:
+        with wave.open(str(path)) as w:
+            width, channels, frames, rate = w.getsampwidth(), w.getnchannels(), w.getnframes(), w.getframerate()
+            if width not in (2, 3, 4) or not frames:
+                return {}
+            peaks = []
+            for i in range(BARS):
+                start = frames * i // BARS
+                w.setpos(start)
+                raw = w.readframes(min(2048, max(1, frames * (i + 1) // BARS - start)))
+                if width > 2:  # keep the two loudest bytes of each sample
+                    raw = b"".join(raw[j + width - 2:j + width] for j in range(0, len(raw), width))
+                peaks.append(round(max(map(abs, array("h", raw))) / 32768, 3))
+            return {"peaks": peaks, "seconds": round(frames / rate, 3), "channels": channels}
+    except (wave.Error, EOFError, OSError, ValueError, ZeroDivisionError):
+        return {}
+
+
+class Shelf:
+    """The copies a dashboard shows. Remembers what it has read, so an unchanged file is never read twice."""
+
+    def __init__(self, out):
+        self.out = Path(out) / "media"
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.memory = self.out / "seen.json"
+        try:
+            self.seen = json.loads(self.memory.read_text("utf-8"))
+        except (OSError, ValueError):
+            self.seen = {}
+        self.used, self.watched, self.held = set(), {}, set()
+
+    def look(self, path):
+        """(modified, size) now, or None. Everything looked at is watched for changes."""
+        path = Path(path)
+        try:
+            s = path.stat()
+            mark = [s.st_mtime_ns, s.st_size]
+        except OSError:
+            mark = None
+        self.watched[path] = None if path in self.held else mark
+        return mark
+
+    def try_again(self, path):
+        """Another program is holding this file. Remember it as different, so a watcher publishes again."""
+        self.held.add(Path(path))
+        self.watched[Path(path)] = None
+
+    def digest(self, path):
+        path = Path(path)
+        mark = self.look(path)
+        old = self.seen.get(path.as_posix())
+        if not old or old["mark"] != mark:
+            old = self.seen[path.as_posix()] = {"mark": mark, "sha256": sha256(path.read_bytes()).hexdigest()}
+        return old["sha256"]
+
+    def media(self, path, name=None):
+        """What a page needs to show this file, or None when there is nothing to show yet."""
+        try:
+            return self.copy(Path(path), name)
+        except OSError:
+            self.try_again(path)
+            return None
+
+    def copy(self, path, name):
+        mark, what = self.look(path), kind(path)
+        if not mark or not mark[1] or not complete(path, mark[1]):
+            return None
+        full = self.digest(path)
+        row = {"kind": what, "name": name or path.name, "path": path.as_uri(), "sha256": full, "bytes": mark[1], "at": when(mark[0] / 1e9)}
+        if what == "file" or mark[1] > LARGEST.get(what, 1 << 40):
+            return {**row, "kind": "file"}
+        if what == "text":
+            return {**row, "text": path.read_text("utf-8", errors="replace"), "markdown": path.suffix.lower() == ".md"}
+        file = self.out / (full[:24] + (".js" if what == "3d" else path.suffix.lower()))
+        self.used.add(file.name)
+        if not file.exists():
+            data = path.read_bytes()
+            if sha256(data).hexdigest() != full:  # it changed after we looked
+                return None
+            write(file, f'glop.bytes("{full[:24]}","{base64.b64encode(gzip.compress(data, 6)).decode()}")\n' if what == "3d" else data)
+        if what == "sound":
+            memory = self.seen[path.as_posix()]
+            if "sound" not in memory:
+                memory["sound"] = loudness(path)
+            row.update(memory["sound"])
+        return {**row, "src": f"dashboard/media/{file.name}"}
+
+    def tidy(self, feeds):
+        """Forget copies no feed shows. Recent ones stay, since an open page may still be loading them."""
+        wanted = set(self.used)
+        for text in feeds:
+            wanted |= set(re.findall(r"dashboard/media/([0-9a-f]{24}\.\w+)", text))
+        for f in self.out.iterdir():
+            if f != self.memory and f.name not in wanted and f.stat().st_mtime < time.time() - 600:
+                try:
+                    f.unlink()
+                except OSError:  # a page has it open, so it goes next time
+                    pass
+        # Other skills share this memory, so keep what they read too.
+        write(self.memory, json.dumps({p: v for p, v in sorted(self.seen.items()) if Path(p).is_file()}))

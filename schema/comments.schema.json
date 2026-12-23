@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Comments: feedback on one asset's files, kept in comments.json beside asset.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "comments"],
+  "properties": {
+    "format": {"const": 1},
+    "comments": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "step", "file", "at", "by", "text"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "step": {"description": "As part.stage.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9-]*$"},
+          "file": {
+            "description": "The exact file it was made on. A later one may already have fixed it.",
+            "type": "object", "additionalProperties": false, "required": ["path", "sha256"],
+            "properties": {"path": {"$ref": "#/$defs/text"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+          },
+          "spot": {"$ref": "#/$defs/spot"},
+          "at": {"$ref": "#/$defs/time"},
+          "by": {"$ref": "#/$defs/text"},
+          "text": {"$ref": "#/$defs/text"},
+          "replies": {"type": "array", "items": {"$ref": "#/$defs/said"}},
+          "resolved": {"$ref": "#/$defs/said"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "text": {"type": "string", "pattern": "\\S"},
+    "time": {"type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d(:\\d\\d(\\.\\d+)?)?(Z|[+-]\\d\\d:\\d\\d)$"},
+    "said": {
+      "type": "object", "additionalProperties": false, "required": ["at", "by", "text"],
+      "properties": {"at": {"$ref": "#/$defs/time"}, "by": {"$ref": "#/$defs/text"}, "text": {"$ref": "#/$defs/text"}}
+    },
+    "point": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "spot": {
+      "description": "Where in the file it points. Each kind of file uses the fields that suit it.",
+      "type": "object", "additionalProperties": false, "minProperties": 1,
+      "properties": {
+        "time": {"description": "Seconds from the start.", "type": "number", "minimum": 0},
+        "until": {"description": "Seconds, when it covers a stretch of time.", "type": "number", "minimum": 0},
+        "box": {
+          "description": "Left, top, width and height as shares of the picture. A point has no width or height.",
+          "type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}
+        },
+        "position": {"description": "A place on a 3D surface, in the file's own units.", "$ref": "#/$defs/point"},
+        "object": {"description": "The named object at that place.", "$ref": "#/$defs/text"},
+        "clip": {"description": "The movement that was playing.", "$ref": "#/$defs/text"},
+        "camera": {
+          "description": "Where it was seen from.",
+          "type": "object", "additionalProperties": false, "required": ["position", "target"],
+          "properties": {"position": {"$ref": "#/$defs/point"}, "target": {"$ref": "#/$defs/point"}}
+        }
+      },
+      "dependentRequired": {"until": ["time"], "clip": ["time"], "object": ["position"], "camera": ["position"]}
+    }
+  }
+}

@@ -1,28 +1,125 @@
 # glop-core
 
-The shared rules for making game assets. Each kind of work, called an **area**, is its own skill built on this one. The core never knows which areas exist.
+The shared rules and the dashboard for making game assets. Each kind of work, called an **area**, is its own skill built on this one. The core never knows which areas exist.
 
-Draft of format 1. The dashboard is not built yet. Skills include their own copy, so there is nothing to install from here.
+Draft. Skills include their own copy, so there is nothing to install from here.
 
-## How it fits together
+## Three layers
 
-- An **area** declares its stages, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
-- An **asset** has parts. One part at one stage is a **step**. See [asset.schema.json](schema/asset.schema.json).
-- A step lists its files and one **report**: the results of its validations and a review.
-- A report belongs to one **revision**, a fingerprint of the files and everything they were built on. Change any of them and the approval stops counting.
-- **Status** is always worked out from the above. There is no field to write it in.
+| Layer | What it is | What it never does |
+|---|---|---|
+| **Model** | The Python files and `schema/`. Reads assets, boards and comments, and works out every status | Know how anything looks |
+| **View** | `dashboard/`. Draws whatever records it is given | Read project files or work out a status |
+| **Layout** | A JSON file saying which views go where | Hold data or rules |
 
 [words.json](words.json) gives every term one meaning.
 
-## Where an area can add its own things
+## Assets
 
-1. **Its lists.** Stages, validations and tools in its area file.
-2. **Its data.** Extra fields go in `data`, and the area must declare their shape. The core validates them and never reads them.
-3. **Its viewer.** One component that shows a step's files (planned with the dashboard).
-
-## Run it
+- An **area** declares its stages, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
+- An **asset** is a folder with an `asset.json`. It has parts, and one part at one stage is a **step**. See [asset.schema.json](schema/asset.schema.json).
+- A step lists its files and one **report**: the results of its validations and a review.
+- A report belongs to one **revision**, a fingerprint of the files and everything they were built on. Change any of them and the approval stops counting.
+- **Status** is always worked out from the above. There is no field to write it in.
+- While a maker is still working, list the files they keep saving under `live`. They show as they change and are never reviewed.
 
 ~~~sh
 pip install -r requirements.txt
-python status.py AREA.json ASSET.json --files PROJECT
+python status.py AREA.json ASSET.json --files FOLDER
+python fork.py AREA.json ASSET.json STAGE NEW_FOLDER    # try something different from one stage onward
 ~~~
+
+A **fork** keeps every approved step before that stage, fixed, and starts the rest empty. Later changes to the original never reach it.
+
+## Comments
+
+People leave comments on an asset's files in the dashboard, pointing at a spot: a place on a model, an area of a picture, a moment or stretch of a sound or video. The dashboard cannot save files, so it copies them as text for an agent.
+
+~~~sh
+python comments.py ASSET.json                                  # open comments, and where each one points
+python comments.py ASSET.json add < copied.txt
+python comments.py ASSET.json resolve ID "What changed" --by NAME
+~~~
+
+They live in `comments.json` beside the asset. A comment never changes a status. Only a review does.
+
+## Boards and tasks
+
+A **board** is a folder with a `board.json`, and each other JSON file in it is one **task**. Make as many boards as a project needs, each with its own columns and properties. See [board.schema.json](schema/board.schema.json) and [task.schema.json](schema/task.schema.json). Finishing a task never approves an asset.
+
+## Dashboard
+
+~~~sh
+python dashboard.py PROJECT            # publish once, then open PROJECT/Dashboard.html
+python dashboard.py PROJECT --watch    # keep it up to date while work goes on
+python dashboard.py PROJECT --follow FOLDER --name "Hair tests"
+~~~
+
+- It opens from disk with no server, refreshes itself and keeps your place.
+- It finds every `asset.json` and `board.json` in the project, however deep, hidden folders included. Other checkouts and `dist` are skipped.
+- `--follow` adds a folder from anywhere on the computer. Assets and boards in it show as usual, and loose pictures, sounds, videos and models show under Folders. The list stays in `PROJECT/.glop`, which Git ignores.
+- What moved and when is logged beside each asset and board in `activity.jsonl`. Nobody writes it by hand.
+- `dashboard/` in a project is made by this command. Never edit it. Git ignores it.
+
+### Several skills, one dashboard
+
+There is nothing to set up. Each skill only knows itself, and `PROJECT/dashboard/` is where they meet.
+
+- Running any skill also updates every other one on that dashboard, each with its own copy of the core.
+- An installed skill joins by itself once the project has an asset of its kind, if it sits in the same skills folder.
+- The newest copy of the page runs the dashboard. An uninstalled skill disappears from it.
+- To add a folder yourself, list it under `use` in `PROJECT/dashboard.json`, or pass `--use FOLDER` once if it is outside the project.
+
+### Arrange it
+
+With no setup, each skill brings a page and each board gets a tab. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
+
+~~~json
+{"format": 1, "name": "My game", "pages": [
+  {"id": "planning", "name": "Planning", "tabs": [
+    {"id": "boards", "name": "Boards", "columns": 2, "panels": [
+      {"id": "props", "view": "board", "data": "tasks", "filter": {"board": "props"}},
+      {"id": "sound", "view": "board", "data": "tasks", "filter": {"board": "sound"}}]},
+    {"id": "completed", "name": "Completed", "panels": [{"id": "completed", "view": "cards", "data": "tasks", "filter": {"column": "done"}}]},
+    {"id": "activity", "name": "Activity", "panels": [{"id": "activity", "view": "log", "data": "activity", "choose": ["source", "kind"]}]}]},
+  "tasks"]}
+~~~
+
+A page given by name, like `"tasks"` above, is one that a skill or the core supplies.
+
+| Data | What it holds |
+|---|---|
+| `AREA.assets`, `AREA.validations`, `AREA.tools` | What one skill publishes |
+| `tasks`, `files` | Every task, and loose files in followed folders |
+| `activity`, `AREA.activity`, `tasks.activity` | Everything that happened, or one source of it |
+
+| View | Shows records as |
+|---|---|
+| `cards` | A grid of cards |
+| `board` | Columns made from any property with choices |
+| `list` | Rows |
+| `browse` | A list beside the asset you are working on |
+| `log` | Days, newest first |
+
+### Extend it
+
+A skill, or any folder a project lists under `use`, can add to the dashboard. Start with data, and use code only for what data cannot say.
+
+| File in the extension | Adds |
+|---|---|
+| `dashboard/layout.json` | Pages, and an `id` when there is no `area.json` |
+| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.media(path)` prepares a file to be shown |
+| `dashboard/views.js` | Views and widgets |
+| `dashboard/views.css` | Styles for those only |
+
+~~~js
+glop.extend((add, { el }) => {
+  add.widget('layers', ({ step }) => el('p', {}, step.data.layers.join(', ')))
+  add.fill('step', 'layers')                       // slots: card, detail, step, validation
+  add.view('mixer', ({ rows, options }) => el('div', {}, rows.map(r => el('p', {}, r.name))))
+})
+~~~
+
+Put content first and small facts last, as the built-in views do: title, words, picture or player, then pills and dates at the bottom.
+
+An extension's names start with its id, as in `sounds.mixer`. It cannot replace anything of the core's or another extension's, and its widgets fill slots only on its own records. If one breaks, only its own place says so.
