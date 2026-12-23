@@ -9,7 +9,6 @@ glop.frame = () => {
   const own = glop.feeds.project, pages = glop.pages(), place = glop.place();
   const page = pages.find(p => p.id === place.page) || pages[0], tab = page?.tabs.find(t => t.id === place.tab) || page?.tabs[0];
   document.title = [own?.name, page?.name].filter(Boolean).join(', ') || 'Dashboard';
-  glop.shown.clear();
   const notices = [...glop.trouble, ...Object.values(glop.feeds).flatMap(f => f.notices || [])], unsent = glop.unsent(), count = unsent.reduce((n, [, r]) => n + r.length, 0);
   const shut = e => { e.currentTarget.closest('details').open = false; };
   return [
@@ -19,27 +18,28 @@ glop.frame = () => {
         el('nav', { 'aria-label': 'Pages' }, pages.map(p => el('a', { href: glop.address({ page: p.id }), 'aria-current': p === page ? 'page' : null, onclick: shut }, icon(p.icon || 'grid'), p.name))))
         : page ? el('span', { class: 'only' }, icon(page.icon || 'grid'), page.name) : null,
       el('span', { class: 'push' }),
-      count ? el('button', { type: 'button', onclick: () => glop.copy(unsent) }, icon('comment'), `Copy ${count} for your agent`) : null,
-      el('span', { class: 'soft updated' }, 'Last updated ', glop.updated() ? glop.time(glop.updated(), 'full') : 'never'),
-      el('button', { type: 'button', class: 'plain', 'aria-label': 'Look for changes now', title: 'Look for changes now', onclick: () => glop.check().then(() => glop.say('Up to date.')) }, icon('refresh'))),
+      count ? el('button', { type: 'button', onclick: () => glop.copy(unsent) }, icon('comment'), `Copy ${count} ${count === 1 ? 'comment' : 'comments'}`) : null,
+      el('span', { class: 'soft updated' }, 'Updated ', glop.updated() ? glop.time(glop.updated(), 'full') : 'never'),
+      el('button', { type: 'button', class: 'plain', 'aria-label': 'Refresh now', title: 'Refresh now', onclick: () => glop.check().then(() => glop.say('Up to date.')) }, icon('refresh'))),
     page?.tabs.length > 1 ? el('nav', { key: 'tabs', class: 'tabs', 'aria-label': page.name }, page.tabs.map(t => el('a', { href: glop.address({ page: page.id, tab: t.id }), 'aria-current': t === tab ? 'page' : null }, t.icon ? icon(t.icon) : null, t.name))) : null,
-    notices.length ? el('details', { key: 'notices', class: 'notices' }, el('summary', {}, icon('open'), notices.length === 1 ? '1 thing to look at' : `${notices.length} things to look at`), el('ul', {}, notices.map(n => el('li', {}, n)))) : null,
-    el('main', { key: `${page?.id}/${tab?.id}` }, !page ? el('p', { class: 'empty' }, 'Nothing here yet. Assets and boards show up as soon as they are saved.')
-      : page.missing ? el('p', { class: 'empty' }, `No page called ${page.id} is available. The skill it comes from may not be installed.`)
+    notices.length ? el('details', { key: 'notices', class: 'notices' }, el('summary', {}, icon('warning'), notices.length === 1 ? '1 warning' : `${notices.length} warnings`), el('ul', {}, notices.map(n => el('li', {}, n)))) : null,
+    el('main', { key: `${page?.id}/${tab?.id}` }, !page ? el('p', { class: 'empty' }, 'No assets or boards yet. They appear here once saved.')
+      : page.missing ? el('p', { class: 'empty' }, `Page ${page.id} is not available. The skill that provides it may not be installed.`)
       : el('div', { class: 'panels', style: `--across:${tab.columns || 1}` }, tab.panels.map(p => glop.panel(p, page.id, tab.id)))),
-    over(place), glop.zoomed ? sheet('zoom', () => { glop.zoomed = null; glop.draw(); }, 'zoom', glop.full(glop.zoomed, {}, 'zoom'), [glop.zoomed.name]) : null,
+    over(place), glop.zoomed ? alone('zoom', () => { glop.zoomed = null; glop.draw(); }, glop.zoomed, 'zoom') : null,
     el('p', { class: 'said', role: 'status', hidden: !message }, message)];
 };
 
-const sheet = (key, close, kind, body, bar) => el('dialog', { key, class: 'sheet ' + kind, oncancel: e => { e.preventDefault(); close(); }, onclick: e => { if (e.target === e.currentTarget) close(); } },
-  el('div', { class: 'over' }, bar, el('span', { class: 'push' }), el('button', { type: 'button', class: 'plain', 'aria-label': 'Close', onclick: close }, icon('close'))), el('div', { class: 'inside' }, body));
+const dialog = (key, close, kind, ...inside) => el('dialog', { key, class: 'sheet ' + kind, oncancel: e => { e.preventDefault(); close(); }, onclick: e => { if (e.target === e.currentTarget) close(); } }, inside);
+/* A file on its own needs no second bar: its viewer fills the dialog, and the viewer's header closes it. */
+const alone = (key, close, file, name, foot) => dialog(key, close, 'zoom', glop.full(file, { close }, name), foot);
 function over(place) {
   if (!place.open) return null;
-  const found = glop.find(place.open), close = () => glop.go({ open: null, 'o-step': null, 'o-side': null, 'o-file': null, 'o-against': null });
-  const row = [...glop.shown.values()].find(r => r.includes(place.open)) || [], at = row.indexOf(place.open);
-  const step = (by, name, label) => el('button', { type: 'button', class: 'plain', 'aria-label': label, title: label, disabled: !row[at + by], onclick: () => { location.replace(glop.linkTo(row[at + by])); document.querySelector('dialog[open]')?.scrollTo(0, 0); } }, icon(name));
-  return sheet('open', close, found?.record.detail?.steps ? 'big' : '', found ? glop.detail(found, 'o-') : el('p', { class: 'empty' }, 'This is no longer here.'),
-    row.length > 1 ? [step(-1, 'left', 'Previous'), step(1, 'right', 'Next'), `${at + 1} of ${row.length}`] : null);
+  const found = glop.find(place.open), close = () => glop.go({ open: null, 'o-step': null });
+  if (found?.collection.type === 'file' && found.record.files.length === 1) return alone('open', close, found.record.files[0], found.link, glop.foot(glop.properties(found.collection, found.record, null, found.record.at)));
+  return dialog('open', close, found?.record.detail?.steps ? 'big' : '',
+    el('div', { class: 'over' }, el('button', { type: 'button', class: 'plain', title: 'Close', 'aria-label': 'Close', onclick: close }, icon('close'))),
+    el('div', { class: 'inside' }, found ? glop.detail(found, 'o-') : el('p', { class: 'empty' }, 'This record is no longer available.')));
 }
 document.addEventListener('pointerdown', e => document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
 });

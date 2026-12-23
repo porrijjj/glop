@@ -12,13 +12,13 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 | **View** | `dashboard/`. Draws whatever records it is given | Read project files or work out a status |
 | **Layout** | A JSON file saying which views go where | Hold data or rules |
 
-[words.json](words.json) gives every term one meaning.
+[glossary.json](glossary.json) gives every term one meaning.
 
 ## Assets
 
 - An **area** declares its stages, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
 - An **asset** is a folder with an `asset.json`. It has parts, and one part at one stage is a **step**. See [asset.schema.json](schema/asset.schema.json).
-- A step lists its files and one **report**: the results of its validations and a review.
+- A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about.
 - A report belongs to one **revision**, a fingerprint of the files and everything they were built on. Change any of them and the approval stops counting.
 - **Status** is always worked out from the above. There is no field to write it in.
 - While a maker is still working, list the files they keep saving under `live`. They show as they change and are never reviewed.
@@ -27,6 +27,12 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 pip install -r requirements.txt
 python status.py AREA.json ASSET.json --files FOLDER
 python fork.py AREA.json ASSET.json STAGE NEW_FOLDER    # try something different from one stage onward
+~~~
+
+Git can change line endings when it checks files out, and then an approved file counts as changed. In a project that uses Git, name the folders your assets are in, in `.gitattributes`, before you save the first one:
+
+~~~
+art/** -text
 ~~~
 
 A **fork** keeps every approved step before that stage, fixed, and starts the rest empty. Later changes to the original never reach it.
@@ -41,7 +47,7 @@ python comments.py ASSET.json add < copied.txt
 python comments.py ASSET.json resolve ID "What changed" --by NAME
 ~~~
 
-They live in `comments.json` beside the asset. A comment never changes a status. Only a review does.
+The copied text names its asset, and `add` refuses comments meant for another one. They live in `comments.json` beside the asset. A comment never changes a status. Only a review does.
 
 ## Boards and tasks
 
@@ -56,7 +62,7 @@ python dashboard.py PROJECT --follow FOLDER --name "Hair tests"
 ~~~
 
 - It opens from disk with no server, refreshes itself and keeps your place.
-- It finds every `asset.json` and `board.json` in the project, however deep, hidden folders included. Other checkouts and `dist` are skipped.
+- It finds every `asset.json` and `board.json` in the project, however deep, hidden folders included. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or boards, and `--follow` shows one anyway.
 - `--follow` adds a folder from anywhere on the computer. Assets and boards in it show as usual, and loose pictures, sounds, videos and models show under Folders. The list stays in `PROJECT/.glop`, which Git ignores.
 - What moved and when is logged beside each asset and board in `activity.jsonl`. Nobody writes it by hand.
 - `dashboard/` in a project is made by this command. Never edit it. Git ignores it.
@@ -80,12 +86,12 @@ With no setup, each skill brings a page and each board gets a tab. To arrange yo
     {"id": "boards", "name": "Boards", "columns": 2, "panels": [
       {"id": "props", "view": "board", "data": "tasks", "filter": {"board": "props"}},
       {"id": "sound", "view": "board", "data": "tasks", "filter": {"board": "sound"}}]},
-    {"id": "completed", "name": "Completed", "panels": [{"id": "completed", "view": "cards", "data": "tasks", "filter": {"column": "done"}}]},
+    {"id": "completed", "name": "Completed", "panels": [{"id": "completed", "view": "cards", "data": "tasks", "filter": {"board/column": ["props/done", "sound/done"]}}]},
     {"id": "activity", "name": "Activity", "panels": [{"id": "activity", "view": "log", "data": "activity", "choose": ["source", "kind"]}]}]},
   "tasks"]}
 ~~~
 
-A page given by name, like `"tasks"` above, is one that a skill or the core supplies.
+A page given by name, like `"tasks"` above, is one that a skill or the core supplies. A `filter` names any property of a record. Tasks also have `board/column`, because two boards can use one column id for different things.
 
 | Data | What it holds |
 |---|---|
@@ -120,6 +126,6 @@ glop.extend((add, { el }) => {
 })
 ~~~
 
-Put content first and small facts last, as the built-in views do: title, words, picture or player, then pills and dates at the bottom.
+Put content first and small facts last, as the built-in views do: title, words, picture or player, then the status, pills and dates at the bottom.
 
 An extension's names start with its id, as in `sounds.mixer`. It cannot replace anything of the core's or another extension's, and its widgets fill slots only on its own records. If one breaks, only its own place says so.

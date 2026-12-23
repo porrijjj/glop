@@ -1,5 +1,5 @@
 /* The base of the dashboard: data comes in, a layout says which views show it, and drawing keeps your place.
-   It knows no kinds of record and no kinds of file. widgets.js, media.js and views.js register those with the
+   It knows no kinds of record and no kinds of file. widgets.js, comments.js, media.js and views.js register those with the
    same calls an extension uses. */
 (() => {
 'use strict';
@@ -36,10 +36,15 @@ function each(node, run) {
 }
 const mount = node => each(node, n => {
   if (n._live) return;
-  try { n._live = n._still.make(n, n._still.state) || {}; } catch (e) { n._live = {}; n.replaceChildren(glop.broken('This could not be shown', e)); }
+  try { n._live = n._still.make(n, n._still.state) || {}; } catch (e) { n._live = {}; n.replaceChildren(glop.broken('Could not display this', e)); }
 });
 const unmount = node => each(node, n => { try { n._live?.end?.(); } catch (e) { console.error(e); } n._live = null; });
 
+/* Two neighbors with one key would be taken for each other, so the second gets its own. */
+function apart(parent) {
+  const taken = new Set();
+  for (const c of parent.childNodes) if (c._key != null) { let k = c._key; for (let n = 2; taken.has(k); n++) k = `${c._key} ${n}`; taken.add(c._key = k); }
+}
 /* Make `a` look like `b`, keeping every node that still belongs, so scroll, focus and typing survive. */
 function morph(a, b) {
   if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || a._key !== b._key || !a._still !== !b._still) {
@@ -51,6 +56,7 @@ function morph(a, b) {
   for (const k of a._on || []) a[k] = null;
   for (const k of a._on = b._on || []) a[k] = b[k];
   if (a._still) { a._still = b._still; try { a._live?.update?.(b._still.state); } catch (e) { console.error(e); } return a; }
+  apart(b);
   const old = new Map(), loose = [];
   for (const c of a.childNodes) c._key != null ? old.set(c._key, c) : loose.push(c);
   const wanted = new Set([...b.childNodes].map(c => c._key));
@@ -69,9 +75,12 @@ function morph(a, b) {
   return a;
 }
 
+/* A message in its place. The color says how much it matters and the icon says the same without color. */
+const SIGNS = { plain: ['info', 'Note'], green: ['passed', 'Passed'], amber: ['warning', 'Warning'], red: ['failed', 'Failed'] };
+glop.notice = (tone, inside, label = SIGNS[tone][1], role = null) => el('div', { class: 'notice ' + tone, role }, glop.icon?.(SIGNS[tone][0], label) || null, el('div', {}, inside));
 glop.broken = (what, error) => {
   if (error) console.error(error);
-  return el('div', { class: 'notice red', role: 'alert' }, el('strong', {}, what), error ? el('span', {}, String(error.message || error)) : null);
+  return glop.notice('red', [el('strong', {}, what), error ? el('span', {}, String(error.message || error)) : null], 'Failed', 'alert');
 };
 /* One broken piece says so in its own place. Everything around it carries on. */
 glop.safe = (what, run) => { try { return run(); } catch (e) { return glop.broken(what, e); } };
@@ -81,10 +90,31 @@ glop.safe = (what, run) => { try { return run(); } catch (e) { return glop.broke
 const store = 'glop:' + location.pathname;
 const load = (box, k, other) => { try { return JSON.parse(box.getItem(k)) ?? other; } catch { return other; } };
 const save = (box, k, v) => { try { box.setItem(k, JSON.stringify(v)); } catch { /* private windows keep it until they close */ } };
-const memories = load(sessionStorage, store, {});
+/* An app that shows this page in a preview can refuse storage. Then `kept` holds everything while the page is open. */
+const kept = {};
+const box = name => {
+  try { return window[name]; } catch { return { getItem: k => kept[k.slice(store.length)] ?? null, setItem: (k, v) => { kept[k.slice(store.length)] = String(v); }, removeItem: k => { delete kept[k.slice(store.length)]; } }; }
+};
+const tab = box('sessionStorage'), lasting = box('localStorage');
+const memories = load(tab, store, {});
 glop.memory = key => memories[key] ??= {};
-glop.remember = (key, change, quiet) => { Object.assign(glop.memory(key), change); save(sessionStorage, store, memories); if (!quiet) glop.draw(); };
-glop.lasting = { get: (k, other) => load(localStorage, store + ':' + k, other), set: (k, v) => { save(localStorage, store + ':' + k, v); glop.draw(); } };
+glop.remember = (key, change, quiet) => { Object.assign(glop.memory(key), change); save(tab, store, memories); if (!quiet) glop.draw(); };
+glop.lasting = { get: (k, other) => load(lasting, store + ':' + k, other), set: (k, v) => { save(lasting, store + ':' + k, v); glop.draw(); } };
+
+/* A preview swaps in a fresh copy of the page when a file changes. The fresh copy asks the one it replaces for your place and your unsent comments. */
+const answers = [];
+addEventListener('message', ({ data, source }) => {
+  if (data?.glop === 'where') source.postMessage({ glop: 'here', name: feeds.project?.name, at: location.hash, memories, kept, scroll: scrollY }, '*');
+  if (data?.glop === 'here') answers.push(data);
+});
+if (parent !== window) for (let i = 0; i < parent.frames.length; i++) if (parent.frames[i] !== window) parent.frames[i].postMessage({ glop: 'where' }, '*');
+function takeOver() {
+  const old = answers.find(a => a.name && a.name === feeds.project?.name);
+  if (!old || location.hash.length > 1) return;
+  Object.assign(memories, old.memories); Object.assign(kept, old.kept);
+  tab.setItem(store + ':scroll', old.scroll);
+  if (old.at) location.replace(old.at); else glop.draw();
+}
 
 glop.place = () => {
   const [path, query] = location.hash.replace(/^#\/?/, '').split('?');
@@ -98,10 +128,10 @@ glop.address = ({ page, tab, ...at }) => {
 glop.go = (change, replace) => {
   const to = glop.address({ ...glop.place(), ...change });
   if (to === location.hash) return;
-  if (replace) { history.replaceState(null, '', to); glop.draw(); } else location.hash = to;
+  if (replace) location.replace(to); else location.hash = to;
 };
 /* Open any record over the page you are on. What is chosen inside it starts fresh. */
-glop.linkTo = link => glop.address({ ...glop.place(), open: link, 'o-step': null, 'o-side': null, 'o-file': null, 'o-against': null });
+glop.linkTo = link => glop.address({ ...glop.place(), open: link, 'o-step': null });
 
 /* ---------- data ---------- */
 
@@ -109,7 +139,7 @@ const feeds = {}, seen = { feeds: {} };
 let joined = {};
 glop.feeds = feeds;
 glop.feed = (id, data) => {
-  if (data.format > 1) data = { format: 1, name: data.name, pages: [], collections: {}, notices: ['This was published for a newer dashboard.'] };
+  if (data.format > 1) data = { format: 1, name: data.name, pages: [], collections: {}, notices: ['Published for a newer dashboard.'] };
   feeds[id] = data; joined = {};
 };
 /* "tasks", "files" and "tasks.activity" come from the project, "models.assets" from what an extension published.
@@ -126,7 +156,7 @@ function joinLogs() {
   for (const [id, f] of Object.entries(feeds)) for (const [k, c] of Object.entries(f.collections)) {
     if (k === 'activity' || k === 'tasks.activity') logs.push([k === 'activity' ? id : 'tasks', k === 'activity' ? f.name : 'Tasks', c]);
   }
-  const properties = new Map([['source', { id: 'source', name: 'Source', kind: 'choice', choices: logs.map(([id, name]) => ({ id, name })) }]]);
+  const properties = new Map([['source', { id: 'source', name: 'Source', kind: 'choice', all: 'Everywhere', choices: logs.map(([id, name]) => ({ id, name })) }]]);
   for (const [, , c] of logs) for (const p of c.properties) if (!properties.has(p.id)) properties.set(p.id, p);
   const records = logs.flatMap(([id, , c]) => c.records.map(r => ({ ...r, id: id + ':' + r.id, properties: { ...r.properties, source: id } })));
   records.sort((a, b) => a.at < b.at ? 1 : -1);
@@ -138,8 +168,6 @@ glop.find = link => {
   const record = collection?.records.find(r => r.id === link.slice(cut + 1));
   return record ? { name, collection, record, link } : null;
 };
-/* What each panel on this tab shows, in order, so an open record knows what comes before and after it. */
-glop.shown = new Map();
 /* The records a panel asked for, before the viewer's own search. */
 glop.pick = panel => {
   const c = glop.collection(panel.data);
@@ -161,46 +189,47 @@ glop.trouble = trouble;
 function adder(from) {
   const name = n => from ? `${from}.${n}` : n;
   const put = (map, what) => (n, run) => {
-    if (!/^[a-z0-9-]+$/.test(n) || typeof run !== 'function') throw Error(`A ${what} needs a plain name and a function`);
-    if (map.has(name(n))) throw Error(`There is already a ${what} called ${name(n)}`);
+    if (!/^[a-z0-9-]+$/.test(n) || typeof run !== 'function') throw Error(`Each ${what} needs a lowercase name and a function`);
+    if (map.has(name(n))) throw Error(`Duplicate ${what}: ${name(n)}`);
     map.set(name(n), { run, from });
   };
   return Object.freeze({
     view: put(views, 'view'), widget: put(widgets, 'widget'),
     /* Show a widget in one of core's slots, on records this extension published. */
     fill(slot, n) {
-      if (!SLOTS.includes(slot)) throw Error(`There is no slot called ${slot}. Use ${SLOTS.join(', ')}`);
+      if (!SLOTS.includes(slot)) throw Error(`Unknown slot: ${slot}. Use ${SLOTS.join(', ')}`);
       if (!slots.has(slot)) slots.set(slot, []);
       slots.get(slot).push({ widget: name(n), from });
     },
   });
 }
+const lent = Object.freeze(Object.create(glop));  // what an extension gets: everything to use, nothing to replace
 glop.extend = run => {
   const from = document.currentScript?.dataset.from || '';
-  try { run(adder(from), glop); } catch (e) { console.error(e); trouble.push(`${from || 'The dashboard'} has code that failed: ${e.message}`); }
+  try { run(adder(from), from ? lent : glop); } catch (e) { console.error(e); trouble.push(`${from || 'Dashboard'} script failed: ${e.message}`); }
 };
 const boxed = (from, node) => from ? el('div', { 'data-from': from }, node) : node;
 glop.widget = (name, ctx) => {
   const w = widgets.get(name);
-  return w ? glop.safe(`${name} failed`, () => boxed(w.from, w.run(ctx, glop))) : glop.broken(`There is no widget called ${name}`);
+  return w ? glop.safe('Widget failed', () => boxed(w.from, w.run(ctx, w.from ? lent : glop))) : glop.broken(`Missing widget: ${name}`);
 };
 glop.slot = (slot, ctx) => (slots.get(slot) || []).filter(s => !s.from || ctx.data?.split('.')[0] === s.from).map(s => glop.widget(s.widget, ctx));
 glop.panel = (panel, page, tab) => {
   const key = `${page}/${tab}/${panel.id}`, v = views.get(panel.view), found = panel.data ? glop.pick(panel) : null;
   let body;
-  if (!v) body = glop.broken(`There is no view called ${panel.view}`);
-  else if (panel.data && !found) body = el('p', { class: 'empty' }, `Nothing publishes ${panel.data} here. The skill it comes from may not be installed.`);
-  else body = glop.safe(`${panel.view} failed`, () => boxed(v.from, v.run({ key, panel, data: panel.data, ...found, options: panel.options || {} }, glop)));
+  if (!v) body = glop.broken(`Missing view: ${panel.view}`);
+  else if (panel.data && !found) body = el('p', { class: 'empty' }, `No data for ${panel.data}. The skill that publishes it may not be installed.`);
+  else body = glop.safe(`${panel.name || 'View'} failed`, () => boxed(v.from, v.run({ key, panel, data: panel.data, ...found, options: panel.options || {} }, v.from ? lent : glop)));
   return el('section', { key, class: 'panel', 'aria-label': panel.name || null }, panel.name ? el('h2', {}, panel.name) : null, body);
 };
 
 /* ---------- layout ---------- */
 
 glop.pages = () => {
-  const own = feeds.project, others = Object.keys(feeds).filter(k => k !== 'project').sort();
-  const offered = [...others.flatMap(k => feeds[k].pages), ...(own?.pages || [])], byId = new Map();
-  for (const p of offered) if (!byId.has(p.id)) byId.set(p.id, p);
-  if (!own?.layout) return [...byId.values()];
+  const own = feeds.project, turn = k => k === 'project' ? 1 : feeds[k].area ? 0 : 2;  // what the skills make, then the project's own, then anything extra
+  const offered = Object.keys(feeds).sort((a, b) => turn(a) - turn(b) || (a < b ? -1 : 1)).flatMap(k => feeds[k].pages || []), byId = new Map();
+  for (const p of [...own?.pages || [], ...offered]) if (!byId.has(p.id)) byId.set(p.id, p);  // nobody replaces the project's own
+  if (!own?.layout) return offered.filter(p => byId.get(p.id) === p);
   return own.layout.map(p => typeof p !== 'string' ? p : byId.get(p) || { id: p, name: p, missing: true, tabs: [] });
 };
 
@@ -212,7 +241,7 @@ glop.draw = () => {
   waiting = true;
   setTimeout(() => {
     waiting = false;
-    const root = document.getElementById('app'), next = el('div', { id: 'app' }, glop.safe('The page could not be drawn', glop.frame));
+    const root = document.getElementById('app'), next = el('div', { id: 'app' }, glop.safe('Could not render this page', glop.frame));
     morph(root, next);
     document.querySelectorAll('dialog:not([open])').forEach(d => d.showModal());
   });
@@ -236,7 +265,7 @@ glop.check = async () => {
     await script('version.js?' + Date.now());
     const now = latest;
     if (version && (now.app !== version.app || JSON.stringify(now.code) !== JSON.stringify(version.code))) {
-      sessionStorage.setItem(store + ':scroll', scrollY);
+      tab.setItem(store + ':scroll', scrollY);
       return location.reload();
     }
     let moved = !version || now.at !== version.at;
@@ -254,15 +283,16 @@ glop.check = async () => {
 (async () => {
   try { await script('version.js?' + Date.now()); } catch { return; }
   const first = latest;
-  for (const f of ['widgets', 'media', 'views', 'app']) await script(`app/${f}.js?${first.app}`);
+  for (const f of ['widgets', 'comments', 'media', 'views', 'app']) await script(`app/${f}.js?${first.app}`);
   for (const [f, hash] of Object.entries(first.code)) {
     const from = f.replace(/\.\w+$/, '');
     if (f.endsWith('.css')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `${home}code/${f}?${hash}` }));
     else await script(`code/${f}?${hash}`, from).catch(e => trouble.push(e.message));
   }
   await glop.check();
-  const y = sessionStorage.getItem(store + ':scroll');
-  if (y) { sessionStorage.removeItem(store + ':scroll'); setTimeout(() => scrollTo(0, +y), 60); }
+  takeOver();
+  const y = tab.getItem(store + ':scroll');
+  if (y) { tab.removeItem(store + ':scroll'); setTimeout(() => scrollTo(0, +y), 60); }
   addEventListener('hashchange', glop.draw);
   const look = () => { if (!document.hidden) glop.check(); };
   setInterval(look, 2000);

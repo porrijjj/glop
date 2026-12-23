@@ -7,7 +7,7 @@ import activity
 import comments
 from boards import read_board
 from disk import when
-from status import Invalid, file_problems, key, read_json, shape, status
+from status import Invalid, file_problems, key, line_endings_changed, only_line_endings, read_json, shape, status
 
 TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "ready": "blue", "waiting": "plain", "approved": "green"}
 NEWEST = 200
@@ -17,8 +17,8 @@ def choices(rows):
     return [{"id": r["id"], "name": r["name"], **({"tone": r["tone"]} if "tone" in r else {})} for r in rows]
 
 
-def prop(name, kind="text", of=None, id=None):
-    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"choices": choices(of)} if of is not None else {})}
+def prop(name, kind="text", of=None, id=None, all=None):
+    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {})}
 
 
 STATUSES = [{"id": s, "name": s.capitalize(), "tone": t} for s, t in TONES.items()]
@@ -34,14 +34,16 @@ def files(shelf, folder, rows):
 
 
 def on_disk(asset, folder, shelf):
-    """The asset as its files are now, so an edit after submission counts as a change."""
-    now = copy.deepcopy(asset)
+    """The asset as its files are now, so an edit after submission counts as a change. Also names those where only Git changed the line endings."""
+    now, found = copy.deepcopy(asset), []
     for s in now["steps"]:
         for f in s.get("files", []):
             path = folder / f["path"]
             if path.is_file():
-                f["sha256"] = shelf.digest(path)
-    return now
+                recorded, f["sha256"] = f["sha256"], shelf.digest(path)
+                if recorded != f["sha256"] and only_line_endings(path, recorded):
+                    found.append(line_endings_changed(key(s), f["path"]))
+    return now, found
 
 
 def changed(shelf, asset, file):
@@ -55,7 +57,7 @@ def report(shelf, folder, area, step, revision):
     if not raw:
         return None
     names = {v["id"]: v["name"] for v in area["validations"]}
-    results = [{**{k: r[k] for k in ("validation", "where", "outcome", "finding", "data") if k in r},
+    results = [{**{k: r[k] for k in ("validation", "file", "where", "outcome", "finding", "data") if k in r},
                 "name": names.get(r["validation"], r["validation"]), "evidence": files(shelf, folder, r.get("evidence", []))}
                for r in raw["results"]]
     review = raw.get("review")
@@ -73,27 +75,33 @@ def asset_record(area, asset, file, home, shelf, record_id):
     folder = file.parent
     shelf.look(folder / "comments.json")
     row = {"id": record_id, "name": str(asset.get("name") or folder.name), "properties": {"folder": where(folder, home)}, "problems": []}
+    now, steps, notes, log = {}, None, [], []
     try:
         shape("asset", asset)
-        now = on_disk(asset, folder, shelf)
+        now, row["problems"] = on_disk(asset, folder, shelf)
         steps = status(area, now)
         row["problems"] += file_problems(now, folder, shelf.digest)
     except Invalid as e:
-        return {**row, "problems": str(e).splitlines()}, []
+        row["problems"] += str(e).splitlines()
     except OSError as e:
         shelf.try_again(file)
-        return {**row, "problems": [f"A file could not be read: {e}"]}, []
-    notes = []
+        steps = None
+        row["problems"].append(f"Could not read file: {e}")
     try:
         notes = comments.read(file)
     except Invalid as e:
         row["problems"] += str(e).splitlines()
-    log = []
+    row["properties"]["comments"] = sum("resolved" not in c for c in notes)
     try:
-        own = activity.asset_files(now)
-        log = activity.keep(home.log(folder), activity.asset_now(steps, own), changed(shelf, now, file), own, activity.asset_by(now, steps))
+        if steps:
+            own = activity.asset_files(now)
+            log = activity.keep(home.log(folder), activity.asset_now(steps, own), changed(shelf, now, file), own, activity.asset_by(now, steps))
+        else:  # nobody can say where its steps stand, so only show what was known before
+            log = activity.read(home.log(folder))
     except (Invalid, OSError) as e:
-        row["problems"].append(f"The activity log was not updated: {e}")
+        row["problems"].append(f"Could not update activity log: {e}")
+    if not steps:
+        return row, asset_events(area, now, row, log, notes)
 
     stages = {s["id"]: s for s in area["stages"]}
     order = list(stages)
@@ -110,11 +118,8 @@ def asset_record(area, asset, file, home, shelf, record_id):
     started = [s for s in detail if s["files"] or s["live"]]
     latest = max(started, key=lambda s: order.index(s["stage"]), default=None)
     pictures = [f for s in sorted(started, key=lambda s: -order.index(s["stage"])) for f in s["live"] + s["files"] if f["kind"] not in ("missing", "file", "text")]
-    row["properties"] |= {"status": worst, "approved": done / len(detail), "stage": latest["stage"] if latest else detail[0]["stage"],
-                          "comments": sum("resolved" not in c for c in notes)}
+    row["properties"] |= {"status": worst, "approved": done / len(detail), "stage": latest["stage"] if latest else detail[0]["stage"]}
     row["at"] = max([f["at"] for s in started for f in s["live"] + s["files"] if "at" in f], default=None) or when(file.stat().st_mtime)
-    if any(f["kind"] != "missing" for s in detail for f in s["live"]):
-        row["properties"]["live"] = "yes"
     if pictures:
         row["cover"] = pictures[0]
     if "about" in asset:
@@ -127,7 +132,7 @@ def asset_record(area, asset, file, home, shelf, record_id):
 
 def step_name(area, asset, k):
     part, _, stage = k.partition(".")
-    parts = {p["id"]: p["name"] for p in asset["parts"]}
+    parts = {p["id"]: p["name"] for p in asset.get("parts", [])}
     stages = {s["id"]: s["name"] for s in area["stages"]}
     return f"{parts.get(part, part)}, {stages.get(stage, stage)}"
 
@@ -145,29 +150,31 @@ def event(owner, n, at, name, kind, by=None, about=None, files=None, tone="plain
             **({"about": about} if about else {}), **({"files": files} if files else {})}
 
 
-KINDS = [{"id": k, "name": n} for k, n in (("moved", "Moved"), ("updated", "Files updated"), ("plan", "Plan changed"), ("comment", "Comments"), ("note", "Notes"))]
-EVENT_PROPERTIES = [prop("Kind", "choice", KINDS), prop("By")]
+KINDS = [{"id": k, "name": n} for k, n in (("moved", "Status change"), ("updated", "File update"), ("plan", "Plan change"), ("comment", "Comment"), ("note", "Note"))]
+EVENT_PROPERTIES = [prop("Event", "choice", KINDS, id="kind", all="All activity"), prop("By")]
 
 
 def asset_events(area, asset, row, log, notes):
+    """Everything that happened to an asset. It may be empty when its own file breaks a rule."""
     out = []
     if log:
         fork = asset.get("fork")
-        out.append(event(row["id"], 0, log[0]["at"], f"Forked from {fork['parent']['name']}" if fork else "Added", "plan"))
+        out.append(event(row["id"], 0, log[0]["at"], f"Forked from {fork['parent']['name']}" if fork else "Asset added", "plan"))
     for n, r, what in activity.moves(log):
         step = step_name(area, asset, r["of"])
-        said = {"moved": r["to"], "updated": "new files", "added": "added to the plan", "removed": "taken out of the plan"}[what]
+        said = {"moved": r["to"], "updated": "files updated", "added": "added to plan", "removed": "removed from plan"}[what]
         out.append(event(row["id"], n, r["at"], f"{step}: {said}", what if what in ("moved", "updated") else "plan", r.get("by"),
                          tone=TONES.get(r["to"], "plain") if what == "moved" else "blue" if what == "updated" else "plain"))
-    for s in row["detail"]["steps"]:  # only the newest export, so a busy maker does not fill the log
+    for s in row.get("detail", {"steps": []})["steps"]:  # only the newest export, so a busy maker does not fill the log
         newest = max((f["at"] for f in s["live"] if "at" in f), default=None)
         if newest:
-            out.append(event(row["id"], s["id"] + ".live", newest, f"{step_name(area, asset, s['id'])}: live file updated", "updated", s["maker"], tone="blue"))
+            out.append(event(row["id"], s["id"] + ".live", newest, f"{step_name(area, asset, s['id'])}: file updated", "updated", s["maker"], tone="blue"))
     for c in notes:
-        out.append(event(row["id"], c["id"], c["at"], f"Comment on {step_name(area, asset, c['step'])}", "comment", c["by"], c["text"], tone="amber"))
-        out += [event(row["id"], f"{c['id']}.{i}", r["at"], "Reply", "comment", r["by"], r["text"], tone="amber") for i, r in enumerate(c.get("replies", []))]
+        n = f"comment.{c['id']}"  # people choose a comment's id, so it could be the number of a line in the log
+        out.append(event(row["id"], n, c["at"], f"Comment on {step_name(area, asset, c['step'])}", "comment", c["by"], c["text"], tone="amber"))
+        out += [event(row["id"], f"{n}.{i}", r["at"], f"Reply on {step_name(area, asset, c['step'])}", "comment", r["by"], r["text"], tone="amber") for i, r in enumerate(c.get("replies", []))]
         if "resolved" in c:
-            out.append(event(row["id"], c["id"] + ".resolved", c["resolved"]["at"], "Comment resolved", "comment", c["resolved"]["by"], c["resolved"]["text"], tone="green"))
+            out.append(event(row["id"], n + ".resolved", c["resolved"]["at"], f"Resolved comment on {step_name(area, asset, c['step'])}", "comment", c["resolved"]["by"], c["resolved"]["text"], tone="green"))
     return out
 
 
@@ -182,6 +189,28 @@ def log_of(name, rows, extra=()):
                "properties": {**e["properties"], "of": owner["name"], **more}} for collection, owner, more, events in rows for e in events]
     events.sort(key=lambda e: e["at"], reverse=True)
     return {"name": name, "type": "event", "properties": [*EVENT_PROPERTIES, prop("Of"), *extra], "records": events[:500]}
+
+
+def link_forks(rows):
+    """Say which parents are here. Parents that lead back to the asset itself would never end, so those links are dropped."""
+    parents = {r["id"]: r["detail"]["fork"]["parent"]["id"] for r in rows if "fork" in r.get("detail", {})}
+
+    def leads_back(id):
+        seen, at = set(), parents[id]
+        while at in parents and at != id and at not in seen:
+            seen.add(at)
+            at = parents[at]
+        return at == id
+    for row in rows:
+        if row["id"] not in parents:
+            continue
+        if leads_back(row["id"]):
+            row["problems"].append("Fork: parent chain loops back to this asset. Fix the parent in asset.json.")
+            del row["detail"]["fork"]
+            for s in row["detail"]["steps"]:
+                s["inherited"] = False
+        else:
+            row["detail"]["fork"]["parent"]["known"] = any(r["id"] == parents[row["id"]] for r in rows)
 
 
 def area_collections(area, found, shelf):
@@ -206,14 +235,11 @@ def area_collections(area, found, shelf):
             row["created"] = row["activity"][-1]["at"]
         rows.append(row)
         logs.append((f"{prefix}.assets", row, {}, row["activity"]))
-    for row in rows:
-        fork = row.get("detail", {}).get("fork")
-        if fork:
-            fork["parent"]["known"] = any(r["id"] == fork["parent"]["id"] for r in rows)
+    link_forks(rows)
     stages = choices(area["stages"])
     assets = {"name": "Assets", "type": "asset", "records": rows, "properties": [
         prop("Status", "choice", STATUSES), prop("Stage", "choice", stages), prop("Approved", "share"),
-        prop("Comments", "number"), prop("Live", "choice", [{"id": "yes", "name": "Live", "tone": "blue"}]), prop("Folder")]}
+        prop("Comments", "number"), prop("Folder")]}
 
     def listed(name, type_, items, about, extra, also):
         return {"name": name, "type": type_, "properties": [prop("Stage", "choice", [{**s, "tone": "blue"} for s in area["stages"]], id="stages"), *extra], "records": [
@@ -221,7 +247,7 @@ def area_collections(area, found, shelf):
     return {
         "assets": assets, "activity": log_of("Activity", logs),
         "validations": listed("Validation", "validation", area["validations"], "proves",
-                              [prop("Needed", "choice", [{"id": "yes", "name": "Required", "tone": "blue"}, {"id": "no", "name": "Optional", "tone": "plain"}])],
+                              [prop("Requirement", "choice", [{"id": "yes", "name": "Required", "tone": "blue"}, {"id": "no", "name": "Optional", "tone": "plain"}], id="needed", all="Required and optional")],
                               lambda r: {"needed": "yes" if r["required"] else "no"}),
         "tools": listed("Tools", "tool", area["tools"], "use", [prop("Run")], lambda r: {"run": r["run"]})}
 
@@ -234,11 +260,11 @@ def board_collections(found, shelf):
         try:
             board, tasks = read_board(file)
         except Invalid as e:
-            notices.append(f"The board in {where(folder, home)} was skipped. {e}")
+            notices.append(f"Skipped board in {where(folder, home)}: {e}")
             continue
-        notices += [f"The task {k} on {board['name']} breaks a rule. {t}" for k, t in tasks.items() if isinstance(t, Invalid)]
+        notices += [f"Task {k} on {board['name']} breaks a rule: {t}" for k, t in tasks.items() if isinstance(t, Invalid)]
         if any(b["id"] == board["id"] for b in boards):
-            notices.append(f"Two boards are called {board['id']}. Skipped the one in {where(folder, home)}.")
+            notices.append(f"Duplicate board ID {board['id']}. Skipped board in {where(folder, home)}.")
             continue
         boards.append(board)
         for c in board["columns"]:
@@ -252,7 +278,7 @@ def board_collections(found, shelf):
             newest = max([m[0] / 1e9 for m in marks if m] + [folder.stat().st_mtime])  # the folder's own time shows when a task was deleted
             log = activity.keep(home.log(folder), {k: t["column"] for k, t in good.items()}, newest, unclear=tasks)
         except (Invalid, OSError) as e:
-            notices.append(f"The log of {board['name']} was not updated: {e}")
+            notices.append(f"Could not update activity log for {board['name']}: {e}")
         names = {c["id"]: c["name"] for c in board["columns"]}
         tones = {c["id"]: c.get("tone", "plain") for c in board["columns"]}
         for k, t in tasks.items():
@@ -273,10 +299,11 @@ def board_collections(found, shelf):
             shown = files(shelf, folder, t.get("files", []))
             covers = [f for f in [*(f for e in events for f in reversed(e.get("files", []))), *shown] if f["kind"] not in ("missing", "file", "text")]
             row.update(name=t["name"], files=shown, activity=events, links=[a.replace(".", ".assets/", 1) for a in t.get("assets", [])],
-                       properties={"board": board["id"], "column": t["column"], **t.get("properties", {})})
-            if events or log:
-                row["at"] = events[0]["at"] if events else log[0]["at"]
-                row["created"] = events[-1]["at"] if events else log[0]["at"]
+                       properties={"board": board["id"], "column": t["column"], "board/column": f"{board['id']}/{t['column']}", **t.get("properties", {})})
+            dates = [e["at"] for e in events] or [activity.began(log, k)]
+            if dates[0]:
+                row["at"] = dates[0]
+                row["created"] = min(filter(None, [dates[-1], activity.began(log, k)]))
             if "about" in t:
                 row["about"] = t["about"]
             if covers:
@@ -298,13 +325,13 @@ def loose_collection(loose, shelf):
     for home, paths in homes.values():
         newest = sorted(paths, key=lambda p: p.stat().st_mtime if p.exists() else 0, reverse=True)
         if len(newest) > NEWEST:
-            notices.append(f"{home.name} has {len(newest)} files. Showing the newest {NEWEST}.")
+            notices.append(f"{home.name} contains {len(newest)} files. Showing the {NEWEST} most recent.")
         for f in newest[:NEWEST]:
             m = shelf.media(f)
             if m:
                 name = f.relative_to(home.path).as_posix()
                 rows.append({"id": f"{home.name}/{name}", "name": name, "at": m["at"], "cover": m, "files": [m], "properties": {"folder": home.name, "kind": m["kind"]}})
     rows.sort(key=lambda r: r["at"], reverse=True)
-    kinds = [{"id": k, "name": n} for k, n in (("image", "Images"), ("gif", "GIFs"), ("video", "Videos"), ("sound", "Sounds"), ("3d", "3D"))]
+    kinds = [{"id": k, "name": n} for k, n in (("image", "Image"), ("gif", "GIF"), ("video", "Video"), ("sound", "Sound"), ("3d", "3D"))]
     folders = [{"id": home.name, "name": home.name} for home, _ in homes.values()]
-    return {"name": "Files", "type": "file", "records": rows, "properties": [prop("Folder", "choice", folders), prop("Kind", "choice", kinds)]}, notices
+    return {"name": "Files", "type": "file", "records": rows, "properties": [prop("Folder", "choice", folders), prop("File type", "choice", kinds, id="kind")]}, notices

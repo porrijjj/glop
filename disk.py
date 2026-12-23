@@ -3,6 +3,7 @@ import os
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from uuid import uuid4
 
 FAR = 1 << 30  # Locks a byte past the end, so anyone can still read the file.
 
@@ -19,17 +20,19 @@ def write(path, text):
     if path.is_file() and path.read_bytes() == data:
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
-    draft = path.with_name(path.name + ".tmp")
-    draft.write_bytes(data)
-    for attempt in range(20):
-        try:
-            draft.replace(path)
-            return True
-        except PermissionError:  # Windows refuses while someone is reading it
-            if attempt == 19:
-                draft.unlink(missing_ok=True)
-                raise
-            time.sleep(0.05)
+    draft = path.with_name(f"{path.name}.{uuid4().hex[:8]}.tmp")  # its own name, so two writers never share one
+    try:
+        draft.write_bytes(data)
+        for attempt in range(20):
+            try:
+                draft.replace(path)
+                return True
+            except PermissionError:  # Windows refuses while someone is reading it
+                if attempt == 19:
+                    raise
+                time.sleep(0.05)
+    finally:
+        draft.unlink(missing_ok=True)
 
 
 @contextmanager

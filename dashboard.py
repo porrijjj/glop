@@ -15,6 +15,7 @@ import re
 import subprocess
 import sys
 import time
+from contextlib import redirect_stdout
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
@@ -26,9 +27,12 @@ from media import Shelf, shown
 from status import Invalid, confirm_area, read_json, shape
 
 CORE = Path(__file__).resolve().parent
-APP = 2  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
+APP = 3  # Raise this with every change to the page. The newest copy runs the dashboard and still reads older feeds.
 FEED = 1
 OWN = {"project", "tasks", "files", "folders", "activity"}
+NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
+    r"""/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\.|[^)\\])*\)?|\\.""", re.S | re.I)
+NOBODY = "No installed skill handles"
 
 
 def script(call, *values):
@@ -60,9 +64,9 @@ class Extension:
         shape("layout", self.layout)
         self.id = self.area["id"] if self.area else self.layout.get("id")
         if not self.id:
-            raise Invalid(f"{self.folder.name} has no area.json, and no id in dashboard/layout.json")
+            raise Invalid(f"{self.folder.name} has no area.json and no ID in dashboard/layout.json")
         if self.id in OWN or self.area and self.layout.get("id", self.id) != self.id:
-            raise Invalid(f"{self.folder.name} cannot be called {self.layout.get('id', self.id)}")
+            raise Invalid(f"{self.folder.name} cannot use reserved ID {self.layout.get('id', self.id)}")
         self.name = self.layout.get("name") or (self.area["name"] if self.area else self.id)
         self.code = [p for p in (home / "views.js", home / "views.css") if p.is_file()]
         self.data = home / "data.py"
@@ -87,17 +91,35 @@ class Extension:
             return {}
         spec = importlib.util.spec_from_file_location(f"dashboard_data_{self.id.replace('-', '_')}", self.data)
         module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        found = module.collections(project, shelf)
+        with redirect_stdout(sys.stderr):  # whoever asked this skill to publish reads its answer from stdout
+            spec.loader.exec_module(module)
+            found = module.collections(project, shelf)
         for name, c in found.items():
             if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
-                raise Invalid(f"{name} is not a usable name")
+                raise Invalid(f"{name} is not a valid collection name")
             try:
                 shape("collection", c)
             except Invalid as e:
                 raise Invalid(f"{name}: {e}") from None
         json.dumps(found)  # refuses anything a page cannot load
         return found
+
+    def script_or_styles(self, file):
+        """One of its files as the page loads it."""
+        try:
+            text = file.read_text("utf-8-sig")
+        except UnicodeError:
+            raise Invalid("Save the file as UTF-8.") from None
+        if file.suffix != ".css":
+            return text
+        depth = 0
+        for brace in re.findall("[{}]", NOT_CODE.sub(" ", text)):
+            depth += 1 if brace == "{" else -1
+            if depth < 0:  # it would end the scope, and the rest would restyle everyone's records
+                break
+        if depth:
+            raise Invalid("Unclosed '{' in stylesheet." if depth > 0 else "Extra '}' in stylesheet.")
+        return f'@scope ([data-from="{self.id}"]) {{\n{text}\n}}\n'
 
 
 def project_layout(project):
@@ -113,12 +135,12 @@ def own_pages(boards, files):
     if boards:
         def tab(id, name, icon, view, data, **more):
             return {"id": id, "name": name, "icon": icon, "panels": [{"id": id, "view": view, "data": data, **more}]}
-        done = sorted({c["id"] for b in boards for c in b["columns"] if c.get("done")})
+        done = [f"{b['id']}/{c['id']}" for b in boards for c in b["columns"] if c.get("done")]
         tabs = [tab(f"board-{b['id']}", b["name"], "board", "board", "tasks",
                     filter={"board": b["id"], "column": [c["id"] for c in b["columns"] if not c.get("done")]},
                     choose=[p["id"] for p in b.get("properties", []) if p["kind"] == "choice"]) for b in boards]
         if done:
-            tabs.append(tab("completed", "Completed", "check", "cards", "tasks", filter={"column": done}, choose=["board"], sort="-at"))
+            tabs.append(tab("completed", "Completed", "check", "cards", "tasks", filter={"board/column": done}, choose=["board"], sort="-at"))
         tabs.append(tab("activity", "Activity", "clock", "log", "tasks.activity", choose=["board", "kind"]))
         pages.append({"id": "tasks", "name": "Tasks", "icon": "board", "tabs": tabs})
     if files:
@@ -139,18 +161,31 @@ def install_app(out):
     write(out.parent / "Dashboard.html", (home / "Dashboard.html").read_bytes())
 
 
+def confirm_ours(out, page):
+    """Refuse to publish over anything else. Every dashboard has had its version.js from the start, and only glop writes one like it."""
+    version = out / "version.js"
+    if page.is_file() and b"dashboard/app/glop.js" not in page.read_bytes():
+        raise SystemExit(f"{page} is not a glop dashboard. Move or rename it before publishing.")
+    if {p.name for p in out.glob("*")} - {"publishing"} and not (version.is_file() and version.read_bytes().startswith(b"glop.version(")):
+        raise SystemExit(f"{out} already contains other files. Move or rename that folder before publishing.")
+
+
 def publish(project, uses=()):
     """Write whatever changed. Return (what to watch, notices)."""
     project = Path(project).resolve()
     out, page = project / "dashboard", project / "Dashboard.html"
-    if page.is_file() and b"dashboard/app/glop.js" not in page.read_bytes():
-        raise SystemExit(f"{page} is something else. Move or rename it, because the dashboard is published there.")
+    lock = out / "publishing"
+    try:
+        confirm_ours(out, page)
+    except (SystemExit, OSError):
+        if not lock.is_file():  # nobody is publishing here right now, so leave everything as it was
+            raise
     out.mkdir(exist_ok=True)
-    mark = out / ".gitignore"
-    if not (mark.is_file() and mark.read_text("utf-8").strip() == "*") and any(out.iterdir()):
-        raise SystemExit(f"{out} already holds something else. Move or rename that folder, because the dashboard is published there.")
-    write(mark, "*\n")
-    with alone(out / "publishing"):  # several skills may publish here at once
+    with alone(lock):  # several skills may publish here at once
+        confirm_ours(out, page)
+        if not (out / "version.js").is_file():
+            write(out / "version.js", script("version", {"at": when(), "app": "", "feeds": {}, "code": {}}))
+        write(out / ".gitignore", "*\n")
         return publish_all(project, out, uses)
 
 
@@ -160,17 +195,22 @@ def publish_extension(e, assets, project, out, shelf):
         added = e.collections(project, shelf)
         clash = sorted(set(found) & set(added))
         if clash:
-            raise Invalid(f"{clash[0]} is already taken")
+            raise Invalid(f"Collection name {clash[0]} is already taken")
         found |= added
     except (Exception, SystemExit) as problem:  # one extension's mistake must not take the dashboard down
-        own.append(f"{e.name}: its data.py failed. {type(problem).__name__}: {problem}")
-    write(out / "feeds" / f"{e.id}.js", script("feed", e.id, {"format": FEED, "name": e.name, "pages": e.pages(), "collections": found, "notices": own}))
-    for p in (out / "code").glob(f"{e.id}.*"):
-        if p.suffix not in [c.suffix for c in e.code]:
-            p.unlink()
+        own.append(f"{e.name}: data.py failed ({type(problem).__name__}: {problem})")
+    code = {}
     for p in e.code:
-        text = p.read_text("utf-8")
-        write(out / "code" / (e.id + p.suffix), f'@scope ([data-from="{e.id}"]) {{\n{text}\n}}\n' if p.suffix == ".css" else text)
+        try:
+            code[e.id + p.suffix] = e.script_or_styles(p)
+        except Invalid as problem:
+            own.append(f"{e.name}: skipped {p.name}. {problem}")
+    for p in (out / "code").glob(f"{e.id}.*"):
+        if p.name not in code:
+            p.unlink()
+    for name, text in code.items():
+        write(out / "code" / name, text)
+    write(out / "feeds" / f"{e.id}.js", script("feed", e.id, {"format": FEED, "name": e.name, "area": bool(e.area), "pages": e.pages(), "collections": found, "notices": own}))
 
 
 def sources(out):
@@ -180,9 +220,13 @@ def sources(out):
 
 
 def runs_page(known):
-    """The newest page wins, whichever skill brought it. It also publishes everything that belongs to no skill."""
+    """The newest page wins, whichever skill brought it. It also publishes everything that belongs to no skill.
+
+    A core that no skill here uses any more is never run again, so it cannot keep the page.
+    """
     page = known["page"]
-    return not page or page["core"] == CORE.as_posix() or page["number"] < APP or not (Path(page["core"]) / "dashboard.py").is_file()
+    used = page and any(r["core"] == page["core"] and not r["used"] for r in known["extensions"].values())
+    return not used or page["core"] == CORE.as_posix() or page["number"] < APP or not (Path(page["core"]) / "dashboard.py").is_file()
 
 
 def drop_removed(out, known, used):
@@ -197,12 +241,7 @@ def drop_removed(out, known, used):
 
 
 def publish_all(project, out, uses):
-    known = sources(out)
-    first = runs_page(known)
-    if first:
-        install_app(out)
-        known["page"] = {"core": CORE.as_posix(), "number": APP}
-    shelf, notices = Shelf(out), []
+    known, shelf, notices = sources(out), Shelf(out), []
     for name in ("dashboard.json", ".glop/follow.json"):
         shelf.look(project / name)
     layout, used = {"format": 1}, None
@@ -210,24 +249,31 @@ def publish_all(project, out, uses):
         layout = project_layout(project)
         used = [(project / u).resolve() for u in layout.get("use", [])]
     except Invalid as e:
-        notices.append(f"dashboard.json was ignored. {e}")
+        notices.append(f"Ignored dashboard.json: {e}")
     assets, boards, loose, more = find.find(project, shown)
     notices += more
 
-    extensions = []
-    for folder in dict.fromkeys(Path(p).resolve() for p in [*uses, *(used or [] if first else [])]):
-        for name in Extension.FILES:
-            shelf.look(folder / name)
-        try:
-            e = Extension(folder)
-            if e.id in [x.id for x in extensions]:
-                raise Invalid(f"{e.id} is already in use")
-            extensions.append(e)
-        except Invalid as problem:
-            notices.append(f"{folder.name} was left out. {problem}")
+    extensions = {}
+
+    def join(folders):
+        for folder in dict.fromkeys(Path(p).resolve() for p in folders):
+            for name in Extension.FILES:
+                shelf.look(folder / name)
+            try:
+                e = Extension(folder)
+                if extensions.setdefault(e.id, e).folder != folder:
+                    raise Invalid(f"Extension ID {e.id} is already in use")
+                known["extensions"][e.id] = {"folder": folder.as_posix(), "used": folder in (used or ()), "core": CORE.as_posix()}
+            except Invalid as problem:
+                notices.append(f"Skipped {folder.name}: {problem}")
     drop_removed(out, known, used)
-    known["extensions"] |= {e.id: {"folder": e.folder.as_posix(), "used": e.folder in (used or ()), "core": CORE.as_posix()} for e in extensions}
-    for e in extensions:
+    join(uses)
+    first = runs_page(known)
+    if first:
+        install_app(out)
+        known["page"] = {"core": CORE.as_posix(), "number": APP}
+        join(p for p in used or () if p not in [Path(u).resolve() for u in uses])
+    for e in extensions.values():
         publish_extension(e, assets, project, out, shelf)
 
     shown_areas, lost = {p.stem for p in (out / "feeds").glob("*.js")}, {}
@@ -236,11 +282,11 @@ def publish_all(project, out, uses):
         try:
             asset = read_json(file)
             if not isinstance(asset, dict) or not isinstance(asset.get("area"), str):
-                raise Invalid("Its asset.json does not name an area")
+                raise Invalid("asset.json does not name an area")
             if asset["area"] not in shown_areas:
                 lost.setdefault(asset["area"], []).append(file.parent.name)
         except Invalid as e:
-            notices.append(f"{file.parent.name} was skipped. {e}")
+            notices.append(f"Skipped {file.parent.name}: {e}")
     known["missing"] = sorted(lost)
     write(out / "sources.json", json.dumps(known, indent=1))
     if first:
@@ -252,7 +298,7 @@ def publish_all(project, out, uses):
 
 def publish_project(layout, project, out, shelf, boards, loose, lost, notices):
     """Everything that belongs to no skill: the layout, boards, followed files and what needs attention."""
-    notices = [*notices, *(f"No installed skill makes {area}, so {len(names)} of its assets are not shown." for area, names in lost.items())]
+    notices = [*notices, *(f"{NOBODY} {area}, so {len(names)} {'asset is' if len(names) == 1 else 'assets are'} not shown." for area, names in lost.items())]
 
     tasks, board_rows, more = records.board_collections(boards, shelf)
     notices += more
@@ -286,7 +332,7 @@ def others(project, uses):
 def publish_everyone(project, uses):
     """Publish, then have every other skill on this dashboard do the same."""
     watched, notices = publish(project, uses)
-    more = others(project, uses)
+    more, said = others(project, uses), []
     for core, folders in more.items():
         command = [sys.executable, str(Path(core) / "dashboard.py"), str(project), "--report", *(a for f in folders for a in ("--use", f))]
         names = " and ".join(Path(f).name for f in folders)
@@ -294,17 +340,19 @@ def publish_everyone(project, uses):
             done = subprocess.run(command, capture_output=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             row = json.loads(done.stdout)
         except subprocess.TimeoutExpired:
-            notices.append(f"{names} took too long and was left as it was.")
+            said.append(f"{names} timed out while publishing; previous data kept.")
             continue
         except ValueError:
-            notices.append(f"{names} could not publish. {(done.stderr.decode('utf-8', 'replace').strip().splitlines() or ['It said nothing.'])[-1]}")
+            said.append(f"{names} failed to publish: {(done.stderr.decode('utf-8', 'replace').strip().splitlines() or ['No error output.'])[-1]}")
             continue
         watched |= {Path(p): mark for p, mark in row["watched"].items()}
-        notices += [n for n in row["notices"] if n not in notices]
-    if more and any(n.startswith("No installed skill makes") for n in notices):  # it may have just turned up
+        said += row["notices"]
+    if more and any(n.startswith(NOBODY) for n in [*notices, *said]):  # it may have just turned up
         again, notices = publish(project, uses)
         watched |= again
-    return watched, notices
+        missing = tuple(f"{NOBODY} {area}," for area in sources(Path(project).resolve() / "dashboard")["missing"])
+        said = [n for n in said if n.startswith(missing) or not n.startswith(NOBODY)]
+    return watched, list(dict.fromkeys([*notices, *said]))
 
 
 def publish_version(out):

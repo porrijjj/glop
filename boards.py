@@ -22,7 +22,7 @@ def confirm_board(board):
     found = unique(board["columns"], "column") + unique(board.get("properties", []), "property")
     for p in board.get("properties", []):
         found += unique(p.get("choices", []), f"{p['id']} choice")
-    found += [f"{p['id']}: every task already has this" for p in board.get("properties", []) if p["id"] in ("board", "column")]
+    found += [f"Property {p['name']}: reserved name (every task already has {p['id']})" for p in board.get("properties", []) if p["id"] in ("board", "column")]
     if found:
         raise Invalid("\n".join(found))
 
@@ -32,12 +32,12 @@ def confirm_task(board, task):
     known = {p["id"]: p for p in board.get("properties", [])}
     found = []
     if task["column"] not in [c["id"] for c in board["columns"]]:
-        found.append(f"{board['name']} has no column {task['column']}")
+        found.append(f"{board['name']} has no column named {task['column']}")
     for k, v in task.get("properties", {}).items():
         if k not in known:
-            found.append(f"{board['name']} has no property {k}")
+            found.append(f"{board['name']} has no property named {k}")
         elif not fits(known[k], v):
-            found.append(f"{k}: {v!r} is not a {known[k]['kind']} this board allows")
+            found.append(f"{known[k]['name']}: {v!r} is not a valid {known[k]['kind']} value")
     if found:
         raise Invalid("\n".join(found))
 
