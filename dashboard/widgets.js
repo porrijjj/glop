@@ -34,15 +34,49 @@ glop.either = (label, options, picked, run) => {
   return node;
 };
 
+/* One row of tabs, never more than one line: a page's tabs, an asset's stages and its parts. Each is { name, href, on, icon, title }, and one with a `tone` stands for work: it has the color of its status and a line for how far it is.
+   While there is more that way an end fades and gets an arrow, and the row moves by arrow, drag or wheel. */
+let held = null;
+const FADE = 56;  // how wide a faded end is in style.css
+glop.tabs = (key, label, all) => {
+  const arrow = (name, says, way) => el('button', { type: 'button', class: 'plain ' + name, 'aria-label': says, tabindex: -1, onclick: e => { const row = e.currentTarget.parentNode.querySelector('nav'); row.scrollBy({ left: way * row.clientWidth * .6, behavior: 'smooth' }); } }, glop.icon(name));
+  queueMicrotask(settle);  // once this drawing is in the page
+  return el('div', { key, class: 'strip' }, el('nav', { class: 'tabs', 'aria-label': label, 'data-place': key,
+    onpointerdown: e => { held = e.button || e.pointerType !== 'mouse' ? null : { x: e.clientX, from: e.currentTarget.scrollLeft }; },
+    onpointermove: e => {
+      if (!held || !(e.buttons & 1)) return;
+      if (!held.moved && Math.abs(e.clientX - held.x) > 4) { held.moved = true; e.currentTarget.setPointerCapture(e.pointerId); }
+      if (held.moved) e.currentTarget.scrollLeft = held.from + held.x - e.clientX;
+    },
+    onclick: e => { if (held?.moved) e.preventDefault(); held = null; },
+    onscroll: e => ends(e.currentTarget),
+    onwheel: e => { const row = e.currentTarget, was = row.scrollLeft; if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { row.scrollLeft += e.deltaY; if (row.scrollLeft !== was) e.preventDefault(); } },
+  }, all.map(t => el(t.href ? 'a' : 'span', { draggable: 'false', class: t.tone == null ? null : 'step ' + t.tone, style: t.tone == null ? null : `--share:${t.share}%`, href: t.href, 'aria-current': t.on || null, title: t.title }, t.icon ? glop.icon(t.icon) : null, t.name))),
+    arrow('left', 'Scroll tabs left', -1), arrow('right', 'Scroll tabs right', 1));
+};
+const ends = row => { row.parentNode.classList.toggle('before', row.scrollLeft > 1); row.parentNode.classList.toggle('after', row.scrollLeft < row.scrollWidth - row.clientWidth - 1); };
+const reveal = row => {
+  ends(row);
+  const on = row.querySelector('[aria-current]'), a = row.getBoundingClientRect(), b = on?.getBoundingClientRect(), fade = side => row.parentNode.classList.contains(side) ? FADE : 0;
+  if (b && (b.left < a.left + fade('before') || b.right > a.right - fade('after'))) { row.scrollLeft += (b.left + b.right - a.left - a.right) / 2; ends(row); }
+};
+/* The open tab comes into view when another opens or the row gets a new width. Otherwise a row you moved stays where you put it. */
+const sizes = new ResizeObserver(rows => rows.forEach(r => reveal(r.target)));
+const settle = () => document.querySelectorAll('.tabs').forEach(row => {
+  const at = [...row.children].findIndex(n => n.hasAttribute('aria-current'));
+  if (row._at == null) sizes.observe(row);
+  if (row._at !== at) { row._at = at; reveal(row); } else ends(row);
+});
+
 glop.pill = (text, tone = 'plain') => el('span', { class: 'pill ' + tone }, text);
 /* Where something stands. Never a pill: pills are labels, and a status is the one thing about a record that moves. */
 glop.status = (text, tone = 'plain') => el('span', { class: 'status ' + tone }, text);
 const STANDS = ['status', 'column'];
 
-/* "full" adds the year and time zone, for places where the exact moment matters. */
+/* "full" adds the year and time zone, for places where the exact moment matters. "clock" leaves out the date, for places under a day's own heading. */
 glop.time = (at, how) => {
-  const d = new Date(at), full = how === 'full' ? { year: 'numeric', timeZoneName: 'short' } : {};
-  return el('time', { datetime: at, title: d.toLocaleString() }, d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', ...full }));
+  const d = new Date(at), date = how === 'clock' ? {} : { month: 'short', day: 'numeric' }, full = how === 'full' ? { year: 'numeric', timeZoneName: 'short' } : {};
+  return el('time', { datetime: at, title: d.toLocaleString() }, d.toLocaleString(undefined, { ...date, hour: 'numeric', minute: '2-digit', ...full }));
 };
 glop.clock = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 glop.size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
@@ -135,11 +169,19 @@ glop.forked = record => `Forked from ${record.detail.fork.parent.name} at ${reco
 add.widget('activity', ({ record }) => record.activity?.length ? el('p', { class: 'latest' }, glop.icon('clock'), record.activity[0].name) : null);
 add.widget('folder', ({ record }) => record.properties.folder ? el('p', { class: 'latest' }, glop.icon('folder'), record.properties.folder) : null);
 
-/* What happened, newest first. A log about many things also says which one each line is about. */
-glop.log = (events, many) => el('ol', { class: 'timeline' }, events.map(e => {
-  const from = many && glop.find(e.links?.[0]);
+/* What happened, newest first, under a heading for each day. A log about many things leads with which one an event is about. In a log of its own that would repeat, so there what happened leads. */
+const day = at => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+glop.log = (events, many) => {
+  const days = new Map();
+  for (const e of events) { const name = day(e.at); days.has(name) ? days.get(name).push(e) : days.set(name, [e]); }
+  return el('div', { class: 'days' }, [...days].map(([name, own]) => el('section', { key: name }, el('h4', {}, name), el('ol', { class: 'timeline' }, own.map(e => happened(e, many))))));
+};
+function happened(e, many) {
+  const from = many && glop.find(e.links?.[0]), about = many && (from?.record.name || e.properties.of), written = e.about || e.files?.length;
+  const what = el('span', { class: 'what' }, e.name), small = [e.properties.by ? el('span', {}, e.properties.by) : null, glop.time(e.at, 'clock')];
   return el('li', { key: e.id, class: e.tone || 'plain' },
-    el('p', { class: 'kicker' }, glop.time(e.at, 'full'), from ? [' · ', el('a', { href: glop.linkTo(from.link) }, from.record.name)] : null, e.properties.by ? ` · ${e.properties.by}` : null),
-    el('strong', {}, e.name), e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null);
-}));
+    el('strong', {}, !about ? e.name : from ? el('a', { href: glop.linkTo(from.link) }, about) : about),
+    about && written ? el('p', {}, what) : null, e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null,
+    el('p', { class: 'quiet' }, about && !written ? what : null, small));
+}
 });

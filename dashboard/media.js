@@ -165,10 +165,8 @@ const shot = m => {
   }));
   return pictures.get(m.sha256);
 };
-/* Brings a model on a card to life while you point at it: it plays its first movement, and turns, pans and zooms like the full viewer. The returned function puts it away. */
-let acting, scrolled = -1000;
-/* A scroll that began on the page keeps scrolling it, even when a model passes under the pointer. So does scrolling out from a model that is already whole. */
-addEventListener('wheel', e => { if (!e.target._zooms?.(e)) scrolled = performance.now(); }, { capture: true, passive: true });
+/* Brings a model on a card to life while you point at it: it plays its first movement and can be turned. The wheel always scrolls the page. The returned function puts it away. */
+let acting;
 function act(m, canvas) {
   let over = false;
   scene(m).then(({ T, model, clips }) => {
@@ -178,11 +176,10 @@ function act(m, canvas) {
     const ball = acting.frame(model, camera), controls = canvas.closest('a') ? null : new T.OrbitControls(camera, canvas); let need = true; // in a list, the whole row is a link
     mixer?.clipAction(clips[0]).play();
     if (controls) {
-      canvas.style.touchAction = ''; controls.target.copy(ball.center); controls.update(); controls.maxDistance = controls.getDistance(); controls.addEventListener('change', () => { need = true; });
-      canvas._zooms = e => { controls.enableZoom = performance.now() - scrolled > 300 && (e.deltaY < 0 || controls.getDistance() < controls.maxDistance * .999); return controls.enableZoom; };
+      canvas.style.touchAction = ''; controls.enableZoom = false; controls.target.copy(ball.center); controls.update(); controls.addEventListener('change', () => { need = true; });
     }
     const step = now => {
-      if (over || !canvas.isConnected) { controls?.dispose(); canvas._zooms = null; canvas.style.touchAction = ''; return throwAway(model); }
+      if (over || !canvas.isConnected) { controls?.dispose(); canvas.style.touchAction = ''; return throwAway(model); }
       requestAnimationFrame(step);
       if (!mixer && !need) return;
       need = false; mixer?.setTime(Math.max(0, now - began) / 1000 % long); acting.s.add(model); small.r.render(acting.s, camera); acting.s.remove(model);
@@ -192,6 +189,16 @@ function act(m, canvas) {
   }).catch(console.error);
   return () => { over = true; };
 }
+
+/* Over a full size model the wheel scrolls the page, until you click or drag the model. From then on it zooms, until you click elsewhere or press Escape. With the whole screen to itself it always zooms. */
+let active = null;
+const activate = scene => { active?.classList.remove('active'); active = scene; active?.classList.add('active'); };
+const sceneAt = e => e.target.closest?.('.scene');
+addEventListener('pointerdown', e => { const at = sceneAt(e); activate(at && (at === active || e.target.nodeName === 'CANVAS') ? at : null); }, true);
+addEventListener('wheel', e => { const at = sceneAt(e); if (at && at !== active && !document.fullscreenElement?.contains(at)) e.stopPropagation(); }, { capture: true, passive: true });
+/* The press that gives the wheel back does nothing else, so a dialog around the model stays open. */
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && active && !e.defaultPrevented) { e.preventDefault(); activate(null); } });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) activate(null); });
 
 /* A model always stands this far above the bottom, clear of the rendering choices, so showing or hiding them never moves it. */
 const ROOM = 48;
@@ -357,7 +364,7 @@ function viewer(node, state) {
     if (!near) hold(); else if (running) run();  // a movement goes on from where it was
   }, { scrollMargin: '300px' });
   eye.observe(node);
-  return { reset, update(s) { if (s.covered) pause(); each(s).forEach((x, i) => stages[i].update(x)); bar.update(s); pair?.draw(); folded(); }, end() { hold(); eye.disconnect(); stages.forEach(s => s.end()); } };
+  return { reset, update(s) { if (s.covered) pause(); each(s).forEach((x, i) => stages[i].update(x)); bar.update(s); pair?.draw(); folded(); }, end() { hold(); eye.disconnect(); if (active === scene) activate(null); stages.forEach(s => s.end()); } };
 }
 
 /* ---------- sound and video ---------- */

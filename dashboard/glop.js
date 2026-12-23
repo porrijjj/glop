@@ -198,7 +198,8 @@ function adder(from) {
     map.set(name(n), { ...how, run, from });
   };
   return Object.freeze({
-    /* { fills: true } gives a view the height of the window whenever it has a row to itself. It scrolls inside. */
+    /* Every view says what you do in it. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one centered column.
+       { fills: true } also gives a view the height of the window whenever it has a row to itself. It scrolls inside. */
     view: put(views, 'view'), widget: put(widgets, 'widget'),
     /* Show a widget in one of core's slots, on records this extension published. */
     fill(slot, n) {
@@ -219,8 +220,11 @@ glop.widget = (name, ctx) => {
   return w ? glop.safe('Widget failed', () => boxed(w.from, w.run(ctx, w.from ? lent : glop))) : glop.broken(`Missing widget: ${name}`);
 };
 glop.slot = (slot, ctx) => (slots.get(slot) || []).filter(s => !s.from || ctx.data?.split('.')[0] === s.from).map(s => glop.widget(s.widget, ctx));
-/* Views with one row of the tab to themselves, all made to fill it. */
-glop.fills = tab => tab.panels.length <= (tab.columns || 1) && tab.panels.every(p => views.get(p.view)?.fills);
+/* How a tab lies in the window, from what its views say. It is for reading when all of them are, and fills the height when they have one row to themselves and all are made to. */
+glop.lies = tab => {
+  const all = tab.panels.map(p => views.get(p.view));
+  return [all.length && all.every(v => v?.kind === 'read') ? 'reading' : null, all.length <= (tab.columns || 1) && all.every(v => v?.fills) ? 'fills' : null].filter(Boolean);
+};
 glop.panel = (panel, page, tab) => {
   const key = `${page}/${tab}/${panel.id}`, v = views.get(panel.view), found = panel.data ? glop.pick(panel) : null;
   let body;
@@ -239,6 +243,10 @@ glop.pages = () => {
   if (!own?.layout) return offered.filter(p => byId.get(p.id) === p);
   return own.layout.map(p => typeof p !== 'string' ? p : byId.get(p) || { id: p, name: p, missing: true, tabs: [] });
 };
+
+/* A browser shows the focus ring again on any key, even around what you clicked, and a click there does not take it away. So the last thing you used decides: a pointer hides it and Tab brings it back. */
+addEventListener('pointerdown', () => { document.documentElement.dataset.pointer = ''; }, true);
+addEventListener('keydown', e => { if (e.key === 'Tab') delete document.documentElement.dataset.pointer; }, true);
 
 /* ---------- drawing the whole thing, and noticing changes ---------- */
 
