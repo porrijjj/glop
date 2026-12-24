@@ -303,7 +303,7 @@ glop.marks = record => {
 glop.look = (def, choice) => def.id === 'status' ? glop.status(choice.name, choice.tone) : !def.names ? glop.pill(choice.name, def.name) : choice.record ? glop.record(choice.record, choice.name)
   : choice.page ? el('a', { class: 'fact', href: '#/' + choice.page }, choice.name) : el('span', { class: 'fact', title: choice.about }, choice.name);
 /* The name of a record wherever something names it, with its face when it has one. It opens the record, and pointing at it shows its card. One that `heads` others starts like the row of a record. */
-glop.record = (link, name, heads) => { const r = glop.find(link)?.record; return r ? el('a', { class: 'fact named-record', href: glop.linkTo(link), 'data-look': link }, heads ? el('span', { inert: true }, glop.picture(r)) : r.face ? glop.face(r) : null, el('span', {}, r.name)) : el('span', { class: 'fact' }, name); };
+glop.record = (link, name, heads) => { const r = glop.find(link)?.record; return r ? el('a', { class: 'fact named-record', href: glop.linkTo(link), 'data-look': link }, heads ? glop.picture(r, true) : r.face ? glop.face(r) : null, el('span', {}, r.name)) : el('span', { class: 'fact' }, name); };
 /* The same for a name people write, such as who wrote a comment. One that isn't on the team is only text. */
 glop.user = name => { const link = glop.once('users', () => new Map((glop.collection('team')?.records || []).map(r => [r.name.toLowerCase(), 'team/' + r.id]))).get(name?.toLowerCase()); return link ? glop.record(link) : name; };
 /* The picture of a user: two letters on their own color. Its shape says what they are, and a screen reader hears that and no letters. */
@@ -389,7 +389,7 @@ glop.progress = (collection, record) => {
 glop.through = (e, to) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
 /* What stands before the name of a record in a row, and in a heading that is a record. Its kind says in kinds.json what that is, and one that has none yet shows the icon of its kind. All take the same room, so names stand under each other. */
 const PICTURES = { face: r => r.face && glop.face(r), cover: r => r.cover && glop.cover(r.cover, 'tiny:' + r.id) };
-glop.picture = r => { const { icon = 'shapes', name = '', picture = 'cover' } = glop.kind(r); return el('div', { class: 'tiny' }, PICTURES[picture](r) || el('span', { class: 'sign', title: name }, glop.icon(icon, name))); };
+glop.picture = (r, inert) => { const { icon = 'shapes', name = '', picture = 'cover' } = glop.kind(r); return el('div', { class: 'tiny', inert }, PICTURES[picture](r) || el('span', { class: 'sign', title: name }, glop.icon(icon, name))); };
 const title = r => el('span', { class: 'name' }, el('span', {}, r.name), glop.marks(r));
 /* Where a row leads: to its record, or for one without a page of its own, such as a stage, to its place in another. That is nowhere while there is nothing to open. */
 const leads = ({ r, link }) => r.opens === undefined ? link : r.opens;
