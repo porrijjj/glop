@@ -362,7 +362,7 @@ def asset_events(area, asset, row, log, notes, judged):
             out.append(instead[n])
             continue
         if r["of"] == activity.CANCELED:
-            out.append(event(row["id"], n, r["at"], "Canceled" if r["to"] else "Taken up again", "moved", r.get("by"), r.get("why"), status=stood(STATUSES, "canceled") if r["to"] else None))
+            out.append(event(row["id"], n, r["at"], "Canceled" if r["to"] else "Resumed", "moved", r.get("by"), r.get("why"), status=stood(STATUSES, "canceled") if r["to"] else None))
             continue
         step = step_name(area, asset, r["of"])
         said = {"moved": r["to"], "updated": "files updated", "added": "added to plan", "removed": "removed from plan"}[what]

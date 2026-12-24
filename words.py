@@ -64,7 +64,7 @@ A - in place of a text reads it from standard input."""),
     "move": ("NAME STATUS [WHY]", "Move a task or epic to another status, or cancel something", """{move} pier-lanterns in-review
 {move} lantern canceled "The boat has its own light." {--by} Iris""", """
 The status of an asset follows from its files and reviews. The only one to set is canceled, when nobody will make it.
-{reopen} takes it up again.
+{reopen} resumes it.
 
   WHY                   The reason, required for canceled. On a task or epic it is saved as a comment
   {--by} NAME             Who decided it. Required for canceled"""),
@@ -134,9 +134,9 @@ ID is the first word of the comment in `glop {show}`.
 ID is the first word of the comment in `glop {show}`.
 
   {--by} NAME             Who writes it. Required"""),
-    "reopen": ("NAME [ID TEXT]", "Open a comment again, or take up a canceled asset", """{reopen} lantern too-wide "Still touches on the left." {--by} Iris
+    "reopen": ("NAME [ID TEXT]", "Open a comment again, or resume a canceled asset", """{reopen} lantern too-wide "Still touches on the left." {--by} Iris
 {reopen} lantern""", """
-With only the NAME of an asset that was canceled, it goes on where it was.
+With only the NAME of an asset that was canceled, it picks up where it left off.
 ID is the first word of the comment in `glop {show} NAME {--all}`, and TEXT says why.
 
   {--by} NAME             Who writes it. Required for a comment"""),
@@ -210,7 +210,7 @@ SAY = {
     "handed": "Revision {revision} by {by}: {files}",
     "last-review": "Last review, {by}, {date}, {verdict}: {text}",
     "canceled": "Canceled by {by}, {date}: {why}",
-    "take-up": "To take it up again: glop {reopen} {id}",
+    "resume": "To resume it: glop {reopen} {id}",
     "choose": "Choose one tag for {group}: {about}",
     "choice": "{id}: {about}",
     "choose-how": "glop {set} {name} --{group} TAG",
@@ -257,7 +257,7 @@ SAY = {
     "unassigned": "{name}: assignee removed",
     "changed": "{name}: {what} changed",
     "canceled-now": "{name} canceled",
-    "reopened": "{name} taken up again",
+    "reopened": "{name} resumed",
     "handed-in": "{name}: {step} handed in, revision {revision}",
     "same-files": "{name}: these files are already handed in at {step}, revision {revision}",
     "left-out": "No longer handed in: {files}",

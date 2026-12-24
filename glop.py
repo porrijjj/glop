@@ -398,7 +398,7 @@ def to_choose(item):
 def show_asset(board, item, all):
     r = item.record
     if gone := r["detail"].get("canceled"):
-        yield [say("canceled", by=gone["by"], date=day(gone["at"]), why=gone["why"]), say("take-up", id=item.id)]
+        yield [say("canceled", by=gone["by"], date=day(gone["at"]), why=gone["why"]), say("resume", id=item.id)]
     if "steps" not in r["detail"]:  # its file breaks a rule, so nobody can say more
         return
     file, own = Path(r["detail"]["file"]), r["detail"]["steps"]
@@ -809,7 +809,7 @@ class Work:
         self.file, self.name = asset_file(self.item), self.item.record["name"]
         self.area, self.asset = skill_of(board, self.item), read_json(self.file)
         if gone := self.item.record["detail"].get("canceled"):
-            raise Invalid("\n".join([say("was-canceled", name=self.name, by=gone["by"], why=gone["why"]), say("take-up", id=self.item.id)]))
+            raise Invalid("\n".join([say("was-canceled", name=self.name, by=gone["by"], why=gone["why"]), say("resume", id=self.item.id)]))
         stands, self.called = {s["id"]: s for s in self.item.record["detail"]["steps"]}, step_names(self.item)
         planned = {key(s): s for s in with_missing(self.area, self.asset)["steps"]}
         stage = pick(stages_of(self.area, self.asset), options["stage"], "no-stage", name=self.name, stage=options["stage"]) if "stage" in options else None
@@ -944,7 +944,7 @@ def asset_file(item):
 def answering(what):
     def answer(board, words, options):
         if what == "reopen" and not words[1:]:
-            return take_up(board, words[0], options)
+            return resume(board, words[0], options)
         if len(words) < 3:
             raise Invalid(say("lacks", command=NAMES[what], word="TEXT"))
         need(what, options, "by")
@@ -959,7 +959,7 @@ def answering(what):
     return answer
 
 
-def take_up(board, text, options):
+def resume(board, text, options):
     """Go on with an asset that was canceled. Its steps stand where they were."""
     item = board.lookup(text)
     if not item.area:
