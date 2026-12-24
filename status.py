@@ -50,7 +50,7 @@ def validator(name):
 def confirm_format(name, value):
     number, wanted = value.get("format") if isinstance(value, dict) else None, validator(name).schema.get("properties", {}).get("format", {}).get("const")
     if wanted and type(number) is int and number != wanted:  # nothing else in it can be judged by this format's rules
-        raise Invalid(f"This {name} is saved in format {number} and this core reads format {wanted}, so update whichever is older.")
+        raise Invalid(f"This {name} file is saved in format {number} and this core reads format {wanted}, so update whichever is older.")
 
 
 def shape(name, value):
@@ -70,6 +70,8 @@ def fits(prop, value):
         return value in [c["id"] for c in prop["choices"]]
     if prop["kind"] == "number":
         return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if prop["kind"] == "share":
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 1
     if prop["kind"] == "date":
         try:
             return isinstance(value, str) and date.fromisoformat(value).isoformat() == value  # as 2026-01-31 only
@@ -158,21 +160,42 @@ def handed_in(step):
     return step.get("files", []) + step.get("attachments", [])
 
 
+def loops(parents):
+    """Every way round that leads from something back to itself, in one pass over {id: the ids it names}. In each, one names the next and the last names the first."""
+    found, done = [], set()
+    for start in parents:
+        path, left = ([start], [iter(parents[start])]) if start not in done else ([], [])
+        while path:
+            to = next(left[-1], None)
+            if to is None:
+                done.add(path.pop())
+                left.pop()
+            elif to in path:
+                found.append(path[path.index(to):])
+            elif to not in done:
+                path.append(to)
+                left.append(iter(parents.get(to, ())))
+    return found
+
+
+def looped(ring):
+    """What to say about the first of a ring of names."""
+    return f"{ring[0]} leads back to itself through {', '.join(ring[1:]) or 'itself'}, so remove the loop."
+
+
 def enclosing(asset):
     """Map each part to itself and everything it is inside, from the inside out. None is the whole asset."""
     parents, out, found = {p["id"]: p.get("parent") for p in asset.get("parts", [])}, {None: [None]}, unique(asset.get("parts", []), "part")
-    for p in asset.get("parts", []):
-        chain, at = [], p["id"]
-        while at in parents and at not in chain:
-            chain.append(at)
-            at = parents[at]
-        if at in chain:
-            found.append(f"Part {p['id']} is inside itself, so correct its parent")
-        elif at is not None:
-            found.append(f"Part {p['id']}: unknown parent {at}")
-        out[p["id"]] = [*chain, None]
+    found += [f"Part {k}: unknown parent {at}" for k, at in parents.items() if at is not None and at not in parents]
+    found += [looped([f"Part {k}" if i == 0 else k for i, k in enumerate(ring[n:] + ring[:n])]) for ring in loops({k: [at] for k, at in parents.items() if at}) for n in range(len(ring))]
     if found:
         raise Invalid("\n".join(dict.fromkeys(found)))
+    for k in parents:
+        chain, at = [], k
+        while at is not None:
+            chain.append(at)
+            at = parents[at]
+        out[k] = [*chain, None]
     return out
 
 
@@ -466,7 +489,7 @@ def file_problems(asset, root, digest=digest):
 
 
 def fork_problems(area, asset):
-    """The files of everything before the split stay exactly as the parent had them. Whether they are still done follows today's rules, like anywhere else."""
+    """The files of everything before the split stay exactly as the origin had them. Whether they are still done follows today's rules, like anywhere else."""
     fork, steps = asset.get("fork"), {key(s): s for s in asset["steps"]}
     if not fork:
         return
@@ -474,9 +497,9 @@ def fork_problems(area, asset):
         yield f"Fork: unknown stage {fork['stage']}"
     for k, files in sorted(fork["inherited"].items()):
         if k not in steps:
-            yield f"{k}: inherited from {fork['parent']['name']}, so put this step back"
+            yield f"{k}: inherited from {fork['origin']['name']}, so put this step back"
         elif fingerprint(steps[k]) != files:
-            yield f"{k}: inherited from {fork['parent']['name']}. Fork again at this stage to edit it."
+            yield f"{k}: inherited from {fork['origin']['name']}. Fork again at this stage to edit it."
 
 
 def before(area, asset, stage):

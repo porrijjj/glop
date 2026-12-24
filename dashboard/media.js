@@ -76,7 +76,7 @@ const absent = (m, why) => { const [sign, says] = ABSENT[why]; return el('div', 
 /* An address can end like a picture and still open a page about it. From here that looks the same as a picture that is gone, so whatever will not load counts as a page from then on. */
 const pages = new Set(), seenAs = m => pages.has(m.src) ? { ...m, kind: 'web-page' } : m;
 /* The icon of each kind of file, which stands in its place until it is there. */
-const SIGNS = { image: 'image', gif: 'image', video: 'play', sound: 'sound', '3d': 'shapes', text: 'details', 'web-video': 'play', 'web-page': 'globe' }, signOf = m => SIGNS[m.kind] || 'file';
+const SIGNS = { image: 'image', gif: 'image', video: 'play', sound: 'sound', '3d': 'shapes', text: 'text', 'web-video': 'play', 'web-page': 'globe' }, signOf = m => SIGNS[m.kind] || 'file';
 /* A canvas with what `from` shows now, at most `most` pixels wide. */
 const copied = (from, w = from.width, h = from.height, most = w) => { const c = el('canvas'), by = Math.min(1, most / w); c.width = w * by; c.height = h * by; if (c.width && c.height) c.getContext('2d').drawImage(from, 0, 0, c.width, c.height); return c; };
 const frame = v => v.readyState > 1 ? copied(v, v.videoWidth, v.videoHeight) : null;
@@ -768,7 +768,7 @@ const NOT = 'Not recorded', LACKING = { author: 'Author', license: 'License', so
 const away = (link, words) => /^https?:/.test(link) ? el('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, words) : words;
 const host = link => { try { return new URL(link).host; } catch { return link; } }, site = link => host(link).replace(/^www\./, '');
 const pairs = rows => el('dl', {}, rows.filter(([, v]) => v != null && v !== '').map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v))));
-const FACTS = { 'file-type': f => glop.pill(TYPES[f.value] || f.value, f.name), choice: f => glop.pill(f.value, f.name), bytes: f => glop.size(f.value), time: f => glop.time(f.value, 'full'), date: f => glop.time(f.value + 'T00:00', 'date'), number: f => f.value.toLocaleString() };
+const FACTS = { 'file-type': f => glop.pill(TYPES[f.value] || f.value, f.name, f.icon), choice: f => glop.pill(f.value, f.name, f.icon), bytes: f => glop.size(f.value), time: f => glop.time(f.value, 'full'), date: f => glop.time(f.value + 'T00:00', 'date'), number: f => f.value.toLocaleString() };
 const origin = e => {
   const terms = e.license, copy = terms?.copy;
   return el('section', {}, el('h5', {}, e.link ? away(e.link, e.name) : e.name), e.from ? el('p', { class: 'soft' }, `From ${e.from.join(', ')}`) : null, pairs([
@@ -880,14 +880,14 @@ const COVER = {
   },
   sound: (node, state) => { const a = new Audio(); a.preload = 'metadata'; return player(node, state, a, { small: true }); },
   '3d': (node, { m }) => {
-    let stop = null, wait, down, left, here = false, shown; const img = el('img', { alt: '' }), broken = watched(img, node, () => m, { small: true }), c = el('canvas', { width: 0, height: 0 }), sign = el('span', { class: 'badge' }, '3D');
+    let stop = null, wait, down, left, here = false, shown; const img = el('img', { alt: '' }), broken = watched(img, node, () => m, { small: true }), c = el('canvas', { width: 0, height: 0 }), sign = el('span', { class: 'badge' }, el('span', {}, '3D'));
     const draw = async () => {
       left?.abort(); const { signal } = left = new AbortController(), own = m;
       try {
         const t = await glop.thumbnail(own, { node, signal }); if (!signal.aborted) put(t);
       } catch (e) { if (!signal.aborted) { broken(true); console.error(e); } }
     };
-    const put = t => { shown = m.sha256; still(); sign.replaceChildren(...t.moves && !heavy(m) ? [icon('play')] : [], '3D'); img.loads(t.src); };
+    const put = t => { shown = m.sha256; still(); sign.replaceChildren(...t.moves && !heavy(m) ? [icon('play')] : [], el('span', {}, '3D')); img.loads(t.src); };
     const still = () => { clearTimeout(wait); stop?.(); stop = null; img.style.visibility = ''; };
     hover(node, () => { clearTimeout(wait); if (!heavy(m)) wait = setTimeout(() => { if (shown === m.sha256) stop ??= act(m, c, () => { if (stop) img.style.visibility = 'hidden'; }); }, 80); }, still);
     /* The picture lies above the card's own link so it can be dragged. A plain click still opens the card, in a new tab if asked. */
@@ -952,7 +952,7 @@ glop.shelf = (files, key, stands) => {
   const open = (m, kind, ...inside) => el('button', { type: 'button', class: kind, 'aria-label': `Open ${m.name}`, onclick: () => glop.open(m.to || glop.fileLink(m)) }, inside);
   const way = m => m.kind === 'nothing' ? null : leaves(m) ? leave(m) : open(m, 'open');
   const tiles = rows => rows.length ? el('div', { class: 'tiles' }, rows.map(m => glop.tile(m, m.key, way(m)))) : null;
-  if (stands) return el('div', { class: 'shelf' }, glop.groups(key, [{ id: 'live', name: 'Working', tone: 'blue' }, ...stands].map(c => ({ ...c, rows: files.filter(m => (m.live ? 'live' : m.status) === c.id) })), tiles));
+  if (stands) return el('div', { class: 'shelf grouped' }, glop.groups(key, [{ id: 'live', name: 'Working', tone: 'blue' }, ...stands].map(c => ({ ...c, rows: files.filter(m => (m.live ? 'live' : m.status) === c.id) })), tiles));
   const rest = files.filter(m => !SEEN.includes(m.kind));
   return el('div', { class: 'shelf' }, tiles(files.filter(m => SEEN.includes(m.kind))),
     rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, m.kind === 'missing' || m.kind === 'unlisted' ? el('span', { class: 'soft' }, m.kind === 'missing' ? `${m.name} is missing` : m.name) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);

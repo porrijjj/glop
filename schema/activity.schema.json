@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Activity: one line of activity.jsonl, kept beside an asset or a board. Written by activity.py",
+  "title": "Activity: one line of activity.jsonl, kept beside an asset or the tasks. Written by activity.py",
   "type": "object",
   "additionalProperties": false,
   "required": ["at", "to"],

@@ -1,13 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Properties: what the tasks of a board, or the files of an area, can say about themselves. Board and area schemas point here.",
+  "title": "Properties: what the tasks of a project, or the files of an area, can say about themselves. The schemas of tasks and areas point here.",
   "type": "array",
   "items": {
     "type": "object", "additionalProperties": false, "required": ["id", "name", "kind"],
     "properties": {
       "id": {"$ref": "#/$defs/id"},
       "name": {"$ref": "#/$defs/text"},
-      "kind": {"enum": ["text", "number", "date", "choice"]},
+      "kind": {"description": "A share is a number from 0 to 1, shown as a bar.", "enum": ["text", "number", "share", "date", "choice"]},
+      "icon": {"$ref": "#/$defs/icon"},
       "choices": {
         "type": "array", "minItems": 1,
         "items": {
@@ -16,9 +17,10 @@
         }
       }
     },
-    "if": {"properties": {"kind": {"const": "choice"}}}, "then": {"required": ["choices"]}, "else": {"not": {"required": ["choices"]}}
+    "if": {"properties": {"kind": {"const": "choice"}}}, "then": {"required": ["choices"]}, "else": {"not": {"anyOf": [{"required": ["choices"]}, {"required": ["icon"]}]}}
   },
   "$defs": {
+    "icon": {"description": "Only for a choice: what its pills and its filter have in common. Without one it gets a plain one.", "enum": ["type", "stage", "requirement", "scope", "tag", "file-type", "flag", "pin", "ruler", "code", "star", "bolt"]},
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
     "text": {"type": "string", "pattern": "\\S"}
   }

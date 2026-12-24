@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Files: what a task, an activity note, a tool or a validation shows. Task and area schemas point here.",
+  "title": "Files: what a task, a comment on one, a tool or a validation shows. Task and area schemas point here.",
   "type": "array",
   "uniqueItems": true,
   "items": {

@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": ["format", "area", "type", "id", "name", "steps"],
   "properties": {
-    "format": {"const": 3},
+    "format": {"const": 4},
     "area": {"$ref": "#/$defs/id"},
     "type": {"description": "One of the area's types. It decides the stages, validations and tools.", "$ref": "#/$defs/id"},
     "tags": {"description": "Any of the area's tags that support this type.", "type": "array", "items": {"$ref": "#/$defs/id"}},
@@ -14,13 +14,13 @@
     "about": {"$ref": "#/$defs/text"},
     "fork": {
       "description": "Where this asset split off from another. Written by fork.py.",
-      "type": "object", "additionalProperties": false, "required": ["parent", "stage", "inherited"],
+      "type": "object", "additionalProperties": false, "required": ["origin", "stage", "inherited"],
       "properties": {
-        "parent": {
+        "origin": {
           "type": "object", "additionalProperties": false, "required": ["id", "name"],
           "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}}
         },
-        "stage": {"description": "The first stage that can differ from the parent.", "$ref": "#/$defs/id"},
+        "stage": {"description": "The first stage that can differ from the origin.", "$ref": "#/$defs/id"},
         "inherited": {
           "description": "A fingerprint of the files of every earlier step, as stage or part.stage. Those files are fixed.",
           "type": "object", "additionalProperties": {"$ref": "#/$defs/hash"}

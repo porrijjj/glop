@@ -33,7 +33,7 @@ def split(area, asset, stage, name, new_id):
         raise Invalid("\n".join(found))
     new = {k: v for k, v in asset.items() if k != "fork"}
     new.update(id=new_id, name=name, fork={
-        "parent": {"id": asset["id"], "name": asset["name"]}, "stage": stage,
+        "origin": {"id": asset["id"], "name": asset["name"]}, "stage": stage,
         "inherited": {k: fingerprint(steps[k]) for k in sorted(fixed)}})
     new["steps"] = [{k: v for k, v in s.items() if k in PLANNED or key(s) in fixed and k != "live"} for s in asset["steps"]]
     return new

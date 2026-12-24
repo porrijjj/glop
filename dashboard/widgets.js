@@ -4,23 +4,34 @@ glop.extend((add, glop) => {
 const { el } = glop;
 
 const ICONS = {
+  filter: 'M4 7h16M7 12h10M10 17h4', arrange: 'M4 7h16M4 12h11M4 17h6',
   board: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z', check: 'm5 12.250 4.5 4.5L19 7.250', shapes: 'm12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
   wrench: 'M14.500 6.770a4 4 0 0 1 5-3l-2.7 2.7 1 2 2 1L22 6.770a4 4 0 0 1-5.500 4.500L8 19.770a2.100 2.100 0 0 1-3-3l8.500-8.500a4 4 0 0 1 1-1.500Z', clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
   folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', sound: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 10.500v3', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   fork: 'M6 8v8M18 8v1a3 3 0 0 1-3 3H9a3 3 0 0 0-3 3M8.500 5.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM20.500 5.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM8.500 18.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0Z',
   refresh: 'M20 11.340a8 8 0 1 0-2.300 6.300M20 5.340v6h-6', search: 'm20 20-4.500-4.500M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z', down: 'm6 9 6 6 6-6', up: 'm6 15 6-6 6 6', table: 'M4 5.250h4M11 5.250h9M4 11.250h4M11 11.250h9M4 17.250h4M11 17.250h9', left: 'm15 6-6 6 6 6', right: 'm9 6 6 6-6 6', close: 'M6 6l12 12M18 6 6 18',
-  play: 'M8 5.500v13l10.500-6.500z', pause: 'M8 5.500v13M16 5.500v13', stop: 'M6.500 6.500h11v11h-11z', details: 'M5 3h14v18H5zM8.500 8h7M8.500 12h7M8.500 16h4', comment: 'M20 5H4v11h4v4l5-4h7z', reset: 'M4 11.340a8 8 0 1 1 2.300 6.300M4 5.340v6h6',
+  play: 'M8 5.500v13l10.500-6.500z', pause: 'M8 5.500v13M16 5.500v13', stop: 'M6.500 6.500h11v11h-11z', text: 'M5 3h14v18H5zM8.500 8h7M8.500 12h7M8.500 16h4', comment: 'M20 5H4v11h4v4l5-4h7z', reset: 'M4 11.340a8 8 0 1 1 2.300 6.300M4 5.340v6h6',
   sliders: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5', shown: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z', hidden: 'M4 4l16 16M9.500 5.900A9 9 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-2.700 3.400M6 7.600A16 16 0 0 0 2.500 12S6 18.500 12 18.500a9 9 0 0 0 4-1', full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', fit: 'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M8 9h8v6H8z', actual: 'M5 8.500 7.500 7v10M16.500 8.500 19 7v10M12 10v.010M12 15v.010',
   globe: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3c5 5.500 5 12.500 0 18M12 3c-5 5.500-5 12.500 0 18',
+  people: 'M12.500 7.500a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0ZM3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M15.500 4.300a3.500 3.500 0 0 1 0 6.400M17.500 14.300c2.100.700 3.500 2.700 3.500 5.200',
+  layers: 'm12 4 9 5-9 5-9-5zM3 14l9 5 9-5', house: 'M3 11.500 12 3.750l9 7.750M5.250 9.750v10.500h13.500V9.750M9.750 20.250v-6h4.500v6', task: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM8.500 12.250l2.500 2.500 4.500-5',
+  person: 'M15.500 8a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0ZM5.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6',
   image: 'M4 5h16v14H4zM4 16.500l5-5 4.500 4.500 2.500-2.500 4 4M15.500 9v.010',
   file: 'M6 3h8l4 4v14H6zM14 3v4h4', info: 'M12 11v5M12 8v.010M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', passed: 'm8.500 12.300 2.500 2.500 4.500-5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', warning: 'M12 10v4M12 17v.010M12 4 3 20h18z', failed: 'M12 8v5M12 16v.010M8.300 3h7.400L21 8.300v7.400L15.700 21H8.300L3 15.700V8.300z', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', list: 'M4 5h16v14H4zM10 5v14M6.500 9h1M6.500 12h1M6.500 15h1', descending: 'M12 5v14M6.500 13.500 12 19l5.500-5.500', ascending: 'M12 19V5M6.500 10.500 12 5l5.500 5.500', target: 'M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5M18.500 12a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
 };
+const draw = (tag, at, ...inside) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) n.setAttribute(k, at[k]); n.append(...inside); return n; };
 glop.icon = (name, label) => {
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  s.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', ICONS[name] || ICONS.grid); s.append(p);
-  return el('span', label ? { class: 'icon', role: 'img', 'aria-label': label } : { class: 'icon', 'aria-hidden': 'true' }, s);
+  return el('span', label ? { class: 'icon', role: 'img', 'aria-label': label } : { class: 'icon', 'aria-hidden': 'true' }, draw('svg', { viewBox: '0 0 24 24' }, draw('path', { d: ICONS[name] || ICONS.grid })));
 };
 glop.icons = Object.keys(ICONS);
+/* The icons for groups of pills, drawn on the 13 pixels they are shown at, so every line is one of them. A property says which is its own. The PLAIN ones go to those that say none. */
+const GROUP_ICONS = {
+  type: 'M6.500 1.500 9 5.500H4zM1.500 7.500h4v4h-4zM11.500 9.500a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z', stage: 'M1.500 10.500h3v-4h4v-4h3', requirement: 'M6.500 2.500v8M3 4.500l7 4M10 4.500l-7 4', scope: 'M5.500 2.500v5h5a5 5 0 1 1-5-5ZM8.500 1.500a3 3 0 0 1 3 3h-3z',
+  tag: 'M1.500 1.500h5l5 5-5 5-5-5zM4 3.990v.020', 'file-type': 'M1.500 2.500h10v8h-10zM1.500 9l3-3 3 3 2-2 2 2',
+  flag: 'M3.500 11.500v-10h7l-2 2.500 2 2.500h-7', pin: 'M6.500 11.500s4-3.500 4-6a4 4 0 0 0-8 0c0 2.500 4 6 4 6ZM6.500 5.490v.020', ruler: 'M1.500 4.500h10v4h-10zM4.500 4.500v2M6.500 4.500v2M8.500 4.500v2', code: 'M4.500 3.500l-3 3 3 3M8.500 3.500l3 3-3 3', star: 'M6.500 1.500 8 4.800l3.500.400L8.900 7.600l.700 3.600-3.100-1.800-3.100 1.800.700-3.600L1.500 5.200 5 4.800z', bolt: 'M7.500 1.500l-5 6h4l-1 4 5-6h-4z',
+  diamond: 'M6.500 1.500l5 5-5 5-5-5z', hash: 'M4.500 2.500v8M8.500 2.500v8M2.500 4.500h8M2.500 8.500h8', drop: 'M6.500 1.500S3 5.100 3 7.700a3.500 3.500 0 0 0 7 0c0-2.600-3.500-6.200-3.500-6.200Z', wave: 'M1.500 5c1.700-2 3.300 1.500 5 0s3.300-1.500 5 0M1.500 9c1.700-2 3.300 1.500 5 0s3.300-1.500 5 0',
+}, PLAIN = ['diamond', 'hash', 'drop', 'wave'];
+glop.groupIcons = Object.keys(GROUP_ICONS);
 /* How large one pixel of the screen is here, which follows its scale and the zoom of the browser. */
 const pixel = () => document.documentElement.style.setProperty('--pixel', 1 / devicePixelRatio + 'px');
 pixel(); addEventListener('resize', pixel);
@@ -47,14 +58,14 @@ glop.edge.kept = (names, at) => names.map(name => [name, sized(name, at)]).filte
 /* The way back, an arrow that says where to when you point at it. `to` is an address or what to do. */
 glop.back = (name, to) => { const says = name ? `Back to ${name}` : 'Back', does = typeof to === 'function'; return el(does ? 'button' : 'a', { key: 'back', class: 'button plain back', ...does ? { type: 'button', onclick: to } : { href: to }, title: says, 'aria-label': says }, glop.icon('left')); };
 
-/* A name that opens what is known about it, with an icon for that right beside it. Another click puts it away. `opens` tells it from other buttons, `what` it opens is in words, `of` says whose when there are several, and `marks` are those of its record. */
-glop.naming = (name, { opens, icon, what, of, on, run, marks = [] }) => {
+/* A name that opens what is known about it, with an icon for that right beside it. Another click puts it away. `opens` tells it from other buttons, `what` it opens is in words and `of` says whose when there are several. */
+glop.naming = (name, { opens, icon, what, of, on, run }) => {
   const does = (on ? 'close ' : '') + what, says = does[0].toUpperCase() + does.slice(1);
-  return el('button', { key: opens, type: 'button', class: 'plain naming', 'data-opens': opens, 'aria-pressed': String(!!on), title: of ? `${says} for ${of}` : says, 'aria-label': [name, does, ...marks.filter(Boolean).map(m => m.title)].join(', '), onclick: run }, el('strong', {}, name), glop.icon(icon), marks);
+  return el('button', { key: opens, type: 'button', class: 'plain naming', 'data-opens': opens, 'aria-pressed': String(!!on), title: of ? `${says} for ${of}` : says, 'aria-label': `${name}, ${does}`, onclick: run }, el('strong', {}, name), glop.icon(icon));
 };
 
 /* Words cut short with "…" are there in full when you point at them, whatever draws them. It is found out only while the pointer moves, so drawing and resizing do nothing for it.
-   The link of a row or a card lies over all of it, so what counts is what lies under the pointer there, and what the pointer touches gets the words. */
+   The link of a card lies over all of it, so what counts is what lies under the pointer there, and what the pointer touches gets the words. */
 let told = null;
 addEventListener('pointermove', e => {
   if (e.buttons) return;
@@ -63,35 +74,62 @@ addEventListener('pointermove', e => {
   if (cut && !told && !on.title && !on.closest('[title]')?.title.includes(words)) { on.title = words; told = { on, words }; }
 }, { passive: true });
 
-/* A button and the menu it opens, for every list to choose from. The button says `says`, and keeps the width of the longest of `all` it could say. Escape or a click outside puts the menu away. */
-const menu = (id, label, says, all, off, rows) => {
-  const walk = e => {
-    const rows = [...e.currentTarget.querySelectorAll('button')], at = rows.indexOf(document.activeElement), to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[e.key];
-    if (e.key === 'Tab') e.currentTarget.hidePopover();
-    else if (to != null) { e.preventDefault(); rows.at(to % rows.length).focus(); }
-    else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey) [...rows.slice(at + 1), ...rows].find(r => r.innerText.toLowerCase().startsWith(e.key.toLowerCase()))?.focus();
-  };
-  return el('span', { key: id, class: 'chooser', 'data-choices': all.join('\n') },
-    el('button', { type: 'button', class: 'pick', 'aria-label': says === label ? label : `${label}: ${says}`, 'aria-haspopup': 'menu', popovertarget: id, disabled: off, onkeydown: e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); document.getElementById(id).showPopover({ source: e.currentTarget }); } } }, el('span', {}, says), glop.icon('down')),
-    el('div', { id, class: 'picks', popover: 'auto', role: 'menu', 'aria-label': label, onkeydown: walk, ontoggle: e => { if (e.newState === 'open') (e.currentTarget.querySelector('[aria-checked=true]') || e.currentTarget.firstChild).focus(); } }, rows));
+/* What opens from a button: a list to choose from, walked with the arrows, their letters, Home and End. Left goes back to the row that opened it, and Escape or a click outside puts it away. `rows` are made by `choice`, or open a list of their own, see glop.within. */
+const walk = e => {
+  e.stopPropagation();  // so the list around this one stays where it is
+  const list = e.currentTarget, rows = [...list.querySelectorAll('button')].filter(b => b.closest('.picks') === list), at = rows.indexOf(document.activeElement), to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[e.key];
+  if (e.key === 'Tab') document.querySelectorAll('.picks:popover-open').forEach(n => n.hidePopover());
+  else if (to != null) { e.preventDefault(); rows.at(to % rows.length).focus(); }
+  else if (e.key === 'ArrowLeft' && list.parentNode.closest('.picks')) { e.preventDefault(); list.hidePopover(); }
+  else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey) [...rows.slice(at + 1), ...rows].find(r => r.innerText.toLowerCase().startsWith(e.key.toLowerCase()))?.focus();
 };
-const choice = (key, role, checked, run, ...inside) => el('button', { key, type: 'button', role, tabindex: -1, 'aria-checked': checked == null ? null : String(checked), onclick: run }, inside, checked ? glop.icon('check') : null);
-/* A filter: tick any of `options`, and the menu stays open. `every` is what it says without a tick, `kinds` names several of them, and `picked` holds the ids of the ticked ones, which `set` changes. A group is only a shortcut: it ticks its choices in place of what was ticked. `names` are all it could ever say. */
-glop.picks = ({ id, label, every, kinds, options, groups = [], picked, set, names, off }) => {
-  const on = options.filter(o => picked.includes(o.id)), group = groups.find(g => g.choices.length === picked.length && g.choices.every(c => picked.includes(c)));
-  const says = !picked.length ? every : group ? group.name : on.length === 1 ? on[0].name : `${on.length} ${kinds}`;
-  return menu(id, label, says, [every, ...names, ...groups.map(g => g.name), `${options.length} ${kinds}`], off, [
-    choice('all', 'menuitemcheckbox', !picked.length, () => set(() => []), el('span', {}, every)),
-    groups.map(g => choice('group:' + g.id, 'menuitem', null, () => set(() => g.choices), el('span', {}, g.name), el('span', { class: 'dots' }, g.tones.map(t => el('i', { class: 'status ' + t }))))),
-    groups.length ? el('hr', { key: 'line' }) : null,
-    options.map(o => choice('choice:' + o.id, 'menuitemcheckbox', picked.includes(o.id), () => set(now => now.includes(o.id) ? now.filter(id => id !== o.id) : [...now, o.id]), el('span', { class: o.tone ? 'status ' + o.tone : null }, o.name)))]);
+const list = (id, label, rows) => el('div', { id, class: 'picks', popover: 'auto', role: 'menu', 'aria-label': label, onkeydown: walk, ontoggle: e => { if (e.newState === 'open') (e.currentTarget.querySelector(':scope > [aria-checked=true]') || e.currentTarget.querySelector('button')).focus(); } }, rows);
+const opens = (id, ...keys) => ({ type: 'button', 'aria-haspopup': 'menu', popovertarget: id, onkeydown: e => { if (keys.includes(e.key)) { e.preventDefault(); e.stopPropagation(); document.getElementById(id).showPopover({ source: e.currentTarget }); } } });
+const choice = (key, role, checked, run, ...inside) => el('button', { key, type: 'button', role, tabindex: -1, 'aria-checked': checked == null ? null : String(checked), onclick: run }, inside), line = key => el('hr', { key });
+/* A button of any look with its menu. `props` are the button's own. */
+glop.menu = (id, label, props, face, rows) => el('span', { key: id, class: 'opener' }, el('button', { 'aria-label': label, ...props, ...opens(id, 'ArrowDown', 'ArrowUp') }, face), list(id, label, rows));
+/* A row of a menu that opens a menu of its own beside it. It says what is chosen in there. */
+glop.within = (id, name, says, rows, sign) => el('span', { key: id, class: 'opener deeper' }, el('button', { role: 'menuitem', tabindex: -1, ...opens(id, 'ArrowRight') }, sign, el('span', {}, name), el('span', { class: 'chosen' }, says), glop.icon('right')), list(id, name, rows));
+/* The rows of a filter: tick any of `options`, and the menu stays open. `every` is the first, for no tick at all. `picked` holds the ids of the ticked ones, which `set` changes. A group is only a shortcut: it ticks its choices in place of what was ticked. */
+glop.ticks = ({ every, options, groups = [], picked, set }) => [
+  choice('all', 'menuitemcheckbox', !picked.length, () => set(() => []), el('span', {}, every)), line('first'),
+  groups.map(g => choice('group:' + g.id, 'menuitem', null, () => set(() => g.choices), el('span', {}, g.name), el('span', { class: 'dots' }, g.tones.map(t => el('i', { class: 'status ' + t }))))),
+  groups.length ? line('groups') : null,
+  options.map(o => choice('choice:' + o.id, 'menuitemcheckbox', picked.includes(o.id), () => set(now => now.includes(o.id) ? now.filter(id => id !== o.id) : [...now, o.id]), el('span', { class: o.tone ? 'status ' + o.tone : null }, o.name)))];
+/* What ticks come to in a few words: the name of a group, one or two names, or the first and how many more. */
+glop.ticked = ({ options, groups = [], picked }) => {
+  const on = options.filter(o => picked.includes(o.id)).map(o => o.name), group = groups.find(g => g.choices.length === picked.length && g.choices.every(c => picked.includes(c)));
+  return group ? group.name : on.length > 2 ? `${on[0]} and ${on.length - 1} more` : on.join(', ');
 };
-/* Choose exactly one of `options`, each { id, name }, and the menu closes. Without a choice it says its label. `end` is a way to have none again, { name, run }, under a line. */
+/* The icons for some rows, with the room of one where a row has none and another has. */
+glop.signs = all => { const own = all.map(p => glop.iconOf(p)); return own.map(i => i || (own.some(Boolean) ? el('span', { class: 'icon group-icon none' }) : null)); };
+/* The rows to choose exactly one of `options`, each { id, name, sign }, and the menu closes. A choice for none, `none`, comes first. */
+glop.radios = ({ options, picked, set, none }) => {
+  const row = o => choice('choice:' + o.id, 'menuitemradio', o.id === picked, e => { e.currentTarget.closest('.picks').hidePopover(); set(o.id); }, o.sign, el('span', {}, o.name));
+  return [none ? [row(none), line('first')] : null, options.map(row)];
+};
+/* The same as a button of its own, which says what is chosen and keeps the width of the longest it could say. Without a choice it says its label. `end` is a way to have none again, { name, run }. */
 glop.choose = ({ id, label, options, picked, set, end }) => {
-  const done = run => e => { e.currentTarget.parentNode.hidePopover(); run(); };
-  return menu(id, label, options.find(o => o.id === picked)?.name ?? label, [...options.map(o => o.name), ...picked == null || end ? [label] : []], false, [
-    options.map(o => choice('choice:' + o.id, 'menuitemradio', o.id === picked, done(() => set(o.id)), el('span', {}, o.name))),
-    end ? [el('hr', { key: 'line' }), choice('end', 'menuitem', null, done(end.run), el('span', {}, end.name))] : null]);
+  const says = options.find(o => o.id === picked)?.name || label;
+  return el('span', { key: id, class: 'chooser', 'data-choices': [...options.map(o => o.name), ...picked == null || end ? [label] : []].join('\n') },
+    el('button', { class: 'pick', 'aria-label': says === label ? says : `${label}: ${says}`, ...opens(id, 'ArrowDown', 'ArrowUp') }, el('span', {}, says), glop.icon('down')),
+    list(id, label, glop.radios({ options, picked, set: v => v === '' ? end.run() : set(v), none: end && { id: '', name: end.name } })));
+};
+
+/* One row whatever its width. When what it holds needs more room than there is, it gives way step by step, which its styles say: the buttons lose their words, then `fold` hides what is only a shortcut, then the rest gets short. It is found out from the room there is, after each drawing and when the width changes. */
+const FOLDS = 4, folded = new Map(), fold = bar => {
+  const key = bar.dataset.row, says = bar.clientWidth + bar.textContent;
+  if (!bar.clientWidth || bar._says === says && bar.dataset.fold === String(folded.get(key) || 0)) return;
+  let n = 0; bar._says = says;
+  do bar.dataset.fold = n; while (bar.scrollWidth > bar.clientWidth && n++ < FOLDS);
+  n = Math.min(n, FOLDS);
+  if (n !== (folded.get(key) || 0)) { folded.set(key, n); glop.draw(); }
+};
+const rows = new ResizeObserver(all => all.forEach(r => fold(r.target)));
+/* `make` is told how far the row has given way. */
+glop.oneRow = (key, props, make) => {
+  queueMicrotask(() => document.querySelectorAll('[data-row]').forEach(n => { if (!n._seen) { n._seen = true; rows.observe(n); } fold(n); }));
+  return el('div', { key, 'data-row': key, 'data-fold': folded.get(key) || 0, ...props }, make(folded.get(key) || 0));
 };
 
 /* The times of everything that loads, in milliseconds: how long before it says so, how long the ring then stays at least, so it never blinks, and how long one thing takes to fade into the next. */
@@ -171,97 +209,146 @@ const settle = () => document.querySelectorAll('.tabs').forEach(row => {
   if (row._at !== at) { row._at = at; reveal(row); } else ends(row);
 });
 
-/* Every pill belongs to a group, and the group sets its color. A group is a property, known by the name people read, so it looks the same on every page.
-   The first three are on every dashboard and never change. Any other starts at a color made from its name and moves on while that one is taken. With more groups than colors some share one, and the order they choose in keeps those off the same card. A card with more than eight groups has to repeat a color anyway, and in rare layouts a smaller one does too. */
+/* Every pill belongs to a group, and the group sets its color and its icon. A group is a property, known by the name people read, so it looks the same on every page.
+   The first three are on every dashboard and never change. Any other starts at a color made from its name and moves on while that one is taken. With more groups than colors some share one, and the order they choose in keeps those off the same card. A card with more than eight groups has to repeat a color anyway, and in rare layouts a smaller one does too.
+   The icon is the one the property names, and when it names none, or another on the same card has it already, a plain one. */
 const COLORS = ['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime'], ALWAYS = ['stage', 'requirement', 'file type'];
 const turns = group => { const from = [...group].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 0); return COLORS.map((_, i) => COLORS[(from + i) % COLORS.length]); };
 const groups = () => glop.once('groups', () => {
-  const labels = (c, own) => c.properties.filter(p => p.kind === 'choice' && !glop.isStatus(c, p) && (!own || own.has(p.id))).map(p => p.name.toLowerCase());
-  const { boards = [], collections = {} } = glop.feeds.project || {}, all = [...Object.values(glop.feeds).flatMap(f => Object.values(f.collections)), glop.collection('activity')];
-  /* The groups one record can show together. A task only has the properties of its own board. */
-  const together = all.flatMap(c => (c === collections.tasks ? boards.map(b => new Set(['board', ...(b.properties || []).map(p => p.id)])) : [null]).map(own => ({ names: labels(c, own), log: c.type === 'event' })));
-  /* Groups found in the most places choose first, since they have the most others to differ from. A log draws no pills, so its own come last. */
-  const places = name => together.filter(t => !t.log && t.names.includes(name)).length, color = new Map(ALWAYS.map((name, i) => [name, COLORS[i]]));
-  for (const name of [...new Set(together.flatMap(t => t.names))].sort().sort((a, b) => places(b) - places(a)).filter(name => !color.has(name))) {
-    const taken = new Set(color.values()), beside = new Set(together.filter(t => t.names.includes(name)).flatMap(t => t.names).map(o => color.get(o)));
+  const labels = c => c.properties.filter(p => p.kind === 'choice' && p.id !== 'status' && !p.names).map(p => p.name.toLowerCase()), all = [...Object.values(glop.feeds).flatMap(f => Object.values(f.collections)), glop.collection('activity')];
+  /* The groups one record can show together. */
+  const together = all.map(labels);
+  /* Groups found in the most places choose first, since they have the most others to differ from. */
+  const places = name => together.filter(t => t.includes(name)).length, color = new Map(ALWAYS.map((name, i) => [name, COLORS[i]])), icon = new Map(), own = new Map(all.flatMap(c => c.properties).filter(p => p.icon).map(p => [p.name.toLowerCase(), p.icon]));
+  const every = [...new Set(together.flat())].sort().sort((a, b) => places(b) - places(a)), near = name => together.filter(t => t.includes(name)).flat();
+  for (const name of every.toSorted((a, b) => own.has(b) - own.has(a))) {
+    const beside = new Set(near(name).map(o => icon.get(o))), free = i => GROUP_ICONS[i] && !beside.has(i);
+    icon.set(name, [own.get(name), ...PLAIN, ...glop.groupIcons.toReversed()].find(free) || PLAIN[0]);
+  }
+  for (const name of every.filter(name => !color.has(name))) {
+    const taken = new Set(color.values()), beside = new Set(near(name).map(o => color.get(o)));
     color.set(name, turns(name).find(c => !taken.has(c)) || turns(name).find(c => !beside.has(c)) || turns(name)[0]);
   }
-  return color;
+  return { color, icon };
 });
-glop.pill = (text, group) => { const name = String(group).toLowerCase(); return el('span', { class: 'pill ' + (groups().get(name) || turns(name)[0]) }, text); };
-/* Where something stands. Never a pill: pills are labels, and a status is the one thing about a record that moves. An asset says it with its status and a task with its column. Anywhere else a property called that is only a label. */
+/* The icon of a group, by its name. In a pill it says that name, to whoever points at it or has it read out, and beside the name it only repeats. `icon` is for a group no record shows, such as a fact about a file. */
+glop.groupIcon = (group, { icon, says } = {}) => el('span', { class: 'icon group-icon', ...says ? { role: 'img', 'aria-label': group } : { 'aria-hidden': 'true' } }, draw('svg', { viewBox: '0 0 13 13' }, draw('path', { d: GROUP_ICONS[groups().icon.get(String(group).toLowerCase()) || icon] || GROUP_ICONS[PLAIN[0]] })));
+/* The same for a property, and nothing for one that isn't shown as pills. */
+glop.iconOf = p => p.kind === 'choice' && p.id !== 'status' && !p.names ? glop.groupIcon(p.name) : null;
+glop.pill = (text, group, icon) => { const name = String(group).toLowerCase(); return el('span', { class: 'pill ' + (groups().color.get(name) || turns(name)[0]), title: `${group}: ${text}` }, glop.groupIcon(group, { icon, says: true }), text); };
+/* Where something stands. Never a pill: pills are labels, and a status is the one thing about a record that moves. */
 glop.status = (text, tone = 'plain') => el('span', { class: 'status ' + tone }, text);
-/* The heading of anything that opens and closes and stays that way. `inside` is what it holds. With Alt, everything in the same list goes the way this one does, and so does whatever opens and closes inside, seen or not. */
-const ALT = /Mac|iP/.test(navigator.platform) ? 'Option' : 'Alt', folds = n => n?.querySelectorAll ? [n, ...n.querySelectorAll('[aria-expanded]')] : [];
-glop.fold = (key, now, inside, ...face) => {
-  const turn = (e, all) => {
-    if (!all) return glop.remember(key, { open: !now });
-    folds(e.currentTarget.parentNode.parentNode.parentNode).forEach(b => b.onfold?.(!now)); glop.draw();
+/* The arrow of anything that opens and closes and stays that way. A click turns this one, with Alt also everything under it, and with Shift and Alt everything in the view, seen or not. `inside` is what it holds, or a function that turns more than this one: it is told where to, and whether that is the whole view. `name` says what it opens, and `face` is what stands beside the arrow as part of the button, for a heading that has no record to open. */
+const ALT = /Mac|iP/.test(navigator.platform) ? 'Option' : 'Alt', folds = n => n?.querySelectorAll ? [n, ...n.querySelectorAll('[aria-expanded]')] : [], VIEW = '.under, .room, dialog, main';
+glop.fold = (key, now, inside, name, ...face) => {
+  const turn = (e, whole) => {
+    if (!e.altKey) return glop.remember(key, { open: !now });
+    if (typeof inside === 'function') return inside(!now, whole);
+    folds(e.currentTarget.closest(whole ? VIEW : '.group, .finding')).forEach(b => b.onfold?.(!now)); glop.draw();
   };
-  return el('button', { type: 'button', class: 'plain', 'aria-expanded': String(now), title: `${ALT}+click to ${now ? 'close' : 'open'} all`,
-    onfold: to => { glop.remember(key, { open: to }, true); if (!now) [inside].flat(9).flatMap(folds).forEach(b => b.onfold?.(to)); },
-    onclick: e => turn(e, e.altKey), onkeydown: e => { if (e.altKey && (e.key === 'Enter' || e.code === 'Space')) { e.preventDefault(); turn(e, true); } } }, glop.icon('right'), face);
+  const does = now ? 'close' : 'open';
+  return el('button', { type: 'button', class: 'plain fold' + (face.length ? ' wide' : ''), 'aria-expanded': String(now), 'aria-label': name, title: `${ALT}+click to ${does} all under this\nShift+${ALT}+click to ${does} all in this view`,
+    onfold: to => { if (typeof inside === 'function') return inside(to); glop.remember(key, { open: to }, true); if (!now) [inside].flat(9).flatMap(folds).forEach(b => b.onfold?.(to)); },
+    onmousedown: e => { if (e.shiftKey) e.preventDefault(); },  // or the words on the way would be selected
+    onclick: e => turn(e, e.shiftKey), onkeydown: e => { if (e.altKey && (e.key === 'Enter' || e.code === 'Space')) { e.preventDefault(); turn(e, e.shiftKey); } } }, glop.icon('right'), face);
 };
-/* Things that stand the same way, under one heading with how many there are. A click on it closes or opens the group, and it stays that way. */
-glop.group = (key, { name, tone, count, open = true }, ...inside) => {
-  const now = glop.memory(key).open ?? open;
-  return el('section', { key, class: 'group', 'aria-label': name }, el('h3', {}, glop.fold(key, now, inside, glop.status(name, tone), el('span', { class: 'soft' }, String(count)))), now ? el('div', { class: 'inside-group' }, inside) : null);
+/* What a click on a row does, wherever one stands: it opens its record, as its name does, which is the first link in it. Its arrow opens and closes what is under it, and nothing else on the row does. Any other link or button does what it always does, and selecting words is no click. */
+glop.pressed = {
+  onclick: e => {
+    const link = e.currentTarget.querySelector('a'), named = link?.contains(e.target);
+    if (named ? !e.altKey : e.target.closest('a, button') || String(getSelection())) return;
+    e.preventDefault(); glop.through(e, link);  // with Alt a browser would save the page instead
+  },
 };
-/* Several groups, leaving out the empty ones: { id, name, tone, rows, open } each, and `draw` for the rows of one. */
-glop.groups = (key, all, draw) => all.filter(g => g.rows.length).map(g => glop.group(`${key}:${g.id}`, { ...g, count: g.rows.length }, draw(g.rows)));
-const STANDS = { asset: 'status', task: 'column' };
-glop.isStatus = (collection, def) => STANDS[collection?.type] === def.id;
+/* What a heading over some records says: what they have in common and how many there are. One that is a record works like a row, so all of it is one piece that opens the record. */
+glop.heads = ({ link, name, look }, count) => link ? el('span', { class: 'content', ...glop.pressed }, el('a', { class: 'named fact', href: glop.linkTo(link) }, glop.picture(glop.find(link).record, true), el('span', {}, name)), count) : [look, count];
+/* The same with an arrow, wherever they stand under it. One that is a record has the arrow beside it, and any other is one button with it. */
+const heads = (line, fold) => { const says = glop.heads(line, many(line.count)); return fold && !line.link ? fold(says) : [fold ? fold() : el('span', { class: 'leaf' }), says]; };
+/* Things that have something in common, under one heading. The heading is a status, or whatever `look` draws. */
+glop.group = (key, { link, name, tone, look = glop.status(name, tone), count, open = true }, ...inside) => {
+  const can = count > 0, now = can && (glop.memory(key).open ?? open);
+  return el('section', { key, class: 'group', 'aria-label': name }, el('h3', {}, heads({ link, name, look, count }, can && ((...face) => glop.fold(key, now, inside, name, ...face)))), now ? el('div', { class: 'inside-group' }, inside) : null);
+};
+/* Whether a group is there: something has its value, or it is a record that is among them itself. */
+glop.holds = g => g.rows.length > 0 || !!g.itself;
+/* Several groups, leaving out the empty ones: { id, name, tone or look, rows, open } each, and `draw` for the rows of one. */
+glop.groups = (key, all, draw) => all.filter(glop.holds).map(g => glop.group(`${key}:${g.id}`, { ...g, count: g.rows.length }, draw(g.rows, g.id)));
 
-/* "full" adds the year and time zone, for places where the exact moment matters. "clock" leaves out the date, for places under a day's own heading. "date" is only the day, with its year when that is not this one. */
+/* "full" adds the year and time zone, for places where the exact moment matters. "clock" leaves out the date, for places under a day's own heading. "date" is only the day. The year is there when it is not this one. */
 glop.time = (at, how) => {
-  const d = new Date(at), date = how === 'clock' ? {} : { month: 'short', day: 'numeric' }, full = how === 'full' ? { year: 'numeric', timeZoneName: 'short' } : {};
-  if (how === 'date') return el('time', { datetime: at, title: d.toLocaleString() }, d.toLocaleDateString(undefined, { ...date, ...d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' } }));
+  const d = new Date(at), date = how === 'clock' ? {} : { month: 'short', day: 'numeric', ...d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' } }, full = how === 'full' ? { year: 'numeric', timeZoneName: 'short' } : {};
+  if (how === 'date') return el('time', { datetime: at, title: d.toLocaleString() }, d.toLocaleDateString(undefined, date));
   return el('time', { datetime: at, title: d.toLocaleString() }, d.toLocaleString(undefined, { ...date, hour: 'numeric', minute: '2-digit', ...full }));
 };
 glop.clock = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 glop.size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 
-/* What a choice can be. Two boards may use one id for different things, so a task follows its own board. */
-glop.choices = (def, board) => {
-  const b = board && glop.feeds.project?.boards.find(b => b.id === board);
-  return (b && (def.id === 'column' ? b.columns : b.properties?.find(p => p.id === def.id)?.choices)) || def.choices || [];
-};
 /* A record can hold one choice or several. */
-glop.chosen = (def, record) => { const own = [record?.properties[def.id] ?? []].flat(); return glop.choices(def, record?.properties.board).filter(c => own.includes(c.id)); };
+glop.chosen = (def, record) => { if (def.id === 'status') return record.status ? [record.status] : []; const own = [record.properties[def.id] ?? []].flat(); return (def.choices || []).filter(c => own.includes(c.id)); };
 
-/* Where a record stands. The model gives no status when its data has a problem that hides it, and that is all Invalid says. */
-glop.INVALID = { id: 'invalid', name: 'Invalid', tone: 'invalid' };
-glop.hidden = (def, record) => record?.properties[def.id] == null && !!record?.problems?.length;
-const standing = (def, value, record) => {
-  const now = value ? glop.choices(def, record?.properties.board).find(c => c.id === value) || { name: value } : glop.hidden(def, record) ? glop.INVALID : null;
-  return now && glop.status(now.name, now.tone);
+/* The card of a record, beside whatever has its link in `data-look`. That is any name that leads to another record, but no row or heading of its own, which says most of it already. It waits a moment, and closes when you move away or on Escape. It is the usual card, `inert`, so it only shows: a click on the name opens the record. */
+let small = null, soon = 0;
+const over = card => el('div', { class: 'glance', popover: 'manual', role: 'tooltip', inert: true }, card), glance = document.body.appendChild(over());
+const shut = () => { clearTimeout(soon); if (small) { small = null; glance.hidePopover(); glop.morph(glance, over()); } };
+const peek = on => {
+  shut();
+  const { record } = on.isConnected && glop.find(on.dataset.look) || {};
+  if (!record) return;
+  small = on; glance.showPopover(); glop.morph(glance, over(glop.cardOf(on.dataset.look)));
+  /* Below the name, above it where there is more room, and beside it where neither is enough. */
+  const a = on.getBoundingClientRect(), b = glance.getBoundingClientRect(), below = a.bottom + 6 + b.height <= innerHeight - 8, above = a.top - 6 - b.height >= 8, within = (at, size, room) => Math.max(8, Math.min(at, room - size - 8));
+  glance.style.left = `${within(below || above ? a.left : a.right + 6, b.width, innerWidth)}px`; glance.style.top = `${below ? a.bottom + 6 : above ? a.top - 6 - b.height : within(a.top, b.height, innerHeight)}px`;
 };
+const near = e => { const on = e.target.closest?.('[data-look]'); if (on && on === small) return; shut(); if (on && e.pointerType !== 'touch' && (e.type !== 'focusin' || on.matches(':focus-visible'))) soon = setTimeout(peek, 400, on); };
+for (const type of ['pointerover', 'focusin']) addEventListener(type, near, { passive: true });
+for (const type of ['pointerdown', 'scroll', 'hashchange', 'blur']) addEventListener(type, shut, { capture: true, passive: true });
+document.documentElement.addEventListener('pointerleave', shut);
+/* It goes before anything else that Escape closes. */
+addEventListener('keydown', e => { if (e.key === 'Escape' && small) { e.preventDefault(); e.stopImmediatePropagation(); shut(); } }, true);
+
 /* What follows a name wherever it stands: that it is a fork, then that its data has a problem. Each says more when you point at it. */
 glop.marks = record => {
   const [bad, ...more] = record.problems || [], mark = (name, says, kind) => el('span', { class: 'mark ' + kind, title: says }, glop.icon(name, says));
   return [record.detail?.fork ? mark('fork', glop.forked(record), 'fork') : null, bad ? mark('failed', bad.split('\n')[0] + (more.length ? ` (and ${more.length} more)` : ''), 'bad') : null];
 };
+/* How one choice of a property looks wherever it stands: a status has its dot, the name of a thing is plain text, and anything else is a pill. */
+glop.look = (def, choice) => def.id === 'status' ? glop.status(choice.name, choice.tone) : !def.names ? glop.pill(choice.name, def.name) : choice.record ? glop.record(choice.record, choice.name) : el('span', { class: 'fact', title: choice.about }, choice.name);
+/* The name of a record wherever something names it, with its face when it has one. It opens the record, and pointing at it shows its card. One that `heads` others starts like the row of a record. */
+glop.record = (link, name) => { const r = glop.find(link)?.record; return r ? el('a', { class: 'fact named-record', href: glop.linkTo(link), 'data-look': link }, r.face ? glop.face(r) : null, el('span', {}, r.name)) : el('span', { class: 'fact' }, name); };
+/* The same for a name people write, such as who wrote a comment. One that isn't on the team is only text. */
+glop.user = name => { const link = glop.once('users', () => new Map((glop.collection('team')?.records || []).map(r => [r.name.toLowerCase(), 'team/' + r.id]))).get(name?.toLowerCase()); return link ? glop.record(link) : name; };
+/* The picture of a user: two letters on their own color. Its shape says what they are, and a screen reader hears that and no letters. */
+glop.face = r => { const own = sort(r); return el('span', { class: `icon face ${r.face.color}`, role: 'img', 'aria-label': own.name }, draw('svg', { viewBox: '0 0 24 24' }, draw('rect', { width: 24, height: 24, rx: own.shape === 'circle' ? 12 : 6 }), draw('text', { x: 12, y: 12 }, r.face.letters))); };
+const sort = r => glop.typeOf(r).types?.find(t => t.id === r.properties['user-type']) || {};
+/* A property whose value alone doesn't say what it is comes after its name, wherever no heading says that already. */
+glop.named = (def, record) => { const own = [glop.property(def, record)].flat().filter(Boolean); return own.length && (def.names || ['link', 'share', 'number'].includes(def.kind)) ? el('span', { class: 'fact' }, def.name, ' ', own) : own; };
+/* Whether a choice is the record that has it, such as the epic of an epic. */
+const itself = glop.itself = (c, r) => !!c.record && (c.record === r.id || glop.find(c.record)?.record === r);
 /* One property, shown the way its kind calls for. */
-glop.property = (def, value, record, collection) => {
-  if (glop.isStatus(collection, def)) return standing(def, value, record);
+glop.property = (def, record) => {
+  const value = glop.value(record, def.id);
+  if (def.id === 'status') return record.status ? glop.look(def, record.status) : null;
   if (value == null || value === '') return null;
-  if (def.kind === 'choice') { const all = glop.choices(def, record?.properties.board); return [value].flat().map(v => { const c = all.find(c => c.id === v); return glop.pill(c?.name || v, def.name); }); }
-  if (def.kind === 'share') return el('span', { class: 'fact' }, `${Math.round(value * 100)}% ${def.name.toLowerCase()}`);
-  if (def.kind === 'date') return el('span', { class: 'fact' }, def.name + ' ' + new Date(value + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
-  if (def.kind === 'number') return value ? el('span', { class: 'fact' }, `${value.toLocaleString()} ${value === 1 ? glop.one(def.name) : def.name.toLowerCase()}`) : null;
+  /* What leads others is its own value of that property, which goes without saying where the record itself is shown. */
+  if (def.kind === 'choice') { const all = [value].flat().map(v => def.choices?.find(c => c.id === v) || { name: v }).filter(c => !itself(c, record)); return all.length ? all.map(c => glop.look(def, c)) : null; }
+  if (def.kind === 'link') return el('a', { href: value.link, target: '_blank', rel: 'noopener', title: value.link }, value.name);
+  if (def.kind === 'share') return glop.share(value, def.name);
+  if (def.kind === 'date') return el('span', { class: 'fact' }, def.name, ' ', glop.time(value + 'T00:00', 'date'));
+  if (def.kind === 'date-time') return el('span', { class: 'fact' }, def.name, ' ', glop.time(value));
+  if (def.kind === 'number') return value ? el('span', { class: 'fact' }, value.toLocaleString()) : null;
   return el('span', { class: 'fact' }, value);
 };
-const USUAL = { asset: ['status', 'comments'], task: [], event: ['kind'], tool: ['type', 'stages', 'tags'], validation: ['needed', 'on', 'type', 'stages', 'tags'] };
-glop.usual = collection => USUAL[collection.type]?.length ? USUAL[collection.type] : collection.properties.map(p => p.id).filter(id => id !== 'column' && id !== 'board');
+/* A number from 0 to 1 as a bar. Its percent shows when you point at it. It has one neutral color, since colors belong to statuses. */
+glop.share = (value, name) => { const done = Math.round(value * 100); return el('span', { class: 'share', title: `${done}%`, role: 'meter', 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': done, 'aria-valuetext': `${done}%` }, el('i', { style: `--of:${value}` })); };
+/* When a record began and last changed stands at its end on its own, so it is never among the rest. */
+const DATES = ['at', 'created'];
 /* Each on its own row, and only when there is something to say: where it stands and `beside`, such as its stage, its labels, then the rest as quiet text ending with when it last changed. */
 glop.properties = (collection, record, only, at, beside) => {
-  const wanted = (only || glop.usual(collection)).map(id => collection.properties.find(p => p.id === id)).filter(Boolean), kind = p => glop.isStatus(collection, p) ? 'status' : p.kind === 'choice' ? 'label' : 'fact';
-  const all = which => wanted.filter(p => kind(p) === which).flatMap(p => glop.property(p, record.properties[p.id], record, collection)).filter(Boolean), status = all('status'), labels = all('label'), facts = [...all('fact'), ...at ? [glop.time(at)] : []];
-  const rows = [status.length ? el('div', { class: 'standing' }, status, beside ? el('span', { class: 'soft' }, beside) : null) : null, labels.length ? el('div', { class: 'pills' }, labels) : null, facts.length ? el('p', { class: 'quiet' }, facts) : null];
+  const wanted = only.map(id => collection.properties.find(p => p.id === id)).filter(Boolean), kind = p => p.id === 'status' ? 'status' : p.kind === 'choice' && !p.names ? 'label' : 'fact';
+  const all = which => wanted.filter(p => kind(p) === which).flatMap(p => glop.named(p, record)).filter(Boolean), status = all('status'), labels = all('label'), facts = [...all('fact'), ...at ? [glop.time(at)] : []];
+  const rows = [status.length || beside ? el('div', { class: 'standing' }, status, beside ? el('span', { class: 'soft' }, beside) : null) : null, labels.length ? el('div', { class: 'pills' }, labels) : null, facts.length ? el('p', { class: 'quiet' }, facts) : null];
   return rows.some(Boolean) ? el('div', { class: 'properties' }, rows) : null;
 };
-/* Where an open record stands: the same status as on its card, larger, beside what happened to it. */
-glop.stands = (collection, record) => { const def = collection.properties.find(p => glop.isStatus(collection, p)), now = def && glop.property(def, record.properties[def.id], record, collection); return now ? el('div', { class: 'stands' }, now) : null; };
 glop.problems = list => list?.length ? glop.notice('red', el('ul', {}, list.map(p => el('li', {}, p)))) : null;
 
 /* Text with a little formatting. Everything is added as text, so nothing written in a file can run here. */
@@ -306,45 +393,71 @@ glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\
 
 /* The stages of an asset, each with its status in words and that status's color. An optional one nobody has started has neither. */
 glop.stages = (collection, record) => {
-  const all = collection.properties.find(p => glop.isStatus(collection, p))?.choices || [];
+  const all = collection.properties.find(p => p.id === 'status')?.choices || [];
   return (record.detail?.stages || []).map(g => { const now = all.find(c => c.id === g.status); return { ...g, tone: now?.tone || 'none', says: now ? now.name + (g.planned > 1 ? ` · ${g.finished} of ${g.planned} done` : '') : 'Optional · not started' }; });
 };
-/* The same small, one piece for each stage that counts, which an optional one does once it has a step. */
+/* How far a record is, as the strip of its card. An asset has one piece for each stage that counts, which an optional one does once it has a step. Anything else with progress has one bar. */
 glop.progress = (collection, record) => {
   const all = glop.stages(collection, record).filter(g => !g.optional).map(g => [g.tone, `${g.name}: ${g.says}`]);
-  return all.length ? el('div', { class: 'mini', role: 'img', 'aria-label': all.map(([, says]) => says).join(', ') }, all.map(([tone, says]) => el('i', { class: tone, title: says }))) : null;
+  if (all.length) return el('div', { class: 'mini', role: 'img', 'aria-label': all.map(([, says]) => says).join(', ') }, all.map(([tone, says]) => el('i', { class: tone, title: says })));
+  const done = collection.properties.find(p => p.id === 'progress'), value = done && glop.value(record, 'progress');
+  return value == null ? null : glop.share(value, done.name);
 };
 /* A record is drawn as a card, a list row or a table row. A list shows the open one beside it, and anywhere else it opens over the page. */
 /* A click on one thing that counts as a click on another, in a new tab if asked. */
-glop.through = (e, to) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
-const tiny = r => el('div', { class: 'tiny' }, r.cover ? glop.cover(r.cover, 'tiny:' + r.id) : el('div', { class: 'thumb' }, glop.icon('shapes')));
+glop.through = (e, to, altKey = false) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
+/* What stands before the name of a record in a row, in Activity and in a heading that is a record. It is `inert` where it only shows, see style.css. Its type says in types.json what that is, and one that has none yet shows the icon of its type. All in one view take the same room, so names stand under each other. */
+const PICTURES = { face: r => r.face && glop.face(r), cover: r => r.cover && glop.cover(r.cover, 'tiny:' + r.id) };
+glop.picture = (r, inert) => { const { icon = 'shapes', name = '', picture = 'cover' } = glop.typeOf(r); return el('div', { class: 'tiny', inert }, PICTURES[picture](r) || el('span', { class: 'sign', title: name }, glop.icon(icon, name))); };
+/* How much room that is in a list or a table: as wide as the widest picture among its records and those that head them, also the ones under a closed arrow. */
+const WIDE = { cover: 36, face: 28 };
+glop.pictured = ({ rows }, lines) => `--picture: ${[...rows, ...lines.map(l => l.r).filter(Boolean)].reduce((most, r) => { const { picture = 'cover' } = glop.typeOf(r); return Math.max(most, r[picture] ? WIDE[picture] : 0); }, 16)}px`;
 const title = r => el('span', { class: 'name' }, el('span', {}, r.name), glop.marks(r));
-/* In both kinds of row the small picture of a sound plays it, and anywhere else opens the record. `value` is what the list is sorted by. */
-glop.listRow = (ctx, r, on, value) => el('li', { key: r.id }, ctx.pictured ? tiny(r) : null, el('a', { class: 'named', href: glop.address({ ...glop.place(), on: r.id }), 'aria-current': on ? 'true' : null }, title(r), glop.properties(ctx.collection, r, [STANDS[ctx.collection.type]])), value ? el('span', { class: 'value' }, value) : null);
-glop.tableRow = (ctx, r, columns) => el('tr', { key: r.id, onclick: e => { if (!e.target.closest('a, button')) glop.through(e, e.currentTarget.querySelector('a')); } }, columns.map(c => c.id === 'name'
-  ? el('th', { scope: 'row' }, el('div', {}, ctx.pictured ? tiny(r) : null, el('a', { href: glop.linkTo(`${ctx.data}/${r.id}`) }, title(r)))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
-/* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. */
-glop.card = (ctx, record) => {
-  const { data, collection, tab = {} } = ctx, how = tab.card || {}, link = `${data}/${record.id}`, inner = { ...ctx, record };
-  const cover = how.cover !== false && record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(collection, record), stage = record.detail?.stages && collection.properties.find(p => p.id === 'stage');
-  return el('article', { key: link, class: 'card' + (record.problems?.length ? ' bad' : '') },
-    el('h3', {}, el('a', { href: glop.linkTo(link) }, record.name, glop.marks(record))),
-    how.about !== false && record.about ? el('p', { class: 'about' }, glop.plain(record.about)) : null,
-    record.problems?.length ? el('p', { class: 'about red-text' }, record.problems[0]) : null,
-    cover || progress ? el('div', { class: 'cover' }, cover, progress) : null,
-    (how.body || []).map(p => glop.widget(p, inner)), glop.slot('card', inner),
-    glop.foot(glop.properties(collection, record, how.properties, record.at, stage && glop.chosen(stage, record)[0]?.name)));
+/* What a row of the list is beside: the open record, chosen in the address. */
+const beside = to => { const [on, more] = to.split('?'); return glop.address({ ...glop.place(), step: null, sub: null, ...Object.fromEntries(new URLSearchParams(more)), on }); };
+const row = (tag, { path, depth, open, look }, ...inside) => el(tag, { key: path, class: look ? 'nested heading' : open === undefined ? null : 'nested', style: depth ? `--depth:${depth}` : null, ...look ? {} : glop.pressed }, inside);
+/* A value that isn't a record, which has nothing to open but what is under it. */
+const heading = line => heads(line, (...face) => glop.fold(line.fold, line.open, line.turn, line.name, ...face)), many = count => count ? el('span', { class: 'soft' }, String(count)) : null;
+/* One row of a list or a table, from glop.lines. In both the small picture of a sound plays it. Everything after the arrow is its `content`. `value` is what the list is sorted by, which ends the second line. */
+glop.listRow = (ctx, line, on, value) => {
+  if (line.look) return row('li', line, heading(line));
+  const { r, link } = line, named = el('a', { class: 'named', href: beside(line.on), 'aria-current': on ? 'true' : null }, title(r));
+  return row('li', line, glop.lead(ctx, line), el('div', { class: 'content' }, glop.picture(r), el('div', { class: 'entry' }, el('div', { class: 'titled' }, named, many(line.count)), r.status || value ? el('div', { class: 'second' }, r.status ? glop.status(r.status.name, r.status.tone) : null, value ? el('span', { class: 'value' }, value) : null) : null)));
 };
+glop.tableRow = (ctx, line, columns) => {
+  if (line.look) return row('tr', line, el('th', { scope: 'row', colspan: columns.length }, el('div', {}, heading(line))));
+  const { r, link } = line;
+  return row('tr', line, columns.map(c => c.id === 'name'
+    ? el('th', { scope: 'row' }, el('div', {}, glop.lead(ctx, line), el('div', { class: 'content' }, glop.picture(r), el('a', { class: 'named', href: glop.linkTo(link) }, title(r)), many(line.count)))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
+};
+/* What stands left of the title of a record, on its card and where it is open: the icon of its type, or the picture of a user. */
+glop.typeIcon = r => { const { icon, name } = glop.typeOf(r); return r.face ? glop.face(r) : icon ? el('span', { class: 'of', title: name }, glop.icon(icon, name)) : null; };
+/* A card reads top to bottom by how much it matters: the icon of its type and its name, words, its middle, anything added, then the small facts. The middle is its picture and how far it is, or what a user has on their hands. What it holds comes from its collection, so it is the same wherever it stands. */
+glop.card = (ctx, r) => {
+  const { name: data, collection, record, link } = glop.origin(ctx, r), inner = { ...ctx, data, collection, record };
+  const shown = collection.shows || collection.properties.map(p => p.id), stage = shown.includes('stage') && collection.properties.find(p => p.id === 'stage');
+  const middle = record.cover ? glop.cover(record.cover, link) : record.works?.length ? working(record.works) : null, progress = glop.progress(collection, record), to = e => glop.through(e, e.currentTarget.closest('.card').querySelector('h3 a'));
+  return el('article', { key: link, class: 'card' + (record.problems?.length ? ' bad' : '') },
+    el('h3', glop.pressed, glop.typeIcon(record), el('a', { href: glop.linkTo(link) }, record.name, glop.marks(record))),
+    record.about ? el('p', { class: 'about' }, glop.plain(record.about)) : null,
+    record.problems?.length ? el('p', { class: 'about red-text' }, record.problems[0]) : null,
+    middle || progress ? el('div', { class: 'middle' }, middle, progress ? el('div', { class: 'track', onclick: to }, progress) : null) : null, glop.slot('card', inner),
+    glop.foot(glop.properties(collection, record, shown.filter(id => !['stage', 'progress', ...DATES].includes(id)), shown.includes('at') && record.at, stage && glop.chosen(stage, record)[0]?.name)));
+};
+/* What a user has on their hands, the first few by name, one on each line. */
+const FEW = 3, working = links => {
+  const all = links.map(l => glop.find(l)).filter(Boolean), more = all.length - FEW;
+  return el('div', { class: 'works' }, el('ul', {}, all.slice(0, FEW).map(({ link, record: r }) => el('li', {}, el('a', { class: 'fact', href: glop.linkTo(link), 'data-look': link }, glop.status(r.name, r.status.tone)), ` · ${r.status.name}`))), more > 0 ? el('p', {}, `${more} more`) : null);
+};
+/* The card of a record by its link, the same as in any grid. */
+glop.cardOf = link => { const f = glop.find(link); return f ? glop.card({ data: f.name, collection: f.collection }, f.record) : glop.lost(link); };
 /* In the place of a card, for an asset that something points to and the project does not have. */
-glop.lost = link => el('article', { key: link, class: 'card lost' }, el('h3', {}, link.replace('.assets/', '.')), el('div', { class: 'cover' }, glop.cover({ kind: 'no-asset' }, link)));
+glop.lost = link => el('article', { key: link, class: 'card lost' }, el('h3', {}, link.replace('.assets/', '.')), el('div', { class: 'middle' }, glop.cover({ kind: 'no-asset' }, link)));
 /* Pills and dates, always together and always last. */
 glop.foot = (...rows) => rows.some(Boolean) ? el('div', { class: 'foot' }, rows) : null;
-glop.forked = record => `Forked from ${record.detail.fork.parent.name} at ${record.detail.fork.stageName}`;
+glop.forked = record => `Forked from ${record.detail.fork.origin.name} at ${record.detail.fork.stageName}`;
 
-/* Widgets a layout can add to a card by name. */
-add.widget('activity', ({ record }) => record.activity?.length ? el('p', { class: 'latest' }, glop.icon('clock'), record.activity[0].name) : null);
-
-/* What happened, newest first, under a heading for each day. A log about many things leads with which one an event is about. In a log of its own that would repeat, so there what happened leads. */
+/* What happened, newest first, under a heading for each day. A log about `many` things, which is their collection, leads with the picture of the one an event is about, which is one link with its name, and all words stand beside it: its name, what happened, then anything longer. In a log of its own that would repeat, so there who wrote something leads, and anything else is one quiet line. The dot has the color of where the thing stood then, and says so when you point at it. */
 const day = at => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 glop.timeline = (events, many) => {
   const days = new Map();
@@ -352,11 +465,13 @@ glop.timeline = (events, many) => {
   return el('div', { class: 'days' }, [...days].map(([name, own]) => el('section', { key: name }, el('h4', {}, name), el('ol', { class: 'timeline' }, own.map(e => happened(e, many))))));
 };
 function happened(e, many) {
-  const from = many && glop.find(e.links?.[0]), about = many && (from?.record.name || e.properties.of), written = e.about || e.files?.length;
-  const what = el('span', { class: 'what' }, e.name), small = [e.properties.by ? el('span', {}, e.properties.by) : null, glop.time(e.at, 'clock')];
-  return el('li', { key: e.id, class: e.tone || 'plain' },
-    el('strong', {}, !about ? e.name : from ? el('a', { href: glop.linkTo(from.link) }, about) : about),
-    about && written ? el('p', {}, what) : null, e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null,
-    el('p', { class: 'quiet' }, about && !written ? what : null, small));
+  const from = many && glop.find(e.mentions?.[0]), about = many && (from?.record.name || e.properties.of), written = e.about || e.files?.length, { by } = e.properties;
+  /* Whoever it was given to is named at its end. */
+  const whom = glop.find(e.whom)?.record, what = el('span', { class: 'what' }, whom && e.name.endsWith(whom.name) ? [e.name.slice(0, -whom.name.length), glop.record(e.whom)] : e.name), where = many ? many.properties.filter(p => p.id === 'area').map(p => glop.property(p, e)) : [], who = by && (many || !written) ? el('span', {}, glop.user(by)) : null;
+  return el('li', { key: e.id, class: e.tone || 'plain' }, el('i', { title: e.status?.name, role: e.status ? 'img' : null, 'aria-label': e.status?.name }), el('div', { class: many ? 'about' : null },
+    many ? el('strong', {}, from ? el('a', { href: glop.linkTo(from.link), 'data-look': from.link }, glop.picture(from.record, true), el('span', {}, about)) : about) : written ? el('strong', {}, by ? glop.user(by) : e.name) : null,
+    many && written ? el('p', {}, what) : null, e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null,
+    el('p', { class: 'quiet' }, many && written || !many && written && !by ? null : what, who, where, glop.time(e.at, 'clock'),
+      e.remove ? [glop.status('Not sent', 'amber'), el('button', { type: 'button', class: 'link', onclick: e.remove }, 'Remove')] : null)));
 }
 });

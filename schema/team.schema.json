@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Team: the people and agents who work on a project, in team.json beside its dashboard.json. A task's assignee is one of them",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "team"],
+  "properties": {
+    "format": {"const": 2},
+    "team": {
+      "description": "In the order the dashboard shows them.",
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "type", "about"],
+        "properties": {
+          "id": {"description": "What files call them, such as an assignee. It stays when their name changes.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "name": {"description": "A role or name the project uses. Names must be unique regardless of capitalization, spaces or hyphens.", "$ref": "#/$defs/text"},
+          "type": {"enum": ["person", "agent"]},
+          "manager": {"description": "The user who manages them, by ID.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "color": {"description": "The color of their picture. Without one the dashboard picks one, always the same for them.", "enum": ["violet", "teal", "pink", "olive", "orchid", "cyan", "indigo", "lime"]},
+          "about": {"description": "What they do, in one line.", "$ref": "#/$defs/text"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"}
+  }
+}
