@@ -470,7 +470,7 @@ def team_collection(team, tasks, under, refused):
         rows.append({"id": m["id"], "kind": "member", "name": m["name"], "about": m["about"], "problems": refused.get(at, []), "face": face(m), "works": doing.get(at, []),
                      "properties": {"is": m["is"], **({"lead": m["lead"]} if "lead" in under.get(at, {}) else {})}})
     return {"name": "Team", "records": rows, "properties": [
-        prop("Person or agent", "choice", nesting.KIND["member"]["sorts"], id="is", icon="member", all="People and agents"), prop("Led by", "choice", members(team), id="lead", names=True)]}
+        prop("Type", "choice", nesting.KIND["member"]["sorts"], id="is", icon="type"), prop("Led by", "choice", members(team), id="lead", names=True)]}
 
 
 def members(team):

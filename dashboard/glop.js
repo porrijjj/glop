@@ -262,17 +262,18 @@ function joinLogs() {
   records.sort((a, b) => a.at < b.at ? 1 : -1);
   return { name: 'Activity', properties: [...properties.values()], records };
 }
-/* Everything that can sit under something, as it is, with one set of properties: every epic, task, asset, stage and member. A tab says which `kinds` it starts from. Areas and boards can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. One that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. `has` is what a record could say, also when it says nothing. */
+/* Everything that can sit under something, as it is, with one set of properties: every epic, task, asset, stage and member. A tab says which `kinds` it starts from. Areas and boards can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. The team's own stay apart from theirs, since the type of a member is not one an asset can have. One that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. `has` is what a record could say, also when it says nothing. */
 function joinWork() {
   const low = s => s.toLowerCase(), goes = c => c.record || low(c.name), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), { boards = [], collections } = feeds.project || {}, tasks = collections?.tasks;
   const whole = (data, c, source) => c ? [{ data, source, properties: c.properties, rows: c.records }] : [];
   const own = [...areas.flatMap(([id, f]) => whole(`${id}.assets`, f.collections.assets, id)),
     ...boards.map(b => ({ data: 'tasks', source: `tasks/${b.id}`, properties: tasks.properties.filter(p => p.id !== 'board').map(p => p.id === 'status' ? b.status : p.choices ? { ...p, choices: glop.choices(p, b.id) } : p), rows: tasks.records.filter(r => r.properties.board === b.id) })), ...areas.flatMap(([id, f]) => whole(`${id}.stages`, f.collections.stages, id)), ...whole('team', collections?.team)];
-  const all = [sources(areas.map(([id, f]) => ({ id, name: f.name })), boards)], same = p => all.find(o => o.kind === p.kind && low(o.name) === low(p.name)), dated = p => p.id === 'at' || p.id === 'created';
-  for (const { properties } of own) {
+  const all = [sources(areas.map(([id, f]) => ({ id, name: f.name })), boards)], team = new Set(), same = (p, source) => all.find(o => o.kind === p.kind && low(o.name) === low(p.name) && team.has(o) === !source), dated = p => p.id === 'at' || p.id === 'created';
+  for (const { source, properties } of own) {
     const types = properties.find(p => p.id === 'type')?.choices || [];
     for (const p of properties) {
-      const to = same(p) || all[all.push({ ...p, id: all.some(o => o.id === p.id) ? `${p.id}-${all.length}` : p.id, ...p.choices ? { choices: [] } : {}, ...p.groups ? { groups: [] } : {} }) - 1];
+      const to = same(p, source) || all[all.push({ ...p, id: all.some(o => o.id === p.id) ? `${p.id}-${all.length}` : p.id, ...p.choices ? { choices: [] } : {}, ...p.groups ? { groups: [] } : {} }) - 1];
+      if (!source) team.add(to);
       for (const c of p.choices || []) {
         const id = goes(c), had = to.choices.find(o => o.id === id), fits = c.types && types.filter(t => c.types.includes(t.id)).map(t => low(t.name));
         if (had) { had.types = had.types && fits && [...new Set([...had.types, ...fits])]; continue; }
@@ -286,8 +287,8 @@ function joinWork() {
       }
     }
   }
-  const joined = ({ data, source, properties, rows }) => { const has = new Set([...source ? ['source'] : [], ...properties.map(p => same(p).id)]); return rows.map(r => ({ ...r, id: `${data}/${r.id}`, has, ...r.status ? { status: { ...r.status, id: low(r.status.name) } } : {},
-    properties: { ...source ? { source } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && !dated(p) && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(goes) : r.properties[p.id]])) } })); };
+  const joined = ({ data, source, properties, rows }) => { const has = new Set([...source ? ['source'] : [], ...properties.map(p => same(p, source).id)]); return rows.map(r => ({ ...r, id: `${data}/${r.id}`, has, ...r.status ? { status: { ...r.status, id: low(r.status.name) } } : {},
+    properties: { ...source ? { source } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && !dated(p) && r.properties[p.id] != null).map(p => [same(p, source).id, p.choices ? glop.chosen(p, r).map(goes) : r.properties[p.id]])) } })); };
   return { name: 'Work', joined: true, properties: all.toSorted((a, b) => (b.id === 'status') - (a.id === 'status') || dated(a) - dated(b)), records: own.flatMap(joined) };
 }
 /* What the core's kinds.json says about the kind of a record: its name, its icon and how it reads. An extension can have kinds of its own, which have only a name. */
@@ -304,7 +305,7 @@ const at = link => {
   return record ? { name, collection, record, link } : null;
 };
 /* What a record says for one property. Where it stands and its dates are its own, and the rest is whatever an area or board chose. */
-glop.value = (record, id) => id === 'status' ? record.status?.id : id === 'at' || id === 'created' ? record[id] : record.properties[id];
+glop.value = (record, id) => { const own = id === 'status' ? record.status?.id : id === 'at' || id === 'created' ? record[id] : record.properties[id]; return Array.isArray(own) && !own.length ? undefined : own; };
 /* The records a tab asked for, before anyone searches or filters them. */
 glop.pick = tab => {
   const c = glop.collection(tab.data);

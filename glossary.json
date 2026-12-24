@@ -2,7 +2,7 @@
   "area": "One kind of asset work with its own asset types, tags, stages, validations and tools. Each area lives in its own repo.",
   "project": "The game folder that holds assets and boards.",
   "asset": "One thing being made for a game. Every asset has one type that decides its stages, validations and tools, and may carry tags.",
-  "type": "A kind of asset defined by an area. Every asset has one type, which decides its stages, validations and tools.",
+  "type": "A kind of asset defined by an area. Every asset has one type, which decides its stages, validations and tools. The type of a member is Person or Agent.",
   "tag": "A label defined by an area for one or more asset types. Tags filter assets, narrow which validations apply and suggest matching tools.",
   "part": "A section of an asset made and reviewed separately. The whole asset is not a part, and an asset without separate sections has no parts.",
   "object": "One named thing inside a 3D file that can be hidden, shown or soloed in the viewer. Different from a part, which is a section of an asset made and reviewed separately.",

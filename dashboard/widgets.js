@@ -26,7 +26,7 @@ glop.icons = Object.keys(ICONS);
 /* The icons for groups of pills, drawn on the 13 pixels they are shown at, so every line is one of them. A property says which is its own. The PLAIN ones go to those that say none. */
 const GROUP_ICONS = {
   type: 'M6.500 1.500 9 5.500H4zM1.500 7.500h4v4h-4zM11.500 9.500a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z', stage: 'M1.500 10.500h3v-4h4v-4h3', requirement: 'M6.500 2.500v8M3 4.500l7 4M10 4.500l-7 4', scope: 'M5.500 2.500v5h5a5 5 0 1 1-5-5ZM8.500 1.500a3 3 0 0 1 3 3h-3z',
-  tag: 'M1.500 1.500h5l5 5-5 5-5-5zM4 3.990v.020', member: 'M5.500 6.500a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM7.500 4.500h4v4h-4z', 'file-type': 'M1.500 2.500h10v8h-10zM1.500 9l3-3 3 3 2-2 2 2',
+  tag: 'M1.500 1.500h5l5 5-5 5-5-5zM4 3.990v.020', 'file-type': 'M1.500 2.500h10v8h-10zM1.500 9l3-3 3 3 2-2 2 2',
   flag: 'M3.500 11.500v-10h7l-2 2.500 2 2.500h-7', pin: 'M6.500 11.500s4-3.500 4-6a4 4 0 0 0-8 0c0 2.500 4 6 4 6ZM6.500 5.490v.020', ruler: 'M1.500 4.500h10v4h-10zM4.500 4.500v2M6.500 4.500v2M8.500 4.500v2', code: 'M4.500 3.500l-3 3 3 3M8.500 3.500l3 3-3 3', star: 'M6.500 1.500 8 4.800l3.500.400L8.900 7.600l.700 3.600-3.100-1.800-3.100 1.800.700-3.600L1.500 5.200 5 4.800z', bolt: 'M7.500 1.500l-5 6h4l-1 4 5-6h-4z',
   diamond: 'M6.500 1.500l5 5-5 5-5-5z', hash: 'M4.500 2.500v8M8.500 2.500v8M2.500 4.500h8M2.500 8.500h8', drop: 'M6.500 1.500S3 5.100 3 7.700a3.500 3.500 0 0 0 7 0c0-2.600-3.500-6.200-3.500-6.200Z', wave: 'M1.500 5c1.700-2 3.300 1.500 5 0s3.300-1.500 5 0M1.500 9c1.700-2 3.300 1.500 5 0s3.300-1.500 5 0',
 }, PLAIN = ['diamond', 'hash', 'drop', 'wave'];

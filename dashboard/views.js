@@ -71,7 +71,7 @@ glop.narrow = (ctx, shown, nests) => {
     if (!tree) { const found = rows.filter(r => tests.every(t => !t.asks(r) || t.keeps(r))); return { found, kept: found }; }
     const look = glop.sift(tree, tests); return { look, found: rows.filter(r => look(r).own), kept: tree.tops.filter(r => look(r).stays) };
   });
-  const every = log || !all.length ? [] : glop.once('columns:' + within, () => columnsOf(collection, all)), sort = every.length ? sorted(ctx, every) : null, columns = tab.shows ? every.filter(c => c.id === 'name' || tab.shows.includes(c.id)) : every, views = glop.views(tab, key), group = !log && ORDER.includes(shown) ? grouped(ctx, shown) : {};
+  const every = log || !all.length ? [] : glop.once('columns:' + within, () => columnsOf(collection, all).filter(c => !tab.shows || tab.shows.includes(c.id) || rows.some(r => c.of(r) != null))), sort = every.length ? sorted(ctx, every) : null, columns = tab.shows ? every.filter(c => c.id === 'name' || tab.shows.includes(c.id)) : every, views = glop.views(tab, key), group = !log && ORDER.includes(shown) ? grouped(ctx, shown) : {};
   const change = to => { glop.lasting.set('view:' + key, to); if (to !== 'list') glop.go({ on: null, step: null, sub: null }); };
   /* Everything you can filter by here, with its choices, and what is chosen of it. The same rows open from Filter and from the filter once it is on. */
   const asked = filters.map(p => {

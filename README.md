@@ -122,7 +122,7 @@ List the people and agents who work on a project in `PROJECT/team.json`, in the 
 ~~~json
 {"format": 2, "team": [
   {"id": "owner", "name": "Owner", "is": "person", "about": "Decides what gets made."},
-  {"id": "level-agent", "name": "Level agent", "is": "agent", "about": "Places finished assets in the levels.", "lead": "owner"}]}
+  {"id": "level-builder", "name": "Level builder", "is": "agent", "about": "Places finished assets in the levels.", "lead": "owner"}]}
 ~~~
 
 The dashboard shows each with a picture: two letters of the name on a color, in a circle for a person and a rounded square for an agent. It picks the color, or you name one in `color`.

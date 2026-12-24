@@ -20,7 +20,7 @@
     "if": {"properties": {"kind": {"const": "choice"}}}, "then": {"required": ["choices"]}, "else": {"not": {"anyOf": [{"required": ["choices"]}, {"required": ["icon"]}]}}
   },
   "$defs": {
-    "icon": {"description": "Only for a choice: what its pills and its filter have in common. Without one it gets a plain one.", "enum": ["type", "stage", "requirement", "scope", "tag", "member", "file-type", "flag", "pin", "ruler", "code", "star", "bolt"]},
+    "icon": {"description": "Only for a choice: what its pills and its filter have in common. Without one it gets a plain one.", "enum": ["type", "stage", "requirement", "scope", "tag", "file-type", "flag", "pin", "ruler", "code", "star", "bolt"]},
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
     "text": {"type": "string", "pattern": "\\S"}
   }
