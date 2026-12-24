@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "kinds": [
+    {"id": "epic", "name": "Epic", "icon": "layers", "link": "tasks/ID"},
+    {"id": "task", "name": "Task", "icon": "task", "link": "tasks/ID"},
+    {"id": "asset", "name": "Asset", "icon": "shapes", "link": "AREA.assets/ID", "view": "list"},
+    {"id": "stage", "name": "Stage", "icon": "stage", "link": "AREA.stages/ID"},
+    {"id": "member", "name": "Member", "icon": "person", "link": "team/ID", "sorts": [
+      {"id": "person", "name": "Person", "icon": "person"},
+      {"id": "agent", "name": "Agent", "icon": "agent"}
+    ]},
+    {"id": "validation", "name": "Validation", "icon": "check", "document": true},
+    {"id": "tool", "name": "Tool", "icon": "wrench", "document": true},
+    {"id": "event", "name": "Event", "icon": "clock"}
+  ],
+  "parents": [
+    {"id": "epic", "parent": "epic", "progress": true, "children": [
+      {"kind": "task", "saved": "child", "as": "epic"},
+      {"kind": "asset", "saved": "parent", "as": "assets"}
+    ]},
+    {"id": "asset", "parent": "asset", "children": [
+      {"kind": "stage", "saved": "parent", "as": "steps"}
+    ]},
+    {"id": "lead", "parent": "member", "children": [
+      {"kind": "member", "saved": "child", "as": "lead"}
+    ]},
+    {"id": "assignee", "parent": "member", "children": [
+      {"kind": "epic", "saved": "child", "as": "assignee"},
+      {"kind": "task", "saved": "child", "as": "assignee"}
+    ]}
+  ]
+}

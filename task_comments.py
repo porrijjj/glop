@@ -46,7 +46,7 @@ def save(task_file, rows):
         try:
             shape("comment", comment)
             if not ID.fullmatch(id):
-                raise Invalid("not the id of a comment on a task")
+                raise Invalid("not a valid task comment ID")
             if not file.is_file():
                 new.append((file, comment))
             elif read_json(file) != comment:
@@ -105,7 +105,7 @@ if __name__ == "__main__":
             sys.stdin.reconfigure(encoding="utf-8")
             print(f"{len(paste(args.task, sys.stdin.read(), args.by or 'Reviewer'))} added")
         elif not args.text or not args.by:
-            raise Invalid("add requires text and --by")
+            raise Invalid("add needs comment text and --by NAME")
         else:
             print(f"{add(args.task, args.by, args.text, args.file)}: added")
     except Invalid as e:

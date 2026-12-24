@@ -1,5 +1,5 @@
 /* The base of the dashboard: data comes in, a layout says which views show it, and drawing keeps your place.
-   It knows no kinds of record and no kinds of file. widgets.js, comments.js, media.js and views.js register those with the
+   It knows no kinds of record and no kinds of file. widgets.js, tree.js, comments.js, media.js and views.js register those with the
    same calls an extension uses. */
 (() => {
 'use strict';
@@ -24,8 +24,8 @@ const { el } = glop;
 
 /* Something with a life of its own, such as a playing sound or a turned model. Drawing again passes it
    new state and never rebuilds it. make(node, state) returns { update(state), end() }. */
-glop.still = (key, props, state, make) => {
-  const n = el('div', { ...props, key });
+glop.still = (key, { tag = 'div', ...props }, state, make) => {
+  const n = el(tag, { ...props, key });
   n._still = { state, make };
   return n;
 };
@@ -99,8 +99,9 @@ const box = name => {
 const tab = box('sessionStorage'), lasting = box('localStorage');
 /* What a memory has under `passing` is never stored, so loading the page again forgets it. */
 const memories = load(tab, store, {}), stored = (k, v) => k === 'passing' ? undefined : v;
-glop.memory = key => memories[key] ??= {};
-glop.remember = (key, change, quiet) => { Object.assign(glop.memory(key), change); save(tab, store, memories, stored); if (!quiet) glop.draw(); };
+glop.memory = key => memories[key] || {};
+/* Keeps a change under one key, or the same one under several. */
+glop.remember = (keys, change, quiet) => { for (const key of [keys].flat()) Object.assign(memories[key] ??= {}, change); save(tab, store, memories, stored); if (!quiet) glop.draw(); };
 glop.lasting = { get: (k, other) => load(lasting, store + ':' + k, other), set: (k, v) => { save(lasting, store + ':' + k, v); glop.draw(); } };
 
 /* How far everything with a `data-place` is scrolled. The page itself never scrolls, so whatever should come back where you left it has one. */
@@ -212,8 +213,10 @@ let joined = {};
 glop.feeds = feeds;
 /* Worked out from every feed together, and again only when one changes. */
 glop.once = (key, make) => joined[key] ??= make();
+/* The same, and also again when `says` is something else than the last time. */
+glop.last = (key, says, make) => { const kept = glop.once('last:' + key, () => ({})); if (kept.says !== says) { kept.made = make(); kept.says = says; } return kept.made; };
 /* This page reads one format. A feed in another is left out, and says what to update. */
-const FEED = 3;
+const FEED = 4;
 glop.feed = (id, data) => {
   if (data.format !== FEED) data = { pages: [], collections: {}, notices: [`${data.name || id} was published by another version of the dashboard. Update the ${data.name || id} skill.`] };
   feeds[id] = data; joined = {};
@@ -222,12 +225,27 @@ glop.feed = (id, data) => {
    "work" is every asset and task of the project together, and "activity" is every log. */
 glop.collection = name => {
   if (name === 'activity') return glop.once('activity', joinLogs);
-  if (name === 'work') return glop.once('work', joinWork);
-  const own = feeds.project?.collections[name];
-  if (own) return own;
-  const [id, rest] = name.split('.');
-  return feeds[id]?.collections[rest];
+  glop.once('counted', count);
+  return name === 'work' ? glop.once('work', joinWork) : published(name);
 };
+const published = name => { const [id, rest] = name.split('.'); return feeds.project?.collections[name] || feeds[id]?.collections[rest]; };
+
+/* What sits under what, as all feeds together say it, turned round once: for one way of nesting, the links under each link. */
+glop.under = way => glop.once('under', () => {
+  const all = {};
+  for (const f of Object.values(feeds)) for (const [child, ways] of Object.entries(f.under || {})) for (const [way, parents] of Object.entries(ways)) for (const p of parents) { const under = all[way] ??= new Map(); if (!under.has(p)) under.set(p, []); under.get(p).push(child); }
+  return all;
+})[way] || new Map();
+/* Every way of nesting there is, from the core's kinds.json. */
+glop.ways = () => feeds.project?.kinds?.parents || [];
+/* How far a record is when that is worked out from what sits under it. Only here is all of it known, since an epic has tasks from one feed and assets from others. */
+function count() {
+  for (const way of glop.ways().filter(w => w.progress)) for (const [link, under] of glop.under(way.id)) {
+    const record = at(link)?.record, all = under.map(l => at(l)?.record.status).filter(Boolean);
+    if (record && all.length) record.properties.progress = all.filter(s => s.done).length / all.length;
+  }
+  return true;
+}
 /* Where something in a joined collection comes from. A board has its id after `tasks/`, so an area can have the same one. */
 const sources = (areas, boards) => ({ id: 'source', name: 'Area or board', kind: 'choice', names: true, all: 'All areas and boards', choices: [...areas, ...boards.map(b => ({ id: `tasks/${b.id}`, name: b.name }))] });
 function joinLogs() {
@@ -237,24 +255,25 @@ function joinLogs() {
   const from = (source, { properties: { board, ...properties }, ...r }) => ({ ...r, id: source + ':' + r.id, properties: { ...properties, source } });
   const records = [...logs.flatMap(([id, , c]) => c.records.map(r => from(id, r))), ...(tasks?.records || []).map(r => from(`tasks/${r.properties.board}`, r))];
   records.sort((a, b) => a.at < b.at ? 1 : -1);
-  return { name: 'Activity', type: 'event', properties: [...properties.values()], records };
+  return { name: 'Activity', properties: [...properties.values()], records };
 }
-/* Every asset and task as it is, with one set of properties. Areas and boards can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. A record goes by its link, which `glop.origin` follows back to where it lives. */
+/* Everything that can sit under something, as it is, with one set of properties: every epic, task, asset, stage and member. A tab says which `kinds` it starts from. Areas and boards can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. One that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. `has` is what a record could say, also when it says nothing. */
 function joinWork() {
-  const low = s => s.toLowerCase(), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), { boards = [], collections } = feeds.project || {}, tasks = collections?.tasks;
-  const own = [...areas.map(([id, f]) => ({ data: `${id}.assets`, source: id, properties: f.collections.assets.properties, rows: f.collections.assets.records })),
-    ...boards.map(b => ({ data: 'tasks', source: `tasks/${b.id}`, properties: tasks.properties.filter(p => p.id !== 'board').map(p => p.id === 'status' ? b.status : p.choices ? { ...p, choices: glop.choices(p, b.id) } : p), rows: tasks.records.filter(r => r.properties.board === b.id) }))];
+  const low = s => s.toLowerCase(), goes = c => c.record || low(c.name), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), { boards = [], collections } = feeds.project || {}, tasks = collections?.tasks;
+  const whole = (data, c, source) => c ? [{ data, source, properties: c.properties, rows: c.records }] : [];
+  const own = [...areas.flatMap(([id, f]) => whole(`${id}.assets`, f.collections.assets, id)),
+    ...boards.map(b => ({ data: 'tasks', source: `tasks/${b.id}`, properties: tasks.properties.filter(p => p.id !== 'board').map(p => p.id === 'status' ? b.status : p.choices ? { ...p, choices: glop.choices(p, b.id) } : p), rows: tasks.records.filter(r => r.properties.board === b.id) })), ...areas.flatMap(([id, f]) => whole(`${id}.stages`, f.collections.stages, id)), ...whole('team', collections?.team)];
   const all = [sources(areas.map(([id, f]) => ({ id, name: f.name })), boards)], same = p => all.find(o => o.kind === p.kind && low(o.name) === low(p.name)), dated = p => p.id === 'at' || p.id === 'created';
   for (const { properties } of own) {
     const types = properties.find(p => p.id === 'type')?.choices || [];
     for (const p of properties) {
       const to = same(p) || all[all.push({ ...p, id: all.some(o => o.id === p.id) ? `${p.id}-${all.length}` : p.id, ...p.choices ? { choices: [] } : {}, ...p.groups ? { groups: [] } : {} }) - 1];
       for (const c of p.choices || []) {
-        const id = low(c.name), had = to.choices.find(o => o.id === id), goes = c.types && types.filter(t => c.types.includes(t.id)).map(t => low(t.name));
-        if (had) { had.types = had.types && goes && [...new Set([...had.types, ...goes])]; continue; }
+        const id = goes(c), had = to.choices.find(o => o.id === id), fits = c.types && types.filter(t => c.types.includes(t.id)).map(t => low(t.name));
+        if (had) { had.types = had.types && fits && [...new Set([...had.types, ...fits])]; continue; }
         /* A status only one board has stands after those that look like it. */
         const like = p.id === 'status' ? to.choices.findLastIndex(o => o.tone === c.tone && !o.done === !c.done) : -1;
-        to.choices.splice(like < 0 ? to.choices.length : like + 1, 0, { ...c, id, types: goes });
+        to.choices.splice(like < 0 ? to.choices.length : like + 1, 0, { ...c, id, types: fits });
       }
       for (const g of p.groups || []) {
         const choices = p.choices.filter(c => g.choices.includes(c.id)).map(c => low(c.name)), had = to.groups.find(o => o.id === g.id);
@@ -262,16 +281,18 @@ function joinWork() {
       }
     }
   }
-  const joined = ({ data, source, properties, rows }) => rows.map(r => ({ ...r, id: `${data}/${r.id}`, status: { ...r.status, id: low(r.status.name) },
-    properties: { source, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && !dated(p) && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(c => low(c.name)) : r.properties[p.id]])) } }));
-  return { name: 'Work', type: 'work', joined: true, properties: all.toSorted((a, b) => (b.id === 'status') - (a.id === 'status') || dated(a) - dated(b)), records: own.flatMap(joined) };
+  const joined = ({ data, source, properties, rows }, has = new Set([...source ? ['source'] : [], ...properties.map(p => same(p).id)])) => rows.map(r => ({ ...r, id: `${data}/${r.id}`, has, ...r.status ? { status: { ...r.status, id: low(r.status.name) } } : {},
+    properties: { ...source ? { source } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && !dated(p) && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(goes) : r.properties[p.id]])) } }));
+  return { name: 'Work', joined: true, properties: all.toSorted((a, b) => (b.id === 'status') - (a.id === 'status') || dated(a) - dated(b)), records: own.flatMap(joined) };
 }
+/* What the core's kinds.json says about the kind of a record: its name, its icon and how it reads. An extension can have kinds of its own, which have only a name. */
+glop.kind = record => glop.once('kinds', () => new Map((feeds.project?.kinds?.kinds || []).map(k => [k.id, k]))).get(record?.kind) || { id: record?.kind };
 /* Where a record of a collection really lives, as glop.find gives it. */
 glop.origin = ({ data, collection }, record) => collection.joined ? glop.find(record.id) : { name: data, collection, record, link: `${data}/${record.id}` };
-glop.find = link => {
-  if (!link) return null;
-  const cut = link.indexOf('/'), name = link.slice(0, cut), collection = glop.collection(name);
-  const record = collection?.records.find(r => r.id === link.slice(cut + 1));
+glop.find = link => { if (!link) return null; glop.once('counted', count); return at(link); };
+const at = link => {
+  const cut = link.indexOf('/'), name = link.slice(0, cut), collection = published(name);
+  const record = collection && glop.once('records:' + name, () => new Map(collection.records.map(r => [r.id, r]))).get(link.slice(cut + 1));
   return record ? { name, collection, record, link } : null;
 };
 /* What a record says for one property. Where it stands and its dates are its own, and the rest is whatever an area or board chose. */
@@ -281,7 +302,7 @@ glop.pick = tab => {
   const c = glop.collection(tab.data);
   if (!c) return null;
   const want = Object.entries(tab.filter || {}).map(([k, v]) => [k, [v].flat()]);
-  return { collection: c, rows: c.records.filter(r => want.every(([k, v]) => [glop.value(r, k)].flat().some(own => v.includes(own)))) };
+  return { collection: c, rows: c.records.filter(r => (!tab.kinds || tab.kinds.includes(r.kind)) && want.every(([k, v]) => [glop.value(r, k)].flat().some(own => v.includes(own)))) };
 };
 
 /* ---------- views, widgets and slots: core and extensions add them the same way ---------- */
@@ -297,7 +318,7 @@ function adder(from) {
     map.set(name(n), { ...how, run, from });
   };
   return Object.freeze({
-    /* Every view says what you do in it. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one centered column.
+    /* Every view says what you do in it, and with { nests: true } that it draws what sits under a record when the tab asks for that. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one centered column.
        { fills: true } also gives a view the height of the window. It scrolls inside. { name, icon } is how the switch shows it in a tab with several. */
     view: put(views, 'view'), widget: put(widgets, 'widget'),
     /* Show a widget in one of core's slots, on records this extension published. */
@@ -320,11 +341,11 @@ glop.widget = (name, ctx) => {
 };
 glop.slot = (slot, ctx) => (slots.get(slot) || []).filter(s => !s.from || ctx.data?.split('.')[0] === s.from).map(s => glop.widget(s.widget, ctx));
 /* A tab shows its records in one view at a time. An open record is always in the list, and otherwise it is the view you chose last, or the one the tab starts with. */
-glop.shows = (tab, key) => { const { all, first } = glop.offered(tab), mine = glop.lasting.get('view:' + key); return glop.place().on && all.includes('list') ? 'list' : all.includes(mine) ? mine : first; };
-glop.views = tab => glop.offered(tab).all.map(id => ({ id, name: views.get(id)?.name || id, icon: views.get(id)?.icon || 'grid' }));
+glop.shows = (tab, key) => { const { all, first } = glop.offered(tab, key), mine = glop.lasting.get('view:' + key); return glop.place().on && all.includes('list') ? 'list' : all.includes(mine) ? mine : first; };
+glop.views = (tab, key) => glop.offered(tab, key).all.map(id => ({ id, name: views.get(id)?.name || id, icon: views.get(id)?.icon || 'grid' }));
 glop.view = (tab, page) => {
   const key = `${page}/${tab.id}`, name = glop.shows(tab, key), v = views.get(name), found = tab.data ? glop.pick(tab) : null, ctx = { key, tab, data: tab.data, ...found, options: tab.options || {} };
-  const { bar, ...seen } = found ? glop.narrow(ctx, name) : {};
+  const { bar, ...seen } = found ? glop.narrow(ctx, name, v?.nests && !!tab.nest) : {};
   const body = !v ? glop.broken(`Missing view: ${name}`)
     : tab.data && !found ? el('p', { class: 'empty' }, `No data for ${tab.data}. The skill that publishes it may not be installed.`)
     : glop.safe(`${tab.name || 'View'} failed`, () => boxed(v.from, v.run({ ...ctx, ...seen }, v.from ? lent : glop)));
@@ -407,7 +428,7 @@ glop.check = async () => {
 (async () => {
   try { await script('version.js?' + Date.now()); } catch { return; }
   const first = latest;
-  for (const f of ['widgets', 'comments', 'media', 'views', 'app']) await script(`app/${f}.js?${first.app}`);
+  for (const f of ['widgets', 'tree', 'comments', 'media', 'views', 'app']) await script(`app/${f}.js?${first.app}`);
   for (const [f, hash] of Object.entries(first.code)) {
     const from = f.replace(/\.\w+$/, '');
     if (f.endsWith('.css')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `${home}code/${f}?${hash}` }));

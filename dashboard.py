@@ -19,6 +19,7 @@ from hashlib import sha256
 from pathlib import Path
 
 import find
+import nesting
 import records
 from boards import read_team
 from disk import alone, when, write
@@ -26,9 +27,9 @@ from media import Shelf
 from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
 
 CORE = Path(__file__).resolve().parent
-APP = 14  # Raise this with every change to the page, because the newest copy runs the dashboard.
-FEED = 3  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
-OWN = {"project", "overview", "work", "tasks", "activity"}
+APP = 15  # Raise this with every change to the page, because the newest copy runs the dashboard.
+FEED = 4  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
+OWN = {"project", "overview", "work", "tasks", "team", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
     r"""/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\.|[^)\\])*\)?|\\.""", re.S | re.I)
 NOBODY = "No installed skill handles"
@@ -79,10 +80,10 @@ class Extension:
         def tab(name, icon, data, **more):
             return {"id": name.lower(), "name": name, "icon": icon, "data": f"{self.id}.{data}", **more}
         return [{"id": self.id, "name": self.name, "icon": "shapes", "tabs": [
-            tab("Assets", "shapes", "assets", choose=["status", "type", "tags"], sort="-at"),
-            tab("Activity", "clock", "activity", choose=["kind"]),
-            tab("Validations", "check", "validations", choose=["type", "tags", "stages"]),
-            tab("Tools", "wrench", "tools", choose=["type", "tags", "stages"])]}]
+            tab("Assets", "shapes", "assets", choose=["status", "type", "tags"], shows=["status", "stage", "comments", "at"], sort="-at"),
+            tab("Activity", "clock", "activity", views=["timeline"], choose=["kind"]),
+            tab("Validations", "check", "validations", choose=["type", "tags", "stages"], shows=["needed", "on", "type", "stages", "tags"]),
+            tab("Tools", "wrench", "tools", choose=["type", "tags", "stages"], shows=["type", "stages", "tags"])]}]
 
     def collections(self, project, shelf):
         if not self.data.is_file():
@@ -99,6 +100,9 @@ class Extension:
                 shape("collection", c)
             except Invalid as e:
                 raise Invalid(f"{name}: {e}") from None
+            for r in c["records"]:
+                if "kind" in r and r["kind"] not in nesting.KIND and not r["kind"].startswith(f"{self.id}-"):
+                    raise Invalid(f"{name}: {r['kind']} is not a kind of record, so use one from kinds.json or start its name with {self.id}-.")
         json.dumps(found)  # refuses anything a page cannot load
         return found
 
@@ -154,6 +158,8 @@ def read_layout(file):
             raise Invalid(f"Tab {tab['name']} has nothing to show, so give it data or an extension's own view.")
         if "timeline" in views and len(views) > 1:
             raise Invalid(f"Tab {tab['name']} can only show its activity as a timeline, so leave the other views out.")
+        if wrong := [n for n in tab.get("nest", []) if n not in nesting.WAYS]:
+            raise Invalid(f"Tab {tab['name']} cannot nest by {wrong[0]}, so use {', '.join(nesting.WAYS)}.")
     return layout
 
 
@@ -163,19 +169,23 @@ def own_pages(boards, assets, team):
         return {"id": id, "name": name, "icon": icon, "data": data, **more}
     pages = []
     asked, not_done = ["assignee", "requested-by", "branch"], {"status": ["not-done"]}
-    if boards or assets:
+
+    def shows(boards):
+        """What an epic or task shows of itself. The dates a board adds, such as when something is due, are among it."""
+        return ["status", "assignee", *dict.fromkeys(p["id"] for b in boards for p in b.get("properties", []) if p["kind"] == "date"), "at"]
+    if boards or assets or team:
         pages.append({"id": "overview", "name": "Overview", "icon": "shapes", "tabs": [
-            tab("work", "Work", "shapes", "work", choose=["status", "source", *asked], picked=not_done, group="status", sort="-at"),
-            *([tab("team", "Team", "people", "work", filter={"source": [f"tasks/{b['id']}" for b in boards]}, choose=["status", "source", *asked], picked=not_done, group="assignee", sort="-at")] if team and boards else []),
-            tab("activity", "Activity", "clock", "activity", choose=["source", "kind"])]})
+            tab("work", "Work", "shapes", "work", kinds=["epic", "task"] if boards else ["asset"], nest=["epic", "asset"], views=["table", "list", "grid", "board"], choose=["status", "source", *asked], picked=not_done, shows=shows(boards), sort="-at"),
+            *([tab("team", "Team", "people", "work", kinds=["member"], nest=["lead", "assignee", "epic"], views=["table", "list"], choose=["status", "is"], picked=not_done, shows=[s for s in shows(boards) if s != "assignee"], sort="-at")] if team else []),
+            tab("activity", "Activity", "clock", "activity", views=["timeline"], choose=["source", "kind"])]})
     if boards:
         done = [f"{b['id']}/{c['id']}" for b in boards for c in b["columns"] if c.get("done")]
         tabs = [tab(f"board-{b['id']}", b["name"], "board", "tasks",
                     filter={"board": b["id"], "status": b["status"]["groups"][0]["choices"]},
-                    choose=["status", *asked, *(p["id"] for p in b.get("properties", []) if p["kind"] == "choice")]) for b in boards]
+                    choose=["status", "epic", *asked, *(p["id"] for p in b.get("properties", []) if p["kind"] == "choice")], shows=shows([b])) for b in boards]
         if done:
-            tabs.append(tab("completed", "Completed", "check", "tasks", filter={"board/status": done}, choose=["board", *asked], sort="-at"))
-        tabs.append(tab("activity", "Activity", "clock", "tasks.activity", choose=["board", "kind"]))
+            tabs.append(tab("completed", "Completed", "check", "tasks", filter={"board/status": done}, choose=["board", "epic", *asked], shows=shows(boards), sort="-at"))
+        tabs.append(tab("activity", "Activity", "clock", "tasks.activity", views=["timeline"], choose=["board", "kind"]))
         pages.append({"id": "tasks", "name": "Tasks", "icon": "board", "tabs": tabs})
     return pages
 
@@ -241,7 +251,8 @@ def publish_extension(e, assets, project, out, shelf):
             p.unlink()
     for name, text in code.items():
         write(out / "code" / name, text)
-    write(out / "feeds" / f"{e.id}.js", script("feed", e.id, {"format": FEED, "name": e.name, "area": bool(e.area), "pages": e.pages(), "collections": found, "notices": own}))
+    under = records.stages_under(e.id, found) if "stages" in found else {}
+    write(out / "feeds" / f"{e.id}.js", script("feed", e.id, {"format": FEED, "name": e.name, "area": bool(e.area), "pages": e.pages(), "collections": found, "under": under, "notices": own}))
 
 
 def sources(out):
@@ -321,13 +332,14 @@ def publish_all(project, out, uses):
     for e in extensions.values():
         publish_extension(e, assets, project, out, shelf)
 
-    shown_areas, lost = {p.stem for p in (out / "feeds").glob("*.js")}, {}
+    shown_areas, lost, named = {p.stem for p in (out / "feeds").glob("*.js")}, {}, {}
     for file in assets:
         shelf.look(file)
         try:
             asset = read_json(file)
             if not isinstance(asset, dict) or not isinstance(asset.get("area"), str):
                 raise Invalid("asset.json does not name an area")
+            named[nesting.link("asset", f"{asset['area']}.{asset.get('id', file.parent.name)}")] = str(asset.get("name") or file.parent.name)
             if asset["area"] not in shown_areas:
                 lost.setdefault(asset["area"], []).append(file.parent.name)
         except Invalid as e:
@@ -335,14 +347,14 @@ def publish_all(project, out, uses):
     known["missing"] = sorted(lost)
     write(out / "sources.json", json.dumps(known, indent=1))
     if first:
-        notices = publish_project(layout, project, out, shelf, boards, lost, len(assets) > sum(map(len, lost.values())), notices)
+        notices = publish_project(layout, project, out, shelf, boards, lost, named, notices)
     publish_version(out)
     shelf.tidy([p.read_text("utf-8") for p in (out / "feeds").glob("*.js")])
     return shelf.watched, notices
 
 
-def publish_project(layout, project, out, shelf, boards, lost, assets, notices):
-    """Everything that belongs to no skill: the layout, boards and what needs attention. `assets` says whether any asset is shown."""
+def publish_project(layout, project, out, shelf, boards, lost, named, notices):
+    """Everything that belongs to no skill: the layout, boards, the team, what sits under what and what needs attention. `named` maps the link of every asset to its name."""
     notices = [*notices, *(f"{NOBODY} {area}, so {len(names)} {'asset is' if len(names) == 1 else 'assets are'} not shown." for area, names in lost.items())]
 
     shelf.look(project / "team.json")
@@ -351,11 +363,12 @@ def publish_project(layout, project, out, shelf, boards, lost, assets, notices):
         team = read_team(project)
     except Invalid as e:
         notices.append(f"Ignored team.json: {e}")
-    tasks, board_rows, more = records.board_collections(project, boards, shelf, team)
+    collections, board_rows, under, more = records.project_collections(project, boards, shelf, team, named)
     notices += more
+    assets = len(named) > sum(map(len, lost.values()))  # whether any is shown
     write(out / "feeds" / "project.js", script("feed", "project", {
         "format": FEED, "name": layout.get("name") or project.name, "layout": layout.get("pages"), "pages": own_pages(board_rows, assets, team),
-        "boards": board_rows, "collections": tasks, "notices": notices}))
+        "boards": board_rows, "kinds": nesting.KINDS, "collections": collections, "under": under, "notices": notices}))
     return notices
 
 

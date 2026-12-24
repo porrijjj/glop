@@ -1,28 +1,29 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Task: one thing to do, on one board",
+  "title": "Task or epic, on one board. kinds.json says what each can sit under and hold",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "name", "column", "requested_by"],
+  "required": ["format", "kind", "name", "column", "requested_by"],
   "dependentRequired": {"pull_request": ["branch"]},
   "properties": {
-    "format": {"const": 2},
+    "format": {"const": 3},
+    "kind": {"enum": ["epic", "task"]},
     "name": {"$ref": "#/$defs/text"},
     "about": {"$ref": "#/$defs/text"},
     "column": {"$ref": "#/$defs/id"},
     "requested_by": {"description": "Who asked for it, written when the task is made: a person, an area or an agent, by the role or name the project uses. It stays as it is.", "$ref": "#/$defs/text"},
-    "assignee": {"description": "Who is working on it now, by their name in the project's team.json. Left out while nobody is.", "$ref": "#/$defs/text"},
+    "assignee": {"description": "Who is working on it now, by their ID in the project's team.json. Left out while nobody is.", "$ref": "#/$defs/id"},
     "branch": {"description": "The Git branch its changes are built on. Never where that is on someone's computer.", "type": "string", "pattern": "^(?![/~.-])(?!.*\\.\\.)[^\\s\\\\:]+$"},
     "pull_request": {"description": "The address of the pull request for that branch, which ends in its number.", "allOf": [{"$ref": "files.schema.json#/$defs/address"}, {"pattern": "/\\d+$"}]},
     "properties": {"type": "object"},
-    "assets": {
-      "description": "Assets this task is about, as area.asset. Moving the task never approves them.",
-      "type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9-]*$"}
-    },
+    "epic": {"description": "The epic it sits under, as board/epic. That can be on another board.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*/[^/\\\\]+$"},
+    "assets": {"description": "Assets that sit under it, as area.asset.", "$ref": "#/$defs/assets"},
+    "mentions": {"description": "Assets it is about, as area.asset. They do not sit under it, and moving it never approves them.", "$ref": "#/$defs/assets"},
     "files": {"description": "Paths start from the folder the task is in.", "$ref": "files.schema.json"}
   },
   "$defs": {
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
-    "text": {"type": "string", "pattern": "\\S"}
+    "text": {"type": "string", "pattern": "\\S"},
+    "assets": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9-]*$"}}
   }
 }

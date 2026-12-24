@@ -5,15 +5,17 @@
   "additionalProperties": false,
   "required": ["format", "team"],
   "properties": {
-    "format": {"const": 1},
+    "format": {"const": 2},
     "team": {
       "description": "In the order the dashboard shows them.",
       "type": "array",
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["name", "kind", "about"],
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "is", "about"],
         "properties": {
-          "name": {"description": "A role or a name the project uses. No two can be the same, whatever their capitals, spaces and hyphens.", "$ref": "#/$defs/text"},
-          "kind": {"enum": ["person", "agent"]},
+          "id": {"description": "What files call them, such as an assignee. It stays when their name changes.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "name": {"description": "A role or name the project uses. Names must be unique regardless of capitalization, spaces or hyphens.", "$ref": "#/$defs/text"},
+          "is": {"enum": ["person", "agent"]},
+          "lead": {"description": "Who leads them, by ID.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
           "about": {"description": "What they do, in one line.", "$ref": "#/$defs/text"}
         }
       }

@@ -40,6 +40,8 @@
           "type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^([a-z0-9-]+\\.)?[a-z0-9-]+$"}
         },
         "data": {"type": "string", "pattern": "^([a-z0-9-]+\\.)?[a-z0-9-]+$"},
+        "kinds": {"description": "The kinds of record it starts from, when its data holds others too. Those come in through nest.", "type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "nest": {"description": "What its list and table show under a record: ways of nesting from kinds.json, such as epic. Without it nothing is nested.", "type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
         "filter": {"description": "Show only records whose properties match.", "type": "object", "additionalProperties": {"type": ["string", "number", "array"]}},
         "choose": {"description": "Properties the viewer can filter by.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
         "picked": {
@@ -48,12 +50,12 @@
         },
         "sort": {"description": "The property it starts sorted by, with - in front for the other way round.", "type": "string", "pattern": "^-?[a-z0-9][a-z0-9-]*$"},
         "group": {"description": "The property with a fixed list of choices it starts grouped by. A tab that shows one board starts with status without it. The viewer can choose another.", "$ref": "#/$defs/id"},
+        "shows": {"description": "The properties its records show, on a card and as the columns of a table. All of them without it. Details always has everything.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
         "card": {
           "type": "object", "additionalProperties": false,
           "properties": {
             "cover": {"type": "boolean"},
             "about": {"type": "boolean"},
-            "properties": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
             "body": {"description": "Widgets to add to each card.", "type": "array", "uniqueItems": true, "items": {"type": "string"}}
           }
         },

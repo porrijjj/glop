@@ -113,19 +113,33 @@ The copied text names its asset, and `add` refuses comments meant for another on
 
 ## Boards and tasks
 
-A **board** is a folder with a `board.json`, and each other JSON file in it is one **task**. Make as many boards as a project needs, each with its own columns and properties. See [board.schema.json](schema/board.schema.json) and [task.schema.json](schema/task.schema.json). Finishing a task never approves an asset.
+A **board** is a folder with a `board.json`, and each other JSON file in it is one **task** or one **epic**, a larger unit of work that groups tasks. Its `kind` says which. Make as many boards as a project needs, each with its own columns and properties. See [board.schema.json](schema/board.schema.json) and [task.schema.json](schema/task.schema.json). Finishing a task never approves an asset.
 
-Every task says who asked for it, in `requested_by`. That can be anyone, a person, an area or an agent, in the words the project uses. It can also name its `branch`, and once there is one the `pull_request` for it.
+Every task says who asked for it in `requested_by`: a person, an area or an agent, using the name the project uses. It can also name its `branch`, and once open, its `pull_request`.
 
-Who works on a project can stand in `PROJECT/team.json`, in the order you want to see them. See [team.schema.json](schema/team.schema.json).
+List the people and agents who work on a project in `PROJECT/team.json`, in the order you want to see them. See [team.schema.json](schema/team.schema.json).
 
 ~~~json
-{"format": 1, "team": [
-  {"name": "Owner", "kind": "person", "about": "Decides what gets made."},
-  {"name": "Level agent", "kind": "agent", "about": "Places finished assets in the levels."}]}
+{"format": 2, "team": [
+  {"id": "owner", "name": "Owner", "is": "person", "about": "Decides what gets made."},
+  {"id": "level-agent", "name": "Level agent", "is": "agent", "about": "Places finished assets in the levels.", "lead": "owner"}]}
 ~~~
 
-A task's `assignee` is one of these names and says who is working on it now. Leave it out while nobody is. A name that is not on the list is shown as a problem on the task.
+A task's `assignee` is the `id` of one of them and says who is working on it now. Leave it out while nobody is.
+
+### What sits under what
+
+[kinds.json](kinds.json) lists every kind of record, and which one can be the **parent** of which:
+
+| Parent | Holds | Written in |
+|---|---|---|
+| Epic | Tasks | `epic` of the task, as `BOARD/EPIC`. The epic can be on another board |
+| Epic | Assets | `assets` of the epic, as `AREA.ASSET` |
+| Member | The members they lead | `lead` of the member |
+| Member | Epics and tasks | `assignee` of the epic or task |
+| Asset | Stages | Its type and steps |
+
+Something can sit under several parents, such as an asset two epics list. Anything not in this table is shown as a problem on the record whose file says it. So is one that does not exist, or one that leads back to itself. A task names the assets it is about in `mentions`, and they do not sit under it.
 
 A task, and each comment on it, can list `files` in the same way: paths starting from the folder the task is in, or links to other websites.
 
