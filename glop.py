@@ -583,7 +583,7 @@ def pick(choices, text, id, **values):
     """The ID of the choice someone means."""
     found = next((c["id"] for c in choices if same(text, c["id"], c["name"])), None)
     if found is None:
-        raise Invalid(say(id, names=names([c["id"] for c in choices]), **values))
+        raise Invalid(say(id, names=names([c["id"].replace(" ", "-") for c in choices]), **values))
     return found
 
 

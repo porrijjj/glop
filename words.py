@@ -79,8 +79,8 @@ With an ID it runs that tool from the folder you are in, and everything after th
   {--for} ASSET           Only the tools that fit an asset, for what can be done on it now
   {--stage} STAGE         With {--for}, the tools for that stage. Without it, all tools for a stage
   --PROPERTY VALUE      Only those with this value, as in Filter on the dashboard, such as --asset-type prop"""),
-    "hand-in": ("ASSET FILES", "Hand in the files of a stage or part", """{hand-in} lantern shape/lantern.glb {--by} Modeler
-{hand-in} lantern body.glb {--stage} detail {--part} body {--attach} body.blend {--by} Modeler""", """
+    "hand-in": ("ASSET FILES", "Hand in the files of a stage or part", """{hand-in} lantern shape/lantern.png {--by} Theo
+{hand-in} lantern body.png {--stage} detail {--part} body {--attach} body-source.zip {--by} Theo""", """
 The files take the place of all that was handed in there before. A review of those stays readable in Activity.
 They have to be in the asset's folder, in the project's main copy. In a stage that allows links, one can be an address.
 
@@ -307,7 +307,7 @@ SAY = {
     "not-asset": "{name} is not an asset, so use glop {move} to give it the status it should have.",
     "no-part": "{name} has no part {part}. Use {names}.",
     "no-step": "{name} has nothing planned for {step}. Use {names}.",
-    "which-step": "{name} has {n} it can be, so add {--stage} or {--part}: {steps}",
+    "which-step": "This can be for {n} steps of {name}, so add {--stage} or {--part}: {steps}",
     "nothing-to-judge": "Nothing on {name} is waiting for a review.",
     "not-here": "{validation} is not for {step} of {name}. Use {names}.",
     "no-evidence": "{validation} needs evidence, so add {--evidence} FILE.",

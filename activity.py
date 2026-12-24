@@ -106,12 +106,12 @@ def back(step, now):
 
 
 def asset_by(asset, steps):
-    """Who caused each status: the reviewer for a verdict, the maker for new work. Nobody is named for a change after the report, when new rules reopened it, or while nothing is handed in."""
+    """Who caused each status: the reviewer for a verdict, the maker for new work. Nobody is named for a change after the report, when new rules reopened it, while nothing is handed in, or for a result that failed before any review, since a result doesn't say whose it is."""
     out = {}
     for s in asset["steps"]:
         k, review = key(s), s.get("report", {}).get("review")
         if "files" in s and steps[k]["status"] in ("done", "needs changes", "in review") and not back(s, steps[k]):
-            out[k] = review["by"] if review else s.get("maker")
+            out[k] = review["by"] if review else s.get("maker") if steps[k]["status"] == "in review" else None
     return out
 
 
