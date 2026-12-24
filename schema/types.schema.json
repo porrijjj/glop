@@ -57,7 +57,6 @@
           "names": {"$ref": "collection.schema.json#/properties/properties/items/properties/names"},
           "how": {"description": "type: what it is. parents: the records it sits under, and itself for one the others sit under. The others look at what belongs to it. open: how many of those are not done. done: how much of it is, from 0 to 1. busy: the first choice while any is not done, and otherwise the second.", "enum": ["type", "parents", "open", "done", "busy"]},
           "for": {"description": "The types that have it, each with where it looks: a way to sit under another for parents, and for the rest a list in the record's detail, or the property by which other records name it. Without it, every type has it.", "type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/id"}},
-          "of": {"description": "Counts only these types.", "$ref": "#/$defs/ids"},
           "choices": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "object", "additionalProperties": false, "required": ["id", "name", "tone"], "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "tone": {"$ref": "tasks.schema.json#/$defs/tone"}}}}
         }
       }

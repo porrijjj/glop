@@ -51,11 +51,8 @@ glop.lines = ctx => {
   put(all, '', 0);
   return out;
 };
-/* How the row of a record starts: with its arrow where rows can have others under them, and then its picture. */
-glop.lead = ({ nests }, { r, open, fold, turn, count }) => {
-  if (!nests && !count) return glop.picture(r);
-  return [open == null ? el('span', { class: 'leaf' }) : glop.fold(fold, open, turn, r.name), glop.picture(r)];
-};
+/* How the row of a record starts where rows can have others under them: with its arrow, or the room of one. */
+glop.lead = ({ nests }, { r, open, fold, turn, count }) => !nests && !count ? null : open == null ? el('span', { class: 'leaf' }) : glop.fold(fold, open, turn, r.name);
 
 /* However many rows there are, only those near what you see are made, and an empty one before and after them keeps the room of the rest. A row says how tall it is once it was there, and until then it counts as tall as the others are.
    `across` is for rows of a table with that many columns, and `find` tells a row that has to be made because the view goes there. */

@@ -426,7 +426,7 @@ def team_collection(team, under, refused):
         at = nesting.link("user", m["id"])
         rows.append({"id": m["id"], "type": "user", "name": m["name"], "about": m["about"], "problems": refused.get(at, []), "face": face(m),
                      "properties": {"user-type": m["type"], **({"manager": m["manager"]} if "manager" in under.get(at, {}) else {})}})
-    return {"name": "Team", "shows": ["status", "user-type", "manager", "open-tasks"], "records": rows, "properties": [
+    return {"name": "Team", "shows": ["status", "user-type", "manager", "open-work"], "records": rows, "properties": [
         prop("User type", "choice", nesting.TYPES["user"]["types"], icon="type"), prop("Manager", "choice", users(team), names=True)]}
 
 
@@ -518,7 +518,7 @@ def project_collections(project, found, shelf, team=(), assets=()):
     def said(name, id, **more):
         """What tasks say in words of their own. The words that are there are its choices, so nobody keeps a list."""
         return prop(name, "choice", [{"id": v, "name": v, **({"record": known} if (known := named.get(v.casefold())) else {})} for v in sorted({r["properties"][id] for r in rows if id in r["properties"]}, key=str.casefold)], id=id, names=True, **more)
-    shown = ["status", "assignee", *(p["id"] for p in props if p["kind"] in ("date", "choice", "share")), "progress", "open-tasks", "comments", "at"]
+    shown = ["status", "assignee", *(p["id"] for p in props if p["kind"] in ("date", "choice", "share")), "progress", "open-work", "comments", "at"]
     return {"tasks": {"name": "Tasks", "shows": shown, "records": rows, "properties": [
         stands(own, rows), prop("Assignee", "choice", users(team), names=True),
         said("Requested by", "requested-by", all="All requesters"), *props, said("Branch", "branch"), prop("Pull request", "link"), *DATES]},

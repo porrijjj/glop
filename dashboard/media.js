@@ -880,14 +880,14 @@ const COVER = {
   },
   sound: (node, state) => { const a = new Audio(); a.preload = 'metadata'; return player(node, state, a, { small: true }); },
   '3d': (node, { m }) => {
-    let stop = null, wait, down, left, here = false, shown; const img = el('img', { alt: '' }), broken = watched(img, node, () => m, { small: true }), c = el('canvas', { width: 0, height: 0 }), sign = el('span', { class: 'badge' }, '3D');
+    let stop = null, wait, down, left, here = false, shown; const img = el('img', { alt: '' }), broken = watched(img, node, () => m, { small: true }), c = el('canvas', { width: 0, height: 0 }), sign = el('span', { class: 'badge' }, el('span', {}, '3D'));
     const draw = async () => {
       left?.abort(); const { signal } = left = new AbortController(), own = m;
       try {
         const t = await glop.thumbnail(own, { node, signal }); if (!signal.aborted) put(t);
       } catch (e) { if (!signal.aborted) { broken(true); console.error(e); } }
     };
-    const put = t => { shown = m.sha256; still(); sign.replaceChildren(...t.moves && !heavy(m) ? [icon('play')] : [], '3D'); img.loads(t.src); };
+    const put = t => { shown = m.sha256; still(); sign.replaceChildren(...t.moves && !heavy(m) ? [icon('play')] : [], el('span', {}, '3D')); img.loads(t.src); };
     const still = () => { clearTimeout(wait); stop?.(); stop = null; img.style.visibility = ''; };
     hover(node, () => { clearTimeout(wait); if (!heavy(m)) wait = setTimeout(() => { if (shown === m.sha256) stop ??= act(m, c, () => { if (stop) img.style.visibility = 'hidden'; }); }, 80); }, still);
     /* The picture lies above the card's own link so it can be dragged. A plain click still opens the card, in a new tab if asked. */

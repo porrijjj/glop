@@ -284,7 +284,7 @@ glop.size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Ma
 /* A record can hold one choice or several. */
 glop.chosen = (def, record) => { if (def.id === 'status') return record.status ? [record.status] : []; const own = [record.properties[def.id] ?? []].flat(); return (def.choices || []).filter(c => own.includes(c.id)); };
 
-/* The card of a record, beside whatever has its link in `data-look`. It waits a moment, and closes when you move away or on Escape. It has nothing to click, since a click on the name opens the record. */
+/* The card of a record, beside whatever has its link in `data-look`. It waits a moment, and closes when you move away or on Escape. It is the usual card, `inert`, so it only shows: a click on the name opens the record. */
 let small = null, soon = 0;
 const over = card => el('div', { class: 'glance', popover: 'manual', role: 'tooltip', inert: true }, card), glance = document.body.appendChild(over());
 const shut = () => { clearTimeout(soon); if (small) { small = null; glance.hidePopover(); glop.morph(glance, over()); } };
@@ -300,6 +300,7 @@ const peek = on => {
 const near = e => { const on = e.target.closest?.('[data-look]'); if (on && on === small) return; shut(); if (on && e.pointerType !== 'touch' && (e.type !== 'focusin' || on.matches(':focus-visible'))) soon = setTimeout(peek, 400, on); };
 for (const type of ['pointerover', 'focusin']) addEventListener(type, near, { passive: true });
 for (const type of ['pointerdown', 'scroll', 'hashchange', 'blur']) addEventListener(type, shut, { capture: true, passive: true });
+document.documentElement.addEventListener('pointerleave', shut);
 /* It goes before anything else that Escape closes. */
 addEventListener('keydown', e => { if (e.key === 'Escape' && small) { e.preventDefault(); e.stopImmediatePropagation(); shut(); } }, true);
 
@@ -318,7 +319,7 @@ glop.user = name => { const link = glop.once('users', () => new Map((glop.collec
 glop.face = (r, big) => { const own = sort(r); return el('span', { class: `icon face ${r.face.color}${big ? ' big' : ''}`, role: 'img', 'aria-label': own.name }, draw('svg', { viewBox: '0 0 24 24' }, draw('rect', { width: 24, height: 24, rx: own.shape === 'circle' ? 12 : 6 }), draw('text', { x: 12, y: 15.2 }, r.face.letters))); };
 const sort = r => glop.typeOf(r).types?.find(t => t.id === r.properties['user-type']) || {};
 /* A property whose value alone doesn't say what it is comes after its name, wherever no heading says that already. */
-glop.named = (def, record) => { const own = [glop.property(def, record)].flat().filter(Boolean); return own.length && (def.names || ['link', 'share'].includes(def.kind)) ? el('span', { class: 'fact' }, def.name, ' ', own) : own; };
+glop.named = (def, record) => { const own = [glop.property(def, record)].flat().filter(Boolean); return own.length && (def.names || ['link', 'share', 'number'].includes(def.kind)) ? el('span', { class: 'fact' }, def.name, ' ', own) : own; };
 /* Whether a choice is the record that has it, such as the epic of an epic. */
 const itself = glop.itself = (c, r) => !!c.record && (c.record === r.id || glop.find(c.record)?.record === r);
 /* One property, shown the way its kind calls for. */
@@ -332,7 +333,7 @@ glop.property = (def, record) => {
   if (def.kind === 'share') return glop.share(value, def.name);
   if (def.kind === 'date') return el('span', { class: 'fact' }, def.name, ' ', glop.time(value + 'T00:00', 'date'));
   if (def.kind === 'date-time') return el('span', { class: 'fact' }, def.name, ' ', glop.time(value));
-  if (def.kind === 'number') return value ? el('span', { class: 'fact' }, `${value.toLocaleString()} ${value === 1 ? glop.one(def.name) : def.name.toLowerCase()}`) : null;
+  if (def.kind === 'number') return value ? el('span', { class: 'fact' }, value.toLocaleString()) : null;
   return el('span', { class: 'fact' }, value);
 };
 /* A number from 0 to 1 as a bar. Its percent shows when you point at it. It has one neutral color, since colors belong to statuses. */
@@ -403,7 +404,7 @@ glop.progress = (collection, record) => {
 /* A record is drawn as a card, a list row or a table row. A list shows the open one beside it, and anywhere else it opens over the page. */
 /* A click on one thing that counts as a click on another, in a new tab if asked. */
 glop.through = (e, to, altKey = false) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
-/* What stands before the name of a record in a row, and in a heading that is a record. Its type says in types.json what that is, and one that has none yet shows the icon of its type. All take the same room, so names stand under each other. */
+/* What stands before the name of a record in a row, in Activity and in a heading that is a record. It is `inert` where it only shows, see style.css. Its type says in types.json what that is, and one that has none yet shows the icon of its type. All take the same room, so names stand under each other. */
 const PICTURES = { face: r => r.face && glop.face(r), cover: r => r.cover && glop.cover(r.cover, 'tiny:' + r.id) };
 glop.picture = (r, inert) => { const { icon = 'shapes', name = '', picture = 'cover' } = glop.typeOf(r); return el('div', { class: 'tiny', inert }, PICTURES[picture](r) || el('span', { class: 'sign', title: name }, glop.icon(icon, name))); };
 const title = r => el('span', { class: 'name' }, el('span', {}, r.name), glop.marks(r));
@@ -412,17 +413,17 @@ const beside = to => { const [on, more] = to.split('?'); return glop.address({ .
 const row = (tag, { path, depth, open, look }, ...inside) => el(tag, { key: path, class: look ? 'nested heading' : open === undefined ? null : 'nested', style: depth ? `--depth:${depth}` : null, ...look ? {} : glop.pressed }, inside);
 /* A value that isn't a record, which has nothing to open but what is under it. */
 const heading = line => heads(line, (...face) => glop.fold(line.fold, line.open, line.turn, line.name, ...face)), many = count => count ? el('span', { class: 'soft' }, String(count)) : null;
-/* One row of a list or a table, from glop.lines. In both the small picture of a sound plays it. `value` is what the list is sorted by, which ends the second line. */
+/* One row of a list or a table, from glop.lines. In both the small picture of a sound plays it. Everything after the arrow is its `content`. `value` is what the list is sorted by, which ends the second line. */
 glop.listRow = (ctx, line, on, value) => {
   if (line.look) return row('li', line, heading(line));
   const { r, link } = line, named = el('a', { class: 'named', href: beside(line.on), 'data-look': link, 'aria-current': on ? 'true' : null }, title(r));
-  return row('li', line, glop.lead(ctx, line), el('div', { class: 'entry' }, el('div', { class: 'titled' }, named, many(line.count)), r.status || value ? el('div', { class: 'second' }, r.status ? glop.status(r.status.name, r.status.tone) : null, value ? el('span', { class: 'value' }, value) : null) : null));
+  return row('li', line, glop.lead(ctx, line), el('div', { class: 'content' }, glop.picture(r), el('div', { class: 'entry' }, el('div', { class: 'titled' }, named, many(line.count)), r.status || value ? el('div', { class: 'second' }, r.status ? glop.status(r.status.name, r.status.tone) : null, value ? el('span', { class: 'value' }, value) : null) : null)));
 };
 glop.tableRow = (ctx, line, columns) => {
   if (line.look) return row('tr', line, el('th', { scope: 'row', colspan: columns.length }, el('div', {}, heading(line))));
   const { r, link } = line;
   return row('tr', line, columns.map(c => c.id === 'name'
-    ? el('th', { scope: 'row' }, el('div', {}, glop.lead(ctx, line), el('a', { class: 'named', href: glop.linkTo(link), 'data-look': link }, title(r)), many(line.count))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
+    ? el('th', { scope: 'row' }, el('div', {}, glop.lead(ctx, line), el('div', { class: 'content' }, glop.picture(r), el('a', { class: 'named', href: glop.linkTo(link), 'data-look': link }, title(r)), many(line.count)))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
 };
 /* A card reads top to bottom by how much it matters: the icon of its type and its name, words, picture, how far it is, anything added, then the small facts. What it holds comes from its collection, so it is the same wherever it stands. */
 glop.card = (ctx, r) => {
@@ -461,7 +462,7 @@ function happened(e, many) {
   /* Whoever it was given to is named at its end. */
   const whom = glop.find(e.whom)?.record, what = el('span', { class: 'what' }, whom && e.name.endsWith(whom.name) ? [e.name.slice(0, -whom.name.length), glop.record(e.whom)] : e.name), where = many ? many.properties.filter(p => p.id === 'area').map(p => glop.property(p, e)) : [], who = by && (many || !written) ? el('span', {}, glop.user(by)) : null;
   return el('li', { key: e.id, class: e.tone || 'plain' }, el('i', { title: e.status?.name, role: e.status ? 'img' : null, 'aria-label': e.status?.name }), el('div', { class: many ? 'about' : null },
-    many ? el('strong', {}, from ? el('a', { href: glop.linkTo(from.link), 'data-look': from.link }, glop.picture(from.record), el('span', {}, about)) : about) : written ? el('strong', {}, by ? glop.user(by) : e.name) : null,
+    many ? el('strong', {}, from ? el('a', { href: glop.linkTo(from.link), 'data-look': from.link }, glop.picture(from.record, true), el('span', {}, about)) : about) : written ? el('strong', {}, by ? glop.user(by) : e.name) : null,
     many && written ? el('p', {}, what) : null, e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null,
     el('p', { class: 'quiet' }, many && written || !many && written && !by ? null : what, who, where, glop.time(e.at, 'clock'),
       e.remove ? [glop.status('Not sent', 'amber'), el('button', { type: 'button', class: 'link', onclick: e.remove }, 'Remove')] : null)));

@@ -68,7 +68,6 @@ def calculate(feeds):
                     if where not in named:
                         named[where] = all.named_by(where)
                     items = [{**all.records[k], "link": k} for k in named[where].get(at, []) if k != at]
-                items = [i for i in items if "of" not in p or i.get("type") in p["of"]]
                 left = [i for i in items if not finished(i)]
                 if how == "busy":
                     r["status"], r["works"] = choices[0 if left else 1], [i["link"] for i in sorted(left, key=lambda i: i.get("at", ""), reverse=True)]

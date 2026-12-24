@@ -33,7 +33,7 @@
       {"id": "free", "name": "Free", "tone": "plain"}
     ]},
     {"id": "progress", "name": "Progress", "kind": "share", "how": "done", "for": {"epic": "epic", "asset": "steps"}},
-    {"id": "open-tasks", "name": "Open tasks", "kind": "number", "how": "open", "of": ["task"], "for": {"user": "assignee", "epic": "epic"}},
+    {"id": "open-work", "name": "Open work", "kind": "number", "how": "open", "for": {"user": "assignee", "epic": "epic"}},
     {"id": "comments", "name": "Comments", "kind": "number", "how": "open", "for": {"epic": "comments", "task": "comments", "asset": "comments"}}
   ],
   "sections": [
