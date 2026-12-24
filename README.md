@@ -14,6 +14,23 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 
 [glossary.json](glossary.json) gives every term one meaning.
 
+## The glop command
+
+`glop.py` does everything a project needs: it finds and changes tasks, epics and assets, answers comments, and lists and runs the tools of the skills. In these texts, `glop` stands for `python core/glop.py`, with the path to the skill's own copy of the core.
+
+~~~sh
+pip install -r core/requirements.txt
+glop help                  # every command
+glop help move             # one command, and what goes after it
+glop help tool ID          # what one tool does
+~~~
+
+- It works on the project around the folder you are in. Name another one with `--project FOLDER`.
+- In a Git worktree it reads and changes the project's main copy, and the main copy's own core does the work. So everyone sees one state, and a core that isn't merged never runs it. With `--project` it uses exactly the folder you name.
+- Every command first brings the dashboard in line with the files, and once more after a change. So what it says is what the dashboard shows.
+- It never writes a review and never sets the status of an asset.
+- Its names and sentences are all in `words.py`.
+
 ## Assets
 
 - An **area** declares its asset types, stages, tags, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
@@ -40,7 +57,11 @@ Nobody has to write this down:
 
 A validation says which asset types, stages and tags it is for, and whether it runs `on` the `whole` asset, each `part`, or both. Where it applies and is required, a step needs its result to be approved.
 
-A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only when that list covers every required validation that applies now. So as long as the asset's stages and tags still fit its asset type, a change to its asset type, its tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `status.py` says what is missing. A result that no longer applies stays in the file and does not count.
+A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only when that list covers every required validation that applies now. So as long as the asset's stages and tags still fit its asset type, a change to its asset type, its tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `glop show` says what is missing. A result that no longer applies stays in the file and does not count.
+
+### Tools
+
+A tool in `area.json` names its `script`, a Python file inside the skill, and can show in `args` what to write after its ID. `glop tool ID ARGS` runs it with the same Python, from the folder you are in, and passes on what it prints and how it ends. `glop tool --for NAME` lists those that fit an asset now, and `glop validation --for NAME` what it needs and how each went. When two skills have a tool with the same ID, write `AREA.ID`.
 
 ### Files
 
@@ -86,9 +107,9 @@ When recording an AI model under `tools`, list its code and each set of weights 
 ### Commands
 
 ~~~sh
-pip install -r requirements.txt
-python status.py AREA.json ASSET.json --files FOLDER
-python fork.py AREA.json ASSET.json STAGE NEW_FOLDER    # try something different from one stage onward
+glop add asset "Market lantern" --type TYPE --in FOLDER
+glop show NAME                    # where it stands, what fits it now, and its open comments
+python core/fork.py AREA.json ASSET.json STAGE NEW_FOLDER    # try something different from one stage onward
 ~~~
 
 Git can change line endings when it checks files out, and then an approved file counts as changed. In a project that uses Git, name the folders your assets are in, in `.gitattributes`, before you save the first one:
@@ -104,12 +125,13 @@ A **fork** keeps the asset type, the tags and every step that is done before tha
 People leave comments on an asset's files in the dashboard, pointing at a spot: a place on a model, an area of a picture, a moment or stretch of a sound or video. The dashboard cannot save files, so it copies them as text for an agent.
 
 ~~~sh
-python comments.py ASSET.json                                  # open comments, and where each one points
-python comments.py ASSET.json add < copied.txt
-python comments.py ASSET.json resolve ID "What changed" --by NAME
+glop paste < copied.txt                                # save what was copied, for as many assets and tasks as it holds
+glop show NAME                                         # open comments, and where each one points
+glop resolve NAME ID "What changed" --by NAME          # or reply, or reopen
+glop comment NAME "What you see" --on FILE --by NAME   # write one yourself
 ~~~
 
-The copied text names its asset, and `add` refuses comments meant for another one. They live in `comments.json` beside the asset, each with the `status` its step had when it was written. A comment never changes a status. Only a review does.
+The copied text names each asset and task, so every comment goes where it belongs. Those on files live in `comments.json` beside the asset, each with the `status` its step had when it was written. A comment never changes a status. Only a review does.
 
 ## Tasks
 
@@ -175,9 +197,9 @@ A task, and each comment on it, can list `files` in the same way: paths starting
 People and agents write on a task in comments: what they did, what they found, what they need. Comments and moves together are its activity.
 
 ~~~sh
-python task_comments.py TASK.json                                      # every comment, oldest first
-python task_comments.py TASK.json add "What you did" --by NAME --file pictures/result.png
-python task_comments.py TASK.json paste < copied.txt                   # comments copied from the dashboard
+glop show NAME --all                                               # every comment, newest first
+glop comment NAME "What you did" --by NAME --file pictures/result.png
+glop paste < copied.txt                                            # comments copied from the dashboard
 ~~~
 
 Each comment is a file of its own, `comments/TASK/ID.json` in the folder of the tasks, so several can write at once, also in different copies of the project: nobody overwrites anyone, and Git has nothing to merge. It keeps the `status` the task had when it was written. Never edit one that is there. Write another.
@@ -185,8 +207,9 @@ Each comment is a file of its own, `comments/TASK/ID.json` in the folder of the 
 ## Dashboard
 
 ~~~sh
-python dashboard.py PROJECT            # publish once, then open PROJECT/Dashboard.html
-python dashboard.py PROJECT --watch    # keep it up to date while work goes on
+glop sync --project PROJECT    # the first time. Then open PROJECT/Dashboard.html
+glop sync                      # after changing files another way
+glop sync --watch              # keep it up to date while work goes on
 ~~~
 
 - It opens from disk with no server, refreshes itself and keeps your place.

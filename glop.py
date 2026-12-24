@@ -776,7 +776,7 @@ def main(argv):
     if not argv or argv[0] in HELP or TYPED.get(argv[0]) == "help" and not argv[1:]:
         return help_for()
     if TYPED.get(argv[0]) == "help":  # `help tool ID` is `tool ID --help`
-        argv = [*argv[1:3], HELP[1]]
+        argv = argv[:2] if argv[1] in HELP else [*argv[1:3], HELP[1]]
     name = TYPED.get(argv[0])
     if name not in COMMANDS:
         raise Invalid(say("no-command", name=argv[0]))

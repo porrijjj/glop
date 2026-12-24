@@ -71,7 +71,7 @@
           "types": {"$ref": "#/$defs/ids"}, "stages": {"$ref": "#/$defs/ids"},
           "tags": {"description": "Suggested only for assets that carry at least one of these.", "$ref": "#/$defs/ids"},
           "script": {"description": "The Python script it runs, from the folder of this file. `glop tool ID` starts it.", "type": "string", "pattern": "^(?!/)(?!.*(^|/)\\.\\.?(/|$))[^\\\\:]+\\.py$"},
-          "args": {"description": "What to write after its ID, such as MODEL.glb --out PICTURE.png. Capitals stand for what someone fills in.", "$ref": "#/$defs/text"},
+          "args": {"description": "What to write after its ID, such as FILE --out PICTURE.png. Capitals stand for what someone fills in.", "$ref": "#/$defs/text"},
           "files": {"$ref": "#/$defs/files"}
         }
       }

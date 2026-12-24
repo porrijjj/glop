@@ -25,7 +25,7 @@ An asset is shown as it is in the project's main copy, so work that is only in a
 
   {--all}                 Every comment, every file and all work under an epic"""),
     "add": ("TYPE NAME", "Add a task, epic or asset", """{add} task "Hang lanterns at the market" {--requested-by} Theo {--epic} dress-the-harbor
-{add} asset "Market lantern" {--type} static-mesh {--in} assets/props""", """
+{add} asset "Market lantern" {--type} prop {--in} assets/props""", """
 TYPE is task, epic or asset.
 
 Tasks and epics
@@ -65,20 +65,20 @@ The status of an asset follows from its files and reviews, so nobody can set it.
 {assign} pier-lanterns {nobody}""", """
 USER is someone on the project's team, or {nobody} to take the assignee away."""),
     "tool": ("[ID ...]", "List the tools, or run one", """{tool} {--for} lantern
-{tool} mesh-report glass.glb""", """
+{tool} size-check glass.png""", """
 With an ID it runs that tool from the folder you are in, and everything after the ID goes to the tool.
 `glop {help} {tool} ID` says what one does and what to write after it.
 
   {--for} ASSET           Only the tools that fit an asset, for what can be done on it now
   {--stage} STAGE         With {--for}, the tools for that stage. Without it, all tools for a stage
-  --PROPERTY VALUE      Only those with this value, as in Filter on the dashboard, such as --asset-type static-mesh"""),
+  --PROPERTY VALUE      Only those with this value, as in Filter on the dashboard, such as --asset-type prop"""),
     "validation": ("[ID]", "List the validations, or explain one", """{validation} {--for} lantern
 {validation} outline""", """
   {--for} ASSET           Only the validations an asset needs, for what can be done on it now, and how each went
   {--stage} STAGE         With {--for}, the validations for that stage. Without it, all validations for a stage
-  --PROPERTY VALUE      Only those with this value, as in Filter on the dashboard, such as --asset-type static-mesh"""),
-    "comment": ("NAME TEXT", "Write a comment", """{comment} pier-lanterns "The last post is too close to the stairs." {--by} Modeler
-{comment} lantern "Add a small dent on the rim." {--on} glass.glb {--by} Theo""", """
+  --PROPERTY VALUE      Only those with this value, as in Filter on the dashboard, such as --asset-type prop"""),
+    "comment": ("NAME TEXT", "Write a comment", """{comment} pier-lanterns "The last post is too close to the stairs." {--by} Theo
+{comment} lantern "Add a small dent on the rim." {--on} glass.png {--by} Iris""", """
 For a question, a decision, a finding or a result. The status already says that someone is working on it.
 
   {--by} NAME             Who writes it. Required
@@ -86,11 +86,11 @@ For a question, a decision, a finding or a result. The status already says that 
   {--on} FILE             On an asset, the file it is about. Required there
 
 A - in place of TEXT reads it from standard input."""),
-    "reply": ("NAME ID TEXT", "Answer a comment on a file", """{reply} lantern grip "Leather or cord?" {--by} Modeler""", """
+    "reply": ("NAME ID TEXT", "Answer a comment on a file", """{reply} lantern grip "Leather or cord?" {--by} Theo""", """
 ID is the first word of the comment in `glop {show}`.
 
   {--by} NAME             Who writes it. Required"""),
-    "resolve": ("NAME ID TEXT", "Resolve a comment, saying what changed", """{resolve} lantern too-wide "Narrowed the glass by 4 mm." {--by} Modeler""", """
+    "resolve": ("NAME ID TEXT", "Resolve a comment, saying what changed", """{resolve} lantern too-wide "Narrowed the glass by 4 mm." {--by} Theo""", """
 ID is the first word of the comment in `glop {show}`.
 
   {--by} NAME             Who writes it. Required"""),
@@ -110,7 +110,7 @@ Every other command does this by itself, so it is for when files changed another
   {--watch}               Keep doing it as files change, until nothing has changed for two hours
   {--use} FOLDER          A skill or extension to add. Can be repeated"""),
     "help": ("[COMMAND]", "Explain one command", """{help} {move}
-{help} {tool} mesh-report""", """
+{help} {tool} size-check""", """
 {--help} or -h after any command does the same."""),
 }
 HELP = """glop finds and updates a project's tasks, epics and assets, and runs the tools that make them.

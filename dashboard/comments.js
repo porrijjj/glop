@@ -32,7 +32,7 @@ glop.commentBox = (at, add) => {
 /* What stands above the log of a task: a box for a new comment, and what is not sent yet. The log then starts with those. */
 glop.journal = (link, collection, record) => {
   const mine = unsent(link), all = collection.properties.find(p => p.id === 'status').choices;
-  /* Its id is when it was written and something no other has, as task_comments.py makes it. */
+  /* Its id is when it was written and something no other has, as glop.py makes it. */
   const add = (text, time) => add_(link, { id: `${time.slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}-${Math.random().toString(36).slice(2, 10)}`, at: time, text, status: record.status.id });
   return {
     top: el('div', { class: 'journal' }, glop.commentBox('say:' + link, add), sending(mine.length, () => glop.copy([[link, mine]]))),
@@ -113,9 +113,13 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
   };
 };
 
-/* The page cannot save files, so comments travel as text an agent can hand to comments.py, or to task_comments.py for a task. */
+/* The page cannot save files, so comments travel as text an agent can hand to `glop paste`. */
 glop.copy = async groups => {
-  const text = groups.map(([link, rows]) => { const r = glop.find(link).record; if (!r.detail.steps) return `Comments on task ${r.name}\nSave these with core/task_comments.py, then act on them and add a comment saying what you did:\npython core/task_comments.py "${r.detail.file}" paste\n\n\`\`\`json\n${JSON.stringify({ task: r.id, comments: rows }, null, 1)}\n\`\`\``; return `Comments on ${r.name}\nSave these with the skill's core/comments.py, then fix each one and resolve it with what changed:\npython core/comments.py "${r.detail.file}" add\n\n\`\`\`json\n${JSON.stringify({ asset: link.replace('.assets/', '.').replace(/~\d+$/, ''), comments: rows }, null, 1)}\n\`\`\``; }).join('\n\n');
+  const text = ['Save these comments first, by giving this whole text to glop in the skill\'s core folder:\npython core/glop.py paste < copied.txt', ...groups.map(([link, rows]) => {
+    const r = glop.find(link).record, asset = !!r.detail.steps, id = asset ? link.replace('.assets/', '.').replace(/~\d+$/, '') : r.id;
+    const next = asset ? `Fix each one and resolve it with what changed:\npython core/glop.py resolve ${id} ID "What changed" --by NAME` : `Act on them, then add a comment saying what you did:\npython core/glop.py comment ${id} "What you did" --by NAME`;
+    return `Comments on ${asset ? '' : 'task '}${r.name}\n${next}\n\n\`\`\`json\n${JSON.stringify({ [asset ? 'asset' : 'task']: id, comments: rows }, null, 1)}\n\`\`\``;
+  })].join('\n\n');
   try { await navigator.clipboard.writeText(text); } catch { const t = el('textarea', { value: text, class: 'away' }); (document.querySelector('dialog[open]') || document.body).append(t); t.select(); document.execCommand('copy'); t.remove(); }
   glop.copied = text; glop.say('Copied for your agent.');
 };
