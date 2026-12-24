@@ -298,7 +298,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
     row["properties"] |= {"asset-type": asset["type"], **labeled(area, asset.get("tags", [])), "stage": about["id"]}
     if not canceled:
         row["status"] = stood(STATUSES, WORKFLOW[now_at]["asset"])
-    row["at"] = max([*(c["at"] for c in ended.values()), *(f["at"] for s in started for f in s["live"] + s["files"] + s["attachments"] if "at" in f)], default=None) or when(file.stat().st_mtime)
+    row["at"] = max([*([utc(canceled["at"])] if canceled else []), *(f["at"] for s in started for f in s["live"] + s["files"] + s["attachments"] if "at" in f)], default=None) or when(file.stat().st_mtime)
     if picture:
         row["cover"] = picture
     if "about" in asset:
@@ -386,11 +386,14 @@ def asset_events(area, asset, row, log, judged):
             instead[n] = given
         else:
             out.append(given)
+    last = max((n for n, r in enumerate(log) if r.get("of") == activity.CANCELED), default=None)
     for n, r, what in lines:
         if n in instead:
             out.append(instead[n])
             continue
         if r["of"] == activity.CANCELED:
+            if n == last and r["to"]:  # it still is, so its file says who, when and why, also when somebody corrected that
+                r = {**r, **asset.get("canceled", {})}
             out.append(event(row["id"], n, r["at"], "Canceled" if r["to"] else "Resumed", "moved", r.get("who"), r.get("why"), status=stood(STATUSES, "canceled") if r["to"] else None))
             continue
         step = step_name(area, asset, r["of"])
