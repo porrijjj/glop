@@ -16,6 +16,7 @@
           "link": {"description": "Where its records are in the feeds. ID and AREA stand for the two halves of what a file says.", "type": "string", "pattern": "^[A-Za-z.]+/ID$"},
           "view": {"description": "The view its records start in, when that is not the grid.", "enum": ["list"]},
           "document": {"description": "Its words and files read as one document.", "const": true},
+          "opens": {"description": "What it opens with besides Details that are the same for all: a box for comments above its activity, or its stages.", "enum": ["comments", "stages"]},
           "about": {"description": "The field that lists the records it tells about. It goes by the type of the first.", "const": "mentions"},
           "types": {
             "description": "What a record of this type can be, such as the person or agent a user is, and the shape its picture has.",

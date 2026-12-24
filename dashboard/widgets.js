@@ -292,9 +292,9 @@ const over = card => el('div', { class: 'glance', popover: 'manual', role: 'tool
 const shut = () => { clearTimeout(soon); if (small) { small = null; glance.hidePopover(); glop.morph(glance, over()); } };
 const peek = on => {
   shut();
-  const { record } = on.isConnected && glop.find(on.dataset.look) || {};
-  if (!record) return;
-  small = on; glance.showPopover(); glop.morph(glance, over(glop.cardOf(on.dataset.look)));
+  const found = on.isConnected && glop.find(on.dataset.look);
+  if (!found) return;
+  small = on; glance.showPopover(); glop.morph(glance, over(glop.card({ data: found.name, collection: found.collection }, found.record)));
   /* Below the name, above it where there is more room, and beside it where neither is enough. */
   const a = on.getBoundingClientRect(), b = glance.getBoundingClientRect(), below = a.bottom + 6 + b.height <= innerHeight - 8, above = a.top - 6 - b.height >= 8, within = (at, size, room) => Math.max(8, Math.min(at, room - size - 8));
   glance.style.left = `${within(below || above ? a.left : a.right + 6, b.width, innerWidth)}px`; glance.style.top = `${below ? a.bottom + 6 : above ? a.top - 6 - b.height : within(a.top, b.height, innerHeight)}px`;
@@ -309,7 +309,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && small) { e.preventD
 /* What follows a name wherever it stands: that it is a fork, then that its data has a problem. Each says more when you point at it. */
 glop.marks = record => {
   const [bad, ...more] = record.problems || [], mark = (name, says, kind) => el('span', { class: 'mark ' + kind, title: says }, glop.icon(name, says));
-  return [record.detail?.fork ? mark('fork', glop.forked(record), 'fork') : null, bad ? mark('failed', bad.split('\n')[0] + (more.length ? ` (and ${more.length} more)` : ''), 'bad') : null];
+  return [glop.staged(record)?.fork ? mark('fork', glop.forked(record), 'fork') : null, bad ? mark('failed', bad.split('\n')[0] + (more.length ? ` (and ${more.length} more)` : ''), 'bad') : null];
 };
 /* How one choice of a property looks wherever it stands: a status has its dot, the name of a thing is plain text, and anything else is a pill. */
 glop.look = (def, choice) => def.id === 'status' ? glop.status(choice.name, choice.tone) : !def.names ? glop.pill(choice.name, def.name) : choice.record ? glop.record(choice.record, choice.name) : el('span', { class: 'fact', title: choice.about }, choice.name);
@@ -394,7 +394,7 @@ glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\
 /* The stages of an asset, each with its status in words and that status's color. An optional one nobody has started has neither. */
 glop.stages = (collection, record) => {
   const all = collection.properties.find(p => p.id === 'status')?.choices || [];
-  return (record.detail?.stages || []).map(g => { const now = all.find(c => c.id === g.status); return { ...g, tone: now?.tone || 'none', says: now ? now.name + (g.planned > 1 ? ` · ${g.finished} of ${g.planned} done` : '') : 'Optional · not started' }; });
+  return (glop.staged(record)?.stages || []).map(g => { const now = all.find(c => c.id === g.status); return { ...g, tone: now?.tone || 'none', says: now ? now.name + (g.planned > 1 ? ` · ${g.finished} of ${g.planned} done` : '') : 'Optional · not started' }; });
 };
 /* How far a record is, as the strip of its card. An asset has one piece for each stage that counts, which an optional one does once it has a step. Anything else with progress has one bar. */
 glop.progress = (collection, record) => {
@@ -406,12 +406,14 @@ glop.progress = (collection, record) => {
 /* A record is drawn as a card, a list row or a table row. A list shows the open one beside it, and anywhere else it opens over the page. */
 /* A click on one thing that counts as a click on another, in a new tab if asked. */
 glop.through = (e, to, altKey = false) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
-/* What stands before the name of a record in a row, in Activity and in a heading that is a record. It is `inert` where it only shows, see style.css. Its type says in types.json what that is, and one that has none yet shows the icon of its type. All in one view take the same room, so names stand under each other. */
+/* What stands before the name of a record in a row, in Activity and in a heading that is a record. It is `inert` where it only shows, see style.css. Its type says in types.json what that is, and one that has none yet shows the icon of its type. A type without an icon has neither. All in one view take the same room, so names stand under each other. */
 const PICTURES = { face: r => r.face && glop.face(r), cover: r => r.cover && glop.cover(r.cover, 'tiny:' + r.id) };
-glop.picture = (r, inert) => { const { icon = 'shapes', name = '', picture = 'cover' } = glop.typeOf(r); return el('div', { class: 'tiny', inert }, PICTURES[picture](r) || el('span', { class: 'sign', title: name }, glop.icon(icon, name))); };
-/* How much room that is in a list or a table: as wide as the widest picture among its records and those that head them, also the ones under a closed arrow. */
+glop.picture = (r, inert) => { const { icon, name, picture } = glop.typeOf(r); return icon ? el('div', { class: 'tiny', inert }, PICTURES[picture](r) || el('span', { class: 'sign', title: name }, glop.icon(icon, name))) : null; };
+/* How much room that is in a list or a table: as wide as the widest picture among its records and those that head them, also the ones under a closed arrow. None when none of them has one. */
 const WIDE = { cover: 36, face: 28 };
-glop.pictured = ({ rows }, lines) => `--picture: ${[...rows, ...lines.map(l => l.r).filter(Boolean)].reduce((most, r) => { const { picture = 'cover' } = glop.typeOf(r); return Math.max(most, r[picture] ? WIDE[picture] : 0); }, 16)}px`;
+glop.pictured = ({ rows }, lines) => [...rows, ...lines.map(l => l.r).filter(Boolean)].reduce((most, r) => { const { icon, picture } = glop.typeOf(r); return Math.max(most, !icon ? 0 : r[picture] ? WIDE[picture] : 16); }, 0);
+/* The picture of a row, or its place left empty where only others have one. */
+const placed = ({ pictured }, r) => glop.picture(r) || (pictured ? el('div', { class: 'tiny' }) : null);
 const title = r => el('span', { class: 'name' }, el('span', {}, r.name), glop.marks(r));
 /* What a row of the list is beside: the open record, chosen in the address. */
 const beside = to => { const [on, more] = to.split('?'); return glop.address({ ...glop.place(), step: null, sub: null, ...Object.fromEntries(new URLSearchParams(more)), on }); };
@@ -422,16 +424,16 @@ const heading = line => heads(line, (...face) => glop.fold(line.fold, line.open,
 glop.listRow = (ctx, line, on, value) => {
   if (line.look) return row('li', line, heading(line));
   const { r, link } = line, named = el('a', { class: 'named', href: beside(line.on), 'aria-current': on ? 'true' : null }, title(r));
-  return row('li', line, glop.lead(ctx, line), el('div', { class: 'content' }, glop.picture(r), el('div', { class: 'entry' }, el('div', { class: 'titled' }, named, many(line.count)), r.status || value ? el('div', { class: 'second' }, r.status ? glop.status(r.status.name, r.status.tone) : null, value ? el('span', { class: 'value' }, value) : null) : null)));
+  return row('li', line, glop.lead(ctx, line), el('div', { class: 'content' }, placed(ctx, r), el('div', { class: 'entry' }, el('div', { class: 'titled' }, named, many(line.count)), r.status || value ? el('div', { class: 'second' }, r.status ? glop.status(r.status.name, r.status.tone) : null, value ? el('span', { class: 'value' }, value) : null) : null)));
 };
 glop.tableRow = (ctx, line, columns) => {
   if (line.look) return row('tr', line, el('th', { scope: 'row', colspan: columns.length }, el('div', {}, heading(line))));
   const { r, link } = line;
   return row('tr', line, columns.map(c => c.id === 'name'
-    ? el('th', { scope: 'row' }, el('div', {}, glop.lead(ctx, line), el('div', { class: 'content' }, glop.picture(r), el('a', { class: 'named', href: glop.linkTo(link) }, title(r)), many(line.count)))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
+    ? el('th', { scope: 'row' }, el('div', {}, glop.lead(ctx, line), el('div', { class: 'content' }, placed(ctx, r), el('a', { class: 'named', href: glop.linkTo(link) }, title(r)), many(line.count)))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
 };
 /* What stands left of the title of a record, on its card and where it is open: the icon of its type, or the picture of a user. */
-glop.typeIcon = r => { const { icon, name } = glop.typeOf(r); return r.face ? glop.face(r) : icon ? el('span', { class: 'of', title: name }, glop.icon(icon, name)) : null; };
+glop.typeIcon = r => { const { icon, name } = glop.typeOf(r); return !icon ? null : r.face ? glop.face(r) : el('span', { class: 'of', title: name }, glop.icon(icon, name)); };
 /* A card reads top to bottom by how much it matters: the icon of its type and its name, words, its middle, anything added, then the small facts. The middle is its picture and how far it is, or what a user has on their hands. What it holds comes from its collection, so it is the same wherever it stands. */
 glop.card = (ctx, r) => {
   const { name: data, collection, record, link } = glop.origin(ctx, r), inner = { ...ctx, data, collection, record };
@@ -449,8 +451,6 @@ const FEW = 3, working = links => {
   const all = links.map(l => glop.find(l)).filter(Boolean), more = all.length - FEW;
   return el('div', { class: 'works' }, el('ul', {}, all.slice(0, FEW).map(({ link, record: r }) => el('li', {}, el('a', { class: 'fact', href: glop.linkTo(link), 'data-look': link }, glop.status(r.name, r.status.tone)), ` · ${r.status.name}`))), more > 0 ? el('p', {}, `${more} more`) : null);
 };
-/* The card of a record by its link, the same as in any grid. */
-glop.cardOf = link => { const f = glop.find(link); return f ? glop.card({ data: f.name, collection: f.collection }, f.record) : glop.lost(link); };
 /* In the place of a card, for an asset that something points to and the project does not have. */
 glop.lost = link => el('article', { key: link, class: 'card lost' }, el('h3', {}, link.replace('.assets/', '.')), el('div', { class: 'middle' }, glop.cover({ kind: 'no-asset' }, link)));
 /* Pills and dates, always together and always last. */

@@ -1,10 +1,10 @@
 """Find work anywhere in the project, with no setup. An asset is a folder with asset.json, and the tasks are in a folder with tasks.json."""
+import json
 import os
 import stat
 from pathlib import Path
 
 SKIP = {".git", "dist", ".venv", "venv", "node_modules", "__pycache__", ".cache", ".ruff_cache", ".pytest_cache"}
-MARKS = ("asset.json", "tasks.json")
 
 
 def leads_away(entry):
@@ -46,11 +46,33 @@ def imported(checkout):
         return False
 
 
+def shared(root, files, name="tasks.json"):
+    """The files with this name that say something for a whole folder of ours.
+
+    Other programs have files called that too, such as the tasks.json of an editor. Ours is never in a hidden folder, and it says its format.
+    One nobody can read right now may be ours, so whoever reads it says what is wrong.
+    """
+    def ours(file):
+        if any(part.startswith(".") for part in file.relative_to(root).parts):
+            return False
+        try:
+            value = json.loads(file.read_text("utf-8-sig"))
+        except (OSError, ValueError):
+            return True
+        return isinstance(value, dict) and "format" in value
+    return [f for f in files if f.name == name and ours(f)]
+
+
+def work(root, checkouts=None):
+    """Every asset.json and every tasks.json of ours below root."""
+    files = list(walk(root, checkouts))
+    return [f for f in files if f.name == "asset.json"], shared(root, files)
+
+
 def find(project):
     """Return every asset.json, every tasks.json and notices."""
     project, checkouts = Path(project).resolve(), []
-    files = list(walk(project, checkouts))
-    assets, tasks = ([f for f in files if f.name == name] for name in MARKS)
-    hidden = [c for c in checkouts if not imported(c) and any(f.name in MARKS for f in walk(c))]
+    assets, tasks = work(project, checkouts)
+    hidden = [c for c in checkouts if not imported(c) and any(work(c))]
     notices = [f"Skipped other Git checkouts: {', '.join(c.relative_to(project).as_posix() for c in hidden)}."] if hidden else []
     return assets, tasks, notices
