@@ -254,33 +254,37 @@ function joinLogs() {
 }
 /* Every epic, task and asset as it is, with one set of properties. Areas can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. A choice that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. */
 function joinWork() {
-  const low = s => s.toLowerCase(), goes = c => c.record || low(c.name), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), tasks = feeds.project?.collections.tasks;
+  const low = s => s.toLowerCase(), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), tasks = feeds.project?.collections.tasks;
   const own = [...areas.map(([id, f]) => ({ data: `${id}.assets`, area: id, ...f.collections.assets })), ...tasks ? [{ data: 'tasks', ...tasks }] : []];
+  /* Two statuses can share a name while only one of them means done, so the other then goes by more than its name. */
+  const over = new Set(own.flatMap(o => o.properties.find(p => p.id === 'status')?.choices || []).filter(s => s.done).map(s => low(s.name))), stood = s => low(s.name) + (!s.done && over.has(low(s.name)) ? ', not done' : ''), goes = (p, c) => p.id === 'status' ? stood(c) : c.record || low(c.name);
   const area = areaOf(areas), all = [area], same = p => all.find(o => o !== area && o.kind === p.kind && low(o.name) === low(p.name));
   for (const { properties } of own) {
     const types = properties.find(p => p.id === 'asset-type')?.choices || [];
     for (const p of properties) {
       const to = same(p) || all[all.push({ ...p, id: all.some(o => o.id === p.id) ? `${p.id}-${all.length}` : p.id, ...p.choices ? { choices: [] } : {}, ...p.groups ? { groups: [] } : {} }) - 1];
       for (const c of p.choices || []) {
-        const id = goes(c), had = to.choices.find(o => o.id === id), fits = c.types && types.filter(t => c.types.includes(t.id)).map(t => low(t.name));
+        const id = goes(p, c), had = to.choices.find(o => o.id === id), fits = c.types && types.filter(t => c.types.includes(t.id)).map(t => low(t.name));
         if (had) { had.types = had.types && fits && [...new Set([...had.types, ...fits])]; continue; }
         /* A status only some have stands after those that look like it. */
         const like = p.id === 'status' ? to.choices.findLastIndex(o => o.tone === c.tone && !o.done === !c.done) : -1;
         to.choices.splice(like < 0 ? to.choices.length : like + 1, 0, { ...c, id, types: fits });
       }
       for (const g of p.groups || []) {
-        const choices = p.choices.filter(c => g.choices.includes(c.id)).map(c => low(c.name)), had = to.groups.find(o => o.id === g.id);
+        const choices = p.choices.filter(c => g.choices.includes(c.id)).map(c => goes(p, c)), had = to.groups.find(o => o.id === g.id);
         if (had) had.choices = [...new Set([...had.choices, ...choices])]; else to.groups.push({ ...g, choices });
       }
     }
   }
-  const records = own.flatMap(({ data, area, properties, records }) => records.map(r => ({ ...r, id: `${data}/${r.id}`, ...r.status ? { status: { ...r.status, id: low(r.status.name) } } : {},
-    properties: { ...area ? { area } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(goes) : r.properties[p.id]])) } })));
+  const records = own.flatMap(({ data, area, properties, records }) => records.map(r => ({ ...r, id: `${data}/${r.id}`, ...r.status ? { status: { ...r.status, id: stood(r.status) } } : {},
+    properties: { ...area ? { area } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(c => goes(p, c)) : r.properties[p.id]])) } })));
   const listed = which => [...new Set(own.flatMap(o => o.properties.filter(p => !which(o) || which(o).includes(p.id)).map(p => same(p).id)))];
   return { name: 'Work', joined: true, shows: listed(o => o.shows), properties: inOrder(all), records };
 }
 /* What the core's types.json says about the type of a record: its name, its icon and how it reads. An extension can have types of its own, which have only a name. */
 glop.typeOf = record => glop.once('types', () => new Map((feeds.project?.types?.types || []).map(t => [t.id, t]))).get(record?.type) || { id: record?.type };
+/* The stages of an asset, with everything beside them. Its type decides that it has any, since the `detail` of any other record is for the widgets of whoever made it. */
+glop.staged = record => glop.typeOf(record).opens === 'stages' && record.detail?.steps ? record.detail : null;
 /* The sections Details has for records that belong to one, in order. */
 glop.sections = () => feeds.project?.types?.sections || [];
 /* Where a record of a collection really lives, as glop.find gives it. */

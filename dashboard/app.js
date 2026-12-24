@@ -39,7 +39,7 @@ glop.frame = () => {
 
 glop.draws('record', (link, id) => {
   const found = glop.find(id);
-  return found && { name: found.record.name, look: found.record.detail?.steps ? 'big' : glop.typeOf(found.record).document ? 'document' : null, show: () => ({ title: glop.title(found.record), body: el('div', { class: 'inside' }, glop.detail(found, glop.inside(link))) }) };
+  return found && { name: found.record.name, look: glop.staged(found.record) ? 'big' : glop.typeOf(found.record).document ? 'document' : null, show: () => ({ title: glop.title(found.record), body: el('div', { class: 'inside' }, glop.detail(found, glop.inside(link))) }) };
 });
 document.addEventListener('pointerdown', e => document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
 });

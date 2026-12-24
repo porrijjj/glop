@@ -9,7 +9,7 @@ const { el, icon } = glop;
 const drafts = () => glop.lasting.get('drafts', {});
 /* Nothing counts as arrived while the saved comments cannot be read, so what you wrote stays here until they can. */
 const arrived = (record, x) => { if (record.detail.commentsUnknown) return false; const c = record.detail.comments.find(c => c.id === x.id); return x.answer ? !c || [...(c.replies || []), c.resolved].some(r => r?.at === x.at) : !!c; };
-const unsent = link => { const f = glop.find(link); return f?.record.detail?.file ? (drafts()[link] || []).filter(x => !arrived(f.record, x)) : []; };
+const unsent = link => { const f = glop.find(link); return f && glop.typeOf(f.record).opens && f.record.detail?.file ? (drafts()[link] || []).filter(x => !arrived(f.record, x)) : []; };
 const keep = (link, rows) => { const all = drafts(); rows.length ? all[link] = rows : delete all[link]; glop.lasting.set('drafts', all); };
 const add_ = (link, row) => keep(link, [...unsent(link), row]);
 glop.unsent = () => Object.keys(drafts()).map(link => [link, unsent(link)]).filter(([, rows]) => rows.length);
@@ -115,7 +115,7 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
 
 /* The page cannot save files, so comments travel as text an agent can hand to comments.py, or to task_comments.py for a task. */
 glop.copy = async groups => {
-  const text = groups.map(([link, rows]) => { const r = glop.find(link).record; if (!r.detail.steps) return `Comments on task ${r.name}\nSave these with core/task_comments.py, then act on them and add a comment saying what you did:\npython core/task_comments.py "${r.detail.file}" paste\n\n\`\`\`json\n${JSON.stringify({ task: r.id, comments: rows }, null, 1)}\n\`\`\``; return `Comments on ${r.name}\nSave these with the skill's core/comments.py, then fix each one and resolve it with what changed:\npython core/comments.py "${r.detail.file}" add\n\n\`\`\`json\n${JSON.stringify({ asset: link.replace('.assets/', '.').replace(/~\d+$/, ''), comments: rows }, null, 1)}\n\`\`\``; }).join('\n\n');
+  const text = groups.map(([link, rows]) => { const r = glop.find(link).record; if (!glop.staged(r)) return `Comments on task ${r.name}\nSave these with core/task_comments.py, then act on them and add a comment saying what you did:\npython core/task_comments.py "${r.detail.file}" paste\n\n\`\`\`json\n${JSON.stringify({ task: r.id, comments: rows }, null, 1)}\n\`\`\``; return `Comments on ${r.name}\nSave these with the skill's core/comments.py, then fix each one and resolve it with what changed:\npython core/comments.py "${r.detail.file}" add\n\n\`\`\`json\n${JSON.stringify({ asset: link.replace('.assets/', '.').replace(/~\d+$/, ''), comments: rows }, null, 1)}\n\`\`\``; }).join('\n\n');
   try { await navigator.clipboard.writeText(text); } catch { const t = el('textarea', { value: text, class: 'away' }); (document.querySelector('dialog[open]') || document.body).append(t); t.select(); document.execCommand('copy'); t.remove(); }
   glop.copied = text; glop.say('Copied for your agent.');
 };

@@ -5,9 +5,9 @@
   "additionalProperties": false,
   "required": ["at", "to"],
   "properties": {
-    "at": {"type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"},
+    "at": {"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"},
     "of": {"description": "The step or task that moved. Left out on the first line, which lists where everything stood.", "type": "string"},
-    "to": {"description": "The status or column it is in now. Null when it was taken out of the plan.", "type": ["string", "null", "object"]},
+    "to": {"description": "The status it has now. Null when it was taken out of the plan.", "type": ["string", "null", "object"]},
     "files": {"description": "A short fingerprint of a step's own files and attachments, so new files show even when the status stays the same.", "type": ["string", "object"]},
     "by": {"type": "string"}
   },
