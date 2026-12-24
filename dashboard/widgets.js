@@ -84,7 +84,7 @@ glop.loading = (icon, small) => {
   return {
     node, end() { clearTimeout(late); node.remove(); },
     to(share) { done.textContent = Math.floor(share * 100) + '%'; },
-    show(src, w, h) { sign?.replaceWith(el('img', { src, alt: '', style: w ? `max-width:${w}px;max-height:${h}px` : null })); },
+    show(src, w, h) { const img = el('img', { src, alt: '', style: w ? `max-width:${w}px;max-height:${h}px` : null }); img.onload = () => sign?.replaceWith(img); },
   };
 };
 

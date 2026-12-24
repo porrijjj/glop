@@ -9,7 +9,7 @@ const { el, icon } = glop;
 /* Another site is asked for something only once the page itself has loaded, so a slow one never holds it up. Until then its place shows the icon of its kind. */
 let loaded = document.readyState === 'complete';
 if (!loaded) addEventListener('load', () => { loaded = true; glop.draw(); }, { once: true });
-const still = (key, props, state, make) => loaded || ![state.m, ...state.all || []].some(m => m?.link) ? glop.still(key, props, state, make) : el('div', { ...props, class: props.class + ' waiting' }, glop.loading(signOf(state.m || state.all[0]), true).node);
+const still = (key, props, state, make) => loaded || ![state.m, ...state.all || []].some(m => m?.link) ? glop.still(key, props, state, make) : el('div', props, glop.loading(signOf(state.m || state.all[0]), true).node);
 
 let playing = null; // one thing plays at a time, so starting one stops the last
 const claim = player => { if (playing && playing !== player) playing.halt(); playing = player; };
@@ -84,12 +84,12 @@ const waiting = (node, now, small) => {
     on() {
       if (own) return;
       const m = now(), mine = own = glop.loading(been || m.kind === 'sound' || leaves(m) ? null : signOf(m), small);  // the others show something of their own already
-      node.append(own.node); node.classList.toggle('waiting', !been);
+      own.node.classList.toggle('again', been); node.append(own.node);
       if (been || small || !['image', 'gif', '3d'].includes(m.kind) || m.link) return;
       Promise.resolve(glop.thumbnail(m, { kept: true })).then(t => { if (t && t.src !== m.src && mine === own) own.show(t.src, m.w, m.h); });
     },
     to(share) { own?.to(share); },
-    off(there) { own?.end(); own = null; been ||= there; node.classList.remove('waiting'); },
+    off(there) { own?.end(); own = null; been ||= there; },
   };
 };
 /* Says in `node` how its file is: null while it loads, false once it is there, and true when it is damaged or another site does not answer. That takes the place of everything else until it is repaired. `now` gives the file as it is by then. */
@@ -769,11 +769,11 @@ function twin(panes, key) {
 /* Both pictures are drawn at one size, that of the larger one, and move together. */
 function matched(node, { all, names, named, key }) {
   const images = all.map(() => photo({}, { draggable: 'false' })), scene = el('div', { class: 'scene' }), seen = lens(scene, images.map(img => el('div', { class: 'picture' }, img)), key), panes = seen.frames.map(f => el('div', { class: 'pane' }, f)), pair = twin(panes, key);
-  const area = i => i.naturalWidth * i.naturalHeight, load = () => { const big = images.reduce((a, i) => area(i) > area(a) ? i : a); seen.load(big.naturalWidth, big.naturalHeight); };
+  const load = () => { const [w, h] = all.map((m, i) => m.w ? [m.w, m.h] : [images[i].naturalWidth, images[i].naturalHeight]).reduce((a, b) => b[0] * b[1] > a[0] * a[1] ? b : a); if (w) seen.load(w, h); };
   images.forEach((img, i) => img.addEventListener('load', () => { load(); measured(all[i], { w: img.naturalWidth, h: img.naturalHeight }); }));
   const update = s => { all = s.all; all.forEach((m, i) => { images[i].alt = zooms(m.name, node); if (images[i].getAttribute('src') !== m.src) images[i].loads(m.src); }); pair.name(s.names, s.named); };
   images.forEach((img, i) => watched(img, panes[i], () => all[i])); scene.append(pair.frame); node.append(scene, pair.ends);
-  update({ all, names, named });
+  update({ all, names, named }); load();
   return { ...seen, update, end() { seen.end(); images.forEach(letGo); } };
 }
 /* Every comparison has the same frame. Sounds, videos, files of two kinds and one that is gone have only one way: side by side. The files of two versions often share a name, so here each goes by the name of its side. */
