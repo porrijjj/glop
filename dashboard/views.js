@@ -274,6 +274,8 @@ const kept = link => glop.once('kept', () => {
   const all = {}, walk = v => { if (!v || typeof v !== 'object') return; if (v.kind && v.place) { const at = plainLink(v); if (!all[at]?.info) all[at] = v; } for (const k in v) if (k !== 'shows') walk(v[k]); };
   walk(Object.values(glop.feeds).map(f => f.collections)); return all;
 })[link] || known.get(link);
+/* The address that opens the file in this place, if a feed lists one there. */
+glop.placeLink = place => { const m = kept(plainLink({ place })); return m && glop.linkTo(glop.fileLink(m)); };
 /* What you can do with a file follows from the file, wherever it was opened. */
 glop.draws('file', (_, id) => {
   const own = held().all.get(id), m = own ? null : kept(id);

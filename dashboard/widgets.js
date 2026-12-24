@@ -352,12 +352,13 @@ glop.properties = (collection, record, only, at, beside) => {
 glop.problems = list => list?.length ? glop.notice('red', el('ul', {}, list.map(p => el('li', {}, p)))) : null;
 
 /* Text with a little formatting. Everything is added as text, so nothing written in a file can run here. */
-const INLINE = /(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\(((?:https?:\/\/|#)[^\s)]+)\)/g;
-function inline(text, show) {
+const INLINE = /(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|!\[([^\]]*)\]\(([^)]+)\)|\[([^\[\]]+)\]\(([^)]+?)(?:\s+"[^"]*")?\)/g;
+function inline(text, show, leads) {
   const out = []; let last = 0;
   for (const m of text.matchAll(INLINE)) {
     out.push(text.slice(last, m.index));
-    out.push(m[1] ? el('code', {}, m[1].slice(1, -1)) : m[2] ? el('strong', {}, m[2]) : m[3] ? el('em', {}, m[3]) : m[5] ? show ? show(m[5], m[4]) : m[0] : el('a', { href: m[7], target: m[7][0] === '#' ? null : '_blank', rel: 'noopener' }, m[6]));
+    const web = /^(https?:\/\/|#)/.test(m[7]), to = web ? m[7] : m[7] && leads?.(m[7]);
+    out.push(m[1] ? el('code', {}, m[1].slice(1, -1)) : m[2] ? el('strong', {}, m[2]) : m[3] ? el('em', {}, m[3]) : m[5] ? show ? show(m[5], m[4]) : m[0] : to ? el('a', { href: to, target: to[0] === '#' ? null : '_blank', rel: 'noopener' }, inline(m[6])) : inline(m[6]));
     last = m.index + m[0].length;
   }
   return [...out, text.slice(last)];
@@ -370,22 +371,32 @@ const paragraphs = all => {
   }
   return out.map(n => Array.isArray(n) ? el('p', {}, n) : n);
 };
-/* `asked_for` in records.py reads a document the same way, so change both together. `show` draws a file at its place in the text, from its path and the words that go with it. `shelf` draws a block marked `files`, which has one [name](path) on each line. */
-glop.text = (source, show, shelf) => {
-  const out = [], lines = String(source || '').replace(/\r/g, '').split('\n');
+/* `asked_for` in records.py reads a document the same way, so change both together. `show` draws a file at its place in the text, from its path and the words that go with it. `shelf` draws a block marked `files`, which has one [name](path) on each line. `leads` is the address a link to a file goes to, and without one only its words show. */
+glop.text = (source, show, shelf, leads) => {
+  const out = [], words = text => inline(text, show, leads), lines = String(source || '').replace(/\r/g, '').split('\n');
   for (let i = 0; i < lines.length;) {
     const l = lines[i];
     const run = (test, strip) => { const rows = []; while (i < lines.length && test.test(lines[i])) rows.push(lines[i++].replace(strip, '')); return rows; };
+    /* Items with blank lines between them are one list, or each would start counting again. One after a blank line stands apart. */
+    const list = (tag, mark, props) => {
+      const rows = [];
+      for (let next = i; mark.test(lines[next] || '');) {
+        const apart = next > i; i = next;
+        rows.push(...run(mark, mark).map((t, n) => el('li', { class: apart && !n ? 'apart' : null }, words(t))));
+        for (next = i; next < lines.length && !lines[next].trim();) next++;
+      }
+      out.push(el(tag, props, rows));
+    };
     if (!l.trim()) { i++; continue; }
     if (l.startsWith('```')) { const code = []; for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]); i++; out.push(shelf && /^```\s*files\s*$/.test(l) ? shelf(code.filter(c => c.trim()).map(c => c.match(/\[([^\]]*)\]\(([^)]+)\)/)?.slice(1) || ['', c.trim()])) : el('pre', {}, code.join('\n'))); }
-    else if (/^#{1,4} /.test(l)) { out.push(el('h4', {}, inline(l.replace(/^#+ /, ''), show))); i++; }
-    else if (/^\s*[-*] /.test(l)) out.push(el('ul', {}, run(/^\s*[-*] /, /^\s*[-*] /).map(t => el('li', {}, inline(t, show)))));
-    else if (/^\s*\d+\. /.test(l)) out.push(el('ol', {}, run(/^\s*\d+\. /, /^\s*\d+\. /).map(t => el('li', {}, inline(t, show)))));
-    else if (l.startsWith('>')) out.push(el('blockquote', {}, inline(run(/^>/, /^> ?/).join(' '), show)));
+    else if (/^#{1,4} /.test(l)) { out.push(el('h4', {}, words(l.replace(/^#+ /, '')))); i++; }
+    else if (/^\s*[-*] /.test(l)) list('ul', /^\s*[-*] /);
+    else if (/^\s*\d+\. /.test(l)) list('ol', /^\s*\d+\. /, { start: parseInt(l) });
+    else if (l.startsWith('>')) out.push(el('blockquote', {}, words(run(/^>/, /^> ?/).join(' '))));
     else if (/^\|.*\|\s*$/.test(l)) {
       const rows = run(/^\|/, /^$/).map(r => r.trim().slice(1, -1).split('|').map(c => c.trim())), body = rows.filter(r => !r.every(c => /^:?-+:?$/.test(c)));
-      out.push(el('div', { class: 'scroll' }, el('table', {}, body.map((r, n) => el('tr', {}, r.map(c => el(n ? 'td' : 'th', {}, inline(c, show))))))));
-    } else { const p = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4} |\s*[-*] |\s*\d+\. |>|```|\|)/.test(lines[i])) p.push(lines[i++]); if (!p.length) p.push(lines[i++]); out.push(...paragraphs(inline(p.join(' '), show))); }
+      out.push(el('div', { class: 'scroll' }, el('table', {}, body.map((r, n) => el('tr', {}, r.map(c => el(n ? 'td' : 'th', {}, words(c))))))));
+    } else { const p = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4} |\s*[-*] |\s*\d+\. |>|```|\|)/.test(lines[i])) p.push(lines[i++]); if (!p.length) p.push(lines[i++]); out.push(...paragraphs(words(p.join(' ')).flat())); }
   }
   return el('div', { class: 'text' }, out);
 };
