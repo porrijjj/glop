@@ -80,10 +80,10 @@ class Extension:
         def tab(name, icon, data, **more):
             return {"id": name.lower(), "name": name, "icon": icon, "data": f"{self.id}.{data}", **more}
         return [{"id": self.id, "name": self.name, "icon": "shapes", "tabs": [
-            tab("Assets", "shapes", "assets", choose=["status", "type", "tags"], shows=["status", "stage", "comments", "at"], sort="-at"),
+            tab("Assets", "shapes", "assets", choose=["status", "type", "tags"], sort="-at"),
             tab("Activity", "clock", "activity", views=["timeline"], choose=["kind"]),
-            tab("Validations", "check", "validations", choose=["type", "tags", "stages"], shows=["needed", "on", "type", "stages", "tags"]),
-            tab("Tools", "wrench", "tools", choose=["type", "tags", "stages"], shows=["type", "stages", "tags"])]}]
+            tab("Validations", "check", "validations", choose=["type", "tags", "stages"]),
+            tab("Tools", "wrench", "tools", choose=["type", "tags", "stages"])]}]
 
     def collections(self, project, shelf):
         if not self.data.is_file():
@@ -169,22 +169,18 @@ def own_pages(boards, assets, team):
         return {"id": id, "name": name, "icon": icon, "data": data, **more}
     pages = []
     asked, not_done = ["assignee", "requested-by", "branch"], {"status": ["not-done"]}
-
-    def shows(boards, *kinds):
-        """What an epic or task shows of itself. The dates a board adds, such as when something is due, are among it, and its other properties of these `kinds`."""
-        return ["status", "assignee", *dict.fromkeys(p["id"] for b in boards for p in b.get("properties", []) if p["kind"] in ("date", *kinds)), "at"]
     if boards or assets or team:
         pages.append({"id": "overview", "name": "Overview", "icon": "shapes", "tabs": [
-            tab("work", "Work", "shapes", "work", kinds=["epic", "task"] if boards else ["asset"], nest=["epic", "asset"], views=["table", "list", "grid", "board"], choose=["status", "source", *asked], picked=not_done, shows=shows(boards), sort="-at"),
-            *([tab("team", "Team", "people", "work", kinds=["member"], nest=["lead", "assignee", "epic"], views=["table", "list"], choose=["status", "is"], groups=[], picked=not_done, shows=[s for s in shows(boards) if s != "assignee"], sort="-at")] if team else []),
+            tab("work", "Work", "shapes", "work", kinds=["epic", "task"] if boards else ["asset"], nest=["epic", "asset"], views=["table", "list", "grid", "board"], choose=["status", "source", *asked], picked=not_done, sort="-at"),
+            *([tab("team", "Team", "people", "work", kinds=["member"], nest=["lead", "assignee", "epic"], views=["table", "list"], choose=["status", "is"], groups=[], picked=not_done, sort="-at")] if team else []),
             tab("activity", "Activity", "clock", "activity", views=["timeline"], choose=["source", "kind"])]})
     if boards:
         done = [f"{b['id']}/{c['id']}" for b in boards for c in b["columns"] if c.get("done")]
         tabs = [tab(f"board-{b['id']}", b["name"], "board", "tasks",
                     filter={"board": b["id"], **({"status": b["status"]["groups"][0]["choices"]} if any(not c.get("done") for c in b["columns"]) else {})},  # with nothing but done columns it shows them all
-                    choose=["status", "epic", *asked, *(p["id"] for p in b.get("properties", []) if p["kind"] == "choice")], shows=shows([b], "choice")) for b in boards]
+                    choose=["status", "epic", *asked, *(p["id"] for p in b.get("properties", []) if p["kind"] == "choice")]) for b in boards]
         if done:
-            tabs.append(tab("completed", "Completed", "check", "tasks", filter={"board/status": done}, choose=["board", "epic", *asked], shows=shows(boards, "choice"), sort="-at"))
+            tabs.append(tab("completed", "Completed", "check", "tasks", filter={"board/status": done}, choose=["board", "epic", *asked], sort="-at"))
         tabs.append(tab("activity", "Activity", "clock", "tasks.activity", views=["timeline"], choose=["board", "kind"]))
         pages.append({"id": "tasks", "name": "Tasks", "icon": "board", "tabs": tabs})
     return pages

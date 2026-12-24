@@ -395,13 +395,13 @@ def area_collections(area, folder, found, shelf):
     link_forks(rows)
     stages = [{"id": s["id"], "name": s["name"], "types": [t["id"] for t in area["types"] if s["id"] in t["stages"]]} for s in area["stages"]]
     kinds = [prop("Type", "choice", area["types"], icon="type"), prop("Tags", "choice", area["tags"], icon="tag")]
-    assets = {"name": "Assets", "records": rows, "properties": [
+    assets = {"name": "Assets", "shows": ["status", "stage", "comments", "at"], "records": rows, "properties": [
         stands(STATUSES, *TOGETHER), *kinds, prop("Stage", "choice", stages, icon="stage"), prop("Progress", "share"),
         prop("Comments", "number"), *DATES]}
 
     info = Info([entry(f) for r in area["validations"] + area["tools"] for f in r.get("files", [])], area.get("file_properties", []))
 
-    def table(name, kind, items, about, extra, also):
+    def table(name, kind, items, about, extra, also, shown):
         rows = []
         for r in items:
             row = {"id": r["id"], "kind": kind, "name": r["name"], "about": r[about], "properties": {"type": r["types"], "tags": r.get("tags", []), "stages": r["stages"], **also(r)}}
@@ -410,15 +410,15 @@ def area_collections(area, folder, found, shelf):
                 if picture := cover(row["files"]):
                     row["cover"] = picture
             rows.append(row)
-        return {"name": name, "about": about.capitalize(), "properties": [*kinds, prop("Stage", "choice", stages, id="stages", icon="stage"), *extra], "records": rows}
+        return {"name": name, "about": about.capitalize(), "shows": shown, "properties": [*kinds, prop("Stage", "choice", stages, id="stages", icon="stage"), *extra], "records": rows}
     return {
         "assets": assets, "activity": log_of("Activity", logs),
         "stages": {"name": "Stages", "properties": [stands(STATUSES), DATES[0]], "records": stage_records(prefix, rows)},
         "validations": table("Validations", "validation", area["validations"], "proves",
                               [prop("Requirement", "choice", [{"id": "yes", "name": "Required"}, {"id": "no", "name": "Optional"}], id="needed", icon="requirement", all="Required and optional"),
                                prop("Runs on", "choice", [{"id": "whole", "name": "Whole asset"}, {"id": "part", "name": "Parts"}], id="on", icon="scope", all="Whole asset and parts")],
-                              lambda r: {"needed": "yes" if r["required"] else "no", "on": r["on"]}),
-        "tools": table("Tools", "tool", area["tools"], "use", [prop("Run")], lambda r: {"run": r["run"]})}
+                              lambda r: {"needed": "yes" if r["required"] else "no", "on": r["on"]}, ["needed", "on", "type", "stages", "tags"]),
+        "tools": table("Tools", "tool", area["tools"], "use", [prop("Run")], lambda r: {"run": r["run"]}, ["type", "stages", "tags"])}
 
 
 def stages_under(prefix, found):
@@ -469,7 +469,7 @@ def team_collection(team, tasks, under, refused):
         at = nesting.link("member", m["id"])
         rows.append({"id": m["id"], "kind": "member", "name": m["name"], "about": m["about"], "problems": refused.get(at, []), "face": face(m), "works": doing.get(at, []),
                      "properties": {"is": m["is"], **({"lead": m["lead"]} if "lead" in under.get(at, {}) else {})}})
-    return {"name": "Team", "records": rows, "properties": [
+    return {"name": "Team", "shows": [], "records": rows, "properties": [
         prop("Type", "choice", nesting.KIND["member"]["sorts"], id="is", icon="type"), prop("Led by", "choice", members(team), id="lead", names=True)]}
 
 
@@ -575,7 +575,7 @@ def project_collections(project, found, shelf, team=(), assets=()):
         """What tasks say in words of their own. The words that are there are its choices, so nobody keeps a list."""
         return prop(name, "choice", [{"id": v, "name": v, **({"record": known} if (known := named.get(v.casefold())) else {})} for v in sorted({r["properties"][id] for r in rows if id in r["properties"]}, key=str.casefold)], id=id, names=True, **more)
     epics = [{"id": r["id"], "name": r["name"], "record": link("epic", r["id"])} for r in rows if r.get("kind") == "epic"]
-    tasks = {"name": "Tasks", "records": rows, "properties": [
+    tasks = {"name": "Tasks", "shows": ["status", "assignee", *(p["id"] for p in props.values() if p["kind"] in ("date", "choice")), "at"], "records": rows, "properties": [
         stands(columns.values()), prop("Assignee", "choice", members(team), names=True), prop("Epic", "choice", epics, names=True), prop("Progress", "share"),
         said("Requested by", "requested-by", all="All requesters"), *props.values(), said("Branch", "branch"), prop("Pull request", "link"), which, *DATES]}
     return {"tasks": tasks, "tasks.activity": log_of("Tasks", logs, [which]), "team": team_collection(team, rows, under, refused)}, boards, under, notices

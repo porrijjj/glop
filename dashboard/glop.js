@@ -265,9 +265,9 @@ function joinLogs() {
 /* Everything that can sit under something, as it is, with one set of properties: every epic, task, asset, stage and member. A tab says which `kinds` it starts from. Areas and boards can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. The team's own stay apart from theirs, since the type of a member is not one an asset can have. One that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. `has` is what a record could say, also when it says nothing. */
 function joinWork() {
   const low = s => s.toLowerCase(), goes = c => c.record || low(c.name), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), { boards = [], collections } = feeds.project || {}, tasks = collections?.tasks;
-  const whole = (data, c, source) => c ? [{ data, source, properties: c.properties, rows: c.records }] : [];
+  const whole = (data, c, source) => c ? [{ data, source, shows: c.shows, properties: c.properties, rows: c.records }] : [];
   const own = [...areas.flatMap(([id, f]) => whole(`${id}.assets`, f.collections.assets, id)),
-    ...boards.map(b => ({ data: 'tasks', source: `tasks/${b.id}`, properties: tasks.properties.filter(p => p.id !== 'board').map(p => p.id === 'status' ? b.status : p.choices ? { ...p, choices: glop.choices(p, b.id) } : p), rows: tasks.records.filter(r => r.properties.board === b.id) })), ...areas.flatMap(([id, f]) => whole(`${id}.stages`, f.collections.stages, id)), ...whole('team', collections?.team)];
+    ...boards.map(b => ({ data: 'tasks', source: `tasks/${b.id}`, shows: tasks.shows, properties: tasks.properties.filter(p => p.id !== 'board').map(p => p.id === 'status' ? b.status : p.choices ? { ...p, choices: glop.choices(p, b.id) } : p), rows: tasks.records.filter(r => r.properties.board === b.id) })), ...areas.flatMap(([id, f]) => whole(`${id}.stages`, f.collections.stages, id)), ...whole('team', collections?.team)];
   const all = [sources(areas.map(([id, f]) => ({ id, name: f.name })), boards)], team = new Set(), same = (p, source) => all.find(o => o.kind === p.kind && low(o.name) === low(p.name) && team.has(o) === !source), dated = p => p.id === 'at' || p.id === 'created';
   for (const { source, properties } of own) {
     const types = properties.find(p => p.id === 'type')?.choices || [];
@@ -289,7 +289,8 @@ function joinWork() {
   }
   const joined = ({ data, source, properties, rows }) => { const has = new Set([...source ? ['source'] : [], ...properties.map(p => same(p, source).id)]); return rows.map(r => ({ ...r, id: `${data}/${r.id}`, has, ...r.status ? { status: { ...r.status, id: low(r.status.name) } } : {},
     properties: { ...source ? { source } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && !dated(p) && r.properties[p.id] != null).map(p => [same(p, source).id, p.choices ? glop.chosen(p, r).map(goes) : r.properties[p.id]])) } })); };
-  return { name: 'Work', joined: true, properties: all.toSorted((a, b) => (b.id === 'status') - (a.id === 'status') || dated(a) - dated(b)), records: own.flatMap(joined) };
+  const shows = [...new Set(own.flatMap(o => o.properties.filter(p => !o.shows || o.shows.includes(p.id)).map(p => same(p, o.source).id)))];
+  return { name: 'Work', joined: true, shows, properties: all.toSorted((a, b) => (b.id === 'status') - (a.id === 'status') || dated(a) - dated(b)), records: own.flatMap(joined) };
 }
 /* What the core's kinds.json says about the kind of a record: its name, its icon and how it reads. An extension can have kinds of its own, which have only a name. */
 glop.kind = record => glop.once('kinds', () => new Map(glop.kinds().map(k => [k.id, k]))).get(record?.kind) || { id: record?.kind };

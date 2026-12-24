@@ -28,6 +28,7 @@
         }
       }
     },
+    "shows": {"description": "The properties a card shows and a table has as columns, wherever its records stand. All of them without it. Details always has everything.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
     "records": {
       "type": "array",
       "items": {

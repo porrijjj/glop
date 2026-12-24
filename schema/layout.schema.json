@@ -51,15 +51,6 @@
         "sort": {"description": "The property it starts sorted by, with - in front for the other way round.", "type": "string", "pattern": "^-?[a-z0-9][a-z0-9-]*$"},
         "group": {"description": "The property with a fixed list of choices it starts grouped by. A tab that shows one board starts with status without it. The viewer can choose another.", "$ref": "#/$defs/id"},
         "groups": {"description": "What the viewer can group by. Every property that fits without it. With an empty list the tab stays grouped the way it says.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
-        "shows": {"description": "The properties its records show, on a card and as the columns of a table. All of them without it. Details always has everything.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
-        "card": {
-          "type": "object", "additionalProperties": false,
-          "properties": {
-            "cover": {"type": "boolean"},
-            "about": {"type": "boolean"},
-            "body": {"description": "Widgets to add to each card.", "type": "array", "uniqueItems": true, "items": {"type": "string"}}
-          }
-        },
         "options": {"description": "Read only by an extension's own view.", "type": "object"}
       }
     }

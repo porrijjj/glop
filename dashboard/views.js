@@ -16,7 +16,7 @@ function columnOf(p) {
   const kinds = {
     choice: { says: ['Descending', 'Ascending'], up: true, show: drawn, of: r => { const at = glop.choices(p, r.properties.board).findIndex(c => c.id === [value(r)].flat()[0]); return at < 0 ? null : at; } },
     share: { says: p.id === 'progress' ? ['Most done first', 'Least done first'] : ['Highest first', 'Lowest first'], brief: true, show: r => value(r) == null ? null : `${Math.round(value(r) * 100)}%` },
-    number: { says: ['Highest first', 'Lowest first'], brief: true, show: r => value(r) ? value(r).toLocaleString() : null },
+    number: { says: ['Highest first', 'Lowest first'], brief: true, of: r => value(r) || null, show: r => value(r) ? value(r).toLocaleString() : null },
     link: { says: ['Highest first', 'Lowest first'], show: drawn, of: r => value(r)?.name },
     date: { says: RECENT, brief: true, show: r => value(r) ? glop.time(own ? value(r) : value(r) + 'T00:00', 'date') : null },
   };
@@ -50,7 +50,7 @@ function grouped(ctx, view) {
 /* What every view of a tab is given: the records left after search and filters, in order, and the toolbar that says so. It is the same bar in the same place whichever view is under it: search, Filter and the filters that are on, Reset, then at the right end the count, Arrange and the view switch. It is one row at any width.
    A choice says which `types` it goes with, so choosing a type leaves only the tags and stages that do, and lets go of any other that was chosen. */
 glop.narrow = (ctx, shown, nests) => {
-  const { key, tab, collection, rows } = ctx, mine = glop.memory(key), log = shown === 'timeline', { joined } = collection, tree = nests ? glop.tree(ctx) : null, all = tree ? tree.all : rows, within = tree ? key + '/tree' : key;
+  const { key, tab, collection, rows } = ctx, mine = glop.memory(key), log = shown === 'timeline', { joined, shows } = collection, tree = nests ? glop.tree(ctx) : null, all = tree ? tree.all : rows, within = tree ? key + '/tree' : key;
   /* Records of one kind go by its name, and a mix by that of the collection. */
   const own = glop.once('kind:' + key, () => { const all = new Set(rows.map(r => glop.kind(r).name)); return all.size === 1 && [...all][0] || ''; }), a = own ? own.toLowerCase() : one(collection), things = !own && joined ? 'work' : many(a), hint = log ? 'Filter activity' : !own && joined ? 'Find work' : `Find ${/^[aeiou]/.test(a) ? 'an' : 'a'} ${a}`;
   const words = (mine.search || '').toLowerCase().split(/\s+/).filter(Boolean), texts = glop.once('texts:' + key, () => new Map());
@@ -71,7 +71,7 @@ glop.narrow = (ctx, shown, nests) => {
     if (!tree) { const found = rows.filter(r => tests.every(t => !t.asks(r) || t.keeps(r))); return { found, kept: found }; }
     const look = glop.sift(tree, tests); return { look, found: rows.filter(r => look(r).own), kept: tree.tops.filter(r => look(r).stays) };
   });
-  const every = log || !all.length ? [] : glop.once('columns:' + within, () => columnsOf(collection, all).filter(c => !tab.shows || tab.shows.includes(c.id) || rows.some(r => c.of(r) != null))), sort = every.length ? sorted(ctx, every) : null, columns = tab.shows ? every.filter(c => c.id === 'name' || tab.shows.includes(c.id)) : every, views = glop.views(tab, key), group = !log && ORDER.includes(shown) ? grouped(ctx, shown) : {};
+  const every = log || !all.length ? [] : glop.once('columns:' + within, () => columnsOf(collection, all).filter(c => !shows || shows.includes(c.id) || rows.some(r => c.of(r) != null))), sort = every.length ? sorted(ctx, every) : null, columns = shows ? every.filter(c => c.id === 'name' || shows.includes(c.id)) : every, views = glop.views(tab, key), group = !log && ORDER.includes(shown) ? grouped(ctx, shown) : {};
   const change = to => { glop.lasting.set('view:' + key, to); if (to !== 'list') glop.go({ on: null, step: null, sub: null }); };
   /* Everything you can filter by here, with its choices, and what is chosen of it. The same rows open from Filter and from the filter once it is on. */
   const asked = filters.map(p => {
@@ -208,7 +208,6 @@ function belongs({ record, link }) {
   const all = [...new Set([...under, ...record.mentions || []])].map(l => ({ link: l, found: glop.find(l), kind: glop.kindOf(l) })).filter(x => x.found?.record.opens === undefined);
   return glop.kinds().map(k => [glop.many(k.name), all.filter(x => x.kind === k)]);
 }
-const CARD = { shows: ['status', 'stage', 'at'], card: { about: false } };
 
 /* Details, one section for each thing the record has. A tool or a validation is a document: its words, then what its files say and show, as part of the text. Those a Markdown file already shows do not come again. */
 function plain(found, at) {
@@ -218,7 +217,7 @@ function plain(found, at) {
     glop.section('Description', null, record.about ? glop.text(record.about) : null, documents.map((d, i) => glop.words(d, `${link}:${i}`)),
       !others.length ? null : explains ? el('div', { class: 'page' }, el('div', { class: 'text' }, others.map((f, i) => glop.inline(f, `${link}:own${i}`)))) : glop.shelf(others, link),
       attached.length ? glop.shelf(attached, 'attached:' + record.id) : null, glop.slot('detail', { data: name, collection, record })),
-    belongs(found).map(([title, own]) => glop.section(title, null, own.length ? el('div', { class: 'cards small' }, own.map(({ link, found: f }) => f ? glop.card({ data: f.name, collection: f.collection, tab: CARD }, f.record) : glop.lost(link))) : null)),
+    belongs(found).map(([title, own]) => glop.section(title, null, own.length ? el('div', { class: 'cards small' }, own.map(({ link }) => glop.cardOf(link))) : null)),
     glop.section('Comments', null, unplaced(link, record)),
     glop.section('Properties', null, glop.facts(found, at)),
     record.activity ? glop.section('Activity', record.status ? el('div', { class: 'stands' }, glop.status(record.status.name, record.status.tone)) : null, journal?.top, events.length ? glop.timeline(events) : el('p', { class: 'soft' }, 'No activity yet.')) : null];

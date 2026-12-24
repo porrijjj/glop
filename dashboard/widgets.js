@@ -250,21 +250,20 @@ glop.choices = (def, board) => {
 /* A record can hold one choice or several. */
 glop.chosen = (def, record) => { if (def.id === 'status') return record.status ? [record.status] : []; const own = [record.properties[def.id] ?? []].flat(); return glop.choices(def, record?.properties.board).filter(c => own.includes(c.id)); };
 
-/* A small look at a record, beside whatever has its link in `data-look`: its picture and name, what it says about itself, and what it is working on or where it stands. It waits a moment, and closes when you move away or on Escape. It has nothing to click, since a click on the name opens the record. */
+/* The card of a record, beside whatever has its link in `data-look`. It waits a moment, and closes when you move away or on Escape. It has nothing to click, since a click on the name opens the record. */
 let small = null, soon = 0;
-const FEW = 3, shut = () => { clearTimeout(soon); small?.node.remove(); small = null; };
+const over = card => el('div', { class: 'glance', popover: 'manual', role: 'tooltip', inert: true }, card), glance = document.body.appendChild(over());
+const shut = () => { clearTimeout(soon); if (small) { small = null; glance.hidePopover(); glop.morph(glance, over()); } };
 const peek = on => {
   shut();
-  const { record: r } = on.isConnected && glop.find(on.dataset.look) || {}, all = (r?.works || []).map(l => glop.find(l)?.record).filter(Boolean), more = all.length - FEW;
-  if (!r) return;
-  const node = el('div', { class: 'glance', popover: 'manual', role: 'tooltip' }, el('div', { class: 'who' }, r.face ? glop.face(r, true) : null, el('div', {}, el('strong', {}, r.name), r.about ? el('p', { class: 'soft' }, glop.plain(r.about)) : null)),
-    !r.works ? r.status ? glop.status(r.status.name, r.status.tone) : null : !all.length ? el('p', { class: 'soft' }, 'Free')
-      : [el('p', { class: 'soft' }, 'Working on'), el('ul', {}, all.slice(0, FEW).map(t => el('li', {}, glop.status(t.name, t.status.tone), el('span', { class: 'soft' }, t.status.name)))), more > 0 ? el('p', { class: 'soft' }, `${more} more`) : null]);
-  document.body.append(node); node.showPopover(); small = { on, node };
-  const a = on.getBoundingClientRect(), b = node.getBoundingClientRect(), below = a.bottom + 6 + b.height <= innerHeight - 8;
-  node.style.left = `${Math.max(8, Math.min(a.left, innerWidth - b.width - 8))}px`; node.style.top = `${below ? a.bottom + 6 : Math.max(8, a.top - 6 - b.height)}px`;
+  const { record } = on.isConnected && glop.find(on.dataset.look) || {};
+  if (!record) return;
+  small = on; glance.showPopover(); glop.morph(glance, over(glop.cardOf(on.dataset.look)));
+  /* Below the name, above it where there is more room, and beside it where neither is enough. */
+  const a = on.getBoundingClientRect(), b = glance.getBoundingClientRect(), below = a.bottom + 6 + b.height <= innerHeight - 8, above = a.top - 6 - b.height >= 8, within = (at, size, room) => Math.max(8, Math.min(at, room - size - 8));
+  glance.style.left = `${within(below || above ? a.left : a.right + 6, b.width, innerWidth)}px`; glance.style.top = `${below ? a.bottom + 6 : above ? a.top - 6 - b.height : within(a.top, b.height, innerHeight)}px`;
 };
-const near = e => { const on = e.target.closest?.('[data-look]'); if (on === small?.on && on) return; shut(); if (on && e.pointerType !== 'touch' && (e.type !== 'focusin' || on.matches(':focus-visible'))) soon = setTimeout(peek, 400, on); };
+const near = e => { const on = e.target.closest?.('[data-look]'); if (on && on === small) return; shut(); if (on && e.pointerType !== 'touch' && (e.type !== 'focusin' || on.matches(':focus-visible'))) soon = setTimeout(peek, 400, on); };
 for (const type of ['pointerover', 'focusin']) addEventListener(type, near, { passive: true });
 for (const type of ['pointerdown', 'scroll', 'hashchange', 'blur']) addEventListener(type, shut, { capture: true, passive: true });
 /* It goes before anything else that Escape closes. */
@@ -278,8 +277,8 @@ glop.marks = record => {
 /* How one choice of a property looks wherever it stands: a status has its dot, the name of a thing is plain text, and anything else is a pill. */
 glop.look = (def, choice) => def.id === 'status' ? glop.status(choice.name, choice.tone) : !def.names ? glop.pill(choice.name, def.name) : choice.record ? glop.record(choice.record, choice.name)
   : choice.page ? el('a', { class: 'fact', href: '#/' + choice.page }, choice.name) : el('span', { class: 'fact', title: choice.about }, choice.name);
-/* The name of a record wherever something names it, with its picture when it has one. It opens the record, and pointing at one with a picture shows a small look at it. */
-glop.record = (link, name) => { const r = glop.find(link)?.record; return r ? el('a', { class: 'fact named-record', href: glop.linkTo(link), 'data-look': r.face ? link : null }, r.face ? glop.face(r) : null, el('span', {}, r.name)) : el('span', { class: 'fact' }, name); };
+/* The name of a record wherever something names it, with its picture when it has one. It opens the record, and pointing at it shows its card. */
+glop.record = (link, name) => { const r = glop.find(link)?.record; return r ? el('a', { class: 'fact named-record', href: glop.linkTo(link), 'data-look': link }, r.face ? glop.face(r) : null, el('span', {}, r.name)) : el('span', { class: 'fact' }, name); };
 /* The same for a name people write, such as who wrote a comment. One that isn't on the team is only text. */
 glop.member = name => { const link = glop.once('members', () => new Map((glop.collection('team')?.records || []).map(r => [r.name.toLowerCase(), 'team/' + r.id]))).get(name?.toLowerCase()); return link ? glop.record(link) : name; };
 /* The picture of a member: two letters on their own color. Its shape says what they are, and a screen reader hears that and no letters. */
@@ -301,10 +300,6 @@ glop.property = (def, record) => {
 };
 /* When a record began and last changed stands at its end on its own, so it is never among the rest. */
 const DATES = glop.dates = ['at', 'created'];
-/* What the records of a tab show, the same on a card and in a table: what the tab says, or everything. */
-glop.shown = (tab, collection) => tab?.shows || collection.properties.map(p => p.id);
-/* What is left of it for one record under a heading that says a part of it already. A heading says all of a property only when the record has no second choice of it. */
-const unsaid = ({ by }, r, ids) => ids.filter(id => id !== by?.id || glop.chosen(by, r).length > 1);
 /* Each on its own row, and only when there is something to say: where it stands and `beside`, such as its stage, its labels, then the rest as quiet text ending with when it last changed. */
 glop.properties = (collection, record, only, at, beside) => {
   const wanted = only.map(id => collection.properties.find(p => p.id === id)).filter(Boolean), kind = p => p.id === 'status' ? 'status' : p.kind === 'choice' && !p.names ? 'label' : 'fact';
@@ -377,37 +372,41 @@ const leads = (ctx, r) => r.opens === undefined ? glop.origin(ctx, r).link : r.o
 /* What a row of the list is beside: the open record, chosen in the address. */
 const beside = to => { const [on, more] = to.split('?'); return glop.address({ ...glop.place(), step: null, sub: null, ...Object.fromEntries(new URLSearchParams(more)), on }); };
 const row = (tag, { r, path, depth, open }, props, ...inside) => el(tag, { key: path, class: open === undefined ? null : 'nested', style: depth ? `--depth:${depth}` : null, ...props }, inside);
-/* One row of a list or a table, from glop.lines. Only the rows right under a heading leave out what it says. */
+/* One row of a list or a table, from glop.lines. */
 glop.listRow = (ctx, line, on, value) => {
-  const { r, depth } = line, to = r.opens === undefined ? r.id : r.opens, look = r.face ? glop.origin(ctx, r).link : null, says = [title(r), glop.properties(ctx.collection, r, unsaid(depth ? {} : ctx, r, ['status']))];
-  return row('li', line, {}, glop.lead(ctx, line), to ? el('a', { class: 'named', href: beside(to), 'data-look': look, 'aria-current': on ? 'true' : null }, says) : el('span', { class: 'named' }, says), value ? el('span', { class: 'value' }, value) : null);
+  const { r } = line, to = r.opens === undefined ? r.id : r.opens, says = [title(r), glop.properties(ctx.collection, r, ['status'])];
+  return row('li', line, {}, glop.lead(ctx, line), to ? el('a', { class: 'named', href: beside(to), 'data-look': leads(ctx, r), 'aria-current': on ? 'true' : null }, says) : el('span', { class: 'named' }, says), value ? el('span', { class: 'value' }, value) : null);
 };
 glop.tableRow = (ctx, line, columns) => {
   const { r } = line, to = leads(ctx, r);
   return row('tr', line, { onclick: e => { if (!e.target.closest('a, button')) glop.through(e, e.currentTarget.querySelector('th a')); } }, columns.map(c => c.id === 'name'
-    ? el('th', { scope: 'row' }, el('div', {}, glop.lead(ctx, line), to ? el('a', { href: glop.linkTo(to), 'data-look': r.face ? to : null }, title(r)) : title(r))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
+    ? el('th', { scope: 'row' }, el('div', {}, glop.lead(ctx, line), to ? el('a', { href: glop.linkTo(to), 'data-look': to }, title(r)) : title(r))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
 };
-/* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. It never repeats what the heading above it says. */
+/* A card reads top to bottom by how much it matters: name, words, picture, anything added, then the small facts. What it holds comes from its collection, so it is the same wherever it stands. */
 glop.card = (ctx, r) => {
-  const { name: data, collection, record, link } = glop.origin(ctx, r), how = ctx.tab?.card || {}, inner = { ...ctx, data, collection, record };
-  const shown = unsaid(ctx, r, glop.shown(ctx.tab, ctx.collection)), stage = shown.includes('stage') && ctx.collection.properties.find(p => p.id === 'stage');
-  const cover = how.cover !== false && record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(collection, record);
+  const { name: data, collection, record, link } = glop.origin(ctx, r), inner = { ...ctx, data, collection, record };
+  const shown = collection.shows || collection.properties.map(p => p.id), stage = shown.includes('stage') && collection.properties.find(p => p.id === 'stage');
+  const cover = record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(collection, record);
   return el('article', { key: link, class: 'card' + (record.problems?.length ? ' bad' : '') },
     el('h3', {}, record.face ? glop.face(record) : null, el('a', { href: glop.linkTo(link) }, record.name, glop.marks(record))),
-    how.about !== false && record.about ? el('p', { class: 'about' }, glop.plain(record.about)) : null,
+    record.about ? el('p', { class: 'about' }, glop.plain(record.about)) : null,
     record.problems?.length ? el('p', { class: 'about red-text' }, record.problems[0]) : null,
-    cover || progress ? el('div', { class: 'cover' }, cover, progress) : null,
-    (how.body || []).map(p => glop.widget(p, inner)), glop.slot('card', inner),
-    glop.foot(glop.properties(ctx.collection, r, shown.filter(id => id !== 'stage' && !DATES.includes(id)), shown.includes('at') && r.at, stage && glop.chosen(stage, r)[0]?.name)));
+    cover || progress ? el('div', { class: 'cover' }, cover, progress) : null, glop.slot('card', inner),
+    glop.foot(glop.properties(collection, record, shown.filter(id => id !== 'stage' && !DATES.includes(id)), shown.includes('at') && record.at, stage && glop.chosen(stage, record)[0]?.name), record.works ? working(record.works) : null));
 };
+/* What a member has on their hands, the first few by name. */
+const FEW = 3, working = links => {
+  const all = links.map(l => glop.find(l)).filter(Boolean), more = all.length - FEW;
+  return el('div', { class: 'works soft' }, el('p', {}, all.length ? 'Working on' : 'Free'),
+    all.length ? el('ul', {}, all.slice(0, FEW).map(({ link, record: r }) => el('li', {}, el('a', { class: 'fact', href: glop.linkTo(link), 'data-look': link }, glop.status(r.name, r.status.tone)), ` · ${r.status.name}`))) : null, more > 0 ? el('p', {}, `${more} more`) : null);
+};
+/* The card of a record by its link, the same as in any grid. */
+glop.cardOf = link => { const f = glop.find(link); return f ? glop.card({ data: f.name, collection: f.collection }, f.record) : glop.lost(link); };
 /* In the place of a card, for an asset that something points to and the project does not have. */
 glop.lost = link => el('article', { key: link, class: 'card lost' }, el('h3', {}, link.replace('.assets/', '.')), el('div', { class: 'cover' }, glop.cover({ kind: 'no-asset' }, link)));
 /* Pills and dates, always together and always last. */
 glop.foot = (...rows) => rows.some(Boolean) ? el('div', { class: 'foot' }, rows) : null;
 glop.forked = record => `Forked from ${record.detail.fork.origin.name} at ${record.detail.fork.stageName}`;
-
-/* Widgets a layout can add to a card by name. */
-add.widget('activity', ({ record }) => record.activity?.length ? el('p', { class: 'latest' }, glop.icon('clock'), record.activity[0].about ? glop.plain(record.activity[0].about) : record.activity[0].name) : null);
 
 /* What happened, newest first, under a heading for each day. A log about `many` things, which is their collection, leads with which one an event is about. In a log of its own that would repeat, so there who wrote something leads, and anything else is one quiet line. The dot has the color of where the thing stood then, and says so when you point at it. */
 const day = at => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -421,7 +420,7 @@ function happened(e, many) {
   /* Whoever it was given to is named at its end. */
   const whom = glop.find(e.whom)?.record, what = el('span', { class: 'what' }, whom && e.name.endsWith(whom.name) ? [e.name.slice(0, -whom.name.length), glop.record(e.whom)] : e.name), source = many && many.properties.find(p => p.id === 'source'), who = by && (many || !written) ? el('span', {}, glop.member(by)) : null;
   return el('li', { key: e.id, class: e.tone || 'plain' }, el('i', { title: e.status?.name, role: e.status ? 'img' : null, 'aria-label': e.status?.name }),
-    many ? el('strong', {}, from ? el('a', { href: glop.linkTo(from.link) }, about) : about) : written ? el('strong', {}, by ? glop.member(by) : e.name) : null,
+    many ? el('strong', {}, from ? el('a', { href: glop.linkTo(from.link), 'data-look': from.link }, about) : about) : written ? el('strong', {}, by ? glop.member(by) : e.name) : null,
     many && written ? el('p', {}, what) : null, e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null,
     el('p', { class: 'quiet' }, many && written || !many && written && !by ? null : what, who, source ? glop.property(source, e) : null, glop.time(e.at, 'clock'),
       e.remove ? [glop.status('Not sent', 'amber'), el('button', { type: 'button', class: 'link', onclick: e.remove }, 'Remove')] : null));
