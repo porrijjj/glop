@@ -175,10 +175,10 @@ def least(steps):
 
 
 def stage_now(stage, steps):
-    """A stage of an asset: where it stands, how many steps are planned there and how many of them are `finished`, and whether any has a file. One without a step is `optional`, and stands nowhere. `unchosen` holds the tag groups it needs a tag of before it can be approved."""
+    """A stage of an asset: where it stands, how many steps are planned there and how many of them are `finished`, and whether any has `started`: it has a file, or is in review because it needs a tag. One without a step is `optional`, and stands nowhere. `unchosen` holds the tag groups it needs a tag of before it can be approved."""
     if not steps:
         return {**stage, "optional": True, "planned": 0, "finished": 0, "started": False}
-    return {**stage, "status": least(steps), "planned": len(steps), "finished": sum(s["status"] == "done" for s in steps), "started": any(s["files"] or s["live"] for s in steps),
+    return {**stage, "status": least(steps), "planned": len(steps), "finished": sum(s["status"] == "done" for s in steps), "started": any(s["files"] or s["live"] or s["status"] == "in review" for s in steps),
             **next(({"unchosen": s["unchosen"]} for s in steps if "unchosen" in s), {})}
 
 
