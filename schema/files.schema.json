@@ -20,7 +20,7 @@
       }
     },
     "link": {
-      "description": "Something on another website. A step can hand one in only in a stage whose area allows it.",
+      "description": "Something on another website. A step can hand one in only in a stage that allows links.",
       "type": "object", "additionalProperties": false, "required": ["link"],
       "properties": {
         "link": {"$ref": "#/$defs/address"}, "name": {"$ref": "#/$defs/text"},

@@ -106,7 +106,7 @@ def confirm_area(area):
     found += [f"Type {t['id']}: optional stage {s} is not in its stages ({names(t['stages'])}), so add {s} to stages or remove it from optional" for t in area["types"] for s in t.get("optional", []) if s not in t["stages"]]
     found += [f"Type {t['id']}: all of its stages are optional, so leave at least one stage out of optional" for t in area["types"] if set(t["stages"]) <= set(t.get("optional", []))]
     found += [f"Stage {s['id']} is not used by any type, so add it to a type or remove it" for s in area["stages"] if s["id"] not in used]
-    found += [f"Stage {s['id']}: only a stage that holds several can hold links, so set holds to several or remove links" for s in area["stages"] if s.get("links") and s["holds"] != "several"]
+    found += [f"Stage {s['id']}: links need a stage with several files, so set holds to several or remove links" for s in area["stages"] if s.get("links") and s["holds"] != "several"]
     found += [f"Tag {t['id']}: unknown type {k}, so use {names(types)}" for t in area["tags"] for k in t["types"] if k not in types]
     for row in area["validations"] + area["tools"]:
         at, own = row["name"], row["types"]
