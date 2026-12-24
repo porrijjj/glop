@@ -207,7 +207,7 @@ function plain(found, at) {
     belongs(found, at),
     glop.section('Comments', null, unplaced(link, record)),
     glop.section('Properties', null, glop.facts(found, at)),
-    record.activity ? glop.section('Activity', record.status ? el('div', { class: 'stands' }, glop.status(record.status.name, record.status)) : null, gone ? el('div', { class: 'ended' }, glop.text(gone.why), el('p', { class: 'soft' }, glop.user(gone.by), ' ', glop.time(gone.at))) : null, journal?.top, events.length ? glop.timeline(events) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
+    record.activity ? glop.section('Activity', record.status ? el('div', { class: 'stands' }, glop.status(record.status.name, record.status)) : null, gone ? el('div', { class: 'ended' }, glop.text(gone.why), el('p', { class: 'quiet' }, glop.user(gone.by), glop.time(gone.at))) : null, journal?.top, events.length ? glop.timeline(events) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
 }
 
 /* Comments no file is left for: their step is gone, or it lists nothing any more. */
