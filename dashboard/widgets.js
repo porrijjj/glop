@@ -256,14 +256,14 @@ const paragraphs = all => {
   }
   return out.map(n => Array.isArray(n) ? el('p', {}, n) : n);
 };
-/* `show` draws a file at its place in the text, from its path and the words that go with it. `shelf` draws a block marked `files`, which has one [name](path) on each line. */
+/* `asked_for` in records.py reads a document the same way, so change both together. `show` draws a file at its place in the text, from its path and the words that go with it. `shelf` draws a block marked `files`, which has one [name](path) on each line. */
 glop.text = (source, show, shelf) => {
   const out = [], lines = String(source || '').replace(/\r/g, '').split('\n');
   for (let i = 0; i < lines.length;) {
     const l = lines[i];
     const run = (test, strip) => { const rows = []; while (i < lines.length && test.test(lines[i])) rows.push(lines[i++].replace(strip, '')); return rows; };
     if (!l.trim()) { i++; continue; }
-    if (l.startsWith('```')) { const code = []; for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]); i++; out.push(shelf && /^```files\s*$/.test(l) ? shelf(code.filter(c => c.trim()).map(c => c.match(/\[([^\]]*)\]\(([^)]+)\)/)?.slice(1) || ['', c.trim()])) : el('pre', {}, code.join('\n'))); }
+    if (l.startsWith('```')) { const code = []; for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]); i++; out.push(shelf && /^```\s*files\s*$/.test(l) ? shelf(code.filter(c => c.trim()).map(c => c.match(/\[([^\]]*)\]\(([^)]+)\)/)?.slice(1) || ['', c.trim()])) : el('pre', {}, code.join('\n'))); }
     else if (/^#{1,4} /.test(l)) { out.push(el('h4', {}, inline(l.replace(/^#+ /, ''), show))); i++; }
     else if (/^\s*[-*] /.test(l)) out.push(el('ul', {}, run(/^\s*[-*] /, /^\s*[-*] /).map(t => el('li', {}, inline(t, show)))));
     else if (/^\s*\d+\. /.test(l)) out.push(el('ol', {}, run(/^\s*\d+\. /, /^\s*\d+\. /).map(t => el('li', {}, inline(t, show)))));
