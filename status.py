@@ -111,11 +111,15 @@ def confirm_area(area):
     found += [f"Type {t['id']}: all of its stages are optional, so leave at least one stage out of optional" for t in area["types"] if set(t["stages"]) <= set(t.get("optional", []))]
     found += [f"Stage {s['id']} is not used by any type, so add it to a type or remove it" for s in area["stages"] if s["id"] not in used]
     found += [f"Tag {t['id']}: unknown type {k}, so use {names(types)}" for t in area["tags"] for k in t["types"] if k not in types]
-    unknown = lambda g: f"unknown tag group {g}{f', so use {names(groups)}' if groups else '; this area defines no tag groups, so remove it'}"  # noqa: E731
+    unknown = lambda g: f"unknown tag group {g}{f', so use {names(groups)}' if groups else '; this area has no tag groups, so remove it'}"  # noqa: E731
     found += [f"Stage {s['id']}: {unknown(g)}" for s in area["stages"] for g in s.get("requires", []) if g not in groups]
     found += [f"Tag {t['id']}: {unknown(t['group'])}" for t in area["tags"] if "group" in t and t["group"] not in groups]
     found += [f"Tag group {g} has no tags, so give it at least one or remove it" for g in groups if g not in [t.get("group") for t in area["tags"]]]
-    found += [f"Tag group {g['id']}: every asset, validation or tool already has a property called {g['name']}, so use another ID and name" for g in area.get("tag_groups", []) if {g["id"], g["name"].lower().replace(" ", "-")} & {*OWN}]
+    found += [f"Tag group {g['id']}: {g['id'] if g['id'] in OWN else g['name']} is already a built-in property, so use another ID and name" for g in area.get("tag_groups", []) if {g["id"], g["name"].lower().replace(" ", "-")} & {*OWN}]
+    held = {g: {k for t in area["tags"] if t.get("group") == g for k in t["types"]} for g in groups}
+    for s in area["stages"]:
+        own = [t for t, stages in types.items() if s["id"] in stages]
+        found += [f"Stage {s['id']}: no tag of {g} supports any of its types ({names(own)}), so remove {g} from requires or add a tag that does" for g in s.get("requires", []) if own and held.get(g) and not held[g] & {*own}]
     for row in area["validations"] + area["tools"]:
         at, own = row["name"], row["types"]
         found += [f"{at}: unknown type {t}, so use {names(types)}" for t in own if t not in types]
@@ -151,7 +155,7 @@ def confirm_type(area, asset):
             found.append(f"Duplicate tag {t}, so list each tag only once")
     for g, fit in choices_of(area, asset):
         if len(both := [t["id"] for t in fit if t["id"] in own]) > 1:
-            found.append(f"{g['name']} takes only one tag and has {names(both)}, so keep one of {names(t['id'] for t in fit)}")
+            found.append(f"{g['name']} takes only one tag, not {names(both)}, so pick one of {names(t['id'] for t in fit)}")
     if found:
         raise Invalid("\n".join(found))
 
