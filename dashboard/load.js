@@ -33,8 +33,12 @@ glop.near = (node, run) => { watching.set(node, run); eye.observe(node); return 
 
 /* ---------- off the page's own thread ---------- */
 
-/* Runs whole functions, by their name, in a thread of their own, and `run` hears what is sent there. None of them can use anything from here. An app that shows this page in a preview can refuse that, and then there is null. */
-const start = (parts, run) => { const url = URL.createObjectURL(new Blob([...Object.entries(parts).map(([name, f]) => `const ${name} = ${f};\n`), `onmessage = ${run};`], { type: 'text/javascript' })); return new Worker(url); };
+/* Runs whole functions, by their name, in a thread of their own, and `run` hears what is sent there. None of them can use anything from here. An app that shows this page in a preview can refuse that, and then there is null. A thread first says that it has started. Its script's address is given back then, and nobody else hears of it. */
+const start = (parts, run) => {
+  const url = URL.createObjectURL(new Blob([...Object.entries(parts).map(([name, f]) => `const ${name} = ${f};\n`), `onmessage = ${run}; postMessage(null);`], { type: 'text/javascript' })), thread = new Worker(url);
+  thread.addEventListener('message', e => { e.stopImmediatePropagation(); URL.revokeObjectURL(url); }, { once: true });
+  return thread;
+};
 let possible;
 glop.aside = async (parts, run) => {
   possible ??= new Promise(done => { try { const w = start({}, () => { postMessage(1); }), end = ok => { w.terminate(); done(ok); }; w.onmessage = () => end(true); w.onerror = () => end(false); w.postMessage(0); } catch { done(false); } });
