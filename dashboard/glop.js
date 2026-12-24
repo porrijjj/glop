@@ -146,7 +146,7 @@ glop.go = (change, replace) => {
 };
 /* ---------- what is open over the page ---------- */
 
-/* Everything that opens over the page is one link in a list in the address, from the bottom up: `over=tasks/props/crate&over=models.assets/crate?step=shape`. What it shows follows from its link alone, and what was chosen inside comes after a `?`.
+/* Everything that opens over the page is one link in a list in the address, from the bottom up: `over=tasks/crate&over=models.assets/crate?step=shape`. What it shows follows from its link alone, and what was chosen inside comes after a `?`.
    `glop.open` puts one on top and `glop.close` takes the top one away, and nothing else does. None of them knows what is under it. */
 const bare = link => link.split('?')[0], kinds = new Map();
 let main = null;
@@ -221,65 +221,50 @@ glop.once = (key, make) => joined[key] ??= make();
 /* The same, and also again when `says` is something else than the last time. */
 glop.last = (key, says, make) => { const kept = glop.once('last:' + key, () => ({})); if (kept.says !== says) { kept.made = make(); kept.says = says; } return kept.made; };
 /* This page reads one format. A feed in another is left out, and says what to update. */
-const FEED = 4;
+const FEED = 5;
 glop.feed = (id, data) => {
   if (data.format !== FEED) data = { pages: [], collections: {}, notices: [`${data.name || id} was published by another version of the dashboard. Update the ${data.name || id} skill.`] };
   feeds[id] = data; joined = {};
 };
 /* "tasks" and "tasks.activity" come from the project, "models.assets" from what an extension published.
-   "work" is every asset and task of the project together, and "activity" is every log. */
-glop.collection = name => {
-  if (name === 'activity') return glop.once('activity', joinLogs);
-  glop.once('counted', count);
-  return name === 'work' ? glop.once('work', joinWork) : published(name);
-};
+   "work" is every epic, task and asset of the project together, and "activity" is every log. */
+glop.collection = name => name === 'activity' ? glop.once('activity', joinLogs) : name === 'work' ? glop.once('work', joinWork) : published(name);
 /* Every record of a collection by its link, and the link of one. A joined collection has records of others, which go by their links there. */
 glop.records = name => glop.once('links:' + name, () => { const collection = glop.collection(name); return new Map(collection.records.map(r => [glop.linkOf({ data: name, collection }, r), r])); });
 glop.linkOf = ({ data, collection }, r) => collection.joined ? r.id : `${data}/${r.id}`;
 const published = name => { const [id, rest] = name.split('.'); return feeds.project?.collections[name] || feeds[id]?.collections[rest]; };
 
-/* What sits under what, as all feeds together say it, turned round once: for one way of nesting, the links under each link. */
-glop.under = way => glop.once('under', () => {
-  const all = {};
-  for (const f of Object.values(feeds)) for (const [child, ways] of Object.entries(f.under || {})) for (const [way, parents] of Object.entries(ways)) for (const p of parents) { const under = all[way] ??= new Map(); if (!under.has(p)) under.set(p, []); under.get(p).push(child); }
+/* The records one sits under, as all feeds together say it, by their links. */
+glop.above = link => glop.once('above', () => {
+  const all = new Map();
+  for (const f of Object.values(feeds)) for (const [child, ways] of Object.entries(f.under || {})) all.set(child, [...new Set([...all.get(child) || [], ...Object.values(ways).flat()])]);
   return all;
-})[way] || new Map();
-/* Every way of nesting there is, from the core's kinds.json. */
-glop.ways = () => feeds.project?.kinds?.parents || [];
-/* How far a record is when that is worked out from what sits under it. Only here is all of it known, since an epic has tasks from one feed and assets from others. */
-function count() {
-  for (const way of glop.ways().filter(w => w.progress)) for (const [link, under] of glop.under(way.id)) {
-    const record = at(link)?.record, all = under.map(l => at(l)?.record.status).filter(Boolean);
-    if (record && all.length) record.properties.progress = all.filter(s => s.done).length / all.length;
-  }
-  return true;
-}
-/* The area of whatever comes from one, which only needs saying where the areas come together. A task says its board itself. */
+}).get(link) || [];
+/* The area of whatever comes from one, which only needs saying where the areas come together. */
 const areaOf = areas => ({ id: 'area', name: 'Area', kind: 'choice', names: true, choices: areas.map(([id, f]) => ({ id, name: f.name })) });
+/* What a record is and where it stands come first, then its area, and its dates last. */
+const PLACES = { 'record-type': 0, status: 1, area: 2, at: 4, created: 4 }, inOrder = all => all.toSorted((a, b) => (PLACES[a.id] ?? 3) - (PLACES[b.id] ?? 3));
 function joinLogs() {
   const logs = Object.entries(feeds).filter(([, f]) => f.collections.activity).map(([id, f]) => [id, f, f.collections.activity]), tasks = feeds.project?.collections['tasks.activity'];
   const properties = new Map([['area', areaOf(logs)]]);
   for (const c of [...logs.map(l => l[2]), tasks]) for (const p of c?.properties || []) if (!properties.has(p.id)) properties.set(p.id, p);
-  const records = [...logs.flatMap(([id, , c]) => c.records.map(r => ({ ...r, id: `${id}:${r.id}`, properties: { ...r.properties, area: id } }))), ...(tasks?.records || []).map(r => ({ ...r, id: `tasks/${r.properties.board}:${r.id}` }))];
+  const records = [...logs.flatMap(([id, , c]) => c.records.map(r => ({ ...r, id: `${id}:${r.id}`, properties: { ...r.properties, area: id } }))), ...(tasks?.records || []).map(r => ({ ...r, id: `tasks:${r.id}` }))];
   records.sort((a, b) => a.at < b.at ? 1 : -1);
-  return { name: 'Activity', properties: [...properties.values()], records };
+  return { name: 'Activity', properties: inOrder([...properties.values()]), records };
 }
-/* Everything that can sit under something, as it is, with one set of properties: every epic, task, asset, stage and user. A tab says which `kinds` it starts from. Areas and boards can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. The team's own stay apart from theirs, since the type of a user is not one an asset can have. One that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. A board has a page and is the same one everywhere, so it keeps its id. `has` is what a record could say, also when it says nothing. */
+/* Every epic, task and asset as it is, with one set of properties. Areas can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. A choice that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. */
 function joinWork() {
-  const low = s => s.toLowerCase(), goes = c => c.record || (c.page ? c.id : low(c.name)), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), { boards = [], collections } = feeds.project || {}, tasks = collections?.tasks;
-  const whole = (data, c, area) => c ? [{ data, area, shows: c.shows, properties: c.properties, rows: c.records }] : [];
-  const own = [...areas.flatMap(([id, f]) => whole(`${id}.assets`, f.collections.assets, id)),
-    ...boards.map(b => ({ data: 'tasks', shows: tasks.shows, properties: tasks.properties.map(p => p.id === 'status' ? b.status : p.choices ? { ...p, choices: glop.choices(p, b.id) } : p), rows: tasks.records.filter(r => r.properties.board === b.id) })), ...areas.flatMap(([id, f]) => whole(`${id}.stages`, f.collections.stages, id)), ...whole('team', collections?.team)];
-  const area = areaOf(areas), all = [area], team = new Set(), same = (p, data) => all.find(o => o !== area && o.kind === p.kind && low(o.name) === low(p.name) && team.has(o) === (data === 'team')), dated = p => p.id === 'at' || p.id === 'created';
-  for (const { data, properties } of own) {
+  const low = s => s.toLowerCase(), goes = c => c.record || low(c.name), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), tasks = feeds.project?.collections.tasks;
+  const own = [...areas.map(([id, f]) => ({ data: `${id}.assets`, area: id, ...f.collections.assets })), ...tasks ? [{ data: 'tasks', ...tasks }] : []];
+  const area = areaOf(areas), all = [area], same = p => all.find(o => o !== area && o.kind === p.kind && low(o.name) === low(p.name)), dated = p => p.id === 'at' || p.id === 'created';
+  for (const { properties } of own) {
     const types = properties.find(p => p.id === 'type')?.choices || [];
     for (const p of properties) {
-      const to = same(p, data) || all[all.push({ ...p, whole: true, id: all.some(o => o.id === p.id) ? `${p.id}-${all.length}` : p.id, ...p.choices ? { choices: [] } : {}, ...p.groups ? { groups: [] } : {} }) - 1];
-      if (data === 'team') team.add(to);
+      const to = same(p) || all[all.push({ ...p, id: all.some(o => o.id === p.id) ? `${p.id}-${all.length}` : p.id, ...p.choices ? { choices: [] } : {}, ...p.groups ? { groups: [] } : {} }) - 1];
       for (const c of p.choices || []) {
         const id = goes(c), had = to.choices.find(o => o.id === id), fits = c.types && types.filter(t => c.types.includes(t.id)).map(t => low(t.name));
         if (had) { had.types = had.types && fits && [...new Set([...had.types, ...fits])]; continue; }
-        /* A status only one board has stands after those that look like it. */
+        /* A status only some have stands after those that look like it. */
         const like = p.id === 'status' ? to.choices.findLastIndex(o => o.tone === c.tone && !o.done === !c.done) : -1;
         to.choices.splice(like < 0 ? to.choices.length : like + 1, 0, { ...c, id, types: fits });
       }
@@ -289,10 +274,10 @@ function joinWork() {
       }
     }
   }
-  const joined = ({ data, area, properties, rows }) => { const has = new Set([...area ? ['area'] : [], ...properties.map(p => same(p, data).id)]); return rows.map(r => ({ ...r, id: `${data}/${r.id}`, has, ...r.status ? { status: { ...r.status, id: low(r.status.name) } } : {},
-    properties: { ...area ? { area } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && !dated(p) && r.properties[p.id] != null).map(p => [same(p, data).id, p.choices ? glop.chosen(p, r).map(goes) : r.properties[p.id]])) } })); };
-  const shows = [...new Set(own.flatMap(o => o.properties.filter(p => !o.shows || o.shows.includes(p.id)).map(p => same(p, o.data).id)))];
-  return { name: 'Work', joined: true, shows, properties: all.toSorted((a, b) => (b.id === 'status') - (a.id === 'status') || dated(a) - dated(b)), records: own.flatMap(joined) };
+  const records = own.flatMap(({ data, area, properties, records }) => records.map(r => ({ ...r, id: `${data}/${r.id}`, ...r.status ? { status: { ...r.status, id: low(r.status.name) } } : {},
+    properties: { ...area ? { area } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && !dated(p) && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(goes) : r.properties[p.id]])) } })));
+  const listed = which => [...new Set(own.flatMap(o => o.properties.filter(p => !which(o) || which(o).includes(p.id)).map(p => same(p).id)))];
+  return { name: 'Work', joined: true, shows: listed(o => o.shows), columns: listed(o => o.columns || o.shows), properties: inOrder(all), records };
 }
 /* What the core's kinds.json says about the kind of a record: its name, its icon and how it reads. An extension can have kinds of its own, which have only a name. */
 glop.kind = record => glop.once('kinds', () => new Map(glop.kinds().map(k => [k.id, k]))).get(record?.kind) || { id: record?.kind };
@@ -301,15 +286,15 @@ glop.kinds = () => feeds.project?.kinds?.kinds || [];
 glop.sections = () => feeds.project?.kinds?.sections || [];
 /* Where a record of a collection really lives, as glop.find gives it. */
 glop.origin = ({ data, collection }, record) => collection.joined ? glop.find(record.id) : { name: data, collection, record, link: `${data}/${record.id}` };
-glop.find = link => { if (!link) return null; glop.once('counted', count); return at(link); };
-const at = link => {
+glop.find = link => {
+  if (!link) return null;
   const cut = link.indexOf('/'), name = link.slice(0, cut), collection = published(name);
   const record = collection && glop.once('records:' + name, () => new Map(collection.records.map(r => [r.id, r]))).get(link.slice(cut + 1));
   return record ? { name, collection, record, link } : null;
 };
-/* What a record says for one property. Where it stands and its dates are its own, and the rest is whatever an area or board chose. */
+/* What a record says for one property. Where it stands and its dates are its own, and the rest is by the id of the property. */
 glop.value = (record, id) => { const own = id === 'status' ? record.status?.id : id === 'at' || id === 'created' ? record[id] : record.properties[id]; return Array.isArray(own) && !own.length ? undefined : own; };
-/* The records a tab asked for, before anyone searches or filters them. */
+/* The records a tab gathers, before anyone searches or filters them: those of its kinds that match its filter, each one itself. */
 glop.pick = tab => {
   const c = glop.collection(tab.data);
   if (!c) return null;
@@ -330,7 +315,7 @@ function adder(from) {
     map.set(name(n), { ...how, run, from });
   };
   return Object.freeze({
-    /* Every view says what you do in it, and with { nests: true } that its rows can have others under them. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one centered column.
+    /* Every view says what you do in it, and with { nests: true } that its rows can stand under each other. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one centered column.
        { fills: true } also gives a view the height of the window. It scrolls inside. { name, icon } is how the switch shows it in a tab with several. */
     view: put(views, 'view'), widget: put(widgets, 'widget'),
     /* Show a widget in one of core's slots, on records this extension published. */
@@ -358,7 +343,7 @@ glop.views = (tab, key) => glop.offered(tab, key).all.map(id => ({ id, name: vie
 /* What a tab shows: its toolbar, and its records in the view it is in. `key` is for what you do here, such as a search, and `keeps` for what stays chosen, such as the view. A section of Details is one too, with its own `found` records. */
 glop.tab = (tab, key, found, keeps = key) => {
   const name = glop.shows(tab, keeps), v = views.get(name), ctx = { key, keeps, tab, data: tab.data, ...found, options: tab.options || {} };
-  const { bar, ...seen } = found ? glop.narrow(ctx, name, v?.nests && !!tab.nest?.includes('records')) : {};
+  const { bar, ...seen } = found ? glop.narrow(ctx, name, !!v?.nests && !!tab.nest?.includes('records')) : {};
   const body = !v ? glop.broken(`Missing view: ${name}`)
     : tab.data && !found ? el('p', { class: 'empty' }, `No data for ${tab.data}. The skill that publishes it may not be installed.`)
     : glop.safe(`${tab.name || 'View'} failed`, () => boxed(v.from, v.run({ ...ctx, ...seen }, v.from ? lent : glop)));

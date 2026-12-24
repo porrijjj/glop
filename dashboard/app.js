@@ -24,7 +24,7 @@ glop.frame = () => {
       el('button', { type: 'button', class: 'plain', 'aria-label': 'Refresh now', title: 'Refresh now', onclick: () => glop.check().then(() => glop.say('Up to date.')) }, icon('refresh'))),
     page?.tabs.length > 1 ? glop.tabs(`tabs:${page.id}`, page.name, page.tabs.map(t => ({ name: t.name, icon: t.icon, href: glop.address({ page: page.id, tab: t.id }), on: t === tab && 'page' }))) : null,
     notices.length ? el('details', { key: 'notices', class: 'notices' }, el('summary', {}, icon('warning'), notices.length === 1 ? '1 warning' : `${notices.length} warnings`), el('ul', {}, notices.map(n => el('li', {}, n)))) : null,
-    el('main', { key: glop.here }, !page ? el('p', { class: 'empty' }, 'No assets or boards yet. They appear here once saved.')
+    el('main', { key: glop.here }, !page ? el('p', { class: 'empty' }, 'No assets or tasks yet. They appear here once saved.')
       : page.missing ? el('p', { class: 'empty' }, `Page ${page.id} is not available. The skill that provides it may not be installed.`)
       : glop.view(tab, page.id)),
     glop.over(),

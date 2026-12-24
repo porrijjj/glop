@@ -9,7 +9,7 @@ const { el, icon } = glop;
 const drafts = () => glop.lasting.get('drafts', {});
 /* Nothing counts as arrived while the saved comments cannot be read, so what you wrote stays here until they can. */
 const arrived = (record, x) => { if (record.detail.commentsUnknown) return false; const c = record.detail.comments.find(c => c.id === x.id); return x.answer ? !c || [...(c.replies || []), c.resolved].some(r => r?.at === x.at) : !!c; };
-const unsent = link => { const f = glop.find(link); return f?.record.detail ? (drafts()[link] || []).filter(x => !arrived(f.record, x)) : []; };
+const unsent = link => { const f = glop.find(link); return f?.record.detail?.file ? (drafts()[link] || []).filter(x => !arrived(f.record, x)) : []; };
 const keep = (link, rows) => { const all = drafts(); rows.length ? all[link] = rows : delete all[link]; glop.lasting.set('drafts', all); };
 const add_ = (link, row) => keep(link, [...unsent(link), row]);
 glop.unsent = () => Object.keys(drafts()).map(link => [link, unsent(link)]).filter(([, rows]) => rows.length);
@@ -31,7 +31,7 @@ glop.commentBox = (at, add) => {
 
 /* What stands above the log of a task: a box for a new comment, and what is not sent yet. The log then starts with those. */
 glop.journal = (link, collection, record) => {
-  const mine = unsent(link), all = glop.choices(collection.properties.find(p => p.id === 'status'), record.properties.board);
+  const mine = unsent(link), all = collection.properties.find(p => p.id === 'status').choices;
   /* Its id is when it was written and something no other has, as task_comments.py makes it. */
   const add = (text, time) => add_(link, { id: `${time.slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}-${Math.random().toString(36).slice(2, 10)}`, at: time, text, status: record.status.id });
   return {
