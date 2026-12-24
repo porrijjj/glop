@@ -5,9 +5,9 @@ A name in braces, such as {find} or {--by}, is replaced by what people type for 
 import re
 
 NAMES = {name: name for name in (
-    "find", "show", "add", "set", "move", "assign", "tool", "validation", "comment", "reply", "resolve", "reopen", "paste", "sync", "help",
-    "--all", "--area", "--asset", "--assignee", "--branch", "--by", "--collection", "--description", "--epic", "--file", "--for", "--help", "--id", "--in", "--mentions",
-    "--on", "--project", "--pull-request", "--requested-by", "--stage", "--status", "--tag", "--type", "--use", "--watch")}
+    "find", "show", "add", "set", "move", "assign", "tool", "hand-in", "validation", "result", "review", "comment", "reply", "resolve", "reopen", "paste", "sync", "help",
+    "--against", "--all", "--area", "--asset", "--assignee", "--attach", "--branch", "--by", "--collection", "--description", "--epic", "--evidence", "--file", "--for", "--help", "--id", "--in", "--mentions",
+    "--note", "--on", "--part", "--project", "--pull-request", "--requested-by", "--revision", "--stage", "--status", "--tag", "--type", "--use", "--watch", "--where")}
 NOBODY, NONE = "nobody", "none"  # what takes an assignee or a value away
 
 # For each command: what goes after it, what it does in one line, an example, and what else its help says.
@@ -52,17 +52,22 @@ Assets
   {--area} AREA           Its area, when more than one has that asset type
 
 A - in place of a text reads it from standard input."""),
-    "set": ("NAME", "Change its description, branch, pull request or a property", "{set} pier-lanterns {--branch} pier-lanterns --due 2027-01-04", """
-For tasks and epics.
-
+    "set": ("NAME", "Change its description, branch, pull request or a property", """{set} pier-lanterns {--branch} pier-lanterns --due 2027-01-04
+{set} lantern --size small""", """
   {--description} TEXT    What is wanted. Change it when something is decided
-  {--branch} BRANCH       The Git branch its changes are on
-  {--pull-request} LINK   The address of its pull request
-  --PROPERTY VALUE      Any property of the project, such as --priority must
+  {--branch} BRANCH       The Git branch its changes are on, for a task or epic
+  {--pull-request} LINK   The address of its pull request, for a task or epic
+  --PROPERTY VALUE      Any property of the project, such as --priority must. For an asset, a tag group and
+                        the tag to choose, such as --size small
 
 {none} as a value takes it away. A - in place of a text reads it from standard input."""),
-    "move": ("NAME STATUS", "Move a task or epic to another status", "{move} pier-lanterns in-review", """
-The status of an asset follows from its files and reviews, so nobody can set it."""),
+    "move": ("NAME STATUS [WHY]", "Move a task or epic to another status, or cancel something", """{move} pier-lanterns in-review
+{move} lantern canceled "The boat has its own light." {--by} Iris""", """
+The status of an asset follows from its files and reviews. The only one to set is canceled, when nobody will make it.
+{reopen} takes it up again.
+
+  WHY                   The reason, required for canceled. On a task or epic it is saved as a comment
+  {--by} NAME             Who decided it. Required for canceled"""),
     "assign": ("NAME USER", "Say who is working on a task or epic", """{assign} pier-lanterns "Level builder"
 {assign} pier-lanterns {nobody}""", """
 USER is someone on the project's team, or {nobody} to take the assignee away."""),
@@ -74,11 +79,44 @@ With an ID it runs that tool from the folder you are in, and everything after th
   {--for} ASSET           Only the tools that fit an asset, for what can be done on it now
   {--stage} STAGE         With {--for}, the tools for that stage. Without it, all tools for a stage
   --PROPERTY VALUE      Only those with this value, as in Filter on the dashboard, such as --asset-type prop"""),
+    "hand-in": ("ASSET FILES", "Hand in the files of a stage or part", """{hand-in} lantern shape/lantern.glb {--by} Modeler
+{hand-in} lantern body.glb {--stage} detail {--part} body {--attach} body.blend {--by} Modeler""", """
+The files take the place of all that was handed in there before. A review of those stays readable in Activity.
+They have to be in the asset's folder, in the project's main copy. In a stage that allows links, one can be an address.
+
+  {--by} NAME             Who made them. Required
+  {--stage} STAGE         The stage, when more than one can be handed in now
+  {--part} PART           The part, when they are not for the whole asset
+  {--attach} FILE         A file that belongs with them, such as its working source file. Can be repeated
+  {--note} TEXT           What a reviewer has to know"""),
     "validation": ("[ID]", "List the validations, or explain one", """{validation} {--for} lantern
 {validation} outline""", """
   {--for} ASSET           Only the validations an asset needs, for what can be done on it now, and how each went
   {--stage} STAGE         With {--for}, the validations for that stage. Without it, all validations for a stage
   --PROPERTY VALUE      Only those with this value, as in Filter on the dashboard, such as --asset-type prop"""),
+    "result": ("ASSET ID OUTCOME TEXT", "Record what a validation found", """{result} lantern outline fail "The front is 4 mm too wide." {--revision} 3fa9c1d2 {--evidence} front.png
+{result} lantern outline pass "The back matches." {--revision} 3fa9c1d2 {--where} back {--evidence} back.png {--against} reference/lantern.png""", """
+ID is a validation, as in `glop {validation} {--for} ASSET`. OUTCOME is pass, fail or open. TEXT says what was seen or measured.
+The same validation, {--file} and {--where} again replaces the earlier result. For several faults, give each its own {--where}.
+
+  {--revision} REVISION   Which files were looked at, from `glop {show}`. Required
+  {--evidence} FILE       A saved file that shows it. One from outside the asset's folder is copied into evidence/. Can be repeated
+  {--against} FILE        The reference the evidence is compared with: a file handed in here or before, or other evidence
+  {--file} FILE           The one handed-in file it is about, when it is not about all of them
+  {--where} PLACE         The place it is about
+  {--stage} STAGE         The stage, when more than one is in review
+  {--part} PART           The part, when it is not about the whole asset"""),
+    "review": ("ASSET VERDICT TEXT", "Approve, or ask for changes", """{review} lantern approved "Matches the sketch from all sides." {--revision} 3fa9c1d2 {--by} Iris
+{review} lantern needs-changes "Make the ring wide enough for a glove." {--revision} 3fa9c1d2 {--by} Iris""", """
+Only for whoever looked at the files, and never their maker. VERDICT is approved or needs-changes. TEXT is what they say.
+It covers the results recorded so far, so look at those first. An approval that would not count yet is refused.
+
+  {--by} NAME             Who reviewed the files. Required
+  {--revision} REVISION   Which files they looked at, from `glop {show}`. Required
+  {--evidence} FILE       A saved file that shows what they saw. Can be repeated
+  {--type} TYPE           person or agent, for someone who is not on the team
+  {--stage} STAGE         The stage, when more than one is in review
+  {--part} PART           The part, when it is not about the whole asset"""),
     "comment": ("NAME TEXT", "Write a comment", """{comment} pier-lanterns "The last post is too close to the stairs." {--by} Theo
 {comment} lantern "Add a small dent on the rim." {--on} glass.png {--by} Iris""", """
 For a question, a decision, a finding or a result. The status already says that someone is working on it.
@@ -96,10 +134,12 @@ ID is the first word of the comment in `glop {show}`.
 ID is the first word of the comment in `glop {show}`.
 
   {--by} NAME             Who writes it. Required"""),
-    "reopen": ("NAME ID TEXT", "Open a comment again, saying why", """{reopen} lantern too-wide "Still touches on the left." {--by} Iris""", """
-ID is the first word of the comment in `glop {show} NAME {--all}`.
+    "reopen": ("NAME [ID TEXT]", "Open a comment again, or take up a canceled asset", """{reopen} lantern too-wide "Still touches on the left." {--by} Iris
+{reopen} lantern""", """
+With only the NAME of an asset that was canceled, it goes on where it was.
+ID is the first word of the comment in `glop {show} NAME {--all}`, and TEXT says why.
 
-  {--by} NAME             Who writes it. Required"""),
+  {--by} NAME             Who writes it. Required for a comment"""),
     "paste": ("", "Save comments copied from the dashboard", "{paste} < copied.txt", """
 Reads the copied text from standard input. It says itself which tasks and assets it is for. Pasted twice, it is saved once.
 
@@ -125,9 +165,14 @@ Tasks and assets
 {move}
 {assign}
 
-Making and reviewing an asset
+Making an asset
 {tool}
+{hand-in}
+
+Reviewing an asset
 {validation}
+{result}
+{review}
 
 Comments
 {comment}
@@ -161,7 +206,14 @@ SAY = {
     "comment": "{by}, {date}: {text}",
     "step": "{step}: {status}",
     "review": "{by}: {text}",
-    "result": "{validation}, {outcome}: {text}",
+    "finding": "{validation}, {outcome}: {text}",
+    "handed": "Revision {revision} by {by}: {files}",
+    "last-review": "Last review, {by}, {date}, {verdict}: {text}",
+    "canceled": "Canceled by {by}, {date}: {why}",
+    "take-up": "To take it up again: glop {reopen} {id}",
+    "choose": "Choose one tag for {group}: {about}",
+    "choice": "{id}: {about}",
+    "choose-how": "glop {set} {name} --{group} TAG",
     "note": "Note: {text}",
     "waiting": "Waiting: {steps}",
     "finished": "Done: {steps}",
@@ -204,6 +256,17 @@ SAY = {
     "assigned": "{name}: assigned to {who}",
     "unassigned": "{name}: assignee removed",
     "changed": "{name}: {what} changed",
+    "canceled-now": "{name} canceled",
+    "reopened": "{name} taken up again",
+    "handed-in": "{name}: {step} handed in, revision {revision}",
+    "same-files": "{name}: these files are already handed in at {step}, revision {revision}",
+    "left-out": "No longer handed in: {files}",
+    "result": "{name}: {validation} recorded at {step}, {outcome}",
+    "review-again": "The review by {by} was about the earlier result, so it needs another one.",
+    "kept-as": "{file} is saved as {place}",
+    "approved": "{name}: {step} approved by {by}{covers}",
+    "needs changes": "{name}: {by} asked for changes at {step}{covers}",
+    "covers": ", with {names}",
     "commented": "Comment added to {name}",
     "commented-on": "Comment added to {name}: {step}",
     "reply": "Replied to {id} on {name}",
@@ -236,7 +299,25 @@ SAY = {
     "no-collection": "No skill adds a collection {name}. Use {names}.",
     "no-collections": "No skill on this dashboard adds a collection.",
     "only-shown": "{name} comes from a skill, so glop can only show it.",
-    "asset-status": "{name} is an asset, so its status follows from its files and reviews.",
+    "asset-status": "{name} is an asset, so its status follows from its files and reviews. Only canceled can be set.",
+    "why": "{move} to {status} needs WHY, the reason. See glop {help} {move}.",
+    "no-why": "{move} takes a reason only for canceled. Use {comment} for anything else.",
+    "was-canceled": "{name} was canceled by {by}: {why}",
+    "not-canceled": "{name} is not canceled.",
+    "not-asset": "{name} is not an asset, so use glop {move} to give it the status it should have.",
+    "no-part": "{name} has no part {part}. Use {names}.",
+    "no-step": "{name} has nothing planned for {step}. Use {names}.",
+    "which-step": "{name} has {n} it can be, so add {--stage} or {--part}: {steps}",
+    "nothing-to-judge": "Nothing on {name} is waiting for a review.",
+    "not-here": "{validation} is not for {step} of {name}. Use {names}.",
+    "no-evidence": "{validation} needs evidence, so add {--evidence} FILE.",
+    "alone-against": "{--against} is for {--evidence}, so add that too.",
+    "no-outcome": "{outcome} is not an outcome. Use {names}.",
+    "no-verdict": "{verdict} is not a verdict. Use {names}.",
+    "types-of-user": "{type} is not a user type. Use {names}.",
+    "failed": "{validation} failed",
+    "person-or-agent": "{name} is not on the team, so say with {--type} whether that is a person or an agent.",
+    "would-not-count": "Not saved, because this approval would not count: {why}.",
     "asset-only-tasks": "{name} is an asset, and {command} is only for tasks and epics.",
     "task-only-assets": "{name} is not an asset, and {command} is only for comments on an asset's files.",
     "wrong-type": "{name} is not {type}.",
@@ -283,6 +364,6 @@ def usage(command):
 
 def help_for(command=None):
     if not command:
-        return re.sub(r"(?m)^\{([a-z]+)\}$", lambda m: f"  {usage(m[1]):24} {COMMANDS[m[1]][1]}", HELP)
+        return re.sub(r"(?m)^\{([a-z-]+)\}$", lambda m: f"  {usage(m[1]):29} {COMMANDS[m[1]][1]}", HELP)
     _, line, example, more = COMMANDS[command]
     return "\n".join([f"glop {usage(command)}", f"{line}.", *([fill(more)] if more else []), "", *(f"glop {fill(e)}" for e in example.split("\n"))])

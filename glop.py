@@ -16,15 +16,18 @@ import comments
 import dashboard
 import find
 import records
+import reviews
+import steps
 import task_comments
 from calculate import finished
 from disk import when, write
 from nesting import TYPES, a, link
-from status import Invalid, confirm_area, digest, fits, key, listed, names, notes, read_json, stages_of, status, tools_for, validations_for, validator, with_missing
+from status import Invalid, choices_of, confirm_area, current, digest, fits, key, listed, listed_as, names, notes, read_json, results_for, stages_of, status, tools_for, validations_for, validator, with_missing
 from tasks import confirm_shared, save_task
 from words import COMMANDS, NAMES, NOBODY, NONE, count, help_for, say
 
 MOST = 20  # rows in a list
+FEW = 6  # files in a line
 MANY = 120  # words, from which a shorter text is easier to start from
 HELP = ("-h", NAMES["--help"])
 TYPED = {typed: name for name, typed in NAMES.items()}
@@ -75,7 +78,7 @@ def parse(name, argv):
     takes = COMMANDS[name][0].split()  # the names of the words in its help, which are in brackets when they can be left out
     if lacking := [w for w in takes[len(words):] if w[0] != "[" and w[-1] != "]"]:
         raise Invalid(say("lacks", command=called, word=lacking[0]))
-    if len(words) > len(takes) and name not in ("find", "tool"):
+    if len(words) > len(takes) and name not in ("find", "tool", "hand-in"):
         raise Invalid(say("too-many", command=called, words=COMMANDS[name][0]) if takes else say("takes-nothing", command=called, word=words[0]))
     return words, {k: v if v is True or k in command.many or k not in known else v[0] for k, v in options.items()}
 
@@ -141,6 +144,7 @@ class Board:
             raise Invalid(say("other-version"))
         own = self.feeds["project"]["collections"]
         self.team = {r["id"]: r["name"] for r in own["team"]["records"]}
+        self.kinds = {r["name"]: r["properties"]["user-type"] for r in own["team"]["records"]}
         self.areas = {id: f["name"] for id, f in self.feeds.items() if f.get("area") and "assets" in f["collections"]}
         self.under = {child: ways for f in self.feeds.values() for child, ways in f["under"].items()}
         rows = [Item(f"tasks/{r['id']}", r["id"], None, r, own["tasks"]) for r in own["tasks"]["records"]]
@@ -192,7 +196,7 @@ class Board:
         """The epic or task with this name. Its file has to be readable, or there is nothing to change."""
         item = self.lookup(text)
         if item.area:
-            raise Invalid(say("asset-status", name=item.record["name"]) if command == "move" else say("asset-only-tasks", name=item.record["name"], command=NAMES[command]))
+            raise Invalid(say("asset-only-tasks", name=item.record["name"], command=NAMES[command]))
         if "type" not in item.record:
             raise Invalid("\n".join([self.row(item), *(say("problem", text=p) for p in item.record["problems"])]))
         return item
@@ -297,7 +301,7 @@ def show(board, words, options):
 
 def own_facts(board, item):
     """The properties a project or an area gave a record. A choice says enough by itself, and anything else needs its name."""
-    said_before = {"type", "status", "assignee", "requested-by", "epic", "branch", "pull-request", "stage", "progress", "open-work", "comments", "at", "created"}
+    said_before = {"type", "status", "category", "assignee", "requested-by", "epic", "branch", "pull-request", "stage", "progress", "open-work", "comments", "at", "created"}
     for p in item.collection["properties"]:
         value = item.record["properties"].get(p["id"])
         if p["id"] in said_before or value in (None, []):
@@ -354,33 +358,65 @@ def step_names(item):
     return {s["id"]: records.step_name(detail, detail, s["id"]) for s in detail["steps"]}
 
 
+def on_step(area, asset, step, s, name, earlier, all):
+    """What to know about a step that something can be done on: its files, what was said about them, and what it still needs."""
+    yield say("step", step=name, status=s["status"].capitalize())
+    if "files" in step:
+        handed = [f["listed"] for f in s["files"] + s["attachments"]]
+        few = handed if all or len(handed) <= FEW + 1 else [*handed[:FEW], say("more", n=len(handed) - FEW)]
+        yield from inside(say("handed", revision=s["revision"][:steps.SHORT], by=s["maker"], files=", ".join(few)))
+    report = step.get("report", {"results": []})
+    if s["status"] == "needs changes":
+        if review := report.get("review"):
+            yield from inside(say("review", by=review["by"], text=review["finding"]))
+        yield from faults(area, step, report)
+    yield from needs(area, asset, step, s)
+    if "review" in report and not current(step, s["revision"]) or "review" not in report and (report := next((r["report"] for r in reversed(earlier) if r["step"] == key(step)), None)):
+        review = report["review"]  # about other files, so whoever looks next knows what was wrong
+        yield from inside(say("last-review", by=review["by"], date=day(review["at"]), verdict=review["verdict"], text=review["finding"]))
+        yield from faults(area, step, report)
+
+
+def faults(area, step, report):
+    called = {v["id"]: v["name"] for v in area["validations"]}
+    return [line for r in report["results"] if r["outcome"] != "pass" for line in inside(say("finding", validation=called.get(r["validation"], r["validation"]), outcome=r["outcome"], text=r["finding"]))]
+
+
+def needs(area, asset, step, s):
+    """What a step lacks. One that needs changes says so with what was found."""
+    return [] if s["status"] == "needs changes" else [line for n in notes(area, asset, step, s) for line in inside(n[0].upper() + n[1:])]
+
+
+def to_choose(item):
+    """The tags an asset still has to choose, and how. One choice is for all of it, so each comes once."""
+    for g in {g["id"]: g for s in item.record["detail"]["steps"] for g in s.get("unchosen", [])}.values():
+        yield say("choose", group=g["name"], about=g["about"])
+        yield from (f"  {say('choice', id=t['id'], about=t['about'])}" for t in g["tags"])
+        yield f"  {say('choose-how', name=item.id, group=g['id'])}"
+
+
 def show_asset(board, item, all):
     r = item.record
+    if gone := r["detail"].get("canceled"):
+        yield [say("canceled", by=gone["by"], date=day(gone["at"]), why=gone["why"]), say("take-up", id=item.id)]
     if "steps" not in r["detail"]:  # its file breaks a rule, so nobody can say more
         return
-    file, steps = Path(r["detail"]["file"]), r["detail"]["steps"]
+    file, own = Path(r["detail"]["file"]), r["detail"]["steps"]
     asset, called = read_json(file), step_names(item)
     area = board.skills[item.area][1] if item.area in board.skills else None
-    whole = {key(s): s for s in with_missing(area, asset)["steps"]} if area else {}
-    lines = []
-    for s in steps:
-        if idle(s):
-            continue
-        lines.append(say("step", step=called[s["id"]], status=s["status"].capitalize()))
-        if s["status"] == "needs changes":
-            review = (s["report"] or {}).get("review")
-            if review and review["verdict"] == "needs changes":
-                lines += inside(say("review", by=review["by"], text=review["finding"]))
-            for v in s["validations"]:
-                lines += [line for x in v["results"] if x["outcome"] != "pass" for line in inside(say("result", validation=v["name"], outcome=x["outcome"], text=x["finding"]))]
-        elif area:
-            lines += [line for n in notes(area, asset, whole[s["id"]], s) for line in inside(n[0].upper() + n[1:])]
-        if "note" in s:
-            lines += inside(say("note", text=s["note"]))
-    for what, those in (("waiting", [s for s in steps if idle(s) and not finished(s)]), ("finished", [s for s in steps if finished(s)])):
-        if found := [called[s["id"]] for s in those]:
-            lines.append(say(what, steps="; ".join(found)))
-    yield lines
+    if not gone:
+        whole = {key(s): s for s in with_missing(area, asset)["steps"]} if area else {}
+        lines, earlier = [], reviews.read(file)
+        for s in own:
+            if not idle(s):
+                lines += on_step(area, asset, whole[s["id"]], s, called[s["id"]], earlier, all) if area else [say("step", step=called[s["id"]], status=s["status"].capitalize())]
+                if "note" in s:
+                    lines += inside(say("note", text=s["note"]))
+        for what, those in (("waiting", [s for s in own if idle(s) and not finished(s)]), ("finished", [s for s in own if finished(s)])):
+            if found := [called[s["id"]] for s in those]:
+                lines.append(say(what, steps="; ".join(found)))
+        yield lines
+        yield list(to_choose(item))
     if area and (now := Now(board, item)).steps:
         optional = [v["id"] for v in now.validations if not v["required"]]
         yield [say("tools-now", stages=now.stages, ids=", ".join(t["id"] for t in now.tools), name=item.id)] if now.tools else []
@@ -389,7 +425,7 @@ def show_asset(board, item, all):
     rows = sorted(comments.read(file), key=lambda c: datetime.fromisoformat(c["at"]), reverse=True)
     settled = [c for c in rows if "resolved" in c]
     files = [f for _, f in listed(asset)]
-    yield [*(line for c in rows if all or "resolved" not in c for line in on_file(file, c)), *tail(("settled", len(settled)), ("files", len({f.get("path") or f["link"] for f in files})), all=all)]
+    yield [*(line for c in rows if all or "resolved" not in c for line in on_file(file, c)), *tail(("settled", len(settled)), ("files", len({listed_as(f) for f in files})), all=all)]
     yield files_in(file.parent, files) if all else []
 
 
@@ -412,7 +448,7 @@ def on_file(file, c):
 # ---------- tools and validations ----------
 
 class Now:
-    """The steps of an asset that something can be done on now, or all of one stage, with the tools and validations for them."""
+    """The steps of an asset that something can be done on now, or all of one stage, with the tools and validations for them. On a canceled one nothing is left to do."""
 
     def __init__(self, board, item, stage=None):
         self.area, asset = board.skills[item.area][1], read_json(asset_file(item))
@@ -423,6 +459,8 @@ class Now:
         self.steps = [s for s in with_missing(self.area, asset)["steps"] if (s["stage"] == stage if stage else not idle(self.stand[key(s)]))]
         if stage and not self.steps:  # an optional one that has not begun
             self.steps = [{"stage": stage}]
+        if "canceled" in asset:
+            self.steps = []
         self.stages = ", ".join(s["name"] for s in own if s["id"] in [x["stage"] for x in self.steps])
         self.tools = [t for t in self.area["tools"] if any(t["id"] in tools_for(self.area, asset, s) for s in self.steps)]
         needs = {key(s): validations_for(self.area, asset, s) for s in self.steps}
@@ -661,14 +699,46 @@ def synced(board):
 
 
 def move(board, words, options):
+    known = next((p["choices"] for p in board.feeds["project"]["collections"]["tasks"]["properties"] if p["id"] == "status"), [])
+    if words[2:] and not same(words[1], "canceled", *(x for s in known for x in (s["id"], s["name"]))):  # more likely a name without quotes than a reason
+        raise Invalid(say("too-many", command=NAMES["move"], words=COMMANDS["move"][0]))
+    item, why = board.lookup(words[0]), text_of(words[2]) if words[2:] else None
+    if item.area:
+        if not same(words[1], "canceled"):
+            raise Invalid(say("asset-status", name=item.record["name"]))
+        return cancel(board, item, why, options)
     item = board.task(words[0], "move")
-    shared = shared_by(Path(item.record["detail"]["file"]).with_name("tasks.json"))
-    to, called = pick(shared["statuses"], words[1], "no-status", status=words[1]), {s["id"]: s["name"] for s in shared["statuses"]}
+    file = Path(item.record["detail"]["file"])
+    shared = shared_by(file.with_name("tasks.json"))
+    to = pick(shared["statuses"], words[1], "no-status", status=words[1])
+    called, gone = {s["id"]: s["name"] for s in shared["statuses"]}, next(s["category"] for s in shared["statuses"] if s["id"] == to) == "canceled"
     old = []
+    if gone:
+        reason(why, words[1], options)
+    elif why or "by" in options:
+        raise Invalid(say("no-why"))
     board.save(item, lambda task: old.append(task["status"]) or {**task, "status": to})
     if old == [to]:
         return [say("already", name=item.record["name"], status=called[to])]
+    if gone:
+        task_comments.add(file, board.called(options["by"]), why)
     return [say("moved", name=item.record["name"], old=called.get(old[0], old[0]), new=called[to]), *synced(board)]
+
+
+def reason(why, status, options):
+    """Nothing is canceled without a reason and the name of who decided it."""
+    if not (why or "").strip():
+        raise Invalid(say("why", status=status))
+    need("move", options, "by")
+
+
+def cancel(board, item, why, options):
+    reason(why, "canceled", options)
+    file, by = asset_file(item), board.called(options["by"])
+    if "canceled" in item.record["detail"]:
+        return [say("already", name=item.record["name"], status=item.record["status"]["name"])]
+    steps.changing(skill_of(board, item), file, lambda asset, _: asset.update(canceled={"by": by, "at": when(), "why": why}))
+    return [say("canceled-now", name=item.record["name"]), *synced(board)]
 
 
 def assign(board, words, options):
@@ -679,10 +749,13 @@ def assign(board, words, options):
 
 
 def set_(board, words, options):
-    item, changed = board.task(words[0], "set"), []
+    item, changed = board.lookup(words[0]), []
     if not options:
         raise Invalid(say("nothing-to-set"))
     options = {k: [text_of(v[0]), *v[1:]] if isinstance(v, list) else text_of(v) for k, v in options.items()}
+    if item.area:
+        return set_asset(board, item, options)
+    item = board.task(words[0], "set")
     shared = shared_by(Path(item.record["detail"]["file"]).with_name("tasks.json"))
 
     def change(task):
@@ -690,6 +763,147 @@ def set_(board, words, options):
         return task
     board.save(item, change)
     return [say("changed", name=item.record["name"], what=", ".join(changed)), *nudge(options.get("description", "")), *synced(board)]
+
+
+def set_asset(board, item, options):
+    """Its description, and the one tag it has of each tag group. Everything else about it follows from its files."""
+    file, area, changed = asset_file(item), skill_of(board, item), []
+
+    def change(asset, _):
+        groups = {g["id"]: (g, tags) for g, tags in choices_of(area, asset)}
+        for typed, value in options.items():
+            if typed in ("branch", "pull-request"):
+                raise Invalid(say("asset-only-tasks", name=item.record["name"], command=NAMES[f"--{typed}"]))
+            if typed == "description":
+                asset.pop("about", None)
+                asset |= {} if value == NONE else {"about": value}
+                changed.append("description")
+                continue
+            group, tags = next((x for x in groups.values() if same(typed, x[0]["id"], x[0]["name"])), (None, None))
+            if not group:
+                raise Invalid(say("no-property", name=typed, names=names(["description", *groups])))
+            if len(value) > 1:
+                raise Invalid(say("once", option=f"--{typed}", command=NAMES["set"]))
+            new = [] if value[0] == NONE else [pick(tags, value[0], "no-choice", value=value[0], name=group["name"])]
+            own = [t for t in asset.pop("tags", []) if t not in [x["id"] for x in tags]] + new
+            asset |= {"tags": own} if own else {}
+            changed.append(group["name"].lower())
+    steps.changing(area, file, change)
+    return [say("changed", name=item.record["name"], what=", ".join(changed)), *nudge(options.get("description", "")), *synced(board)]
+
+
+# ---------- make and review an asset ----------
+
+def skill_of(board, item):
+    """The area of an asset, as its skill has it."""
+    if item.area not in board.skills:
+        raise Invalid(say("no-skill"))
+    return board.skills[item.area][1]
+
+
+class Work:
+    """One step of an asset that someone hands in or judges, by the stage and the part they name, or the only one it can be."""
+
+    def __init__(self, board, text, options, judging):
+        self.board, self.item = board, board.lookup(text, "asset")
+        self.file, self.name = asset_file(self.item), self.item.record["name"]
+        self.area, self.asset = skill_of(board, self.item), read_json(self.file)
+        if gone := self.item.record["detail"].get("canceled"):
+            raise Invalid("\n".join([say("was-canceled", name=self.name, by=gone["by"], why=gone["why"]), say("take-up", id=self.item.id)]))
+        stands, self.called = {s["id"]: s for s in self.item.record["detail"]["steps"]}, step_names(self.item)
+        planned = {key(s): s for s in with_missing(self.area, self.asset)["steps"]}
+        stage = pick(stages_of(self.area, self.asset), options["stage"], "no-stage", name=self.name, stage=options["stage"]) if "stage" in options else None
+        part = pick(self.asset.get("parts", []), options["part"], "no-part", name=self.name, part=options["part"]) if "part" in options else None
+        if stage:
+            self.step = planned.get(f"{part}.{stage}" if part else stage)
+            if not self.step and not part and not judging:  # an optional stage begins with its first files
+                self.step = {"stage": stage}
+            if not self.step:
+                raise Invalid(say("no-step", name=self.name, step=f"{options['part']}, {options['stage']}" if part else options["stage"], names="; ".join(self.called[k] for k in planned)))
+        else:
+            open = [s for k, s in planned.items() if not idle(stands[k]) and ("files" in s or not judging) and (not part or s.get("part") == part)]
+            if len(open) != 1:
+                raise Invalid(say("which-step", name=self.name, n=len(open), steps="; ".join(self.called[key(s)] for s in open)) if open else say("nothing-to-judge" if judging else "nothing-now", name=self.name))
+            self.step = open[0]
+        self.key = key(self.step)
+        self.called.setdefault(self.key, next(s["name"] for s in self.area["stages"] if s["id"] == self.step["stage"]))
+
+    @property
+    def title(self):
+        return self.called[self.key]
+
+    def after(self):
+        """Sync, and say where the step stands now and what it needs."""
+        if trouble := synced(self.board):
+            return trouble
+        item, asset = self.board.items[self.item.link], read_json(self.file)
+        s = next(s for s in item.record["detail"]["steps"] if s["id"] == self.key)
+        step = next(s for s in asset["steps"] if key(s) == self.key)
+        return [say("step", step=self.title, status=s["status"].capitalize()), *needs(self.area, asset, step, s), *to_choose(item)]
+
+
+def hand_in(board, words, options):
+    need("hand-in", options, "by")
+    work = Work(board, words[0], options, False)
+    changed, left, asset, stands = steps.hand_in(work.area, work.file, work.step, words[1:], board.called(options["by"]), options.get("attach", []), text_of(options["note"]) if "note" in options else None)
+    revision = stands[work.key]["revision"][:steps.SHORT]
+    return [say("handed-in" if changed else "same-files", name=work.name, step=work.title, revision=revision), *([say("left-out", files=", ".join(left))] if changed and left else []), *work.after()]
+
+
+def renamed(evidence, places):
+    """Which copies got another name, because a different file already has theirs."""
+    return [say("kept-as", file=given, place=place) for given, place in zip(dict.fromkeys(evidence), places) if Path(given).name != Path(place).name]
+
+
+def result(board, words, options):
+    need("result", options, "revision")
+    work, evidence = Work(board, words[0], options, True), options.get("evidence", [])
+    fit = validations_for(work.area, work.asset, work.step)
+    id = pick(fit.values(), words[1], "not-here", validation=words[1], step=work.title, name=work.name)
+    outcome = pick([{"id": x, "name": x} for x in ("pass", "fail", "open")], words[2], "no-outcome", outcome=words[2])
+    if fit[id]["evidence"] and not evidence:
+        raise Invalid(say("no-evidence", validation=fit[id]["name"]))
+    if "against" in options and not evidence:
+        raise Invalid(say("alone-against"))
+    row = {"validation": id, **({"file": handed_file(work, options["file"])} if "file" in options else {}), **({"where": options["where"]} if "where" in options else {}), "outcome": outcome, "finding": text_of(words[3])}
+    places, asset, _ = steps.record(work.area, work.file, work.step, options["revision"], row, evidence, options.get("against"))
+    before, now = work.step.get("report", {}), next(s for s in asset["steps"] if key(s) == work.key)["report"]
+    again = [say("review-again", by=before["review"]["by"])] if "review" in before and "review" not in now and before["revision"] == now["revision"] else []
+    return [say("result", name=work.name, validation=fit[id]["name"], step=work.title, outcome=outcome), *renamed(evidence, places), *again, *work.after()]
+
+
+def handed_file(work, text):
+    """The one file of this step someone means, by its path, its address or the end of either."""
+    return one_file(work.name, [listed_as(f) for f in work.step.get("files", []) + work.step.get("attachments", [])], text)
+
+
+def one_file(name, own, text):
+    wanted = text.replace("\\", "/")
+    found = [p for p in own if p == wanted] or [p for p in own if p.endswith(f"/{wanted}")]
+    if len(found) != 1:
+        raise Invalid("\n".join([say("several", name=text, n=len(found)), *found]) if found else say("no-file", name=name, file=text, names=names(own) or NONE))
+    return found[0]
+
+
+def review(board, words, options):
+    need("review", options, "by", "revision")
+    work, by, evidence = Work(board, words[0], options, True), board.called(options["by"]), options.get("evidence", [])
+    verdict = pick([{"id": x, "name": x} for x in ("approved", "needs changes")], words[1], "no-verdict", verdict=words[1])
+    kind = pick([{"id": x, "name": x} for x in ("person", "agent")], options["type"], "types-of-user", type=options["type"]) if "type" in options else board.kinds.get(by)
+    if not kind:
+        raise Invalid(say("person-or-agent", name=by))
+
+    def sure(asset, row):
+        """An approval that leaves the step where it is only looks like one. A tag that is still to choose doesn't undo it."""
+        step, fit = next(s for s in asset["steps"] if key(s) == work.key), validations_for(work.area, asset, work.step)
+        failed = [say("failed", validation=fit[v]["name"]) for v in dict.fromkeys(r["validation"] for r in results_for(fit, step) if r["outcome"] == "fail")]
+        why = failed or (notes(work.area, asset, step, row) if row["status"] == "in review" and ("reopened" in row or "unchosen" not in row) else [])
+        if verdict == "approved" and why:
+            raise Invalid(say("would-not-count", why=", ".join(why)))
+    places, asset, _ = steps.review(work.area, work.file, work.step, options["revision"], {"by": by, "kind": kind, "verdict": verdict, "finding": text_of(words[2])}, evidence, sure)
+    saw = next(s for s in asset["steps"] if key(s) == work.key)["report"]["review"]["validations"]
+    called = {v["id"]: v["name"] for v in work.area["validations"]}
+    return [say(verdict, name=work.name, step=work.title, by=by, covers=say("covers", names=names(called[v] for v in saw)) if saw else ""), *renamed(evidence, places), *work.after()]
 
 
 # ---------- comment ----------
@@ -706,18 +920,16 @@ def comment(board, words, options):
         raise Invalid(say("asset-only-tasks", name=item.record["name"], command=NAMES["--file"]))
     need("comment", options, "on")
     file = asset_file(item)
-    asset, wanted = read_json(file), options["on"].replace("\\", "/")
+    asset = read_json(file)
     own = {}  # the first step that lists each file
     for step, f in listed(asset):
         if "path" in f:
             own.setdefault(f["path"], (step, f))
-    found = [p for p in own if p == wanted] or [p for p in own if p.endswith(f"/{wanted}")]
-    if len(found) != 1:
-        raise Invalid("\n".join([say("several", name=options["on"], n=len(found)), *found]) if found else say("no-file", name=item.record["name"], file=options["on"], names=names(own) or NONE))
-    (step, f), path = own[found[0]], file.parent / found[0]
+    path = one_file(item.record["name"], [*own], options["on"])
+    (step, f), here = own[path], file.parent / path
     stands = next((s["status"] for s in item.record["detail"].get("steps", []) if s["id"] == step), None)
     at = when()
-    row = {"id": comments.new_id(at), "step": step, "file": {"path": found[0], "sha256": digest(path) if path.is_file() else f.get("sha256")}, "at": at, "text": text, **({"status": stands} if stands else {})}
+    row = {"id": comments.new_id(at), "step": step, "file": {"path": path, "sha256": digest(here) if here.is_file() else f.get("sha256")}, "at": at, "text": text, **({"status": stands} if stands else {})}
     comments.add(file, [row], by)
     return [say("commented-on", name=item.record["name"], step=step_names(item).get(step, step) if "steps" in item.record["detail"] else step), *nudge(text), *synced(board)]
 
@@ -731,6 +943,10 @@ def asset_file(item):
 
 def answering(what):
     def answer(board, words, options):
+        if what == "reopen" and not words[1:]:
+            return take_up(board, words[0], options)
+        if len(words) < 3:
+            raise Invalid(say("lacks", command=NAMES[what], word="TEXT"))
         need(what, options, "by")
         item, id, text = board.lookup(words[0]), words[1], text_of(words[2])
         if not item.area:
@@ -741,6 +957,20 @@ def answering(what):
         comments.answer(file, id, what, board.called(options["by"]), text, stands)
         return [say(what, id=id, name=item.record["name"]), *nudge(text), *synced(board)]
     return answer
+
+
+def take_up(board, text, options):
+    """Go on with an asset that was canceled. Its steps stand where they were."""
+    item = board.lookup(text)
+    if not item.area:
+        raise Invalid(say("not-asset", name=item.record["name"]))
+    if "by" in options:
+        raise Invalid(say("lacks", command=NAMES["reopen"], word="ID"))
+    file = asset_file(item)
+    if "canceled" not in item.record["detail"]:
+        raise Invalid(say("not-canceled", name=item.record["name"]))
+    steps.changing(skill_of(board, item), file, lambda asset, _: asset.pop("canceled") and None)
+    return [say("reopened", name=item.record["name"]), *(synced(board) or [board.row(board.items[item.link])])]
 
 
 def paste(board, words, options):
@@ -783,10 +1013,13 @@ RUN = {
     "show": Command(show, flags=("all",)),
     "add": Command(add, once=("requested-by", "description", "epic", "assignee", "status", "branch", "pull-request", "id", "type", "in", "area"), many=("mentions", "asset", "tag"), any=True),
     "set": Command(set_, once=("description", "branch", "pull-request"), any=True),
-    "move": Command(move),
+    "move": Command(move, once=("by",)),
     "assign": Command(assign),
     "tool": Command(offered("tool"), once=("for", "stage"), any=True),
     "validation": Command(offered("validation"), once=("for", "stage"), any=True),
+    "hand-in": Command(hand_in, once=("by", "stage", "part", "note"), many=("attach",)),
+    "result": Command(result, once=("revision", "file", "where", "against", "stage", "part"), many=("evidence",)),
+    "review": Command(review, once=("by", "revision", "type", "stage", "part"), many=("evidence",)),
     "comment": Command(comment, once=("by", "on"), many=("file",)),
     **{what: Command(answering(what), once=("by",)) for what in comments.ANSWERS},
     "paste": Command(paste, once=("by",)),

@@ -16,7 +16,7 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 
 ## The glop command
 
-`glop.py` does everything a project needs: it finds and changes tasks, epics and assets, answers comments, and lists and runs the tools of the skills. In these texts, `glop` stands for `python core/glop.py`, with the path to the skill's own copy of the core.
+`glop.py` does everything a project needs: it finds and changes tasks, epics and assets, answers comments, lists and runs the tools of the skills, hands in files, and records results and reviews. In these texts, `glop` stands for `python core/glop.py`, with the path to the skill's own copy of the core.
 
 ~~~sh
 pip install -r core/requirements.txt
@@ -28,7 +28,8 @@ glop help tool ID          # what one tool does
 - It works on the project around the folder you are in. Name another one with `--project FOLDER`.
 - In a Git worktree it reads and changes the project's main copy, and the main copy's own core does the work. So everyone sees one state, and a core that isn't merged never runs it. With `--project` it uses exactly the folder you name.
 - Every command first brings the dashboard in line with the files, and once more after a change. So what it says is what the dashboard shows.
-- It never writes a review and never sets the status of an asset.
+- A review holds only what its reviewer gives it, and `glop review` refuses an approval that wouldn't count. The status of an asset always follows from its files and reviews. The one thing to decide by hand is that nobody will make it.
+- `glop hand-in`, `glop result` and `glop review` work out every fingerprint. A result or review names the revision that was looked at, which `glop show` says, so it never lands on newer files. Evidence from outside the asset's folder is copied into its `evidence/` folder and never replaces a file there. Reviewers add what they looked at themselves, not only the maker's pictures.
 - `glop find` looks through the project's own tasks, epics and assets. For a collection a skill adds, name it: `glop find --collection SKILL.NAME`. What it lists can be shown with `glop show`, never changed.
 - Its names and sentences are all in `words.py`.
 
@@ -46,7 +47,7 @@ glop help tool ID          # what one tool does
 - **Status** is always worked out from the above. There is no field to write it in. A review is about the whole step, so its files share its status, but one that a result failed needs changes by itself while the others stay in review.
 - The status of a step says how far the work on it is, its **workflow progress**. A stage has that of the step that comes first in this order: needs changes, changed, in review, in progress, to do, waiting, done. The stage named beside an asset is the first one with the least progress, or the last one when all are done.
 - The status of the whole **asset** follows from the same step. When that one is Changed, the asset is In review. The others have the same name, and Waiting never reaches an asset, because a step only waits while another isn't done.
-- Nobody will make an asset any more? Say so under `canceled` in its `asset.json`, with `by`, `at` and `why`. The whole asset is then Canceled and nothing on it is left to do, while its steps keep their own statuses. Take it out and the asset goes on exactly where it was, since no revision covers it. A single stage or part cannot be canceled. A task is canceled with its status, and a comment gives the reason.
+- Nobody will make an asset any more? `glop move ASSET canceled WHY` writes who, when and why under `canceled` in its `asset.json`. The whole asset is then Canceled and nothing on it is left to do, while its steps keep their own statuses. `glop reopen ASSET` takes that out, and the asset goes on exactly where it was, since no revision covers it. A single stage or part cannot be canceled. A task is canceled with its status, and a comment gives the reason.
 - While a maker is still working, list the files they keep saving under `live`. They show as they change, are never reviewed, and put a To do step into In progress without changing any other status.
 
 ### Earlier reviews
@@ -87,7 +88,7 @@ Some tags are a choice every asset has to make, because validations and tools de
   {"id": "seasonal", "name": "Seasonal", "about": "Only there for part of the year.", "types": ["prop"]}]}
 ~~~
 
-An asset makes the choice by listing the tag in its `tags`, like any other. The choice applies to the whole asset and its parts.
+An asset makes the choice by listing the tag in its `tags`, like any other. `glop set ASSET --size small` does that. The choice applies to the whole asset and its parts.
 
 - As soon as the stage can start, it is In review until the choice is made, even with nothing handed in or with an earlier approval. `glop show` and the stage on the dashboard name the group, with each tag that fits the asset type and what it means. Work can go on, but the stage cannot be approved without the choice.
 - The tags' `types` decide which asset types are asked. Assets without a matching tag or without that stage are not.
