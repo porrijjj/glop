@@ -27,7 +27,7 @@ def changing(area, asset_file, change):
         copied = change(new, stood) or []
         stands, after = status(area, new), {key(s): s for s in new["steps"]}
         if file.read_bytes() != text:
-            raise Invalid(f"Something else changed {file.name} just now, so try again")
+            raise Invalid(f"{file.name} changed while running; try again")
         for source, place in copied:
             place.parent.mkdir(parents=True, exist_ok=True)
             copy2(source, place)
@@ -52,9 +52,9 @@ def found_at(home, given):
     """The file someone means, from the folder they are in or from that of the asset."""
     places = sorted({p for p in ((Path.cwd() / given).resolve(), (home / given).resolve()) if p.is_file()})
     if not places:
-        raise Invalid(f"{given} is a folder, so name the files in it" if (Path.cwd() / given).is_dir() or (home / given).is_dir() else f"There is no file {given}")
+        raise Invalid(f"{given} is a folder, so name the files in it" if (Path.cwd() / given).is_dir() or (home / given).is_dir() else f"File not found: {given}")
     if len(places) > 1:
-        raise Invalid(f"{given} can be {' or '.join(p.as_posix() for p in places)}, so give its full path")
+        raise Invalid(f"{given} matches {' or '.join(p.as_posix() for p in places)}; give its full path")
     if places[0].parent == home and places[0].name in KEPT_HERE:
         raise Invalid(f"{given} belongs to the asset itself, so leave it out")
     return places[0]
@@ -106,7 +106,7 @@ def looked_at(area, asset, home, step, seen, revision):
     for k in under:
         under += [w for w in waits[k] if w not in under]
     if wrong := list(file_problems({"steps": [{x: v for x, v in steps[k].items() if x != "report"} for k in under]}, home)):
-        raise Invalid("\n".join([*wrong, "Hand in the files as they are now before anyone judges them"]))
+        raise Invalid("\n".join([*wrong, "Hand in the current files first"]))
     if len(seen) < SHORT or not revision.startswith(seen.lower()):
         raise Invalid(f"{key(step)}: revision {seen} is not the one handed in now, which is {revision[:SHORT]}, so look at its files first")
 

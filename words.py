@@ -13,17 +13,17 @@ NOBODY, NONE = "nobody", "none"  # what takes an assignee or a value away
 # For each command: what goes after it, what it does in one line, an example, and what else its help says.
 COMMANDS = {
     "find": ("[WORDS]", "List tasks, epics and assets", "{find} lantern --category open", """
-Without words it lists everything, what is not done first, then the newest.
+Without words, lists everything: open first, then newest.
 
-  --PROPERTY VALUE      Only those with this value, as in Filter on the dashboard, such as {--assignee} theo
-                        or {--type} epic. Repeat it and any of the values will do
-  {--collection} NAME     Look in one that a skill adds instead, such as recipes.spices. A wrong NAME lists them all
-  {--all}                 All of them, not only the first {most}"""),
+  --PROPERTY VALUE      Match a property, as in Filter (e.g. {--assignee} theo, {--type} epic). Repeat for any of
+                        several values
+  {--collection} NAME     Search a skill's collection instead (e.g. recipes.spices). An unknown NAME lists them all
+  {--all}                 Show all matches, not only the first {most}"""),
     "show": ("NAME", "Show all you need to start on one", "{show} pier-lanterns", """
-A task shows its newest comment, and an epic the work that is not done. An asset shows where each step stands,
+A task shows its newest comment, and an epic its open work. An asset shows where each step stands,
 its open comments, and the tools and validations for what can be done now.
 An asset is shown as it is in the project's main copy, so work that is only in a worktree is not there yet.
-What {find} {--collection} lists goes by the ID it has there. It can only be shown, never changed.
+Records from {find} {--collection} use the ID shown there and are read-only.
 
   {--all}                 Every comment, every file and all work under an epic"""),
     "add": ("TYPE NAME", "Add a task, epic or asset", """{add} task "Hang lanterns at the market" {--requested-by} Theo {--epic} dress-the-harbor
@@ -45,13 +45,13 @@ Tasks and epics
 
 Assets
   {--type} TYPE           Its asset type. Required
-  {--in} FOLDER           The folder its own folder goes in, from the project's. Required
+  {--in} FOLDER           Parent folder, relative to the project. Required
   {--tag} TAG             Can be repeated
   {--description} TEXT    What it is for
   {--id} ID               A short ID. Made from the name when left out
   {--area} AREA           Its area, when more than one has that asset type
 
-A - in place of a text reads it from standard input."""),
+Use - for any text to read from standard input."""),
     "set": ("NAME", "Change its description, branch, pull request or a property", """{set} pier-lanterns {--branch} pier-lanterns --due 2027-01-04
 {set} lantern --size small""", """
   {--description} TEXT    What is wanted. Change it when something is decided
@@ -60,29 +60,28 @@ A - in place of a text reads it from standard input."""),
   --PROPERTY VALUE      Any property of the project, such as --priority must. For an asset, a tag group and
                         the tag to choose, such as --size small
 
-{none} as a value takes it away. A - in place of a text reads it from standard input."""),
+Use {none} to clear a value, or - to read text from standard input."""),
     "move": ("NAME STATUS [WHY]", "Move a task or epic to another status, or cancel something", """{move} pier-lanterns in-review
 {move} lantern canceled "The boat has its own light." {--by} Iris""", """
-The status of an asset follows from its files and reviews. The only one to set is canceled, when nobody will make it.
-{reopen} resumes it.
+An asset's status follows from its files and reviews. Only canceled can be set here. Use {reopen} to resume it.
 
   WHY                   The reason, required for canceled. On a task or epic it is saved as a comment
   {--by} NAME             Who decided it. Required for canceled"""),
     "assign": ("NAME USER", "Say who is working on a task or epic", """{assign} pier-lanterns "Level builder"
 {assign} pier-lanterns {nobody}""", """
-USER is someone on the project's team, or {nobody} to take the assignee away."""),
+USER is a team user, or {nobody} to clear the assignee."""),
     "tool": ("[ID ...]", "List the tools, or run one", """{tool} {--for} lantern
 {tool} size-check glass.png""", """
 With an ID it runs that tool from the folder you are in, and everything after the ID goes to the tool.
 `glop {help} {tool} ID` says what one does and what to write after it.
 
-  {--for} ASSET           Only the tools that fit an asset, for what can be done on it now
+  {--for} ASSET           Tools for what can be done on ASSET now
   {--stage} STAGE         With {--for}, the tools for that stage. Without it, all tools for a stage
-  --PROPERTY VALUE      Only those with this value, as in Filter on the dashboard, such as --asset-type prop"""),
+  --PROPERTY VALUE      Match a property, as in Filter (e.g. --asset-type prop)"""),
     "hand-in": ("ASSET FILES", "Hand in the files of a stage or part", """{hand-in} lantern shape/lantern.png {--by} Theo
 {hand-in} lantern body.png {--stage} detail {--part} body {--attach} body-source.zip {--by} Theo""", """
-The files take the place of all that was handed in there before. A review of those stays readable in Activity.
-They have to be in the asset's folder, in the project's main copy. In a stage that allows links, one can be an address.
+Replaces all files previously handed in for that step. Prior reviews stay in Activity.
+Files must be inside the asset's folder in the project's main copy. Stages that allow links also accept web addresses.
 
   {--by} NAME             Who made them. Required
   {--stage} STAGE         The stage, when more than one can be handed in now
@@ -91,28 +90,29 @@ They have to be in the asset's folder, in the project's main copy. In a stage th
   {--note} TEXT           What a reviewer has to know"""),
     "validation": ("[ID]", "List the validations, or explain one", """{validation} {--for} lantern
 {validation} outline""", """
-  {--for} ASSET           Only the validations an asset needs, for what can be done on it now, and how each went
+  {--for} ASSET           Validations for what can be done on ASSET now, with current outcomes
   {--stage} STAGE         With {--for}, the validations for that stage. Without it, all validations for a stage
-  --PROPERTY VALUE      Only those with this value, as in Filter on the dashboard, such as --asset-type prop"""),
+  --PROPERTY VALUE      Match a property, as in Filter (e.g. --asset-type prop)"""),
     "result": ("ASSET ID OUTCOME TEXT", "Record what a validation found", """{result} lantern outline fail "The front is 4 mm too wide." {--revision} 3fa9c1d2 {--evidence} front.png
 {result} lantern outline pass "The back matches." {--revision} 3fa9c1d2 {--where} back {--evidence} back.png {--against} reference/lantern.png""", """
 ID is a validation, as in `glop {validation} {--for} ASSET`. OUTCOME is pass, fail or open. TEXT says what was seen or measured.
-The same validation, {--file} and {--where} again replaces the earlier result. For several faults, give each its own {--where}.
+Repeating the same validation, {--file} and {--where} replaces the earlier result.
+Use distinct {--where} values for separate findings.
 
-  {--revision} REVISION   Which files were looked at, from `glop {show}`. Required
+  {--revision} REVISION   Revision from `glop {show}`. Required
   {--evidence} FILE       A saved file that shows it. One from outside the asset's folder is copied into evidence/. Can be repeated
   {--against} FILE        The reference the evidence is compared with: a file handed in here or before, or other evidence
-  {--file} FILE           The one handed-in file it is about, when it is not about all of them
+  {--file} FILE           Handed-in file it applies to, if not the whole step
   {--where} PLACE         The place it is about
   {--stage} STAGE         The stage, when more than one is in review
   {--part} PART           The part, when it is not about the whole asset"""),
     "review": ("ASSET VERDICT TEXT", "Approve, or ask for changes", """{review} lantern approved "Matches the sketch from all sides." {--revision} 3fa9c1d2 {--by} Iris
 {review} lantern needs-changes "Make the ring wide enough for a glove." {--revision} 3fa9c1d2 {--by} Iris""", """
-Only for whoever looked at the files, and never their maker. VERDICT is approved or needs-changes. TEXT is what they say.
+Only for someone who looked at the files, never their maker. VERDICT is approved or needs-changes. TEXT is what they say.
 It covers the results recorded so far, so look at those first. An approval that would not count yet is refused.
 
   {--by} NAME             Who reviewed the files. Required
-  {--revision} REVISION   Which files they looked at, from `glop {show}`. Required
+  {--revision} REVISION   Revision from `glop {show}`. Required
   {--evidence} FILE       A saved file that shows what they saw. Can be repeated
   {--type} TYPE           person or agent, for someone who is not on the team
   {--stage} STAGE         The stage, when more than one is in review
@@ -122,10 +122,10 @@ It covers the results recorded so far, so look at those first. An approval that 
 For a question, a decision, a finding or a result. The status already says that someone is working on it.
 
   {--by} NAME             Who writes it. Required
-  {--file} PATH           On a task or epic, a file to show with it. The path starts from the folder of the tasks. Can be repeated
-  {--on} FILE             On an asset, the file it is about. Required there
+  {--file} PATH           On a task or epic, a file to show with it, relative to the tasks folder. Can be repeated
+  {--on} FILE             On an asset, the file the comment is on. Required for assets
 
-A - in place of TEXT reads it from standard input."""),
+Use - for TEXT to read from standard input."""),
     "reply": ("NAME ID TEXT", "Answer a comment on a file", """{reply} lantern grip "Leather or cord?" {--by} Theo""", """
 ID is the first word of the comment in `glop {show}`.
 
@@ -134,19 +134,19 @@ ID is the first word of the comment in `glop {show}`.
 ID is the first word of the comment in `glop {show}`.
 
   {--by} NAME             Who writes it. Required"""),
-    "reopen": ("NAME [ID TEXT]", "Open a comment again, or resume a canceled asset", """{reopen} lantern too-wide "Still touches on the left." {--by} Iris
+    "reopen": ("NAME [ID TEXT]", "Reopen a comment, or resume a canceled asset", """{reopen} lantern too-wide "Still touches on the left." {--by} Iris
 {reopen} lantern""", """
-With only the NAME of an asset that was canceled, it picks up where it left off.
+With only NAME, resumes a canceled asset where it left off.
 ID is the first word of the comment in `glop {show} NAME {--all}`, and TEXT says why.
 
   {--by} NAME             Who writes it. Required for a comment"""),
     "paste": ("", "Save comments copied from the dashboard", "{paste} < copied.txt", """
-Reads the copied text from standard input. It says itself which tasks and assets it is for. Pasted twice, it is saved once.
+Reads copied text from standard input. It names the tasks and assets itself. Safe to paste twice.
 
   {--by} NAME             Who wrote them. {reviewer} when left out"""),
-    "sync": ("", "Bring the dashboard in line with the project's files", """{sync}
+    "sync": ("", "Update the dashboard from the project's files", """{sync}
 {sync} {--project} my-game""", """
-Every other command does this by itself, so it is for when files changed another way.
+Other commands sync automatically; use this when files changed outside glop.
 
   {--project} FOLDER      Where the project is. Needed the first time, while it has no dashboard yet
   {--watch}               Keep doing it as files change, until nothing has changed for two hours
@@ -184,8 +184,8 @@ Comments
 {sync}
 {help}
 
-NAME is a name, an ID, or enough of one to fit nothing else. Put quotes around spaces.
-Every change goes to the project's main copy, also from a worktree, and syncs the dashboard."""
+NAME is an ID, name, or enough of either to match one record. Quote spaces.
+Every change goes to the project's main copy, even from a worktree, and syncs the dashboard."""
 
 SAY = {
     # Lists
@@ -210,7 +210,7 @@ SAY = {
     "handed": "Revision {revision} by {by}: {files}",
     "last-review": "Last review, {by}, {date}, {verdict}: {text}",
     "canceled": "Canceled by {by}, {date}: {why}",
-    "resume": "To resume it: glop {reopen} {id}",
+    "resume": "Resume: glop {reopen} {id}",
     "choose": "Choose one tag for {group}: {about}",
     "choice": "{id}: {about}",
     "choose-how": "glop {set} {name} --{group} TAG",
@@ -221,7 +221,7 @@ SAY = {
     "at-spot": "{id}, {by} on {file} ({spot}): {text}",
     "answer": "{by}: {text}",
     "resolved": "Resolved by {by}: {text}",
-    "changed-since": "{file}, changed since",
+    "changed-since": "{file} (changed since)",
     "older": ("1 older comment", "{n} older comments"),
     "settled": ("1 resolved comment", "{n} resolved comments"),
     "files": ("1 file", "{n} files"),
@@ -246,7 +246,7 @@ SAY = {
     "on-whole": "On the whole asset.",
     "on-part": "On parts.",
     "fits": "For {types} at {stages}.",
-    "fits-tags": "For {types} at {stages}, with the tag {tags}.",
+    "fits-tags": "For {types} at {stages}, with tags: {tags}.",
     "no-script": "{name} has no script at {file}.",
     "no-stage": "{name} has no stage {stage}. Use {names}.",
     # What a change answers
@@ -262,7 +262,7 @@ SAY = {
     "same-files": "{name}: these files are already handed in at {step}, revision {revision}",
     "left-out": "No longer handed in: {files}",
     "result": "{name}: {validation} recorded at {step}, {outcome}",
-    "review-again": "The review by {by} was about the earlier result, so it needs another one.",
+    "review-again": "Replaced a result seen by {by}; needs a new review.",
     "kept-as": "{file} is saved as {place}",
     "approved": "{name}: {step} approved by {by}{covers}",
     "needs changes": "{name}: {by} asked for changes at {step}{covers}",
@@ -279,7 +279,7 @@ SAY = {
     "synced": "Dashboard synced: {page}",
     "long": "That is {n} words. About 80 is easier to start from.",
     # What is wrong
-    "no-command": "There is no command {name}. See glop {help}.",
+    "no-command": "Unknown command {name}. See glop {help}.",
     "lacks": "{command} needs {word}. See glop {help} {command}.",
     "too-many": "{command} takes {words}, so put quotes around spaces. See glop {help} {command}.",
     "takes-nothing": "{command} doesn't take {word}. See glop {help} {command}.",
@@ -287,7 +287,7 @@ SAY = {
     "no-value": "{option} needs a value. See glop {help} {command}.",
     "needs": "{command} needs {option}. See glop {help} {command}.",
     "once": "{option} takes one value. See glop {help} {command}.",
-    "no-project": "No project with a dashboard around this folder. Go to one, or name it with {--project} FOLDER.",
+    "no-project": "No project with a dashboard found here. Move to one or pass {--project} FOLDER.",
     "no-folder": "{folder} is not a folder.",
     "no-glop": "The main copy of this project has no glop command yet, so update it first.",
     "no-skill": "No skill with tools or validations on this dashboard.",
@@ -295,45 +295,45 @@ SAY = {
     "not-synced": "Saved, but the dashboard is not synced: {text}",
     "unknown": "Nothing is called {name}.",
     "nearest": "Nothing is called {name}. Nearest: {ids}",
-    "several": "{name} fits {n}:",
-    "no-collection": "No skill adds a collection {name}. Use {names}.",
+    "several": "{name} matches {n}:",
+    "no-collection": "Unknown collection {name}. Use {names}.",
     "no-collections": "No skill on this dashboard adds a collection.",
     "only-shown": "{name} comes from a skill, so glop can only show it.",
     "asset-status": "{name} is an asset, so its status follows from its files and reviews. Only canceled can be set.",
-    "why": "{move} to {status} needs WHY, the reason. See glop {help} {move}.",
+    "why": "Moving to {status} requires WHY (the reason). See glop {help} {move}.",
     "no-why": "{move} takes a reason only for canceled. Use {comment} for anything else.",
     "was-canceled": "{name} was canceled by {by}: {why}",
     "not-canceled": "{name} is not canceled.",
-    "not-asset": "{name} is not an asset, so use glop {move} to give it the status it should have.",
+    "not-asset": "{name} is not an asset. Use glop {move} to change its status.",
     "no-part": "{name} has no part {part}. Use {names}.",
     "no-step": "{name} has nothing planned for {step}. Use {names}.",
-    "which-step": "This can be for {n} steps of {name}, so add {--stage} or {--part}: {steps}",
-    "nothing-to-judge": "Nothing on {name} is waiting for a review.",
+    "which-step": "Matches {n} steps of {name}. Add {--stage} or {--part}: {steps}",
+    "nothing-to-judge": "Nothing on {name} is ready to review.",
     "not-here": "{validation} is not for {step} of {name}. Use {names}.",
     "no-evidence": "{validation} needs evidence, so add {--evidence} FILE.",
-    "alone-against": "{--against} is for {--evidence}, so add that too.",
+    "alone-against": "{--against} requires {--evidence}.",
     "no-outcome": "{outcome} is not an outcome. Use {names}.",
     "no-verdict": "{verdict} is not a verdict. Use {names}.",
     "types-of-user": "{type} is not a user type. Use {names}.",
     "failed": "{validation} failed",
-    "person-or-agent": "{name} is not on the team, so say with {--type} whether that is a person or an agent.",
-    "would-not-count": "Not saved, because this approval would not count: {why}.",
-    "asset-only-tasks": "{name} is an asset, and {command} is only for tasks and epics.",
-    "task-only-assets": "{name} is not an asset, and {command} is only for comments on an asset's files.",
+    "person-or-agent": "{name} is not on the team. Pass {--type} person or {--type} agent.",
+    "would-not-count": "Not saved; approval would not count: {why}.",
+    "asset-only-tasks": "{name} is an asset; {command} is only for tasks and epics.",
+    "task-only-assets": "{name} is not an asset; {command} is only for asset file comments.",
     "wrong-type": "{name} is not {type}.",
     "no-status": "{status} is not a status. Use {names}.",
     "no-user": "{name} is not on the team. Use {names}.",
-    "no-property": "There is no property {name}. Use {names}.",
-    "no-properties": "These have no property to choose by.",
+    "no-property": "Unknown property {name}. Use {names}.",
+    "no-properties": "No filterable properties here.",
     "no-choice": "{value} is not a value of {name}. Use {names}.",
-    "wrong-kind": "{value} is not a {kind}, which {name} needs.",
+    "wrong-kind": "{name} needs a {kind}, not {value}.",
     "nothing-to-set": "Say what to change. See glop {help} {set}.",
     "types": "TYPE is task, epic or asset, not {type}.",
-    "no-tasks": "This project has no tasks.json yet, so there is nowhere to add it.",
-    "bad-id": "{id} can't be an ID. Give one of letters from a to z, numbers and hyphens with {--id}.",
+    "no-tasks": "No tasks.json in this project yet.",
+    "bad-id": "Invalid ID {id}. Use a-z, 0-9 and hyphens with {--id}.",
     "taken": "{id} is already there, so give this one another ID with {--id}.",
     "no-asset-type": "{type} is not an asset type. Use {names}.",
-    "several-areas": "More than one area has the asset type {type}, so add {--area} with {names}.",
+    "several-areas": "Multiple areas define {type}. Add {--area} with {names}.",
     "outside": "{folder} is outside the project.",
     "no-tag": "{tag} is not a tag for {type}. Use {names}.",
     "no-tags": "{type} has no tags.",

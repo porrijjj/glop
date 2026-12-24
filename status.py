@@ -618,4 +618,4 @@ def notes(area, asset, step, row):
     out += [f"needs a review that covers {validations[v]['name']}" for v in row.get("reopened", []) if v not in [*lacking, *unsettled]]
     out += [f"{validations[v]['name']} is still open" for v in unsettled]
     unused = [r["validation"] for r in step.get("report", {"results": []})["results"] if r not in results_for(validations, step)]
-    return out + [f"does not count {v}, which {'has no evidence' if v in validations else 'does not apply here'}" for v in dict.fromkeys(unused)]
+    return out + [f"ignores {v} ({'missing evidence' if v in validations else 'does not apply here'})" for v in dict.fromkeys(unused)]
