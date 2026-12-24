@@ -432,7 +432,7 @@ glop.tableRow = (ctx, line, columns) => {
 };
 /* What stands left of the title of a record, on its card and where it is open: the icon of its type, or the picture of a user. */
 glop.typeIcon = r => { const { icon, name } = glop.typeOf(r); return r.face ? glop.face(r) : icon ? el('span', { class: 'of', title: name }, glop.icon(icon, name)) : null; };
-/* A card reads top to bottom by how much it matters: the icon of its type and its name, words, picture, how far it is, anything added, then the small facts. What it holds comes from its collection, so it is the same wherever it stands. */
+/* A card reads top to bottom by how much it matters: the icon of its type and its name, words, its middle, anything added, then the small facts. The middle is its picture and how far it is, or what a user has on their hands. What it holds comes from its collection, so it is the same wherever it stands. */
 glop.card = (ctx, r) => {
   const { name: data, collection, record, link } = glop.origin(ctx, r), inner = { ...ctx, data, collection, record };
   const shown = collection.shows || collection.properties.map(p => p.id), stage = shown.includes('stage') && collection.properties.find(p => p.id === 'stage');
@@ -441,10 +441,10 @@ glop.card = (ctx, r) => {
     el('h3', glop.pressed, glop.typeIcon(record), el('a', { href: glop.linkTo(link) }, record.name, glop.marks(record))),
     record.about ? el('p', { class: 'about' }, glop.plain(record.about)) : null,
     record.problems?.length ? el('p', { class: 'about red-text' }, record.problems[0]) : null,
-    cover || progress ? el('div', { class: 'cover' }, cover, progress ? el('div', { class: 'track', onclick: to }, progress) : null) : null, glop.slot('card', inner),
-    glop.foot(glop.properties(collection, record, shown.filter(id => !['stage', 'progress', ...DATES].includes(id)), shown.includes('at') && record.at, stage && glop.chosen(stage, record)[0]?.name), record.works?.length ? working(record.works) : null));
+    cover || progress ? el('div', { class: 'cover' }, cover, progress ? el('div', { class: 'track', onclick: to }, progress) : null) : record.works?.length ? working(record.works) : null, glop.slot('card', inner),
+    glop.foot(glop.properties(collection, record, shown.filter(id => !['stage', 'progress', ...DATES].includes(id)), shown.includes('at') && record.at, stage && glop.chosen(stage, record)[0]?.name)));
 };
-/* What a user has on their hands, the first few by name. It stands under their status, which says that they are working. */
+/* What a user has on their hands, the first few by name, one on each line. */
 const FEW = 3, working = links => {
   const all = links.map(l => glop.find(l)).filter(Boolean), more = all.length - FEW;
   return el('div', { class: 'works soft' }, el('ul', {}, all.slice(0, FEW).map(({ link, record: r }) => el('li', {}, el('a', { class: 'fact', href: glop.linkTo(link), 'data-look': link }, glop.status(r.name, r.status.tone)), ` · ${r.status.name}`))), more > 0 ? el('p', {}, `${more} more`) : null);

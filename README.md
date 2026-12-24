@@ -279,7 +279,7 @@ glop.extend((add, { el }) => {
 
 Every view says which kind it is. `work` is for views you scan or work in, and uses the whole window. `read` is for views you read from top to bottom, and sits in one centered column. A view that says nothing uses the whole window. Add `fills: true` for one that is as tall as the window and scrolls inside.
 
-Put content first and small facts last, as the built-in views do: title, words, picture or player, then the status, pills and dates at the bottom. Anything of its own that Details shows goes in a section, `glop.section(title, beside, ...inside)`. A pill is `glop.pill(text, group)`, and its group gives it the color and the icon it has everywhere.
+Put content first and small facts last, as the built-in views do: title, words, picture or player, then the status, pills and dates at the bottom. A user's card has their open work where others have a picture. Anything of its own that Details shows goes in a section, `glop.section(title, beside, ...inside)`. A pill is `glop.pill(text, group)`, and its group gives it the color and the icon it has everywhere.
 
 An extension's names start with its id, so a tab asks for the view above with `"views": ["sounds.mixer"]`. It cannot replace anything of the core's or another extension's, and its widgets fill slots only on its own records. If one breaks, only its own place says so.
 
