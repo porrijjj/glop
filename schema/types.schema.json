@@ -71,6 +71,7 @@
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "data": {"$ref": "#/$defs/id"},
           "by": {"description": "It gathers the records that have this one as any of these properties.", "$ref": "#/$defs/ids"},
           "from": {"description": "It gathers the records this one lists in that field.", "const": "mentions"},
+          "filter": {"$ref": "layout.schema.json#/$defs/tab/properties/filter"},
           "nest": {"$ref": "#/$defs/ids"}, "views": {"$ref": "#/$defs/ids"},
           "sort": {"type": "string", "pattern": "^-?[a-z0-9][a-z0-9-]*$"}
         }

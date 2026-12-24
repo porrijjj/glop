@@ -295,12 +295,12 @@ glop.find = link => {
 glop.value = (record, id) => { const own = id === 'status' ? record.status?.id : id === 'at' || id === 'created' ? record[id] : record.properties[id]; return Array.isArray(own) && !own.length ? undefined : own; };
 /* The choices a filter in a layout names. Any of them can be a group of several, such as not-done. */
 glop.meant = (by, ids) => [ids ?? []].flat().flatMap(id => by?.groups?.find(g => g.id === id)?.choices || [id]);
-/* The records a tab gathers, before anyone searches or filters them: those that match its filter, each one itself. */
-glop.pick = tab => {
+/* The records a tab gathers, before anyone searches or filters them: those that match its filter, each one itself. A section of Details starts from fewer `rows`. */
+glop.pick = (tab, rows) => {
   const c = glop.collection(tab.data);
   if (!c) return null;
   const want = Object.entries(tab.filter || {}).map(([k, v]) => [k, glop.meant(c.properties.find(p => p.id === k), v)]);
-  return { collection: c, rows: c.records.filter(r => want.every(([k, v]) => [glop.value(r, k)].flat().some(own => v.includes(own)))) };
+  return { collection: c, rows: (rows || c.records).filter(r => want.every(([k, v]) => [glop.value(r, k)].flat().some(own => v.includes(own)))) };
 };
 
 /* The columns a layout asks for that the property its board starts with doesn't have. */

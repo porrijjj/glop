@@ -37,7 +37,8 @@
     {"id": "comments", "name": "Comments", "kind": "number", "how": "open", "for": {"epic": "comments", "task": "comments", "asset": "comments"}}
   ],
   "sections": [
-    {"id": "work", "name": "Work", "data": "work", "by": ["assignee", "epic"], "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
+    {"id": "work-in-progress", "name": "Work in progress", "data": "work", "by": ["assignee"], "filter": {"status": "not-done"}, "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
+    {"id": "work", "name": "Work", "data": "work", "by": ["epic"], "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
     {"id": "direct-reports", "name": "Direct reports", "data": "team", "by": ["manager"], "nest": ["records"], "views": ["grid", "table"], "sort": "name"},
     {"id": "mentions", "name": "Assets", "data": "work", "from": "mentions", "views": ["grid", "table"], "sort": "-at"}
   ]

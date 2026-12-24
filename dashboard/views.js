@@ -189,10 +189,10 @@ glop.facts = ({ name, collection, record: r }, at) => {
   const rows = all.filter(([, v]) => v != null && v !== '').toSorted((a, b) => !!a[3] - !!b[3]);
   return rows.length ? el('dl', { class: 'sheet' }, rows.map(([name, value, id = name]) => el('div', { key: id }, el('dt', {}, name), el('dd', {}, value)))) : null;
 };
-/* The records that belong to one, in the sections types.json has for them: those that have it as a property, or those it mentions. Each is a tab like any other, with those records. What you look for is about this record, and the view, the grouping and the order are one choice for that section everywhere. */
+/* The records that belong to one, in the sections types.json has for them: those that have it as a property, or those it mentions. Each is a tab like any other, which gathers from those records. What you look for is about this record, and the view, the grouping and the order are one choice for that section everywhere. */
 const belongs = ({ record, link }) => glop.sections().map(s => {
-  const collection = glop.collection(s.data), by = collection?.properties.filter(p => s.by?.includes(p.id)), rows = s.from ? (record[s.from] || []).map(l => glop.records(s.data).get(l)).filter(Boolean) : collection?.records.filter(r => glop.records(s.data).get(link) !== r && by.some(p => glop.chosen(p, r).some(c => c.record === link)));
-  return !rows?.length ? null : glop.section(s.name, null, glop.tab(s, `${link}/${s.id}`, { collection, rows }, 'section/' + s.id));
+  const collection = glop.collection(s.data), by = collection?.properties.filter(p => s.by?.includes(p.id)), own = s.from ? (record[s.from] || []).map(l => glop.records(s.data).get(l)).filter(Boolean) : collection?.records.filter(r => glop.records(s.data).get(link) !== r && by.some(p => glop.chosen(p, r).some(c => c.record === link))), found = own && glop.pick(s, own);
+  return !found?.rows.length ? null : glop.section(s.name, null, glop.tab(s, `${link}/${s.id}`, found, 'section/' + s.id));
 });
 
 /* Details, one section for each thing the record has. A tool or a validation is a document: its words, then what its files say and show, as part of the text. Those a Markdown file already shows do not come again. */
