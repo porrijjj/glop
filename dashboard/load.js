@@ -8,18 +8,19 @@ const DRAWN = 1;  // Raise this when thumbnails are drawn differently, so those 
 
 /* ---------- whose turn it is ---------- */
 
-/* Large things load one at a time: the file you opened first, then what is on screen, then what is nearest to it. `far` says how far away it is, and `signal` takes it out of the line when you leave before its turn. */
+/* Large things load one at a time: the file you opened first, then what is on screen, then what is nearest to it. `far` says how far away it is, and `signal` takes it out of the line when you leave before its turn. One that can't say how far fails at its own turn, which is then next, so it never holds up the others. */
 const line = []; let busy = 0, opening = 0;
 const idle = () => new Promise(done => window.requestIdleCallback ? requestIdleCallback(done, { timeout: 500 }) : setTimeout(done, 30));
+const away = job => { try { return job.far(); } catch (e) { job.work = () => { throw e; }; return -1; } };
 const next = async () => {
   const first = line.filter(j => j.first), all = first.length ? first : line;
   if (!all.length || (first.length ? opening : busy)) return;
-  const job = all.map(j => [j.far(), j]).reduce((a, b) => b[0] < a[0] ? b : a)[1];
+  const job = all.map(j => [away(j), j]).reduce((a, b) => b[0] < a[0] ? b : a)[1];
   line.splice(line.indexOf(job), 1); busy++; opening += job.first;
   try { if (!job.first) await idle(); job.signal?.throwIfAborted(); job.done(await job.work()); } catch (e) { job.fail(e); }
   busy--; opening -= job.first; next();
 };
-glop.turn = ({ far, first = false, signal }, work) => new Promise((done, fail) => {
+glop.queue = ({ far, first = false, signal }, work) => new Promise((done, fail) => {
   signal?.throwIfAborted();
   const job = { far, first, signal, work, done, fail }; line.push(job); queueMicrotask(next);
   signal?.addEventListener('abort', () => { const at = line.indexOf(job); if (at >= 0) { line.splice(at, 1); fail(signal.reason); } }, { once: true });
@@ -133,16 +134,15 @@ const makers = new Map(), ready = keeper(LIMITS.page, t => URL.revokeObjectURL(t
 glop.thumbnails = (kind, make) => { makers.set(kind, make); };
 const usable = (id, picture) => { const t = { src: URL.createObjectURL(picture.blob), moves: picture.moves }; ready.set(id, t, picture.blob.size); return t; };
 /* The thumbnail of a file, as { src, moves } or a promise of that. This is the one place to ask for one, and nobody has to know where it comes from: it lies beside the file, it was kept, or it is made now.
-   `node` is what needs it, so the nearest comes first, and `signal` says that it no longer does. With `kept`, none is made for it and there may be null, and with `had` there is only one this page has used already. */
-glop.thumbnail = (m, { node, signal, kept, had: only } = {}) => {
+   `node` is what needs it, so the nearest comes first, and `signal` says that it no longer does. With `had` there is only one this page has used already, or null. A drawing that has begun is finished even when nobody waits for it any more, so whoever comes back joins it. */
+glop.thumbnail = (m, { node, signal, had: only } = {}) => {
   if (!makers.has(m.kind)) return { src: m.thumbnail || m.src };
   const id = m.sha256, had = ready.get(id); if (had || only) return had || null;
-  if (kept) return unless(restore(id)).then(picture => picture ? ready.get(id) || usable(id, picture) : null);
   let job = making.get(id);
   if (!job) {
-    const stop = new AbortController(), nodes = new Set(), end = () => { if (making.get(id) === job) making.delete(id); };
-    making.set(id, job = { nodes, drop() { end(); stop.abort(); } });
-    job.all = (async () => usable(id, await unless(restore(id)) || await glop.turn({ far: () => Math.min(...[...nodes].map(glop.far)), signal: stop.signal }, async () => { const picture = await makers.get(m.kind)(m); unless(store(id, picture)); return picture; })))();
+    const stop = new AbortController(), nodes = new Set(), end = () => { if (making.get(id) === job) making.delete(id); }; let begun = false;
+    making.set(id, job = { nodes, drop() { if (!begun) { end(); stop.abort(); } } });
+    job.all = (async () => usable(id, await unless(restore(id)) || await glop.queue({ far: () => Math.min(...[...nodes].map(glop.far)), signal: stop.signal }, async () => { begun = true; const picture = await makers.get(m.kind)(m); unless(store(id, picture)); return picture; })))();
     job.all.catch(() => {}).then(end);
   }
   job.nodes.add(node);

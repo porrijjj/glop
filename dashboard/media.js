@@ -424,7 +424,7 @@ function stage(state, hears) {
     leave(); const turn = told, { signal } = left = new AbortController(); let next;
     if (m.sha256 !== pictured) wait.on();
     try {
-      next = await glop.turn({ far: () => glop.far(node), first: true, signal }, () => scene(m, signal, share => { if (turn === told && heavy(m)) wait.to(share); }));
+      next = await glop.queue({ far: () => glop.far(node), first: true, signal }, () => scene(m, signal, share => { if (turn === told && heavy(m)) wait.to(share); }));
       T = next.T; const own = await borrow(T), at = camera || new T.PerspectiveCamera(32, 1.5);
       dress(own, next); await Promise.all([own.renderer.compileAsync(next.model, at, own.s), own.renderer.compileAsync(own.s, at)]);  // a page that draws before its shaders are built stands still until they are
       if (turn !== told) { giveBack(own); return throwAway(next.model); }
