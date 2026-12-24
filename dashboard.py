@@ -181,7 +181,7 @@ def own_pages(boards, assets, team):
     if boards:
         done = [f"{b['id']}/{c['id']}" for b in boards for c in b["columns"] if c.get("done")]
         tabs = [tab(f"board-{b['id']}", b["name"], "board", "tasks",
-                    filter={"board": b["id"], "status": b["status"]["groups"][0]["choices"]},
+                    filter={"board": b["id"], **({"status": b["status"]["groups"][0]["choices"]} if any(not c.get("done") for c in b["columns"]) else {})},  # with nothing but done columns it shows them all
                     choose=["status", "epic", *asked, *(p["id"] for p in b.get("properties", []) if p["kind"] == "choice")], shows=shows([b])) for b in boards]
         if done:
             tabs.append(tab("completed", "Completed", "check", "tasks", filter={"board/status": done}, choose=["board", "epic", *asked], shows=shows(boards), sort="-at"))

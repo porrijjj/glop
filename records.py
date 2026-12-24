@@ -20,10 +20,10 @@ from status import Invalid, counted, current, entry, file_problems, file_status,
 # From least to most: several steps together have the first of these that any of them has. `faint` is a lighter gray than `plain`.
 TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "in progress": "blue", "to do": "plain", "waiting": "faint", "done": "green"}
 INVALID = {"id": "invalid", "name": "Invalid", "tone": "invalid"}  # a record with a problem that hides its status
-PICTURE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")  # ![what it shows](picture.png), as the page reads it
-SHELF = re.compile(r"^```[ \t]*files[ \t]*\n(.*?)(?:^```|\Z)", re.MULTILINE | re.DOTALL)  # a file shelf in the text, one [name](path) on each line
-LINE = re.compile(r"^[ \t]*\[[^\]]*\]\(([^)]+)\)[ \t]*$", re.MULTILINE)
-CODE = re.compile(r"^```.*?(?:^```|\Z)|`[^`]+`", re.MULTILINE | re.DOTALL)
+# The same as INLINE and glop.text in the page's widgets.js, so both find the same files in a document.
+INLINE = re.compile(r"(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\(((?:https?://|#)[^\s)]+)\)")  # 5 is the path in ![what it shows](picture.png)
+STARTS = re.compile(r"#{1,4} |\s*[-*] |\s*[0-9]+\. |>|```|\|")  # a line that ends the paragraph before it
+SHELF, ON_SHELF = re.compile(r"```\s*files\s*"), re.compile(r"\[[^\]]*\]\(([^)]+)\)")  # one [name](path) on each line
 
 
 def choices(rows):
@@ -69,6 +69,33 @@ def files(shelf, folder, rows, info=None, said=None):
     return with_pictures(out)
 
 
+def asked_for(text):
+    """The paths a document writes for the files among its words, and for those on its shelves. It goes line by line, the way the page draws them."""
+    lines, words, shelves, i = text.replace("\r", "").split("\n"), [], [], 0
+
+    def more(test):
+        nonlocal i
+        start = i
+        while i < len(lines) and test(lines[i]):
+            i += 1
+        return lines[start:i]
+    while i < len(lines):
+        first, i = lines[i], i + 1
+        if first.startswith("```"):
+            inside, i = more(lambda x: not x.startswith("```")), i + 1
+            if SHELF.fullmatch(first):
+                shelves += [found[1] if (found := ON_SHELF.search(x)) else x.strip() for x in inside if x.strip()]
+        elif first.startswith(">"):
+            words.append(" ".join(re.sub("^> ?", "", x) for x in [first, *more(lambda x: x.startswith(">"))]))
+        elif re.match(r"\|.*\|\s*$", first):
+            words += [cell for row in [first, *more(lambda x: x.startswith("|"))] for cell in row.strip()[1:-1].split("|")]
+        elif not first.strip() or STARTS.match(first):
+            words.append(first)
+        else:
+            words.append(" ".join([first, *more(lambda x: x.strip() and not STARTS.match(x))]))
+    return [m[5] for x in words for m in INLINE.finditer(x) if m[5]], shelves
+
+
 def with_pictures(rows):
     """Give each Markdown document `shows`: the files it puts in its text or on a shelf in it, by the path written there.
 
@@ -78,9 +105,8 @@ def with_pictures(rows):
     seen = {at: f for at, f in beside.items() if f["kind"] not in ("text", "file")}
     for doc in rows:
         if doc.get("markdown"):
-            home, text = posixpath.dirname(doc["listed"]), doc["text"].replace("\r\n", "\n")
-            written = [(w, beside) for shelf in SHELF.findall(text) for w in LINE.findall(shelf)] + [(w, seen) for w in PICTURE.findall(CODE.sub("", text))]
-            doc["shows"] = {w: own[at] for w, own in written for p in (w, unquote(w)) if (at := posixpath.normpath(posixpath.join(home, p))) in own}
+            home, (words, shelves) = posixpath.dirname(doc["listed"]), asked_for(doc["text"])
+            doc["shows"] = {w: own[at] for w, own in [*((w, beside) for w in shelves), *((w, seen) for w in words)] for p in (w, unquote(w)) if (at := posixpath.normpath(posixpath.join(home, p))) in own}
     return rows
 
 
@@ -171,12 +197,12 @@ def report(show, step, revision):
     return {"current": current(step, revision), "review": {**review, "evidence": show(review.get("evidence", []))} if review else None}
 
 
-def asset_record(area, asset, file, shelf, record_id):
-    """One asset. A rule it breaks is shown on it instead of hiding it."""
+def asset_record(area, asset, file, shelf, record_id, ruled):
+    """One asset. A rule it breaks is shown on it instead of hiding it. `ruled` is when the area's rules last changed."""
     folder = file.parent
     shelf.look(folder / "comments.json")
     row = {"id": record_id, "kind": "asset", "name": str(asset.get("name") or folder.name), "status": INVALID, "properties": {}, "problems": []}
-    now, steps, notes, log = {}, None, [], []
+    now, steps, notes, unread, log = {}, None, [], False, []
     try:
         shape("asset", asset)
         now, row["problems"] = on_disk(asset, folder, shelf)
@@ -191,12 +217,13 @@ def asset_record(area, asset, file, shelf, record_id):
     try:
         notes = comments.read(file)
     except Invalid as e:
+        unread = True
         row["problems"] += str(e).splitlines()
     row["properties"]["comments"] = sum("resolved" not in c for c in notes)
     try:
         if steps:
             own = activity.asset_files(now)
-            log = activity.keep(folder, activity.asset_now(steps, own), changed(shelf, now, file), own, activity.asset_by(now, steps))
+            log = activity.keep(folder, activity.asset_now(steps, own), changed(shelf, now, file), own, activity.asset_by(now, steps), later=dict.fromkeys(activity.reopened(now, steps), ruled))
         else:  # nobody can say where its steps stand, so only show what was known before
             log = activity.read(folder)
     except (Invalid, OSError) as e:
@@ -236,7 +263,7 @@ def asset_record(area, asset, file, shelf, record_id):
         row["cover"] = picture
     if "about" in asset:
         row["about"] = asset["about"]
-    row["detail"] = {"file": file.as_posix(), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": notes,
+    row["detail"] = {"file": file.as_posix(), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": notes, **({"commentsUnknown": True} if unread else {}),
                      **({"fork": {**asset["fork"], "stageName": next(s["name"] for s in area["stages"] if s["id"] == asset["fork"]["stage"])}} if "fork" in asset else {}),
                      **({"data": asset["data"]} if "data" in asset else {})}
     return row, asset_events(area, asset, row, log, notes)
@@ -341,7 +368,7 @@ def stage_records(prefix, rows):
 def area_collections(area, folder, found, shelf):
     """Everything one area shows. `folder` is where its own files are, and `found` is every asset.json in the project."""
     rows, logs, taken = [], [], set()
-    prefix = area["id"]
+    prefix, ruled = area["id"], (shelf.look(folder / "area.json") or [0])[0] / 1e9
     for file in sorted(found, key=lambda f: (len(f.parts), f)):
         try:
             raw = read_json(file)
@@ -354,7 +381,7 @@ def area_collections(area, folder, found, shelf):
             record_id = next(f"{record_id}~{n}" for n in range(2, 10**6) if f"{record_id}~{n}" not in taken)
         taken.add(record_id)
         shelf.look(file)
-        row, events = asset_record(area, raw, file, shelf, record_id)
+        row, events = asset_record(area, raw, file, shelf, record_id, ruled)
         row["activity"] = newest_first(events)
         if events:
             row["created"] = row["activity"][-1]["at"]

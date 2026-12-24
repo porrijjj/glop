@@ -29,7 +29,7 @@ glop.sift = (tree, tests) => {
 /* The rows to draw: { r } for each record, and in a tree also how deep it is, and for one with something under it whether that is `open`. A tab's own records start open, and so does one that is only there for what is under it. What came in under them starts closed. */
 glop.lines = ({ key, tree, look, sort }, rows) => {
   if (!tree) return rows.map(r => ({ r, path: r.id, depth: 0 }));
-  const out = [], foldOf = path => `fold:${key}${path}`, opens = (r, path) => glop.memory(foldOf(path)).open ?? (tree.own.has(r) || !look(r).own);
+  const out = [], foldOf = path => `fold:${key}${path}`, opens = (r, path) => glop.noted(foldOf(path)).open ?? (tree.own.has(r) || !look(r).own);
   /* Opens or closes all of these and everything under them, seen or not. */
   const every = (all, above, to) => { const keys = [], go = (all, above) => all.forEach(r => { const path = `${above}/${tree.link(r)}`, { kids } = look(r); if (kids.length) { keys.push(foldOf(path)); go(kids, path); } }); go(all, above); glop.remember(keys, { open: to }); };
   const put = (all, above, depth) => {

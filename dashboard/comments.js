@@ -7,7 +7,8 @@ const { el, icon } = glop;
 /* ---------- where they are kept ---------- */
 
 const drafts = () => glop.lasting.get('drafts', {});
-const arrived = (record, x) => { const c = record.detail.comments.find(c => c.id === x.id); return x.answer ? !c || [...(c.replies || []), c.resolved].some(r => r?.at === x.at) : !!c; };
+/* Nothing counts as arrived while the saved comments cannot be read, so what you wrote stays here until they can. */
+const arrived = (record, x) => { if (record.detail.commentsUnknown) return false; const c = record.detail.comments.find(c => c.id === x.id); return x.answer ? !c || [...(c.replies || []), c.resolved].some(r => r?.at === x.at) : !!c; };
 const unsent = link => { const f = glop.find(link); return f?.record.detail ? (drafts()[link] || []).filter(x => !arrived(f.record, x)) : []; };
 const keep = (link, rows) => { const all = drafts(); rows.length ? all[link] = rows : delete all[link]; glop.lasting.set('drafts', all); };
 const add_ = (link, row) => keep(link, [...unsent(link), row]);
@@ -18,8 +19,8 @@ glop.unsent = () => Object.keys(drafts()).map(link => [link, unsent(link)]).filt
 const now = () => new Date().toISOString();
 /* Enter sends, Shift and Enter starts a new line. */
 const keys = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } };
-/* What you write stays in the memory `at` under `name` until it is sent. The box notes what it holds, so sending empties it. */
-const writing = (at, label, name, more) => el('textarea', { rows: 2, 'aria-label': label, value: glop.memory(at)[name] || '', onkeydown: keys, oninput: e => { e.target._value = e.target.value; glop.remember(at, { [name]: e.target.value }, true); }, ...more });
+/* A box to write in. `write` keeps the words until they are sent. The box notes what it holds, so sending empties it. */
+const writing = (label, value, write, more) => el('textarea', { rows: 2, 'aria-label': label, value, onkeydown: keys, oninput: e => { e.target._value = e.target.value; write(e.target.value); }, ...more });
 const sending = (n, copy) => n ? el('div', { class: 'send' }, el('span', {}, `${n} not sent`), el('button', { type: 'button', onclick: copy }, icon('copy'), 'Copy for agent')) : null;
 
 /* What stands above the log of a task: a box for a new comment, and what is not sent yet. The log then starts with those. */
@@ -28,16 +29,16 @@ glop.journal = (link, collection, record) => {
   /* Its id is when it was written and something no other has, as task_comments.py makes it. */
   const send = () => { const text = (glop.memory(at).text || '').trim(), time = now(); if (!text) return; glop.remember(at, { text: '' }, true); add_(link, { id: `${time.slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}-${Math.random().toString(36).slice(2, 10)}`, at: time, text, status: record.status.id }); };
   return {
-    top: el('div', { class: 'journal' }, el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(); } }, writing(at, 'Write a comment', 'text', { placeholder: 'Write a comment' }), el('div', { class: 'row' }, el('button', {}, 'Add comment'))), sending(mine.length, () => glop.copy([[link, mine]]))),
+    top: el('div', { class: 'journal' }, el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(); } }, writing('Write a comment', glop.memory(at).text || '', text => glop.remember(at, { text }, true), { placeholder: 'Write a comment' }), el('div', { class: 'row' }, el('button', {}, 'Add comment'))), sending(mine.length, () => glop.copy([[link, mine]]))),
     events: [...mine.map(x => { const status = all.find(c => c.id === x.status); return { id: x.id, name: 'Comment', at: x.at, about: x.text, status, tone: status?.tone, properties: { kind: 'comment', by: 'You' }, remove: () => keep(link, mine.filter(o => o !== x)) }; }).reverse(), ...record.activity],
   };
 };
 
 /* ---------- on a file ---------- */
 
-/* What the viewer needs to show and change the comments on one file of a step. `about` says whether a path is that file. Look dev passes its own, kept in memory. */
-glop.remarks = (link, record, step, about) => {
-  const all = unsent(link), rows = [...record.detail.comments, ...all.filter(x => !x.answer)].filter(c => c.step === step.id && about(c.file.path)).map(c => record.detail.comments.includes(c) ? c : { ...c, by: 'You', unsent: true, mine: true }).sort((a, b) => !!a.resolved - !!b.resolved), mine = all.filter(x => rows.some(c => c.id === x.id));
+/* What is needed to show and change some comments of an asset. `about` picks them, and `step` is the one a new comment is on. Look dev passes its own, kept in memory. */
+glop.remarks = (link, record, about, step) => {
+  const all = unsent(link), rows = [...record.detail.comments, ...all.filter(x => !x.answer)].filter(about).map(c => record.detail.comments.includes(c) ? c : { ...c, by: 'You', unsent: true, mine: true }).sort((a, b) => !!a.resolved - !!b.resolved), mine = all.filter(x => rows.some(c => c.id === x.id));
   return {
     rows: rows.map((c, i) => ({ ...c, n: i + 1, waiting: mine.filter(x => x.answer && x.id === c.id) })),
     add: row => add_(link, { id: 'c-' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), step: step.id, status: step.status, ...row }),
@@ -52,11 +53,15 @@ const MISSED = { '3d': 'Missed the model. Click on its surface.' };
 
 /* ---------- how they look ---------- */
 
+/* Comments with no file to be beside. Each says which file it was about, and can be answered or removed. */
+glop.loose = (notes, key) => notes.rows.length ? glop.talk(notes, {}, key, [], { shown: true, show() {} }).body() : null;
 /* Everything one file's viewer needs for its comments: its pins, what the hint says while you point, and what is beside it. `shown` says whether they are open there, and `show` opens them. */
 glop.talk = (notes, m, key, clips, { shown, show }) => {
   const at = 'say:' + key, say = glop.memory(at), set = (change, quiet) => glop.remember(at, change, quiet);
   const here = c => c.file.path === m.listed, picking = shown && !!say.picking, focus = shown ? say.focus : null, spot = say.spot;
-  const quiet = { picking: false, missed: false }, rest = { ...quiet, focus: null, answering: null, answer: '' };
+  const quiet = { picking: false, missed: false }, rest = { ...quiet, focus: null, answering: null };
+  /* Each comment keeps the reply you are writing to it until you send or cancel it, and its box stays open. */
+  const reply = id => say.answers?.[id] || '', write = (id, text, open, quiet) => set({ answers: { ...say.answers, [id]: text }, answering: open ? id : null }, quiet);
   /* Leaving a new comment with nothing written lets go of its spot too. */
   const away = () => ({ ...rest, ...(say.text || '').trim() ? {} : { spot: null } });
   /* What you chose or pointed at is brought into view beside the file. */
@@ -67,7 +72,7 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
   /* The button that points at a spot. Once it holds one it says so, joined with an X that lets go of it. */
   const point = () => {
     const held = spot && said(spot, clips), label = spot ? 'Point at another spot' : 'Point at a spot';
-    const button = el('button', { type: 'button', class: held ? null : 'square', 'aria-pressed': String(picking), 'aria-label': held ? `${held}, ${label.replace('P', 'p')}` : label, title: [held, picking ? 'Stop pointing (Esc)' : label].filter(Boolean).join('\n'), onclick: () => set(picking ? quiet : { ...rest, picking: true }) }, icon('target'), held ? el('span', {}, held) : null);
+    const button = el('button', { type: 'button', class: held ? null : 'square', 'aria-pressed': String(picking), 'aria-label': held ? `${held}, ${label.replace('P', 'p')}` : label, title: picking ? 'Stop pointing (Esc)' : label, onclick: () => set(picking ? quiet : { ...rest, picking: true }) }, icon('target'), held ? el('span', {}, held) : null);
     return held ? glop.joined(button, el('button', { type: 'button', title: 'Clear spot', 'aria-label': 'Clear spot', onclick: () => { set({ ...rest, spot: null }); reveal('draft'); } }, icon('close'))) : button;
   };
   const words = c => {
@@ -75,8 +80,8 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
     return el('div', {}, el('p', { class: 'soft' }, el('strong', {}, c.by), ' ', glop.time(c.at), c.spot ? ` · ${said(c.spot, clips)}` : null, !here(c) ? ` · ${c.file.path}` : old ? ' · earlier file' : null, c.unsent ? [' ', glop.status('Not sent', 'amber')] : null),
       glop.text(c.text), [...(c.replies || []), ...(c.resolved ? [{ ...c.resolved, done: true }] : [])].map(r => el('div', { class: 'reply' }, el('p', { class: 'soft' }, r.done ? icon('check') : null, el('strong', {}, r.by), r.done ? ' resolved this ' : ' ', glop.time(r.at)), glop.text(r.text))),
       (c.waiting || []).map(x => el('div', { class: 'reply' }, el('p', { class: 'soft' }, el('strong', {}, 'You'), x.answer === 'resolve' ? ' resolved this ' : x.answer === 'reopen' ? ' reopened this ' : ' ', glop.status('Not sent', 'amber')), glop.text(x.text))),
-      say.answering === c.id ? el('form', { class: 'say', onsubmit: e => { e.preventDefault(); const how = e.submitter?.value || 'reply', text = (say.answer || '').trim() || { resolve: 'Resolved.', reopen: 'Reopened.' }[how]; if (!text) return; set({ answering: null, answer: '' }, true); notes.answer({ id: c.id, answer: how, at: now(), text }); } },
-        writing(at, 'Reply', 'answer'), el('div', { class: 'row' }, el('button', { value: 'reply' }, 'Reply'), c.resolved ? el('button', { value: 'reopen' }, 'Reopen') : el('button', { value: 'resolve' }, 'Resolve'), el('button', { type: 'button', class: 'plain', onclick: () => set({ answering: null }) }, 'Cancel')))
+      say.answering === c.id || reply(c.id).trim() ? el('form', { class: 'say', onsubmit: e => { e.preventDefault(); const how = e.submitter?.value || 'reply', text = reply(c.id).trim() || { resolve: 'Resolved.', reopen: 'Reopened.' }[how]; if (!text) return; write(c.id, '', false, true); notes.answer({ id: c.id, answer: how, at: now(), text }); } },
+        writing('Reply', reply(c.id), text => write(c.id, text, true, true)), el('div', { class: 'row' }, el('button', { value: 'reply' }, 'Reply'), c.resolved ? el('button', { value: 'reopen' }, 'Reopen') : el('button', { value: 'resolve' }, 'Resolve'), el('button', { type: 'button', class: 'plain', onclick: () => write(c.id, '') }, 'Cancel')))
       : c.mine ? el('button', { type: 'button', class: 'link', onclick: () => { set(rest, true); notes.remove(c.id); } }, 'Remove') : el('button', { type: 'button', class: 'link', onclick: () => set({ answering: c.id }) }, 'Reply'));
   };
   const line = c => el('li', { key: c.id, class: 'comment' + (focus === c.id ? ' on' : '') },
@@ -94,7 +99,7 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
     },
     body: () => el('div', { class: 'remarks' },
       !m.sha256 ? null : el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(); } },
-        writing(at, `Comment on ${spot ? said(spot, clips) : 'the whole file'}`, 'text', { placeholder: `Comment on ${spot ? 'this spot' : 'the whole file'}` }),
+        writing(`Comment on ${spot ? said(spot, clips) : 'the whole file'}`, say.text || '', text => set({ text }, true), { placeholder: `Comment on ${spot ? 'this spot' : 'the whole file'}` }),
         el('div', { class: 'row' }, HOW[m.kind] ? point() : null, el('span', { class: 'push' }), el('button', { class: 'main', 'aria-label': 'Add comment' }, 'Add'))),
       sending(notes.unsent, notes.copy),
       open.length ? el('ol', {}, open.map(line)) : el('p', { class: 'soft' }, 'No open comments.'),
