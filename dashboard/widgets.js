@@ -43,8 +43,8 @@ glop.edge = (name, label, side = 'right', where) => {
 };
 glop.edge.kept = (names, at) => names.map(name => [name, sized(name, at)]).filter(([, size]) => size).map(([name, size]) => `--${name}:${size}px`).join(';') || null;
 
-/* The way back, with the name of what it goes back to. `to` is an address or what to do. */
-glop.back = (name, to) => { const says = name ? `Back to ${name}` : 'Back', does = typeof to === 'function'; return el(does ? 'button' : 'a', { key: 'back', class: 'button plain back', ...does ? { type: 'button', onclick: to } : { href: to }, title: says, 'aria-label': says }, glop.icon('left'), el('span', {}, name || 'Back')); };
+/* The way back, an arrow that says where to when you point at it. `to` is an address or what to do. */
+glop.back = (name, to) => { const says = name ? `Back to ${name}` : 'Back', does = typeof to === 'function'; return el(does ? 'button' : 'a', { key: 'back', class: 'button plain back', ...does ? { type: 'button', onclick: to } : { href: to }, title: says, 'aria-label': says }, glop.icon('left')); };
 
 /* A name that opens what is known about it, with an icon for that right beside it. Another click puts it away. `opens` tells it from other buttons, `what` it opens is in words, `of` says whose when there are several, and `marks` are those of its record. */
 glop.naming = (name, { opens, icon, what, of, on, run, marks = [] }) => {
