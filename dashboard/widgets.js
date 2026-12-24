@@ -46,6 +46,12 @@ glop.edge.kept = (names, at) => names.map(name => [name, sized(name, at)]).filte
 /* The way back, with the name of what it goes back to. `to` is an address or what to do. */
 glop.back = (name, to) => { const says = name ? `Back to ${name}` : 'Back', does = typeof to === 'function'; return el(does ? 'button' : 'a', { key: 'back', class: 'button plain back', ...does ? { type: 'button', onclick: to } : { href: to }, title: says, 'aria-label': says }, glop.icon('left'), el('span', {}, name || 'Back')); };
 
+/* A name that opens what is known about it, with an icon for that right beside it. Another click puts it away. `opens` tells it from other buttons, `what` it opens is in words, `of` says whose when there are several, and `marks` are those of its record. */
+glop.naming = (name, { opens, icon, what, of, on, run, marks = [] }) => {
+  const does = (on ? 'close ' : '') + what, says = does[0].toUpperCase() + does.slice(1);
+  return el('button', { key: opens, type: 'button', class: 'plain naming', 'data-opens': opens, 'aria-pressed': String(!!on), title: of ? `${says} for ${of}` : says, 'aria-label': [name, does, ...marks.filter(Boolean).map(m => m.title)].join(', '), onclick: run }, el('strong', {}, name), glop.icon(icon), marks);
+};
+
 /* A button and the menu it opens, for every list to choose from. The button says `says`, and keeps the width of the longest of `all` it could say. Escape or a click outside puts the menu away. */
 const menu = (id, label, says, all, off, rows) => {
   const walk = e => {

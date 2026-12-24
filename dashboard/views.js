@@ -129,13 +129,16 @@ add.view('list', ctx => {
 /* ---------- one record ---------- */
 
 /* The title and every row of tabs under it stay put, and the rest scrolls under them. `at` is what is chosen inside, see glop.inside. The popup has the title in its own header. `list` is given in a list: there the title is up here, after the way back when there is one. */
-glop.title = r => el('h2', {}, r.name, glop.marks(r));
+glop.title = ({ record: r }, at) => {
+  const now = r.detail?.steps && openAt(r.detail, at), on = now?.details;
+  return el('h2', {}, now?.stage ? glop.naming(r.name, { opens: 'details', icon: 'details', what: 'details', on, run: () => { location.hash = at.to({ sub: on ? null : 'details' }); }, marks: glop.marks(r) }) : [r.name, glop.marks(r)]);
+};
 glop.detail = (found, at, list) => {
   const { record, link } = found, d = record.detail?.steps && record.detail;
   let open = {};
   const body = glop.safe('Could not display this record', () => { if (!d) return plain(found, at); open = asset(found, at); return open.body; });
   return el('section', { key: link, class: 'record' },
-    list || open.rows ? el('header', { class: 'head' }, list ? el('div', { class: 'title' }, list.back, glop.title(record)) : null, open.rows) : null,
+    list || open.rows ? el('header', { class: 'head' }, list ? el('div', { class: 'title' }, list.back, glop.title(found, at)) : null, open.rows) : null,
     open.page === 'fills' ? body : el('div', { class: 'under', 'data-place': (at.over ? 'over:' : '') + link + (open.at || '') }, el('article', { class: 'detail' + (d && open.page !== 'ticket' ? ' asset' : '') }, body)));
 };
 
@@ -177,6 +180,8 @@ const stepName = (d, s, from) => {
 };
 /* Opens on work in progress, then on the furthest stage that has anything. */
 const usualStage = d => d.stages.findLast(g => d.steps.some(s => s.stage === g.id && s.live.some(there))) || d.stages.findLast(g => g.started);
+/* The stage an asset is open at, and whether its Details are. With no stage to open there is nothing else. */
+const openAt = (d, { get }) => { const stage = d.stages.find(g => g.id === get('step') && g.started) || usualStage(d); return { stage, details: !stage || get('sub') === 'details' }; };
 /* Parts in the order of the asset, each followed by those inside it. */
 const inOrder = parts => { const out = [], put = p => { out.push(p); parts.filter(c => c.parent === p.id && c !== p).forEach(put); }; parts.filter(p => !named(parts, p.parent)).forEach(put); return out; };
 /* The original and everything forked from it, however far back. */
@@ -185,17 +190,16 @@ function family(collection, record) {
   return collection.records.filter(r => r.detail && up(r) === top);
 }
 
-/* The stages of its type, then the subtabs of the open one: Main, Validations and Parts. Everything about the asset as a whole is behind Details, at the end of the first row. */
-function asset(found, { over, get, to }) {
-  const { name, collection, record, link } = found, d = record.detail;
-  const stage = d.stages.find(g => g.id === get('step') && g.started) || usualStage(d), whole = d.steps.find(s => s.part == null && s.stage === stage?.id);
+/* The stages of its type, then the subtabs of the open one: Main, Validations and Parts. Everything about the asset as a whole is behind Details, which its name opens. */
+function asset(found, at) {
+  const { name, collection, record, link } = found, { over, get, to } = at, d = record.detail, { stage, details } = openAt(d, at);
+  const whole = d.steps.find(s => s.part == null && s.stage === stage?.id);
   const parts = inOrder(d.parts).map(p => d.steps.find(s => s.part === p.id && s.stage === stage?.id)).filter(Boolean);
   const pages = stage ? ['Main', whole.note || [whole, ...parts].some(s => s.validations.length) ? 'Validations' : null, parts.length ? 'Parts' : null].filter(Boolean) : [];
-  const details = !stage || get('sub') === 'details', page = details ? 'Details' : pages.find(p => p.toLowerCase() === get('sub')) || 'Main', own = s => ({ data: name, collection, record, step: s });
+  const page = details ? 'Details' : pages.find(p => p.toLowerCase() === get('sub')) || 'Main', own = s => ({ data: name, collection, record, step: s });
   const work = step => shownAt(found, step, (over ? 'over:' : '') + link), main = !details && page === 'Main' ? work(whole) : null;
   const rows = [
-    glop.tabs(`${over ? 'over:' : ''}${link}/stages`, 'Stages', glop.stages(collection, record).map(g => ({ name: g.name, tone: g.tone, href: g.started ? to({ step: g.id, sub: null }) : null, on: !details && g.id === stage?.id && 'step', title: g.says })),
-      el('a', { class: 'button plain' + (record.problems?.length ? ' bad' : ''), href: details && stage ? to({ sub: null }) : to({ sub: 'details' }), title: 'Details', 'aria-label': 'Details', 'aria-current': details ? 'true' : null }, icon('details'))),
+    glop.tabs(`${over ? 'over:' : ''}${link}/stages`, 'Stages', glop.stages(collection, record).map(g => ({ name: g.name, tone: g.tone, href: g.started ? to({ step: g.id, sub: null }) : null, on: !details && g.id === stage?.id && 'step', title: g.says }))),
     details ? null : glop.tabs(`${over ? 'over:' : ''}${link}/pages`, 'Subtabs', pages.map(p => ({ name: p, href: to({ sub: p === 'Main' ? null : p.toLowerCase() }), on: p === page && 'page' })), main?.tools)];
   const body = details ? plain(found, { over, to }) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => work(s).tile), `parts:${link}`, stands(collection)) : validated(d, link, [whole, ...parts].map(step => ({ step, ctx: own(step), file: work(step).file })));
   return { rows, body, page: details ? 'ticket' : main?.fills ? 'fills' : 'reads', at: `/${stage?.id}/${page}` };
