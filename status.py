@@ -229,7 +229,7 @@ def plan(area, asset):
     """
     holds, inside = {s["id"]: s["holds"] for s in stages_of(area, asset)}, enclosing(asset)
     linking = [s["id"] for s in stages_of(area, asset) if s.get("links")]
-    instead = f", or put the link in {' or '.join(linking)}" if linking else ""
+    instead = lambda at="": f", or put the link in {at}{' or '.join(linking)}" if linking else ""  # noqa: E731
     order, steps, found = list(holds), {key(s): s for s in asset["steps"]}, []
     if len(steps) != len(asset["steps"]):
         found.append("Duplicate step in asset plan")
@@ -246,7 +246,10 @@ def plan(area, asset):
             if len(s.get("live", [])) > 1:
                 found.append(f"{k}: stage {s['stage']} holds only one live file, so list only one file in live")
         if s["stage"] in order and s["stage"] not in linking and any("link" in f for f in s.get("files", [])):
-            found.append(f"{k}: stage {s['stage']} can't hold links, so hand in a file instead{instead}")
+            found.append(f"{k}: stage {s['stage']} can't hold links, so hand in a file instead{instead()}")
+        for kind, does in (("attachments", "hand in"), ("live", "list")):
+            if any("link" in entry(f) for f in s.get(kind, [])):
+                found.append(f"{k}: {kind} can't hold links, so {does} a file instead{instead('the files of ')}")
         if "attachments" in s and "files" not in s:
             found.append(f"{k}: attachments require a handed-in file, so hand in files first or remove attachments")
         found += [f"Step {k}: waits for unknown step {w}" for w in s.get("after", []) if w not in steps]
