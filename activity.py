@@ -50,7 +50,7 @@ def replay(known, row):
         known.update({k: (to, row.get("files", {}).get(k)) for k, to in row["to"].items()})
 
 
-def news(rows, now, at, files, by, unclear):
+def news(rows, now, at, files, by, unclear, later):
     """The lines that would bring the log up to date."""
     if not rows:
         return [{"at": at, "to": now, **({"files": files} if files else {})}]
@@ -58,17 +58,20 @@ def news(rows, now, at, files, by, unclear):
     for r in rows:
         replay(known, r)
     gone = [k for k, (to, _) in known.items() if to and k not in now and k not in unclear]
-    return [{"at": max(at, rows[-1]["at"]), "of": k, "to": now.get(k), **({"files": files[k]} if files.get(k) else {}), **({"by": by[k]} if by.get(k) else {})}
-            for k in [*now, *gone] if (now.get(k), files.get(k)) != known.get(k)]
+    new = [{"at": max(at, rows[-1]["at"], later.get(k, "")), "of": k, "to": now.get(k), **({"files": files[k]} if files.get(k) else {}), **({"by": by[k]} if by.get(k) else {})}
+           for k in [*now, *gone] if (now.get(k), files.get(k)) != known.get(k)]
+    return sorted(new, key=lambda r: r["at"])
 
 
-def keep(folder, now, modified, files=None, by=None, unclear=()):
+def keep(folder, now, modified, files=None, by=None, unclear=(), later=None):
     """Add a line for everything that moved, and return the whole log.
 
     `now` maps each step or task to where it stands. `modified` is when the files changed.
     `unclear` names the ones that cannot be read right now, which does not mean they are gone.
+    `later` maps those that something else moved to when that changed, which counts if it is after the files.
     """
-    given = now, when(min(modified, time.time())), files or {}, by or {}, unclear
+    past = lambda t: when(min(t, time.time()))  # noqa: E731
+    given = now, past(modified), files or {}, by or {}, unclear, {k: past(t) for k, t in (later or {}).items()}
     rows = read(folder)
     if not news(rows, *given):
         return rows
@@ -95,14 +98,26 @@ def asset_now(steps, files):
     return {k: "not started" if s["status"] in NOTHING_YET and k not in files else "approved" if s["status"] == "done" else s["status"] for k, s in steps.items()}
 
 
+def back(step, now):
+    """Whether a step is in review again although it was reviewed, because its area's rules ask for more than that review covers."""
+    return now["status"] == "in review" and "review" in step.get("report", {})
+
+
 def asset_by(asset, steps):
-    """Who caused each status: the reviewer for a verdict, the maker for new work. Nobody is named for a change after the report."""
+    """Who caused each status: the reviewer for a verdict, the maker for new work. Nobody is named for a change after the report, or when new rules reopened it."""
     out = {}
     for s in asset["steps"]:
-        now, review = steps[key(s)]["status"], s.get("report", {}).get("review")
-        if now in ("done", "needs changes", "in review"):
-            out[key(s)] = review["by"] if review and now != "in review" else s.get("maker")
+        k, review = key(s), s.get("report", {}).get("review")
+        if steps[k]["status"] in ("done", "needs changes", "in review") and not back(s, steps[k]):
+            out[k] = review["by"] if review else s.get("maker")
     return out
+
+
+def reopened(asset, steps):
+    """The steps that new rules reopened, and all that wait for one of them."""
+    first = {key(s) for s in asset["steps"] if back(s, steps[key(s)])}
+    moved = lambda k: k in first or any(map(moved, steps[k]["waiting"]))  # noqa: E731
+    return [k for k in steps if moved(k)]
 
 
 def began(rows, k):

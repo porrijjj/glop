@@ -676,8 +676,8 @@ function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], plac
   const toggle = (to, how, ...inside) => el('button', { key: to, type: 'button', class: 'plain', 'data-opens': to, 'aria-pressed': String(now === to), onclick: () => show(now === to ? null : to), ...how }, inside);
   /* The name of a file opens File info when something is known about it. */
   const named = i => {
-    const f = about[i], name = !two && title || f.name, to = i ? 'info:2' : 'info', on = now === to, says = two ? `file info for ${name}` : 'file info';
-    return f.info ? toggle(to, { title: on ? 'Close ' + says : says.replace('f', 'F'), 'aria-label': `${name}, ${on ? 'close ' : ''}file info` }, el('strong', {}, name), icon('info')) : el('strong', { key: to }, name);
+    const f = about[i], name = !two && title || f.name, to = i ? 'info:2' : 'info', on = now === to;
+    return f.info ? glop.naming(name, { opens: to, icon: 'info', what: 'file info', of: two && name, on, run: () => show(on ? null : to) }) : el('strong', { key: to }, name);
   };
   const label = 'Display options', bar = now && { comments: ['Comments', () => talk.body()], options: [label, () => options(m, key)] }[now] || ['File info', () => known(facts, two)];
   /* The button that opened it gets the focus back. */
