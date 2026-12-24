@@ -12,6 +12,11 @@
     "id": {"$ref": "#/$defs/id"},
     "name": {"$ref": "#/$defs/text"},
     "about": {"$ref": "#/$defs/text"},
+    "canceled": {
+      "description": "Somebody decided that nobody will make this. Its status is then Canceled, whatever its steps say. Take it out and the asset goes on where it was. No revision covers it.",
+      "type": "object", "additionalProperties": false, "required": ["by", "at", "why"],
+      "properties": {"by": {"$ref": "#/$defs/text"}, "at": {"$ref": "comments.schema.json#/$defs/time"}, "why": {"$ref": "#/$defs/text"}}
+    },
     "fork": {
       "description": "Where this asset split off from another. Written by fork.py.",
       "type": "object", "additionalProperties": false, "required": ["origin", "stage", "inherited"],

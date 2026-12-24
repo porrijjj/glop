@@ -39,11 +39,11 @@ function sorted(ctx, columns) {
 const used = (key, rows, p) => { const all = glop.once(`used:${key}/${p.id}`, () => new Set(rows.flatMap(r => glop.value(r, p.id) ?? []))); return (p.choices || []).filter(c => all.has(c.id)); };
 /* What the records of a tab can be filtered and grouped by, which is the same: every property with a fixed list of choices, unless they all say the same. One that is `on` stays, so it can be taken off. */
 const offers = ({ key, collection, rows }, on) => collection.properties.filter(p => p.kind === 'choice' && (on.includes(p.id) || glop.once(`differ:${key}/${p.id}`, () => { const says = r => [glop.value(r, p.id) ?? []].flat().toSorted().join('\n'), first = rows.length && says(rows[0]); return rows.some(r => says(r) !== first); })));
-/* What splits the records of a tab, from the top: the property you chose to group by, or the one the tab starts with, and then those the tab nests by. It is one choice for all views of the tab. The grid and the board show only the first. A board always has columns: when nothing splits the tab, it takes the status, and the other views still have none. */
+/* What splits the records of a tab, from the top: the property you chose to group by, or the one the tab starts with, and then those the tab nests by. It is one choice for all views of the tab. The grid and the board show only the first. A board always has columns: when nothing splits the tab, it takes the status, or the category where records with statuses of their own are together, and the other views still have none. */
 function grouped(ctx, view) {
   const { tab, collection } = ctx, kept = 'group:' + ctx.keeps, find = id => collection.properties.find(p => p.id === id && p.kind === 'choice'), usual = find(tab.group), board = view === 'board';
   const mine = glop.lasting.get(kept, null), own = mine === 'none' ? null : find(mine) || usual || null, levels = [...new Set([own, ...(tab.nest || []).map(find)])].filter(Boolean);
-  if (board && !levels.length) levels.push(...[usual || find('status') || offers(ctx, [])[0] || collection.properties.find(p => p.kind === 'choice')].filter(Boolean));
+  if (board && !levels.length) levels.push(...[usual || collection.joined && find('category') || find('status') || offers(ctx, [])[0] || collection.properties.find(p => p.kind === 'choice')].filter(Boolean));
   const by = own || (board ? levels[0] : null);
   return { by, levels, all: offers(ctx, [by?.id]), none: !board, set: id => glop.lasting.set(kept, id), changed: own !== (usual || null), reset: () => glop.lasting.set(kept, null) };
 }
@@ -76,7 +76,7 @@ glop.narrow = (ctx, shown, nests) => {
     const fit = fits(p, picks['asset-type'] || []), named = p.name.toLowerCase(), tone = c => p.id === 'status' ? c : { ...c, tone: null };
     if (!picked(p).length && !fit.length) return null;
     const how = { every: p.all || `All ${/[^su]s$/.test(named) ? named : many(named)}`, options: [...p.choices, some(p).find(c => !c.id)].filter(c => c && (fit.some(o => o.id === c.id) || picked(p).includes(c.id))).map(tone), picked: picked(p), set: change => pick(p, change),
-      groups: (p.groups || []).filter(g => { const all = some(p).map(c => g.choices.includes(c.id)); return all.includes(true) && all.includes(false); }).map(g => ({ ...g, tones: [...new Set(p.choices.filter(c => g.choices.includes(c.id)).map(c => tone(c).tone).filter(Boolean))] })) };
+      groups: (p.groups || []).filter(g => { const all = some(p).map(c => g.choices.includes(c.id)); return all.includes(true) && all.includes(false); }) };
     return { p, id: p.id, name: p.name, named, says: glop.ticked({ ...how, groups: p.groups }), rows: () => glop.ticks(how), clear: () => { pick(p, () => []); document.querySelector(`[popovertarget="${CSS.escape('filter:' + key)}"]`)?.focus(); } };
   }).filter(Boolean), on = asked.filter(f => f.says);
   const differs = every.some(p => { const a = picked(p), b = usual[p.id] || []; return a.length !== b.length || a.some(id => !b.includes(id)); }) || !!group.changed || !!sort?.changed;
@@ -196,7 +196,7 @@ const belongs = ({ record, link }, { over }) => glop.sections().map(s => {
 /* Details, one section for each thing the record has. A tool or a validation is a document: its words, then what its files say and show, as part of the text. Those a Markdown file already shows do not come again. */
 function plain(found, at) {
   const { collection, record, link, name } = found, files = record.files || [], explains = glop.typeOf(record).document, documents = explains ? files.filter(f => f.markdown) : [], drawn = documents.flatMap(d => Object.values(d.shows || {})).map(f => f.listed), others = files.filter(f => !documents.includes(f) && !drawn.includes(f.listed));
-  const journal = glop.typeOf(record).opens === 'comments' && record.detail ? glop.journal(link, collection, record) : null, events = journal?.events || record.activity, attached = (glop.staged(record)?.steps || []).flatMap(s => s.attachments);
+  const journal = glop.typeOf(record).opens === 'comments' && record.detail ? glop.journal(link, collection, record) : null, events = journal?.events || record.activity, gone = glop.typeOf(record).opens === 'stages' && record.detail?.canceled, attached = (glop.staged(record)?.steps || []).flatMap(s => s.attachments);
   return [glop.section('Problems', null, glop.problems(record.problems)),
     glop.section('Description', null, record.about ? glop.text(record.about) : null, documents.map((d, i) => glop.words(d, `${link}:${i}`)),
       !others.length ? null : explains ? el('div', { class: 'page' }, el('div', { class: 'text' }, others.map((f, i) => glop.inline(f, `${link}:own${i}`)))) : glop.shelf(others, link),
@@ -204,7 +204,7 @@ function plain(found, at) {
     belongs(found, at),
     glop.section('Comments', null, unplaced(link, record)),
     glop.section('Properties', null, glop.facts(found, at)),
-    record.activity ? glop.section('Activity', record.status ? el('div', { class: 'stands' }, glop.status(record.status.name, record.status.tone)) : null, journal?.top, events.length ? glop.timeline(events) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
+    record.activity ? glop.section('Activity', record.status ? el('div', { class: 'stands' }, glop.status(record.status.name, record.status)) : null, gone ? el('div', { class: 'ended' }, glop.text(gone.why), el('p', { class: 'soft' }, glop.user(gone.by), ' ', glop.time(gone.at))) : null, journal?.top, events.length ? glop.timeline(events) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
 }
 
 /* Comments no file is left for: their step is gone, or it lists nothing any more. */
@@ -306,7 +306,7 @@ function shownAt({ name, collection, record, link }, step, place) {
   const choice = (m, turn) => two && all.includes(m) ? glop.either('File', ['Working', 'Handed in'], m.live ? 'Working' : 'Handed in', to => turn(all.find(f => !f.live === (to === 'Handed in')), to)) : null;
   const talked = m => notes(m).rows.filter(c => !c.resolved).length, stood = stands(collection);
   const shelf = () => [glop.shelf(all.map(m => ({ ...m, id: fileId(m), comments: talked(m), to: fileAt(link, step, m) })), key, stood), beneath];
-  const beside = part && (now => glop.status(now.name, now.tone))(named(stood, step.status)), title = part?.name;
+  const beside = part && (now => glop.status(now.name, now))(named(stood, step.status)), title = part?.name;
   const p = one && !part ? viewer(one, { tools: choice(one, (_, to) => glop.remember(key, { which: to })) }) : null;
   return {
     file, fills: !!one, tools: p?.above, body: one ? !part && [glop.filled(p), beneath] : all.length ? shelf() : [none(), beneath],
@@ -324,7 +324,7 @@ const waits = (d, step) => `Waiting for ${and(step.waiting.map(id => { const s =
 /* ---------- what was found ---------- */
 
 /* The groups, what needs you first. What passed starts closed. */
-const OUTCOME = { fail: ['Fail', 'red'], open: ['Open', 'amber'], null: ['Not run yet', 'plain'], pass: ['Pass', 'green'] };
+const OUTCOME = { fail: ['Fail', 'red'], open: ['Open', 'blue'], null: ['Not run yet', 'plain'], pass: ['Pass', 'green'] };
 /* An approval that no longer covers everything it has to. `reopened` holds the validations it does not. */
 const reopened = step => {
   const all = step.reopened.map(id => named(step.validations, id)).filter(Boolean), unrun = all.filter(v => !v.outcome), some = unrun.length ? unrun : all, are = some.length > 1;
@@ -335,7 +335,7 @@ const noted = step => step?.note ? el('div', { class: 'ahead' }, glop.text(step.
 /* What was found about the whole asset and its parts at one stage. Every validation that applies is a row, and so is the review, in a group for each outcome. One that has not run is a single row for everything it still waits for. `file` gives the name of a file by its path. */
 function validated(d, link, all) {
   const several = all.length > 1, whose = s => s.part ? named(d.parts, s.part).name : 'Whole asset', stage = all[0].step.stage;
-  const said = all.flatMap(({ step: s }) => [s.waiting.length ? ['plain', waits(d, s)] : null, s.reopened?.length ? ['amber', reopened(s)] : null, s.report && !s.report.current ? ['amber', 'Files changed after this report, so it no longer counts.'] : null].filter(Boolean).map(([tone, text]) => [tone, s.part ? `${whose(s)}: ${text}` : text]));
+  const said = all.flatMap(({ step: s }) => [s.waiting.length ? ['plain', waits(d, s)] : null, s.reopened?.length ? ['amber', reopened(s)] : null, s.report && !s.report.current ? ['amber', 'Files changed after this report, so it no longer counts.'] : null, s.edited.length ? ['amber', `${and(s.edited)} changed after being handed in. Hand ${s.edited.length > 1 ? 'them' : 'it'} in again before anyone reviews ${s.edited.length > 1 ? 'them' : 'it'}.`] : null].filter(Boolean).map(([tone, text]) => [tone, s.part ? `${whose(s)}: ${text}` : text]));
   const own = all.filter(({ step: s }) => s.validations.length || s.report?.review).map(x => ({ ...x, key: `${link}:${x.step.id}`, of: several ? whose(x.step) : null }));
   const ran = own.flatMap(({ step: s, key, of, ctx, file }) => [...s.validations.filter(x => x.outcome).map(x => [x.outcome, validation(x, `${key}:${x.id}`, of, ctx, file)]), ...s.reviewed ? [[s.reviewed, review(s, `${key}:review`, of)]] : []]);
   const yet = (id, name, says, some, behind) => some.length ? [['null', finding(`${link}/${stage}:${id}`, { name, ...waited(several, some), says, instead: true, behind: some.flatMap(behind) })]] : [];

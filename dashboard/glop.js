@@ -221,7 +221,7 @@ glop.once = (key, make) => joined[key] ??= make();
 /* The same, and also again when `says` is something else than the last time. */
 glop.last = (key, says, make) => { const kept = glop.once('last:' + key, () => ({})); if (kept.says !== says) { kept.made = make(); kept.says = says; } return kept.made; };
 /* This page reads one format. A feed in another is left out, and says what to update. */
-const FEED = 5;
+const FEED = 6;
 glop.feed = (id, data) => {
   if (data.format !== FEED) data = { pages: [], collections: {}, notices: [`${data.name || id} was published by another version of the dashboard. Update the ${data.name || id} skill.`] };
   feeds[id] = data; joined = {};
@@ -256,28 +256,27 @@ function joinLogs() {
 function joinWork() {
   const low = s => s.toLowerCase(), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), tasks = feeds.project?.collections.tasks;
   const own = [...areas.map(([id, f]) => ({ data: `${id}.assets`, area: id, ...f.collections.assets })), ...tasks ? [{ data: 'tasks', ...tasks }] : []];
-  /* Two statuses can share a name while only one of them means done, so the other then goes by more than its name. */
-  const over = new Set(own.flatMap(o => o.properties.find(p => p.id === 'status')?.choices || []).filter(s => s.done).map(s => low(s.name))), stood = s => low(s.name) + (!s.done && over.has(low(s.name)) ? ', not done' : ''), goes = (p, c) => p.id === 'status' ? stood(c) : c.record || low(c.name);
+  const goes = c => c.record || low(c.name);
   const area = areaOf(areas), all = [area], same = p => all.find(o => o !== area && o.kind === p.kind && low(o.name) === low(p.name));
   for (const { properties } of own) {
     const types = properties.find(p => p.id === 'asset-type')?.choices || [];
     for (const p of properties) {
       const to = same(p) || all[all.push({ ...p, id: all.some(o => o.id === p.id) ? `${p.id}-${all.length}` : p.id, ...p.choices ? { choices: [] } : {}, ...p.groups ? { groups: [] } : {} }) - 1];
       for (const c of p.choices || []) {
-        const id = goes(p, c), had = to.choices.find(o => o.id === id), fits = c.types && types.filter(t => c.types.includes(t.id)).map(t => low(t.name));
+        const id = goes(c), had = to.choices.find(o => o.id === id), fits = c.types && types.filter(t => c.types.includes(t.id)).map(t => low(t.name));
         if (had) { had.types = had.types && fits && [...new Set([...had.types, ...fits])]; continue; }
         /* A status only some have stands after those that look like it. */
-        const like = p.id === 'status' ? to.choices.findLastIndex(o => o.tone === c.tone && !o.done === !c.done) : -1;
+        const like = p.id === 'status' ? to.choices.findLastIndex(o => o.tone === c.tone && o.category === c.category) : -1;
         to.choices.splice(like < 0 ? to.choices.length : like + 1, 0, { ...c, id, types: fits });
       }
       for (const g of p.groups || []) {
-        const choices = p.choices.filter(c => g.choices.includes(c.id)).map(c => goes(p, c)), had = to.groups.find(o => o.id === g.id);
+        const choices = p.choices.filter(c => g.choices.includes(c.id)).map(goes), had = to.groups.find(o => o.id === g.id);
         if (had) had.choices = [...new Set([...had.choices, ...choices])]; else to.groups.push({ ...g, choices });
       }
     }
   }
-  const records = own.flatMap(({ data, area, properties, records }) => records.map(r => ({ ...r, id: `${data}/${r.id}`, ...r.status ? { status: { ...r.status, id: stood(r.status) } } : {},
-    properties: { ...area ? { area } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(c => goes(p, c)) : r.properties[p.id]])) } })));
+  const records = own.flatMap(({ data, area, properties, records }) => records.map(r => ({ ...r, id: `${data}/${r.id}`, ...r.status ? { status: { ...r.status, id: low(r.status.name) } } : {},
+    properties: { ...area ? { area } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(goes) : r.properties[p.id]])) } })));
   const listed = which => [...new Set(own.flatMap(o => o.properties.filter(p => !which(o) || which(o).includes(p.id)).map(p => same(p).id)))];
   return { name: 'Work', joined: true, shows: listed(o => o.shows), properties: inOrder(all), records };
 }
@@ -297,7 +296,7 @@ glop.find = link => {
 };
 /* What a record says for one property. Where it stands and its dates are its own, and the rest is by the id of the property. */
 glop.value = (record, id) => { const own = id === 'status' ? record.status?.id : id === 'at' || id === 'created' ? record[id] : record.properties[id]; return Array.isArray(own) && !own.length ? undefined : own; };
-/* The choices a filter in a layout names. Any of them can be a group of several, such as not-done. */
+/* The choices a filter in a layout names. Any of them can be a group of several, such as open. */
 glop.meant = (by, ids) => [ids ?? []].flat().flatMap(id => by?.groups?.find(g => g.id === id)?.choices || [id]);
 /* The records a tab gathers, before anyone searches or filters them: those that match its filter, each one itself. A section of Details starts from fewer `rows`. */
 glop.pick = (tab, rows) => {

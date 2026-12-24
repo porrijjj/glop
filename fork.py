@@ -31,7 +31,7 @@ def split(area, asset, stage, name, new_id):
     found += [f"{k} was built on {w}, so fork at an earlier stage" for k in sorted(fixed) for w in waits[k] if w not in fixed]
     if found:
         raise Invalid("\n".join(found))
-    new = {k: v for k, v in asset.items() if k != "fork"}
+    new = {k: v for k, v in asset.items() if k not in ("fork", "canceled")}
     new.update(id=new_id, name=name, fork={
         "origin": {"id": asset["id"], "name": asset["name"]}, "stage": stage,
         "inherited": {k: fingerprint(steps[k]) for k in sorted(fixed)}})

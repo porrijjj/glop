@@ -370,14 +370,14 @@ def step_status(area, asset, step, revision, waiting):
     A reviewer approves a step, and that makes it done. An approval counts only while it is earned by the rules of today. Nothing in the asset is wrong when it is not, so it is never refused.
     """
     report, validations = step.get("report"), validations_for(area, asset, step)
-    if waiting:
-        return "waiting", []
     if "files" not in step:
         return "in progress" if step.get("live") else "to do", []
+    if waiting:  # nobody can judge it before what it is built on is done
+        return "to do", []
     if not report:
         return "in review", []
-    if not current(step, revision):
-        return "changed", []
+    if not current(step, revision):  # a report about earlier files says nothing about these
+        return "in review", []
     results, review = results_for(validations, step), report.get("review")
     outcomes = {v: worst(r for r in results if r["validation"] == v) for v in validations}
     if review and review["verdict"] == "needs changes" or "fail" in outcomes.values():
@@ -551,9 +551,12 @@ def notes(area, asset, step, row):
     """What a maker or reviewer should know about a step besides its status."""
     validations, out = validations_for(area, asset, step), []
     if row["waiting"]:
-        out.append(f"for {names(row['waiting'])}")
-    if "files" not in step or row["status"] == "changed":  # nothing recorded so far is about these files
+        out.append(f"waits for {names(row['waiting'])}")
+    if "files" not in step:
         return out
+    if "report" in step and not current(step, row["revision"]):
+        out.append("files changed after its report, so that no longer counts")
+        step = {k: v for k, v in step.items() if k != "report"}
     lacking, unsettled = without_result(validations, step), holding(area, validations, step) if row["status"] == "in review" else []
     out += [f"needs {validations[v]['name']}{', with evidence' if validations[v]['evidence'] else ''}" for v in lacking]
     out += [f"needs a review that covers {validations[v]['name']}" for v in row.get("reopened", []) if v not in [*lacking, *unsettled]]
@@ -573,5 +576,7 @@ if __name__ == "__main__":
         result = status(area, asset, args.files)
     except Invalid as e:
         raise SystemExit(f"Invalid\n{e}")
+    if "canceled" in asset:
+        print("Canceled by {by}: {why}\nNobody has to do anything on it. Its steps stand where they were.".format(**asset["canceled"]))
     for s in with_missing(area, asset)["steps"]:
         print(f"{key(s):20} {result[key(s)]['status']:14} {'; '.join(notes(area, asset, s, result[key(s)]))}".rstrip())

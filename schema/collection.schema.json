@@ -40,11 +40,11 @@
           "status": {
             "description": "Where it stands, for anything that has a status.",
             "type": "object", "additionalProperties": false, "required": ["id", "name", "tone"],
-            "properties": {"id": {"$ref": "#/$defs/text"}, "name": {"$ref": "#/$defs/text"}, "tone": {"enum": ["faint", "plain", "blue", "amber", "green", "red", "invalid"]}, "done": {"description": "Nothing is left to do.", "const": true}}
+            "properties": {"id": {"$ref": "#/$defs/text"}, "name": {"$ref": "#/$defs/text"}, "tone": {"$ref": "#/$defs/tone"}, "hollow": {"$ref": "tasks.schema.json#/properties/statuses/items/properties/hollow"}, "category": {"description": "Every epic, task and asset has one.", "$ref": "tasks.schema.json#/$defs/category"}}
           },
           "at": {"description": "When it last changed.", "type": "string"},
           "created": {"description": "When it first showed up.", "type": "string"},
-          "tone": {"description": "The colour of an event.", "enum": ["faint", "plain", "blue", "amber", "green", "red"]},
+          "tone": {"description": "The color of an event.", "$ref": "#/$defs/tone"},
           "cover": {"type": "object"},
           "files": {"type": "array", "items": {"type": "object"}},
           "properties": {"description": "By property id. A choice can hold a list of them.", "type": "object"},
@@ -58,6 +58,7 @@
     }
   },
   "$defs": {
+    "tone": {"description": "The colors of every dot. plain is gray.", "enum": ["plain", "blue", "green", "red"]},
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
     "text": {"type": "string", "pattern": "\\S"}
   }
