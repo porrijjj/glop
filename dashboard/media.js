@@ -120,7 +120,7 @@ const watched = (img, node, now, { small, there } = {}) => {
   img.loads = src => {
     if (src === wants) return;
     wants = src; leave(); const own = next = glop.shown.get(src) || photo({ src });
-    const put = () => { next = null; if (own.naturalWidth) glop.shown.set(src, own, own.naturalWidth * own.naturalHeight); img.src = src; if (img.complete) done(); };
+    const put = () => { next = null; if (own.naturalWidth) glop.shown.set(src, own, own.naturalWidth * own.naturalHeight * 4); img.src = src; if (img.complete) done(); };
     if (own.complete && own.naturalWidth) return put();
     own.onload = put; own.onerror = () => { next = null; broken(true); }; broken(null);
   };
@@ -132,9 +132,9 @@ const photo = (m, props) => el('img', { referrerpolicy: 'no-referrer', src: m.sr
 const begin = media => media.play().catch(() => {});  // it says so itself when it cannot play
 /* While a picture or a player waits for a site that never answers, the browser keeps it and everything around it. A picture stops waiting only once it has another one, so it gets a single clear dot. */
 const letGo = node => { if (!node.pause) { node.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; return; } node.pause(); node.removeAttribute('src'); node.load(); };
-/* Where the original is, and what a link to it says. */
 /* Where a file is that the page has no address for: only an extension's can be so far from the project that nothing but its full path would lead there. */
 const within = m => { const [id, ...path] = (m.place || '').split('/'); return path.length && m.kind !== 'missing' && !original(m) ? `In ${glop.feeds[id]?.name || id}: ${path.join('/')}` : null; };
+/* Where the original is, and what a link to it says. */
 const original = m => m.link ? { href: m.link, target: '_blank', rel: 'noopener noreferrer', title: m.kind === 'web-video' ? `Watch on ${m.site}` : 'Open link' } : m.path ? { href: m.path, target: '_blank', rel: 'noopener', title: 'Open file' } : null;
 
 /* Pins and boxes over a picture. */
