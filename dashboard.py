@@ -22,6 +22,7 @@ from calculate import calculate, finished
 from disk import alone, when, write
 from media import Shelf, with_places
 from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
+from tags import beside, read_tags
 from tasks import read_team
 
 CORE = Path(__file__).resolve().parent
@@ -237,9 +238,10 @@ def sync(project, uses=()):
         return sync_all(project, out, uses)
 
 
-def sync_extension(e, assets, project, out, shelf):
-    """The feed of one extension. Its code is put in place."""
-    found, own = records.area_collections(e.area, e.folder, assets, shelf) if e.area else {}, []
+def sync_extension(e, assets, project, out, shelf, tags):
+    """The feed of one extension. Its code is put in place. `tags` is what the project's tags.json declares, or None when it can't be read."""
+    added, own = beside(e.area, tags) if e.area and tags else (None, [])
+    found = records.area_collections(e.area, e.folder, assets, shelf, added) if e.area else {}
     try:
         added, lost = with_places(e.collections(project, shelf))
         own += [f"{e.name}: left out {name}. data.py can only show files with shelf.show, using a path inside the project or the extension's own folder." for name in lost]
@@ -312,6 +314,12 @@ def sync_all(project, out, uses):
         used = [(project / u).resolve() for u in layout.get("use", [])]
     except Invalid as e:
         notices.append(f"Ignored dashboard.json: {e}")
+    shelf.look(project / "tags.json")
+    try:
+        tags = read_tags(project)
+    except Invalid as e:
+        tags = None
+        notices.append(f"Ignored tags.json: {e}")
     assets, tasks, more = find.find(project)
     notices += more
 
@@ -345,7 +353,7 @@ def sync_all(project, out, uses):
                 shelf.homes.setdefault(id, folder)
         except (Invalid, AttributeError):  # it says so itself when it syncs
             continue
-    feeds = {e.id: sync_extension(e, assets, project, out, shelf) for e in extensions.values()}
+    feeds = {e.id: sync_extension(e, assets, project, out, shelf, tags) for e in extensions.values()}
 
     shown_areas, lost, named = {*feeds, *(p.stem for p in (out / "feeds").glob("*.js"))}, {}, {}
     for file in assets:
