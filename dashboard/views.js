@@ -225,18 +225,18 @@ const held = () => glop.once('held', () => {
   return { all, alike };
 });
 const safe = s => String(s).replace(/[%?]/g, encodeURIComponent), partLink = (link, step) => `part/${link}/${step.id}`, fileAt = (link, step, m) => `file/${link}/${step.id}/${safe(fileId(m))}`;
-/* The link of any file. One no asset holds now goes by what is in it and its name, and stays as it was when you opened it. */
-const known = new Map(), plainLink = m => `file/${safe(m.sha256?.slice(0, 12) || m.link || m.listed)}/${safe(m.name)}`;
+/* The link of any file. One no asset holds now goes by what is in it and where it is listed, never by the words something shows it with. */
+const known = new Map(), plainLink = m => `file/${safe(m.sha256?.slice(0, 12) || m.link || m.listed)}/${safe(m.listed || m.name)}`;
 glop.fileLink = m => {
   const own = m.path && held().alike.get(m.path + m.sha256);
   if (own) return own;
   const link = plainLink(m); known.set(link, m); return link;
 };
-/* After a reload nobody has shown it yet, so it is looked for in everything the feeds hold. */
-const kept = link => known.get(link) || glop.once('kept', () => {
-  const all = {}, walk = v => { if (!v || typeof v !== 'object') return; if (v.kind && v.name && (v.sha256 || v.link)) all[plainLink(v)] ??= v; Object.values(v).forEach(walk); };
+/* The file as the feeds list it, with everything known about it. Only once they no longer do, it stays as it was when you opened it. */
+const kept = link => glop.once('kept', () => {
+  const all = {}, walk = v => { if (!v || typeof v !== 'object') return; if (v.kind && v.name && (v.sha256 || v.link)) { const at = plainLink(v); if (!all[at]?.info) all[at] = v; } for (const k in v) if (k !== 'shows') walk(v[k]); };
   walk(Object.values(glop.feeds).map(f => f.collections)); return all;
-})[link];
+})[link] || known.get(link);
 /* What you can do with a file follows from the file, wherever it was opened. */
 glop.draws('file', (_, id) => {
   const own = held().all.get(id), m = own ? null : kept(id);
