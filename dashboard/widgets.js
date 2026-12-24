@@ -260,8 +260,10 @@ glop.pressed = {
     e.preventDefault(); glop.through(e, link);  // with Alt a browser would save the page instead
   },
 };
-/* What a heading over some records shows, wherever they stand under one: its arrow, what they have in common and how many there are. One that is a record works like a row: its arrow, and its content, which opens it. Any other is one button with its arrow. */
-const heads = ({ link, name, look, count }, fold) => link ? [fold ? fold() : el('span', { class: 'leaf' }), el('span', { class: 'content', ...glop.pressed }, el('a', { class: 'named fact', href: glop.linkTo(link) }, glop.picture(glop.find(link).record, true), el('span', {}, name)), many(count))] : fold ? fold(look, many(count)) : [el('span', { class: 'leaf' }), look, many(count)];
+/* What a heading over some records says: what they have in common and how many there are. One that is a record works like a row, so all of it is one piece that opens the record. */
+glop.heads = ({ link, name, look }, count) => link ? el('span', { class: 'content', ...glop.pressed }, el('a', { class: 'named fact', href: glop.linkTo(link) }, glop.picture(glop.find(link).record, true), el('span', {}, name)), count) : [look, count];
+/* The same with an arrow, wherever they stand under it. One that is a record has the arrow beside it, and any other is one button with it. */
+const heads = (line, fold) => { const says = glop.heads(line, many(line.count)); return fold && !line.link ? fold(says) : [fold ? fold() : el('span', { class: 'leaf' }), says]; };
 /* Things that have something in common, under one heading. The heading is a status, or whatever `look` draws. */
 glop.group = (key, { link, name, tone, look = glop.status(name, tone), count, open = true }, ...inside) => {
   const can = count > 0, now = can && (glop.memory(key).open ?? open);
@@ -312,7 +314,7 @@ glop.marks = record => {
 /* How one choice of a property looks wherever it stands: a status has its dot, the name of a thing is plain text, and anything else is a pill. */
 glop.look = (def, choice) => def.id === 'status' ? glop.status(choice.name, choice.tone) : !def.names ? glop.pill(choice.name, def.name) : choice.record ? glop.record(choice.record, choice.name) : el('span', { class: 'fact', title: choice.about }, choice.name);
 /* The name of a record wherever something names it, with its face when it has one. It opens the record, and pointing at it shows its card. One that `heads` others starts like the row of a record. */
-glop.record = (link, name, heads) => { const r = glop.find(link)?.record; return r ? el('a', { class: 'fact named-record', href: glop.linkTo(link), 'data-look': link }, heads ? glop.picture(r, true) : r.face ? glop.face(r) : null, el('span', {}, r.name)) : el('span', { class: 'fact' }, name); };
+glop.record = (link, name) => { const r = glop.find(link)?.record; return r ? el('a', { class: 'fact named-record', href: glop.linkTo(link), 'data-look': link }, r.face ? glop.face(r) : null, el('span', {}, r.name)) : el('span', { class: 'fact' }, name); };
 /* The same for a name people write, such as who wrote a comment. One that isn't on the team is only text. */
 glop.user = name => { const link = glop.once('users', () => new Map((glop.collection('team')?.records || []).map(r => [r.name.toLowerCase(), 'team/' + r.id]))).get(name?.toLowerCase()); return link ? glop.record(link) : name; };
 /* The picture of a user: two letters on their own color. Its shape says what they are, and a screen reader hears that and no letters. */

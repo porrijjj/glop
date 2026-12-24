@@ -48,7 +48,7 @@
   "working": "Status: at least one epic or task assigned to this user is not done.",
   "free": "Status: no open epics or tasks are assigned to this user.",
   "progress": "How much of an asset's or an epic's work is done, shown as a small bar.",
-  "open work": "How many records under a user or an epic are not done, whatever their type.",
+  "open work": "Everything that is not done, whatever its type. For a user or an epic, how many such records are under it.",
   "fork": "A new asset with the same asset type and tags that keeps another asset's steps that are done up to one stage and diverges from there.",
   "live": "A working file the maker has not handed in yet. It appears on the dashboard and stays out of review; it moves a To do step to In progress, and leaves every other status as it is.",
   "link": "Something on another website, listed beside files on a task, comment, tool or validation. Never used for a step's own files.",

@@ -208,7 +208,7 @@ There is nothing to set up. Each skill only knows itself, and `PROJECT/dashboard
 
 ### Arrange it
 
-With no setup, the Overview page comes first, with tabs for Work in progress (everything not done), Completed work (once something is done), Team (when `team.json` has users) and Activity. Then each skill brings a page, and the Tasks page has Board for open tasks, Completed once a task or epic is done, and Activity. The project's name at the top left always leads back to Overview, or to the first page if your own layout has no Overview. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
+With no setup, the Overview page comes first, with tabs for Open work (everything not done), Completed work (once something is done), Team (when `team.json` has users) and Activity. Then each skill brings a page, and the Tasks page has Board for open tasks, Completed once a task or epic is done, and Activity. The project's name at the top left always leads back to Overview, or to the first page if your own layout has no Overview. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
 
 ~~~json
 {"format": 1, "name": "My game", "pages": [

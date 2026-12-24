@@ -23,7 +23,7 @@ glop.nest = (ctx, rows) => {
 glop.split = (ctx, by, rows) => {
   const asked = [ctx.tab.filter?.[by.id], ctx.picks?.[by.id]].map(v => glop.meant(by, v)).filter(v => v.length), all = (by.choices || []).filter(c => asked.every(v => v.includes(c.id))), none = `No ${by.name.toLowerCase()}`, own = new Map(all.map(c => [c.id, []])), rest = [], heads = new Set(), leads = new Map(all.filter(c => c.record).map(c => [c.record, c.id]));
   for (const r of rows) { const mine = [...new Set([glop.value(r, by.id)].flat())].filter(id => own.has(id)); const itself = leads.get(glop.linkOf(ctx, r)); mine.forEach(id => id === itself ? heads.add(id) : own.get(id).push(r)); if (!mine.length) rest.push(r); }
-  return [...all.map(c => ({ ...c, link: glop.find(c.record)?.link, itself: heads.has(c.id), look: c.record ? glop.record(c.record, c.name, true) : glop.look(by, c), rows: own.get(c.id) })), { id: '', name: none, look: el('span', { class: 'fact' }, none), rows: rest }];
+  return [...all.map(c => ({ ...c, link: glop.find(c.record)?.link, itself: heads.has(c.id), look: glop.look(by, c), rows: own.get(c.id) })), { id: '', name: none, look: el('span', { class: 'fact' }, none), rows: rest }];
 };
 
 /* The rows to draw, from the top: first a row for each value of a property, one property after the other as `levels` has them, then the records with that value, which stand under each other when the tab `nests` them.

@@ -28,7 +28,7 @@ from status import Invalid, confirm_area, confirm_format, read_json, shape, vali
 from tasks import read_team
 
 CORE = Path(__file__).resolve().parent
-APP = 29  # Raise this with every change to the page, because the newest copy runs the dashboard.
+APP = 30  # Raise this with every change to the page, because the newest copy runs the dashboard.
 FEED = 5  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "overview", "work", "tasks", "team", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
@@ -188,7 +188,7 @@ def own_pages(feeds):
     pages, statuses = [], of(tasks, "status")
     if statuses or team or any(c["records"] for c in held):
         pages.append({"id": "overview", "name": "Overview", "icon": "house", "tabs": [
-            work("in-progress", "Work in progress", "shapes", "not-done", group="status"),
+            work("open", "Open work", "shapes", "not-done", group="status"),
             *([work("completed", "Completed work", "check", sorted({s["name"].lower() for c in (tasks, *held) for s in over(c)}))] if done(tasks, *held) else []),  # all work together goes by the names of its statuses
             *([tab("team", "Team", "people", "team", nest=["records"], views=["list", "grid", "table", "board"], sort="name")] if team else []),
             tab("activity", "Activity", "clock", "activity", views=["timeline"])]})

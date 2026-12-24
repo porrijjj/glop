@@ -120,7 +120,7 @@ add.view('board', ctx => {
   if (!by) return ctx.none || glop.broken(`${collection.name} has nothing to group by, so it cannot be a board`);
   const always = by.id === tab.group && tab.columns, columns = glop.split(ctx, by, ctx.rows).filter(c => glop.holds(c) || c.id && (always === 'all' || Array.isArray(always) && always.includes(c.id)));
   return el('div', {}, columns.length ? null : ctx.none, el('div', { class: 'board', 'data-place': key, style: `--columns:${columns.length}` }, columns.map(c =>
-    el('section', { key: `${by.id}:${c.id}`, class: 'column', 'aria-label': c.name }, el('h3', {}, c.look, el('span', { class: 'soft' }, String(c.rows.length))),
+    el('section', { key: `${by.id}:${c.id}`, class: 'column', 'aria-label': c.name }, el('h3', {}, glop.heads(c, el('span', { class: 'soft' }, String(c.rows.length)))),
       el('div', { class: 'stack', 'data-place': `${key}/${by.id}:${c.id}` }, c.rows.length ? c.rows.map(r => glop.card(ctx, r)) : el('p', { class: 'soft' }, `No ${things}`))))));
 }, { kind: 'work', fills: true, name: 'Board', icon: 'board' });
 
@@ -224,7 +224,7 @@ const stepName = (d, s, from) => {
   const stage = named(d.stages, s.stage)?.name || s.stage, part = s.part && (named(d.parts, s.part)?.name || s.part);
   return !part || from && from.part === s.part ? stage : from?.stage === s.stage ? part : `${part} (${stage})`;
 };
-/* Opens on work in progress, then on the furthest stage that has anything. */
+/* Opens on the furthest stage with something live, then on the furthest stage that has anything. */
 const usualStage = d => d.stages.findLast(g => d.steps.some(s => s.stage === g.id && s.live.some(there))) || d.stages.findLast(g => g.started);
 /* The stage an asset is open at, and whether its Details are. With no stage to open there is nothing else. */
 const openAt = (d, { get }) => { const stage = d.stages.find(g => g.id === get('step') && g.started) || usualStage(d); return { stage, details: !stage || get('sub') === 'details' }; };
