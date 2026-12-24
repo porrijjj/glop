@@ -56,7 +56,7 @@ function timebar(seek, { peaks, play, small } = {}) {
       state = s; node.classList.toggle('picking', !!s.picking);
       marks.replaceChildren(...(!length ? [] : (s.spots || []).filter(x => x.spot?.time != null).flatMap(x => [
         el('i', { class: (x.spot.until ? 'stretch' : 'moment') + (x.id === s.focus ? ' on' : ''), style: `left:${x.spot.time / length * 100}%;${x.spot.until ? `width:${(x.spot.until - x.spot.time) / length * 100}%` : ''}` }),
-        pin(x, s, `left:clamp(13px, ${x.spot.time / length * 100}%, 100% - 13px)`)]).filter(Boolean)));
+        pin(x, s, `left:clamp(var(--control-1) / 2, ${x.spot.time / length * 100}%, 100% - var(--control-1) / 2)`)]).filter(Boolean)));
     },
   };
 }
@@ -272,12 +272,12 @@ function satin(T) {
   return new T.MeshMatcapMaterial({ matcap, side: T.DoubleSide });
 }
 const SURFACES = {
-  Clay: T => new T.MeshStandardMaterial({ color: 0xd9c8b2, roughness: 0.82, side: T.DoubleSide }),
+  Clay: T => new T.MeshStandardMaterial({ color: glop.named('clay'), roughness: 0.82, side: T.DoubleSide }),
   Materials: null,
   MatCap: satin,
-  'Object colors': T => [0x6588b3, 0xd59863, 0x589d8f, 0xbd7995, 0x8c81b3, 0xd4b657, 0x73a5c5, 0xaa755e].map(c => flat(T, c)),
-  Silhouette: T => flat(T, 0x1c2530),
-  Wireframe: T => flat(T, 0x26323d, { wireframe: true }),
+  'Object colors': T => [1, 2, 3, 4, 5, 6, 7, 8].map(n => flat(T, glop.named('object-' + n))),
+  Silhouette: T => flat(T, glop.named('outline')),
+  Wireframe: T => flat(T, glop.named('wires'), { wireframe: true }),
 };
 /* The surface for one piece of a model. One whose file has no normals is flat, as glTF says, and any other keeps its own. The file's own materials come that way already. */
 const surfaced = (set, name, T, o) => {
@@ -293,11 +293,11 @@ const setDisplay = change => { trying = null; glop.lasting.set('display', { ...c
 const hiding = ({ off = [], solo } = {}, all) => all.includes(solo) ? name => name !== solo : name => off.includes(name);
 const throwAway = model => model.traverse(o => { o.geometry?.dispose(); for (const x of [o.userData?.own].flat()) { if (!x) continue; for (const v of Object.values(x)) if (v?.isTexture) { v.dispose(); v.source.data?.close?.(); } x.dispose(); } });
 function studio(T, renderer) {
-  const s = new T.Scene(), room = new T.PMREMGenerator(renderer), sun = new T.DirectionalLight(0xffffff, 2.2);
+  const s = new T.Scene(), room = new T.PMREMGenerator(renderer), sun = new T.DirectionalLight(undefined, 2.2);
   s.environment = room.fromScene(new T.RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.55; room.dispose();
   const floor = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ opacity: 0.2 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 6; s.add(sun, sun.target, floor);
-  const lines = new T.GridHelper(1, 20, 0xffffff, 0xffffff); lines.material.transparent = true; lines.material.toneMapped = false; lines.material.opacity = 0.35; lines.visible = false; s.add(lines);
+  const lines = new T.GridHelper(1, 20); lines.material.vertexColors = false; lines.material.transparent = true; lines.material.toneMapped = false; lines.material.opacity = 0.35; lines.visible = false; s.add(lines);
   /* How far back all of a box shows, from the side the camera looks from: every corner, whatever its shape, with a little room around it. */
   const back = (box, middle, camera) => {
     const up = Math.tan(camera.fov * Math.PI / 360) * .94, turn = camera.quaternion.clone().invert(), { min, max } = box, v = new T.Vector3();
@@ -313,7 +313,7 @@ function studio(T, renderer) {
     const size = all.radius || 1; camera.near = size / 60; camera.far = size * 140; camera.updateProjectionMatrix();  // the same from every side, so a view you come back to is drawn exactly as it was
     return Object.assign(all, { away });
   };
-  return { s, fit, grid: (on, light) => { lines.visible = on; lines.material.color.set(light < 50 ? 0xc3ccd4 : 0x66707a); }, shadow: on => { floor.visible = on; }, frame(model, camera, seen) {
+  return { s, fit, grid: (on, light) => { lines.visible = on; lines.material.color.set(glop.named(light < 50 ? 'floor-light' : 'floor-dark')); }, shadow: on => { floor.visible = on; }, frame(model, camera, seen) {
     const side = new T.Vector3(0.62, 0.34, 1).normalize(); camera.position.copy(side); camera.lookAt(0, 0, 0);
     const ball = fit(model, camera, seen); camera.position.copy(ball.center).addScaledVector(side, ball.away);
     return ball;

@@ -32,6 +32,8 @@ const GROUP_ICONS = {
   diamond: 'M6.500 1.500l5 5-5 5-5-5z', hash: 'M4.500 2.500v8M8.500 2.500v8M2.500 4.500h8M2.500 8.500h8', drop: 'M6.500 1.500S3 5.100 3 7.700a3.500 3.500 0 0 0 7 0c0-2.600-3.500-6.200-3.500-6.200Z', wave: 'M1.500 5c1.700-2 3.300 1.500 5 0s3.300-1.500 5 0M1.500 9c1.700-2 3.300 1.500 5 0s3.300-1.500 5 0',
 }, PLAIN = ['diamond', 'hash', 'drop', 'wave'];
 glop.groupIcons = Object.keys(GROUP_ICONS);
+/* What a name in style.css stands for: a size in pixels, or the text of a color. */
+glop.named = name => { const own = getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim(); return own.endsWith('px') ? parseFloat(own) : own; };
 /* How large one pixel of the screen is here, which follows its scale and the zoom of the browser. */
 const pixel = () => document.documentElement.style.setProperty('--pixel', 1 / devicePixelRatio + 'px');
 pixel(); addEventListener('resize', pixel);
@@ -173,7 +175,6 @@ glop.either = (label, options, picked, run) => {
 /* One row of tabs, never more than one line: a page's tabs, an asset's stages and the subtabs of a stage. Each is { name, href, on, icon, title }, and one with a `tone` stands for work: a line under it shows how far that is, in the color of its status. One without an `href` cannot be opened yet.
    While there is more that way an end fades and gets an arrow, and the row moves by arrow, drag or wheel. What you put at its right `end` stays in view. */
 let held = null;
-const FADE = 56;  // how wide a faded end is in style.css
 glop.tabs = (key, label, all, end) => {
   const arrow = (name, says, way) => el('button', { type: 'button', class: 'plain ' + name, 'aria-label': says, tabindex: -1, onclick: e => { const row = e.currentTarget.parentNode.querySelector('nav'); row.scrollBy({ left: way * row.clientWidth * .6, behavior: 'smooth' }); } }, glop.icon(name));
   queueMicrotask(settle);  // once this drawing is in the page
@@ -195,7 +196,7 @@ const ends = row => { row.parentNode.classList.toggle('before', row.scrollLeft >
 const clear = e => { if (e.currentTarget.matches(':focus-visible')) e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
 const reveal = row => {
   ends(row);
-  const on = row.querySelector('[aria-current]'), a = row.getBoundingClientRect(), b = on?.getBoundingClientRect(), fade = side => row.parentNode.classList.contains(side) ? FADE : 0;
+  const on = row.querySelector('[aria-current]'), a = row.getBoundingClientRect(), b = on?.getBoundingClientRect(), fade = side => row.parentNode.classList.contains(side) ? glop.named('fade') : 0;
   if (b && (b.left < a.left + fade('before') || b.right > a.right - fade('after'))) { row.scrollLeft += (b.left + b.right - a.left - a.right) / 2; ends(row); }
 };
 /* The open tab comes into view when another opens or the row gets a new width. Otherwise a row you moved stays where you put it. */
@@ -203,7 +204,7 @@ const sizes = new ResizeObserver(rows => rows.forEach(r => reveal(r.target)));
 const settle = () => document.querySelectorAll('.tabs').forEach(row => {
   /* An icon's drawing starts a little inside its box, each at its own place. The first one is moved by that much, so what you see starts on the margin. */
   const first = row.querySelector(':scope > :first-child > .icon > svg'), box = first?.getBBox();
-  if (box?.width) first.style.marginLeft = `${(.85 - box.x) * 16 / 24}px`;  // half of its line, in a drawing of 24 shown at 16
+  if (box?.width) first.style.marginLeft = `calc(var(--icon-2) * ${(.85 - box.x) / 24})`;  // half of its line, in a drawing of 24
   const at = [...row.children].findIndex(n => n.hasAttribute('aria-current'));
   if (row._at == null) sizes.observe(row);
   if (row._at !== at) { row._at = at; reveal(row); } else ends(row);
@@ -296,8 +297,8 @@ const peek = on => {
   if (!found) return;
   small = on; glance.showPopover(); glop.morph(glance, over(glop.card({ data: found.name, collection: found.collection }, found.record)));
   /* Below the name, above it where there is more room, and beside it where neither is enough. */
-  const a = on.getBoundingClientRect(), b = glance.getBoundingClientRect(), below = a.bottom + 6 + b.height <= innerHeight - 8, above = a.top - 6 - b.height >= 8, within = (at, size, room) => Math.max(8, Math.min(at, room - size - 8));
-  glance.style.left = `${within(below || above ? a.left : a.right + 6, b.width, innerWidth)}px`; glance.style.top = `${below ? a.bottom + 6 : above ? a.top - 6 - b.height : within(a.top, b.height, innerHeight)}px`;
+  const a = on.getBoundingClientRect(), b = glance.getBoundingClientRect(), gap = glop.named('space-1'), edge = glop.named('space-2'), below = a.bottom + gap + b.height <= innerHeight - edge, above = a.top - gap - b.height >= edge, within = (at, size, room) => Math.max(edge, Math.min(at, room - size - edge));
+  glance.style.left = `${within(below || above ? a.left : a.right + gap, b.width, innerWidth)}px`; glance.style.top = `${below ? a.bottom + gap : above ? a.top - gap - b.height : within(a.top, b.height, innerHeight)}px`;
 };
 const near = e => { const on = e.target.closest?.('[data-look]'); if (on && on === small) return; shut(); if (on && e.pointerType !== 'touch' && (e.type !== 'focusin' || on.matches(':focus-visible'))) soon = setTimeout(peek, 400, on); };
 for (const type of ['pointerover', 'focusin']) addEventListener(type, near, { passive: true });
@@ -421,8 +422,8 @@ glop.through = (e, to, altKey = false) => to?.dispatchEvent(new MouseEvent('clic
 const PICTURES = { face: r => r.face && glop.face(r), cover: r => r.cover && glop.cover(r.cover, 'tiny:' + r.id) };
 glop.picture = (r, inert) => { const { icon, name, picture } = glop.typeOf(r); return icon ? el('div', { class: 'tiny', inert }, PICTURES[picture](r) || el('span', { class: 'sign', title: name }, glop.icon(icon, name))) : null; };
 /* How much room that is in a list or a table: as wide as the widest picture among its records and those that head them, also the ones under a closed arrow. None when none of them has one. */
-const WIDE = { cover: 36, face: 28 };
-glop.pictured = ({ rows }, lines) => [...rows, ...lines.map(l => l.r).filter(Boolean)].reduce((most, r) => { const { icon, picture } = glop.typeOf(r); return Math.max(most, !icon ? 0 : r[picture] ? WIDE[picture] : 16); }, 0);
+const WIDE = { cover: 'thumb', face: 'icon-4' };
+glop.pictured = ({ rows }, lines) => [...rows, ...lines.map(l => l.r).filter(Boolean)].reduce((most, r) => { const { icon, picture } = glop.typeOf(r); return Math.max(most, !icon ? 0 : glop.named(r[picture] ? WIDE[picture] : 'icon-2')); }, 0);
 /* The picture of a row, or its place left empty where only others have one. */
 const placed = ({ pictured }, r) => glop.picture(r) || (pictured ? el('div', { class: 'tiny' }) : null);
 const title = r => el('span', { class: 'name' }, el('span', {}, r.name), glop.marks(r));
