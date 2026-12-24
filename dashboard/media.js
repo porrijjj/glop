@@ -277,7 +277,7 @@ const SURFACES = {
   MatCap: satin,
   'Object colors': T => [1, 2, 3, 4, 5, 6, 7, 8].map(n => flat(T, glop.style('object-' + n))),
   Silhouette: T => flat(T, glop.style('outline')),
-  Wireframe: T => flat(T, glop.style('wires'), { wireframe: true }),
+  Wireframe: T => flat(T, glop.style('outline'), { wireframe: true }),
 };
 /* The surface for one piece of a model. One whose file has no normals is flat, as glTF says, and any other keeps its own. The file's own materials come that way already. */
 const surfaced = (set, name, T, o) => {
