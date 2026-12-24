@@ -306,7 +306,7 @@ glop.pick = tab => {
 /* The columns a layout asks for that the property its board starts with doesn't have. */
 glop.misnamed = () => glop.once('misnamed', () => glop.pages().flatMap(p => p.tabs).flatMap(t => {
   const by = Array.isArray(t.columns) && glop.collection(t.data)?.properties.find(p => p.id === t.group), ids = by ? t.columns.filter(id => !by.choices?.some(c => c.id === id)) : [];
-  return ids.map(id => `Board ${t.name} asks for the column ${id}, which ${by.name} does not have.`);
+  return ids.map(id => `Tab ${t.name} asks for column ${id}, which ${by.name} does not have.`);
 }));
 
 /* ---------- views, widgets and slots: core and extensions add them the same way ---------- */

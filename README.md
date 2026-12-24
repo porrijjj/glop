@@ -18,7 +18,7 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 
 - An **area** declares its asset types, stages, tags, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
 - An **asset** is one thing, in a folder with an `asset.json`. Five footsteps are five assets that share a tag. See [asset.schema.json](schema/asset.schema.json).
-- Its one **type** sets its stages, in working order, and which validations and tools go with it. Its **tags** narrow that further: a validation or tool that names tags is only for assets with at least one of them. Every stage of the type counts until it is done, even when the asset file has no step for it yet, unless the type lists that stage under `optional`. An optional stage never holds an asset back while it has no step, and counts like any other once it does, even with only a live file.
+- Its one **asset type** sets its stages, in working order, and which validations and tools go with it. Its **tags** narrow that further: a validation or tool that names tags is only for assets with at least one of them. Every stage of the asset type counts until it is done, even when the asset file has no step for it yet, unless the asset type lists that stage under `optional`. An optional stage never holds an asset back while it has no step, and counts like any other once it does, even with only a live file.
 - The whole asset, or one of its **parts**, at one stage is a **step**. A part is a section made and reviewed separately, and it can hold parts of its own. The whole asset is not a part, and most assets have none. A stage planned for a part is also planned for the whole asset.
 - A stage holds one main file or several. Files that belong with them, such as the working file a model was exported from, are **attachments**.
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
@@ -38,9 +38,9 @@ Nobody has to write this down:
 
 ### When an approval counts
 
-A validation says which types, stages and tags it is for, and whether it runs `on` the `whole` asset, each `part`, or both. Where it applies and is required, a step needs its result to be approved.
+A validation says which asset types, stages and tags it is for, and whether it runs `on` the `whole` asset, each `part`, or both. Where it applies and is required, a step needs its result to be approved.
 
-A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only when that list covers every required validation that applies now. So as long as the asset's stages and tags still fit its type, a change to its type, its tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `status.py` says what is missing. A result that no longer applies stays in the file and does not count.
+A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only when that list covers every required validation that applies now. So as long as the asset's stages and tags still fit its asset type, a change to its asset type, its tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `status.py` says what is missing. A result that no longer applies stays in the file and does not count.
 
 ### Files
 
@@ -97,7 +97,7 @@ Git can change line endings when it checks files out, and then an approved file 
 art/** -text
 ~~~
 
-A **fork** keeps the type, the tags and every step that is done before that stage, with its files fixed, and starts the rest empty. Later changes to the original never reach it.
+A **fork** keeps the asset type, the tags and every step that is done before that stage, with its files fixed, and starts the rest empty. Later changes to the original never reach it.
 
 ## Comments
 
@@ -161,12 +161,12 @@ Some properties are worked out automatically, never written by hand. `calculated
 |---|---|---|
 | Type | Everything | What it is, such as Epic, Task, Asset or User. For activity, what it is about |
 | Status | User | Working while at least one epic or task assigned to them is not done, Free otherwise |
-| Epic | Epic, task, asset | The epic a task is under, and the epics that list an asset. An epic is its own |
+| Epic | Epic, task, asset | The epic a task sits under, the epics that list an asset, or the epic itself |
 | Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset |
 | Open tasks | User, epic | How many of their tasks are not done |
 | Comments | Epic, task, asset | How many comments it has. A resolved one on a file no longer counts |
 
-**Type** is what a record is. Which sort of asset something is, from the list of its area, is its **Asset type** (`asset-type` in a layout), and that of a user, Person or Agent, is their **User type** (`user-type`).
+**Type** is what a record is (Epic, Task, Asset or User). **Asset type** (`asset-type` in a layout) is the sort of asset from its area's list, and **User type** (`user-type`) is Person or Agent.
 
 ### Task comments
 
@@ -202,13 +202,13 @@ python dashboard.py PROJECT --watch    # keep it up to date while work goes on
 There is nothing to set up. Each skill only knows itself, and `PROJECT/dashboard/` is where they meet.
 
 - Running any skill also updates every other one on that dashboard, each with its own copy of the core.
-- An installed skill joins by itself once the project has an asset of its kind, if it sits in the same skills folder.
+- An installed skill joins by itself once the project has one of its assets, if it sits in the same skills folder.
 - The newest copy of the page runs the dashboard. An uninstalled skill disappears from it.
 - To add a folder yourself, list it under `use` in `PROJECT/dashboard.json`, or pass `--use FOLDER` once if it is outside the project.
 
 ### Arrange it
 
-With no setup, the Overview page comes first. It has four tabs: Work in progress for everything that is not done, Completed work for everything that is, Team and Activity. Then each skill brings a page, and the Tasks page has three tabs: Board for open tasks, Completed for finished ones, and Activity. The tabs for finished work appear once something is done. The project's name at the top left always leads back to Overview, or to the first page if your own layout has no Overview. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
+With no setup, the Overview page comes first, with tabs for Work in progress (everything not done), Completed work (once something is done), Team (when `team.json` has users) and Activity. Then each skill brings a page, and the Tasks page has Board for open tasks, Completed once a task is done, and Activity. The project's name at the top left always leads back to Overview, or to the first page if your own layout has no Overview. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
 
 ~~~json
 {"format": 1, "name": "My game", "pages": [
@@ -223,7 +223,7 @@ A page given by name, like `"tasks"` above, is one that a skill or the core supp
 
 A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when there is something to group them by, and only the timeline for activity. Without `views`, assets start in the list and everything else in the grid. To offer fewer or start with another, name them in `views`, and the tab starts with the first.
 
-A **board** is just a tab like Release above: it shows the tasks its `filter` matches, grouped by status, starting in the board view. `columns` says which columns it has while it is grouped by its `group`: `"all"` for one of every choice, `"used"` for only those its records have, or a list such as `["to-do", "in-review"]` for those always and any others its records have. Without it, that is `"used"`. Columns keep the order of the property, and one that a filter leaves out is never there. Make as many as you need. A task appears on every board whose filter it matches.
+A **board** is just a tab like Release above: it shows the tasks its `filter` matches, grouped by status, starting in the board view. When grouped by its starting `group`, `columns` sets which columns show: `"all"` for every choice, `"used"` (the default) for only choices with records, or a list like `["to-do", "in-review"]` to always show those along with any others that have records. Columns keep the property's order, and any choice excluded by a filter is hidden. Make as many as you need. A task appears on every board whose filter it matches.
 
 What a tab shows comes about in the same four steps everywhere, also in a section of Details:
 
@@ -248,7 +248,7 @@ Only the list shows the open record beside it. In the grid, table and board a cl
 
 In the list and the table, a click on a row opens its record. Only the arrow opens or closes what is under it. Alt+click on the arrow does that for everything under the row, and Shift+Alt+click for everything in the view. A heading with no record to open, such as a status, is one button with its arrow. With the keyboard, Enter and Space work on the arrow.
 
-`filter` says what a tab is about, and nobody can take it away. `picked` is what the viewer's own filters start with, and they can change or remove it. Both name a property and the id of a choice, or of a group of choices such as `not-done`. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front to reverse the order. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
+`filter` fixes what a tab shows and cannot be removed by the viewer. `picked` sets the viewer's starting filters, which they can change or clear. Each maps a property to one or more choice IDs, or a choice group such as `not-done`. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front to reverse the order. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
 
 | Data | What it holds |
 |---|---|
@@ -265,7 +265,7 @@ A skill, or any folder a project lists under `use`, can add to the dashboard. St
 | File in the extension | Adds |
 |---|---|
 | `dashboard/layout.json` | Pages, and an `id` when there is no `area.json` |
-| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.show(folder, file)` gives the row for a file or a link to another website, written as anywhere under `files`, with a path starting from `folder`. Use it for every one you show, since a row made any other way is left out. So is a file that is neither in the project nor in an extension's own folder. `shows` names the properties its cards show, and without it they show all of them. Its table has the same ones as columns, each only while a record in the table has a value for it. Both keep the order in which you list the properties. A card is the same in a grid, on a board, in Details and when you point at a name. Give the records' own text a name in `about`, such as `"Definition"`, and a table has a column for it too |
+| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.show(folder, file)` gives the row for a file or a link to another website, written as anywhere under `files`, with a path starting from `folder`. Use it for every one you show, since a row made any other way is left out. So is a file that is neither in the project nor in an extension's own folder. `shows` lists the properties shown on cards and as table columns (all of them if omitted); empty columns stay hidden. A card is the same in a grid, on a board, in Details and when you point at a name. Give the records' own text a name in `about`, such as `"Definition"`, and a table has a column for it too |
 | `dashboard/views.js` | Views and widgets |
 | `dashboard/views.css` | Styles for those only |
 

@@ -117,7 +117,7 @@ textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border
 .days { display: grid; gap: 32px; } .days h4 { margin-bottom: 12px; } .happened > button { margin-top: 18px; }
 
 /* The list and the open record, each scrolling by itself. The list's own line is also what you drag. In a narrow window there is only one of the two. */
-.list { position: relative; --wide: clamp(200px, var(--list, clamp(250px, 23%, 300px)), 50%); display: grid !important; grid-template: minmax(0, 1fr) / var(--wide) minmax(0, 1fr); font-size: 13px; } .list.narrow { grid-template-columns: minmax(0, 1fr); } .list > .room-of { position: absolute; inset: 0 0 auto; } .fills .list { min-height: 320px; } .shows:has(> .fills .narrow > .record) > .toolbar { display: none; }
+/* It starts wide enough for the longest status, a date and a time on one line, one step in. */ .list { position: relative; --wide: clamp(200px, var(--list, 328px), 50%); display: grid !important; grid-template: minmax(0, 1fr) / var(--wide) minmax(0, 1fr); font-size: 13px; } .list.narrow { grid-template-columns: minmax(0, 1fr); } .list > .room-of { position: absolute; inset: 0 0 auto; } .fills .list { min-height: 320px; } .shows:has(> .fills .narrow > .record) > .toolbar { display: none; }
 .side { container-type: inline-size; position: relative; z-index: 5; display: flex; flex-direction: column; background: var(--quiet); border-right: 1px solid var(--line); } .narrow > .side { border: 0; background: none; } .along { flex: 1; min-height: 0; overflow: hidden auto; padding: 8px 0 12px calc(var(--side) - 8px); }
 .along li { width: calc(100cqw - 2 * var(--side) + 16px); } /* with or without a scrollbar */
 /* Its scrollbar fits beside the mark behind a row. */

@@ -2,7 +2,7 @@
   "area": "One kind of asset work with its own asset types, tags, stages, validations and tools. Each area lives in its own repo.",
   "project": "The game folder that holds assets and tasks.",
   "asset": "One thing being made for a game. Every asset has one asset type that decides its stages, validations and tools, and may carry tags.",
-  "type": "What a record is, such as an epic, task, asset or user, different from an asset type. An event takes the type of what it is about.",
+  "type": "What a record is, such as an epic, task, asset or user, different from an asset type or user type. An event takes the type of what it is about.",
   "asset type": "One sort of asset, defined by an area. Every asset has one, which decides its stages, validations and tools.",
   "user type": "Whether a user is a person or an agent.",
   "tag": "A label defined by an area for one or more asset types. Tags filter assets, narrow which validations apply and suggest matching tools.",

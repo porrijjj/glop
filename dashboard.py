@@ -28,7 +28,7 @@ from status import Invalid, confirm_area, confirm_format, read_json, shape, vali
 from tasks import read_team
 
 CORE = Path(__file__).resolve().parent
-APP = 25  # Raise this with every change to the page, because the newest copy runs the dashboard.
+APP = 26  # Raise this with every change to the page, because the newest copy runs the dashboard.
 FEED = 5  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "overview", "work", "tasks", "team", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
@@ -168,7 +168,7 @@ def read_layout(file):
         if "records" in tab.get("nest", [])[:-1]:
             raise Invalid(f"Tab {tab['name']} splits its records after nesting them, so put records last under nest.")
         if "columns" in tab and "group" not in tab:
-            raise Invalid(f"Tab {tab['name']} names the columns of its board, so say under group which property they are of.")
+            raise Invalid(f"Tab {tab['name']} lists board columns, so set group to say which property they are from.")
     return layout
 
 
