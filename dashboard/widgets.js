@@ -10,7 +10,7 @@ const ICONS = {
   folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', sound: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 10.500v3', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   fork: 'M6 8v8M18 8v1a3 3 0 0 1-3 3H9a3 3 0 0 0-3 3M8.500 5.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM20.500 5.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM8.500 18.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0Z',
   refresh: 'M20 11.340a8 8 0 1 0-2.300 6.300M20 5.340v6h-6', search: 'm20 20-4.500-4.500M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z', down: 'm6 9 6 6 6-6', up: 'm6 15 6-6 6 6', table: 'M4 5.250h4M11 5.250h9M4 11.250h4M11 11.250h9M4 17.250h4M11 17.250h9', left: 'm15 6-6 6 6 6', right: 'm9 6 6 6-6 6', close: 'M6 6l12 12M18 6 6 18',
-  play: 'M8 5.500v13l10.500-6.500z', pause: 'M8 5.500v13M16 5.500v13', stop: 'M6.500 6.500h11v11h-11z', details: 'M5 3h14v18H5zM8.500 8h7M8.500 12h7M8.500 16h4', comment: 'M20 5H4v11h4v4l5-4h7z', reset: 'M4 11.340a8 8 0 1 1 2.300 6.300M4 5.340v6h6',
+  play: 'M8 5.500v13l10.500-6.500z', pause: 'M8 5.500v13M16 5.500v13', stop: 'M6.500 6.500h11v11h-11z', text: 'M5 3h14v18H5zM8.500 8h7M8.500 12h7M8.500 16h4', comment: 'M20 5H4v11h4v4l5-4h7z', reset: 'M4 11.340a8 8 0 1 1 2.300 6.300M4 5.340v6h6',
   sliders: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5', shown: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z', hidden: 'M4 4l16 16M9.500 5.900A9 9 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-2.700 3.400M6 7.600A16 16 0 0 0 2.500 12S6 18.500 12 18.500a9 9 0 0 0 4-1', full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', fit: 'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M8 9h8v6H8z', actual: 'M5 8.500 7.500 7v10M16.500 8.500 19 7v10M12 10v.010M12 15v.010',
   globe: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3c5 5.500 5 12.500 0 18M12 3c-5 5.500-5 12.500 0 18',
   people: 'M12.500 7.500a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0ZM3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M15.500 4.300a3.500 3.500 0 0 1 0 6.400M17.500 14.300c2.100.700 3.500 2.700 3.500 5.200',
@@ -58,10 +58,10 @@ glop.edge.kept = (names, at) => names.map(name => [name, sized(name, at)]).filte
 /* The way back, an arrow that says where to when you point at it. `to` is an address or what to do. */
 glop.back = (name, to) => { const says = name ? `Back to ${name}` : 'Back', does = typeof to === 'function'; return el(does ? 'button' : 'a', { key: 'back', class: 'button plain back', ...does ? { type: 'button', onclick: to } : { href: to }, title: says, 'aria-label': says }, glop.icon('left')); };
 
-/* A name that opens what is known about it, with an icon for that right beside it. Another click puts it away. `opens` tells it from other buttons, `what` it opens is in words, `of` says whose when there are several, and `marks` are those of its record. */
-glop.naming = (name, { opens, icon, what, of, on, run, marks = [] }) => {
+/* A name that opens what is known about it, with an icon for that right beside it. Another click puts it away. `opens` tells it from other buttons, `what` it opens is in words and `of` says whose when there are several. */
+glop.naming = (name, { opens, icon, what, of, on, run }) => {
   const does = (on ? 'close ' : '') + what, says = does[0].toUpperCase() + does.slice(1);
-  return el('button', { key: opens, type: 'button', class: 'plain naming', 'data-opens': opens, 'aria-pressed': String(!!on), title: of ? `${says} for ${of}` : says, 'aria-label': [name, does, ...marks.filter(Boolean).map(m => m.title)].join(', '), onclick: run }, el('strong', {}, name), glop.icon(icon), marks);
+  return el('button', { key: opens, type: 'button', class: 'plain naming', 'data-opens': opens, 'aria-pressed': String(!!on), title: of ? `${says} for ${of}` : says, 'aria-label': `${name}, ${does}`, onclick: run }, el('strong', {}, name), glop.icon(icon));
 };
 
 /* Words cut short with "…" are there in full when you point at them, whatever draws them. It is found out only while the pointer moves, so drawing and resizing do nothing for it.

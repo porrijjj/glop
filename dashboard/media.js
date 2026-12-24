@@ -76,7 +76,7 @@ const absent = (m, why) => { const [sign, says] = ABSENT[why]; return el('div', 
 /* An address can end like a picture and still open a page about it. From here that looks the same as a picture that is gone, so whatever will not load counts as a page from then on. */
 const pages = new Set(), seenAs = m => pages.has(m.src) ? { ...m, kind: 'web-page' } : m;
 /* The icon of each kind of file, which stands in its place until it is there. */
-const SIGNS = { image: 'image', gif: 'image', video: 'play', sound: 'sound', '3d': 'shapes', text: 'details', 'web-video': 'play', 'web-page': 'globe' }, signOf = m => SIGNS[m.kind] || 'file';
+const SIGNS = { image: 'image', gif: 'image', video: 'play', sound: 'sound', '3d': 'shapes', text: 'text', 'web-video': 'play', 'web-page': 'globe' }, signOf = m => SIGNS[m.kind] || 'file';
 /* A canvas with what `from` shows now, at most `most` pixels wide. */
 const copied = (from, w = from.width, h = from.height, most = w) => { const c = el('canvas'), by = Math.min(1, most / w); c.width = w * by; c.height = h * by; if (c.width && c.height) c.getContext('2d').drawImage(from, 0, 0, c.width, c.height); return c; };
 const frame = v => v.readyState > 1 ? copied(v, v.videoWidth, v.videoHeight) : null;
