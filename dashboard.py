@@ -42,6 +42,12 @@ def digest(*paths):
     return sha256(b"\0".join(p.read_bytes() for p in paths)).hexdigest()[:16]
 
 
+def own_id(folder):
+    """The ID an extension goes by, also when only its own core can read the rest."""
+    file = next((f for f in (folder / "area.json", folder / "dashboard" / "layout.json") if f.is_file()), None)
+    return read_json(file).get("id") if file else None
+
+
 class Extension:
     """A folder that adds to a dashboard: a skill, or anything with dashboard/layout.json.
 
@@ -59,7 +65,7 @@ class Extension:
             confirm_area(self.area)
         layout = home / "layout.json"
         self.layout = read_layout(layout)
-        self.id = self.area["id"] if self.area else self.layout.get("id")
+        self.id = own_id(folder)
         if not self.id:
             raise Invalid(f"{self.folder.name} has no area.json and no ID in dashboard/layout.json")
         if self.id in OWN or self.area and self.layout.get("id", self.id) != self.id:
@@ -316,6 +322,12 @@ def publish_all(project, out, uses):
         known["page"] = {"core": CORE.as_posix(), "number": APP}
         join((p for p in used or () if p not in [Path(u).resolve() for u in uses]), listed=True)
     shelf.homes |= {id: Path(row["folder"]) for id, row in known["extensions"].items()}
+    for folder in used or ():  # one with its own core may not have published yet
+        try:
+            if isinstance(id := own_id(folder), str):
+                shelf.homes.setdefault(id, folder)
+        except (Invalid, AttributeError):  # it says so itself when it publishes
+            continue
     for e in extensions.values():
         publish_extension(e, assets, project, out, shelf)
 
