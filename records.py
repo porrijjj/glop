@@ -20,7 +20,7 @@ from tasks import read_tasks
 
 COLORS = validator("team").schema["properties"]["team"]["items"]["properties"]["color"]["enum"]
 
-DOTS = {k["id"]: {x: k[x] for x in ("tone", "hollow") if x in k} for c in nesting.DEFINED["calculated"] if c["how"] == "category" for k in c["choices"]}
+DOTS = {k["id"]: {x: k[x] for x in ("tone", "hollow") if x in k} for c in nesting.DEFINED["calculated"] if c["how"] == "status-category" for k in c["choices"]}
 
 
 def status_of(id, category, name=None, wrong=False, hollow=False):

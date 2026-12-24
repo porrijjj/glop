@@ -41,7 +41,7 @@
       {"id": "working", "name": "Working", "tone": "blue"},
       {"id": "free", "name": "Free", "tone": "plain"}
     ]},
-    {"id": "category", "name": "Category", "kind": "choice", "names": true, "how": "category", "for": {"epic": "status", "task": "status", "asset": "status"}, "choices": [
+    {"id": "status-category", "name": "Status category", "kind": "choice", "names": true, "how": "status-category", "for": {"epic": "status", "task": "status", "asset": "status"}, "choices": [
       {"id": "to-do", "name": "To do", "tone": "plain"},
       {"id": "in-progress", "name": "In progress", "tone": "blue"},
       {"id": "done", "name": "Done", "tone": "green"},
@@ -52,7 +52,7 @@
     {"id": "comments", "name": "Comments", "kind": "number", "how": "unresolved", "for": {"epic": "comments", "task": "comments", "asset": "comments"}}
   ],
   "sections": [
-    {"id": "open-work", "name": "Open work", "data": "work", "by": ["assignee"], "filter": {"category": "open"}, "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
+    {"id": "open-work", "name": "Open work", "data": "work", "by": ["assignee"], "filter": {"status-category": "open"}, "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
     {"id": "work", "name": "Work", "data": "work", "by": ["epic"], "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
     {"id": "direct-reports", "name": "Direct reports", "data": "team", "by": ["manager"], "nest": ["records"], "views": ["grid", "table"], "sort": "name"},
     {"id": "mentions", "name": "Assets", "data": "work", "from": "mentions", "views": ["grid", "table"], "sort": "-at"}

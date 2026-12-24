@@ -98,7 +98,7 @@ def names(ids):
 
 
 # What every asset, validation and tool already has a property for, so no tag group can be called that.
-OWN = ("type", "status", "category", "area", "epic", "progress", "comments", "asset-type", "tags", "stage", "stages", "created", "at", "updated", "needed", "requirement", "on", "runs-on", "run")
+OWN = ("type", "status", "status-category", "area", "epic", "progress", "comments", "asset-type", "tags", "stage", "stages", "created", "at", "updated", "needed", "requirement", "on", "runs-on", "run")
 
 
 def confirm_area(area):

@@ -252,11 +252,11 @@ function joinLogs() {
   records.sort((a, b) => a.at < b.at ? 1 : -1);
   return { name: 'Activity', properties: inOrder([...properties.values()]), records };
 }
-/* Every epic, task and asset as it is, with one set of properties. Areas can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. The categories are the core's own and the same everywhere, so they keep their ids. A choice that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. */
+/* Every epic, task and asset as it is, with one set of properties. Areas can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. The status categories are the core's own and the same everywhere, so they keep their ids. A choice that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. */
 function joinWork() {
   const low = s => s.toLowerCase(), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), tasks = feeds.project?.collections.tasks;
   const own = [...areas.map(([id, f]) => ({ data: `${id}.assets`, area: id, ...f.collections.assets })), ...tasks ? [{ data: 'tasks', ...tasks }] : []];
-  const goes = (p, c) => p.id === 'category' ? c.id : c.record || low(c.name);
+  const goes = (p, c) => p.id === 'status-category' ? c.id : c.record || low(c.name);
   const area = areaOf(areas), all = [area], same = p => all.find(o => o !== area && o.kind === p.kind && low(o.name) === low(p.name));
   for (const { properties } of own) {
     const types = properties.find(p => p.id === 'asset-type')?.choices || [];
@@ -298,8 +298,8 @@ glop.find = link => {
 };
 /* What a record says for one property. Where it stands and its dates are its own, and the rest is by the id of the property. */
 glop.value = (record, id) => { const own = id === 'status' ? record.status?.id : id === 'at' || id === 'created' ? record[id] : record.properties[id]; return Array.isArray(own) && !own.length ? undefined : own; };
-/* What a record says of itself. The category of a status says nothing more than the status, so it only stands as a heading over statuses in their filter and as something to group by. */
-glop.tells = collection => collection.properties.filter(p => p.id !== 'category');
+/* What a record says of itself. The status category says nothing more than the status, so it only stands as a heading over statuses in their filter and as something to group by. */
+glop.tells = collection => collection.properties.filter(p => p.id !== 'status-category');
 /* The choices a filter in a layout names. Any of them can be a group of several, such as open. */
 glop.meant = (by, ids) => [ids ?? []].flat().flatMap(id => by?.groups?.find(g => g.id === id)?.choices || [id]);
 /* The records a tab gathers, before anyone searches or filters them: those that match its filter, each one itself. A section of Details starts from fewer `rows`. */
