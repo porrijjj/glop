@@ -233,6 +233,9 @@ glop.collection = name => {
   glop.once('counted', count);
   return name === 'work' ? glop.once('work', joinWork) : published(name);
 };
+/* Every record of a collection by its link, and the link of one. A joined collection has records of others, which go by their links there. */
+glop.records = name => glop.once('links:' + name, () => { const collection = glop.collection(name); return new Map(collection.records.map(r => [glop.linkOf({ data: name, collection }, r), r])); });
+glop.linkOf = ({ data, collection }, r) => collection.joined ? r.id : `${data}/${r.id}`;
 const published = name => { const [id, rest] = name.split('.'); return feeds.project?.collections[name] || feeds[id]?.collections[rest]; };
 
 /* What sits under what, as all feeds together say it, turned round once: for one way of nesting, the links under each link. */
@@ -294,9 +297,9 @@ function joinWork() {
 }
 /* What the core's kinds.json says about the kind of a record: its name, its icon and how it reads. An extension can have kinds of its own, which have only a name. */
 glop.kind = record => glop.once('kinds', () => new Map(glop.kinds().map(k => [k.id, k]))).get(record?.kind) || { id: record?.kind };
-/* Every kind there is, in order, and the kind of whatever a link leads to, also when that is gone. */
+/* Every kind there is, and the sections Details has for records that belong to one, both in order. */
 glop.kinds = () => feeds.project?.kinds?.kinds || [];
-glop.kindOf = link => { const r = glop.find(link)?.record, at = link.slice(0, link.indexOf('/')); return r ? glop.kind(r) : glop.kinds().find(k => { const [area, own] = (k.link || '').split('/')[0].split('AREA'); return own ? at.endsWith(own) : area && area === at; }); };
+glop.sections = () => feeds.project?.kinds?.sections || [];
 /* Where a record of a collection really lives, as glop.find gives it. */
 glop.origin = ({ data, collection }, record) => collection.joined ? glop.find(record.id) : { name: data, collection, record, link: `${data}/${record.id}` };
 glop.find = link => { if (!link) return null; glop.once('counted', count); return at(link); };
@@ -328,7 +331,7 @@ function adder(from) {
     map.set(name(n), { ...how, run, from });
   };
   return Object.freeze({
-    /* Every view says what you do in it, and with { nests: true } that it draws what sits under a record when the tab asks for that. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one centered column.
+    /* Every view says what you do in it, and with { nests: true } that its rows can have others under them. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one centered column.
        { fills: true } also gives a view the height of the window. It scrolls inside. { name, icon } is how the switch shows it in a tab with several. */
     view: put(views, 'view'), widget: put(widgets, 'widget'),
     /* Show a widget in one of core's slots, on records this extension published. */
@@ -353,13 +356,18 @@ glop.slot = (slot, ctx) => (slots.get(slot) || []).filter(s => !s.from || ctx.da
 /* A tab shows its records in one view at a time. An open record is always in the list, and otherwise it is the view you chose last, or the one the tab starts with. */
 glop.shows = (tab, key) => { const { all, first } = glop.offered(tab, key), mine = glop.lasting.get('view:' + key); return glop.place().on && all.includes('list') ? 'list' : all.includes(mine) ? mine : first; };
 glop.views = (tab, key) => glop.offered(tab, key).all.map(id => ({ id, name: views.get(id)?.name || id, icon: views.get(id)?.icon || 'grid' }));
-glop.view = (tab, page) => {
-  const key = `${page}/${tab.id}`, name = glop.shows(tab, key), v = views.get(name), found = tab.data ? glop.pick(tab) : null, ctx = { key, tab, data: tab.data, ...found, options: tab.options || {} };
-  const { bar, ...seen } = found ? glop.narrow(ctx, name, v?.nests && !!tab.nest) : {};
+/* What a tab shows: its toolbar, and its records in the view it is in. `key` is for what you do here, such as a search, and `keeps` for what stays chosen, such as the view. A section of Details is one too, with its own `found` records. */
+glop.tab = (tab, key, found, keeps = key) => {
+  const name = glop.shows(tab, keeps), v = views.get(name), ctx = { key, keeps, tab, data: tab.data, ...found, options: tab.options || {} };
+  const { bar, ...seen } = found ? glop.narrow(ctx, name, v?.nests && !!tab.nest?.includes('records')) : {};
   const body = !v ? glop.broken(`Missing view: ${name}`)
     : tab.data && !found ? el('p', { class: 'empty' }, `No data for ${tab.data}. The skill that publishes it may not be installed.`)
     : glop.safe(`${tab.name || 'View'} failed`, () => boxed(v.from, v.run({ ...ctx, ...seen }, v.from ? lent : glop)));
-  return el('div', { key, class: 'shows' }, bar, el('div', { key: name, class: 'room' + (v?.fills ? ' fills' : v?.kind === 'read' ? ' reading' : ''), 'data-place': `${key}/${name}` }, body));
+  return { name, bar, body, room: v?.fills ? ' fills' : v?.kind === 'read' ? ' reading' : '' };
+};
+glop.view = (tab, page) => {
+  const key = `${page}/${tab.id}`, { name, bar, body, room } = glop.tab(tab, key, tab.data ? glop.pick(tab) : null);
+  return el('div', { key, class: 'shows' }, bar, el('div', { key: name, class: 'room' + room, 'data-place': `${key}/${name}` }, body));
 };
 
 /* ---------- layout ---------- */

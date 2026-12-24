@@ -3,15 +3,16 @@
   "title": "Kinds: every kind of record there is, and which kind can sit under which. The checks, the records and the tabs all read it",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "kinds", "parents"],
+  "required": ["format", "kinds", "parents", "sections"],
   "properties": {
     "format": {"const": 1},
     "kinds": {
       "type": "array", "minItems": 1,
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["id", "name", "icon"],
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "icon", "picture"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "icon": {"$ref": "#/$defs/id"},
+          "picture": {"description": "What stands before its name in a row: its face, or its cover, which is the picture of a file. One without it shows its icon.", "enum": ["face", "cover"]},
           "link": {"description": "Where its records are in the feeds. ID and AREA stand for the two halves of what a file says.", "type": "string", "pattern": "^[A-Za-z.]+/ID$"},
           "view": {"description": "The view its records start in, when that is not the grid.", "enum": ["list"]},
           "document": {"description": "Its words and files read as one document.", "const": true},
@@ -24,7 +25,7 @@
       }
     },
     "parents": {
-      "description": "Every way a record can sit under another. A tab names the ones it nests by.",
+      "description": "Every way a record can sit under another.",
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "parent", "children"],
@@ -45,9 +46,24 @@
           }
         }
       }
+    },
+    "sections": {
+      "description": "The sections of Details for the records that belong to one, in order. Each is a tab, so all but from means what it does in a layout.",
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "kinds", "views", "choose", "sort"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
+          "kinds": {"description": "The kinds of record it holds.", "$ref": "#/$defs/ids"},
+          "from": {"description": "The field of a record that lists them. Without it, they are those right under it.", "const": "mentions"},
+          "nest": {"$ref": "#/$defs/ids"}, "views": {"$ref": "#/$defs/ids"}, "choose": {"$ref": "#/$defs/ids"},
+          "sort": {"type": "string", "pattern": "^-?[a-z0-9][a-z0-9-]*$"}
+        }
+      }
     }
   },
   "$defs": {
+    "ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
     "text": {"type": "string", "pattern": "\\S"}
   }

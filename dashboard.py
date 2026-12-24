@@ -164,8 +164,8 @@ def read_layout(file):
             raise Invalid(f"Tab {tab['name']} has nothing to show, so give it data or an extension's own view.")
         if "timeline" in views and len(views) > 1:
             raise Invalid(f"Tab {tab['name']} can only show its activity as a timeline, so leave the other views out.")
-        if wrong := [n for n in tab.get("nest", []) if n not in nesting.WAYS]:
-            raise Invalid(f"Tab {tab['name']} cannot nest by {wrong[0]}, so use {', '.join(nesting.WAYS)}.")
+        if "records" in tab.get("nest", [])[:-1]:
+            raise Invalid(f"Tab {tab['name']} splits its records after nesting them, so put records last under nest.")
     return layout
 
 
@@ -177,8 +177,8 @@ def own_pages(boards, assets, team):
     asked, not_done = ["assignee", "requested-by", "branch"], {"status": ["not-done"]}
     if boards or assets or team:
         pages.append({"id": "overview", "name": "Overview", "icon": "shapes", "tabs": [
-            tab("work", "Work", "shapes", "work", kinds=["epic", "task"] if boards else ["asset"], nest=["epic", "asset"], views=["table", "list", "grid", "board"], choose=["status", "source", *asked], picked=not_done, sort="-at"),
-            *([tab("team", "Team", "people", "work", kinds=["member"], nest=["lead", "assignee", "epic"], views=["table", "list"], choose=["status", "is"], groups=[], picked=not_done, sort="-at")] if team else []),
+            tab("work", "Work", "shapes", "work", kinds=["epic", "task"] if boards else ["asset"], nest=["records"], views=["table", "list", "grid", "board"], choose=["status", "source", *asked], picked=not_done, sort="-at"),
+            *([tab("team", "Team", "people", "work", kinds=["member"], nest=["records"], views=["table", "list"], choose=["status", "is"], groups=[], picked=not_done, sort="-at")] if team else []),
             tab("activity", "Activity", "clock", "activity", views=["timeline"], choose=["source", "kind"])]})
     if boards:
         done = [f"{b['id']}/{c['id']}" for b in boards for c in b["columns"] if c.get("done")]

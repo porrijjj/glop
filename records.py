@@ -356,9 +356,9 @@ def stage_records(prefix, rows):
     for r in rows:
         for g in r.get("detail", {}).get("stages", []):
             steps = [s for s in r["detail"]["steps"] if s["stage"] == g["id"]]
-            at = max((f["at"] for s in steps for f in s["live"] + s["files"] + s["attachments"] if "at" in f), default=None)
+            at, picture = max((f["at"] for s in steps for f in s["live"] + s["files"] + s["attachments"] if "at" in f), default=None), cover(f for s in steps for f in s["live"] + s["files"])
             out.append({"id": f"{r['id']}/{g['id']}", "kind": "stage", "name": g["name"], "properties": {}, "opens": f"{prefix}.assets/{r['id']}?step={g['id']}" if g["started"] else None,
-                        **({"status": stood(STATUSES, g["status"])} if "status" in g else {}), **({"at": at} if at else {})})
+                        **({"status": stood(STATUSES, g["status"])} if "status" in g else {}), **({"at": at} if at else {}), **({"cover": picture} if picture else {})})
     return out
 
 

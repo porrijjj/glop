@@ -4,7 +4,6 @@ from status import ROOT, looped, loops, read_json, shape
 KINDS = read_json(ROOT / "kinds.json")
 shape("kinds", KINDS)
 KIND = {k["id"]: k for k in KINDS["kinds"]}
-WAYS = [w["id"] for w in KINDS["parents"]]
 FIELDS = {}  # field: [(the way it nests, the child it is about)]
 for way in KINDS["parents"]:
     for child in way["children"]:

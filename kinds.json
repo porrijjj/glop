@@ -1,17 +1,17 @@
 {
   "format": 1,
   "kinds": [
-    {"id": "epic", "name": "Epic", "icon": "layers", "link": "tasks/ID"},
-    {"id": "task", "name": "Task", "icon": "task", "link": "tasks/ID"},
-    {"id": "asset", "name": "Asset", "icon": "shapes", "link": "AREA.assets/ID", "view": "list"},
-    {"id": "stage", "name": "Stage", "icon": "stage", "link": "AREA.stages/ID"},
-    {"id": "member", "name": "Member", "icon": "person", "link": "team/ID", "sorts": [
+    {"id": "epic", "name": "Epic", "icon": "layers", "picture": "cover", "link": "tasks/ID"},
+    {"id": "task", "name": "Task", "icon": "task", "picture": "cover", "link": "tasks/ID"},
+    {"id": "asset", "name": "Asset", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list"},
+    {"id": "stage", "name": "Stage", "icon": "stage", "picture": "cover", "link": "AREA.stages/ID"},
+    {"id": "member", "name": "Member", "icon": "person", "picture": "face", "link": "team/ID", "sorts": [
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}
     ]},
-    {"id": "validation", "name": "Validation", "icon": "check", "document": true},
-    {"id": "tool", "name": "Tool", "icon": "wrench", "document": true},
-    {"id": "event", "name": "Event", "icon": "clock"}
+    {"id": "validation", "name": "Validation", "icon": "check", "picture": "cover", "document": true},
+    {"id": "tool", "name": "Tool", "icon": "wrench", "picture": "cover", "document": true},
+    {"id": "event", "name": "Event", "icon": "clock", "picture": "cover"}
   ],
   "parents": [
     {"id": "epic", "parent": "epic", "progress": true, "children": [
@@ -28,5 +28,10 @@
       {"kind": "epic", "saved": "child", "as": "assignee"},
       {"kind": "task", "saved": "child", "as": "assignee"}
     ]}
+  ],
+  "sections": [
+    {"id": "work", "name": "Work", "kinds": ["epic", "task", "asset"], "nest": ["records"], "views": ["table", "grid"], "choose": ["status", "source", "assignee", "requested-by", "branch"], "sort": "-at"},
+    {"id": "members", "name": "Members", "kinds": ["member"], "nest": ["records"], "views": ["grid", "table"], "choose": ["status", "is"], "sort": "name"},
+    {"id": "mentions", "name": "Assets", "kinds": ["asset"], "from": "mentions", "views": ["grid", "table"], "choose": ["status", "source"], "sort": "-at"}
   ]
 }
