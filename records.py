@@ -24,7 +24,7 @@ COLORS = validator("team").schema["properties"]["team"]["items"]["properties"]["
 TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "in progress": "blue", "to do": "plain", "waiting": "faint", "done": "green"}
 INVALID = {"id": "invalid", "name": "Invalid", "tone": "invalid"}  # a record with a problem that hides its status
 # The same as INLINE and glop.text in the page's widgets.js, so both find the same files in a document.
-INLINE = re.compile(r"(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\(((?:https?://|#)[^\s)]+)\)")  # 5 is the path in ![what it shows](picture.png)
+INLINE = re.compile(r"""(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|!\[([^\]]*)\]\(([^)]+)\)|\[([^\[\]]+)\]\(([^)]+?)(?:\s+"[^"]*")?\)""")  # 5 is the path in ![what it shows](picture.png), and 7 where [words](notes.md) lead
 STARTS = re.compile(r"#{1,4} |\s*[-*] |\s*[0-9]+\. |>|```|\|")  # a line that ends the paragraph before it
 SHELF, ON_SHELF = re.compile(r"```\s*files\s*"), re.compile(r"\[[^\]]*\]\(([^)]+)\)")  # one [name](path) on each line
 
@@ -67,7 +67,7 @@ def files(shelf, folder, rows, info=None, said=None):
 
 
 def asked_for(text):
-    """The paths a document writes for the files among its words, and for those on its shelves. It goes line by line, the way the page draws them."""
+    """The paths a document writes for the files among its words, for those on its shelves and for those its links lead to. It goes line by line, the way the page draws them."""
     lines, words, shelves, i = text.replace("\r", "").split("\n"), [], [], 0
 
     def more(test):
@@ -90,20 +90,26 @@ def asked_for(text):
             words.append(first)
         else:
             words.append(" ".join([first, *more(lambda x: x.strip() and not STARTS.match(x))]))
-    return [m[5] for x in words for m in INLINE.finditer(x) if m[5]], shelves
+    found = [m for x in words for m in INLINE.finditer(x)]
+    return [m[5] for m in found if m[5]], shelves, [m[7] for m in found if m[7] and not re.match("https?://|#", m[7])]
 
 
 def with_pictures(rows):
-    """Give each Markdown document `shows`: the files it puts in its text or on a shelf in it, by the path written there.
+    """Give each Markdown document `shows`: the files it puts in its text or on a shelf in it, by the path written there. Its `links` say in the same way which place a link in it leads to.
 
     Only files listed beside it count, so a page never needs one that nobody listed. A path that leaves the folder, or another website, matches none.
     """
     beside = {posixpath.normpath(f["listed"]): dict(f) for f in rows if "link" not in f}  # copies, since two documents can show each other
     seen = {at: f for at, f in beside.items() if f["kind"] not in ("text", "file")}
+    places = {at: f["place"] for at, f in beside.items() if f["kind"] != "missing" and "place" in f}
     for doc in rows:
         if doc.get("markdown"):
-            home, (words, shelves) = posixpath.dirname(doc["listed"]), asked_for(doc["text"])
-            doc["shows"] = {w: own[at] for w, own in [*((w, beside) for w in shelves), *((w, seen) for w in words)] for p in (w, unquote(w)) if (at := posixpath.normpath(posixpath.join(home, p))) in own}
+            home, (words, shelves, links) = posixpath.dirname(doc["listed"]), asked_for(doc["text"])
+
+            def found(*asked):
+                return {w: own[at] for all, own in asked for w in all for p in (w, unquote(w), unquote(w.split("#")[0])) if (at := posixpath.normpath(posixpath.join(home, p))) in own}
+            doc["shows"] = found((shelves, beside), (words, seen))
+            doc["links"] = found((links, places))
     return rows
 
 
