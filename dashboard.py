@@ -25,8 +25,8 @@ from media import Shelf
 from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
 
 CORE = Path(__file__).resolve().parent
-APP = 15  # Raise this with every change to the page, because the newest copy runs the dashboard.
-FEED = 2  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
+APP = 16  # Raise this with every change to the page, because the newest copy runs the dashboard.
+FEED = 3  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "tasks", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
     r"""/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\.|[^)\\])*\)?|\\.""", re.S | re.I)
@@ -314,6 +314,7 @@ def publish_all(project, out, uses):
         install_app(out)
         known["page"] = {"core": CORE.as_posix(), "number": APP}
         join((p for p in used or () if p not in [Path(u).resolve() for u in uses]), listed=True)
+    shelf.homes |= {id: Path(row["folder"]) for id, row in known["extensions"].items()}
     for e in extensions.values():
         publish_extension(e, assets, project, out, shelf)
 
