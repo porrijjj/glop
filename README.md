@@ -113,7 +113,7 @@ The copied text names its asset, and `add` refuses comments meant for another on
 
 ## Tasks
 
-A project has one folder of **tasks**, with a `tasks.json` in it. That file says which statuses a task can have, in order, and which properties of your own. Every other JSON file in the folder is one **task** or one **epic**, a larger unit of work that groups tasks. Its `record_type` says which. See [tasks.schema.json](schema/tasks.schema.json) and [task.schema.json](schema/task.schema.json).
+A project has one folder of **tasks**, with a `tasks.json` in it. That file sets the statuses a task can have, in order, and any extra properties you add. Every other JSON file in the folder is one **task** or one **epic**, a larger unit of work that groups tasks. Its `record_type` says which. See [tasks.schema.json](schema/tasks.schema.json) and [task.schema.json](schema/task.schema.json).
 
 ~~~json
 {"format": 1,
@@ -124,7 +124,7 @@ A project has one folder of **tasks**, with a `tasks.json` in it. That file says
   {"id": "milestone", "name": "Milestone", "kind": "choice", "icon": "star", "choices": [{"id": "level-2", "name": "Level 2"}, {"id": "release", "name": "Release"}]}]}
 ~~~
 
-A property with `choices` shows them as pills, and its `icon` is what they and its filter have in common. One of the kind `share` holds a number from 0 to 1 and shows as a small bar, with its percent when you point at it. A second folder of tasks is not read, and the dashboard says where to move them. Finishing a task never approves an asset.
+A property with `choices` shows them as pills, and its `icon` is what they and its filter have in common. A `share` property holds a number from 0 to 1 and shows as a small bar, with the percentage when you point at it. A second folder of tasks is not read, and the dashboard says where to move them. Finishing a task never approves an asset.
 
 Every task says who asked for it in `requested_by`: a person, an area or an agent, using the name the project uses. It can also name its `branch`, and once open, its `pull_request`.
 
@@ -151,20 +151,22 @@ A task's `assignee` is the `id` of one of them and says who is working on it now
 | User | Direct reports | `manager` of the user |
 | User | Epics and tasks | `assignee` of the epic or task |
 
-Something can sit under several parents, such as an asset two epics list. Anything not in this table is shown as a problem on the record whose file says it. So is one that does not exist, or one that leads back to itself. A task names the assets it is about in `mentions`, and they do not sit under it.
+Something can sit under several parents, such as an asset two epics list. Anything not in this table is shown as a problem on the record whose file says it. So is a parent that does not exist, or a loop. A task names the assets it is about in `mentions`, and they do not sit under it.
 
 ### What is worked out
 
-Some properties nobody writes down. `calculated` in [record-types.json](record-types.json) says which record types have them and how each is worked out. After that they are properties like any other: a column, a fact in Properties, something to sort by, and, when they have a fixed list of choices, something to filter and group by.
+Some properties are worked out automatically, never written by hand. `calculated` in [record-types.json](record-types.json) says which record types have them and how each is worked out. After that they are properties like any other: a column, a fact in Properties, something to sort by, and, when they have a fixed list of choices, something to filter and group by.
 
 | Property | Of | Says |
 |---|---|---|
 | Record type | Everything | What it is, such as Epic, Task, Asset or User. For activity, what it is about |
-| Status | User | Working while at least one epic or task with their name is not done, Free otherwise |
+| Status | User | Working while at least one epic or task assigned to them is not done, Free otherwise |
 | Epic | Asset | The epics that list it |
 | Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset |
 | Open tasks | User, epic | How many of their tasks are not done |
 | Comments | Epic, task, asset | How many comments it has. A resolved one on a file no longer counts |
+
+### Task comments
 
 A task, and each comment on it, can list `files` in the same way: paths starting from the folder the task is in, or links to other websites.
 
@@ -204,7 +206,7 @@ There is nothing to set up. Each skill only knows itself, and `PROJECT/dashboard
 
 ### Arrange it
 
-With no setup, the Overview page comes first, with every asset and task of the project together. The project's name at the top left always leads back to it, or to the first page if your own layout has no Overview. Then each skill brings a page, and the Tasks page has a board with every task that is not done, those that are, and their activity. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
+With no setup, the Overview page comes first, showing all work, the team and activity. Then each skill brings a page, and the Tasks page has three tabs: Board for open tasks, Completed for finished ones, and Activity. The project's name at the top left always leads back to Overview, or to the first page if your own layout has no Overview. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
 
 ~~~json
 {"format": 1, "name": "My game", "pages": [
@@ -219,7 +221,7 @@ A page given by name, like `"tasks"` above, is one that a skill or the core supp
 
 A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when there is something to group them by, and only the timeline for activity. Assets start in the list and everything else in the grid. To offer fewer or start with another, name them in `views`, and the tab starts with the first.
 
-A **board** is nothing more than such a tab: it shows the tasks its `filter` asks for, grouped by status, and starts with the board view, like Release above. Make as many as you need. A task is on every board whose filter it matches.
+A **board** is just a tab like Release above: it shows the tasks its `filter` matches, grouped by status, starting in the board view. Make as many as you need. A task appears on every board whose filter it matches.
 
 What a tab shows comes about in the same four steps everywhere, also in a section of Details:
 
@@ -236,15 +238,15 @@ What a tab shows comes about in the same four steps everywhere, also in a sectio
 | `board` | Cards in columns, one for each group | Seeing where work stands |
 | `timeline` | What happened, day by day, newest first | Activity, and nothing else |
 
-`group` names the property a tab starts grouped by. The viewer can choose another, or none, and every view of the tab follows: the list, grid and table with a heading for each value, the board with columns. Filter and Group by always offer the same: every property with a fixed list of choices that the records of the tab differ in.
+`group` names the property a tab starts grouped by. The viewer can choose another, or none outside a board, and every view of the tab follows: headings in list, grid and table, and columns on a board. Filter and Group by offer the same properties: every choice property where the tab's records do not all have the same value.
 
 `nest` says what comes under that in the list and the table, in order: any further properties, then `records` for everything `record-types.json` puts under a record, such as the tasks of an epic. So `"group": "priority", "nest": ["assignee", "records"]` shows each priority, then each assignee inside it, and then whatever sits under each record. The viewer can change only `group`. A value that is a record, such as a user or an epic, appears as that record's row. The number beside a value says how many records have it. The grid and the board show only the first property.
 
 Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
 
-In the list and the table, a click on a name or its picture opens the record. A click anywhere else on the row opens or closes what is under it, or opens the record when nothing is. With Alt it also opens or closes everything under that, and with Shift and Alt everything in the view. The heading of a group works the same, and so do Enter and Space on its arrow.
+In the list and the table, a click on a name or its picture opens the record. A click anywhere else on the row opens or closes what is under it, or opens the record when nothing is. Alt+click opens or closes everything under that row, and Shift+Alt+click does it for everything in the view. Group headings work the same way, and Enter or Space works on the arrow.
 
-`filter` names any property, and `picked` ticks some choices when a tab opens for the first time, by the id of a choice or of one of its groups. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
+`filter` names any property, and `picked` ticks some choices when a tab opens for the first time, by the id of a choice or of one of its groups. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front to reverse the order. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
 
 | Data | What it holds |
 |---|---|

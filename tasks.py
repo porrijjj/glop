@@ -35,10 +35,10 @@ def confirm_task(shared, task):
     known = {p["id"]: p for p in shared.get("properties", [])}
     found = []
     if task["status"] not in [s["id"] for s in shared["statuses"]]:
-        found.append(f"tasks.json has no status named {task['status']}")
+        found.append(f"tasks.json has no status with ID {task['status']}")
     for k, v in task.get("properties", {}).items():
         if k not in known:
-            found.append(f"tasks.json has no property named {k}")
+            found.append(f"tasks.json has no property with ID {k}")
         elif not fits(known[k], v):
             found.append(f"{known[k]['name']}: {v!r} is not a valid {known[k]['kind']} value")
     found += info_problems([(task["name"], entry(f)) for f in task.get("files", [])], "task")

@@ -247,7 +247,7 @@ glop.fold = (key, now, inside, name, face) => {
     folds(e.currentTarget.closest(whole ? VIEW : '.group, .finding')).forEach(b => b.onfold?.(!now)); glop.draw();
   };
   const does = now ? 'close' : 'open';
-  return el('button', { type: 'button', class: 'plain fold', 'aria-expanded': String(now), 'aria-label': name, title: `${ALT}+click to ${does} everything under it\nShift+${ALT}+click to ${does} everything in the view`,
+  return el('button', { type: 'button', class: 'plain fold', 'aria-expanded': String(now), 'aria-label': name, title: `${ALT}+click to ${does} all under this\nShift+${ALT}+click to ${does} all in this view`,
     onfold: to => { if (typeof inside === 'function') return inside(to); glop.remember(key, { open: to }, true); if (!now) [inside].flat(9).flatMap(folds).forEach(b => b.onfold?.(to)); },
     onclick: e => turn(e, e.shiftKey), onkeydown: e => { if (e.altKey && (e.key === 'Enter' || e.code === 'Space')) { e.preventDefault(); turn(e, e.shiftKey); } } }, glop.icon('right'), face);
 };

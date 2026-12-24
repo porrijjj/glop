@@ -456,7 +456,7 @@ def project_collections(project, found, shelf, team=(), assets=()):
         else:
             notices += [f"Invalid task {k}: {t}" for k, t in tasks.items() if isinstance(t, Invalid)]
             if lost := sorted(d.name for d in (folder / "comments").glob("*") if d.is_dir() and d.name not in tasks):
-                notices.append(f"Comments without their task: {', '.join(lost)}. If a task got a new file name, rename its folder in comments too.")
+                notices.append(f"Comments without a task: {', '.join(lost)}. If a task file was renamed, rename its folder in comments too.")
 
     link, good = nesting.link, {k: t for k, t in tasks.items() if not isinstance(t, Invalid)}
     saved = [*((link(t["record_type"], k), t["record_type"], t["name"], t) for k, t in good.items()), *((link("user", m["id"]), "user", m["name"], m) for m in team)]
