@@ -160,7 +160,7 @@ def asset_record(area, asset, file, shelf, record_id):
     folder = file.parent
     shelf.look(folder / "comments.json")
     row = {"id": record_id, "name": str(asset.get("name") or folder.name), "properties": {}, "problems": []}
-    now, steps, notes, log = {}, None, [], []
+    now, steps, notes, unread, log = {}, None, [], False, []
     try:
         shape("asset", asset)
         now, row["problems"] = on_disk(asset, folder, shelf)
@@ -175,6 +175,7 @@ def asset_record(area, asset, file, shelf, record_id):
     try:
         notes = comments.read(file)
     except Invalid as e:
+        unread = True
         row["problems"] += str(e).splitlines()
     row["properties"]["comments"] = sum("resolved" not in c for c in notes)
     try:
@@ -219,7 +220,7 @@ def asset_record(area, asset, file, shelf, record_id):
         row["cover"] = picture
     if "about" in asset:
         row["about"] = asset["about"]
-    row["detail"] = {"file": file.as_posix(), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": notes,
+    row["detail"] = {"file": file.as_posix(), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": notes, **({"commentsUnknown": True} if unread else {}),
                      **({"fork": {**asset["fork"], "stageName": next(s["name"] for s in area["stages"] if s["id"] == asset["fork"]["stage"])}} if "fork" in asset else {}),
                      **({"data": asset["data"]} if "data" in asset else {})}
     return row, asset_events(area, asset, row, log, notes)

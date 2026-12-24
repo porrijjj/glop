@@ -7,16 +7,17 @@ const { el, icon } = glop;
 /* ---------- where they are kept ---------- */
 
 const drafts = () => glop.lasting.get('drafts', {});
-const arrived = (record, x) => { const c = record.detail.comments.find(c => c.id === x.id); return x.answer ? !c || [...(c.replies || []), c.resolved].some(r => r?.at === x.at) : !!c; };
+/* Nothing counts as arrived while the saved comments cannot be read, so what you wrote stays here until they can. */
+const arrived = (record, x) => { if (record.detail.commentsUnknown) return false; const c = record.detail.comments.find(c => c.id === x.id); return x.answer ? !c || [...(c.replies || []), c.resolved].some(r => r?.at === x.at) : !!c; };
 const unsent = link => { const f = glop.find(link); return f?.record.detail ? (drafts()[link] || []).filter(x => !arrived(f.record, x)) : []; };
 const keep = (link, rows) => { const all = drafts(); rows.length ? all[link] = rows : delete all[link]; glop.lasting.set('drafts', all); };
 const add_ = (link, row) => keep(link, [...unsent(link), row]);
 glop.unsent = () => Object.keys(drafts()).map(link => [link, unsent(link)]).filter(([, rows]) => rows.length);
 
 
-/* What the viewer needs to show and change the comments on one file of a step. `about` says whether a path is that file. Look dev passes its own, kept in memory. */
-glop.remarks = (link, record, step, about) => {
-  const all = unsent(link), rows = [...record.detail.comments, ...all.filter(x => !x.answer)].filter(c => c.step === step.id && about(c.file.path)).map(c => record.detail.comments.includes(c) ? c : { ...c, by: 'You', unsent: true, mine: true }).sort((a, b) => !!a.resolved - !!b.resolved), mine = all.filter(x => rows.some(c => c.id === x.id));
+/* What is needed to show and change some comments of an asset. `about` picks them, and `step` is the one a new comment is on. Look dev passes its own, kept in memory. */
+glop.remarks = (link, record, about, step) => {
+  const all = unsent(link), rows = [...record.detail.comments, ...all.filter(x => !x.answer)].filter(about).map(c => record.detail.comments.includes(c) ? c : { ...c, by: 'You', unsent: true, mine: true }).sort((a, b) => !!a.resolved - !!b.resolved), mine = all.filter(x => rows.some(c => c.id === x.id));
   return {
     rows: rows.map((c, i) => ({ ...c, n: i + 1, waiting: mine.filter(x => x.answer && x.id === c.id) })),
     add: row => add_(link, { id: 'c-' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), step: step.id, ...row }),
@@ -31,11 +32,15 @@ const MISSED = { '3d': 'Missed the model. Click on its surface.' };
 
 /* ---------- how they look ---------- */
 
+/* Comments with no file to be beside. Each says which file it was about, and can be answered or removed. */
+glop.loose = (notes, key) => notes.rows.length ? glop.talk(notes, {}, key, [], { shown: true, show() {} }).body() : null;
 /* Everything one file's viewer needs for its comments: its pins, what the hint says while you point, and what is beside it. `shown` says whether they are open there, and `show` opens them. */
 glop.talk = (notes, m, key, clips, { shown, show }) => {
   const at = 'say:' + key, say = glop.memory(at), set = (change, quiet) => glop.remember(at, change, quiet), now = () => new Date().toISOString();
   const here = c => c.file.path === m.listed, picking = shown && !!say.picking, focus = shown ? say.focus : null, spot = say.spot;
-  const quiet = { picking: false, missed: false }, rest = { ...quiet, focus: null, answering: null, answer: '' };
+  const quiet = { picking: false, missed: false }, rest = { ...quiet, focus: null, answering: null };
+  /* Each comment keeps the reply you are writing to it until you send or cancel it, and its box stays open. */
+  const reply = id => say.answers?.[id] || '', write = (id, text, open, quiet) => set({ answers: { ...say.answers, [id]: text }, answering: open ? id : null }, quiet);
   /* Leaving a new comment with nothing written lets go of its spot too. */
   const away = () => ({ ...rest, ...(say.text || '').trim() ? {} : { spot: null } });
   /* What you chose or pointed at is brought into view beside the file. */
@@ -44,7 +49,7 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
   const send = () => { const text = (say.text || '').trim(); if (!text) return; set({ ...rest, text: '', spot: null }, true); notes.add({ file: { path: m.listed, sha256: m.sha256 }, ...(spot ? { spot } : {}), at: now(), text }); };
   /* Enter sends, Shift and Enter starts a new line. */
   const keys = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } };
-  const box = (label, name, rows = 2, more) => el('textarea', { rows, 'aria-label': label, value: say[name] || '', onkeydown: keys, oninput: e => set({ [name]: e.target.value }, true), ...more });
+  const box = (label, value, write, more) => el('textarea', { rows: 2, 'aria-label': label, value, onkeydown: keys, oninput: e => write(e.target.value), ...more });
 
   /* The button that points at a spot. Once it holds one it says so, joined with an X that lets go of it. */
   const point = () => {
@@ -57,8 +62,8 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
     return el('div', {}, el('p', { class: 'soft' }, el('strong', {}, c.by), ' ', glop.time(c.at), c.spot ? ` · ${said(c.spot, clips)}` : null, !here(c) ? ` · ${c.file.path}` : old ? ' · earlier file' : null, c.unsent ? [' ', glop.status('Not sent', 'amber')] : null),
       glop.text(c.text), [...(c.replies || []), ...(c.resolved ? [{ ...c.resolved, done: true }] : [])].map(r => el('div', { class: 'reply' }, el('p', { class: 'soft' }, r.done ? icon('check') : null, el('strong', {}, r.by), r.done ? ' resolved this ' : ' ', glop.time(r.at)), glop.text(r.text))),
       (c.waiting || []).map(x => el('div', { class: 'reply' }, el('p', { class: 'soft' }, el('strong', {}, 'You'), x.answer === 'resolve' ? ' resolved this ' : x.answer === 'reopen' ? ' reopened this ' : ' ', glop.status('Not sent', 'amber')), glop.text(x.text))),
-      say.answering === c.id ? el('form', { class: 'say', onsubmit: e => { e.preventDefault(); const how = e.submitter?.value || 'reply', text = (say.answer || '').trim() || { resolve: 'Resolved.', reopen: 'Reopened.' }[how]; if (!text) return; set({ answering: null, answer: '' }, true); notes.answer({ id: c.id, answer: how, at: now(), text }); } },
-        box('Reply', 'answer'), el('div', { class: 'row' }, el('button', { value: 'reply' }, 'Reply'), c.resolved ? el('button', { value: 'reopen' }, 'Reopen') : el('button', { value: 'resolve' }, 'Resolve'), el('button', { type: 'button', class: 'plain', onclick: () => set({ answering: null }) }, 'Cancel')))
+      say.answering === c.id || reply(c.id).trim() ? el('form', { class: 'say', onsubmit: e => { e.preventDefault(); const how = e.submitter?.value || 'reply', text = reply(c.id).trim() || { resolve: 'Resolved.', reopen: 'Reopened.' }[how]; if (!text) return; write(c.id, '', false, true); notes.answer({ id: c.id, answer: how, at: now(), text }); } },
+        box('Reply', reply(c.id), text => write(c.id, text, true, true)), el('div', { class: 'row' }, el('button', { value: 'reply' }, 'Reply'), c.resolved ? el('button', { value: 'reopen' }, 'Reopen') : el('button', { value: 'resolve' }, 'Resolve'), el('button', { type: 'button', class: 'plain', onclick: () => write(c.id, '') }, 'Cancel')))
       : c.mine ? el('button', { type: 'button', class: 'link', onclick: () => { set(rest, true); notes.remove(c.id); } }, 'Remove') : el('button', { type: 'button', class: 'link', onclick: () => set({ answering: c.id }) }, 'Reply'));
   };
   const line = c => el('li', { key: c.id, class: 'comment' + (focus === c.id ? ' on' : '') },
@@ -76,7 +81,7 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
     },
     body: () => el('div', { class: 'remarks' },
       !m.sha256 ? null : el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(); } },
-        box(`Comment on ${spot ? said(spot, clips) : 'the whole file'}`, 'text', 2, { placeholder: `Comment on ${spot ? 'this spot' : 'the whole file'}` }),
+        box(`Comment on ${spot ? said(spot, clips) : 'the whole file'}`, say.text || '', text => set({ text }, true), { placeholder: `Comment on ${spot ? 'this spot' : 'the whole file'}` }),
         el('div', { class: 'row' }, HOW[m.kind] ? point() : null, el('span', { class: 'push' }), el('button', { class: 'main', 'aria-label': 'Add comment' }, 'Add'))),
       notes.unsent ? el('div', { class: 'send' }, el('span', {}, `${notes.unsent} not sent`), el('button', { type: 'button', onclick: notes.copy }, icon('copy'), 'Copy for agent')) : null,
       open.length ? el('ol', {}, open.map(line)) : el('p', { class: 'soft' }, 'No open comments.'),
