@@ -296,7 +296,7 @@ In the list and the table, a click on a row opens its record. Only the arrow ope
 | `AREA.assets`, `AREA.validations`, `AREA.tools` | What one skill publishes |
 | `tasks` | Every task and epic |
 | `team` | Every user |
-| `work` | Every epic, task and asset together. An asset has its `area`, by its id. Areas can use different ids for the same thing, so every other choice goes by its name in lowercase, as in `"status": "in review"` |
+| `work` | Every epic, task and asset together. An asset has its `area`, by its id. Areas can use different ids for the same thing, so every other choice goes by its name in lowercase, and a status by its name and status category, as in `"status": "in review/in-progress"` |
 | `activity`, `AREA.activity`, `tasks.activity` | All activity across the project, for one area, or for tasks. In `activity`, an event about an asset has its `area` |
 
 ### Extend it
