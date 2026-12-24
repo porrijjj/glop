@@ -252,11 +252,11 @@ function joinLogs() {
   records.sort((a, b) => a.at < b.at ? 1 : -1);
   return { name: 'Activity', properties: inOrder([...properties.values()]), records };
 }
-/* Every epic, task and asset as it is, with one set of properties. Areas can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. The status categories are the core's own and the same everywhere, so they keep their ids. A choice that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. */
+/* Every epic, task and asset as it is, with one set of properties. Areas can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. A status goes by its name and its status category, since one name can count as two things. The status categories are the core's own and the same everywhere, so they keep their ids. A choice that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. */
 function joinWork() {
-  const low = s => s.toLowerCase(), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), tasks = feeds.project?.collections.tasks;
+  const low = s => s.toLowerCase(), stands = s => low(`${s.name}/${s.category}`), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), tasks = feeds.project?.collections.tasks;
   const own = [...areas.map(([id, f]) => ({ data: `${id}.assets`, area: id, ...f.collections.assets })), ...tasks ? [{ data: 'tasks', ...tasks }] : []];
-  const goes = (p, c) => p.id === 'status-category' ? c.id : c.record || low(c.name);
+  const goes = (p, c) => p.id === 'status-category' ? c.id : p.id === 'status' ? stands(c) : c.record || low(c.name);
   const area = areaOf(areas), all = [area], same = p => all.find(o => o !== area && o.kind === p.kind && low(o.name) === low(p.name));
   for (const { properties } of own) {
     const types = properties.find(p => p.id === 'asset-type')?.choices || [];
@@ -275,7 +275,7 @@ function joinWork() {
       }
     }
   }
-  const records = own.flatMap(({ data, area, properties, records }) => records.map(r => ({ ...r, id: `${data}/${r.id}`, ...r.status ? { status: { ...r.status, id: low(r.status.name) } } : {},
+  const records = own.flatMap(({ data, area, properties, records }) => records.map(r => ({ ...r, id: `${data}/${r.id}`, ...r.status ? { status: { ...r.status, id: stands(r.status) } } : {},
     properties: { ...area ? { area } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(c => goes(p, c)) : r.properties[p.id]])) } })));
   const listed = which => [...new Set(own.flatMap(o => o.properties.filter(p => !which(o) || which(o).includes(p.id)).map(p => same(p).id)))];
   return { name: 'Work', joined: true, shows: listed(o => o.shows), properties: inOrder(all), records };

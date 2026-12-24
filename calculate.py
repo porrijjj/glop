@@ -29,13 +29,13 @@ class Feeds:
         self.under = {child: ways for feed in feeds.values() for child, ways in feed["under"].items()}
 
     def named_by(self, property):
-        """The records that have another one as this property: {link of that one: [their links]}."""
+        """The records with a status that have another one as this property: {link of that one: [their links]}. Without a status there is nothing to do or finish."""
         out = {}
         for name, c in self.collections.items():
             p = next((p for p in c["properties"] if p["id"] == property), {})
             leads = {k["id"]: k["record"] for k in p.get("choices", []) if "record" in k}
             for r in c["records"] if leads else ():
-                own = r["properties"].get(property, [])
+                own = r["properties"].get(property, []) if "status" in r else []
                 for v in own if isinstance(own, list) else [own]:
                     if v in leads:
                         out.setdefault(leads[v], []).append(f"{name}/{r['id']}")

@@ -248,11 +248,10 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
             log = activity.read(folder)
     except (Invalid, OSError) as e:
         row["problems"].append(f"Could not update activity log: {e}")
-    ended = {"canceled": {**canceled, "at": utc(canceled["at"])}} if canceled else {}
     if canceled:
         row["status"] = stood(STATUSES, "canceled")
     if not steps:
-        row["detail"] = {"comments": notes, **ended}
+        row["detail"] = {"comments": notes}
         return row, asset_events(area, now, row, log, notes)
 
     stages = stages_of(area, asset)
@@ -282,12 +281,12 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
     row["properties"] |= {"asset-type": asset["type"], **labeled(area, asset.get("tags", [])), "stage": about["id"]}
     if not canceled:
         row["status"] = stood(STATUSES, WORKFLOW[now_at]["asset"])
-    row["at"] = max([*(c["at"] for c in ended.values()), *(f["at"] for s in started for f in s["live"] + s["files"] + s["attachments"] if "at" in f)], default=None) or when(file.stat().st_mtime)
+    row["at"] = max([*([utc(canceled["at"])] if canceled else []), *(f["at"] for s in started for f in s["live"] + s["files"] + s["attachments"] if "at" in f)], default=None) or when(file.stat().st_mtime)
     if picture:
         row["cover"] = picture
     if "about" in asset:
         row["about"] = asset["about"]
-    row["detail"] = {"file": file.as_posix(), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": notes, **ended, **({"commentsUnknown": True} if unread else {}),
+    row["detail"] = {"file": file.as_posix(), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": notes, **({"commentsUnknown": True} if unread else {}),
                      **({"fork": {**asset["fork"], "stageName": next(s["name"] for s in area["stages"] if s["id"] == asset["fork"]["stage"])}} if "fork" in asset else {}),
                      **({"data": asset["data"]} if "data" in asset else {})}
     return row, asset_events(area, asset, row, log, notes)
@@ -331,8 +330,11 @@ def asset_events(area, asset, row, log, notes):
     if log:
         fork = asset.get("fork")
         out.append(event(row["id"], 0, log[0]["at"], f"Forked from {fork['origin']['name']}" if fork else "Asset added", "plan"))
+    last = max((n for n, r in enumerate(log) if r.get("of") == activity.CANCELED), default=None)
     for n, r, what in activity.moves(log):
         if r["of"] == activity.CANCELED:
+            if n == last and r["to"]:  # it still is, so its file says who, when and why, also when somebody corrected that
+                r = {**r, **asset.get("canceled", {})}
             out.append(event(row["id"], n, r["at"], "Canceled" if r["to"] else "Resumed", "moved", r.get("by"), r.get("why"), status=stood(STATUSES, "canceled") if r["to"] else None))
             continue
         step = step_name(area, asset, r["of"])
