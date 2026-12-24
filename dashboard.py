@@ -1,7 +1,4 @@
-"""Publish a project's dashboard: a page that opens from disk and keeps itself up to date.
-
-python dashboard.py PROJECT                         publish once
-python dashboard.py PROJECT --watch                 keep publishing as files change, until nothing has changed for two hours
+"""Publish a project's dashboard: a page that opens from disk and keeps itself up to date. glop.py is how people and agents run it.
 
 It shows every asset and task in the project. Arrange pages in PROJECT/dashboard.json, or leave that out.
 Several skills can share one dashboard. Whichever runs also updates the others, and finds installed ones whose assets are here.
@@ -215,7 +212,7 @@ def install_app(out):
 def confirm_ours(out, page):
     """Refuse to publish over anything else. Every dashboard has had its version.js from the start, and only glop writes one like it."""
     version = out / "version.js"
-    if page.is_file() and b"dashboard/app/glop.js" not in page.read_bytes():
+    if page.is_file() and find.OURS not in page.read_bytes():
         raise SystemExit(f"{page} is not a glop dashboard. Move or rename it before publishing.")
     if {p.name for p in out.glob("*")} - {"publishing"} and not (version.is_file() and version.read_bytes().startswith(b"glop.version(")):
         raise SystemExit(f"{out} already contains other files. Move or rename that folder before publishing.")
@@ -252,6 +249,7 @@ def publish_extension(e, assets, project, out, shelf):
         found |= added
     except (Exception, SystemExit) as problem:  # one extension's mistake must not take the dashboard down
         own.append(f"{e.name}: data.py failed ({type(problem).__name__}: {problem})")
+    own += [f"{e.name}: tool {t['id']} has no script at {t['script']}." for t in (e.area or {}).get("tools", []) if not shelf.look(e.folder / t["script"])]
     code = {}
     for p in e.code:
         try:
@@ -372,13 +370,15 @@ def publish_all(project, out, uses):
     return shelf.watched, notices
 
 
+def read_feeds(out, but=()):
+    """Every feed on a dashboard that this core can read, by who it is from, `but` those it is about to replace. The page says what to update for any other."""
+    rows = [json.loads(f"[{file.read_text('utf-8').strip().removeprefix('glop.feed(').removesuffix(')')}]") for file in sorted((out / "feeds").glob("*.js")) if file.stem not in but]
+    return {id: feed for id, feed in rows if feed.get("format") == FEED}
+
+
 def write_feeds(out, feeds):
     """Put the new feeds beside those other skills left here, and work out in all of them what takes several."""
-    for file in (out / "feeds").glob("*.js"):
-        if file.stem not in feeds:
-            _, found = json.loads(f"[{file.read_text('utf-8').strip().removeprefix('glop.feed(').removesuffix(')')}]")
-            if found.get("format") == FEED:  # the page says what to update for any other
-                feeds[file.stem] = found
+    feeds |= read_feeds(out, but=feeds)
     calculate(feeds)
     if "project" in feeds:
         feeds["project"]["pages"] = own_pages(feeds)
@@ -517,25 +517,17 @@ def watch(project, uses, idle=7200):
             next_walk = 0
 
 
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def own_skill():
+    """The skill this core is in, as a list. A core by itself is in none."""
+    return [CORE.parent] if (CORE.parent / "area.json").is_file() else []
+
+
+if __name__ == "__main__":  # only for the core of one skill asking that of another. People use glop.py
+    ap = argparse.ArgumentParser(description="Bring one skill's part of a dashboard in line with the project's files. To do it for all of them, use glop.py.")
     ap.add_argument("project", type=Path)
-    ap.add_argument("--use", type=Path, action="append", default=[], metavar="FOLDER", help="a skill or extension to show, this skill when left out")
-    ap.add_argument("--watch", action="store_true")
-    ap.add_argument("--report", action="store_true", help=argparse.SUPPRESS)  # one skill asking another to publish
+    ap.add_argument("--use", type=Path, action="append", default=[])
+    ap.add_argument("--report", action="store_true", required=True)
     args = ap.parse_args()
-    if not args.project.is_dir():
-        raise SystemExit(f"{args.project} is not a folder")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    uses = args.use or [p for p in [CORE.parent] if (p / "area.json").is_file()]
-    if args.report:
-        marks, found = publish(args.project, uses)
-        print(json.dumps({"watched": {p.as_posix(): m for p, m in marks.items()}, "notices": found}))
-        raise SystemExit
-    _, found = publish_everyone(args.project, uses)
-    print((args.project / "Dashboard.html").resolve(), *found, sep="\n", flush=True)
-    if args.watch:
-        try:
-            watch(args.project, uses)
-        except KeyboardInterrupt:
-            pass
+    marks, found = publish(args.project, args.use)
+    print(json.dumps({"watched": {p.as_posix(): m for p, m in marks.items()}, "notices": found}))
