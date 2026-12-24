@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Task or epic. kinds.json says what each can sit under and hold",
+  "title": "Task or epic. record-types.json says what each can sit under and hold",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "kind", "name", "status", "requested_by"],
+  "required": ["format", "record_type", "name", "status", "requested_by"],
   "dependentRequired": {"pull_request": ["branch"]},
   "properties": {
     "format": {"const": 4},
-    "kind": {"enum": ["epic", "task"]},
+    "record_type": {"enum": ["epic", "task"]},
     "name": {"$ref": "#/$defs/text"},
     "about": {"$ref": "#/$defs/text"},
     "status": {"description": "One of the statuses in tasks.json, set by hand.", "$ref": "#/$defs/id"},

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "kinds": [
+  "record_types": [
     {"id": "epic", "name": "Epic", "icon": "layers", "picture": "cover", "link": "tasks/ID"},
     {"id": "task", "name": "Task", "icon": "task", "picture": "cover", "link": "tasks/ID"},
     {"id": "asset", "name": "Asset", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list"},
@@ -14,19 +14,19 @@
   ],
   "parents": [
     {"id": "epic", "parent": "epic", "children": [
-      {"kind": "task", "saved": "child", "as": "epic"},
-      {"kind": "asset", "saved": "parent", "as": "assets"}
+      {"record_type": "task", "saved": "child", "as": "epic"},
+      {"record_type": "asset", "saved": "parent", "as": "assets"}
     ]},
     {"id": "manager", "parent": "user", "children": [
-      {"kind": "user", "saved": "child", "as": "manager"}
+      {"record_type": "user", "saved": "child", "as": "manager"}
     ]},
     {"id": "assignee", "parent": "user", "children": [
-      {"kind": "epic", "saved": "child", "as": "assignee"},
-      {"kind": "task", "saved": "child", "as": "assignee"}
+      {"record_type": "epic", "saved": "child", "as": "assignee"},
+      {"record_type": "task", "saved": "child", "as": "assignee"}
     ]}
   ],
   "calculated": [
-    {"id": "record-type", "name": "Record type", "kind": "choice", "names": true, "how": "kind"},
+    {"id": "record-type", "name": "Record type", "kind": "choice", "names": true, "how": "record-type"},
     {"id": "epic", "name": "Epic", "kind": "choice", "names": true, "how": "parents", "for": {"asset": "epic"}},
     {"id": "status", "name": "Status", "kind": "choice", "how": "busy", "for": {"user": "assignee"}, "choices": [
       {"id": "working", "name": "Working", "tone": "blue"},

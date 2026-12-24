@@ -51,8 +51,8 @@ function grouped(ctx, view) {
    A choice says which `types` it goes with, so choosing a type leaves only the tags and stages that do, and lets go of any other that was chosen. */
 glop.narrow = (ctx, shown, nests) => {
   const { key, tab, collection, rows } = ctx, mine = glop.memory(key), log = shown === 'timeline', { joined, shows, columns: wide = shows } = collection, group = !log && ORDER.includes(shown) ? grouped(ctx, shown) : { levels: [] };
-  /* Records of one kind go by its name, and a mix by that of the collection. */
-  const own = glop.once('kind:' + key, () => { const all = new Set(rows.map(r => glop.kind(r).name)); return all.size === 1 && [...all][0] || ''; }), a = own ? own.toLowerCase() : one(collection), things = !own && joined ? 'work' : many(a), hint = log ? 'Filter activity' : !own && joined ? 'Find work' : `Find ${/^(?!us)[aeiou]/.test(a) ? 'an' : 'a'} ${a}`;
+  /* Records of one type go by its name, and a mix by that of the collection. */
+  const own = glop.once('recordType:' + key, () => { const all = new Set(rows.map(r => glop.recordType(r).name)); return all.size === 1 && [...all][0] || ''; }), a = own ? own.toLowerCase() : one(collection), things = !own && joined ? 'work' : many(a), hint = log ? 'Filter activity' : !own && joined ? 'Find work' : `Find ${/^(?!us)[aeiou]/.test(a) ? 'an' : 'a'} ${a}`;
   const words = (mine.search || '').toLowerCase().split(/\s+/).filter(Boolean), texts = glop.once('texts:' + key, () => new Map());
   const said = r => { if (!texts.has(r)) texts.set(r, [r.name, r.about, ...collection.properties.filter(p => p.kind !== 'date').map(p => p.kind === 'choice' ? glop.chosen(p, r).map(c => c.name) : p.kind === 'link' ? glop.value(r, p.id)?.name : glop.value(r, p.id))].join(' ').toLowerCase()); return texts.get(r); };
   /* What is picked now: your own choice, or what the tab starts with until you make one. */
@@ -107,7 +107,7 @@ const ORDER = ['list', 'grid', 'table', 'board'];
 glop.offered = (tab, key) => {
   const { views, data } = tab, found = data && glop.pick(tab), at = id => ORDER.indexOf(id) + 1 || ORDER.length + 1;
   if (views) return { all: views.toSorted((a, b) => at(a) - at(b)), first: views[0] };
-  return { all: ORDER.filter(id => id !== 'board' || found?.collection.properties.some(p => p.kind === 'choice')), first: glop.kind(found?.rows[0]).view || 'grid' };
+  return { all: ORDER.filter(id => id !== 'board' || found?.collection.properties.some(p => p.kind === 'choice')), first: glop.recordType(found?.rows[0]).view || 'grid' };
 };
 add.view('grid', ctx => {
   const { key, rows, levels: [by] } = ctx, cards = rows => el('div', { class: 'cards' }, rows.map(r => glop.card(ctx, r)));
@@ -189,7 +189,7 @@ glop.facts = ({ name, collection, record: r }, at) => {
   const rows = [...all, ['Created', r.created && glop.time(r.created, 'full')], ['Updated', r.at && glop.time(r.at, 'full')]].filter(([, v]) => v != null && v !== '');
   return rows.length ? el('dl', { class: 'sheet' }, rows.map(([name, value, id = name]) => el('div', { key: id }, el('dt', {}, name), el('dd', {}, value)))) : null;
 };
-/* The records that belong to one, in the sections kinds.json has for them: those that have it as a property, or those it mentions. Each is a tab like any other, with those records. What you look for is about this record, and the view, the grouping and the order are one choice for that section everywhere. */
+/* The records that belong to one, in the sections record-types.json has for them: those that have it as a property, or those it mentions. Each is a tab like any other, with those records. What you look for is about this record, and the view, the grouping and the order are one choice for that section everywhere. */
 const belongs = ({ record, link }) => glop.sections().map(s => {
   const collection = glop.collection(s.data), by = collection?.properties.filter(p => s.by?.includes(p.id)), rows = s.from ? (record[s.from] || []).map(l => glop.records(s.data).get(l)).filter(Boolean) : collection?.records.filter(r => by.some(p => glop.chosen(p, r).some(c => c.record === link)));
   return !rows?.length ? null : glop.section(s.name, null, glop.tab(s, `${link}/${s.id}`, { collection, rows }, 'section/' + s.id));
@@ -197,7 +197,7 @@ const belongs = ({ record, link }) => glop.sections().map(s => {
 
 /* Details, one section for each thing the record has. A tool or a validation is a document: its words, then what its files say and show, as part of the text. Those a Markdown file already shows do not come again. */
 function plain(found, at) {
-  const { collection, record, link, name } = found, files = record.files || [], explains = glop.kind(record).document, documents = explains ? files.filter(f => f.markdown) : [], drawn = documents.flatMap(d => Object.values(d.shows || {})).map(f => f.listed), others = files.filter(f => !documents.includes(f) && !drawn.includes(f.listed));
+  const { collection, record, link, name } = found, files = record.files || [], explains = glop.recordType(record).document, documents = explains ? files.filter(f => f.markdown) : [], drawn = documents.flatMap(d => Object.values(d.shows || {})).map(f => f.listed), others = files.filter(f => !documents.includes(f) && !drawn.includes(f.listed));
   const journal = record.detail?.file && !record.detail.steps ? glop.journal(link, collection, record) : null, events = journal?.events || record.activity, attached = (record.detail?.steps || []).flatMap(s => s.attachments);
   return [glop.section('Problems', null, glop.problems(record.problems)),
     glop.section('Description', null, record.about ? glop.text(record.about) : null, documents.map((d, i) => glop.words(d, `${link}:${i}`)),

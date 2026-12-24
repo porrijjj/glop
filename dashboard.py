@@ -28,7 +28,7 @@ from status import Invalid, confirm_area, confirm_format, read_json, shape, vali
 from tasks import read_team
 
 CORE = Path(__file__).resolve().parent
-APP = 22  # Raise this with every change to the page, because the newest copy runs the dashboard.
+APP = 23  # Raise this with every change to the page, because the newest copy runs the dashboard.
 FEED = 5  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "overview", "work", "tasks", "team", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
@@ -108,8 +108,8 @@ class Extension:
             except Invalid as e:
                 raise Invalid(f"{name}: {e}") from None
             for r in c["records"]:
-                if "kind" in r and r["kind"] not in nesting.KIND and not r["kind"].startswith(f"{self.id}-"):
-                    raise Invalid(f"{name}: {r['kind']} is not a kind of record, so use one from kinds.json or start its name with {self.id}-.")
+                if "record_type" in r and r["record_type"] not in nesting.RECORD_TYPES and not r["record_type"].startswith(f"{self.id}-"):
+                    raise Invalid(f"{name}: {r['record_type']} is not a record type, so use one from record-types.json or start its name with {self.id}-.")
         json.dumps(found)  # refuses anything a page cannot load
         return found
 
@@ -387,7 +387,7 @@ def project_feed(layout, project, shelf, tasks, lost, named, notices):
     notices += more
     assets = len(named) > sum(map(len, lost.values()))  # whether any is shown
     return {"format": FEED, "name": layout.get("name") or project.name, "layout": layout.get("pages"), "pages": own_pages(statuses, assets, team),
-            "kinds": nesting.KINDS, "collections": collections, "under": under, "notices": notices}
+            "record_types": nesting.DEFINED, "collections": collections, "under": under, "notices": notices}
 
 
 def others(project, uses):

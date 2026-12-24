@@ -113,7 +113,7 @@ The copied text names its asset, and `add` refuses comments meant for another on
 
 ## Tasks
 
-A project has one folder of **tasks**, with a `tasks.json` in it. That file says which statuses a task can have, in order, and which properties of your own. Every other JSON file in the folder is one **task** or one **epic**, a larger unit of work that groups tasks. Its `kind` says which. See [tasks.schema.json](schema/tasks.schema.json) and [task.schema.json](schema/task.schema.json).
+A project has one folder of **tasks**, with a `tasks.json` in it. That file says which statuses a task can have, in order, and which properties of your own. Every other JSON file in the folder is one **task** or one **epic**, a larger unit of work that groups tasks. Its `record_type` says which. See [tasks.schema.json](schema/tasks.schema.json) and [task.schema.json](schema/task.schema.json).
 
 ~~~json
 {"format": 1,
@@ -142,7 +142,7 @@ A task's `assignee` is the `id` of one of them and says who is working on it now
 
 ### What sits under what
 
-[kinds.json](kinds.json) lists every kind of record, and which one can be the **parent** of which:
+[record-types.json](record-types.json) lists every record type, and which one can be the **parent** of which:
 
 | Parent | Holds | Written in |
 |---|---|---|
@@ -155,7 +155,7 @@ Something can sit under several parents, such as an asset two epics list. Anythi
 
 ### What is worked out
 
-Some properties nobody writes down. `calculated` in [kinds.json](kinds.json) says which kinds have them and how each is worked out. After that they are properties like any other: a column, a fact in Properties, something to sort by, and, when they have a fixed list of choices, something to filter and group by.
+Some properties nobody writes down. `calculated` in [record-types.json](record-types.json) says which record types have them and how each is worked out. After that they are properties like any other: a column, a fact in Properties, something to sort by, and, when they have a fixed list of choices, something to filter and group by.
 
 | Property | Of | Says |
 |---|---|---|
@@ -223,7 +223,7 @@ A **board** is nothing more than such a tab: it shows the tasks its `filter` ask
 
 What a tab shows comes about in the same four steps everywhere, also in a section of Details:
 
-1. **Gather**: every record of its `data`, only those of its `kinds` if it names any, that matches its `filter`, the search and each filter the viewer picked. A record has to match by itself. Nothing is there only because something under or above it is.
+1. **Gather**: every record of its `data`, only those of its `record_types` if it names any, that matches its `filter`, the search and each filter the viewer picked. A record has to match by itself. Nothing is there only because something under or above it is.
 2. **Group**: each record under its own value of one property, and those without a value under one heading at the end, such as No assignee.
 3. **Nest**: inside each group, a record sits under its nearest parent that is there too. One whose parent is not there stands on its own.
 4. **Count**: every record once.
@@ -238,7 +238,7 @@ What a tab shows comes about in the same four steps everywhere, also in a sectio
 
 `group` names the property a tab starts grouped by. The viewer can choose another, or none, and every view of the tab follows: the list, grid and table with a heading for each value, the board with columns. Filter and Group by always offer the same: every property with a fixed list of choices that the records of the tab differ in.
 
-`nest` says what comes under that in the list and the table, in order: any further properties, then `records` for everything `kinds.json` puts under a record, such as the tasks of an epic. So `"group": "priority", "nest": ["assignee", "records"]` shows each priority, then each assignee inside it, and then whatever sits under each record. The viewer can change only `group`. A value that is a record, such as a user or an epic, appears as that record's row. The number beside a value says how many records have it. The grid and the board show only the first property.
+`nest` says what comes under that in the list and the table, in order: any further properties, then `records` for everything `record-types.json` puts under a record, such as the tasks of an epic. So `"group": "priority", "nest": ["assignee", "records"]` shows each priority, then each assignee inside it, and then whatever sits under each record. The viewer can change only `group`. A value that is a record, such as a user or an epic, appears as that record's row. The number beside a value says how many records have it. The grid and the board show only the first property.
 
 Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
 

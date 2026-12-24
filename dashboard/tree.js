@@ -1,4 +1,4 @@
-/* What stands under what, and the rows of it. The list and the table draw the same rows, whether a property splits them or one record sits under another. No kind has a name in here: kinds.json says what sits under what, and a tab says which properties split its records before that. */
+/* What stands under what, and the rows of it. The list and the table draw the same rows, whether a property splits them or one record sits under another. No record type has a name in here: record-types.json says what sits under what, and a tab says which properties split its records before that. */
 glop.extend((add, glop) => {
 'use strict';
 const { el } = glop;

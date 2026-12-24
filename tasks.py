@@ -1,10 +1,10 @@
 """Read the tasks and epics of a project, and the team they are assigned to. One has the status someone gave it."""
 import re
 
-from nesting import KINDS
+from nesting import DEFINED
 from status import Invalid, entry, fits, info_problems, property_problems, read_json, shape, unique
 
-OWN = ("status", "assignee", "epic", "requested-by", "branch", "pull-request", "at", "created", *(c["id"] for c in KINDS["calculated"]))  # what every epic and task says besides the properties of its project
+OWN = ("status", "assignee", "epic", "requested-by", "branch", "pull-request", "at", "created", *(c["id"] for c in DEFINED["calculated"]))  # what every epic and task says besides the properties of its project
 
 
 def read_team(project):

@@ -312,7 +312,7 @@ glop.record = (link, name, heads) => { const r = glop.find(link)?.record; return
 glop.user = name => { const link = glop.once('users', () => new Map((glop.collection('team')?.records || []).map(r => [r.name.toLowerCase(), 'team/' + r.id]))).get(name?.toLowerCase()); return link ? glop.record(link) : name; };
 /* The picture of a user: two letters on their own color. Its shape says what they are, and a screen reader hears that and no letters. */
 glop.face = (r, big) => { const own = sort(r); return el('span', { class: `icon face ${r.face.color}${big ? ' big' : ''}`, role: 'img', 'aria-label': own.name }, draw('svg', { viewBox: '0 0 24 24' }, draw('rect', { width: 24, height: 24, rx: own.shape === 'circle' ? 12 : 6 }), draw('text', { x: 12, y: 15.2 }, r.face.letters))); };
-const sort = r => glop.kind(r).sorts?.find(s => [r.properties.is].flat().includes(s.id)) || {};
+const sort = r => glop.recordType(r).sorts?.find(s => [r.properties.is].flat().includes(s.id)) || {};
 /* A property whose value alone doesn't say what it is comes after its name, wherever no heading says that already. */
 glop.named = (def, record) => { const own = [glop.property(def, record)].flat().filter(Boolean); return own.length && (def.names || ['link', 'share'].includes(def.kind)) ? el('span', { class: 'fact' }, def.name, ' ', own) : own; };
 /* One property, shown the way its kind calls for. */
@@ -393,9 +393,9 @@ glop.progress = (collection, record) => {
 /* A record is drawn as a card, a list row or a table row. A list shows the open one beside it, and anywhere else it opens over the page. */
 /* A click on one thing that counts as a click on another, in a new tab if asked. */
 glop.through = (e, to, altKey = false) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
-/* What stands before the name of a record in a row, and in a heading that is a record. Its kind says in kinds.json what that is, and one that has none yet shows the icon of its kind. All take the same room, so names stand under each other. */
+/* What stands before the name of a record in a row, and in a heading that is a record. Its record type says in record-types.json what that is, and one that has none yet shows the icon of its record type. All take the same room, so names stand under each other. */
 const PICTURES = { face: r => r.face && glop.face(r), cover: r => r.cover && glop.cover(r.cover, 'tiny:' + r.id) };
-glop.picture = (r, inert) => { const { icon = 'shapes', name = '', picture = 'cover' } = glop.kind(r); return el('div', { class: 'tiny', inert }, PICTURES[picture](r) || el('span', { class: 'sign', title: name }, glop.icon(icon, name))); };
+glop.picture = (r, inert) => { const { icon = 'shapes', name = '', picture = 'cover' } = glop.recordType(r); return el('div', { class: 'tiny', inert }, PICTURES[picture](r) || el('span', { class: 'sign', title: name }, glop.icon(icon, name))); };
 const title = r => el('span', { class: 'name' }, el('span', {}, r.name), glop.marks(r));
 /* What a row of the list is beside: the open record, chosen in the address. */
 const beside = to => { const [on, more] = to.split('?'); return glop.address({ ...glop.place(), step: null, sub: null, ...Object.fromEntries(new URLSearchParams(more)), on }); };

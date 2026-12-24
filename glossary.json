@@ -85,9 +85,8 @@
   "calculated property": "A property worked out from other records or files, never written by hand, such as Progress or Open tasks. It is used like any other property.",
   "record type": "Whether a record is an epic, task, asset or user. An event has the record type of what it is about.",
   "slot": "A named place in a view where an extension can add a widget.",
-  "collection": "A group of records of one kind, such as assets or tasks.",
+  "collection": "A group of records that belong together, such as assets or tasks.",
   "record": "One thing in a collection, such as an asset, task, validation or tool. A view draws each record as a card, a list row or a table row.",
-  "kind": "What sort of record something is, such as an epic, task, asset or user. Different from an asset type, which an area defines.",
   "parent": "A record that another record sits under in a list or table when both are there, such as an epic above its tasks or a manager above their direct reports. Different from a fork's origin, which stays a separate asset.",
   "layout": "The file that arranges pages and tabs on the dashboard.",
   "extension": "A folder that adds data, a layout or code to the dashboard. Every skill can be one."
