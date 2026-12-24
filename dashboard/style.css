@@ -5,12 +5,12 @@
   /* Spacing: the room inside things and between them. */
   --space-1: 4px; /* Inside a line of text, and between what belongs together */
   --space-2: 8px; /* Between an icon and its words, and in a row or a menu */
-  --space-3: 12px; /* Inside a bar, a card or a box, and between small blocks */
-  --space-4: 16px; /* From the edge of the page to what is on it, and between blocks */
+  --space-3: 12px; /* Inside a bar, card or box, and between small groups */
+  --space-4: 16px; /* From the edge of the page to its content, and between groups */
   --space-5: 24px; /* Between cards side by side, and above and below a section */
   --space-6: 32px; /* Below the last thing on a page, and between days */
   /* Corners: how round they are. */
-  --corner-1: 4px; /* A label, a small picture or a frame on a file */
+  --corner-1: 4px; /* A pill, a label, a small picture or a frame on a file */
   --corner-2: 6px; /* A button, a field, a row or a notice */
   --corner-3: 10px; /* A card, a menu, a popup or a file */
   --corner-full: 999px; /* A pin, a dot or the end of a bar */
@@ -19,7 +19,7 @@
   --text-2: 13px; /* Buttons, tabs, rows and cards */
   --text-3: 14px; /* Everything not named here, such as comments and notices */
   --text-4: 16px; /* Titles, headings and documents */
-  --weight-1: 400; /* Words */
+  --weight-1: 400; /* Body text */
   --weight-2: 600; /* Names, buttons, tabs and statuses */
   --weight-3: 700; /* Headings */
   --leading-1: 1.3; /* Titles */
@@ -30,28 +30,28 @@
   /* Icons: how wide and high they are. */
   --icon-1: 12px; /* Arrows that open something */
   --icon-2: 16px; /* Beside words and in buttons */
-  --icon-3: 20px; /* The picture of a user beside their name, and the icon of a type in a title */
-  --icon-4: 28px; /* In the place of a picture, at the start of a row */
+  --icon-3: 20px; /* A user's picture beside their name, and a type icon in a title */
+  --icon-4: 28px; /* In place of a thumbnail at the start of a row */
   /* Heights: how high buttons, fields and rows are. */
   --control-1: 24px; /* A small button inside something else */
   --control-2: 32px; /* A button or a field */
   --control-3: 40px; /* A row of tabs, or a heading you can press */
-  --row: 36px; /* A row in the list, and the head of a table */
+  --row: 36px; /* A list row and a table header */
   --title: 44px; /* The row of a title */
   /* Lines: how thick they are. */
   --hair: 1px; /* Every edge, and the line between two things */
   --thick: 2px; /* The open tab, a quote, a pin's edge and the keyboard's ring */
-  --strip: 4px; /* A bar that shows how far something is */
+  --strip: 4px; /* A progress bar */
   /* Widths and small shapes: sizes of things that stand in more than one place. */
   --reading: 960px; /* What you read from top to bottom */
   --column: 640px; /* A document */
   --menu: 190px; /* The narrowest menu */
-  --thumb: 36px; /* A picture at the start of a row */
+  --thumb: 36px; /* A thumbnail at the start of a row */
   --arrow: 20px; /* The place of an arrow before a row, and one step in under it */
   --dot: 8px; /* The dot of a status */
   --fade: 56px; /* The end of a row of tabs that goes on */
   --tall: 68vh; /* The tallest a file gets on a page */
-  --initials: 11px; /* The letters in the picture of a user, in a drawing 24 high */
+  --initials: 11px; /* Letters in a user's picture */
   --initials-calm: 8.6px; /* The same where the picture stands alone */
   --initials-snug: -.4px; /* How close they stand beside a name */
   --below-name: calc(2 * var(--space-2) + var(--control-1)); /* What starts under the name on a file */
@@ -62,7 +62,7 @@
   /* Surfaces and lines: what everything stands on. */
   --page: light-dark(#fff, #18191a); /* The page */
   --raised: light-dark(#fff, #1f2122); /* Cards, buttons and menus */
-  --sunk: light-dark(#f6f6f4, #27292b); /* A button you point at, a notice and the ground of a file */
+  --sunk: light-dark(#f6f6f4, #27292b); /* A button you point at, a notice and behind a file */
   --quiet: light-dark(#f6f6f4, #1f2122); /* The list beside a record */
   --deep: light-dark(#e6e9ed, #303336); /* Behind a picture, and what is chosen */
   --line: light-dark(#e8e7e4, #35383b); /* Edges and lines */
@@ -73,7 +73,7 @@
   --ink: light-dark(#2c2c29, #e9e9e6); /* Names and most text */
   --soft: light-dark(#73736e, #a2a4a6); /* Small facts and hints */
   --firm: light-dark(#575953, #b9bbb7); /* Small facts on anything darker than the page, and the part of a slider that is filled */
-  --dimmed: color-mix(in srgb, var(--soft) 55%, transparent); /* A stage nobody has started */
+  --dimmed: color-mix(in srgb, var(--soft) 55%, transparent); /* A stage with nothing to open yet */
   /* Pointing and choosing: what answers the mouse and the keyboard. */
   --focus: #4380c2; /* The keyboard's ring */
   --point: color-mix(in srgb, var(--soft) 12%, transparent); /* A row or an arrow you point at */
@@ -127,12 +127,12 @@
   --mark: #ffc53d; /* The chosen pin, frame or moment */
   --mark-wash: #ffc53d47; /* The chosen stretch of a sound */
   --stretch: color-mix(in srgb, var(--blue) 28%, transparent); /* Any other stretch */
-  --stage-ink: #4d555c; /* The icon on a model that loads */
-  /* Models: how they are drawn when it isn't in their own materials. */
+  --stage-ink: #4d555c; /* The icon while a model loads */
+  /* Models: how they are drawn without their own materials. */
   --clay: #d9c8b2; /* Clay */
   --outline: #1c2530; /* Silhouette and Wireframe */
-  --floor-dark: #66707a; /* The grid on a light ground */
-  --floor-light: #c3ccd4; /* The grid on a dark ground */
+  --floor-dark: #66707a; /* The grid on a light background */
+  --floor-light: #c3ccd4; /* The grid on a dark background */
   --object-1: #6588b3; /* Object colors, one after the other */
   --object-2: #d59863;
   --object-3: #589d8f;
