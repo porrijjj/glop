@@ -15,7 +15,7 @@ import nesting
 import task_comments
 from disk import when
 from info import Info, fact, updated
-from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, looped, loops, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, validator, with_missing, worst
+from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, looped, loops, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, validator, with_missing, worst, without_links
 from tasks import read_tasks
 
 COLORS = validator("team").schema["properties"]["team"]["items"]["properties"]["color"]["enum"]
@@ -132,7 +132,7 @@ def on_disk(asset, folder, shelf):
     """The asset as its files are now, so an edit after submission counts as a change. Also names those where only Git changed the line endings."""
     now, found = copy.deepcopy(asset), []
     for s in now["steps"]:
-        for f in handed_in(s):
+        for f in without_links(handed_in(s)):
             path = folder / f["path"]
             if path.is_file():
                 recorded, f["sha256"] = f["sha256"], shelf.digest(path)
@@ -143,7 +143,7 @@ def on_disk(asset, folder, shelf):
 
 def changed(shelf, asset, file):
     """When the asset or any file it lists last changed."""
-    marks = [shelf.look(p) for p in [file, *(file.parent / f["path"] for s in asset["steps"] for f in handed_in(s))]]
+    marks = [shelf.look(p) for p in [file, *(file.parent / f["path"] for s in asset["steps"] for f in without_links(handed_in(s)))]]
     return max((m[0] for m in marks if m), default=0) / 1e9
 
 
@@ -247,7 +247,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
 
     stages = stages_of(area, asset)
     order = [s["id"] for s in stages]
-    own, info, handed = {f["path"]: f for s in asset["steps"] for f in handed_in(s)}, Info([f for _, f in listed(asset)], area.get("file_properties", [])), activity.handed_in(log)
+    own, info, handed = {f["path"]: f for s in asset["steps"] for f in without_links(handed_in(s))}, Info([f for _, f in listed(asset)], area.get("file_properties", [])), activity.handed_in(log)
     detail, show = [], partial(files, shelf, folder, info=info)
     for s in now["steps"]:
         k, rules = key(s), validations_for(area, asset, s)

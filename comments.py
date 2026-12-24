@@ -17,7 +17,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from disk import alone, when, write
-from status import Invalid, digest, handed_in, key, read_json, shape, status, unique
+from status import Invalid, digest, handed_in, key, read_json, shape, status, unique, without_links
 
 AREA = Path(__file__).resolve().parent.parent / "area.json"  # of the skill this core is in
 ANSWERS = ("reply", "resolve", "reopen")
@@ -85,7 +85,7 @@ def standing(asset_file, step):
         if area["id"] != asset["area"]:
             return None
         for s in asset["steps"]:
-            for f in handed_in(s):
+            for f in without_links(handed_in(s)):
                 if (path := Path(asset_file).parent / f["path"]).is_file():
                     f["sha256"] = digest(path)
         return status(area, asset)[step]["status"]

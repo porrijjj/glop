@@ -27,6 +27,7 @@
         "type": "object", "additionalProperties": false, "required": ["id", "name", "goal", "done", "holds"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
+          "links": {"type": "boolean", "description": "Whether a step here can hand in links to other websites. Only for stages that hold several files. Off if omitted."},
           "goal": {"$ref": "#/$defs/text"}, "done": {"$ref": "#/$defs/text"},
           "holds": {"enum": ["one", "several"], "description": "Whether a step here hands in one main file or several."},
           "requires": {"description": "The tag groups an asset needs a tag of before this stage can be approved. A type that none of a group's tags support is not asked.", "$ref": "#/$defs/ids"}
