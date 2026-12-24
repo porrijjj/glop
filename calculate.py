@@ -1,5 +1,5 @@
 """Work out the properties types.json calls calculated. It takes every feed of a dashboard together: an epic has tasks from one and assets from others."""
-from nesting import DEFINED, TYPES
+from nesting import DEFINED, TYPES, link
 
 CALCULATED = DEFINED["calculated"]
 LEADS = {w["id"]: w["parent"] for w in DEFINED["parents"]}  # what others sit under, by the way they do
@@ -41,6 +41,15 @@ class Feeds:
                         out.setdefault(leads[v], []).append(f"{name}/{r['id']}")
         return out
 
+    def last(self):
+        """The newest entry of each user, by ID, that says what they ran in."""
+        out = {}
+        for e in (e for r in self.records.values() for e in r.get("activity", [])):
+            who = e["properties"]
+            if who.keys() & {"app", "ai"} and e["at"] > out.get(who["by"], {"at": ""})["at"]:
+                out[who["by"]] = e
+        return {by: e["properties"] for by, e in out.items()}
+
     def type(self, r):
         """What a record is. One that only tells about others goes by the first of them."""
         field = TYPES.get(r.get("type"), {}).get("about")
@@ -57,6 +66,17 @@ def calculate(feeds):
             if not rows:
                 continue
             choices = [{"id": t["id"], "name": t["name"]} for t in TYPES.values()] if how == "type" else p.get("choices", [])
+            if how == "who":
+                last, found = all.last(), {}
+                for r in rows:
+                    own = r["properties"]
+                    if r["type"] == "user":  # an entry says it itself
+                        own.pop(id, None)
+                        own |= {id: last[r["id"]][id]} if id in last.get(r["id"], {}) else {}
+                    if id in own:
+                        at = link("user", own[id])
+                        found[own[id]] = {"id": own[id], "name": all.records[at]["name"], "record": at} if id == "by" and at in all.records else {"id": own[id], "name": own[id]}
+                choices, rows = sorted(found.values(), key=lambda c: (c["name"].casefold(), c["id"])), []
             for r in rows:
                 at, own = f"{name}/{r['id']}", r["properties"]
                 own.pop(id, None)

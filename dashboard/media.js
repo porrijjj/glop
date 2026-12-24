@@ -818,7 +818,7 @@ const NOT = 'Not recorded', LACKING = { author: 'Author', license: 'License', so
 const away = (link, words) => /^https?:/.test(link) ? el('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, words) : words;
 const host = link => { try { return new URL(link).host; } catch { return link; } }, site = link => host(link).replace(/^www\./, '');
 const pairs = rows => el('dl', {}, rows.filter(([, v]) => v != null && v !== '').map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v))));
-const FACTS = { 'file-type': f => glop.pill(TYPES[f.value] || f.value, f.name, f.icon), choice: f => glop.pill(f.value, f.name, f.icon), bytes: f => glop.size(f.value), time: f => glop.time(f.value, 'full'), date: f => glop.time(f.value + 'T00:00', 'date'), number: f => f.value.toLocaleString() };
+const FACTS = { 'file-type': f => glop.pill(TYPES[f.value] || f.value, f.name, f.icon), choice: f => glop.pill(f.value, f.name, f.icon), bytes: f => glop.size(f.value), time: f => glop.time(f.value, 'full'), user: f => glop.user(f.value), date: f => glop.time(f.value + 'T00:00', 'date'), number: f => f.value.toLocaleString() };
 const origin = e => {
   const terms = e.license, copy = terms?.copy;
   return el('section', {}, el('h5', {}, e.link ? away(e.link, e.name) : e.name), e.from ? el('p', { class: 'soft' }, `From ${e.from.join(', ')}`) : null, pairs([

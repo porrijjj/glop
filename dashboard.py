@@ -27,7 +27,7 @@ from tasks import read_team
 
 CORE = Path(__file__).resolve().parent
 APP = 39  # Raise this with every change to the page, because the newest copy runs the dashboard.
-FEED = 6  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
+FEED = 7  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "overview", "work", "tasks", "team", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
     r"""/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\.|[^)\\])*\)?|\\.""", re.S | re.I)
@@ -219,18 +219,22 @@ def confirm_ours(out, page):
         raise SystemExit(f"{out} already contains other files. Move or rename that folder first.")
 
 
+def paused(project):
+    """While this is held nobody syncs here, so a change and what the log says about it go in together. Every core has to use the same name, or two could write at once."""
+    return alone(project / "dashboard" / "publishing")
+
+
 def sync(project, uses=()):
     """Write whatever changed. Return (what to watch, notices)."""
     project = Path(project).resolve()
     out, page = project / "dashboard", project / "Dashboard.html"
-    lock = out / "publishing"  # every core has to use the same name, or two could write at once
     try:
         confirm_ours(out, page)
     except (SystemExit, OSError):
-        if not lock.is_file():  # nobody is syncing here right now, so leave everything as it was
+        if not (out / "publishing").is_file():  # nobody is syncing here right now, so leave everything as it was
             raise
     out.mkdir(exist_ok=True)
-    with alone(lock):  # several skills may sync here at once
+    with paused(project):  # several skills may sync here at once
         confirm_ours(out, page)
         if not (out / "version.js").is_file():
             write(out / "version.js", script("version", {"at": when(), "app": "", "feeds": {}, "code": {}}))

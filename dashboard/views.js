@@ -182,31 +182,32 @@ glop.section = (title, beside, ...inside) => {
   const own = inside.flat(9).filter(Boolean);
   return own.length ? el('section', { key: 'section:' + title, class: 'section' }, el('header', {}, el('h3', {}, title), beside), el('div', { class: 'within' }, own)) : null;
 };
-/* Everything known about a record, each fact under its name, with the dates last. Where it stands is beside Activity, so it comes here only for one that has none. A fork says where it began. */
-glop.facts = ({ name, collection, record: r }, at) => {
-  const { fork } = glop.staged(r) || {}, all = glop.tells(collection).filter(p => !(p.id === 'status' && r.activity)).map(p => [p.name, columnOf(p).show(r), p.id, p.kind === 'date-time']);
+/* Everything known about a record, each fact under its name, with the dates last. Where it stands comes here only when `stands` says that it isn't beside Activity. A fork says where it began. */
+glop.facts = ({ name, collection, record: r }, at, stands) => {
+  const { fork } = glop.staged(r) || {}, all = glop.tells(collection).filter(p => p.id !== 'status' || stands).map(p => [p.name, columnOf(p).show(r), p.id, p.kind === 'date-time']);
   if (fork) all.push(['Forked from', [fork.origin.known ? glop.record(`${name}/${fork.origin.id}`, fork.origin.name, at.over ? null : at.to({ on: at.beside(fork.origin.id) })) : fork.origin.name, ` at ${fork.stageName}`]]);
   const rows = all.filter(([, v]) => v != null && v !== '').toSorted((a, b) => !!a[3] - !!b[3]);
   return rows.length ? el('dl', { class: 'sheet' }, rows.map(([name, value, id = name]) => el('div', { key: id }, el('dt', {}, name), el('dd', {}, value)))) : null;
 };
-/* The records that belong to one, in the sections types.json has for them: those that have it as a property, or those it mentions. One it mentions that the project does not have says so. Each is a tab like any other, which gathers from those records. What you look for is about this record, and the view, the grouping and the order are one choice for that section everywhere. */
-const belongs = ({ record, link }, { over }) => glop.sections().map(s => {
+/* The records that belong to one, in the sections types.json has for them: those that have it as a property, or those it mentions. One it mentions that the project does not have says so. Each is a tab like any other, which gathers from those records. What you look for is about this record, and the view, the grouping and the order are one choice for that section everywhere. `beside` goes on with their headings. */
+const belongs = ({ record, link }, { over }, sections, beside) => sections.map(s => {
   const collection = glop.collection(s.data), by = collection?.properties.filter(p => s.by?.includes(p.id)), told = s.from && record[s.from] || [], lost = told.filter(l => !glop.records(s.data).has(l)), own = s.from ? told.map(l => glop.records(s.data).get(l)).filter(Boolean) : collection?.records.filter(r => glop.records(s.data).get(link) !== r && by.some(p => glop.chosen(p, r).some(c => c.record === link))), found = own && glop.pick(s, own);
-  return glop.section(s.name, null, found?.rows.length ? glop.tab(s, `${over ? 'over:' : ''}${link}/${s.id}`, found, 'section/' + s.id) : null, lost.length ? el('div', { class: 'cards' }, lost.map(glop.lost)) : null);
+  return glop.section(s.name, beside, found?.rows.length ? glop.tab(s, `${over ? 'over:' : ''}${link}/${s.id}`, found, 'section/' + s.id) : null, lost.length ? el('div', { class: 'cards' }, lost.map(glop.lost)) : null);
 });
 
 /* Details, one section for each thing the record has. A tool or a validation is a document: its words, then what its files say and show, as part of the text. Those a Markdown file already shows do not come again. */
 function plain(found, at) {
   const { collection, record, link, name } = found, files = record.files || [], explains = glop.typeOf(record).document, documents = explains ? files.filter(f => f.markdown) : [], drawn = documents.flatMap(d => Object.values(d.shows || {})).map(f => f.listed), others = files.filter(f => !documents.includes(f) && !drawn.includes(f.listed));
   const journal = glop.typeOf(record).comments && record.detail ? glop.journal(link, record) : null, events = journal?.events || record.activity, attached = (glop.staged(record)?.steps || []).flatMap(s => s.attachments);
+  /* What happened comes last, for a user everything they did. Where the record stands is beside it. */
+  const [logs, records] = [true, false].map(log => glop.sections().filter(s => s.views.includes('timeline') === log)), stands = record.status ? el('div', { class: 'stands' }, glop.status(record.status.name, record.status)) : null;
+  const happened = (record.activity ? [glop.section('Activity', stands, journal?.top, events.length ? glop.timeline(events) : el('p', { class: 'soft' }, 'No activity yet.'))] : belongs(found, at, logs, stands)).filter(Boolean);
   return [glop.section('Problems', null, glop.problems(record.problems)),
     glop.section('Description', null, record.about ? glop.text(record.about) : null, documents.map((d, i) => glop.words(d, `${link}:${i}`)),
       !others.length ? null : explains ? el('div', { class: 'page' }, el('div', { class: 'text' }, others.map((f, i) => glop.inline(f, `${link}:own${i}`)))) : glop.shelf(others, link),
       attached.length ? glop.shelf(attached, 'attached:' + record.id) : null, glop.slot('detail', { data: name, collection, record })),
-    belongs(found, at),
-    glop.section('Properties', null, glop.facts(found, at)),
-    record.activity ? glop.section('Activity', record.status ? el('div', { class: 'stands' }, glop.status(record.status.name, record.status)) : null, journal?.top, events.length ? glop.timeline(events) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
-}
+    belongs(found, at, records),
+    glop.section('Properties', null, glop.facts(found, at, !happened.length)), happened];}
 
 /* ---------- an open asset ---------- */
 
@@ -362,7 +363,7 @@ function finding(key, { name, of, every, outcome, says, behind = [], instead }) 
     el('h4', {}, can ? glop.fold(key, open, more, name, name) : name, of ? el('span', { class: 'soft', title: every }, of) : null),
     open && instead ? null : el('div', { class: 'says' }, says ? glop.text(says) : null), open ? el('div', { class: 'more' }, more) : null);
 }
-const by = v => el('p', { class: 'quiet' }, 'Reviewed by ', glop.user(v.by), ` (${v.kind})`), shots = (all, key) => all.length ? glop.shelf(all, key) : null;
+const by = v => el('p', { class: 'quiet' }, 'Reviewed by ', glop.user(v.who), ` (${v.kind})`), shots = (all, key) => all.length ? glop.shelf(all, key) : null;
 const review = (s, key, of) => (v => finding(key, { name: 'Review', of, outcome: s.reviewed, says: v.finding, behind: [shots(v.evidence, key), by(v)] }))(s.report.review);
 /* A review that no longer counts says its own verdict. */
 const outdated = (v, key, of) => el('div', { class: 'result' }, el('p', { class: 'about' }, glop.status(...v.verdict === 'approved' ? ['Approved', 'green'] : ['Needs changes', 'red']), of ? el('span', { class: 'soft' }, of) : null), glop.text(v.finding), shots(v.evidence, key), by(v));

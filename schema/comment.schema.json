@@ -3,11 +3,11 @@
   "title": "Comment on a task, an epic or an asset, in a file of its own named after its ID: comments/TASK/ID.json in the folder of the tasks, or comments/ID.json beside asset.json. Written by glop.py",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "at", "by"],
+  "required": ["format", "at"],
   "properties": {
     "format": {"const": 2},
     "at": {"$ref": "#/$defs/time"},
-    "by": {"$ref": "#/$defs/text"},
+    "who": {"description": "Who wrote it.", "$ref": "who.schema.json"},
     "text": {"$ref": "#/$defs/text"},
     "status": {"description": "Where the record stood when this was written, or the step whose file it is about. Whatever writes the comment fills it in.", "type": "string", "pattern": "^[a-z0-9][a-z0-9 -]*$"},
     "files": {"description": "Files shown with it. Paths start from the folder the task or asset is in.", "$ref": "files.schema.json"},

@@ -48,6 +48,8 @@
           "cover": {"type": "object"},
           "files": {"type": "array", "items": {"type": "object"}},
           "results": {"description": "Only for the event of a review: what each validation the reviewer saw had found.", "type": "array", "items": {"type": "object", "required": ["name", "outcome", "finding", "evidence"]}},
+          "comment": {"description": "Only for the event of a comment: its ID. The next three are only for one too, and say the same as in comment.schema.json: which comment it answers, whether that resolved it, and what it is about.", "$ref": "#/$defs/text"},
+          "answers": {"$ref": "#/$defs/text"}, "resolved": {"type": "boolean"}, "on": {"type": "object"},
           "properties": {"description": "By property id. A choice can hold a list of them.", "type": "object"},
           "activity": {"type": "array", "items": {"type": "object"}},
           "mentions": {"description": "Other records it is about, as collection/record. They do not sit under it.", "type": "array", "items": {"type": "string"}},

@@ -68,7 +68,7 @@ def beside(home, given):
     return file.relative_to(home).as_posix()
 
 
-def hand_in(area, asset_file, step, files, by, attachments=(), note=None):
+def hand_in(area, asset_file, step, files, who, attachments=(), note=None):
     """Hand in these files in place of all that the step had. Returns whether anything changed, and what is no longer handed in.
 
     What was recorded about a file, such as where it came from, stays with it.
@@ -93,7 +93,7 @@ def hand_in(area, asset_file, step, files, by, attachments=(), note=None):
         still = [f for f in s.get("live", []) if listed_as(entry(f)) not in here]
         for k in ("maker", "note", "files", "attachments", "live", "report"):
             s.pop(k, None)
-        s.update(maker=by, **({"note": note} if note else {}), **new, **({"live": still} if still else {}))
+        s.update(maker=who, **({"note": note} if note else {}), **new, **({"live": still} if still else {}))
     asset, stands = changing(area, asset_file, change)
     return out["changed"], out["left"], asset, stands
 
@@ -162,8 +162,10 @@ def record(area, asset_file, step, seen, result, evidence=(), against=None):
         looked_at(area, asset, home, s, seen, revision)
         now = report_on(s, revision)
         old = next((r for r in now["results"] if about(r) == about(new)), None)
+        if old and {**old, "who": None} == {**new, "who": None}:  # found again, which is no news
+            return []
         now["results"] = [new if r is old else r for r in now["results"]] if old else [*now["results"], new]
-        if old not in (None, new) and new["validation"] in now.get("review", {}).get("validations", []):
+        if old and new["validation"] in now.get("review", {}).get("validations", []):
             del now["review"]
         s["report"] = now
         return copied

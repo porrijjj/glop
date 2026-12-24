@@ -8,7 +8,7 @@ const { el, icon } = glop;
 
 const drafts = () => glop.lasting.get('drafts', {});
 /* Both what is saved and what is not sent yet, as comment.schema.json has it. The words of a saved one are in the activity of its record. */
-const saved = record => (record.activity || []).filter(e => e.comment).map(e => ({ id: e.comment, at: e.at, by: e.properties.by, text: e.about, files: e.files, about: e.on, answers: e.answers, resolved: e.resolved, status: e.status })).reverse();
+const saved = record => (record.activity || []).filter(e => e.comment).map(e => ({ id: e.comment, at: e.at, who: e.properties.by && e.properties, text: e.about, files: e.files, about: e.on, answers: e.answers, resolved: e.resolved, status: e.status })).reverse();
 const unsent = link => { const r = glop.find(link)?.record; if (!r || !glop.typeOf(r).comments || !r.detail?.file || !drafts()[link]) return []; const there = new Set(saved(r).map(c => c.id)); return drafts()[link].filter(x => !there.has(x.id)); };
 const keep = (link, rows) => { const all = drafts(); rows.length ? all[link] = rows : delete all[link]; glop.lasting.set('drafts', all); };
 glop.unsent = () => Object.keys(drafts()).map(link => [link, unsent(link)]).filter(([, rows]) => rows.length);
@@ -17,7 +17,7 @@ glop.unsent.count = () => glop.unsent().reduce((n, [, rows]) => n + rows.length,
 /* Every comment on a record with its `replies`, oldest first. The last saved answer that says so decides whether it is `resolved`. */
 const threads = (link, record) => {
   const step = id => record.detail.steps?.find(s => s.id === id), all = glop.find(link)?.collection.properties.find(p => p.id === 'status')?.choices || [];
-  const mine = unsent(link).map(x => ({ ...x, by: 'You', unsent: true, status: (x.about ? glop.workflow() : all).find(s => s.id === x.status) })), rows = [...saved(record), ...mine];
+  const mine = unsent(link).map(x => ({ ...x, who: { by: 'You' }, unsent: true, status: (x.about ? glop.workflow() : all).find(s => s.id === x.status) })), rows = [...saved(record), ...mine];
   return rows.filter(c => !c.answers).map(c => { const replies = rows.filter(r => r.answers === c.id).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)); return { ...c, replies, resolved: !!replies.findLast(r => !r.unsent && r.resolved != null)?.resolved, stands: c.about ? step(c.about.step)?.status : record.status.id }; });
 };
 /* What is needed to show and change the comments on a record, or only those on one file of a `step`. Look dev passes its own, kept in memory. */
@@ -70,7 +70,7 @@ const MISSED = { '3d': 'Missed the model. Click on its surface.' };
 glop.comment = (notes, c, file, clips) => {
   const at = `reply:${notes.at}/${c.id}`, mine = glop.memory(at), write = (text, open, quiet) => glop.remember(at, { text, open }, quiet), can = notes.answer && !c.unsent;
   const old = file?.sha256 && c.about && c.about.sha256 !== file.sha256, spot = c.about?.spot && said(c.about.spot, clips), on = c.about && !file ? notes.where(c) : null;
-  const words = (r, does) => [el('strong', {}, r.by ? glop.user(r.by) : 'Comment', does), r.text ? glop.text(r.text) : null, r.files?.length ? glop.shelf(r.files, r.id) : null];
+  const words = (r, does) => [el('strong', {}, r.who ? glop.user(r.who) : 'Comment', does), r.text ? glop.text(r.text) : null, r.files?.length ? glop.shelf(r.files, r.id) : null];
   const facts = (r, ...first) => el('p', { class: 'quiet' }, first, el('span', {}, glop.time(r.at)), r.unsent ? glop.status('Not sent', 'amber') : null), take = r => r.unsent ? el('button', { type: 'button', class: 'link', onclick: () => notes.remove(r.id) }, 'Remove') : null;
   return el('div', { class: 'said-here' }, words(c), facts(c, on, spot ? el('span', {}, spot) : null, old ? el('span', {}, 'Earlier file') : null), take(c),
     c.replies.map(r => el('div', { key: r.id, class: 'reply' }, words(r, r.resolved == null ? null : r.resolved ? ' resolved this' : ' reopened this'), facts(r), take(r))),
@@ -121,7 +121,7 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
 
 /* The page cannot save files, so comments travel as text an agent can hand to `glop paste`: everything that is not sent yet. */
 glop.copy = async () => {
-  const text = ['Save these comments first, by giving this whole text to glop in the skill\'s core folder:\npython core/glop.py paste < copied.txt', ...glop.unsent().map(([link, rows]) => {
+  const text = ['Save these comments first, by giving this whole text to glop in the skill\'s core folder:\npython core/glop.py paste < copied.txt\nAdd --by with the name of whoever wrote them, if you know it.', ...glop.unsent().map(([link, rows]) => {
     const { name } = glop.find(link).record, id = link.replace(/^tasks\//, '').replace('.assets/', '.').replace(/~\d+$/, '');
     return `Comments on ${name}\nAct on each one, then resolve it with what changed:\npython core/glop.py resolve ${id} ID "What changed" --by NAME\n\n\`\`\`json\n${JSON.stringify({ on: id, comments: rows }, null, 1)}\n\`\`\``;
   })].join('\n\n');

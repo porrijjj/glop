@@ -6,7 +6,7 @@ import re
 
 NAMES = {name: name for name in (
     "find", "show", "add", "set", "move", "assign", "tool", "hand-in", "validation", "result", "review", "comment", "reply", "resolve", "reopen", "paste", "sync", "help",
-    "--against", "--all", "--area", "--asset", "--assignee", "--attach", "--branch", "--by", "--collection", "--description", "--epic", "--evidence", "--file", "--for", "--help", "--id", "--in", "--mentions",
+    "--against", "--ai", "--all", "--app", "--area", "--asset", "--assignee", "--attach", "--branch", "--by", "--collection", "--description", "--epic", "--evidence", "--file", "--for", "--help", "--id", "--in", "--mentions",
     "--note", "--on", "--part", "--project", "--pull-request", "--requested-by", "--revision", "--stage", "--status", "--tag", "--type", "--use", "--watch", "--where")}
 NOBODY, NONE = "nobody", "none"  # what takes an assignee or a value away
 
@@ -41,6 +41,8 @@ Tasks and epics
   {--branch} BRANCH       The Git branch its changes are on
   {--pull-request} LINK   The address of its pull request
   {--id} ID               A short ID. Made from the name when left out
+  {--by} NAME             Who adds it
+  {--app} APP, {--ai} AI    What an agent ran in
   --PROPERTY VALUE      Any property of the project, such as --priority must
 
 Assets
@@ -66,10 +68,14 @@ Use {none} to clear a value, or - to read text from standard input."""),
 An asset's status follows from its files and reviews. Only canceled can be set here. Use {reopen} to resume it.
 
   WHY                   The reason, required for canceled. On a task or epic it is saved as a comment
-  {--by} NAME             Who decided it. Required for canceled"""),
+  {--by} NAME             Who moves it, or who decided to cancel it. Required for canceled
+  {--app} APP, {--ai} AI    What an agent ran in"""),
     "assign": ("NAME USER", "Say who is working on a task or epic", """{assign} pier-lanterns "Level builder"
 {assign} pier-lanterns {nobody}""", """
-USER is a team user, or {nobody} to clear the assignee."""),
+USER is a team user, or {nobody} to clear the assignee.
+
+  {--by} NAME             Who assigns it
+  {--app} APP, {--ai} AI    What an agent ran in"""),
     "tool": ("[ID ...]", "List the tools, or run one", """{tool} {--for} lantern
 {tool} size-check glass.png""", """
 With an ID it runs that tool from the folder you are in, and everything after the ID goes to the tool.
@@ -84,6 +90,7 @@ Replaces all files previously handed in for that step. Prior reviews stay in Act
 Files must be inside the asset's folder in the project's main copy. Stages that allow links also accept web addresses.
 
   {--by} NAME             Who made them. Required
+  {--app} APP, {--ai} AI    What an agent ran in
   {--stage} STAGE         The stage, when more than one can be handed in now
   {--part} PART           The part, when they are not for the whole asset
   {--attach} FILE         A file that belongs with them, such as its working source file. Can be repeated
@@ -100,6 +107,8 @@ Repeating the same validation, {--file} and {--where} replaces the earlier resul
 Use distinct {--where} values for separate findings.
 
   {--revision} REVISION   Revision from `glop {show}`. Required
+  {--by} NAME             Who found it
+  {--app} APP, {--ai} AI    What an agent ran in
   {--evidence} FILE       A saved file that shows it. One from outside the asset's folder is copied into evidence/. Can be repeated
   {--against} FILE        The reference the evidence is compared with: a file handed in here or before, or other evidence
   {--file} FILE           Handed-in file it applies to, if not the whole step
@@ -112,6 +121,7 @@ Only for someone who looked at the files, never their maker. VERDICT is approved
 It covers the results recorded so far, so look at those first. An approval that would not count yet is refused.
 
   {--by} NAME             Who reviewed the files. Required
+  {--app} APP, {--ai} AI    What an agent ran in
   {--revision} REVISION   Revision from `glop {show}`. Required
   {--evidence} FILE       A saved file that shows what they saw. Can be repeated
   {--type} TYPE           person or agent, for someone who is not on the team
@@ -122,6 +132,7 @@ It covers the results recorded so far, so look at those first. An approval that 
 For a question, a decision, a finding or a result. The status already says that someone is working on it.
 
   {--by} NAME             Who writes it. Required
+  {--app} APP, {--ai} AI    What an agent ran in
   {--file} PATH           A file to show with it, relative to the tasks folder or the asset's folder. Can be repeated
   {--on} FILE             On an asset, the file the comment is about. Without it, it is about the whole asset
 
@@ -129,21 +140,24 @@ Use - for TEXT to read from standard input."""),
     "reply": ("NAME ID TEXT", "Reply to a comment", """{reply} lantern grip "Leather or cord?" {--by} Theo""", """
 ID is the first word of the comment in `glop {show}`.
 
-  {--by} NAME             Who writes it. Required"""),
+  {--by} NAME             Who writes it. Required
+  {--app} APP, {--ai} AI    What an agent ran in"""),
     "resolve": ("NAME ID [TEXT]", "Resolve a comment", """{resolve} lantern too-wide "Narrowed the glass by 4 mm." {--by} Theo""", """
 ID is the first word of the comment in `glop {show}`. TEXT says what changed, when that is not clear by itself.
 
-  {--by} NAME             Who writes it. Required"""),
+  {--by} NAME             Who writes it. Required
+  {--app} APP, {--ai} AI    What an agent ran in"""),
     "reopen": ("NAME [ID] [TEXT]", "Reopen a comment, or resume a canceled asset", """{reopen} lantern too-wide "Still touches on the left." {--by} Iris
 {reopen} lantern""", """
 With only NAME, resumes a canceled asset where it left off.
 ID is the first word of the comment in `glop {show} NAME {--all}`, and TEXT says why.
 
-  {--by} NAME             Who writes it. Required for a comment"""),
+  {--by} NAME             Who does it. Required for a comment
+  {--app} APP, {--ai} AI    What an agent ran in"""),
     "paste": ("", "Save comments copied from the dashboard", "{paste} < copied.txt", """
 Reads copied text from standard input. It names the tasks, epics and assets itself. Safe to paste twice.
 
-  {--by} NAME             Who wrote them. {reviewer} when left out"""),
+  {--by} NAME             Who wrote them, when you know it"""),
     "sync": ("", "Update the dashboard from the project's files", """{sync}
 {sync} {--project} my-game""", """
 Other commands sync automatically; use this when files changed outside glop.
@@ -185,7 +199,10 @@ Comments
 {help}
 
 NAME is an ID, name, or enough of either to match one record. Quote spaces.
-Every change goes to the project's main copy, even from a worktree, and syncs the dashboard."""
+Every change goes to the project's main copy, even from a worktree, and syncs the dashboard.
+
+{--by} says who does something: a team user, or the name of anyone else. For an agent, {--app} and {--ai} say what it runs in.
+To say it once for a session, set GLOP_BY, GLOP_APP and GLOP_AI. glop finds out the app by itself where it can."""
 
 SAY = {
     # Lists
@@ -225,6 +242,7 @@ SAY = {
     "reopened-by": "Reopened by {by}: {text}",
     "reopened-by-only": "Reopened by {by}",
     "changed-since": "{file} (changed since)",
+    "unknown-user": "unknown",
     "older": ("1 older comment", "{n} older comments"),
     "settled": ("1 resolved comment", "{n} resolved comments"),
     "files": ("1 file", "{n} files"),
@@ -319,6 +337,7 @@ SAY = {
     "types-of-user": "{type} is not a user type. Use {names}.",
     "failed": "{validation} failed",
     "person-or-agent": "{name} is not on the team. Pass {--type} person or {--type} agent.",
+    "person-runs": "{name} is a person, so leave out {--app} and {--ai}.",
     "would-not-count": "Not saved; approval would not count: {why}.",
     "asset-only-tasks": "{name} is an asset; {command} is only for tasks and epics.",
     "task-only-assets": "{name} is not an asset; {command} is only for the files of an asset.",
@@ -342,7 +361,7 @@ SAY = {
     "no-file": "{name} has no file {file}. Use {names}.",
     "not-pasted": "{name}: not saved. {text}",
 }
-FIXED = {"nobody": NOBODY, "none": NONE, "reviewer": "Reviewer", "most": "20"}
+FIXED = {"nobody": NOBODY, "none": NONE, "most": "20"}
 
 
 def fill(text, /, **values):
@@ -366,6 +385,6 @@ def usage(command):
 
 def help_for(command=None):
     if not command:
-        return re.sub(r"(?m)^\{([a-z-]+)\}$", lambda m: f"  {usage(m[1]):29} {COMMANDS[m[1]][1]}", HELP)
+        return fill(re.sub(r"(?m)^\{([a-z-]+)\}$", lambda m: f"  {usage(m[1]):29} {COMMANDS[m[1]][1]}", HELP))
     _, line, example, more = COMMANDS[command]
     return "\n".join([f"glop {usage(command)}", f"{line}.", *([fill(more)] if more else []), "", *(f"glop {fill(e)}" for e in example.split("\n"))])

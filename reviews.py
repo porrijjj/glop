@@ -41,6 +41,6 @@ def put_away(asset_file, asset, step, revision):
     with alone(asset_file):
         rows, new = read(asset_file), about(asset, {**step, "report": report}, revision, activity.read(Path(asset_file).parent))
         if new not in rows:  # it is, when the asset could not be saved after it
-            doc = {"format": 1, "reviews": [*rows, new]}
+            doc = {"format": 2, "reviews": [*rows, new]}
             shape("reviews", doc)
             write(Path(asset_file).with_name("reviews.json"), json.dumps(doc, indent=2, ensure_ascii=False) + "\n")

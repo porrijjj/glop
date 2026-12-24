@@ -329,7 +329,7 @@ const peek = on => {
   shut();
   const found = on.isConnected && glop.find(on.dataset.look);
   if (!found) return;
-  small = on; glance.showPopover(); glop.morph(glance, over(glop.card({ data: found.name, collection: found.collection }, found.record)));
+  small = on; glance.showPopover(); glop.morph(glance, over([glop.card({ data: found.name, collection: found.collection }, found.record), on.dataset.ran ? el('p', {}, on.dataset.ran) : null]));
   /* Below the name, above it where there is more room, and beside it where neither is enough. */
   const a = on.getBoundingClientRect(), b = glance.getBoundingClientRect(), gap = glop.style('space-1'), edge = glop.style('space-2'), below = a.bottom + gap + b.height <= innerHeight - edge, above = a.top - gap - b.height >= edge, within = (at, size, room) => Math.max(edge, Math.min(at, room - size - edge));
   glance.style.left = `${within(below || above ? a.left : a.right + gap, b.width, innerWidth)}px`; glance.style.top = `${below ? a.bottom + gap : above ? a.top - gap - b.height : within(a.top, b.height, innerHeight)}px`;
@@ -349,9 +349,12 @@ glop.marks = record => {
 /* How one choice of a property looks wherever it stands: a status has its dot, the name of a thing is plain text, and anything else is a pill. */
 glop.look = (def, choice) => def.id === 'status' ? glop.status(choice.name, choice) : !def.names ? glop.pill(choice.name, def.name) : choice.record ? glop.record(choice.record, choice.name) : el('span', { class: 'fact', title: choice.about }, choice.name);
 /* The name of a record wherever a line names it, always with its sign in front: the picture of a user, or the icon of its type. It opens the record, at `to` when that isn't its usual address, and pointing at it shows its card. Only where its picture or icon stands already, such as at the start of its row, its name goes without. */
-glop.record = (link, name, to) => { const r = glop.find(link)?.record; return r ? el('a', { class: 'fact named-record', href: to || glop.linkTo(link), 'data-look': link }, glop.typeIcon(r), el('span', {}, r.name)) : el('span', { class: 'fact' }, name); };
-/* The same for a name people write, such as who wrote a comment. One that isn't on the team is only text. */
-glop.user = name => { const link = glop.once('users', () => new Map((glop.collection('team')?.records || []).map(r => [r.name.toLowerCase(), 'team/' + r.id]))).get(name?.toLowerCase()); return link ? glop.record(link) : name; };
+glop.record = (link, name, to, ran) => { const r = glop.find(link)?.record; return r ? el('a', { class: 'fact named-record', href: to || glop.linkTo(link), 'data-look': link, 'data-ran': ran }, glop.typeIcon(r), el('span', {}, r.name)) : el('span', { class: 'fact' }, name); };
+/* Who did something, as who.schema.json has it: a user of the team by ID, and anyone else by a name that is only text. Pointing at it also says what an agent ran in then. */
+glop.user = ({ by, app, ai }) => {
+  const link = 'team/' + by, ran = app || ai ? ['Ran', app && `in ${app}`, ai && `with ${ai}`].filter(Boolean).join(' ') : null;
+  return glop.find(link) ? glop.record(link, null, null, ran) : ran ? el('span', { title: ran }, by) : by;
+};
 /* The picture of a user: two letters on their own color. Its shape says what they are, and a screen reader hears that and no letters. */
 glop.face = r => { const own = sort(r); return el('span', { class: `icon face ${r.face.color}`, role: 'img', 'aria-label': own.name }, draw('svg', { viewBox: '0 0 24 24' }, draw('rect', { width: 24, height: 24, rx: own.shape === 'circle' ? 12 : 6 }), draw('text', { x: 12, y: 12 }, r.face.letters))); };
 const sort = r => glop.typeOf(r).types?.find(t => t.id === r.properties['user-type']) || {};
@@ -515,9 +518,9 @@ function happened(e, many) {
   if (e.draw) return el('li', { key: e.id, class: glop.dot(e.status || e.tone) }, dot, e.draw());
   const from = many && glop.find(e.mentions?.[0]), about = many && (from?.record.name || e.properties.of), written = e.about || e.files?.length, { by } = e.properties;
   /* Whoever it was given to is named at its end. */
-  const whom = glop.find(e.whom)?.record, what = el('span', { class: 'what' }, whom && e.name.endsWith(whom.name) ? [e.name.slice(0, -whom.name.length), glop.record(e.whom)] : e.name), where = many ? many.properties.filter(p => p.id === 'area').map(p => glop.property(p, e)) : [], who = by && (many || !written) ? el('span', {}, glop.user(by)) : null;
+  const whom = glop.find(e.whom)?.record, what = el('span', { class: 'what' }, whom && e.name.endsWith(whom.name) ? [e.name.slice(0, -whom.name.length), glop.record(e.whom)] : e.name), where = many ? many.properties.filter(p => p.id === 'area').map(p => glop.property(p, e)) : [], who = by && (many || !written) ? el('span', {}, glop.user(e.properties)) : null;
   return el('li', { key: e.id, class: glop.dot(e.status || e.tone) }, dot, el('div', { class: many ? 'about' : null },
-    many ? el('strong', {}, from ? el('a', { href: glop.linkTo(from.link), 'data-look': from.link }, glop.picture(from.record, true), el('span', {}, about)) : about) : written ? el('strong', {}, by ? glop.user(by) : e.name) : null,
+    many ? el('strong', {}, from ? el('a', { href: glop.linkTo(from.link), 'data-look': from.link }, glop.picture(from.record, true), el('span', {}, about)) : about) : written ? el('strong', {}, by ? glop.user(e.properties) : e.name) : null,
     many && written ? el('p', {}, what) : null, e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null, e.results ? glop.results(e.results, e.id) : null,
     el('p', { class: 'quiet' }, many && written || !many && written && !by ? null : what, who, where, glop.time(e.at, 'clock'))));
 }

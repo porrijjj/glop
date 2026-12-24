@@ -30,6 +30,7 @@ glop help tool ID          # what one tool does
 - Every command first brings the dashboard in line with the files, and once more after a change. So what it says is what the dashboard shows.
 - A review holds only what its reviewer gives it, and `glop review` refuses an approval that wouldn't count. The status of an asset always follows from its files and reviews. The one thing to decide by hand is that nobody will make it.
 - `glop hand-in`, `glop result` and `glop review` work out every fingerprint. A result or review names the revision that was looked at, which `glop show` says, so it never lands on newer files. Evidence from outside the asset's folder is copied into its `evidence/` folder and never replaces a file there. Reviewers add what they looked at themselves, not only the maker's pictures.
+- `--by NAME` says who did it. Everything `glop` writes keeps that name: comments, reviews, results, hand-ins, and every move and change of assignee. See [Who did it](#who-did-it).
 - `glop find` looks through the project's own tasks, epics and assets. For a collection a skill adds, name it: `glop find --collection SKILL.NAME`. What it lists can be shown with `glop show`, never changed.
 - Its names and sentences are all in `words.py`.
 
@@ -47,7 +48,7 @@ glop help tool ID          # what one tool does
 - **Workflow progress** is always worked out from the above, never written by hand. A review is about the whole step, so its files share its workflow progress. Only a file that a result failed needs changes by itself, while the others stay in review.
 - A stage takes the workflow progress of the step that comes first in this order: needs changes, changed, in review, in progress, to do, waiting, done. The stage named beside an asset is the first one with the least progress, or the last one when all are done.
 - An asset's **status** follows from that same step. When the step is Changed, the asset is In review; the others keep the same name. Waiting never reaches an asset, because a step only waits while another is still open.
-- To cancel an asset, run `glop move ASSET canceled WHY --by NAME`. It adds `canceled` to its `asset.json` with `by`, `at` and `why`. The whole asset becomes Canceled with nothing left to do, while its steps keep their workflow progress. `glop reopen ASSET` removes `canceled` and the asset picks up where it left off, since no revision covers it. A single stage or part cannot be canceled. A task is canceled by its status, with a comment for the reason.
+- To cancel an asset, run `glop move ASSET canceled WHY --by NAME`. It adds `canceled` to its `asset.json` with `who`, `at` and `why`. The whole asset becomes Canceled with nothing left to do, while its steps keep their workflow progress. `glop reopen ASSET` removes `canceled` and the asset picks up where it left off, since no revision covers it. A single stage or part cannot be canceled. A task is canceled by its status, with a comment for the reason.
 - While a maker is still working, list the files they keep saving under `live`. They show as they change, are never reviewed, and put a To do step into In progress without changing any other workflow progress.
 
 ### Earlier reviews
@@ -169,6 +170,21 @@ The dashboard cannot save files, so it copies what people write there as text fo
 
 Each comment and each reply is a file of its own, `comments/TASK/ID.json` in the folder of the tasks or `comments/ID.json` beside an asset, so several can write at once, also in different copies of the project: nobody overwrites anyone, and Git has nothing to merge. It keeps the `status` that the record, or the step whose file it is about, had when it was written. Never edit one that is there. Write another. A comment never changes a status. Only a review does. See [comment.schema.json](schema/comment.schema.json).
 
+## Who did it
+
+Every entry that says who did something has the same `who`, in comments, reviews, results, the `maker` of a step, a canceled asset and the activity log. See [who.schema.json](schema/who.schema.json).
+
+~~~json
+{"by": "level-builder", "app": "Claude Code", "ai": "Claude Opus 5.6"}
+~~~
+
+- `by` is the `id` of a user in `team.json`, or the plain name of someone who isn't on the team.
+- `app` and `ai` are only for an agent: the app it ran in and the AI it ran with. The user stays the same whatever they run in. The dashboard names the user, and pointing at the name says the rest.
+- An agent sets all three once for its session, in `GLOP_BY`, `GLOP_APP` and `GLOP_AI`. `--by`, `--app` and `--ai` win over them. For a few apps, `glop` can tell by itself which one it runs in.
+- What nobody said and `glop` can't find out is left out, never guessed, and nothing is refused for it. An account, a session or the name of a computer is never saved.
+
+A user's Details show everything they did in Activity, and the app and AI of their newest entry that says one. Nothing about that is written in `team.json`.
+
 ## Tasks
 
 A project has one folder of **tasks**, with a `tasks.json` in it. That file sets the statuses a task can have, in order, and any extra properties you add. Every other JSON file in the folder is one **task** or one **epic**, a larger unit of work that groups tasks. Its `type` says which. See [tasks.schema.json](schema/tasks.schema.json) and [task.schema.json](schema/task.schema.json).
@@ -198,7 +214,7 @@ A task's status category gives its status the color, and its status can say `"ho
 
 A property with `choices` shows them as pills, and its `icon` is what they and its filter have in common. A `share` property holds a number from 0 to 1 and shows as a small bar, with the percentage when you point at it. A second folder of tasks is not read, and the dashboard says where to move them. Finishing a task never approves an asset.
 
-Every task says who asked for it in `requested_by`: a person, an area or an agent, using the name the project uses. It can also name its `branch`, and once open, its `pull_request`.
+Every task says who asked for it in `requested_by`: the `id` of a user on the team, or a plain name for anyone else, such as an area. It can also name its `branch`, and once open, its `pull_request`.
 
 A task can list `files`: paths starting from the folder it is in, or links to other websites. So can a comment, where the paths of one on an asset start from the asset's folder.
 
@@ -240,6 +256,8 @@ Some properties are worked out automatically, never written by hand. `calculated
 | Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset. Canceled work is left out, so 2 done, 1 canceled and 1 to do is 2 of 3 |
 | Open work | User, epic | How many records under it are open, whatever their type: the epics and tasks assigned to a user, and the tasks and assets of an epic |
 | Comments | Epic, task, asset | How many comments it has. A resolved one no longer counts |
+| By | Activity | The user who did it |
+| App, AI | Activity, user | What an agent ran in when it did something. For a user, what their newest entry that says one has |
 
 **Type** is what a record is, such as Epic, Task, Asset or User. **Asset type** (`asset-type` in a layout) is the sort of asset from its area's list, and **User type** (`user-type`) is Person or Agent.
 

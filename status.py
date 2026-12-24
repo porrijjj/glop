@@ -414,7 +414,7 @@ def report_problems(area, step, at, reach):
     review = report.get("review")
     if not review:
         return found
-    if review["by"].strip().casefold() == step["maker"].strip().casefold():
+    if review["who"]["by"].strip().casefold() == step["maker"]["by"].strip().casefold():
         found.append(f"{at}: maker cannot review their own work")
     if review["kind"] not in rules["by"]:
         found.append(f"{at}: review must be by {' or '.join(rules['by'])}")

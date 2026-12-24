@@ -64,7 +64,7 @@ def save(file, rows):
             if row.get("answers", id) not in known:
                 raise Invalid(f"comment {row['answers']} not found")
             old = there.get(id) or new.get(id)
-            if not old and (home(file) / f"{id}.json").is_file() or old and any(old.get(k) != row.get(k) for k in {*old, *row} - {"id", "format", "by"}):
+            if not old and (home(file) / f"{id}.json").is_file() or old and any(old.get(k) != row.get(k) for k in {*old, *row} - {"id", "format", "who"}):
                 raise Invalid("another comment already has this ID")
             if not old:
                 new[id] = comment
@@ -77,24 +77,24 @@ def save(file, rows):
     return list(new)
 
 
-def add(file, by, text=None, status=None, files=(), **more):
+def add(file, who, text=None, status=None, files=(), **more):
     """Write one comment now. `status` is where the record stands, or the step whose file it is about. `more` is what it is about or answers."""
     at = when(exact=True)
     if gone := [f for f in files if "://" not in f and not (Path(file).parent / f).is_file()]:
         raise Invalid(f"File not found from {Path(file).parent.name}: {', '.join(gone)}")
     said = {"text": text, "status": status, "files": list(files)}
-    id, = save(file, [{"id": new_id(at), "at": at, "by": by, **{k: v for k, v in said.items() if v}, **more}])
+    id, = save(file, [{"id": new_id(at), "at": at, "who": who, **{k: v for k, v in said.items() if v}, **more}])
     return id
 
 
-def answer(file, id, what, by, text=None, status=None):
+def answer(file, id, what, who, text=None, status=None):
     """Answer one comment now. `status` is where what it is about stands now."""
     row = next((c for c in threads(read(file)[0]) if c["id"] == id), None)
     if not row:
         raise Invalid(f"Comment {id} not found")
     if row["resolved"] is ANSWERS[what].get("resolved"):
         raise Invalid(f"Comment {id} is already {'resolved' if row['resolved'] else 'open'}")
-    return add(file, by, text, status, answers=id, **ANSWERS[what])
+    return add(file, who, text, status, answers=id, **ANSWERS[what])
 
 
 def pasted(text):

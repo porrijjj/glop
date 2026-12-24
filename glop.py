@@ -4,6 +4,7 @@ It answers from the dashboard's own data, which it syncs first, so the two alway
 Its names and sentences are in words.py.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -12,6 +13,7 @@ from datetime import date, datetime
 from difflib import SequenceMatcher
 from pathlib import Path
 
+import activity
 import comments
 import dashboard
 import find
@@ -88,6 +90,32 @@ def need(name, options, *wanted):
             raise Invalid(say("needs", command=NAMES[name], option=NAMES[f"--{option}"]))
 
 
+WHO = ("by", "app", "ai")  # the options that say who did something
+# What an app sets for the programs it starts. The AI in it is never among that.
+APPS = {"CLAUDECODE": "Claude Code", "CODEX_SANDBOX_NETWORK_DISABLED": "Codex", "GEMINI_CLI": "Gemini CLI"}
+
+
+def who_did(board, name, options, type=None, needed=False):
+    """Who does this, as who.schema.json has it: what was typed, then what is set for the session, then what can be found out. Nothing is guessed, so what is left open is left out, and None is nobody known.
+
+    What an agent runs in says nothing about a person, or about someone who may be one, so there only what was typed counts.
+    """
+    given = {k: v for k in WHO if (v := options.get(k))}
+    if by := given.get("by") or os.environ.get("GLOP_BY"):
+        by = board.called(by)
+    elif needed or given:
+        need(name, {}, "by")
+    else:
+        return None
+    type = type or board.kinds.get(by)
+    if type == "person" and len(given) > ("by" in given):
+        raise Invalid(say("person-runs", name=board.team.get(by, by)))
+    if type == "agent":
+        app = os.environ.get("GLOP_APP") or (found[0] if len(found := [app for sign, app in APPS.items() if os.environ.get(sign)]) == 1 else None)  # one started by another says both
+        given = {k: v for k, v in (("app", app), ("ai", os.environ.get("GLOP_AI"))) if v} | given
+    return {"by": by, **{k: given[k] for k in ("app", "ai") if k in given}}
+
+
 def text_of(value):
     """A text someone typed, or what comes in when it is only a hyphen."""
     if value != "-":
@@ -143,7 +171,7 @@ class Board:
             raise Invalid(say("other-version"))
         own = self.feeds["project"]["collections"]
         self.team = {r["id"]: r["name"] for r in own["team"]["records"]}
-        self.kinds = {r["name"]: r["properties"]["user-type"] for r in own["team"]["records"]}
+        self.kinds = {r["id"]: r["properties"]["user-type"] for r in own["team"]["records"]}
         self.areas = {id: f["name"] for id, f in self.feeds.items() if f.get("area") and "assets" in f["collections"]}
         self.under = {child: ways for f in self.feeds.values() for child, ways in f["under"].items()}
         rows = [Item(f"tasks/{r['id']}", r["id"], None, r, own["tasks"]) for r in own["tasks"]["records"]]
@@ -171,10 +199,20 @@ class Board:
             return found
         raise nearest(text, {i.id: [i.record["id"], i.record["name"]] for i in rows}, text.partition("/")[2])
 
-    def save(self, item, change):
-        """Change the file of an epic or task."""
+    def save(self, item, change, who=None):
+        """Change the file of an epic or task. The log keeps `who` moved or assigned it."""
         known = {f"team/{id}": ("user", name) for id, name in self.team.items()} | {i.link: (i.record.get("type"), i.record["name"]) for i in self.items.values()}
-        return save_task(self.file(item), change, known)
+        file = self.file(item)
+        with dashboard.paused(self.project):
+            task = save_task(file, change, known)
+            if who:
+                self.tell(file, {item.record["id"]: task["status"], activity.assignee(item.record["id"]): task.get("assignee")}, who)
+
+    def tell(self, file, moved, who):
+        try:
+            activity.tell(file.parent, moved, who)
+        except (Invalid, OSError):  # the change is saved, and the next sync says what is wrong with the log
+            pass
 
     def file(self, item):
         """The file of an epic, a task or an asset, or Invalid with what is wrong with it. The feeds say where it is from the folder of the project."""
@@ -214,8 +252,12 @@ class Board:
         raise Invalid(say("no-user", name=text, names=names(self.team) or NOBODY))
 
     def called(self, text):
-        """The name of whoever this is. Someone who is not on the team keeps the name as it was written."""
-        return next((name for id, name in self.team.items() if same(text, id, name)), text)
+        """What files call whoever this is: a user by ID, and someone who is not on the team by the name as it was written."""
+        return next((id for id, name in self.team.items() if same(text, id, name)), text)
+
+    def name(self, who):
+        """What people call whoever a file names."""
+        return self.team.get(who["by"], who["by"]) if who else say("unknown-user")
 
     def chosen(self, item, property):
         """The names of the choices a record has for a property."""
@@ -294,7 +336,7 @@ def show(board, words, options):
     r, own = item.record, item.record["properties"]
     first = [", ".join(stands) + "."] if (stands := board.stands(item)) else []
     if "requested-by" in own:
-        first.append(say("requested", who=own["requested-by"]))
+        first.append(say("requested", who=board.name({"by": own["requested-by"]})))
     if r.get("type") != "epic" and (above := board.chosen(item, "epic")):
         first.append(say("epic", names=", ".join(above)))
     facts = " ".join([*([", ".join(found) + "."] if (found := list(own_facts(board, item))) else []), *([say("branch", branch=own["branch"])] if "branch" in own else []),
@@ -351,17 +393,17 @@ def show_task(board, item, all):
     about = [id if link("asset", id) in board.items else say("missing", id=id) for id in task.get("mentions", [])]
     yield [say("about", assets=", ".join(about))] if about else []
     files = [*task.get("files", []), *(f for c in written for f in c.get("files", []))]
-    yield talked(file, written, len(files), all)
+    yield talked(board, file, written, len(files), all)
     yield files_in(file.parent, files) if all else []
 
 
-def talked(file, written, files, all):
+def talked(board, file, written, files, all):
     """The comments on a record, newest first. Those on a file stay in view until they are resolved, and of those on the record itself the newest open one says where things are."""
     rows = comments.threads(written)[::-1]
     open = [c for c in rows if not c["resolved"]]
     whole = [c for c in open if "about" not in c]
     seen = rows if all else [c for c in open if c not in whole[1:]]
-    return [*(line for c in seen for line in one_comment(file, c)), *tail(("older", len(whole) - 1), ("settled", len(rows) - len(open)), ("files", files), all=all)]
+    return [*(line for c in seen for line in one_comment(board, file, c)), *tail(("older", len(whole) - 1), ("settled", len(rows) - len(open)), ("files", files), all=all)]
 
 
 def step_names(item):
@@ -370,22 +412,22 @@ def step_names(item):
     return {s["id"]: records.step_name(detail, detail, s["id"]) for s in detail["steps"]}
 
 
-def on_step(area, asset, step, s, name, earlier, all):
+def on_step(board, area, asset, step, s, name, earlier, all):
     """What to know about a step that something can be done on: its files, what was said about them, and what it still needs."""
     yield say("step", step=name, status=s["status"].capitalize())
     if "files" in step:
         handed = [f["listed"] for f in s["files"] + s["attachments"]]
         few = handed if all or len(handed) <= FEW + 1 else [*handed[:FEW], say("more", n=len(handed) - FEW)]
-        yield from inside(say("handed", revision=s["revision"][:steps.SHORT], by=s["maker"], files=", ".join(few)))
+        yield from inside(say("handed", revision=s["revision"][:steps.SHORT], by=board.name(s["maker"]), files=", ".join(few)))
     report = step.get("report", {"results": []})
     if s["status"] == "needs changes":
         if review := report.get("review"):
-            yield from inside(say("review", by=review["by"], text=review["finding"]))
+            yield from inside(say("review", by=board.name(review["who"]), text=review["finding"]))
         yield from faults(area, step, report)
     yield from needs(area, asset, step, s)
     if "review" in report and not current(step, s["revision"]) or "review" not in report and (report := next((r["report"] for r in reversed(earlier) if r["step"] == key(step)), None)):
         review = report["review"]  # about other files, so whoever looks next knows what was wrong
-        yield from inside(say("last-review", by=review["by"], date=day(review["at"]), verdict=review["verdict"], text=review["finding"]))
+        yield from inside(say("last-review", by=board.name(review["who"]), date=day(review["at"]), verdict=review["verdict"], text=review["finding"]))
         yield from faults(area, step, report)
 
 
@@ -410,7 +452,7 @@ def to_choose(item):
 def show_asset(board, item, all):
     r = item.record
     if gone := r["detail"].get("canceled"):
-        yield [say("canceled", by=gone["by"], date=day(gone["at"]), why=gone["why"]), say("resume", id=item.id)]
+        yield [say("canceled", by=board.name(gone["who"]), date=day(gone["at"]), why=gone["why"]), say("resume", id=item.id)]
     if "steps" not in r["detail"]:  # its file breaks a rule, so nobody can say more
         return
     file, own = board.file(item), r["detail"]["steps"]
@@ -421,7 +463,7 @@ def show_asset(board, item, all):
         lines, earlier = [], reviews.read(file)
         for s in own:
             if not idle(s):
-                lines += on_step(area, asset, whole[s["id"]], s, called[s["id"]], earlier, all) if area else [say("step", step=called[s["id"]], status=s["status"].capitalize())]
+                lines += on_step(board, area, asset, whole[s["id"]], s, called[s["id"]], earlier, all) if area else [say("step", step=called[s["id"]], status=s["status"].capitalize())]
                 if "note" in s:
                     lines += inside(say("note", text=s["note"]))
         for what, those in (("waiting", [s for s in own if idle(s) and not finished(s)]), ("finished", [s for s in own if finished(s)])):
@@ -436,7 +478,7 @@ def show_asset(board, item, all):
                *([say("optional-now", ids=", ".join(optional), name=item.id)] if optional else [])] if now.validations else []
     written = comments.read(file)[0]
     files = [*(f for _, f in listed(asset)), *(f for c in written for f in c.get("files", []))]
-    yield talked(file, written, len({f if isinstance(f, str) else listed_as(f) for f in files}), all)
+    yield talked(board, file, written, len({f if isinstance(f, str) else listed_as(f) for f in files}), all)
     yield files_in(file.parent, files) if all else []
 
 
@@ -449,9 +491,9 @@ def words_of(c):
     return c.get("text") or ", ".join(f if isinstance(f, str) else listed_as(f) for f in c.get("files", []))
 
 
-def one_comment(file, c):
+def one_comment(board, file, c):
     """A comment with its answers. A spot is said without where it was seen from, since nobody acts on that."""
-    said, about = {"id": c["id"], "by": c["by"], "date": day(c["at"]), "text": words_of(c)}, c.get("about")
+    said, about = {"id": c["id"], "by": board.name(c.get("who")), "date": day(c["at"]), "text": words_of(c)}, c.get("about")
     if about:
         path = file.parent / about["path"]
         name = path.name if path.is_file() and digest(path) == about["sha256"] else say("changed-since", file=path.name)
@@ -461,7 +503,7 @@ def one_comment(file, c):
         yield say("comment", **said)
     for r in c["replies"]:
         what = {None: "answer", True: "resolved", False: "reopened-by"}[r.get("resolved")]
-        yield from inside(say(what if words_of(r) else f"{what}-only", by=r["by"], text=words_of(r)))
+        yield from inside(say(what if words_of(r) else f"{what}-only", by=board.name(r.get("who")), text=words_of(r)))
 
 
 # ---------- tools and validations ----------
@@ -655,7 +697,8 @@ def add_task(board, kind, name, options):
     file = tasks_file(board)
     shared, id = shared_by(file), id_for(name, options)
     own = file.with_name(f"{id}.json")
-    apart = ("requested-by", "status", "assignee", "epic", "mentions", "asset", "id")
+    apart = ("requested-by", "status", "assignee", "epic", "mentions", "asset", "id", "by", "app", "ai")
+    who = who_did(board, "add", options)
     assets = {k: [board.lookup(x, "asset").id for x in options.get(option, [])] for k, option in (("mentions", "mentions"), ("assets", "asset"))}
     if extra := [o for o in ("type", "in", "tag", "area") if o in options]:
         raise Invalid(say("no-option", command=f"{NAMES['add']} {kind}", option=NAMES[f"--{extra[0]}"]))
@@ -670,7 +713,7 @@ def add_task(board, kind, name, options):
         if there is not None or own == file:
             raise Invalid(say("taken", id=id))
         return task
-    board.save(Item(f"tasks/{id}", id, None, {"detail": {"file": own.relative_to(board.project)}}, None), new)
+    board.save(Item(f"tasks/{id}", id, None, {"id": id, "detail": {"file": own.relative_to(board.project)}}, None), new, who)
     return added(board, f"tasks/{id}", task.get("about", ""))
 
 
@@ -733,38 +776,38 @@ def move(board, words, options):
     called, gone = {s["id"]: s["name"] for s in shared["statuses"]}, next(s["category"] for s in shared["statuses"] if s["id"] == to) == "canceled"
     old = []
     if gone:
-        reason(why, words[1], options)
-    elif why or "by" in options:
+        reason(why, words[1])
+    elif why:
         raise Invalid(say("no-why"))
-    board.save(item, lambda task: old.append(task["status"]) or {**task, "status": to})
+    who = who_did(board, "move", options, needed=gone)
+    board.save(item, lambda task: old.append(task["status"]) or {**task, "status": to}, who)
     if old == [to]:
         return [say("already", name=item.record["name"], status=called[to])]
     if gone:
-        comments.add(file, board.called(options["by"]), why, to)
+        comments.add(file, who, why, to)
     return [say("moved", name=item.record["name"], old=called.get(old[0], old[0]), new=called[to]), *synced(board)]
 
 
-def reason(why, status, options):
-    """Nothing is canceled without a reason and the name of who decided it."""
+def reason(why, status):
+    """Nothing is canceled without a reason. Who decided it has to be known too."""
     if not (why or "").strip():
         raise Invalid(say("why", status=status))
-    need("move", options, "by")
 
 
 def cancel(board, item, why, options):
-    reason(why, "canceled", options)
-    file, by = board.file(item), board.called(options["by"])
+    reason(why, "canceled")
+    file, who = board.file(item), who_did(board, "move", options, needed=True)
     if "canceled" in item.record["detail"]:
         return [say("already", name=item.record["name"], status=item.record["status"]["name"])]
-    steps.changing(skill_of(board, item), file, lambda asset, _: asset.update(canceled={"by": by, "at": when(), "why": why}))
+    steps.changing(skill_of(board, item), file, lambda asset, _: asset.update(canceled={"who": who, "at": when(), "why": why}))
     return [say("canceled-now", name=item.record["name"]), *synced(board)]
 
 
 def assign(board, words, options):
     item, nobody = board.task(words[0], "assign"), same(words[1], NOBODY)
-    who = None if nobody else board.user(words[1])
-    board.save(item, lambda task: {k: v for k, v in task.items() if k != "assignee"} | ({} if nobody else {"assignee": who}))
-    return [say("unassigned", name=item.record["name"]) if nobody else say("assigned", name=item.record["name"], who=board.team[who]), *synced(board)]
+    to = None if nobody else board.user(words[1])
+    board.save(item, lambda task: {k: v for k, v in task.items() if k != "assignee"} | ({} if nobody else {"assignee": to}), who_did(board, "assign", options))
+    return [say("unassigned", name=item.record["name"]) if nobody else say("assigned", name=item.record["name"], who=board.team[to]), *synced(board)]
 
 
 def set_(board, words, options):
@@ -828,7 +871,7 @@ class Work:
         self.file, self.name = board.file(self.item), self.item.record["name"]
         self.area, self.asset = skill_of(board, self.item), read_json(self.file)
         if gone := self.item.record["detail"].get("canceled"):
-            raise Invalid("\n".join([say("was-canceled", name=self.name, by=gone["by"], why=gone["why"]), say("resume", id=self.item.id)]))
+            raise Invalid("\n".join([say("was-canceled", name=self.name, by=board.name(gone["who"]), why=gone["why"]), say("resume", id=self.item.id)]))
         stands, self.called = {s["id"]: s for s in self.item.record["detail"]["steps"]}, step_names(self.item)
         planned = {key(s): s for s in with_missing(self.area, self.asset)["steps"]}
         stage = pick(stages_of(self.area, self.asset), options["stage"], "no-stage", name=self.name, stage=options["stage"]) if "stage" in options else None
@@ -862,9 +905,8 @@ class Work:
 
 
 def hand_in(board, words, options):
-    need("hand-in", options, "by")
-    work = Work(board, words[0], options, False)
-    changed, left, asset, stands = steps.hand_in(work.area, work.file, work.step, words[1:], board.called(options["by"]), options.get("attach", []), text_of(options["note"]) if "note" in options else None)
+    who, work = who_did(board, "hand-in", options, needed=True), Work(board, words[0], options, False)
+    changed, left, asset, stands = steps.hand_in(work.area, work.file, work.step, words[1:], who, options.get("attach", []), text_of(options["note"]) if "note" in options else None)
     revision = stands[work.key]["revision"][:steps.SHORT]
     return [say("handed-in" if changed else "same-files", name=work.name, step=work.title, revision=revision), *([say("left-out", files=", ".join(left))] if changed and left else []), *work.after()]
 
@@ -884,10 +926,11 @@ def result(board, words, options):
         raise Invalid(say("no-evidence", validation=fit[id]["name"]))
     if "against" in options and not evidence:
         raise Invalid(say("alone-against"))
-    row = {"validation": id, **({"file": handed_file(work, options["file"])} if "file" in options else {}), **({"where": options["where"]} if "where" in options else {}), "outcome": outcome, "finding": text_of(words[3])}
+    who = who_did(board, "result", options)
+    row = {"validation": id, **({"file": handed_file(work, options["file"])} if "file" in options else {}), **({"where": options["where"]} if "where" in options else {}), "outcome": outcome, "finding": text_of(words[3]), **({"who": who} if who else {})}
     places, asset, _ = steps.record(work.area, work.file, work.step, options["revision"], row, evidence, options.get("against"))
     before, now = work.step.get("report", {}), next(s for s in asset["steps"] if key(s) == work.key)["report"]
-    again = [say("review-again", by=before["review"]["by"])] if "review" in before and "review" not in now and before["revision"] == now["revision"] else []
+    again = [say("review-again", by=board.name(before["review"]["who"]))] if "review" in before and "review" not in now and before["revision"] == now["revision"] else []
     return [say("result", name=work.name, validation=fit[id]["name"], step=work.title, outcome=outcome), *renamed(evidence, places), *again, *work.after()]
 
 
@@ -905,12 +948,14 @@ def one_file(name, own, text):
 
 
 def review(board, words, options):
-    need("review", options, "by", "revision")
-    work, by, evidence = Work(board, words[0], options, True), board.called(options["by"]), options.get("evidence", [])
+    need("review", options, "revision")
+    kind = pick([{"id": x, "name": x} for x in ("person", "agent")], options["type"], "types-of-user", type=options["type"]) if "type" in options else None
+    who, evidence = who_did(board, "review", options, kind, needed=True), options.get("evidence", [])
+    work = Work(board, words[0], options, True)
     verdict = pick([{"id": x, "name": x} for x in ("approved", "needs changes")], words[1], "no-verdict", verdict=words[1])
-    kind = pick([{"id": x, "name": x} for x in ("person", "agent")], options["type"], "types-of-user", type=options["type"]) if "type" in options else board.kinds.get(by)
+    kind = kind or board.kinds.get(who["by"])
     if not kind:
-        raise Invalid(say("person-or-agent", name=by))
+        raise Invalid(say("person-or-agent", name=who["by"]))
 
     def sure(asset, row):
         """An approval that leaves the step where it is only looks like one. A tag that is still to choose doesn't undo it."""
@@ -919,16 +964,16 @@ def review(board, words, options):
         why = failed or (notes(work.area, asset, step, row) if row["status"] == "in review" and ("reopened" in row or "unchosen" not in row) else [])
         if verdict == "approved" and why:
             raise Invalid(say("would-not-count", why=", ".join(why)))
-    places, asset, _ = steps.review(work.area, work.file, work.step, options["revision"], {"by": by, "kind": kind, "verdict": verdict, "finding": text_of(words[2])}, evidence, sure)
+    places, asset, _ = steps.review(work.area, work.file, work.step, options["revision"], {"who": who, "kind": kind, "verdict": verdict, "finding": text_of(words[2])}, evidence, sure)
     saw = next(s for s in asset["steps"] if key(s) == work.key)["report"]["review"]["validations"]
     called = {v["id"]: v["name"] for v in work.area["validations"]}
-    return [say(verdict, name=work.name, step=work.title, by=by, covers=say("covers", names=names(called[v] for v in saw)) if saw else ""), *renamed(evidence, places), *work.after()]
+    return [say(verdict, name=work.name, step=work.title, by=board.name(who), covers=say("covers", names=names(called[v] for v in saw)) if saw else ""), *renamed(evidence, places), *work.after()]
 
 
 # ---------- comment ----------
 
 def comment(board, words, options):
-    need("comment", options, "by")
+    who = who_did(board, "comment", options, needed=True)
     item, text, more = board.lookup(words[0]), text_of(words[1]), {}
     file, step = board.file(item), None
     if "on" in options:
@@ -941,7 +986,7 @@ def comment(board, words, options):
         path = one_file(item.record["name"], [*own], options["on"])
         (step, f), here = own[path], file.parent / path
         more = {"about": {"step": step, "path": path, "sha256": digest(here) if here.is_file() else f.get("sha256")}}
-    comments.add(file, board.called(options["by"]), text, stands(item, step), options.get("file", []), **more)
+    comments.add(file, who, text, stands(item, step), options.get("file", []), **more)
     return [say("commented-on", name=item.record["name"], step=step_names(item).get(step, step)) if step else say("commented", name=item.record["name"]), *nudge(text), *synced(board)]
 
 
@@ -954,11 +999,11 @@ def answering(what):
     def answer(board, words, options):
         if what == "reopen" and not words[1:]:
             return resume(board, words[0], options)
-        need(what, options, "by")
+        who = who_did(board, what, options, needed=True)
         item, id, text = board.lookup(words[0]), words[1], text_of(words[2]) if words[2:] else None
         file = board.file(item)
         about = next((c.get("about", {}) for c in comments.read(file)[0] if c["id"] == id), {})
-        comments.answer(file, id, what, board.called(options["by"]), text, stands(item, about.get("step")))
+        comments.answer(file, id, what, who, text, stands(item, about.get("step")))
         return [say(what, id=id, name=item.record["name"]), *nudge(text or ""), *synced(board)]
     return answer
 
@@ -968,24 +1013,25 @@ def resume(board, text, options):
     item = board.lookup(text)
     if not item.area:
         raise Invalid(say("not-asset", name=item.record["name"]))
-    if "by" in options:
-        raise Invalid(say("lacks", command=NAMES["reopen"], word="ID"))
-    file = board.file(item)
+    file, who = board.file(item), who_did(board, "reopen", options)
     if "canceled" not in item.record["detail"]:
         raise Invalid(say("not-canceled", name=item.record["name"]))
-    steps.changing(skill_of(board, item), file, lambda asset, _: asset.pop("canceled") and None)
+    with dashboard.paused(board.project):
+        steps.changing(skill_of(board, item), file, lambda asset, _: asset.pop("canceled") and None)
+        if who:
+            board.tell(file, {activity.CANCELED: None}, who)
     return [say("reopened", name=item.record["name"]), *(synced(board) or [board.row(board.items[item.link])])]
 
 
 def paste(board, words, options):
-    by, out, wrong = board.called(options.get("by", "Reviewer")), [], []
+    who, out, wrong = {"who": {"by": board.called(options["by"])}} if "by" in options else {}, [], []  # a person wrote them, so nothing about this session counts
     for id, rows in comments.pasted(text_of("-")):
         item = next((i for i in board.items.values() if i.id == id), None)
         name = item.record["name"] if item else id
         try:
             if not item:
                 raise Invalid(say("unknown", name=id))
-            new = comments.save(board.file(item), [{"by": by, **r} for r in rows])
+            new = comments.save(board.file(item), [{**who, **r} for r in rows])
             out.append(say("pasted", name=name, what=count("new-comments", len(new)) if new else say("nothing-new")))
         except Invalid as e:
             wrong.append(say("not-pasted", name=name, text=e))
@@ -1011,17 +1057,17 @@ def sync(board, words, options):
 RUN = {
     "find": Command(look_for, once=("collection",), flags=("all",), any=True),
     "show": Command(show, flags=("all",)),
-    "add": Command(add, once=("requested-by", "description", "epic", "assignee", "status", "branch", "pull-request", "id", "type", "in", "area"), many=("mentions", "asset", "tag"), any=True),
+    "add": Command(add, once=("requested-by", "description", "epic", "assignee", "status", "branch", "pull-request", "id", "type", "in", "area", *WHO), many=("mentions", "asset", "tag"), any=True),
     "set": Command(set_, once=("description", "branch", "pull-request"), any=True),
-    "move": Command(move, once=("by",)),
-    "assign": Command(assign),
+    "move": Command(move, once=WHO),
+    "assign": Command(assign, once=WHO),
     "tool": Command(offered("tool"), once=("for", "stage"), any=True),
     "validation": Command(offered("validation"), once=("for", "stage"), any=True),
-    "hand-in": Command(hand_in, once=("by", "stage", "part", "note"), many=("attach",)),
-    "result": Command(result, once=("revision", "file", "where", "against", "stage", "part"), many=("evidence",)),
-    "review": Command(review, once=("by", "revision", "type", "stage", "part"), many=("evidence",)),
-    "comment": Command(comment, once=("by", "on"), many=("file",)),
-    **{what: Command(answering(what), once=("by",)) for what in comments.ANSWERS},
+    "hand-in": Command(hand_in, once=(*WHO, "stage", "part", "note"), many=("attach",)),
+    "result": Command(result, once=(*WHO, "revision", "file", "where", "against", "stage", "part"), many=("evidence",)),
+    "review": Command(review, once=(*WHO, "revision", "type", "stage", "part"), many=("evidence",)),
+    "comment": Command(comment, once=(*WHO, "on"), many=("file",)),
+    **{what: Command(answering(what), once=WHO) for what in comments.ANSWERS},
     "paste": Command(paste, once=("by",)),
     "sync": Command(sync, many=("use",), flags=("watch",)),
 }

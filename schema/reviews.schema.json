@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": ["format", "reviews"],
   "properties": {
-    "format": {"const": 1},
+    "format": {"const": 2},
     "reviews": {
       "description": "In the order they were replaced. No status depends on them.",
       "type": "array",
