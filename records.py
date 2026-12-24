@@ -58,8 +58,9 @@ TOGETHER = [{"id": "needs-work", "name": "Needs work", "choices": ["needs change
 
 
 def shown(shelf, folder, f):
+    """What a page needs to show one listed file. `place` tells it from every other, so a link to another website has one too: where it is listed."""
     if "link" in f:
-        return {**linked(f["link"], f.get("name")), "listed": f["link"]}
+        return {**linked(f["link"], f.get("name")), "place": f"{shelf.place(folder)}/{f['link']}", "listed": f["link"]}
     return {**(shelf.media(folder / f["path"], f.get("name")) or {"kind": "missing", "name": f.get("name") or Path(f["path"]).name}), "listed": f["path"]}
 
 

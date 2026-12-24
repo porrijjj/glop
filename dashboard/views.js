@@ -211,9 +211,8 @@ function belongs({ record, link }) {
 const CARD = { shows: ['status', 'stage', 'at'], card: { about: false } };
 
 /* Details, one section for each thing the record has. A tool or a validation is a document: its words, then what its files say and show, as part of the text. Those a Markdown file already shows do not come again. */
-const same = f => f.path || f.link;
 function plain(found, at) {
-  const { collection, record, link, name } = found, files = record.files || [], explains = glop.kind(record).document, documents = explains ? files.filter(f => f.markdown) : [], drawn = documents.flatMap(d => Object.values(d.shows || {})).map(same), others = files.filter(f => !documents.includes(f) && !drawn.includes(same(f)));
+  const { collection, record, link, name } = found, files = record.files || [], explains = glop.kind(record).document, documents = explains ? files.filter(f => f.markdown) : [], drawn = documents.flatMap(d => Object.values(d.shows || {})).map(f => f.listed), others = files.filter(f => !documents.includes(f) && !drawn.includes(f.listed));
   const journal = record.detail?.comments && !record.detail.steps ? glop.journal(link, collection, record) : null, events = journal?.events || record.activity, attached = (record.detail?.steps || []).flatMap(s => s.attachments);
   return [glop.section('Problems', null, glop.problems(record.problems)),
     glop.section('Description', null, record.about ? glop.text(record.about) : null, documents.map((d, i) => glop.words(d, `${link}:${i}`)),
@@ -268,29 +267,29 @@ function asset(found, at) {
 }
 
 const stands = collection => collection.properties.find(p => p.id === 'status').choices;
-/* Every part and file an asset holds now, by its link, and the link of a file by what it is. So whatever shows one of them opens the same popup. */
+/* Every part and file an asset holds now, by its link, and the link of a file by its place. So whatever shows one of them opens the same popup. */
 const held = () => glop.once('held', () => {
-  const all = new Map(), alike = new Map();
+  const all = new Map(), links = new Map();
   for (const [id, feed] of Object.entries(glop.feeds)) for (const [k, collection] of Object.entries(feed.collections)) for (const record of collection.records) {
     const name = `${id}.${k}`, link = `${name}/${record.id}`, found = { name, collection, record, link };
     for (const step of record.detail?.steps || []) {
       if (step.part) all.set(partLink(link, step), { found, step });
-      for (const m of [...files(step), ...step.attachments]) { all.set(fileAt(link, step, m), { found, step, id: fileId(m) }); if (m.path) alike.set(m.path + m.sha256, fileAt(link, step, m)); }
+      for (const m of [...files(step), ...step.attachments]) { all.set(fileAt(link, step, m), { found, step, id: fileId(m) }); if (m.place) links.set(m.place, fileAt(link, step, m)); }
     }
   }
-  return { all, alike };
+  return { all, links };
 });
 const safe = s => String(s).replace(/[%?]/g, encodeURIComponent), partLink = (link, step) => `part/${link}/${step.id}`, fileAt = (link, step, m) => `file/${link}/${step.id}/${safe(fileId(m))}`;
-/* The link of any file. One no asset holds now goes by what is in it and where it is listed, never by the words something shows it with. */
-const known = new Map(), plainLink = m => `file/${safe(m.sha256?.slice(0, 12) || m.link || m.listed)}/${safe(m.listed || m.name)}`;
+/* The link of any file. One no asset holds now goes by its place, which the model works out: where it is in the project. Nothing else here says which file is which. */
+const known = new Map(), plainLink = m => 'file/' + safe(m.place);
 glop.fileLink = m => {
-  const own = m.path && held().alike.get(m.path + m.sha256);
+  const own = held().links.get(m.place);
   if (own) return own;
   const link = plainLink(m); known.set(link, m); return link;
 };
 /* The file as the feeds list it, with everything known about it. Only once they no longer do, it stays as it was when you opened it. */
 const kept = link => glop.once('kept', () => {
-  const all = {}, walk = v => { if (!v || typeof v !== 'object') return; if (v.kind && v.name && (v.sha256 || v.link)) { const at = plainLink(v); if (!all[at]?.info) all[at] = v; } for (const k in v) if (k !== 'shows') walk(v[k]); };
+  const all = {}, walk = v => { if (!v || typeof v !== 'object') return; if (v.kind && v.place) { const at = plainLink(v); if (!all[at]?.info) all[at] = v; } for (const k in v) if (k !== 'shows') walk(v[k]); };
   walk(Object.values(glop.feeds).map(f => f.collections)); return all;
 })[link] || known.get(link);
 /* What you can do with a file follows from the file, wherever it was opened. */

@@ -329,6 +329,7 @@ def publish_all(project, out, uses):
         install_app(out)
         known["page"] = {"core": CORE.as_posix(), "number": APP}
         join((p for p in used or () if p not in [Path(u).resolve() for u in uses]), listed=True)
+    shelf.homes |= {id: Path(row["folder"]) for id, row in known["extensions"].items()}
     for e in extensions.values():
         publish_extension(e, assets, project, out, shelf)
 
