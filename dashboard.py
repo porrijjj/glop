@@ -21,15 +21,15 @@ from pathlib import Path
 import find
 import nesting
 import records
-from calculate import calculate
+from calculate import calculate, finished
 from disk import alone, when, write
 from media import Shelf, with_places
 from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
 from tasks import read_team
 
 CORE = Path(__file__).resolve().parent
-APP = 36  # Raise this with every change to the page, because the newest copy runs the dashboard.
-FEED = 5  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
+APP = 38  # Raise this with every change to the page, because the newest copy runs the dashboard.
+FEED = 6  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "overview", "work", "tasks", "team", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
     r"""/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\.|[^)\\])*\)?|\\.""", re.S | re.I)
@@ -177,25 +177,25 @@ def own_pages(feeds):
     own, of = feeds["project"]["collections"], lambda c, id: next((p.get("choices", []) for p in c["properties"] if p["id"] == id), [])
     tasks, team = own["tasks"], own["team"]["records"]
     held = [c for id, f in feeds.items() if id != "project" and f["area"] and (c := f["collections"].get("assets"))]
-    done = lambda *some: any(r["status"].get("done") for c in some for r in c["records"])  # noqa: E731
-    over = lambda c: [s for s in of(c, "status") if s.get("done")]  # noqa: E731
+    done = lambda *some: any(finished(r) for c in some for r in c["records"])  # noqa: E731
+    left, over = {"status-category": "open"}, {"status-category": ["done", "canceled"]}
 
     def tab(id, name, icon, data, **more):
         return {"id": id, "name": name, "icon": icon, "data": data, **more}
 
-    def work(id, name, icon, status, **more):
-        return tab(id, name, icon, "work", nest=["records"], views=["grid", "list", "table", "board"], filter={"status": status}, sort="-at", **more)
+    def work(id, name, icon, filter):
+        return tab(id, name, icon, "work", nest=["records"], views=["grid", "list", "table", "board"], filter=filter, group="status-category", columns="all", sort="-at")
     pages, statuses = [], of(tasks, "status")
     if statuses or team or any(c["records"] for c in held):
         pages.append({"id": "overview", "name": "Overview", "icon": "house", "tabs": [
-            work("open", "Open work", "shapes", "not-done", group="status"),
-            *([work("completed", "Completed work", "check", sorted({s["name"].lower() for c in (tasks, *held) for s in over(c)}))] if done(tasks, *held) else []),  # all work together goes by the names of its statuses
+            work("open", "Open work", "shapes", left),
+            *([work("completed", "Completed work", "check", over)] if done(tasks, *held) else []),
             *([tab("team", "Team", "people", "team", nest=["records"], views=["list", "grid", "table", "board"], sort="name")] if team else []),
             tab("activity", "Activity", "clock", "activity", views=["timeline"])]})
     if statuses:
         pages.append({"id": "tasks", "name": "Tasks", "icon": "board", "tabs": [
-            tab("board", "Board", "board", "tasks", views=["board", "list", "grid", "table"], group="status", columns="all", filter={"status": "not-done"}),
-            *([tab("completed", "Completed", "check", "tasks", filter={"status": [s["id"] for s in over(tasks)]}, sort="-at")] if done(tasks) else []),
+            tab("board", "Board", "board", "tasks", views=["board", "list", "grid", "table"], group="status", columns="all", filter=left),
+            *([tab("completed", "Completed", "check", "tasks", filter=over, sort="-at")] if done(tasks) else []),
             tab("activity", "Activity", "clock", "tasks.activity", views=["timeline"])]})
     return pages
 

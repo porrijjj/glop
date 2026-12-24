@@ -3,13 +3,21 @@ from nesting import DEFINED, TYPES
 
 CALCULATED = DEFINED["calculated"]
 LEADS = {w["id"]: w["parent"] for w in DEFINED["parents"]}  # what others sit under, by the way they do
-FIRST, LAST = ("type", "status", "epic"), ("at", "created")  # where these stand among the properties of a collection
+FIRST, LAST = ("type", "status", "status-category", "epic"), ("at", "created")  # where these stand among the properties of a collection
+
+
+CATEGORIES = next(c for c in CALCULATED if c["how"] == "status-category")
+OVER = {c["id"] for c in CATEGORIES["choices"]} - {id for g in CATEGORIES["groups"] if g["id"] == "open" for id in g["choices"]}
+
+
+def category(item):
+    """The status category of a record: what its status comes to, whatever that status is called. Its status says so itself. A step only names its status, which has no category."""
+    return item["status"].get("category") if isinstance(item["status"], dict) else None
 
 
 def finished(item):
-    """Whether a record, a step or a comment asks for nothing any more."""
-    now = item.get("status")
-    return "resolved" in item or now == "done" or isinstance(now, dict) and bool(now.get("done"))
+    """Whether a record or a step asks for nothing any more."""
+    return item["status"] == "done" or category(item) in OVER
 
 
 class Feeds:
@@ -55,6 +63,9 @@ def calculate(feeds):
                 if how == "type":
                     own[id] = all.type(r)
                     continue
+                if how == "status-category":
+                    own[id] = category(r)
+                    continue
                 where = wanted[r["type"]]
                 if how == "parents":
                     above = [at] if r["type"] == LEADS[where] else [k for k in all.under.get(at, {}).get(where, []) if k in all.records]  # what others sit under is its own
@@ -68,13 +79,17 @@ def calculate(feeds):
                     if where not in named:
                         named[where] = all.named_by(where)
                     items = [{**all.records[k], "link": k} for k in named[where].get(at, []) if k != at]
+                if how == "unresolved":
+                    own[id] = sum("resolved" not in i for i in items)
+                    continue
                 left = [i for i in items if not finished(i)]
                 if how == "busy":
-                    r["status"], r["works"] = choices[0 if left else 1], [i["link"] for i in sorted(left, key=lambda i: i.get("at", ""), reverse=True)]
+                    r["status"] = choices[0 if any(category(i) == "in-progress" for i in items) else 1]
+                    r["works"] = [i["link"] for i in sorted(left, key=lambda i: i.get("at", ""), reverse=True)]
                 elif how == "open":
                     own[id] = len(left)
-                elif items:
-                    own[id] = (len(items) - len(left)) / len(items)
-            new = {k: p[k] for k in ("id", "name", "kind")} | ({"choices": choices} if p["kind"] == "choice" else {}) | ({"names": True} if p.get("names") else {})
+                elif counted := [i for i in items if category(i) != "canceled"]:
+                    own[id] = (len(counted) - len(left)) / len(counted)
+            new = {k: p[k] for k in ("id", "name", "kind", "groups") if k in p} | ({"choices": choices} if p["kind"] == "choice" else {}) | ({"names": True} if p.get("names") else {})
             rest = [o for o in c["properties"] if o["id"] not in (id, *LAST)]
             c["properties"] = sorted([*rest, new], key=lambda o: FIRST.index(o["id"]) if o["id"] in FIRST else len(FIRST)) + [o for o in c["properties"] if o["id"] in LAST]

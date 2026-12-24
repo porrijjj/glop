@@ -9,9 +9,9 @@ from hashlib import sha256
 from pathlib import Path
 
 from disk import alone, when
-from status import Invalid, key, shape
+from status import Invalid, key, listed_as, shape
 
-NOTHING_YET = ("waiting", "to do", "in progress")
+CANCELED = "/canceled"  # stands for the asset itself in its log. No step can be called this
 
 
 def whole(data):
@@ -50,28 +50,30 @@ def replay(known, row):
         known.update({k: (to, row.get("files", {}).get(k)) for k, to in row["to"].items()})
 
 
-def news(rows, now, at, files, by, unclear, later):
+def news(rows, now, at, files, by, unclear, later, why):
     """The lines that would bring the log up to date."""
     if not rows:
-        return [{"at": at, "to": now, **({"files": files} if files else {})}]
+        start = [{"at": at, "to": {k: to for k, to in now.items() if k not in why}, **({"files": files} if files else {})}]
+        return start + (news(start, now, at, files, by, unclear, later, why) if why else [])
     known = {}
     for r in rows:
         replay(known, r)
     gone = [k for k, (to, _) in known.items() if to and k not in now and k not in unclear]
-    new = [{"at": max(at, rows[-1]["at"], later.get(k, "")), "of": k, "to": now.get(k), **({"files": files[k]} if files.get(k) else {}), **({"by": by[k]} if by.get(k) else {})}
+    new = [{"at": max(at, rows[-1]["at"], later.get(k, "")), "of": k, "to": now.get(k), **({"files": files[k]} if files.get(k) else {}), **({"by": by[k]} if by.get(k) else {}), **({"why": why[k]} if k in why else {})}
            for k in [*now, *gone] if (now.get(k), files.get(k)) != known.get(k)]
     return sorted(new, key=lambda r: r["at"])
 
 
-def keep(folder, now, modified, files=None, by=None, unclear=(), later=None):
+def keep(folder, now, modified, files=None, by=None, unclear=(), later=None, why=None):
     """Add a line for everything that moved, and return the whole log.
 
     `now` maps each step or task to where it stands. `modified` is when the files changed.
     `unclear` names the ones that cannot be read right now, which does not mean they are gone.
     `later` maps those that something else moved to when that changed, which counts if it is after the files.
+    `why` gives the reason for those that have one.
     """
     past = lambda t: when(min(t, time.time()))  # noqa: E731
-    given = now, past(modified), files or {}, by or {}, unclear, {k: past(t) for k, t in (later or {}).items()}
+    given = now, past(modified), files or {}, by or {}, unclear, {k: past(t) for k, t in (later or {}).items()}, why or {}
     rows = read(folder)
     if not news(rows, *given):
         return rows
@@ -89,13 +91,13 @@ def keep(folder, now, modified, files=None, by=None, unclear=(), later=None):
 
 
 def asset_files(asset):
-    listed = lambda rows, mark="": sorted(mark + f["path"] + f["sha256"] for f in rows)  # noqa: E731
+    listed = lambda rows, mark="": sorted(mark + listed_as(f) + (f.get("name", "") if "link" in f else f["sha256"]) for f in rows)  # noqa: E731
     return {key(s): sha256("".join(listed(s["files"]) + listed(s.get("attachments", []), "attachment ")).encode()).hexdigest()[:12] for s in asset["steps"] if s.get("files")}
 
 
 def asset_now(steps, files):
-    """Moving between waiting, to do and in progress is not news. The live file already is. What makes a step done is its review, so the log says it was approved."""
-    return {k: "not started" if s["status"] in NOTHING_YET and k not in files else "approved" if s["status"] == "done" else s["status"] for k, s in steps.items()}
+    """Nothing is news about a step before its files are handed in, whatever its status. A live file is, by itself. What makes a step done is its review, so the log says it was approved."""
+    return {k: "not started" if k not in files else "approved" if s["status"] == "done" else s["status"] for k, s in steps.items()}
 
 
 def back(step, now):
@@ -104,11 +106,11 @@ def back(step, now):
 
 
 def asset_by(asset, steps):
-    """Who caused each status: the reviewer for a verdict, the maker for new work. Nobody is named for a change after the report, or when new rules reopened it."""
+    """Who caused each status: the reviewer for a verdict, the maker for new work. Nobody is named for a change after the report, when new rules reopened it, or while nothing is handed in."""
     out = {}
     for s in asset["steps"]:
         k, review = key(s), s.get("report", {}).get("review")
-        if steps[k]["status"] in ("done", "needs changes", "in review") and not back(s, steps[k]):
+        if "files" in s and steps[k]["status"] in ("done", "needs changes", "in review") and not back(s, steps[k]):
             out[k] = review["by"] if review else s.get("maker")
     return out
 
