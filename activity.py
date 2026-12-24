@@ -11,8 +11,6 @@ from pathlib import Path
 from disk import alone, when
 from status import Invalid, key, listed_as, shape
 
-NOTHING_YET = ("waiting", "to do", "in progress")
-
 
 def whole(data):
     """A log without the half line a program leaves at its end when it stops while writing."""
@@ -94,8 +92,8 @@ def asset_files(asset):
 
 
 def asset_now(steps, files):
-    """Moving between waiting, to do and in progress is not news. The live file already is. What makes a step done is its review, so the log says it was approved."""
-    return {k: "not started" if s["status"] in NOTHING_YET and k not in files else "approved" if s["status"] == "done" else s["status"] for k, s in steps.items()}
+    """Nothing is news about a step before its files are handed in, whatever its status. A live file is, by itself. What makes a step done is its review, so the log says it was approved."""
+    return {k: "not started" if k not in files else "approved" if s["status"] == "done" else s["status"] for k, s in steps.items()}
 
 
 def back(step, now):
@@ -104,11 +102,11 @@ def back(step, now):
 
 
 def asset_by(asset, steps):
-    """Who caused each status: the reviewer for a verdict, the maker for new work. Nobody is named for a change after the report, or when new rules reopened it."""
+    """Who caused each status: the reviewer for a verdict, the maker for new work. Nobody is named for a change after the report, when new rules reopened it, or while nothing is handed in."""
     out = {}
     for s in asset["steps"]:
         k, review = key(s), s.get("report", {}).get("review")
-        if steps[k]["status"] in ("done", "needs changes", "in review") and not back(s, steps[k]):
+        if "files" in s and steps[k]["status"] in ("done", "needs changes", "in review") and not back(s, steps[k]):
             out[k] = review["by"] if review else s.get("maker")
     return out
 
