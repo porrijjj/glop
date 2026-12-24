@@ -292,9 +292,9 @@ const over = card => el('div', { class: 'glance', popover: 'manual', role: 'tool
 const shut = () => { clearTimeout(soon); if (small) { small = null; glance.hidePopover(); glop.morph(glance, over()); } };
 const peek = on => {
   shut();
-  const { record } = on.isConnected && glop.find(on.dataset.look) || {};
-  if (!record) return;
-  small = on; glance.showPopover(); glop.morph(glance, over(glop.cardOf(on.dataset.look)));
+  const found = on.isConnected && glop.find(on.dataset.look);
+  if (!found) return;
+  small = on; glance.showPopover(); glop.morph(glance, over(glop.card({ data: found.name, collection: found.collection }, found.record)));
   /* Below the name, above it where there is more room, and beside it where neither is enough. */
   const a = on.getBoundingClientRect(), b = glance.getBoundingClientRect(), below = a.bottom + 6 + b.height <= innerHeight - 8, above = a.top - 6 - b.height >= 8, within = (at, size, room) => Math.max(8, Math.min(at, room - size - 8));
   glance.style.left = `${within(below || above ? a.left : a.right + 6, b.width, innerWidth)}px`; glance.style.top = `${below ? a.bottom + 6 : above ? a.top - 6 - b.height : within(a.top, b.height, innerHeight)}px`;
@@ -309,7 +309,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && small) { e.preventD
 /* What follows a name wherever it stands: that it is a fork, then that its data has a problem. Each says more when you point at it. */
 glop.marks = record => {
   const [bad, ...more] = record.problems || [], mark = (name, says, kind) => el('span', { class: 'mark ' + kind, title: says }, glop.icon(name, says));
-  return [record.detail?.fork ? mark('fork', glop.forked(record), 'fork') : null, bad ? mark('failed', bad.split('\n')[0] + (more.length ? ` (and ${more.length} more)` : ''), 'bad') : null];
+  return [glop.staged(record)?.fork ? mark('fork', glop.forked(record), 'fork') : null, bad ? mark('failed', bad.split('\n')[0] + (more.length ? ` (and ${more.length} more)` : ''), 'bad') : null];
 };
 /* How one choice of a property looks wherever it stands: a status has its dot, the name of a thing is plain text, and anything else is a pill. */
 glop.look = (def, choice) => def.id === 'status' ? glop.status(choice.name, choice.tone) : !def.names ? glop.pill(choice.name, def.name) : choice.record ? glop.record(choice.record, choice.name) : el('span', { class: 'fact', title: choice.about }, choice.name);
@@ -394,7 +394,7 @@ glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\
 /* The stages of an asset, each with its status in words and that status's color. An optional one nobody has started has neither. */
 glop.stages = (collection, record) => {
   const all = collection.properties.find(p => p.id === 'status')?.choices || [];
-  return (record.detail?.stages || []).map(g => { const now = all.find(c => c.id === g.status); return { ...g, tone: now?.tone || 'none', says: now ? now.name + (g.planned > 1 ? ` · ${g.finished} of ${g.planned} done` : '') : 'Optional · not started' }; });
+  return (glop.staged(record)?.stages || []).map(g => { const now = all.find(c => c.id === g.status); return { ...g, tone: now?.tone || 'none', says: now ? now.name + (g.planned > 1 ? ` · ${g.finished} of ${g.planned} done` : '') : 'Optional · not started' }; });
 };
 /* How far a record is, as the strip of its card. An asset has one piece for each stage that counts, which an optional one does once it has a step. Anything else with progress has one bar. */
 glop.progress = (collection, record) => {
@@ -449,8 +449,6 @@ const FEW = 3, working = links => {
   const all = links.map(l => glop.find(l)).filter(Boolean), more = all.length - FEW;
   return el('div', { class: 'works' }, el('ul', {}, all.slice(0, FEW).map(({ link, record: r }) => el('li', {}, el('a', { class: 'fact', href: glop.linkTo(link), 'data-look': link }, glop.status(r.name, r.status.tone)), ` · ${r.status.name}`))), more > 0 ? el('p', {}, `${more} more`) : null);
 };
-/* The card of a record by its link, the same as in any grid. */
-glop.cardOf = link => { const f = glop.find(link); return f ? glop.card({ data: f.name, collection: f.collection }, f.record) : glop.lost(link); };
 /* In the place of a card, for an asset that something points to and the project does not have. */
 glop.lost = link => el('article', { key: link, class: 'card lost' }, el('h3', {}, link.replace('.assets/', '.')), el('div', { class: 'middle' }, glop.cover({ kind: 'no-asset' }, link)));
 /* Pills and dates, always together and always last. */
