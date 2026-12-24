@@ -58,7 +58,7 @@ Some tags are a choice every asset has to make, because validations and tools de
 
 An asset makes the choice by listing the tag in its `tags`, like any other. The choice applies to the whole asset and its parts.
 
-- As soon as the stage can start, `status.py` and the stage on the dashboard name the group, with each tag that fits the asset type and what it means. Work can go on, but the stage cannot be approved without the choice. An earlier approval goes back to In review until the choice is made.
+- As soon as the stage can start, it is In review until the choice is made, even with nothing handed in or with an earlier approval. `status.py` and the stage on the dashboard name the group, with each tag that fits the asset type and what it means. Work can go on, but the stage cannot be approved without the choice.
 - The tags' `types` decide which asset types are asked. Assets without a matching tag or without that stage are not.
 - Two tags from one group are a problem at any stage, even when no stage requires the group.
 - On the dashboard each group is a property of its own, beside Tags, with its own filter. `icon` is optional.
@@ -211,6 +211,7 @@ python dashboard.py PROJECT --watch    # keep it up to date while work goes on
 ~~~
 
 - It opens from disk with no server, refreshes itself and keeps your place.
+- A stage of an asset is dimmed while there is nothing to see in it. It opens once it has a file or a choice to make.
 - It finds every `asset.json` in the project, however deep, hidden folders included, and the `tasks.json`. One in a hidden folder or without a `format` belongs to another program, such as an editor, and is left alone. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or tasks.
 - Every file says which `format` it is in. One in another format than this core reads is not shown, and a message says what to update.
 - What moved and when is logged beside each asset and in the folder of the tasks, in `activity.jsonl`. Nobody writes it by hand.

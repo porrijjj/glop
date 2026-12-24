@@ -222,12 +222,10 @@ const stepName = (d, s, from) => {
   const stage = named(d.stages, s.stage)?.name || s.stage, part = s.part && (named(d.parts, s.part)?.name || s.part);
   return !part || from && from.part === s.part ? stage : from?.stage === s.stage ? part : `${part} (${stage})`;
 };
-/* Whether a stage has anything to open: a file, or a tag to choose. */
-const opens = g => g.started || !!g.unchosen;
 /* Opens on the furthest stage with something live, then on the furthest stage that has anything. */
-const usualStage = d => d.stages.findLast(g => d.steps.some(s => s.stage === g.id && s.live.some(there))) || d.stages.findLast(opens);
+const usualStage = d => d.stages.findLast(g => d.steps.some(s => s.stage === g.id && s.live.some(there))) || d.stages.findLast(g => g.started);
 /* The stage an asset is open at, and whether its Details are. With no stage to open there is nothing else. */
-const openAt = (d, { get }) => { const stage = d.stages.find(g => g.id === get('step') && opens(g)) || usualStage(d); return { stage, details: !stage || get('sub') === 'details' }; };
+const openAt = (d, { get }) => { const stage = d.stages.find(g => g.id === get('step') && g.started) || usualStage(d); return { stage, details: !stage || get('sub') === 'details' }; };
 /* Parts in the order of the asset, each followed by those inside it. */
 const inOrder = parts => { const out = [], put = p => { out.push(p); parts.filter(c => c.parent === p.id && c !== p).forEach(put); }; parts.filter(p => !named(parts, p.parent)).forEach(put); return out; };
 /* The original and everything forked from it, however far back. */
@@ -245,7 +243,7 @@ function asset(found, at) {
   const page = details ? 'Details' : pages.find(p => p.toLowerCase() === get('sub')) || 'Main', own = s => ({ data: name, collection, record, step: s });
   const work = step => shownAt(found, step, (over ? 'over:' : '') + link), main = !details && page === 'Main' ? work(whole) : null;
   const rows = [
-    d.stages.length ? glop.tabs(`${over ? 'over:' : ''}${link}/stages`, 'Details and stages', [{ name: 'Details', tone: 'none', href: to({ sub: 'details' }), on: details && 'page' }, ...glop.stages(collection, record).map(g => ({ name: g.name, tone: g.tone, href: opens(g) ? to({ step: g.id, sub: null }) : null, on: !details && g.id === stage?.id && 'step', title: g.says }))]) : null,
+    d.stages.length ? glop.tabs(`${over ? 'over:' : ''}${link}/stages`, 'Details and stages', [{ name: 'Details', tone: 'none', href: to({ sub: 'details' }), on: details && 'page' }, ...glop.stages(collection, record).map(g => ({ name: g.name, tone: g.tone, href: g.started ? to({ step: g.id, sub: null }) : null, on: !details && g.id === stage?.id && 'step', title: g.says }))]) : null,
     details ? null : glop.tabs(`${over ? 'over:' : ''}${link}/pages`, 'Subtabs', pages.map(p => ({ name: p, href: to({ sub: p === 'Main' ? null : p.toLowerCase() }), on: p === page && 'page' })), main?.tools)];
   const body = details ? plain(found, { over, to, beside }) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => ({ ...work(s).tile, part: true })), `parts:${link}`, stands(collection)) : validated(d, link, [whole, ...parts].map(step => ({ step, ctx: own(step), file: work(step).file })));
   return { rows, body, page: details ? 'sections' : main?.fills ? 'fills' : 'reads', at: `/${stage?.id}/${page}` };
@@ -301,7 +299,8 @@ function shownAt({ name, collection, record, link }, step, place) {
   };
   /* What an extension adds to a step goes under its files. */
   const extra = glop.slot('step', { data: name, collection, record, step }).filter(n => n.childNodes.length), beneath = extra.length ? el('div', { class: 'beneath' }, extra) : null;
-  const none = () => el('p', { class: 'empty' }, step.waiting.length ? waits(d, step) : !part && d.steps.some(s => s.part && s.stage === step.stage && files(s).length) ? 'No file handed in for the whole asset yet. Individual parts are under Parts.' : 'Nothing handed in yet.'), undecided = () => unchosen(named(d.stages, step.stage), key);
+  /* In place of a file: the tag to choose, and why there is no file when that says something new. */
+  const none = () => { const asks = unchosen(named(d.stages, step.stage), key), says = step.waiting.length ? waits(d, step) : !part && d.steps.some(s => s.part && s.stage === step.stage && files(s).length) ? 'No file handed in for the whole asset yet. Individual parts are under Parts.' : asks ? null : 'Nothing handed in yet.'; return [asks, says && el('p', { class: 'empty' }, says)]; };
   const file = path => all.find(f => f.listed === path)?.name;
   /* The maker's own file and the one handed in are the same thing at two moments, so you see one and can switch. */
   const two = !several && step.live.length && step.files.length, which = two && glop.memory(key).which, one = several ? null : which ? all.find(m => !m.live === (which === 'Handed in')) : first;
@@ -311,12 +310,12 @@ function shownAt({ name, collection, record, link }, step, place) {
   const beside = part && (now => glop.status(now.name, now.tone))(named(stood, step.status)), title = part?.name;
   const p = one && !part ? viewer(one, { tools: choice(one, (_, to) => glop.remember(key, { which: to })) }) : null;
   return {
-    file, fills: !!one, tools: p?.above, body: one ? !part && [glop.filled(p), beneath] : all.length ? shelf() : [undecided(), none(), beneath],
+    file, fills: !!one, tools: p?.above, body: one ? !part && [glop.filled(p), beneath] : all.length ? shelf() : [none(), beneath],
     tile: part && { ...(first || { kind: 'nothing' }), live: false, id: step.id, name: part.name, status: step.status, comments: all.reduce((n, m) => n + talked(m), 0), to: several ? partLink(link, step) : first ? fileAt(link, step, first) : null },
     /* One of its files, or a part with all of them. A part that holds one file goes by its own name. */
     popup: id => {
       const m = holds.find(f => fileId(f) === id), whole = part && !several && all.includes(m);
-      return { name: whole || !m ? part.name : m.name, look: 'zoom', show: () => !m ? opened({ key, kind: 'several', title: el('h2', {}, title), body: () => [noted(step), all.length ? shelf() : [undecided(), none()]] }, beside)
+      return { name: whole || !m ? part.name : m.name, look: 'zoom', show: () => !m ? opened({ key, kind: 'several', title: el('h2', {}, title), body: () => [noted(step), all.length ? shelf() : none()] }, beside)
         : opened(viewer(m, { title: whole ? title : null, tools: choice(m, f => glop.turn(fileAt(link, step, f))) }), whole && beside, whole && (step.note || beneath) && el('div', { class: 'under-file' }, noted(step), beneath)) };
     },
   };

@@ -415,7 +415,7 @@ def report_problems(area, step, at, reach):
 
 
 def step_status(area, asset, step, revision, waiting):
-    """Where a step stands, and the required validations its approval does not cover.
+    """Where a step stands when no tag is missing, and the required validations its approval does not cover.
 
     A reviewer approves a step, and that makes it done. An approval counts only while it is earned by the rules of today. Nothing in the asset is wrong when it is not, so it is never refused.
     """
@@ -437,7 +437,7 @@ def step_status(area, asset, step, revision, waiting):
     unsettled = holding(area, validations, step)
     lacking = {*without_result(validations, step), *unsettled}
     reopened = [v for v, row in validations.items() if row["required"] and (v in lacking or v not in review["validations"])]
-    return "in review" if reopened or unsettled or without_choice(area, asset, step) else "done", reopened
+    return "in review" if reopened or unsettled else "done", reopened
 
 
 def own_data(area, asset):
@@ -567,7 +567,7 @@ def before(area, asset, stage):
 
 
 def status(area, asset, root=None):
-    """Return {step: {status, revision, waiting}} or raise Invalid, also for the steps `with_missing` adds. A step whose approval no longer covers every required validation also says which, as `reopened`. One that can start and needs a tag nobody has chosen says from which groups, as `unchosen`."""
+    """Return {step: {status, revision, waiting}} or raise Invalid, also for the steps `with_missing` adds. A step whose approval no longer covers every required validation also says which, as `reopened`. One that can start and needs a tag nobody has chosen is in review, and says from which groups, as `unchosen`."""
     confirm_area(area)
     if isinstance(asset, dict) and asset.get("type") is None:
         raise Invalid(f"Asset has no type, so set type to {' or '.join(t['id'] for t in area['types'])}")
@@ -594,6 +594,8 @@ def status(area, asset, root=None):
         waiting = [w for w in (waits if "files" in steps[k] else held)[k] if out[w]["status"] != "done"]
         stands, reopened = step_status(area, asset, steps[k], revision[k], waiting)
         unchosen = [] if waiting else without_choice(area, asset, steps[k])
+        if unchosen and stands in ("to do", "in progress", "done"):  # somebody has to choose first, whether anything is handed in or not
+            stands = "in review"
         out[k] = {"status": stands, "revision": revision[k], "waiting": waiting, **({"reopened": reopened} if reopened else {}), **({"unchosen": unchosen} if unchosen else {})}
     return {k: out[k] for k in steps}
 
