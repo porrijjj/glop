@@ -305,8 +305,8 @@ glop.look = (def, choice) => def.id === 'status' ? glop.status(choice.name, choi
 /* The name of a record wherever something names it, with its face when it has one. It opens the record, and pointing at it shows its card. One that `heads` others starts like the row of a record. */
 glop.record = (link, name, heads) => { const r = glop.find(link)?.record; return r ? el('a', { class: 'fact named-record', href: glop.linkTo(link), 'data-look': link }, heads ? el('span', { inert: true }, glop.picture(r)) : r.face ? glop.face(r) : null, el('span', {}, r.name)) : el('span', { class: 'fact' }, name); };
 /* The same for a name people write, such as who wrote a comment. One that isn't on the team is only text. */
-glop.member = name => { const link = glop.once('members', () => new Map((glop.collection('team')?.records || []).map(r => [r.name.toLowerCase(), 'team/' + r.id]))).get(name?.toLowerCase()); return link ? glop.record(link) : name; };
-/* The picture of a member: two letters on their own color. Its shape says what they are, and a screen reader hears that and no letters. */
+glop.user = name => { const link = glop.once('users', () => new Map((glop.collection('team')?.records || []).map(r => [r.name.toLowerCase(), 'team/' + r.id]))).get(name?.toLowerCase()); return link ? glop.record(link) : name; };
+/* The picture of a user: two letters on their own color. Its shape says what they are, and a screen reader hears that and no letters. */
 glop.face = (r, big) => { const own = sort(r); return el('span', { class: `icon face ${r.face.color}${big ? ' big' : ''}`, role: 'img', 'aria-label': own.name }, draw('svg', { viewBox: '0 0 24 24' }, draw('rect', { width: 24, height: 24, rx: own.shape === 'circle' ? 12 : 6 }), draw('text', { x: 12, y: 15.2 }, r.face.letters))); };
 const sort = r => glop.kind(r).sorts?.find(s => [r.properties.is].flat().includes(s.id)) || {};
 /* A property whose value alone doesn't say what it is comes after its name, wherever no heading says that already. */
@@ -422,7 +422,7 @@ glop.card = (ctx, r) => {
     cover || progress ? el('div', { class: 'cover' }, cover, progress) : null, glop.slot('card', inner),
     glop.foot(glop.properties(collection, record, shown.filter(id => id !== 'stage' && !DATES.includes(id)), shown.includes('at') && record.at, stage && glop.chosen(stage, record)[0]?.name), record.works ? working(record.works) : null));
 };
-/* What a member has on their hands, the first few by name. */
+/* What a user has on their hands, the first few by name. */
 const FEW = 3, working = links => {
   const all = links.map(l => glop.find(l)).filter(Boolean), more = all.length - FEW;
   return el('div', { class: 'works soft' }, el('p', {}, all.length ? 'Working on' : 'Free'),
@@ -446,9 +446,9 @@ glop.timeline = (events, many) => {
 function happened(e, many) {
   const from = many && glop.find(e.mentions?.[0]), about = many && (from?.record.name || e.properties.of), written = e.about || e.files?.length, { by } = e.properties;
   /* Whoever it was given to is named at its end. */
-  const whom = glop.find(e.whom)?.record, what = el('span', { class: 'what' }, whom && e.name.endsWith(whom.name) ? [e.name.slice(0, -whom.name.length), glop.record(e.whom)] : e.name), source = many && many.properties.find(p => p.id === 'source'), who = by && (many || !written) ? el('span', {}, glop.member(by)) : null;
+  const whom = glop.find(e.whom)?.record, what = el('span', { class: 'what' }, whom && e.name.endsWith(whom.name) ? [e.name.slice(0, -whom.name.length), glop.record(e.whom)] : e.name), source = many && many.properties.find(p => p.id === 'source'), who = by && (many || !written) ? el('span', {}, glop.user(by)) : null;
   return el('li', { key: e.id, class: e.tone || 'plain' }, el('i', { title: e.status?.name, role: e.status ? 'img' : null, 'aria-label': e.status?.name }),
-    many ? el('strong', {}, from ? el('a', { href: glop.linkTo(from.link), 'data-look': from.link }, about) : about) : written ? el('strong', {}, by ? glop.member(by) : e.name) : null,
+    many ? el('strong', {}, from ? el('a', { href: glop.linkTo(from.link), 'data-look': from.link }, about) : about) : written ? el('strong', {}, by ? glop.user(by) : e.name) : null,
     many && written ? el('p', {}, what) : null, e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null,
     el('p', { class: 'quiet' }, many && written || !many && written && !by ? null : what, who, source ? glop.property(source, e) : null, glop.time(e.at, 'clock'),
       e.remove ? [glop.status('Not sent', 'amber'), el('button', { type: 'button', class: 'link', onclick: e.remove }, 'Remove')] : null));

@@ -265,7 +265,7 @@ function joinLogs() {
   records.sort((a, b) => a.at < b.at ? 1 : -1);
   return { name: 'Activity', properties: [...properties.values()], records };
 }
-/* Everything that can sit under something, as it is, with one set of properties: every epic, task, asset, stage and member. A tab says which `kinds` it starts from. Areas and boards can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. The team's own stay apart from theirs, since the type of a member is not one an asset can have. One that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. `has` is what a record could say, also when it says nothing. */
+/* Everything that can sit under something, as it is, with one set of properties: every epic, task, asset, stage and user. A tab says which `kinds` it starts from. Areas and boards can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. The team's own stay apart from theirs, since the type of a user is not one an asset can have. One that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. `has` is what a record could say, also when it says nothing. */
 function joinWork() {
   const low = s => s.toLowerCase(), goes = c => c.record || low(c.name), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), { boards = [], collections } = feeds.project || {}, tasks = collections?.tasks;
   const whole = (data, c, source) => c ? [{ data, source, shows: c.shows, properties: c.properties, rows: c.records }] : [];

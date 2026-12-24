@@ -15,7 +15,7 @@
           "id": {"description": "What files call them, such as an assignee. It stays when their name changes.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
           "name": {"description": "A role or name the project uses. Names must be unique regardless of capitalization, spaces or hyphens.", "$ref": "#/$defs/text"},
           "is": {"enum": ["person", "agent"]},
-          "lead": {"description": "Who leads them, by ID.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "manager": {"description": "The user who manages them, by ID.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
           "color": {"description": "The color of their picture. Without one the dashboard picks one, always the same for them.", "enum": ["violet", "teal", "pink", "olive", "orchid", "cyan", "indigo", "lime"]},
           "about": {"description": "What they do, in one line.", "$ref": "#/$defs/text"}
         }

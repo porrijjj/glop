@@ -51,8 +51,8 @@
           "activity": {"type": "array", "items": {"type": "object"}},
           "mentions": {"description": "Other records it is about, as collection/record. They do not sit under it.", "type": "array", "items": {"type": "string"}},
           "opens": {"description": "Only for a record that is a place inside another: that record and the place, as collection/record?step=stage. Null when there is nothing to open yet.", "type": ["string", "null"]},
-          "face": {"description": "Only for a member: the letters in their picture and its color.", "type": "object", "additionalProperties": false, "required": ["letters", "color"], "properties": {"letters": {"type": "string"}, "color": {"$ref": "team.schema.json#/properties/team/items/properties/color"}}},
-          "works": {"description": "Only for a member: what they are working on, as collection/record, what changed last first.", "type": "array", "items": {"type": "string"}},
+          "face": {"description": "Only for a user: the letters in their picture and its color.", "type": "object", "additionalProperties": false, "required": ["letters", "color"], "properties": {"letters": {"type": "string"}, "color": {"$ref": "team.schema.json#/properties/team/items/properties/color"}}},
+          "works": {"description": "Only for a user: what they are working on, as collection/record, what changed last first.", "type": "array", "items": {"type": "string"}},
           "problems": {"type": "array", "items": {"type": "string"}},
           "detail": {"description": "Whatever the widgets of its kind need.", "type": "object"}
         }

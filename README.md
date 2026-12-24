@@ -122,7 +122,7 @@ List the people and agents who work on a project in `PROJECT/team.json`, in the 
 ~~~json
 {"format": 2, "team": [
   {"id": "owner", "name": "Owner", "is": "person", "about": "Decides what gets made."},
-  {"id": "level-builder", "name": "Level builder", "is": "agent", "about": "Places finished assets in the levels.", "lead": "owner"}]}
+  {"id": "level-builder", "name": "Level builder", "is": "agent", "about": "Places finished assets in the levels.", "manager": "owner"}]}
 ~~~
 
 The dashboard shows each with a picture: two letters of the name on a color, in a circle for a person and a rounded square for an agent. It picks the color, or you name one in `color`.
@@ -137,8 +137,8 @@ A task's `assignee` is the `id` of one of them and says who is working on it now
 |---|---|---|
 | Epic | Tasks | `epic` of the task, as `BOARD/EPIC`. The epic can be on another board |
 | Epic | Assets | `assets` of the epic, as `AREA.ASSET` |
-| Member | The members they lead | `lead` of the member |
-| Member | Epics and tasks | `assignee` of the epic or task |
+| User | Their direct reports | `manager` of the user |
+| User | Epics and tasks | `assignee` of the epic or task |
 | Asset | Stages | Its type and steps |
 
 Something can sit under several parents, such as an asset two epics list. Anything not in this table is shown as a problem on the record whose file says it. So is one that does not exist, or one that leads back to itself. A task names the assets it is about in `mentions`, and they do not sit under it.
@@ -206,7 +206,7 @@ A tab shows the records of one collection, in one view at a time, with a switch 
 
 `group` names the property a tab starts grouped by, which can be any with a fixed list of choices. The viewer can choose another, or none, and every view of the tab follows: the list, grid and table with a heading for each value, the board with columns. `groups` names what the viewer can group by, and without it everything that fits is offered. An empty list keeps the tab grouped the way it says. A tab that shows one board, named in its `filter` as `"board": "ID"`, starts grouped by status.
 
-`nest` says what comes under that in the list and the table, from the top: any more properties, then `records`, for everything `kinds.json` puts under a record, such as the tasks of an epic. So `"group": "priority", "nest": ["assignee", "records"]` shows each priority, in it who has the work, and under each record what sits under it. The viewer changes only the first. A value that is a record, such as a member or an epic, is the row of that record. The number beside a value says how many records have it. The grid and the board show only the first property.
+`nest` says what comes under that in the list and the table, from the top: any more properties, then `records`, for everything `kinds.json` puts under a record, such as the tasks of an epic. So `"group": "priority", "nest": ["assignee", "records"]` shows each priority, in it who has the work, and under each record what sits under it. The viewer changes only the first. A value that is a record, such as a user or an epic, is the row of that record. The number beside a value says how many records have it. The grid and the board show only the first property.
 
 Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
 

@@ -7,14 +7,14 @@ OWN = ("status", "assignee", "epic", "progress", "requested-by", "branch", "pull
 
 
 def read_team(project):
-    """The members of a project's team, in the order of its team.json. A project does not need one."""
+    """The users of a project's team, in the order of its team.json. A project does not need one."""
     file = project / "team.json"
     if not file.is_file():
         return []
     team = read_json(file)
     shape("team", team)
     plain = [{"id": re.sub(r"[\W_]+", "", m["name"]).casefold()} for m in team["team"]]  # so one name written two ways is never two of them
-    if found := unique(team["team"], "member") + unique(plain, "name in team.json"):
+    if found := unique(team["team"], "user") + unique(plain, "name in team.json"):
         raise Invalid("\n".join(found))
     return team["team"]
 

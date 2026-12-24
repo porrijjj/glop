@@ -53,7 +53,7 @@ function grouped(ctx, view) {
 glop.narrow = (ctx, shown, nests) => {
   const { key, tab, collection, rows } = ctx, mine = glop.memory(key), log = shown === 'timeline', { joined, shows } = collection, tree = nests ? glop.tree(ctx) : null, all = tree ? tree.all : rows, within = tree ? key + '/tree' : key, group = !log && ORDER.includes(shown) ? grouped(ctx, shown) : { levels: [] };
   /* Records of one kind go by its name, and a mix by that of the collection. */
-  const own = glop.once('kind:' + key, () => { const all = new Set(rows.map(r => glop.kind(r).name)); return all.size === 1 && [...all][0] || ''; }), a = own ? own.toLowerCase() : one(collection), things = !own && joined ? 'work' : many(a), hint = log ? 'Filter activity' : !own && joined ? 'Find work' : `Find ${/^[aeiou]/.test(a) ? 'an' : 'a'} ${a}`;
+  const own = glop.once('kind:' + key, () => { const all = new Set(rows.map(r => glop.kind(r).name)); return all.size === 1 && [...all][0] || ''; }), a = own ? own.toLowerCase() : one(collection), things = !own && joined ? 'work' : many(a), hint = log ? 'Filter activity' : !own && joined ? 'Find work' : `Find ${/^(?!us)[aeiou]/.test(a) ? 'an' : 'a'} ${a}`;
   const words = (mine.search || '').toLowerCase().split(/\s+/).filter(Boolean), texts = glop.once('texts:' + key, () => new Map());
   const said = r => { if (!texts.has(r)) texts.set(r, [r.name, r.about, ...collection.properties.filter(p => p.kind !== 'date').map(p => p.kind === 'choice' ? glop.chosen(p, r).map(c => c.name) : p.kind === 'link' ? glop.value(r, p.id)?.name : glop.value(r, p.id))].join(' ').toLowerCase()); return texts.get(r); };
   /* A project can ask for a filter this collection does not have. */
@@ -153,7 +153,7 @@ const followed = new Map(), follow = () => {
 };
 add.view('list', ctx => {
   const { collection, sort } = ctx, narrow = slim(ctx.key), place = glop.place(), all = glop.collection(ctx.data).records;
-  /* A row can also be a record of another collection, such as a member above the tasks of a board. The address has the ID of one of its own, and the link of any other. */
+  /* A row can also be a record of another collection, such as a user above the tasks of a board. The address has the ID of one of its own, and the link of any other. */
   const lines = glop.lines(ctx), own = all.find(r => r.id === place.on), first = lines.find(l => l.r)?.link || ctx.rows[0] && glop.linkOf(ctx, ctx.rows[0]);
   const found = own ? glop.origin(ctx, own) : glop.find(place.on) || (narrow ? null : glop.find(first)), record = found?.record, on = id => found.name === ctx.data ? id : `${found.name}/${id}`, moved = found && !narrow && followed.get(ctx.key) !== found.link;
   if (moved) { followed.set(ctx.key, found.link); queueMicrotask(follow); }
@@ -363,7 +363,7 @@ function finding(key, { name, of, every, outcome, says, behind = [], instead }) 
     el('h4', {}, can ? glop.fold(key, open, more, name) : name, of ? el('span', { class: 'soft', title: every }, of) : null),
     open && instead ? null : el('div', { class: 'says' }, says ? glop.text(says) : null), open ? el('div', { class: 'more' }, more) : null);
 }
-const by = v => el('p', { class: 'quiet' }, 'Reviewed by ', glop.member(v.by), ` (${v.kind})`), shots = (all, key) => all.length ? glop.shelf(all, key) : null;
+const by = v => el('p', { class: 'quiet' }, 'Reviewed by ', glop.user(v.by), ` (${v.kind})`), shots = (all, key) => all.length ? glop.shelf(all, key) : null;
 const review = (s, key, of) => (v => finding(key, { name: 'Review', of, outcome: s.reviewed, says: v.finding, behind: [shots(v.evidence, key), by(v)] }))(s.report.review);
 /* A review that no longer counts says its own verdict. */
 const outdated = (v, key, of) => el('div', { class: 'result' }, el('p', { class: 'about' }, glop.status(...v.verdict === 'approved' ? ['Approved', 'green'] : ['Needs changes', 'red']), of ? el('span', { class: 'soft' }, of) : null), glop.text(v.finding), shots(v.evidence, key), by(v));

@@ -283,7 +283,7 @@ def utc(at):
 
 
 def event(owner, n, at, name, kind, by=None, about=None, files=None, tone="plain", status=None, whom=None):
-    """`status` is where its asset or task stood then, as the entry itself says. Its color wins over `tone`. `whom` is the member its name ends with, by link."""
+    """`status` is where its asset or task stood then, as the entry itself says. Its color wins over `tone`. `whom` is the user its name ends with, by link."""
     return {"id": f"{owner}#{n}", "kind": "event", "name": name, "at": utc(at), "tone": status["tone"] if status else tone, **({"status": status} if status else {}), "properties": {"kind": kind, **({"by": by} if by else {})},
             **({"about": about} if about else {}), **({"files": files} if files else {}), **({"whom": whom} if whom else {})}
 
@@ -439,13 +439,13 @@ def letters(name):
     return "".join(up if len(up := x.upper()) == len(x) else x for x in first)
 
 
-def face(member):
-    """How the picture of a member looks. Its shape comes from what they are."""
-    return {"letters": letters(member["name"]), "color": member.get("color") or COLORS[crc32(member["id"].encode()) % len(COLORS)]}
+def face(user):
+    """How the picture of a user looks. Its shape comes from what they are."""
+    return {"letters": letters(user["name"]), "color": user.get("color") or COLORS[crc32(user["id"].encode()) % len(COLORS)]}
 
 
 def works(rows, under):
-    """What each member is working on: {member: [whatever sits under them that is not done]}, all by link and what changed last first."""
+    """What each user is working on: {user: [whatever sits under them that is not done]}, all by link and what changed last first."""
     out, ways = {}, [w["id"] for w in nesting.KINDS["parents"] if w.get("works")]
     for r in sorted(rows, key=lambda r: r.get("at", ""), reverse=True):
         at = nesting.link("task", r["id"])
@@ -458,16 +458,16 @@ def team_collection(team, tasks, under, refused):
     """The people and agents of a project, each a record, in the order of its team.json."""
     rows, doing = [], works(tasks, under)
     for m in team:
-        at = nesting.link("member", m["id"])
-        rows.append({"id": m["id"], "kind": "member", "name": m["name"], "about": m["about"], "problems": refused.get(at, []), "face": face(m), "works": doing.get(at, []),
-                     "properties": {"is": m["is"], **({"lead": m["lead"]} if "lead" in under.get(at, {}) else {})}})
+        at = nesting.link("user", m["id"])
+        rows.append({"id": m["id"], "kind": "user", "name": m["name"], "about": m["about"], "problems": refused.get(at, []), "face": face(m), "works": doing.get(at, []),
+                     "properties": {"is": m["is"], **({"manager": m["manager"]} if "manager" in under.get(at, {}) else {})}})
     return {"name": "Team", "shows": [], "records": rows, "properties": [
-        prop("Type", "choice", nesting.KIND["member"]["sorts"], id="is", icon="type"), prop("Led by", "choice", members(team), id="lead", names=True)]}
+        prop("Type", "choice", nesting.KIND["user"]["sorts"], id="is", icon="type"), prop("Manager", "choice", users(team), names=True)]}
 
 
-def members(team):
-    sorts = {s["id"]: s["name"] for s in nesting.KIND["member"]["sorts"]}
-    return [{"id": m["id"], "name": m["name"], "about": f"{sorts[m['is']]}. {m['about']}", "record": nesting.link("member", m["id"])} for m in team]
+def users(team):
+    sorts = {s["id"]: s["name"] for s in nesting.KIND["user"]["sorts"]}
+    return [{"id": m["id"], "name": m["name"], "about": f"{sorts[m['is']]}. {m['about']}", "record": nesting.link("user", m["id"])} for m in team]
 
 
 def project_collections(project, found, shelf, team=(), assets=()):
@@ -495,10 +495,10 @@ def project_collections(project, found, shelf, team=(), assets=()):
         read.append((folder, board, tasks, marks))
 
     link, everything = nesting.link, [(f"{b['id']}/{k}", t) for _, b, tasks, _ in read for k, t in tasks.items()]
-    saved = [*((link(t["kind"], k), t["kind"], t["name"], t) for k, t in everything if not isinstance(t, Invalid)), *((link("member", m["id"]), "member", m["name"], m) for m in team)]
+    saved = [*((link(t["kind"], k), t["kind"], t["name"], t) for k, t in everything if not isinstance(t, Invalid)), *((link("user", m["id"]), "user", m["name"], m) for m in team)]
     known = {at: ("asset", name) for at, name in dict(assets).items()} | {link("task", k): (None, k) for k, t in everything if isinstance(t, Invalid)} | {at: (kind, name) for at, kind, name, _ in saved}
     under, refused = nesting.arrange(saved, known)
-    people, named = {m["id"]: m["name"] for m in team}, {m["name"].casefold(): link("member", m["id"]) for m in team}
+    people, named = {m["id"]: m["name"] for m in team}, {m["name"].casefold(): link("user", m["id"]) for m in team}
 
     for folder, board, tasks, marks in read:
         own = [{"tone": "plain", **c} for c in board["columns"]]
@@ -539,7 +539,7 @@ def project_collections(project, found, shelf, team=(), assets=()):
             notes = [event(row["id"], c["id"], c["at"], "Comment", "comment", c["by"], c["text"], files(shelf, folder, c.get("files", []), info), status=then(c["status"])) for c in written]
             moves = [event(row["id"], i, r["at"], f"{'Added to' if what == 'added' else 'Moved to'} {then(r['to'])['name']}", "plan" if what == "added" else "moved", status=then(r["to"]))
                      for i, r, what in moved.get(k, []) if r["to"]]
-            given = [event(row["id"], i, r["at"], f"Assigned to {people.get(r['to'], r['to'])}" if r["to"] else "Assignee removed", "assigned", whom=link("member", r["to"]) if r["to"] in people else None) for i, r, _ in moved.get(who(k), [])]
+            given = [event(row["id"], i, r["at"], f"Assigned to {people.get(r['to'], r['to'])}" if r["to"] else "Assignee removed", "assigned", whom=link("user", r["to"]) if r["to"] in people else None) for i, r, _ in moved.get(who(k), [])]
             events = newest_first(notes + moves + given)
             listed = files(shelf, folder, t.get("files", []), info)
             picture = cover([*(f for e in events for f in reversed(e.get("files", []))), *listed])
@@ -568,6 +568,6 @@ def project_collections(project, found, shelf, team=(), assets=()):
         return prop(name, "choice", [{"id": v, "name": v, **({"record": known} if (known := named.get(v.casefold())) else {})} for v in sorted({r["properties"][id] for r in rows if id in r["properties"]}, key=str.casefold)], id=id, names=True, **more)
     epics = [{"id": r["id"], "name": r["name"], "record": link("epic", r["id"])} for r in rows if r.get("kind") == "epic"]
     tasks = {"name": "Tasks", "shows": ["status", "assignee", *(p["id"] for p in props.values() if p["kind"] in ("date", "choice")), "at"], "records": rows, "properties": [
-        stands(columns.values()), prop("Assignee", "choice", members(team), names=True), prop("Epic", "choice", epics, names=True), prop("Progress", "share"),
+        stands(columns.values()), prop("Assignee", "choice", users(team), names=True), prop("Epic", "choice", epics, names=True), prop("Progress", "share"),
         said("Requested by", "requested-by", all="All requesters"), *props.values(), said("Branch", "branch"), prop("Pull request", "link"), which, *DATES]}
     return {"tasks": tasks, "tasks.activity": log_of("Tasks", logs, [which]), "team": team_collection(team, rows, under, refused)}, boards, under, notices

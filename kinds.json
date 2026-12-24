@@ -5,7 +5,7 @@
     {"id": "task", "name": "Task", "icon": "task", "picture": "cover", "link": "tasks/ID"},
     {"id": "asset", "name": "Asset", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list"},
     {"id": "stage", "name": "Stage", "icon": "stage", "picture": "cover", "link": "AREA.stages/ID"},
-    {"id": "member", "name": "Member", "icon": "person", "picture": "face", "link": "team/ID", "sorts": [
+    {"id": "user", "name": "User", "icon": "person", "picture": "face", "link": "team/ID", "sorts": [
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}
     ]},
@@ -21,17 +21,17 @@
     {"id": "asset", "parent": "asset", "children": [
       {"kind": "stage", "saved": "parent", "as": "steps"}
     ]},
-    {"id": "lead", "parent": "member", "children": [
-      {"kind": "member", "saved": "child", "as": "lead"}
+    {"id": "manager", "parent": "user", "children": [
+      {"kind": "user", "saved": "child", "as": "manager"}
     ]},
-    {"id": "assignee", "parent": "member", "works": true, "children": [
+    {"id": "assignee", "parent": "user", "works": true, "children": [
       {"kind": "epic", "saved": "child", "as": "assignee"},
       {"kind": "task", "saved": "child", "as": "assignee"}
     ]}
   ],
   "sections": [
     {"id": "work", "name": "Work", "kinds": ["epic", "task", "asset"], "nest": ["records"], "views": ["table", "grid"], "choose": ["status", "source", "assignee", "requested-by", "branch"], "sort": "-at"},
-    {"id": "members", "name": "Members", "kinds": ["member"], "nest": ["records"], "views": ["grid", "table"], "choose": ["status", "is"], "sort": "name"},
+    {"id": "direct-reports", "name": "Direct reports", "kinds": ["user"], "nest": ["records"], "views": ["grid", "table"], "choose": ["status", "is"], "sort": "name"},
     {"id": "mentions", "name": "Assets", "kinds": ["asset"], "from": "mentions", "views": ["grid", "table"], "choose": ["status", "source"], "sort": "-at"}
   ]
 }

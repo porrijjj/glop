@@ -178,7 +178,7 @@ def own_pages(boards, assets, team):
     if boards or assets or team:
         pages.append({"id": "overview", "name": "Overview", "icon": "shapes", "tabs": [
             tab("work", "Work", "shapes", "work", kinds=["epic", "task"] if boards else ["asset"], nest=["records"], views=["table", "list", "grid", "board"], choose=["status", "source", *asked], picked=not_done, sort="-at"),
-            *([tab("team", "Team", "people", "work", kinds=["member"], nest=["records"], views=["table", "list"], choose=["status", "is"], groups=[], picked=not_done, sort="-at")] if team else []),
+            *([tab("team", "Team", "people", "work", kinds=["user"], nest=["records"], views=["table", "list"], choose=["status", "is"], groups=[], picked=not_done, sort="-at")] if team else []),
             tab("activity", "Activity", "clock", "activity", views=["timeline"], choose=["source", "kind"])]})
     if boards:
         done = [f"{b['id']}/{c['id']}" for b in boards for c in b["columns"] if c.get("done")]

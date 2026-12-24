@@ -18,7 +18,7 @@ def link(kind, value):
 
 def a(kind):
     name = KIND[kind]["name"].lower()
-    return f"{'an' if name[0] in 'aeiou' else 'a'} {name}"
+    return f"{'an' if name[0] in 'aeiou' and not name.startswith('us') else 'a'} {name}"
 
 
 def arrange(rows, known):
