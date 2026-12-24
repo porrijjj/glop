@@ -6,8 +6,8 @@
     {"id": "asset", "name": "Asset", "icon": "shapes", "link": "AREA.assets/ID", "view": "list"},
     {"id": "stage", "name": "Stage", "icon": "stage", "link": "AREA.stages/ID"},
     {"id": "member", "name": "Member", "icon": "person", "link": "team/ID", "sorts": [
-      {"id": "person", "name": "Person", "icon": "person"},
-      {"id": "agent", "name": "Agent", "icon": "agent"}
+      {"id": "person", "name": "Person", "shape": "circle"},
+      {"id": "agent", "name": "Agent", "shape": "square"}
     ]},
     {"id": "validation", "name": "Validation", "icon": "check", "document": true},
     {"id": "tool", "name": "Tool", "icon": "wrench", "document": true},
@@ -24,7 +24,7 @@
     {"id": "lead", "parent": "member", "children": [
       {"kind": "member", "saved": "child", "as": "lead"}
     ]},
-    {"id": "assignee", "parent": "member", "children": [
+    {"id": "assignee", "parent": "member", "works": true, "children": [
       {"kind": "epic", "saved": "child", "as": "assignee"},
       {"kind": "task", "saved": "child", "as": "assignee"}
     ]}

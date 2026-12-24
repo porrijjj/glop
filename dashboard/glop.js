@@ -286,12 +286,15 @@ function joinWork() {
       }
     }
   }
-  const joined = ({ data, source, properties, rows }, has = new Set([...source ? ['source'] : [], ...properties.map(p => same(p).id)])) => rows.map(r => ({ ...r, id: `${data}/${r.id}`, has, ...r.status ? { status: { ...r.status, id: low(r.status.name) } } : {},
-    properties: { ...source ? { source } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && !dated(p) && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(goes) : r.properties[p.id]])) } }));
+  const joined = ({ data, source, properties, rows }) => { const has = new Set([...source ? ['source'] : [], ...properties.map(p => same(p).id)]); return rows.map(r => ({ ...r, id: `${data}/${r.id}`, has, ...r.status ? { status: { ...r.status, id: low(r.status.name) } } : {},
+    properties: { ...source ? { source } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && !dated(p) && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(goes) : r.properties[p.id]])) } })); };
   return { name: 'Work', joined: true, properties: all.toSorted((a, b) => (b.id === 'status') - (a.id === 'status') || dated(a) - dated(b)), records: own.flatMap(joined) };
 }
 /* What the core's kinds.json says about the kind of a record: its name, its icon and how it reads. An extension can have kinds of its own, which have only a name. */
-glop.kind = record => glop.once('kinds', () => new Map((feeds.project?.kinds?.kinds || []).map(k => [k.id, k]))).get(record?.kind) || { id: record?.kind };
+glop.kind = record => glop.once('kinds', () => new Map(glop.kinds().map(k => [k.id, k]))).get(record?.kind) || { id: record?.kind };
+/* Every kind there is, in order, and the kind of whatever a link leads to, also when that is gone. */
+glop.kinds = () => feeds.project?.kinds?.kinds || [];
+glop.kindOf = link => { const r = glop.find(link)?.record, at = link.slice(0, link.indexOf('/')); return r ? glop.kind(r) : glop.kinds().find(k => { const [area, own] = (k.link || '').split('/')[0].split('AREA'); return own ? at.endsWith(own) : area && area === at; }); };
 /* Where a record of a collection really lives, as glop.find gives it. */
 glop.origin = ({ data, collection }, record) => collection.joined ? glop.find(record.id) : { name: data, collection, record, link: `${data}/${record.id}` };
 glop.find = link => { if (!link) return null; glop.once('counted', count); return at(link); };

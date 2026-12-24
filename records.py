@@ -2,10 +2,12 @@
 import copy
 import posixpath
 import re
+import unicodedata
 from datetime import datetime
 from functools import partial
 from pathlib import Path
 from urllib.parse import unquote
+from zlib import crc32
 
 import activity
 import comments
@@ -15,7 +17,9 @@ from boards import read_board
 from disk import when
 from info import Info, fact, updated
 from media import linked
-from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, looped, loops, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, with_missing, worst
+from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, looped, loops, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, validator, with_missing, worst
+
+COLORS = validator("team").schema["properties"]["team"]["items"]["properties"]["color"]["enum"]
 
 # From least to most: several steps together have the first of these that any of them has. `faint` is a lighter gray than `plain`.
 TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "in progress": "blue", "to do": "plain", "waiting": "faint", "done": "green"}
@@ -27,12 +31,12 @@ SHELF, ON_SHELF = re.compile(r"```\s*files\s*"), re.compile(r"\[[^\]]*\]\(([^)]+
 
 
 def choices(rows):
-    return [{k: r[k] for k in ("id", "name", "about", "tone", "done", "types", "record") if k in r} for r in rows]
+    return [{k: r[k] for k in ("id", "name", "about", "tone", "done", "types", "record", "page") if k in r} for r in rows]
 
 
-def prop(name, kind="text", of=None, id=None, all=None, groups=None, names=False):
-    """`names` is for choices that are names of things, such as boards, and not labels."""
-    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"names": True} if names else {}), **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {}), **({"groups": groups} if groups else {})}
+def prop(name, kind="text", of=None, id=None, all=None, groups=None, names=False, icon=None):
+    """`names` is for choices that are names of things, such as boards, and not labels. The rest are pills, each with the `icon` of its property."""
+    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"names": True} if names else {}), **({"icon": icon} if icon else {}), **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {}), **({"groups": groups} if groups else {})}
 
 
 def stands(rows, *groups):
@@ -285,10 +289,10 @@ def utc(at):
         return at
 
 
-def event(owner, n, at, name, kind, by=None, about=None, files=None, tone="plain", status=None):
-    """`status` is where its asset or task stood then, as the entry itself says. Its color wins over `tone`."""
+def event(owner, n, at, name, kind, by=None, about=None, files=None, tone="plain", status=None, whom=None):
+    """`status` is where its asset or task stood then, as the entry itself says. Its color wins over `tone`. `whom` is the member its name ends with, by link."""
     return {"id": f"{owner}#{n}", "kind": "event", "name": name, "at": utc(at), "tone": status["tone"] if status else tone, **({"status": status} if status else {}), "properties": {"kind": kind, **({"by": by} if by else {})},
-            **({"about": about} if about else {}), **({"files": files} if files else {})}
+            **({"about": about} if about else {}), **({"files": files} if files else {}), **({"whom": whom} if whom else {})}
 
 
 DATES = [prop("Updated", "date", id="at"), prop("Created", "date", id="created")]  # every record keeps these itself
@@ -389,9 +393,9 @@ def area_collections(area, folder, found, shelf):
         logs.append((f"{prefix}.assets", row, {}, row["activity"]))
     link_forks(rows)
     stages = [{"id": s["id"], "name": s["name"], "types": [t["id"] for t in area["types"] if s["id"] in t["stages"]]} for s in area["stages"]]
-    kinds = [prop("Type", "choice", area["types"]), prop("Tags", "choice", area["tags"])]
+    kinds = [prop("Type", "choice", area["types"], icon="type"), prop("Tags", "choice", area["tags"], icon="tag")]
     assets = {"name": "Assets", "records": rows, "properties": [
-        stands(STATUSES, *TOGETHER), *kinds, prop("Stage", "choice", stages), prop("Progress", "share"),
+        stands(STATUSES, *TOGETHER), *kinds, prop("Stage", "choice", stages, icon="stage"), prop("Progress", "share"),
         prop("Comments", "number"), *DATES]}
 
     info = Info([entry(f) for r in area["validations"] + area["tools"] for f in r.get("files", [])], area.get("file_properties", []))
@@ -405,13 +409,13 @@ def area_collections(area, folder, found, shelf):
                 if picture := cover(row["files"]):
                     row["cover"] = picture
             rows.append(row)
-        return {"name": name, "about": about.capitalize(), "properties": [*kinds, prop("Stage", "choice", stages, id="stages"), *extra], "records": rows}
+        return {"name": name, "about": about.capitalize(), "properties": [*kinds, prop("Stage", "choice", stages, id="stages", icon="stage"), *extra], "records": rows}
     return {
         "assets": assets, "activity": log_of("Activity", logs),
         "stages": {"name": "Stages", "properties": [stands(STATUSES), DATES[0]], "records": stage_records(prefix, rows)},
         "validations": table("Validations", "validation", area["validations"], "proves",
-                              [prop("Requirement", "choice", [{"id": "yes", "name": "Required"}, {"id": "no", "name": "Optional"}], id="needed", all="Required and optional"),
-                               prop("Runs on", "choice", [{"id": "whole", "name": "Whole asset"}, {"id": "part", "name": "Parts"}], id="on", all="Whole asset and parts")],
+                              [prop("Requirement", "choice", [{"id": "yes", "name": "Required"}, {"id": "no", "name": "Optional"}], id="needed", icon="requirement", all="Required and optional"),
+                               prop("Runs on", "choice", [{"id": "whole", "name": "Whole asset"}, {"id": "part", "name": "Parts"}], id="on", icon="scope", all="Whole asset and parts")],
                               lambda r: {"needed": "yes" if r["required"] else "no", "on": r["on"]}),
         "tools": table("Tools", "tool", area["tools"], "use", [prop("Run")], lambda r: {"run": r["run"]})}
 
@@ -426,15 +430,46 @@ def stages_under(prefix, found):
     return nesting.arrange(rows, known)[0]
 
 
-def team_collection(team, under, refused):
+def letters(name):
+    """The two letters in someone's picture: the first of their first two words, or the first two of a single word. A letter keeps the marks written on it."""
+    words, at = [], None
+    for c in unicodedata.normalize("NFC", name):
+        if c.isalnum():
+            if at is None:
+                words.append([])
+            words[-1].append(at := c)
+        elif at and unicodedata.category(c)[0] == "M":
+            words[-1][-1] += c
+        else:
+            at = None
+    first = [w[0] for w in words[:2]] if len(words) > 1 else (words or [[*name.strip()]])[0][:2]
+    return "".join(up if len(up := x.upper()) == len(x) else x for x in first)
+
+
+def face(member):
+    """How the picture of a member looks. Its shape comes from what they are."""
+    return {"letters": letters(member["name"]), "color": member.get("color") or COLORS[crc32(member["id"].encode()) % len(COLORS)]}
+
+
+def works(rows, under):
+    """What each member is working on: {member: [whatever sits under them that is not done]}, all by link and what changed last first."""
+    out, ways = {}, [w["id"] for w in nesting.KINDS["parents"] if w.get("works")]
+    for r in sorted(rows, key=lambda r: r.get("at", ""), reverse=True):
+        at = nesting.link("task", r["id"])
+        for p in {p for w in ways for p in under.get(at, {}).get(w, [])} if not r["status"].get("done") else ():
+            out.setdefault(p, []).append(at)
+    return out
+
+
+def team_collection(team, tasks, under, refused):
     """The people and agents of a project, each a record, in the order of its team.json."""
-    rows = []
+    rows, doing = [], works(tasks, under)
     for m in team:
         at = nesting.link("member", m["id"])
-        rows.append({"id": m["id"], "kind": "member", "name": m["name"], "about": m["about"], "problems": refused.get(at, []),
+        rows.append({"id": m["id"], "kind": "member", "name": m["name"], "about": m["about"], "problems": refused.get(at, []), "face": face(m), "works": doing.get(at, []),
                      "properties": {"is": m["is"], **({"lead": m["lead"]} if "lead" in under.get(at, {}) else {})}})
     return {"name": "Team", "records": rows, "properties": [
-        prop("Person or agent", "choice", nesting.KIND["member"]["sorts"], id="is", all="People and agents"), prop("Led by", "choice", members(team), id="lead", names=True)]}
+        prop("Person or agent", "choice", nesting.KIND["member"]["sorts"], id="is", icon="member", all="People and agents"), prop("Led by", "choice", members(team), id="lead", names=True)]}
 
 
 def members(team):
@@ -470,7 +505,7 @@ def project_collections(project, found, shelf, team=(), assets=()):
     saved = [*((link(t["kind"], k), t["kind"], t["name"], t) for k, t in everything if not isinstance(t, Invalid)), *((link("member", m["id"]), "member", m["name"], m) for m in team)]
     known = {at: ("asset", name) for at, name in dict(assets).items()} | {link("task", k): (None, k) for k, t in everything if isinstance(t, Invalid)} | {at: (kind, name) for at, kind, name, _ in saved}
     under, refused = nesting.arrange(saved, known)
-    people = {m["id"]: m["name"] for m in team}
+    people, named = {m["id"]: m["name"] for m in team}, {m["name"].casefold(): link("member", m["id"]) for m in team}
 
     for folder, board, tasks, marks in read:
         own = [{"tone": "plain", **c} for c in board["columns"]]
@@ -511,7 +546,7 @@ def project_collections(project, found, shelf, team=(), assets=()):
             notes = [event(row["id"], c["id"], c["at"], "Comment", "comment", c["by"], c["text"], files(shelf, folder, c.get("files", []), info), status=then(c["status"])) for c in written]
             moves = [event(row["id"], i, r["at"], f"{'Added to' if what == 'added' else 'Moved to'} {then(r['to'])['name']}", "plan" if what == "added" else "moved", status=then(r["to"]))
                      for i, r, what in moved.get(k, []) if r["to"]]
-            given = [event(row["id"], i, r["at"], f"Assigned to {people.get(r['to'], r['to'])}" if r["to"] else "Assignee removed", "assigned") for i, r, _ in moved.get(who(k), [])]
+            given = [event(row["id"], i, r["at"], f"Assigned to {people.get(r['to'], r['to'])}" if r["to"] else "Assignee removed", "assigned", whom=link("member", r["to"]) if r["to"] in people else None) for i, r, _ in moved.get(who(k), [])]
             events = newest_first(notes + moves + given)
             listed = files(shelf, folder, t.get("files", []), info)
             picture = cover([*(f for e in events for f in reversed(e.get("files", []))), *listed])
@@ -533,13 +568,13 @@ def project_collections(project, found, shelf, team=(), assets=()):
     for p in props.values():
         if p["kind"] != "choice":
             p.pop("choices", None)
-    which = prop("Board", "choice", boards, names=True)
+    which = prop("Board", "choice", [{**b, "page": f"tasks/board-{b['id']}"} for b in boards], names=True)
 
     def said(name, id, **more):
         """What tasks say in words of their own. The words that are there are its choices, so nobody keeps a list."""
-        return prop(name, "choice", [{"id": v, "name": v} for v in sorted({r["properties"][id] for r in rows if id in r["properties"]}, key=str.casefold)], id=id, names=True, **more)
+        return prop(name, "choice", [{"id": v, "name": v, **({"record": known} if (known := named.get(v.casefold())) else {})} for v in sorted({r["properties"][id] for r in rows if id in r["properties"]}, key=str.casefold)], id=id, names=True, **more)
     epics = [{"id": r["id"], "name": r["name"], "record": link("epic", r["id"])} for r in rows if r.get("kind") == "epic"]
     tasks = {"name": "Tasks", "records": rows, "properties": [
         stands(columns.values()), prop("Assignee", "choice", members(team), names=True), prop("Epic", "choice", epics, names=True), prop("Progress", "share"),
         said("Requested by", "requested-by", all="All requesters"), *props.values(), said("Branch", "branch"), prop("Pull request", "link"), which, *DATES]}
-    return {"tasks": tasks, "tasks.activity": log_of("Tasks", logs, [which]), "team": team_collection(team, under, refused)}, boards, under, notices
+    return {"tasks": tasks, "tasks.activity": log_of("Tasks", logs, [which]), "team": team_collection(team, rows, under, refused)}, boards, under, notices

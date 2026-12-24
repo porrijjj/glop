@@ -27,7 +27,7 @@ from media import Shelf
 from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
 
 CORE = Path(__file__).resolve().parent
-APP = 15  # Raise this with every change to the page, because the newest copy runs the dashboard.
+APP = 16  # Raise this with every change to the page, because the newest copy runs the dashboard.
 FEED = 4  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "overview", "work", "tasks", "team", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
@@ -170,21 +170,21 @@ def own_pages(boards, assets, team):
     pages = []
     asked, not_done = ["assignee", "requested-by", "branch"], {"status": ["not-done"]}
 
-    def shows(boards):
-        """What an epic or task shows of itself. The dates a board adds, such as when something is due, are among it."""
-        return ["status", "assignee", *dict.fromkeys(p["id"] for b in boards for p in b.get("properties", []) if p["kind"] == "date"), "at"]
+    def shows(boards, *kinds):
+        """What an epic or task shows of itself. The dates a board adds, such as when something is due, are among it, and its other properties of these `kinds`."""
+        return ["status", "assignee", *dict.fromkeys(p["id"] for b in boards for p in b.get("properties", []) if p["kind"] in ("date", *kinds)), "at"]
     if boards or assets or team:
         pages.append({"id": "overview", "name": "Overview", "icon": "shapes", "tabs": [
             tab("work", "Work", "shapes", "work", kinds=["epic", "task"] if boards else ["asset"], nest=["epic", "asset"], views=["table", "list", "grid", "board"], choose=["status", "source", *asked], picked=not_done, shows=shows(boards), sort="-at"),
-            *([tab("team", "Team", "people", "work", kinds=["member"], nest=["lead", "assignee", "epic"], views=["table", "list"], choose=["status", "is"], picked=not_done, shows=[s for s in shows(boards) if s != "assignee"], sort="-at")] if team else []),
+            *([tab("team", "Team", "people", "work", kinds=["member"], nest=["lead", "assignee", "epic"], views=["table", "list"], choose=["status", "is"], groups=[], picked=not_done, shows=[s for s in shows(boards) if s != "assignee"], sort="-at")] if team else []),
             tab("activity", "Activity", "clock", "activity", views=["timeline"], choose=["source", "kind"])]})
     if boards:
         done = [f"{b['id']}/{c['id']}" for b in boards for c in b["columns"] if c.get("done")]
         tabs = [tab(f"board-{b['id']}", b["name"], "board", "tasks",
                     filter={"board": b["id"], **({"status": b["status"]["groups"][0]["choices"]} if any(not c.get("done") for c in b["columns"]) else {})},  # with nothing but done columns it shows them all
-                    choose=["status", "epic", *asked, *(p["id"] for p in b.get("properties", []) if p["kind"] == "choice")], shows=shows([b])) for b in boards]
+                    choose=["status", "epic", *asked, *(p["id"] for p in b.get("properties", []) if p["kind"] == "choice")], shows=shows([b], "choice")) for b in boards]
         if done:
-            tabs.append(tab("completed", "Completed", "check", "tasks", filter={"board/status": done}, choose=["board", "epic", *asked], shows=shows(boards), sort="-at"))
+            tabs.append(tab("completed", "Completed", "check", "tasks", filter={"board/status": done}, choose=["board", "epic", *asked], shows=shows(boards, "choice"), sort="-at"))
         tabs.append(tab("activity", "Activity", "clock", "tasks.activity", views=["timeline"], choose=["board", "kind"]))
         pages.append({"id": "tasks", "name": "Tasks", "icon": "board", "tabs": tabs})
     return pages

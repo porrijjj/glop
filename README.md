@@ -113,7 +113,7 @@ The copied text names its asset, and `add` refuses comments meant for another on
 
 ## Boards and tasks
 
-A **board** is a folder with a `board.json`, and each other JSON file in it is one **task** or one **epic**, a larger unit of work that groups tasks. Its `kind` says which. Make as many boards as a project needs, each with its own columns and properties. See [board.schema.json](schema/board.schema.json) and [task.schema.json](schema/task.schema.json). Finishing a task never approves an asset.
+A **board** is a folder with a `board.json`, and each other JSON file in it is one **task** or one **epic**, a larger unit of work that groups tasks. Its `kind` says which. Make as many boards as a project needs, each with its own columns and properties. A property with `choices` shows them as pills, and its `icon` is what they and its filter have in common. See [board.schema.json](schema/board.schema.json) and [task.schema.json](schema/task.schema.json). Finishing a task never approves an asset.
 
 Every task says who asked for it in `requested_by`: a person, an area or an agent, using the name the project uses. It can also name its `branch`, and once open, its `pull_request`.
 
@@ -124,6 +124,8 @@ List the people and agents who work on a project in `PROJECT/team.json`, in the 
   {"id": "owner", "name": "Owner", "is": "person", "about": "Decides what gets made."},
   {"id": "level-agent", "name": "Level agent", "is": "agent", "about": "Places finished assets in the levels.", "lead": "owner"}]}
 ~~~
+
+The dashboard shows each with a picture: two letters of the name on a color, in a circle for a person and a rounded square for an agent. It picks the color, or you name one in `color`.
 
 A task's `assignee` is the `id` of one of them and says who is working on it now. Leave it out while nobody is.
 
@@ -200,9 +202,9 @@ A tab shows the records of one collection, in one view at a time, with a switch 
 | `board` | Cards in columns, one for each group | Seeing where work stands |
 | `timeline` | What happened, day by day, newest first | Activity, and nothing else |
 
-`group` names the property a tab starts grouped by, which can be any with a fixed list of choices. The viewer can choose another, or none, and every view of the tab follows: the list, grid and table with headings, the board with columns. A tab that shows one board, named in its `filter` as `"board": "ID"`, starts grouped by status. Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
+`group` names the property a tab starts grouped by, which can be any with a fixed list of choices. The viewer can choose another, or none, and every view of the tab follows: the list, grid and table with headings, the board with columns. `groups` names what the viewer can group by, and without it everything that fits is offered. An empty list keeps the tab grouped the way it says. A tab that shows one board, named in its `filter` as `"board": "ID"`, starts grouped by status. Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
 
-`filter` names any property, and `choose` the ones people can filter by. `picked` ticks some of these when a tab opens for the first time, by the id of a choice or of one of its groups. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset and task has a `status`. That of a task is the id of its column. Tasks also have `board/status`, because two boards can use one column id for different things, and `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. `at` is when a record last changed, and `created` when it first showed up.
+`filter` names any property, and `choose` the ones people can filter by. `picked` ticks some of these when a tab opens for the first time, by the id of a choice or of one of its groups. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset and task has a `status`. That of a task is the id of its column. Tasks also have `board/status`, because two boards can use one column id for different things, and `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
 
 | Data | What it holds |
 |---|---|
@@ -232,7 +234,7 @@ glop.extend((add, { el }) => {
 
 Every view says which kind it is. `work` is for views you scan or work in, and uses the whole window. `read` is for views you read from top to bottom, and sits in one centered column. A view that says nothing uses the whole window. Add `fills: true` for one that is as tall as the window and scrolls inside.
 
-Put content first and small facts last, as the built-in views do: title, words, picture or player, then the status, pills and dates at the bottom.
+Put content first and small facts last, as the built-in views do: title, words, picture or player, then the status, pills and dates at the bottom. Anything of its own that Details shows goes in a section, `glop.section(title, beside, ...inside)`. A pill is `glop.pill(text, group)`, and its group gives it the color and the icon it has everywhere.
 
 An extension's names start with its id, so a tab asks for the view above with `"views": ["sounds.mixer"]`. It cannot replace anything of the core's or another extension's, and its widgets fill slots only on its own records. If one breaks, only its own place says so.
 

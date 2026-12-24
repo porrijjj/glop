@@ -15,6 +15,7 @@
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
           "kind": {"description": "A link has { link, name } as its value.", "enum": ["text", "number", "date", "choice", "share", "link"]},
+          "icon": {"$ref": "properties.schema.json#/$defs/icon"},
           "all": {"description": "What its filter says when nothing is chosen, when \"All\" and its name would read badly.", "type": "string", "minLength": 1},
           "choices": {"type": "array"},
           "names": {"description": "Its choices are names of things, such as boards, and not labels, so they are shown as plain text. One can have \"about\", a line that shows when you point at it, and \"record\", the record it is the name of, as collection/record, which a click opens.", "const": true},
@@ -49,6 +50,8 @@
           "activity": {"type": "array", "items": {"type": "object"}},
           "mentions": {"description": "Other records it is about, as collection/record. They do not sit under it.", "type": "array", "items": {"type": "string"}},
           "opens": {"description": "Only for a record that is a place inside another: that record and the place, as collection/record?step=stage. Null when there is nothing to open yet.", "type": ["string", "null"]},
+          "face": {"description": "Only for a member: the letters in their picture and its color.", "type": "object", "additionalProperties": false, "required": ["letters", "color"], "properties": {"letters": {"type": "string"}, "color": {"$ref": "team.schema.json#/properties/team/items/properties/color"}}},
+          "works": {"description": "Only for a member: what they are working on, as collection/record, what changed last first.", "type": "array", "items": {"type": "string"}},
           "problems": {"type": "array", "items": {"type": "string"}},
           "detail": {"description": "Whatever the widgets of its kind need.", "type": "object"}
         }

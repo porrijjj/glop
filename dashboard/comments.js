@@ -23,13 +23,19 @@ const keys = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.
 const writing = (label, value, write, more) => el('textarea', { rows: 2, 'aria-label': label, value, onkeydown: keys, oninput: e => { e.target._value = e.target.value; write(e.target.value); }, ...more });
 const sending = (n, copy) => n ? el('div', { class: 'send' }, el('span', {}, `${n} not sent`), el('button', { type: 'button', onclick: copy }, icon('copy'), 'Copy for agent')) : null;
 
+/* The box for a new comment. What you write stays in it, by its name, until you add it. */
+glop.commentBox = (at, add) => {
+  const send = () => { const text = (glop.memory(at).text || '').trim(); if (!text) return; glop.remember(at, { text: '' }, true); add(text, now()); };
+  return el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(); } }, writing('Write a comment', glop.memory(at).text || '', text => glop.remember(at, { text }, true), { placeholder: 'Write a comment' }), el('div', { class: 'row' }, el('button', {}, 'Add comment')));
+};
+
 /* What stands above the log of a task: a box for a new comment, and what is not sent yet. The log then starts with those. */
 glop.journal = (link, collection, record) => {
-  const at = 'say:' + link, mine = unsent(link), all = glop.choices(collection.properties.find(p => p.id === 'status'), record.properties.board);
+  const mine = unsent(link), all = glop.choices(collection.properties.find(p => p.id === 'status'), record.properties.board);
   /* Its id is when it was written and something no other has, as task_comments.py makes it. */
-  const send = () => { const text = (glop.memory(at).text || '').trim(), time = now(); if (!text) return; glop.remember(at, { text: '' }, true); add_(link, { id: `${time.slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}-${Math.random().toString(36).slice(2, 10)}`, at: time, text, status: record.status.id }); };
+  const add = (text, time) => add_(link, { id: `${time.slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}-${Math.random().toString(36).slice(2, 10)}`, at: time, text, status: record.status.id });
   return {
-    top: el('div', { class: 'journal' }, el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(); } }, writing('Write a comment', glop.memory(at).text || '', text => glop.remember(at, { text }, true), { placeholder: 'Write a comment' }), el('div', { class: 'row' }, el('button', {}, 'Add comment'))), sending(mine.length, () => glop.copy([[link, mine]]))),
+    top: el('div', { class: 'journal' }, glop.commentBox('say:' + link, add), sending(mine.length, () => glop.copy([[link, mine]]))),
     events: [...mine.map(x => { const status = all.find(c => c.id === x.status); return { id: x.id, name: 'Comment', at: x.at, about: x.text, status, tone: status?.tone, properties: { kind: 'comment', by: 'You' }, remove: () => keep(link, mine.filter(o => o !== x)) }; }).reverse(), ...record.activity],
   };
 };
@@ -77,8 +83,8 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
   };
   const words = c => {
     const old = here(c) && m.sha256 && c.file.sha256 !== m.sha256;
-    return el('div', {}, el('p', { class: 'soft' }, el('strong', {}, c.by), ' ', glop.time(c.at), c.spot ? ` · ${said(c.spot, clips)}` : null, !here(c) ? ` · ${c.file.path}` : old ? ' · earlier file' : null, c.unsent ? [' ', glop.status('Not sent', 'amber')] : null),
-      glop.text(c.text), [...(c.replies || []), ...(c.resolved ? [{ ...c.resolved, done: true }] : [])].map(r => el('div', { class: 'reply' }, el('p', { class: 'soft' }, r.done ? icon('check') : null, el('strong', {}, r.by), r.done ? ' resolved this ' : ' ', glop.time(r.at)), glop.text(r.text))),
+    return el('div', {}, el('p', { class: 'soft' }, el('strong', {}, glop.member(c.by)), ' ', glop.time(c.at), c.spot ? ` · ${said(c.spot, clips)}` : null, !here(c) ? ` · ${c.file.path}` : old ? ' · earlier file' : null, c.unsent ? [' ', glop.status('Not sent', 'amber')] : null),
+      glop.text(c.text), [...(c.replies || []), ...(c.resolved ? [{ ...c.resolved, done: true }] : [])].map(r => el('div', { class: 'reply' }, el('p', { class: 'soft' }, r.done ? icon('check') : null, el('strong', {}, glop.member(r.by)), r.done ? ' resolved this ' : ' ', glop.time(r.at)), glop.text(r.text))),
       (c.waiting || []).map(x => el('div', { class: 'reply' }, el('p', { class: 'soft' }, el('strong', {}, 'You'), x.answer === 'resolve' ? ' resolved this ' : x.answer === 'reopen' ? ' reopened this ' : ' ', glop.status('Not sent', 'amber')), glop.text(x.text))),
       say.answering === c.id || reply(c.id).trim() ? el('form', { class: 'say', onsubmit: e => { e.preventDefault(); const how = e.submitter?.value || 'reply', text = reply(c.id).trim() || { resolve: 'Resolved.', reopen: 'Reopened.' }[how]; if (!text) return; write(c.id, '', false, true); notes.answer({ id: c.id, answer: how, at: now(), text }); } },
         writing('Reply', reply(c.id), text => write(c.id, text, true, true)), el('div', { class: 'row' }, el('button', { value: 'reply' }, 'Reply'), c.resolved ? el('button', { value: 'reopen' }, 'Reopen') : el('button', { value: 'resolve' }, 'Resolve'), el('button', { type: 'button', class: 'plain', onclick: () => write(c.id, '') }, 'Cancel')))
