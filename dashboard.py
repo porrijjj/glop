@@ -226,7 +226,7 @@ def publish_extension(e, assets, project, out, shelf):
     found, own = records.area_collections(e.area, e.folder, assets, shelf) if e.area else {}, []
     try:
         added, lost = with_places(e.collections(project, shelf))
-        own += [f"{e.name}: left out {name}. data.py can only show files with shelf.show, by a path in the project or in an extension's own folder." for name in lost]
+        own += [f"{e.name}: left out {name}. data.py can only show files with shelf.show, using a path inside the project or the extension's own folder." for name in lost]
         clash = sorted(set(found) & set(added))
         if clash:
             raise Invalid(f"Collection name {clash[0]} is already taken")
