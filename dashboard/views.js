@@ -77,7 +77,7 @@ glop.narrow = (ctx, shown, nests) => {
   /* Everything you can filter by here, with its choices, and what is chosen of it. The same rows open from Filter and from the filter once it is on. */
   const asked = filters.map(p => {
     const here = some(p), fit = fits(p, picks.type || []), named = p.name.toLowerCase(), tone = c => p.id === 'status' ? c : { ...c, tone: null };
-    if (!picked(p).length && (!fit.length || !(here.length > 1 || all.some(r => !is(r, p, here[0]))))) return null;
+    if (!picked(p).length && (!fit.length || !(here.length > 1 || all.some(r => could(r, p) && !is(r, p, here[0]))))) return null;
     const how = { every: p.all || `All ${/[^su]s$/.test(named) ? named : many(named)}`, options: options(p).filter(c => fit.includes(c) || picked(p).includes(c.id)).map(tone), picked: picked(p), set: change => pick(p, change),
       groups: (p.groups || []).filter(g => here.some(c => g.choices.includes(c.id))).map(g => ({ ...g, tones: [...new Set(options(p).filter(c => g.choices.includes(c.id)).map(c => tone(c).tone).filter(Boolean))] })) };
     return { p, id: p.id, name: p.name, named, says: glop.ticked(how), rows: () => glop.ticks(how), clear: () => { pick(p, () => []); document.querySelector(`[popovertarget="${CSS.escape('filter:' + key)}"]`)?.focus(); } };
