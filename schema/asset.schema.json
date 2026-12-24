@@ -9,6 +9,7 @@
     "area": {"$ref": "#/$defs/id"},
     "type": {"description": "One of the area's types. It decides the stages, validations and tools.", "$ref": "#/$defs/id"},
     "tags": {"description": "Any of the area's tags that support this type.", "type": "array", "items": {"$ref": "#/$defs/id"}},
+    "project_tags": {"description": "Any of the tags the project adds in its tags.json. No status depends on them.", "type": "array", "items": {"$ref": "#/$defs/id"}},
     "id": {"$ref": "#/$defs/id"},
     "name": {"$ref": "#/$defs/text"},
     "about": {"$ref": "#/$defs/text"},

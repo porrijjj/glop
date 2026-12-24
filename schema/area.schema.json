@@ -42,19 +42,20 @@
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "about": {"$ref": "#/$defs/text"},
           "types": {"description": "The types that can carry it.", "$ref": "#/$defs/ids"},
-          "group": {"description": "The tag group it belongs to, if any.", "$ref": "#/$defs/id"}
+          "group": {"description": "The tag group it belongs to. Without one it is among Tags.", "$ref": "#/$defs/id"}
         }
       }
     },
     "tag_groups": {
-      "description": "Tags an asset has at most one of. Each group is a property of its own on the dashboard.",
+      "description": "Tags that answer one question. An asset has at most one of each group, unless the group allows several. Each group is a property of its own on the dashboard.",
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "name", "about"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
-          "about": {"description": "How to choose one.", "$ref": "#/$defs/text"},
-          "icon": {"$ref": "properties.schema.json#/$defs/icon"}
+          "about": {"description": "How to choose.", "$ref": "#/$defs/text"},
+          "icon": {"$ref": "properties.schema.json#/$defs/icon"},
+          "several": {"type": "boolean", "description": "Whether an asset can have several tags of this group. Off if omitted."}
         }
       }
     },

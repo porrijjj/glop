@@ -336,7 +336,7 @@ const reopened = step => {
 /* What a reviewer has to know about a step, before anything that was found. */
 const noted = step => step?.note ? el('div', { class: 'ahead' }, glop.text(step.note)) : null;
 /* The tags somebody has to choose from before this stage can be approved, a row for each. One choice is for the whole asset, so it is there once, whatever parts there are. */
-const unchosen = (stage, key) => stage.unchosen?.map(g => el('div', { key: `${key}:choose:${g.id}` }, el('div', { class: 'ahead' }, glop.notice('amber', [el('strong', {}, `Choose one tag for ${g.name}`), 'This stage cannot be approved without it.']), glop.text(g.about)),
+const unchosen = (stage, key) => stage.unchosen?.map(g => el('div', { key: `${key}:choose:${g.id}` }, el('div', { class: 'ahead' }, glop.notice('amber', [el('strong', {}, `Choose a tag for ${g.name}`), 'This stage cannot be approved without it.']), glop.text(g.about)),
   g.tags.map(t => finding(`${key}:choose:${g.id}:${t.id}`, { name: glop.pill(t.name, g.name), says: t.about }))));
 /* What was found about the whole asset and its parts at one stage. Every validation that applies is a row, and so is the review, in a group for each outcome. One that has not run is a single row for everything it still waits for. `file` gives the name of a file by its path. */
 function validated(d, link, all) {

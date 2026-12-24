@@ -24,6 +24,7 @@ from calculate import finished
 from disk import when, write
 from nesting import TYPES, a, link
 from status import Invalid, choices_of, confirm_area, current, digest, fits, key, listed, listed_as, names, notes, read_json, results_for, stages_of, status, tools_for, validations_for, validator, with_missing
+from tags import beside, choose, own_problems, read_tags, together
 from tasks import confirm_shared, save_task
 from words import COMMANDS, NAMES, NOBODY, NONE, count, help_for, say
 
@@ -734,7 +735,8 @@ def add_asset(board, kind, name, options):
     if len(fitting) > 1:
         raise Invalid(say("several-areas", type=options["type"], names=names([area["id"] for area, _ in fitting])))
     (area, type), id = fitting[0], id_for(name, options)
-    tags = [t for t in area["tags"] if type["id"] in t["types"]]
+    own = own_tags(board, area)
+    tags = [t for t in together(area, own)["tags"] if type["id"] in t["types"]]
     if options.get("tag") and not tags:
         raise Invalid(say("no-tags", type=type["name"]))
     folder = (board.project / options["in"] / id).resolve()
@@ -742,8 +744,11 @@ def add_asset(board, kind, name, options):
         raise Invalid(say("outside", folder=options["in"]))
     if folder.exists() or f"{area['id']}.assets/{id}" in board.items:
         raise Invalid(say("taken", id=id))
-    asset = {"format": validator("asset").schema["properties"]["format"]["const"], "area": area["id"], "type": type["id"], "id": id, "name": name,
-             **({"tags": [pick(tags, x, "no-tag", tag=x, type=type["name"]) for x in options["tag"]]} if "tag" in options else {}),
+    asset = {"format": validator("asset").schema["properties"]["format"]["const"], "area": area["id"], "type": type["id"], "id": id, "name": name}
+    choose(area, own, asset, (), [pick(tags, x, "no-tag", tag=x, type=type["name"]) for x in options.get("tag", [])])
+    if found := own_problems(own, asset):
+        raise Invalid("\n".join(found))
+    asset |= {
              **({"about": text_of(options["description"])} if "description" in options else {}), "steps": []}
     asset["steps"] = with_missing(area, asset)["steps"] or [{"stage": stages_of(area, asset)[0]["id"]}]
     status(area, asset, folder)  # refuses what breaks a rule before anything is written
@@ -827,12 +832,21 @@ def set_(board, words, options):
     return [say("changed", name=item.record["name"], what=", ".join(changed)), *nudge(options.get("description", "")), *synced(board)]
 
 
+def own_tags(board, area):
+    """The tags the project adds, as tags.py has them. While its tags.json can't be read there are none, and the dashboard says why."""
+    try:
+        return beside(area, read_tags(board.project))[0]
+    except Invalid:
+        return None
+
+
 def set_asset(board, item, options):
-    """Its description, and the one tag it has of each tag group. Everything else about it follows from its files."""
+    """Its description, and the tags it has of each tag group. Everything else about it follows from its files."""
     file, area, changed = board.file(item), skill_of(board, item), []
+    own = own_tags(board, area)
 
     def change(asset, _):
-        groups = {g["id"]: (g, tags) for g, tags in choices_of(area, asset)}
+        groups = {g["id"]: (g, tags) for g, tags in choices_of(together(area, own), asset)}
         for typed, value in options.items():
             if typed in ("branch", "pull-request"):
                 raise Invalid(say("asset-only-tasks", name=item.record["name"], command=NAMES[f"--{typed}"]))
@@ -844,11 +858,9 @@ def set_asset(board, item, options):
             group, tags = next((x for x in groups.values() if same(typed, x[0]["id"], x[0]["name"])), (None, None))
             if not group:
                 raise Invalid(say("no-property", name=typed, names=names(["description", *groups])))
-            if len(value) > 1:
+            if len(value) > 1 and not group.get("several"):
                 raise Invalid(say("once", option=f"--{typed}", command=NAMES["set"]))
-            new = [] if value[0] == NONE else [pick(tags, value[0], "no-choice", value=value[0], name=group["name"])]
-            own = [t for t in asset.pop("tags", []) if t not in [x["id"] for x in tags]] + new
-            asset |= {"tags": own} if own else {}
+            choose(area, own, asset, [t["id"] for t in tags], [] if value == [NONE] else [pick(tags, x, "no-choice", value=x, name=group["name"]) for x in value])
             changed.append(group["name"].lower())
     steps.changing(area, file, change)
     return [say("changed", name=item.record["name"], what=", ".join(changed)), *nudge(options.get("description", "")), *synced(board)]

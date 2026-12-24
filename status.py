@@ -97,24 +97,52 @@ def names(ids):
 
 # What every asset, validation and tool already has a property for, so no tag group can be called that.
 OWN = ("type", "status", "status-category", "area", "epic", "progress", "comments", "asset-type", "tags", "stage", "stages", "created", "at", "updated", "needed", "requirement", "on", "runs-on")
+TAGS = {"id": "tags", "name": "Tags", "icon": "tag", "several": True}  # the group of every tag that names none, whoever declares it
+
+
+def tag_groups(declared):
+    """Every tag group of an area or a project with the tags in it, Tags first."""
+    return [(g, [t for t in declared["tags"] if t.get("group", TAGS["id"]) == g["id"]]) for g in (TAGS, *declared.get("tag_groups", []))]
+
+
+def unknown_group(id, declared, owner):
+    groups = [g["id"] for g in declared.get("tag_groups", [])]
+    return f"unknown tag group {id}{f', so use {names(groups)}' if groups else f'; this {owner} has no tag groups, so remove it'}"
+
+
+def group_problems(declared, owner):
+    """What is wrong with the tags and tag groups an area or a project declares."""
+    groups = declared.get("tag_groups", [])
+    found = unique(declared["tags"], "tag") + unique(groups, "tag group")
+    found += [f"Tag {t['id']}: {unknown_group(t['group'], declared, owner)}" for t in declared["tags"] if "group" in t and t["group"] not in [g["id"] for g in groups]]
+    found += [f"Tag group {g['id']} has no tags, so give it at least one or remove it" for g, tags in tag_groups(declared)[1:] if not tags]
+    return found + [f"Tag group {g['id']}: {g['id'] if g['id'] in OWN else g['name']} is already a built-in property, so use another ID and name" for g in groups if called(g) & {*OWN}]
+
+
+def called(row):
+    """What nothing else beside this tag or tag group can be called: its ID, and its name as one."""
+    return {row["id"], row["name"].lower().replace(" ", "-")}
+
+
+def tag_problems(owner, tags, choices, own):
+    """What is wrong with the tags an asset has of an area or a project. `tags` are the IDs of all there are, and `choices` is each tag group with the tags the asset can have."""
+    found = [f"Unknown tag {t} for {owner}, so use {names(tags)}" if tags else f"Unknown tag {t}: {owner} has no tags, so remove it" for t in dict.fromkeys(own) if t not in tags]
+    found += [f"Duplicate tag {t}, so list each tag only once" for t in dict.fromkeys(own) if own.count(t) > 1]
+    return found + [f"{g['name']} takes only one tag, not {names(both)}, so pick one of {names(t['id'] for t in fit)}" for g, fit in choices if not g.get("several") and len(both := [t["id"] for t in fit if t["id"] in own]) > 1]
 
 
 def confirm_area(area):
     shape("area", area)
     types, tags, groups = {t["id"]: t["stages"] for t in area["types"]}, {t["id"]: t["types"] for t in area["tags"]}, [g["id"] for g in area.get("tag_groups", [])]
     stages, used = {s["id"] for s in area["stages"]}, {s for t in area["types"] for s in t["stages"]}
-    found = [f for kind in ("type", "stage", "tag", "validation", "tool") for f in unique(area[f"{kind}s"], kind)] + unique(area.get("tag_groups", []), "tag group")
+    found = [f for kind in ("type", "stage", "validation", "tool") for f in unique(area[f"{kind}s"], kind)] + group_problems(area, "area")
     found += [f"Type {t['id']}: unknown stage {s}, so add it to stages or remove it" for t in area["types"] for s in t["stages"] if s not in stages]
     found += [f"Type {t['id']}: optional stage {s} is not in its stages ({names(t['stages'])}), so add {s} to stages or remove it from optional" for t in area["types"] for s in t.get("optional", []) if s not in t["stages"]]
     found += [f"Type {t['id']}: all of its stages are optional, so leave at least one stage out of optional" for t in area["types"] if set(t["stages"]) <= set(t.get("optional", []))]
     found += [f"Stage {s['id']} is not used by any type, so add it to a type or remove it" for s in area["stages"] if s["id"] not in used]
     found += [f"Stage {s['id']}: links need a stage with several files, so set holds to several or remove links" for s in area["stages"] if s.get("links") and s["holds"] != "several"]
     found += [f"Tag {t['id']}: unknown type {k}, so use {names(types)}" for t in area["tags"] for k in t["types"] if k not in types]
-    unknown = lambda g: f"unknown tag group {g}{f', so use {names(groups)}' if groups else '; this area has no tag groups, so remove it'}"  # noqa: E731
-    found += [f"Stage {s['id']}: {unknown(g)}" for s in area["stages"] for g in s.get("requires", []) if g not in groups]
-    found += [f"Tag {t['id']}: {unknown(t['group'])}" for t in area["tags"] if "group" in t and t["group"] not in groups]
-    found += [f"Tag group {g} has no tags, so give it at least one or remove it" for g in groups if g not in [t.get("group") for t in area["tags"]]]
-    found += [f"Tag group {g['id']}: {g['id'] if g['id'] in OWN else g['name']} is already a built-in property, so use another ID and name" for g in area.get("tag_groups", []) if {g["id"], g["name"].lower().replace(" ", "-")} & {*OWN}]
+    found += [f"Stage {s['id']}: {unknown_group(g, area, 'area')}" for s in area["stages"] for g in s.get("requires", []) if g not in groups]
     held = {g: {k for t in area["tags"] if t.get("group") == g for k in t["types"]} for g in groups}
     for s in area["stages"]:
         own = [t for t, stages in types.items() if s["id"] in stages]
@@ -144,25 +172,16 @@ def confirm_type(area, asset):
     types, tags = [t["id"] for t in area["types"]], {t["id"]: t["types"] for t in area["tags"]}
     if asset["type"] not in types:
         raise Invalid(f"Unknown asset type {asset['type']} for {area['id']}, so use {names(types)}")
-    own, found = asset.get("tags", []), []
-    for t in dict.fromkeys(own):
-        if t not in tags:
-            found.append(f"Unknown tag {t} for {area['id']}, so use {names(tags)}" if tags else f"Unknown tag {t}: {area['id']} defines no tags, so remove it")
-        elif asset["type"] not in tags[t]:
-            found.append(f"Tag {t} does not support type {asset['type']} (only {names(tags[t])}), so remove it")
-        if own.count(t) > 1:
-            found.append(f"Duplicate tag {t}, so list each tag only once")
-    for g, fit in choices_of(area, asset):
-        if len(both := [t["id"] for t in fit if t["id"] in own]) > 1:
-            found.append(f"{g['name']} takes only one tag, not {names(both)}, so pick one of {names(t['id'] for t in fit)}")
+    own = asset.get("tags", [])
+    found = tag_problems(area["id"], tags, choices_of(area, asset), own)
+    found += [f"Tag {t} does not support type {asset['type']} (only {names(tags[t])}), so remove it" for t in dict.fromkeys(own) if t in tags and asset["type"] not in tags[t]]
     if found:
         raise Invalid("\n".join(found))
 
 
 def choices_of(area, asset):
     """The tag groups this asset can have a tag of, each with the tags that fit its type."""
-    fit = [t for t in area["tags"] if asset["type"] in t["types"]]
-    return [(g, own) for g in area.get("tag_groups", []) if (own := [t for t in fit if t.get("group") == g["id"]])]
+    return [(g, fit) for g, tags in tag_groups(area) if (fit := [t for t in tags if asset["type"] in t["types"]])]
 
 
 def stages_of(area, asset):

@@ -14,7 +14,8 @@ import nesting
 import reviews
 from disk import reason, utc, when
 from info import Info, fact, updated
-from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, listed_as, looped, loops, only_line_endings, read_json, recorded, results_for, shape, stages_of, status, validations_for, validator, with_missing, worst, without_links
+from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, listed_as, looped, loops, only_line_endings, read_json, recorded, results_for, shape, stages_of, status, tag_groups, validations_for, validator, with_missing, worst, without_links
+from tags import every_tag, own_problems, together
 from tasks import read_tasks
 
 COLORS = validator("team").schema["properties"]["team"]["items"]["properties"]["color"]["enum"]
@@ -46,14 +47,14 @@ def prop(name, kind="text", of=None, id=None, all=None, names=False, icon=None):
     return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"names": True} if names else {}), **({"icon": icon} if icon else {}), **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {})}
 
 
-def labels(area):
-    """The tags of an area as properties: each tag group is one of its own, and Tags holds every tag without a group."""
-    return [prop(g["name"], "choice", [t for t in area["tags"] if t.get("group", "tags") == g["id"]], id=g["id"], icon=g.get("icon")) for g in ({"id": "tags", "name": "Tags", "icon": "tag"}, *area.get("tag_groups", []))]
+def labels(declared):
+    """Tags as properties: each tag group is one of its own."""
+    return [prop(g["name"], "choice", tags, id=g["id"], icon=g.get("icon")) for g, tags in tag_groups(declared)]
 
 
-def labeled(area, tags):
+def labeled(declared, own):
     """What an asset, a validation or a tool with these tags says for each of those properties."""
-    return {p["id"]: [t for t in tags if any(c["id"] == t for c in p["choices"])] for p in labels(area)}
+    return {g["id"]: [t for t in dict.fromkeys(own) if any(x["id"] == t for x in tags)] for g, tags in tag_groups(declared)}
 
 
 def stands(rows, records):
@@ -227,8 +228,8 @@ def unresolved(written):
     return [{"id": c["id"], **({"resolved": True} if c["resolved"] else {})} for c in comments.threads(written)]
 
 
-def asset_record(area, asset, file, shelf, record_id, ruled):
-    """One asset. A rule it breaks is shown on it instead of hiding it. `ruled` is when the area's rules last changed."""
+def asset_record(area, asset, file, shelf, record_id, ruled, added):
+    """One asset. A rule it breaks is shown on it instead of hiding it. `ruled` is when the area's rules last changed, and `added` holds the tags of the project."""
     folder = file.parent
     shelf.look(folder / "reviews.json")
     written, unread = comments_on(file, shelf)
@@ -238,6 +239,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
         shape("asset", asset)
         canceled = asset.get("canceled")
         now, row["problems"] = on_disk(asset, folder, shelf)
+        row["problems"] += own_problems(added, asset)
         steps, now = status(area, now), with_missing(area, now)
         row["problems"] += file_problems(counted(now, {k: s["revision"] for k, s in steps.items()}), folder, shelf.digest)
     except Invalid as e:
@@ -295,7 +297,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
     started = [s for s in detail if s["files"] or s["live"]]
     newest = sorted(started, key=lambda s: (-order.index(s["stage"]), s["part"] is not None))  # the whole asset before its parts
     picture = cover(f for s in newest for f in s["live"] + s["files"])
-    row["properties"] |= {"asset-type": asset["type"], **labeled(area, asset.get("tags", [])), "stage": about["id"]}
+    row["properties"] |= {"asset-type": asset["type"], **labeled(together(area, added), every_tag(added, asset)), "stage": about["id"]}
     if not canceled:
         row["status"] = stood(STATUSES, WORKFLOW[now_at]["asset"])
     row["at"] = max([*([utc(canceled["at"])] if canceled else []), *(f["at"] for s in started for f in s["live"] + s["files"] + s["attachments"] if "at" in f)], default=None) or when(file.stat().st_mtime)
@@ -438,8 +440,8 @@ def link_forks(rows):
 AREA_HAS = ("assets", "activity", "validations", "tools")  # the collections area_collections makes. Any other is one a skill adds
 
 
-def area_collections(area, folder, found, shelf):
-    """Everything one area shows. `folder` is where its own files are, and `found` is every asset.json in the project."""
+def area_collections(area, folder, found, shelf, added=None):
+    """Everything one area shows. `folder` is where its own files are, `found` is every asset.json in the project, and `added` are the tags of the project, see tags.py. Only assets have those."""
     rows, logs, taken = [], [], set()
     prefix, ruled = area["id"], (shelf.look(folder / "area.json") or [0])[0] / 1e9
     for file in sorted(found, key=lambda f: (len(f.parts), f)):
@@ -454,7 +456,7 @@ def area_collections(area, folder, found, shelf):
             record_id = next(f"{record_id}~{n}" for n in range(2, 10**6) if f"{record_id}~{n}" not in taken)
         taken.add(record_id)
         shelf.look(file)
-        row, events = asset_record(area, raw, file, shelf, record_id, ruled)
+        row, events = asset_record(area, raw, file, shelf, record_id, ruled, added)
         row["activity"] = newest_first(events)
         if events:
             row["created"] = row["activity"][-1]["at"]
@@ -465,7 +467,7 @@ def area_collections(area, folder, found, shelf):
     kinds = [prop("Asset type", "choice", area["types"], icon="type"), *labels(area)]
     tagged = [p["id"] for p in labels(area)]
     assets = {"name": "Assets", "shows": ["status", "stage", "progress", "comments", "at"], "records": rows, "properties": [
-        stands(STATUSES, rows), *kinds, prop("Stage", "choice", stages, icon="stage"), *DATES]}
+        stands(STATUSES, rows), kinds[0], *labels(together(area, added)), prop("Stage", "choice", stages, icon="stage"), *DATES]}
 
     info = Info([entry(f) for r in area["validations"] + area["tools"] for f in r.get("files", [])], area.get("file_properties", []))
 

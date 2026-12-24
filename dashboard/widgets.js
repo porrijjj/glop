@@ -239,16 +239,16 @@ const settle = () => document.querySelectorAll('.tabs').forEach(row => {
 });
 
 /* Every pill belongs to a group, and the group sets its color and its icon. A group is a property, known by the name people read, so it looks the same on every page.
-   The first three are on every dashboard and never change. Any other starts at a color made from its name and moves on while that one is taken. With more groups than colors some share one, and the order they choose in keeps those off the same card. A card with more than eight groups has to repeat a color anyway, and in rare layouts a smaller one does too.
+   Those in ALWAYS are the same on every dashboard, with gray only for the plain tags. Any other starts at a color made from its name and moves on while that one is taken. With more groups than colors some share one, and the order they choose in keeps those off the same card. A card with more than eight groups has to repeat a color anyway, and in rare layouts a smaller one does too.
    The icon is the one the property names, and when it names none, or another on the same card has it already, a plain one. */
-const COLORS = ['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime'], ALWAYS = ['stage', 'requirement', 'file type'];
+const COLORS = ['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime'], ALWAYS = { stage: 'violet', requirement: 'teal', 'file type': 'pink', tags: 'gray' };
 const turns = group => { const from = [...group].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 0); return COLORS.map((_, i) => COLORS[(from + i) % COLORS.length]); };
 const groups = () => glop.once('groups', () => {
   const labels = c => c.properties.filter(p => p.kind === 'choice' && p.id !== 'status' && !p.names).map(p => p.name.toLowerCase()), all = [...Object.values(glop.feeds).flatMap(f => Object.values(f.collections)), glop.collection('activity')];
   /* The groups one record can show together. */
   const together = all.map(labels);
   /* Groups found in the most places choose first, since they have the most others to differ from. */
-  const places = name => together.filter(t => t.includes(name)).length, color = new Map(ALWAYS.map((name, i) => [name, COLORS[i]])), icon = new Map(), own = new Map(all.flatMap(c => c.properties).filter(p => p.icon).map(p => [p.name.toLowerCase(), p.icon]));
+  const places = name => together.filter(t => t.includes(name)).length, color = new Map(Object.entries(ALWAYS)), icon = new Map(), own = new Map(all.flatMap(c => c.properties).filter(p => p.icon).map(p => [p.name.toLowerCase(), p.icon]));
   const every = [...new Set(together.flat())].sort().sort((a, b) => places(b) - places(a)), near = name => together.filter(t => t.includes(name)).flat();
   for (const name of every.toSorted((a, b) => own.has(b) - own.has(a))) {
     const beside = new Set(near(name).map(o => icon.get(o))), free = i => GROUP_ICONS[i] && !beside.has(i);
