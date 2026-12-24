@@ -188,7 +188,8 @@ class Board:
     def collection(self, text):
         """The records of a collection a skill adds."""
         if text not in self.added:
-            raise Invalid(say("no-collection", name=text, names=names(self.added)) if self.added else say("no-collections"))
+            wrong = [n for id, feed in self.feeds.items() if id != "project" for n in feed["notices"]]  # maybe the reason it isn't there
+            raise Invalid("\n".join([say("no-collection", name=text, names=names(self.added)) if self.added else say("no-collections"), *wrong]))
         return self.added[text]
 
     def one_added(self, text):

@@ -381,7 +381,7 @@ def sync_all(project, out, uses):
     write_feeds(out, feeds)
     write_version(out)
     shelf.tidy([p.read_text("utf-8") for p in (out / "feeds").glob("*.js")])
-    return shelf.watched, notices
+    return shelf.watched, [*notices, *(n for id in extensions for n in feeds[id]["notices"])]
 
 
 def read_feeds(out, but=()):

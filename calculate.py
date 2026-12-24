@@ -10,14 +10,19 @@ CATEGORIES = next(c for c in CALCULATED if c["how"] == "status-category")
 OVER = {c["id"] for c in CATEGORIES["choices"]} - {id for g in CATEGORIES["groups"] if g["id"] == "open" for id in g["choices"]}
 
 
+def standing(item):
+    """The status of a record or a step, or None. A record of an extension can be without one, and then there is nothing to do or finish."""
+    return item.get("status")
+
+
 def category(item):
     """The status category of a record: what its status comes to, whatever that status is called. Its status says so itself. A step only names its status, which has no category."""
-    return item["status"].get("category") if isinstance(item["status"], dict) else None
+    return now.get("category") if isinstance(now := standing(item), dict) else None
 
 
 def finished(item):
     """Whether a record or a step asks for nothing any more."""
-    return item["status"] == "done" or category(item) in OVER
+    return standing(item) == "done" or category(item) in OVER
 
 
 class Feeds:
@@ -29,13 +34,13 @@ class Feeds:
         self.under = {child: ways for feed in feeds.values() for child, ways in feed["under"].items()}
 
     def named_by(self, property):
-        """The records with a status that have another one as this property: {link of that one: [their links]}. Without a status there is nothing to do or finish."""
+        """The records with a status that have another one as this property: {link of that one: [their links]}."""
         out = {}
         for name, c in self.collections.items():
             p = next((p for p in c["properties"] if p["id"] == property), {})
             leads = {k["id"]: k["record"] for k in p.get("choices", []) if "record" in k}
             for r in c["records"] if leads else ():
-                own = r["properties"].get(property, []) if "status" in r else []
+                own = r["properties"].get(property, []) if standing(r) else []
                 for v in own if isinstance(own, list) else [own]:
                     if v in leads:
                         out.setdefault(leads[v], []).append(f"{name}/{r['id']}")
