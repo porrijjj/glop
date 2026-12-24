@@ -318,7 +318,7 @@ glop.record = (link, name) => { const r = glop.find(link)?.record; return r ? el
 /* The same for a name people write, such as who wrote a comment. One that isn't on the team is only text. */
 glop.user = name => { const link = glop.once('users', () => new Map((glop.collection('team')?.records || []).map(r => [r.name.toLowerCase(), 'team/' + r.id]))).get(name?.toLowerCase()); return link ? glop.record(link) : name; };
 /* The picture of a user: two letters on their own color. Its shape says what they are, and a screen reader hears that and no letters. */
-glop.face = (r, big) => { const own = sort(r); return el('span', { class: `icon face ${r.face.color}${big ? ' big' : ''}`, role: 'img', 'aria-label': own.name }, draw('svg', { viewBox: '0 0 24 24' }, draw('rect', { width: 24, height: 24, rx: own.shape === 'circle' ? 12 : 6 }), draw('text', { x: 12, y: 15.2 }, r.face.letters))); };
+glop.face = r => { const own = sort(r); return el('span', { class: `icon face ${r.face.color}`, role: 'img', 'aria-label': own.name }, draw('svg', { viewBox: '0 0 24 24' }, draw('rect', { width: 24, height: 24, rx: own.shape === 'circle' ? 12 : 6 }), draw('text', { x: 12, y: 12 }, r.face.letters))); };
 const sort = r => glop.typeOf(r).types?.find(t => t.id === r.properties['user-type']) || {};
 /* A property whose value alone doesn't say what it is comes after its name, wherever no heading says that already. */
 glop.named = (def, record) => { const own = [glop.property(def, record)].flat().filter(Boolean); return own.length && (def.names || ['link', 'share', 'number'].includes(def.kind)) ? el('span', { class: 'fact' }, def.name, ' ', own) : own; };
@@ -406,9 +406,12 @@ glop.progress = (collection, record) => {
 /* A record is drawn as a card, a list row or a table row. A list shows the open one beside it, and anywhere else it opens over the page. */
 /* A click on one thing that counts as a click on another, in a new tab if asked. */
 glop.through = (e, to, altKey = false) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
-/* What stands before the name of a record in a row, in Activity and in a heading that is a record. It is `inert` where it only shows, see style.css. Its type says in types.json what that is, and one that has none yet shows the icon of its type. All take the same room, so names stand under each other. */
+/* What stands before the name of a record in a row, in Activity and in a heading that is a record. It is `inert` where it only shows, see style.css. Its type says in types.json what that is, and one that has none yet shows the icon of its type. All in one view take the same room, so names stand under each other. */
 const PICTURES = { face: r => r.face && glop.face(r), cover: r => r.cover && glop.cover(r.cover, 'tiny:' + r.id) };
 glop.picture = (r, inert) => { const { icon = 'shapes', name = '', picture = 'cover' } = glop.typeOf(r); return el('div', { class: 'tiny', inert }, PICTURES[picture](r) || el('span', { class: 'sign', title: name }, glop.icon(icon, name))); };
+/* How much room that is in a list or a table: as wide as the widest picture among its records and those that head them, also the ones under a closed arrow. */
+const WIDE = { cover: 36, face: 28 };
+glop.pictured = ({ rows }, lines) => `--picture: ${[...rows, ...lines.map(l => l.r).filter(Boolean)].reduce((most, r) => { const { picture = 'cover' } = glop.typeOf(r); return Math.max(most, r[picture] ? WIDE[picture] : 0); }, 16)}px`;
 const title = r => el('span', { class: 'name' }, el('span', {}, r.name), glop.marks(r));
 /* What a row of the list is beside: the open record, chosen in the address. */
 const beside = to => { const [on, more] = to.split('?'); return glop.address({ ...glop.place(), step: null, sub: null, ...Object.fromEntries(new URLSearchParams(more)), on }); };
@@ -427,13 +430,15 @@ glop.tableRow = (ctx, line, columns) => {
   return row('tr', line, columns.map(c => c.id === 'name'
     ? el('th', { scope: 'row' }, el('div', {}, glop.lead(ctx, line), el('div', { class: 'content' }, glop.picture(r), el('a', { class: 'named', href: glop.linkTo(link) }, title(r)), many(line.count)))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
 };
+/* What stands left of the title of a record, on its card and where it is open: the icon of its type, or the picture of a user. */
+glop.typeIcon = r => { const { icon, name } = glop.typeOf(r); return r.face ? glop.face(r) : icon ? el('span', { class: 'of', title: name }, glop.icon(icon, name)) : null; };
 /* A card reads top to bottom by how much it matters: the icon of its type and its name, words, picture, how far it is, anything added, then the small facts. What it holds comes from its collection, so it is the same wherever it stands. */
 glop.card = (ctx, r) => {
   const { name: data, collection, record, link } = glop.origin(ctx, r), inner = { ...ctx, data, collection, record };
   const shown = collection.shows || collection.properties.map(p => p.id), stage = shown.includes('stage') && collection.properties.find(p => p.id === 'stage');
-  const cover = record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(collection, record), type = glop.typeOf(record), to = e => glop.through(e, e.currentTarget.closest('.card').querySelector('h3 a'));
+  const cover = record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(collection, record), to = e => glop.through(e, e.currentTarget.closest('.card').querySelector('h3 a'));
   return el('article', { key: link, class: 'card' + (record.problems?.length ? ' bad' : '') },
-    el('h3', glop.pressed, record.face ? glop.face(record) : type.icon ? el('span', { class: 'of', title: type.name }, glop.icon(type.icon, type.name)) : null, el('a', { href: glop.linkTo(link) }, record.name, glop.marks(record))),
+    el('h3', glop.pressed, glop.typeIcon(record), el('a', { href: glop.linkTo(link) }, record.name, glop.marks(record))),
     record.about ? el('p', { class: 'about' }, glop.plain(record.about)) : null,
     record.problems?.length ? el('p', { class: 'about red-text' }, record.problems[0]) : null,
     cover || progress ? el('div', { class: 'cover' }, cover, progress ? el('div', { class: 'track', onclick: to }, progress) : null) : null, glop.slot('card', inner),
