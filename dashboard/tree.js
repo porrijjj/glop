@@ -3,7 +3,7 @@ glop.extend((add, glop) => {
 'use strict';
 const { el } = glop;
 
-/* The records of a tab with everything under them: `all` is every record that is reached. One that sits under several is there once, and `kids` gives it to each. */
+/* The records of a tab with everything under them: `all` is every record that is reached, and `tops` are those of the tab with nothing above them here. One that sits under several is there once, and `kids` gives it to each. */
 glop.tree = ctx => glop.once('tree:' + ctx.key, () => {
   const { data, rows } = ctx, here = glop.records(data), ways = glop.ways().map(w => glop.under(w.id)), kids = new Map(), all = new Set(rows);
   for (const r of all) {  // which grows on the way
@@ -11,18 +11,23 @@ glop.tree = ctx => glop.once('tree:' + ctx.key, () => {
     if (own.length) kids.set(r, own);
     for (const k of own) all.add(k);
   }
-  return { own: new Set(rows), all: [...all], kids: r => kids.get(r) || [] };
+  const below = new Set([...kids.values()].flat());
+  return { own: new Set(rows), all: [...all], tops: rows.filter(r => !below.has(r)), kids: r => kids.get(r) || [] };
 });
-/* What is left of a tree after `tests`, each { asks, keeps }: a test only asks records that have what it is about. A record it turns away stays only for something under it that the same test asked and kept. Every record is looked at once, however many it sits under. */
+/* What is left of a tree after `tests`, each { asks, keeps }. A test asks the records that could have what it is about. Any other goes with the record it is under, wherever it sits: it passes where that one did. With nothing above it, it passes. Whatever fails a test stays only to hold something under it that passes all of them.
+   `look` gives a record as { r, own, kids }: whether it passes itself, and what is left under it, each in the same way. What a record is above decides that too, so one under several can differ. `found` are the records that pass somewhere, and `around` has those that hold them too. */
 glop.sift = (tree, tests) => {
-  const seen = new Map();
-  return function look(r) {
-    if (seen.has(r)) return seen.get(r);
-    let asked = 0, out = 0;
-    tests.forEach((t, i) => { if (t.asks(r)) { asked |= 1 << i; if (!t.keeps(r)) out |= 1 << i; } });
-    const kids = tree.kids(r).filter(k => look(k).stays), under = kids.reduce((n, k) => n | look(k).kept, 0), at = { own: !out, stays: !(out & ~under), kids, kept: (out ? 0 : asked) | under };
-    seen.set(r, at); return at;
+  const asked = new Map(), found = new Set(), around = new Set();
+  const ask = r => { const at = { free: 0, out: 0, as: new Map() }; tests.forEach((t, i) => { if (!t.asks(r)) at.free |= 1 << i; else if (!t.keeps(r)) at.out |= 1 << i; }); asked.set(r, at); return at; };
+  const look = (r, above = 0) => {  // `above` has the tests that the record above it fails
+    const at = asked.get(r) || ask(r), out = at.out | at.free & above;
+    if (at.as.has(out)) return at.as.get(out);
+    const kids = tree.kids(r).map(k => look(k, out)).filter(Boolean), own = !out, left = own || kids.length ? { r, own, kids } : null;
+    if (own) found.add(r); if (left) around.add(r);
+    at.as.set(out, left); return left;
   };
+  tree.tops.forEach(r => look(r));
+  return { look, found, around };
 };
 
 /* Some records by the values of one property: { id, name, look, rows } in the order of its choices, and what has none of them last. A record with several choices is with each. A choice the tab itself leaves out isn't there. A value that is a record says its `link`, and that record stands for it, so it doesn't come again among those without a value. */
@@ -40,11 +45,11 @@ glop.lines = ctx => {
   const { key, data, tree, look, sort, levels, rows } = ctx, here = glop.records(data), out = [], opens = (n, path) => glop.noted(foldOf(path)).open ?? n.opens, foldOf = path => `fold:${key}${path}`;
   const tops = rows => {
     if (!tree) return rows;
-    const below = new Set(), into = r => { for (const k of look(r).kids) if (!below.has(k)) { below.add(k); into(k); } };
-    rows.forEach(into); return rows.filter(r => !below.has(r));
+    const below = new Set(), seen = new Set(), into = n => { for (const k of n.kids) if (!seen.has(k)) { seen.add(k); below.add(k.r); into(k); } };
+    rows.forEach(r => into(look(r))); return rows.filter(r => !below.has(r));
   };
-  const record = r => { const kids = tree ? look(r).kids : []; const link = glop.linkOf(ctx, r); return { r, link, on: r.id, step: link, ...kids.length ? { opens: tree.own.has(r) || !look(r).own, under: () => sort.rows(kids).map(record) } : {} }; };
-  const make = (rows, [by, ...rest]) => !by ? tops(rows).map(record) : glop.split(ctx, by, rows).filter(v => v.rows.length).map(v => {
+  const record = ({ r, own, kids }) => { const link = glop.linkOf(ctx, r), under = new Map(kids.map(k => [k.r, k])); return { r, link, on: r.id, step: link, ...kids.length ? { opens: tree.own.has(r) || !own, under: () => sort.rows([...under.keys()]).map(k => record(under.get(k))) } : {} }; };
+  const make = (rows, [by, ...rest]) => !by ? tops(rows).map(r => record(tree ? look(r) : { r, kids: [] })) : glop.split(ctx, by, rows).filter(v => v.rows.length).map(v => {
     const r = v.link && (here.get(v.link) || glop.find(v.link)?.record);
     return { ...r ? { r, link: v.link, on: here.has(v.link) ? r.id : v.link } : { look: v.look }, step: `${by.id}:${v.id}`, count: v.rows.length, opens: true, under: () => make(v.rows, rest) };
   });

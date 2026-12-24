@@ -66,11 +66,11 @@ glop.narrow = (ctx, shown, nests) => {
   const any = (r, p, ids) => !ids.length || options(p).some(c => ids.includes(c.id) && is(r, p, c));
   const type = filters.find(p => p.id === 'type'), fits = (p, types) => some(p).filter(c => p === type || !types.length || !c.types || c.types.some(t => types.includes(t)) && all.some(r => is(r, p, c) && any(r, type, types)));
   const pick = (p, change) => { const was = now(), next = { ...was, [p.id]: change(was[p.id] || []) }, types = next.type || []; for (const o of filters) next[o.id] = (next[o.id] || []).filter(id => !options(o).find(c => c.id === id)?.types || fits(o, types).some(c => c.id === id)); glop.remember(key, { picks: next }); };
-  /* A filter only asks records that could have what it is about, and a search asks all of them. */
+  /* A filter only asks records that could have what it is about, and a search asks all of them. Where records sit under others, glop.sift says what becomes of the rest. */
   const tests = [...filters.filter(p => picked(p).length).map(p => ({ asks: r => could(r, p), keeps: r => any(r, p, picked(p)) })), ...words.length ? [{ asks: () => true, keeps: r => words.every(w => said(r).includes(w)) }] : []];
   const { look, found, around } = glop.last(within, JSON.stringify([picks, words]), () => {
     if (!tree) { const found = rows.filter(r => tests.every(t => !t.asks(r) || t.keeps(r))); return { found, around: found }; }
-    const look = glop.sift(tree, tests); return { look, found: rows.filter(r => look(r).own), around: rows.filter(r => look(r).stays) };
+    const { look, found, around } = glop.sift(tree, tests); return { look, found: rows.filter(r => found.has(r)), around: rows.filter(r => around.has(r)) };
   }), kept = group.levels.length ? found : around;  // a value is about the records found, and a tree also shows where one of those sits
   const every = log || !all.length ? [] : glop.once('columns:' + within, () => columnsOf(collection, all).filter(c => !shows || shows.includes(c.id) || rows.some(r => c.of(r) != null))), sort = every.length ? sorted(ctx, every) : null, columns = shows ? every.filter(c => c.id === 'name' || shows.includes(c.id)) : every, views = glop.views(tab, key);
   const change = to => { glop.lasting.set('view:' + ctx.keeps, to); if (to !== 'list') glop.go({ on: null, step: null, sub: null }); };
