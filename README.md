@@ -109,7 +109,7 @@ python comments.py ASSET.json add < copied.txt
 python comments.py ASSET.json resolve ID "What changed" --by NAME
 ~~~
 
-The copied text names its asset, and `add` refuses comments meant for another one. They live in `comments.json` beside the asset. A comment never changes a status. Only a review does.
+The copied text names its asset, and `add` refuses comments meant for another one. They live in `comments.json` beside the asset, each with the `status` its step had when it was written. A comment never changes a status. Only a review does.
 
 ## Boards and tasks
 
@@ -127,7 +127,17 @@ Who works on a project can stand in `PROJECT/team.json`, in the order you want t
 
 A task's `assignee` is one of these names and says who is working on it now. Leave it out while nobody is. A name that is not on the list is shown as a problem on the task.
 
-A task, and each note in its activity, can list `files` in the same way: paths starting from the folder the task is in, or links to other websites.
+A task, and each comment on it, can list `files` in the same way: paths starting from the folder the task is in, or links to other websites.
+
+People and agents write on a task in comments: what they did, what they found, what they need. Comments and moves together are its activity.
+
+~~~sh
+python task_comments.py TASK.json                                      # every comment, oldest first
+python task_comments.py TASK.json add "What you did" --by NAME --file pictures/result.png
+python task_comments.py TASK.json paste < copied.txt                   # comments copied from the dashboard
+~~~
+
+Each comment is a file of its own, `comments/TASK/ID.json` in the board's folder, so several can write at once, also in different copies of the project: nobody overwrites anyone, and Git has nothing to merge. It keeps the `status` the task had when it was written. Never edit one that is there. Write another.
 
 ## Dashboard
 

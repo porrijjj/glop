@@ -437,7 +437,7 @@ def watch(project, uses, idle=7200):
     def listing():
         assets, boards, _ = find.find(project)
         folders = {p.parent for p in boards}
-        return {*assets, *boards, *(f for d in folders for f in d.glob("*.json"))}
+        return {*assets, *boards, *(f for d in folders for at in ("*.json", "comments/*/*.json") for f in d.glob(at))}
 
     known = listing()  # before publishing, so anything that appears meanwhile is noticed
     watched, _ = publish_everyone(project, uses)

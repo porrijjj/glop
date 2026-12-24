@@ -299,9 +299,9 @@ glop.foot = (...rows) => rows.some(Boolean) ? el('div', { class: 'foot' }, rows)
 glop.forked = record => `Forked from ${record.detail.fork.parent.name} at ${record.detail.fork.stageName}`;
 
 /* Widgets a layout can add to a card by name. */
-add.widget('activity', ({ record }) => record.activity?.length ? el('p', { class: 'latest' }, glop.icon('clock'), record.activity[0].name) : null);
+add.widget('activity', ({ record }) => record.activity?.length ? el('p', { class: 'latest' }, glop.icon('clock'), record.activity[0].about ? glop.plain(record.activity[0].about) : record.activity[0].name) : null);
 
-/* What happened, newest first, under a heading for each day. A log about `many` things, which is their collection, leads with which one an event is about. In a log of its own that would repeat, so there what happened leads. */
+/* What happened, newest first, under a heading for each day. A log about `many` things, which is their collection, leads with which one an event is about. In a log of its own that would repeat, so there who wrote something leads, and anything else is one quiet line. The dot has the color of where the thing stood then, and says so when you point at it. */
 const day = at => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 glop.timeline = (events, many) => {
   const days = new Map();
@@ -309,11 +309,12 @@ glop.timeline = (events, many) => {
   return el('div', { class: 'days' }, [...days].map(([name, own]) => el('section', { key: name }, el('h4', {}, name), el('ol', { class: 'timeline' }, own.map(e => happened(e, many))))));
 };
 function happened(e, many) {
-  const from = many && glop.find(e.links?.[0]), about = many && (from?.record.name || e.properties.of), written = e.about || e.files?.length;
-  const what = el('span', { class: 'what' }, e.name), source = many && many.properties.find(p => p.id === 'source'), small = [e.properties.by ? el('span', {}, e.properties.by) : null, source ? glop.property(source, e) : null, glop.time(e.at, 'clock')];
-  return el('li', { key: e.id, class: e.tone || 'plain' },
-    el('strong', {}, !about ? e.name : from ? el('a', { href: glop.linkTo(from.link) }, about) : about),
-    about && written ? el('p', {}, what) : null, e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null,
-    el('p', { class: 'quiet' }, about && !written ? what : null, small));
+  const from = many && glop.find(e.links?.[0]), about = many && (from?.record.name || e.properties.of), written = e.about || e.files?.length, { by } = e.properties;
+  const what = el('span', { class: 'what' }, e.name), source = many && many.properties.find(p => p.id === 'source'), who = by && (many || !written) ? el('span', {}, by) : null;
+  return el('li', { key: e.id, class: e.tone || 'plain' }, el('i', { title: e.status?.name, role: e.status ? 'img' : null, 'aria-label': e.status?.name }),
+    many ? el('strong', {}, from ? el('a', { href: glop.linkTo(from.link) }, about) : about) : written ? el('strong', {}, by || e.name) : null,
+    many && written ? el('p', {}, what) : null, e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null,
+    el('p', { class: 'quiet' }, many && written || !many && written && !by ? null : what, who, source ? glop.property(source, e) : null, glop.time(e.at, 'clock'),
+      e.remove ? [glop.status('Not sent', 'amber'), el('button', { type: 'button', class: 'link', onclick: e.remove }, 'Remove')] : null));
 }
 });

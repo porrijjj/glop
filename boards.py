@@ -27,10 +27,6 @@ def confirm_board(board):
         raise Invalid("\n".join(found))
 
 
-def task_files(task):
-    return [entry(f) for row in [task, *task.get("activity", [])] for f in row.get("files", [])]
-
-
 def confirm_task(board, task, team=()):
     shape("task", task)
     known = {p["id"]: p for p in board.get("properties", [])}
@@ -44,7 +40,7 @@ def confirm_task(board, task, team=()):
             found.append(f"{board['name']} has no property named {k}")
         elif not fits(known[k], v):
             found.append(f"{known[k]['name']}: {v!r} is not a valid {known[k]['kind']} value")
-    found += info_problems([(task["name"], f) for f in task_files(task)], "task")
+    found += info_problems([(task["name"], entry(f)) for f in task.get("files", [])], "task")
     if found:
         raise Invalid("\n".join(found))
 

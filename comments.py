@@ -17,8 +17,9 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from disk import alone, when, write
-from status import Invalid, digest, key, read_json, shape, unique
+from status import Invalid, digest, handed_in, key, read_json, shape, status, unique
 
+AREA = Path(__file__).resolve().parent.parent / "area.json"  # of the skill this core is in
 ANSWERS = ("reply", "resolve", "reopen")
 OPENING = re.compile(r"[\[{]")
 
@@ -57,8 +58,8 @@ def changing(asset_file):
 def pasted(text):
     """The comments and answers inside whatever was copied. Words around them may hold brackets too.
 
-    The dashboard copies {"asset": "AREA.ASSET", "comments": [...]} for each asset. Every row then says which asset it is for.
-    A list by itself names none, so it is for the asset it is added to.
+    The dashboard copies {"asset": "AREA.ASSET", "comments": [...]} for each asset, and {"task": "BOARD/TASK", ...} for each task. Every row then says which it is `for`.
+    A list by itself names none, so it is for whatever it is added to.
     """
     out, at, reader = [], 0, json.JSONDecoder()
     while start := OPENING.search(text, at):
@@ -67,18 +68,33 @@ def pasted(text):
             found, stop = reader.raw_decode(text, start.start())
         except ValueError:
             continue
-        named = isinstance(found, dict) and "asset" in found
+        named = isinstance(found, dict) and (found.get("asset") or found.get("task"))
         rows = found.get("comments") if named else found
         if rows and isinstance(rows, list) and all(isinstance(r, dict) and isinstance(r.get("id"), str) for r in rows):
-            out += [{**r, "asset": found["asset"]} if named else r for r in rows]
+            out += [{**r, "for": named} if named else r for r in rows]
             at = stop
     if not out:
         raise Invalid("No comments found in pasted text")
     return out
 
 
-def said(by, text, at=None):
-    return {"at": at or when(), "by": by, "text": text}
+def standing(asset_file, step):
+    """The status of a step right now, with its files as they are. Nothing when this core belongs to the skill of another area."""
+    try:
+        area, asset = read_json(AREA), read_json(asset_file)
+        if area["id"] != asset["area"]:
+            return None
+        for s in asset["steps"]:
+            for f in handed_in(s):
+                if (path := Path(asset_file).parent / f["path"]).is_file():
+                    f["sha256"] = digest(path)
+        return status(area, asset)[step]["status"]
+    except (Invalid, KeyError):  # the comment matters more
+        return None
+
+
+def said(by, text, at=None, status=None):
+    return {"at": at or when(), "by": by, "text": text, **({"status": status} if status else {})}
 
 
 def apply(comment, what, words):
@@ -105,10 +121,10 @@ def merge(rows, asset, new, by):
     """Put new answers on the comments they answer. Return the new comments and answers."""
     shape("asset", asset)
     own = f"{asset['area']}.{asset['id']}"
-    found = [f"Comment {r['id']}: belongs to {r['asset']}, expected {own}. Add it to that asset's file." for r in new if r.get("asset", own) != own]
+    found = [f"Comment {r['id']}: belongs to {r['for']}, expected {own}. Add it to that file." for r in new if r.get("for", own) != own]
     if found:
         raise Invalid("\n".join(found))
-    new = [{**{k: v for k, v in r.items() if k != "asset"}, "by": r.get("by", by)} for r in new]
+    new = [{**{k: v for k, v in r.items() if k != "for"}, "by": r.get("by", by)} for r in new]
     shape("comments", {"format": 1, "comments": [r for r in new if "answer" not in r]})
     known, steps = {c["id"]: c for c in rows}, {key(s) for s in asset["steps"]}
     added, answered, found = [], [], []
@@ -120,7 +136,7 @@ def merge(rows, asset, new, by):
             elif not row.get("at"):
                 found.append(f"Comment {row['id']}: reply is missing a timestamp")
             elif row["at"] not in [r["at"] for r in [*old.get("replies", []), old.get("resolved", {"at": None})]]:
-                apply(old, row["answer"], said(row["by"], row.get("text"), row["at"]))
+                apply(old, row["answer"], said(row["by"], row.get("text"), row["at"], row.get("status")))
                 answered.append(row)
         elif not old:
             if row["step"] not in steps:
@@ -143,7 +159,7 @@ def answer(asset_file, comment_id, what, by, text):
             raise Invalid(f"Comment {comment_id} is already resolved")
         if what == "reopen" and "resolved" not in row:
             raise Invalid(f"Comment {comment_id} is already open")
-        apply(row, what, said(by, text))
+        apply(row, what, said(by, text, status=standing(asset_file, row["step"])))
         save(asset_file, rows)
 
 

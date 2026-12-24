@@ -9,11 +9,12 @@ from urllib.parse import unquote
 
 import activity
 import comments
-from boards import read_board, task_files
+import task_comments
+from boards import read_board
 from disk import when
 from info import Info, fact, updated
 from media import linked
-from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, key, line_endings_changed, listed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, with_missing, worst
+from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, with_missing, worst
 
 # From least to most: several steps together have the first of these that any of them has. `faint` is a lighter gray than `plain`.
 TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "in progress": "blue", "to do": "plain", "waiting": "faint", "done": "green"}
@@ -256,19 +257,25 @@ def utc(at):
         return at
 
 
-def event(owner, n, at, name, kind, by=None, about=None, files=None, tone="plain"):
-    return {"id": f"{owner}#{n}", "name": name, "at": utc(at), "tone": tone, "properties": {"kind": kind, **({"by": by} if by else {})},
+def event(owner, n, at, name, kind, by=None, about=None, files=None, tone="plain", status=None):
+    """`status` is where its asset or task stood then, as the entry itself says. Its color wins over `tone`."""
+    return {"id": f"{owner}#{n}", "name": name, "at": utc(at), "tone": status["tone"] if status else tone, **({"status": status} if status else {}), "properties": {"kind": kind, **({"by": by} if by else {})},
             **({"about": about} if about else {}), **({"files": files} if files else {})}
 
 
 DATES = [prop("Updated", "date", id="at"), prop("Created", "date", id="created")]  # every record keeps these itself
-KINDS = [{"id": k, "name": n} for k, n in (("moved", "Status change"), ("assigned", "Assignee change"), ("updated", "File update"), ("plan", "Plan change"), ("comment", "Comment"), ("note", "Note"))]
+KINDS = [{"id": k, "name": n} for k, n in (("moved", "Status change"), ("assigned", "Assignee change"), ("updated", "File update"), ("plan", "Plan change"), ("comment", "Comment"))]
 EVENT_PROPERTIES = [prop("Event", "choice", KINDS, id="kind", all="All activity"), prop("By")]
 
 
 def asset_events(area, asset, row, log, notes):
     """Everything that happened to an asset. It may be empty when its own file breaks a rule."""
     out = []
+
+    def then(s):
+        """A status as an entry has it. The log says approved where the step is done."""
+        s = "done" if s == "approved" else s
+        return stood(STATUSES, s) if s in TONES else None
     if log:
         fork = asset.get("fork")
         out.append(event(row["id"], 0, log[0]["at"], f"Forked from {fork['parent']['name']}" if fork else "Asset added", "plan"))
@@ -276,17 +283,17 @@ def asset_events(area, asset, row, log, notes):
         step = step_name(area, asset, r["of"])
         said = {"moved": r["to"], "updated": "files updated", "added": "added to plan", "removed": "removed from plan"}[what]
         out.append(event(row["id"], n, r["at"], f"{step}: {said}", what if what in ("moved", "updated") else "plan", r.get("by"),
-                         tone={**TONES, "approved": TONES["done"]}.get(r["to"], "plain") if what == "moved" else "blue" if what == "updated" else "plain"))
+                         tone="blue" if what == "updated" else "plain", status=then(r["to"]) if what == "moved" else None))
     for s in row.get("detail", {"steps": []})["steps"]:  # only the newest export, so a busy maker does not fill the log
         newest = max((f["at"] for f in s["live"] if "at" in f), default=None)
         if newest:
             out.append(event(row["id"], s["id"] + ".live", newest, f"{step_name(area, asset, s['id'])}: file updated", "updated", s["maker"], tone="blue"))
     for c in notes:
         n = f"comment.{c['id']}"  # people choose a comment's id, so it could be the number of a line in the log
-        out.append(event(row["id"], n, c["at"], f"Comment on {step_name(area, asset, c['step'])}", "comment", c["by"], c["text"], tone="amber"))
-        out += [event(row["id"], f"{n}.{i}", r["at"], f"Reply on {step_name(area, asset, c['step'])}", "comment", r["by"], r["text"], tone="amber") for i, r in enumerate(c.get("replies", []))]
+        out.append(event(row["id"], n, c["at"], f"Comment on {step_name(area, asset, c['step'])}", "comment", c["by"], c["text"], status=then(c.get("status"))))
+        out += [event(row["id"], f"{n}.{i}", r["at"], f"Reply on {step_name(area, asset, c['step'])}", "comment", r["by"], r["text"], status=then(r.get("status"))) for i, r in enumerate(c.get("replies", []))]
         if "resolved" in c:
-            out.append(event(row["id"], n + ".resolved", c["resolved"]["at"], f"Resolved comment on {step_name(area, asset, c['step'])}", "comment", c["resolved"]["by"], c["resolved"]["text"], tone="green"))
+            out.append(event(row["id"], n + ".resolved", c["resolved"]["at"], f"Resolved comment on {step_name(area, asset, c['step'])}", "comment", c["resolved"]["by"], c["resolved"]["text"], status=then(c["resolved"].get("status"))))
     return out
 
 
@@ -389,6 +396,8 @@ def board_collections(project, found, shelf, team=()):
             notices.append(f"Skipped board in {place}: {e}")
             continue
         notices += [f"Invalid task {k} on {board['name']}: {t}" for k, t in tasks.items() if isinstance(t, Invalid)]
+        if lost := sorted(d.name for d in (folder / "comments").glob("*") if d.is_dir() and d.name not in tasks):
+            notices.append(f"Comments on {board['name']} without their task: {', '.join(lost)}. If a task got a new file name, rename its folder in comments too.")
         if any(b["id"] == board["id"] for b in boards):
             notices.append(f"Duplicate board ID {board['id']}. Skipped board in {place}.")
             continue
@@ -407,27 +416,32 @@ def board_collections(project, found, shelf, team=()):
             log = activity.keep(folder, now, newest, unclear={x for k in tasks if k not in good for x in (k, who(k))})
         except (Invalid, OSError) as e:
             notices.append(f"Could not update activity log for {board['name']}: {e}")
-        names, tones = ({c["id"]: c[k] for c in own} for k in ("name", "tone"))
+
+        def then(id):
+            """The column a task was in, also one the board no longer has."""
+            return stood([*own, {"id": id, "name": id, "tone": "plain"}], id)
         for k, t in tasks.items():
             row = {"id": f"{board['id']}/{k}", "name": k, "status": INVALID, "properties": {"board": board["id"], "board/status": f"{board['id']}/invalid"}, "problems": []}
             if isinstance(t, Invalid):
                 rows.append({**row, "problems": str(t).splitlines()})
                 continue
             steps = [(utc(r["at"]), i, r, what) for i, r, what in activity.moves(log) if r["of"] == k and r["to"]]
-
-            def tone(at):
-                """The colour of the column the task was in then. A note older than the log takes the first one known."""
-                first = t["column"] if not steps else steps[0][2]["to"] if steps[0][3] == "added" else None
-                return tones.get(next((r["to"] for then, _, r, _ in reversed(steps) if then <= utc(at)), first), "plain")
-            info = Info(task_files(t))
-            notes = [event(row["id"], f"n{i}", a["at"], a["title"], "note", a["by"], a.get("text"), files(shelf, folder, a.get("files", []), info), tone(a["at"])) for i, a in enumerate(t.get("activity", []))]
-            moves = [event(row["id"], i, r["at"], f"{'Added to' if what == 'added' else 'Moved to'} {names.get(r['to'], r['to'])}", "plan" if what == "added" else "moved", tone=tones.get(r["to"], "plain"))
+            file = folder / f"{k}.json"
+            for f in (home := task_comments.home(file)), *home.glob("*.json"):
+                shelf.look(f)
+            written, row["problems"] = task_comments.read(file)
+            all_files = [entry(f) for r in (t, *written) for f in r.get("files", [])]
+            row["problems"] += info_problems([(t["name"], f) for f in all_files], "task")
+            info = Info(all_files)
+            notes = [event(row["id"], c["id"], c["at"], "Comment", "comment", c["by"], c["text"], files(shelf, folder, c.get("files", []), info), status=then(c["status"])) for c in written]
+            moves = [event(row["id"], i, r["at"], f"{'Added to' if what == 'added' else 'Moved to'} {then(r['to'])['name']}", "plan" if what == "added" else "moved", status=then(r["to"]))
                      for _, i, r, what in steps]
             given = [event(row["id"], i, r["at"], f"Assigned to {r['to']}" if r["to"] else "Assignee removed", "assigned") for i, r, _ in activity.moves(log) if r["of"] == who(k)]
             events = newest_first(notes + moves + given)
             listed = files(shelf, folder, t.get("files", []), info)
             picture = cover([*(f for e in events for f in reversed(e.get("files", []))), *listed])
             row.update(name=t["name"], status=stood(own, t["column"]), files=listed, activity=events, links=[a.replace(".", ".assets/", 1) for a in t.get("assets", [])],
+                       detail={"file": file.as_posix(), "comments": [{"id": c["id"]} for c in written]},
                        properties={"board": board["id"], "board/status": f"{board['id']}/{t['column']}", "requested-by": t["requested_by"], **{k: t[k] for k in ("assignee", "branch") if k in t},
                                    **({"pull-request": {"link": t["pull_request"], "name": "#" + t["pull_request"].rsplit("/", 1)[1]}} if "pull_request" in t else {}), **t.get("properties", {})})
             dates = [e["at"] for e in events] or [activity.began(log, k)]

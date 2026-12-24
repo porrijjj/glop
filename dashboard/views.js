@@ -161,6 +161,7 @@ const SHOWN = { task: c => c.properties.map(p => p.id).filter(id => id !== 'stat
 const EXPLAINED = ['tool', 'validation'], same = f => f.path || f.link;
 function plain({ collection, record, link, name }, at) {
   const files = record.files || [], explains = EXPLAINED.includes(collection.type), documents = explains ? files.filter(f => f.markdown) : [], drawn = documents.flatMap(d => Object.values(d.shows || {})).map(same), rest = files.filter(f => !documents.includes(f) && !drawn.includes(same(f)));
+  const journal = record.detail?.comments && !record.detail.steps ? glop.journal(link, collection, record) : null, events = journal?.events || record.activity;
   const linked = (record.links || []).map(l => [l, glop.find(l)]), ctx = { data: name, collection, record };
   return [glop.problems(record.problems),
     record.about ? glop.text(record.about) : null,
@@ -168,7 +169,7 @@ function plain({ collection, record, link, name }, at) {
     linked.length ? el('section', {}, el('h3', {}, 'Assets'), el('div', { class: 'cards small' }, linked.map(([l, f]) => f ? glop.card({ data: f.name, collection: f.collection, tab: { card: { about: false, properties: ['status'] } } }, f.record) : glop.lost(l)))) : null,
     glop.slot('detail', ctx),
     glop.foot(glop.properties(collection, record, SHOWN[collection.type]?.(collection)), dates(record, name, at)),
-    record.activity ? el('section', { class: 'activity' }, el('header', {}, el('h3', {}, 'Activity'), record.status ? el('div', { class: 'stands' }, glop.status(record.status.name, record.status.tone)) : null), record.activity.length ? glop.timeline(record.activity) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
+    record.activity ? el('section', { class: 'activity' }, el('header', {}, el('h3', {}, 'Activity'), record.status ? el('div', { class: 'stands' }, glop.status(record.status.name, record.status.tone)) : null), journal?.top, events.length ? glop.timeline(events) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
 }
 
 const dates = (r, name, at) => r.at ? el('p', { class: 'dates' }, r.created ? el('span', {}, 'Created ', glop.time(r.created, 'full')) : null, el('span', {}, 'Updated ', glop.time(r.at, 'full')), origin(r, name, at)) : null;

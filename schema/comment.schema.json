@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Comment on a task, in a file of its own: comments/TASK/ID.json in the board's folder. Written by task_comments.py",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "at", "by", "text", "status"],
+  "properties": {
+    "format": {"const": 1},
+    "at": {"$ref": "comments.schema.json#/$defs/time"},
+    "by": {"type": "string", "pattern": "\\S"},
+    "text": {"type": "string", "pattern": "\\S"},
+    "status": {"description": "The column the task was in when this was written. Whatever writes the comment fills it in.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "files": {"description": "Paths start from the folder the task is in.", "$ref": "files.schema.json"}
+  }
+}

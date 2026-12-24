@@ -1,5 +1,5 @@
-/* Comments on a file, all read and written beside it. Point at a spot to say what one is about, and choose a pin to go to its comment.
-   They are kept in this browser until an agent saves them beside the asset. */
+/* Comments on a file, all read and written beside it, and on a task, in its Activity. On a file you can point at a spot to say what one is about, and choose a pin to go to its comment.
+   They are kept in this browser until an agent saves them in the project. */
 glop.extend((add, glop) => {
 'use strict';
 const { el, icon } = glop;
@@ -13,14 +13,35 @@ const keep = (link, rows) => { const all = drafts(); rows.length ? all[link] = r
 const add_ = (link, row) => keep(link, [...unsent(link), row]);
 glop.unsent = () => Object.keys(drafts()).map(link => [link, unsent(link)]).filter(([, rows]) => rows.length);
 
+/* ---------- where they are written ---------- */
+
+const now = () => new Date().toISOString();
+/* Enter sends, Shift and Enter starts a new line. */
+const keys = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } };
+/* What you write stays in the memory `at` under `name` until it is sent. The box notes what it holds, so sending empties it. */
+const writing = (at, label, name, more) => el('textarea', { rows: 2, 'aria-label': label, value: glop.memory(at)[name] || '', onkeydown: keys, oninput: e => { e.target._value = e.target.value; glop.remember(at, { [name]: e.target.value }, true); }, ...more });
+const sending = (n, copy) => n ? el('div', { class: 'send' }, el('span', {}, `${n} not sent`), el('button', { type: 'button', onclick: copy }, icon('copy'), 'Copy for agent')) : null;
+
+/* What stands above the log of a task: a box for a new comment, and what is not sent yet. The log then starts with those. */
+glop.journal = (link, collection, record) => {
+  const at = 'say:' + link, mine = unsent(link), all = glop.choices(collection.properties.find(p => p.id === 'status'), record.properties.board);
+  /* Its id is when it was written and something no other has, as task_comments.py makes it. */
+  const send = () => { const text = (glop.memory(at).text || '').trim(), time = now(); if (!text) return; glop.remember(at, { text: '' }, true); add_(link, { id: `${time.slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}-${Math.random().toString(36).slice(2, 10)}`, at: time, text, status: record.status.id }); };
+  return {
+    top: el('div', { class: 'journal' }, el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(); } }, writing(at, 'Write a comment', 'text', { placeholder: 'Write a comment' }), el('div', { class: 'row' }, el('button', {}, 'Add comment'))), sending(mine.length, () => glop.copy([[link, mine]]))),
+    events: [...mine.map(x => { const status = all.find(c => c.id === x.status); return { id: x.id, name: 'Comment', at: x.at, about: x.text, status, tone: status?.tone, properties: { kind: 'comment', by: 'You' }, remove: () => keep(link, mine.filter(o => o !== x)) }; }).reverse(), ...record.activity],
+  };
+};
+
+/* ---------- on a file ---------- */
 
 /* What the viewer needs to show and change the comments on one file of a step. `about` says whether a path is that file. Look dev passes its own, kept in memory. */
 glop.remarks = (link, record, step, about) => {
   const all = unsent(link), rows = [...record.detail.comments, ...all.filter(x => !x.answer)].filter(c => c.step === step.id && about(c.file.path)).map(c => record.detail.comments.includes(c) ? c : { ...c, by: 'You', unsent: true, mine: true }).sort((a, b) => !!a.resolved - !!b.resolved), mine = all.filter(x => rows.some(c => c.id === x.id));
   return {
     rows: rows.map((c, i) => ({ ...c, n: i + 1, waiting: mine.filter(x => x.answer && x.id === c.id) })),
-    add: row => add_(link, { id: 'c-' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), step: step.id, ...row }),
-    answer: row => add_(link, row), remove: id => keep(link, all.filter(x => x.id !== id)),
+    add: row => add_(link, { id: 'c-' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), step: step.id, status: step.status, ...row }),
+    answer: row => add_(link, { ...row, status: step.status }), remove: id => keep(link, all.filter(x => x.id !== id)),
     unsent: mine.length, copy: () => glop.copy([[link, mine]]),
   };
 };
@@ -33,7 +54,7 @@ const MISSED = { '3d': 'Missed the model. Click on its surface.' };
 
 /* Everything one file's viewer needs for its comments: its pins, what the hint says while you point, and what is beside it. `shown` says whether they are open there, and `show` opens them. */
 glop.talk = (notes, m, key, clips, { shown, show }) => {
-  const at = 'say:' + key, say = glop.memory(at), set = (change, quiet) => glop.remember(at, change, quiet), now = () => new Date().toISOString();
+  const at = 'say:' + key, say = glop.memory(at), set = (change, quiet) => glop.remember(at, change, quiet);
   const here = c => c.file.path === m.listed, picking = shown && !!say.picking, focus = shown ? say.focus : null, spot = say.spot;
   const quiet = { picking: false, missed: false }, rest = { ...quiet, focus: null, answering: null, answer: '' };
   /* Leaving a new comment with nothing written lets go of its spot too. */
@@ -42,9 +63,6 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
   const reveal = id => setTimeout(() => { const own = [...document.querySelectorAll('.full')].findLast(n => n._key === key), n = own?.querySelector(id === 'draft' ? '.say textarea' : '.comment.on'); if (id === 'draft') n?.focus({ preventScroll: true }); n?.scrollIntoView({ block: 'nearest' }); });
   const choose = id => { if (focus === id) return set(away()); set({ ...id === 'draft' ? rest : away(), focus: id }, true); show(); reveal(id); };
   const send = () => { const text = (say.text || '').trim(); if (!text) return; set({ ...rest, text: '', spot: null }, true); notes.add({ file: { path: m.listed, sha256: m.sha256 }, ...(spot ? { spot } : {}), at: now(), text }); };
-  /* Enter sends, Shift and Enter starts a new line. */
-  const keys = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } };
-  const box = (label, name, rows = 2, more) => el('textarea', { rows, 'aria-label': label, value: say[name] || '', onkeydown: keys, oninput: e => set({ [name]: e.target.value }, true), ...more });
 
   /* The button that points at a spot. Once it holds one it says so, joined with an X that lets go of it. */
   const point = () => {
@@ -58,7 +76,7 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
       glop.text(c.text), [...(c.replies || []), ...(c.resolved ? [{ ...c.resolved, done: true }] : [])].map(r => el('div', { class: 'reply' }, el('p', { class: 'soft' }, r.done ? icon('check') : null, el('strong', {}, r.by), r.done ? ' resolved this ' : ' ', glop.time(r.at)), glop.text(r.text))),
       (c.waiting || []).map(x => el('div', { class: 'reply' }, el('p', { class: 'soft' }, el('strong', {}, 'You'), x.answer === 'resolve' ? ' resolved this ' : x.answer === 'reopen' ? ' reopened this ' : ' ', glop.status('Not sent', 'amber')), glop.text(x.text))),
       say.answering === c.id ? el('form', { class: 'say', onsubmit: e => { e.preventDefault(); const how = e.submitter?.value || 'reply', text = (say.answer || '').trim() || { resolve: 'Resolved.', reopen: 'Reopened.' }[how]; if (!text) return; set({ answering: null, answer: '' }, true); notes.answer({ id: c.id, answer: how, at: now(), text }); } },
-        box('Reply', 'answer'), el('div', { class: 'row' }, el('button', { value: 'reply' }, 'Reply'), c.resolved ? el('button', { value: 'reopen' }, 'Reopen') : el('button', { value: 'resolve' }, 'Resolve'), el('button', { type: 'button', class: 'plain', onclick: () => set({ answering: null }) }, 'Cancel')))
+        writing(at, 'Reply', 'answer'), el('div', { class: 'row' }, el('button', { value: 'reply' }, 'Reply'), c.resolved ? el('button', { value: 'reopen' }, 'Reopen') : el('button', { value: 'resolve' }, 'Resolve'), el('button', { type: 'button', class: 'plain', onclick: () => set({ answering: null }) }, 'Cancel')))
       : c.mine ? el('button', { type: 'button', class: 'link', onclick: () => { set(rest, true); notes.remove(c.id); } }, 'Remove') : el('button', { type: 'button', class: 'link', onclick: () => set({ answering: c.id }) }, 'Reply'));
   };
   const line = c => el('li', { key: c.id, class: 'comment' + (focus === c.id ? ' on' : '') },
@@ -76,17 +94,17 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
     },
     body: () => el('div', { class: 'remarks' },
       !m.sha256 ? null : el('form', { class: 'say', onsubmit: e => { e.preventDefault(); send(); } },
-        box(`Comment on ${spot ? said(spot, clips) : 'the whole file'}`, 'text', 2, { placeholder: `Comment on ${spot ? 'this spot' : 'the whole file'}` }),
+        writing(at, `Comment on ${spot ? said(spot, clips) : 'the whole file'}`, 'text', { placeholder: `Comment on ${spot ? 'this spot' : 'the whole file'}` }),
         el('div', { class: 'row' }, HOW[m.kind] ? point() : null, el('span', { class: 'push' }), el('button', { class: 'main', 'aria-label': 'Add comment' }, 'Add'))),
-      notes.unsent ? el('div', { class: 'send' }, el('span', {}, `${notes.unsent} not sent`), el('button', { type: 'button', onclick: notes.copy }, icon('copy'), 'Copy for agent')) : null,
+      sending(notes.unsent, notes.copy),
       open.length ? el('ol', {}, open.map(line)) : el('p', { class: 'soft' }, 'No open comments.'),
       done.length ? el('details', { open: done.some(c => c.id === focus) }, el('summary', {}, `${done.length} resolved`), el('ol', {}, done.map(line))) : null),
   };
 };
 
-/* The page cannot save files, so comments travel as text an agent can hand to comments.py. */
+/* The page cannot save files, so comments travel as text an agent can hand to comments.py, or to task_comments.py for a task. */
 glop.copy = async groups => {
-  const text = groups.map(([link, rows]) => { const r = glop.find(link).record; return `Comments on ${r.name}\nSave these with the skill's core/comments.py, then fix each one and resolve it with what changed:\npython core/comments.py "${r.detail.file}" add\n\n\`\`\`json\n${JSON.stringify({ asset: link.replace('.assets/', '.').replace(/~\d+$/, ''), comments: rows }, null, 1)}\n\`\`\``; }).join('\n\n');
+  const text = groups.map(([link, rows]) => { const r = glop.find(link).record; if (!r.detail.steps) return `Comments on the task ${r.name}\nSave these with the skill's core/task_comments.py, then act on them and add a comment that says what you did:\npython core/task_comments.py "${r.detail.file}" paste\n\n\`\`\`json\n${JSON.stringify({ task: r.id, comments: rows }, null, 1)}\n\`\`\``; return `Comments on ${r.name}\nSave these with the skill's core/comments.py, then fix each one and resolve it with what changed:\npython core/comments.py "${r.detail.file}" add\n\n\`\`\`json\n${JSON.stringify({ asset: link.replace('.assets/', '.').replace(/~\d+$/, ''), comments: rows }, null, 1)}\n\`\`\``; }).join('\n\n');
   try { await navigator.clipboard.writeText(text); } catch { const t = el('textarea', { value: text, class: 'away' }); (document.querySelector('dialog[open]') || document.body).append(t); t.select(); document.execCommand('copy'); t.remove(); }
   glop.copied = text; glop.say('Copied for your agent.');
 };
