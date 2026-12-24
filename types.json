@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "record_types": [
+  "types": [
     {"id": "epic", "name": "Epic", "icon": "layers", "picture": "cover", "link": "tasks/ID"},
     {"id": "task", "name": "Task", "icon": "task", "picture": "cover", "link": "tasks/ID"},
     {"id": "asset", "name": "Asset", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list"},
-    {"id": "user", "name": "User", "icon": "person", "picture": "face", "link": "team/ID", "sorts": [
+    {"id": "user", "name": "User", "icon": "person", "picture": "face", "link": "team/ID", "types": [
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}
     ]},
@@ -14,20 +14,20 @@
   ],
   "parents": [
     {"id": "epic", "parent": "epic", "children": [
-      {"record_type": "task", "saved": "child", "as": "epic"},
-      {"record_type": "asset", "saved": "parent", "as": "assets"}
+      {"type": "task", "saved": "child", "as": "epic"},
+      {"type": "asset", "saved": "parent", "as": "assets"}
     ]},
     {"id": "manager", "parent": "user", "children": [
-      {"record_type": "user", "saved": "child", "as": "manager"}
+      {"type": "user", "saved": "child", "as": "manager"}
     ]},
     {"id": "assignee", "parent": "user", "children": [
-      {"record_type": "epic", "saved": "child", "as": "assignee"},
-      {"record_type": "task", "saved": "child", "as": "assignee"}
+      {"type": "epic", "saved": "child", "as": "assignee"},
+      {"type": "task", "saved": "child", "as": "assignee"}
     ]}
   ],
   "calculated": [
-    {"id": "record-type", "name": "Record type", "kind": "choice", "names": true, "how": "record-type"},
-    {"id": "epic", "name": "Epic", "kind": "choice", "names": true, "how": "parents", "for": {"asset": "epic"}},
+    {"id": "type", "name": "Type", "kind": "choice", "names": true, "how": "type"},
+    {"id": "epic", "name": "Epic", "kind": "choice", "names": true, "how": "parents", "for": {"epic": "epic", "task": "epic", "asset": "epic"}},
     {"id": "status", "name": "Status", "kind": "choice", "how": "busy", "for": {"user": "assignee"}, "choices": [
       {"id": "working", "name": "Working", "tone": "blue"},
       {"id": "free", "name": "Free", "tone": "plain"}

@@ -40,15 +40,18 @@
           "type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^([a-z0-9-]+\\.)?[a-z0-9-]+$"}
         },
         "data": {"type": "string", "pattern": "^([a-z0-9-]+\\.)?[a-z0-9-]+$"},
-        "record_types": {"description": "The record types it gathers, when its data holds others too.", "type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
         "nest": {"description": "What splits the records of its list and table, from the top and after what they are grouped by: properties with a fixed list of choices, and last records, which puts each record under its parent when that is in the same group. The grid and the board show only the first property.", "type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
-        "filter": {"description": "Show only records whose properties match, each one itself.", "type": "object", "additionalProperties": {"type": ["string", "number", "array"]}},
+        "filter": {"description": "What the tab is about, which nobody can take away: only records whose properties match, each one itself. Choices of a property, or a group of them such as not-done.", "type": "object", "additionalProperties": {"type": ["string", "number", "array"]}},
         "picked": {
-          "description": "The filters the tab starts with, until the viewer picks others: choices of a property, or a group of them such as not-done.",
+          "description": "What the viewer's own filters start with, which they can change or take away: choices of a property, or a group of them such as not-done.",
           "type": "object", "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "string"}}
         },
         "sort": {"description": "The property it starts sorted by, with - in front for the other way round.", "type": "string", "pattern": "^-?[a-z0-9][a-z0-9-]*$"},
-        "group": {"description": "The property with a fixed list of choices it starts grouped by. As a board it then has a column for every choice, also while no record has it. The viewer can choose another.", "$ref": "#/$defs/id"},
+        "group": {"description": "The property with a fixed list of choices it starts grouped by. The viewer can choose another.", "$ref": "#/$defs/id"},
+        "columns": {
+          "description": "The columns of its board while it is grouped by group: all for one of every choice, used for only those its records have, or a list of choices that are always there beside those its records have. Without it, used.",
+          "if": {"type": "string"}, "then": {"enum": ["all", "used"]}, "else": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}
+        },
         "options": {"description": "Read only by an extension's own view.", "type": "object"}
       }
     }

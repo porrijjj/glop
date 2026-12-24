@@ -16,7 +16,7 @@ glop.frame = () => {
     if (glop.memory(left).at !== at) glop.remember(left, { at }, true);
   }
   document.title = [own?.name, page?.name].filter(Boolean).join(', ') || 'Dashboard';
-  const notices = [...glop.trouble, ...Object.values(glop.feeds).flatMap(f => f.notices || [])], unsent = glop.unsent(), count = unsent.reduce((n, [, r]) => n + r.length, 0);
+  const notices = [...glop.trouble, ...glop.misnamed(), ...Object.values(glop.feeds).flatMap(f => f.notices || [])], unsent = glop.unsent(), count = unsent.reduce((n, [, r]) => n + r.length, 0);
   const shut = e => { e.currentTarget.closest('details').open = false; };
   return [
     el('header', { class: 'top' },
@@ -39,7 +39,7 @@ glop.frame = () => {
 
 glop.draws('record', (link, id) => {
   const found = glop.find(id);
-  return found && { name: found.record.name, look: found.record.detail?.steps ? 'big' : glop.recordType(found.record).document ? 'document' : null, show: () => ({ title: glop.title(found, glop.inside(link)), body: el('div', { class: 'inside' }, glop.detail(found, glop.inside(link))) }) };
+  return found && { name: found.record.name, look: found.record.detail?.steps ? 'big' : glop.typeOf(found.record).document ? 'document' : null, show: () => ({ title: glop.title(found, glop.inside(link)), body: el('div', { class: 'inside' }, glop.detail(found, glop.inside(link))) }) };
 });
 document.addEventListener('pointerdown', e => document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
 });

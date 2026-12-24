@@ -28,7 +28,7 @@ from status import Invalid, confirm_area, confirm_format, read_json, shape, vali
 from tasks import read_team
 
 CORE = Path(__file__).resolve().parent
-APP = 24  # Raise this with every change to the page, because the newest copy runs the dashboard.
+APP = 25  # Raise this with every change to the page, because the newest copy runs the dashboard.
 FEED = 5  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "overview", "work", "tasks", "team", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
@@ -108,8 +108,8 @@ class Extension:
             except Invalid as e:
                 raise Invalid(f"{name}: {e}") from None
             for r in c["records"]:
-                if "record_type" in r and r["record_type"] not in nesting.RECORD_TYPES and not r["record_type"].startswith(f"{self.id}-"):
-                    raise Invalid(f"{name}: {r['record_type']} is not a record type, so use one from record-types.json or start its name with {self.id}-.")
+                if "type" in r and r["type"] not in nesting.TYPES and not r["type"].startswith(f"{self.id}-"):
+                    raise Invalid(f"{name}: {r['type']} is not a type of record, so use one from types.json or start its name with {self.id}-.")
         json.dumps(found)  # refuses anything a page cannot load
         return found
 
@@ -167,24 +167,35 @@ def read_layout(file):
             raise Invalid(f"Tab {tab['name']} can only show its activity as a timeline, so leave the other views out.")
         if "records" in tab.get("nest", [])[:-1]:
             raise Invalid(f"Tab {tab['name']} splits its records after nesting them, so put records last under nest.")
+        if "columns" in tab and "group" not in tab:
+            raise Invalid(f"Tab {tab['name']} names the columns of its board, so say under group which property they are of.")
     return layout
 
 
-def own_pages(statuses, assets, team):
-    """The project's own pages: all of its work together once there is any, and its tasks once it has some. `statuses` are those a task can have."""
+def own_pages(feeds):
+    """The project's own pages, from every feed together: all of its work once there is any, and its tasks once it has some."""
+    own, of = feeds["project"]["collections"], lambda c, id: next((p.get("choices", []) for p in c["properties"] if p["id"] == id), [])
+    tasks, team = own["tasks"], own["team"]["records"]
+    held = [c for id, f in feeds.items() if id != "project" and f["area"] and (c := f["collections"].get("assets"))]
+    done = lambda *some: any(r["status"].get("done") for c in some for r in c["records"])  # noqa: E731
+    over = lambda c: [s for s in of(c, "status") if s.get("done")]  # noqa: E731
+
     def tab(id, name, icon, data, **more):
         return {"id": id, "name": name, "icon": icon, "data": data, **more}
-    pages, tree = [], {"nest": ["records"], "views": ["table", "list", "grid", "board"]}
-    if statuses or assets or team:
+
+    def work(id, name, icon, status, **more):
+        return tab(id, name, icon, "work", nest=["records"], views=["grid", "list", "table", "board"], filter={"status": status}, sort="-at", **more)
+    pages, statuses = [], of(tasks, "status")
+    if statuses or team or any(c["records"] for c in held):
         pages.append({"id": "overview", "name": "Overview", "icon": "house", "tabs": [
-            tab("work", "Work", "shapes", "work", **tree, picked={"status": ["not-done"]}, sort="-at"),
-            *([tab("team", "Team", "people", "team", **tree, sort="name")] if team else []),
+            work("in-progress", "Work in progress", "shapes", "not-done", group="status"),
+            *([work("completed", "Completed work", "check", sorted({s["name"].lower() for c in (tasks, *held) for s in over(c)}))] if done(tasks, *held) else []),  # all work together goes by the names of its statuses
+            *([tab("team", "Team", "people", "team", nest=["records"], views=["list", "grid", "table", "board"], sort="name")] if team else []),
             tab("activity", "Activity", "clock", "activity", views=["timeline"])]})
     if statuses:
-        done, left = ([s["id"] for s in statuses if bool(s.get("done")) == is_done] for is_done in (True, False))
         pages.append({"id": "tasks", "name": "Tasks", "icon": "board", "tabs": [
-            tab("board", "Board", "board", "tasks", views=["board", "list", "grid", "table"], group="status", **({"filter": {"status": [*left, "invalid"]}} if left and done else {})),
-            *([tab("completed", "Completed", "check", "tasks", filter={"status": done}, sort="-at")] if done else []),
+            tab("board", "Board", "board", "tasks", views=["board", "list", "grid", "table"], group="status", columns="all", filter={"status": "not-done"}),
+            *([tab("completed", "Completed", "check", "tasks", filter={"status": [s["id"] for s in over(tasks)]}, sort="-at")] if done(tasks) else []),
             tab("activity", "Activity", "clock", "tasks.activity", views=["timeline"])]})
     return pages
 
@@ -369,6 +380,8 @@ def write_feeds(out, feeds):
             if found.get("format") == FEED:  # the page says what to update for any other
                 feeds[file.stem] = found
     calculate(feeds)
+    if "project" in feeds:
+        feeds["project"]["pages"] = own_pages(feeds)
     for id, feed in feeds.items():
         write(out / "feeds" / f"{id}.js", script("feed", id, feed))
 
@@ -383,11 +396,10 @@ def project_feed(layout, project, shelf, tasks, lost, named, notices):
         team = read_team(project)
     except Invalid as e:
         notices.append(f"Ignored team.json: {e}")
-    collections, statuses, under, more = records.project_collections(project, tasks, shelf, team, named)
+    collections, under, more = records.project_collections(project, tasks, shelf, team, named)
     notices += more
-    assets = len(named) > sum(map(len, lost.values()))  # whether any is shown
-    return {"format": FEED, "name": layout.get("name") or project.name, "layout": layout.get("pages"), "pages": own_pages(statuses, assets, team),
-            "record_types": nesting.DEFINED, "collections": collections, "under": under, "notices": notices}
+    return {"format": FEED, "name": layout.get("name") or project.name, "layout": layout.get("pages"), "pages": [],  # its own are made from every feed
+            "types": nesting.DEFINED, "collections": collections, "under": under, "notices": notices}
 
 
 def others(project, uses):

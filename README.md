@@ -113,7 +113,7 @@ The copied text names its asset, and `add` refuses comments meant for another on
 
 ## Tasks
 
-A project has one folder of **tasks**, with a `tasks.json` in it. That file sets the statuses a task can have, in order, and any extra properties you add. Every other JSON file in the folder is one **task** or one **epic**, a larger unit of work that groups tasks. Its `record_type` says which. See [tasks.schema.json](schema/tasks.schema.json) and [task.schema.json](schema/task.schema.json).
+A project has one folder of **tasks**, with a `tasks.json` in it. That file sets the statuses a task can have, in order, and any extra properties you add. Every other JSON file in the folder is one **task** or one **epic**, a larger unit of work that groups tasks. Its `type` says which. See [tasks.schema.json](schema/tasks.schema.json) and [task.schema.json](schema/task.schema.json).
 
 ~~~json
 {"format": 1,
@@ -132,8 +132,8 @@ List the people and agents who work on a project in `PROJECT/team.json`, in the 
 
 ~~~json
 {"format": 2, "team": [
-  {"id": "owner", "name": "Owner", "is": "person", "about": "Decides what gets made."},
-  {"id": "level-builder", "name": "Level builder", "is": "agent", "about": "Places finished assets in the levels.", "manager": "owner"}]}
+  {"id": "owner", "name": "Owner", "type": "person", "about": "Decides what gets made."},
+  {"id": "level-builder", "name": "Level builder", "type": "agent", "about": "Places finished assets in the levels.", "manager": "owner"}]}
 ~~~
 
 The dashboard shows each with a picture: two letters of the name on a color, in a circle for a person and a rounded square for an agent. It picks the color, or you name one in `color`.
@@ -142,7 +142,7 @@ A task's `assignee` is the `id` of one of them and says who is working on it now
 
 ### What sits under what
 
-[record-types.json](record-types.json) lists every record type, and which one can be the **parent** of which:
+[types.json](types.json) lists every type of record, and which one can be the **parent** of which:
 
 | Parent | Holds | Written in |
 |---|---|---|
@@ -155,16 +155,18 @@ Something can sit under several parents, such as an asset two epics list. Anythi
 
 ### What is worked out
 
-Some properties are worked out automatically, never written by hand. `calculated` in [record-types.json](record-types.json) says which record types have them and how each is worked out. After that they are properties like any other: a column, a fact in Properties, something to sort by, and, when they have a fixed list of choices, something to filter and group by.
+Some properties are worked out automatically, never written by hand. `calculated` in [types.json](types.json) says which types of record have them and how each is worked out. After that they are properties like any other: a column, a fact in Properties, something to sort by, and, when they have a fixed list of choices, something to filter and group by.
 
 | Property | Of | Says |
 |---|---|---|
-| Record type | Everything | What it is, such as Epic, Task, Asset or User. For activity, what it is about |
+| Type | Everything | What it is, such as Epic, Task, Asset or User. For activity, what it is about |
 | Status | User | Working while at least one epic or task assigned to them is not done, Free otherwise |
-| Epic | Asset | The epics that list it |
+| Epic | Epic, task, asset | The epic a task is under, and the epics that list an asset. An epic is its own |
 | Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset |
 | Open tasks | User, epic | How many of their tasks are not done |
 | Comments | Epic, task, asset | How many comments it has. A resolved one on a file no longer counts |
+
+**Type** is what a record is. Which sort of asset something is, from the list of its area, is its **Asset type** (`asset-type` in a layout), and that of a user, Person or Agent, is their **User type** (`user-type`).
 
 ### Task comments
 
@@ -206,7 +208,7 @@ There is nothing to set up. Each skill only knows itself, and `PROJECT/dashboard
 
 ### Arrange it
 
-With no setup, the Overview page comes first, showing all work, the team and activity. Then each skill brings a page, and the Tasks page has three tabs: Board for open tasks, Completed for finished ones, and Activity. The project's name at the top left always leads back to Overview, or to the first page if your own layout has no Overview. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
+With no setup, the Overview page comes first. It has four tabs: Work in progress for everything that is not done, Completed work for everything that is, Team and Activity. Then each skill brings a page, and the Tasks page has three tabs: Board for open tasks, Completed for finished ones, and Activity. The tabs for finished work appear once something is done. The project's name at the top left always leads back to Overview, or to the first page if your own layout has no Overview. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
 
 ~~~json
 {"format": 1, "name": "My game", "pages": [
@@ -219,13 +221,13 @@ With no setup, the Overview page comes first, showing all work, the team and act
 
 A page given by name, like `"tasks"` above, is one that a skill or the core supplies.
 
-A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when there is something to group them by, and only the timeline for activity. Assets start in the list and everything else in the grid. To offer fewer or start with another, name them in `views`, and the tab starts with the first.
+A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when there is something to group them by, and only the timeline for activity. Without `views`, assets start in the list and everything else in the grid. To offer fewer or start with another, name them in `views`, and the tab starts with the first.
 
-A **board** is just a tab like Release above: it shows the tasks its `filter` matches, grouped by status, starting in the board view. Make as many as you need. A task appears on every board whose filter it matches.
+A **board** is just a tab like Release above: it shows the tasks its `filter` matches, grouped by status, starting in the board view. `columns` says which columns it has while it is grouped by its `group`: `"all"` for one of every choice, `"used"` for only those its records have, or a list such as `["to-do", "in-review"]` for those always and any others its records have. Without it, that is `"used"`. Columns keep the order of the property, and one that a filter leaves out is never there. Make as many as you need. A task appears on every board whose filter it matches.
 
 What a tab shows comes about in the same four steps everywhere, also in a section of Details:
 
-1. **Gather**: every record of its `data`, only those of its `record_types` if it names any, that matches its `filter`, the search and each filter the viewer picked. A record has to match by itself. Nothing is there only because something under or above it is.
+1. **Gather**: every record of its `data`, that matches its `filter`, the search and each filter the viewer picked. A record has to match by itself. Nothing is there only because something under or above it is.
 2. **Group**: each record under its own value of one property, and those without a value under one heading at the end, such as No assignee.
 3. **Nest**: inside each group, a record sits under its nearest parent that is there too. One whose parent is not there stands on its own.
 4. **Count**: every record once.
@@ -240,13 +242,13 @@ What a tab shows comes about in the same four steps everywhere, also in a sectio
 
 `group` names the property a tab starts grouped by. The viewer can choose another, or none outside a board, and every view of the tab follows: headings in list, grid and table, and columns on a board. Filter and Group by offer the same properties: every choice property where the tab's records do not all have the same value.
 
-`nest` says what comes under that in the list and the table, in order: any further properties, then `records` for everything `record-types.json` puts under a record, such as the tasks of an epic. So `"group": "priority", "nest": ["assignee", "records"]` shows each priority, then each assignee inside it, and then whatever sits under each record. The viewer can change only `group`. A value that is a record, such as a user or an epic, appears as that record's row. The number beside a value says how many records have it. The grid and the board show only the first property.
+`nest` says what comes under that in the list and the table, in order: any further properties, then `records` for everything `types.json` puts under a record, such as the tasks of an epic. So `"group": "priority", "nest": ["assignee", "records"]` shows each priority, then each assignee inside it, and then whatever sits under each record. The viewer can change only `group`. A value that is a record, such as a user or an epic, appears as that record's row, so an epic is never listed again under itself, and is there even with nothing under it. The number beside a value says how many records are under it. The grid and the board show only the first property.
 
 Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
 
-In the list and the table, a click on a name or its picture opens the record. A click anywhere else on the row opens or closes what is under it, or opens the record when nothing is. Alt+click opens or closes everything under that row, and Shift+Alt+click does it for everything in the view. Group headings work the same way, and Enter or Space works on the arrow.
+In the list and the table, a click on a row opens its record. Only the arrow opens or closes what is under it. Alt+click on the arrow does that for everything under the row, and Shift+Alt+click for everything in the view. A heading with no record to open, such as a status, is one button with its arrow. With the keyboard, Enter and Space work on the arrow.
 
-`filter` names any property, and `picked` ticks some choices when a tab opens for the first time, by the id of a choice or of one of its groups. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front to reverse the order. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
+`filter` says what a tab is about, and nobody can take it away. `picked` is what the viewer's own filters start with, and they can change or remove it. Both name a property and the id of a choice, or of a group of choices such as `not-done`. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front to reverse the order. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
 
 | Data | What it holds |
 |---|---|
@@ -263,7 +265,7 @@ A skill, or any folder a project lists under `use`, can add to the dashboard. St
 | File in the extension | Adds |
 |---|---|
 | `dashboard/layout.json` | Pages, and an `id` when there is no `area.json` |
-| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.show(folder, file)` gives the row for a file or a link to another website, written as anywhere under `files`, with a path starting from `folder`. Use it for every one you show, since a row made any other way is left out. So is a file that is neither in the project nor in an extension's own folder. `shows` names the properties its cards show, and without it they show all of them. `columns` names those of its table, and without it the table has the same as the cards. Both keep the order in which you list the properties, and a column is there only while a record in the table has a value for it. A card is the same in a grid, on a board, in Details and when you point at a name. Give the records' own text a name in `about`, such as `"Definition"`, and a table has a column for it too |
+| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.show(folder, file)` gives the row for a file or a link to another website, written as anywhere under `files`, with a path starting from `folder`. Use it for every one you show, since a row made any other way is left out. So is a file that is neither in the project nor in an extension's own folder. `shows` names the properties its cards show, and without it they show all of them. Its table has the same ones as columns, each only while a record in the table has a value for it. Both keep the order in which you list the properties. A card is the same in a grid, on a board, in Details and when you point at a name. Give the records' own text a name in `about`, such as `"Definition"`, and a table has a column for it too |
 | `dashboard/views.js` | Views and widgets |
 | `dashboard/views.css` | Styles for those only |
 

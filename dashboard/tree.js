@@ -1,4 +1,4 @@
-/* What stands under what, and the rows of it. The list and the table draw the same rows, whether a property splits them or one record sits under another. No record type has a name in here: record-types.json says what sits under what, and a tab says which properties split its records before that. */
+/* What stands under what, and the rows of it. The list and the table draw the same rows, whether a property splits them or one record sits under another. No type has a name in here: types.json says what sits under what, and a tab says which properties split its records before that. */
 glop.extend((add, glop) => {
 'use strict';
 const { el } = glop;
@@ -19,11 +19,11 @@ glop.nest = (ctx, rows) => {
   for (const [link, r] of here) { const own = nearest(link).map(l => here.get(l)); if (!own.length) tops.push(r); for (const p of own) { if (!kids.has(p)) kids.set(p, []); kids.get(p).push(r); } }
   return { tops, kids };
 };
-/* Some records by the values of one property: { id, name, look, rows } in the order of its choices, and those with none of them last. A record with several choices is with each. A choice the tab itself leaves out isn't there. A value that is a record says its `link`. */
-glop.split = ({ tab }, by, rows) => {
-  const asked = tab.filter?.[by.id] && [tab.filter[by.id]].flat(), all = (by.choices || []).filter(c => !asked || asked.includes(c.id)), none = `No ${by.name.toLowerCase()}`, own = new Map(all.map(c => [c.id, []])), rest = [];
-  for (const r of rows) { const mine = [...new Set([glop.value(r, by.id)].flat())].filter(id => own.has(id)); mine.forEach(id => own.get(id).push(r)); if (!mine.length) rest.push(r); }
-  return [...all.map(c => ({ ...c, link: c.record, look: c.record ? glop.record(c.record, c.name, true) : glop.look(by, c), rows: own.get(c.id) })), { id: '', name: none, look: el('span', { class: 'fact' }, none), rows: rest }];
+/* Some records by the values of one property: { id, name, look, rows } in the order of its choices, and those with none of them last. A record with several choices is with each. A choice that a filter leaves out isn't there. One that is a record says its `link`, and that it is among them `itself`, since it is its own heading and never one of the records under it. */
+glop.split = (ctx, by, rows) => {
+  const asked = [ctx.tab.filter?.[by.id], ctx.picks?.[by.id]].map(v => glop.meant(by, v)).filter(v => v.length), all = (by.choices || []).filter(c => asked.every(v => v.includes(c.id))), none = `No ${by.name.toLowerCase()}`, own = new Map(all.map(c => [c.id, []])), rest = [], heads = new Set(), leads = new Map(all.filter(c => c.record).map(c => [c.record, c.id]));
+  for (const r of rows) { const mine = [...new Set([glop.value(r, by.id)].flat())].filter(id => own.has(id)); const itself = leads.get(glop.linkOf(ctx, r)); mine.forEach(id => id === itself ? heads.add(id) : own.get(id).push(r)); if (!mine.length) rest.push(r); }
+  return [...all.map(c => ({ ...c, link: glop.find(c.record)?.link, itself: heads.has(c.id), look: c.record ? glop.record(c.record, c.name, true) : glop.look(by, c), rows: own.get(c.id) })), { id: '', name: none, look: el('span', { class: 'fact' }, none), rows: rest }];
 };
 
 /* The rows to draw, from the top: first a row for each value of a property, one property after the other as `levels` has them, then the records with that value, which stand under each other when the tab `nests` them.
@@ -33,9 +33,9 @@ glop.lines = ctx => {
   const record = (r, kids) => { const link = glop.linkOf(ctx, r), own = kids?.get(r); return { r, link, on: r.id, step: link, ...own ? { under: () => sort.rows(own).map(k => record(k, kids)) } : {} }; };
   const make = (rows, [by, ...rest]) => {
     if (!by) { const { tops, kids } = nests ? glop.nest(ctx, rows) : { tops: rows }; return tops.map(r => record(r, kids)); }
-    return glop.split(ctx, by, rows).filter(v => v.rows.length).map(v => {
+    return glop.split(ctx, by, rows).filter(glop.holds).map(v => {
       const r = v.link && (here.get(v.link) || glop.find(v.link)?.record);
-      return { ...r ? { r, link: v.link, on: here.has(v.link) ? r.id : v.link } : { name: v.name, look: v.look }, step: `${by.id}:${v.id}`, count: v.rows.length, under: () => make(v.rows, rest) };
+      return { ...r ? { r, link: v.link, on: here.has(v.link) ? r.id : v.link } : { name: v.name, look: v.look }, step: `${by.id}:${v.id}`, count: v.rows.length, ...v.rows.length ? { under: () => make(v.rows, rest) } : {} };
     });
   };
   const all = make(rows, levels);

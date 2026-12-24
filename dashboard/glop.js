@@ -1,5 +1,5 @@
 /* The base of the dashboard: data comes in, a layout says which views show it, and drawing keeps your place.
-   It knows no record types and no kinds of file. widgets.js, load.js, tree.js, comments.js, media.js and views.js register those with the
+   It knows no types of record and no kinds of file. widgets.js, load.js, tree.js, comments.js, media.js and views.js register those with the
    same calls an extension uses. */
 (() => {
 'use strict';
@@ -243,7 +243,7 @@ glop.above = link => glop.once('above', () => {
 /* The area of whatever comes from one, which only needs saying where the areas come together. */
 const areaOf = areas => ({ id: 'area', name: 'Area', kind: 'choice', names: true, choices: areas.map(([id, f]) => ({ id, name: f.name })) });
 /* What a record is and where it stands come first, then its area, and its dates last. */
-const PLACES = { 'record-type': 0, status: 1, area: 2, at: 4, created: 4 }, inOrder = all => all.toSorted((a, b) => (PLACES[a.id] ?? 3) - (PLACES[b.id] ?? 3));
+const PLACES = { type: 0, status: 1, area: 2, at: 4, created: 4 }, inOrder = all => all.toSorted((a, b) => (PLACES[a.id] ?? 3) - (PLACES[b.id] ?? 3));
 function joinLogs() {
   const logs = Object.entries(feeds).filter(([, f]) => f.collections.activity).map(([id, f]) => [id, f, f.collections.activity]), tasks = feeds.project?.collections['tasks.activity'];
   const properties = new Map([['area', areaOf(logs)]]);
@@ -256,9 +256,9 @@ function joinLogs() {
 function joinWork() {
   const low = s => s.toLowerCase(), goes = c => c.record || low(c.name), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), tasks = feeds.project?.collections.tasks;
   const own = [...areas.map(([id, f]) => ({ data: `${id}.assets`, area: id, ...f.collections.assets })), ...tasks ? [{ data: 'tasks', ...tasks }] : []];
-  const area = areaOf(areas), all = [area], same = p => all.find(o => o !== area && o.kind === p.kind && low(o.name) === low(p.name)), dated = p => p.id === 'at' || p.id === 'created';
+  const area = areaOf(areas), all = [area], same = p => all.find(o => o !== area && o.kind === p.kind && low(o.name) === low(p.name));
   for (const { properties } of own) {
-    const types = properties.find(p => p.id === 'type')?.choices || [];
+    const types = properties.find(p => p.id === 'asset-type')?.choices || [];
     for (const p of properties) {
       const to = same(p) || all[all.push({ ...p, id: all.some(o => o.id === p.id) ? `${p.id}-${all.length}` : p.id, ...p.choices ? { choices: [] } : {}, ...p.groups ? { groups: [] } : {} }) - 1];
       for (const c of p.choices || []) {
@@ -275,15 +275,14 @@ function joinWork() {
     }
   }
   const records = own.flatMap(({ data, area, properties, records }) => records.map(r => ({ ...r, id: `${data}/${r.id}`, ...r.status ? { status: { ...r.status, id: low(r.status.name) } } : {},
-    properties: { ...area ? { area } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && !dated(p) && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(goes) : r.properties[p.id]])) } })));
+    properties: { ...area ? { area } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(goes) : r.properties[p.id]])) } })));
   const listed = which => [...new Set(own.flatMap(o => o.properties.filter(p => !which(o) || which(o).includes(p.id)).map(p => same(p).id)))];
-  return { name: 'Work', joined: true, shows: listed(o => o.shows), columns: listed(o => o.columns || o.shows), properties: inOrder(all), records };
+  return { name: 'Work', joined: true, shows: listed(o => o.shows), properties: inOrder(all), records };
 }
-/* What the core's record-types.json says about the type of a record: its name, its icon and how it reads. An extension can have record types of its own, which have only a name. */
-glop.recordType = record => glop.once('recordTypes', () => new Map(glop.recordTypes().map(t => [t.id, t]))).get(record?.record_type) || { id: record?.record_type };
-/* Every record type there is, and the sections Details has for records that belong to one, both in order. */
-glop.recordTypes = () => feeds.project?.record_types?.record_types || [];
-glop.sections = () => feeds.project?.record_types?.sections || [];
+/* What the core's types.json says about the type of a record: its name, its icon and how it reads. An extension can have types of its own, which have only a name. */
+glop.typeOf = record => glop.once('types', () => new Map((feeds.project?.types?.types || []).map(t => [t.id, t]))).get(record?.type) || { id: record?.type };
+/* The sections Details has for records that belong to one, in order. */
+glop.sections = () => feeds.project?.types?.sections || [];
 /* Where a record of a collection really lives, as glop.find gives it. */
 glop.origin = ({ data, collection }, record) => collection.joined ? glop.find(record.id) : { name: data, collection, record, link: `${data}/${record.id}` };
 glop.find = link => {
@@ -294,13 +293,21 @@ glop.find = link => {
 };
 /* What a record says for one property. Where it stands and its dates are its own, and the rest is by the id of the property. */
 glop.value = (record, id) => { const own = id === 'status' ? record.status?.id : id === 'at' || id === 'created' ? record[id] : record.properties[id]; return Array.isArray(own) && !own.length ? undefined : own; };
-/* The records a tab gathers, before anyone searches or filters them: those of its record types that match its filter, each one itself. */
+/* The choices a filter in a layout names. Any of them can be a group of several, such as not-done. */
+glop.meant = (by, ids) => [ids ?? []].flat().flatMap(id => by?.groups?.find(g => g.id === id)?.choices || [id]);
+/* The records a tab gathers, before anyone searches or filters them: those that match its filter, each one itself. */
 glop.pick = tab => {
   const c = glop.collection(tab.data);
   if (!c) return null;
-  const want = Object.entries(tab.filter || {}).map(([k, v]) => [k, [v].flat()]);
-  return { collection: c, rows: c.records.filter(r => (!tab.record_types || tab.record_types.includes(r.record_type)) && want.every(([k, v]) => [glop.value(r, k)].flat().some(own => v.includes(own)))) };
+  const want = Object.entries(tab.filter || {}).map(([k, v]) => [k, glop.meant(c.properties.find(p => p.id === k), v)]);
+  return { collection: c, rows: c.records.filter(r => want.every(([k, v]) => [glop.value(r, k)].flat().some(own => v.includes(own)))) };
 };
+
+/* The columns a layout asks for that the property its board starts with doesn't have. */
+glop.misnamed = () => glop.once('misnamed', () => glop.pages().flatMap(p => p.tabs).flatMap(t => {
+  const by = Array.isArray(t.columns) && glop.collection(t.data)?.properties.find(p => p.id === t.group), ids = by ? t.columns.filter(id => !by.choices?.some(c => c.id === id)) : [];
+  return ids.map(id => `Board ${t.name} asks for the column ${id}, which ${by.name} does not have.`);
+}));
 
 /* ---------- views, widgets and slots: core and extensions add them the same way ---------- */
 
