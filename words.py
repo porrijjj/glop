@@ -12,7 +12,7 @@ NOBODY, NONE = "nobody", "none"  # what takes an assignee or a value away
 
 # For each command: what goes after it, what it does in one line, an example, and what else its help says.
 COMMANDS = {
-    "find": ("[WORDS]", "List tasks, epics and assets", "{find} lantern {--category} open", """
+    "find": ("[WORDS]", "List tasks, epics and assets", "{find} lantern --category open", """
 Without words it lists everything, what is not done first, then the newest.
 
   --PROPERTY VALUE      Only those with this value, as in Filter on the dashboard, such as {--assignee} theo
