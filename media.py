@@ -28,7 +28,8 @@ KINDS = {
     ".md": "text", ".txt": "text", ".json": "text", ".csv": "text",
 }
 SHOWN = [*KINDS.values(), "file", "web-video", "web-page", "missing"]
-LARGEST = {"3d": 150 << 20, "text": 200 << 10}
+PACKED = 150 << 20  # the largest file that is packed for a page to read, since it holds all of it at once
+LARGEST = {"3d": PACKED, "text": 200 << 10}
 BARS = 160
 THUMBNAIL = 512  # pixels on the longer side: a card is up to 290 wide, and a sharp screen has two for each
 PART = 4 << 20  # how much of a packed file is in one script. A page stands still while it reads one
@@ -96,6 +97,17 @@ def loudness(path):
             return {"peaks": peaks, "seconds": round(frames / rate, 3), "channels": channels}
     except (wave.Error, EOFError, OSError, ValueError, ZeroDivisionError):
         return {}
+
+
+def rate(data):
+    """How many samples a second a sound has, for the kinds that can repeat without a gap of their own. A page can't find it out, and unpacked at another rate its two ends wouldn't meet any more."""
+    if data[:4] == b"RIFF" and (at := data.find(b"fmt ", 12, 1 << 16)) > 0:
+        return int.from_bytes(data[at + 12:at + 16], "little")
+    if data[:4] == b"fLaC":
+        return int.from_bytes(data[18:21], "big") >> 4
+    if data[:4] == b"OggS" and (at := data.find(b"\x01vorbis", 0, 1 << 10)) > 0:
+        return int.from_bytes(data[at + 12:at + 16], "little")
+    return 0
 
 
 def shrunk(data):
@@ -267,7 +279,7 @@ class Shelf:
         file = self.out / (id + (".js" if what == "3d" else path.suffix.lower()))
         self.used.add(id)
         made = memory.get("made", {})
-        if not file.exists() or not all((self.out / n).exists() for n in made.get("files", [])) or what in ("3d", "image", "gif", "video") and not made:
+        if not file.exists() or not all((self.out / n).exists() for n in made.get("files", [])) or what != "text" and not made:
             data = path.read_bytes()
             if sha256(data).hexdigest() != full:  # it changed after we looked
                 return None
@@ -282,13 +294,15 @@ class Shelf:
 
     def make(self, id, what, data):
         """Write what goes with a copy. Return those `files`, and what the page has to know about them in `row`."""
-        if what == "3d":
+        if what == "sound" and len(data) > PACKED:
+            return {"row": {"parts": 0}}
+        if what in ("3d", "sound"):  # a sound only so that it can repeat, since it plays from its copy
             packed = base64.b64encode(gzip.compress(data, 6)).decode()
             parts = [packed[i:i + PART] for i in range(0, len(packed), PART)]
             files = [f"{id}{f'-{n}' if n else ''}.js" for n in range(len(parts))]
             for name, part in zip(files, parts):
                 write(self.out / name, f'glop.bytes("{name[:-3]}","{part}")\n')
-            return {"files": files, "row": {"parts": len(parts)}}
+            return {"files": files, "row": {"parts": len(parts), **({"rate": hertz} if what == "sound" and (hertz := rate(data)) else {})}}
         if what in ("image", "gif"):
             w, h, small = shrunk(data)
             size = {"w": w, "h": h} if w else {}
