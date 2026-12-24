@@ -9,7 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from disk import alone, when
-from status import Invalid, key, shape
+from status import Invalid, key, listed_as, shape
 
 NOTHING_YET = ("waiting", "to do", "in progress")
 CANCELED = "/canceled"  # stands for the asset itself in its log. No step can be called this
@@ -92,7 +92,7 @@ def keep(folder, now, modified, files=None, by=None, unclear=(), later=None, why
 
 
 def asset_files(asset):
-    listed = lambda rows, mark="": sorted(mark + f["path"] + f["sha256"] for f in rows)  # noqa: E731
+    listed = lambda rows, mark="": sorted(mark + listed_as(f) + (f.get("name", "") if "link" in f else f["sha256"]) for f in rows)  # noqa: E731
     return {key(s): sha256("".join(listed(s["files"]) + listed(s.get("attachments", []), "attachment ")).encode()).hexdigest()[:12] for s in asset["steps"] if s.get("files")}
 
 

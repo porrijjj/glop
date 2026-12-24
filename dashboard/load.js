@@ -62,7 +62,7 @@ const part = (m, n) => {
   const more = n ? '-' + n : '', name = m.sha256.slice(0, 24) + more;
   if (!asked.has(name)) {
     const job = Promise.withResolvers(); asked.set(name, job); job.promise.catch(() => {}).then(() => asked.delete(name));
-    glop.script(m.src.replace('dashboard/', '').replace(/\.js$/, more + '.js')).then(() => job.reject(Error(`Nothing in ${name}`)), job.reject);
+    glop.script(m.src.replace('dashboard/', '').replace(/\.\w+$/, more + '.js')).then(() => job.reject(Error(`Nothing in ${name}`)), job.reject);
   }
   return asked.get(name).promise;
 };
@@ -80,8 +80,8 @@ const keeper = (limit, drop) => {
 };
 const unpacked = keeper(LIMITS.page);
 glop.shown = keeper(LIMITS.shown);
-/* The contents of a packed file. */
-glop.unpack = async (m, signal, told) => {
+/* The contents of a packed file. With `once` they are not kept, for what is given away to someone else. */
+glop.unpack = async (m, signal, told, once) => {
   const had = unpacked.get(m.sha256); if (had) return had;
   const own = await glop.aside({ unpacker }, ({ data }) => {
     if (data.total) self.job = unpacker(data.total, share => postMessage({ share }));
@@ -96,7 +96,7 @@ glop.unpack = async (m, signal, told) => {
     own.postMessage({ total: m.bytes }); await glop.parts(m, text => own.postMessage({ text }), signal); own.postMessage({});
     raw = await promise;
   } finally { own.terminate(); }
-  unpacked.set(m.sha256, raw, raw.byteLength);
+  if (!once) unpacked.set(m.sha256, raw, raw.byteLength);
   return raw;
 };
 

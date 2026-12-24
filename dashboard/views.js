@@ -213,12 +213,12 @@ function plain(found, at) {
 /* Comments no file is left for: their step is gone, or it lists nothing any more. */
 const unplaced = (link, record) => {
   const d = glop.staged(record);
-  return d && glop.loose(glop.remarks(link, record, c => { const s = named(d.steps, c.step); return !s || !files(s).length && !s.attachments.some(f => f.listed === c.file.path); }), 'unplaced:' + link);
+  return d && glop.loose(glop.remarks(link, record, c => { const s = named(d.steps, c.step); return !s || !files(s).some(here) && !s.attachments.some(f => f.listed === c.file.path); }), 'unplaced:' + link);
 };
 
 /* ---------- an open asset ---------- */
 
-const there = m => m.kind !== 'missing', files = s => [...s.live.map(m => ({ ...m, live: true })), ...s.files], fileId = m => (m.live ? 'live:' : '') + m.listed;
+const there = m => m.kind !== 'missing', here = m => !m.link, files = s => [...s.live.map(m => ({ ...m, live: true })), ...s.files], fileId = m => (m.live ? 'live:' : '') + m.listed;
 const named = (list, x) => list.find(y => y.id === x), and = all => all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all.join('');
 /* A step in words. `from` is the step that speaks of it, and what both share is left out. */
 const stepName = (d, s, from) => {
@@ -242,13 +242,13 @@ function asset(found, at) {
   const { name, collection, record, link } = found, { over, get, to, beside } = at, d = record.detail, { stage, details } = openAt(d, at);
   const whole = d.steps.find(s => s.part == null && s.stage === stage?.id);
   const parts = inOrder(d.parts).map(p => d.steps.find(s => s.part === p.id && s.stage === stage?.id)).filter(Boolean);
-  const pages = stage ? ['Main', whole.note || [whole, ...parts].some(s => s.validations.length) ? 'Validations' : null, parts.length ? 'Parts' : null].filter(Boolean) : [];
+  const pages = stage ? ['Main', whole.note || stage.unchosen || [whole, ...parts].some(s => s.validations.length) ? 'Validations' : null, parts.length ? 'Parts' : null].filter(Boolean) : [];
   const page = details ? 'Details' : pages.find(p => p.toLowerCase() === get('sub')) || 'Main', own = s => ({ data: name, collection, record, step: s });
   const work = step => shownAt(found, step, (over ? 'over:' : '') + link), main = !details && page === 'Main' ? work(whole) : null;
   const rows = [
     d.stages.length ? glop.tabs(`${over ? 'over:' : ''}${link}/stages`, 'Details and stages', [{ name: 'Details', tone: 'none', href: to({ sub: 'details' }), on: details && 'page' }, ...glop.stages(record).map(g => ({ name: g.name, tone: g.tone, href: g.started ? to({ step: g.id, sub: null }) : null, on: !details && g.id === stage?.id && 'step', title: g.says }))]) : null,
     details ? null : glop.tabs(`${over ? 'over:' : ''}${link}/pages`, 'Subtabs', pages.map(p => ({ name: p, href: to({ sub: p === 'Main' ? null : p.toLowerCase() }), on: p === page && 'page' })), main?.tools)];
-  const body = details ? plain(found, { over, to, beside }) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => work(s).tile), `parts:${link}`, glop.workflow()) : validated(d, link, [whole, ...parts].map(step => ({ step, ctx: own(step), file: work(step).file })));
+  const body = details ? plain(found, { over, to, beside }) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => ({ ...work(s).tile, part: true })), `parts:${link}`, glop.workflow()) : validated(d, link, [whole, ...parts].map(step => ({ step, ctx: own(step), file: work(step).file })));
   return { rows, body, page: details ? 'sections' : main?.fills ? 'fills' : 'reads', at: `/${stage?.id}/${page}` };
 }
 
@@ -292,8 +292,8 @@ glop.draws('part', (_, id) => { const own = held().all.get(id); return own && sh
 function shownAt({ name, collection, record, link }, step, place) {
   const d = record.detail, all = files(step), first = all.find(there) || all[0], key = `${link}:${step.id}`, part = step.part && named(d.parts, step.part), several = named(d.stages, step.stage).holds === 'several', holds = [...all, ...step.attachments];
   const others = family(collection, record).filter(r => r !== record).map(r => [r, named(r.detail.steps, step.id)]).filter(([, s]) => s);
-  /* A comment about a file the step no longer lists stays with the first one, so it is never lost. */
-  const notes = m => glop.remarks(link, record, c => c.step === step.id && (c.file.path === m.listed || m === first && !holds.some(f => f.listed === c.file.path)), step);
+  /* A comment about a file the step no longer lists stays with the first one, so it is never lost. A link has no comments, since what is behind it can change at any time. */
+  const own = all.filter(here), home = own.find(there) || own[0], notes = m => here(m) ? glop.remarks(link, record, c => c.step === step.id && (c.file.path === m.listed || m === home && !holds.some(f => f.listed === c.file.path)), step) : null;
   const viewer = (m, how = {}) => {
     const view = `${key}:${fileId(m)}`, beside = step.attachments.includes(m), alike = others.map(([r, s]) => [r, beside ? s.attachments : files(s)]).map(([r, own]) => [r, own.find(f => f.listed === m.listed && f.kind === m.kind) || !beside && own.find(f => f.kind === m.kind)]).filter(([, f]) => f && there(f)), against = alike.find(([r]) => r.id === glop.memory(view).against);
     const tools = [how.tools, alike.length ? glop.choose({ id: `against:${place}:${view}`, label: 'Compare with', options: alike.map(([r]) => ({ id: r.id, name: r.name })), picked: against?.[0].id, set: id => glop.remember(view, { against: id }), end: against && { name: 'Stop comparing', run: () => glop.remember(view, { against: null }) } }) : null];
@@ -301,12 +301,13 @@ function shownAt({ name, collection, record, link }, step, place) {
   };
   /* What an extension adds to a step goes under its files. */
   const extra = glop.slot('step', { data: name, collection, record, step }).filter(n => n.childNodes.length), beneath = extra.length ? el('div', { class: 'beneath' }, extra) : null;
-  const none = () => el('p', { class: 'empty' }, step.waiting.length ? waits(d, step) : !part && d.steps.some(s => s.part && s.stage === step.stage && files(s).length) ? 'No file handed in for the whole asset yet. Individual parts are under Parts.' : 'Nothing handed in yet.');
+  /* In place of a file: the tag to choose, and why there is no file when that says something new. */
+  const none = () => { const asks = unchosen(named(d.stages, step.stage), key), says = step.waiting.length ? waits(d, step) : !part && d.steps.some(s => s.part && s.stage === step.stage && files(s).length) ? 'No file handed in for the whole asset yet. Individual parts are under Parts.' : asks ? null : 'Nothing handed in yet.'; return [asks, says && el('p', { class: 'empty' }, says)]; };
   const file = path => all.find(f => f.listed === path)?.name;
   /* The maker's own file and the one handed in are the same thing at two moments, so you see one and can switch. */
   const two = !several && step.live.length && step.files.length, which = two && glop.memory(key).which, one = several ? null : which ? all.find(m => !m.live === (which === 'Handed in')) : first;
   const choice = (m, turn) => two && all.includes(m) ? glop.either('File', ['Working', 'Handed in'], m.live ? 'Working' : 'Handed in', to => turn(all.find(f => !f.live === (to === 'Handed in')), to)) : null;
-  const talked = m => notes(m).rows.filter(c => !c.resolved).length, stood = glop.workflow();
+  const talked = m => notes(m)?.rows.filter(c => !c.resolved).length || 0, stood = glop.workflow();
   const shelf = () => [glop.shelf(all.map(m => ({ ...m, id: fileId(m), comments: talked(m), to: fileAt(link, step, m) })), key, stood), beneath];
   const beside = part && (now => glop.status(now.name, now))(named(stood, step.status)), title = part?.name;
   const p = one && !part ? viewer(one, { tools: choice(one, (_, to) => glop.remember(key, { which: to })) }) : null;
@@ -334,6 +335,9 @@ const reopened = step => {
 };
 /* What a reviewer has to know about a step, before anything that was found. */
 const noted = step => step?.note ? el('div', { class: 'ahead' }, glop.text(step.note)) : null;
+/* The tags somebody has to choose from before this stage can be approved, a row for each. One choice is for the whole asset, so it is there once, whatever parts there are. */
+const unchosen = (stage, key) => stage.unchosen?.map(g => el('div', { key: `${key}:choose:${g.id}` }, el('div', { class: 'ahead' }, glop.notice('amber', [el('strong', {}, `Choose one tag for ${g.name}`), 'This stage cannot be approved without it.']), glop.text(g.about)),
+  g.tags.map(t => finding(`${key}:choose:${g.id}:${t.id}`, { name: glop.pill(t.name, g.name), says: t.about }))));
 /* What was found about the whole asset and its parts at one stage. Every validation that applies is a row, and so is the review, in a group for each outcome. One that has not run is a single row for everything it still waits for. `file` gives the name of a file by its path. */
 function validated(d, link, all) {
   const several = all.length > 1, whose = s => s.part ? named(d.parts, s.part).name : 'Whole asset', stage = all[0].step.stage;
@@ -344,7 +348,7 @@ function validated(d, link, all) {
   const each = [...new Map(own.flatMap(({ step: s }) => s.validations.map(x => [x.id, x]))).values()], left = id => own.filter(({ step: s }) => (x => x && !x.outcome)(named(s.validations, id)));
   const rows = [...ran, ...each.flatMap(v => yet(v.id, v.name, v.proves, left(v.id), ({ step: s, key, of, ctx, file }) => named(s.validations, v.id).results.map((r, i) => result(r, `${key}:${v.id}:${i}`, ctx, file, true, of)))),
     ...yet('review', 'Review', null, own.filter(({ step: s }) => !s.reviewed), ({ step: s, key, of }) => s.report?.review ? [outdated(s.report.review, `${key}:review`, of)] : [])];
-  return [noted(all.find(({ step: s }) => !s.part)?.step), said.length ? el('div', { class: 'ahead' }, said.map(([tone, text]) => tone === 'plain' ? el('p', { class: 'soft' }, text) : glop.notice(tone, text))) : null,
+  return [noted(all.find(({ step: s }) => !s.part)?.step), unchosen(named(d.stages, stage), `${link}/${stage}`), said.length ? el('div', { class: 'ahead' }, said.map(([tone, text]) => tone === 'plain' ? el('p', { class: 'soft' }, text) : glop.notice(tone, text))) : null,
     ...glop.groups(`${link}/${stage}`, Object.entries(OUTCOME).map(([id, [name, tone]]) => ({ id, name, tone, open: id !== 'pass', rows: rows.filter(([o]) => String(o) === id) })), own => own.map(([, row]) => row))];
 }
 /* Everything one row still waits for, the whole asset last. A long list is cut short, and pointing at it shows the rest. */

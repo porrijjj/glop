@@ -16,14 +16,15 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 
 ## Assets
 
-- An **area** declares its asset types, stages, tags, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
+- An **area** declares its asset types, stages, tags, tag groups, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
 - An **asset** is one thing, in a folder with an `asset.json`. Five footsteps are five assets that share a tag. See [asset.schema.json](schema/asset.schema.json).
 - Its one **asset type** sets its stages, in working order, and which validations and tools go with it. Its **tags** narrow that further: a validation or tool that names tags is only for assets with at least one of them. Every stage of the asset type counts until it is done, even when the asset file has no step for it yet, unless the asset type lists that stage under `optional`. An optional stage never holds an asset back while it has no step, and counts like any other once it does, even with only a live file.
+- A **tag group** is a set of tags an asset can have at most one of, such as its size. A stage can require one; see [When a stage needs a choice](#when-a-stage-needs-a-choice).
 - The whole asset, or one of its **parts**, at one stage is a **step**. A part is a section made and reviewed separately, and it can hold parts of its own. The whole asset is not a part, and most assets have none. A stage planned for a part is also planned for the whole asset.
-- A stage holds one main file or several. Files that belong with them, such as the working file a model was exported from, are **attachments**.
+- A stage holds one main file or several; one with several can also allow links to other websites. Files that belong with them, such as the working file a model was exported from, are **attachments**.
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
 - An evidence file in a result can name its **reference** under `against`: a file handed in at this step or a step it is built on, or another evidence file of the same result. The core does not line pictures up; to compare lined-up pictures, hand in the lined-up copy as evidence.
-- A report belongs to one **revision**, a fingerprint of the files, the attachments, where they came from and everything they were built on. Change any of them and the approval stops counting. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
+- A report belongs to one **revision**, a fingerprint of the files, the attachments, where they came from and everything they were built on. Change any of them and the approval stops counting. A link counts by its address and name; what is behind it can change without notice, so no review covers that. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
 - **Status** is always worked out from the above. There is no field to write it in. A review is about the whole step, so its files share its status, but one that a result failed needs changes by itself while the others stay in review.
 - The status of a step says how far the work on it is, its **workflow progress**. A stage has that of the step that comes first in this order: needs changes, changed, in review, in progress, to do, waiting, done. The stage named beside an asset is the first one with the least progress, or the last one when all are done.
 - The status of the whole **asset** follows from the same step. When that one is Changed, the asset is In review. The others have the same name, and Waiting never reaches an asset, because a step only waits while another isn't done.
@@ -43,12 +44,32 @@ Nobody has to write this down:
 
 A validation says which asset types, stages and tags it is for, and whether it runs `on` the `whole` asset, each `part`, or both. Where it applies and is required, a step needs its result to be approved.
 
-A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only when that list covers every required validation that applies now. So as long as the asset's stages and tags still fit its asset type, a change to its asset type, its tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `status.py` says what is missing. A result that no longer applies stays in the file and does not count.
+A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only while it covers every required validation and the asset has a tag from every group the stage requires. As long as the asset's stages and tags fit its asset type with at most one tag per group, changing its asset type, tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `status.py` says what is missing. A result that no longer applies stays in the file and does not count.
+
+### When a stage needs a choice
+
+Some tags are a choice every asset has to make, because validations and tools depend on it. Put those in a tag group, and name the group in the `requires` of the stage that needs it:
+
+~~~json
+{"stages": [{"id": "draft", "name": "Draft", "goal": "Try the idea.", "done": "The idea works.", "holds": "one", "requires": ["size"]}],
+ "tag_groups": [{"id": "size", "name": "Size", "about": "How much room it takes in the level.", "icon": "ruler"}],
+ "tags": [
+  {"id": "small", "name": "Small", "about": "Fits on a table.", "types": ["prop"], "group": "size"},
+  {"id": "large", "name": "Large", "about": "Fills a room.", "types": ["prop"], "group": "size"},
+  {"id": "seasonal", "name": "Seasonal", "about": "Only there for part of the year.", "types": ["prop"]}]}
+~~~
+
+An asset makes the choice by listing the tag in its `tags`, like any other. The choice applies to the whole asset and its parts.
+
+- As soon as the stage can start, it is In review until the choice is made, even with nothing handed in or with an earlier approval. `status.py` and the stage on the dashboard name the group, with each tag that fits the asset type and what it means. Work can go on, but the stage cannot be approved without the choice.
+- The tags' `types` decide which asset types are asked. Assets without a matching tag or without that stage are not.
+- Two tags from one group are a problem at any stage, even when no stage requires the group.
+- On the dashboard each group is a property of its own, beside Tags, with its own filter. `icon` is optional.
 
 ### Files
 
 - A tool or validation in `area.json` can list `files`, such as pictures, clips, sounds or models, that show what it does or what a good and a bad result look like. Paths start from the folder `area.json` is in, and the first one that can be shown becomes the cover on its card.
-- Anything listed under `files` can be a path, a path with a readable name (`{"path": "...", "name": "..."}`), or a **link** to another website (`{"link": "https://...", "name": "..."}`, with `name` optional). Images, videos and sounds open in the viewer; a YouTube video or a web page opens in a new browser tab, even if its address ends like a file, and shows the icon of its website, which comes straight from there. A step's own files cannot be links, because a website can change after a review.
+- Anything listed under `files` can be a path, a path with a readable name (`{"path": "...", "name": "..."}`), or a **link** to another website (`{"link": "https://...", "name": "..."}`, with `name` optional). Images, videos and sounds open in the viewer; a YouTube video or a web page opens in a new browser tab, even if its address ends like a file, and shows the icon of its website, which comes straight from there. A step can hand in a link only in a stage with `"links": true`, which also has to hold several files.
 - A Markdown **document** can show pictures, sounds, videos and models between its words, written as `![What it shows](picture.png)`. The path starts from the document's own folder, and the file must be listed beside the document, as one of the step's files or attachments, or under the same `files`. Nothing else is shown, and nothing is loaded from the internet. A link such as `[the notes](notes.md)` opens a file listed the same way. When it isn't listed, only the words show.
 - Files written that way always show in the text, one below the other. For a **shelf** of thumbnails, write a fenced block with the word `files` after the opening fence and one link on each line:
 
@@ -208,10 +229,12 @@ python dashboard.py PROJECT --watch    # keep it up to date while work goes on
 ~~~
 
 - It opens from disk with no server, refreshes itself and keeps your place.
+- A stage of an asset is dimmed while there is nothing to see in it. It opens once it has a file or a choice to make.
 - It finds every `asset.json` in the project, however deep, hidden folders included, and the `tasks.json`. One in a hidden folder or without a `format` belongs to another program, such as an editor, and is left alone. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or tasks.
 - Every file says which `format` it is in. One in another format than this core reads is not shown, and a message says what to update.
 - What moved and when is logged beside each asset and in the folder of the tasks, in `activity.jsonl`. Nobody writes it by hand.
 - `dashboard/` in a project is made by this command. Never edit it. Git ignores it, and deleting it loses nothing.
+- **Repeat** is under everything that plays, and your choice is kept for each kind of file. A browser leaves a few milliseconds of silence between two rounds of a sound, which would hide whether the sound has a gap itself. So the dashboard also keeps a packed copy of every sound it shows, a little larger than the file, and plays that from memory while it repeats. A sound over 150 MB or 10 minutes is too large for that. A video, and a sound on another website, is repeated by the browser and can have that short gap.
 - 3D files wait in line to load: the one you opened comes first, then those on screen, then the nearest. Pictures and videos load when they come near the screen. The dashboard makes the thumbnail of a picture when it copies the file. The browser draws the thumbnail of a 3D model the first time one is needed, and keeps it by the file's checksum. What an open page has shown it keeps too, up to 64 MB, so it is back at once.
 - Nothing kept piles up. Each run removes every copy and thumbnail in `dashboard/media` that nothing on the dashboard uses, except those made in the last ten minutes. The browser keeps up to 200 MB of thumbnails for all projects together: those unused for 30 days go, and when it is full, those unused for the longest go first.
 
