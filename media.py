@@ -29,7 +29,7 @@ KINDS = {
 LARGEST = {"3d": 150 << 20, "text": 200 << 10}
 BARS = 160
 THUMBNAIL = 512  # pixels on the longer side: a card is up to 290 wide, and a sharp screen has two for each
-PART = 4 << 20  # how much of a packed model is in one script. A page stands still while it reads one
+PART = 4 << 20  # how much of a packed file is in one script. A page stands still while it reads one
 RECENT = 600  # seconds an unused copy stays, since an open page may still be loading it
 ADDRESS = re.compile(r"https?://(?:www\.)?([^/?#:]+)(?::\d+)?([^?#]*)(?:\?([^#]*))?", re.I)
 
