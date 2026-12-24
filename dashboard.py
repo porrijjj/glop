@@ -188,7 +188,7 @@ def own_pages(feeds):
     pages, statuses, assets = [], of(tasks, "status"), any(c["records"] for c in held)
     if statuses or team or assets:
         pages.append({"id": "overview", "name": "Overview", "icon": "house", "tabs": [
-            work("open", "Open work", "shapes", left, group="status-category", columns="all"),
+            work("open", "Open work", "board", left, group="status-category", columns="all"),
             *([work("completed", "Completed work", "check", over)] if done(tasks, *held) else []),
             *([tab("assets", "Assets", nesting.TYPES["asset"]["icon"], "work", filter={"type": "asset"}, sort="-at")] if assets else []),
             *([tab("team", "Team", "people", "team", nest=["records"], views=["list", "grid", "table", "board"], sort="name")] if team else []),
