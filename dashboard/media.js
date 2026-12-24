@@ -295,6 +295,12 @@ function studio(T, renderer) {
   } };
 }
 const painter = (T, canvas) => { const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !canvas }); r.toneMapping = T.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; return r; };
+/* The page stands still when it shows or copies a picture the graphics side is still drawing. So a heavy one is drawn out of sight, and this says when it is there. */
+const finished = async r => {
+  const gl = r.getContext(), mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+  while (mark && !gl.isContextLost() && gl.getSyncParameter(mark, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise(done => setTimeout(done, 4));
+  gl.deleteSync(mark);
+};
 /* All it takes to draw a model full size is slow to make and slow to give back: the page stands still until the browser is done with it. So a model that rests leaves it to the next one that wakes. */
 const spare = [];
 function borrow(T) {
@@ -337,7 +343,7 @@ glop.thumbnails('3d', async m => {
     } finally { home = setTimeout(() => { own.terminate(); drawer = undefined; }, 20000); }
     clearTimeout(home); own.terminate(); drawer = null;
   }
-  const T = await three(), set = lively(T), moves = await portrait(T, set, await glop.unpack(m), WIDE, HIGH);
+  const T = await three(), set = lively(T), moves = await portrait(T, set, await glop.unpack(m), WIDE, HIGH); await finished(set.renderer);
   return { blob: await new Promise(done => set.renderer.domElement.toBlob(done, 'image/webp', .9)), moves };
 });
 /* What the page itself draws small models with. */
@@ -349,14 +355,15 @@ function act(m, canvas, begun) {
     const { T, model, clips } = await scene(m, signal), set = lively(T), camera = new T.PerspectiveCamera(32, WIDE / HIGH);
     set.renderer.setSize(WIDE, HIGH, false); const ball = set.frame(model, camera); await set.renderer.compileAsync(model, camera, set.s);
     if (signal.aborted) return throwAway(model);
-    const mixer = clips.length ? new T.AnimationMixer(model) : null, began = performance.now(), long = clips[0]?.duration || 1, pen = canvas.getContext('2d'), controls = new T.OrbitControls(camera, canvas); let need = true, first = true;
+    const mixer = clips.length ? new T.AnimationMixer(model) : null, began = performance.now(), long = clips[0]?.duration || 1, pen = canvas.getContext('2d'), controls = new T.OrbitControls(camera, canvas); let need = true, first = true, busy = false;
     canvas.width = WIDE; canvas.height = HIGH; mixer?.clipAction(clips[0]).play();
     canvas.style.touchAction = ''; controls.enableZoom = false; controls.target.copy(ball.center); controls.update(); controls.addEventListener('change', () => { need = true; });
-    const step = now => {
+    const step = async now => {
       if (signal.aborted || !canvas.isConnected) { controls.dispose(); canvas.style.touchAction = ''; canvas.width = canvas.height = 0; return throwAway(model); }
       requestAnimationFrame(step);
-      if (!mixer && !need) return;
-      need = false; mixer?.setTime(Math.max(0, now - began) / 1000 % long); set.s.add(model); set.renderer.render(set.s, camera); set.s.remove(model);
+      if (busy || !mixer && !need) return;
+      need = false; busy = true; mixer?.setTime(Math.max(0, now - began) / 1000 % long); set.s.add(model); set.renderer.render(set.s, camera); set.s.remove(model);
+      await finished(set.renderer); busy = false; if (signal.aborted) return;
       pen.clearRect(0, 0, WIDE, HIGH); pen.drawImage(set.renderer.domElement, 0, 0); if (first) begun(); first = false;
     };
     requestAnimationFrame(step);
@@ -372,7 +379,7 @@ document.addEventListener('fullscreenchange', () => glop.draw());
 /* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned, given another size or asked to go to a moment. It says how much room to leave at the bottom, and what has to show. */
 function stage(state, hears) {
   const node = el('div', { class: 'stage' }), says = () => `${state.m.name}, 3D model. Drag to turn${wheeling(node)}`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), wait = waiting(node, () => state.m);
-  let canvas = sheet(), T, left, due = [], testing, renderer, controls, camera, set, now, shown, mixer, action, resting = true, need = true, ball, focus, told = 0, look = USUAL, quiet = false, gone = () => false, out = '';
+  let canvas = sheet(), T, left, due = [], testing, renderer, controls, camera, set, now, shown, mixer, action, resting = true, need = true, ball, focus, told = 0, look = USUAL, quiet = false, gone = () => false, out = '', before = null, drawing = null;
   node.append(canvas, layer); wait.on();
   const hush = run => { quiet = true; run(); controls.update(); quiet = false; };
   const dress = (set, { model }) => model.traverse(o => { if (o.isMesh) o.material = surfaced(set, look.surface, T, o); });
@@ -391,44 +398,44 @@ function stage(state, hears) {
     wait.on();
     try {
       next = await glop.turn({ far: () => glop.far(node), first: true, signal }, () => scene(m, signal, share => { if (turn === told && heavy(m)) wait.to(share); }));
-      T = next.T; const own = set || borrow(T), at = camera || new T.PerspectiveCamera(32, 1.5);
+      T = next.T; const own = borrow(T), at = camera || new T.PerspectiveCamera(32, 1.5);
       dress(own, next); await Promise.all([own.renderer.compileAsync(next.model, at, own.s), own.renderer.compileAsync(own.s, at)]);  // a page that draws before its shaders are built stands still until they are
-      if (turn !== told) { if (own !== set) giveBack(own); return throwAway(next.model); }
+      if (turn !== told) { giveBack(own); return throwAway(next.model); }
       hears.broken(me, false);  // first, so it is in the page and has a size
       const first = !ball;
-      if (now) { set?.s.remove(now.model); throwAway(now.model); }
-      now = next; shown = m.sha256; mixer = new T.AnimationMixer(now.model); action = null;
-      if (renderer) { set.s.add(now.model); paint(); settle(); } else open(own, at);
-      wait.off(true); hears.ready(first); me.update(state);
+      before = put(); now = next; shown = m.sha256; mixer = new T.AnimationMixer(now.model); action = null;
+      open(own, at); hears.ready(first); me.update(state);
+      draw(); await finished(own.renderer); if (turn !== told) return;
+      swap(own.canvas); before(); before = null; wait.off(true); loop(renderer);
     } catch (e) { if (turn === told) { console.error(e); wait.off(); hears.broken(me, true); } }
   }
   /* A canvas can't go from a drawing to a picture or back, so another takes its place. It keeps the focus. */
   function swap(next) {
     const held = document.activeElement === canvas;
-    canvas.after(next); if (held) next.focus({ preventScroll: true });
+    next.classList.toggle('picking', canvas.classList.contains('picking')); canvas.after(next); if (held) next.focus({ preventScroll: true });
     canvas.remove(); canvas = next;
   }
-  /* Everything a model needs to be drawn, borrowed each time it wakes. The view it had stays. */
+  /* Everything a model needs to be drawn, borrowed for each save and each time it wakes. The view it had stays. Its canvas takes its place in the page once the first picture is there. */
   function open(own, at) {
     const from = camera && { position: camera.position, target: controls.target };
-    set = own; renderer = set.renderer; set.canvas.setAttribute('aria-label', says()); swap(set.canvas); camera = at; controls = new T.OrbitControls(camera, canvas); if (state.bare) canvas.style.touchAction = 'pan-y';
+    set = own; renderer = set.renderer; set.canvas.setAttribute('aria-label', says()); camera = at; controls = new T.OrbitControls(camera, set.canvas); if (state.bare) set.canvas.style.touchAction = 'pan-y';
     controls.addEventListener('change', () => { need = true; if (!quiet) { hears.moved(); hears.turned(me); } });
     set.s.add(now.model); paint(); size.observe(node); fit();
     if (from) { face(from); settle(); } else me.frame();
-    loop(renderer);
   }
   /* What was drawn stays as a picture until it wakes. */
   function close() {
     if (!renderer) return;
-    renderer.render(set.s, camera);
-    const last = sheet(); last.width = canvas.width; last.height = canvas.height; last.getContext('2d').drawImage(canvas, 0, 0);
-    swap(last); free();
+    if (set.canvas !== canvas) return put()();  // it never came into the page
+    const own = renderer, last = sheet(); last.width = canvas.width; last.height = canvas.height;
+    own.render(set.s, camera); swap(last); const back = put();
+    finished(own).then(() => { last.getContext('2d').drawImage(own.domElement, 0, 0); back(); });
   }
-  /* Leaves what it was drawn with to the next one, and gives the model back. It is loaded again when it is needed. */
-  function free() {
-    size.disconnect(); controls?.dispose(); if (now) { set?.s.remove(now.model); throwAway(now.model); }
-    if (set) giveBack(set);
-    renderer = set = now = shown = action = mixer = testing = null; due = [];
+  /* Stops drawing. What it returns leaves everything to the next one and gives the model back, which is loaded again when it is needed. */
+  function put() {
+    size.disconnect(); controls?.dispose(); const own = set, model = now?.model, older = before;
+    renderer = set = now = shown = action = mixer = testing = before = drawing = null; due = [];
+    return () => { older?.(); if (!own) return; if (own.canvas === canvas) swap(sheet()); own.s.remove(model); throwAway(model); giveBack(own); };
   }
   const face = from => hush(() => { camera.position.copy(from.position); controls.target.copy(from.target); });
   /* What is around a model fits the newest save. The view stays, unless the save made the model so big that you would be inside it or so small that you would lose it. Then you look from the same side, as far back as it needs. */
@@ -439,9 +446,14 @@ function stage(state, hears) {
     const back = camera.position.clone().sub(controls.target).setLength(ball.away);
     face({ position: back.add(ball.center), target: ball.center }); hears.turned(me);
   }
-  const fit = () => { const w = node.clientWidth, h = node.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); need = true; };
-  const size = new ResizeObserver(() => { if (renderer) { fit(); hears.sized(me); draw(); } }); // a new size empties the canvas, so it is drawn again at once
-  function draw() { need = false; renderer.render(set.s, camera); if (layer.children.length) pins(); }
+  /* Whether it has another size now. */
+  const fit = () => {
+    const w = node.clientWidth, h = node.clientHeight, ratio = Math.min(2, devicePixelRatio), c = renderer.domElement; if (!w || !h) return false;
+    camera.aspect = w / h; camera.updateProjectionMatrix(); if (c.width === Math.floor(w * ratio) && c.height === Math.floor(h * ratio)) return false;
+    renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); return need = true;
+  };
+  const size = new ResizeObserver(() => { if (!renderer) return; const other = fit(); hears.sized(me); if (other) draw(); });  // a new size empties the canvas, so it is drawn again at once
+  function draw() { need = false; renderer.render(set.s, camera); if (layer.children.length) pins(); const mine = drawing = {}; finished(renderer).then(() => { if (drawing === mine) drawing = null; }); }
   function pins() {
     const v = new T.Vector3();
     for (const p of layer.children) {
@@ -466,7 +478,7 @@ function stage(state, hears) {
   function loop(own) {
     if (own !== renderer) return;
     requestAnimationFrame(() => loop(own));
-    if (need) draw();
+    if (need && !drawing) draw();
     if (due.length) test();
   }
   let down;
@@ -507,11 +519,11 @@ function stage(state, hears) {
         if (spot?.camera) { hears.moved(); camera.position.fromArray(spot.camera.position); controls.target.fromArray(spot.camera.target); controls.update(); }
         if (spot?.time != null) hears.moment(spot);
       }
-      need = true;
+      camera.updateMatrixWorld(); pins();  // the model itself is only drawn again when it looks different
     },
     wake() { if (!resting) return; resting = false; show(state.m); },
     rest() { resting = true; leave(); close(); },
-    end() { resting = true; leave(); free(); },
+    end() { resting = true; leave(); put()(); },
   };
   return me;
 }
