@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote
 
 from disk import when, write
+from status import entry
 
 KINDS = {
     ".png": "image", ".jpg": "image", ".jpeg": "image", ".webp": "image", ".avif": "image", ".svg": "image", ".gif": "gif",
@@ -23,6 +24,7 @@ KINDS = {
     ".glb": "3d",
     ".md": "text", ".txt": "text", ".json": "text", ".csv": "text",
 }
+SHOWN = [*KINDS.values(), "file", "web-video", "web-page", "missing"]
 LARGEST = {"3d": 150 << 20, "text": 200 << 10}
 BARS = 160
 ADDRESS = re.compile(r"https?://(?:www\.)?([^/?#:]+)(?::\d+)?([^?#]*)(?:\?([^#]*))?", re.I)
@@ -90,12 +92,29 @@ def linked(link, name=None):
     return {**row, "kind": what, "name": name or unquote(last), "src": link.partition("#")[0]}
 
 
+def with_places(found):
+    """What an extension adds without the files that have no place, and the names of those. Only Shelf.show gives a place, and a page can open nothing without one."""
+    lost = []
+
+    def lacks(v):
+        if not isinstance(v, dict) or v.get("kind") not in SHOWN or v.get("place") or not v.keys() & {"listed", "link", "src", "sha256"}:
+            return False
+        lost.append(str(v.get("name") or v.get("listed") or v.get("link") or "a file without a name"))
+        return True
+
+    def keep(v):
+        if isinstance(v, dict):
+            return {k: keep(x) for k, x in v.items() if not lacks(x)}
+        return [keep(x) for x in v if not lacks(x)] if isinstance(v, (list, tuple)) else v
+    return keep(found), list(dict.fromkeys(lost))
+
+
 class Shelf:
     """The copies a dashboard shows. Remembers what it has read, so an unchanged file is never read twice."""
 
     def __init__(self, out):
         self.project = Path(out).parent
-        self.homes = {"project": self.project}  # the folder of every skill that publishes here joins these, by its ID
+        self.homes = {"project": self.project}  # the folder of every extension joins these, by its ID
         self.out = Path(out) / "media"
         self.out.mkdir(parents=True, exist_ok=True)
         self.memory = self.out / "seen.json"
@@ -130,11 +149,11 @@ class Shelf:
         return old["sha256"]
 
     def place(self, path):
-        """Where a file is, starting from the project or from the skill whose folder it is in, whichever is nearer. No other file has the same, and it does not change in another copy of the project."""
+        """Where a file is, starting from the project or from the extension whose folder it is in, whichever is nearer. No other file has the same, and it does not change in another copy of the project. One from outside has none."""
         path = Path(os.path.normpath(path))
         near = [(len(home.parts), id) for id, home in self.homes.items() if path.is_relative_to(home)]
         if not near:
-            raise ValueError(f"{path.name} is neither in the project nor in the folder of a skill that publishes here")
+            return None
         id = max(near)[1]
         return f"{id}/{path.relative_to(self.homes[id]).as_posix()}"
 
@@ -145,6 +164,21 @@ class Shelf:
         except ValueError:  # another drive
             return {}
         return {"path": quote(Path(os.path.relpath(path, self.project)).as_posix())} if shared != Path(shared.anchor) else {}
+
+    def show(self, folder, f):
+        """What a page needs to show a file, or a link to another website, that something in `folder` lists: a path, or an object with a path or link and a name.
+
+        `place` tells it from every other, so a link has one too: where it is listed. A file from outside gets none, and publishing leaves it out.
+        """
+        f = entry(f)
+        if "link" in f:
+            row, listed, place = linked(f["link"], f.get("name")), f["link"], self.place(folder)
+            place = place and f"{place}/{listed}"
+        else:
+            path, listed = Path(folder) / f["path"], f["path"]
+            place = None if os.path.isabs(listed) else self.place(path)  # a full path would be shown as it is listed
+            row = place and self.media(path, f.get("name")) or {"kind": "missing", "name": f.get("name") or path.name}
+        return {**row, "listed": listed, **({"place": place} if place else {})}
 
     def media(self, path, name=None):
         """What a page needs to show this file, or None when there is nothing to show yet."""
@@ -159,7 +193,7 @@ class Shelf:
         if not mark or not mark[1] or not complete(path, mark[1]):
             return None
         full = self.digest(path)
-        row = {"kind": what, "name": name or path.name, "place": self.place(path), **self.address(path), "sha256": full, "bytes": mark[1], "at": when(mark[0] / 1e9)}
+        row = {"kind": what, "name": name or path.name, **self.address(path), "sha256": full, "bytes": mark[1], "at": when(mark[0] / 1e9)}
         if what == "file" or mark[1] > LARGEST.get(what, 1 << 40):
             return {**row, "kind": "file"}
         if what == "text":

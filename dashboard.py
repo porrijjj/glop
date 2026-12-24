@@ -21,11 +21,11 @@ from pathlib import Path
 import find
 import records
 from disk import alone, when, write
-from media import Shelf
+from media import Shelf, with_places
 from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
 
 CORE = Path(__file__).resolve().parent
-APP = 15  # Raise this with every change to the page, because the newest copy runs the dashboard.
+APP = 16  # Raise this with every change to the page, because the newest copy runs the dashboard.
 FEED = 3  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "tasks", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
@@ -219,7 +219,8 @@ def publish(project, uses=()):
 def publish_extension(e, assets, project, out, shelf):
     found, own = records.area_collections(e.area, e.folder, assets, shelf) if e.area else {}, []
     try:
-        added = e.collections(project, shelf)
+        added, lost = with_places(e.collections(project, shelf))
+        own += [f"{e.name}: left out {name}. data.py can only show files with shelf.show, by a path in the project or in an extension's own folder." for name in lost]
         clash = sorted(set(found) & set(added))
         if clash:
             raise Invalid(f"Collection name {clash[0]} is already taken")
