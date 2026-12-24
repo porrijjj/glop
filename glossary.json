@@ -57,7 +57,7 @@
   "tab": "One screen inside a page, showing one collection in one or more views.",
   "subtab": "One of the views inside an open stage on an asset: Main, Validations or Parts.",
   "Main": "The subtab showing a stage's primary work: one full-size file when the stage holds one, or a file shelf grouped by status when it holds several.",
-  "Details": "The summary view on an asset, opened from the asset's name. It holds the description, attachments, type and tag pills, dates, fork origin, status and activity log.",
+  "Details": "The summary view on an asset, opened from the asset's name. It holds the description, attachments, comments with no file left, type and tag pills, dates, fork origin, status and activity log.",
   "popup": "The single overlay window that opens a record, part or file on top of the current view, keeping a path back when you open another link from inside it.",
   "view": "How a tab arranges a collection's records: grid, board, table or list. Activity uses timeline.",
   "grid": "A view that shows records as cards, good for finding something by look.",

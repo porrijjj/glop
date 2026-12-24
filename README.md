@@ -181,7 +181,7 @@ A skill, or any folder a project lists under `use`, can add to the dashboard. St
 | File in the extension | Adds |
 |---|---|
 | `dashboard/layout.json` | Pages, and an `id` when there is no `area.json` |
-| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.media(path)` prepares a file to be shown. A table shows the properties in the order you list them. Give the records' own text a name in `about`, such as `"Definition"`, and a table has a column for it too |
+| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.media(path)` prepares a file to be shown, which has to be in the project or in the folder of a skill that publishes here. A table shows the properties in the order you list them. Give the records' own text a name in `about`, such as `"Definition"`, and a table has a column for it too |
 | `dashboard/views.js` | Views and widgets |
 | `dashboard/views.css` | Styles for those only |
 

@@ -305,7 +305,7 @@ function giveBack(set) {
 let small, line = Promise.resolve();
 const pictures = new Map(), newest = new Map();
 const shot = m => {
-  const was = newest.get(m.path); newest.set(m.path, m.sha256);
+  const was = newest.get(m.place); newest.set(m.place, m.sha256);
   if (was !== m.sha256 && ![...newest.values()].includes(was)) pictures.delete(was);
   if (!pictures.has(m.sha256)) pictures.set(m.sha256, line = line.catch(() => {}).then(async () => {
     const { T, model, clips } = await scene(m);
