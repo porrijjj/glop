@@ -105,7 +105,7 @@ glop.unpack = async (m, signal, told) => {
 /* Where the browser keeps those that were made here. It can refuse, or have no room left. Then nothing is kept, and each is made again when it is needed. */
 let base, sum = null;
 const open = () => base ??= new Promise((done, fail) => {
-  const q = indexedDB.open('glop-thumbnails', DRAWN);
+  const q = indexedDB.open('glop:thumbnails', DRAWN);
   q.onupgradeneeded = () => { for (const name of [...q.result.objectStoreNames]) q.result.deleteObjectStore(name); q.result.createObjectStore('pictures'); q.result.createObjectStore('uses'); };
   q.onsuccess = () => { q.result.onversionchange = () => q.result.close(); done(q.result); }; q.onerror = () => fail(q.error); q.onblocked = () => fail(Error('Another page holds the thumbnails'));
 });
