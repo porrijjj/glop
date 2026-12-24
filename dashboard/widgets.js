@@ -240,8 +240,8 @@ glop.iconOf = p => p.kind === 'choice' && p.id !== 'status' && !p.names ? glop.g
 glop.pill = (text, group, icon) => { const name = String(group).toLowerCase(); return el('span', { class: 'pill ' + (groups().color.get(name) || turns(name)[0]), title: `${group}: ${text}` }, glop.groupIcon(group, { icon, says: true }), text); };
 /* Where something stands. Never a pill: pills are labels, and a status is the one thing about a record that moves. */
 glop.status = (text, status) => el('span', { class: 'status ' + glop.dot(status) }, text);
-/* The classes for the color of a status, a whole one or only its `tone`. Everything that shows a status has them. */
-glop.dot = status => ((typeof status === 'string' ? status : status?.tone) || 'plain') + (status?.hollow ? ' hollow' : '');
+/* The classes for the color of a status, a whole one or only its `tone`. Everything that shows a status has them. Only that of a record can be hollow, and only that of a step weak, which both say themselves. */
+glop.dot = status => ((typeof status === 'string' ? status : status?.tone) || 'plain') + (status?.hollow ? ' hollow' : status?.weak ? ' weak' : '');
 /* The arrow of anything that opens and closes and stays that way. A click turns this one, with Alt also everything under it, and with Shift and Alt everything in the view, seen or not. `inside` is what it holds, or a function that turns more than this one: it is told where to, and whether that is the whole view. `name` says what it opens, and `face` is what stands beside the arrow as part of the button, for a heading that has no record to open. */
 const ALT = /Mac|iP/.test(navigator.platform) ? 'Option' : 'Alt', folds = n => n?.querySelectorAll ? [n, ...n.querySelectorAll('[aria-expanded]')] : [], VIEW = '.under, .room, dialog, main';
 glop.fold = (key, now, inside, name, ...face) => {
@@ -269,13 +269,13 @@ glop.heads = ({ link, name, look }, count) => link ? el('span', { class: 'conten
 /* The same with an arrow, wherever they stand under it. One that is a record has the arrow beside it, and any other is one button with it. */
 const heads = (line, fold) => { const says = glop.heads(line, many(line.count)); return fold && !line.link ? fold(says) : [fold ? fold() : el('span', { class: 'leaf' }), says]; };
 /* Things that have something in common, under one heading. The heading is a status, or whatever `look` draws. */
-glop.group = (key, { link, name, tone, hollow, look = glop.status(name, { tone, hollow }), count, open = true }, ...inside) => {
+glop.group = (key, { link, name, tone, hollow, weak, look = glop.status(name, { tone, hollow, weak }), count, open = true }, ...inside) => {
   const can = count > 0, now = can && (glop.memory(key).open ?? open);
   return el('section', { key, class: 'group', 'aria-label': name }, el('h3', {}, heads({ link, name, look, count }, can && ((...face) => glop.fold(key, now, inside, name, ...face)))), now ? el('div', { class: 'inside-group' }, inside) : null);
 };
 /* Whether a group is there: something has its value, or it is a record that is among them itself. */
 glop.holds = g => g.rows.length > 0 || !!g.itself;
-/* Several groups, leaving out the empty ones: { id, name, tone and hollow or look, rows, open } each, and `draw` for the rows of one. */
+/* Several groups, leaving out the empty ones: { id, name, tone with hollow or weak, or look, rows, open } each, and `draw` for the rows of one. */
 glop.groups = (key, all, draw) => all.filter(glop.holds).map(g => glop.group(`${key}:${g.id}`, { ...g, count: g.rows.length }, draw(g.rows, g.id)));
 
 /* "full" adds the year and time zone, for places where the exact moment matters. "clock" leaves out the date, for places under a day's own heading. "date" is only the day. The year is there when it is not this one. */
@@ -407,13 +407,13 @@ glop.text = (source, show, shelf, leads) => {
 glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\r?\n?/gm, '').replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row) => row.split('|').map(c => c.trim()).join(', ')).replace(/^\s*[-*] /gm, '· ').replace(/[`*#>]/g, '').replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
 
 /* The stages of an asset, each with its status in words and that status's color. An optional one nobody has started has neither. */
-glop.stages = (collection, record) => {
-  const all = collection.properties.find(p => p.id === 'status')?.choices || [];
+glop.stages = record => {
+  const all = glop.workflow();
   return (glop.staged(record)?.stages || []).map(g => { const now = all.find(c => c.id === g.status); return { ...g, tone: now ? glop.dot(now) : 'none', says: now ? now.name + (g.planned > 1 ? ` · ${g.finished} of ${g.planned} done` : '') : 'Optional · not started' }; });
 };
 /* How far a record is, as the strip of its card. An asset has one piece for each stage that counts, which an optional one does once it has a step. Anything else with progress has one bar. */
 glop.progress = (collection, record) => {
-  const all = glop.stages(collection, record).filter(g => !g.optional).map(g => [g.tone, `${g.name}: ${g.says}`]);
+  const all = glop.stages(record).filter(g => !g.optional).map(g => [g.tone, `${g.name}: ${g.says}`]);
   if (all.length) return el('div', { class: 'mini', role: 'img', 'aria-label': all.map(([, says]) => says).join(', ') }, all.map(([tone, says]) => el('i', { class: tone, title: says })));
   const done = collection.properties.find(p => p.id === 'progress'), value = done && glop.value(record, 'progress');
   return value == null ? null : glop.share(value, done.name);
@@ -487,6 +487,6 @@ function happened(e, many) {
     many ? el('strong', {}, from ? el('a', { href: glop.linkTo(from.link), 'data-look': from.link }, glop.picture(from.record, true), el('span', {}, about)) : about) : written ? el('strong', {}, by ? glop.user(by) : e.name) : null,
     many && written ? el('p', {}, what) : null, e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null,
     el('p', { class: 'quiet' }, many && written || !many && written && !by ? null : what, who, where, glop.time(e.at, 'clock'),
-      e.remove ? [glop.status('Not sent'), el('button', { type: 'button', class: 'link', onclick: e.remove }, 'Remove')] : null)));
+      e.remove ? [glop.status('Not sent', 'amber'), el('button', { type: 'button', class: 'link', onclick: e.remove }, 'Remove')] : null)));
 }
 });

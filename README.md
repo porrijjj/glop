@@ -23,10 +23,12 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 - A stage holds one main file or several. Files that belong with them, such as the working file a model was exported from, are **attachments**.
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
 - An evidence file in a result can name its **reference** under `against`: a file handed in at this step or a step it is built on, or another evidence file of the same result. The core does not line pictures up; to compare lined-up pictures, hand in the lined-up copy as evidence.
-- A report belongs to one **revision**, a fingerprint of the files, the attachments, where they came from and everything they were built on. Change any of them and the report stops counting, so the step is In review again. A file that somebody edits without handing it in again cannot be reviewed, and the dashboard says so. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
-- **Status** is always worked out from the above. There is no field to write it in. A review is about the whole step, so its files share its status, but one that a result failed needs changes by itself while the others stay in review. A stage and the whole asset have the status of the step that comes first in this order: needs changes, in review, in progress, to do, done. The stage named beside an asset is the first one with its status, or the last one when all are done.
+- A report belongs to one **revision**, a fingerprint of the files, the attachments, where they came from and everything they were built on. Change any of them and the approval stops counting. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
+- **Status** is always worked out from the above. There is no field to write it in. A review is about the whole step, so its files share its status, but one that a result failed needs changes by itself while the others stay in review.
+- The status of a step says how far the work on it is, its **workflow progress**. A stage has that of the step that comes first in this order: needs changes, changed, in review, in progress, to do, waiting, done. The stage named beside an asset is the first one with the least progress, or the last one when all are done.
+- The status of the whole **asset** follows from the same step. When that one is Changed, the asset is In review. The others have the same name, and Waiting never reaches an asset, because a step only waits while another isn't done.
 - Nobody will make an asset any more? Say so under `canceled` in its `asset.json`, with `by`, `at` and `why`. The whole asset is then Canceled and nothing on it is left to do, while its steps keep their own statuses. Take it out and the asset goes on exactly where it was, since no revision covers it. A single stage or part cannot be canceled. A task is canceled with its status, and a comment gives the reason.
-- While a maker is still working, list the files they keep saving under `live`. They show as they change, are never reviewed, and put a To do step without files into In progress. They change no other status.
+- While a maker is still working, list the files they keep saving under `live`. They show as they change, are never reviewed, and put a To do step into In progress without changing any other status.
 
 ### What waits for what
 
@@ -36,8 +38,6 @@ Nobody has to write this down:
 - Within one stage, the whole asset waits for its parts, and a part waits for the parts inside it.
 
 `after` adds anything beyond that.
-
-Waiting is the order of the work and not a status. A step with nothing handed in is To do or In progress, also while it waits. One with files is To do until everything it waits for is done, because nobody can judge it before, and its files, results and review stay. `status.py` says for each step what it waits for, so go by that to choose what to work on next.
 
 ### When an approval counts
 
@@ -130,7 +130,16 @@ A project has one folder of **tasks**, with a `tasks.json` in it. That file sets
 
 Each status says its `category`: `to-do`, `in-progress`, `done` or `canceled`. Name statuses as you like, since everything that asks whether work is open or finished goes by the category. **Open** is To do or In progress. The statuses of assets are fixed, and so are their categories: To do is To do, Done is Done, Canceled is Canceled, and the rest are In progress, also Invalid, since somebody made it and it has to be fixed.
 
-The category also gives a status its color, wherever that shows: gray for To do, blue for In progress, green for what is over, Done and Canceled. Red stands beside it for what is wrong and has to be fixed, which only an asset can say: Needs changes and Invalid. A hollow dot tells apart two statuses of one color. Canceled always has one, as have In review and Invalid of an asset, and a status in `tasks.json` can say `"hollow": true`.
+Two lists say where something stands, with the same four colors:
+
+| Color | Asset or task: its status, a dot | Step, stage or part: its workflow progress |
+|---|---|---|
+| Gray | To do | To do, and in a weaker shade Waiting |
+| Blue | In progress, and hollow In review | In progress, and in a weaker shade In review and Changed |
+| Green | Done, and hollow Canceled | Done |
+| Red | Needs changes, and hollow Invalid | Needs changes |
+
+A task's category gives its status the color, and its status can say `"hollow": true` in `tasks.json` to differ from another one of that color. Canceled always has a hollow dot. Red is only for what has to be fixed, which only an asset can say.
 
 A property with `choices` shows them as pills, and its `icon` is what they and its filter have in common. A `share` property holds a number from 0 to 1 and shows as a small bar, with the percentage when you point at it. A second folder of tasks is not read, and the dashboard says where to move them. Finishing a task never approves an asset.
 

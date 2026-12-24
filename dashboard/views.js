@@ -246,13 +246,12 @@ function asset(found, at) {
   const page = details ? 'Details' : pages.find(p => p.toLowerCase() === get('sub')) || 'Main', own = s => ({ data: name, collection, record, step: s });
   const work = step => shownAt(found, step, (over ? 'over:' : '') + link), main = !details && page === 'Main' ? work(whole) : null;
   const rows = [
-    d.stages.length ? glop.tabs(`${over ? 'over:' : ''}${link}/stages`, 'Details and stages', [{ name: 'Details', tone: 'none', href: to({ sub: 'details' }), on: details && 'page' }, ...glop.stages(collection, record).map(g => ({ name: g.name, tone: g.tone, href: g.started ? to({ step: g.id, sub: null }) : null, on: !details && g.id === stage?.id && 'step', title: g.says }))]) : null,
+    d.stages.length ? glop.tabs(`${over ? 'over:' : ''}${link}/stages`, 'Details and stages', [{ name: 'Details', tone: 'none', href: to({ sub: 'details' }), on: details && 'page' }, ...glop.stages(record).map(g => ({ name: g.name, tone: g.tone, href: g.started ? to({ step: g.id, sub: null }) : null, on: !details && g.id === stage?.id && 'step', title: g.says }))]) : null,
     details ? null : glop.tabs(`${over ? 'over:' : ''}${link}/pages`, 'Subtabs', pages.map(p => ({ name: p, href: to({ sub: p === 'Main' ? null : p.toLowerCase() }), on: p === page && 'page' })), main?.tools)];
-  const body = details ? plain(found, { over, to, beside }) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => work(s).tile), `parts:${link}`, stands(collection)) : validated(d, link, [whole, ...parts].map(step => ({ step, ctx: own(step), file: work(step).file })));
+  const body = details ? plain(found, { over, to, beside }) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => work(s).tile), `parts:${link}`, glop.workflow()) : validated(d, link, [whole, ...parts].map(step => ({ step, ctx: own(step), file: work(step).file })));
   return { rows, body, page: details ? 'sections' : main?.fills ? 'fills' : 'reads', at: `/${stage?.id}/${page}` };
 }
 
-const stands = collection => collection.properties.find(p => p.id === 'status').choices;
 /* Every part and file an asset holds now, by its link, and the link of a file by its place. So whatever shows one of them opens the same popup. */
 const held = () => glop.once('held', () => {
   const all = new Map(), links = new Map();
@@ -307,7 +306,7 @@ function shownAt({ name, collection, record, link }, step, place) {
   /* The maker's own file and the one handed in are the same thing at two moments, so you see one and can switch. */
   const two = !several && step.live.length && step.files.length, which = two && glop.memory(key).which, one = several ? null : which ? all.find(m => !m.live === (which === 'Handed in')) : first;
   const choice = (m, turn) => two && all.includes(m) ? glop.either('File', ['Working', 'Handed in'], m.live ? 'Working' : 'Handed in', to => turn(all.find(f => !f.live === (to === 'Handed in')), to)) : null;
-  const talked = m => notes(m).rows.filter(c => !c.resolved).length, stood = stands(collection);
+  const talked = m => notes(m).rows.filter(c => !c.resolved).length, stood = glop.workflow();
   const shelf = () => [glop.shelf(all.map(m => ({ ...m, id: fileId(m), comments: talked(m), to: fileAt(link, step, m) })), key, stood), beneath];
   const beside = part && (now => glop.status(now.name, now))(named(stood, step.status)), title = part?.name;
   const p = one && !part ? viewer(one, { tools: choice(one, (_, to) => glop.remember(key, { which: to })) }) : null;
@@ -327,7 +326,7 @@ const waits = (d, step) => `Waiting for ${and(step.waiting.map(id => { const s =
 /* ---------- what was found ---------- */
 
 /* The groups, what needs you first. What passed starts closed. */
-const OUTCOME = { fail: ['Fail', 'red'], open: ['Open', 'blue'], null: ['Not run yet', 'plain'], pass: ['Pass', 'green'] };
+const OUTCOME = { fail: ['Fail', 'red'], open: ['Open', 'amber'], null: ['Not run yet', 'plain'], pass: ['Pass', 'green'] };
 /* An approval that no longer covers everything it has to. `reopened` holds the validations it does not. */
 const reopened = step => {
   const all = step.reopened.map(id => named(step.validations, id)).filter(Boolean), unrun = all.filter(v => !v.outcome), some = unrun.length ? unrun : all, are = some.length > 1;
@@ -338,7 +337,7 @@ const noted = step => step?.note ? el('div', { class: 'ahead' }, glop.text(step.
 /* What was found about the whole asset and its parts at one stage. Every validation that applies is a row, and so is the review, in a group for each outcome. One that has not run is a single row for everything it still waits for. `file` gives the name of a file by its path. */
 function validated(d, link, all) {
   const several = all.length > 1, whose = s => s.part ? named(d.parts, s.part).name : 'Whole asset', stage = all[0].step.stage;
-  const said = all.flatMap(({ step: s }) => [s.waiting.length ? ['plain', waits(d, s)] : null, s.reopened?.length ? ['amber', reopened(s)] : null, s.report && !s.report.current ? ['amber', 'Files changed after this report, so it no longer counts.'] : null, s.edited.length ? ['amber', `${and(s.edited)} changed after being handed in. Hand ${s.edited.length > 1 ? 'them' : 'it'} in again before anyone reviews ${s.edited.length > 1 ? 'them' : 'it'}.`] : null].filter(Boolean).map(([tone, text]) => [tone, s.part ? `${whose(s)}: ${text}` : text]));
+  const said = all.flatMap(({ step: s }) => [s.waiting.length ? ['plain', waits(d, s)] : null, s.reopened?.length ? ['amber', reopened(s)] : null, s.report && !s.report.current ? ['amber', 'Files changed after this report, so it no longer counts.'] : null].filter(Boolean).map(([tone, text]) => [tone, s.part ? `${whose(s)}: ${text}` : text]));
   const own = all.filter(({ step: s }) => s.validations.length || s.report?.review).map(x => ({ ...x, key: `${link}:${x.step.id}`, of: several ? whose(x.step) : null }));
   const ran = own.flatMap(({ step: s, key, of, ctx, file }) => [...s.validations.filter(x => x.outcome).map(x => [x.outcome, validation(x, `${key}:${x.id}`, of, ctx, file)]), ...s.reviewed ? [[s.reviewed, review(s, `${key}:review`, of)]] : []]);
   const yet = (id, name, says, some, behind) => some.length ? [['null', finding(`${link}/${stage}:${id}`, { name, ...waited(several, some), says, instead: true, behind: some.flatMap(behind) })]] : [];

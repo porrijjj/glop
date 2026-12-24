@@ -28,7 +28,8 @@ def status_of(id, category, name=None, wrong=False, hollow=False):
     return {"id": id, "name": name or id.capitalize(), **DOTS[category], **({"tone": "red"} if wrong else {}), **({"hollow": True} if hollow else {}), "category": category}
 
 
-# Where an asset and its steps can stand, from least to most: several steps together have the first of these that any of them has. Only a whole asset is canceled, because somebody said so.
+# Where an asset can stand. Its steps have statuses of their own, the WORKFLOW, from least to most: several of them together have the first that any of them has, and `asset` says what the whole asset then is. A step waits for one that isn't done, so an asset never does. Only somebody can say that an asset is canceled.
+WORKFLOW = {s["id"]: s for s in nesting.DEFINED["workflow"]}
 STATUSES = [status_of("needs changes", "in-progress", wrong=True), status_of("in review", "in-progress", hollow=True), status_of("in progress", "in-progress"), status_of("to do", "to-do"), status_of("done", "done"), status_of("canceled", "canceled")]
 INVALID = status_of("invalid", "in-progress", wrong=True, hollow=True)  # a record with a problem that hides its status
 # The same as INLINE and glop.text in the page's widgets.js, so both find the same files in a document.
@@ -54,7 +55,7 @@ def stands(rows, records):
 
 def stood(rows, id):
     """The status of one record, as every type of record has it."""
-    return next({k: r[k] for k in ("id", "name", "tone", "hollow", "category") if k in r} for r in rows if r["id"] == id)
+    return next({k: r[k] for k in ("id", "name", "tone", "hollow", "weak", "category") if k in r} for r in rows if r["id"] == id)
 
 
 
@@ -122,20 +123,16 @@ def cover(shown):
 
 
 def on_disk(asset, folder, shelf):
-    """The asset as its files are now, so an edit after submission counts as a change. Also names those where only Git changed the line endings, and lists the other edited ones, by step."""
-    now, found, edited = copy.deepcopy(asset), [], {}
+    """The asset as its files are now, so an edit after submission counts as a change. Also names those where only Git changed the line endings."""
+    now, found = copy.deepcopy(asset), []
     for s in now["steps"]:
         for f in handed_in(s):
             path = folder / f["path"]
             if path.is_file():
                 recorded, f["sha256"] = f["sha256"], shelf.digest(path)
-                if recorded == f["sha256"]:
-                    continue
-                if only_line_endings(path, recorded):
+                if recorded != f["sha256"] and only_line_endings(path, recorded):
                     found.append(line_endings_changed(key(s), f["path"]))
-                else:
-                    edited.setdefault(key(s), []).append(f.get("name") or f["path"].rpartition("/")[2])
-    return now, found, edited
+    return now, found
 
 
 def changed(shelf, asset, file):
@@ -168,7 +165,7 @@ def outcome(rules, step, path, revision):
 
 def least(steps):
     """The status of several steps together, a stage or a whole asset: the least of theirs."""
-    return min((s["status"] for s in steps), key=[s["id"] for s in STATUSES].index)
+    return min((s["status"] for s in steps), key=list(WORKFLOW).index)
 
 
 def stage_now(stage, steps):
@@ -212,11 +209,11 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
     folder = file.parent
     shelf.look(folder / "comments.json")
     row = {"id": record_id, "type": "asset", "name": str(asset.get("name") or folder.name), "status": INVALID, "properties": {}, "problems": []}
-    now, steps, notes, unread, log, canceled, edited = {}, None, [], False, [], None, {}
+    now, steps, notes, unread, log, canceled = {}, None, [], False, [], None
     try:
         shape("asset", asset)
         canceled = asset.get("canceled")
-        now, row["problems"], edited = on_disk(asset, folder, shelf)
+        now, row["problems"] = on_disk(asset, folder, shelf)
         steps, now = status(area, now), with_missing(area, now)
         row["problems"] += file_problems(counted(now, {k: s["revision"] for k, s in steps.items()}), folder, shelf.digest)
     except Invalid as e:
@@ -260,7 +257,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
         given = [{**f, "outcome": outcome(rules, s, f["listed"], revision), "status": file_status(rules, s, f["listed"], revision, steps[k]["status"])} for f in show(handed_in(s), said=lambda _: by)]
         main = len(s.get("files", []))
         detail.append({
-            "id": k, "part": s.get("part"), "stage": s["stage"], **steps[k], "maker": s.get("maker"), **({"note": s["note"]} if "note" in s else {}), "edited": edited.get(k, []),
+            "id": k, "part": s.get("part"), "stage": s["stage"], **steps[k], "maker": s.get("maker"), **({"note": s["note"]} if "note" in s else {}),
             "inherited": k in asset.get("fork", {}).get("inherited", {}),
             "files": given[:main], "attachments": given[main:],
             "live": [{**f, "outcome": None} for f in show(s.get("live", []), said=lambda m: [*([fact("maker", "Made by", "text", s["maker"])] if "maker" in s else []), *updated(m)])],
@@ -273,7 +270,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
     picture = cover(f for s in newest for f in s["live"] + s["files"])
     row["properties"] |= {"asset-type": asset["type"], "tags": asset.get("tags", []), "stage": about["id"]}
     if not canceled:
-        row["status"] = stood(STATUSES, now_at)
+        row["status"] = stood(STATUSES, WORKFLOW[now_at]["asset"])
     row["at"] = max([*(c["at"] for c in ended.values()), *(f["at"] for s in started for f in s["live"] + s["files"] + s["attachments"] if "at" in f)], default=None) or when(file.stat().st_mtime)
     if picture:
         row["cover"] = picture
@@ -317,21 +314,18 @@ def asset_events(area, asset, row, log, notes):
     out = []
 
     def then(s):
-        """A status as an entry has it. The log says approved where the step is done."""
+        """The status of a step as an entry has it. The log says approved where the step is done."""
         s = "done" if s == "approved" else s
-        return stood(STATUSES, s) if any(o["id"] == s for o in STATUSES) else None
+        return stood(WORKFLOW.values(), s) if s in WORKFLOW else None
     if log:
         fork = asset.get("fork")
         out.append(event(row["id"], 0, log[0]["at"], f"Forked from {fork['origin']['name']}" if fork else "Asset added", "plan"))
-    had = log[0].get("files", {}).copy() if log else {}
     for n, r, what in activity.moves(log):
-        renewed = had.get(r["of"]) not in (None, r.get("files"))  # files that were there before are other ones now
-        had[r["of"]] = r.get("files")
         if r["of"] == activity.CANCELED:
-            out.append(event(row["id"], n, r["at"], "Canceled" if r["to"] else "Taken up again", "moved", r.get("by"), r.get("why"), status=then(r["to"])))
+            out.append(event(row["id"], n, r["at"], "Canceled" if r["to"] else "Taken up again", "moved", r.get("by"), r.get("why"), status=stood(STATUSES, "canceled") if r["to"] else None))
             continue
         step = step_name(area, asset, r["of"])
-        said = {"moved": f"files changed, {r['to']}" if renewed and r.get("files") else r["to"], "updated": "files updated", "added": "added to plan", "removed": "removed from plan"}[what]
+        said = {"moved": r["to"], "updated": "files updated", "added": "added to plan", "removed": "removed from plan"}[what]
         out.append(event(row["id"], n, r["at"], f"{step}: {said}", what if what in ("moved", "updated") else "plan", r.get("by"),
                          tone="blue" if what == "updated" else "plain", status=then(r["to"]) if what == "moved" else None))
     for s in row["detail"].get("steps", []):  # only the newest export, so a busy maker does not fill the log

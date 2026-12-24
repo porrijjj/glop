@@ -9,9 +9,9 @@ from hashlib import sha256
 from pathlib import Path
 
 from disk import alone, when
-from status import Invalid, current, key, shape
+from status import Invalid, key, shape
 
-NOTHING_YET = ("to do", "in progress")
+NOTHING_YET = ("waiting", "to do", "in progress")
 CANCELED = "/canceled"  # stands for the asset itself in its log. No step can be called this
 
 
@@ -97,13 +97,13 @@ def asset_files(asset):
 
 
 def asset_now(steps, files):
-    """Moving between to do and in progress is not news. The live file already is. What makes a step done is its review, so the log says it was approved."""
+    """Moving between waiting, to do and in progress is not news. The live file already is. What makes a step done is its review, so the log says it was approved."""
     return {k: "not started" if s["status"] in NOTHING_YET and k not in files else "approved" if s["status"] == "done" else s["status"] for k, s in steps.items()}
 
 
 def back(step, now):
     """Whether a step is in review again although it was reviewed, because its area's rules ask for more than that review covers."""
-    return now["status"] == "in review" and current(step, now["revision"]) and "review" in step["report"]
+    return now["status"] == "in review" and "review" in step.get("report", {})
 
 
 def asset_by(asset, steps):
@@ -111,7 +111,7 @@ def asset_by(asset, steps):
     out = {}
     for s in asset["steps"]:
         k, review = key(s), s.get("report", {}).get("review")
-        if steps[k]["status"] in ("done", "needs changes", "in review") and not back(s, steps[k]) and ("report" not in s or current(s, steps[k]["revision"])):
+        if steps[k]["status"] in ("done", "needs changes", "in review") and not back(s, steps[k]):
             out[k] = review["by"] if review else s.get("maker")
     return out
 

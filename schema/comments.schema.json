@@ -33,7 +33,7 @@
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
     "text": {"type": "string", "pattern": "\\S"},
     "time": {"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d(:\\d\\d(\\.\\d+)?)?(Z|[+-]\\d\\d:\\d\\d)$"},
-    "status": {"description": "The status its step had when this was written. Whatever writes it fills this in.", "enum": ["to do", "in progress", "in review", "needs changes", "done"]},
+    "status": {"description": "The status its step had when this was written. Whatever writes it fills this in.", "enum": ["waiting", "to do", "in progress", "in review", "needs changes", "changed", "done"]},
     "said": {
       "type": "object", "additionalProperties": false, "required": ["at", "by", "text"],
       "properties": {

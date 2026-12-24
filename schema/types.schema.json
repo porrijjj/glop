@@ -3,7 +3,7 @@
   "title": "Types: everything a record can be, and which can sit under which. The checks, the records and the tabs all read it",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "types", "parents", "calculated", "sections"],
+  "required": ["format", "types", "parents", "workflow", "calculated", "sections"],
   "properties": {
     "format": {"const": 1},
     "types": {
@@ -44,6 +44,18 @@
               }
             }
           }
+        }
+      }
+    },
+    "workflow": {
+      "description": "Where a step can stand, and with it a stage and a part, from least to most. This is how far the work on an asset is and not the status of the asset. Several steps together have the first of these that any of them has.",
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "tone"],
+        "properties": {
+          "id": {"$ref": "#/$defs/text"}, "name": {"$ref": "#/$defs/text"}, "tone": {"$ref": "collection.schema.json#/$defs/tone"},
+          "weak": {"description": "It has the weaker shade of its color, to tell it apart from the other status of that color.", "const": true},
+          "asset": {"description": "The status of the whole asset when this is what its steps come to. A step only waits while another isn't done, so all of them never come to waiting.", "$ref": "#/$defs/text"}
         }
       }
     },

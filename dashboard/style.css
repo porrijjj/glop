@@ -6,14 +6,15 @@
   --ink: light-dark(#2c2c29, #e9e9e6); --soft: light-dark(#73736e, #a2a4a6); --firm: light-dark(#575953, #b9bbb7); /* soft words on anything darker than the page */
   --blue: light-dark(#34679b, #93bfec); --blue-wash: light-dark(#e3effb, #20344a); --blue-fill: light-dark(#287acf, #5b9fe4);
   --green: light-dark(#316e53, #8ad0ad); --green-wash: light-dark(#e0f1e6, #1d3a2c); --green-fill: light-dark(#30855d, #57b68a);
-  --amber: light-dark(#935308, #ecbf72); --amber-wash: light-dark(#fcf0d4, #40321a);
+  --amber: light-dark(#935308, #ecbf72); --amber-wash: light-dark(#fcf0d4, #40321a); --amber-fill: light-dark(#c98718, #dda644);
   --red: light-dark(#97372b, #f0a097); --red-wash: light-dark(#fff0ee, #47241f); --red-fill: light-dark(#c4493a, #e67d70);
-  /* Pills only. The four above are for statuses and notices, so a pill never uses them. */
+  /* Pills only. The four above say where something stands, so a pill never uses them. */
   --violet: light-dark(#534381, #ccc0ff); --violet-wash: light-dark(#e7e0ff, #342d4c); --teal: light-dark(#0a5b5f, #7edde2); --teal-wash: light-dark(#baf0f3, #003b3e);
   --pink: light-dark(#75365b, #f6b3d7); --pink-wash: light-dark(#ffd7ec, #472739); --olive: light-dark(#4c5526, #c5d38f); --olive-wash: light-dark(#dfedb0, #303714);
   --orchid: light-dark(#55285c, #f5cffa); --orchid-wash: light-dark(#efbdf6, #643b6a); --cyan: light-dark(#004652, #a8ebf9); --cyan-wash: light-dark(#8ce0f1, #005969);
   --lime: light-dark(#354316, #d3e7b4); --lime-wash: light-dark(#bfdf86, #425517); --indigo: light-dark(#343470, #d4daff); --indigo-wash: light-dark(#bec4ff, #44467d);
   --plain-fill: light-dark(#858580, #8d8f91); --backdrop: light-dark(#e6e9ed, #2b2f33);
+  /* The weaker shade of a color, which only the status of a step uses. */ --plain-weak: light-dark(color-mix(in srgb, var(--plain-fill) 45%, var(--page)), color-mix(in srgb, var(--plain-fill) 60%, var(--page))); --blue-weak: light-dark(color-mix(in srgb, var(--blue-fill) 45%, var(--page)), color-mix(in srgb, var(--blue-fill) 60%, var(--page)));
   --round: 6px; --card: 10px; --reading: 960px; --title: 44px; /* the row of a title, beside the list and in the popup */ --column: 640px; --ring: 2px; --pixel: 1px; --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 :root[data-pointer] { --ring: 0px; } textarea { --ring: 2px; --pixel: 1px; }
@@ -54,9 +55,9 @@ textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border
 .strip:has(> .end) { flex-wrap: wrap; } .strip:has(> .end) > .run { flex: 1 0 auto; max-width: 100%; }
 .tabs { display: flex; gap: 11px; min-height: 40px; margin: 0 -3px -1px; overflow: auto hidden; scrollbar-width: none; scroll-padding-inline: 60px; font-size: 13px; user-select: none; --before: 0px; --after: 0px; mask: linear-gradient(90deg, transparent calc(var(--before) * .4), #000 var(--before), #000 calc(100% - var(--after)), transparent calc(100% - var(--after) * .4)); } .before > .tabs { --before: 56px; } .after > .tabs { --after: 56px; }
 .tabs > * { flex: none; display: flex; align-items: center; gap: 7px; padding: 8px 3px; color: var(--soft); font-weight: 550; text-decoration: none; white-space: nowrap; } .tabs > :not(.step) { position: relative; padding-bottom: 10px; } .tabs > a:not(.step):hover { color: var(--ink); } .tabs > [aria-current] { color: var(--ink); } .tabs > [aria-current]:not(.step)::after { content: ''; position: absolute; inset: auto 3px 0; height: 2px; background: currentColor; } .tabs a:focus-visible { outline-offset: -2px; }
-/* The color of a status, wherever one shows, and the ring that a hollow one is: the dot beside its name, the line under a stage, a piece of the bar on a card and the dot in Activity. */
-:where(.status, .step, .mini > i, .timeline > li) { --dot: var(--plain-fill); --ring-of: 2px; } :is(.status, .step, .mini > i, .timeline > li) { &.none { --dot: transparent; } &.blue { --dot: var(--blue-fill); } &.green { --dot: var(--green-fill); } &.red { --dot: var(--red-fill); } }
-.status.hollow::before, .step.hollow::after, .mini > .hollow, .timeline > .hollow > i { box-sizing: border-box; border: var(--ring-of) solid var(--dot); background: none; box-shadow: none; } :is(.step, .mini > i) { --ring-of: 1px; }
+/* The color of a status, wherever one shows: the dot beside its name, the line under a stage, a piece of the bar on a card and the dot in Activity. Two statuses of one color differ in one way each: that of a record is hollow, and that of a step has the weaker shade. Amber is only for dots that say something else. */
+:where(.status, .step, .mini > i, .timeline > li) { --dot: var(--plain-fill); } :is(.status, .step, .mini > i, .timeline > li) { &.none { --dot: transparent; } &.blue { --dot: var(--blue-fill); } &.green { --dot: var(--green-fill); } &.amber { --dot: var(--amber-fill); } &.red { --dot: var(--red-fill); } &.weak { --dot: var(--plain-weak); } &.blue.weak { --dot: var(--blue-weak); } }
+.status.hollow::before, .timeline > .hollow > i { border: 2px solid var(--dot); background: none; box-shadow: none; }
 /* A stage: its plain name, and a line in the color of its status that fills up as it gets on. Details stands in the same row without a line. */
 .tabs:has(> .step) { gap: 3px; margin-inline: 0; } .tabs > .step { position: relative; padding: 9px 10px 11px; font-weight: 600; } .tabs > a.step:hover { color: var(--ink); } .tabs > .step[aria-current] { background: var(--sunk); border-radius: 6px 6px 0 0; }
 .step::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: var(--dot); } /* One nobody has started is dimmed, and its line still tells where it stands. */ .tabs > span.step { color: color-mix(in srgb, var(--soft) 55%, transparent); cursor: default; }

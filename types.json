@@ -25,6 +25,15 @@
       {"type": "task", "saved": "child", "as": "assignee"}
     ]}
   ],
+  "workflow": [
+    {"id": "needs changes", "name": "Needs changes", "tone": "red", "asset": "needs changes"},
+    {"id": "changed", "name": "Changed", "tone": "blue", "weak": true, "asset": "in review"},
+    {"id": "in review", "name": "In review", "tone": "blue", "weak": true, "asset": "in review"},
+    {"id": "in progress", "name": "In progress", "tone": "blue", "asset": "in progress"},
+    {"id": "to do", "name": "To do", "tone": "plain", "asset": "to do"},
+    {"id": "waiting", "name": "Waiting", "tone": "plain", "weak": true},
+    {"id": "done", "name": "Done", "tone": "green", "asset": "done"}
+  ],
   "calculated": [
     {"id": "type", "name": "Type", "kind": "choice", "names": true, "how": "type"},
     {"id": "epic", "name": "Epic", "kind": "choice", "names": true, "how": "parents", "for": {"epic": "epic", "task": "epic", "asset": "epic"}},

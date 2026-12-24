@@ -286,6 +286,8 @@ glop.typeOf = record => glop.once('types', () => new Map((feeds.project?.types?.
 glop.staged = record => glop.typeOf(record).opens === 'stages' && record.detail?.steps ? record.detail : null;
 /* The sections Details has for records that belong to one, in order. */
 glop.sections = () => feeds.project?.types?.sections || [];
+/* The statuses a step can have, in order, which are those of a stage too. They say how far the work on an asset is, and none of them is the status of a record. */
+glop.workflow = () => feeds.project?.types?.workflow || [];
 /* Where a record of a collection really lives, as glop.find gives it. */
 glop.origin = ({ data, collection }, record) => collection.joined ? glop.find(record.id) : { name: data, collection, record, link: `${data}/${record.id}` };
 glop.find = link => {

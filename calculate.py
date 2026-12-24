@@ -1,6 +1,5 @@
 """Work out the properties types.json calls calculated. It takes every feed of a dashboard together: an epic has tasks from one and assets from others."""
 from nesting import DEFINED, TYPES
-from records import STATUSES
 
 CALCULATED = DEFINED["calculated"]
 LEADS = {w["id"]: w["parent"] for w in DEFINED["parents"]}  # what others sit under, by the way they do
@@ -8,19 +7,17 @@ FIRST, LAST = ("type", "status", "category", "epic"), ("at", "created")  # where
 
 
 CATEGORIES = next(c for c in CALCULATED if c["how"] == "category")
-OPEN = next(g["choices"] for g in CATEGORIES["groups"] if g["id"] == "open")
-STEP = {s["id"]: s for s in STATUSES}  # a step only names its status
+OVER = {c["id"] for c in CATEGORIES["choices"]} - {id for g in CATEGORIES["groups"] if g["id"] == "open" for id in g["choices"]}
 
 
 def category(item):
-    """What the status of a record or a step comes to, whatever that status is called. Its status says so itself."""
-    now = item["status"]
-    return (now if isinstance(now, dict) else STEP[now]).get("category")
+    """What the status of a record comes to, whatever that status is called. Its status says so itself. A step only names its status, which has no category."""
+    return item["status"].get("category") if isinstance(item["status"], dict) else None
 
 
 def finished(item):
     """Whether a record or a step asks for nothing any more."""
-    return category(item) not in OPEN
+    return item["status"] == "done" or category(item) in OVER
 
 
 class Feeds:
