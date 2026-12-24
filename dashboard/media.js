@@ -72,7 +72,7 @@ function footer(kind, seek, press, ...more) {
   face(false);
   return { node: el('div', { class: 'controls' }, button, bar.node, said, over, never, more), bar, face,
     /* `gap` says that the browser repeats this one, and `large` that nothing can. */
-    repeat({ gap, large }) { const says = gap ? 'Repeat. The browser can leave a short gap.' : 'Repeat'; over.hidden = !!large; never.hidden = !large; over.title = says; over.setAttribute('aria-label', says); over.setAttribute('aria-pressed', String(repeats(kind))); },
+    repeat({ gap, large }) { const says = gap ? 'Repeat. The browser may leave a short gap.' : 'Repeat'; over.hidden = !!large; never.hidden = !large; over.title = says; over.setAttribute('aria-label', says); over.setAttribute('aria-pressed', String(repeats(kind))); },
     time(t, long) { bar.time(t, long); said.textContent = both(t, long); } };
 }
 
