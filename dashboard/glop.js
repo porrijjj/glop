@@ -363,12 +363,9 @@ glop.tab = (tab, key, found, keeps = key) => {
   const body = !v ? glop.broken(`Missing view: ${name}`)
     : tab.data && !found ? el('p', { class: 'empty' }, `No data for ${tab.data}. The skill that publishes it may not be installed.`)
     : glop.safe(`${tab.name || 'View'} failed`, () => boxed(v.from, v.run({ ...ctx, ...seen }, v.from ? lent : glop)));
-  return { name, bar, body, room: v?.fills ? ' fills' : v?.kind === 'read' ? ' reading' : '' };
+  return el('div', { key, class: 'shows' }, bar, el('div', { key: name, class: 'room' + (v?.fills ? ' fills' : v?.kind === 'read' ? ' reading' : ''), 'data-place': `${key}/${name}` }, body));
 };
-glop.view = (tab, page) => {
-  const key = `${page}/${tab.id}`, { name, bar, body, room } = glop.tab(tab, key, tab.data ? glop.pick(tab) : null);
-  return el('div', { key, class: 'shows' }, bar, el('div', { key: name, class: 'room' + room, 'data-place': `${key}/${name}` }, body));
-};
+glop.view = (tab, page) => glop.tab(tab, `${page}/${tab.id}`, tab.data ? glop.pick(tab) : null);
 
 /* ---------- layout ---------- */
 

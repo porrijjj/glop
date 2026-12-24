@@ -193,12 +193,11 @@ glop.facts = ({ name, collection, record: r }, at) => {
   const rows = [...all, ['Created', r.created && glop.time(r.created, 'full')], ['Updated', r.at && glop.time(r.at, 'full')]].filter(([, v]) => v != null && v !== '');
   return rows.length ? el('dl', { class: 'sheet' }, rows.map(([name, value, id = name]) => el('div', { key: id }, el('dt', {}, name), el('dd', {}, value)))) : null;
 };
-/* The records that belong to one, in the sections kinds.json has for them: those right under it, or those it mentions. Each is a tab with those records, whose toolbar stands beside its heading, so it has the same views as any other. What you look for is about this record, and the view, the grouping and the order are one choice for that section everywhere. */
+/* The records that belong to one, in the sections kinds.json has for them: those right under it, or those it mentions. Each is a tab like any other, with those records. What you look for is about this record, and the view, the grouping and the order are one choice for that section everywhere. */
 const belongs = ({ record, link }) => glop.sections().map(s => {
   const links = s.from ? record[s.from] || [] : glop.ways().flatMap(w => glop.under(w.id).get(link) || []), collection = glop.collection('work'), rows = [...new Set(links)].map(l => glop.records('work').get(l)).filter(r => r && s.kinds.includes(r.kind));
   if (!rows.length) return null;
-  const { bar, body } = glop.tab({ ...s, data: 'work' }, `${link}/${s.id}`, { collection, rows }, 'section/' + s.id);
-  return glop.section(s.name, bar, el('div', { class: 'shown' }, body));
+  return glop.section(s.name, null, glop.tab({ ...s, data: 'work' }, `${link}/${s.id}`, { collection, rows }, 'section/' + s.id));
 });
 
 /* Details, one section for each thing the record has. A tool or a validation is a document: its words, then what its files say and show, as part of the text. Those a Markdown file already shows do not come again. */
