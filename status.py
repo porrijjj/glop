@@ -124,7 +124,7 @@ def called(row):
 
 def tag_problems(owner, tags, choices, own):
     """What is wrong with the tags an asset has of an area or a project. `tags` are the IDs of all there are, and `choices` is each tag group with the tags the asset can have."""
-    found = [f"Unknown tag {t} for {owner}, so use {names(tags)}" if tags else f"Unknown tag {t}: {owner} defines no tags, so remove it" for t in dict.fromkeys(own) if t not in tags]
+    found = [f"Unknown tag {t} for {owner}, so use {names(tags)}" if tags else f"Unknown tag {t}: {owner} has no tags, so remove it" for t in dict.fromkeys(own) if t not in tags]
     found += [f"Duplicate tag {t}, so list each tag only once" for t in dict.fromkeys(own) if own.count(t) > 1]
     return found + [f"{g['name']} takes only one tag, not {names(both)}, so pick one of {names(t['id'] for t in fit)}" for g, fit in choices if not g.get("several") and len(both := [t["id"] for t in fit if t["id"] in own]) > 1]
 

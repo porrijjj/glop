@@ -38,7 +38,7 @@ glop help tool ID          # what one tool does
 - An **area** declares its asset types, stages, tags, tag groups, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
 - An **asset** is one thing, in a folder with an `asset.json`. Five footsteps are five assets that share a tag. See [asset.schema.json](schema/asset.schema.json).
 - Its one **asset type** sets its stages, in working order, and which validations and tools go with it. Its **tags** narrow that further: a validation or tool that names tags is only for assets with at least one of them. Every stage of the asset type counts until it is done, even when the asset file has no step for it yet, unless the asset type lists that stage under `optional`. An optional stage never holds an asset back while it has no step, and counts like any other once it does, even with only a live file.
-- A **tag group** is a set of tags that answer one question, such as its size. An asset has at most one of them, or as many as fit when the group has `"several": true`. Tags without a group are among **Tags**, where any number fits. A stage can require a tag group; see [When a stage needs a choice](#when-a-stage-needs-a-choice). A project can [add tags of its own](#tags-of-a-project).
+- A **tag group** is a set of tags that answer one question, such as an asset's size. An asset can have at most one of them, or several when the group has `"several": true`. Ungrouped tags go under **Tags**, which allows several. A stage can require a tag group; see [When a stage needs a choice](#when-a-stage-needs-a-choice). A project can [add tags of its own](#tags-of-a-project).
 - The whole asset, or one of its **parts**, at one stage is a **step**. A part is a section made and reviewed separately, and it can hold parts of its own. The whole asset is not a part, and most assets have none. A stage planned for a part is also planned for the whole asset.
 - A stage holds one main file or several; one with several can also allow links to other websites. Files that belong with them, such as the working file a model was exported from, are **attachments**.
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
@@ -113,8 +113,8 @@ A project can add tags for its own assets, such as where in the game one belongs
 
 An asset lists them under `project_tags`, apart from the `tags` of its area. `glop add` and `glop set` take both the same way and write each where it belongs.
 
-- They are for finding assets: each group is a property, and those without a group are among Tags. No stage, validation or tool can name one, and an asset's status never depends on one.
-- When an area already has a tag or tag group with the same ID or name, the area's stays and the project's is left out for that area. The dashboard says so, and to rename yours.
+- They are only for organizing and finding assets: each group is a property, and ungrouped tags go under Tags. No stage, validation or tool can name one, and an asset's status never depends on one.
+- When an area already has a tag or tag group with the same ID or name, the area's stays and the project's is left out for that area. The dashboard warns you to change its ID and name.
 - An unknown tag, or two from a group that allows one, is a problem shown on the asset, which keeps its status.
 
 ### Files

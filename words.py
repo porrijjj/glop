@@ -58,8 +58,8 @@ Use - for any text to read from standard input."""),
   {--branch} BRANCH       The Git branch its changes are on, for a task or epic
   {--pull-request} LINK   The address of its pull request, for a task or epic
   --PROPERTY VALUE      Any property of the project, such as --priority must. For an asset, a tag group and
-                        the tag to choose, such as --size small. Repeat it when the group allows several,
-                        such as --tags. It replaces the tags the asset had of that group
+                        the tag to choose, such as --size small. Repeat when the group allows several
+                        (such as --tags). Replaces the asset's current tags in that group
 
 Use {none} to clear a value, or - to read text from standard input."""),
     "move": ("NAME STATUS [WHY]", "Move a task or epic to another status, or cancel something", """{move} pier-lanterns in-review

@@ -23,7 +23,7 @@ def beside(area, declared):
     The functions below take what is kept as `own`, which is None when tags.json can't be read.
     """
     groups, tags = ([row for row in declared.get(k, []) if not any(called(row) & called(own) for own in area.get(k, []))] for k in ("tag_groups", "tags"))
-    notices = [f"{area['name']}: left out {what} {row['name']} from tags.json. {area['name']} already has a {what} with that ID or name, so give yours another ID and name."
+    notices = [f"{area['name']}: left out {what} {row['name']} from tags.json. {area['name']} already has one with that ID or name, so change its ID and name."
                for what, k, kept in (("tag group", "tag_groups", groups), ("tag", "tags", tags)) for row in declared.get(k, []) if row not in kept]
     shown = [t["id"] for _, fit in tag_groups({"tags": tags, "tag_groups": groups}) for t in fit]
     return {"tag_groups": groups, "tags": [{**t, "types": [x["id"] for x in area["types"]]} for t in tags if t["id"] in shown], "left_out": [t["id"] for t in declared["tags"] if t["id"] not in shown]}, notices
