@@ -135,23 +135,24 @@ glop.oneRow = (key, props, make) => {
 /* The times of everything that loads, in milliseconds: how long before it says so, how long the ring then stays at least, so it never blinks, and how long one thing takes to fade into the next. */
 const TIMES = { wait: 250, stay: 500, fade: 170 }, calm = matchMedia('(prefers-reduced-motion: reduce)');
 const fade = (node, to) => node.animate([{ opacity: 1 - to }, { opacity: to }], { duration: calm.matches ? 0 : TIMES.fade, fill: 'both' });
-/* Lies over the place of something until it is there, in the background of that place, and then fades away from it. So what loads quickly only fades in. When it takes longer than a moment, a ring turns around the icon of its kind. It turns by itself, also while the page is busy. A `small` one has only the icon, and a `clear` one leaves what is under it in sight.
+/* Lies over the place of something until it is there, in the background of that place, and then fades away from it. So what loads quickly only fades in. When it takes longer than a moment, a ring turns around the icon of its kind. It turns by itself, also while the page is busy. It stays long enough to be seen, counted from the first frame that shows it, and when none has shown it yet it doesn't come at all. A `small` one has only the icon, and a `clear` one leaves what is under it in sight.
    `show` puts a picture in place of the icon, which fades in when it comes `late`. `to(share)` says how much is done, and that only shows when it goes on for long. Whoever put `node` in place ends it with `end`, or with `end(true)` when there is nothing to fade to. */
 glop.loading = (icon, { small, clear } = {}) => {
   const done = el('span', { 'aria-hidden': 'true' }), says = el('span', { class: 'unseen', role: 'status' }), ring = small ? null : el('div', { class: 'turning' }, el('i'), done);
-  let sign = icon ? el('div', { class: 'sign' }, glop.icon(icon)) : null, since = null, long = false, counts = false;
+  let sign = icon ? el('div', { class: 'sign' }, glop.icon(icon)) : null, coming = [], since = null, long = false, counts = false;
   const node = el('div', { class: 'loading' + (small ? ' small' : '') + (clear ? ' clear' : '') }, ring, sign, small ? null : says), parts = [ring, sign].filter(Boolean);
   const count = () => { const to = long && !!done.textContent; if (to === counts) return; counts = to; fade(done, +to); if (sign) fade(sign, +!to); };
   for (const n of [...parts, done]) n.style.opacity = 0;
   let timer = setTimeout(() => {
-    since = performance.now(); says.textContent = 'Loading'; for (const n of parts) if (n.isConnected) fade(n, 1);
-    timer = setTimeout(() => { long = true; count(); }, TIMES.stay);
+    says.textContent = 'Loading'; coming = parts.filter(n => n.isConnected).map(n => fade(n, 1));
+    coming[0]?.ready.then(() => { since = performance.now(); timer = setTimeout(() => { long = true; count(); }, TIMES.stay); }, () => {});  // a busy page can draw that frame much later
   }, TIMES.wait);
   return {
     node, to(share) { done.textContent = share < 1 ? Math.floor(share * 100) + '%' : ''; count(); },  // once all of it is unpacked there is more to do
     show(image, late) { sign?.remove(); sign = null; node.prepend(image); if (late) fade(image, 1); },
     end(now) {
-      clearTimeout(timer); if (now) return node.remove();
+      clearTimeout(timer); if (since == null) for (const a of coming) a.cancel();
+      if (now) return node.remove();
       setTimeout(() => { fade(node, 0).onfinish = () => node.remove(); }, ring && since != null ? Math.max(0, since + TIMES.stay - performance.now()) : 0);
     },
   };

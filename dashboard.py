@@ -27,7 +27,7 @@ from media import Shelf, with_places
 from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
 
 CORE = Path(__file__).resolve().parent
-APP = 19  # Raise this with every change to the page, because the newest copy runs the dashboard.
+APP = 20  # Raise this with every change to the page, because the newest copy runs the dashboard.
 FEED = 4  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "overview", "work", "tasks", "team", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
