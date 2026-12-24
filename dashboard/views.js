@@ -111,7 +111,7 @@ glop.offered = (tab, key) => {
 };
 add.view('grid', ctx => {
   const { key, rows, levels: [by] } = ctx, cards = rows => el('div', { class: 'cards' }, rows.map(r => glop.card(ctx, r)));
-  return el('div', {}, ctx.none, by ? glop.groups(`fold:${key}/${by.id}`, glop.split(ctx, by, rows), cards) : rows.length ? cards(rows) : null);
+  return el('div', { class: by ? 'grouped' : null }, ctx.none, by ? glop.groups(`fold:${key}/${by.id}`, glop.split(ctx, by, rows), cards) : rows.length ? cards(rows) : null);
 }, { kind: 'work', name: 'Grid', icon: 'grid' });
 
 /* The groups side by side, as columns. Grouped by what its tab starts with, the tab says in `columns` which are always there. Any other needs something in it. */
@@ -190,9 +190,9 @@ glop.facts = ({ name, collection, record: r }, at) => {
   return rows.length ? el('dl', { class: 'sheet' }, rows.map(([name, value, id = name]) => el('div', { key: id }, el('dt', {}, name), el('dd', {}, value)))) : null;
 };
 /* The records that belong to one, in the sections types.json has for them: those that have it as a property, or those it mentions. Each is a tab like any other, which gathers from those records. What you look for is about this record, and the view, the grouping and the order are one choice for that section everywhere. */
-const belongs = ({ record, link }) => glop.sections().map(s => {
+const belongs = ({ record, link }, { over }) => glop.sections().map(s => {
   const collection = glop.collection(s.data), by = collection?.properties.filter(p => s.by?.includes(p.id)), own = s.from ? (record[s.from] || []).map(l => glop.records(s.data).get(l)).filter(Boolean) : collection?.records.filter(r => glop.records(s.data).get(link) !== r && by.some(p => glop.chosen(p, r).some(c => c.record === link))), found = own && glop.pick(s, own);
-  return !found?.rows.length ? null : glop.section(s.name, null, glop.tab(s, `${link}/${s.id}`, found, 'section/' + s.id));
+  return !found?.rows.length ? null : glop.section(s.name, null, glop.tab(s, `${over ? 'over:' : ''}${link}/${s.id}`, found, 'section/' + s.id));
 });
 
 /* Details, one section for each thing the record has. A tool or a validation is a document: its words, then what its files say and show, as part of the text. Those a Markdown file already shows do not come again. */
@@ -203,7 +203,7 @@ function plain(found, at) {
     glop.section('Description', null, record.about ? glop.text(record.about) : null, documents.map((d, i) => glop.words(d, `${link}:${i}`)),
       !others.length ? null : explains ? el('div', { class: 'page' }, el('div', { class: 'text' }, others.map((f, i) => glop.inline(f, `${link}:own${i}`)))) : glop.shelf(others, link),
       attached.length ? glop.shelf(attached, 'attached:' + record.id) : null, glop.slot('detail', { data: name, collection, record })),
-    belongs(found),
+    belongs(found, at),
     glop.section('Comments', null, unplaced(link, record)),
     glop.section('Properties', null, glop.facts(found, at)),
     record.activity ? glop.section('Activity', record.status ? el('div', { class: 'stands' }, glop.status(record.status.name, record.status.tone)) : null, journal?.top, events.length ? glop.timeline(events) : el('p', { class: 'soft' }, 'No activity yet.')) : null];

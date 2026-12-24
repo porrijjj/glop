@@ -952,7 +952,7 @@ glop.shelf = (files, key, stands) => {
   const open = (m, kind, ...inside) => el('button', { type: 'button', class: kind, 'aria-label': `Open ${m.name}`, onclick: () => glop.open(m.to || glop.fileLink(m)) }, inside);
   const way = m => m.kind === 'nothing' ? null : leaves(m) ? leave(m) : open(m, 'open');
   const tiles = rows => rows.length ? el('div', { class: 'tiles' }, rows.map(m => glop.tile(m, m.key, way(m)))) : null;
-  if (stands) return el('div', { class: 'shelf' }, glop.groups(key, [{ id: 'live', name: 'Working', tone: 'blue' }, ...stands].map(c => ({ ...c, rows: files.filter(m => (m.live ? 'live' : m.status) === c.id) })), tiles));
+  if (stands) return el('div', { class: 'shelf grouped' }, glop.groups(key, [{ id: 'live', name: 'Working', tone: 'blue' }, ...stands].map(c => ({ ...c, rows: files.filter(m => (m.live ? 'live' : m.status) === c.id) })), tiles));
   const rest = files.filter(m => !SEEN.includes(m.kind));
   return el('div', { class: 'shelf' }, tiles(files.filter(m => SEEN.includes(m.kind))),
     rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, m.kind === 'missing' || m.kind === 'unlisted' ? el('span', { class: 'soft' }, m.kind === 'missing' ? `${m.name} is missing` : m.name) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);

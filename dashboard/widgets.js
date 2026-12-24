@@ -260,12 +260,12 @@ glop.pressed = {
     e.preventDefault(); glop.through(e, link);  // with Alt a browser would save the page instead
   },
 };
-/* What a heading over some records shows, wherever they stand under one: its arrow, what they have in common and how many there are. One that is a record opens it as any row does, so its arrow is a button of its own. Any other is one button with its arrow. */
-const heads = ({ link, name, look, count }, fold) => link ? [fold ? fold() : el('span', { class: 'leaf' }), look, many(count)] : fold ? fold(look, many(count)) : [el('span', { class: 'leaf' }), look, many(count)];
+/* What a heading over some records shows, wherever they stand under one: its arrow, what they have in common and how many there are. One that is a record works like a row: its arrow, and its content, which opens it. Any other is one button with its arrow. */
+const heads = ({ link, name, look, count }, fold) => link ? [fold ? fold() : el('span', { class: 'leaf' }), el('span', { class: 'content', ...glop.pressed }, el('a', { class: 'named fact', href: glop.linkTo(link) }, glop.picture(glop.find(link).record, true), el('span', {}, name)), many(count))] : fold ? fold(look, many(count)) : [el('span', { class: 'leaf' }), look, many(count)];
 /* Things that have something in common, under one heading. The heading is a status, or whatever `look` draws. */
 glop.group = (key, { link, name, tone, look = glop.status(name, tone), count, open = true }, ...inside) => {
   const can = count > 0, now = can && (glop.memory(key).open ?? open);
-  return el('section', { key, class: 'group', 'aria-label': name }, el('h3', link ? glop.pressed : {}, heads({ link, name, look, count }, can && ((...face) => glop.fold(key, now, inside, name, ...face)))), now ? el('div', { class: 'inside-group' }, inside) : null);
+  return el('section', { key, class: 'group', 'aria-label': name }, el('h3', {}, heads({ link, name, look, count }, can && ((...face) => glop.fold(key, now, inside, name, ...face)))), now ? el('div', { class: 'inside-group' }, inside) : null);
 };
 /* Whether a group is there: something has its value, or it is a record that is among them itself. */
 glop.holds = g => g.rows.length > 0 || !!g.itself;
@@ -284,7 +284,7 @@ glop.size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Ma
 /* A record can hold one choice or several. */
 glop.chosen = (def, record) => { if (def.id === 'status') return record.status ? [record.status] : []; const own = [record.properties[def.id] ?? []].flat(); return (def.choices || []).filter(c => own.includes(c.id)); };
 
-/* The card of a record, beside whatever has its link in `data-look`. It waits a moment, and closes when you move away or on Escape. It is the usual card, `inert`, so it only shows: a click on the name opens the record. */
+/* The card of a record, beside whatever has its link in `data-look`. That is any name that leads to another record, but no row or heading of its own, which says most of it already. It waits a moment, and closes when you move away or on Escape. It is the usual card, `inert`, so it only shows: a click on the name opens the record. */
 let small = null, soon = 0;
 const over = card => el('div', { class: 'glance', popover: 'manual', role: 'tooltip', inert: true }, card), glance = document.body.appendChild(over());
 const shut = () => { clearTimeout(soon); if (small) { small = null; glance.hidePopover(); glop.morph(glance, over()); } };
@@ -416,14 +416,14 @@ const heading = line => heads(line, (...face) => glop.fold(line.fold, line.open,
 /* One row of a list or a table, from glop.lines. In both the small picture of a sound plays it. Everything after the arrow is its `content`. `value` is what the list is sorted by, which ends the second line. */
 glop.listRow = (ctx, line, on, value) => {
   if (line.look) return row('li', line, heading(line));
-  const { r, link } = line, named = el('a', { class: 'named', href: beside(line.on), 'data-look': link, 'aria-current': on ? 'true' : null }, title(r));
+  const { r, link } = line, named = el('a', { class: 'named', href: beside(line.on), 'aria-current': on ? 'true' : null }, title(r));
   return row('li', line, glop.lead(ctx, line), el('div', { class: 'content' }, glop.picture(r), el('div', { class: 'entry' }, el('div', { class: 'titled' }, named, many(line.count)), r.status || value ? el('div', { class: 'second' }, r.status ? glop.status(r.status.name, r.status.tone) : null, value ? el('span', { class: 'value' }, value) : null) : null)));
 };
 glop.tableRow = (ctx, line, columns) => {
   if (line.look) return row('tr', line, el('th', { scope: 'row', colspan: columns.length }, el('div', {}, heading(line))));
   const { r, link } = line;
   return row('tr', line, columns.map(c => c.id === 'name'
-    ? el('th', { scope: 'row' }, el('div', {}, glop.lead(ctx, line), el('div', { class: 'content' }, glop.picture(r), el('a', { class: 'named', href: glop.linkTo(link), 'data-look': link }, title(r)), many(line.count)))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
+    ? el('th', { scope: 'row' }, el('div', {}, glop.lead(ctx, line), el('div', { class: 'content' }, glop.picture(r), el('a', { class: 'named', href: glop.linkTo(link) }, title(r)), many(line.count)))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
 };
 /* A card reads top to bottom by how much it matters: the icon of its type and its name, words, picture, how far it is, anything added, then the small facts. What it holds comes from its collection, so it is the same wherever it stands. */
 glop.card = (ctx, r) => {
