@@ -367,7 +367,7 @@ glop.progress = (collection, record) => {
 /* A record is drawn as a card, a list row or a table row. A list shows the open one beside it, and anywhere else it opens over the page. */
 /* A click on one thing that counts as a click on another, in a new tab if asked. */
 glop.through = (e, to) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
-glop.tiny = r => el('div', { class: 'tiny' }, r.cover ? glop.cover(r.cover, 'tiny:' + r.id) : el('div', { class: 'thumb' }, glop.icon('shapes')));
+glop.tiny = r => el('div', { class: 'tiny' }, r.cover ? glop.cover(r.cover, 'tiny:' + r.id) : el('div', { class: 'thumb' }, glop.icon(glop.kind(r).icon || 'shapes')));
 const title = r => el('span', { class: 'name' }, el('span', {}, r.name), glop.marks(r));
 /* What stands before the name of a record in a tree: its picture, or the icon of its kind. */
 glop.sign = r => { if (r.face) return glop.face(r); const { icon, name } = glop.kind(r), sign = glop.icon(icon, name); sign.title = name; sign.classList.add('sign'); return sign; };
