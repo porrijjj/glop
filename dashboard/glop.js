@@ -223,16 +223,16 @@ glop.last = (key, says, make) => { const kept = glop.once('last:' + key, () => (
 /* This page reads one format. A feed in another is left out, and says what to update. */
 const FEED = 6;
 glop.feed = (id, data) => {
-  if (data.format !== FEED) data = { pages: [], collections: {}, notices: [`${data.name || id} was published by another version of the dashboard. Update the ${data.name || id} skill.`] };
+  if (data.format !== FEED) data = { pages: [], collections: {}, notices: [`${data.name || id} was synced by another version of the dashboard. Update the ${data.name || id} skill.`] };
   feeds[id] = data; joined = {};
 };
-/* "tasks" and "tasks.activity" come from the project, "models.assets" from what an extension published.
+/* "tasks" and "tasks.activity" come from the project, "models.assets" from an extension.
    "work" is every epic, task and asset of the project together, and "activity" is every log. */
-glop.collection = name => name === 'activity' ? glop.once('activity', joinLogs) : name === 'work' ? glop.once('work', joinWork) : published(name);
+glop.collection = name => name === 'activity' ? glop.once('activity', joinLogs) : name === 'work' ? glop.once('work', joinWork) : synced(name);
 /* Every record of a collection by its link, and the link of one. A joined collection has records of others, which go by their links there. */
 glop.records = name => glop.once('links:' + name, () => { const collection = glop.collection(name); return new Map(collection.records.map(r => [glop.linkOf({ data: name, collection }, r), r])); });
 glop.linkOf = ({ data, collection }, r) => collection.joined ? r.id : `${data}/${r.id}`;
-const published = name => { const [id, rest] = name.split('.'); return feeds.project?.collections[name] || feeds[id]?.collections[rest]; };
+const synced = name => { const [id, rest] = name.split('.'); return feeds.project?.collections[name] || feeds[id]?.collections[rest]; };
 
 /* The records one sits under, as all feeds together say it, by their links. */
 glop.above = link => glop.once('above', () => {
@@ -292,7 +292,7 @@ glop.workflow = () => feeds.project?.types?.workflow || [];
 glop.origin = ({ data, collection }, record) => collection.joined ? glop.find(record.id) : { name: data, collection, record, link: `${data}/${record.id}` };
 glop.find = link => {
   if (!link) return null;
-  const cut = link.indexOf('/'), name = link.slice(0, cut), collection = published(name);
+  const cut = link.indexOf('/'), name = link.slice(0, cut), collection = synced(name);
   const record = collection && glop.once('records:' + name, () => new Map(collection.records.map(r => [r.id, r]))).get(link.slice(cut + 1));
   return record ? { name, collection, record, link } : null;
 };
@@ -332,7 +332,7 @@ function adder(from) {
     /* Every view says what you do in it, and with { nests: true } that its rows can stand under each other. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one centered column.
        { fills: true } also gives a view the height of the window. It scrolls inside. { name, icon } is how the switch shows it in a tab with several. */
     view: put(views, 'view'), widget: put(widgets, 'widget'),
-    /* Show a widget in one of core's slots, on records this extension published. */
+    /* Show a widget in one of core's slots, on records this extension added. */
     fill(slot, n) {
       if (!SLOTS.includes(slot)) throw Error(`Unknown slot: ${slot}. Use ${SLOTS.join(', ')}`);
       if (!slots.has(slot)) slots.set(slot, []);
@@ -359,7 +359,7 @@ glop.tab = (tab, key, found, keeps = key) => {
   const name = glop.shows(tab, keeps), v = views.get(name), ctx = { key, keeps, tab, data: tab.data, ...found, options: tab.options || {} };
   const { bar, ...seen } = found ? glop.narrow(ctx, name, !!v?.nests && !!tab.nest?.includes('records')) : {};
   const body = !v ? glop.broken(`Missing view: ${name}`)
-    : tab.data && !found ? el('p', { class: 'empty' }, `No data for ${tab.data}. The skill that publishes it may not be installed.`)
+    : tab.data && !found ? el('p', { class: 'empty' }, `No data for ${tab.data}. The skill that adds it may not be installed.`)
     : glop.safe(`${tab.name || 'View'} failed`, () => boxed(v.from, v.run({ ...ctx, ...seen }, v.from ? lent : glop)));
   return el('div', { key, class: 'shows' }, bar, el('div', { key: name, class: 'room' + (v?.fills ? ' fills' : v?.kind === 'read' ? ' reading' : ''), 'data-place': `${key}/${name}` }, body));
 };

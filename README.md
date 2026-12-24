@@ -324,7 +324,7 @@ In the list and the table, a click on a row opens its record. Only the arrow ope
 
 | Data | What it holds |
 |---|---|
-| `AREA.assets`, `AREA.validations`, `AREA.tools` | What one skill publishes |
+| `AREA.assets`, `AREA.validations`, `AREA.tools` | What one skill adds |
 | `tasks` | Every task and epic |
 | `team` | Every user |
 | `work` | Every epic, task and asset together. An asset has its `area`, by its id. Areas can use different ids for the same thing, so every other choice goes by its name in lowercase, as in `"status": "in review"` |

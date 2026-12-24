@@ -72,6 +72,7 @@
   "column": "One group of records on a board, or one property in a table.",
   "activity": "A timed log of moves, file updates and comments.",
   "dashboard": "The read-only page that opens from disk to show a project.",
+  "sync": "To bring the dashboard in line with the project's files. Every change made with glop does it by itself.",
   "page": "One set of tabs, chosen from the top menu.",
   "overview": "The page showing all work across a project: every epic, task and asset, everyone on the team, and all activity.",
   "tab": "One screen inside a page, showing one collection in one or more views.",

@@ -18,7 +18,7 @@ def leads_away(entry):
 
 
 def walk(root, checkouts=None):
-    """Every file below root, skipping tools' own folders, published dashboards and other checkouts. Those are added to `checkouts`."""
+    """Every file below root, skipping tools' own folders, dashboards and other checkouts. Those are added to `checkouts`."""
     stack = [Path(root)]
     while stack:
         here = stack.pop()

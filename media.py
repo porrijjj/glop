@@ -210,7 +210,7 @@ class Shelf:
         return mark
 
     def try_again(self, path):
-        """Another program is holding this file. Remember it as different, so a watcher publishes again."""
+        """Another program is holding this file. Remember it as different, so a watcher syncs again."""
         self.held.add(Path(path))
         self.watched[Path(path)] = None
 
@@ -245,7 +245,7 @@ class Shelf:
     def show(self, folder, f):
         """What a page needs to show a file, or a link to another website, that something in `folder` lists: a path, or an object with a path or link and a name.
 
-        `place` tells it from every other, so a link has one too: where it is listed. A file from outside gets none, and publishing leaves it out.
+        `place` tells it from every other, so a link has one too: where it is listed. A file from outside gets none, and the dashboard leaves it out.
         """
         f = entry(f)
         if "link" in f:

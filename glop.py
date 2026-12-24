@@ -138,7 +138,7 @@ class Board:
         self.sync()
 
     def sync(self):
-        _, self.notices = dashboard.publish_everyone(self.project, self.uses)
+        _, self.notices = dashboard.sync_everyone(self.project, self.uses)
         self.feeds = dashboard.read_feeds(self.project / "dashboard")
         if "project" not in self.feeds:
             raise Invalid(say("other-version"))
