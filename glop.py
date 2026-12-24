@@ -301,7 +301,7 @@ def show(board, words, options):
 
 def own_facts(board, item):
     """The properties a project or an area gave a record. A choice says enough by itself, and anything else needs its name."""
-    said_before = {"type", "status", "category", "assignee", "requested-by", "epic", "branch", "pull-request", "stage", "progress", "open-work", "comments", "at", "created"}
+    said_before = {"type", "status", "status-category", "assignee", "requested-by", "epic", "branch", "pull-request", "stage", "progress", "open-work", "comments", "at", "created"}
     for p in item.collection["properties"]:
         value = item.record["properties"].get(p["id"])
         if p["id"] in said_before or value in (None, []):

@@ -3,15 +3,15 @@ from nesting import DEFINED, TYPES
 
 CALCULATED = DEFINED["calculated"]
 LEADS = {w["id"]: w["parent"] for w in DEFINED["parents"]}  # what others sit under, by the way they do
-FIRST, LAST = ("type", "status", "category", "epic"), ("at", "created")  # where these stand among the properties of a collection
+FIRST, LAST = ("type", "status", "status-category", "epic"), ("at", "created")  # where these stand among the properties of a collection
 
 
-CATEGORIES = next(c for c in CALCULATED if c["how"] == "category")
+CATEGORIES = next(c for c in CALCULATED if c["how"] == "status-category")
 OVER = {c["id"] for c in CATEGORIES["choices"]} - {id for g in CATEGORIES["groups"] if g["id"] == "open" for id in g["choices"]}
 
 
 def category(item):
-    """What the status of a record comes to, whatever that status is called. Its status says so itself. A step only names its status, which has no category."""
+    """The status category of a record: what its status comes to, whatever that status is called. Its status says so itself. A step only names its status, which has no category."""
     return now.get("category") if isinstance(now := item.get("status"), dict) else None
 
 
@@ -63,7 +63,7 @@ def calculate(feeds):
                 if how == "type":
                     own[id] = all.type(r)
                     continue
-                if how == "category":
+                if how == "status-category":
                     own[id] = category(r)
                     continue
                 where = wanted[r["type"]]

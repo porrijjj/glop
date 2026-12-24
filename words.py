@@ -12,7 +12,7 @@ NOBODY, NONE = "nobody", "none"  # what takes an assignee or a value away
 
 # For each command: what goes after it, what it does in one line, an example, and what else its help says.
 COMMANDS = {
-    "find": ("[WORDS]", "List tasks, epics and assets", "{find} lantern --category open", """
+    "find": ("[WORDS]", "List tasks, epics and assets", "{find} lantern --status-category open", """
 Without words, lists everything: open first, then newest.
 
   --PROPERTY VALUE      Match a property, as in Filter (e.g. {--assignee} theo, {--type} epic). Repeat for any of

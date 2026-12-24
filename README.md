@@ -43,7 +43,7 @@ glop help tool ID          # what one tool does
 - A stage holds one main file or several; one with several can also allow links to other websites. Files that belong with them, such as the working file a model was exported from, are **attachments**.
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
 - An evidence file in a result can name its **reference** under `against`: a file handed in at this step or a step it is built on, or another evidence file of the same result. The core does not line pictures up; to compare lined-up pictures, hand in the lined-up copy as evidence.
-- A report belongs to one **revision**, a fingerprint of the files, the attachments, where they came from and everything they were built on. Change any of them and the approval stops counting. A link counts by its address and name; what is behind it can change without notice, so no review covers that. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
+- A report belongs to one **revision**, a fingerprint of the files, the attachments, where they came from and everything they were built on. Change any of them and it needs to be reviewed again. A link counts by its address and name; what is behind it can change without notice, so no review covers that. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
 - **Workflow progress** is always worked out from the above, never written by hand. A review is about the whole step, so its files share its workflow progress. Only a file that a result failed needs changes by itself, while the others stay in review.
 - A stage takes the workflow progress of the step that comes first in this order: needs changes, changed, in review, in progress, to do, waiting, done. The stage named beside an asset is the first one with the least progress, or the last one when all are done.
 - An asset's **status** follows from that same step. When the step is Changed, the asset is In review; the others keep the same name. Waiting never reaches an asset, because a step only waits while another is still open.
@@ -179,7 +179,7 @@ A project has one folder of **tasks**, with a `tasks.json` in it. That file sets
   {"id": "milestone", "name": "Milestone", "kind": "choice", "icon": "star", "choices": [{"id": "level-2", "name": "Level 2"}, {"id": "release", "name": "Release"}]}]}
 ~~~
 
-Each status sets its `category`: `to-do`, `in-progress`, `done` or `canceled`. Name statuses as you like, since everything that asks whether work is open or completed goes by the category. **Open** is To do or In progress. Asset statuses and their categories are fixed: To do is To do, Done is Done, Canceled is Canceled, and the rest are In progress, including Invalid, since it has to be fixed.
+Each status says its **status category** as `category`: `to-do`, `in-progress`, `done` or `canceled`. Name statuses as you like, since everything that asks whether work is open or completed goes by that. **Open** is To do or In progress. Asset statuses and their status categories are fixed: To do is To do, Done is Done, Canceled is Canceled, and the rest are In progress, including Invalid, since it has to be fixed.
 
 Two lists say where something stands, with the same four colors:
 
@@ -190,7 +190,7 @@ Two lists say where something stands, with the same four colors:
 | Green | Done, and hollow Canceled | Done |
 | Red | Needs changes, and hollow Invalid | Needs changes |
 
-A task's category gives its status the color, and its status can say `"hollow": true` in `tasks.json` to differ from another one of that color. Canceled always has a hollow dot. Red is only for what has to be fixed, which only an asset can say.
+A task's status category gives its status the color, and its status can say `"hollow": true` in `tasks.json` to differ from another one of that color. Canceled always has a hollow dot. Red is only for what has to be fixed, which only an asset can say.
 
 A property with `choices` shows them as pills, and its `icon` is what they and its filter have in common. A `share` property holds a number from 0 to 1 and shows as a small bar, with the percentage when you point at it. A second folder of tasks is not read, and the dashboard says where to move them. Finishing a task never approves an asset.
 
@@ -228,8 +228,8 @@ Some properties are worked out automatically, never written by hand. `calculated
 | Property | Of | Says |
 |---|---|---|
 | Type | Everything | What it is, such as Epic, Task, Asset or User. For activity, what it is about |
-| Status | User | Working while at least one epic or task assigned to them is in the category In progress, Free otherwise |
-| Category | Epic, task, asset | What its status counts as: To do, In progress, Done or Canceled. It is a heading over those statuses in the Status filter and something to group by, and shows nowhere else |
+| Status | User | Working while at least one epic or task assigned to them is in the status category In progress, Free otherwise |
+| Status category | Epic, task, asset | What its status counts as: To do, In progress, Done or Canceled. It is a heading over those statuses in the Status filter and something to group by, and shows nowhere else |
 | Epic | Epic, task, asset | The epic a task sits under, the epics that list an asset, or the epic itself |
 | Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset. Canceled work is left out, so 2 done, 1 canceled and 1 to do is 2 of 3 |
 | Open work | User, epic | How many records under it are open, whatever their type: the epics and tasks assigned to a user, and the tasks and assets of an epic |
@@ -280,7 +280,7 @@ There is nothing to set up. Each skill only knows itself, and `PROJECT/dashboard
 
 ### Arrange it
 
-With no setup, the Overview page comes first, with tabs for Open work (To do and In progress), Completed work (Done and Canceled, once there is any), both grouped by category, Team (when `team.json` has users) and Activity. Then each skill brings a page, and the Tasks page has Board for open tasks, Completed once a task or epic is done or canceled, and Activity. The project's name at the top left always leads back to Overview, or to the first page if your own layout has no Overview. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
+With no setup, the Overview page comes first, with tabs for Open work (To do and In progress), Completed work (Done and Canceled, once there is any), both grouped by status category, Team (when `team.json` has users) and Activity. Then each skill brings a page, and the Tasks page has Board for open tasks, Completed once a task or epic is done or canceled, and Activity. The project's name at the top left always leads back to Overview, or to the first page if your own layout has no Overview. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
 
 ~~~json
 {"format": 1, "name": "My game", "pages": [
@@ -295,7 +295,7 @@ A page given by name, like `"tasks"` above, is one that a skill or the core supp
 
 A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when there is something to group them by, and only the timeline for activity. Without `views`, assets start in the list and everything else in the grid. To offer fewer or start with another, name them in `views`, and the tab starts with the first.
 
-A **board** is just a tab like Release above: it shows the tasks its `filter` matches, grouped by status, starting in the board view. In a tab that mixes records with statuses of their own, such as `work`, group by `category`, so the columns are always the same few. When grouped by its starting `group`, `columns` sets which columns show: `"all"` for every choice, `"used"` (the default) for only choices with records, or a list like `["to-do", "in-review"]` to always show those along with any others that have records. Columns keep the property's order, and any choice excluded by a filter is hidden, as is a status when a filter excludes its category. Make as many as you need. A task appears on every board whose filter it matches.
+A **board** is just a tab like Release above: it shows the tasks its `filter` matches, grouped by status, starting in the board view. In a tab that mixes records with statuses of their own, such as `work`, group by `status-category`, so the columns are always the same few. When grouped by its starting `group`, `columns` sets which columns show: `"all"` for every choice, `"used"` (the default) for only choices with records, or a list like `["to-do", "in-review"]` to always show those along with any others that have records. Columns keep the property's order, and any choice excluded by a filter is hidden, as is a status when a filter excludes its status category. Make as many as you need. A task appears on every board whose filter it matches.
 
 What a tab shows comes about in the same four steps everywhere, also in a section of Details:
 
@@ -320,7 +320,7 @@ Only the list shows the open record beside it. In the grid, table and board a cl
 
 In the list and the table, a click on a row opens its record. Only the arrow opens or closes what is under it. Alt+click on the arrow does that for everything under the row, and Shift+Alt+click for everything in the view. A heading with no record to open, such as a status, is one button with its arrow. With the keyboard, Enter and Space work on the arrow.
 
-`filter` fixes what a tab shows and cannot be removed by the viewer. `picked` sets the viewer's starting filters, which they can change or clear. Each maps a property to one or more choice IDs, or a choice group such as `open`, which is To do and In progress of the property `category`. Setting `category` in `picked` ticks its statuses. Several ticks in one filter mean any of them, and different filters narrow each other. The Status filter lists the statuses under their categories, and ticking a category ticks all of them. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front to reverse the order. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
+`filter` fixes what a tab shows and cannot be removed by the viewer. `picked` sets the viewer's starting filters, which they can change or clear. Each maps a property to one or more choice IDs, or a choice group such as `open`, which is To do and In progress of the property `status-category`. Setting `status-category` in `picked` ticks its statuses. Several ticks in one filter mean any of them, and different filters narrow each other. The Status filter lists statuses under their status categories, and ticking a status category ticks all of its statuses. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front to reverse the order. The reset on Filter goes back to `picked`, and the one on Arrange to `group` and `sort`. `at` is when a record last changed, and `created` when it first showed up.
 
 | Data | What it holds |
 |---|---|

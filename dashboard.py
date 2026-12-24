@@ -25,7 +25,7 @@ from status import Invalid, confirm_area, confirm_format, read_json, shape, vali
 from tasks import read_team
 
 CORE = Path(__file__).resolve().parent
-APP = 38  # Raise this with every change to the page, because the newest copy runs the dashboard.
+APP = 39  # Raise this with every change to the page, because the newest copy runs the dashboard.
 FEED = 6  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "overview", "work", "tasks", "team", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
@@ -175,13 +175,13 @@ def own_pages(feeds):
     tasks, team = own["tasks"], own["team"]["records"]
     held = [c for id, f in feeds.items() if id != "project" and f["area"] and (c := f["collections"].get("assets"))]
     done = lambda *some: any(finished(r) for c in some for r in c["records"])  # noqa: E731
-    left, over = {"category": "open"}, {"category": ["done", "canceled"]}
+    left, over = {"status-category": "open"}, {"status-category": ["done", "canceled"]}
 
     def tab(id, name, icon, data, **more):
         return {"id": id, "name": name, "icon": icon, "data": data, **more}
 
     def work(id, name, icon, filter):
-        return tab(id, name, icon, "work", nest=["records"], views=["grid", "list", "table", "board"], filter=filter, group="category", columns="all", sort="-at")
+        return tab(id, name, icon, "work", nest=["records"], views=["grid", "list", "table", "board"], filter=filter, group="status-category", columns="all", sort="-at")
     pages, statuses = [], of(tasks, "status")
     if statuses or team or any(c["records"] for c in held):
         pages.append({"id": "overview", "name": "Overview", "icon": "house", "tabs": [
