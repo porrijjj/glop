@@ -5,13 +5,14 @@ Each file is copied once under a name made from its contents, so a page never sh
 import base64
 import gzip
 import json
+import os
 import re
 import time
 import wave
 from array import array
 from hashlib import sha256
 from pathlib import Path
-from urllib.parse import parse_qs, unquote
+from urllib.parse import parse_qs, quote, unquote
 
 from disk import when, write
 
@@ -93,6 +94,8 @@ class Shelf:
     """The copies a dashboard shows. Remembers what it has read, so an unchanged file is never read twice."""
 
     def __init__(self, out):
+        self.project = Path(out).parent
+        self.homes = {"project": self.project}  # the folder of every skill that publishes here joins these, by its ID
         self.out = Path(out) / "media"
         self.out.mkdir(parents=True, exist_ok=True)
         self.memory = self.out / "seen.json"
@@ -126,6 +129,23 @@ class Shelf:
             old = self.seen[path.as_posix()] = {"mark": mark, "sha256": sha256(path.read_bytes()).hexdigest()}
         return old["sha256"]
 
+    def place(self, path):
+        """Where a file is, starting from the project or from the skill whose folder it is in, whichever is nearer. No other file has the same, and it does not change in another copy of the project."""
+        path = Path(os.path.normpath(path))
+        near = [(len(home.parts), id) for id, home in self.homes.items() if path.is_relative_to(home)]
+        if not near:
+            raise ValueError(f"{path.name} is neither in the project nor in the folder of a skill that publishes here")
+        id = max(near)[1]
+        return f"{id}/{path.relative_to(self.homes[id]).as_posix()}"
+
+    def address(self, path):
+        """What opens the file itself, starting from the page. Without a folder both are in, that would be its full path, so there is none."""
+        try:
+            shared = Path(os.path.commonpath([self.project, path]))
+        except ValueError:  # another drive
+            return {}
+        return {"path": quote(Path(os.path.relpath(path, self.project)).as_posix())} if shared != Path(shared.anchor) else {}
+
     def media(self, path, name=None):
         """What a page needs to show this file, or None when there is nothing to show yet."""
         try:
@@ -139,7 +159,7 @@ class Shelf:
         if not mark or not mark[1] or not complete(path, mark[1]):
             return None
         full = self.digest(path)
-        row = {"kind": what, "name": name or path.name, "path": path.as_uri(), "sha256": full, "bytes": mark[1], "at": when(mark[0] / 1e9)}
+        row = {"kind": what, "name": name or path.name, "place": self.place(path), **self.address(path), "sha256": full, "bytes": mark[1], "at": when(mark[0] / 1e9)}
         if what == "file" or mark[1] > LARGEST.get(what, 1 << 40):
             return {**row, "kind": "file"}
         if what == "text":
