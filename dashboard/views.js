@@ -127,9 +127,9 @@ add.view('board', ctx => {
 
 /* A click on a heading sorts by it, and another click turns it around. The headings and the names stay in view. When the collection names the text of its records, that stands in full beside the name. Nobody looks for an order in it, so nothing sorts by it. */
 add.view('table', ctx => {
-  const { key, sort, collection } = ctx, lines = glop.lines(ctx), lead = ctx.columns.findLastIndex(c => ['name', 'status'].includes(c.id)) + 1, columns = lead && collection.about ? ctx.columns.toSpliced(lead, 0, { id: 'about', name: collection.about, text: true, show: r => glop.plain(r.about) }) : ctx.columns;
+  const { key, sort, collection } = ctx, lines = glop.lines(ctx), pictured = glop.pictured(ctx, lines), lead = ctx.columns.findLastIndex(c => ['name', 'status'].includes(c.id)) + 1, columns = lead && collection.about ? ctx.columns.toSpliced(lead, 0, { id: 'about', name: collection.about, text: true, show: r => glop.plain(r.about) }) : ctx.columns;
   const head = c => { if (c.text) return el('th', { scope: 'col' }, c.name); const on = sort.by === c; return el('th', { scope: 'col', 'aria-sort': on ? sort.down ? 'descending' : 'ascending' : null }, el('button', { type: 'button', title: on ? null : `Sort by ${c.name}`, onclick: () => on ? sort.set(c.id, !sort.down) : sort.set(c.id) }, c.name, on ? icon(sort.down ? 'down' : 'up') : null)); };
-  return el('div', {}, ctx.none || el('div', { class: 'table', 'data-place': key + '/rows' }, el('table', { style: glop.pictured(ctx, lines) }, el('thead', {}, el('tr', {}, columns.map(head))), el('tbody', {}, glop.run(key + '/table', lines, l => glop.tableRow(ctx, l, columns), { across: columns.length })))));
+  return el('div', {}, ctx.none || el('div', { class: 'table', 'data-place': key + '/rows' }, el('table', { style: pictured ? `--picture: ${pictured}px` : null }, el('thead', {}, el('tr', {}, columns.map(head))), el('tbody', {}, glop.run(key + '/table', lines, l => glop.tableRow({ ...ctx, pictured }, l, columns), { across: columns.length })))));
 }, { kind: 'work', nests: true, fills: true, name: 'Table', icon: 'table' });
 
 /* Everything that happened, newest first. */
@@ -151,14 +151,14 @@ const followed = new Map(), follow = () => {
 add.view('list', ctx => {
   const { collection, sort } = ctx, narrow = slim(ctx.key), place = glop.place(), all = glop.collection(ctx.data).records;
   /* A row can also be a record of another collection, such as a user above their tasks. The address has the ID of one of its own, and the link of any other. */
-  const lines = glop.lines(ctx), own = all.find(r => r.id === place.on), first = lines.find(l => l.r)?.link || ctx.rows[0] && glop.linkOf(ctx, ctx.rows[0]);
+  const lines = glop.lines(ctx), pictured = glop.pictured(ctx, lines), own = all.find(r => r.id === place.on), first = lines.find(l => l.r)?.link || ctx.rows[0] && glop.linkOf(ctx, ctx.rows[0]);
   const found = own ? glop.origin(ctx, own) : glop.find(place.on) || (narrow ? null : glop.find(first)), record = found?.record, on = id => found.name === ctx.data ? id : `${found.name}/${id}`, moved = found && !narrow && followed.get(ctx.key) !== found.link;
   if (moved) { followed.set(ctx.key, found.link); queueMicrotask(follow); }
   if (found && ctx.key === glop.here) glop.main(found.link);
   const back = narrow ? glop.back(collection.name, glop.address({ page: place.page, tab: place.tab })) : null;
   return el('div', { class: 'list' + (narrow ? ' narrow' : ''), style: glop.edge.kept(['list']) }, measured(ctx.key),
     narrow && record ? null : el('nav', { key: 'side', class: 'side', 'aria-label': collection.name }, el('div', { class: 'along', 'data-place': ctx.key + '/along' }, ctx.none,
-      lines.length ? el('ul', { style: glop.pictured(ctx, lines) }, glop.run(ctx.key + '/list', lines, l => glop.listRow(ctx, l, l.link === found?.link, l.r && sort.value(l.r)), { find: moved ? l => l.link === found.link : null })) : null), narrow ? null : glop.edge('list', 'Resize list')),
+      lines.length ? el('ul', { style: pictured ? `--picture: ${pictured}px` : null }, glop.run(ctx.key + '/list', lines, l => glop.listRow({ ...ctx, pictured }, l, l.link === found?.link, l.r && sort.value(l.r)), { find: moved ? l => l.link === found.link : null })) : null), narrow ? null : glop.edge('list', 'Resize list')),
     record ? glop.detail(found, { ...glop.inside(null, { on: on(record.id) }), beside: on }, { back }) : null);
 }, { kind: 'work', nests: true, fills: true, name: 'List', icon: 'list' });
 
