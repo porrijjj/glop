@@ -52,6 +52,16 @@ glop.naming = (name, { opens, icon, what, of, on, run, marks = [] }) => {
   return el('button', { key: opens, type: 'button', class: 'plain naming', 'data-opens': opens, 'aria-pressed': String(!!on), title: of ? `${says} for ${of}` : says, 'aria-label': [name, does, ...marks.filter(Boolean).map(m => m.title)].join(', '), onclick: run }, el('strong', {}, name), glop.icon(icon), marks);
 };
 
+/* Words cut short with "…" are there in full when you point at them, whatever draws them. It is found out only while the pointer moves, so drawing and resizing do nothing for it.
+   The link of a row or a card lies over all of it, so what counts is what lies under the pointer there, and what the pointer touches gets the words. */
+let told = null;
+addEventListener('pointermove', e => {
+  if (e.buttons) return;
+  const on = e.target, cut = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.scrollWidth > n.clientWidth && (on.contains(n) || on.offsetParent?.contains(n)) && getComputedStyle(n).textOverflow === 'ellipsis'), words = cut?.textContent;
+  if (told && (told.on !== on || told.words !== words || on.title !== words)) { if (told.on.title === told.words) told.on.removeAttribute('title'); told = null; }
+  if (cut && !told && !on.title && !on.closest('[title]')?.title.includes(words)) { on.title = words; told = { on, words }; }
+}, { passive: true });
+
 /* A button and the menu it opens, for every list to choose from. The button says `says`, and keeps the width of the longest of `all` it could say. Escape or a click outside puts the menu away. */
 const menu = (id, label, says, all, off, rows) => {
   const walk = e => {

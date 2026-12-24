@@ -49,7 +49,7 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
   /* The button that points at a spot. Once it holds one it says so, joined with an X that lets go of it. */
   const point = () => {
     const held = spot && said(spot, clips), label = spot ? 'Point at another spot' : 'Point at a spot';
-    const button = el('button', { type: 'button', class: held ? null : 'square', 'aria-pressed': String(picking), 'aria-label': held ? `${held}, ${label.replace('P', 'p')}` : label, title: [held, picking ? 'Stop pointing (Esc)' : label].filter(Boolean).join('\n'), onclick: () => set(picking ? quiet : { ...rest, picking: true }) }, icon('target'), held ? el('span', {}, held) : null);
+    const button = el('button', { type: 'button', class: held ? null : 'square', 'aria-pressed': String(picking), 'aria-label': held ? `${held}, ${label.replace('P', 'p')}` : label, title: picking ? 'Stop pointing (Esc)' : label, onclick: () => set(picking ? quiet : { ...rest, picking: true }) }, icon('target'), held ? el('span', {}, held) : null);
     return held ? glop.joined(button, el('button', { type: 'button', title: 'Clear spot', 'aria-label': 'Clear spot', onclick: () => { set({ ...rest, spot: null }); reveal('draft'); } }, icon('close'))) : button;
   };
   const words = c => {
