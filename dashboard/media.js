@@ -942,7 +942,7 @@ glop.inline = (m, key, says) => {
   return el('figure', {}, shown, words ? el('figcaption', {}, words) : null);
 };
 
-/* Files, one look everywhere: a picture of each with its name, then a plain list of those with nothing to see. Choose one to open it full size, or on its own site when it can only be seen there. With `to` it opens that link instead. */
+/* Files, one look everywhere: a picture of each with its name, then a plain list of those with nothing to see. Choose one to open it full size, or on its own site when it can only be seen there. With `to` it opens that link instead. A `part` opens itself, also when the picture on it is a link. */
 const SEEN = ['image', 'gif', 'video', 'sound', '3d', 'web-video', 'web-page', 'text'];
 const leave = m => { const to = original(m); return el('a', { class: 'open', ...to, 'aria-label': `${to.title}: ${m.name}, opens in a new tab` }); };
 /* `comments` is how many of them are open. Its name opens it too, since a click on the wave of a sound plays it. */
@@ -951,7 +951,7 @@ glop.tile = (m, key, open) => el('figure', {}, el('div', { class: 'tile' }, open
 glop.shelf = (files, key, stands) => {
   files = files.map((m, i) => ({ ...seenAs(m), key: `${key}:${m.id ?? i}` }));
   const open = (m, kind, ...inside) => el('button', { type: 'button', class: kind, 'aria-label': `Open ${m.name}`, onclick: () => glop.open(m.to || glop.fileLink(m)) }, inside);
-  const way = m => m.kind === 'nothing' ? null : leaves(m) ? leave(m) : open(m, 'open');
+  const way = m => m.kind === 'nothing' ? null : leaves(m) && !m.part ? leave(m) : open(m, 'open');
   const tiles = rows => rows.length ? el('div', { class: 'tiles' }, rows.map(m => glop.tile(m, m.key, way(m)))) : null;
   if (stands) return el('div', { class: 'shelf grouped' }, glop.groups(key, [{ id: 'live', name: 'Working', tone: 'blue' }, ...stands].map(c => ({ ...c, rows: files.filter(m => (m.live ? 'live' : m.status) === c.id) })), tiles));
   const rest = files.filter(m => !SEEN.includes(m.kind));

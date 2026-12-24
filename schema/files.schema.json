@@ -20,7 +20,7 @@
       }
     },
     "link": {
-      "description": "Something on another website. A step's own files can never be links, because a website can change after a review.",
+      "description": "Something on another website. A step can hand one in only in a stage whose area allows it.",
       "type": "object", "additionalProperties": false, "required": ["link"],
       "properties": {
         "link": {"$ref": "#/$defs/address"}, "name": {"$ref": "#/$defs/text"},

@@ -51,7 +51,7 @@
   "open work": "Everything that is not done, whatever its type. For a user or an epic, how many such records are under it.",
   "fork": "A new asset with the same asset type and tags that keeps another asset's steps that are done up to one stage and diverges from there.",
   "live": "A working file the maker has not handed in yet. It appears on the dashboard and stays out of review; it moves a To do step to In progress, and leaves every other status as it is.",
-  "link": "Something on another website, listed beside files on a task, comment, tool or validation. Never used for a step's own files.",
+  "link": "Something on another website, listed beside files. A stage can hand one in only when its area allows it, and a review covers its address and name, not what is behind it.",
   "requested by": "The person, area or agent that asked for a task, not who builds it.",
   "assignee": "The person or agent from the project's team currently working on a task, different from who requested it.",
   "team": "The project's list of people and agents who work on it, along with what each one does. A task's assignee is chosen from the team.",

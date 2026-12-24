@@ -106,6 +106,7 @@ def confirm_area(area):
     found += [f"Type {t['id']}: optional stage {s} is not in its stages ({names(t['stages'])}), so add {s} to stages or remove it from optional" for t in area["types"] for s in t.get("optional", []) if s not in t["stages"]]
     found += [f"Type {t['id']}: all of its stages are optional, so leave at least one stage out of optional" for t in area["types"] if set(t["stages"]) <= set(t.get("optional", []))]
     found += [f"Stage {s['id']} is not used by any type, so add it to a type or remove it" for s in area["stages"] if s["id"] not in used]
+    found += [f"Stage {s['id']}: only a stage that holds several can hold links, so set holds to several or remove links" for s in area["stages"] if s.get("links") and s["holds"] != "several"]
     found += [f"Tag {t['id']}: unknown type {k}, so use {names(types)}" for t in area["tags"] for k in t["types"] if k not in types]
     for row in area["validations"] + area["tools"]:
         at, own = row["name"], row["types"]
@@ -165,8 +166,18 @@ def key(step):
 
 
 def handed_in(step):
-    """Everything a step's revision is about: its main files and their attachments."""
+    """Everything a step's revision is about: its main files, with the links among them, and their attachments."""
     return step.get("files", []) + step.get("attachments", [])
+
+
+def without_links(files):
+    """Those that are files here. A link is only an address, and nobody can check what is behind it."""
+    return [f for f in files if "link" not in f]
+
+
+def listed_as(f):
+    """What the asset calls a file or a link everywhere: its path or its address."""
+    return f["link"] if "link" in f else f["path"]
 
 
 def loops(parents):
@@ -217,6 +228,8 @@ def plan(area, asset):
     Each one leads to an earlier stage, or to a deeper part in the same stage. So without `after` they can never form a circle.
     """
     holds, inside = {s["id"]: s["holds"] for s in stages_of(area, asset)}, enclosing(asset)
+    linking = [s["id"] for s in stages_of(area, asset) if s.get("links")]
+    instead = f", or put the link in {' or '.join(linking)}" if linking else ""
     order, steps, found = list(holds), {key(s): s for s in asset["steps"]}, []
     if len(steps) != len(asset["steps"]):
         found.append("Duplicate step in asset plan")
@@ -232,6 +245,8 @@ def plan(area, asset):
                 found.append(f"{k}: stage {s['stage']} holds only one main file, so keep one file in files and move any supporting files to attachments")
             if len(s.get("live", [])) > 1:
                 found.append(f"{k}: stage {s['stage']} holds only one live file, so list only one file in live")
+        if s["stage"] in order and s["stage"] not in linking and any("link" in f for f in s.get("files", [])):
+            found.append(f"{k}: stage {s['stage']} can't hold links, so hand in a file instead{instead}")
         if "attachments" in s and "files" not in s:
             found.append(f"{k}: attachments require a handed-in file, so hand in files first or remove attachments")
         found += [f"Step {k}: waits for unknown step {w}" for w in s.get("after", []) if w not in steps]
@@ -258,10 +273,10 @@ def plan(area, asset):
 
 
 def made(step):
-    """One line for each file a step hands in, with what is recorded about where it came from. A file that turns from a main file into an attachment changes its line. The step's own note is a line too."""
+    """One line for each file a step hands in, with what is recorded about where it came from. A file that turns from a main file into an attachment changes its line. A link has its address and name instead of its contents. The step's own note is a line too."""
     def line(f):
-        said = {k: f[k] for k in ("sources", "tools", "properties") if k in f}
-        return f"{f['path']} {f['sha256']}" + (f" {json.dumps(said, sort_keys=True, ensure_ascii=False)}" if said else "")
+        said = {k: f[k] for k in (*(["name"] if "link" in f else []), "sources", "tools", "properties") if k in f}
+        return (f["link"] if "link" in f else f"{f['path']} {f['sha256']}") + (f" {json.dumps(said, sort_keys=True, ensure_ascii=False)}" if said else "")
     return sorted(map(line, step.get("files", []))) + sorted("attachment " + line(f) for f in step.get("attachments", [])) + ([f"note {json.dumps(step['note'], ensure_ascii=False)}"] if "note" in step else [])
 
 
@@ -282,7 +297,7 @@ def within_reach(steps, waits, order):
     """The files each step can be compared with: its own, and those of every step it is built on."""
     out = {}
     for k in order:
-        out[k] = {f["path"] for f in handed_in(steps[k])}.union(*(out[w] for w in waits[k]))
+        out[k] = {f["path"] for f in without_links(handed_in(steps[k]))}.union(*(out[w] for w in waits[k]))
     return out
 
 
@@ -330,7 +345,7 @@ def without_result(validations, step):
     about = {}
     for r in results_for(validations, step):
         about.setdefault(r["validation"], set()).add(r.get("file"))
-    files = {f["path"] for f in step.get("files", [])}
+    files = {listed_as(f) for f in step.get("files", [])}
     return [v for v, row in validations.items() if row["required"] and None not in about.get(v, set()) and (v not in about or files - about[v])]
 
 
@@ -343,7 +358,7 @@ def holding(area, validations, step):
 def report_problems(area, step, at, reach):
     """What somebody has to correct. A changed type, tag or validation is never the reason, see `step_status`. `reach` holds the files it can be compared with."""
     report, rules, called = step["report"], area["approval"], {v["id"]: v["name"] for v in area["validations"]}
-    found, seen, listed = [], set(), {f["path"] for f in handed_in(step)}
+    found, seen, listed = [], set(), {listed_as(f) for f in handed_in(step)}
     for r in report["results"]:
         name = (r["validation"], r.get("file"), r.get("where"))
         if "file" in r and r["file"] not in listed:
@@ -446,7 +461,7 @@ def info_problems(rows, owner, area=None):
     """What is wrong with the sources, tools and properties of files. `rows` says for each file where it is listed. Nothing here judges a license."""
     known, fields, found = known_files(f for _, f in rows), {p["id"]: p for p in (area or {}).get("file_properties", [])}, []
     for at, f in rows:
-        file = f.get("path") or f["link"]
+        file = listed_as(f)
         for to in (e["path"] for e in origins(f) if "path" in e):
             if to == file:
                 found.append(f"{at}: {file} cannot list itself as a source or tool, so remove that path")
@@ -489,10 +504,10 @@ def file_problems(asset, root, digest=digest):
     root = Path(root).resolve()
     for s in asset["steps"]:
         for f in recorded(s):
-            path = root / f["path"]
-            if not path.is_file():
+            path = root / f["path"] if "path" in f else None
+            if path and not path.is_file():
                 yield f"{key(s)}: missing file {f['path']}"
-            elif digest(path) != f["sha256"]:
+            elif path and digest(path) != f["sha256"]:
                 yield line_endings_changed(key(s), f["path"]) if only_line_endings(path, f["sha256"]) else f"{key(s)}: {f['path']} does not match the recorded revision"
             yield from (f"{key(s)}: missing file {c}" for c in copies(f) if not (root / c).is_file())
 

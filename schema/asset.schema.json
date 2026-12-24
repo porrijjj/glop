@@ -50,7 +50,10 @@
             "description": "Files the maker is still changing. Shown as they change, and never part of a revision.",
             "type": "array", "minItems": 1, "uniqueItems": true, "items": {"if": {"type": "string"}, "then": {"$ref": "#/$defs/path"}, "else": {"$ref": "files.schema.json#/$defs/named"}}
           },
-          "files": {"description": "The main file, or several in a stage that holds several.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/file"}},
+          "files": {
+            "description": "The main file, or several in a stage that holds several. Links to other websites too, in a stage whose area allows them.",
+            "type": "array", "minItems": 1, "items": {"if": {"required": ["link"]}, "then": {"$ref": "files.schema.json#/$defs/link"}, "else": {"$ref": "#/$defs/file"}}
+          },
           "attachments": {
             "description": "Other files that belong with the main one, such as its working source file. Part of the revision, and only beside files.",
             "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/file"}
@@ -100,7 +103,10 @@
             "type": "object", "additionalProperties": false, "required": ["validation", "outcome", "finding"],
             "properties": {
               "validation": {"$ref": "#/$defs/id"},
-              "file": {"description": "The file or attachment of this step it is about. Omit when it covers the entire step.", "$ref": "#/$defs/path"},
+              "file": {
+                "description": "The file, attachment or link of this step it is about, with the path or address it is listed under. Omit when it covers the entire step.",
+                "if": {"pattern": "^https?://"}, "then": {"$ref": "files.schema.json#/$defs/address"}, "else": {"$ref": "#/$defs/path"}
+              },
               "where": {"description": "Tells apart several results from the same validation.", "$ref": "#/$defs/text"},
               "outcome": {"enum": ["pass", "fail", "open"]},
               "finding": {"$ref": "#/$defs/text"},

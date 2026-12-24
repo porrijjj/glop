@@ -54,7 +54,7 @@ def fork(area, asset_file, stage, folder, name=None):
         out = Path(tmp) / "asset"
         out.mkdir()
         for s in new["steps"]:
-            for path in dict.fromkeys(p for f in recorded(s) for p in [f["path"], *copies(f)]):
+            for path in dict.fromkeys(p for f in recorded(s) for p in [*([f["path"]] if "path" in f else []), *copies(f)]):
                 (out / path).parent.mkdir(parents=True, exist_ok=True)
                 copy2(source / path, out / path)
         status(area, new, out)  # in case one was edited while it was being copied

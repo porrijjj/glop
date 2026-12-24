@@ -210,12 +210,12 @@ function plain(found, at) {
 /* Comments no file is left for: their step is gone, or it lists nothing any more. */
 const unplaced = (link, record) => {
   const d = glop.staged(record);
-  return d && glop.loose(glop.remarks(link, record, c => { const s = named(d.steps, c.step); return !s || !files(s).length && !s.attachments.some(f => f.listed === c.file.path); }), 'unplaced:' + link);
+  return d && glop.loose(glop.remarks(link, record, c => { const s = named(d.steps, c.step); return !s || !files(s).some(here) && !s.attachments.some(f => f.listed === c.file.path); }), 'unplaced:' + link);
 };
 
 /* ---------- an open asset ---------- */
 
-const there = m => m.kind !== 'missing', files = s => [...s.live.map(m => ({ ...m, live: true })), ...s.files], fileId = m => (m.live ? 'live:' : '') + m.listed;
+const there = m => m.kind !== 'missing', here = m => !m.link, files = s => [...s.live.map(m => ({ ...m, live: true })), ...s.files], fileId = m => (m.live ? 'live:' : '') + m.listed;
 const named = (list, x) => list.find(y => y.id === x), and = all => all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all.join('');
 /* A step in words. `from` is the step that speaks of it, and what both share is left out. */
 const stepName = (d, s, from) => {
@@ -245,7 +245,7 @@ function asset(found, at) {
   const rows = [
     d.stages.length ? glop.tabs(`${over ? 'over:' : ''}${link}/stages`, 'Details and stages', [{ name: 'Details', tone: 'none', href: to({ sub: 'details' }), on: details && 'page' }, ...glop.stages(collection, record).map(g => ({ name: g.name, tone: g.tone, href: g.started ? to({ step: g.id, sub: null }) : null, on: !details && g.id === stage?.id && 'step', title: g.says }))]) : null,
     details ? null : glop.tabs(`${over ? 'over:' : ''}${link}/pages`, 'Subtabs', pages.map(p => ({ name: p, href: to({ sub: p === 'Main' ? null : p.toLowerCase() }), on: p === page && 'page' })), main?.tools)];
-  const body = details ? plain(found, { over, to, beside }) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => work(s).tile), `parts:${link}`, stands(collection)) : validated(d, link, [whole, ...parts].map(step => ({ step, ctx: own(step), file: work(step).file })));
+  const body = details ? plain(found, { over, to, beside }) : main ? main.body : page === 'Parts' ? glop.shelf(parts.map(s => ({ ...work(s).tile, part: true })), `parts:${link}`, stands(collection)) : validated(d, link, [whole, ...parts].map(step => ({ step, ctx: own(step), file: work(step).file })));
   return { rows, body, page: details ? 'sections' : main?.fills ? 'fills' : 'reads', at: `/${stage?.id}/${page}` };
 }
 
@@ -290,8 +290,8 @@ glop.draws('part', (_, id) => { const own = held().all.get(id); return own && sh
 function shownAt({ name, collection, record, link }, step, place) {
   const d = record.detail, all = files(step), first = all.find(there) || all[0], key = `${link}:${step.id}`, part = step.part && named(d.parts, step.part), several = named(d.stages, step.stage).holds === 'several', holds = [...all, ...step.attachments];
   const others = family(collection, record).filter(r => r !== record).map(r => [r, named(r.detail.steps, step.id)]).filter(([, s]) => s);
-  /* A comment about a file the step no longer lists stays with the first one, so it is never lost. */
-  const notes = m => glop.remarks(link, record, c => c.step === step.id && (c.file.path === m.listed || m === first && !holds.some(f => f.listed === c.file.path)), step);
+  /* A comment about a file the step no longer lists stays with the first one, so it is never lost. A link has no comments, since what is behind it can change at any time. */
+  const own = all.filter(here), home = own.find(there) || own[0], notes = m => here(m) ? glop.remarks(link, record, c => c.step === step.id && (c.file.path === m.listed || m === home && !holds.some(f => f.listed === c.file.path)), step) : null;
   const viewer = (m, how = {}) => {
     const view = `${key}:${fileId(m)}`, beside = step.attachments.includes(m), alike = others.map(([r, s]) => [r, beside ? s.attachments : files(s)]).map(([r, own]) => [r, own.find(f => f.listed === m.listed && f.kind === m.kind) || !beside && own.find(f => f.kind === m.kind)]).filter(([, f]) => f && there(f)), against = alike.find(([r]) => r.id === glop.memory(view).against);
     const tools = [how.tools, alike.length ? glop.choose({ id: `against:${place}:${view}`, label: 'Compare with', options: alike.map(([r]) => ({ id: r.id, name: r.name })), picked: against?.[0].id, set: id => glop.remember(view, { against: id }), end: against && { name: 'Stop comparing', run: () => glop.remember(view, { against: null }) } }) : null];
@@ -304,7 +304,7 @@ function shownAt({ name, collection, record, link }, step, place) {
   /* The maker's own file and the one handed in are the same thing at two moments, so you see one and can switch. */
   const two = !several && step.live.length && step.files.length, which = two && glop.memory(key).which, one = several ? null : which ? all.find(m => !m.live === (which === 'Handed in')) : first;
   const choice = (m, turn) => two && all.includes(m) ? glop.either('File', ['Working', 'Handed in'], m.live ? 'Working' : 'Handed in', to => turn(all.find(f => !f.live === (to === 'Handed in')), to)) : null;
-  const talked = m => notes(m).rows.filter(c => !c.resolved).length, stood = stands(collection);
+  const talked = m => notes(m)?.rows.filter(c => !c.resolved).length || 0, stood = stands(collection);
   const shelf = () => [glop.shelf(all.map(m => ({ ...m, id: fileId(m), comments: talked(m), to: fileAt(link, step, m) })), key, stood), beneath];
   const beside = part && (now => glop.status(now.name, now.tone))(named(stood, step.status)), title = part?.name;
   const p = one && !part ? viewer(one, { tools: choice(one, (_, to) => glop.remember(key, { which: to })) }) : null;
