@@ -152,7 +152,7 @@ button.fold, button.fold:hover:enabled { background: none; } .fold { flex: none;
 .glance { position: fixed; inset: auto; margin: 0; width: min(320px, calc(100vw - 16px)); padding: 0; border: 0; background: none; color: inherit; overflow: visible; pointer-events: none; } .glance > .card { box-shadow: 0 5px 24px #16263724; }
 /* What a user is working on. */
 .works { display: grid; gap: 5px; font-size: 12px; } .works ul { display: grid; gap: 5px; } .works li { display: flex; align-items: baseline; white-space: pre; } .works .fact { min-width: 0; }
-a.fact { color: inherit; text-decoration: none; } a.fact:hover { text-decoration: underline; }
+:is(a.fact, .project a) { color: inherit; text-decoration: none; } :is(a.fact, .project a):hover { text-decoration: underline; }
 
 /* The small picture of a record at the start of its row, in the list and in the table. All of a sound's is the button that plays it. */
 .tiny { flex: none; display: grid; place-items: center; width: 36px; height: 28px; color: var(--soft); } .tiny > .face { --size: 24px; } .tiny > .face > svg { margin: 0; } .tiny > .sign { display: grid; } .tiny > .thumb { position: relative; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 4px; color: var(--soft); } .tiny .thumb > * { object-fit: cover; } .tiny .thumb :is(.badge, span:not(.icon)) { display: none; } .tiny .thumb .absent > :not(.icon) { display: none; } .tiny .thumb .absent .icon { margin: 0; } .tiny .thumb > * { pointer-events: none; } .tiny .play { pointer-events: auto; }

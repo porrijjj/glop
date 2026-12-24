@@ -9,12 +9,18 @@ glop.frame = () => {
   const own = glop.feeds.project, pages = glop.pages(), place = glop.place();
   const page = pages.find(p => p.id === place.page) || pages[0], tab = page?.tabs.find(t => t.id === place.tab) || page?.tabs[0];
   glop.here = `${page?.id}/${tab?.id}`;
+  /* The project's name leads to Overview, or to the first page without one, at the address it had when you left it. */
+  const home = pages.find(p => p.id === 'overview') || pages[0], left = `home:${home?.id}`;
+  if (home && page === home) {
+    const at = glop.address({ ...place, page: page.id, tab: tab?.id, over: [] });
+    if (glop.memory(left).at !== at) glop.remember(left, { at }, true);
+  }
   document.title = [own?.name, page?.name].filter(Boolean).join(', ') || 'Dashboard';
   const notices = [...glop.trouble, ...Object.values(glop.feeds).flatMap(f => f.notices || [])], unsent = glop.unsent(), count = unsent.reduce((n, [, r]) => n + r.length, 0);
   const shut = e => { e.currentTarget.closest('details').open = false; };
   return [
     el('header', { class: 'top' },
-      el('span', { class: 'project' }, own?.name),
+      el('span', { class: 'project' }, home ? el('a', { href: glop.memory(left).at || glop.address({ page: home.id }) }, own?.name) : own?.name),
       pages.length > 1 ? el('details', { class: 'menu', key: 'menu' }, el('summary', {}, icon(page.icon || 'grid'), page.name, icon('down')),
         el('nav', { 'aria-label': 'Pages' }, pages.map(p => el('a', { href: glop.address({ page: p.id }), 'aria-current': p === page ? 'page' : null, onclick: shut }, icon(p.icon || 'grid'), p.name))))
         : page ? el('span', { class: 'only' }, icon(page.icon || 'grid'), page.name) : null,

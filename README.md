@@ -204,7 +204,7 @@ There is nothing to set up. Each skill only knows itself, and `PROJECT/dashboard
 
 ### Arrange it
 
-With no setup, the Overview page comes first, with every asset and task of the project together. Then each skill brings a page, and the Tasks page has a board with every task that is not done, those that are, and their activity. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
+With no setup, the Overview page comes first, with every asset and task of the project together. The project's name at the top left always leads back to it, or to the first page if your own layout has no Overview. Then each skill brings a page, and the Tasks page has a board with every task that is not done, those that are, and their activity. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
 
 ~~~json
 {"format": 1, "name": "My game", "pages": [
