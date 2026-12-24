@@ -111,14 +111,17 @@ def shrunk(data):
                 return *size, None
             im.draft("RGB", (THUMBNAIL * 2,) * 2)  # a JPEG can be opened at a fraction of its size
             im = ImageOps.exif_transpose(im)
-            if im.mode[0] in "IF":  # more shades than a thumbnail can hold
-                return *size, None
+            if im.mode.startswith("I;16"):  # two bytes for each shade, and Pillow cuts off what is over one instead of scaling it
+                clear = im.info.get("transparency")
+                im = im.point(lambda shade: shade / 257).convert("L")
+                if clear is not None:
+                    im.info["transparency"] = clear // 257
             im = im.convert("RGBA" if im.has_transparency_data else "RGB")
             im.thumbnail((THUMBNAIL, THUMBNAIL))
             out = BytesIO()
             im.save(out, "WEBP", quality=88, icc_profile=icc)
             return *size, out.getvalue()
-    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+    except Exception:  # a damaged file can fail anywhere in Pillow, and then the page shows the file itself
         return None, None, None
 
 
