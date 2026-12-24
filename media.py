@@ -158,12 +158,15 @@ class Shelf:
         return f"{id}/{path.relative_to(self.homes[id]).as_posix()}"
 
     def address(self, path):
-        """What opens the file itself, starting from the page. Without a folder both are in, that would be its full path, so there is none."""
-        try:
-            shared = Path(os.path.commonpath([self.project, path]))
-        except ValueError:  # another drive
-            return {}
-        return {"path": quote(Path(os.path.relpath(path, self.project)).as_posix())} if shared != Path(shared.anchor) else {}
+        """What opens the file itself, starting from the page. Outside the project, and without a folder both are in, that would be its full path, so there is none."""
+        if not path.is_relative_to(self.project):
+            try:
+                shared = Path(os.path.commonpath([self.project, path]))
+            except ValueError:  # another drive
+                return {}
+            if shared == Path(shared.anchor):
+                return {}
+        return {"path": quote(Path(os.path.relpath(path, self.project)).as_posix())}
 
     def show(self, folder, f):
         """What a page needs to show a file, or a link to another website, that something in `folder` lists: a path, or an object with a path or link and a name.
