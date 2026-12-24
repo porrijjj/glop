@@ -6,10 +6,10 @@ const { el, icon } = glop;
 
 /* ---------- shared pieces ---------- */
 
-/* Another site is asked for something only once the page itself has loaded, so a slow one never holds it up. Until then its place shows the icon of its kind. */
+/* Another site is asked for something only once the page itself has loaded, so a slow one never holds it up. Until then its place is there without it. */
 let loaded = document.readyState === 'complete';
 if (!loaded) addEventListener('load', () => { loaded = true; glop.draw(); }, { once: true });
-const still = (key, props, state, make) => loaded || ![state.m, ...state.all || []].some(m => m?.link) ? glop.still(key, props, state, make) : el('div', props, glop.loading(signOf(state.m || state.all[0]), true).node);
+const still = (key, props, state, make) => loaded || ![state.m, ...state.all || []].some(m => m?.link) ? glop.still(key, props, state, make) : el('div', props, glop.loading(null, { small: true }).node);
 
 let playing = null; // one thing plays at a time, so starting one stops the last
 const claim = player => { if (playing && playing !== player) playing.halt(); playing = player; };
@@ -77,33 +77,56 @@ const absent = (m, why) => { const [sign, says] = ABSENT[why]; return el('div', 
 const pages = new Set(), seenAs = m => pages.has(m.src) ? { ...m, kind: 'web-page' } : m;
 /* The icon of each kind of file, which stands in its place until it is there. */
 const SIGNS = { image: 'image', gif: 'image', video: 'play', sound: 'sound', '3d': 'shapes', text: 'details', 'web-video': 'play', 'web-page': 'globe' }, signOf = m => SIGNS[m.kind] || 'file';
-/* Shows in `node` that its file is loading: the icon of its kind, or its thumbnail if there is one, and what `glop.loading` adds once that takes a moment. Something that is there already stays in sight until the new save is. A `small` one is a thumbnail itself. */
+/* A canvas with what `from` shows now, at most `most` pixels wide. */
+const copied = (from, w = from.width, h = from.height, most = w) => { const c = el('canvas'), by = Math.min(1, most / w); c.width = w * by; c.height = h * by; if (c.width && c.height) c.getContext('2d').drawImage(from, 0, 0, c.width, c.height); return c; };
+const frame = v => v.readyState > 1 ? copied(v, v.videoWidth, v.videoHeight) : null;
+/* The first picture of a video, kept so it is there at once the next time. */
+const starts = m => 'starts:' + m.src, begins = (v, m) => { if (glop.shown.get(starts(m)) || v.currentTime > .2) return; const c = copied(v, v.videoWidth, v.videoHeight, 1024); glop.shown.set(starts(m), c, c.width * c.height * 4); };
+/* Shows in `node` that its file is loading. Until it is there you see `picture`, or what looks the same in the same place: the thumbnail of a picture or the start of a video. A model has nothing like that, since its thumbnail shows it from elsewhere and in its own materials.
+   Something that is there already stays in sight until the new save is. A `small` one is a thumbnail itself. */
 const waiting = (node, now, small) => {
   let own, been = false;
   return {
-    on() {
+    on(picture) {
       if (own) return;
-      const m = now(), mine = own = glop.loading(been || m.kind === 'sound' || leaves(m) ? null : signOf(m), small);  // the others show something of their own already
-      own.node.classList.toggle('again', been); node.append(own.node);
-      if (been || small || !['image', 'gif', '3d'].includes(m.kind) || m.link) return;
-      Promise.resolve(glop.thumbnail(m, { kept: true })).then(t => { if (t && t.src !== m.src && mine === own) own.show(t.src, m.w, m.h); });
+      const m = now(), start = picture || m.kind === 'video' && glop.shown.get(starts(m)), sound = m.kind === 'sound';
+      const mine = own = glop.loading(been || sound || leaves(m) ? null : signOf(m), { small, clear: sound || been && !start });  // a sound shows its wave and a link its address already
+      node.append(own.node);
+      const show = (image, late) => { if (m.w) image.style.cssText = `max-width:${m.w}px;max-height:${m.h}px`; if (mine === own) own.show(image, late); };
+      if (start) return show(copied(start));
+      if (been || small || !m.thumbnail) return;
+      const { src } = glop.thumbnail(m), image = photo({ src }, { alt: '' }); if (glop.shown.get(src)) show(image); else image.onload = () => show(image, true);
     },
     to(share) { own?.to(share); },
-    off(there) { own?.end(); own = null; been ||= there; },
+    off(there) { own?.end(!there); own = null; been ||= there; },
   };
 };
 /* Says in `node` how its file is: null while it loads, false once it is there, and true when it is damaged or another site does not answer. That takes the place of everything else until it is repaired. `now` gives the file as it is by then. */
 const careful = (node, now, small) => {
   const wait = waiting(node, now, small); let note;
-  return bad => {
-    if (bad == null) return note || wait.on();
+  return (bad, picture) => {
+    if (bad == null) return note || wait.on(picture);
     note?.remove(); note = null; wait.off(!bad); if (!bad) return;
     const m = now(), page = m.link && m.kind !== 'web-video' && navigator.onLine;  // a video's own page is known, and with no connection nothing loads
     if (page) { pages.add(m.src); return glop.draw(); }
     node.append(note = absent(m, m.link ? 'unavailable' : 'damaged'));
   };
 };
-const watched = (img, node, now, small) => { const broken = careful(node, now, small); broken(null); img.loads = src => { img.src = src; broken(null); }; img.addEventListener('error', () => broken(true)); img.addEventListener('load', () => broken(img.naturalWidth === now().blank)); return img; };
+/* Gives `img` its picture with `img.loads(src)`, and `there` is told each time. A picture is loaded out of sight first, so what was there stays until then, and one this page has shown before is back at once. */
+const watched = (img, node, now, { small, there } = {}) => {
+  const broken = careful(node, now, small); let wants, next = null;
+  const done = () => { if (next) return; there?.(); broken(img.naturalWidth === now().blank); }, leave = () => { if (next) { next.onload = next.onerror = null; letGo(next); } next = null; };
+  img.onload = done; img.decoding = 'sync';
+  img.loads = src => {
+    if (src === wants) return;
+    wants = src; leave(); const own = next = glop.shown.get(src) || photo({ src });
+    const put = () => { next = null; if (own.naturalWidth) glop.shown.set(src, own, own.naturalWidth * own.naturalHeight); img.src = src; if (img.complete) done(); };
+    if (own.complete && own.naturalWidth) return put();
+    own.onload = put; own.onerror = () => { next = null; broken(true); }; broken(null);
+  };
+  img.ends = () => { leave(); img.onload = null; letGo(img); };
+  return broken;
+};
 /* Another site never learns which page asks for its picture. */
 const photo = (m, props) => el('img', { referrerpolicy: 'no-referrer', src: m.src, ...props });
 const begin = media => media.play().catch(() => {});  // it says so itself when it cannot play
@@ -301,9 +324,10 @@ const finished = async r => {
   while (mark && !gl.isContextLost() && gl.getSyncParameter(mark, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise(done => setTimeout(done, 4));
   gl.deleteSync(mark);
 };
-/* All it takes to draw a model full size is slow to make and slow to give back: the page stands still until the browser is done with it. So a model that rests leaves it to the next one that wakes. */
-const spare = [];
-function borrow(T) {
+/* All it takes to draw a model full size is slow to make and slow to give back: the page stands still until the browser is done with it. So a model that rests leaves it to the next one that wakes, which waits for it while the last picture is still being copied. */
+const spare = [], returning = new Set();
+async function borrow(T) {
+  if (!spare.length && returning.size) await Promise.race(returning);
   for (let set; set = spare.pop();) if (!set.renderer.getContext().isContextLost()) return set;
   const canvas = el('canvas', { tabindex: 0 }), renderer = painter(T, canvas);
   return { canvas, renderer, made: {}, ...studio(T, renderer) };
@@ -379,8 +403,9 @@ document.addEventListener('fullscreenchange', () => glop.draw());
 /* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned, given another size or asked to go to a moment. It says how much room to leave at the bottom, and what has to show. */
 function stage(state, hears) {
   const node = el('div', { class: 'stage' }), says = () => `${state.m.name}, 3D model. Drag to turn${wheeling(node)}`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), wait = waiting(node, () => state.m);
+  let pictured = null;  // the model whose picture is on show, drawn live or not
   let canvas = sheet(), T, left, due = [], testing, renderer, controls, camera, set, now, shown, mixer, action, resting = true, need = true, ball, focus, told = 0, look = USUAL, quiet = false, gone = () => false, out = '', before = null, drawing = null;
-  node.append(canvas, layer); wait.on();
+  node.append(canvas, layer);
   const hush = run => { quiet = true; run(); controls.update(); quiet = false; };
   const dress = (set, { model }) => model.traverse(o => { if (o.isMesh) o.material = surfaced(set, look.surface, T, o); });
   const paint = () => {
@@ -395,18 +420,20 @@ function stage(state, hears) {
   const leave = () => { told++; left?.abort(); };
   async function show(m) {
     leave(); const turn = told, { signal } = left = new AbortController(); let next;
-    wait.on();
+    if (m.sha256 !== pictured) wait.on();
     try {
       next = await glop.turn({ far: () => glop.far(node), first: true, signal }, () => scene(m, signal, share => { if (turn === told && heavy(m)) wait.to(share); }));
-      T = next.T; const own = borrow(T), at = camera || new T.PerspectiveCamera(32, 1.5);
+      T = next.T; const own = await borrow(T), at = camera || new T.PerspectiveCamera(32, 1.5);
       dress(own, next); await Promise.all([own.renderer.compileAsync(next.model, at, own.s), own.renderer.compileAsync(own.s, at)]);  // a page that draws before its shaders are built stands still until they are
       if (turn !== told) { giveBack(own); return throwAway(next.model); }
       hears.broken(me, false);  // first, so it is in the page and has a size
       const first = !ball;
       before = put(); now = next; shown = m.sha256; mixer = new T.AnimationMixer(now.model); action = null;
       open(own, at); hears.ready(first); me.update(state);
+      await hears.together(me); if (turn !== told) return;
       draw(); await finished(own.renderer); if (turn !== told) return;
-      swap(own.canvas); before(); before = null; wait.off(true); loop(renderer);
+      swap(own.canvas); pictured = shown; before(); before = null; wait.off(true); loop(renderer);
+      glop.shown.set(hears.id(me), { clips: me.clips(), long: me.long() }, 0); const as = how(me.clips()); if (!glop.shown.get(as)) keep(as, copied(canvas));
     } catch (e) { if (turn === told) { console.error(e); wait.off(); hears.broken(me, true); } }
   }
   /* A canvas can't go from a drawing to a picture or back, so another takes its place. It keeps the focus. */
@@ -423,13 +450,17 @@ function stage(state, hears) {
     set.s.add(now.model); paint(); size.observe(node); fit();
     if (from) { face(from); settle(); } else me.frame();
   }
-  /* What was drawn stays as a picture until it wakes. */
-  function close() {
+  /* What a kept picture has to be alike in: its size, and how and from where the model was drawn. */
+  const how = clips => { const ratio = Math.min(2, devicePixelRatio); return [hears.id(me), canvas === set?.canvas ? canvas.width : Math.floor(node.clientWidth * ratio), canvas === set?.canvas ? canvas.height : Math.floor(node.clientHeight * ratio), look.surface, look.light, look.grid, hears.from(clips)].join(); };
+  const keep = (as, picture) => glop.shown.set(as, picture, picture.width * picture.height * 4);
+  /* What was drawn stays as a picture until it wakes, also for the next time this model is opened. */
+  function close(gone) {
     if (!renderer) return;
-    if (set.canvas !== canvas) return put()();  // it never came into the page
+    if (set.canvas !== canvas || gone && glop.shown.get(how(me.clips()))) return put()();  // it never came into the page, or its picture is kept already
     const own = renderer, last = sheet(); last.width = canvas.width; last.height = canvas.height;
+    const as = how(me.clips());
     own.render(set.s, camera); swap(last); const back = put();
-    finished(own).then(() => { last.getContext('2d').drawImage(own.domElement, 0, 0); back(); });
+    const all = finished(own).then(() => { last.getContext('2d').drawImage(own.domElement, 0, 0); back(); keep(as, last); returning.delete(all); }); returning.add(all);
   }
   /* Stops drawing. What it returns leaves everything to the next one and gives the model back, which is loaded again when it is needed. */
   function put() {
@@ -521,9 +552,15 @@ function stage(state, hears) {
       }
       camera.updateMatrixWorld(); pins();  // the model itself is only drawn again when it looks different
     },
+    /* The picture kept of this model, if it looks just as the model will. Otherwise it is loading. */
+    recall() {
+      const had = glop.shown.get(hears.id(me)); if (had) hears.had(had);
+      const same = had && glop.shown.get(how(had.clips)), next = sheet(); if (same) { next.width = same.width; next.height = same.height; next.getContext('2d').drawImage(same, 0, 0); }
+      swap(next); pictured = same ? state.m.sha256 : null; if (same) wait.off(true); else wait.on();
+    },
     wake() { if (!resting) return; resting = false; show(state.m); },
     rest() { resting = true; leave(); close(); },
-    end() { resting = true; leave(); put()(); },
+    end() { resting = true; leave(); close(true); },
   };
   return me;
 }
@@ -541,7 +578,8 @@ function viewer(node, state) {
   let running = false, at = 0, clock, frame;
   let clip, clips = [];
   const choice = el('span', { hidden: true }), id = `clips:${++viewers}`, playback = footer(t => { pause(); seek(t); }, () => running ? pause() : start(), choice); playback.node.hidden = true;
-  const long = () => Math.max(...stages.map(s => s.long()));
+  let known = 0;
+  const long = () => Math.max(...stages.map(s => s.long())) || known;
   const seek = t => { at = t; stages.forEach(s => s.seek(t)); playback.time(t, long()); };
   const hold = () => cancelAnimationFrame(frame), run = () => { hold(); clock = performance.now(); frame = requestAnimationFrame(tick); };
   const pause = () => { running = false; hold(); playback.face(false); };
@@ -562,8 +600,16 @@ function viewer(node, state) {
   /* Two models can show one object only when both have it, and nobody can say that of two without a name. */
   const shared = () => { const all = stages.map(s => s.objects()); return all.some(a => a.length > 1) ? all[0].filter(o => all.length < 2 || o.given && all[1].some(x => x.name === o.name)).map(o => o.name) : []; };
   const dress = () => { const look = state.bare ? { ...USUAL, surface: 'Materials' } : display(), gone = hiding(state.objects, shared()); stages.forEach(s => { s.dress(look); s.hide(gone); }); };
+  const where = () => { const v = !untouched && stages[0].view(); return back || { clip, at, view: v ? { position: v.position.clone(), target: v.target.clone() } : null }; };
+  /* Two models are only shown once both are there and fitted into one view, or the first would change its size. */
+  const met = new Set(), both = Promise.withResolvers(), together = s => { met.add(s); if (met.size === stages.length) both.resolve(); return both.promise; };
   const stages = each(state).map((s, i) => stage(s, {
-    turned, moved, seen, sized, broken: (s, bad) => broken[stages.indexOf(s)](bad),
+    turned, moved, seen, sized, where, together, broken: (s, bad) => { broken[stages.indexOf(s)](bad); if (bad) together(s); },
+    id: s => ['model', !!state.bare, ...each(state).map(x => x.m.sha256), stages.indexOf(s)].join(),
+    /* From where it is seen and at which moment. Most are seen as they open. */
+    from(clips = []) { const own = where(), { off = [], solo } = state.objects || {}; return JSON.stringify([off, solo || null, own.view || own.at || (own.clip ?? clips[0]) !== clips[0] ? [own.clip, own.at, own.view] : null]); },
+    /* What plays a movement takes room, so it is there from the start too. */
+    had(own) { if (state.bare || !own.clips.length) return; playback.node.hidden = false; known = own.long; clips = own.clips; choice.hidden = clips.length < 2; choose(back?.clip ?? clips[0]); seek(back?.at || 0); },
     ready(first) {
       clips = [...new Set(stages.flatMap(s => s.clips()))];
       const was = { clip, at, running };  // a new save of the same model carries on where it was
@@ -588,10 +634,9 @@ function viewer(node, state) {
     stages.forEach(s => near ? s.wake() : s.rest());
     if (!near) hold();  // once it is loaded again, a movement goes on from where it was
   });
-  eye.observe(node); if (!state.bare) dressed.add(dress); dress();
+  eye.observe(node); if (!state.bare) dressed.add(dress); dress(); stages.forEach(s => s.recall());
   pair?.name(state.names, state.named);
-  const where = () => { const v = !untouched && stages[0].view(); return back || { clip, at, view: v ? { position: v.position.clone(), target: v.target.clone() } : null }; };
-  return { reset, where, resume(at) { back = at; }, update(s) { state = { ...s, bare: state.bare, key: state.key }; each(s).forEach((x, i) => stages[i].update(x)); dress(); mark(); pair?.name(s.names, s.named); }, end() { hold(); dressed.delete(dress); learned.delete(state.key); eye.unobserve(node); coming.delete(node); stages.forEach(s => s.end()); } };
+  return { reset, where, resume(at) { back = at; stages.forEach(s => s.recall()); }, update(s) { state = { ...s, bare: state.bare, key: state.key }; each(s).forEach((x, i) => stages[i].update(x)); dress(); mark(); pair?.name(s.names, s.named); }, end() { hold(); dressed.delete(dress); learned.delete(state.key); eye.unobserve(node); coming.delete(node); stages.forEach(s => s.end()); } };
 }
 
 /* ---------- sound and video ---------- */
@@ -616,14 +661,14 @@ function player(node, state, media, { extra, small } = {}) {
   media.onseeked = tick;
   /* Some recorders leave the length out. Jumping past the end makes the browser work it out. */
   media.onloadedmetadata = () => { if (small) broken(false); if (media.duration === Infinity) { const t = media.currentTime; media.ondurationchange = () => { if (Number.isFinite(media.duration)) { media.ondurationchange = null; media.currentTime = t; } }; media.currentTime = 1e7; } tick(); if (!small && !sound) measured(state.m, { w: media.videoWidth, h: media.videoHeight }); };
-  media.onloadeddata = () => broken(false); media.onerror = () => broken(true);
+  media.onloadeddata = () => { if (!sound) begins(media, state.m); broken(false); }; media.onerror = () => broken(true);
   node.append(...extra ? [extra.node] : [], ...wave ? [el('div', { class: 'voice' }, wave.node, ...small ? [button, clock] : [])] : [], ...below ? [below.node] : []);
   const broken = careful(node, () => state.m); if (!small) broken(null);
   again = () => extra?.update(state);
   const update = s => {
     if (s.m.src !== state.m.src) {
-      const t = media.currentTime, on = !media.paused; if (small) broken(false);
-      if (small && !on && !s.m.link) { media.removeAttribute('src'); media.load(); } else { media.src = s.m.src; media.currentTime = t; if (!small) { state = s; broken(null); } }
+      const t = media.currentTime, on = !media.paused, was = sound ? null : frame(media); if (small) broken(false);
+      if (small && !on && !s.m.link) { media.removeAttribute('src'); media.load(); } else { media.src = s.m.src; media.currentTime = t; if (!small) { state = s; broken(null, was); } }
       wave?.wave(peaks(s.m)); if (on) begin(media);
     }
     state = s; bar.update(s); extra?.update(s); if (extra) media.setAttribute('aria-label', s.m.name); face();
@@ -644,13 +689,13 @@ function player(node, state, media, { extra, small } = {}) {
 
 const FULL = {
   image: (node, state) => {
-    const img = photo(state.m, { draggable: 'false' }), p = picture(img), scene = el('div', { class: 'scene' }), seen = lens(scene, [p.node], state.key);
-    const update = s => { const was = state.m.src; state = s; if (s.m.src !== was) img.loads(s.m.src); img.alt = zooms(s.m.name, node); p.update(s); seen.update(s); };
-    img.addEventListener('load', () => { seen.load(img.naturalWidth, img.naturalHeight); measured(state.m, { w: img.naturalWidth, h: img.naturalHeight }); });
-    scene.append(...seen.frames); node.append(scene); if (state.m.w) seen.load(state.m.w, state.m.h); watched(img, node, () => state.m); update(state);  // its size is known, so nothing moves once it is there
-    return { ...seen, update, end() { seen.end(); letGo(img); } };
+    const img = photo({}, { draggable: 'false' }), p = picture(img), scene = el('div', { class: 'scene' }), seen = lens(scene, [p.node], state.key);
+    const update = s => { state = s; img.loads(s.m.src); img.alt = zooms(s.m.name, node); p.update(s); seen.update(s); };
+    scene.append(...seen.frames); node.append(scene); if (state.m.w) seen.load(state.m.w, state.m.h); watched(img, node, () => state.m, { there() { seen.load(img.naturalWidth, img.naturalHeight); measured(state.m, { w: img.naturalWidth, h: img.naturalHeight }); } }); update(state);  // its size is known, so nothing moves once it is there
+    return { ...seen, update, end() { seen.end(); img.ends(); } };
   },
-  video: (node, state) => { const v = el('video', { src: state.m.src, playsinline: true, preload: 'auto', 'aria-label': state.m.name }); v.onclick = () => v.paused ? begin(v) : v.pause(); return player(node, state, v, { extra: picture(v, () => v.currentTime) }); },
+  video: (node, state) => { const v = el('video', { src: state.m.src, playsinline: true, preload: 'auto', 'aria-label': state.m.name }); v.onclick = () => v.paused ? begin(v) : v.pause(); const seen = picture(v, () => v.currentTime), size = m => { if (m.w) { seen.node.style.setProperty('--w', m.w); seen.node.style.setProperty('--h', m.h); } }; size(state.m);
+    return player(node, state, v, { extra: { ...seen, update(s) { size(s.m); seen.update(s); } } }); },
   sound: (node, state) => { const a = el('audio', { src: state.m.src, preload: 'auto' }); node.append(a); return player(node, state, a); },
   '3d': viewer,
 };
@@ -782,11 +827,10 @@ function twin(panes, key) {
 function matched(node, { all, names, named, key }) {
   const images = all.map(() => photo({}, { draggable: 'false' })), scene = el('div', { class: 'scene' }), seen = lens(scene, images.map(img => el('div', { class: 'picture' }, img)), key), panes = seen.frames.map(f => el('div', { class: 'pane' }, f)), pair = twin(panes, key);
   const load = () => { const [w, h] = all.map((m, i) => m.w ? [m.w, m.h] : [images[i].naturalWidth, images[i].naturalHeight]).reduce((a, b) => b[0] * b[1] > a[0] * a[1] ? b : a); if (w) seen.load(w, h); };
-  images.forEach((img, i) => img.addEventListener('load', () => { load(); measured(all[i], { w: img.naturalWidth, h: img.naturalHeight }); }));
-  const update = s => { all = s.all; all.forEach((m, i) => { images[i].alt = zooms(m.name, node); if (images[i].getAttribute('src') !== m.src) images[i].loads(m.src); }); pair.name(s.names, s.named); };
-  images.forEach((img, i) => watched(img, panes[i], () => all[i])); scene.append(pair.frame); node.append(scene, pair.ends);
+  const update = s => { all = s.all; all.forEach((m, i) => { images[i].alt = zooms(m.name, node); images[i].loads(m.src); }); pair.name(s.names, s.named); };
+  images.forEach((img, i) => watched(img, panes[i], () => all[i], { there() { load(); measured(all[i], { w: img.naturalWidth, h: img.naturalHeight }); } })); scene.append(pair.frame); node.append(scene, pair.ends);
   update({ all, names, named }); load();
-  return { ...seen, update, end() { seen.end(); images.forEach(letGo); } };
+  return { ...seen, update, end() { seen.end(); images.forEach(img => img.ends()); } };
 }
 /* Every comparison has the same frame. Sounds, videos, files of two kinds and one that is gone have only one way: side by side. The files of two versions often share a name, so here each goes by the name of its side. */
 glop.pair = (a, b, names, key = 'compare', how = {}) => {
@@ -813,42 +857,43 @@ const iconless = new Set(), emblem = at => {
 };
 const hover = (node, on, off) => { const over = node.closest('.card, .tile') || node; over.addEventListener('pointerenter', on); over.addEventListener('pointerleave', off); };
 const COVER = {
-  image: (node, { m }) => { const { src } = glop.thumbnail(m), img = photo({ src }, { alt: '', loading: 'lazy' }); node.append(img); watched(img, node, () => m, true); return { update: s => { m = s.m; const { src } = glop.thumbnail(m); if (img.getAttribute('src') !== src) img.loads(src); }, end: () => letGo(img) }; },
+  image: (node, { m }, img = node.appendChild(photo({}, { alt: '' })), there) => {
+    const src = () => glop.thumbnail(m).src, load = () => { if (here) img.loads(src()); }; let here = !!glop.shown.get(src()); watched(img, node, () => m, { small: true, there }); load();
+    const end = glop.near(node, is => { here = is; load(); }); return { update(s) { m = s.m; load(); }, end() { end(); img.ends(); } };
+  },
   /* Anything that moves shows a still first frame, so a wall of cards stays calm, and moves while you point at its card. */
   gif: (node, { m }) => {
-    const c = el('canvas'), img = watched(photo({}), node, () => m, true); let { src } = glop.thumbnail(m);
-    img.onload = () => { c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); };
-    img.src = src; node.append(c, el('span', { class: 'badge' }, 'GIF'));
-    hover(node, () => { const live = photo(m, { alt: '' }); c.replaceWith(live); node._gif = live; }, () => node._gif?.replaceWith(c));
-    return { update: s => { m = s.m; const now = glop.thumbnail(m).src; if (now !== src) img.loads(src = now); }, end: () => letGo(img) };
+    const c = el('canvas'), img = photo({}); let live = null; node.append(c, el('span', { class: 'badge' }, 'GIF'));
+    const own = COVER.image(node, { m }, img, () => { c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); });
+    hover(node, () => { const next = live = photo(m, { alt: '' }); next.onload = () => { if (live === next) c.replaceWith(next); }; }, () => { live?.replaceWith(c); live = null; });
+    return { ...own, update(s) { m = s.m; own.update(s); } };
   },
   video: (node, { m }) => {
     /* It holds its file only while it is near. */
-    const v = el('video', { playsinline: true, loop: true, preload: 'metadata' }), at = () => m.src + '#t=0.1', load = () => { v.src = at(); broken(null); }; v.muted = true; node.append(v, el('span', { class: 'badge' }, icon('play')));
-    const broken = careful(node, () => m, true); broken(null); v.onerror = () => { if (v.getAttribute('src')) broken(true); }; v.onloadeddata = v.onsuspend = () => { if (v.readyState) broken(false); };
+    const v = el('video', { playsinline: true, loop: true, preload: 'metadata' }), at = () => m.src + '#t=0.1', load = () => { const was = frame(v); v.src = at(); broken(null, was); }; v.muted = true; node.append(v, el('span', { class: 'badge' }, icon('play')));
+    const broken = careful(node, () => m, true); broken(null); v.onerror = () => { if (v.getAttribute('src')) broken(true); }; v.onloadeddata = v.onsuspend = () => { if (v.readyState > 1) begins(v, m); if (v.readyState) broken(false); };
     hover(node, () => begin(v), () => v.pause());
-    let here = false; const end = glop.near(node, is => { if (is === here) return; here = is; if (is) load(); else { letGo(v); broken(null); } });
+    let here = false; const end = glop.near(node, is => { if (is === here) return; here = is; if (is) load(); else { const was = frame(v); letGo(v); broken(null, was); } });
     return { update: s => { m = s.m; if (here && v.getAttribute('src') !== at()) load(); }, end() { end(); letGo(v); } };
   },
   sound: (node, state) => { const a = new Audio(); a.preload = 'metadata'; return player(node, state, a, { small: true }); },
   '3d': (node, { m }) => {
-    let stop = null, wait, down, left, here = false, shown; const broken = careful(node, () => m, true), img = el('img', { alt: '', hidden: true }), c = el('canvas', { width: 0, height: 0 }), sign = el('span', { class: 'badge' }, '3D');
+    let stop = null, wait, down, left, here = false, shown; const img = el('img', { alt: '' }), broken = watched(img, node, () => m, { small: true }), c = el('canvas', { width: 0, height: 0 }), sign = el('span', { class: 'badge' }, '3D');
     const draw = async () => {
       left?.abort(); const { signal } = left = new AbortController(), own = m;
       try {
-        const t = await glop.thumbnail(own, { node, signal }); if (signal.aborted) return;
-        img.src = t.src; await img.decode(); if (signal.aborted) return;
-        shown = own.sha256; still(); img.hidden = false; sign.replaceChildren(...t.moves && !heavy(own) ? [icon('play')] : [], '3D'); broken(false);
+        const t = await glop.thumbnail(own, { node, signal }); if (!signal.aborted) put(t);
       } catch (e) { if (!signal.aborted) { broken(true); console.error(e); } }
     };
+    const put = t => { shown = m.sha256; still(); sign.replaceChildren(...t.moves && !heavy(m) ? [icon('play')] : [], '3D'); img.loads(t.src); };
     const still = () => { clearTimeout(wait); stop?.(); stop = null; img.style.visibility = ''; };
     hover(node, () => { clearTimeout(wait); if (!heavy(m)) wait = setTimeout(() => { if (shown === m.sha256) stop ??= act(m, c, () => { if (stop) img.style.visibility = 'hidden'; }); }, 80); }, still);
     /* The picture lies above the card's own link so it can be dragged. A plain click still opens the card, in a new tab if asked. */
     c.onpointerdown = e => { down = [e.clientX, e.clientY]; };
     c.onclick = e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; glop.through(e, c.closest('.card, .tile')?.querySelector('h3 :is(a, button), .open')); };
-    node.append(img, c, sign); broken(null);
+    node.append(img, c, sign); const had = glop.thumbnail(m, { had: true }); if (had) put(had); else broken(null);
     const end = glop.near(node, is => { here = is; if (!is) left?.abort(); else if (shown !== m.sha256) draw(); });
-    return { update: s => { if (s.m.sha256 !== m.sha256) { m = s.m; if (here) draw(); } }, end() { end(); left?.abort(); still(); } };
+    return { update: s => { if (s.m.sha256 !== m.sha256) { m = s.m; if (here) draw(); } }, end() { end(); left?.abort(); still(); img.ends(); } };
   },
 };
 COVER['web-page'] = (node, { m }) => { node.append(...leaving(m)); };
@@ -872,13 +917,13 @@ glop.words = (m, key) => {
 /* The third look of a file, between small on a card and full size: a part of the text. It is as wide as the column at most and never larger than it is, with nothing around it. `says` is what someone wrote about it, and a file of its own only has the name it was given. */
 const INLINE = {
   image: (node, { m }) => {
-    const img = photo(m, { alt: '', width: m.w, height: m.h }), open = el('button', { type: 'button', class: 'look', onclick: () => glop.open(glop.fileLink(m)) }, img); watched(img, node, () => m); node.append(open);
-    const update = s => { m = s.m; open.setAttribute('aria-label', `Open ${m.name}`); if (img.getAttribute('src') !== m.src) img.loads(m.src); }; update({ m });
-    return { update, end: () => letGo(img) };
+    const img = photo({}, { alt: '', width: m.w, height: m.h }), open = el('button', { type: 'button', class: 'look', onclick: () => glop.open(glop.fileLink(m)) }, img); node.append(open); watched(img, node, () => m, { there() { img.width = img.naturalWidth; img.height = img.naturalHeight; } });
+    const update = s => { m = s.m; open.setAttribute('aria-label', `Open ${m.name}`); img.loads(m.src); }; update({ m });
+    return { update, end: () => img.ends() };
   },
   video: (node, { m }) => {
-    const v = el('video', { src: m.src, controls: true, playsinline: true, preload: 'metadata' }), broken = careful(node, () => m), me = { halt: () => v.pause() }; v.onplay = () => claim(me); v.onerror = () => broken(true); v.onloadeddata = v.onsuspend = () => { if (v.readyState) broken(false); }; node.append(v); broken(null);
-    const update = s => { m = s.m; v.setAttribute('aria-label', m.name); if (v.getAttribute('src') !== m.src) { v.src = m.src; broken(null); } }; update({ m });
+    const v = el('video', { src: m.src, controls: true, playsinline: true, preload: 'metadata', width: m.w, height: m.h }), broken = careful(node, () => m), me = { halt: () => v.pause() }; v.onplay = () => claim(me); v.onerror = () => broken(true); v.onloadeddata = v.onsuspend = () => { if (v.readyState > 1) begins(v, m); if (v.readyState) broken(false); }; node.append(v); broken(null);
+    const update = s => { m = s.m; v.setAttribute('aria-label', m.name); if (v.getAttribute('src') !== m.src) { const was = frame(v); v.src = m.src; broken(null, was); } }; update({ m });
     return { update, end() { letGo(v); if (playing === me) playing = null; } };
   },
   sound: COVER.sound,

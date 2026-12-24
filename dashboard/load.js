@@ -2,8 +2,8 @@
    It knows no kinds of file. media.js says how a kind is drawn. */
 glop.extend((add, glop) => {
 'use strict';
-/* All limits on what is kept. `browser` is for the thumbnails of every project together, since pages opened from disk share one store, and `days` is how long one stays there unused. `page` is for unpacked files while this page is open. */
-const LIMITS = { browser: 200 << 20, days: 30, page: 96 << 20 };
+/* All limits on what is kept. `browser` is for the thumbnails of every project together, since pages opened from disk share one store, and `days` is how long one stays there unused. `page` is for unpacked files while this page is open, and `shown` for pictures you have seen on it, so they are back at once. */
+const LIMITS = { browser: 200 << 20, days: 30, page: 96 << 20, shown: 64 << 20 };
 const DRAWN = 1;  // Raise this when thumbnails are drawn differently, so those kept from before are made again.
 
 /* ---------- whose turn it is ---------- */
@@ -74,6 +74,7 @@ const keeper = (limit, drop) => {
   };
 };
 const unpacked = keeper(LIMITS.page);
+glop.shown = keeper(LIMITS.shown);
 /* The contents of a packed file. */
 glop.unpack = async (m, signal, told) => {
   const had = unpacked.get(m.sha256); if (had) return had;
@@ -132,10 +133,10 @@ const makers = new Map(), ready = keeper(LIMITS.page, t => URL.revokeObjectURL(t
 glop.thumbnails = (kind, make) => { makers.set(kind, make); };
 const usable = (id, picture) => { const t = { src: URL.createObjectURL(picture.blob), moves: picture.moves }; ready.set(id, t, picture.blob.size); return t; };
 /* The thumbnail of a file, as { src, moves } or a promise of that. This is the one place to ask for one, and nobody has to know where it comes from: it lies beside the file, it was kept, or it is made now.
-   `node` is what needs it, so the nearest comes first, and `signal` says that it no longer does. With `kept`, none is made for it and there may be null. */
-glop.thumbnail = (m, { node, signal, kept } = {}) => {
+   `node` is what needs it, so the nearest comes first, and `signal` says that it no longer does. With `kept`, none is made for it and there may be null, and with `had` there is only one this page has used already. */
+glop.thumbnail = (m, { node, signal, kept, had: only } = {}) => {
   if (!makers.has(m.kind)) return { src: m.thumbnail || m.src };
-  const id = m.sha256, had = ready.get(id); if (had) return had;
+  const id = m.sha256, had = ready.get(id); if (had || only) return had || null;
   if (kept) return unless(restore(id)).then(picture => picture ? ready.get(id) || usable(id, picture) : null);
   let job = making.get(id);
   if (!job) {
