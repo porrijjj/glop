@@ -38,6 +38,16 @@ def prop(name, kind="text", of=None, id=None, all=None, groups=None, names=False
     return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"names": True} if names else {}), **({"icon": icon} if icon else {}), **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {}), **({"groups": groups} if groups else {})}
 
 
+def labels(area):
+    """The tags of an area as properties: each tag group is one of its own, and Tags holds every tag without a group."""
+    return [prop(g["name"], "choice", [t for t in area["tags"] if t.get("group", "tags") == g["id"]], id=g["id"], icon=g.get("icon")) for g in ({"id": "tags", "name": "Tags", "icon": "tag"}, *area.get("tag_groups", []))]
+
+
+def labeled(area, tags):
+    """What an asset, a validation or a tool with these tags says for each of those properties."""
+    return {p["id"]: [t for t in tags if any(c["id"] == t for c in p["choices"])] for p in labels(area)}
+
+
 def stands(rows, records, *groups):
     """The property of everything with a status: where it stands. Its value is on the record itself, so `rows` are all there are, in order. Invalid is one of them only while one of the `records` is.
 
@@ -159,10 +169,11 @@ def least(steps):
 
 
 def stage_now(stage, steps):
-    """A stage of an asset: where it stands, how many steps are planned there and how many of them are `finished`, and whether any has a file. One without a step is `optional`, and stands nowhere."""
+    """A stage of an asset: where it stands, how many steps are planned there and how many of them are `finished`, and whether any has a file. One without a step is `optional`, and stands nowhere. `unchosen` holds the tag groups it needs a tag of before it can be approved."""
     if not steps:
         return {**stage, "optional": True, "planned": 0, "finished": 0, "started": False}
-    return {**stage, "status": least(steps), "planned": len(steps), "finished": sum(s["status"] == "done" for s in steps), "started": any(s["files"] or s["live"] for s in steps)}
+    return {**stage, "status": least(steps), "planned": len(steps), "finished": sum(s["status"] == "done" for s in steps), "started": any(s["files"] or s["live"] for s in steps),
+            **next(({"unchosen": s["unchosen"]} for s in steps if "unchosen" in s), {})}
 
 
 def validated(show, rules, step, revision, own):
@@ -252,7 +263,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
     started = [s for s in detail if s["files"] or s["live"]]
     newest = sorted(started, key=lambda s: (-order.index(s["stage"]), s["part"] is not None))  # the whole asset before its parts
     picture = cover(f for s in newest for f in s["live"] + s["files"])
-    row["properties"] |= {"asset-type": asset["type"], "tags": asset.get("tags", []), "stage": about["id"]}
+    row["properties"] |= {"asset-type": asset["type"], **labeled(area, asset.get("tags", [])), "stage": about["id"]}
     row["status"] = stood(STATUSES, now_at)
     row["at"] = max([f["at"] for s in started for f in s["live"] + s["files"] + s["attachments"] if "at" in f], default=None) or when(file.stat().st_mtime)
     if picture:
@@ -373,7 +384,8 @@ def area_collections(area, folder, found, shelf):
         logs.append((f"{prefix}.assets", row, row["activity"]))
     link_forks(rows)
     stages = [{"id": s["id"], "name": s["name"], "types": [t["id"] for t in area["types"] if s["id"] in t["stages"]]} for s in area["stages"]]
-    kinds = [prop("Asset type", "choice", area["types"], icon="type"), prop("Tags", "choice", area["tags"], icon="tag")]
+    kinds = [prop("Asset type", "choice", area["types"], icon="type"), *labels(area)]
+    tagged = [p["id"] for p in labels(area)]
     assets = {"name": "Assets", "shows": ["status", "stage", "progress", "comments", "at"], "records": rows, "properties": [
         stands(STATUSES, rows, *TOGETHER), *kinds, prop("Stage", "choice", stages, icon="stage"), *DATES]}
 
@@ -382,7 +394,7 @@ def area_collections(area, folder, found, shelf):
     def table(name, type, items, about, extra, also, shown):
         rows = []
         for r in items:
-            row = {"id": r["id"], "type": type, "name": r["name"], "about": r[about], "properties": {"asset-type": r["types"], "tags": r.get("tags", []), "stages": r["stages"], **also(r)}}
+            row = {"id": r["id"], "type": type, "name": r["name"], "about": r[about], "properties": {"asset-type": r["types"], **labeled(area, r.get("tags", [])), "stages": r["stages"], **also(r)}}
             if r.get("files"):
                 row["files"] = files(shelf, folder, r["files"], info)
                 if picture := cover(row["files"]):
@@ -394,8 +406,8 @@ def area_collections(area, folder, found, shelf):
         "validations": table("Validations", "validation", area["validations"], "proves",
                               [prop("Requirement", "choice", [{"id": "yes", "name": "Required"}, {"id": "no", "name": "Optional"}], id="needed", icon="requirement", all="Required and optional"),
                                prop("Runs on", "choice", [{"id": "whole", "name": "Whole asset"}, {"id": "part", "name": "Parts"}], id="on", icon="scope", all="Whole asset and parts")],
-                              lambda r: {"needed": "yes" if r["required"] else "no", "on": r["on"]}, ["needed", "on", "asset-type", "stages", "tags"]),
-        "tools": table("Tools", "tool", area["tools"], "use", [prop("Run")], lambda r: {"run": r["run"]}, ["asset-type", "stages", "tags"])}
+                              lambda r: {"needed": "yes" if r["required"] else "no", "on": r["on"]}, ["needed", "on", "asset-type", "stages", *tagged]),
+        "tools": table("Tools", "tool", area["tools"], "use", [prop("Run")], lambda r: {"run": r["run"]}, ["asset-type", "stages", *tagged])}
 
 
 def letters(name):

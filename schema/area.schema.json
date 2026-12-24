@@ -28,7 +28,8 @@
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
           "goal": {"$ref": "#/$defs/text"}, "done": {"$ref": "#/$defs/text"},
-          "holds": {"enum": ["one", "several"], "description": "Whether a step here hands in one main file or several."}
+          "holds": {"enum": ["one", "several"], "description": "Whether a step here hands in one main file or several."},
+          "requires": {"description": "The tag groups an asset needs a tag of before this stage can be approved. A type that none of a group's tags support is not asked.", "$ref": "#/$defs/ids"}
         }
       }
     },
@@ -39,7 +40,20 @@
         "type": "object", "additionalProperties": false, "required": ["id", "name", "about", "types"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "about": {"$ref": "#/$defs/text"},
-          "types": {"description": "The types that can carry it.", "$ref": "#/$defs/ids"}
+          "types": {"description": "The types that can carry it.", "$ref": "#/$defs/ids"},
+          "group": {"description": "The tag group it belongs to, if any.", "$ref": "#/$defs/id"}
+        }
+      }
+    },
+    "tag_groups": {
+      "description": "Tags an asset has at most one of. Each group is a property of its own on the dashboard.",
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "about"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
+          "about": {"description": "How to choose one.", "$ref": "#/$defs/text"},
+          "icon": {"$ref": "properties.schema.json#/$defs/icon"}
         }
       }
     },

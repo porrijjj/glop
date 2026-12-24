@@ -88,16 +88,25 @@ def names(ids):
     return ", ".join(ids)
 
 
+# What every asset, validation and tool already has a property for, so no tag group can be called that.
+OWN = ("type", "status", "area", "epic", "progress", "comments", "asset-type", "tags", "stage", "stages", "created", "at", "updated", "needed", "requirement", "on", "runs-on", "run")
+
+
 def confirm_area(area):
     shape("area", area)
-    types, tags = {t["id"]: t["stages"] for t in area["types"]}, {t["id"]: t["types"] for t in area["tags"]}
+    types, tags, groups = {t["id"]: t["stages"] for t in area["types"]}, {t["id"]: t["types"] for t in area["tags"]}, [g["id"] for g in area.get("tag_groups", [])]
     stages, used = {s["id"] for s in area["stages"]}, {s for t in area["types"] for s in t["stages"]}
-    found = [f for kind in ("type", "stage", "tag", "validation", "tool") for f in unique(area[f"{kind}s"], kind)]
+    found = [f for kind in ("type", "stage", "tag", "validation", "tool") for f in unique(area[f"{kind}s"], kind)] + unique(area.get("tag_groups", []), "tag group")
     found += [f"Type {t['id']}: unknown stage {s}, so add it to stages or remove it" for t in area["types"] for s in t["stages"] if s not in stages]
     found += [f"Type {t['id']}: optional stage {s} is not in its stages ({names(t['stages'])}), so add {s} to stages or remove it from optional" for t in area["types"] for s in t.get("optional", []) if s not in t["stages"]]
     found += [f"Type {t['id']}: all of its stages are optional, so leave at least one stage out of optional" for t in area["types"] if set(t["stages"]) <= set(t.get("optional", []))]
     found += [f"Stage {s['id']} is not used by any type, so add it to a type or remove it" for s in area["stages"] if s["id"] not in used]
     found += [f"Tag {t['id']}: unknown type {k}, so use {names(types)}" for t in area["tags"] for k in t["types"] if k not in types]
+    unknown = lambda g: f"unknown tag group {g}{f', so use {names(groups)}' if groups else '; this area defines no tag groups, so remove it'}"  # noqa: E731
+    found += [f"Stage {s['id']}: {unknown(g)}" for s in area["stages"] for g in s.get("requires", []) if g not in groups]
+    found += [f"Tag {t['id']}: {unknown(t['group'])}" for t in area["tags"] if "group" in t and t["group"] not in groups]
+    found += [f"Tag group {g} has no tags, so give it at least one or remove it" for g in groups if g not in [t.get("group") for t in area["tags"]]]
+    found += [f"Tag group {g['id']}: every asset, validation or tool already has a property called {g['name']}, so use another ID and name" for g in area.get("tag_groups", []) if {g["id"], g["name"].lower().replace(" ", "-")} & {*OWN}]
     for row in area["validations"] + area["tools"]:
         at, own = row["name"], row["types"]
         found += [f"{at}: unknown type {t}, so use {names(types)}" for t in own if t not in types]
@@ -131,8 +140,17 @@ def confirm_type(area, asset):
             found.append(f"Tag {t} does not support type {asset['type']} (only {names(tags[t])}), so remove it")
         if own.count(t) > 1:
             found.append(f"Duplicate tag {t}, so list each tag only once")
+    for g, fit in choices_of(area, asset):
+        if len(both := [t["id"] for t in fit if t["id"] in own]) > 1:
+            found.append(f"{g['name']} takes only one tag and has {names(both)}, so keep one of {names(t['id'] for t in fit)}")
     if found:
         raise Invalid("\n".join(found))
+
+
+def choices_of(area, asset):
+    """The tag groups this asset can have a tag of, each with the tags that fit its type."""
+    fit = [t for t in area["tags"] if asset["type"] in t["types"]]
+    return [(g, own) for g in area.get("tag_groups", []) if (own := [t for t in fit if t.get("group") == g["id"]])]
 
 
 def stages_of(area, asset):
@@ -289,6 +307,16 @@ def validations_for(area, asset, step):
             if asset["type"] in v["types"] and step["stage"] in v["stages"] and kind in v["on"] and ("tags" not in v or tags & set(v["tags"]))}
 
 
+def without_choice(area, asset, step):
+    """The tag groups the stage of this step requires and the asset has no tag of yet, each with the tags to choose from. This is the only place that decides it.
+
+    One choice is for the whole asset, also for its parts. A type that no tag of a group fits has nothing to choose there.
+    """
+    required, own = next(s.get("requires", []) for s in area["stages"] if s["id"] == step["stage"]), asset.get("tags", [])
+    return [{**{k: g[k] for k in ("id", "name", "about")}, "tags": [{k: t[k] for k in ("id", "name", "about")} for t in fit]}
+            for g, fit in choices_of(area, asset) if g["id"] in required and not any(t["id"] in own for t in fit)]
+
+
 def results_for(validations, step):
     """The results that count here: those of a validation that applies, with the evidence it asks for. The others stay in the file, unused."""
     return [r for r in step.get("report", {"results": []})["results"]
@@ -378,7 +406,7 @@ def step_status(area, asset, step, revision, waiting):
     unsettled = holding(area, validations, step)
     lacking = {*without_result(validations, step), *unsettled}
     reopened = [v for v, row in validations.items() if row["required"] and (v in lacking or v not in review["validations"])]
-    return "in review" if reopened or unsettled else "done", reopened
+    return "in review" if reopened or unsettled or without_choice(area, asset, step) else "done", reopened
 
 
 def own_data(area, asset):
@@ -508,7 +536,7 @@ def before(area, asset, stage):
 
 
 def status(area, asset, root=None):
-    """Return {step: {status, revision, waiting}} or raise Invalid, also for the steps `with_missing` adds. A step whose approval no longer covers every required validation also says which, as `reopened`."""
+    """Return {step: {status, revision, waiting}} or raise Invalid, also for the steps `with_missing` adds. A step whose approval no longer covers every required validation also says which, as `reopened`. One that can start and needs a tag nobody has chosen says from which groups, as `unchosen`."""
     confirm_area(area)
     if isinstance(asset, dict) and asset.get("type") is None:
         raise Invalid(f"Asset has no type, so set type to {' or '.join(t['id'] for t in area['types'])}")
@@ -534,7 +562,8 @@ def status(area, asset, root=None):
     for k in order:
         waiting = [w for w in (waits if "files" in steps[k] else held)[k] if out[w]["status"] != "done"]
         stands, reopened = step_status(area, asset, steps[k], revision[k], waiting)
-        out[k] = {"status": stands, "revision": revision[k], "waiting": waiting, **({"reopened": reopened} if reopened else {})}
+        unchosen = [] if waiting else without_choice(area, asset, steps[k])
+        out[k] = {"status": stands, "revision": revision[k], "waiting": waiting, **({"reopened": reopened} if reopened else {}), **({"unchosen": unchosen} if unchosen else {})}
     return {k: out[k] for k in steps}
 
 
@@ -543,6 +572,7 @@ def notes(area, asset, step, row):
     validations, out = validations_for(area, asset, step), []
     if row["waiting"]:
         out.append(f"for {names(row['waiting'])}")
+    out += [f"needs a tag for {g['name']}" for g in row.get("unchosen", [])]
     if "files" not in step or row["status"] == "changed":  # nothing recorded so far is about these files
         return out
     lacking, unsettled = without_result(validations, step), holding(area, validations, step) if row["status"] == "in review" else []
@@ -566,3 +596,5 @@ if __name__ == "__main__":
         raise SystemExit(f"Invalid\n{e}")
     for s in with_missing(area, asset)["steps"]:
         print(f"{key(s):20} {result[key(s)]['status']:14} {'; '.join(notes(area, asset, s, result[key(s)]))}".rstrip())
+    for g in {g["id"]: g for row in result.values() for g in row.get("unchosen", [])}.values():  # one choice is for the whole asset, so each comes once
+        print(f"\nChoose one tag for {g['name']}: {g['about']}", *(f"  {t['id']:18} {t['about']}" for t in g["tags"]), sep="\n")
