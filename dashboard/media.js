@@ -6,10 +6,10 @@ const { el, icon } = glop;
 
 /* ---------- shared pieces ---------- */
 
-/* Another site is asked for something only once the page itself has loaded, so a slow one never holds it up. Until then its place is empty. */
+/* Another site is asked for something only once the page itself has loaded, so a slow one never holds it up. Until then its place shows the icon of its kind. */
 let loaded = document.readyState === 'complete';
 if (!loaded) addEventListener('load', () => { loaded = true; glop.draw(); }, { once: true });
-const still = (key, props, state, make) => loaded || ![state.m, ...state.all || []].some(m => m?.link) ? glop.still(key, props, state, make) : el('div', props);
+const still = (key, props, state, make) => loaded || ![state.m, ...state.all || []].some(m => m?.link) ? glop.still(key, props, state, make) : el('div', { ...props, class: props.class + ' waiting' }, glop.loading(signOf(state.m || state.all[0]), true).node);
 
 let playing = null; // one thing plays at a time, so starting one stops the last
 const claim = player => { if (playing && playing !== player) playing.halt(); playing = player; };
@@ -75,17 +75,35 @@ const ABSENT = { missing: ['file', 'Missing file'], damaged: ['failed', 'Unreada
 const absent = (m, why) => { const [sign, says] = ABSENT[why]; return el('div', { class: 'absent ' + why }, icon(sign), el('strong', {}, says), m.name ? el('span', {}, m.name) : null); };
 /* An address can end like a picture and still open a page about it. From here that looks the same as a picture that is gone, so whatever will not load counts as a page from then on. */
 const pages = new Set(), seenAs = m => pages.has(m.src) ? { ...m, kind: 'web-page' } : m;
-/* Puts that in place of everything else in `node` while a file is damaged or another site does not answer, and takes it away once it is repaired. `now` gives the file as it is by then. */
-const careful = (node, now) => {
-  let note;
+/* The icon of each kind of file, which stands in its place until it is there. */
+const SIGNS = { image: 'image', gif: 'image', video: 'play', sound: 'sound', '3d': 'shapes', text: 'details', 'web-video': 'play', 'web-page': 'globe' }, signOf = m => SIGNS[m.kind] || 'file';
+/* Shows in `node` that its file is loading: the icon of its kind, or its thumbnail if there is one, and what `glop.loading` adds once that takes a moment. Something that is there already stays in sight until the new save is. A `small` one is a thumbnail itself. */
+const waiting = (node, now, small) => {
+  let own, been = false;
+  return {
+    on() {
+      if (own) return;
+      const m = now(), mine = own = glop.loading(been || m.kind === 'sound' || leaves(m) ? null : signOf(m), small);  // the others show something of their own already
+      node.append(own.node); node.classList.toggle('waiting', !been);
+      if (been || small || !['image', 'gif', '3d'].includes(m.kind) || m.link) return;
+      Promise.resolve(glop.thumbnail(m, { kept: true })).then(t => { if (t && t.src !== m.src && mine === own) own.show(t.src, m.w, m.h); });
+    },
+    to(share) { own?.to(share); },
+    off(there) { own?.end(); own = null; been ||= there; node.classList.remove('waiting'); },
+  };
+};
+/* Says in `node` how its file is: null while it loads, false once it is there, and true when it is damaged or another site does not answer. That takes the place of everything else until it is repaired. `now` gives the file as it is by then. */
+const careful = (node, now, small) => {
+  const wait = waiting(node, now, small); let note;
   return bad => {
-    note?.remove(); if (!bad) return;
+    if (bad == null) return note || wait.on();
+    note?.remove(); note = null; wait.off(!bad); if (!bad) return;
     const m = now(), page = m.link && m.kind !== 'web-video' && navigator.onLine;  // a video's own page is known, and with no connection nothing loads
     if (page) { pages.add(m.src); return glop.draw(); }
     node.append(note = absent(m, m.link ? 'unavailable' : 'damaged'));
   };
 };
-const watched = (img, node, now) => { const broken = careful(node, now); img.addEventListener('error', () => broken(true)); img.addEventListener('load', () => broken(img.naturalWidth === now().blank)); return img; };
+const watched = (img, node, now, small) => { const broken = careful(node, now, small); broken(null); img.loads = src => { img.src = src; broken(null); }; img.addEventListener('error', () => broken(true)); img.addEventListener('load', () => broken(img.naturalWidth === now().blank)); return img; };
 /* Another site never learns which page asks for its picture. */
 const photo = (m, props) => el('img', { referrerpolicy: 'no-referrer', src: m.src, ...props });
 const begin = media => media.play().catch(() => {});  // it says so itself when it cannot play
@@ -187,29 +205,18 @@ const zooms = (name, node) => `${name}, image${zoomable(node) ? '. Drag to pan' 
 
 /* ---------- 3D ---------- */
 
-const waiting = new Map(), kept = new Map();
-glop.bytes = async (id, text) => {
-  const job = waiting.get(id);
-  waiting.delete(id);
-  try {
-    const raw = Uint8Array.from(atob(text), c => c.charCodeAt(0));
-    job?.done(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  } catch (e) { job?.fail(e); }
-};
-function bytes(m) {
-  const id = m.sha256.slice(0, 24);
-  if (!kept.has(id)) {
-    kept.set(id, new Promise((done, fail) => { waiting.set(id, { done, fail }); glop.script(m.src.replace('dashboard/', '')).catch(fail); }));
-    kept.get(id).catch(() => kept.delete(id));
-    if (kept.size > 8) kept.delete(kept.keys().next().value);
-  }
-  return kept.get(id);
+/* A model larger than this is only drawn as a whole where you open it, so its card doesn't move when you point at it. */
+const HEAVY = 4 << 20, heavy = m => m.bytes > HEAVY;
+let library, source;
+const wrapped = () => source ??= glop.script('app/vendor/three.js'), three = () => library ??= wrapped().then(() => glop.three());
+async function read(T, raw) {
+  const gltf = await new T.GLTFLoader().parseAsync(raw, '');
+  gltf.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.own = o.material; } });
+  return gltf;
 }
-let library;
-const three = () => library ??= glop.script('app/vendor/three.js').then(() => window.THREE);
-async function scene(m) {
-  const T = await three(), gltf = await new T.GLTFLoader().parseAsync((await bytes(m)).slice(0), '');
-  gltf.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.own = o.material; const at = o => gltf.parser.associations.get(o)?.nodes; o.userData.part = at(o) ?? at(o.parent) ?? 0; } });
+async function scene(m, signal, told) {
+  const [T, raw] = await Promise.all([three(), glop.unpack(m, signal, told)]), gltf = await read(T, raw);
+  gltf.scene.traverse(o => { if (o.isMesh) { const at = o => gltf.parser.associations.get(o)?.nodes; o.userData.part = at(o) ?? at(o.parent) ?? 0; } });
   return { T, model: gltf.scene, clips: gltf.animations, objects: await objects(gltf) };
 }
 /* What a model is made of, by the names in its file. One object can be drawn in several pieces, one for each material. `called` is every name a comment may know it by. */
@@ -259,7 +266,7 @@ const display = () => { const now = { ...USUAL, ...choices(), ...trying }; retur
 const setDisplay = change => { trying = null; glop.lasting.set('display', { ...choices(), ...change }); };
 /* Which objects of one model are out of sight: those you hid, or while one is shown solo, all others. */
 const hiding = ({ off = [], solo } = {}, all) => all.includes(solo) ? name => name !== solo : name => off.includes(name);
-const throwAway = model => model.traverse(o => { o.geometry?.dispose(); for (const x of [o.userData?.own].flat()) { if (!x) continue; for (const v of Object.values(x)) if (v?.isTexture) v.dispose(); x.dispose(); } });
+const throwAway = model => model.traverse(o => { o.geometry?.dispose(); for (const x of [o.userData?.own].flat()) { if (!x) continue; for (const v of Object.values(x)) if (v?.isTexture) { v.dispose(); v.source.data?.close?.(); } x.dispose(); } });
 function studio(T, renderer) {
   const s = new T.Scene(), room = new T.PMREMGenerator(renderer), sun = new T.DirectionalLight(0xffffff, 2.2);
   s.environment = room.fromScene(new T.RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.55; room.dispose();
@@ -301,44 +308,60 @@ function giveBack(set) {
   set.renderer.dispose(); set.renderer.forceContextLoss();
 }
 
-/* Small pictures share one painter, because a browser allows only a few. Only the newest save of a file keeps its picture, since a live one can be saved all day. */
-let small, line = Promise.resolve();
-const pictures = new Map(), newest = new Map();
-const shot = m => {
-  const was = newest.get(m.path); newest.set(m.path, m.sha256);
-  if (was !== m.sha256 && ![...newest.values()].includes(was)) pictures.delete(was);
-  if (!pictures.has(m.sha256)) pictures.set(m.sha256, line = line.catch(() => {}).then(async () => {
-    const { T, model, clips } = await scene(m);
-    small ??= (() => { const r = painter(T); r.setSize(480, 320); return { r, ...studio(T, r) }; })();
-    const camera = new T.PerspectiveCamera(32, 1.5);
-    small.s.add(model); small.frame(model, camera); small.r.render(small.s, camera); small.s.remove(model);
-    const c = Object.assign(document.createElement('canvas'), { width: 480, height: 320 });
-    c.getContext('2d').drawImage(small.r.domElement, 0, 0); throwAway(model);
-    return { c, moves: clips.length > 0 };
-  }));
-  return pictures.get(m.sha256);
+/* A thumbnail of a model is drawn in a thread of its own, which gives everything back after a while without work. Where the browser can't do that, the page draws it. */
+const WIDE = 512, HIGH = 341;
+const portrait = async (T, set, raw, wide, high) => {
+  const { scene: model, animations } = await read(T, raw), camera = new T.PerspectiveCamera(32, wide / high);
+  set.renderer.setSize(wide, high, false); set.s.add(model); set.frame(model, camera); set.renderer.render(set.s, camera); set.s.remove(model); throwAway(model);
+  return animations.length > 0;
 };
-/* Brings a model on a card to life while you point at it: it plays its first movement and can be turned. The wheel always scrolls the page. The returned function puts it away. */
-let acting;
-function act(m, canvas) {
-  let over = false;
-  scene(m).then(({ T, model, clips }) => {
-    if (over) return throwAway(model);
-    acting ??= studio(T, small.r);
-    const camera = new T.PerspectiveCamera(32, 1.5), mixer = clips.length ? new T.AnimationMixer(model) : null, began = performance.now(), long = clips[0]?.duration || 1, pen = canvas.getContext('2d');
-    const ball = acting.frame(model, camera), controls = new T.OrbitControls(camera, canvas); let need = true;
-    mixer?.clipAction(clips[0]).play();
+let drawer, home;
+const drawing = ({ data }) => {
+  if (data.total) { self.job = unpacker(data.total); return; }
+  if (data.text) { self.job.add(data.text); return; }
+  (async () => {
+    const raw = await self.job.end(); let set;
+    try { self.T ??= three(); set = self.set ??= (renderer => ({ renderer, ...studio(T, renderer) }))(painter(T, new OffscreenCanvas(1, 1))); } catch { return postMessage({ cannot: true }); }
+    const moves = await portrait(T, set, raw, data.wide, data.high); if (set.renderer.getContext().isContextLost()) { self.set = null; throw Error('The browser took its 3D view back'); }
+    postMessage({ blob: await set.renderer.domElement.convertToBlob({ type: 'image/webp', quality: .9 }), moves });
+  })().catch(e => postMessage({ bad: String(e) }));
+};
+glop.thumbnails('3d', async m => {
+  if (drawer === undefined) { await wrapped(); drawer = await glop.aside({ unpacker: glop.unpacker, three: glop.three, around, throwAway, read, painter, studio, portrait }, drawing); }
+  if (drawer) {
+    clearTimeout(home); const own = drawer, { promise, resolve, reject } = Promise.withResolvers(); promise.catch(() => {});
+    own.onmessage = e => resolve(e.data); own.onerror = e => reject(Error(e.message));
+    try {
+      own.postMessage({ total: m.bytes }); await glop.parts(m, text => own.postMessage({ text })); own.postMessage({ wide: WIDE, high: HIGH });
+      const got = await promise; if (got.bad) throw Error(got.bad); if (got.blob) return got;
+    } finally { home = setTimeout(() => { own.terminate(); drawer = undefined; }, 20000); }
+    clearTimeout(home); own.terminate(); drawer = null;
+  }
+  const T = await three(), set = lively(T), moves = await portrait(T, set, await glop.unpack(m), WIDE, HIGH);
+  return { blob: await new Promise(done => set.renderer.domElement.toBlob(done, 'image/webp', .9)), moves };
+});
+/* What the page itself draws small models with. */
+let own; const lively = T => own ??= (renderer => ({ renderer, ...studio(T, renderer) }))(painter(T));
+/* Brings a model on a card to life while you point at it: it plays its first movement and can be turned. The wheel always scrolls the page. `begun` is called once it is drawn, and the returned function puts it away. */
+function act(m, canvas, begun) {
+  const left = new AbortController(), { signal } = left;
+  (async () => {
+    const { T, model, clips } = await scene(m, signal), set = lively(T), camera = new T.PerspectiveCamera(32, WIDE / HIGH);
+    set.renderer.setSize(WIDE, HIGH, false); const ball = set.frame(model, camera); await set.renderer.compileAsync(model, camera, set.s);
+    if (signal.aborted) return throwAway(model);
+    const mixer = clips.length ? new T.AnimationMixer(model) : null, began = performance.now(), long = clips[0]?.duration || 1, pen = canvas.getContext('2d'), controls = new T.OrbitControls(camera, canvas); let need = true, first = true;
+    canvas.width = WIDE; canvas.height = HIGH; mixer?.clipAction(clips[0]).play();
     canvas.style.touchAction = ''; controls.enableZoom = false; controls.target.copy(ball.center); controls.update(); controls.addEventListener('change', () => { need = true; });
     const step = now => {
-      if (over || !canvas.isConnected) { controls.dispose(); canvas.style.touchAction = ''; return throwAway(model); }
+      if (signal.aborted || !canvas.isConnected) { controls.dispose(); canvas.style.touchAction = ''; canvas.width = canvas.height = 0; return throwAway(model); }
       requestAnimationFrame(step);
       if (!mixer && !need) return;
-      need = false; mixer?.setTime(Math.max(0, now - began) / 1000 % long); acting.s.add(model); small.r.render(acting.s, camera); acting.s.remove(model);
-      pen.clearRect(0, 0, 480, 320); pen.drawImage(small.r.domElement, 0, 0);
+      need = false; mixer?.setTime(Math.max(0, now - began) / 1000 % long); set.s.add(model); set.renderer.render(set.s, camera); set.s.remove(model);
+      pen.clearRect(0, 0, WIDE, HIGH); pen.drawImage(set.renderer.domElement, 0, 0); if (first) begun(); first = false;
     };
     requestAnimationFrame(step);
-  }).catch(console.error);
-  return () => { over = true; };
+  })().catch(e => { if (!signal.aborted) console.error(e); });
+  return () => left.abort();
 }
 
 /* The wheel zooms a picture or a model in every full view, also in one on a page that scrolls. One inside a document or what was found leaves the wheel to that. */
@@ -348,31 +371,36 @@ document.addEventListener('fullscreenchange', () => glop.draw());
 
 /* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned, given another size or asked to go to a moment. It says how much room to leave at the bottom, and what has to show. */
 function stage(state, hears) {
-  const node = el('div', { class: 'stage' }), says = () => `${state.m.name}, 3D model. Drag to turn${wheeling(node)}`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), note = el('p', { class: 'loading' }, 'Loading');
-  let canvas = sheet(), T, renderer, controls, camera, set, now, shown, mixer, action, resting = true, need = true, ball, focus, told = 0, look = USUAL, quiet = false, gone = () => false, out = '';
-  node.append(canvas, layer, note);
+  const node = el('div', { class: 'stage' }), says = () => `${state.m.name}, 3D model. Drag to turn${wheeling(node)}`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), wait = waiting(node, () => state.m);
+  let canvas = sheet(), T, left, due = [], testing, renderer, controls, camera, set, now, shown, mixer, action, resting = true, need = true, ball, focus, told = 0, look = USUAL, quiet = false, gone = () => false, out = '';
+  node.append(canvas, layer); wait.on();
   const hush = run => { quiet = true; run(); controls.update(); quiet = false; };
+  const dress = (set, { model }) => model.traverse(o => { if (o.isMesh) o.material = surfaced(set, look.surface, T, o); });
   const paint = () => {
     if (!renderer) return;
-    const { surface, light, grid } = look, hidden = new Set(now.objects.filter(o => gone(o.name)).flatMap(o => o.pieces));
+    dress(set, now); const { surface, light, grid } = look, hidden = new Set(now.objects.filter(o => gone(o.name)).flatMap(o => o.pieces));
     /* Hiding an object would hide those attached to it too, so each is left out of what the camera and the pointer see. */
-    now.model.traverse(o => { if (o.isMesh) o.material = surfaced(set, surface, T, o); if (drawn(o)) o.layers.mask = hidden.has(o) ? 0 : 1; });
+    now.model.traverse(o => { if (drawn(o)) o.layers.mask = hidden.has(o) ? 0 : 1; });
     set.shadow(surface !== 'Silhouette'); set.grid(grid, light); renderer.toneMappingExposure = (light / USUAL.light) ** 1.6; need = true;
   };
   const sees = spot => { const own = now.objects.filter(o => o.called.has(spot.object)); return !own.length || own.some(o => !gone(o.name)); };
-  /* Leaving or a newer file moves `told` on, so a model that arrives late is thrown away. */
+  /* Leaving or a newer file moves `told` on, so a model that arrives late is thrown away, and stops one that is still loading. */
+  const leave = () => { told++; left?.abort(); };
   async function show(m) {
-    const turn = ++told;
+    leave(); const turn = told, { signal } = left = new AbortController(); let next;
+    wait.on();
     try {
-      const next = await scene(m);
-      if (turn !== told) return throwAway(next.model);
+      next = await glop.turn({ far: () => glop.far(node), first: true, signal }, () => scene(m, signal, share => { if (turn === told && heavy(m)) wait.to(share); }));
+      T = next.T; const own = set || borrow(T), at = camera || new T.PerspectiveCamera(32, 1.5);
+      dress(own, next); await Promise.all([own.renderer.compileAsync(next.model, at, own.s), own.renderer.compileAsync(own.s, at)]);  // a page that draws before its shaders are built stands still until they are
+      if (turn !== told) { if (own !== set) giveBack(own); return throwAway(next.model); }
       hears.broken(me, false);  // first, so it is in the page and has a size
-      const first = !now;
+      const first = !ball;
       if (now) { set?.s.remove(now.model); throwAway(now.model); }
-      T = next.T; now = next; shown = m.sha256; mixer = new T.AnimationMixer(now.model); action = null;
-      if (renderer) { set.s.add(now.model); paint(); settle(); } else open();
-      note.hidden = true; hears.ready(first); me.update(state);
-    } catch (e) { if (turn === told) { console.error(e); hears.broken(me, true); } }
+      now = next; shown = m.sha256; mixer = new T.AnimationMixer(now.model); action = null;
+      if (renderer) { set.s.add(now.model); paint(); settle(); } else open(own, at);
+      wait.off(true); hears.ready(first); me.update(state);
+    } catch (e) { if (turn === told) { console.error(e); wait.off(); hears.broken(me, true); } }
   }
   /* A canvas can't go from a drawing to a picture or back, so another takes its place. It keeps the focus. */
   function swap(next) {
@@ -381,9 +409,9 @@ function stage(state, hears) {
     canvas.remove(); canvas = next;
   }
   /* Everything a model needs to be drawn, borrowed each time it wakes. The view it had stays. */
-  function open() {
+  function open(own, at) {
     const from = camera && { position: camera.position, target: controls.target };
-    set = borrow(T); renderer = set.renderer; set.canvas.setAttribute('aria-label', says()); swap(set.canvas); camera = new T.PerspectiveCamera(32, 1.5); controls = new T.OrbitControls(camera, canvas); if (state.bare) canvas.style.touchAction = 'pan-y';
+    set = own; renderer = set.renderer; set.canvas.setAttribute('aria-label', says()); swap(set.canvas); camera = at; controls = new T.OrbitControls(camera, canvas); if (state.bare) canvas.style.touchAction = 'pan-y';
     controls.addEventListener('change', () => { need = true; if (!quiet) { hears.moved(); hears.turned(me); } });
     set.s.add(now.model); paint(); size.observe(node); fit();
     if (from) { face(from); settle(); } else me.frame();
@@ -396,11 +424,11 @@ function stage(state, hears) {
     const last = sheet(); last.width = canvas.width; last.height = canvas.height; last.getContext('2d').drawImage(canvas, 0, 0);
     swap(last); free();
   }
-  /* Leaves what it was drawn with to the next one. The model can be drawn again later. */
+  /* Leaves what it was drawn with to the next one, and gives the model back. It is loaded again when it is needed. */
   function free() {
     size.disconnect(); controls?.dispose(); if (now) { set?.s.remove(now.model); throwAway(now.model); }
     if (set) giveBack(set);
-    renderer = set = null;
+    renderer = set = now = shown = action = mixer = testing = null; due = [];
   }
   const face = from => hush(() => { camera.position.copy(from.position); controls.target.copy(from.target); });
   /* What is around a model fits the newest save. The view stays, unless the save made the model so big that you would be inside it or so small that you would lose it. Then you look from the same side, as far back as it needs. */
@@ -418,14 +446,28 @@ function stage(state, hears) {
     const v = new T.Vector3();
     for (const p of layer.children) {
       if (!sees(p._spot) || p._spot.time != null && (p._spot.clip && p._spot.clip !== action?.getClip().name || action && Math.abs(action.time - p._spot.time) > 0.12)) { p.hidden = true; continue; } // it is about a hidden object, another animation or another moment
-      v.fromArray(p._spot.position); const far = v.distanceTo(camera.position), way = v.clone().sub(camera.position).normalize(), hit = new T.Raycaster(camera.position, way).intersectObject(now.model, true)[0];
-      v.project(camera); p.style.left = (v.x + 1) * 50 + '%'; p.style.top = (1 - v.y) * 50 + '%'; p.hidden = Math.max(Math.abs(v.x), Math.abs(v.y), v.z) > 1; p.classList.toggle('behind', !!hit && hit.distance < far - ball.radius * 0.02);
+      v.fromArray(p._spot.position).project(camera); p.style.left = (v.x + 1) * 50 + '%'; p.style.top = (1 - v.y) * 50 + '%'; p.hidden = Math.max(Math.abs(v.x), Math.abs(v.y), v.z) > 1;
+      if (!due.includes(p)) due.push(p);
     }
+    due = due.filter(p => p.isConnected && !p.hidden); testing = null;
+  }
+  /* Whether a pin is behind the model takes a look at all its triangles, so it is done a few milliseconds at a time, some of them in each step. Each pin takes its turn, and one that isn't done yet keeps what it had. */
+  function* behind(p) {
+    const at = new T.Vector3().fromArray(p._spot.position), far = at.distanceTo(camera.position), ray = new T.Raycaster(camera.position.clone(), at.sub(camera.position).normalize(), 0, Math.max(0, far - ball.radius * 0.02)), pieces = now.objects.flatMap(o => o.pieces);
+    for (const o of pieces) {
+      const { geometry: g } = o, all = (g.index || g.attributes.position).count, { start, count } = g.drawRange;
+      for (let i = 0; i < all; i += 60000) { g.setDrawRange(i, 60000); const hit = ray.intersectObject(o, false).length; g.setDrawRange(start, count); if (hit) return p.classList.add('behind'); yield; }
+    }
+    p.classList.remove('behind');
+  }
+  function test() {
+    for (const end = performance.now() + 4; due.length && performance.now() < end;) { testing ??= behind(due[0]); if (testing.next().done) { due.shift(); testing = null; } }
   }
   function loop(own) {
     if (own !== renderer) return;
     requestAnimationFrame(() => loop(own));
     if (need) draw();
+    if (due.length) test();
   }
   let down;
   node.addEventListener('wheel', e => { if (e.target !== canvas && zoomable(node)) { e.preventDefault(); canvas.dispatchEvent(new WheelEvent('wheel', e)); } }, { passive: false });  // over a pin it zooms too
@@ -457,7 +499,8 @@ function stage(state, hears) {
       if (moved) return show(s.m);
       if (!renderer) return;
       canvas.classList.toggle('picking', !!s.picking);
-      layer.replaceChildren(...(s.spots || []).filter(x => x.spot?.position).map(x => { const p = pin(x, s, ''); p._spot = x.spot; return p; }));
+      const were = new Set([...layer.children].filter(p => p.matches('.behind')).map(p => p._id));
+      layer.replaceChildren(...(s.spots || []).filter(x => x.spot?.position).map(x => { const p = pin(x, s, ''); p._spot = x.spot; p._id = x.id; p.classList.toggle('behind', were.has(x.id)); return p; }));
       if (s.focus !== focus) {
         focus = s.focus; const spot = s.spots?.find(x => x.id === focus)?.spot;
         if (spot?.position && !sees(spot)) hears.all();  // its object is hidden
@@ -466,9 +509,9 @@ function stage(state, hears) {
       }
       need = true;
     },
-    wake() { if (!resting) return; resting = false; if (shown !== state.m.sha256) return show(state.m); hears.broken(me, false); open(); me.update(state); },
-    rest() { resting = true; told++; close(); },
-    end() { resting = true; told++; free(); },
+    wake() { if (!resting) return; resting = false; show(state.m); },
+    rest() { resting = true; leave(); close(); },
+    end() { resting = true; leave(); free(); },
   };
   return me;
 }
@@ -491,7 +534,7 @@ function viewer(node, state) {
   const hold = () => cancelAnimationFrame(frame), run = () => { hold(); clock = performance.now(); frame = requestAnimationFrame(tick); };
   const pause = () => { running = false; hold(); playback.face(false); };
   const start = () => { running = true; playback.face(true); run(); };
-  const tick = now => { seek((at + Math.max(0, now - clock) / 1000) % long()); clock = now; frame = requestAnimationFrame(tick); };
+  const tick = now => { seek((at + Math.max(0, now - clock) / 1000) % (long() || 1)); clock = now; frame = requestAnimationFrame(tick); };
   /* A moment belongs to one animation, so the time bar has only those of the one that is chosen. */
   const mark = () => { playback.bar.update({ ...state, spots: state.spots?.filter(x => !x.spot.clip || x.spot.clip === clip), onpick: spot => state.onpick(clip ? { ...spot, clip } : spot) }); };
   const choose = name => { clip = name; choice.replaceChildren(glop.choose({ id, label: 'Animation', options: clips.map(c => ({ id: c, name: c || 'Animation' })), picked: clip, set: name => { choose(name); choice.querySelector('button').focus(); } })); stages.forEach(s => s.choose(name)); seek(0); mark(); };
@@ -530,8 +573,8 @@ function viewer(node, state) {
   node.append(scene, ...pair ? [pair.ends] : [], playback.node);
   const broken = each(state).map((s, i) => careful(state.pair ? stages[i].node : node, () => each(state)[i].m));  // alone, its controls go too
   coming.set(node, near => {
-    stages.forEach(s => near ? s.wake() : s.rest()); 
-    if (!near) hold(); else if (running) run();  // a movement goes on from where it was
+    stages.forEach(s => near ? s.wake() : s.rest());
+    if (!near) hold();  // once it is loaded again, a movement goes on from where it was
   });
   eye.observe(node); if (!state.bare) dressed.add(dress); dress();
   pair?.name(state.names, state.named);
@@ -560,15 +603,15 @@ function player(node, state, media, { extra, small } = {}) {
   media.onended = () => { if (sound) { halt(); media.currentTime = 0; } };
   media.onseeked = tick;
   /* Some recorders leave the length out. Jumping past the end makes the browser work it out. */
-  media.onloadedmetadata = () => { broken(false); if (media.duration === Infinity) { const t = media.currentTime; media.ondurationchange = () => { if (Number.isFinite(media.duration)) { media.ondurationchange = null; media.currentTime = t; } }; media.currentTime = 1e7; } tick(); if (!small && !sound) measured(state.m, { w: media.videoWidth, h: media.videoHeight }); };
-  media.onerror = () => broken(true);
+  media.onloadedmetadata = () => { if (small) broken(false); if (media.duration === Infinity) { const t = media.currentTime; media.ondurationchange = () => { if (Number.isFinite(media.duration)) { media.ondurationchange = null; media.currentTime = t; } }; media.currentTime = 1e7; } tick(); if (!small && !sound) measured(state.m, { w: media.videoWidth, h: media.videoHeight }); };
+  media.onloadeddata = () => broken(false); media.onerror = () => broken(true);
   node.append(...extra ? [extra.node] : [], ...wave ? [el('div', { class: 'voice' }, wave.node, ...small ? [button, clock] : [])] : [], ...below ? [below.node] : []);
-  const broken = careful(node, () => state.m);
+  const broken = careful(node, () => state.m); if (!small) broken(null);
   again = () => extra?.update(state);
   const update = s => {
     if (s.m.src !== state.m.src) {
       const t = media.currentTime, on = !media.paused; if (small) broken(false);
-      if (small && !on && !s.m.link) { media.removeAttribute('src'); media.load(); } else { media.src = s.m.src; media.currentTime = t; }
+      if (small && !on && !s.m.link) { media.removeAttribute('src'); media.load(); } else { media.src = s.m.src; media.currentTime = t; if (!small) { state = s; broken(null); } }
       wave?.wave(peaks(s.m)); if (on) begin(media);
     }
     state = s; bar.update(s); extra?.update(s); if (extra) media.setAttribute('aria-label', s.m.name); face();
@@ -590,9 +633,9 @@ function player(node, state, media, { extra, small } = {}) {
 const FULL = {
   image: (node, state) => {
     const img = photo(state.m, { draggable: 'false' }), p = picture(img), scene = el('div', { class: 'scene' }), seen = lens(scene, [p.node], state.key);
-    const update = s => { if (s.m.src !== state.m.src) img.src = s.m.src; img.alt = zooms(s.m.name, node); state = s; p.update(s); seen.update(s); };
+    const update = s => { const was = state.m.src; state = s; if (s.m.src !== was) img.loads(s.m.src); img.alt = zooms(s.m.name, node); p.update(s); seen.update(s); };
     img.addEventListener('load', () => { seen.load(img.naturalWidth, img.naturalHeight); measured(state.m, { w: img.naturalWidth, h: img.naturalHeight }); });
-    scene.append(...seen.frames); node.append(scene); watched(img, node, () => state.m); update(state);
+    scene.append(...seen.frames); node.append(scene); if (state.m.w) seen.load(state.m.w, state.m.h); watched(img, node, () => state.m); update(state);  // its size is known, so nothing moves once it is there
     return { ...seen, update, end() { seen.end(); letGo(img); } };
   },
   video: (node, state) => { const v = el('video', { src: state.m.src, playsinline: true, preload: 'auto', 'aria-label': state.m.name }); v.onclick = () => v.paused ? begin(v) : v.pause(); return player(node, state, v, { extra: picture(v, () => v.currentTime) }); },
@@ -728,7 +771,7 @@ function matched(node, { all, names, named, key }) {
   const images = all.map(() => photo({}, { draggable: 'false' })), scene = el('div', { class: 'scene' }), seen = lens(scene, images.map(img => el('div', { class: 'picture' }, img)), key), panes = seen.frames.map(f => el('div', { class: 'pane' }, f)), pair = twin(panes, key);
   const area = i => i.naturalWidth * i.naturalHeight, load = () => { const big = images.reduce((a, i) => area(i) > area(a) ? i : a); seen.load(big.naturalWidth, big.naturalHeight); };
   images.forEach((img, i) => img.addEventListener('load', () => { load(); measured(all[i], { w: img.naturalWidth, h: img.naturalHeight }); }));
-  const update = s => { all = s.all; all.forEach((m, i) => { images[i].alt = zooms(m.name, node); if (images[i].getAttribute('src') !== m.src) images[i].src = m.src; }); pair.name(s.names, s.named); };
+  const update = s => { all = s.all; all.forEach((m, i) => { images[i].alt = zooms(m.name, node); if (images[i].getAttribute('src') !== m.src) images[i].loads(m.src); }); pair.name(s.names, s.named); };
   images.forEach((img, i) => watched(img, panes[i], () => all[i])); scene.append(pair.frame); node.append(scene, pair.ends);
   update({ all, names, named });
   return { ...seen, update, end() { seen.end(); images.forEach(letGo); } };
@@ -758,33 +801,42 @@ const iconless = new Set(), emblem = at => {
 };
 const hover = (node, on, off) => { const over = node.closest('.card, .tile') || node; over.addEventListener('pointerenter', on); over.addEventListener('pointerleave', off); };
 const COVER = {
-  image: (node, { m }) => { const img = photo(m, { alt: '', loading: 'lazy' }); node.append(img); watched(img, node, () => m); return { update: s => { m = s.m; if (img.getAttribute('src') !== s.m.src) img.src = s.m.src; }, end: () => letGo(img) }; },
+  image: (node, { m }) => { const { src } = glop.thumbnail(m), img = photo({ src }, { alt: '', loading: 'lazy' }); node.append(img); watched(img, node, () => m, true); return { update: s => { m = s.m; const { src } = glop.thumbnail(m); if (img.getAttribute('src') !== src) img.loads(src); }, end: () => letGo(img) }; },
   /* Anything that moves shows a still first frame, so a wall of cards stays calm, and moves while you point at its card. */
   gif: (node, { m }) => {
-    const c = el('canvas'), img = watched(photo({}), node, () => m); let src = m.src;
+    const c = el('canvas'), img = watched(photo({}), node, () => m, true); let { src } = glop.thumbnail(m);
     img.onload = () => { c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); };
     img.src = src; node.append(c, el('span', { class: 'badge' }, 'GIF'));
-    hover(node, () => { const live = photo({ src }, { alt: '' }); c.replaceWith(live); node._gif = live; }, () => node._gif?.replaceWith(c));
-    return { update: s => { m = s.m; if (m.src !== src) img.src = src = m.src; }, end: () => letGo(img) };
+    hover(node, () => { const live = photo(m, { alt: '' }); c.replaceWith(live); node._gif = live; }, () => node._gif?.replaceWith(c));
+    return { update: s => { m = s.m; const now = glop.thumbnail(m).src; if (now !== src) img.loads(src = now); }, end: () => letGo(img) };
   },
   video: (node, { m }) => {
-    const v = el('video', { src: m.src + '#t=0.1', playsinline: true, loop: true, preload: 'metadata' }); v.muted = true; node.append(v, el('span', { class: 'badge' }, icon('play')));
-    const broken = careful(node, () => m); v.onerror = () => broken(true); v.onloadedmetadata = () => broken(false);
+    /* It holds its file only while it is near. */
+    const v = el('video', { playsinline: true, loop: true, preload: 'metadata' }), at = () => m.src + '#t=0.1', load = () => { v.src = at(); broken(null); }; v.muted = true; node.append(v, el('span', { class: 'badge' }, icon('play')));
+    const broken = careful(node, () => m, true); broken(null); v.onerror = () => { if (v.getAttribute('src')) broken(true); }; v.onloadeddata = v.onsuspend = () => { if (v.readyState) broken(false); };
     hover(node, () => begin(v), () => v.pause());
-    return { update: s => { m = s.m; const src = m.src + '#t=0.1'; if (v.getAttribute('src') !== src) v.src = src; }, end: () => letGo(v) };
+    let here = false; const end = glop.near(node, is => { if (is === here) return; here = is; if (is) load(); else { letGo(v); broken(null); } });
+    return { update: s => { m = s.m; if (here && v.getAttribute('src') !== at()) load(); }, end() { end(); letGo(v); } };
   },
   sound: (node, state) => { const a = new Audio(); a.preload = 'metadata'; return player(node, state, a, { small: true }); },
-  '3d': (node, state) => {
-    let m = state.m, stop = null, wait, down; const broken = careful(node, () => m), c = el('canvas', { width: 480, height: 320 }), sign = el('span', { class: 'badge' }, '3D'), pen = c.getContext('2d');
-    const rest = p => { pen.clearRect(0, 0, 480, 320); pen.drawImage(p.c, 0, 0); };
-    const draw = () => shot(m).then(p => { stop?.(); stop = null; rest(p); sign.replaceChildren(...p.moves ? [icon('play')] : [], '3D'); broken(false); }).catch(e => { broken(true); console.error(e); });
-    hover(node, () => { clearTimeout(wait); wait = setTimeout(() => { stop ??= act(m, c); }, 80); }, () => { clearTimeout(wait); if (stop) { stop(); stop = null; shot(m).then(rest); } });
+  '3d': (node, { m }) => {
+    let stop = null, wait, down, left, here = false, shown; const broken = careful(node, () => m, true), img = el('img', { alt: '', hidden: true }), c = el('canvas', { width: 0, height: 0 }), sign = el('span', { class: 'badge' }, '3D');
+    const draw = async () => {
+      left?.abort(); const { signal } = left = new AbortController(), own = m;
+      try {
+        const t = await glop.thumbnail(own, { node, signal }); if (signal.aborted) return;
+        img.src = t.src; await img.decode(); if (signal.aborted) return;
+        shown = own.sha256; still(); img.hidden = false; sign.replaceChildren(...t.moves && !heavy(own) ? [icon('play')] : [], '3D'); broken(false);
+      } catch (e) { if (!signal.aborted) { broken(true); console.error(e); } }
+    };
+    const still = () => { clearTimeout(wait); stop?.(); stop = null; img.style.visibility = ''; };
+    hover(node, () => { clearTimeout(wait); if (!heavy(m)) wait = setTimeout(() => { if (shown === m.sha256) stop ??= act(m, c, () => { if (stop) img.style.visibility = 'hidden'; }); }, 80); }, still);
     /* The picture lies above the card's own link so it can be dragged. A plain click still opens the card, in a new tab if asked. */
     c.onpointerdown = e => { down = [e.clientX, e.clientY]; };
     c.onclick = e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; glop.through(e, c.closest('.card, .tile')?.querySelector('h3 :is(a, button), .open')); };
-    const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { eye.disconnect(); draw(); } }, { scrollMargin: '200px' });
-    eye.observe(node); node.prepend(c); node.append(sign);
-    return { update: s => { if (s.m.sha256 !== m.sha256) { m = s.m; draw(); } }, end: () => { eye.disconnect(); clearTimeout(wait); stop?.(); } };
+    node.append(img, c, sign); broken(null);
+    const end = glop.near(node, is => { here = is; if (!is) left?.abort(); else if (shown !== m.sha256) draw(); });
+    return { update: s => { if (s.m.sha256 !== m.sha256) { m = s.m; if (here) draw(); } }, end() { end(); left?.abort(); still(); } };
   },
 };
 COVER['web-page'] = (node, { m }) => { node.append(...leaving(m)); };
@@ -808,13 +860,13 @@ glop.words = (m, key) => {
 /* The third look of a file, between small on a card and full size: a part of the text. It is as wide as the column at most and never larger than it is, with nothing around it. `says` is what someone wrote about it, and a file of its own only has the name it was given. */
 const INLINE = {
   image: (node, { m }) => {
-    const img = photo(m, { alt: '' }), open = el('button', { type: 'button', class: 'look', onclick: () => glop.open(glop.fileLink(m)) }, img); watched(img, node, () => m); node.append(open);
-    const update = s => { m = s.m; open.setAttribute('aria-label', `Open ${m.name}`); if (img.getAttribute('src') !== m.src) img.src = m.src; }; update({ m });
+    const img = photo(m, { alt: '', width: m.w, height: m.h }), open = el('button', { type: 'button', class: 'look', onclick: () => glop.open(glop.fileLink(m)) }, img); watched(img, node, () => m); node.append(open);
+    const update = s => { m = s.m; open.setAttribute('aria-label', `Open ${m.name}`); if (img.getAttribute('src') !== m.src) img.loads(m.src); }; update({ m });
     return { update, end: () => letGo(img) };
   },
   video: (node, { m }) => {
-    const v = el('video', { src: m.src, controls: true, playsinline: true, preload: 'metadata' }), broken = careful(node, () => m), me = { halt: () => v.pause() }; v.onplay = () => claim(me); v.onerror = () => broken(true); v.onloadedmetadata = () => broken(false); node.append(v);
-    const update = s => { m = s.m; v.setAttribute('aria-label', m.name); if (v.getAttribute('src') !== m.src) v.src = m.src; }; update({ m });
+    const v = el('video', { src: m.src, controls: true, playsinline: true, preload: 'metadata' }), broken = careful(node, () => m), me = { halt: () => v.pause() }; v.onplay = () => claim(me); v.onerror = () => broken(true); v.onloadeddata = v.onsuspend = () => { if (v.readyState) broken(false); }; node.append(v); broken(null);
+    const update = s => { m = s.m; v.setAttribute('aria-label', m.name); if (v.getAttribute('src') !== m.src) { v.src = m.src; broken(null); } }; update({ m });
     return { update, end() { letGo(v); if (playing === me) playing = null; } };
   },
   sound: COVER.sound,

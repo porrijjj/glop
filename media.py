@@ -10,8 +10,11 @@ import time
 import wave
 from array import array
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import parse_qs, unquote
+
+from PIL import Image, ImageOps
 
 from disk import when, write
 
@@ -24,6 +27,9 @@ KINDS = {
 }
 LARGEST = {"3d": 150 << 20, "text": 200 << 10}
 BARS = 160
+THUMBNAIL = 512  # pixels on the longer side: a card is up to 290 wide, and a sharp screen has two for each
+PART = 4 << 20  # how much of a packed model is in one script. A page stands still while it reads one
+RECENT = 600  # seconds an unused copy stays, since an open page may still be loading it
 ADDRESS = re.compile(r"https?://(?:www\.)?([^/?#:]+)(?::\d+)?([^?#]*)(?:\?([^#]*))?", re.I)
 
 
@@ -58,6 +64,30 @@ def loudness(path):
             return {"peaks": peaks, "seconds": round(frames / rate, 3), "channels": channels}
     except (wave.Error, EOFError, OSError, ValueError, ZeroDivisionError):
         return {}
+
+
+def shrunk(data):
+    """A picture as (width, height, its thumbnail). The thumbnail is None when it is small already, and so is all of it when this can't be read here.
+
+    A page opened from disk may show a picture but never read it back, so it can't keep a smaller one itself.
+    """
+    try:
+        with Image.open(BytesIO(data)) as im:
+            icc, turned = im.info.get("icc_profile"), im.getexif().get(0x112, 1) > 4
+            size = im.size[::-1] if turned else im.size
+            if max(size) <= THUMBNAIL:
+                return *size, None
+            im.draft("RGB", (THUMBNAIL * 2,) * 2)  # a JPEG can be opened at a fraction of its size
+            im = ImageOps.exif_transpose(im)
+            if im.mode[0] in "IF":  # more shades than a thumbnail can hold
+                return *size, None
+            im = im.convert("RGBA" if im.has_transparency_data else "RGB")
+            im.thumbnail((THUMBNAIL, THUMBNAIL))
+            out = BytesIO()
+            im.save(out, "WEBP", quality=88, icc_profile=icc)
+            return *size, out.getvalue()
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return None, None, None
 
 
 def youtube(host, path, query):
@@ -144,27 +174,48 @@ class Shelf:
             return {**row, "kind": "file"}
         if what == "text":
             return {**row, "text": path.read_text("utf-8", errors="replace"), "markdown": path.suffix.lower() == ".md"}
-        file = self.out / (full[:24] + (".js" if what == "3d" else path.suffix.lower()))
-        self.used.add(file.name)
-        if not file.exists():
+        id, memory = full[:24], self.seen[path.as_posix()]
+        file = self.out / (id + (".js" if what == "3d" else path.suffix.lower()))
+        self.used.add(id)
+        made = memory.get("made", {})
+        if not file.exists() or not all((self.out / n).exists() for n in made.get("files", [])) or what in ("3d", "image", "gif") and not made:
             data = path.read_bytes()
             if sha256(data).hexdigest() != full:  # it changed after we looked
                 return None
-            write(file, f'glop.bytes("{full[:24]}","{base64.b64encode(gzip.compress(data, 6)).decode()}")\n' if what == "3d" else data)
+            memory["made"] = made = self.make(id, what, data)
+            if what != "3d":
+                write(file, data)
         if what == "sound":
-            memory = self.seen[path.as_posix()]
             if "sound" not in memory:
                 memory["sound"] = loudness(path)
             row.update(memory["sound"])
-        return {**row, "src": f"dashboard/media/{file.name}"}
+        return {**row, "src": f"dashboard/media/{file.name}", **made.get("row", {})}
+
+    def make(self, id, what, data):
+        """Write what goes with a copy. Return those `files`, and what the page has to know about them in `row`."""
+        if what == "3d":
+            packed = base64.b64encode(gzip.compress(data, 6)).decode()
+            parts = [packed[i:i + PART] for i in range(0, len(packed), PART)]
+            files = [f"{id}{f'-{n}' if n else ''}.js" for n in range(len(parts))]
+            for name, part in zip(files, parts):
+                write(self.out / name, f'glop.bytes("{name[:-3]}","{part}")\n')
+            return {"files": files, "row": {"parts": len(parts)}}
+        if what in ("image", "gif"):
+            w, h, small = shrunk(data)
+            size = {"w": w, "h": h} if w else {}
+            if not small:
+                return {"row": size}
+            write(self.out / f"{id}-thumbnail.webp", small)
+            return {"files": [f"{id}-thumbnail.webp"], "row": {**size, "thumbnail": f"dashboard/media/{id}-thumbnail.webp"}}
+        return {}
 
     def tidy(self, feeds):
-        """Forget copies no feed shows. Recent ones stay, since an open page may still be loading them."""
+        """Remove every copy no feed shows, with its thumbnail and all its parts."""
         wanted = set(self.used)
         for text in feeds:
-            wanted |= set(re.findall(r"dashboard/media/([0-9a-f]{24}\.\w+)", text))
+            wanted |= set(re.findall(r"dashboard/media/([0-9a-f]{24})\b", text))
         for f in self.out.iterdir():
-            if f != self.memory and f.name not in wanted and f.stat().st_mtime < time.time() - 600:
+            if f != self.memory and f.name[:24] not in wanted and f.stat().st_mtime < time.time() - RECENT:
                 try:
                     f.unlink()
                 except OSError:  # a page has it open, so it goes next time
