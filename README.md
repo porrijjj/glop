@@ -16,9 +16,10 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 
 ## Assets
 
-- An **area** declares its asset types, stages, tags, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
+- An **area** declares its asset types, stages, tags, tag groups, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
 - An **asset** is one thing, in a folder with an `asset.json`. Five footsteps are five assets that share a tag. See [asset.schema.json](schema/asset.schema.json).
 - Its one **asset type** sets its stages, in working order, and which validations and tools go with it. Its **tags** narrow that further: a validation or tool that names tags is only for assets with at least one of them. Every stage of the asset type counts until it is done, even when the asset file has no step for it yet, unless the asset type lists that stage under `optional`. An optional stage never holds an asset back while it has no step, and counts like any other once it does, even with only a live file.
+- A **tag group** is a set of tags an asset has at most one of, such as how large it is. A stage can require a tag from one, see [When a stage needs a choice](#when-a-stage-needs-a-choice).
 - The whole asset, or one of its **parts**, at one stage is a **step**. A part is a section made and reviewed separately, and it can hold parts of its own. The whole asset is not a part, and most assets have none. A stage planned for a part is also planned for the whole asset.
 - A stage holds one main file or several. Files that belong with them, such as the working file a model was exported from, are **attachments**.
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
@@ -40,7 +41,27 @@ Nobody has to write this down:
 
 A validation says which asset types, stages and tags it is for, and whether it runs `on` the `whole` asset, each `part`, or both. Where it applies and is required, a step needs its result to be approved.
 
-A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only when that list covers every required validation that applies now. So as long as the asset's stages and tags still fit its asset type, a change to its asset type, its tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `status.py` says what is missing. A result that no longer applies stays in the file and does not count.
+A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only when that list covers every required validation that applies now. So as long as the asset's stages and tags still fit its asset type and it has no two tags of one group, a change to its asset type, its tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `status.py` says what is missing. A result that no longer applies stays in the file and does not count.
+
+### When a stage needs a choice
+
+Some tags are a choice every asset has to make, because validations and tools depend on it. Put those in a tag group, and name the group in the `requires` of the stage that needs it:
+
+~~~json
+{"stages": [{"id": "draft", "name": "Draft", "goal": "Try the idea.", "done": "The idea works.", "holds": "one", "requires": ["size"]}],
+ "tag_groups": [{"id": "size", "name": "Size", "about": "How much room it takes in the level.", "icon": "ruler"}],
+ "tags": [
+  {"id": "small", "name": "Small", "about": "Fits on a table.", "types": ["prop"], "group": "size"},
+  {"id": "large", "name": "Large", "about": "Fills a room.", "types": ["prop"], "group": "size"},
+  {"id": "seasonal", "name": "Seasonal", "about": "Only there for part of the year.", "types": ["prop"]}]}
+~~~
+
+An asset makes the choice by listing the tag in its `tags`, like any other. One choice is for the whole asset, also for its parts.
+
+- As soon as the stage can start, `status.py` and the stage on the dashboard name the group, with every tag that fits the asset type and when to choose it. Work can go on, but the stage cannot be approved without the choice. An approval from before goes back to In review and counts again once the choice is made.
+- The `types` of the tags say who is asked: an asset type that no tag of the group supports is not. Neither is an asset without that stage.
+- Two tags from one group are a problem at any stage, also when no stage requires the group.
+- On the dashboard each group is a property of its own, beside Tags, with its own filter. `icon` is optional.
 
 ### Files
 
