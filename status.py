@@ -50,7 +50,7 @@ def validator(name):
 def confirm_format(name, value):
     number, wanted = value.get("format") if isinstance(value, dict) else None, validator(name).schema.get("properties", {}).get("format", {}).get("const")
     if wanted and type(number) is int and number != wanted:  # nothing else in it can be judged by this format's rules
-        raise Invalid(f"This {name} is saved in format {number} and this core reads format {wanted}, so update whichever is older.")
+        raise Invalid(f"This {name} file is saved in format {number} and this core reads format {wanted}, so update whichever is older.")
 
 
 def shape(name, value):
@@ -70,6 +70,8 @@ def fits(prop, value):
         return value in [c["id"] for c in prop["choices"]]
     if prop["kind"] == "number":
         return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if prop["kind"] == "share":
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 1
     if prop["kind"] == "date":
         try:
             return isinstance(value, str) and date.fromisoformat(value).isoformat() == value  # as 2026-01-31 only

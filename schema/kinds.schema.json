@@ -3,7 +3,7 @@
   "title": "Kinds: every kind of record there is, and which kind can sit under which. The checks, the records and the tabs all read it",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "kinds", "parents", "sections"],
+  "required": ["format", "kinds", "parents", "calculated", "sections"],
   "properties": {
     "format": {"const": 1},
     "kinds": {
@@ -16,6 +16,7 @@
           "link": {"description": "Where its records are in the feeds. ID and AREA stand for the two halves of what a file says.", "type": "string", "pattern": "^[A-Za-z.]+/ID$"},
           "view": {"description": "The view its records start in, when that is not the grid.", "enum": ["list"]},
           "document": {"description": "Its words and files read as one document.", "const": true},
+          "about": {"description": "The field that lists the records it tells about. It goes by the kind of the first.", "const": "mentions"},
           "sorts": {
             "description": "What a record of this kind says it is, under is, and the shape its picture has.",
             "type": "array", "minItems": 2,
@@ -25,14 +26,12 @@
       }
     },
     "parents": {
-      "description": "Every way a record can sit under another.",
+      "description": "Every way a record can sit under another. The child has the parent as the property with the same id.",
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "parent", "children"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "parent": {"$ref": "#/$defs/id"},
-          "progress": {"description": "How many of those under a parent are done is the progress of the parent.", "const": true},
-          "works": {"description": "Those under a parent that are not done are what it is working on, which its record lists under works.", "const": true},
           "children": {
             "type": "array", "minItems": 1,
             "items": {
@@ -47,16 +46,33 @@
         }
       }
     },
-    "sections": {
-      "description": "The sections of Details for the records that belong to one, in order. Each is a tab, so all but from means what it does in a layout.",
+    "calculated": {
+      "description": "The properties nobody writes, in the order they are worked out by calculate.py. From there each is a property like any other.",
       "type": "array", "minItems": 1,
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["id", "name", "kinds", "views", "choose", "sort"],
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "kind", "how"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
-          "kinds": {"description": "The kinds of record it holds.", "$ref": "#/$defs/ids"},
-          "from": {"description": "The field of a record that lists them. Without it, they are those right under it.", "const": "mentions"},
-          "nest": {"$ref": "#/$defs/ids"}, "views": {"$ref": "#/$defs/ids"}, "choose": {"$ref": "#/$defs/ids"},
+          "kind": {"enum": ["choice", "share", "number"]},
+          "names": {"$ref": "collection.schema.json#/properties/properties/items/properties/names"},
+          "how": {"description": "kind: the name of its kind. parents: the records it sits under. The others look at what belongs to it. open: how many of those are not done. done: how much of it is, from 0 to 1. busy: the first choice while any is not done, and otherwise the second.", "enum": ["kind", "parents", "open", "done", "busy"]},
+          "for": {"description": "The kinds of record that have it, each with where it looks: a way to sit under another for parents, and for the rest a list in the record's detail, or the property by which other records name it. Without it, every kind has it.", "type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/id"}},
+          "of": {"description": "Counts only these kinds.", "$ref": "#/$defs/ids"},
+          "choices": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "object", "additionalProperties": false, "required": ["id", "name", "tone"], "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "tone": {"$ref": "tasks.schema.json#/$defs/tone"}}}}
+        }
+      }
+    },
+    "sections": {
+      "description": "The sections of Details for the records that belong to one, in order. Each is a tab, so all but by and from means what it does in a layout.",
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "data", "views", "sort"],
+        "oneOf": [{"required": ["by"]}, {"required": ["from"]}],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "data": {"$ref": "#/$defs/id"},
+          "by": {"description": "It gathers the records that have this one as any of these properties.", "$ref": "#/$defs/ids"},
+          "from": {"description": "It gathers the records this one lists in that field.", "const": "mentions"},
+          "nest": {"$ref": "#/$defs/ids"}, "views": {"$ref": "#/$defs/ids"},
           "sort": {"type": "string", "pattern": "^-?[a-z0-9][a-z0-9-]*$"}
         }
       }

@@ -1,9 +1,10 @@
-"""Read a board with its epics and tasks, and the team they are assigned to. One sits in the column someone put it in."""
+"""Read the tasks and epics of a project, and the team they are assigned to. One has the status someone gave it."""
 import re
 
+from nesting import KINDS
 from status import Invalid, entry, fits, info_problems, property_problems, read_json, shape, unique
 
-OWN = ("status", "assignee", "epic", "progress", "requested-by", "branch", "pull-request", "board", "at", "created")  # what every epic and task says besides the properties of its board
+OWN = ("status", "assignee", "epic", "requested-by", "branch", "pull-request", "at", "created", *(c["id"] for c in KINDS["calculated"]))  # what every epic and task says besides the properties of its project
 
 
 def read_team(project):
@@ -19,24 +20,25 @@ def read_team(project):
     return team["team"]
 
 
-def confirm_board(board):
-    shape("board", board)
-    found = unique(board["columns"], "column") + property_problems(board.get("properties", []))
-    found += [f"Property {p['name']}: reserved name (every task already has {p['id']})" for p in board.get("properties", []) if p["id"] in OWN]
+def confirm_shared(shared):
+    """What tasks.json says for all tasks of the project."""
+    shape("tasks", shared)
+    found = unique(shared["statuses"], "status") + property_problems(shared.get("properties", []))
+    found += [f"Property {p['name']}: reserved name (every task already has {p['id']})" for p in shared.get("properties", []) if p["id"] in OWN]
     if found:
         raise Invalid("\n".join(found))
 
 
-def confirm_task(board, task):
+def confirm_task(shared, task):
     """What can be said about one file alone. Whether what it names is there takes the whole project, see nesting.py."""
     shape("task", task)
-    known = {p["id"]: p for p in board.get("properties", [])}
+    known = {p["id"]: p for p in shared.get("properties", [])}
     found = []
-    if task["column"] not in [c["id"] for c in board["columns"]]:
-        found.append(f"{board['name']} has no column named {task['column']}")
+    if task["status"] not in [s["id"] for s in shared["statuses"]]:
+        found.append(f"tasks.json has no status named {task['status']}")
     for k, v in task.get("properties", {}).items():
         if k not in known:
-            found.append(f"{board['name']} has no property named {k}")
+            found.append(f"tasks.json has no property named {k}")
         elif not fits(known[k], v):
             found.append(f"{known[k]['name']}: {v!r} is not a valid {known[k]['kind']} value")
     found += info_problems([(task["name"], entry(f)) for f in task.get("files", [])], "task")
@@ -44,17 +46,17 @@ def confirm_task(board, task):
         raise Invalid("\n".join(found))
 
 
-def read_board(path):
-    """Return the board and {id: epic or task, or the Invalid that says what is wrong with it}."""
-    board, tasks = read_json(path), {}
-    confirm_board(board)
+def read_tasks(path):
+    """Return what tasks.json says for all, and {id: epic or task, or the Invalid that says what is wrong with it}."""
+    shared, tasks = read_json(path), {}
+    confirm_shared(shared)
     for file in sorted(path.parent.glob("*.json")):
         if file.name == path.name:
             continue
         try:
             task = read_json(file)
-            confirm_task(board, task)
+            confirm_task(shared, task)
         except Invalid as e:
             task = e
         tasks[file.stem] = task
-    return board, tasks
+    return shared, tasks

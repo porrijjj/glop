@@ -72,15 +72,14 @@ def add(task_file, by, text, files=()):
     if gone := [f for f in files if not (Path(task_file).parent / f).is_file()]:
         raise Invalid(f"File not found beside the task: {', '.join(gone)}")
     id = f"{re.sub(r'[-:Z]', '', at).replace('T', '-')}-{uuid4().hex[:8]}"
-    save(task_file, [{"id": id, "at": at, "by": by, "text": text, "status": task["column"], **({"files": list(files)} if files else {})}])
+    save(task_file, [{"id": id, "at": at, "by": by, "text": text, "status": task["status"], **({"files": list(files)} if files else {})}])
     return id
 
 
 def paste(task_file, text, by):
     """Save what was copied from the dashboard. Pasted twice, it is saved once."""
     task_now(task_file)
-    own = f"{read_json(Path(task_file).with_name('board.json'))['id']}/{Path(task_file).stem}"
-    rows = pasted(text)
+    own, rows = Path(task_file).stem, pasted(text)
     if found := [f"Comment {r['id']}: belongs to {r['for']}, expected {own}." for r in rows if r.get("for", own) != own]:
         raise Invalid("\n".join(found))
     return save(task_file, [{"by": by, **{k: v for k, v in r.items() if k != "for"}} for r in rows])

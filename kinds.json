@@ -4,34 +4,41 @@
     {"id": "epic", "name": "Epic", "icon": "layers", "picture": "cover", "link": "tasks/ID"},
     {"id": "task", "name": "Task", "icon": "task", "picture": "cover", "link": "tasks/ID"},
     {"id": "asset", "name": "Asset", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list"},
-    {"id": "stage", "name": "Stage", "icon": "stage", "picture": "cover", "link": "AREA.stages/ID"},
     {"id": "user", "name": "User", "icon": "person", "picture": "face", "link": "team/ID", "sorts": [
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}
     ]},
     {"id": "validation", "name": "Validation", "icon": "check", "picture": "cover", "document": true},
     {"id": "tool", "name": "Tool", "icon": "wrench", "picture": "cover", "document": true},
-    {"id": "event", "name": "Event", "icon": "clock", "picture": "cover"}
+    {"id": "event", "name": "Event", "icon": "clock", "picture": "cover", "about": "mentions"}
   ],
   "parents": [
-    {"id": "epic", "parent": "epic", "progress": true, "children": [
+    {"id": "epic", "parent": "epic", "children": [
       {"kind": "task", "saved": "child", "as": "epic"},
       {"kind": "asset", "saved": "parent", "as": "assets"}
-    ]},
-    {"id": "asset", "parent": "asset", "children": [
-      {"kind": "stage", "saved": "parent", "as": "steps"}
     ]},
     {"id": "manager", "parent": "user", "children": [
       {"kind": "user", "saved": "child", "as": "manager"}
     ]},
-    {"id": "assignee", "parent": "user", "works": true, "children": [
+    {"id": "assignee", "parent": "user", "children": [
       {"kind": "epic", "saved": "child", "as": "assignee"},
       {"kind": "task", "saved": "child", "as": "assignee"}
     ]}
   ],
+  "calculated": [
+    {"id": "record-type", "name": "Record type", "kind": "choice", "names": true, "how": "kind"},
+    {"id": "epic", "name": "Epic", "kind": "choice", "names": true, "how": "parents", "for": {"asset": "epic"}},
+    {"id": "status", "name": "Status", "kind": "choice", "how": "busy", "for": {"user": "assignee"}, "choices": [
+      {"id": "working", "name": "Working", "tone": "blue"},
+      {"id": "free", "name": "Free", "tone": "plain"}
+    ]},
+    {"id": "progress", "name": "Progress", "kind": "share", "how": "done", "for": {"epic": "epic", "asset": "steps"}},
+    {"id": "open-tasks", "name": "Open tasks", "kind": "number", "how": "open", "of": ["task"], "for": {"user": "assignee", "epic": "epic"}},
+    {"id": "comments", "name": "Comments", "kind": "number", "how": "open", "for": {"epic": "comments", "task": "comments", "asset": "comments"}}
+  ],
   "sections": [
-    {"id": "work", "name": "Work", "kinds": ["epic", "task", "asset"], "nest": ["records"], "views": ["table", "grid"], "choose": ["status", "area", "board", "assignee", "requested-by", "branch"], "sort": "-at"},
-    {"id": "direct-reports", "name": "Direct reports", "kinds": ["user"], "nest": ["records"], "views": ["grid", "table"], "choose": ["status", "is"], "sort": "name"},
-    {"id": "mentions", "name": "Assets", "kinds": ["asset"], "from": "mentions", "views": ["grid", "table"], "choose": ["status", "area"], "sort": "-at"}
+    {"id": "work", "name": "Work", "data": "work", "by": ["assignee", "epic"], "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
+    {"id": "direct-reports", "name": "Direct reports", "data": "team", "by": ["manager"], "nest": ["records"], "views": ["grid", "table"], "sort": "name"},
+    {"id": "mentions", "name": "Assets", "data": "work", "from": "mentions", "views": ["grid", "table"], "sort": "-at"}
   ]
 }

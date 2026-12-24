@@ -58,7 +58,7 @@ def changing(asset_file):
 def pasted(text):
     """The comments and answers inside whatever was copied. Words around them may hold brackets too.
 
-    The dashboard copies {"asset": "AREA.ASSET", "comments": [...]} for each asset, and {"task": "BOARD/TASK", ...} for each task. Every row then says which it is `for`.
+    The dashboard copies {"asset": "AREA.ASSET", "comments": [...]} for each asset, and {"task": "TASK", ...} for each task. Every row then says which it is `for`.
     A list by itself names none, so it is for whatever it is added to.
     """
     out, at, reader = [], 0, json.JSONDecoder()

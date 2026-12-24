@@ -1,4 +1,4 @@
-"""Keep a log of what moved, and when, beside each asset and board.
+"""Keep a log of what moved, and when, beside each asset and the tasks.
 
 Nobody writes entries by hand. Comparing where things stand with the last line about each one shows what moved.
 Running this twice, or from two places, adds nothing new.

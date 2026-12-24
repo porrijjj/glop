@@ -1,9 +1,10 @@
-"""Find work anywhere in the project, with no setup. An asset is a folder with asset.json, a board is a folder with board.json."""
+"""Find work anywhere in the project, with no setup. An asset is a folder with asset.json, and the tasks are in a folder with tasks.json."""
 import os
 import stat
 from pathlib import Path
 
 SKIP = {".git", "dist", ".venv", "venv", "node_modules", "__pycache__", ".cache", ".ruff_cache", ".pytest_cache"}
+MARKS = ("asset.json", "tasks.json")
 
 
 def leads_away(entry):
@@ -46,10 +47,10 @@ def imported(checkout):
 
 
 def find(project):
-    """Return assets, boards and notices."""
+    """Return every asset.json, every tasks.json and notices."""
     project, checkouts = Path(project).resolve(), []
     files = list(walk(project, checkouts))
-    assets, boards = ([f for f in files if f.name == name] for name in ("asset.json", "board.json"))
-    hidden = [c for c in checkouts if not imported(c) and any(f.name in ("asset.json", "board.json") for f in walk(c))]
+    assets, tasks = ([f for f in files if f.name == name] for name in MARKS)
+    hidden = [c for c in checkouts if not imported(c) and any(f.name in MARKS for f in walk(c))]
     notices = [f"Skipped other Git checkouts: {', '.join(c.relative_to(project).as_posix() for c in hidden)}."] if hidden else []
-    return assets, boards, notices
+    return assets, tasks, notices
