@@ -97,7 +97,7 @@ glop.narrow = (ctx, shown, nests) => {
       on.map(f => el('span', { key: 'on:' + f.id, class: 'chip' }, glop.menu(`chip:${key}/${f.id}`, f.name, { 'aria-label': null, title: `Change ${f.named} filter` }, [glop.iconOf(f.p), el('span', { class: 'soft' }, f.name), ' ', el('strong', {}, f.says)], f.rows()),
         el('button', { type: 'button', title: `Remove ${f.named} filter`, 'aria-label': `Remove ${f.named} filter`, onclick: f.clear }, icon('close')))),
       el('span', { class: 'count push', role: 'status' }, String(found.length), el('span', {}, `${found.length === rows.length ? '' : ` of ${rows.length}`}${total}`)),
-      arrange.length ? glop.resets(glop.menu(`arrange:${key}`, 'Arrange', { title: 'Arrange: group and sort' }, [icon('arrange'), word('Arrange')], arrange), 'arrange', rearrange) : null,
+      arrange.length ? glop.resets(glop.menu(`arrange:${key}`, 'Arrange', { title: 'Arrange: group and sort' }, [icon('arrange'), word('Arrange')], arrange), 'grouping and sort', rearrange) : null,
       views.length > 1 ? glop.either('View', views, shown, change) : null];
   });
   const none = found.length ? null : el('p', { class: 'empty' }, !rows.length ? log ? 'No activity yet.' : `No ${things} yet.`

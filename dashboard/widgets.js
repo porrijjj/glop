@@ -495,7 +495,7 @@ glop.card = (ctx, r) => {
 /* What a user has on their hands, the first few by name, one on each line. */
 const FEW = 3, working = links => {
   const all = links.map(l => glop.find(l)).filter(Boolean), more = all.length - FEW;
-  return el('div', { class: 'works' }, el('ul', {}, all.slice(0, FEW).map(({ link, record: r }) => el('li', {}, glop.record(link), ' · ', glop.status(r.status.name, r.status)))), more > 0 ? el('p', {}, `${more} more`) : null);
+  return el('div', { class: 'works' }, el('ul', {}, all.slice(0, FEW).map(({ link, record: r }) => el('li', {}, glop.record(link), glop.status(r.status.name, r.status)))), more > 0 ? el('p', {}, `${more} more`) : null);
 };
 /* In the place of a card, for an asset that something points to and the project does not have. */
 glop.lost = link => el('article', { key: link, class: 'card lost' }, el('h3', {}, link.replace('.assets/', '.')), el('div', { class: 'middle' }, glop.cover({ kind: 'no-asset' }, link)));

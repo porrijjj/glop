@@ -85,7 +85,7 @@
   "table": "A view that shows records as rows with columns, sorted by clicking a column heading, good for comparing many at once.",
   "list": "A view that shows records down the left side with the open record beside them, good for working through them one by one.",
   "timeline": "A chronological display of activity grouped by day, newest first. Used on the Activity tab, on Details and on an open task.",
-  "toolbar": "The single bar across the top of a tab holding search, Filter with any active filters, the count, Arrange (grouping and sorting) and the view switch. Filter and Arrange each have a reset at their right end while something of their own is changed. Its controls stay in place and keep their choices when you switch views.",
+  "toolbar": "The single bar across the top of a tab holding search, Filter with any active filters, the count, Arrange (grouping and sorting) and the view switch. Filter and Arrange each show a reset button while changed. Its controls stay in place and keep their choices when you switch views.",
   "widget": "A small display unit used to build a view, such as a card, list row, table row, pill or player.",
   "pill": "A short label from a fixed list, organized into groups such as asset type, tag, tag group, stage, requirement, runs on, file type, or a new group a project introduces for its tasks. Each group has one color and one icon shared by all of its choices on every page.",
   "property": "One named fact about a record, such as its status, asset type, assignee or updated date. Used for filtering, grouping, sorting, table columns and the Properties section of Details.",
