@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": ["format", "area", "type", "id", "name", "steps"],
   "properties": {
-    "format": {"const": 4},
+    "format": {"const": 5},
     "area": {"$ref": "#/$defs/id"},
     "type": {"description": "One of the area's types. It decides the stages, validations and tools.", "$ref": "#/$defs/id"},
     "tags": {"description": "Any of the area's tags that support this type.", "type": "array", "items": {"$ref": "#/$defs/id"}},
@@ -110,8 +110,9 @@
           }
         },
         "review": {
-          "type": "object", "additionalProperties": false, "required": ["by", "kind", "verdict", "finding", "validations"],
+          "type": "object", "additionalProperties": false, "required": ["at", "by", "kind", "verdict", "finding", "validations"],
           "properties": {
+            "at": {"description": "When it was given.", "$ref": "comments.schema.json#/$defs/time"},
             "by": {"$ref": "#/$defs/text"},
             "kind": {"enum": ["person", "agent"]},
             "verdict": {"enum": ["approved", "needs changes"]},

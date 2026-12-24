@@ -45,6 +45,12 @@ glop help tool ID          # what one tool does
 - **Status** is always worked out from the above. There is no field to write it in. A review is about the whole step, so its files share its status, but one that a result failed needs changes by itself while the others stay in review. A stage and the whole asset have the status of the step that comes first in this order: needs changes, changed, in review, in progress, to do, waiting, done. The stage named beside an asset is the first one with its status, or the last one when all are done.
 - While a maker is still working, list the files they keep saving under `live`. They show as they change, are never reviewed, and put a To do step into In progress without changing any other status.
 
+### Earlier reviews
+
+A review says when it was given, under `at`. The latest one of a step is in its report. Before new files or another review take its place, it moves to `reviews.json` beside the asset, unchanged, with the files it was about and those it compared with. No status depends on that file, so no review is ever lost and none of the earlier ones counts. See [reviews.schema.json](schema/reviews.schema.json).
+
+Activity shows every review once, at its own time: who gave it, what they said, the evidence and the results they saw. A file that is no longer the one they saw is only named.
+
 ### What waits for what
 
 Nobody has to write this down:

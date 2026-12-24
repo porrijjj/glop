@@ -30,7 +30,7 @@
   "evidence": "A saved file that shows a finding.",
   "reference": "A file that a result compares the work against, such as a file from an earlier step or another evidence file.",
   "report": "The results and review recorded for one revision.",
-  "review": "A judgment of a step by someone other than its maker. It names the validations whose results the reviewer saw.",
+  "review": "A judgment of a step by someone other than its maker. It says when it was given and names the validations whose results the reviewer saw. Earlier ones stay readable in Activity.",
   "verdict": "How a review ended: approved or needs changes.",
   "maker": "The person or agent that made the files.",
   "reviewer": "The person or agent that reviewed the files.",

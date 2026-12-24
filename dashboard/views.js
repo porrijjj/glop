@@ -366,14 +366,16 @@ function validation(x, key, of, ctx, file) {
 const result = (r, key, ctx, file, each, of) => {
   const about = [of, r.where, r.file && (file(r.file) || `Replaced file: ${r.file}`)].filter(Boolean).join(', ');
   return el('div', { class: 'result' }, about || each ? el('p', { class: 'about' }, each ? glop.status(...OUTCOME[r.outcome]) : null, el('span', { class: 'soft' }, about)) : null,
-    each ? glop.text(r.finding) : null, (r.compared || []).map(c => glop.beside(c, `${key}:${c.reference.listed}`)), shots(rest(r), key), glop.slot('validation', { ...ctx, result: r }));
+    each ? glop.text(r.finding) : null, (r.compared || []).map(c => glop.beside(c, `${key}:${c.reference.listed}`)), shots(rest(r), key), ctx ? glop.slot('validation', { ...ctx, result: r }) : null);
 };
+/* What a reviewer saw, behind one arrow in Activity. Each result starts with its outcome and what it is about. */
+glop.results = (all, key) => glop.group(`${key}:results`, { name: 'Results', look: 'Results', count: all.length, open: false }, all.map((r, i) => result(r, `${key}:${i}`, null, name => name, true, r.name)));
 /* The evidence no comparison already shows. */
 const rest = x => { const drawn = (x.compared || []).flatMap(c => [c.reference, ...c.files]).map(f => f.listed); return x.evidence.filter(f => !drawn.includes(f.listed)); };
 /* A reference and what was made after it, in the same frame as any other comparison. */
-glop.beside = ({ reference, changed, files }, key) => {
+glop.beside = ({ reference, files }, key) => {
   const f = files.find(f => f.listed === glop.memory(key).file) || files[0], call = reference.name === f.name ? 'listed' : 'name', gone = reference.kind === 'missing';
-  return el('div', { key, class: 'against' }, changed ? glop.notice('amber', 'Reference changed') : null, glop.compare(gone ? { ...reference, kind: 'no-reference' } : reference, f, [reference[call], f[call]], key, {
+  return el('div', { key, class: 'against' }, glop.compare(gone ? { ...reference, kind: 'no-reference' } : reference, f, [reference[call], f[call]], key, {
     tools: files.length > 1 ? glop.choose({ id: 'files:' + key, label: 'Files', options: files.map(x => ({ id: x.listed, name: x.name })), picked: f.listed, set: file => glop.remember(key, { file }) }) : null }));
 };
 

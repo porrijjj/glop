@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reviews: the earlier reviews of one asset, kept in reviews.json beside asset.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "reviews"],
+  "properties": {
+    "format": {"const": 1},
+    "reviews": {
+      "description": "In the order they were replaced. No status depends on them.",
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["step", "report"],
+        "properties": {
+          "step": {"description": "As stage for the whole asset, or part.stage.", "$ref": "comments.schema.json#/properties/comments/items/properties/step"},
+          "files": {"description": "The files of the step that were reviewed. Left out when others had already taken their place in the asset.", "$ref": "#/$defs/files"},
+          "attachments": {"$ref": "#/$defs/files"},
+          "references": {"description": "Files of other steps that the results compare with, as they were then. One that was handed in again before this was saved is left out.", "$ref": "#/$defs/files"},
+          "report": {"description": "The report, unchanged.", "$ref": "asset.schema.json#/$defs/report", "required": ["review"]}
+        }
+      }
+    }
+  },
+  "$defs": {"files": {"type": "array", "minItems": 1, "items": {"$ref": "asset.schema.json#/$defs/file"}}}
+}

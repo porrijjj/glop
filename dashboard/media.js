@@ -70,8 +70,10 @@ function footer(seek, press, ...more) {
   return { node: el('div', { class: 'controls' }, button, bar.node, said, more), bar, face, time(t, long) { bar.time(t, long); said.textContent = both(t, long); } };
 }
 
+/* How a list of files names one with nothing to open. */
+const GONE = { missing: m => `${m.name} is missing`, changed: m => `${m.name} has changed since`, unlisted: m => m.name };
 /* A file with nothing to see looks the same on a card and full size: what is wrong, then its name, unless that already stands over or under it. */
-const ABSENT = { missing: ['file', 'Missing file'], damaged: ['failed', 'Unreadable file'], unlisted: ['file', 'File not listed'], file: ['file', 'No preview'], nothing: ['file', 'Nothing handed in yet'], unavailable: ['file', 'Link unavailable'], 'no-reference': ['file', 'Missing reference'], 'no-asset': ['file', 'Missing asset'] };
+const ABSENT = { missing: ['file', 'Missing file'], changed: ['file', 'Changed since'], damaged: ['failed', 'Unreadable file'], unlisted: ['file', 'File not listed'], file: ['file', 'No preview'], nothing: ['file', 'Nothing handed in yet'], unavailable: ['file', 'Link unavailable'], 'no-reference': ['file', 'Missing reference'], 'no-asset': ['file', 'Missing asset'] };
 const absent = (m, why) => { const [sign, says] = ABSENT[why]; return el('div', { class: 'absent ' + why }, icon(sign), el('strong', {}, says), m.name ? el('span', {}, m.name) : null); };
 /* An address can end like a picture and still open a page about it. From here that looks the same as a picture that is gone, so whatever will not load counts as a page from then on. */
 const pages = new Set(), seenAs = m => pages.has(m.src) ? { ...m, kind: 'web-page' } : m;
@@ -133,7 +135,7 @@ const begin = media => media.play().catch(() => {});  // it says so itself when 
 /* While a picture or a player waits for a site that never answers, the browser keeps it and everything around it. A picture stops waiting only once it has another one, so it gets a single clear dot. */
 const letGo = node => { if (!node.pause) { node.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; return; } node.pause(); node.removeAttribute('src'); node.load(); };
 /* Where a file is that the page has no address for: only an extension's can be so far from the project that nothing but its full path would lead there. */
-const within = m => { const [id, ...path] = (m.place || '').split('/'); return path.length && m.kind !== 'missing' && !original(m) ? `In ${glop.feeds[id]?.name || id}: ${path.join('/')}` : null; };
+const within = m => { const [id, ...path] = (m.place || '').split('/'); return path.length && !GONE[m.kind] && !original(m) ? `In ${glop.feeds[id]?.name || id}: ${path.join('/')}` : null; };
 /* Where the original is, and what a link to it says. */
 const original = m => m.link ? { href: m.link, target: '_blank', rel: 'noopener noreferrer', title: m.kind === 'web-video' ? `Watch on ${m.site}` : 'Open link' } : m.path ? { href: m.path, target: '_blank', rel: 'noopener', title: 'Open file' } : null;
 
@@ -794,8 +796,7 @@ const inside = (p, head, how, name) => el('div', { class: ['full', p.kind, how].
 const framed = p => inside(p, header(p)), alone = key => document.fullscreenElement?._key === key;
 /* A file that fills all the space it is given, with nothing around it. `titled` when what is above it says its name. With the whole screen to itself it needs its own header, since what held its buttons is out of sight. */
 glop.filled = (p, titled) => alone(p.key) ? inside(p, header(p), 'fill') : inside(p, null, 'fill', titled ? null : p.corner?.());
-const view = (m, state, key) => leaves(m) ? el('div', { class: 'view', key }, el('a', original(m), glop.cover(m, key))) : m.kind === 'missing' ? el('div', { class: 'view', key }, absent(m, 'missing'))
-  : m.kind === 'text' ? el('div', { class: 'view words', key, 'data-place': key }, glop.words(m, key))
+const view = (m, state, key) => leaves(m) ? el('div', { class: 'view', key }, el('a', original(m), glop.cover(m, key))) : m.kind === 'text' ? el('div', { class: 'view words', key, 'data-place': key }, glop.words(m, key))
   : !FULL[m.kind] ? el('div', { class: 'view', key }, absent(m, ABSENT[m.kind] ? m.kind : 'file'))
   : still(`${key}:${m.kind}`, { class: `view ${kindOf(m)}` }, { ...state, m, key }, FULL[m.kind]);
 
@@ -955,6 +956,6 @@ glop.shelf = (files, key, stands) => {
   if (stands) return el('div', { class: 'shelf grouped' }, glop.groups(key, [{ id: 'live', name: 'Working', tone: 'blue' }, ...stands].map(c => ({ ...c, rows: files.filter(m => (m.live ? 'live' : m.status) === c.id) })), tiles));
   const rest = files.filter(m => !SEEN.includes(m.kind));
   return el('div', { class: 'shelf' }, tiles(files.filter(m => SEEN.includes(m.kind))),
-    rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, m.kind === 'missing' || m.kind === 'unlisted' ? el('span', { class: 'soft' }, m.kind === 'missing' ? `${m.name} is missing` : m.name) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);
+    rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, GONE[m.kind] ? el('span', { class: 'soft' }, GONE[m.kind](m)) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);
 };
 });

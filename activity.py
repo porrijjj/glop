@@ -135,6 +135,16 @@ def handed_in(rows):
     return out
 
 
+def files_at(rows, at):
+    """The files each step had at that moment. For one before the log it is what the first line says."""
+    known = {}
+    for n, r in enumerate(rows):
+        if n and r["at"] > at:
+            break
+        replay(known, r)
+    return {k: files for k, (_, files) in known.items()}
+
+
 def moves(rows):
     """Every line about one step or task, with what kind of news it is."""
     known = {}

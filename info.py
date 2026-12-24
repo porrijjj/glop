@@ -64,7 +64,7 @@ class Info:
         """`f` is the file as it is listed, `m` how it is shown, and `said` the facts about who handed it in."""
         f = {**self.known.get(f.get("path"), {}), **f}
         facts = [fact("file", "Link" if "link" in f else "File name", "text", m["listed"])]
-        if m["kind"] != "missing":
+        if m["kind"] not in ("missing", "changed"):
             facts.append(fact("type", "File type", "file-type", m["kind"], "file-type"))
         if "bytes" in m:
             facts.append(fact("size", "Size", "bytes", m["bytes"]))

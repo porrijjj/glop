@@ -47,6 +47,7 @@
           "tone": {"description": "The colour of an event.", "enum": ["faint", "plain", "blue", "amber", "green", "red"]},
           "cover": {"type": "object"},
           "files": {"type": "array", "items": {"type": "object"}},
+          "results": {"description": "Only for the event of a review: what each validation the reviewer saw had found.", "type": "array", "items": {"type": "object", "required": ["name", "outcome", "finding", "evidence"]}},
           "properties": {"description": "By property id. A choice can hold a list of them.", "type": "object"},
           "activity": {"type": "array", "items": {"type": "object"}},
           "mentions": {"description": "Other records it is about, as collection/record. They do not sit under it.", "type": "array", "items": {"type": "string"}},

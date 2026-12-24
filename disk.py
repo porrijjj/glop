@@ -15,6 +15,14 @@ def when(stamp=None):
     return at.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def utc(at):
+    """People and agents may write any time zone, and times are compared as text."""
+    try:
+        return when(datetime.fromisoformat(at).timestamp())
+    except (ValueError, OSError, OverflowError):  # a day that does not exist
+        return at
+
+
 def write(path, text):
     """Replace a file only when it changes, and never leave half of one behind."""
     data = text if isinstance(text, bytes) else text.encode("utf-8", "replace")

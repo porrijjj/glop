@@ -3,7 +3,6 @@ import copy
 import posixpath
 import re
 import unicodedata
-from datetime import datetime
 from functools import partial
 from pathlib import Path
 from urllib.parse import unquote
@@ -12,10 +11,11 @@ from zlib import crc32
 import activity
 import comments
 import nesting
+import reviews
 import task_comments
-from disk import when
+from disk import utc, when
 from info import Info, fact, updated
-from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, looped, loops, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, validator, with_missing, worst
+from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, looped, loops, only_line_endings, read_json, recorded, results_for, shape, stages_of, status, validations_for, validator, with_missing, worst
 from tasks import read_tasks
 
 COLORS = validator("team").schema["properties"]["team"]["items"]["properties"]["color"]["enum"]
@@ -56,12 +56,17 @@ STATUSES = [{"id": s, "name": s.capitalize(), "tone": t, **({"done": True} if s 
 TOGETHER = [{"id": "needs-work", "name": "Needs work", "choices": ["needs changes", "in progress", "to do"]}, {"id": "to-review", "name": "To review", "choices": ["in review", "changed"]}]
 
 
-def files(shelf, folder, rows, info=None, said=None):
-    """What a page needs to show each file and to say about it. `info` knows the files it can be made from, and `said` turns a file into who handed it in."""
+def files(shelf, folder, rows, info=None, said=None, proof=False):
+    """What a page needs to show each file and to say about it. `info` knows the files it can be made from, and `said` turns a file into who handed it in.
+
+    `proof` is for the files of a report. One that is no longer what was recorded is only named, so nothing newer passes for what the reviewer saw.
+    """
     rows, out = [entry(f) for f in rows], []
     info = info or Info(rows)
     for f in rows:
         m = shelf.show(folder, f)
+        if proof and "sha256" in m and m["sha256"] != f.get("sha256") and not only_line_endings(folder / f["path"], f.get("sha256")):
+            m = {"kind": "changed", **{k: m[k] for k in ("name", "listed", "place") if k in m}}
         out.append({**m, "info": info.of(f, m, said and said(m), lambda path: shelf.show(folder, path))})
     return with_pictures(out)
 
@@ -131,21 +136,13 @@ def changed(shelf, asset, file):
     return max((m[0] for m in marks if m), default=0) / 1e9
 
 
-def compared(show, evidence, own):
-    """Each reference a result names, once, with every file compared with it. `own` holds the files of the asset by path.
-
-    A reference that is gone stays, as missing. One that is no longer what was recorded says it changed.
-    """
-    known, groups = {**own, **{f["path"]: f for f in evidence}}, {}
+def compared(show, evidence, known):
+    """Each reference a result names, once, with every file compared with it. `known` holds the files its report is about by path."""
+    known, groups = {**known, **{f["path"]: f for f in evidence}}, {}
     for f in evidence:
         if "against" in f:
             groups.setdefault(f["against"], []).append(f)
-    out = []
-    for path, after in groups.items():
-        kept = known.get(path)
-        first, = show([kept]) if kept else [{"kind": "missing", "name": Path(path).name, "listed": path}]
-        out.append({"reference": first, "changed": bool(kept) and first.get("sha256", kept["sha256"]) != kept["sha256"], "files": show(after)})
-    return out
+    return [{"reference": show([known.get(path, path)])[0], "files": show(after)} for path, after in groups.items()]
 
 
 def outcome(rules, step, path, revision):
@@ -165,19 +162,24 @@ def stage_now(stage, steps):
     return {**stage, "status": least(steps), "planned": len(steps), "finished": sum(s["status"] == "done" for s in steps), "started": any(s["files"] or s["live"] for s in steps)}
 
 
-def validated(show, rules, step, revision, own):
-    """Every validation that applies to a step, with what it found. Results about earlier files stay visible, but have no outcome."""
-    results = results_for(rules, step)
+def known_to(given):
+    """The files a report is about, by path. `given` is the report with those files, as reviews.about returns it."""
+    return {f["path"]: f for f in handed_in(given) + given.get("references", [])}
 
-    def result(r):
-        evidence = r.get("evidence", [])
-        return {**{k: r[k] for k in ("validation", "file", "where", "outcome", "finding", "data") if k in r},
-                "name": rules[r["validation"]]["name"], "evidence": show(evidence),
-                **({"compared": pairs} if (pairs := compared(show, evidence, own)) else {})}
-    out = []
+
+def result(show, r, name, known):
+    """What one validation found. `known` holds the files its report is about by path."""
+    evidence = r.get("evidence", [])
+    return {**{k: r[k] for k in ("validation", "file", "where", "outcome", "finding") if k in r}, "name": name, "evidence": show(evidence),
+            **({"compared": pairs} if (pairs := compared(show, evidence, known)) else {})}
+
+
+def validated(show, rules, step, revision, known):
+    """Every validation that applies to a step, with what it found. Results about earlier files stay visible, but have no outcome."""
+    results, out = results_for(rules, step), []
     for v in rules.values():
         mine = [r for r in results if r["validation"] == v["id"]]
-        out.append({**{k: v[k] for k in ("id", "name", "proves", "required")}, "outcome": worst(mine) if current(step, revision) else None, "results": [result(r) for r in mine]})
+        out.append({**{k: v[k] for k in ("id", "name", "proves", "required")}, "outcome": worst(mine) if current(step, revision) else None, "results": [{**result(show, r, v["name"], known), **({"data": r["data"]} if "data" in r else {})} for r in mine]})
     return out
 
 
@@ -197,9 +199,10 @@ def report(show, step, revision):
 def asset_record(area, asset, file, shelf, record_id, ruled):
     """One asset. A rule it breaks is shown on it instead of hiding it. `ruled` is when the area's rules last changed."""
     folder = file.parent
-    shelf.look(folder / "comments.json")
+    for beside in ("comments.json", "reviews.json"):
+        shelf.look(folder / beside)
     row = {"id": record_id, "type": "asset", "name": str(asset.get("name") or folder.name), "status": INVALID, "properties": {}, "problems": []}
-    now, steps, notes, unread, log = {}, None, [], False, []
+    now, steps, notes, unread, log, earlier = {}, None, [], False, [], []
     try:
         shape("asset", asset)
         now, row["problems"] = on_disk(asset, folder, shelf)
@@ -217,6 +220,10 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
         unread = True
         row["problems"] += str(e).splitlines()
     try:
+        earlier = reviews.read(file)
+    except Invalid as e:
+        row["problems"] += str(e).splitlines()
+    try:
         if steps:
             own = activity.asset_files(now)
             log = activity.keep(folder, activity.asset_now(steps, own), changed(shelf, now, file), own, activity.asset_by(now, steps), later=dict.fromkeys(activity.reopened(now, steps), ruled))
@@ -224,14 +231,16 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
             log = activity.read(folder)
     except (Invalid, OSError) as e:
         row["problems"].append(f"Could not update activity log: {e}")
+    told = {key(s): reviews.about(asset, s, steps[key(s)]["revision"], log) for s in asset["steps"] if "report" in s} if steps else {}
+    judged = [judgment(area, shelf, folder, now, g) for g in [*earlier, *told.values()] if "review" in g["report"]]
     if not steps:
         row["detail"] = {"comments": notes}
-        return row, asset_events(area, now, row, log, notes)
+        return row, asset_events(area, now, row, log, notes, judged)
 
     stages = stages_of(area, asset)
     order = [s["id"] for s in stages]
-    own, info, handed = {f["path"]: f for s in asset["steps"] for f in handed_in(s)}, Info([f for _, f in listed(asset)], area.get("file_properties", [])), activity.handed_in(log)
-    detail, show = [], partial(files, shelf, folder, info=info)
+    info, handed = Info([f for _, f in listed(asset)], area.get("file_properties", [])), activity.handed_in(log)
+    detail, show, proof = [], partial(files, shelf, folder, info=info), partial(files, shelf, folder, info=info, proof=True)
     for s in now["steps"]:
         k, rules = key(s), validations_for(area, asset, s)
         revision = steps[k]["revision"]
@@ -245,8 +254,8 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
             "inherited": k in asset.get("fork", {}).get("inherited", {}),
             "files": given[:main], "attachments": given[main:],
             "live": [{**f, "outcome": None} for f in show(s.get("live", []), said=lambda m: [*([fact("maker", "Made by", "text", s["maker"])] if "maker" in s else []), *updated(m)])],
-            "validations": validated(show, rules, s, revision, own),
-            "reviewed": reviewed(s, revision), "report": report(show, s, revision), **({"data": s["data"]} if "data" in s else {})})
+            "validations": validated(proof, rules, s, revision, known_to(told.get(k, {}))),
+            "reviewed": reviewed(s, revision), "report": report(proof, s, revision), **({"data": s["data"]} if "data" in s else {})})
     now_at, along = least(detail), [stage_now(g, [s for s in detail if s["stage"] == g["id"]]) for g in stages]
     about = [g for g in along if g.get("status") == now_at][-1 if now_at == "done" else 0]  # the stage its status is about
     started = [s for s in detail if s["files"] or s["live"]]
@@ -262,7 +271,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
     row["detail"] = {"file": file.as_posix(), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": notes, **({"commentsUnknown": True} if unread else {}),
                      **({"fork": {**asset["fork"], "stageName": next(s["name"] for s in area["stages"] if s["id"] == asset["fork"]["stage"])}} if "fork" in asset else {}),
                      **({"data": asset["data"]} if "data" in asset else {})}
-    return row, asset_events(area, asset, row, log, notes)
+    return row, asset_events(area, asset, row, log, notes, judged)
 
 
 def step_name(area, asset, k):
@@ -273,28 +282,35 @@ def step_name(area, asset, k):
     return (f"{parts.get(part, part)}, " if part else "") + stages.get(stage, stage)
 
 
-def utc(at):
-    """People and agents may write any time zone. Views compare times as text."""
-    try:
-        return when(datetime.fromisoformat(at).timestamp())
-    except (ValueError, OSError, OverflowError):  # a day that does not exist
-        return at
-
-
-def event(owner, n, at, name, kind, by=None, about=None, files=None, tone="plain", status=None, whom=None):
-    """`status` is where its asset or task stood then, as the entry itself says. Its color wins over `tone`. `whom` is the user its name ends with, by link."""
+def event(owner, n, at, name, kind, by=None, about=None, files=None, tone="plain", status=None, whom=None, results=None):
+    """`status` is where its asset or task stood then, as the entry itself says. Its color wins over `tone`. `whom` is the user its name ends with, by link, and `results` is what a reviewer saw."""
     return {"id": f"{owner}#{n}", "type": "event", "name": name, "at": utc(at), "tone": status["tone"] if status else tone, **({"status": status} if status else {}), "properties": {"kind": kind, **({"by": by} if by else {})},
-            **({"about": about} if about else {}), **({"files": files} if files else {}), **({"whom": whom} if whom else {})}
+            **({"about": about} if about else {}), **({"files": files} if files else {}), **({"whom": whom} if whom else {}), **({"results": results} if results else {})}
 
 
 DATES = [prop("Updated", "date-time", id="at"), prop("Created", "date-time", id="created")]  # every record keeps these itself
-KINDS = [{"id": k, "name": n} for k, n in (("moved", "Status change"), ("assigned", "Assignee change"), ("updated", "File update"), ("plan", "Plan change"), ("comment", "Comment"))]
+KINDS = [{"id": k, "name": n} for k, n in (("moved", "Status change"), ("assigned", "Assignee change"), ("updated", "File update"), ("plan", "Plan change"), ("review", "Review"), ("comment", "Comment"))]
 EVENT_PROPERTIES = [prop("Event", "choice", KINDS, id="kind", all="All activity", names=True), prop("By")]
 
 
-def asset_events(area, asset, row, log, notes):
-    """Everything that happened to an asset. It may be empty when its own file breaks a rule."""
-    out = []
+def judgment(area, shelf, folder, asset, given):
+    """One review the way Activity shows it, with the results the reviewer saw. The latest review of a step and an earlier one are the same to it."""
+    report, known, names = given["report"], known_to(given), {v["id"]: v["name"] for v in area["validations"]}
+    review, rows = report["review"], [*recorded(given), *known.values(), *(f for _, f in (listed(asset) if asset else []))]
+    show = partial(files, shelf, folder, info=Info(rows, area.get("file_properties", [])), proof=True)
+    found = [result(show, r, names.get(r["validation"], r["validation"]), known) for r in report["results"] if r["validation"] in review["validations"]]
+    for r in found:
+        if "file" in r:
+            r["file"] = known.get(r["file"], {}).get("name") or Path(r["file"]).name
+    return {"step": given["step"], **{k: review[k] for k in ("by", "verdict", "finding")}, "at": utc(review["at"]), "evidence": show(review.get("evidence", [])), "results": found}
+
+
+def asset_events(area, asset, row, log, notes, judged):
+    """Everything that happened to an asset. It may be empty when its own file breaks a rule.
+
+    A review stands in the place of the line the log has for its verdict. That is the next one about its step, unless something else came first.
+    """
+    out, begun, instead, count = [], log[0]["at"] if log else "", {}, {}
 
     def then(s):
         """A status as an entry has it. The log says approved where the step is done."""
@@ -303,7 +319,22 @@ def asset_events(area, asset, row, log, notes):
     if log:
         fork = asset.get("fork")
         out.append(event(row["id"], 0, log[0]["at"], f"Forked from {fork['origin']['name']}" if fork else "Asset added", "plan"))
-    for n, r, what in activity.moves(log):
+    lines = list(activity.moves(log))
+    for g in judged:
+        k = g["step"]
+        nth = count[k] = count.get(k, -1) + 1  # it keeps its number when a later review takes its place
+        if "fork" in asset and g["at"] <= begun:  # given to the origin, before there was a fork
+            continue
+        given = event(row["id"], f"review.{k}.{nth}", g["at"], f"{step_name(area, asset, k)}: {g['verdict']}", "review", g["by"], g["finding"], g["evidence"], status=then(g["verdict"]), results=g["results"])
+        n, r, what = next((x for x in lines if x[1]["of"] == k and (x[1]["at"] > g["at"] or x[1]["at"] == g["at"] and x[1]["to"] == g["verdict"])), (None, None, None))  # its files can be from the same second
+        if what == "moved" and r["to"] == g["verdict"]:
+            instead[n] = given
+        else:
+            out.append(given)
+    for n, r, what in lines:
+        if n in instead:
+            out.append(instead[n])
+            continue
         step = step_name(area, asset, r["of"])
         said = {"moved": r["to"], "updated": "files updated", "added": "added to plan", "removed": "removed from plan"}[what]
         out.append(event(row["id"], n, r["at"], f"{step}: {said}", what if what in ("moved", "updated") else "plan", r.get("by"),
