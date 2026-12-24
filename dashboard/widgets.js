@@ -12,6 +12,7 @@ const ICONS = {
   play: 'M8 5.500v13l10.500-6.500z', pause: 'M8 5.500v13M16 5.500v13', stop: 'M6.500 6.500h11v11h-11z', details: 'M5 3h14v18H5zM8.500 8h7M8.500 12h7M8.500 16h4', comment: 'M20 5H4v11h4v4l5-4h7z', reset: 'M4 11.340a8 8 0 1 1 2.300 6.300M4 5.340v6h6',
   sliders: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5', shown: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z', hidden: 'M4 4l16 16M9.500 5.900A9 9 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-2.700 3.400M6 7.600A16 16 0 0 0 2.500 12S6 18.500 12 18.500a9 9 0 0 0 4-1', full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', fit: 'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M8 9h8v6H8z', actual: 'M5 8.500 7.500 7v10M16.500 8.500 19 7v10M12 10v.010M12 15v.010',
   globe: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3c5 5.500 5 12.500 0 18M12 3c-5 5.500-5 12.500 0 18',
+  image: 'M4 5h16v14H4zM4 16.500l5-5 4.500 4.500 2.500-2.500 4 4M15.500 9v.010',
   file: 'M6 3h8l4 4v14H6zM14 3v4h4', info: 'M12 11v5M12 8v.010M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', passed: 'm8.500 12.300 2.500 2.500 4.500-5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', warning: 'M12 10v4M12 17v.010M12 4 3 20h18z', failed: 'M12 8v5M12 16v.010M8.300 3h7.400L21 8.300v7.400L15.700 21H8.300L3 15.700V8.300z', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', list: 'M4 5h16v14H4zM10 5v14M6.500 9h1M6.500 12h1M6.500 15h1', descending: 'M12 5v14M6.500 13.500 12 19l5.500-5.500', ascending: 'M12 19V5M6.500 10.500 12 5l5.500 5.500', target: 'M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5M18.500 12a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
 };
 glop.icon = (name, label) => {
@@ -91,6 +92,31 @@ glop.choose = ({ id, label, options, picked, set, end }) => {
   return menu(id, label, options.find(o => o.id === picked)?.name ?? label, [...options.map(o => o.name), ...picked == null || end ? [label] : []], false, [
     options.map(o => choice('choice:' + o.id, 'menuitemradio', o.id === picked, done(() => set(o.id)), el('span', {}, o.name))),
     end ? [el('hr', { key: 'line' }), choice('end', 'menuitem', null, done(end.run), el('span', {}, end.name))] : null]);
+};
+
+/* The times of everything that loads, in milliseconds: how long before it says so, how long the ring then stays at least, so it never blinks, and how long one thing takes to fade into the next. */
+const TIMES = { wait: 250, stay: 500, fade: 170 }, calm = matchMedia('(prefers-reduced-motion: reduce)');
+const fade = (node, to) => node.animate([{ opacity: 1 - to }, { opacity: to }], { duration: calm.matches ? 0 : TIMES.fade, fill: 'both' });
+/* Lies over the place of something until it is there, in the background of that place, and then fades away from it. So what loads quickly only fades in. When it takes longer than a moment, a ring turns around the icon of its kind. It turns by itself, also while the page is busy. A `small` one has only the icon, and a `clear` one leaves what is under it in sight.
+   `show` puts a picture in place of the icon, which fades in when it comes `late`. `to(share)` says how much is done, and that only shows when it goes on for long. Whoever put `node` in place ends it with `end`, or with `end(true)` when there is nothing to fade to. */
+glop.loading = (icon, { small, clear } = {}) => {
+  const done = el('span', { 'aria-hidden': 'true' }), says = el('span', { class: 'unseen', role: 'status' }), ring = small ? null : el('div', { class: 'turning' }, el('i'), done);
+  let sign = icon ? el('div', { class: 'sign' }, glop.icon(icon)) : null, since = null, long = false, counts = false;
+  const node = el('div', { class: 'loading' + (small ? ' small' : '') + (clear ? ' clear' : '') }, ring, sign, small ? null : says), parts = [ring, sign].filter(Boolean);
+  const count = () => { const to = long && !!done.textContent; if (to === counts) return; counts = to; fade(done, +to); if (sign) fade(sign, +!to); };
+  for (const n of [...parts, done]) n.style.opacity = 0;
+  let timer = setTimeout(() => {
+    since = performance.now(); says.textContent = 'Loading'; for (const n of parts) if (n.isConnected) fade(n, 1);
+    timer = setTimeout(() => { long = true; count(); }, TIMES.stay);
+  }, TIMES.wait);
+  return {
+    node, to(share) { done.textContent = share < 1 ? Math.floor(share * 100) + '%' : ''; count(); },  // once all of it is unpacked there is more to do
+    show(image, late) { sign?.remove(); sign = null; node.prepend(image); if (late) fade(image, 1); },
+    end(now) {
+      clearTimeout(timer); if (now) return node.remove();
+      setTimeout(() => { fade(node, 0).onfinish = () => node.remove(); }, ring && since != null ? Math.max(0, since + TIMES.stay - performance.now()) : 0);
+    },
+  };
 };
 
 /* Buttons and menus that belong to one thing, in one outline with a line between them. One that is only an icon gets a square part. */
