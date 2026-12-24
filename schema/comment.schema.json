@@ -9,7 +9,7 @@
     "at": {"$ref": "comments.schema.json#/$defs/time"},
     "by": {"type": "string", "pattern": "\\S"},
     "text": {"type": "string", "pattern": "\\S"},
-    "status": {"description": "The column the task was in when this was written. Whatever writes the comment fills it in.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "status": {"description": "The status the task had when this was written. Whatever writes the comment fills it in.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
     "files": {"description": "Paths start from the folder the task is in.", "$ref": "files.schema.json"}
   }
 }

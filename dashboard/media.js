@@ -907,14 +907,15 @@ glop.cover = (m, key) => m.kind === 'text' ? el('div', { class: 'thumb words', k
 
 /* ---------- documents ---------- */
 
-/* A document is media like any other: a card shows its first lines, and it opens as text to read. It can show the other files listed with it at their place in the text, as part of it or on a shelf, and `shows` holds those by the path it calls them. Nothing else is ever loaded. */
-const written = (m, show, shelf) => m.markdown ? glop.text(m.text, show, shelf) : el('pre', {}, m.text);
+/* A document is media like any other: a card shows its first lines, and it opens as text to read. It can show the other files listed with it at their place in the text, as part of it or on a shelf, and `shows` holds those by the path it calls them. In the same way `links` holds the place of each file a link in it leads to. Nothing else is ever loaded. */
+const written = (m, show, shelf, leads) => m.markdown ? glop.text(m.text, show, shelf, leads) : el('pre', {}, m.text);
 const opening = text => text.slice(0, 1200);
 glop.words = (m, key) => {
   let n = 0;
   const lost = path => ({ kind: 'unlisted', name: `${path} is not listed with this document, so it is not shown.` });
   return el('div', { class: 'page' }, written(m, (path, says) => glop.inline(m.shows?.[path] || lost(path), `${key}:${path}`, says || ''),
-    rows => glop.shelf(rows.map(([says, path]) => m.shows?.[path] ? { ...m.shows[path], name: says || m.shows[path].name } : lost(path)), `${key}:files${n++}`)));
+    rows => glop.shelf(rows.map(([says, path]) => m.shows?.[path] ? { ...m.shows[path], name: says || m.shows[path].name } : lost(path)), `${key}:files${n++}`),
+    path => m.links?.[path] && glop.placeLink(m.links[path])));
 };
 
 /* The third look of a file, between small on a card and full size: a part of the text. It is as wide as the column at most and never larger than it is, with nothing around it. `says` is what someone wrote about it, and a file of its own only has the name it was given. */

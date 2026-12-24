@@ -292,9 +292,9 @@ const over = card => el('div', { class: 'glance', popover: 'manual', role: 'tool
 const shut = () => { clearTimeout(soon); if (small) { small = null; glance.hidePopover(); glop.morph(glance, over()); } };
 const peek = on => {
   shut();
-  const { record } = on.isConnected && glop.find(on.dataset.look) || {};
-  if (!record) return;
-  small = on; glance.showPopover(); glop.morph(glance, over(glop.cardOf(on.dataset.look)));
+  const found = on.isConnected && glop.find(on.dataset.look);
+  if (!found) return;
+  small = on; glance.showPopover(); glop.morph(glance, over(glop.card({ data: found.name, collection: found.collection }, found.record)));
   /* Below the name, above it where there is more room, and beside it where neither is enough. */
   const a = on.getBoundingClientRect(), b = glance.getBoundingClientRect(), below = a.bottom + 6 + b.height <= innerHeight - 8, above = a.top - 6 - b.height >= 8, within = (at, size, room) => Math.max(8, Math.min(at, room - size - 8));
   glance.style.left = `${within(below || above ? a.left : a.right + 6, b.width, innerWidth)}px`; glance.style.top = `${below ? a.bottom + 6 : above ? a.top - 6 - b.height : within(a.top, b.height, innerHeight)}px`;
@@ -309,7 +309,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && small) { e.preventD
 /* What follows a name wherever it stands: that it is a fork, then that its data has a problem. Each says more when you point at it. */
 glop.marks = record => {
   const [bad, ...more] = record.problems || [], mark = (name, says, kind) => el('span', { class: 'mark ' + kind, title: says }, glop.icon(name, says));
-  return [record.detail?.fork ? mark('fork', glop.forked(record), 'fork') : null, bad ? mark('failed', bad.split('\n')[0] + (more.length ? ` (and ${more.length} more)` : ''), 'bad') : null];
+  return [glop.staged(record)?.fork ? mark('fork', glop.forked(record), 'fork') : null, bad ? mark('failed', bad.split('\n')[0] + (more.length ? ` (and ${more.length} more)` : ''), 'bad') : null];
 };
 /* How one choice of a property looks wherever it stands: a status has its dot, the name of a thing is plain text, and anything else is a pill. */
 glop.look = (def, choice) => def.id === 'status' ? glop.status(choice.name, choice.tone) : !def.names ? glop.pill(choice.name, def.name) : choice.record ? glop.record(choice.record, choice.name) : el('span', { class: 'fact', title: choice.about }, choice.name);
@@ -352,12 +352,13 @@ glop.properties = (collection, record, only, at, beside) => {
 glop.problems = list => list?.length ? glop.notice('red', el('ul', {}, list.map(p => el('li', {}, p)))) : null;
 
 /* Text with a little formatting. Everything is added as text, so nothing written in a file can run here. */
-const INLINE = /(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\(((?:https?:\/\/|#)[^\s)]+)\)/g;
-function inline(text, show) {
+const INLINE = /(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|!\[([^\]]*)\]\(([^)]+)\)|\[([^\[\]]+)\]\(([^)]+?)(?:\s+"[^"]*")?\)/g;
+function inline(text, show, leads) {
   const out = []; let last = 0;
   for (const m of text.matchAll(INLINE)) {
     out.push(text.slice(last, m.index));
-    out.push(m[1] ? el('code', {}, m[1].slice(1, -1)) : m[2] ? el('strong', {}, m[2]) : m[3] ? el('em', {}, m[3]) : m[5] ? show ? show(m[5], m[4]) : m[0] : el('a', { href: m[7], target: m[7][0] === '#' ? null : '_blank', rel: 'noopener' }, m[6]));
+    const web = /^(https?:\/\/|#)/.test(m[7]), to = web ? m[7] : m[7] && leads?.(m[7]);
+    out.push(m[1] ? el('code', {}, m[1].slice(1, -1)) : m[2] ? el('strong', {}, m[2]) : m[3] ? el('em', {}, m[3]) : m[5] ? show ? show(m[5], m[4]) : m[0] : to ? el('a', { href: to, target: to[0] === '#' ? null : '_blank', rel: 'noopener' }, inline(m[6])) : inline(m[6]));
     last = m.index + m[0].length;
   }
   return [...out, text.slice(last)];
@@ -370,22 +371,32 @@ const paragraphs = all => {
   }
   return out.map(n => Array.isArray(n) ? el('p', {}, n) : n);
 };
-/* `asked_for` in records.py reads a document the same way, so change both together. `show` draws a file at its place in the text, from its path and the words that go with it. `shelf` draws a block marked `files`, which has one [name](path) on each line. */
-glop.text = (source, show, shelf) => {
-  const out = [], lines = String(source || '').replace(/\r/g, '').split('\n');
+/* `asked_for` in records.py reads a document the same way, so change both together. `show` draws a file at its place in the text, from its path and the words that go with it. `shelf` draws a block marked `files`, which has one [name](path) on each line. `leads` is the address a link to a file goes to, and without one only its words show. */
+glop.text = (source, show, shelf, leads) => {
+  const out = [], words = text => inline(text, show, leads), lines = String(source || '').replace(/\r/g, '').split('\n');
   for (let i = 0; i < lines.length;) {
     const l = lines[i];
     const run = (test, strip) => { const rows = []; while (i < lines.length && test.test(lines[i])) rows.push(lines[i++].replace(strip, '')); return rows; };
+    /* Items with blank lines between them are one list, or each would start counting again. One after a blank line stands apart. */
+    const list = (tag, mark, props) => {
+      const rows = [];
+      for (let next = i; mark.test(lines[next] || '');) {
+        const apart = next > i; i = next;
+        rows.push(...run(mark, mark).map((t, n) => el('li', { class: apart && !n ? 'apart' : null }, words(t))));
+        for (next = i; next < lines.length && !lines[next].trim();) next++;
+      }
+      out.push(el(tag, props, rows));
+    };
     if (!l.trim()) { i++; continue; }
     if (l.startsWith('```')) { const code = []; for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]); i++; out.push(shelf && /^```\s*files\s*$/.test(l) ? shelf(code.filter(c => c.trim()).map(c => c.match(/\[([^\]]*)\]\(([^)]+)\)/)?.slice(1) || ['', c.trim()])) : el('pre', {}, code.join('\n'))); }
-    else if (/^#{1,4} /.test(l)) { out.push(el('h4', {}, inline(l.replace(/^#+ /, ''), show))); i++; }
-    else if (/^\s*[-*] /.test(l)) out.push(el('ul', {}, run(/^\s*[-*] /, /^\s*[-*] /).map(t => el('li', {}, inline(t, show)))));
-    else if (/^\s*\d+\. /.test(l)) out.push(el('ol', {}, run(/^\s*\d+\. /, /^\s*\d+\. /).map(t => el('li', {}, inline(t, show)))));
-    else if (l.startsWith('>')) out.push(el('blockquote', {}, inline(run(/^>/, /^> ?/).join(' '), show)));
+    else if (/^#{1,4} /.test(l)) { out.push(el('h4', {}, words(l.replace(/^#+ /, '')))); i++; }
+    else if (/^\s*[-*] /.test(l)) list('ul', /^\s*[-*] /);
+    else if (/^\s*\d+\. /.test(l)) list('ol', /^\s*\d+\. /, { start: parseInt(l) });
+    else if (l.startsWith('>')) out.push(el('blockquote', {}, words(run(/^>/, /^> ?/).join(' '))));
     else if (/^\|.*\|\s*$/.test(l)) {
       const rows = run(/^\|/, /^$/).map(r => r.trim().slice(1, -1).split('|').map(c => c.trim())), body = rows.filter(r => !r.every(c => /^:?-+:?$/.test(c)));
-      out.push(el('div', { class: 'scroll' }, el('table', {}, body.map((r, n) => el('tr', {}, r.map(c => el(n ? 'td' : 'th', {}, inline(c, show))))))));
-    } else { const p = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4} |\s*[-*] |\s*\d+\. |>|```|\|)/.test(lines[i])) p.push(lines[i++]); if (!p.length) p.push(lines[i++]); out.push(...paragraphs(inline(p.join(' '), show))); }
+      out.push(el('div', { class: 'scroll' }, el('table', {}, body.map((r, n) => el('tr', {}, r.map(c => el(n ? 'td' : 'th', {}, words(c))))))));
+    } else { const p = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4} |\s*[-*] |\s*\d+\. |>|```|\|)/.test(lines[i])) p.push(lines[i++]); if (!p.length) p.push(lines[i++]); out.push(...paragraphs(words(p.join(' ')).flat())); }
   }
   return el('div', { class: 'text' }, out);
 };
@@ -394,7 +405,7 @@ glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\
 /* The stages of an asset, each with its status in words and that status's color. An optional one nobody has started has neither. */
 glop.stages = (collection, record) => {
   const all = collection.properties.find(p => p.id === 'status')?.choices || [];
-  return (record.detail?.stages || []).map(g => { const now = all.find(c => c.id === g.status); return { ...g, tone: now?.tone || 'none', says: now ? now.name + (g.planned > 1 ? ` · ${g.finished} of ${g.planned} done` : '') : 'Optional · not started' }; });
+  return (glop.staged(record)?.stages || []).map(g => { const now = all.find(c => c.id === g.status); return { ...g, tone: now?.tone || 'none', says: now ? now.name + (g.planned > 1 ? ` · ${g.finished} of ${g.planned} done` : '') : 'Optional · not started' }; });
 };
 /* How far a record is, as the strip of its card. An asset has one piece for each stage that counts, which an optional one does once it has a step. Anything else with progress has one bar. */
 glop.progress = (collection, record) => {
@@ -406,12 +417,14 @@ glop.progress = (collection, record) => {
 /* A record is drawn as a card, a list row or a table row. A list shows the open one beside it, and anywhere else it opens over the page. */
 /* A click on one thing that counts as a click on another, in a new tab if asked. */
 glop.through = (e, to, altKey = false) => to?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
-/* What stands before the name of a record in a row, in Activity and in a heading that is a record. It is `inert` where it only shows, see style.css. Its type says in types.json what that is, and one that has none yet shows the icon of its type. All in one view take the same room, so names stand under each other. */
+/* What stands before the name of a record in a row, in Activity and in a heading that is a record. It is `inert` where it only shows, see style.css. Its type says in types.json what that is, and one that has none yet shows the icon of its type. A type without an icon has neither. All in one view take the same room, so names stand under each other. */
 const PICTURES = { face: r => r.face && glop.face(r), cover: r => r.cover && glop.cover(r.cover, 'tiny:' + r.id) };
-glop.picture = (r, inert) => { const { icon = 'shapes', name = '', picture = 'cover' } = glop.typeOf(r); return el('div', { class: 'tiny', inert }, PICTURES[picture](r) || el('span', { class: 'sign', title: name }, glop.icon(icon, name))); };
-/* How much room that is in a list or a table: as wide as the widest picture among its records and those that head them, also the ones under a closed arrow. */
+glop.picture = (r, inert) => { const { icon, name, picture } = glop.typeOf(r); return icon ? el('div', { class: 'tiny', inert }, PICTURES[picture](r) || el('span', { class: 'sign', title: name }, glop.icon(icon, name))) : null; };
+/* How much room that is in a list or a table: as wide as the widest picture among its records and those that head them, also the ones under a closed arrow. None when none of them has one. */
 const WIDE = { cover: 36, face: 28 };
-glop.pictured = ({ rows }, lines) => `--picture: ${[...rows, ...lines.map(l => l.r).filter(Boolean)].reduce((most, r) => { const { picture = 'cover' } = glop.typeOf(r); return Math.max(most, r[picture] ? WIDE[picture] : 0); }, 16)}px`;
+glop.pictured = ({ rows }, lines) => [...rows, ...lines.map(l => l.r).filter(Boolean)].reduce((most, r) => { const { icon, picture } = glop.typeOf(r); return Math.max(most, !icon ? 0 : r[picture] ? WIDE[picture] : 16); }, 0);
+/* The picture of a row, or its place left empty where only others have one. */
+const placed = ({ pictured }, r) => glop.picture(r) || (pictured ? el('div', { class: 'tiny' }) : null);
 const title = r => el('span', { class: 'name' }, el('span', {}, r.name), glop.marks(r));
 /* What a row of the list is beside: the open record, chosen in the address. */
 const beside = to => { const [on, more] = to.split('?'); return glop.address({ ...glop.place(), step: null, sub: null, ...Object.fromEntries(new URLSearchParams(more)), on }); };
@@ -422,16 +435,16 @@ const heading = line => heads(line, (...face) => glop.fold(line.fold, line.open,
 glop.listRow = (ctx, line, on, value) => {
   if (line.look) return row('li', line, heading(line));
   const { r, link } = line, named = el('a', { class: 'named', href: beside(line.on), 'aria-current': on ? 'true' : null }, title(r));
-  return row('li', line, glop.lead(ctx, line), el('div', { class: 'content' }, glop.picture(r), el('div', { class: 'entry' }, el('div', { class: 'titled' }, named, many(line.count)), r.status || value ? el('div', { class: 'second' }, r.status ? glop.status(r.status.name, r.status.tone) : null, value ? el('span', { class: 'value' }, value) : null) : null)));
+  return row('li', line, glop.lead(ctx, line), el('div', { class: 'content' }, placed(ctx, r), el('div', { class: 'entry' }, el('div', { class: 'titled' }, named, many(line.count)), r.status || value ? el('div', { class: 'second' }, r.status ? glop.status(r.status.name, r.status.tone) : null, value ? el('span', { class: 'value' }, value) : null) : null)));
 };
 glop.tableRow = (ctx, line, columns) => {
   if (line.look) return row('tr', line, el('th', { scope: 'row', colspan: columns.length }, el('div', {}, heading(line))));
   const { r, link } = line;
   return row('tr', line, columns.map(c => c.id === 'name'
-    ? el('th', { scope: 'row' }, el('div', {}, glop.lead(ctx, line), el('div', { class: 'content' }, glop.picture(r), el('a', { class: 'named', href: glop.linkTo(link) }, title(r)), many(line.count)))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
+    ? el('th', { scope: 'row' }, el('div', {}, glop.lead(ctx, line), el('div', { class: 'content' }, placed(ctx, r), el('a', { class: 'named', href: glop.linkTo(link) }, title(r)), many(line.count)))) : c.text ? el('td', { class: 'prose' }, el('div', {}, c.show(r))) : el('td', {}, c.show(r))));
 };
 /* What stands left of the title of a record, on its card and where it is open: the icon of its type, or the picture of a user. */
-glop.typeIcon = r => { const { icon, name } = glop.typeOf(r); return r.face ? glop.face(r) : icon ? el('span', { class: 'of', title: name }, glop.icon(icon, name)) : null; };
+glop.typeIcon = r => { const { icon, name } = glop.typeOf(r); return !icon ? null : r.face ? glop.face(r) : el('span', { class: 'of', title: name }, glop.icon(icon, name)); };
 /* A card reads top to bottom by how much it matters: the icon of its type and its name, words, its middle, anything added, then the small facts. The middle is its picture and how far it is, or what a user has on their hands. What it holds comes from its collection, so it is the same wherever it stands. */
 glop.card = (ctx, r) => {
   const { name: data, collection, record, link } = glop.origin(ctx, r), inner = { ...ctx, data, collection, record };
@@ -449,8 +462,6 @@ const FEW = 3, working = links => {
   const all = links.map(l => glop.find(l)).filter(Boolean), more = all.length - FEW;
   return el('div', { class: 'works' }, el('ul', {}, all.slice(0, FEW).map(({ link, record: r }) => el('li', {}, el('a', { class: 'fact', href: glop.linkTo(link), 'data-look': link }, glop.status(r.name, r.status.tone)), ` · ${r.status.name}`))), more > 0 ? el('p', {}, `${more} more`) : null);
 };
-/* The card of a record by its link, the same as in any grid. */
-glop.cardOf = link => { const f = glop.find(link); return f ? glop.card({ data: f.name, collection: f.collection }, f.record) : glop.lost(link); };
 /* In the place of a card, for an asset that something points to and the project does not have. */
 glop.lost = link => el('article', { key: link, class: 'card lost' }, el('h3', {}, link.replace('.assets/', '.')), el('div', { class: 'middle' }, glop.cover({ kind: 'no-asset' }, link)));
 /* Pills and dates, always together and always last. */

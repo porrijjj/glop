@@ -9,7 +9,7 @@ const { el, icon } = glop;
 const drafts = () => glop.lasting.get('drafts', {});
 /* Nothing counts as arrived while the saved comments cannot be read, so what you wrote stays here until they can. */
 const arrived = (record, x) => { if (record.detail.commentsUnknown) return false; const c = record.detail.comments.find(c => c.id === x.id); return x.answer ? !c || [...(c.replies || []), c.resolved].some(r => r?.at === x.at) : !!c; };
-const unsent = link => { const f = glop.find(link); return f?.record.detail?.file ? (drafts()[link] || []).filter(x => !arrived(f.record, x)) : []; };
+const unsent = link => { const f = glop.find(link); return f && glop.typeOf(f.record).opens && f.record.detail?.file ? (drafts()[link] || []).filter(x => !arrived(f.record, x)) : []; };
 const keep = (link, rows) => { const all = drafts(); rows.length ? all[link] = rows : delete all[link]; glop.lasting.set('drafts', all); };
 const add_ = (link, row) => keep(link, [...unsent(link), row]);
 glop.unsent = () => Object.keys(drafts()).map(link => [link, unsent(link)]).filter(([, rows]) => rows.length);
@@ -116,7 +116,7 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
 /* The page cannot save files, so comments travel as text an agent can hand to `glop paste`. */
 glop.copy = async groups => {
   const text = ['Save these comments first, by giving this whole text to glop in the skill\'s core folder:\npython core/glop.py paste < copied.txt', ...groups.map(([link, rows]) => {
-    const r = glop.find(link).record, asset = !!r.detail.steps, id = asset ? link.replace('.assets/', '.').replace(/~\d+$/, '') : r.id;
+    const r = glop.find(link).record, asset = glop.staged(r), id = asset ? link.replace('.assets/', '.').replace(/~\d+$/, '') : r.id;
     const next = asset ? `Fix each one and resolve it with what changed:\npython core/glop.py resolve ${id} ID "What changed" --by NAME` : `Act on them, then add a comment saying what you did:\npython core/glop.py comment ${id} "What you did" --by NAME`;
     return `Comments on ${asset ? '' : 'task '}${r.name}\n${next}\n\n\`\`\`json\n${JSON.stringify({ [asset ? 'asset' : 'task']: id, comments: rows }, null, 1)}\n\`\`\``;
   })].join('\n\n');

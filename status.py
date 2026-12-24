@@ -1,12 +1,12 @@
 """Refuse an asset that breaks the rules, or work out the status of each step."""
 import json
-from datetime import date
+from datetime import date, datetime
 from functools import lru_cache
 from graphlib import CycleError, TopologicalSorter
 from hashlib import sha256
 from pathlib import Path
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import SchemaError
 from referencing import Registry, Resource
 
@@ -35,12 +35,21 @@ def schema(file):
     return read_json(ROOT / "schema" / file)
 
 
+DATES = FormatChecker(())
+
+
+@DATES.checks("date-time", ValueError)
+def exists(value):
+    """Whether there is such a day and hour. The pattern beside it says how a moment is written."""
+    return not isinstance(value, str) or bool(datetime.fromisoformat(value))
+
+
 SHARED = Registry(retrieve=lambda file: Resource.from_contents(schema(file)))  # a schema can point to another by its file name
 
 
 @lru_cache
 def validator(name):
-    return Draft202012Validator(schema(f"{name}.schema.json"), registry=SHARED)
+    return Draft202012Validator(schema(f"{name}.schema.json"), registry=SHARED, format_checker=DATES)
 
 
 def confirm_format(name, value):
