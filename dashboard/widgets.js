@@ -232,7 +232,7 @@ const groups = () => glop.once('groups', () => {
   return { color, icon };
 });
 /* The icon of a group, by its name. In a pill it says that name, to whoever points at it or has it read out, and beside the name it only repeats. `icon` is for a group no record shows, such as a fact about a file. */
-glop.groupIcon = (group, { icon, says } = {}) => el('span', { class: 'icon group-icon', ...says ? { role: 'img', 'aria-label': group } : { 'aria-hidden': 'true' } }, draw('svg', { viewBox: '0 0 13 13' }, draw('path', { d: GROUP_ICONS[groups().icon.get(String(group).toLowerCase()) || icon] || GROUP_ICONS[PLAIN[0]] })));
+glop.groupIcon = (group, { icon, says } = {}) => el('span', { class: 'icon group-icon', ...says ? { role: 'img', 'aria-label': group } : { 'aria-hidden': 'true' } }, draw('svg', { viewBox: '-1 -1 16 16' }, draw('path', { d: GROUP_ICONS[groups().icon.get(String(group).toLowerCase()) || icon] || GROUP_ICONS[PLAIN[0]] })));
 /* The same for a property, and nothing for one that isn't shown as pills. */
 glop.iconOf = p => p.kind === 'choice' && p.id !== 'status' && !p.names ? glop.groupIcon(p.name) : null;
 glop.pill = (text, group, icon) => { const name = String(group).toLowerCase(); return el('span', { class: 'pill ' + (groups().color.get(name) || turns(name)[0]), title: `${group}: ${text}` }, glop.groupIcon(group, { icon, says: true }), text); };
