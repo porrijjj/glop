@@ -119,7 +119,7 @@ def confirm_area(area):
     held = {g: {k for t in area["tags"] if t.get("group") == g for k in t["types"]} for g in groups}
     for s in area["stages"]:
         own = [t for t, stages in types.items() if s["id"] in stages]
-        found += [f"Stage {s['id']}: no tag of {g} supports any of its types ({names(own)}), so remove {g} from requires or add a tag that does" for g in s.get("requires", []) if own and held.get(g) and not held[g] & {*own}]
+        found += [f"Stage {s['id']}: no tag in {g} supports any of its types ({names(own)}), so remove {g} from requires or add a tag that does" for g in s.get("requires", []) if own and held.get(g) and not held[g] & {*own}]
     for row in area["validations"] + area["tools"]:
         at, own = row["name"], row["types"]
         found += [f"{at}: unknown type {t}, so use {names(types)}" for t in own if t not in types]
