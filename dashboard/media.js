@@ -272,12 +272,12 @@ function satin(T) {
   return new T.MeshMatcapMaterial({ matcap, side: T.DoubleSide });
 }
 const SURFACES = {
-  Clay: T => new T.MeshStandardMaterial({ color: glop.named('clay'), roughness: 0.82, side: T.DoubleSide }),
+  Clay: T => new T.MeshStandardMaterial({ color: glop.style('clay'), roughness: 0.82, side: T.DoubleSide }),
   Materials: null,
   MatCap: satin,
-  'Object colors': T => [1, 2, 3, 4, 5, 6, 7, 8].map(n => flat(T, glop.named('object-' + n))),
-  Silhouette: T => flat(T, glop.named('outline')),
-  Wireframe: T => flat(T, glop.named('wires'), { wireframe: true }),
+  'Object colors': T => [1, 2, 3, 4, 5, 6, 7, 8].map(n => flat(T, glop.style('object-' + n))),
+  Silhouette: T => flat(T, glop.style('outline')),
+  Wireframe: T => flat(T, glop.style('wires'), { wireframe: true }),
 };
 /* The surface for one piece of a model. One whose file has no normals is flat, as glTF says, and any other keeps its own. The file's own materials come that way already. */
 const surfaced = (set, name, T, o) => {
@@ -313,7 +313,7 @@ function studio(T, renderer) {
     const size = all.radius || 1; camera.near = size / 60; camera.far = size * 140; camera.updateProjectionMatrix();  // the same from every side, so a view you come back to is drawn exactly as it was
     return Object.assign(all, { away });
   };
-  return { s, fit, grid: (on, light) => { lines.visible = on; lines.material.color.set(glop.named(light < 50 ? 'floor-light' : 'floor-dark')); }, shadow: on => { floor.visible = on; }, frame(model, camera, seen) {
+  return { s, fit, grid: (on, light) => { lines.visible = on; lines.material.color.set(glop.style(light < 50 ? 'floor-light' : 'floor-dark')); }, shadow: on => { floor.visible = on; }, frame(model, camera, seen) {
     const side = new T.Vector3(0.62, 0.34, 1).normalize(); camera.position.copy(side); camera.lookAt(0, 0, 0);
     const ball = fit(model, camera, seen); camera.position.copy(ball.center).addScaledVector(side, ball.away);
     return ball;
