@@ -211,12 +211,12 @@ python dashboard.py PROJECT --watch    # keep it up to date while work goes on
 ~~~
 
 - It opens from disk with no server, refreshes itself and keeps your place.
-- A stage of an asset is dimmed while there is nothing to see in it. It opens once it has a file or a choice to make.
+- A stage is dimmed while there is nothing to open in it. It opens once it has a file or a choice to make.
 - It finds every `asset.json` in the project, however deep, hidden folders included, and the `tasks.json`. One in a hidden folder or without a `format` belongs to another program, such as an editor, and is left alone. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or tasks.
 - Every file says which `format` it is in. One in another format than this core reads is not shown, and a message says what to update.
 - What moved and when is logged beside each asset and in the folder of the tasks, in `activity.jsonl`. Nobody writes it by hand.
 - `dashboard/` in a project is made by this command. Never edit it. Git ignores it, and deleting it loses nothing.
-- **Repeat** is under everything that plays, and your choice is kept for each kind of file. A browser leaves a few milliseconds of silence between two rounds of a sound, which would hide whether the sound has a gap itself. So the dashboard also keeps a packed copy of every sound it shows, a little larger than the file, and plays that from memory while it repeats. A sound over 150 MB or 10 minutes is too large for that. A video, and a sound on another website, is repeated by the browser and can have that short gap.
+- **Repeat** is under everything that plays, and your choice is remembered for each kind of file. Browsers leave a few milliseconds of silence when repeating a sound, which can hide a gap in the sound itself. To avoid that, the dashboard keeps a packed copy of every local sound (a little larger than the file) and plays it from memory while repeating. Sounds over 150 MB or 10 minutes are too large for that. Videos and sounds on other websites are repeated by the browser and may have that short gap.
 - 3D files wait in line to load: the one you opened comes first, then those on screen, then the nearest. Pictures and videos load when they come near the screen. The dashboard makes the thumbnail of a picture when it copies the file. The browser draws the thumbnail of a 3D model the first time one is needed, and keeps it by the file's checksum. What an open page has shown it keeps too, up to 64 MB, so it is back at once.
 - Nothing kept piles up. Each run removes every copy and thumbnail in `dashboard/media` that nothing on the dashboard uses, except those made in the last ten minutes. The browser keeps up to 200 MB of thumbnails for all projects together: those unused for 30 days go, and when it is full, those unused for the longest go first.
 

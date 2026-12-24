@@ -40,7 +40,7 @@
   "waiting": "Status: an earlier step is not done yet, even when this step has a live file.",
   "to do": "Status: earlier steps are done, the asset has every tag the stage requires, and this step has no live or handed-in files yet.",
   "in progress": "Status: earlier steps are done, the asset has every tag the stage requires, nothing is handed in yet, and a live file is being worked on.",
-  "in review": "Status: files are handed in and await a review, a required validation has no result that the last review saw, or earlier steps are done and the asset still needs a tag the stage requires, even with nothing handed in.",
+  "in review": "Status: files are handed in and await review, a required validation has no result the last review saw, or earlier steps are done and the asset needs a tag the stage requires (even with no files yet).",
   "needs changes": "Status: a validation failed or the reviewer asked for changes.",
   "changed": "Status: a file changed after the report, so the report no longer counts.",
   "done": "Status: this exact revision was approved, every required validation still counts and the asset has every tag the stage requires.",
