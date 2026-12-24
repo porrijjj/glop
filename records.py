@@ -14,7 +14,7 @@ import nesting
 import reviews
 from disk import reason, utc, when
 from info import Info, fact, updated
-from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, listed_as, looped, loops, only_line_endings, read_json, recorded, results_for, shape, stages_of, status, tag_groups, validations_for, validator, with_missing, worst, without_links
+from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, listed_as, looped, loops, only_line_endings, read_json, recorded, results_for, shape, stages_of, tag_groups, validations_for, validator, where_steps_stand, with_missing, worst, without_links
 from tags import every_tag, own_problems, together
 from tasks import read_tasks
 
@@ -240,7 +240,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled, added):
         canceled = asset.get("canceled")
         now, row["problems"] = on_disk(asset, folder, shelf)
         row["problems"] += own_problems(added, asset)
-        steps, now = status(area, now), with_missing(area, now)
+        steps, now = where_steps_stand(area, now), with_missing(area, now)
         row["problems"] += file_problems(counted(now, {k: s["revision"] for k, s in steps.items()}), folder, shelf.digest)
     except Invalid as e:
         row["problems"] += str(e).splitlines()

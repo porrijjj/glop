@@ -46,7 +46,8 @@ def exists(value):
     return not isinstance(value, str) or bool(datetime.fromisoformat(value))
 
 
-SHARED = Registry(retrieve=lambda file: Resource.from_contents(schema(file)))  # a schema can point to another by its file name
+# A schema can point to another by its file name. All of them are read once, or every such step would read and search one again.
+SHARED = Registry().with_resources((f.name, Resource.from_contents(schema(f.name))) for f in (ROOT / "schema").glob("*.json")).crawl()
 
 
 @lru_cache
@@ -595,6 +596,11 @@ def before(area, asset, stage):
 def status(area, asset, root=None):
     """Return {step: {status, revision, waiting}} or raise Invalid, also for the steps `with_missing` adds. A step whose approval no longer covers every required validation also says which, as `reopened`. One that can start and needs a tag nobody has chosen is in review, and says from which groups, as `unchosen`."""
     confirm_area(area)
+    return where_steps_stand(area, asset, root)
+
+
+def where_steps_stand(area, asset, root=None):
+    """The same as `status`, for an area that is already checked. A sync has many assets of one area and checks it when it reads it."""
     if isinstance(asset, dict) and asset.get("type") is None:
         raise Invalid(f"Asset has no type, so set type to {' or '.join(t['id'] for t in area['types'])}")
     shape("asset", asset)
