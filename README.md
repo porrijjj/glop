@@ -8,7 +8,7 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 
 | Layer | What it is | What it never does |
 |---|---|---|
-| **Model** | The Python files and `schema/`. Reads assets, boards and comments, and works out every status | Know how anything looks |
+| **Model** | The Python files and `schema/`. Reads assets, tasks and comments, and works out every status and everything else nobody writes down | Know how anything looks |
 | **View** | `dashboard/`. Draws whatever records it is given | Read project files or work out a status |
 | **Layout** | A JSON file saying which views go where | Hold data or rules |
 
@@ -76,7 +76,7 @@ A file can say why it is there, what is in it and what made it. All of it is opt
 - `sources` is what is in the file from somewhere else, or `"none"` when nothing is. `tools` is what made it. Leave out what you don't know, and it shows as not recorded.
 - A source or tool has a `name`, and can have an `author`, `version`, `link`, `via` (the page it was really downloaded from), `changed`, `note` and `license`. A license can hold its `link`, the path of a saved `copy`, and a `credit`, which is only for a line the license requires.
 - With a `path` in place of a `link`, it is another file listed in the same asset, task or area, and everything recorded about that file comes along. Never copy it by hand.
-- `properties` holds values for the `file_properties` an area defines, in the same shape as the `properties` of a board.
+- `properties` holds values for the `file_properties` an area defines, in the same shape as the `properties` in `tasks.json`.
 - A step can have a `note` too, for what a reviewer has to know.
 - `sources`, `tools`, `properties` and a step's `note` are part of the revision, so changing them after a review reopens it. A file's own `note` and `name` are not.
 - The core records licenses and never judges them.
@@ -111,9 +111,20 @@ python comments.py ASSET.json resolve ID "What changed" --by NAME
 
 The copied text names its asset, and `add` refuses comments meant for another one. They live in `comments.json` beside the asset, each with the `status` its step had when it was written. A comment never changes a status. Only a review does.
 
-## Boards and tasks
+## Tasks
 
-A **board** is a folder with a `board.json`, and each other JSON file in it is one **task** or one **epic**, a larger unit of work that groups tasks. Its `kind` says which. Make as many boards as a project needs, each with its own columns and properties. A property with `choices` shows them as pills, and its `icon` is what they and its filter have in common. See [board.schema.json](schema/board.schema.json) and [task.schema.json](schema/task.schema.json). Finishing a task never approves an asset.
+A project has one folder of **tasks**, with a `tasks.json` in it. That file says which statuses a task can have, in order, and which properties of your own. Every other JSON file in the folder is one **task** or one **epic**, a larger unit of work that groups tasks. Its `kind` says which. See [tasks.schema.json](schema/tasks.schema.json) and [task.schema.json](schema/task.schema.json).
+
+~~~json
+{"format": 1,
+ "statuses": [
+  {"id": "to-do", "name": "To do"}, {"id": "in-progress", "name": "In progress", "tone": "blue"},
+  {"id": "in-review", "name": "In review", "tone": "amber"}, {"id": "done", "name": "Done", "tone": "green", "done": true}],
+ "properties": [
+  {"id": "milestone", "name": "Milestone", "kind": "choice", "icon": "star", "choices": [{"id": "level-2", "name": "Level 2"}, {"id": "release", "name": "Release"}]}]}
+~~~
+
+A property with `choices` shows them as pills, and its `icon` is what they and its filter have in common. One of the kind `share` holds a number from 0 to 1 and shows as a small bar, with its percent when you point at it. A second folder of tasks is not read, and the dashboard says where to move them. Finishing a task never approves an asset.
 
 Every task says who asked for it in `requested_by`: a person, an area or an agent, using the name the project uses. It can also name its `branch`, and once open, its `pull_request`.
 
@@ -135,13 +146,25 @@ A task's `assignee` is the `id` of one of them and says who is working on it now
 
 | Parent | Holds | Written in |
 |---|---|---|
-| Epic | Tasks | `epic` of the task, as `BOARD/EPIC`. The epic can be on another board |
+| Epic | Tasks | `epic` of the task, by its ID |
 | Epic | Assets | `assets` of the epic, as `AREA.ASSET` |
 | User | Direct reports | `manager` of the user |
 | User | Epics and tasks | `assignee` of the epic or task |
-| Asset | Stages | Its type and steps |
 
 Something can sit under several parents, such as an asset two epics list. Anything not in this table is shown as a problem on the record whose file says it. So is one that does not exist, or one that leads back to itself. A task names the assets it is about in `mentions`, and they do not sit under it.
+
+### What is worked out
+
+Some properties nobody writes down. `calculated` in [kinds.json](kinds.json) says which kinds have them and how each is worked out. After that they are properties like any other: a column, a fact in Properties, something to sort by, and, when they have a fixed list of choices, something to filter and group by.
+
+| Property | Of | Says |
+|---|---|---|
+| Record type | Everything | What it is, such as Epic, Task, Asset or User. For activity, what it is about |
+| Status | User | Working while at least one epic or task with their name is not done, Free otherwise |
+| Epic | Asset | The epics that list it |
+| Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset |
+| Open tasks | User, epic | How many of their tasks are not done |
+| Comments | Epic, task, asset | How many comments it has. A resolved one on a file no longer counts |
 
 A task, and each comment on it, can list `files` in the same way: paths starting from the folder the task is in, or links to other websites.
 
@@ -153,7 +176,7 @@ python task_comments.py TASK.json add "What you did" --by NAME --file pictures/r
 python task_comments.py TASK.json paste < copied.txt                   # comments copied from the dashboard
 ~~~
 
-Each comment is a file of its own, `comments/TASK/ID.json` in the board's folder, so several can write at once, also in different copies of the project: nobody overwrites anyone, and Git has nothing to merge. It keeps the `status` the task had when it was written. Never edit one that is there. Write another.
+Each comment is a file of its own, `comments/TASK/ID.json` in the folder of the tasks, so several can write at once, also in different copies of the project: nobody overwrites anyone, and Git has nothing to merge. It keeps the `status` the task had when it was written. Never edit one that is there. Write another.
 
 ## Dashboard
 
@@ -163,9 +186,9 @@ python dashboard.py PROJECT --watch    # keep it up to date while work goes on
 ~~~
 
 - It opens from disk with no server, refreshes itself and keeps your place.
-- It finds every `asset.json` and `board.json` in the project, however deep, hidden folders included. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or boards.
+- It finds every `asset.json` and the `tasks.json` in the project, however deep, hidden folders included. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or tasks.
 - Every file says which `format` it is in. One in another format than this core reads is not shown, and a message says what to update.
-- What moved and when is logged beside each asset and board in `activity.jsonl`. Nobody writes it by hand.
+- What moved and when is logged beside each asset and in the folder of the tasks, in `activity.jsonl`. Nobody writes it by hand.
 - `dashboard/` in a project is made by this command. Never edit it. Git ignores it, and deleting it loses nothing.
 - 3D files wait in line to load: the one you opened comes first, then those on screen, then the nearest. Pictures and videos load when they come near the screen. The dashboard makes the thumbnail of a picture when it copies the file. The browser draws the thumbnail of a 3D model the first time one is needed, and keeps it by the file's checksum. What an open page has shown it keeps too, up to 64 MB, so it is back at once.
 - Nothing kept piles up. Each run removes every copy and thumbnail in `dashboard/media` that nothing on the dashboard uses, except those made in the last ten minutes. The browser keeps up to 200 MB of thumbnails for all projects together: those unused for 30 days go, and when it is full, those unused for the longest go first.
@@ -181,20 +204,29 @@ There is nothing to set up. Each skill only knows itself, and `PROJECT/dashboard
 
 ### Arrange it
 
-With no setup, the Overview page comes first, with every asset and task of the project together. Then each skill brings a page and each board gets a tab. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
+With no setup, the Overview page comes first, with every asset and task of the project together. Then each skill brings a page, and the Tasks page has a board with every task that is not done, those that are, and their activity. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
 
 ~~~json
 {"format": 1, "name": "My game", "pages": [
   {"id": "today", "name": "Today", "tabs": [
     {"id": "to-review", "name": "To review", "data": "sounds.assets", "filter": {"status": "in review"}, "sort": "-at"},
-    {"id": "due", "name": "Due", "views": ["table"], "data": "tasks", "filter": {"board/status": ["props/making", "release/doing"]}, "sort": "due"},
-    {"id": "news", "name": "News", "data": "activity", "choose": ["area", "board", "kind"]}]},
+    {"id": "due", "name": "Due", "views": ["table"], "data": "tasks", "filter": {"status": ["in-progress", "in-review"]}, "sort": "due"},
+    {"id": "release", "name": "Release", "data": "tasks", "filter": {"milestone": "release"}, "views": ["board", "table"], "group": "status"}]},
   "overview", "sounds", "tasks"]}
 ~~~
 
 A page given by name, like `"tasks"` above, is one that a skill or the core supplies.
 
-A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when there is something to group them by, and only the timeline for activity. Assets start in the list, a board in the board, and everything else in the grid. To offer fewer or start with another, name them in `views`, and the tab starts with the first.
+A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when there is something to group them by, and only the timeline for activity. Assets start in the list and everything else in the grid. To offer fewer or start with another, name them in `views`, and the tab starts with the first.
+
+A **board** is nothing more than such a tab: it shows the tasks its `filter` asks for, grouped by status, and starts with the board view, like Release above. Make as many as you need. A task is on every board whose filter it matches.
+
+What a tab shows comes about in the same four steps everywhere, also in a section of Details:
+
+1. **Gather**: every record of its `data`, only those of its `kinds` if it names any, that matches its `filter`, the search and each filter the viewer picked. A record has to match by itself. Nothing is there only because something under or above it is.
+2. **Group**: each record under its own value of one property, and those without a value under one heading at the end, such as No assignee.
+3. **Nest**: inside each group, a record sits under its nearest parent that is there too. One whose parent is not there stands on its own.
+4. **Count**: every record once.
 
 | View | Shows | Good for |
 |---|---|---|
@@ -204,20 +236,23 @@ A tab shows the records of one collection, in one view at a time, with a switch 
 | `board` | Cards in columns, one for each group | Seeing where work stands |
 | `timeline` | What happened, day by day, newest first | Activity, and nothing else |
 
-`group` names the property a tab starts grouped by, which can be any with a fixed list of choices. The viewer can choose another, or none, and every view of the tab follows: the list, grid and table with a heading for each value, the board with columns. `groups` names what the viewer can group by, and without it everything that fits is offered. An empty list keeps the tab grouped the way it says. A tab that shows one board, named in its `filter` as `"board": "ID"`, starts grouped by status.
+`group` names the property a tab starts grouped by. The viewer can choose another, or none, and every view of the tab follows: the list, grid and table with a heading for each value, the board with columns. Filter and Group by always offer the same: every property with a fixed list of choices that the records of the tab differ in.
 
 `nest` says what comes under that in the list and the table, in order: any further properties, then `records` for everything `kinds.json` puts under a record, such as the tasks of an epic. So `"group": "priority", "nest": ["assignee", "records"]` shows each priority, then each assignee inside it, and then whatever sits under each record. The viewer can change only `group`. A value that is a record, such as a user or an epic, appears as that record's row. The number beside a value says how many records have it. The grid and the board show only the first property.
 
 Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
 
-`filter` names any property, and `choose` the ones people can filter by. `picked` ticks some of these when a tab opens for the first time, by the id of a choice or of one of its groups. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset and task has a `status`. That of a task is the id of its column. Tasks also have `board/status`, because two boards can use one column id for different things, and `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
+In the list and the table, a click on a name or its picture opens the record. A click anywhere else on the row opens or closes what is under it, or opens the record when nothing is. With Alt it also opens or closes everything under that, and with Shift and Alt everything in the view. The heading of a group works the same, and so do Enter and Space on its arrow.
+
+`filter` names any property, and `picked` ticks some choices when a tab opens for the first time, by the id of a choice or of one of its groups. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
 
 | Data | What it holds |
 |---|---|
 | `AREA.assets`, `AREA.validations`, `AREA.tools` | What one skill publishes |
-| `tasks` | Every task |
-| `work` | Every asset and task together. An asset has its `area` and a task its `board`, each by its id. Areas and boards can use different ids for the same thing, so every other choice goes by its name in lowercase, as in `"status": "in review"` |
-| `activity`, `AREA.activity`, `tasks.activity` | All activity across the project, for one area, or for tasks. In `activity`, each event has its `area` or its `board` |
+| `tasks` | Every task and epic |
+| `team` | Every user |
+| `work` | Every epic, task and asset together. An asset has its `area`, by its id. Areas can use different ids for the same thing, so every other choice goes by its name in lowercase, as in `"status": "in review"` |
+| `activity`, `AREA.activity`, `tasks.activity` | All activity across the project, for one area, or for tasks. In `activity`, an event about an asset has its `area` |
 
 ### Extend it
 
@@ -226,7 +261,7 @@ A skill, or any folder a project lists under `use`, can add to the dashboard. St
 | File in the extension | Adds |
 |---|---|
 | `dashboard/layout.json` | Pages, and an `id` when there is no `area.json` |
-| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.show(folder, file)` gives the row for a file or a link to another website, written as anywhere under `files`, with a path starting from `folder`. Use it for every one you show, since a row made any other way is left out. So is a file that is neither in the project nor in an extension's own folder. A table shows the properties in the order you list them. `shows` names those its cards and tables show, and without it they show all of them. A card is the same in a grid, on a board, in Details and when you point at a name. Give the records' own text a name in `about`, such as `"Definition"`, and a table has a column for it too |
+| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.show(folder, file)` gives the row for a file or a link to another website, written as anywhere under `files`, with a path starting from `folder`. Use it for every one you show, since a row made any other way is left out. So is a file that is neither in the project nor in an extension's own folder. `shows` names the properties its cards show, and without it they show all of them. `columns` names those of its table, and without it the table has the same as the cards. Both keep the order in which you list the properties, and a column is there only while a record in the table has a value for it. A card is the same in a grid, on a board, in Details and when you point at a name. Give the records' own text a name in `about`, such as `"Definition"`, and a table has a column for it too |
 | `dashboard/views.js` | Views and widgets |
 | `dashboard/views.css` | Styles for those only |
 
