@@ -267,9 +267,9 @@ glop.time = (at, how) => {
 glop.clock = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 glop.size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 
-/* What a choice can be. Two boards may use one id for different things, so a task follows its own board. */
+/* What a choice can be. Two boards may use one id for different things, so a task follows its own board. In a joined collection the `whole` property knows them all. */
 glop.choices = (def, board) => {
-  const b = board && glop.feeds.project?.boards.find(b => b.id === board);
+  const b = board && !def.whole && glop.feeds.project?.boards.find(b => b.id === board);
   return (b && (def.id === 'status' ? b.status.choices : b.properties?.find(p => p.id === def.id)?.choices)) || def.choices || [];
 };
 /* A record can hold one choice or several. */
@@ -446,11 +446,11 @@ glop.timeline = (events, many) => {
 function happened(e, many) {
   const from = many && glop.find(e.mentions?.[0]), about = many && (from?.record.name || e.properties.of), written = e.about || e.files?.length, { by } = e.properties;
   /* Whoever it was given to is named at its end. */
-  const whom = glop.find(e.whom)?.record, what = el('span', { class: 'what' }, whom && e.name.endsWith(whom.name) ? [e.name.slice(0, -whom.name.length), glop.record(e.whom)] : e.name), source = many && many.properties.find(p => p.id === 'source'), who = by && (many || !written) ? el('span', {}, glop.user(by)) : null;
+  const whom = glop.find(e.whom)?.record, what = el('span', { class: 'what' }, whom && e.name.endsWith(whom.name) ? [e.name.slice(0, -whom.name.length), glop.record(e.whom)] : e.name), where = many ? many.properties.filter(p => p.id === 'area' || p.id === 'board').map(p => glop.property(p, e)) : [], who = by && (many || !written) ? el('span', {}, glop.user(by)) : null;
   return el('li', { key: e.id, class: e.tone || 'plain' }, el('i', { title: e.status?.name, role: e.status ? 'img' : null, 'aria-label': e.status?.name }),
     many ? el('strong', {}, from ? el('a', { href: glop.linkTo(from.link), 'data-look': from.link }, about) : about) : written ? el('strong', {}, by ? glop.user(by) : e.name) : null,
     many && written ? el('p', {}, what) : null, e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null,
-    el('p', { class: 'quiet' }, many && written || !many && written && !by ? null : what, who, source ? glop.property(source, e) : null, glop.time(e.at, 'clock'),
+    el('p', { class: 'quiet' }, many && written || !many && written && !by ? null : what, who, where, glop.time(e.at, 'clock'),
       e.remove ? [glop.status('Not sent', 'amber'), el('button', { type: 'button', class: 'link', onclick: e.remove }, 'Remove')] : null));
 }
 });

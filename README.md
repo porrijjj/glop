@@ -188,7 +188,7 @@ With no setup, the Overview page comes first, with every asset and task of the p
   {"id": "today", "name": "Today", "tabs": [
     {"id": "to-review", "name": "To review", "data": "sounds.assets", "filter": {"status": "in review"}, "sort": "-at"},
     {"id": "due", "name": "Due", "views": ["table"], "data": "tasks", "filter": {"board/status": ["props/making", "release/doing"]}, "sort": "due"},
-    {"id": "news", "name": "News", "data": "activity", "choose": ["source", "kind"]}]},
+    {"id": "news", "name": "News", "data": "activity", "choose": ["area", "board", "kind"]}]},
   "overview", "sounds", "tasks"]}
 ~~~
 
@@ -216,8 +216,8 @@ Only the list shows the open record beside it. In the grid, table and board a cl
 |---|---|
 | `AREA.assets`, `AREA.validations`, `AREA.tools` | What one skill publishes |
 | `tasks` | Every task |
-| `work` | Every asset and task together. `source` is the area or board each comes from. Areas and boards can use different ids for the same thing, so every other choice goes by its name in small letters, as in `"status": "in review"` |
-| `activity`, `AREA.activity`, `tasks.activity` | Everything that happened, or one source of it |
+| `work` | Every asset and task together. An asset has its `area` and a task its `board`, each by its id. Areas and boards can use different ids for the same thing, so every other choice goes by its name in small letters, as in `"status": "in review"` |
+| `activity`, `AREA.activity`, `tasks.activity` | Everything that happened, or that of one area or of the tasks. In the first, an event has its `area` or its `board` |
 
 ### Extend it
 

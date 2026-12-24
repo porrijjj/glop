@@ -177,9 +177,9 @@ def own_pages(boards, assets, team):
     asked, not_done = ["assignee", "requested-by", "branch"], {"status": ["not-done"]}
     if boards or assets or team:
         pages.append({"id": "overview", "name": "Overview", "icon": "shapes", "tabs": [
-            tab("work", "Work", "shapes", "work", kinds=["epic", "task"] if boards else ["asset"], nest=["records"], views=["table", "list", "grid", "board"], choose=["status", "source", *asked], picked=not_done, sort="-at"),
+            tab("work", "Work", "shapes", "work", kinds=["epic", "task"] if boards else ["asset"], nest=["records"], views=["table", "list", "grid", "board"], choose=["status", "board" if boards else "area", *asked], picked=not_done, sort="-at"),
             *([tab("team", "Team", "people", "work", kinds=["user"], nest=["records"], views=["table", "list"], choose=["status", "is"], groups=[], picked=not_done, sort="-at")] if team else []),
-            tab("activity", "Activity", "clock", "activity", views=["timeline"], choose=["source", "kind"])]})
+            tab("activity", "Activity", "clock", "activity", views=["timeline"], choose=["area", "board", "kind"])]})
     if boards:
         done = [f"{b['id']}/{c['id']}" for b in boards for c in b["columns"] if c.get("done")]
         tabs = [tab(f"board-{b['id']}", b["name"], "board", "tasks",

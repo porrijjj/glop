@@ -30,8 +30,8 @@
     ]}
   ],
   "sections": [
-    {"id": "work", "name": "Work", "kinds": ["epic", "task", "asset"], "nest": ["records"], "views": ["table", "grid"], "choose": ["status", "source", "assignee", "requested-by", "branch"], "sort": "-at"},
+    {"id": "work", "name": "Work", "kinds": ["epic", "task", "asset"], "nest": ["records"], "views": ["table", "grid"], "choose": ["status", "area", "board", "assignee", "requested-by", "branch"], "sort": "-at"},
     {"id": "direct-reports", "name": "Direct reports", "kinds": ["user"], "nest": ["records"], "views": ["grid", "table"], "choose": ["status", "is"], "sort": "name"},
-    {"id": "mentions", "name": "Assets", "kinds": ["asset"], "from": "mentions", "views": ["grid", "table"], "choose": ["status", "source"], "sort": "-at"}
+    {"id": "mentions", "name": "Assets", "kinds": ["asset"], "from": "mentions", "views": ["grid", "table"], "choose": ["status", "area"], "sort": "-at"}
   ]
 }
