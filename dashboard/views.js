@@ -31,7 +31,7 @@ function sorted(ctx, columns) {
   const order = (a, b) => typeof a === 'string' ? LETTER.compare(a, b) : a - b, lead = c => (LEADS.indexOf(c.id) + 1) || LEADS.length + 1;
   return {
     by, down, set, value: r => by.brief && by.of(r) != null ? by.brief(r) : null, all: columns.toSorted((a, b) => lead(a) - lead(b)), way: by.says[down ? 0 : 1],
-    says: by.id + down, changed: mine.by !== usual.by || down !== usual.down, reset: () => glop.lasting.set(kept, null),
+    says: by.id + down, changed: mine.by !== usual.by || mine.down !== usual.down, reset: () => glop.lasting.set(kept, null),
     rows: rows => rows.map(r => [by.of(r) ?? null, r]).sort(([a, x], [b, y]) => a === null || b === null ? (a === null) - (b === null) : order(a, b) * (down ? -1 : 1) || order(x.name, y.name)).map(([, r]) => r),
   };
 }
