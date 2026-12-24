@@ -1,23 +1,14 @@
-"""Read and write the comments on a task. Each one is a file of its own, so two written at the same moment never touch each other.
-
-python task_comments.py TASK.json                                     every comment, oldest first
-python task_comments.py TASK.json add TEXT --by NAME [--file PATH]    write one. A path starts from the folder the task is in
-python task_comments.py TASK.json paste [--by NAME]                   save comments copied from the dashboard, read from standard input
-                                                                      text that names another task is refused
-"""
-import argparse
+"""Read and write the comments on a task. Each one is a file of its own, so two written at the same moment never touch each other."""
 import json
 import re
-import sys
 from datetime import datetime
 from pathlib import Path
-from uuid import uuid4
 
-from comments import pasted
+from comments import new_id
 from disk import when, write
-from status import Invalid, entry, read_json, shape
+from status import Invalid, read_json, shape
 
-ID = re.compile(r"\d{8}-\d{6}-[a-z0-9]+")  # when it was written and something no other comment has, so a folder of them is in order
+ID = re.compile(r"\d{8}-\d{6}-[a-z0-9]+")  # when it was written and something no other has, see new_id
 
 
 def home(task_file):
@@ -71,41 +62,12 @@ def add(task_file, by, text, files=()):
     task, at = task_now(task_file), when()
     if gone := [f for f in files if not (Path(task_file).parent / f).is_file()]:
         raise Invalid(f"File not found beside the task: {', '.join(gone)}")
-    id = f"{re.sub(r'[-:Z]', '', at).replace('T', '-')}-{uuid4().hex[:8]}"
+    id = new_id(at)
     save(task_file, [{"id": id, "at": at, "by": by, "text": text, "status": task["status"], **({"files": list(files)} if files else {})}])
     return id
 
 
-def paste(task_file, text, by):
+def paste(task_file, rows, by):
     """Save what was copied from the dashboard. Pasted twice, it is saved once."""
     task_now(task_file)
-    own, rows = Path(task_file).stem, pasted(text)
-    if found := [f"Comment {r['id']}: belongs to {r['for']}, expected {own}." for r in rows if r.get("for", own) != own]:
-        raise Invalid("\n".join(found))
-    return save(task_file, [{"by": by, **{k: v for k, v in r.items() if k != "for"}} for r in rows])
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("task", type=Path)
-    ap.add_argument("what", nargs="?", default="list", choices=["list", "add", "paste"])
-    ap.add_argument("text", nargs="?")
-    ap.add_argument("--by")
-    ap.add_argument("--file", action="append", default=[])
-    args = ap.parse_args()
-    sys.stdout.reconfigure(encoding="utf-8")
-    try:
-        if args.what == "list":
-            rows, problems = read(args.task)
-            for c in rows:
-                print(f"{c['at']}  {c['by']}  ({c['status']})\n  {c['text']}", *(f"  {entry(f).get('path') or entry(f)['link']}" for f in c.get("files", [])), sep="\n")
-            print(f"{len(rows)} comments", *problems, sep="\n")
-        elif args.what == "paste":
-            sys.stdin.reconfigure(encoding="utf-8")
-            print(f"{len(paste(args.task, sys.stdin.read(), args.by or 'Reviewer'))} added")
-        elif not args.text or not args.by:
-            raise Invalid("add needs comment text and --by NAME")
-        else:
-            print(f"{add(args.task, args.by, args.text, args.file)}: added")
-    except Invalid as e:
-        raise SystemExit(f"{'Not read' if args.what == 'list' else 'Not saved'}\n{e}")
+    return save(task_file, [{"by": by, **r} for r in rows])

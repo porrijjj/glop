@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Comment on a task, in a file of its own: comments/TASK/ID.json in the folder of the tasks. Written by task_comments.py",
+  "title": "Comment on a task, in a file of its own: comments/TASK/ID.json in the folder of the tasks. Written by glop.py",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "at", "by", "text", "status"],
