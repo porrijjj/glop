@@ -23,11 +23,11 @@ import nesting
 import records
 from boards import read_team
 from disk import alone, when, write
-from media import Shelf
+from media import Shelf, with_places
 from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
 
 CORE = Path(__file__).resolve().parent
-APP = 16  # Raise this with every change to the page, because the newest copy runs the dashboard.
+APP = 18  # Raise this with every change to the page, because the newest copy runs the dashboard.
 FEED = 4  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "overview", "work", "tasks", "team", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
@@ -42,6 +42,12 @@ def script(call, *values):
 
 def digest(*paths):
     return sha256(b"\0".join(p.read_bytes() for p in paths)).hexdigest()[:16]
+
+
+def own_id(folder):
+    """The ID an extension goes by, also when only its own core can read the rest."""
+    file = next((f for f in (folder / "area.json", folder / "dashboard" / "layout.json") if f.is_file()), None)
+    return read_json(file).get("id") if file else None
 
 
 class Extension:
@@ -61,7 +67,7 @@ class Extension:
             confirm_area(self.area)
         layout = home / "layout.json"
         self.layout = read_layout(layout)
-        self.id = self.area["id"] if self.area else self.layout.get("id")
+        self.id = own_id(folder)
         if not self.id:
             raise Invalid(f"{self.folder.name} has no area.json and no ID in dashboard/layout.json")
         if self.id in OWN or self.area and self.layout.get("id", self.id) != self.id:
@@ -229,7 +235,8 @@ def publish(project, uses=()):
 def publish_extension(e, assets, project, out, shelf):
     found, own = records.area_collections(e.area, e.folder, assets, shelf) if e.area else {}, []
     try:
-        added = e.collections(project, shelf)
+        added, lost = with_places(e.collections(project, shelf))
+        own += [f"{e.name}: left out {name}. data.py can only show files with shelf.show, using a path inside the project or the extension's own folder." for name in lost]
         clash = sorted(set(found) & set(added))
         if clash:
             raise Invalid(f"Collection name {clash[0]} is already taken")
@@ -326,6 +333,12 @@ def publish_all(project, out, uses):
         known["page"] = {"core": CORE.as_posix(), "number": APP}
         join((p for p in used or () if p not in [Path(u).resolve() for u in uses]), listed=True)
     shelf.homes |= {id: Path(row["folder"]) for id, row in known["extensions"].items()}
+    for folder in used or ():  # one with its own core may not have published yet
+        try:
+            if isinstance(id := own_id(folder), str):
+                shelf.homes.setdefault(id, folder)
+        except (Invalid, AttributeError):  # it says so itself when it publishes
+            continue
     for e in extensions.values():
         publish_extension(e, assets, project, out, shelf)
 

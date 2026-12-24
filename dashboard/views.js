@@ -273,7 +273,7 @@ const held = () => glop.once('held', () => {
     const name = `${id}.${k}`, link = `${name}/${record.id}`, found = { name, collection, record, link };
     for (const step of record.detail?.steps || []) {
       if (step.part) all.set(partLink(link, step), { found, step });
-      for (const m of [...files(step), ...step.attachments]) { all.set(fileAt(link, step, m), { found, step, id: fileId(m) }); if (m.place) links.set(m.place, fileAt(link, step, m)); }
+      for (const m of [...files(step), ...step.attachments]) { all.set(fileAt(link, step, m), { found, step, id: fileId(m) }); links.set(m.place, fileAt(link, step, m)); }
     }
   }
   return { all, links };

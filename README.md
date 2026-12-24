@@ -166,7 +166,9 @@ python dashboard.py PROJECT --watch    # keep it up to date while work goes on
 - It finds every `asset.json` and `board.json` in the project, however deep, hidden folders included. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or boards.
 - Every file says which `format` it is in. One in another format than this core reads is not shown, and a message says what to update.
 - What moved and when is logged beside each asset and board in `activity.jsonl`. Nobody writes it by hand.
-- `dashboard/` in a project is made by this command. Never edit it. Git ignores it.
+- `dashboard/` in a project is made by this command. Never edit it. Git ignores it, and deleting it loses nothing.
+- Large files load in the background, one at a time. The dashboard makes the thumbnail of a picture when it copies the file. The browser draws the thumbnail of a 3D model the first time one is needed, and keeps it by the file's checksum. What an open page has shown it keeps too, up to 64 MB, so it is back at once.
+- Nothing kept piles up. Each run removes every copy and thumbnail in `dashboard/media` that nothing on the dashboard uses, except those made in the last ten minutes. The browser keeps up to 200 MB of thumbnails for all projects together: those unused for 30 days go, and when it is full, those unused for the longest go first.
 
 ### Several skills, one dashboard
 
@@ -220,7 +222,7 @@ A skill, or any folder a project lists under `use`, can add to the dashboard. St
 | File in the extension | Adds |
 |---|---|
 | `dashboard/layout.json` | Pages, and an `id` when there is no `area.json` |
-| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.media(path)` prepares a file to be shown, which has to be in the project or in the folder of a skill that publishes here. A table shows the properties in the order you list them. `shows` names those its cards and tables show, and without it they show all of them. A card is the same in a grid, on a board, in Details and when you point at a name. Give the records' own text a name in `about`, such as `"Definition"`, and a table has a column for it too |
+| `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.show(folder, file)` gives the row for a file or a link to another website, written as anywhere under `files`, with a path starting from `folder`. Use it for every one you show, since a row made any other way is left out. So is a file that is neither in the project nor in an extension's own folder. A table shows the properties in the order you list them. `shows` names those its cards and tables show, and without it they show all of them. A card is the same in a grid, on a board, in Details and when you point at a name. Give the records' own text a name in `about`, such as `"Definition"`, and a table has a column for it too |
 | `dashboard/views.js` | Views and widgets |
 | `dashboard/views.css` | Styles for those only |
 

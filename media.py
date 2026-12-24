@@ -11,10 +11,14 @@ import time
 import wave
 from array import array
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote
 
+from PIL import Image, ImageOps
+
 from disk import when, write
+from status import entry
 
 KINDS = {
     ".png": "image", ".jpg": "image", ".jpeg": "image", ".webp": "image", ".avif": "image", ".svg": "image", ".gif": "gif",
@@ -23,8 +27,12 @@ KINDS = {
     ".glb": "3d",
     ".md": "text", ".txt": "text", ".json": "text", ".csv": "text",
 }
+SHOWN = [*KINDS.values(), "file", "web-video", "web-page", "missing"]
 LARGEST = {"3d": 150 << 20, "text": 200 << 10}
 BARS = 160
+THUMBNAIL = 512  # pixels on the longer side: a card is up to 290 wide, and a sharp screen has two for each
+PART = 4 << 20  # how much of a packed file is in one script. A page stands still while it reads one
+RECENT = 600  # seconds an unused copy stays, since an open page may still be loading it
 ADDRESS = re.compile(r"https?://(?:www\.)?([^/?#:]+)(?::\d+)?([^?#]*)(?:\?([^#]*))?", re.I)
 
 
@@ -39,6 +47,35 @@ def complete(path, size):
     with path.open("rb") as f:
         head = f.read(12)
     return head[:4] == b"glTF" and int.from_bytes(head[8:12], "little") == size
+
+
+def frame(data, webm, inside=(b"moov", b"trak", b"\x18\x53\x80\x67", b"\x16\x54\xae\x6b", b"\xae", b"\xe0")):
+    """The width and height of a video, so its place has the right size before it loads. The file is boxes in boxes, and WebM gives a box the shortest name and length that hold them."""
+    at, found = 0, {}
+    while at < len(data):
+        if webm:
+            long = 9 - data[at].bit_length()
+            name, at = bytes(data[at:at + long]), at + long
+            long = 9 - data[at].bit_length()
+            size, at = int.from_bytes(data[at:at + long], "big") - (1 << 7 * long), at + long
+            size = len(data) if size == (1 << 7 * long) - 1 else size  # one that was streamed doesn't say how long it is
+        else:
+            size, name, at = int.from_bytes(data[at:at + 4], "big"), bytes(data[at + 4:at + 8]), at + 8
+            if size == 1:
+                size, at = int.from_bytes(data[at:at + 8], "big") - 8, at + 8
+            size = size - 8 if size else len(data)
+            if size < 0:
+                return ()
+        box, at = data[at:at + size], at + size
+        if name in (b"\xb0", b"\xba"):
+            found[name] = int.from_bytes(box, "big")
+        elif name == b"tkhd":
+            w, h = (int.from_bytes(box[i:i + 4], "big") >> 16 for i in (len(box) - 8, len(box) - 4))
+            if w and h:  # a track of sound has none
+                return (w, h) if any(box[-44:-40]) else (h, w)  # a phone held upright saves it lying down
+        elif name in inside and (size := frame(box, webm)):
+            return size
+    return tuple(found[n] for n in (b"\xb0", b"\xba")) if len(found) == 2 else ()
 
 
 def loudness(path):
@@ -59,6 +96,30 @@ def loudness(path):
             return {"peaks": peaks, "seconds": round(frames / rate, 3), "channels": channels}
     except (wave.Error, EOFError, OSError, ValueError, ZeroDivisionError):
         return {}
+
+
+def shrunk(data):
+    """A picture as (width, height, its thumbnail). The thumbnail is None when it is small already, and so is all of it when this can't be read here.
+
+    A page opened from disk may show a picture but never read it back, so it can't keep a smaller one itself.
+    """
+    try:
+        with Image.open(BytesIO(data)) as im:
+            icc, turned = im.info.get("icc_profile"), im.getexif().get(0x112, 1) > 4
+            size = im.size[::-1] if turned else im.size
+            if max(size) <= THUMBNAIL:
+                return *size, None
+            im.draft("RGB", (THUMBNAIL * 2,) * 2)  # a JPEG can be opened at a fraction of its size
+            im = ImageOps.exif_transpose(im)
+            if im.mode[0] in "IF":  # more shades than a thumbnail can hold
+                return *size, None
+            im = im.convert("RGBA" if im.has_transparency_data else "RGB")
+            im.thumbnail((THUMBNAIL, THUMBNAIL))
+            out = BytesIO()
+            im.save(out, "WEBP", quality=88, icc_profile=icc)
+            return *size, out.getvalue()
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return None, None, None
 
 
 def youtube(host, path, query):
@@ -90,12 +151,29 @@ def linked(link, name=None):
     return {**row, "kind": what, "name": name or unquote(last), "src": link.partition("#")[0]}
 
 
+def with_places(found):
+    """What an extension adds without the files that have no place, and the names of those. Only Shelf.show gives a place, and a page can open nothing without one."""
+    lost = []
+
+    def lacks(v):
+        if not isinstance(v, dict) or v.get("kind") not in SHOWN or v.get("place") or not v.keys() & {"listed", "link", "src", "sha256"}:
+            return False
+        lost.append(str(v.get("name") or v.get("listed") or v.get("link") or "a file without a name"))
+        return True
+
+    def keep(v):
+        if isinstance(v, dict):
+            return {k: keep(x) for k, x in v.items() if not lacks(x)}
+        return [keep(x) for x in v if not lacks(x)] if isinstance(v, (list, tuple)) else v
+    return keep(found), list(dict.fromkeys(lost))
+
+
 class Shelf:
     """The copies a dashboard shows. Remembers what it has read, so an unchanged file is never read twice."""
 
     def __init__(self, out):
         self.project = Path(out).parent
-        self.homes = {"project": self.project}  # the folder of every skill that publishes here joins these, by its ID
+        self.homes = {"project": self.project}  # the folder of every extension joins these, by its ID
         self.out = Path(out) / "media"
         self.out.mkdir(parents=True, exist_ok=True)
         self.memory = self.out / "seen.json"
@@ -130,21 +208,39 @@ class Shelf:
         return old["sha256"]
 
     def place(self, path):
-        """Where a file is, starting from the project or from the skill whose folder it is in, whichever is nearer. No other file has the same, and it does not change in another copy of the project."""
+        """Where a file is, starting from the project or from the extension whose folder it is in, whichever is nearer. No other file has the same, and it does not change in another copy of the project. One from outside has none."""
         path = Path(os.path.normpath(path))
         near = [(len(home.parts), id) for id, home in self.homes.items() if path.is_relative_to(home)]
         if not near:
-            raise ValueError(f"{path.name} is neither in the project nor in the folder of a skill that publishes here")
+            return None
         id = max(near)[1]
         return f"{id}/{path.relative_to(self.homes[id]).as_posix()}"
 
     def address(self, path):
-        """What opens the file itself, starting from the page. Without a folder both are in, that would be its full path, so there is none."""
-        try:
-            shared = Path(os.path.commonpath([self.project, path]))
-        except ValueError:  # another drive
-            return {}
-        return {"path": quote(Path(os.path.relpath(path, self.project)).as_posix())} if shared != Path(shared.anchor) else {}
+        """What opens the file itself, starting from the page. Outside the project, and without a folder both are in, that would be its full path, so there is none."""
+        if not path.is_relative_to(self.project):
+            try:
+                shared = Path(os.path.commonpath([self.project, path]))
+            except ValueError:  # another drive
+                return {}
+            if shared == Path(shared.anchor):
+                return {}
+        return {"path": quote(Path(os.path.relpath(path, self.project)).as_posix())}
+
+    def show(self, folder, f):
+        """What a page needs to show a file, or a link to another website, that something in `folder` lists: a path, or an object with a path or link and a name.
+
+        `place` tells it from every other, so a link has one too: where it is listed. A file from outside gets none, and publishing leaves it out.
+        """
+        f = entry(f)
+        if "link" in f:
+            row, listed, place = linked(f["link"], f.get("name")), f["link"], self.place(folder)
+            place = place and f"{place}/{listed}"
+        else:
+            path, listed = Path(folder) / f["path"], f["path"]
+            place = None if os.path.isabs(listed) else self.place(path)  # a full path would be shown as it is listed
+            row = place and self.media(path, f.get("name")) or {"kind": "missing", "name": f.get("name") or path.name}
+        return {**row, "listed": listed, **({"place": place} if place else {})}
 
     def media(self, path, name=None):
         """What a page needs to show this file, or None when there is nothing to show yet."""
@@ -159,32 +255,59 @@ class Shelf:
         if not mark or not mark[1] or not complete(path, mark[1]):
             return None
         full = self.digest(path)
-        row = {"kind": what, "name": name or path.name, "place": self.place(path), **self.address(path), "sha256": full, "bytes": mark[1], "at": when(mark[0] / 1e9)}
+        row = {"kind": what, "name": name or path.name, **self.address(path), "sha256": full, "bytes": mark[1], "at": when(mark[0] / 1e9)}
         if what == "file" or mark[1] > LARGEST.get(what, 1 << 40):
             return {**row, "kind": "file"}
         if what == "text":
             return {**row, "text": path.read_text("utf-8", errors="replace"), "markdown": path.suffix.lower() == ".md"}
-        file = self.out / (full[:24] + (".js" if what == "3d" else path.suffix.lower()))
-        self.used.add(file.name)
-        if not file.exists():
+        id, memory = full[:24], self.seen[path.as_posix()]
+        file = self.out / (id + (".js" if what == "3d" else path.suffix.lower()))
+        self.used.add(id)
+        made = memory.get("made", {})
+        if not file.exists() or not all((self.out / n).exists() for n in made.get("files", [])) or what in ("3d", "image", "gif", "video") and not made:
             data = path.read_bytes()
             if sha256(data).hexdigest() != full:  # it changed after we looked
                 return None
-            write(file, f'glop.bytes("{full[:24]}","{base64.b64encode(gzip.compress(data, 6)).decode()}")\n' if what == "3d" else data)
+            memory["made"] = made = self.make(id, what, data)
+            if what != "3d":
+                write(file, data)
         if what == "sound":
-            memory = self.seen[path.as_posix()]
             if "sound" not in memory:
                 memory["sound"] = loudness(path)
             row.update(memory["sound"])
-        return {**row, "src": f"dashboard/media/{file.name}"}
+        return {**row, "src": f"dashboard/media/{file.name}", **made.get("row", {})}
+
+    def make(self, id, what, data):
+        """Write what goes with a copy. Return those `files`, and what the page has to know about them in `row`."""
+        if what == "3d":
+            packed = base64.b64encode(gzip.compress(data, 6)).decode()
+            parts = [packed[i:i + PART] for i in range(0, len(packed), PART)]
+            files = [f"{id}{f'-{n}' if n else ''}.js" for n in range(len(parts))]
+            for name, part in zip(files, parts):
+                write(self.out / name, f'glop.bytes("{name[:-3]}","{part}")\n')
+            return {"files": files, "row": {"parts": len(parts)}}
+        if what in ("image", "gif"):
+            w, h, small = shrunk(data)
+            size = {"w": w, "h": h} if w else {}
+            if not small:
+                return {"row": size}
+            write(self.out / f"{id}-thumbnail.webp", small)
+            return {"files": [f"{id}-thumbnail.webp"], "row": {**size, "thumbnail": f"dashboard/media/{id}-thumbnail.webp"}}
+        if what == "video":
+            try:
+                size = frame(memoryview(data), data[:4] == b"\x1a\x45\xdf\xa3")
+            except (IndexError, RecursionError):
+                size = ()
+            return {"row": dict(zip("wh", size))}
+        return {}
 
     def tidy(self, feeds):
-        """Forget copies no feed shows. Recent ones stay, since an open page may still be loading them."""
+        """Remove every copy no feed shows, with its thumbnail and all its parts."""
         wanted = set(self.used)
         for text in feeds:
-            wanted |= set(re.findall(r"dashboard/media/([0-9a-f]{24}\.\w+)", text))
+            wanted |= set(re.findall(r"dashboard/media/([0-9a-f]{24})\b", text))
         for f in self.out.iterdir():
-            if f != self.memory and f.name not in wanted and f.stat().st_mtime < time.time() - 600:
+            if f != self.memory and f.name[:24] not in wanted and f.stat().st_mtime < time.time() - RECENT:
                 try:
                     f.unlink()
                 except OSError:  # a page has it open, so it goes next time

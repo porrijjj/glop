@@ -16,7 +16,6 @@ import task_comments
 from boards import read_board
 from disk import when
 from info import Info, fact, updated
-from media import linked
 from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, looped, loops, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, validator, with_missing, worst
 
 COLORS = validator("team").schema["properties"]["team"]["items"]["properties"]["color"]["enum"]
@@ -57,20 +56,13 @@ STATUSES = [{"id": s, "name": s.capitalize(), "tone": t, **({"done": True} if s 
 TOGETHER = [{"id": "needs-work", "name": "Needs work", "choices": ["needs changes", "in progress", "to do"]}, {"id": "to-review", "name": "To review", "choices": ["in review", "changed"]}]
 
 
-def shown(shelf, folder, f):
-    """What a page needs to show one listed file. `place` tells it from every other, so a link to another website has one too: where it is listed."""
-    if "link" in f:
-        return {**linked(f["link"], f.get("name")), "place": f"{shelf.place(folder)}/{f['link']}", "listed": f["link"]}
-    return {**(shelf.media(folder / f["path"], f.get("name")) or {"kind": "missing", "name": f.get("name") or Path(f["path"]).name}), "listed": f["path"]}
-
-
 def files(shelf, folder, rows, info=None, said=None):
     """What a page needs to show each file and to say about it. `info` knows the files it can be made from, and `said` turns a file into who handed it in."""
     rows, out = [entry(f) for f in rows], []
     info = info or Info(rows)
     for f in rows:
-        m = shown(shelf, folder, f)
-        out.append({**m, "info": info.of(f, m, said and said(m), lambda path: shown(shelf, folder, {"path": path}))})
+        m = shelf.show(folder, f)
+        out.append({**m, "info": info.of(f, m, said and said(m), lambda path: shelf.show(folder, path))})
     return with_pictures(out)
 
 

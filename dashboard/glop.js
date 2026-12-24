@@ -1,5 +1,5 @@
 /* The base of the dashboard: data comes in, a layout says which views show it, and drawing keeps your place.
-   It knows no kinds of record and no kinds of file. widgets.js, tree.js, comments.js, media.js and views.js register those with the
+   It knows no kinds of record and no kinds of file. widgets.js, load.js, tree.js, comments.js, media.js and views.js register those with the
    same calls an extension uses. */
 (() => {
 'use strict';
@@ -438,7 +438,7 @@ glop.check = async () => {
 (async () => {
   try { await script('version.js?' + Date.now()); } catch { return; }
   const first = latest;
-  for (const f of ['widgets', 'tree', 'comments', 'media', 'views', 'app']) await script(`app/${f}.js?${first.app}`);
+  for (const f of ['widgets', 'load', 'tree', 'comments', 'media', 'views', 'app']) await script(`app/${f}.js?${first.app}`);
   for (const [f, hash] of Object.entries(first.code)) {
     const from = f.replace(/\.\w+$/, '');
     if (f.endsWith('.css')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `${home}code/${f}?${hash}` }));
