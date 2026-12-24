@@ -28,7 +28,8 @@ pixel(); addEventListener('resize', pixel);
 glop.one = w => w.toLowerCase().replace(/ies$/, 'y').replace(/(x|ch|sh|ss)es$/, '$1').replace(/([^s])s$/, '$1');
 glop.many = w => w.endsWith('y') ? w.slice(0, -1) + 'ies' : /(s|x|ch|sh)$/.test(w) ? w + 'es' : w + 's';
 
-/* The edge of an area that can be dragged to give it more or less room. Its size is kept for the next visit and every place it is used. With `where`, the key of a memory, it belongs to that place alone and lasts until the page is loaded again. It lies in that area, at its `right` or `left` side or along its top, `above`. The styles of what holds the area say how far it can go, and take the size from `--` and its name. */
+/* The edge of an area that can be dragged to give it more or less room. Its size is kept for the next visit and every place it is used. With `where`, the key of a memory, it belongs to that place alone and lasts until the page is loaded again. It lies in that area, at its `right` or `left` side or along its top, `above`. The styles of what holds the area say how far it can go, and take the size from `--` and its name.
+   What you drag is the line and what is right after it. A scroll bar is at the right or lower end of what it moves, so it ends before the line and is never under it. */
 const sized = (name, at) => at ? glop.memory(at).passing?.[name] : glop.lasting.get('size:' + name, null), resize = (name, at, to) => at ? glop.remember(at, { passing: { ...glop.memory(at).passing, [name]: to } }) : glop.lasting.set('size:' + name, to);
 glop.edge = (name, label, side = 'right', where) => {
   const up = side === 'above', back = side !== 'right', size = node => node.parentNode[up ? 'offsetHeight' : 'offsetWidth'], set = (node, to) => node.parentNode.parentNode.style.setProperty('--' + name, to + 'px');
@@ -42,8 +43,24 @@ glop.edge = (name, label, side = 'right', where) => {
 };
 glop.edge.kept = (names, at) => names.map(name => [name, sized(name, at)]).filter(([, size]) => size).map(([name, size]) => `--${name}:${size}px`).join(';') || null;
 
-/* The way back, with the name of what it goes back to. `to` is an address or what to do. */
-glop.back = (name, to) => { const says = name ? `Back to ${name}` : 'Back', does = typeof to === 'function'; return el(does ? 'button' : 'a', { key: 'back', class: 'button plain back', ...does ? { type: 'button', onclick: to } : { href: to }, title: says, 'aria-label': says }, glop.icon('left'), el('span', {}, name || 'Back')); };
+/* The way back, an arrow that says where to when you point at it. `to` is an address or what to do. */
+glop.back = (name, to) => { const says = name ? `Back to ${name}` : 'Back', does = typeof to === 'function'; return el(does ? 'button' : 'a', { key: 'back', class: 'button plain back', ...does ? { type: 'button', onclick: to } : { href: to }, title: says, 'aria-label': says }, glop.icon('left')); };
+
+/* A name that opens what is known about it, with an icon for that right beside it. Another click puts it away. `opens` tells it from other buttons, `what` it opens is in words, `of` says whose when there are several, and `marks` are those of its record. */
+glop.naming = (name, { opens, icon, what, of, on, run, marks = [] }) => {
+  const does = (on ? 'close ' : '') + what, says = does[0].toUpperCase() + does.slice(1);
+  return el('button', { key: opens, type: 'button', class: 'plain naming', 'data-opens': opens, 'aria-pressed': String(!!on), title: of ? `${says} for ${of}` : says, 'aria-label': [name, does, ...marks.filter(Boolean).map(m => m.title)].join(', '), onclick: run }, el('strong', {}, name), glop.icon(icon), marks);
+};
+
+/* Words cut short with "…" are there in full when you point at them, whatever draws them. It is found out only while the pointer moves, so drawing and resizing do nothing for it.
+   The link of a row or a card lies over all of it, so what counts is what lies under the pointer there, and what the pointer touches gets the words. */
+let told = null;
+addEventListener('pointermove', e => {
+  if (e.buttons) return;
+  const on = e.target, cut = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.scrollWidth > n.clientWidth && (on.contains(n) || on.offsetParent?.contains(n)) && getComputedStyle(n).textOverflow === 'ellipsis'), words = cut?.textContent;
+  if (told && (told.on !== on || told.words !== words || on.title !== words)) { if (told.on.title === told.words) told.on.removeAttribute('title'); told = null; }
+  if (cut && !told && !on.title && !on.closest('[title]')?.title.includes(words)) { on.title = words; told = { on, words }; }
+}, { passive: true });
 
 /* A button and the menu it opens, for every list to choose from. The button says `says`, and keeps the width of the longest of `all` it could say. Escape or a click outside puts the menu away. */
 const menu = (id, label, says, all, off, rows) => {
@@ -239,14 +256,14 @@ const paragraphs = all => {
   }
   return out.map(n => Array.isArray(n) ? el('p', {}, n) : n);
 };
-/* `show` draws a file at its place in the text, from its path and the words that go with it. `shelf` draws a block marked `files`, which has one [name](path) on each line. */
+/* `asked_for` in records.py reads a document the same way, so change both together. `show` draws a file at its place in the text, from its path and the words that go with it. `shelf` draws a block marked `files`, which has one [name](path) on each line. */
 glop.text = (source, show, shelf) => {
   const out = [], lines = String(source || '').replace(/\r/g, '').split('\n');
   for (let i = 0; i < lines.length;) {
     const l = lines[i];
     const run = (test, strip) => { const rows = []; while (i < lines.length && test.test(lines[i])) rows.push(lines[i++].replace(strip, '')); return rows; };
     if (!l.trim()) { i++; continue; }
-    if (l.startsWith('```')) { const code = []; for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]); i++; out.push(shelf && /^```files\s*$/.test(l) ? shelf(code.filter(c => c.trim()).map(c => c.match(/\[([^\]]*)\]\(([^)]+)\)/)?.slice(1) || ['', c.trim()])) : el('pre', {}, code.join('\n'))); }
+    if (l.startsWith('```')) { const code = []; for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]); i++; out.push(shelf && /^```\s*files\s*$/.test(l) ? shelf(code.filter(c => c.trim()).map(c => c.match(/\[([^\]]*)\]\(([^)]+)\)/)?.slice(1) || ['', c.trim()])) : el('pre', {}, code.join('\n'))); }
     else if (/^#{1,4} /.test(l)) { out.push(el('h4', {}, inline(l.replace(/^#+ /, ''), show))); i++; }
     else if (/^\s*[-*] /.test(l)) out.push(el('ul', {}, run(/^\s*[-*] /, /^\s*[-*] /).map(t => el('li', {}, inline(t, show)))));
     else if (/^\s*\d+\. /.test(l)) out.push(el('ol', {}, run(/^\s*\d+\. /, /^\s*\d+\. /).map(t => el('li', {}, inline(t, show)))));

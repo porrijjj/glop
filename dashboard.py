@@ -25,7 +25,7 @@ from media import Shelf
 from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
 
 CORE = Path(__file__).resolve().parent
-APP = 13  # Raise this with every change to the page, because the newest copy runs the dashboard.
+APP = 14  # Raise this with every change to the page, because the newest copy runs the dashboard.
 FEED = 2  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "tasks", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
@@ -165,8 +165,9 @@ def own_pages(boards):
         def tab(id, name, icon, data, **more):
             return {"id": id, "name": name, "icon": icon, "data": data, **more}
         done = [f"{b['id']}/{c['id']}" for b in boards for c in b["columns"] if c.get("done")]
+        left = {b["id"]: [c["id"] for c in b["columns"] if not c.get("done")] for b in boards}  # a board where every column is done shows them all
         tabs = [tab(f"board-{b['id']}", b["name"], "board", "tasks",
-                    filter={"board": b["id"], "column": [c["id"] for c in b["columns"] if not c.get("done")]},
+                    filter={"board": b["id"], **({"column": left[b["id"]]} if left[b["id"]] else {})},
                     choose=[p["id"] for p in b.get("properties", []) if p["kind"] == "choice"]) for b in boards]
         if done:
             tabs.append(tab("completed", "Completed", "check", "tasks", filter={"board/column": done}, choose=["board"], sort="-at"))

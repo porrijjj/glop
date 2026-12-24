@@ -109,9 +109,11 @@ const putBack = old => document.querySelectorAll('[data-place]').forEach(n => { 
 
 /* A preview swaps in a fresh copy of the page when a file changes. The fresh copy asks the one it replaces for your place and your unsent comments. */
 const answers = [];
+/* Only a frame beside this one, in the same page, can be such a copy. Nobody else is told anything or believed, and a place is only ever an address inside this page. */
 addEventListener('message', ({ data, source }) => {
+  if (parent === window || source === parent || source?.parent !== parent) return;
   if (data?.glop === 'where') source.postMessage({ glop: 'here', name: feeds.project?.name, at: location.hash, memories, kept, places: places() }, '*');
-  if (data?.glop === 'here') answers.push(data);
+  if (data?.glop === 'here' && typeof data.at === 'string' && /^(#|$)/.test(data.at)) answers.push(data);
 });
 if (parent !== window) for (let i = 0; i < parent.frames.length; i++) if (parent.frames[i] !== window) parent.frames[i].postMessage({ glop: 'where' }, '*');
 function takeOver() {
@@ -124,7 +126,8 @@ function takeOver() {
 
 glop.place = () => {
   const [path, query] = location.hash.replace(/^#\/?/, '').split('?');
-  const [page, tab] = path.split('/').map(decodeURIComponent);
+  let page, tab;
+  try { [page, tab] = path.split('/').map(decodeURIComponent); } catch { return { over: [] }; }  // a damaged address is none
   const at = new URLSearchParams(query);
   return { page, tab, ...Object.fromEntries(at), over: at.getAll('over') };
 };
