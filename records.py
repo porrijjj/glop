@@ -395,7 +395,7 @@ def area_collections(area, folder, found, shelf):
                               [prop("Requirement", "choice", [{"id": "yes", "name": "Required"}, {"id": "no", "name": "Optional"}], id="needed", icon="requirement", all="Required and optional"),
                                prop("Runs on", "choice", [{"id": "whole", "name": "Whole asset"}, {"id": "part", "name": "Parts"}], id="on", icon="scope", all="Whole asset and parts")],
                               lambda r: {"needed": "yes" if r["required"] else "no", "on": r["on"]}, ["needed", "on", "asset-type", "stages", "tags"]),
-        "tools": table("Tools", "tool", area["tools"], "use", [prop("Run")], lambda r: {"run": r["run"]}, ["asset-type", "stages", "tags"])}
+        "tools": table("Tools", "tool", area["tools"], "use", [prop("Run")], lambda r: {"run": " ".join(["glop tool", r["id"], *([r["args"]] if "args" in r else [])])}, ["asset-type", "stages", "tags"])}
 
 
 def letters(name):

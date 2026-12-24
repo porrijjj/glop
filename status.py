@@ -1,8 +1,4 @@
-"""Refuse an asset that breaks the rules, or work out the status of each step.
-
-python status.py AREA.json ASSET.json [--files ROOT]
-"""
-import argparse
+"""Refuse an asset that breaks the rules, or work out the status of each step."""
 import json
 from datetime import date
 from functools import lru_cache
@@ -282,11 +278,20 @@ def counted(asset, revision):
     return {**asset, "steps": [{k: v for k, v in s.items() if k != "report" or v["revision"] == revision[key(s)]} for s in asset["steps"]]}
 
 
+def suits(row, asset, step):
+    """Whether a validation or tool is for assets of this type and with these tags, at the stage of this step. This is the only place that decides it."""
+    return asset["type"] in row["types"] and step["stage"] in row["stages"] and ("tags" not in row or bool({*asset.get("tags", [])} & {*row["tags"]}))
+
+
 def validations_for(area, asset, step):
-    """The validations that apply to this step, by id and in the area's order. This is the only place that decides it."""
-    kind, tags = "part" if "part" in step else "whole", set(asset.get("tags", []))
-    return {v["id"]: v for v in area["validations"]
-            if asset["type"] in v["types"] and step["stage"] in v["stages"] and kind in v["on"] and ("tags" not in v or tags & set(v["tags"]))}
+    """The validations that apply to this step, by id and in the area's order."""
+    kind = "part" if "part" in step else "whole"
+    return {v["id"]: v for v in area["validations"] if kind in v["on"] and suits(v, asset, step)}
+
+
+def tools_for(area, asset, step):
+    """The tools that fit this step, by id and in the area's order."""
+    return {t["id"]: t for t in area["tools"] if suits(t, asset, step)}
 
 
 def results_for(validations, step):
@@ -551,18 +556,3 @@ def notes(area, asset, step, row):
     out += [f"{validations[v]['name']} is still open" for v in unsettled]
     unused = [r["validation"] for r in step.get("report", {"results": []})["results"] if r not in results_for(validations, step)]
     return out + [f"does not count {v}, which {'has no evidence' if v in validations else 'does not apply here'}" for v in dict.fromkeys(unused)]
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("area", type=Path)
-    ap.add_argument("asset", type=Path)
-    ap.add_argument("--files", type=Path, metavar="ROOT", help="also confirm every listed file on disk")
-    args = ap.parse_args()
-    try:
-        area, asset = read_json(args.area), read_json(args.asset)
-        result = status(area, asset, args.files)
-    except Invalid as e:
-        raise SystemExit(f"Invalid\n{e}")
-    for s in with_missing(area, asset)["steps"]:
-        print(f"{key(s):20} {result[key(s)]['status']:14} {'; '.join(notes(area, asset, s, result[key(s)]))}".rstrip())
