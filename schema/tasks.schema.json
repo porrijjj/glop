@@ -5,14 +5,15 @@
   "additionalProperties": false,
   "required": ["format", "statuses"],
   "properties": {
-    "format": {"const": 1},
+    "format": {"const": 2},
     "statuses": {
       "description": "Where a task can stand, from first to last.",
       "type": "array", "minItems": 1,
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["id", "name"],
-        "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "tone": {"$ref": "#/$defs/tone"},
-                       "done": {"description": "A task with this status is finished. The usual layout lists it under Completed.", "const": true}}
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "category"],
+        "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
+                       "category": {"$ref": "#/$defs/category"},
+                       "hollow": {"description": "Its dot is a ring, to tell it apart from another status of the same color.", "const": true}}
       }
     },
     "properties": {
@@ -23,6 +24,6 @@
   "$defs": {
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
     "text": {"type": "string", "pattern": "\\S"},
-    "tone": {"enum": ["plain", "blue", "amber", "green", "red"]}
+    "category": {"description": "What a status counts as, whatever it is called. To do and In progress are open. Done and Canceled are completed, and Canceled counts for no progress. types.json names them and says their colors.", "enum": ["to-do", "in-progress", "done", "canceled"]}
   }
 }

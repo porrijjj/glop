@@ -41,9 +41,9 @@
         },
         "data": {"type": "string", "pattern": "^([a-z0-9-]+\\.)?[a-z0-9-]+$"},
         "nest": {"description": "What splits the records of its list and table, from the top and after what they are grouped by: properties with a fixed list of choices, and last records, which puts each record under its parent when that is in the same group. The grid and the board show only the first property.", "type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
-        "filter": {"description": "What the tab is about, which nobody can take away: only records whose properties match, each one itself. Choices of a property, or a group of them such as not-done.", "type": "object", "additionalProperties": {"type": ["string", "number", "array"]}},
+        "filter": {"description": "What the tab is about, which nobody can take away: only records whose properties match, each one itself. Choices of a property, or a group of them such as open.", "type": "object", "additionalProperties": {"type": ["string", "number", "array"]}},
         "picked": {
-          "description": "What the viewer's own filters start with, which they can change or take away: choices of a property, or a group of them such as not-done.",
+          "description": "What the viewer's own filters start with, which they can change or take away: choices of a property, or a group of them such as open.",
           "type": "object", "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "string"}}
         },
         "sort": {"description": "The property it starts sorted by, with - in front for the other way round.", "type": "string", "pattern": "^-?[a-z0-9][a-z0-9-]*$"},

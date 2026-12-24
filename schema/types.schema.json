@@ -3,7 +3,7 @@
   "title": "Types: everything a record can be, and which can sit under which. The checks, the records and the tabs all read it",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "types", "parents", "calculated", "sections"],
+  "required": ["format", "types", "parents", "workflow", "calculated", "sections"],
   "properties": {
     "format": {"const": 1},
     "types": {
@@ -47,6 +47,18 @@
         }
       }
     },
+    "workflow": {
+      "description": "Where a step can stand, and with it a stage and a part, from least to most. This is how far the work on an asset is and not the status of the asset. Several steps together have the first of these that any of them has.",
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "tone"],
+        "properties": {
+          "id": {"$ref": "#/$defs/text"}, "name": {"$ref": "#/$defs/text"}, "tone": {"$ref": "collection.schema.json#/$defs/tone"},
+          "weak": {"description": "It has the weaker shade of its color, to tell it apart from the other status of that color.", "const": true},
+          "asset": {"description": "The status of the whole asset when this is what its steps come to. A step only waits while another isn't done, so all of them never come to waiting.", "$ref": "#/$defs/text"}
+        }
+      }
+    },
     "calculated": {
       "description": "The properties nobody writes, in the order they are worked out by calculate.py. From there each is a property like any other.",
       "type": "array", "minItems": 1,
@@ -56,9 +68,10 @@
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
           "kind": {"enum": ["choice", "share", "number"]},
           "names": {"$ref": "collection.schema.json#/properties/properties/items/properties/names"},
-          "how": {"description": "type: what it is. parents: the records it sits under, and itself for one the others sit under. The others look at what belongs to it. open: how many of those are not done. done: how much of it is, from 0 to 1. busy: the first choice while any is not done, and otherwise the second.", "enum": ["type", "parents", "open", "done", "busy"]},
-          "for": {"description": "The types that have it, each with where it looks: a way to sit under another for parents, and for the rest a list in the record's detail, or the property by which other records name it. Without it, every type has it.", "type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/id"}},
-          "choices": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "object", "additionalProperties": false, "required": ["id", "name", "tone"], "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "tone": {"$ref": "tasks.schema.json#/$defs/tone"}}}}
+          "how": {"description": "type: what it is. parents: the records it sits under, and itself for one the others sit under. category: what its status counts as. The others look at what belongs to it. unresolved: how many comments nobody resolved. open: how many records are to do or in progress. done: how much is done of all that is not canceled, from 0 to 1. busy: the first choice while any is in progress, and otherwise the second.", "enum": ["type", "parents", "category", "unresolved", "open", "done", "busy"]},
+          "for": {"description": "The types that have it, each with where it looks: a way to sit under another for parents, its own status for category, and for the rest a list in the record's detail, or the property by which other records name it. Without it, every type has it.", "type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/id"}},
+          "groups": {"$ref": "collection.schema.json#/properties/properties/items/properties/groups"},
+          "choices": {"type": "array", "minItems": 2, "items": {"type": "object", "additionalProperties": false, "required": ["id", "name"], "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "tone": {"$ref": "collection.schema.json#/$defs/tone"}, "hollow": {"$ref": "tasks.schema.json#/properties/statuses/items/properties/hollow"}}}}
         }
       }
     },

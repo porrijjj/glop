@@ -34,15 +34,19 @@ glop help tool ID          # what one tool does
 
 ## Assets
 
-- An **area** declares its asset types, stages, tags, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
+- An **area** declares its asset types, stages, tags, tag groups, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
 - An **asset** is one thing, in a folder with an `asset.json`. Five footsteps are five assets that share a tag. See [asset.schema.json](schema/asset.schema.json).
 - Its one **asset type** sets its stages, in working order, and which validations and tools go with it. Its **tags** narrow that further: a validation or tool that names tags is only for assets with at least one of them. Every stage of the asset type counts until it is done, even when the asset file has no step for it yet, unless the asset type lists that stage under `optional`. An optional stage never holds an asset back while it has no step, and counts like any other once it does, even with only a live file.
+- A **tag group** is a set of tags an asset can have at most one of, such as its size. A stage can require one; see [When a stage needs a choice](#when-a-stage-needs-a-choice).
 - The whole asset, or one of its **parts**, at one stage is a **step**. A part is a section made and reviewed separately, and it can hold parts of its own. The whole asset is not a part, and most assets have none. A stage planned for a part is also planned for the whole asset.
-- A stage holds one main file or several. Files that belong with them, such as the working file a model was exported from, are **attachments**.
+- A stage holds one main file or several; one with several can also allow links to other websites. Files that belong with them, such as the working file a model was exported from, are **attachments**.
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
 - An evidence file in a result can name its **reference** under `against`: a file handed in at this step or a step it is built on, or another evidence file of the same result. The core does not line pictures up; to compare lined-up pictures, hand in the lined-up copy as evidence.
-- A report belongs to one **revision**, a fingerprint of the files, the attachments, where they came from and everything they were built on. Change any of them and the approval stops counting. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
-- **Status** is always worked out from the above. There is no field to write it in. A review is about the whole step, so its files share its status, but one that a result failed needs changes by itself while the others stay in review. A stage and the whole asset have the status of the step that comes first in this order: needs changes, changed, in review, in progress, to do, waiting, done. The stage named beside an asset is the first one with its status, or the last one when all are done.
+- A report belongs to one **revision**, a fingerprint of the files, the attachments, where they came from and everything they were built on. Change any of them and the approval stops counting. A link counts by its address and name; what is behind it can change without notice, so no review covers that. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
+- **Status** is always worked out from the above. There is no field to write it in. A review is about the whole step, so its files share its status, but one that a result failed needs changes by itself while the others stay in review.
+- The status of a step says how far the work on it is, its **workflow progress**. A stage has that of the step that comes first in this order: needs changes, changed, in review, in progress, to do, waiting, done. The stage named beside an asset is the first one with the least progress, or the last one when all are done.
+- The status of the whole **asset** follows from the same step. When that one is Changed, the asset is In review. The others have the same name, and Waiting never reaches an asset, because a step only waits while another isn't done.
+- Nobody will make an asset any more? Say so under `canceled` in its `asset.json`, with `by`, `at` and `why`. The whole asset is then Canceled and nothing on it is left to do, while its steps keep their own statuses. Take it out and the asset goes on exactly where it was, since no revision covers it. A single stage or part cannot be canceled. A task is canceled with its status, and a comment gives the reason.
 - While a maker is still working, list the files they keep saving under `live`. They show as they change, are never reviewed, and put a To do step into In progress without changing any other status.
 
 ### Earlier reviews
@@ -64,16 +68,36 @@ Nobody has to write this down:
 
 A validation says which asset types, stages and tags it is for, and whether it runs `on` the `whole` asset, each `part`, or both. Where it applies and is required, a step needs its result to be approved.
 
-A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only when that list covers every required validation that applies now. So as long as the asset's stages and tags still fit its asset type, a change to its asset type, its tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `glop show` says what is missing. A result that no longer applies stays in the file and does not count.
+A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only while it covers every required validation and the asset has a tag from every group the stage requires. As long as the asset's stages and tags fit its asset type with at most one tag per group, changing its asset type, tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `glop show` says what is missing. A result that no longer applies stays in the file and does not count.
 
 ### Tools
 
 A tool in `area.json` names its `script`, a Python file inside the skill, and can show in `args` what to write after its ID. `glop tool ID ARGS` runs it with the same Python, from the folder you are in, and passes on what it prints and how it ends. `glop tool --for NAME` lists those that fit an asset now, and `glop validation --for NAME` what it needs and how each went. When two skills have a tool with the same ID, write `AREA.ID`.
 
+### When a stage needs a choice
+
+Some tags are a choice every asset has to make, because validations and tools depend on it. Put those in a tag group, and name the group in the `requires` of the stage that needs it:
+
+~~~json
+{"stages": [{"id": "draft", "name": "Draft", "goal": "Try the idea.", "done": "The idea works.", "holds": "one", "requires": ["size"]}],
+ "tag_groups": [{"id": "size", "name": "Size", "about": "How much room it takes in the level.", "icon": "ruler"}],
+ "tags": [
+  {"id": "small", "name": "Small", "about": "Fits on a table.", "types": ["prop"], "group": "size"},
+  {"id": "large", "name": "Large", "about": "Fills a room.", "types": ["prop"], "group": "size"},
+  {"id": "seasonal", "name": "Seasonal", "about": "Only there for part of the year.", "types": ["prop"]}]}
+~~~
+
+An asset makes the choice by listing the tag in its `tags`, like any other. The choice applies to the whole asset and its parts.
+
+- As soon as the stage can start, it is In review until the choice is made, even with nothing handed in or with an earlier approval. `glop show` and the stage on the dashboard name the group, with each tag that fits the asset type and what it means. Work can go on, but the stage cannot be approved without the choice.
+- The tags' `types` decide which asset types are asked. Assets without a matching tag or without that stage are not.
+- Two tags from one group are a problem at any stage, even when no stage requires the group.
+- On the dashboard each group is a property of its own, beside Tags, with its own filter. `icon` is optional.
+
 ### Files
 
 - A tool or validation in `area.json` can list `files`, such as pictures, clips, sounds or models, that show what it does or what a good and a bad result look like. Paths start from the folder `area.json` is in, and the first one that can be shown becomes the cover on its card.
-- Anything listed under `files` can be a path, a path with a readable name (`{"path": "...", "name": "..."}`), or a **link** to another website (`{"link": "https://...", "name": "..."}`, with `name` optional). Images, videos and sounds open in the viewer; a YouTube video or a web page opens in a new browser tab, even if its address ends like a file, and shows the icon of its website, which comes straight from there. A step's own files cannot be links, because a website can change after a review.
+- Anything listed under `files` can be a path, a path with a readable name (`{"path": "...", "name": "..."}`), or a **link** to another website (`{"link": "https://...", "name": "..."}`, with `name` optional). Images, videos and sounds open in the viewer; a YouTube video or a web page opens in a new browser tab, even if its address ends like a file, and shows the icon of its website, which comes straight from there. A step can hand in a link only in a stage with `"links": true`, which also has to hold several files.
 - A Markdown **document** can show pictures, sounds, videos and models between its words, written as `![What it shows](picture.png)`. The path starts from the document's own folder, and the file must be listed beside the document, as one of the step's files or attachments, or under the same `files`. Nothing else is shown, and nothing is loaded from the internet. A link such as `[the notes](notes.md)` opens a file listed the same way. When it isn't listed, only the words show.
 - Files written that way always show in the text, one below the other. For a **shelf** of thumbnails, write a fenced block with the word `files` after the opening fence and one link on each line:
 
@@ -145,13 +169,27 @@ The copied text names each asset and task, so every comment goes where it belong
 A project has one folder of **tasks**, with a `tasks.json` in it. That file sets the statuses a task can have, in order, and any extra properties you add. Every other JSON file in the folder is one **task** or one **epic**, a larger unit of work that groups tasks. Its `type` says which. See [tasks.schema.json](schema/tasks.schema.json) and [task.schema.json](schema/task.schema.json).
 
 ~~~json
-{"format": 1,
+{"format": 2,
  "statuses": [
-  {"id": "to-do", "name": "To do"}, {"id": "in-progress", "name": "In progress", "tone": "blue"},
-  {"id": "in-review", "name": "In review", "tone": "amber"}, {"id": "done", "name": "Done", "tone": "green", "done": true}],
+  {"id": "to-do", "name": "To do", "category": "to-do"}, {"id": "in-progress", "name": "In progress", "category": "in-progress"},
+  {"id": "in-review", "name": "In review", "category": "in-progress", "hollow": true}, {"id": "done", "name": "Done", "category": "done"},
+  {"id": "canceled", "name": "Canceled", "category": "canceled"}],
  "properties": [
   {"id": "milestone", "name": "Milestone", "kind": "choice", "icon": "star", "choices": [{"id": "level-2", "name": "Level 2"}, {"id": "release", "name": "Release"}]}]}
 ~~~
+
+Each status says its `category`: `to-do`, `in-progress`, `done` or `canceled`. Name statuses as you like, since everything that asks whether work is open or finished goes by the category. **Open** is To do or In progress. The statuses of assets are fixed, and so are their categories: To do is To do, Done is Done, Canceled is Canceled, and the rest are In progress, also Invalid, since somebody made it and it has to be fixed.
+
+Two lists say where something stands, with the same four colors:
+
+| Color | Asset or task: its status, a dot | Step, stage or part: its workflow progress |
+|---|---|---|
+| Gray | To do | To do, and in a weaker shade Waiting |
+| Blue | In progress, and hollow In review | In progress, and in a weaker shade In review and Changed |
+| Green | Done, and hollow Canceled | Done |
+| Red | Needs changes, and hollow Invalid | Needs changes |
+
+A task's category gives its status the color, and its status can say `"hollow": true` in `tasks.json` to differ from another one of that color. Canceled always has a hollow dot. Red is only for what has to be fixed, which only an asset can say.
 
 A property with `choices` shows them as pills, and its `icon` is what they and its filter have in common. A `share` property holds a number from 0 to 1 and shows as a small bar, with the percentage when you point at it. A second folder of tasks is not read, and the dashboard says where to move them. Finishing a task never approves an asset.
 
@@ -189,10 +227,11 @@ Some properties are worked out automatically, never written by hand. `calculated
 | Property | Of | Says |
 |---|---|---|
 | Type | Everything | What it is, such as Epic, Task, Asset or User. For activity, what it is about |
-| Status | User | Working while at least one epic or task assigned to them is not done, Free otherwise |
+| Status | User | Working while at least one epic or task assigned to them is in the category In progress, Free otherwise |
+| Category | Epic, task, asset | What its status counts as: To do, In progress, Done or Canceled. It is a heading over those statuses in the Status filter and something to group by, and shows nowhere else |
 | Epic | Epic, task, asset | The epic a task sits under, the epics that list an asset, or the epic itself |
-| Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset |
-| Open work | User, epic | How many records under it are not done, whatever their type: the epics and tasks assigned to a user, and the tasks and assets of an epic |
+| Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset. Canceled tasks are left out, so 2 done, 1 canceled and 1 to do is 2 of 3 |
+| Open work | User, epic | How many records under it are open, whatever their type: the epics and tasks assigned to a user, and the tasks and assets of an epic |
 | Comments | Epic, task, asset | How many comments it has. A resolved one on a file no longer counts |
 
 **Type** is what a record is, such as Epic, Task, Asset or User. **Asset type** (`asset-type` in a layout) is the sort of asset from its area's list, and **User type** (`user-type`) is Person or Agent.
@@ -220,10 +259,12 @@ glop sync --watch              # keep it up to date while work goes on
 ~~~
 
 - It opens from disk with no server, refreshes itself and keeps your place.
+- A stage is dimmed while there is nothing to open in it. It opens once it has a file or a choice to make.
 - It finds every `asset.json` in the project, however deep, hidden folders included, and the `tasks.json`. One in a hidden folder or without a `format` belongs to another program, such as an editor, and is left alone. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or tasks.
 - Every file says which `format` it is in. One in another format than this core reads is not shown, and a message says what to update.
 - What moved and when is logged beside each asset and in the folder of the tasks, in `activity.jsonl`. Nobody writes it by hand.
 - `dashboard/` in a project is made by this command. Never edit it. Git ignores it, and deleting it loses nothing.
+- **Repeat** is under everything that plays, and your choice is remembered for each kind of file. Browsers leave a few milliseconds of silence when repeating a sound, which can hide a gap in the sound itself. To avoid that, the dashboard keeps a packed copy of every local sound (a little larger than the file) and plays it from memory while repeating. Sounds over 150 MB or 10 minutes are too large for that. Videos and sounds on other websites are repeated by the browser and may have that short gap.
 - 3D files wait in line to load: the one you opened comes first, then those on screen, then the nearest. Pictures and videos load when they come near the screen. The dashboard makes the thumbnail of a picture when it copies the file. The browser draws the thumbnail of a 3D model the first time one is needed, and keeps it by the file's checksum. What an open page has shown it keeps too, up to 64 MB, so it is back at once.
 - Nothing kept piles up. Each run removes every copy and thumbnail in `dashboard/media` that nothing on the dashboard uses, except those made in the last ten minutes. The browser keeps up to 200 MB of thumbnails for all projects together: those unused for 30 days go, and when it is full, those unused for the longest go first.
 
@@ -238,7 +279,7 @@ There is nothing to set up. Each skill only knows itself, and `PROJECT/dashboard
 
 ### Arrange it
 
-With no setup, the Overview page comes first, with tabs for Open work (everything not done), Completed work (once something is done), Team (when `team.json` has users) and Activity. Then each skill brings a page, and the Tasks page has Board for open tasks, Completed once a task or epic is done, and Activity. The project's name at the top left always leads back to Overview, or to the first page if your own layout has no Overview. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
+With no setup, the Overview page comes first, with tabs for Open work (To do and In progress), Completed work (Done and Canceled, once there is any), both grouped by category, Team (when `team.json` has users) and Activity. Then each skill brings a page, and the Tasks page has Board for open tasks, Completed once a task or epic is done or canceled, and Activity. The project's name at the top left always leads back to Overview, or to the first page if your own layout has no Overview. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
 
 ~~~json
 {"format": 1, "name": "My game", "pages": [
@@ -253,7 +294,7 @@ A page given by name, like `"tasks"` above, is one that a skill or the core supp
 
 A tab shows the records of one collection, in one view at a time, with a switch to the others. It offers every view that fits: list, grid and table for any records, board too when there is something to group them by, and only the timeline for activity. Without `views`, assets start in the list and everything else in the grid. To offer fewer or start with another, name them in `views`, and the tab starts with the first.
 
-A **board** is just a tab like Release above: it shows the tasks its `filter` matches, grouped by status, starting in the board view. When grouped by its starting `group`, `columns` sets which columns show: `"all"` for every choice, `"used"` (the default) for only choices with records, or a list like `["to-do", "in-review"]` to always show those along with any others that have records. Columns keep the property's order, and any choice excluded by a filter is hidden. Make as many as you need. A task appears on every board whose filter it matches.
+A **board** is just a tab like Release above: it shows the tasks its `filter` matches, grouped by status, starting in the board view. In a tab that mixes records with statuses of their own, such as `work`, group by `category`, so the columns are always the same few. When grouped by its starting `group`, `columns` sets which columns show: `"all"` for every choice, `"used"` (the default) for only choices with records, or a list like `["to-do", "in-review"]` to always show those along with any others that have records. Columns keep the property's order, and any choice excluded by a filter is hidden, as is a status when a filter excludes its category. Make as many as you need. A task appears on every board whose filter it matches.
 
 What a tab shows comes about in the same four steps everywhere, also in a section of Details:
 
@@ -278,7 +319,7 @@ Only the list shows the open record beside it. In the grid, table and board a cl
 
 In the list and the table, a click on a row opens its record. Only the arrow opens or closes what is under it. Alt+click on the arrow does that for everything under the row, and Shift+Alt+click for everything in the view. A heading with no record to open, such as a status, is one button with its arrow. With the keyboard, Enter and Space work on the arrow.
 
-`filter` fixes what a tab shows and cannot be removed by the viewer. `picked` sets the viewer's starting filters, which they can change or clear. Each maps a property to one or more choice IDs, or a choice group such as `not-done`. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front to reverse the order. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
+`filter` fixes what a tab shows and cannot be removed by the viewer. `picked` sets the viewer's starting filters, which they can change or clear. Each maps a property to one or more choice IDs, or a choice group such as `open`, which is To do and In progress of the property `category`. A category in `picked` ticks its statuses. Several ticks in one filter mean any of them, and different filters narrow each other. The Status filter lists the statuses under their categories, and ticking a category ticks all of them. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front to reverse the order. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
 
 | Data | What it holds |
 |---|---|
@@ -297,7 +338,7 @@ A skill, or any folder a project lists under `use`, can add to the dashboard. St
 | `dashboard/layout.json` | Pages, and an `id` when there is no `area.json` |
 | `dashboard/data.py` | Collections: `def collections(project, shelf)` returns `{name: collection}`. `shelf.show(folder, file)` gives the row for a file or a link to another website, written as anywhere under `files`, with a path starting from `folder`. Use it for every one you show, since a row made any other way is left out. So is a file that is neither in the project nor in an extension's own folder. `shows` lists the properties shown on cards and as table columns (all of them if omitted); empty columns stay hidden. A card is the same in a grid, on a board, in Details and when you point at the name of another record, where it only shows and hides its buttons. Give the records' own text a name in `about`, such as `"Definition"`, and a table has a column for it too |
 | `dashboard/views.js` | Views and widgets |
-| `dashboard/views.css` | Styles for those only |
+| `dashboard/views.css` | Styles for those only. Use the names at the top of the core's `dashboard/style.css` for every size and color |
 
 ~~~js
 glop.extend((add, { el }) => {

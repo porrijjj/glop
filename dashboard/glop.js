@@ -252,12 +252,11 @@ function joinLogs() {
   records.sort((a, b) => a.at < b.at ? 1 : -1);
   return { name: 'Activity', properties: inOrder([...properties.values()]), records };
 }
-/* Every epic, task and asset as it is, with one set of properties. Areas can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. A choice that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. */
+/* Every epic, task and asset as it is, with one set of properties. Areas can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. The categories are the core's own and the same everywhere, so they keep their ids. A choice that is a record goes by its link, and so does every record, which `glop.origin` follows back to where it lives. */
 function joinWork() {
   const low = s => s.toLowerCase(), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), tasks = feeds.project?.collections.tasks;
   const own = [...areas.map(([id, f]) => ({ data: `${id}.assets`, area: id, ...f.collections.assets })), ...tasks ? [{ data: 'tasks', ...tasks }] : []];
-  /* Two statuses can share a name while only one of them means done, so the other then goes by more than its name. */
-  const over = new Set(own.flatMap(o => o.properties.find(p => p.id === 'status')?.choices || []).filter(s => s.done).map(s => low(s.name))), stood = s => low(s.name) + (!s.done && over.has(low(s.name)) ? ', not done' : ''), goes = (p, c) => p.id === 'status' ? stood(c) : c.record || low(c.name);
+  const goes = (p, c) => p.id === 'category' ? c.id : c.record || low(c.name);
   const area = areaOf(areas), all = [area], same = p => all.find(o => o !== area && o.kind === p.kind && low(o.name) === low(p.name));
   for (const { properties } of own) {
     const types = properties.find(p => p.id === 'asset-type')?.choices || [];
@@ -267,7 +266,7 @@ function joinWork() {
         const id = goes(p, c), had = to.choices.find(o => o.id === id), fits = c.types && types.filter(t => c.types.includes(t.id)).map(t => low(t.name));
         if (had) { had.types = had.types && fits && [...new Set([...had.types, ...fits])]; continue; }
         /* A status only some have stands after those that look like it. */
-        const like = p.id === 'status' ? to.choices.findLastIndex(o => o.tone === c.tone && !o.done === !c.done) : -1;
+        const like = p.id === 'status' ? to.choices.findLastIndex(o => o.tone === c.tone && o.category === c.category) : -1;
         to.choices.splice(like < 0 ? to.choices.length : like + 1, 0, { ...c, id, types: fits });
       }
       for (const g of p.groups || []) {
@@ -276,7 +275,7 @@ function joinWork() {
       }
     }
   }
-  const records = own.flatMap(({ data, area, properties, records }) => records.map(r => ({ ...r, id: `${data}/${r.id}`, ...r.status ? { status: { ...r.status, id: stood(r.status) } } : {},
+  const records = own.flatMap(({ data, area, properties, records }) => records.map(r => ({ ...r, id: `${data}/${r.id}`, ...r.status ? { status: { ...r.status, id: low(r.status.name) } } : {},
     properties: { ...area ? { area } : {}, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(c => goes(p, c)) : r.properties[p.id]])) } })));
   const listed = which => [...new Set(own.flatMap(o => o.properties.filter(p => !which(o) || which(o).includes(p.id)).map(p => same(p).id)))];
   return { name: 'Work', joined: true, shows: listed(o => o.shows), properties: inOrder(all), records };
@@ -287,6 +286,8 @@ glop.typeOf = record => glop.once('types', () => new Map((feeds.project?.types?.
 glop.staged = record => glop.typeOf(record).opens === 'stages' && record.detail?.steps ? record.detail : null;
 /* The sections Details has for records that belong to one, in order. */
 glop.sections = () => feeds.project?.types?.sections || [];
+/* The statuses a step can have, in order, which are those of a stage too. They say how far the work on an asset is, and none of them is the status of a record. */
+glop.workflow = () => feeds.project?.types?.workflow || [];
 /* Where a record of a collection really lives, as glop.find gives it. */
 glop.origin = ({ data, collection }, record) => collection.joined ? glop.find(record.id) : { name: data, collection, record, link: `${data}/${record.id}` };
 glop.find = link => {
@@ -297,7 +298,9 @@ glop.find = link => {
 };
 /* What a record says for one property. Where it stands and its dates are its own, and the rest is by the id of the property. */
 glop.value = (record, id) => { const own = id === 'status' ? record.status?.id : id === 'at' || id === 'created' ? record[id] : record.properties[id]; return Array.isArray(own) && !own.length ? undefined : own; };
-/* The choices a filter in a layout names. Any of them can be a group of several, such as not-done. */
+/* What a record says of itself. The category of a status says nothing more than the status, so it only stands as a heading over statuses in their filter and as something to group by. */
+glop.tells = collection => collection.properties.filter(p => p.id !== 'category');
+/* The choices a filter in a layout names. Any of them can be a group of several, such as open. */
 glop.meant = (by, ids) => [ids ?? []].flat().flatMap(id => by?.groups?.find(g => g.id === id)?.choices || [id]);
 /* The records a tab gathers, before anyone searches or filters them: those that match its filter, each one itself. A section of Details starts from fewer `rows`. */
 glop.pick = (tab, rows) => {

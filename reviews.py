@@ -7,7 +7,7 @@ from pathlib import Path
 
 import activity
 from disk import alone, utc, write
-from status import handed_in, key, read_json, shape
+from status import handed_in, key, listed_as, read_json, shape
 
 
 def read(asset_file):
@@ -27,7 +27,7 @@ def about(asset, step, revision, log):
     report, own = step["report"], activity.asset_files(asset)
     then = activity.files_at(log, utc(report["review"]["at"])) if "review" in report else {}
     same = lambda s: report["revision"] == revision or then.get(key(s)) == own.get(key(s))  # noqa: E731
-    mine, known = {f["path"] for f in handed_in(step)}, {f["path"]: f for s in asset["steps"] if same(s) for f in handed_in(s)}
+    mine, known = {listed_as(f) for f in handed_in(step)}, {listed_as(f): f for s in asset["steps"] if same(s) for f in handed_in(s)}
     named = dict.fromkeys(f["against"] for r in report["results"] for f in r.get("evidence", []) if "against" in f and f["against"] not in mine | {e["path"] for e in r["evidence"]})
     rows = {**({k: step[k] for k in ("files", "attachments") if k in step} if same(step) else {}), "references": [known[p] for p in named if p in known]}
     return {"step": key(step), **{k: v for k, v in rows.items() if v}, "report": report}

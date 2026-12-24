@@ -15,14 +15,23 @@ import reviews
 import task_comments
 from disk import utc, when
 from info import Info, fact, updated
-from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, looped, loops, only_line_endings, read_json, recorded, results_for, shape, stages_of, status, validations_for, validator, with_missing, worst
+from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, listed_as, looped, loops, only_line_endings, read_json, recorded, results_for, shape, stages_of, status, validations_for, validator, with_missing, worst, without_links
 from tasks import read_tasks
 
 COLORS = validator("team").schema["properties"]["team"]["items"]["properties"]["color"]["enum"]
 
-# From least to most: several steps together have the first of these that any of them has. `faint` is a lighter gray than `plain`.
-TONES = {"needs changes": "red", "changed": "amber", "in review": "amber", "in progress": "blue", "to do": "plain", "waiting": "faint", "done": "green"}
-INVALID = {"id": "invalid", "name": "Invalid", "tone": "invalid"}  # a record with a problem that hides its status
+DOTS = {k["id"]: {x: k[x] for x in ("tone", "hollow") if x in k} for c in nesting.DEFINED["calculated"] if c["how"] == "category" for k in c["choices"]}
+
+
+def status_of(id, category, name=None, wrong=False, hollow=False):
+    """A status. Its category gives it the color of its dot, unless something is `wrong` that somebody has to fix. A `hollow` dot tells it apart from another status of that color."""
+    return {"id": id, "name": name or id.capitalize(), **DOTS[category], **({"tone": "red"} if wrong else {}), **({"hollow": True} if hollow else {}), "category": category}
+
+
+# Where an asset can stand. Its steps have statuses of their own, the WORKFLOW, from least to most: several of them together have the first that any of them has, and `asset` says what the whole asset then is. A step waits for one that isn't done, so an asset never does. Only somebody can say that an asset is canceled.
+WORKFLOW = {s["id"]: s for s in nesting.DEFINED["workflow"]}
+STATUSES = [status_of("needs changes", "in-progress", wrong=True), status_of("in review", "in-progress", hollow=True), status_of("in progress", "in-progress"), status_of("to do", "to-do"), status_of("done", "done"), status_of("canceled", "canceled")]
+INVALID = status_of("invalid", "in-progress", wrong=True, hollow=True)  # a record with a problem that hides its status
 # The same as INLINE and glop.text in the page's widgets.js, so both find the same files in a document.
 INLINE = re.compile(r"""(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|!\[([^\]]*)\]\(([^)]+)\)|\[([^\[\]]+)\]\(([^)]+?)(?:\s+"[^"]*")?\)""")  # 5 is the path in ![what it shows](picture.png), and 7 where [words](notes.md) lead
 STARTS = re.compile(r"#{1,4} |\s*[-*] |\s*[0-9]+\. |>|```|\|")  # a line that ends the paragraph before it
@@ -30,30 +39,33 @@ SHELF, ON_SHELF = re.compile(r"```\s*files\s*"), re.compile(r"\[[^\]]*\]\(([^)]+
 
 
 def choices(rows):
-    return [{k: r[k] for k in ("id", "name", "about", "tone", "done", "types", "record") if k in r} for r in rows]
+    return [{k: r[k] for k in ("id", "name", "about", "tone", "hollow", "category", "types", "record") if k in r} for r in rows]
 
 
-def prop(name, kind="text", of=None, id=None, all=None, groups=None, names=False, icon=None):
+def prop(name, kind="text", of=None, id=None, all=None, names=False, icon=None):
     """`names` is for choices that are names of things, such as users, and not labels. The rest are pills, each with the `icon` of its property."""
-    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"names": True} if names else {}), **({"icon": icon} if icon else {}), **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {}), **({"groups": groups} if groups else {})}
+    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"names": True} if names else {}), **({"icon": icon} if icon else {}), **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {})}
 
 
-def stands(rows, records, *groups):
-    """The property of everything with a status: where it stands. Its value is on the record itself, so `rows` are all there are, in order. Invalid is one of them only while one of the `records` is.
+def labels(area):
+    """The tags of an area as properties: each tag group is one of its own, and Tags holds every tag without a group."""
+    return [prop(g["name"], "choice", [t for t in area["tags"] if t.get("group", "tags") == g["id"]], id=g["id"], icon=g.get("icon")) for g in ({"id": "tags", "name": "Tags", "icon": "tag"}, *area.get("tag_groups", []))]
 
-    A group holds statuses people look for together. Ticking it in a filter ticks its choices.
-    """
+
+def labeled(area, tags):
+    """What an asset, a validation or a tool with these tags says for each of those properties."""
+    return {p["id"]: [t for t in tags if any(c["id"] == t for c in p["choices"])] for p in labels(area)}
+
+
+def stands(rows, records):
+    """The property of everything with a status: where it stands. Its value is on the record itself, so `rows` are all there are, in order. Invalid is one of them only while one of the `records` is."""
     rows = [*rows, *([INVALID] if any(r["status"] is INVALID for r in records) else [])]
-    return prop("Status", "choice", rows, groups=[{"id": "not-done", "name": "Not done", "choices": [r["id"] for r in rows if not r.get("done")]}, *groups])
+    return prop("Status", "choice", rows)
 
 
 def stood(rows, id):
     """The status of one record, as every type of record has it."""
-    return next({k: r[k] for k in ("id", "name", "tone", "done") if k in r} for r in rows if r["id"] == id)
-
-
-STATUSES = [{"id": s, "name": s.capitalize(), "tone": t, **({"done": True} if s == "done" else {})} for s, t in TONES.items()]
-TOGETHER = [{"id": "needs-work", "name": "Needs work", "choices": ["needs changes", "in progress", "to do"]}, {"id": "to-review", "name": "To review", "choices": ["in review", "changed"]}]
+    return next({k: r[k] for k in ("id", "name", "tone", "hollow", "weak", "category") if k in r} for r in rows if r["id"] == id)
 
 
 def files(shelf, folder, rows, info=None, said=None, proof=False):
@@ -127,7 +139,7 @@ def on_disk(asset, folder, shelf):
     """The asset as its files are now, so an edit after submission counts as a change. Also names those where only Git changed the line endings."""
     now, found = copy.deepcopy(asset), []
     for s in now["steps"]:
-        for f in handed_in(s):
+        for f in without_links(handed_in(s)):
             path = folder / f["path"]
             if path.is_file():
                 recorded, f["sha256"] = f["sha256"], shelf.digest(path)
@@ -138,7 +150,7 @@ def on_disk(asset, folder, shelf):
 
 def changed(shelf, asset, file):
     """When the asset or any file it lists last changed."""
-    marks = [shelf.look(p) for p in [file, *(file.parent / f["path"] for s in asset["steps"] for f in handed_in(s))]]
+    marks = [shelf.look(p) for p in [file, *(file.parent / f["path"] for s in asset["steps"] for f in without_links(handed_in(s)))]]
     return max((m[0] for m in marks if m), default=0) / 1e9
 
 
@@ -158,19 +170,20 @@ def outcome(rules, step, path, revision):
 
 def least(steps):
     """The status of several steps together, a stage or a whole asset: the least of theirs."""
-    return min((s["status"] for s in steps), key=list(TONES).index)
+    return min((s["status"] for s in steps), key=list(WORKFLOW).index)
 
 
 def stage_now(stage, steps):
-    """A stage of an asset: where it stands, how many steps are planned there and how many of them are `finished`, and whether any has a file. One without a step is `optional`, and stands nowhere."""
+    """A stage of an asset: where it stands, how many steps are planned there and how many of them are `finished`, and whether any has `started`: it has a file, or is in review because it needs a tag. One without a step is `optional`, and stands nowhere. `unchosen` holds the tag groups it needs a tag of before it can be approved."""
     if not steps:
         return {**stage, "optional": True, "planned": 0, "finished": 0, "started": False}
-    return {**stage, "status": least(steps), "planned": len(steps), "finished": sum(s["status"] == "done" for s in steps), "started": any(s["files"] or s["live"] for s in steps)}
+    return {**stage, "status": least(steps), "planned": len(steps), "finished": sum(s["status"] == "done" for s in steps), "started": any(s["files"] or s["live"] or s["status"] == "in review" for s in steps),
+            **next(({"unchosen": s["unchosen"]} for s in steps if "unchosen" in s), {})}
 
 
 def known_to(given):
     """The files a report is about, by path. `given` is the report with those files, as reviews.about returns it."""
-    return {f["path"]: f for f in handed_in(given) + given.get("references", [])}
+    return {listed_as(f): f for f in handed_in(given) + given.get("references", [])}
 
 
 def result(show, r, name, known):
@@ -208,9 +221,10 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
     for beside in ("comments.json", "reviews.json"):
         shelf.look(folder / beside)
     row = {"id": record_id, "type": "asset", "name": str(asset.get("name") or folder.name), "status": INVALID, "properties": {}, "problems": []}
-    now, steps, notes, unread, log, earlier = {}, None, [], False, [], []
+    now, steps, notes, unread, log, earlier, canceled = {}, None, [], False, [], [], None
     try:
         shape("asset", asset)
+        canceled = asset.get("canceled")
         now, row["problems"] = on_disk(asset, folder, shelf)
         steps, now = status(area, now), with_missing(area, now)
         row["problems"] += file_problems(counted(now, {k: s["revision"] for k, s in steps.items()}), folder, shelf.digest)
@@ -232,15 +246,20 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
     try:
         if steps:
             own = activity.asset_files(now)
-            log = activity.keep(folder, activity.asset_now(steps, own), changed(shelf, now, file), own, activity.asset_by(now, steps), later=dict.fromkeys(activity.reopened(now, steps), ruled))
+            gone = {activity.CANCELED: canceled} if canceled else {}
+            log = activity.keep(folder, activity.asset_now(steps, own) | dict.fromkeys(gone, "canceled"), changed(shelf, now, file), own, activity.asset_by(now, steps) | {k: c["by"] for k, c in gone.items()},
+                                later=dict.fromkeys(activity.reopened(now, steps), ruled), why={k: c["why"] for k, c in gone.items()})
         else:  # nobody can say where its steps stand, so only show what was known before
             log = activity.read(folder)
     except (Invalid, OSError) as e:
         row["problems"].append(f"Could not update activity log: {e}")
+    ended = {"canceled": {**canceled, "at": utc(canceled["at"])}} if canceled else {}
+    if canceled:
+        row["status"] = stood(STATUSES, "canceled")
     told = {key(s): reviews.about(asset, s, steps[key(s)]["revision"], log) for s in asset["steps"] if "report" in s} if steps else {}
     judged = [judgment(area, shelf, folder, now, g) for g in [*earlier, *told.values()] if "review" in g["report"]]
     if not steps:
-        row["detail"] = {"comments": notes}
+        row["detail"] = {"comments": notes, **ended}
         return row, asset_events(area, now, row, log, notes, judged)
 
     stages = stages_of(area, asset)
@@ -267,14 +286,15 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
     started = [s for s in detail if s["files"] or s["live"]]
     newest = sorted(started, key=lambda s: (-order.index(s["stage"]), s["part"] is not None))  # the whole asset before its parts
     picture = cover(f for s in newest for f in s["live"] + s["files"])
-    row["properties"] |= {"asset-type": asset["type"], "tags": asset.get("tags", []), "stage": about["id"]}
-    row["status"] = stood(STATUSES, now_at)
-    row["at"] = max([f["at"] for s in started for f in s["live"] + s["files"] + s["attachments"] if "at" in f], default=None) or when(file.stat().st_mtime)
+    row["properties"] |= {"asset-type": asset["type"], **labeled(area, asset.get("tags", [])), "stage": about["id"]}
+    if not canceled:
+        row["status"] = stood(STATUSES, WORKFLOW[now_at]["asset"])
+    row["at"] = max([*(c["at"] for c in ended.values()), *(f["at"] for s in started for f in s["live"] + s["files"] + s["attachments"] if "at" in f)], default=None) or when(file.stat().st_mtime)
     if picture:
         row["cover"] = picture
     if "about" in asset:
         row["about"] = asset["about"]
-    row["detail"] = {"file": file.as_posix(), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": notes, **({"commentsUnknown": True} if unread else {}),
+    row["detail"] = {"file": file.as_posix(), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": notes, **ended, **({"commentsUnknown": True} if unread else {}),
                      **({"fork": {**asset["fork"], "stageName": next(s["name"] for s in area["stages"] if s["id"] == asset["fork"]["stage"])}} if "fork" in asset else {}),
                      **({"data": asset["data"]} if "data" in asset else {})}
     return row, asset_events(area, asset, row, log, notes, judged)
@@ -307,7 +327,7 @@ def judgment(area, shelf, folder, asset, given):
     found = [result(show, r, names.get(r["validation"], r["validation"]), known) for r in report["results"] if r["validation"] in review["validations"]]
     for r in found:
         if "file" in r:
-            r["file"] = known.get(r["file"], {}).get("name") or Path(r["file"]).name
+            r["file"] = known.get(r["file"], {}).get("name") or (r["file"] if "://" in r["file"] else Path(r["file"]).name)
     return {"step": given["step"], **{k: review[k] for k in ("by", "verdict", "finding")}, "at": utc(review["at"]), "evidence": show(review.get("evidence", [])), "results": found}
 
 
@@ -319,9 +339,9 @@ def asset_events(area, asset, row, log, notes, judged):
     out, begun, instead, count = [], log[0]["at"] if log else "", {}, {}
 
     def then(s):
-        """A status as an entry has it. The log says approved where the step is done."""
+        """The status of a step as an entry has it. The log says approved where the step is done."""
         s = "done" if s == "approved" else s
-        return stood(STATUSES, s) if s in TONES else None
+        return stood(WORKFLOW.values(), s) if s in WORKFLOW else None
     if log:
         fork = asset.get("fork")
         out.append(event(row["id"], 0, log[0]["at"], f"Forked from {fork['origin']['name']}" if fork else "Asset added", "plan"))
@@ -340,6 +360,9 @@ def asset_events(area, asset, row, log, notes, judged):
     for n, r, what in lines:
         if n in instead:
             out.append(instead[n])
+            continue
+        if r["of"] == activity.CANCELED:
+            out.append(event(row["id"], n, r["at"], "Canceled" if r["to"] else "Taken up again", "moved", r.get("by"), r.get("why"), status=stood(STATUSES, "canceled") if r["to"] else None))
             continue
         step = step_name(area, asset, r["of"])
         said = {"moved": r["to"], "updated": "files updated", "added": "added to plan", "removed": "removed from plan"}[what]
@@ -413,16 +436,17 @@ def area_collections(area, folder, found, shelf):
         logs.append((f"{prefix}.assets", row, row["activity"]))
     link_forks(rows)
     stages = [{"id": s["id"], "name": s["name"], "types": [t["id"] for t in area["types"] if s["id"] in t["stages"]]} for s in area["stages"]]
-    kinds = [prop("Asset type", "choice", area["types"], icon="type"), prop("Tags", "choice", area["tags"], icon="tag")]
+    kinds = [prop("Asset type", "choice", area["types"], icon="type"), *labels(area)]
+    tagged = [p["id"] for p in labels(area)]
     assets = {"name": "Assets", "shows": ["status", "stage", "progress", "comments", "at"], "records": rows, "properties": [
-        stands(STATUSES, rows, *TOGETHER), *kinds, prop("Stage", "choice", stages, icon="stage"), *DATES]}
+        stands(STATUSES, rows), *kinds, prop("Stage", "choice", stages, icon="stage"), *DATES]}
 
     info = Info([entry(f) for r in area["validations"] + area["tools"] for f in r.get("files", [])], area.get("file_properties", []))
 
     def table(name, type, items, about, extra, also, shown):
         rows = []
         for r in items:
-            row = {"id": r["id"], "type": type, "name": r["name"], "about": r[about], "properties": {"asset-type": r["types"], "tags": r.get("tags", []), "stages": r["stages"], **also(r)}}
+            row = {"id": r["id"], "type": type, "name": r["name"], "about": r[about], "properties": {"asset-type": r["types"], **labeled(area, r.get("tags", [])), "stages": r["stages"], **also(r)}}
             if r.get("files"):
                 row["files"] = files(shelf, folder, r["files"], info)
                 if picture := cover(row["files"]):
@@ -434,8 +458,8 @@ def area_collections(area, folder, found, shelf):
         "validations": table("Validations", "validation", area["validations"], "proves",
                               [prop("Requirement", "choice", [{"id": "yes", "name": "Required"}, {"id": "no", "name": "Optional"}], id="needed", icon="requirement", all="Required and optional"),
                                prop("Runs on", "choice", [{"id": "whole", "name": "Whole asset"}, {"id": "part", "name": "Parts"}], id="on", icon="scope", all="Whole asset and parts")],
-                              lambda r: {"needed": "yes" if r["required"] else "no", "on": r["on"]}, ["needed", "on", "asset-type", "stages", "tags"]),
-        "tools": table("Tools", "tool", area["tools"], "use", [prop("Run")], lambda r: {"run": " ".join(["glop tool", r["id"], *([r["args"]] if "args" in r else [])])}, ["asset-type", "stages", "tags"])}
+                              lambda r: {"needed": "yes" if r["required"] else "no", "on": r["on"]}, ["needed", "on", "asset-type", "stages", *tagged]),
+        "tools": table("Tools", "tool", area["tools"], "use", [prop("Run")], lambda r: {"run": " ".join(["glop tool", r["id"], *([r["args"]] if "args" in r else [])])}, ["asset-type", "stages", *tagged])}
 
 
 def letters(name):
@@ -504,7 +528,7 @@ def project_collections(project, found, shelf, team=(), assets=()):
     under, refused = nesting.arrange(saved, known)
     people, named = {m["id"]: m["name"] for m in team}, {m["name"].casefold(): link("user", m["id"]) for m in team}
 
-    own, props = [{"tone": "plain", **s} for s in shared["statuses"]], shared.get("properties", [])
+    own, props = [status_of(**s) for s in shared["statuses"]], shared.get("properties", [])
     if own:
         try:
             newest = max([m[0] / 1e9 for m in marks if m] + [folder.stat().st_mtime])  # the folder's own time shows when a task was deleted
