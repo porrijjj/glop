@@ -80,11 +80,11 @@
   --point-on: color-mix(in srgb, var(--blue) 14%, transparent); /* A button that is on, when you point at it */
   --open: color-mix(in srgb, var(--deep), var(--soft) 7%); /* The row of the open record */
   --scroll: color-mix(in srgb, var(--soft) 45%, transparent); /* Scroll bars */
-  /* Meaning: blue for what is chosen or in progress, green for what is good or over, amber for a warning and red for what has to be fixed. */
+  /* Meaning: blue for what is chosen or in progress, green for what is good or done, amber for a warning and red for what has to be fixed. */
   --blue: light-dark(#34679b, #93bfec); /* Words */
   --blue-wash: light-dark(#e3effb, #20344a); /* Behind those words */
   --blue-fill: light-dark(#287acf, #5b9fe4); /* Dots and bars: In progress */
-  --blue-weak: light-dark(color-mix(in srgb, var(--blue-fill) 45%, var(--page)), color-mix(in srgb, var(--blue-fill) 60%, var(--page))); /* The same, weaker, only for a stage or part: In review and Changed */
+  --blue-weak: light-dark(color-mix(in srgb, var(--blue-fill) 45%, var(--page)), color-mix(in srgb, var(--blue-fill) 60%, var(--page))); /* The same, weaker, only for workflow progress: In review and Changed */
   --green: light-dark(#316e53, #8ad0ad); /* Words */
   --green-wash: light-dark(#e0f1e6, #1d3a2c); /* Behind those words */
   --green-fill: light-dark(#30855d, #57b68a); /* Dots and bars: Done and Canceled */
@@ -95,7 +95,7 @@
   --red-wash: light-dark(#fff0ee, #47241f); /* Behind those words */
   --red-fill: light-dark(#c4493a, #e67d70); /* Dots and bars: Needs changes and Invalid */
   --plain-fill: light-dark(#858580, #8d8f91); /* Dots and bars: To do, and what has no meaning of its own */
-  --plain-weak: light-dark(color-mix(in srgb, var(--plain-fill) 45%, var(--page)), color-mix(in srgb, var(--plain-fill) 60%, var(--page))); /* The same, weaker, only for a stage or part: Waiting */
+  --plain-weak: light-dark(color-mix(in srgb, var(--plain-fill) 45%, var(--page)), color-mix(in srgb, var(--plain-fill) 60%, var(--page))); /* The same, weaker, only for workflow progress: Waiting */
   /* Pills and users: these never say where something stands. */
   --violet: light-dark(#534381, #ccc0ff); /* Words */
   --violet-wash: light-dark(#e7e0ff, #342d4c); /* Behind them */
@@ -211,7 +211,7 @@ textarea { width: 100%; padding: var(--space-2) var(--space-3); border: 1px soli
 .section { margin-inline: calc(-1 * var(--side)); } .section + .section { border-top: 1px solid var(--line); } .section > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-5) var(--side) var(--space-1); background: var(--page); } /* The room under the heading is mostly in here, or it would cover the ring around what you are in. */ .section > .within { isolation: isolate; padding: var(--space-2) var(--side) var(--space-5); } .within > * { max-width: calc(var(--reading) + var(--space-4)); /* all of a popup, also of one without a scroll bar */ } .within > * + * { margin-top: var(--space-4); } .within > .text { font-size: var(--text-4); line-height: var(--leading-2); } /* One with records holds a whole tab. All of it moves with the page, and only the name of the section stays. It has no margin of its own, so its toolbar, its table and its cards begin and end where the words of every other section do, and only the lines between sections reach the edges. */ .within > .shows { --side: 0px; max-width: none; } .within > .shows > .room { overflow: visible; scrollbar-gutter: auto; padding: 0; } .within > .shows > .toolbar { padding: 0 0 var(--space-3); border: 0; } .within .toolbar[data-fold='4'] > .search:focus-within { inset: 0 0 var(--space-3); } .within > .shows .table { margin-inline: calc(-1 * var(--space-2)); } .within > .shows .table :is(th:first-child, :is(th, td):last-child) { border-inline: 0 solid transparent; } .within > .shows .table th:first-child { border-left-width: var(--space-2); } .within > .shows .table :is(th, td):last-child { border-right-width: var(--space-2); } .within .table tbody > :is(:last-child, :has(+ .gap:last-child)) > * { border-bottom: 0; }
 .under:has(> .detail > .section) { padding-block: 0; scroll-padding-top: calc(var(--space-5) + var(--control-1) + var(--space-1)); }
 .sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(176px, 100%), 1fr)); gap: var(--space-4) var(--space-5); margin: 0; font-size: var(--text-2); } .sheet dt { color: var(--soft); font-size: var(--text-1); margin-bottom: var(--space-1); } .sheet dd { margin: 0; font-weight: var(--weight-2); overflow-wrap: anywhere; } .sheet a:not(.fact) { font-weight: var(--weight-2); }
-.ended { display: grid; gap: var(--space-1); margin-bottom: var(--space-5); } .ended > .quiet { font-size: var(--text-2); } .stands .status { --size: var(--icon-1); --gap: var(--space-2); font-size: var(--text-4); }
+.stands .status { --size: var(--icon-1); --gap: var(--space-2); font-size: var(--text-4); }
 .foot { display: grid; gap: var(--space-2); }
 
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-5); align-items: start; } .cards.small { gap: var(--space-3); margin-top: var(--space-3); }

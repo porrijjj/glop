@@ -199,7 +199,7 @@ const belongs = ({ record, link }, { over }) => glop.sections().map(s => {
 /* Details, one section for each thing the record has. A tool or a validation is a document: its words, then what its files say and show, as part of the text. Those a Markdown file already shows do not come again. */
 function plain(found, at) {
   const { collection, record, link, name } = found, files = record.files || [], explains = glop.typeOf(record).document, documents = explains ? files.filter(f => f.markdown) : [], drawn = documents.flatMap(d => Object.values(d.shows || {})).map(f => f.listed), others = files.filter(f => !documents.includes(f) && !drawn.includes(f.listed));
-  const journal = glop.typeOf(record).opens === 'comments' && record.detail ? glop.journal(link, collection, record) : null, events = journal?.events || record.activity, gone = glop.typeOf(record).opens === 'stages' && record.detail?.canceled, attached = (glop.staged(record)?.steps || []).flatMap(s => s.attachments);
+  const journal = glop.typeOf(record).opens === 'comments' && record.detail ? glop.journal(link, collection, record) : null, events = journal?.events || record.activity, attached = (glop.staged(record)?.steps || []).flatMap(s => s.attachments);
   return [glop.section('Problems', null, glop.problems(record.problems)),
     glop.section('Description', null, record.about ? glop.text(record.about) : null, documents.map((d, i) => glop.words(d, `${link}:${i}`)),
       !others.length ? null : explains ? el('div', { class: 'page' }, el('div', { class: 'text' }, others.map((f, i) => glop.inline(f, `${link}:own${i}`)))) : glop.shelf(others, link),
@@ -207,7 +207,7 @@ function plain(found, at) {
     belongs(found, at),
     glop.section('Comments', null, unplaced(link, record)),
     glop.section('Properties', null, glop.facts(found, at)),
-    record.activity ? glop.section('Activity', record.status ? el('div', { class: 'stands' }, glop.status(record.status.name, record.status)) : null, gone ? el('div', { class: 'ended' }, glop.text(gone.why), el('p', { class: 'quiet' }, glop.user(gone.by), glop.time(gone.at))) : null, journal?.top, events.length ? glop.timeline(events) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
+    record.activity ? glop.section('Activity', record.status ? el('div', { class: 'stands' }, glop.status(record.status.name, record.status)) : null, journal?.top, events.length ? glop.timeline(events) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
 }
 
 /* Comments no file is left for: their step is gone, or it lists nothing any more. */

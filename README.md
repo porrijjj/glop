@@ -25,11 +25,11 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
 - An evidence file in a result can name its **reference** under `against`: a file handed in at this step or a step it is built on, or another evidence file of the same result. The core does not line pictures up; to compare lined-up pictures, hand in the lined-up copy as evidence.
 - A report belongs to one **revision**, a fingerprint of the files, the attachments, where they came from and everything they were built on. Change any of them and the approval stops counting. A link counts by its address and name; what is behind it can change without notice, so no review covers that. A file that is only missing from this computer keeps its approval, because it may not have been downloaded yet, and the dashboard says it is missing.
-- **Status** is always worked out from the above. There is no field to write it in. A review is about the whole step, so its files share its status, but one that a result failed needs changes by itself while the others stay in review.
-- The status of a step says how far the work on it is, its **workflow progress**. A stage has that of the step that comes first in this order: needs changes, changed, in review, in progress, to do, waiting, done. The stage named beside an asset is the first one with the least progress, or the last one when all are done.
-- The status of the whole **asset** follows from the same step. When that one is Changed, the asset is In review. The others have the same name, and Waiting never reaches an asset, because a step only waits while another isn't done.
-- Nobody will make an asset any more? Say so under `canceled` in its `asset.json`, with `by`, `at` and `why`. The whole asset is then Canceled and nothing on it is left to do, while its steps keep their own statuses. Take it out and the asset goes on exactly where it was, since no revision covers it. A single stage or part cannot be canceled. A task is canceled with its status, and a comment gives the reason.
-- While a maker is still working, list the files they keep saving under `live`. They show as they change, are never reviewed, and put a To do step into In progress without changing any other status.
+- **Workflow progress** is always worked out from the above, never written by hand. A review is about the whole step, so its files share its workflow progress. Only a file that a result failed needs changes by itself, while the others stay in review.
+- A stage takes the workflow progress of the step that comes first in this order: needs changes, changed, in review, in progress, to do, waiting, done. The stage named beside an asset is the first one with the least progress, or the last one when all are done.
+- An asset's **status** follows from that same step. When the step is Changed, the asset is In review; the others keep the same name. Waiting never reaches an asset, because a step only waits while another is still open.
+- To cancel an asset, add `canceled` to its `asset.json` with `by`, `at` and `why`. The whole asset becomes Canceled with nothing left to do, while its steps keep their workflow progress. Remove `canceled` and the asset picks up where it left off, since no revision covers it. A single stage or part cannot be canceled. A task is canceled by its status, with a comment for the reason.
+- While a maker is still working, list the files they keep saving under `live`. They show as they change, are never reviewed, and put a To do step into In progress without changing any other workflow progress.
 
 ### What waits for what
 
@@ -149,7 +149,7 @@ A project has one folder of **tasks**, with a `tasks.json` in it. That file sets
   {"id": "milestone", "name": "Milestone", "kind": "choice", "icon": "star", "choices": [{"id": "level-2", "name": "Level 2"}, {"id": "release", "name": "Release"}]}]}
 ~~~
 
-Each status says its `category`: `to-do`, `in-progress`, `done` or `canceled`. Name statuses as you like, since everything that asks whether work is open or finished goes by the category. **Open** is To do or In progress. The statuses of assets are fixed, and so are their categories: To do is To do, Done is Done, Canceled is Canceled, and the rest are In progress, also Invalid, since somebody made it and it has to be fixed.
+Each status sets its `category`: `to-do`, `in-progress`, `done` or `canceled`. Name statuses as you like, since everything that asks whether work is open or completed goes by the category. **Open** is To do or In progress. Asset statuses and their categories are fixed: To do is To do, Done is Done, Canceled is Canceled, and the rest are In progress, including Invalid, since it has to be fixed.
 
 Two lists say where something stands, with the same four colors:
 
@@ -201,7 +201,7 @@ Some properties are worked out automatically, never written by hand. `calculated
 | Status | User | Working while at least one epic or task assigned to them is in the category In progress, Free otherwise |
 | Category | Epic, task, asset | What its status counts as: To do, In progress, Done or Canceled. It is a heading over those statuses in the Status filter and something to group by, and shows nowhere else |
 | Epic | Epic, task, asset | The epic a task sits under, the epics that list an asset, or the epic itself |
-| Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset. Canceled tasks are left out, so 2 done, 1 canceled and 1 to do is 2 of 3 |
+| Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset. Canceled work is left out, so 2 done, 1 canceled and 1 to do is 2 of 3 |
 | Open work | User, epic | How many records under it are open, whatever their type: the epics and tasks assigned to a user, and the tasks and assets of an epic |
 | Comments | Epic, task, asset | How many comments it has. A resolved one on a file no longer counts |
 
@@ -289,7 +289,7 @@ Only the list shows the open record beside it. In the grid, table and board a cl
 
 In the list and the table, a click on a row opens its record. Only the arrow opens or closes what is under it. Alt+click on the arrow does that for everything under the row, and Shift+Alt+click for everything in the view. A heading with no record to open, such as a status, is one button with its arrow. With the keyboard, Enter and Space work on the arrow.
 
-`filter` fixes what a tab shows and cannot be removed by the viewer. `picked` sets the viewer's starting filters, which they can change or clear. Each maps a property to one or more choice IDs, or a choice group such as `open`, which is To do and In progress of the property `category`. A category in `picked` ticks its statuses. Several ticks in one filter mean any of them, and different filters narrow each other. The Status filter lists the statuses under their categories, and ticking a category ticks all of them. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front to reverse the order. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
+`filter` fixes what a tab shows and cannot be removed by the viewer. `picked` sets the viewer's starting filters, which they can change or clear. Each maps a property to one or more choice IDs, or a choice group such as `open`, which is To do and In progress of the property `category`. Setting `category` in `picked` ticks its statuses. Several ticks in one filter mean any of them, and different filters narrow each other. The Status filter lists the statuses under their categories, and ticking a category ticks all of them. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front to reverse the order. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
 
 | Data | What it holds |
 |---|---|

@@ -628,7 +628,7 @@ if __name__ == "__main__":
     except Invalid as e:
         raise SystemExit(f"Invalid\n{e}")
     if "canceled" in asset:
-        print("Canceled by {by}: {why}\nNobody has to do anything on it. Its steps stand where they were.".format(**asset["canceled"]))
+        print("Canceled by {by}: {why}\nNo work left on it. Its steps stay where they were.".format(**asset["canceled"]))
     for s in with_missing(area, asset)["steps"]:
         print(f"{key(s):20} {result[key(s)]['status']:14} {'; '.join(notes(area, asset, s, result[key(s)]))}".rstrip())
     for g in {g["id"]: g for row in result.values() for g in row.get("unchosen", [])}.values():  # one choice is for the whole asset, so each comes once
