@@ -183,12 +183,12 @@ def own_pages(feeds):
     def tab(id, name, icon, data, **more):
         return {"id": id, "name": name, "icon": icon, "data": data, **more}
 
-    def work(id, name, icon, filter):
-        return tab(id, name, icon, "work", nest=["records"], views=["grid", "list", "table", "board"], filter=filter, group="status-category", columns="all", sort="-at")
+    def work(id, name, icon, filter, **more):
+        return tab(id, name, icon, "work", nest=["records"], views=["grid", "list", "table", "board"], filter=filter, sort="-at", **more)
     pages, statuses, assets = [], of(tasks, "status"), any(c["records"] for c in held)
     if statuses or team or assets:
         pages.append({"id": "overview", "name": "Overview", "icon": "house", "tabs": [
-            work("open", "Open work", "shapes", left),
+            work("open", "Open work", "shapes", left, group="status-category", columns="all"),
             *([work("completed", "Completed work", "check", over)] if done(tasks, *held) else []),
             *([tab("assets", "Assets", nesting.TYPES["asset"]["icon"], "work", filter={"type": "asset"}, sort="-at")] if assets else []),
             *([tab("team", "Team", "people", "team", nest=["records"], views=["list", "grid", "table", "board"], sort="name")] if team else []),
