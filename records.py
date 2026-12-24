@@ -155,8 +155,8 @@ def report(show, step, revision):
     return {"current": current(step, revision), "review": {**review, "evidence": show(review.get("evidence", []))} if review else None}
 
 
-def asset_record(area, asset, file, shelf, record_id):
-    """One asset. A rule it breaks is shown on it instead of hiding it."""
+def asset_record(area, asset, file, shelf, record_id, ruled):
+    """One asset. A rule it breaks is shown on it instead of hiding it. `ruled` is when the area's rules last changed."""
     folder = file.parent
     shelf.look(folder / "comments.json")
     row = {"id": record_id, "name": str(asset.get("name") or folder.name), "properties": {}, "problems": []}
@@ -181,7 +181,7 @@ def asset_record(area, asset, file, shelf, record_id):
     try:
         if steps:
             own = activity.asset_files(now)
-            log = activity.keep(folder, activity.asset_now(steps, own), changed(shelf, now, file), own, activity.asset_by(now, steps))
+            log = activity.keep(folder, activity.asset_now(steps, own), changed(shelf, now, file), own, activity.asset_by(now, steps), later=dict.fromkeys(activity.reopened(now, steps), ruled))
         else:  # nobody can say where its steps stand, so only show what was known before
             log = activity.read(folder)
     except (Invalid, OSError) as e:
@@ -314,7 +314,7 @@ def link_forks(rows):
 def area_collections(area, folder, found, shelf):
     """Everything one area shows. `folder` is where its own files are, and `found` is every asset.json in the project."""
     rows, logs, taken = [], [], set()
-    prefix = area["id"]
+    prefix, ruled = area["id"], (shelf.look(folder / "area.json") or [0])[0] / 1e9
     for file in sorted(found, key=lambda f: (len(f.parts), f)):
         try:
             raw = read_json(file)
@@ -327,7 +327,7 @@ def area_collections(area, folder, found, shelf):
             record_id = next(f"{record_id}~{n}" for n in range(2, 10**6) if f"{record_id}~{n}" not in taken)
         taken.add(record_id)
         shelf.look(file)
-        row, events = asset_record(area, raw, file, shelf, record_id)
+        row, events = asset_record(area, raw, file, shelf, record_id, ruled)
         row["activity"] = newest_first(events)
         if events:
             row["created"] = row["activity"][-1]["at"]
