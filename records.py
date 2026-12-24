@@ -25,12 +25,12 @@ CODE = re.compile(r"^```.*?(?:^```|\Z)|`[^`]+`", re.MULTILINE | re.DOTALL)
 
 
 def choices(rows):
-    return [{k: r[k] for k in ("id", "name", "tone", "done", "types") if k in r} for r in rows]
+    return [{k: r[k] for k in ("id", "name", "about", "tone", "done", "types") if k in r} for r in rows]
 
 
-def prop(name, kind="text", of=None, id=None, all=None, groups=None, names=False):
-    """`names` is for choices that are names of things, such as boards, and not labels."""
-    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"names": True} if names else {}), **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {}), **({"groups": groups} if groups else {})}
+def prop(name, kind="text", of=None, id=None, all=None, groups=None, names=False, always=False):
+    """`names` is for choices that are names of things, such as boards, and not labels. With `always` a group stays when nothing is in it."""
+    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"names": True} if names else {}), **({"always": True} if always else {}), **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {}), **({"groups": groups} if groups else {})}
 
 
 def stands(rows, *groups):
@@ -262,7 +262,7 @@ def event(owner, n, at, name, kind, by=None, about=None, files=None, tone="plain
 
 
 DATES = [prop("Updated", "date", id="at"), prop("Created", "date", id="created")]  # every record keeps these itself
-KINDS = [{"id": k, "name": n} for k, n in (("moved", "Status change"), ("updated", "File update"), ("plan", "Plan change"), ("comment", "Comment"), ("note", "Note"))]
+KINDS = [{"id": k, "name": n} for k, n in (("moved", "Status change"), ("assigned", "Assignee change"), ("updated", "File update"), ("plan", "Plan change"), ("comment", "Comment"), ("note", "Note"))]
 EVENT_PROPERTIES = [prop("Event", "choice", KINDS, id="kind", all="All activity"), prop("By")]
 
 
@@ -375,15 +375,16 @@ def area_collections(area, folder, found, shelf):
         "tools": table("Tools", "tool", area["tools"], "use", [prop("Run")], lambda r: {"run": r["run"]})}
 
 
-def board_collections(project, found, shelf):
+def board_collections(project, found, shelf, team=()):
     """Every task. Where one stands is the column someone put it in, so the columns of its board are its statuses, and each board says its own."""
+    who = "{}/assignee".format  # how the log names who has a task. No task can be called that, since it is a file name
     rows, boards, columns, props, logs, notices = [], [], {}, {}, [], []
     for file in sorted(found):
         folder = file.parent
         place = folder.relative_to(project).as_posix()
         marks = [shelf.look(f) for f in folder.glob("*.json")]
         try:
-            board, tasks = read_board(file)
+            board, tasks = read_board(file, team)
         except Invalid as e:
             notices.append(f"Skipped board in {place}: {e}")
             continue
@@ -402,7 +403,8 @@ def board_collections(project, found, shelf):
         log = []
         try:
             newest = max([m[0] / 1e9 for m in marks if m] + [folder.stat().st_mtime])  # the folder's own time shows when a task was deleted
-            log = activity.keep(folder, {k: t["column"] for k, t in good.items()}, newest, unclear=tasks)
+            now = {k: t["column"] for k, t in good.items()} | {who(k): t["assignee"] for k, t in good.items() if "assignee" in t}
+            log = activity.keep(folder, now, newest, unclear={x for k in tasks if k not in good for x in (k, who(k))})
         except (Invalid, OSError) as e:
             notices.append(f"Could not update activity log for {board['name']}: {e}")
         names, tones = ({c["id"]: c[k] for c in own} for k in ("name", "tone"))
@@ -421,11 +423,13 @@ def board_collections(project, found, shelf):
             notes = [event(row["id"], f"n{i}", a["at"], a["title"], "note", a["by"], a.get("text"), files(shelf, folder, a.get("files", []), info), tone(a["at"])) for i, a in enumerate(t.get("activity", []))]
             moves = [event(row["id"], i, r["at"], f"{'Added to' if what == 'added' else 'Moved to'} {names.get(r['to'], r['to'])}", "plan" if what == "added" else "moved", tone=tones.get(r["to"], "plain"))
                      for _, i, r, what in steps]
-            events = newest_first(notes + moves)
+            given = [event(row["id"], i, r["at"], f"Assigned to {r['to']}" if r["to"] else "Assignee removed", "assigned") for i, r, _ in activity.moves(log) if r["of"] == who(k)]
+            events = newest_first(notes + moves + given)
             listed = files(shelf, folder, t.get("files", []), info)
             picture = cover([*(f for e in events for f in reversed(e.get("files", []))), *listed])
             row.update(name=t["name"], status=stood(own, t["column"]), files=listed, activity=events, links=[a.replace(".", ".assets/", 1) for a in t.get("assets", [])],
-                       properties={"board": board["id"], "board/status": f"{board['id']}/{t['column']}", **t.get("properties", {})})
+                       properties={"board": board["id"], "board/status": f"{board['id']}/{t['column']}", "requested-by": t["requested_by"], **{k: t[k] for k in ("assignee", "branch") if k in t},
+                                   **({"pull-request": {"link": t["pull_request"], "name": "#" + t["pull_request"].rsplit("/", 1)[1]}} if "pull_request" in t else {}), **t.get("properties", {})})
             dates = [e["at"] for e in events] or [activity.began(log, k)]
             if dates[0]:
                 row["at"] = dates[0]
@@ -440,5 +444,11 @@ def board_collections(project, found, shelf):
         if p["kind"] != "choice":
             p.pop("choices", None)
     which = prop("Board", "choice", boards, names=True)
-    tasks = {"name": "Tasks", "type": "task", "records": rows, "properties": [stands(columns.values()), *props.values(), which, *DATES]}
+
+    def said(name, id, **more):
+        """What tasks say in words of their own. The words that are there are its choices, so nobody keeps a list."""
+        return prop(name, "choice", [{"id": v, "name": v} for v in sorted({r["properties"][id] for r in rows if id in r["properties"]}, key=str.casefold)], id=id, names=True, **more)
+    assignee = prop("Assignee", "choice", [{"id": m["name"], "name": m["name"], "about": f"{m['kind'].capitalize()}. {m['about']}"} for m in team], names=True, always=True)
+    tasks = {"name": "Tasks", "type": "task", "records": rows, "properties": [
+        stands(columns.values()), assignee, said("Requested by", "requested-by", all="All requesters"), *props.values(), said("Branch", "branch"), prop("Pull request", "link"), which, *DATES]}
     return {"tasks": tasks, "tasks.activity": log_of("Tasks", logs, [which])}, boards, notices

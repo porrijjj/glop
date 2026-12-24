@@ -15,10 +15,11 @@
         "type": "object", "additionalProperties": false, "required": ["id", "name", "kind"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
-          "kind": {"enum": ["text", "number", "date", "choice", "share"]},
+          "kind": {"description": "A link has { link, name } as its value.", "enum": ["text", "number", "date", "choice", "share", "link"]},
           "all": {"description": "What its filter says when nothing is chosen, when \"All\" and its name would read badly.", "type": "string", "minLength": 1},
           "choices": {"type": "array"},
-          "names": {"description": "Its choices are names of things, such as boards, and not labels, so they are shown as plain text.", "const": true},
+          "names": {"description": "Its choices are names of things, such as boards, and not labels, so they are shown as plain text. One can have \"about\", a line that shows when you point at it.", "const": true},
+          "always": {"description": "Grouping by it also shows the choices that no record has, such as who has no task.", "const": true},
           "groups": {
             "description": "Only for a choice: some of its choices that people look for together. Its filter offers each as a shortcut that ticks them.",
             "type": "array",

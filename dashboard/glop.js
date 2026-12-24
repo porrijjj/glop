@@ -219,25 +219,55 @@ glop.feed = (id, data) => {
   feeds[id] = data; joined = {};
 };
 /* "tasks" and "tasks.activity" come from the project, "models.assets" from what an extension published.
-   "activity" is every log together. */
+   "work" is every asset and task of the project together, and "activity" is every log. */
 glop.collection = name => {
   if (name === 'activity') return glop.once('activity', joinLogs);
+  if (name === 'work') return glop.once('work', joinWork);
   const own = feeds.project?.collections[name];
   if (own) return own;
   const [id, rest] = name.split('.');
   return feeds[id]?.collections[rest];
 };
+/* Where something in a joined collection comes from. A board has its id after `tasks/`, so an area can have the same one. */
+const sources = (areas, boards) => ({ id: 'source', name: 'Area or board', kind: 'choice', names: true, all: 'All areas and boards', choices: [...areas, ...boards.map(b => ({ id: `tasks/${b.id}`, name: b.name }))] });
 function joinLogs() {
-  const logs = [];
-  for (const [id, f] of Object.entries(feeds)) for (const [k, c] of Object.entries(f.collections)) {
-    if (k === 'activity' || k === 'tasks.activity') logs.push([k === 'activity' ? id : 'tasks', k === 'activity' ? f.name : 'Tasks', c]);
-  }
-  const properties = new Map([['source', { id: 'source', name: 'Source', kind: 'choice', all: 'Everywhere', choices: logs.map(([id, name]) => ({ id, name })) }]]);
-  for (const [, , c] of logs) for (const p of c.properties) if (!properties.has(p.id)) properties.set(p.id, p);
-  const records = logs.flatMap(([id, , c]) => c.records.map(r => ({ ...r, id: id + ':' + r.id, properties: { ...r.properties, source: id } })));
+  const logs = Object.entries(feeds).filter(([, f]) => f.collections.activity).map(([id, f]) => [id, f.name, f.collections.activity]), tasks = feeds.project?.collections['tasks.activity'];
+  const properties = new Map([['source', sources(logs.map(([id, name]) => ({ id, name })), feeds.project?.boards || [])]]);
+  for (const c of [...logs.map(l => l[2]), tasks]) for (const p of c?.properties || []) if (p.id !== 'board' && !properties.has(p.id)) properties.set(p.id, p);
+  const from = (source, { properties: { board, ...properties }, ...r }) => ({ ...r, id: source + ':' + r.id, properties: { ...properties, source } });
+  const records = [...logs.flatMap(([id, , c]) => c.records.map(r => from(id, r))), ...(tasks?.records || []).map(r => from(`tasks/${r.properties.board}`, r))];
   records.sort((a, b) => a.at < b.at ? 1 : -1);
   return { name: 'Activity', type: 'event', properties: [...properties.values()], records };
 }
+/* Every asset and task as it is, with one set of properties. Areas and boards can use one name for the same thing and different ids for it, so here a property and each of its choices go by their names. A record goes by its link, which `glop.origin` follows back to where it lives. */
+function joinWork() {
+  const low = s => s.toLowerCase(), areas = Object.entries(feeds).filter(([, f]) => f.area && f.collections.assets), { boards = [], collections } = feeds.project || {}, tasks = collections?.tasks;
+  const own = [...areas.map(([id, f]) => ({ data: `${id}.assets`, source: id, properties: f.collections.assets.properties, rows: f.collections.assets.records })),
+    ...boards.map(b => ({ data: 'tasks', source: `tasks/${b.id}`, properties: tasks.properties.filter(p => p.id !== 'board').map(p => p.id === 'status' ? b.status : p.choices ? { ...p, choices: glop.choices(p, b.id) } : p), rows: tasks.records.filter(r => r.properties.board === b.id) }))];
+  const all = [sources(areas.map(([id, f]) => ({ id, name: f.name })), boards)], same = p => all.find(o => o.kind === p.kind && low(o.name) === low(p.name)), dated = p => p.id === 'at' || p.id === 'created';
+  for (const { properties } of own) {
+    const types = properties.find(p => p.id === 'type')?.choices || [];
+    for (const p of properties) {
+      const to = same(p) || all[all.push({ ...p, id: all.some(o => o.id === p.id) ? `${p.id}-${all.length}` : p.id, ...p.choices ? { choices: [] } : {}, ...p.groups ? { groups: [] } : {} }) - 1];
+      for (const c of p.choices || []) {
+        const id = low(c.name), had = to.choices.find(o => o.id === id), goes = c.types && types.filter(t => c.types.includes(t.id)).map(t => low(t.name));
+        if (had) { had.types = had.types && goes && [...new Set([...had.types, ...goes])]; continue; }
+        /* A status only one board has stands after those that look like it. */
+        const like = p.id === 'status' ? to.choices.findLastIndex(o => o.tone === c.tone && !o.done === !c.done) : -1;
+        to.choices.splice(like < 0 ? to.choices.length : like + 1, 0, { ...c, id, types: goes });
+      }
+      for (const g of p.groups || []) {
+        const choices = p.choices.filter(c => g.choices.includes(c.id)).map(c => low(c.name)), had = to.groups.find(o => o.id === g.id);
+        if (had) had.choices = [...new Set([...had.choices, ...choices])]; else to.groups.push({ ...g, choices });
+      }
+    }
+  }
+  const joined = ({ data, source, properties, rows }) => rows.map(r => ({ ...r, id: `${data}/${r.id}`, status: { ...r.status, id: low(r.status.name) },
+    properties: { source, ...Object.fromEntries(properties.filter(p => p.id !== 'status' && !dated(p) && r.properties[p.id] != null).map(p => [same(p).id, p.choices ? glop.chosen(p, r).map(c => low(c.name)) : r.properties[p.id]])) } }));
+  return { name: 'Work', type: 'work', joined: true, properties: all.toSorted((a, b) => (b.id === 'status') - (a.id === 'status') || dated(a) - dated(b)), records: own.flatMap(joined) };
+}
+/* Where a record of a collection really lives, as glop.find gives it. */
+glop.origin = ({ data, collection }, record) => collection.joined ? glop.find(record.id) : { name: data, collection, record, link: `${data}/${record.id}` };
 glop.find = link => {
   if (!link) return null;
   const cut = link.indexOf('/'), name = link.slice(0, cut), collection = glop.collection(name);
@@ -304,8 +334,8 @@ glop.view = (tab, page) => {
 /* ---------- layout ---------- */
 
 glop.pages = () => {
-  const own = feeds.project, turn = k => k === 'project' ? 1 : feeds[k].area ? 0 : 2;  // what the skills make, then the project's own, then anything extra
-  const offered = Object.keys(feeds).sort((a, b) => turn(a) - turn(b) || (a < b ? -1 : 1)).flatMap(k => feeds[k].pages || []), byId = new Map();
+  const own = feeds.project, whole = own?.pages.find(p => p.id === 'overview'), turn = k => k === 'project' ? 1 : feeds[k].area ? 0 : 2;  // the project as a whole, what the skills make, the project's own, then anything extra
+  const offered = Object.keys(feeds).sort((a, b) => turn(a) - turn(b) || (a < b ? -1 : 1)).flatMap(k => feeds[k].pages || []).toSorted((a, b) => (b === whole) - (a === whole)), byId = new Map();
   for (const p of [...own?.pages || [], ...offered]) if (!byId.has(p.id)) byId.set(p.id, p);  // nobody replaces the project's own
   if (!own?.layout) return offered.filter(p => byId.get(p.id) === p);
   return own.layout.map(p => typeof p !== 'string' ? p : byId.get(p) || { id: p, name: p, missing: true, tabs: [] });

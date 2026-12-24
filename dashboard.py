@@ -20,6 +20,7 @@ from pathlib import Path
 
 import find
 import records
+from boards import read_team
 from disk import alone, when, write
 from media import Shelf
 from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
@@ -27,7 +28,7 @@ from status import Invalid, confirm_area, confirm_format, read_json, shape, vali
 CORE = Path(__file__).resolve().parent
 APP = 14  # Raise this with every change to the page, because the newest copy runs the dashboard.
 FEED = 3  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
-OWN = {"project", "tasks", "activity"}
+OWN = {"project", "overview", "work", "tasks", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
     r"""/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\.|[^)\\])*\)?|\\.""", re.S | re.I)
 NOBODY = "No installed skill handles"
@@ -156,18 +157,24 @@ def read_layout(file):
     return layout
 
 
-def own_pages(boards):
-    """Boards get a page only once there is one."""
+def own_pages(boards, assets, team):
+    """The project's own pages: all of its work together once there is any, and its boards once there is one."""
+    def tab(id, name, icon, data, **more):
+        return {"id": id, "name": name, "icon": icon, "data": data, **more}
     pages = []
+    asked, not_done = ["assignee", "requested-by", "branch"], {"status": ["not-done"]}
+    if boards or assets:
+        pages.append({"id": "overview", "name": "Overview", "icon": "shapes", "tabs": [
+            tab("work", "Work", "shapes", "work", choose=["status", "source", *asked], picked=not_done, group="status", sort="-at"),
+            *([tab("team", "Team", "people", "work", filter={"source": [f"tasks/{b['id']}" for b in boards]}, choose=["status", "source", *asked], picked=not_done, group="assignee", sort="-at")] if team and boards else []),
+            tab("activity", "Activity", "clock", "activity", choose=["source", "kind"])]})
     if boards:
-        def tab(id, name, icon, data, **more):
-            return {"id": id, "name": name, "icon": icon, "data": data, **more}
         done = [f"{b['id']}/{c['id']}" for b in boards for c in b["columns"] if c.get("done")]
         tabs = [tab(f"board-{b['id']}", b["name"], "board", "tasks",
                     filter={"board": b["id"], "status": b["status"]["groups"][0]["choices"]},
-                    choose=[p["id"] for p in b.get("properties", []) if p["kind"] == "choice"]) for b in boards]
+                    choose=["status", *asked, *(p["id"] for p in b.get("properties", []) if p["kind"] == "choice")]) for b in boards]
         if done:
-            tabs.append(tab("completed", "Completed", "check", "tasks", filter={"board/status": done}, choose=["board"], sort="-at"))
+            tabs.append(tab("completed", "Completed", "check", "tasks", filter={"board/status": done}, choose=["board", *asked], sort="-at"))
         tabs.append(tab("activity", "Activity", "clock", "tasks.activity", choose=["board", "kind"]))
         pages.append({"id": "tasks", "name": "Tasks", "icon": "board", "tabs": tabs})
     return pages
@@ -328,20 +335,26 @@ def publish_all(project, out, uses):
     known["missing"] = sorted(lost)
     write(out / "sources.json", json.dumps(known, indent=1))
     if first:
-        notices = publish_project(layout, project, out, shelf, boards, lost, notices)
+        notices = publish_project(layout, project, out, shelf, boards, lost, len(assets) > sum(map(len, lost.values())), notices)
     publish_version(out)
     shelf.tidy([p.read_text("utf-8") for p in (out / "feeds").glob("*.js")])
     return shelf.watched, notices
 
 
-def publish_project(layout, project, out, shelf, boards, lost, notices):
-    """Everything that belongs to no skill: the layout, boards and what needs attention."""
+def publish_project(layout, project, out, shelf, boards, lost, assets, notices):
+    """Everything that belongs to no skill: the layout, boards and what needs attention. `assets` says whether any asset is shown."""
     notices = [*notices, *(f"{NOBODY} {area}, so {len(names)} {'asset is' if len(names) == 1 else 'assets are'} not shown." for area, names in lost.items())]
 
-    tasks, board_rows, more = records.board_collections(project, boards, shelf)
+    shelf.look(project / "team.json")
+    team = []
+    try:
+        team = read_team(project)
+    except Invalid as e:
+        notices.append(f"Ignored team.json: {e}")
+    tasks, board_rows, more = records.board_collections(project, boards, shelf, team)
     notices += more
     write(out / "feeds" / "project.js", script("feed", "project", {
-        "format": FEED, "name": layout.get("name") or project.name, "layout": layout.get("pages"), "pages": own_pages(board_rows),
+        "format": FEED, "name": layout.get("name") or project.name, "layout": layout.get("pages"), "pages": own_pages(board_rows, assets, team),
         "boards": board_rows, "collections": tasks, "notices": notices}))
     return notices
 

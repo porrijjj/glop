@@ -115,6 +115,18 @@ The copied text names its asset, and `add` refuses comments meant for another on
 
 A **board** is a folder with a `board.json`, and each other JSON file in it is one **task**. Make as many boards as a project needs, each with its own columns and properties. See [board.schema.json](schema/board.schema.json) and [task.schema.json](schema/task.schema.json). Finishing a task never approves an asset.
 
+Every task says who asked for it, in `requested_by`. That can be anyone, a person, an area or an agent, in the words the project uses. It can also name its `branch`, and once there is one the `pull_request` for it.
+
+Who works on a project can stand in `PROJECT/team.json`, in the order you want to see them. See [team.schema.json](schema/team.schema.json).
+
+~~~json
+{"format": 1, "team": [
+  {"name": "Owner", "kind": "person", "about": "Decides what gets made."},
+  {"name": "Level agent", "kind": "agent", "about": "Places finished assets in the levels."}]}
+~~~
+
+A task's `assignee` is one of these names and says who is working on it now. Leave it out while nobody is. A name that is not on the list is shown as a problem on the task.
+
 A task, and each note in its activity, can list `files` in the same way: paths starting from the folder the task is in, or links to other websites.
 
 ## Dashboard
@@ -141,7 +153,7 @@ There is nothing to set up. Each skill only knows itself, and `PROJECT/dashboard
 
 ### Arrange it
 
-With no setup, each skill brings a page and each board gets a tab. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
+With no setup, the Overview page comes first, with every asset and task of the project together. Then each skill brings a page and each board gets a tab. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
 
 ~~~json
 {"format": 1, "name": "My game", "pages": [
@@ -149,7 +161,7 @@ With no setup, each skill brings a page and each board gets a tab. To arrange yo
     {"id": "to-review", "name": "To review", "data": "sounds.assets", "filter": {"status": "in review"}, "sort": "-at"},
     {"id": "due", "name": "Due", "views": ["table"], "data": "tasks", "filter": {"board/status": ["props/making", "release/doing"]}, "sort": "due"},
     {"id": "news", "name": "News", "data": "activity", "choose": ["source", "kind"]}]},
-  "sounds", "tasks"]}
+  "overview", "sounds", "tasks"]}
 ~~~
 
 A page given by name, like `"tasks"` above, is one that a skill or the core supplies.
@@ -166,12 +178,13 @@ A tab shows the records of one collection, in one view at a time, with a switch 
 
 `group` names the property a tab starts grouped by, which can be any with a fixed list of choices. The viewer can choose another, or none, and every view of the tab follows: the list, grid and table with headings, the board with columns. A tab that shows one board, named in its `filter` as `"board": "ID"`, starts grouped by status. Only the list shows the open record beside it. In the grid, table and board a click opens it in a popup, and the view stays as you left it behind it.
 
-`filter` names any property, and `choose` the ones people can filter by. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset and task has a `status`. That of a task is the id of its column. Tasks also have `board/status`, because two boards can use one column id for different things. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. `at` is when a record last changed, and `created` when it first showed up.
+`filter` names any property, and `choose` the ones people can filter by. `picked` ticks some of these when a tab opens for the first time, by the id of a choice or of one of its groups. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset and task has a `status`. That of a task is the id of its column. Tasks also have `board/status`, because two boards can use one column id for different things, and `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front for the other way round. `at` is when a record last changed, and `created` when it first showed up.
 
 | Data | What it holds |
 |---|---|
 | `AREA.assets`, `AREA.validations`, `AREA.tools` | What one skill publishes |
 | `tasks` | Every task |
+| `work` | Every asset and task together. `source` is the area or board each comes from. Areas and boards can use different ids for the same thing, so every other choice goes by its name in small letters, as in `"status": "in review"` |
 | `activity`, `AREA.activity`, `tasks.activity` | Everything that happened, or one source of it |
 
 ### Extend it

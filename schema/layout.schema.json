@@ -42,6 +42,10 @@
         "data": {"type": "string", "pattern": "^([a-z0-9-]+\\.)?[a-z0-9-]+$"},
         "filter": {"description": "Show only records whose properties match.", "type": "object", "additionalProperties": {"type": ["string", "number", "array"]}},
         "choose": {"description": "Properties the viewer can filter by.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "picked": {
+          "description": "The filters the tab starts with, until the viewer picks others: choices of a property, or a group of them such as not-done. Each has to be under choose.",
+          "type": "object", "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+        },
         "sort": {"description": "The property it starts sorted by, with - in front for the other way round.", "type": "string", "pattern": "^-?[a-z0-9][a-z0-9-]*$"},
         "group": {"description": "The property with a fixed list of choices it starts grouped by. A tab that shows one board starts with status without it. The viewer can choose another.", "$ref": "#/$defs/id"},
         "card": {
