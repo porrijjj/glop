@@ -28,7 +28,8 @@ pixel(); addEventListener('resize', pixel);
 glop.one = w => w.toLowerCase().replace(/ies$/, 'y').replace(/(x|ch|sh|ss)es$/, '$1').replace(/([^s])s$/, '$1');
 glop.many = w => w.endsWith('y') ? w.slice(0, -1) + 'ies' : /(s|x|ch|sh)$/.test(w) ? w + 'es' : w + 's';
 
-/* The edge of an area that can be dragged to give it more or less room. Its size is kept for the next visit and every place it is used. With `where`, the key of a memory, it belongs to that place alone and lasts until the page is loaded again. It lies in that area, at its `right` or `left` side or along its top, `above`. The styles of what holds the area say how far it can go, and take the size from `--` and its name. */
+/* The edge of an area that can be dragged to give it more or less room. Its size is kept for the next visit and every place it is used. With `where`, the key of a memory, it belongs to that place alone and lasts until the page is loaded again. It lies in that area, at its `right` or `left` side or along its top, `above`. The styles of what holds the area say how far it can go, and take the size from `--` and its name.
+   What you drag is the line and what is right after it. A scroll bar is at the right or lower end of what it moves, so it ends before the line and is never under it. */
 const sized = (name, at) => at ? glop.memory(at).passing?.[name] : glop.lasting.get('size:' + name, null), resize = (name, at, to) => at ? glop.remember(at, { passing: { ...glop.memory(at).passing, [name]: to } }) : glop.lasting.set('size:' + name, to);
 glop.edge = (name, label, side = 'right', where) => {
   const up = side === 'above', back = side !== 'right', size = node => node.parentNode[up ? 'offsetHeight' : 'offsetWidth'], set = (node, to) => node.parentNode.parentNode.style.setProperty('--' + name, to + 'px');
