@@ -302,6 +302,12 @@ def without_result(validations, step):
     return [v for v, row in validations.items() if row["required"] and None not in about.get(v, set()) and (v not in about or files - about[v])]
 
 
+def holding(area, validations, step):
+    """The validations with an open result, in an area where one keeps a step from being approved."""
+    results = results_for(validations, step) if area["approval"]["open_results"] == "block" else []
+    return [v for v in validations if worst(r for r in results if r["validation"] == v) == "open"]
+
+
 def report_problems(area, step, at, reach):
     """What somebody has to correct. A changed type, tag or validation is never the reason, see `step_status`. `reach` holds the files it can be compared with."""
     report, rules, called = step["report"], area["approval"], {v["id"]: v["name"] for v in area["validations"]}
@@ -346,7 +352,7 @@ def step_status(area, asset, step, revision, waiting):
         return "needs changes", []
     if not review:
         return "in review", []
-    unsettled = {v for v, o in outcomes.items() if o == "open"} if area["approval"]["open_results"] == "block" else set()
+    unsettled = holding(area, validations, step)
     lacking = {*without_result(validations, step), *unsettled}
     reopened = [v for v, row in validations.items() if row["required"] and (v in lacking or v not in review["validations"])]
     return "in review" if reopened or unsettled else "done", reopened
@@ -516,9 +522,10 @@ def notes(area, asset, step, row):
         out.append(f"for {names(row['waiting'])}")
     if "files" not in step or row["status"] == "changed":  # nothing recorded so far is about these files
         return out
-    lacking = without_result(validations, step)
+    lacking, unsettled = without_result(validations, step), holding(area, validations, step) if row["status"] == "in review" else []
     out += [f"needs {validations[v]['name']}{', with evidence' if validations[v]['evidence'] else ''}" for v in lacking]
-    out += [f"needs a review that covers {validations[v]['name']}" for v in row.get("reopened", []) if v not in lacking]
+    out += [f"needs a review that covers {validations[v]['name']}" for v in row.get("reopened", []) if v not in [*lacking, *unsettled]]
+    out += [f"{validations[v]['name']} is still open" for v in unsettled]
     unused = [r["validation"] for r in step.get("report", {"results": []})["results"] if r not in results_for(validations, step)]
     return out + [f"does not count {v}, which {'has no evidence' if v in validations else 'does not apply here'}" for v in dict.fromkeys(unused)]
 

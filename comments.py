@@ -119,8 +119,8 @@ def merge(rows, asset, new, by):
                 found.append(f"Comment {row['id']}: {'unknown action ' + str(row['answer']) if old else 'comment not found'}")
             elif not row.get("at"):
                 found.append(f"Comment {row['id']}: reply is missing a timestamp")
-            elif row["at"] not in [r["at"] for r in [*old.get("replies", []), old.get("resolved", {"at": None})]]:
-                apply(old, row["answer"], said(row["by"], row.get("text"), row["at"]))
+            elif (words := said(row["by"], row.get("text"), row["at"])) not in [*old.get("replies", []), old.get("resolved")]:
+                apply(old, row["answer"], words)
                 answered.append(row)
         elif not old:
             if row["step"] not in steps:

@@ -126,7 +126,8 @@ function takeOver() {
 
 glop.place = () => {
   const [path, query] = location.hash.replace(/^#\/?/, '').split('?');
-  const [page, tab] = path.split('/').map(decodeURIComponent);
+  let page, tab;
+  try { [page, tab] = path.split('/').map(decodeURIComponent); } catch { return { over: [] }; }  // a damaged address is none
   const at = new URLSearchParams(query);
   return { page, tab, ...Object.fromEntries(at), over: at.getAll('over') };
 };
