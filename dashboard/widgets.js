@@ -436,23 +436,23 @@ glop.typeIcon = r => { const { icon, name } = glop.typeOf(r); return r.face ? gl
 glop.card = (ctx, r) => {
   const { name: data, collection, record, link } = glop.origin(ctx, r), inner = { ...ctx, data, collection, record };
   const shown = collection.shows || collection.properties.map(p => p.id), stage = shown.includes('stage') && collection.properties.find(p => p.id === 'stage');
-  const cover = record.cover ? glop.cover(record.cover, link) : null, progress = glop.progress(collection, record), to = e => glop.through(e, e.currentTarget.closest('.card').querySelector('h3 a'));
+  const middle = record.cover ? glop.cover(record.cover, link) : record.works?.length ? working(record.works) : null, progress = glop.progress(collection, record), to = e => glop.through(e, e.currentTarget.closest('.card').querySelector('h3 a'));
   return el('article', { key: link, class: 'card' + (record.problems?.length ? ' bad' : '') },
     el('h3', glop.pressed, glop.typeIcon(record), el('a', { href: glop.linkTo(link) }, record.name, glop.marks(record))),
     record.about ? el('p', { class: 'about' }, glop.plain(record.about)) : null,
     record.problems?.length ? el('p', { class: 'about red-text' }, record.problems[0]) : null,
-    cover || progress ? el('div', { class: 'cover' }, cover, progress ? el('div', { class: 'track', onclick: to }, progress) : null) : record.works?.length ? working(record.works) : null, glop.slot('card', inner),
+    middle || progress ? el('div', { class: 'middle' }, middle, progress ? el('div', { class: 'track', onclick: to }, progress) : null) : null, glop.slot('card', inner),
     glop.foot(glop.properties(collection, record, shown.filter(id => !['stage', 'progress', ...DATES].includes(id)), shown.includes('at') && record.at, stage && glop.chosen(stage, record)[0]?.name)));
 };
 /* What a user has on their hands, the first few by name, one on each line. */
 const FEW = 3, working = links => {
   const all = links.map(l => glop.find(l)).filter(Boolean), more = all.length - FEW;
-  return el('div', { class: 'works soft' }, el('ul', {}, all.slice(0, FEW).map(({ link, record: r }) => el('li', {}, el('a', { class: 'fact', href: glop.linkTo(link), 'data-look': link }, glop.status(r.name, r.status.tone)), ` · ${r.status.name}`))), more > 0 ? el('p', {}, `${more} more`) : null);
+  return el('div', { class: 'works' }, el('ul', {}, all.slice(0, FEW).map(({ link, record: r }) => el('li', {}, el('a', { class: 'fact', href: glop.linkTo(link), 'data-look': link }, glop.status(r.name, r.status.tone)), ` · ${r.status.name}`))), more > 0 ? el('p', {}, `${more} more`) : null);
 };
 /* The card of a record by its link, the same as in any grid. */
 glop.cardOf = link => { const f = glop.find(link); return f ? glop.card({ data: f.name, collection: f.collection }, f.record) : glop.lost(link); };
 /* In the place of a card, for an asset that something points to and the project does not have. */
-glop.lost = link => el('article', { key: link, class: 'card lost' }, el('h3', {}, link.replace('.assets/', '.')), el('div', { class: 'cover' }, glop.cover({ kind: 'no-asset' }, link)));
+glop.lost = link => el('article', { key: link, class: 'card lost' }, el('h3', {}, link.replace('.assets/', '.')), el('div', { class: 'middle' }, glop.cover({ kind: 'no-asset' }, link)));
 /* Pills and dates, always together and always last. */
 glop.foot = (...rows) => rows.some(Boolean) ? el('div', { class: 'foot' }, rows) : null;
 glop.forked = record => `Forked from ${record.detail.fork.origin.name} at ${record.detail.fork.stageName}`;
