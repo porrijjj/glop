@@ -133,6 +133,8 @@ const begin = media => media.play().catch(() => {});  // it says so itself when 
 /* While a picture or a player waits for a site that never answers, the browser keeps it and everything around it. A picture stops waiting only once it has another one, so it gets a single clear dot. */
 const letGo = node => { if (!node.pause) { node.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; return; } node.pause(); node.removeAttribute('src'); node.load(); };
 /* Where the original is, and what a link to it says. */
+/* Where a file is that the page has no address for: only an extension's can be so far from the project that nothing but its full path would lead there. */
+const within = m => { const [id, ...path] = (m.place || '').split('/'); return path.length && m.kind !== 'missing' && !original(m) ? `In ${glop.feeds[id]?.name || id}: ${path.join('/')}` : null; };
 const original = m => m.link ? { href: m.link, target: '_blank', rel: 'noopener noreferrer', title: m.kind === 'web-video' ? `Watch on ${m.site}` : 'Open link' } : m.path ? { href: m.path, target: '_blank', rel: 'noopener', title: 'Open file' } : null;
 
 /* Pins and boxes over a picture. */
@@ -729,7 +731,7 @@ function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], plac
   const shut = e => { const all = shown(e, key), near = all.closest('.record, dialog, main') || all; show(null); setTimeout(() => (all.querySelector(`[data-opens="${now}"]`) || near.querySelector(`[data-opens="${now}"]`))?.focus({ preventScroll: true })); };
   const its = {
     key, kind: kindOf(m), hint: talk?.hint, onshut: talk?.onshut, at, aside: now ? sidebar(at, now, `${key}/${now}`, bar[0], facts && two ? `File info for ${facts.name}` : bar[0], shut, bar[1]()) : null, body: () => body({ ...talk?.state, objects: glop.memory(key), named }), corner: two ? null : () => named(0),
-    title: el('span', { class: 'file-name' }, two ? [title ? el('strong', {}, title) : null, el(title ? 'span' : 'strong', { class: title ? 'soft' : null }, about.map(f => f.name).join(' vs '))] : named(0), !title && seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null),
+    title: el('span', { class: 'file-name' }, two ? [title ? el('strong', {}, title) : null, el(title ? 'span' : 'strong', { class: title ? 'soft' : null }, about.map(f => f.name).join(' vs '))] : named(0), !title && seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null, (says => says && el('span', { class: 'soft within' }, says))(within(seen))),
     tools: [
       tools,
       talk ? toggle('comments', (says => ({ title: now === 'comments' ? says : 'Comments', 'aria-label': says }))(now === 'comments' ? 'Close comments' : talk.open ? `Comments, ${talk.open} open` : 'Comments'), icon('comment'), talk.open ? String(talk.open) : null) : null,

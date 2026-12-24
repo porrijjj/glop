@@ -12,7 +12,6 @@ import comments
 from boards import read_board, task_files
 from disk import when
 from info import Info, fact, updated
-from media import linked
 from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, key, line_endings_changed, listed, only_line_endings, read_json, results_for, shape, stages_of, status, validations_for, with_missing, worst
 
 # From least to most: several steps together have the first of these that any of them has. `faint` is a lighter gray than `plain`.
@@ -37,20 +36,13 @@ def prop(name, kind="text", of=None, id=None, all=None, groups=None):
 STATUSES = [{"id": s, "name": s.capitalize(), "tone": t} for s, t in TONES.items()]
 
 
-def shown(shelf, folder, f):
-    """What a page needs to show one listed file. `place` tells it from every other, so a link to another website has one too: where it is listed."""
-    if "link" in f:
-        return {**linked(f["link"], f.get("name")), "place": f"{shelf.place(folder)}/{f['link']}", "listed": f["link"]}
-    return {**(shelf.media(folder / f["path"], f.get("name")) or {"kind": "missing", "name": f.get("name") or Path(f["path"]).name}), "listed": f["path"]}
-
-
 def files(shelf, folder, rows, info=None, said=None):
     """What a page needs to show each file and to say about it. `info` knows the files it can be made from, and `said` turns a file into who handed it in."""
     rows, out = [entry(f) for f in rows], []
     info = info or Info(rows)
     for f in rows:
-        m = shown(shelf, folder, f)
-        out.append({**m, "info": info.of(f, m, said and said(m), lambda path: shown(shelf, folder, {"path": path}))})
+        m = shelf.show(folder, f)
+        out.append({**m, "info": info.of(f, m, said and said(m), lambda path: shelf.show(folder, path))})
     return with_pictures(out)
 
 
