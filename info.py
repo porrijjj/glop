@@ -61,8 +61,8 @@ class Info:
         return out
 
     def of(self, f, m, said, copy):
-        """`f` is the file as it is listed, `m` how it is shown, and `said` the facts about who handed it in."""
-        f = {**self.known.get(f.get("path"), {}), **f}
+        """`f` is the file as it is listed, `m` how it is shown, and `said` the facts about who handed it in. A note is only about the place that has it, while the rest is true of the file wherever it is listed."""
+        f = {**{k: v for k, v in self.known.get(f.get("path"), {}).items() if k != "note"}, **f}
         facts = [fact("file", "Link" if "link" in f else "File name", "text", m["listed"])]
         if m["kind"] not in ("missing", "changed"):
             facts.append(fact("type", "File type", "file-type", m["kind"], "file-type"))

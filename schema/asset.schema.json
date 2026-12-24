@@ -15,7 +15,7 @@
     "canceled": {
       "description": "Somebody decided that nobody will make this. Its status is then Canceled, whatever its steps say. Take it out and the asset goes on where it was. No revision covers it.",
       "type": "object", "additionalProperties": false, "required": ["by", "at", "why"],
-      "properties": {"by": {"$ref": "#/$defs/text"}, "at": {"$ref": "comments.schema.json#/$defs/time"}, "why": {"$ref": "#/$defs/text"}}
+      "properties": {"by": {"$ref": "#/$defs/text"}, "at": {"$ref": "comment.schema.json#/$defs/time"}, "why": {"$ref": "#/$defs/text"}}
     },
     "fork": {
       "description": "Where this asset split off from another. Written by fork.py.",
@@ -124,7 +124,7 @@
         "review": {
           "type": "object", "additionalProperties": false, "required": ["at", "by", "kind", "verdict", "finding", "validations"],
           "properties": {
-            "at": {"description": "When it was given.", "$ref": "comments.schema.json#/$defs/time"},
+            "at": {"description": "When it was given.", "$ref": "comment.schema.json#/$defs/time"},
             "by": {"$ref": "#/$defs/text"},
             "kind": {"enum": ["person", "agent"]},
             "verdict": {"enum": ["approved", "needs changes"]},

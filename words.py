@@ -20,8 +20,8 @@ Without words, lists everything: open first, then newest.
   {--collection} NAME     Search a skill's collection instead (e.g. recipes.spices). An unknown NAME lists them all
   {--all}                 Show all matches, not only the first {most}"""),
     "show": ("NAME", "Show all you need to start on one", "{show} pier-lanterns", """
-A task shows its newest comment, and an epic its open work. An asset shows where each step stands,
-its open comments, and the tools and validations for what can be done now.
+Shows the newest open comment, and every open one on a file. An epic shows its open work. An asset shows where
+each step stands, and the tools and validations for what can be done now.
 An asset is shown as it is in the project's main copy, so work that is only in a worktree is not there yet.
 Records from {find} {--collection} use the ID shown there and are read-only.
 
@@ -122,26 +122,26 @@ It covers the results recorded so far, so look at those first. An approval that 
 For a question, a decision, a finding or a result. The status already says that someone is working on it.
 
   {--by} NAME             Who writes it. Required
-  {--file} PATH           On a task or epic, a file to show with it, relative to the tasks folder. Can be repeated
-  {--on} FILE             On an asset, the file the comment is on. Required for assets
+  {--file} PATH           A file to show with it, relative to the tasks folder or the asset's folder. Can be repeated
+  {--on} FILE             On an asset, the file the comment is about. Without it, it is about the whole asset
 
 Use - for TEXT to read from standard input."""),
-    "reply": ("NAME ID TEXT", "Answer a comment on a file", """{reply} lantern grip "Leather or cord?" {--by} Theo""", """
+    "reply": ("NAME ID TEXT", "Reply to a comment", """{reply} lantern grip "Leather or cord?" {--by} Theo""", """
 ID is the first word of the comment in `glop {show}`.
 
   {--by} NAME             Who writes it. Required"""),
-    "resolve": ("NAME ID TEXT", "Resolve a comment, saying what changed", """{resolve} lantern too-wide "Narrowed the glass by 4 mm." {--by} Theo""", """
-ID is the first word of the comment in `glop {show}`.
+    "resolve": ("NAME ID [TEXT]", "Resolve a comment", """{resolve} lantern too-wide "Narrowed the glass by 4 mm." {--by} Theo""", """
+ID is the first word of the comment in `glop {show}`. TEXT says what changed, when that is not clear by itself.
 
   {--by} NAME             Who writes it. Required"""),
-    "reopen": ("NAME [ID TEXT]", "Reopen a comment, or resume a canceled asset", """{reopen} lantern too-wide "Still touches on the left." {--by} Iris
+    "reopen": ("NAME [ID] [TEXT]", "Reopen a comment, or resume a canceled asset", """{reopen} lantern too-wide "Still touches on the left." {--by} Iris
 {reopen} lantern""", """
 With only NAME, resumes a canceled asset where it left off.
 ID is the first word of the comment in `glop {show} NAME {--all}`, and TEXT says why.
 
   {--by} NAME             Who writes it. Required for a comment"""),
     "paste": ("", "Save comments copied from the dashboard", "{paste} < copied.txt", """
-Reads copied text from standard input. It names the tasks and assets itself. Safe to paste twice.
+Reads copied text from standard input. It names the tasks, epics and assets itself. Safe to paste twice.
 
   {--by} NAME             Who wrote them. {reviewer} when left out"""),
     "sync": ("", "Update the dashboard from the project's files", """{sync}
@@ -203,7 +203,7 @@ SAY = {
     "missing": "{id} (missing)",
     "problem": "Problem: {text}",
     "done-of": "{done} of {all} done",
-    "comment": "{by}, {date}: {text}",
+    "comment": "{id}, {by}, {date}: {text}",
     "step": "{step}: {status}",
     "review": "{by}: {text}",
     "finding": "{validation}, {outcome}: {text}",
@@ -221,6 +221,9 @@ SAY = {
     "at-spot": "{id}, {by} on {file} ({spot}): {text}",
     "answer": "{by}: {text}",
     "resolved": "Resolved by {by}: {text}",
+    "resolved-only": "Resolved by {by}",
+    "reopened-by": "Reopened by {by}: {text}",
+    "reopened-by-only": "Reopened by {by}",
     "changed-since": "{file} (changed since)",
     "older": ("1 older comment", "{n} older comments"),
     "settled": ("1 resolved comment", "{n} resolved comments"),
@@ -274,7 +277,6 @@ SAY = {
     "reopen": "Reopened {id} on {name}",
     "pasted": "{name}: {what}",
     "new-comments": ("1 comment added", "{n} comments added"),
-    "new-answers": ("1 answered", "{n} answered"),
     "nothing-new": "nothing new",
     "synced": "Dashboard synced: {page}",
     "long": "That is {n} words. About 80 is easier to start from.",
@@ -319,7 +321,7 @@ SAY = {
     "person-or-agent": "{name} is not on the team. Pass {--type} person or {--type} agent.",
     "would-not-count": "Not saved; approval would not count: {why}.",
     "asset-only-tasks": "{name} is an asset; {command} is only for tasks and epics.",
-    "task-only-assets": "{name} is not an asset; {command} is only for asset file comments.",
+    "task-only-assets": "{name} is not an asset; {command} is only for the files of an asset.",
     "wrong-type": "{name} is not {type}.",
     "no-status": "{status} is not a status. Use {names}.",
     "no-user": "{name} is not on the team. Use {names}.",

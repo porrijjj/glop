@@ -12,7 +12,7 @@
       "items": {
         "type": "object", "additionalProperties": false, "required": ["step", "report"],
         "properties": {
-          "step": {"description": "As stage for the whole asset, or part.stage.", "$ref": "comments.schema.json#/properties/comments/items/properties/step"},
+          "step": {"description": "As stage for the whole asset, or part.stage.", "$ref": "comment.schema.json#/$defs/step"},
           "files": {"description": "The files of the step that were reviewed. Left out when others had already taken their place in the asset.", "$ref": "#/$defs/files"},
           "attachments": {"$ref": "#/$defs/files"},
           "references": {"description": "Files of other steps that the results compare with, as they were then. One that was handed in again before this was saved is left out.", "$ref": "#/$defs/files"},

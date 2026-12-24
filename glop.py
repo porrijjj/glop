@@ -18,7 +18,6 @@ import find
 import records
 import reviews
 import steps
-import task_comments
 from calculate import finished
 from disk import when, write
 from nesting import TYPES, a, link
@@ -175,7 +174,13 @@ class Board:
     def save(self, item, change):
         """Change the file of an epic or task."""
         known = {f"team/{id}": ("user", name) for id, name in self.team.items()} | {i.link: (i.record.get("type"), i.record["name"]) for i in self.items.values()}
-        return save_task(Path(item.record["detail"]["file"]), change, known)
+        return save_task(self.file(item), change, known)
+
+    def file(self, item):
+        """The file of an epic, a task or an asset, or Invalid with what is wrong with it. The feeds say where it is from the folder of the project."""
+        if "file" not in item.record.get("detail", {}):
+            raise Invalid("\n".join([item.record["name"], *(say("problem", text=p) for p in item.record["problems"])]))
+        return self.project / item.record["detail"]["file"]
 
     def lookup(self, text, *types):
         """The one record with this name or ID, or the only one of these types it is enough for."""
@@ -338,18 +343,25 @@ def show_task(board, item, all):
     r = item.record
     if "type" not in r:
         return []
-    file = Path(r["detail"]["file"])
-    task, (written, _) = read_json(file), task_comments.read(file)
+    file = board.file(item)
+    task, written = read_json(file), comments.read(file)[0]
     below = [i for i in board.items.values() if r["type"] == "epic" and item.link in board.under.get(i.link, {}).get("epic", [])]
     left = [i for i in below if not finished(i.record)]
     yield [say("done-of", done=len(below) - len(left), all=len(below)), *board.rows(below if all else left, all)] if below else []
     about = [id if link("asset", id) in board.items else say("missing", id=id) for id in task.get("mentions", [])]
     yield [say("about", assets=", ".join(about))] if about else []
-    # A comment on a task can't be resolved yet, so the newest one stands for those still open.
-    told = [say("comment", by=c["by"], date=day(c["at"]), text=c["text"]) for c in reversed(written)]
     files = [*task.get("files", []), *(f for c in written for f in c.get("files", []))]
-    yield [*(told if all else told[:1]), *tail(("older", len(told) - 1), ("files", len(files)), all=all)]
+    yield talked(file, written, len(files), all)
     yield files_in(file.parent, files) if all else []
+
+
+def talked(file, written, files, all):
+    """The comments on a record, newest first. Those on a file stay in view until they are resolved, and of those on the record itself the newest open one says where things are."""
+    rows = comments.threads(written)[::-1]
+    open = [c for c in rows if not c["resolved"]]
+    whole = [c for c in open if "about" not in c]
+    seen = rows if all else [c for c in open if c not in whole[1:]]
+    return [*(line for c in seen for line in one_comment(file, c)), *tail(("older", len(whole) - 1), ("settled", len(rows) - len(open)), ("files", files), all=all)]
 
 
 def step_names(item):
@@ -401,7 +413,7 @@ def show_asset(board, item, all):
         yield [say("canceled", by=gone["by"], date=day(gone["at"]), why=gone["why"]), say("resume", id=item.id)]
     if "steps" not in r["detail"]:  # its file breaks a rule, so nobody can say more
         return
-    file, own = Path(r["detail"]["file"]), r["detail"]["steps"]
+    file, own = board.file(item), r["detail"]["steps"]
     asset, called = read_json(file), step_names(item)
     area = board.skills[item.area][1] if item.area in board.skills else None
     if not gone:
@@ -422,10 +434,9 @@ def show_asset(board, item, all):
         yield [say("tools-now", stages=now.stages, ids=", ".join(t["id"] for t in now.tools), name=item.id)] if now.tools else []
         yield [say("validations-now", stages=now.stages), *(say("validation", id=v["id"], needs=needs_of(v), proves=re.split(r"(?<=[.!?])\s", v["proves"])[0]) for v in now.validations if v["required"]),
                *([say("optional-now", ids=", ".join(optional), name=item.id)] if optional else [])] if now.validations else []
-    rows = sorted(comments.read(file), key=lambda c: datetime.fromisoformat(c["at"]), reverse=True)
-    settled = [c for c in rows if "resolved" in c]
-    files = [f for _, f in listed(asset)]
-    yield [*(line for c in rows if all or "resolved" not in c for line in on_file(file, c)), *tail(("settled", len(settled)), ("files", len({listed_as(f) for f in files})), all=all)]
+    written = comments.read(file)[0]
+    files = [*(f for _, f in listed(asset)), *(f for c in written for f in c.get("files", []))]
+    yield talked(file, written, len({f if isinstance(f, str) else listed_as(f) for f in files}), all)
     yield files_in(file.parent, files) if all else []
 
 
@@ -433,16 +444,24 @@ def inside(text):
     return [f"  {line}" for line in text.split("\n") if line.strip()]
 
 
-def on_file(file, c):
-    """A comment on a file with its answers. The spot is said without where it was seen from, since nobody acts on that."""
-    path = file.parent / c["file"]["path"]
-    name = path.name if path.is_file() and digest(path) == c["file"]["sha256"] else say("changed-since", file=path.name)
-    spot = {k: v for k, v in c.get("spot", {}).items() if k != "camera"}
-    yield say("at-spot" if spot else "on-file", id=c["id"], by=c["by"], file=name, text=c["text"], **({"spot": comments.place(spot)} if spot else {}))
-    for r in c.get("replies", []):
-        yield from inside(say("answer", by=r["by"], text=r["text"]))
-    if "resolved" in c:
-        yield from inside(say("resolved", by=c["resolved"]["by"], text=c["resolved"]["text"]))
+def words_of(c):
+    """What a comment says, or the files it shows when it has no words."""
+    return c.get("text") or ", ".join(f if isinstance(f, str) else listed_as(f) for f in c.get("files", []))
+
+
+def one_comment(file, c):
+    """A comment with its answers. A spot is said without where it was seen from, since nobody acts on that."""
+    said, about = {"id": c["id"], "by": c["by"], "date": day(c["at"]), "text": words_of(c)}, c.get("about")
+    if about:
+        path = file.parent / about["path"]
+        name = path.name if path.is_file() and digest(path) == about["sha256"] else say("changed-since", file=path.name)
+        spot = {k: v for k, v in about.get("spot", {}).items() if k != "camera"}
+        yield say("at-spot" if spot else "on-file", **said, file=name, spot=comments.place(spot))
+    else:
+        yield say("comment", **said)
+    for r in c["replies"]:
+        what = {None: "answer", True: "resolved", False: "reopened-by"}[r.get("resolved")]
+        yield from inside(say(what if words_of(r) else f"{what}-only", by=r["by"], text=words_of(r)))
 
 
 # ---------- tools and validations ----------
@@ -451,7 +470,7 @@ class Now:
     """The steps of an asset that something can be done on now, or all of one stage, with the tools and validations for them. On a canceled one nothing is left to do."""
 
     def __init__(self, board, item, stage=None):
-        self.area, asset = board.skills[item.area][1], read_json(asset_file(item))
+        self.area, asset = board.skills[item.area][1], read_json(board.file(item))
         own = stages_of(self.area, asset)
         if stage:
             stage = pick(own, stage, "no-stage", name=item.record["name"], stage=stage)
@@ -651,7 +670,7 @@ def add_task(board, kind, name, options):
         if there is not None or own == file:
             raise Invalid(say("taken", id=id))
         return task
-    board.save(Item(f"tasks/{id}", id, None, {"detail": {"file": own}}, None), new)
+    board.save(Item(f"tasks/{id}", id, None, {"detail": {"file": own.relative_to(board.project)}}, None), new)
     return added(board, f"tasks/{id}", task.get("about", ""))
 
 
@@ -708,7 +727,7 @@ def move(board, words, options):
             raise Invalid(say("asset-status", name=item.record["name"]))
         return cancel(board, item, why, options)
     item = board.task(words[0], "move")
-    file = Path(item.record["detail"]["file"])
+    file = board.file(item)
     shared = shared_by(file.with_name("tasks.json"))
     to = pick(shared["statuses"], words[1], "no-status", status=words[1])
     called, gone = {s["id"]: s["name"] for s in shared["statuses"]}, next(s["category"] for s in shared["statuses"] if s["id"] == to) == "canceled"
@@ -721,7 +740,7 @@ def move(board, words, options):
     if old == [to]:
         return [say("already", name=item.record["name"], status=called[to])]
     if gone:
-        task_comments.add(file, board.called(options["by"]), why)
+        comments.add(file, board.called(options["by"]), why, to)
     return [say("moved", name=item.record["name"], old=called.get(old[0], old[0]), new=called[to]), *synced(board)]
 
 
@@ -734,7 +753,7 @@ def reason(why, status, options):
 
 def cancel(board, item, why, options):
     reason(why, "canceled", options)
-    file, by = asset_file(item), board.called(options["by"])
+    file, by = board.file(item), board.called(options["by"])
     if "canceled" in item.record["detail"]:
         return [say("already", name=item.record["name"], status=item.record["status"]["name"])]
     steps.changing(skill_of(board, item), file, lambda asset, _: asset.update(canceled={"by": by, "at": when(), "why": why}))
@@ -756,7 +775,7 @@ def set_(board, words, options):
     if item.area:
         return set_asset(board, item, options)
     item = board.task(words[0], "set")
-    shared = shared_by(Path(item.record["detail"]["file"]).with_name("tasks.json"))
+    shared = shared_by(board.file(item).with_name("tasks.json"))
 
     def change(task):
         changed[:] = put("set", task, shared, options)
@@ -767,7 +786,7 @@ def set_(board, words, options):
 
 def set_asset(board, item, options):
     """Its description, and the one tag it has of each tag group. Everything else about it follows from its files."""
-    file, area, changed = asset_file(item), skill_of(board, item), []
+    file, area, changed = board.file(item), skill_of(board, item), []
 
     def change(asset, _):
         groups = {g["id"]: (g, tags) for g, tags in choices_of(area, asset)}
@@ -806,7 +825,7 @@ class Work:
 
     def __init__(self, board, text, options, judging):
         self.board, self.item = board, board.lookup(text, "asset")
-        self.file, self.name = asset_file(self.item), self.item.record["name"]
+        self.file, self.name = board.file(self.item), self.item.record["name"]
         self.area, self.asset = skill_of(board, self.item), read_json(self.file)
         if gone := self.item.record["detail"].get("canceled"):
             raise Invalid("\n".join([say("was-canceled", name=self.name, by=gone["by"], why=gone["why"]), say("resume", id=self.item.id)]))
@@ -910,52 +929,37 @@ def review(board, words, options):
 
 def comment(board, words, options):
     need("comment", options, "by")
-    item, text, by = board.lookup(words[0]), text_of(words[1]), board.called(options["by"])
-    if not item.area:
-        if "on" in options:
+    item, text, more = board.lookup(words[0]), text_of(words[1]), {}
+    file, step = board.file(item), None
+    if "on" in options:
+        if not item.area:
             raise Invalid(say("task-only-assets", name=item.record["name"], command=NAMES["--on"]))
-        task_comments.add(board.task(words[0], "comment").record["detail"]["file"], by, text, options.get("file", []))
-        return [say("commented", name=item.record["name"]), *nudge(text), *synced(board)]
-    if "file" in options:
-        raise Invalid(say("asset-only-tasks", name=item.record["name"], command=NAMES["--file"]))
-    need("comment", options, "on")
-    file = asset_file(item)
-    asset = read_json(file)
-    own = {}  # the first step that lists each file
-    for step, f in listed(asset):
-        if "path" in f:
-            own.setdefault(f["path"], (step, f))
-    path = one_file(item.record["name"], [*own], options["on"])
-    (step, f), here = own[path], file.parent / path
-    stands = next((s["status"] for s in item.record["detail"].get("steps", []) if s["id"] == step), None)
-    at = when()
-    row = {"id": comments.new_id(at), "step": step, "file": {"path": path, "sha256": digest(here) if here.is_file() else f.get("sha256")}, "at": at, "text": text, **({"status": stands} if stands else {})}
-    comments.add(file, [row], by)
-    return [say("commented-on", name=item.record["name"], step=step_names(item).get(step, step) if "steps" in item.record["detail"] else step), *nudge(text), *synced(board)]
+        own = {}  # the first step that lists each file
+        for step, f in listed(read_json(file)):
+            if "path" in f:
+                own.setdefault(f["path"], (step, f))
+        path = one_file(item.record["name"], [*own], options["on"])
+        (step, f), here = own[path], file.parent / path
+        more = {"about": {"step": step, "path": path, "sha256": digest(here) if here.is_file() else f.get("sha256")}}
+    comments.add(file, board.called(options["by"]), text, stands(item, step), options.get("file", []), **more)
+    return [say("commented-on", name=item.record["name"], step=step_names(item).get(step, step)) if step else say("commented", name=item.record["name"]), *nudge(text), *synced(board)]
 
 
-def asset_file(item):
-    """The file of an asset, or Invalid with what is wrong with it."""
-    if "file" not in item.record["detail"]:
-        raise Invalid("\n".join([item.record["name"], *(say("problem", text=p) for p in item.record["problems"])]))
-    return Path(item.record["detail"]["file"])
+def stands(item, step=None):
+    """Where a record stands, or one of its steps, the way a comment keeps it. None for a step that is gone."""
+    return next((s["status"] for s in item.record["detail"]["steps"] if s["id"] == step), None) if step else item.record["status"]["id"]
 
 
 def answering(what):
     def answer(board, words, options):
         if what == "reopen" and not words[1:]:
             return resume(board, words[0], options)
-        if len(words) < 3:
-            raise Invalid(say("lacks", command=NAMES[what], word="TEXT"))
         need(what, options, "by")
-        item, id, text = board.lookup(words[0]), words[1], text_of(words[2])
-        if not item.area:
-            raise Invalid(say("task-only-assets", name=item.record["name"], command=NAMES[what]))
-        file = asset_file(item)
-        step = next((c["step"] for c in comments.read(file) if c["id"] == id), None)
-        stands = next((s["status"] for s in item.record["detail"].get("steps", []) if s["id"] == step), None)
-        comments.answer(file, id, what, board.called(options["by"]), text, stands)
-        return [say(what, id=id, name=item.record["name"]), *nudge(text), *synced(board)]
+        item, id, text = board.lookup(words[0]), words[1], text_of(words[2]) if words[2:] else None
+        file = board.file(item)
+        about = next((c.get("about", {}) for c in comments.read(file)[0] if c["id"] == id), {})
+        comments.answer(file, id, what, board.called(options["by"]), text, stands(item, about.get("step")))
+        return [say(what, id=id, name=item.record["name"]), *nudge(text or ""), *synced(board)]
     return answer
 
 
@@ -966,7 +970,7 @@ def resume(board, text, options):
         raise Invalid(say("not-asset", name=item.record["name"]))
     if "by" in options:
         raise Invalid(say("lacks", command=NAMES["reopen"], word="ID"))
-    file = asset_file(item)
+    file = board.file(item)
     if "canceled" not in item.record["detail"]:
         raise Invalid(say("not-canceled", name=item.record["name"]))
     steps.changing(skill_of(board, item), file, lambda asset, _: asset.pop("canceled") and None)
@@ -975,18 +979,14 @@ def resume(board, text, options):
 
 def paste(board, words, options):
     by, out, wrong = board.called(options.get("by", "Reviewer")), [], []
-    for type, id, rows in comments.pasted(text_of("-")):
-        item = next((i for i in board.items.values() if i.id == id and bool(i.area) == (type == "asset")), None)
+    for id, rows in comments.pasted(text_of("-")):
+        item = next((i for i in board.items.values() if i.id == id), None)
         name = item.record["name"] if item else id
         try:
             if not item:
                 raise Invalid(say("unknown", name=id))
-            if item.area:
-                new, answers = map(len, comments.add(asset_file(item), rows, by))
-            else:
-                new, answers = len(task_comments.paste(item.record["detail"]["file"], rows, by)), 0
-            said = [count(what, n) for what, n in (("new-comments", new), ("new-answers", answers)) if n]
-            out.append(say("pasted", name=name, what=", ".join(said) or say("nothing-new")))
+            new = comments.save(board.file(item), [{"by": by, **r} for r in rows])
+            out.append(say("pasted", name=name, what=count("new-comments", len(new)) if new else say("nothing-new")))
         except Invalid as e:
             wrong.append(say("not-pasted", name=name, text=e))
     out += synced(board)

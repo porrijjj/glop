@@ -1,15 +1,57 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Comment on a task, in a file of its own: comments/TASK/ID.json in the folder of the tasks. Written by glop.py",
+  "title": "Comment on a task, an epic or an asset, in a file of its own named after its ID: comments/TASK/ID.json in the folder of the tasks, or comments/ID.json beside asset.json. Written by glop.py",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "at", "by", "text", "status"],
+  "required": ["format", "at", "by"],
   "properties": {
-    "format": {"const": 1},
-    "at": {"$ref": "comments.schema.json#/$defs/time"},
-    "by": {"type": "string", "pattern": "\\S"},
+    "format": {"const": 2},
+    "at": {"$ref": "#/$defs/time"},
+    "by": {"$ref": "#/$defs/text"},
+    "text": {"$ref": "#/$defs/text"},
+    "status": {"description": "Where the record stood when this was written, or the step whose file it is about. Whatever writes the comment fills it in.", "type": "string", "pattern": "^[a-z0-9][a-z0-9 -]*$"},
+    "files": {"description": "Files shown with it. Paths start from the folder the task or asset is in.", "$ref": "files.schema.json"},
+    "about": {
+      "description": "The file of an asset it is about. Left out when it is about the whole record.",
+      "type": "object", "additionalProperties": false, "required": ["step", "path", "sha256"],
+      "properties": {
+        "step": {"$ref": "#/$defs/step"},
+        "path": {"$ref": "#/$defs/text"},
+        "sha256": {"description": "The exact file it was made on. A later one may already have fixed it.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "spot": {"$ref": "#/$defs/spot"}
+      }
+    },
+    "answers": {"description": "The ID of the comment it answers, which answers none itself. It is about whatever that one is about.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "resolved": {"description": "Resolves the comment it answers, or reopens it when false. The last one counts.", "type": "boolean"}
+  },
+  "anyOf": [{"required": ["text"]}, {"required": ["files"]}, {"required": ["resolved"]}],
+  "dependentRequired": {"resolved": ["answers"]},
+  "dependentSchemas": {"answers": {"properties": {"about": false}}},
+  "$defs": {
     "text": {"type": "string", "pattern": "\\S"},
-    "status": {"description": "The status the task had when this was written. Whatever writes the comment fills it in.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
-    "files": {"description": "Paths start from the folder the task is in.", "$ref": "files.schema.json"}
+    "time": {"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d(:\\d\\d(\\.\\d+)?)?(Z|[+-]\\d\\d:\\d\\d)$"},
+    "step": {"description": "As stage for the whole asset, or part.stage.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)?$"},
+    "point": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "spot": {
+      "description": "Where in the file it points. Each kind of file uses the fields that suit it.",
+      "type": "object", "additionalProperties": false, "minProperties": 1,
+      "properties": {
+        "time": {"description": "Seconds from the start.", "type": "number", "minimum": 0},
+        "until": {"description": "Seconds, when it covers a stretch of time.", "type": "number", "minimum": 0},
+        "box": {
+          "description": "Left, top, width and height as shares of the picture. A point has no width or height.",
+          "type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}
+        },
+        "position": {"description": "A place on a 3D surface, in the file's own units.", "$ref": "#/$defs/point"},
+        "object": {"description": "The named object at that place.", "$ref": "#/$defs/text"},
+        "clip": {"description": "The movement that was playing.", "$ref": "#/$defs/text"},
+        "camera": {
+          "description": "Where it was seen from.",
+          "type": "object", "additionalProperties": false, "required": ["position", "target"],
+          "properties": {"position": {"$ref": "#/$defs/point"}, "target": {"$ref": "#/$defs/point"}}
+        }
+      },
+      "dependentRequired": {"until": ["time"], "clip": ["time"], "object": ["position"], "camera": ["position"]}
+    }
   }
 }

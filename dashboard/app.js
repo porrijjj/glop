@@ -16,7 +16,7 @@ glop.frame = () => {
     if (glop.memory(left).at !== at) glop.remember(left, { at }, true);
   }
   document.title = [own?.name, page?.name].filter(Boolean).join(', ') || 'Dashboard';
-  const notices = [...glop.trouble, ...glop.misnamed(), ...Object.values(glop.feeds).flatMap(f => f.notices || [])], unsent = glop.unsent(), count = unsent.reduce((n, [, r]) => n + r.length, 0);
+  const notices = [...glop.trouble, ...glop.misnamed(), ...Object.values(glop.feeds).flatMap(f => f.notices || [])], count = glop.unsent.count();
   const shut = e => { e.currentTarget.closest('details').open = false; };
   return [
     el('header', { class: 'top' },
@@ -25,7 +25,7 @@ glop.frame = () => {
         el('nav', { 'aria-label': 'Pages' }, pages.map(p => el('a', { href: glop.address({ page: p.id }), 'aria-current': p === page ? 'page' : null, onclick: shut }, icon(p.icon || 'grid'), p.name))))
         : page ? el('span', { class: 'only' }, icon(page.icon || 'grid'), page.name) : null,
       el('span', { class: 'push' }),
-      count ? el('button', { type: 'button', onclick: () => glop.copy(unsent) }, icon('comment'), `Copy ${count} ${count === 1 ? 'comment' : 'comments'}`) : null,
+      count ? el('button', { type: 'button', onclick: glop.copy }, icon('comment'), `Copy ${count} ${count === 1 ? 'comment' : 'comments'}`) : null,
       el('span', { class: 'soft updated' }, 'Updated ', glop.updated() ? glop.time(glop.updated(), 'full') : 'never'),
       el('button', { type: 'button', class: 'plain', 'aria-label': 'Refresh now', title: 'Refresh now', onclick: () => glop.check().then(() => glop.say('Up to date.')) }, icon('refresh'))),
     page?.tabs.length > 1 ? glop.tabs(`tabs:${page.id}`, page.name, page.tabs.map(t => ({ name: t.name, icon: t.icon, href: glop.address({ page: page.id, tab: t.id }), on: t === tab && 'page' }))) : null,

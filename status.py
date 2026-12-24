@@ -10,6 +10,8 @@ from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import SchemaError
 from referencing import Registry, Resource
 
+from disk import reason
+
 ROOT = Path(__file__).resolve().parent
 WORST_FIRST = ("fail", "open", "pass")
 
@@ -23,7 +25,7 @@ def read_json(path):
     try:
         return json.loads(path.read_text("utf-8-sig"))
     except (OSError, ValueError) as e:
-        raise Invalid(f"Could not read {path.name}: {e}") from None
+        raise Invalid(f"Could not read {path.name}: {reason(e)}") from None
 
 
 def problems(validator, value, at):

@@ -154,16 +154,20 @@ A **fork** keeps the asset type, the tags and every step that is done before tha
 
 ## Comments
 
-People leave comments on an asset's files in the dashboard, pointing at a spot: a place on a model, an area of a picture, a moment or stretch of a sound or video. The dashboard cannot save files, so it copies them as text for an agent.
+People and agents write comments on epics, tasks and assets: what they did, what they found, what they need. All of them work the same way. Others can reply to a comment, resolve it and reopen it, and it stands with its replies in the record's Activity.
+
+One on an asset can also be about a file of it and point at a spot in that file: a place on a model, an area of a picture, a moment or stretch of a sound or video. It then shows beside that file too, and stays in Activity when the file is gone.
 
 ~~~sh
-glop paste < copied.txt                                # save what was copied, for as many assets and tasks as it holds
 glop show NAME                                         # open comments, and where each one points
+glop comment NAME "What you see" --by NAME             # --on FILE for a file of an asset, --file PICTURE to show something
 glop resolve NAME ID "What changed" --by NAME          # or reply, or reopen
-glop comment NAME "What you see" --on FILE --by NAME   # write one yourself
+glop paste < copied.txt                                # save what was copied in the dashboard, for as many records as it holds
 ~~~
 
-The copied text names each asset and task, so every comment goes where it belongs. Those on files live in `comments.json` beside the asset, each with the `status` its step had when it was written. A comment never changes a status. Only a review does.
+The dashboard cannot save files, so it copies what people write there as text for an agent. The text names each record, so every comment goes where it belongs.
+
+Each comment and each reply is a file of its own, `comments/TASK/ID.json` in the folder of the tasks or `comments/ID.json` beside an asset, so several can write at once, also in different copies of the project: nobody overwrites anyone, and Git has nothing to merge. It keeps the `status` that the record, or the step whose file it is about, had when it was written. Never edit one that is there. Write another. A comment never changes a status. Only a review does. See [comment.schema.json](schema/comment.schema.json).
 
 ## Tasks
 
@@ -195,6 +199,8 @@ A task's status category gives its status the color, and its status can say `"ho
 A property with `choices` shows them as pills, and its `icon` is what they and its filter have in common. A `share` property holds a number from 0 to 1 and shows as a small bar, with the percentage when you point at it. A second folder of tasks is not read, and the dashboard says where to move them. Finishing a task never approves an asset.
 
 Every task says who asked for it in `requested_by`: a person, an area or an agent, using the name the project uses. It can also name its `branch`, and once open, its `pull_request`.
+
+A task can list `files`: paths starting from the folder it is in, or links to other websites. So can a comment, where the paths of one on an asset start from the asset's folder.
 
 List the people and agents who work on a project in `PROJECT/team.json`, in the order you want to see them. See [team.schema.json](schema/team.schema.json).
 
@@ -233,23 +239,9 @@ Some properties are worked out automatically, never written by hand. `calculated
 | Epic | Epic, task, asset | The epic a task sits under, the epics that list an asset, or the epic itself |
 | Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset. Canceled work is left out, so 2 done, 1 canceled and 1 to do is 2 of 3 |
 | Open work | User, epic | How many records under it are open, whatever their type: the epics and tasks assigned to a user, and the tasks and assets of an epic |
-| Comments | Epic, task, asset | How many comments it has. A resolved one on a file no longer counts |
+| Comments | Epic, task, asset | How many comments it has. A resolved one no longer counts |
 
 **Type** is what a record is, such as Epic, Task, Asset or User. **Asset type** (`asset-type` in a layout) is the sort of asset from its area's list, and **User type** (`user-type`) is Person or Agent.
-
-### Task comments
-
-A task, and each comment on it, can list `files` in the same way: paths starting from the folder the task is in, or links to other websites.
-
-People and agents write on a task in comments: what they did, what they found, what they need. Comments and moves together are its activity.
-
-~~~sh
-glop show NAME --all                                               # every comment, newest first
-glop comment NAME "What you did" --by NAME --file pictures/result.png
-glop paste < copied.txt                                            # comments copied from the dashboard
-~~~
-
-Each comment is a file of its own, `comments/TASK/ID.json` in the folder of the tasks, so several can write at once, also in different copies of the project: nobody overwrites anyone, and Git has nothing to merge. It keeps the `status` the task had when it was written. Never edit one that is there. Write another.
 
 ## Dashboard
 

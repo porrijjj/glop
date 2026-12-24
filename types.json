@@ -1,9 +1,9 @@
 {
   "format": 1,
   "types": [
-    {"id": "epic", "name": "Epic", "icon": "layers", "picture": "cover", "link": "tasks/ID", "opens": "comments"},
-    {"id": "task", "name": "Task", "icon": "task", "picture": "cover", "link": "tasks/ID", "opens": "comments"},
-    {"id": "asset", "name": "Asset", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list", "opens": "stages"},
+    {"id": "epic", "name": "Epic", "icon": "layers", "picture": "cover", "link": "tasks/ID", "comments": true},
+    {"id": "task", "name": "Task", "icon": "task", "picture": "cover", "link": "tasks/ID", "comments": true},
+    {"id": "asset", "name": "Asset", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list", "comments": true, "opens": "stages"},
     {"id": "user", "name": "User", "icon": "person", "picture": "face", "link": "team/ID", "types": [
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}

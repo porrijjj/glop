@@ -231,6 +231,10 @@ class Shelf:
         id = max(near)[1]
         return f"{id}/{path.relative_to(self.homes[id]).as_posix()}"
 
+    def within(self, path):
+        """A file of the project, as its path from the folder of the project."""
+        return Path(path).relative_to(self.project).as_posix()
+
     def address(self, path):
         """What opens the file itself, starting from the page. Outside the project, and without a folder both are in, that would be its full path, so there is none."""
         if not path.is_relative_to(self.project):

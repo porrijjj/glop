@@ -9,10 +9,10 @@ from uuid import uuid4
 FAR = 1 << 30  # Locks a byte past the end, so anyone can still read the file.
 
 
-def when(stamp=None):
-    """A file's time, or now, the way every file here writes it."""
+def when(stamp=None, exact=False):
+    """A file's time, or now, the way every file here writes it. `exact` keeps two that follow each other within a second in order."""
     at = datetime.now(timezone.utc) if stamp is None else datetime.fromtimestamp(stamp, timezone.utc)
-    return at.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return f"{at:%Y-%m-%dT%H:%M:%S}{f'.{at.microsecond // 1000:03}' if exact else ''}Z"
 
 
 def utc(at):
@@ -21,6 +21,11 @@ def utc(at):
         return when(datetime.fromisoformat(at).timestamp())
     except (ValueError, OSError, OverflowError):  # a day that does not exist
         return at
+
+
+def reason(e):
+    """Why something could not be read or saved, without the full path the system puts in it."""
+    return e.strerror if isinstance(e, OSError) and e.strerror else str(e)
 
 
 def write(path, text):

@@ -1,5 +1,5 @@
 /* How each kind of file looks, small on a card and full size, and how to point at a spot in it.
-   A spot is saved as shares of a picture, seconds, or a place on a 3D surface. See comments.schema.json. */
+   A spot is saved as shares of a picture, seconds, or a place on a 3D surface. See comment.schema.json. */
 glop.extend((add, glop) => {
 'use strict';
 const { el, icon } = glop;
@@ -848,7 +848,7 @@ const view = (m, state, key) => leaves(m) ? el('div', { class: 'view', key }, el
   : !FULL[m.kind] ? el('div', { class: 'view', key }, absent(m, ABSENT[m.kind] ? m.kind : 'file'))
   : still(`${key}:${m.kind}`, { class: `view ${kindOf(m)}` }, { ...state, m, key }, FULL[m.kind]);
 
-/* how: { title, tools, notes, place } are all optional. `title` stands in for the file's name, `notes` turns comments on, see glop.remarks, and `place` is what the side bar belongs to, which is the viewer itself without one. */
+/* how: { title, tools, notes, place } are all optional. `title` stands in for the file's name, `notes` turns comments on, see glop.commentsOn, and `place` is what the side bar belongs to, which is the viewer itself without one. */
 glop.viewer = (m, how = {}, key = 'full') => { m = seenAs(m); return pieces(m, key, state => view(m, state, key), how); };
 glop.full = (m, how, key) => framed(glop.viewer(m, how, key));
 

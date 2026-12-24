@@ -12,8 +12,7 @@ import activity
 import comments
 import nesting
 import reviews
-import task_comments
-from disk import utc, when
+from disk import reason, utc, when
 from info import Info, fact, updated
 from status import Invalid, counted, current, entry, file_problems, file_status, handed_in, info_problems, key, line_endings_changed, listed, listed_as, looped, loops, only_line_endings, read_json, recorded, results_for, shape, stages_of, status, validations_for, validator, with_missing, worst, without_links
 from tasks import read_tasks
@@ -215,13 +214,26 @@ def report(show, step, revision):
     return {"current": current(step, revision), "review": {**review, "evidence": show(review.get("evidence", []))} if review else None}
 
 
+def comments_on(file, shelf):
+    """The comments on a record, and what is wrong with any that can't be read. A new one brings a new sync."""
+    home = comments.home(file)
+    for f in (home, *home.glob("*.json")):
+        shelf.look(f)
+    return comments.read(file)
+
+
+def unresolved(written):
+    """What a record itself says about its comments. Their words are in its activity."""
+    return [{"id": c["id"], **({"resolved": True} if c["resolved"] else {})} for c in comments.threads(written)]
+
+
 def asset_record(area, asset, file, shelf, record_id, ruled):
     """One asset. A rule it breaks is shown on it instead of hiding it. `ruled` is when the area's rules last changed."""
     folder = file.parent
-    for beside in ("comments.json", "reviews.json"):
-        shelf.look(folder / beside)
+    shelf.look(folder / "reviews.json")
+    written, unread = comments_on(file, shelf)
     row = {"id": record_id, "type": "asset", "name": str(asset.get("name") or folder.name), "status": INVALID, "properties": {}, "problems": []}
-    now, steps, notes, unread, log, earlier, canceled = {}, None, [], False, [], [], None
+    now, steps, log, earlier, canceled = {}, None, [], [], None
     try:
         shape("asset", asset)
         canceled = asset.get("canceled")
@@ -233,12 +245,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
     except OSError as e:
         shelf.try_again(file)
         steps = None
-        row["problems"].append(f"Could not read file: {e}")
-    try:
-        notes = comments.read(file)
-    except Invalid as e:
-        unread = True
-        row["problems"] += str(e).splitlines()
+        row["problems"].append(f"Could not read {file.name}: {reason(e)}")
     try:
         earlier = reviews.read(file)
     except Invalid as e:
@@ -252,15 +259,16 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
         else:  # nobody can say where its steps stand, so only show what was known before
             log = activity.read(folder)
     except (Invalid, OSError) as e:
-        row["problems"].append(f"Could not update activity log: {e}")
+        row["problems"].append(f"Could not update activity log: {reason(e)}")
+    row["problems"] += unread
     ended = {"canceled": {**canceled, "at": utc(canceled["at"])}} if canceled else {}
     if canceled:
         row["status"] = stood(STATUSES, "canceled")
     told = {key(s): reviews.about(asset, s, steps[key(s)]["revision"], log) for s in asset["steps"] if "report" in s} if steps else {}
     judged = [judgment(area, shelf, folder, now, g) for g in [*earlier, *told.values()] if "review" in g["report"]]
     if not steps:
-        row["detail"] = {"comments": notes, **ended}
-        return row, asset_events(area, now, row, log, notes, judged)
+        row["detail"] = {"comments": unresolved(written), **ended}
+        return row, asset_events(area, now, row, log, judged) + comment_events(row["id"], written, partial(files, shelf, folder), partial(then_at, STATUSES), partial(step_name, area, now))
 
     stages = stages_of(area, asset)
     order = [s["id"] for s in stages]
@@ -294,10 +302,10 @@ def asset_record(area, asset, file, shelf, record_id, ruled):
         row["cover"] = picture
     if "about" in asset:
         row["about"] = asset["about"]
-    row["detail"] = {"file": file.as_posix(), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": notes, **ended, **({"commentsUnknown": True} if unread else {}),
+    row["detail"] = {"file": shelf.within(file), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": unresolved(written), **ended,
                      **({"fork": {**asset["fork"], "stageName": next(s["name"] for s in area["stages"] if s["id"] == asset["fork"]["stage"])}} if "fork" in asset else {}),
                      **({"data": asset["data"]} if "data" in asset else {})}
-    return row, asset_events(area, asset, row, log, notes, judged)
+    return row, asset_events(area, asset, row, log, judged) + comment_events(row["id"], written, show, partial(then_at, STATUSES), partial(step_name, area, asset))
 
 
 def step_name(area, asset, k):
@@ -331,7 +339,27 @@ def judgment(area, shelf, folder, asset, given):
     return {"step": given["step"], **{k: review[k] for k in ("by", "verdict", "finding")}, "at": utc(review["at"]), "evidence": show(review.get("evidence", [])), "results": found}
 
 
-def asset_events(area, asset, row, log, notes, judged):
+def then_at(rows, id):
+    """The status something had, or None when there is no such status any more."""
+    return stood(rows, id) if any(r["id"] == id for r in rows) else None
+
+
+def comment_events(owner, written, show, then, step=None):
+    """What people and agents wrote about a record. Each comment, reply and answer that resolved one is an event of its own, and `answers` says which one it belongs to.
+
+    `show` turns files into what a page needs, and `then` a status of the record into how it looks. One about a file of an asset has the status of its step, and `step` gives the name of that.
+    """
+    first, out = {c["id"]: c for c in written}, []
+    for c in written:
+        about = first.get(c.get("answers"), c).get("about")
+        what = "Comment" if "answers" not in c else "Reply" if "resolved" not in c else "Resolved comment" if c["resolved"] else "Reopened comment"
+        n = f"comment.{c['id']}"  # an ID could also be the number of a line in the log
+        out.append({**event(owner, n, c["at"], f"{what} on {step(about['step'])}" if about else what, "comment", c["by"], c.get("text"), show(c.get("files", [])), status=then_at(WORKFLOW.values(), c.get("status")) if about else then(c.get("status"))),
+                    "comment": c["id"], **{k: c[k] for k in ("answers", "resolved") if k in c}, **({"on": c["about"]} if "about" in c else {})})
+    return out
+
+
+def asset_events(area, asset, row, log, judged):
     """Everything that happened to an asset. It may be empty when its own file breaks a rule.
 
     A review stands in the place of the line the log has for its verdict. That is the next one about its step, unless something else came first.
@@ -372,12 +400,6 @@ def asset_events(area, asset, row, log, notes, judged):
         newest = max((f["at"] for f in s["live"] if "at" in f), default=None)
         if newest:
             out.append(event(row["id"], s["id"] + ".live", newest, f"{step_name(area, asset, s['id'])}: file updated", "updated", s["maker"], tone="blue"))
-    for c in notes:
-        n = f"comment.{c['id']}"  # people choose a comment's id, so it could be the number of a line in the log
-        out.append(event(row["id"], n, c["at"], f"Comment on {step_name(area, asset, c['step'])}", "comment", c["by"], c["text"], status=then(c.get("status"))))
-        out += [event(row["id"], f"{n}.{i}", r["at"], f"Reply on {step_name(area, asset, c['step'])}", "comment", r["by"], r["text"], status=then(r.get("status"))) for i, r in enumerate(c.get("replies", []))]
-        if "resolved" in c:
-            out.append(event(row["id"], n + ".resolved", c["resolved"]["at"], f"Resolved comment on {step_name(area, asset, c['step'])}", "comment", c["resolved"]["by"], c["resolved"]["text"], status=then(c["resolved"].get("status"))))
     return out
 
 
@@ -535,7 +557,7 @@ def project_collections(project, found, shelf, team=(), assets=()):
             now = {k: t["status"] for k, t in good.items()} | {who(k): t["assignee"] for k, t in good.items() if "assignee" in t}
             log = activity.keep(folder, now, newest, unclear={x for k in tasks if k not in good for x in (k, who(k))})
         except (Invalid, OSError) as e:
-            notices.append(f"Could not update activity log for the tasks: {e}")
+            notices.append(f"Could not update activity log for the tasks: {reason(e)}")
     moved, logs = {}, []  # by task, so the log is read once
     for i, r, what in activity.moves(log):
         moved.setdefault(r["of"], []).append((i, r, what))
@@ -551,21 +573,19 @@ def project_collections(project, found, shelf, team=(), assets=()):
         at = link(t["type"], k)
         above = under.get(at, {})
         file = folder / f"{k}.json"
-        for f in (home := task_comments.home(file)), *home.glob("*.json"):
-            shelf.look(f)
-        written, problems = task_comments.read(file)
+        written, problems = comments_on(file, shelf)
         all_files = [entry(f) for r in (t, *written) for f in r.get("files", [])]
-        info = Info(all_files)
-        notes = [event(k, c["id"], c["at"], "Comment", "comment", c["by"], c["text"], files(shelf, folder, c.get("files", []), info), status=then(c["status"])) for c in written]
+        show = partial(files, shelf, folder, info=Info(all_files))
+        notes = comment_events(k, written, show, lambda id: id and then(id))
         moves = [event(k, i, r["at"], f"{'Added to' if what == 'added' else 'Moved to'} {then(r['to'])['name']}", "plan" if what == "added" else "moved", status=then(r["to"]))
                  for i, r, what in moved.get(k, []) if r["to"]]
         given = [event(k, i, r["at"], f"Assigned to {people.get(r['to'], r['to'])}" if r["to"] else "Assignee removed", "assigned", whom=link("user", r["to"]) if r["to"] in people else None) for i, r, _ in moved.get(who(k), [])]
         events = newest_first(notes + moves + given)
-        listed = files(shelf, folder, t.get("files", []), info)
+        listed = show(t.get("files", []))
         picture = cover([*(f for e in events for f in reversed(e.get("files", []))), *listed])
         row.update(type=t["type"], name=t["name"], status=stood(own, t["status"]), files=listed, activity=events, mentions=[link("asset", a) for a in t.get("mentions", [])],
                    problems=[*refused.get(at, []), *problems, *info_problems([(t["name"], f) for f in all_files], "task")],
-                   detail={"file": file.as_posix(), "comments": [{"id": c["id"]} for c in written]},
+                   detail={"file": shelf.within(file), "comments": unresolved(written)},
                    properties={"requested-by": t["requested_by"], **({"assignee": t["assignee"]} if "assignee" in above else {}), **({"branch": t["branch"]} if "branch" in t else {}),
                                **({"pull-request": {"link": t["pull_request"], "name": "#" + t["pull_request"].rsplit("/", 1)[1]}} if "pull_request" in t else {}), **t.get("properties", {})})
         dates = [e["at"] for e in events] or [activity.began(log, k)]

@@ -511,13 +511,14 @@ glop.timeline = (events, many) => {
   return el('div', { class: 'days' }, [...days].map(([name, own]) => el('section', { key: name }, el('h4', {}, name), el('ol', { class: 'timeline' }, own.map(e => happened(e, many))))));
 };
 function happened(e, many) {
+  const dot = el('i', { title: e.status?.name, role: e.status ? 'img' : null, 'aria-label': e.status?.name });
+  if (e.draw) return el('li', { key: e.id, class: glop.dot(e.status || e.tone) }, dot, e.draw());
   const from = many && glop.find(e.mentions?.[0]), about = many && (from?.record.name || e.properties.of), written = e.about || e.files?.length, { by } = e.properties;
   /* Whoever it was given to is named at its end. */
   const whom = glop.find(e.whom)?.record, what = el('span', { class: 'what' }, whom && e.name.endsWith(whom.name) ? [e.name.slice(0, -whom.name.length), glop.record(e.whom)] : e.name), where = many ? many.properties.filter(p => p.id === 'area').map(p => glop.property(p, e)) : [], who = by && (many || !written) ? el('span', {}, glop.user(by)) : null;
-  return el('li', { key: e.id, class: glop.dot(e.status || e.tone) }, el('i', { title: e.status?.name, role: e.status ? 'img' : null, 'aria-label': e.status?.name }), el('div', { class: many ? 'about' : null },
+  return el('li', { key: e.id, class: glop.dot(e.status || e.tone) }, dot, el('div', { class: many ? 'about' : null },
     many ? el('strong', {}, from ? el('a', { href: glop.linkTo(from.link), 'data-look': from.link }, glop.picture(from.record, true), el('span', {}, about)) : about) : written ? el('strong', {}, by ? glop.user(by) : e.name) : null,
     many && written ? el('p', {}, what) : null, e.about ? glop.text(e.about) : null, e.files?.length ? glop.shelf(e.files, e.id) : null, e.results ? glop.results(e.results, e.id) : null,
-    el('p', { class: 'quiet' }, many && written || !many && written && !by ? null : what, who, where, glop.time(e.at, 'clock'),
-      e.remove ? [glop.status('Not sent', 'amber'), el('button', { type: 'button', class: 'link', onclick: e.remove }, 'Remove')] : null)));
+    el('p', { class: 'quiet' }, many && written || !many && written && !by ? null : what, who, where, glop.time(e.at, 'clock'))));
 }
 });

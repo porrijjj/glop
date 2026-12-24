@@ -15,11 +15,12 @@ from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 
+import comments
 import find
 import nesting
 import records
 from calculate import calculate, finished
-from disk import alone, when, write
+from disk import alone, reason, when, write
 from media import Shelf, with_places
 from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
 from tasks import read_team
@@ -248,7 +249,7 @@ def sync_extension(e, assets, project, out, shelf):
             raise Invalid(f"Collection name {clash[0]} is already taken")
         found |= added
     except (Exception, SystemExit) as problem:  # one extension's mistake must not take the dashboard down
-        own.append(f"{e.name}: data.py failed ({type(problem).__name__}: {problem})")
+        own.append(f"{e.name}: data.py failed ({type(problem).__name__}: {reason(problem)})")
     own += [f"{e.name}: tool {t['id']} has no script at {t['script']}." for t in (e.area or {}).get("tools", []) if not shelf.look(e.folder / t["script"])]
     code = {}
     for p in e.code:
@@ -358,7 +359,7 @@ def sync_all(project, out, uses):
             if asset["area"] not in shown_areas:
                 lost.setdefault(asset["area"], []).append(file.parent.name)
         except Invalid as e:
-            notices.append(f"Skipped {file.parent.name}: {e}")
+            notices.append(f"Skipped {file.parent.relative_to(project).as_posix()}: {e}")
     known["missing"] = sorted(lost)
     write(out / "sources.json", json.dumps(known, indent=1))
     if first:
@@ -480,7 +481,7 @@ def watch(project, uses, idle=7200):
     def listing():
         assets, tasks, _ = find.find(project)
         folders = {p.parent for p in tasks}
-        return {*assets, *tasks, *(f for d in folders for at in ("*.json", "comments/*/*.json") for f in d.glob(at))}
+        return {*assets, *tasks, *(f for d in folders for at in ("*.json", "comments/*/*.json") for f in d.glob(at)), *(f for a in assets for f in comments.home(a).glob("*.json"))}
 
     known = listing()  # before syncing, so anything that appears meanwhile is noticed
     watched, _ = sync_everyone(project, uses)

@@ -198,22 +198,15 @@ const belongs = ({ record, link }, { over }) => glop.sections().map(s => {
 /* Details, one section for each thing the record has. A tool or a validation is a document: its words, then what its files say and show, as part of the text. Those a Markdown file already shows do not come again. */
 function plain(found, at) {
   const { collection, record, link, name } = found, files = record.files || [], explains = glop.typeOf(record).document, documents = explains ? files.filter(f => f.markdown) : [], drawn = documents.flatMap(d => Object.values(d.shows || {})).map(f => f.listed), others = files.filter(f => !documents.includes(f) && !drawn.includes(f.listed));
-  const journal = glop.typeOf(record).opens === 'comments' && record.detail ? glop.journal(link, collection, record) : null, events = journal?.events || record.activity, attached = (glop.staged(record)?.steps || []).flatMap(s => s.attachments);
+  const journal = glop.typeOf(record).comments && record.detail ? glop.journal(link, record) : null, events = journal?.events || record.activity, attached = (glop.staged(record)?.steps || []).flatMap(s => s.attachments);
   return [glop.section('Problems', null, glop.problems(record.problems)),
     glop.section('Description', null, record.about ? glop.text(record.about) : null, documents.map((d, i) => glop.words(d, `${link}:${i}`)),
       !others.length ? null : explains ? el('div', { class: 'page' }, el('div', { class: 'text' }, others.map((f, i) => glop.inline(f, `${link}:own${i}`)))) : glop.shelf(others, link),
       attached.length ? glop.shelf(attached, 'attached:' + record.id) : null, glop.slot('detail', { data: name, collection, record })),
     belongs(found, at),
-    glop.section('Comments', null, unplaced(link, record)),
     glop.section('Properties', null, glop.facts(found, at)),
     record.activity ? glop.section('Activity', record.status ? el('div', { class: 'stands' }, glop.status(record.status.name, record.status)) : null, journal?.top, events.length ? glop.timeline(events) : el('p', { class: 'soft' }, 'No activity yet.')) : null];
 }
-
-/* Comments no file is left for: their step is gone, or it lists nothing any more. */
-const unplaced = (link, record) => {
-  const d = glop.staged(record);
-  return d && glop.loose(glop.remarks(link, record, c => { const s = named(d.steps, c.step); return !s || !files(s).some(here) && !s.attachments.some(f => f.listed === c.file.path); }), 'unplaced:' + link);
-};
 
 /* ---------- an open asset ---------- */
 
@@ -264,20 +257,27 @@ const held = () => glop.once('held', () => {
   return { all, links };
 });
 const safe = s => String(s).replace(/[%?]/g, encodeURIComponent), partLink = (link, step) => `part/${link}/${step.id}`, fileAt = (link, step, m) => `file/${link}/${step.id}/${safe(fileId(m))}`;
-/* The link of any file. One no asset holds now goes by its place, which the model works out: where it is in the project. Nothing else here says which file is which. */
-const known = new Map(), plainLink = m => 'file/' + safe(m.place);
+/* The link of any file. One no asset holds now goes by its place, which the model works out: where it is in the project. A note belongs to whoever lists the file, so one with a note has a link of its own. Nothing else here says which file is which. */
+const known = new Map(), short = text => [...text].reduce((n, c) => (Math.imul(n, 31) + c.codePointAt()) >>> 0, 7).toString(36), plainLink = m => 'file/' + safe(m.place) + (m.info?.note ? '~' + short(m.info.note) : '');
 glop.fileLink = m => {
-  const own = held().links.get(m.place);
-  if (own) return own;
+  const own = held().links.get(m.place), theirs = own && held().all.get(own), note = m.info?.note;
+  if (own && (!note || [...files(theirs.step), ...theirs.step.attachments].some(f => f.place === m.place && f.info?.note === note))) return own;
   const link = plainLink(m); known.set(link, m); return link;
 };
 /* The file as the feeds list it, with everything known about it. Only once they no longer do, it stays as it was when you opened it. */
 const kept = link => glop.once('kept', () => {
-  const all = {}, walk = v => { if (!v || typeof v !== 'object') return; if (v.kind && v.place) { const at = plainLink(v); if (!all[at]?.info) all[at] = v; } for (const k in v) if (k !== 'shows') walk(v[k]); };
+  const all = {}, walk = v => { if (!v || typeof v !== 'object') return; if (v.kind && v.place) for (const at of [plainLink(v), 'place:' + v.place]) if (!all[at]?.info) all[at] = v; for (const k in v) if (k !== 'shows') walk(v[k]); };
   walk(Object.values(glop.feeds).map(f => f.collections)); return all;
 })[link] || known.get(link);
 /* The address that opens the file in this place, if a feed lists one there. */
-glop.placeLink = place => { const m = kept(plainLink({ place })); return m && glop.linkTo(glop.fileLink(m)); };
+glop.placeLink = place => { const m = kept('place:' + place); return m && glop.linkTo(glop.fileLink(m)); };
+/* The name of the file a comment is about, which opens it at that comment. Once its step lists no such file, it is only a name. */
+glop.commentedFile = (link, record, { id, about }) => {
+  const step = glop.staged(record)?.steps.find(s => s.id === about.step), all = step ? [...files(step), ...step.attachments].filter(m => here(m) && there(m) && m.listed === about.path) : [], m = all.find(f => f.sha256 === about.sha256) || all[0], name = m?.name || about.path.split('/').at(-1);
+  if (!m) return el('span', { title: about.path }, name);
+  const key = `${link}:${step.id}:${fileId(m)}`, show = () => { glop.remember('sidebar:over:' + link, { open: 'comments' }, true); glop.remember('say:' + key, { focus: id, picking: false }, true); addEventListener('hashchange', () => setTimeout(() => document.querySelector('dialog .comment.on')?.scrollIntoView({ block: 'nearest' })), { once: true }); };
+  return el('a', { class: 'fact', href: glop.linkTo(fileAt(link, step, m)), onclick: show }, name);
+};
 /* What you can do with a file follows from the file, wherever it was opened. */
 glop.draws('file', (_, id) => {
   const own = held().all.get(id), m = own ? null : kept(id);
@@ -291,8 +291,8 @@ glop.draws('part', (_, id) => { const own = held().all.get(id); return own && sh
 function shownAt({ name, collection, record, link }, step, place) {
   const d = record.detail, all = files(step), first = all.find(there) || all[0], key = `${link}:${step.id}`, part = step.part && named(d.parts, step.part), several = named(d.stages, step.stage).holds === 'several', holds = [...all, ...step.attachments];
   const others = family(collection, record).filter(r => r !== record).map(r => [r, named(r.detail.steps, step.id)]).filter(([, s]) => s);
-  /* A comment about a file the step no longer lists stays with the first one, so it is never lost. A link has no comments, since what is behind it can change at any time. */
-  const own = all.filter(here), home = own.find(there) || own[0], notes = m => here(m) ? glop.remarks(link, record, c => c.step === step.id && (c.file.path === m.listed || m === home && !holds.some(f => f.listed === c.file.path)), step) : null;
+  /* A link has no comments, since what is behind it can change at any time. */
+  const notes = m => here(m) ? glop.commentsOn(link, record, step, m) : null;
   const viewer = (m, how = {}) => {
     const view = `${key}:${fileId(m)}`, beside = step.attachments.includes(m), alike = others.map(([r, s]) => [r, beside ? s.attachments : files(s)]).map(([r, own]) => [r, own.find(f => f.listed === m.listed && f.kind === m.kind) || !beside && own.find(f => f.kind === m.kind)]).filter(([, f]) => f && there(f)), against = alike.find(([r]) => r.id === glop.memory(view).against);
     const tools = [how.tools, alike.length ? glop.choose({ id: `against:${place}:${view}`, label: 'Compare with', options: alike.map(([r]) => ({ id: r.id, name: r.name })), picked: against?.[0].id, set: id => glop.remember(view, { against: id }), end: against && { name: 'Stop comparing', run: () => glop.remember(view, { against: null }) } }) : null];

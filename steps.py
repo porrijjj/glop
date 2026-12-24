@@ -11,7 +11,7 @@ import reviews
 from disk import alone, when, write
 from status import Invalid, digest, entry, file_problems, handed_in, key, listed_as, plan, read_json, results_for, status, validations_for
 
-KEPT_HERE = ("asset.json", "activity.jsonl", "comments.json", "reviews.json")  # these change with every command, so no step can list them
+KEPT_HERE = ("asset.json", "activity.jsonl", "comments", "reviews.json")  # these change with every command, so no step can list them
 SHORT = 8  # the least of a revision that names one
 
 
@@ -55,7 +55,7 @@ def found_at(home, given):
         raise Invalid(f"{given} is a folder, so name the files in it" if (Path.cwd() / given).is_dir() or (home / given).is_dir() else f"File not found: {given}")
     if len(places) > 1:
         raise Invalid(f"{given} matches {' or '.join(p.as_posix() for p in places)}; give its full path")
-    if places[0].parent == home and places[0].name in KEPT_HERE:
+    if places[0].is_relative_to(home) and places[0].relative_to(home).parts[0] in KEPT_HERE:
         raise Invalid(f"{given} belongs to the asset itself, so leave it out")
     return places[0]
 
