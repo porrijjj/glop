@@ -46,6 +46,35 @@ def complete(path, size):
     return head[:4] == b"glTF" and int.from_bytes(head[8:12], "little") == size
 
 
+def frame(data, webm, inside=(b"moov", b"trak", b"\x18\x53\x80\x67", b"\x16\x54\xae\x6b", b"\xae", b"\xe0")):
+    """The width and height of a video, so its place has the right size before it loads. The file is boxes in boxes, and WebM gives a box the shortest name and length that hold them."""
+    at, found = 0, {}
+    while at < len(data):
+        if webm:
+            long = 9 - data[at].bit_length()
+            name, at = bytes(data[at:at + long]), at + long
+            long = 9 - data[at].bit_length()
+            size, at = int.from_bytes(data[at:at + long], "big") - (1 << 7 * long), at + long
+            size = len(data) if size == (1 << 7 * long) - 1 else size  # one that was streamed doesn't say how long it is
+        else:
+            size, name, at = int.from_bytes(data[at:at + 4], "big"), bytes(data[at + 4:at + 8]), at + 8
+            if size == 1:
+                size, at = int.from_bytes(data[at:at + 8], "big") - 8, at + 8
+            size = size - 8 if size else len(data)
+            if size < 0:
+                return ()
+        box, at = data[at:at + size], at + size
+        if name in (b"\xb0", b"\xba"):
+            found[name] = int.from_bytes(box, "big")
+        elif name == b"tkhd":
+            w, h = (int.from_bytes(box[i:i + 4], "big") >> 16 for i in (len(box) - 8, len(box) - 4))
+            if w and h:  # a track of sound has none
+                return (w, h) if any(box[-44:-40]) else (h, w)  # a phone held upright saves it lying down
+        elif name in inside and (size := frame(box, webm)):
+            return size
+    return tuple(found[n] for n in (b"\xb0", b"\xba")) if len(found) == 2 else ()
+
+
 def loudness(path):
     """Heights for a waveform, read sparsely so a long file stays quick. Only WAV can be read without a decoder."""
     try:
@@ -178,7 +207,7 @@ class Shelf:
         file = self.out / (id + (".js" if what == "3d" else path.suffix.lower()))
         self.used.add(id)
         made = memory.get("made", {})
-        if not file.exists() or not all((self.out / n).exists() for n in made.get("files", [])) or what in ("3d", "image", "gif") and not made:
+        if not file.exists() or not all((self.out / n).exists() for n in made.get("files", [])) or what in ("3d", "image", "gif", "video") and not made:
             data = path.read_bytes()
             if sha256(data).hexdigest() != full:  # it changed after we looked
                 return None
@@ -207,6 +236,12 @@ class Shelf:
                 return {"row": size}
             write(self.out / f"{id}-thumbnail.webp", small)
             return {"files": [f"{id}-thumbnail.webp"], "row": {**size, "thumbnail": f"dashboard/media/{id}-thumbnail.webp"}}
+        if what == "video":
+            try:
+                size = frame(memoryview(data), data[:4] == b"\x1a\x45\xdf\xa3")
+            except (IndexError, RecursionError):
+                size = ()
+            return {"row": dict(zip("wh", size))}
         return {}
 
     def tidy(self, feeds):
