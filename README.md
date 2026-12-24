@@ -128,7 +128,7 @@ A project has one folder of **tasks**, with a `tasks.json` in it. That file sets
   {"id": "milestone", "name": "Milestone", "kind": "choice", "icon": "star", "choices": [{"id": "level-2", "name": "Level 2"}, {"id": "release", "name": "Release"}]}]}
 ~~~
 
-Each status says its `category`: `to-do`, `in-progress`, `done` or `canceled`. Name statuses as you like, since everything that asks whether work is open or finished goes by the category. **Open** is To do or In progress. The statuses of assets are fixed, and so are their categories: To do and Invalid are To do, Done is Done, and the rest are In progress.
+Each status says its `category`: `to-do`, `in-progress`, `done` or `canceled`. Name statuses as you like, since everything that asks whether work is open or finished goes by the category. **Open** is To do or In progress. The statuses of assets are fixed, and so are their categories: To do is To do, Done is Done, Canceled is Canceled, and the rest are In progress, also Invalid, since somebody made it and it has to be fixed.
 
 The category also gives a status its color, wherever that shows: gray for To do, blue for In progress, green for what is over, Done and Canceled. Red stands beside it for what is wrong and has to be fixed, which only an asset can say: Needs changes and Invalid. A hollow dot tells apart two statuses of one color. Canceled always has one, as have In review and Invalid of an asset, and a status in `tasks.json` can say `"hollow": true`.
 
@@ -169,7 +169,7 @@ Some properties are worked out automatically, never written by hand. `calculated
 |---|---|---|
 | Type | Everything | What it is, such as Epic, Task, Asset or User. For activity, what it is about |
 | Status | User | Working while at least one epic or task assigned to them is in the category In progress, Free otherwise |
-| Category | Epic, task, asset | What its status counts as: To do, In progress, Done or Canceled |
+| Category | Epic, task, asset | What its status counts as: To do, In progress, Done or Canceled. It is a heading over those statuses in the Status filter and something to group by, and shows nowhere else |
 | Epic | Epic, task, asset | The epic a task sits under, the epics that list an asset, or the epic itself |
 | Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset. Canceled tasks are left out, so 2 done, 1 canceled and 1 to do is 2 of 3 |
 | Open work | User, epic | How many records under it are open, whatever their type: the epics and tasks assigned to a user, and the tasks and assets of an epic |
@@ -257,7 +257,7 @@ Only the list shows the open record beside it. In the grid, table and board a cl
 
 In the list and the table, a click on a row opens its record. Only the arrow opens or closes what is under it. Alt+click on the arrow does that for everything under the row, and Shift+Alt+click for everything in the view. A heading with no record to open, such as a status, is one button with its arrow. With the keyboard, Enter and Space work on the arrow.
 
-`filter` fixes what a tab shows and cannot be removed by the viewer. `picked` sets the viewer's starting filters, which they can change or clear. Each maps a property to one or more choice IDs, or a choice group such as `open`, the group of the property `category`. Several ticks in one filter mean any of them, and different filters narrow each other. A property can have `groups`, which its filter offers as shortcuts: each ticks several of its choices at once. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front to reverse the order. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
+`filter` fixes what a tab shows and cannot be removed by the viewer. `picked` sets the viewer's starting filters, which they can change or clear. Each maps a property to one or more choice IDs, or a choice group such as `open`, which is To do and In progress of the property `category`. A category in `picked` ticks its statuses. Several ticks in one filter mean any of them, and different filters narrow each other. The Status filter lists the statuses under their categories, and ticking a category ticks all of them. Every asset, task and user has a `status`. That of a task is one from `tasks.json`. Tasks also have `epic`, `assignee`, `requested-by`, `branch` and `pull-request`. `sort` names the property a tab starts sorted by, with `-` in front to reverse the order. What `picked`, `group` and `sort` say is also what Reset goes back to. `at` is when a record last changed, and `created` when it first showed up.
 
 | Data | What it holds |
 |---|---|

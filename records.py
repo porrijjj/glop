@@ -30,7 +30,7 @@ def status_of(id, category, name=None, wrong=False, hollow=False):
 
 # Where an asset and its steps can stand, from least to most: several steps together have the first of these that any of them has. Only a whole asset is canceled, because somebody said so.
 STATUSES = [status_of("needs changes", "in-progress", wrong=True), status_of("in review", "in-progress", hollow=True), status_of("in progress", "in-progress"), status_of("to do", "to-do"), status_of("done", "done"), status_of("canceled", "canceled")]
-INVALID = status_of("invalid", "to-do", wrong=True, hollow=True)  # a record with a problem that hides its status
+INVALID = status_of("invalid", "in-progress", wrong=True, hollow=True)  # a record with a problem that hides its status
 # The same as INLINE and glop.text in the page's widgets.js, so both find the same files in a document.
 INLINE = re.compile(r"""(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|!\[([^\]]*)\]\(([^)]+)\)|\[([^\[\]]+)\]\(([^)]+?)(?:\s+"[^"]*")?\)""")  # 5 is the path in ![what it shows](picture.png), and 7 where [words](notes.md) lead
 STARTS = re.compile(r"#{1,4} |\s*[-*] |\s*[0-9]+\. |>|```|\|")  # a line that ends the paragraph before it

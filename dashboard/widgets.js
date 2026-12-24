@@ -90,16 +90,18 @@ const choice = (key, role, checked, run, ...inside) => el('button', { key, type:
 glop.menu = (id, label, props, face, rows) => el('span', { key: id, class: 'opener' }, el('button', { 'aria-label': label, ...props, ...opens(id, 'ArrowDown', 'ArrowUp') }, face), list(id, label, rows));
 /* A row of a menu that opens a menu of its own beside it. It says what is chosen in there. */
 glop.within = (id, name, says, rows, sign) => el('span', { key: id, class: 'opener deeper' }, el('button', { role: 'menuitem', tabindex: -1, ...opens(id, 'ArrowRight') }, sign, el('span', {}, name), el('span', { class: 'chosen' }, says), glop.icon('right')), list(id, name, rows));
-/* The rows of a filter: tick any of `options`, and the menu stays open. `every` is the first, for no tick at all. `picked` holds the ids of the ticked ones, which `set` changes. A group is only a shortcut: it ticks its choices in place of what was ticked. */
-glop.ticks = ({ every, options, groups = [], picked, set }) => [
-  choice('all', 'menuitemcheckbox', !picked.length, () => set(() => []), el('span', {}, every)), line('first'),
-  groups.map(g => choice('group:' + g.id, 'menuitem', null, () => set(() => g.choices), el('span', {}, g.name))),
-  groups.length ? line('groups') : null,
-  options.map(o => choice('choice:' + o.id, 'menuitemcheckbox', picked.includes(o.id), () => set(now => now.includes(o.id) ? now.filter(id => id !== o.id) : [...now, o.id]), el('span', { class: o.tone ? 'status ' + glop.dot(o) : null }, o.name)))];
-/* What ticks come to in a few words: the name of a group, one or two names, or the first and how many more. */
-glop.ticked = ({ options, groups = [], picked }) => {
-  const on = options.filter(o => picked.includes(o.id)).map(o => o.name), group = groups.find(g => g.choices.length === picked.length && g.choices.every(c => picked.includes(c)));
-  return group ? group.name : on.length > 2 ? `${on[0]} and ${on.length - 1} more` : on.join(', ');
+/* The rows of a filter: tick any of `options`, and the menu stays open. `every` is the first, for no tick at all. `picked` holds the ids of the ticked ones, which `set` changes. Options one after the other can stand `under` the same heading, { id, name }, which ticks all of them or none. */
+glop.ticks = ({ every, options, picked, set }) => {
+  const box = (key, ids, face) => { const all = ids.every(id => picked.includes(id)); return choice(key, 'menuitemcheckbox', all, () => set(now => all ? now.filter(id => !ids.includes(id)) : [...new Set([...now, ...ids])]), face); }, inside = row => { row.classList.add('under'); return row; };
+  return [choice('all', 'menuitemcheckbox', !picked.length, () => set(() => []), el('span', {}, every)), line('first'), options.map((o, i) => {
+    const row = box('choice:' + o.id, [o.id], el('span', { class: o.tone ? 'status ' + glop.dot(o) : null }, o.name));
+    return !o.under ? row : [o.under === options[i - 1]?.under ? null : box('head:' + o.under.id, options.filter(c => c.under === o.under).map(c => c.id), el('strong', {}, o.under.name)), inside(row)];
+  })];
+};
+/* What ticks come to in a few words: one or two names, or the first and how many more. */
+glop.ticked = ({ options, picked }) => {
+  const on = options.filter(o => picked.includes(o.id)).map(o => o.name);
+  return on.length > 2 ? `${on[0]} and ${on.length - 1} more` : on.join(', ');
 };
 /* The icons for some rows, with the room of one where a row has none and another has. */
 glop.signs = all => { const own = all.map(p => glop.iconOf(p)); return own.map(i => i || (own.some(Boolean) ? el('span', { class: 'icon group-icon none' }) : null)); };
@@ -450,7 +452,7 @@ glop.typeIcon = r => { const { icon, name } = glop.typeOf(r); return !icon ? nul
 /* A card reads top to bottom by how much it matters: the icon of its type and its name, words, its middle, anything added, then the small facts. The middle is its picture and how far it is, or what a user has on their hands. What it holds comes from its collection, so it is the same wherever it stands. */
 glop.card = (ctx, r) => {
   const { name: data, collection, record, link } = glop.origin(ctx, r), inner = { ...ctx, data, collection, record };
-  const shown = collection.shows || collection.properties.map(p => p.id), stage = shown.includes('stage') && collection.properties.find(p => p.id === 'stage');
+  const shown = collection.shows || glop.tells(collection).map(p => p.id), stage = shown.includes('stage') && collection.properties.find(p => p.id === 'stage');
   const middle = record.cover ? glop.cover(record.cover, link) : record.works?.length ? working(record.works) : null, progress = glop.progress(collection, record), to = e => glop.through(e, e.currentTarget.closest('.card').querySelector('h3 a'));
   return el('article', { key: link, class: 'card' + (record.problems?.length ? ' bad' : '') },
     el('h3', glop.pressed, glop.typeIcon(record), el('a', { href: glop.linkTo(link) }, record.name, glop.marks(record))),

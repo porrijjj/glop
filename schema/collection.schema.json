@@ -20,7 +20,7 @@
           "choices": {"type": "array"},
           "names": {"description": "Its choices are names of things, such as users, and not labels, so they are shown as plain text. One can have \"about\", a line that shows when you point at it, and \"record\", the record it is the name of, as collection/record, which a click opens.", "const": true},
           "groups": {
-            "description": "Only for a choice: some of its choices that people look for together. Its filter offers each as a shortcut that ticks them.",
+            "description": "Only for a choice: some of its choices that belong together. A layout can name one in place of its choices.",
             "type": "array",
             "items": {"type": "object", "additionalProperties": false, "required": ["id", "name", "choices"], "properties": {
               "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "choices": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}}}
