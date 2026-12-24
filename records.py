@@ -349,6 +349,9 @@ def link_forks(rows):
         here[id]["detail"]["fork"]["origin"]["known"] = at in here
 
 
+AREA_HAS = ("assets", "activity", "validations", "tools")  # the collections area_collections makes. Any other is one a skill adds
+
+
 def area_collections(area, folder, found, shelf):
     """Everything one area shows. `folder` is where its own files are, and `found` is every asset.json in the project."""
     rows, logs, taken = [], [], set()

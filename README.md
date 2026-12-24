@@ -29,6 +29,7 @@ glop help tool ID          # what one tool does
 - In a Git worktree it reads and changes the project's main copy, and the main copy's own core does the work. So everyone sees one state, and a core that isn't merged never runs it. With `--project` it uses exactly the folder you name.
 - Every command first brings the dashboard in line with the files, and once more after a change. So what it says is what the dashboard shows.
 - It never writes a review and never sets the status of an asset.
+- `glop find` looks through the project's own tasks, epics and assets. For a collection a skill adds, name it: `glop find --collection SKILL.NAME`. What it lists can be shown with `glop show`, never changed.
 - Its names and sentences are all in `words.py`.
 
 ## Assets

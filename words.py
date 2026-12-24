@@ -6,7 +6,7 @@ import re
 
 NAMES = {name: name for name in (
     "find", "show", "add", "set", "move", "assign", "tool", "validation", "comment", "reply", "resolve", "reopen", "paste", "sync", "help",
-    "--all", "--area", "--asset", "--assignee", "--branch", "--by", "--description", "--epic", "--file", "--for", "--help", "--id", "--in", "--mentions",
+    "--all", "--area", "--asset", "--assignee", "--branch", "--by", "--collection", "--description", "--epic", "--file", "--for", "--help", "--id", "--in", "--mentions",
     "--on", "--project", "--pull-request", "--requested-by", "--stage", "--status", "--tag", "--type", "--use", "--watch")}
 NOBODY, NONE = "nobody", "none"  # what takes an assignee or a value away
 
@@ -17,11 +17,13 @@ Without words it lists everything, what is not done first, then the newest.
 
   --PROPERTY VALUE      Only those with this value, as in Filter on the dashboard, such as {--assignee} theo
                         or {--type} epic. Repeat it and any of the values will do
+  {--collection} NAME     Look in one that a skill adds instead, such as recipes.spices. A wrong NAME lists them all
   {--all}                 All of them, not only the first {most}"""),
     "show": ("NAME", "Show all you need to start on one", "{show} pier-lanterns", """
 A task shows its newest comment, and an epic the work that is not done. An asset shows where each step stands,
 its open comments, and the tools and validations for what can be done now.
 An asset is shown as it is in the project's main copy, so work that is only in a worktree is not there yet.
+What {find} {--collection} lists goes by the ID it has there. It can only be shown, never changed.
 
   {--all}                 Every comment, every file and all work under an epic"""),
     "add": ("TYPE NAME", "Add a task, epic or asset", """{add} task "Hang lanterns at the market" {--requested-by} Theo {--epic} dress-the-harbor
@@ -143,6 +145,7 @@ Every change goes to the project's main copy, also from a worktree, and syncs th
 SAY = {
     # Lists
     "row": "{id}: {name} ({facts})",
+    "row-plain": "{id}: {name}",
     "more": "{n} more ({--all})",
     "nothing": "Nothing found.",
     # What `show` says
@@ -230,6 +233,9 @@ SAY = {
     "unknown": "Nothing is called {name}.",
     "nearest": "Nothing is called {name}. Nearest: {ids}",
     "several": "{name} fits {n}:",
+    "no-collection": "No skill adds a collection {name}. Use {names}.",
+    "no-collections": "No skill on this dashboard adds a collection.",
+    "only-shown": "{name} comes from a skill, so glop can only show it.",
     "asset-status": "{name} is an asset, so its status follows from its files and reviews.",
     "asset-only-tasks": "{name} is an asset, and {command} is only for tasks and epics.",
     "task-only-assets": "{name} is not an asset, and {command} is only for comments on an asset's files.",
@@ -237,6 +243,7 @@ SAY = {
     "no-status": "{status} is not a status. Use {names}.",
     "no-user": "{name} is not on the team. Use {names}.",
     "no-property": "There is no property {name}. Use {names}.",
+    "no-properties": "These have no property to choose by.",
     "no-choice": "{value} is not a value of {name}. Use {names}.",
     "wrong-kind": "{value} is not a {kind}, which {name} needs.",
     "nothing-to-set": "Say what to change. See glop {help} {set}.",

@@ -25,7 +25,6 @@ from tasks import confirm_shared, save_task
 from words import COMMANDS, NAMES, NOBODY, NONE, count, help_for, say
 
 MOST = 20  # rows in a list
-IDLE = ("done", "waiting")  # a step with nothing to do on it now
 MANY = 120  # words, from which a shorter text is easier to start from
 HELP = ("-h", NAMES["--help"])
 TYPED = {typed: name for name, typed in NAMES.items()}
@@ -116,11 +115,16 @@ def skills(project):
     return out
 
 
-def nearest(text, wanted):
-    """What to say about a name nothing has. `wanted` maps each ID to the names it goes by."""
-    alike = {id: max(SequenceMatcher(None, plain(text), n).ratio() for c in called for n in (plain(c), *plain(c).split())) for id, called in wanted.items()}
+def nearest(text, wanted, part=None):
+    """What to say about a name nothing has. `wanted` maps each ID to the names it goes by, and `part` is what to compare with those when it is not all of the text."""
+    alike = {id: max(SequenceMatcher(None, plain(part or text), n).ratio() for c in called for n in (plain(c), *plain(c).split())) for id, called in wanted.items()}
     near = sorted((id for id in alike if alike[id] > .6), key=alike.get, reverse=True)[:3]
     return Invalid(say("nearest", name=text, ids=", ".join(near)) if near else say("unknown", name=text))
+
+
+def newest(rows):
+    """What is not done first, then what changed last."""
+    return sorted(rows, key=lambda i: (not finished(i.record), i.record.get("at", "")), reverse=True)
 
 
 class Board:
@@ -143,9 +147,26 @@ class Board:
         for area in self.areas:
             c = self.feeds[area]["collections"]["assets"]
             rows += [Item(f"{area}.assets/{r['id']}", f"{area}.{r['id']}", area, r, c) for r in c["records"]]
-        rows.sort(key=lambda i: (not finished(i.record), i.record.get("at", "")), reverse=True)
-        self.items = {i.link: i for i in rows}
+        self.items = {i.link: i for i in newest(rows)}
+        # What skills add with data.py. A record there goes by its address on the dashboard, since any name can also be that of a task.
+        self.added = {f"{id}.{name}": newest(Item(f"{id}.{name}/{r['id']}", f"{id}.{name}/{r['id']}", None, r, c) for r in c["records"])
+                      for id, f in self.feeds.items() if id != "project" for name, c in f["collections"].items() if not (f["area"] and name in records.AREA_HAS)}
         self.skills = skills(self.project)
+
+    def collection(self, text):
+        """The records of a collection a skill adds."""
+        if text not in self.added:
+            raise Invalid(say("no-collection", name=text, names=names(self.added)) if self.added else say("no-collections"))
+        return self.added[text]
+
+    def one_added(self, text):
+        """The record of such a collection that has this address, or None when it is not an address there."""
+        rows = self.added.get(text.partition("/")[0]) if "/" in text else None
+        if rows is None:
+            return None
+        if found := next((i for i in rows if i.id == text), None):
+            return found
+        raise nearest(text, {i.id: [i.record["id"], i.record["name"]] for i in rows}, text.partition("/")[2])
 
     def save(self, item, change):
         """Change the file of an epic or task."""
@@ -154,6 +175,8 @@ class Board:
 
     def lookup(self, text, *types):
         """The one record with this name or ID, or the only one of these types it is enough for."""
+        if self.one_added(text):
+            raise Invalid(say("only-shown", name=text))
         rows = [i for i in self.items.values() if not types or i.record.get("type") in types]
         exact = [i for i in rows if text == i.id] or [i for i in rows if same(text, i.record["id"], i.record["name"])]
         found = exact or [i for i in rows if plain(text) and all(w in plain(f"{i.id} {i.record['name']}") for w in plain(text).split())]
@@ -192,8 +215,13 @@ class Board:
         return [c["name"] for v in (value if isinstance(value, list) else [value]) for c in p.get("choices", []) if c["id"] == v]
 
     def row(self, item):
-        kind = [TYPES[item.record["type"]]["name"]] if "type" in item.record else []
-        return say("row", id=item.id, name=item.record["name"], facts=", ".join([*kind, item.record["status"]["name"], *self.chosen(item, "assignee")]))
+        facts = ", ".join(self.stands(item))
+        return say("row" if facts else "row-plain", id=item.id, name=item.record["name"], facts=facts)
+
+    def stands(self, item):
+        """What a record is, where it stands and who works on it, as far as it has any of those. A type of a skill's own has no name."""
+        r = item.record
+        return [*([TYPES[r["type"]]["name"]] if r.get("type") in TYPES else []), *([r["status"]["name"]] if "status" in r else []), *self.chosen(item, "assignee")]
 
     def rows(self, items, all=False):
         items = list(items)
@@ -210,7 +238,8 @@ def narrow(board, rows, options):
     for typed, wanted in options.items():
         about = [areas] if typed == "area" else [p for c in kinds for p in c["properties"] if p["kind"] == "choice" and same(typed, p["id"], p["name"])]
         if not about and rows:
-            raise Invalid(say("no-property", name=typed, names=names(dict.fromkeys(p["id"] for c in kinds for p in c["properties"] if p["kind"] == "choice"))))
+            ids = names(dict.fromkeys(p["id"] for c in kinds for p in c["properties"] if p["kind"] == "choice"))
+            raise Invalid(say("no-property", name=typed, names=ids) if ids else say("no-properties"))
         picked = {c["id"] for text in wanted for p in about for c in p["choices"] if same(text, c["id"], c["name"])}
         picked |= {c for text in wanted for p in about for g in p.get("groups", []) if same(text, g["id"], g["name"]) for c in g["choices"]}
         if not picked and rows:
@@ -225,13 +254,19 @@ def values(item, property):
 
 
 def look_for(board, words, options):
-    all, rows = options.pop("all", False), narrow(board, list(board.items.values()), options)
+    all, rows = options.pop("all", False), board.collection(options.pop("collection")) if "collection" in options else list(board.items.values())
+    rows = narrow(board, rows, options)
 
     def said(i):
         """The same words the search on the dashboard looks in, and the ID."""
         own = [v for p in i.collection["properties"] if not p["kind"].startswith("date") for v in (board.chosen(i, p["id"]) if p["kind"] == "choice" else values(i, p["id"]))]
-        return " ".join(map(str, [i.id, i.record["name"], i.record.get("about", ""), i.record["status"]["name"], *own])).casefold()
+        return " ".join(map(str, [i.id, i.record["name"], i.record.get("about", ""), i.record.get("status", {}).get("name", ""), *own])).casefold()
     return board.rows([i for i in rows if all_in(" ".join(words), said(i))], all) or [say("nothing")]
+
+
+def idle(step):
+    """Whether there is nothing to do on a step now."""
+    return finished(step) or step["status"] == "waiting"
 
 
 def all_in(words, text):
@@ -245,17 +280,18 @@ def day(text):
 
 
 def show(board, words, options):
-    item, all = board.lookup(words[0]), "all" in options
+    added, all = board.one_added(words[0]), "all" in options
+    item = added or board.lookup(words[0])
     r, own = item.record, item.record["properties"]
-    first = ", ".join([*([TYPES[r["type"]]["name"]] if "type" in r else []), r["status"]["name"], *board.chosen(item, "assignee")]) + "."
+    first = [", ".join(stands) + "."] if (stands := board.stands(item)) else []
     if "requested-by" in own:
-        first += " " + say("requested", who=own["requested-by"])
+        first.append(say("requested", who=own["requested-by"]))
     if r.get("type") != "epic" and (above := board.chosen(item, "epic")):
-        first += " " + say("epic", names=", ".join(above))
+        first.append(say("epic", names=", ".join(above)))
     facts = " ".join([*([", ".join(found) + "."] if (found := list(own_facts(board, item))) else []), *([say("branch", branch=own["branch"])] if "branch" in own else []),
                       *([say("pull-request", link=own["pull-request"]["link"])] if "pull-request" in own else [])])
-    head = [r["name"], first, *([facts] if facts else []), *(say("problem", text=p) for p in r["problems"])]
-    parts = [head, [r["about"]] if "about" in r else [], *(show_asset if item.area else show_task)(board, item, all)]
+    head = [r["name"], *([" ".join(first)] if first else []), *([facts] if facts else []), *(say("problem", text=p) for p in r.get("problems", []))]
+    parts = [head, [r["about"]] if "about" in r else [], *(show_added if added else show_asset if item.area else show_task)(board, item, all)]
     return "\n\n".join("\n".join(p) for p in parts if p).split("\n")
 
 
@@ -269,7 +305,7 @@ def own_facts(board, item):
         if p["kind"] == "choice":
             yield from board.chosen(item, p["id"])
         else:
-            yield say("value", name=p["name"], value=day(value) if p["kind"].startswith("date") else f"{value:.0%}" if p["kind"] == "share" else value)
+            yield say("value", name=p["name"], value=day(value) if p["kind"].startswith("date") else f"{value:.0%}" if p["kind"] == "share" else value["link"] if p["kind"] == "link" else value)
 
 
 def tail(*counts, all):
@@ -281,6 +317,17 @@ def tail(*counts, all):
 def files_in(folder, rows):
     paths = list(dict.fromkeys(f if isinstance(f, str) else f.get("path") or f["link"] for f in rows))
     return [say("files-in", folder=Path(folder).as_posix()), *paths] if paths else []
+
+
+def show_added(board, item, all):
+    """The files of a record a skill adds. The first folder of a file's place says whose it is."""
+    homes = {id: row["folder"] for id, row in dashboard.sources(board.project / "dashboard")["extensions"].items()} | {"project": board.project}
+    held = {}
+    for f in item.record.get("files", []):
+        home, _, path = f["place"].partition("/")
+        held.setdefault(homes[home], []).append({"link": f["link"]} if "link" in f else {"path": path})
+    yield tail(("files", sum(map(len, held.values()))), all=all)
+    yield from (files_in(home, rows) for home, rows in held.items() if all)
 
 
 def show_task(board, item, all):
@@ -317,7 +364,7 @@ def show_asset(board, item, all):
     whole = {key(s): s for s in with_missing(area, asset)["steps"]} if area else {}
     lines = []
     for s in steps:
-        if s["status"] in IDLE:
+        if idle(s):
             continue
         lines.append(say("step", step=called[s["id"]], status=s["status"].capitalize()))
         if s["status"] == "needs changes":
@@ -330,8 +377,8 @@ def show_asset(board, item, all):
             lines += [line for n in notes(area, asset, whole[s["id"]], s) for line in inside(n[0].upper() + n[1:])]
         if "note" in s:
             lines += inside(say("note", text=s["note"]))
-    for what, those in (("waiting", "waiting"), ("finished", "done")):
-        if found := [called[s["id"]] for s in steps if s["status"] == those]:
+    for what, those in (("waiting", [s for s in steps if idle(s) and not finished(s)]), ("finished", [s for s in steps if finished(s)])):
+        if found := [called[s["id"]] for s in those]:
             lines.append(say(what, steps="; ".join(found)))
     yield lines
     if area and (now := Now(board, item)).steps:
@@ -373,7 +420,7 @@ class Now:
         if stage:
             stage = pick(own, stage, "no-stage", name=item.record["name"], stage=stage)
         self.stand = {s["id"]: s for s in item.record["detail"]["steps"]}
-        self.steps = [s for s in with_missing(self.area, asset)["steps"] if (s["stage"] == stage if stage else self.stand[key(s)]["status"] not in IDLE)]
+        self.steps = [s for s in with_missing(self.area, asset)["steps"] if (s["stage"] == stage if stage else not idle(self.stand[key(s)]))]
         if stage and not self.steps:  # an optional one that has not begun
             self.steps = [{"stage": stage}]
         self.stages = ", ".join(s["name"] for s in own if s["id"] in [x["stage"] for x in self.steps])
@@ -732,7 +779,7 @@ def sync(board, words, options):
 
 
 RUN = {
-    "find": Command(look_for, flags=("all",), any=True),
+    "find": Command(look_for, once=("collection",), flags=("all",), any=True),
     "show": Command(show, flags=("all",)),
     "add": Command(add, once=("requested-by", "description", "epic", "assignee", "status", "branch", "pull-request", "id", "type", "in", "area"), many=("mentions", "asset", "tag"), any=True),
     "set": Command(set_, once=("description", "branch", "pull-request"), any=True),
