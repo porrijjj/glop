@@ -4,7 +4,8 @@ import type { Around } from './around.ts';
 import { commentLines } from './comment.ts';
 import { listLines } from './find.ts';
 import { rowLine } from './row.ts';
-import { assetBlocks, commandFor } from './steps.ts';
+import { commandFor } from './cut.ts';
+import { assetBlocks } from './steps.ts';
 import { count, inside, Words } from './words.ts';
 
 type Shown = Given<(typeof calls.show)['gives']>;
@@ -66,7 +67,7 @@ export async function showText(
   around: Around,
   { fresh: isFresh = false }: { readonly fresh?: boolean | undefined },
 ): Promise<string[]> {
-  const { row, about, path, sections, problems, files = [], asset, step, names } = shown;
+  const { row, about, path, sections, problems, files = [], asset, step, handIns, names } = shown;
   const words = new Words(around.project, names);
   const { problems: _, ...own } = row;
   const one = asset?.steps.find(({ id }) => id === step);
@@ -80,11 +81,11 @@ export async function showText(
     [rowLine(own, words), ...facts(shown, words), ...(path === undefined ? [] : [`Saved in: ${path}`])],
     problems.map((problem) => `Problem: ${problem}`),
     about?.split('\n') ?? [],
-    ...(asset ? assetBlocks({ id: row.id, asset, words, isFresh }, step) : []),
+    ...(asset ? assetBlocks({ id: row.id, asset, words, isFresh, handIns }, step) : []),
     listed.length > 0 ? ['Files', ...listed] : [],
     ...lists,
     hasComments(shown, around) && !isFresh ? await openComments(row.id, around, step) : [],
-    isFresh ? afterLooking(one ? commandFor({ id: row.id, isFresh: false }, one) : `glop show ${row.id}`) : [],
+    isFresh ? afterLooking(one ? commandFor(row, one) : `glop show ${row.id}`) : [],
   ];
   // With an empty line between two of them
   const texts = blocks.filter((block) => block.length > 0).map((block) => block.join('\n'));

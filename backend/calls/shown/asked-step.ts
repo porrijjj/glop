@@ -7,9 +7,8 @@ import { titleOf } from '#backend/calls/changes/asset-here.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import type { AssetHere } from './saved.ts';
-import type { Asset } from './stages.ts';
 
-interface Called {
+export interface Called {
   readonly stage?: string | undefined;
   readonly part?: string | undefined;
 }
@@ -35,11 +34,4 @@ export function stepAsked(
   const those = [...steps.values()].filter(({ step }) => step.part === part).map(({ step }) => titleOf(own, step));
   const why = id === undefined ? 'Say the stage too' : `${name} has nothing planned there`;
   throw new Refused(`${why}. Use ${those.join('; ')}`);
-}
-
-/** Leaves out every other step, but for those it waits for and those whose approvals matter to it. */
-export function onlyStep(asset: Asset, id: string): Asset {
-  const { before = [], waiting = [] } = asset.steps.find((step) => step.id === id) ?? {};
-  const kept = new Set([id, ...before, ...waiting]);
-  return { ...asset, steps: asset.steps.filter((step) => kept.has(step.id)) };
 }

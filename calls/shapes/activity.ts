@@ -127,6 +127,8 @@ export const event = z.object({
   /** Markdown. */
   text: z.string().exactOptional(),
   files: z.array(file).exactOptional(),
+  /** The files somebody made for a step of an asset with this, as they were called then. */
+  made: z.object({ step: stepId, files: z.array(path) }).exactOptional(),
   /** What the reviewer saw. */
   results: z.array(result).exactOptional(),
   /** In the activity of one record a comment is one event with its replies. Anywhere else every reply is one too. */

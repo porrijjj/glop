@@ -26,6 +26,27 @@ export function earlierReviews(area: Area, saved: SavedAsset): readonly EarlierR
   return history.earlierReviews(today);
 }
 
+/** What was handed in for a step before the files it has now. */
+export interface EarlierHandIn {
+  readonly handIn: NonNullable<EarlierReview['handIn']>;
+  /** The last one it had. None when another branch had already gone on. */
+  readonly revision: string | undefined;
+}
+
+/** The newest first. The same files with other names are no other hand-in. */
+export function earlierHandIns(area: Area, saved: SavedAsset, key: string): EarlierHandIn[] {
+  const history = new History();
+  const revisions = new Map<string, string | undefined>();
+  const now = () => history.judged(key)?.names.hand_in ?? '';
+  const own = saved.events.filter((event) => event.what === 'handed in' && event.step === key).map(({ id }) => id);
+  for (const event of saved.events) {
+    if (own.includes(event.id)) revisions.set(now(), currentAsset(area, saved, history).today?.revisions.get(key));
+    history.add(event);
+  }
+  const others = new Set(own.toReversed().flatMap((id) => history.handIn(id) ?? []));
+  return [...others].filter(({ id }) => id !== now()).map((handIn) => ({ handIn, revision: revisions.get(handIn.id) }));
+}
+
 /** What two branches did to a step without knowing of each other. */
 export const branchProblems = ({ steps }: Asset, history: History): string[] =>
   steps.flatMap((step) => history.problems(keyOf(step)));

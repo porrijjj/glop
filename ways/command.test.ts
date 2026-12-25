@@ -93,11 +93,17 @@ test('whoever makes or reviews a step sees the files before it and what was said
   expect((await run(...step, 'base')).text).toMatch(/\n {2}Files\n {4}art\/lantern-0\/base\.txt\n[^]*Sweet[^]*Good\./u);
   const { text: fresh } = await run(...step, 'lid', '--fresh');
   expect(fresh).toContain('art/lantern-0/base.txt');
-  expect(fresh).not.toMatch(/Sweet|Good|Glaze/u);
-  expect((await run(...step, 'base', '--fresh')).text).not.toContain('Needs'); // its result is there, so nobody has to add it
+  expect(fresh).not.toMatch(/Sweet|Good|Glaze|Needs/u);
   expect((await run('hand-in', cake, 'lantern-0/base.txt')).text).toMatch(/\nbake waits for .*lid, bake/u);
   writeFileSync(join(root, 'art/lantern-0/base.txt'), 'Glazed');
   expect((await run(...step, 'base')).text).toContain('  Needs ');
+  await run('hand-in', ...base, 'lantern-0/base.txt');
+  const earlier =
+    /Earlier hand-ins\n {4}Revision \w{8} by Ann, .*\n {6}Files\n {8}art\/lantern-0\/base\.txt, which has changed since\n/u;
+  expect((await run(...step, 'base')).text).toMatch(new RegExp(`${earlier.source}[^]*Good`, 'u'));
+  const { text: again } = await run(...step, 'base', '--fresh');
+  expect(again).toMatch(earlier);
+  expect(again).not.toMatch(/Sweet|Good|Glaze|Needs/u);
 });
 
 test('what a choice is for is there before any record has it', async () => {
