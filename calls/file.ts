@@ -5,6 +5,7 @@ import { file as shown } from './shapes/files.ts';
 import { path, recordId, stepId } from './shapes/ids.ts';
 import { names } from './shapes/records.ts';
 
+/** Answers only for a file that a record or its history lists. Any other isn't there, also when it lies in the project. */
 export const file = call({
   kind: 'ask',
   help: 'Show what is known about a file',

@@ -1,6 +1,6 @@
 /** How one thing that glop can do is defined, and what many of them share. */
 import { z } from 'zod';
-import { projectId } from './shapes/ids.ts';
+import { projectId, propertyId, words } from './shapes/ids.ts';
 
 export type Kind = 'ask' | 'change' | 'watch';
 
@@ -23,10 +23,12 @@ export const version = z.string();
 /** Nearly every call is about one project. */
 export const inProject = { project: projectId.describe('The project') };
 
-export const record = z.string().describe('The record: its ID, its name, or enough of either to match only one');
+export const record = words.describe('The record: its ID, its name, or enough of either to match only one');
 
 /** Every change says who makes it. */
 export const signed = {
-  by: z.string().optional().describe('Who does this: a user, or the name of anyone who is not on the team'),
-  info: z.record(z.string(), z.string()).optional().describe('What else is known about that, such as the app'),
+  by: words
+    .optional()
+    .describe('Who does this: a user by their ID or name, or the name of anyone who is not on the team'),
+  info: z.record(propertyId, words).optional().describe('What else is known about that, such as the app'),
 };

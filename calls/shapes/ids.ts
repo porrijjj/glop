@@ -25,19 +25,40 @@ export const propertyId = z.string().brand<'Property'>();
  * Any other is a name itself, such as that of a branch. An empty one stands for having no value.
  */
 export const choiceId = closed<'Choice'>();
-export const stepId = z.string().brand<'Step'>();
+/** STAGE, or PART.STAGE. */
+export const stepId = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u, 'use STAGE or PART.STAGE')
+  .brand<'Step'>();
 /** The workflow progress of a step. Never the status of a record. */
 export const workflowId = closed<'Workflow progress'>();
 export const validationId = z.string().brand<'Validation'>();
+export const toolId = z.string().brand<'Tool'>();
 export const fileTypeId = z.string().brand<'File type'>();
-export const commentId = z.string().brand<'Comment'>();
+export const commentId = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]*$/u, 'use small letters, digits and hyphens')
+  .brand<'Comment'>();
 
-/** From the project's folder, with `/`. Of something on another website it is the address. */
-export const path = z.string().brand<'Path'>();
+const ADDRESS = /https?:\/\/[^\s/?#\\@:]+(?::\d+)?(?:[/?#][^\s\\]*)?/u;
+const INSIDE = /(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:]+/u;
+/** From the project's folder, with `/`, and never out of it. Of something on another website it is the address. */
+export const path = z
+  .string()
+  .regex(
+    new RegExp(`^(?:${ADDRESS.source}|${INSIDE.source})$`, 'u'),
+    'use a path inside the project, with /, or the address of a website',
+  )
+  .brand<'Path'>();
 /** Where the page gets something, from the same server. */
 export const url = z.string().brand<'Address'>();
 /** The fingerprint of what is in a file. */
-export const mark = z.string().brand<'Fingerprint'>();
+export const mark = z
+  .string()
+  .regex(/^[0-9a-f]{64}$/u, 'this is no fingerprint')
+  .brand<'Fingerprint'>();
+/** What somebody writes. Nothing but spaces is a mistake, never a way to leave it out. */
+export const words = z.string().regex(/\S/u, 'this is empty, so write something or leave it out');
 /** A moment, in the form of ISO 8601 and in UTC. */
 export const moment = z.string();
 /** From 0 to 1. */

@@ -1,32 +1,60 @@
 /** What happened to a record, and what people and agents said about it. */
 import { z } from 'zod';
 import { file } from './files.ts';
-import { choiceId, commentId, mark, moment, path, workflowId, recordId, share, stepId, validationId } from './ids.ts';
+import {
+  choiceId,
+  commentId,
+  mark,
+  moment,
+  path,
+  propertyId,
+  recordId,
+  share,
+  stepId,
+  validationId,
+  words,
+  workflowId,
+} from './ids.ts';
 
-export const who = z.object({
-  /** A user, or the plain name of anyone who isn't on the team. */
-  by: z.string(),
+const known = {
   /** What else is known, by the ID of a property. */
-  info: z.record(z.string(), z.string()),
+  info: z.record(propertyId, z.string()),
   /** Ready to show, such as how somebody sent it. */
   note: z.string().exactOptional(),
-});
+};
+/** Somebody on the team, or the plain name of anyone else. */
+export const who = z.union([
+  z.strictObject({ user: recordId, ...known }),
+  z.strictObject({ name: z.string(), ...known }),
+]);
 
+const seconds = z.number().min(0);
 const point = z.tuple([z.number(), z.number(), z.number()]);
 /** Where a comment points inside a file. */
-const spot = z.object({
-  time: z.number().exactOptional(),
-  until: z.number().exactOptional(),
-  /** Left, top, width and height, each as a share of the picture. */
-  box: z.tuple([share, share, share, share]).exactOptional(),
-  position: point.exactOptional(),
-  object: z.string().exactOptional(),
-  clip: z.string().exactOptional(),
-  camera: z.object({ position: point, target: point }).exactOptional(),
-});
+export const spot = z
+  .strictObject({
+    time: seconds.exactOptional(),
+    until: seconds.exactOptional(),
+    /** Left, top, width and height, each as a share of the picture. */
+    box: z.tuple([share, share, share, share]).exactOptional(),
+    position: point.exactOptional(),
+    object: words.exactOptional(),
+    clip: words.exactOptional(),
+    /** From where somebody saw it. */
+    camera: z.strictObject({ position: point, target: point }).exactOptional(),
+  })
+  .refine((one) => (one.time ?? one.box ?? one.position) !== undefined, {
+    error: 'this points nowhere, so give a time, a box or a position, or leave it out',
+  })
+  .refine((one) => one.time !== undefined || (one.until ?? one.clip) === undefined, {
+    error: 'until and clip need a time',
+  })
+  .refine((one) => one.position !== undefined || (one.object ?? one.camera) === undefined, {
+    error: 'object and camera need a position',
+  });
 
 /** The file of an asset a comment is about, as it was then. */
-export const about = z.object({ step: stepId, path, mark, spot: spot.exactOptional() });
+const about = z.object({ step: stepId, path, mark, spot: spot.exactOptional() });
 
 const reply = z.object({
   id: commentId,
@@ -66,6 +94,7 @@ export const result = z.object({
 export const review = z.object({
   verdict: z.enum(['approved', 'needs changes']),
   finding: z.string(),
+  /** Whoever reviewed it. */
   who,
   at: moment,
   evidence: z.array(file),
