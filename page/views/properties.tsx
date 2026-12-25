@@ -8,8 +8,8 @@ import { Value } from '#page/pieces/value.tsx';
 import { valueOf, type Shown } from './facts.tsx';
 import { namedIn, signOf } from './named.ts';
 
-/** The status stands beside Activity, and its category says nothing more. */
-const ELSEWHERE = new Set(['name', 'status', 'status-category']);
+/** The status stands beside Activity, and its category says nothing more. An area only tells apart the records of several. */
+const ELSEWHERE = new Set(['name', 'status', 'status-category', 'area']);
 
 interface Props {
   shown: Shown;

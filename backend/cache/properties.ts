@@ -119,8 +119,10 @@ function joined(one: Property, second: Property): Property {
 }
 
 /** Its name, what a record is and where it stands come first, then its area. Its dates come last. */
-const PLACES: Readonly<Record<string, number>> = { name: 0, type: 0, status: 1, area: 2, at: 4, created: 4 };
+const PLACES: Readonly<Record<string, number>> = { name: 0, type: 0, status: 1, area: 2, at: 5, created: 5 };
+const COUNTED: ReadonlySet<string> = new Set(['progress', 'open-work', 'comments']);
 const placeOf = ({ id }: Property) => PLACES[id] ?? 3;
+const inOrder = (all: readonly Property[]) => all.toSorted((a, b) => placeOf(a) - placeOf(b));
 
 /** Several lists of properties as one. */
 export function together(lists: readonly (readonly Property[])[]): Property[] {
@@ -129,17 +131,16 @@ export function together(lists: readonly (readonly Property[])[]): Property[] {
     const known = all.get(property.id);
     all.set(property.id, known ? joined(known, property) : property);
   }
-  return [...all.values()].toSorted((a, b) => placeOf(a) - placeOf(b));
+  return inOrder([...all.values()]);
 }
 
-const ENDS: Readonly<Record<string, number>> = { progress: 1, 'open-work': 1, comments: 1, at: 2, created: 2 };
-const endOf = ({ id }: Property) => ENDS[id] ?? 0;
-
-/** What glop counts comes after everything else, whichever list had it first, and then the dates. */
-export const countedLast = (all: readonly Property[]) => all.toSorted((a, b) => endOf(a) - endOf(b));
+/** What glop counts comes after everything else, whichever list had it first, and only the dates after that. */
+export const countedLast = (all: readonly Property[]) => {
+  const place = (property: Property) => (COUNTED.has(property.id) ? 4 : placeOf(property));
+  return all.toSorted((a, b) => place(a) - place(b));
+};
 
 const FIRST = ['type', 'status', 'status-category', 'epic'];
-const LAST = ['at', 'created'];
 
 type Calculated = (typeof definitions.calculated)[number];
 
@@ -165,10 +166,8 @@ function calculated(property: Calculated): Property {
 export function withCalculated(own: readonly Property[], types: readonly string[]): Property[] {
   const isFor = (property: Calculated) => !property.for || types.some((type) => type in (property.for ?? {}));
   const all = [...own, ...definitions.calculated.filter(isFor).map(calculated)];
-  const isNamed = (ids: readonly string[]) => (property: Property) => ids.includes(property.id);
   return [
-    ...FIRST.flatMap((id) => all.filter(isNamed([id]))),
-    ...all.filter((property) => !isNamed([...FIRST, ...LAST])(property)),
-    ...all.filter(isNamed(LAST)),
+    ...FIRST.flatMap((id) => all.filter((property) => property.id === id)),
+    ...inOrder(all.filter(({ id }) => !FIRST.includes(id))),
   ];
 }
