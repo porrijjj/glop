@@ -50,7 +50,7 @@ export function fill<Of>(root: string, work: (all: Change) => Of): Of {
   return result;
 }
 
-export const put = (root: string, place: string, text: string): void => {
+export const put = (root: string, place: string, text: string | Buffer): void => {
   mkdirSync(dirname(join(root, place)), { recursive: true });
   writeFileSync(join(root, place), text);
 };

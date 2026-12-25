@@ -5,8 +5,10 @@ import type { File } from '#calls/shapes/files.ts';
 import { Absent } from '#page/pieces/absent.tsx';
 import { useFailed, type Again } from '#page/pieces/again.ts';
 import { Coming } from '#page/pieces/coming.tsx';
+import { DrawnBy } from '#page/viewer/drawn-by.tsx';
 import type { Pane } from '#page/pieces/file-type.ts';
 import type { IconName } from '#page/pieces/icons.ts';
+import type { Look } from './types.ts';
 
 const Place = ({ children }: { children: ReactNode }) => (
   <div className="relative size-full overflow-hidden bg-sunk">{children}</div>
@@ -37,13 +39,12 @@ interface Props {
   file: File;
   /** That of its type. */
   icon: IconName;
-  /** The class of what lies behind its small picture. */
-  behind: string | undefined;
+  look: Pick<Look, 'behind' | 'by'>;
   tried: Again;
   learn: (measured: Pane['measured']) => void;
 }
 
-export function FilePane({ pane: { shows, state, measured }, file, icon, behind, tried, learn }: Props) {
+export function FilePane({ pane: { shows, state, measured }, file, icon, look: { behind, by }, tried, learn }: Props) {
   const { width, height, seconds } = measured ?? {};
   useEffect(
     () =>
@@ -57,20 +58,22 @@ export function FilePane({ pane: { shows, state, measured }, file, icon, behind,
   useFailed(state === 'damaged', tried.fail);
   return (
     <Place>
-      {shows}
-      {tried.isDamaged ? (
-        <div className="absolute inset-0">
-          <Absent {...sayBroken(file)} />
-        </div>
-      ) : (
-        <Coming
-          file={file}
-          icon={icon}
-          behind={behind}
-          loading={state !== 'there'}
-          share={typeof state === 'object' ? state.loaded : undefined}
-        />
-      )}
+      <DrawnBy extension={by}>
+        {shows}
+        {tried.isDamaged ? (
+          <div className="absolute inset-0">
+            <Absent {...sayBroken(file)} />
+          </div>
+        ) : (
+          <Coming
+            file={file}
+            icon={icon}
+            behind={behind}
+            loading={state !== 'there'}
+            share={typeof state === 'object' ? state.loaded : undefined}
+          />
+        )}
+      </DrawnBy>
     </Place>
   );
 }

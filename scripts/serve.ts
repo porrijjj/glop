@@ -6,15 +6,20 @@
  */
 import { resolve } from 'node:path';
 import { createServer, type ViteDevServer } from 'vite';
+import { finding } from '#backend/extensions/file-types.ts';
 import { keepServing } from '#ways/keep-serving.ts';
 import { home } from './home.ts';
-import { finds } from './installed.ts';
+import { own } from './own.ts';
 
 let vite: ViteDevServer | undefined;
 const glop = await keepServing({
   home,
-  finds: await finds(),
-  page: { send: (request, response) => vite?.middlewares(request, response), hasSockets: true },
+  finds: finding(home, own),
+  page: {
+    send: (request, response) => vite?.middlewares(request, response),
+    hasSockets: true,
+    draws: (extension) => own.some(({ id }) => id === extension),
+  },
   rest: Infinity,
 });
 if (glop) {

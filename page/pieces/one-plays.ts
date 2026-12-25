@@ -10,3 +10,14 @@ export function playAlone(stop: () => void) {
 export function forgetPlaying(stop: () => void) {
   if (halt === stop) halt = undefined;
 }
+
+/** The same for a player with buttons of its own. Gives back how to end that. */
+export function playsAlone(player: HTMLMediaElement): () => void {
+  const stop = () => player.pause();
+  const start = () => playAlone(stop);
+  player.addEventListener('play', start);
+  return () => {
+    player.removeEventListener('play', start);
+    forgetPlaying(stop);
+  };
+}

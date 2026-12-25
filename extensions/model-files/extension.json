@@ -1,0 +1,28 @@
+{
+  "id": "model-files",
+  "name": "3D model files",
+  "version": "0.0.0",
+  "about": "Shows 3D models, as glTF in one file with everything inside.",
+  "needs": [
+    {
+      "id": "glop",
+      "version": "0.0.0"
+    }
+  ],
+  "file_types": [
+    {
+      "id": "model",
+      "name": "3D model",
+      "icon": "shapes",
+      "endings": {
+        ".glb": {
+          "media_type": "model/gltf-binary"
+        }
+      },
+      "cover": true,
+      "backend": "backend.ts",
+      "page": "page/model.tsx",
+      "style": "page/style.css"
+    }
+  ]
+}

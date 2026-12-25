@@ -2,7 +2,8 @@
 import { closeSync, fstatSync, openSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { contentOf } from './content.ts';
-import { type FileType, measure, typeOf } from './file-type.ts';
+import { type FileType, typeOf } from './file-type.ts';
+import { measureWith } from './type-code.ts';
 
 /** Such a path is written like an address, but one can have a percent sign that stands for itself. */
 function plain(name: string): string {
@@ -17,11 +18,11 @@ function plain(name: string): string {
 export const placeBeside = (file: string, name: string): string => posix.join(posix.dirname(file), plain(name));
 
 function namedIn(types: readonly FileType[], root: string, place: string): readonly string[] {
-  const type = typeOf(types, place);
-  if (!type) return [];
+  const code = typeOf(types, place)?.code();
+  if (code === undefined || typeof code === 'string') return [];
   const file = openSync(join(root, place), 'r');
   try {
-    return measure(type, contentOf(file, fstatSync(file).size))?.names ?? [];
+    return measureWith(code, contentOf(file, fstatSync(file).size))?.names ?? [];
   } catch (error) {
     console.error(place, error); // nobody is kept from handing in by a type that stumbles
     return [];

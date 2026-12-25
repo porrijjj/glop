@@ -92,7 +92,15 @@ export const project = call({
     /** How far a step can be. */
     workflow: z.array(z.object({ id: workflowId, name: z.string(), tone, weak: z.boolean().exactOptional() })),
     /** What files can be. One that none of them knows is any other file. */
-    fileTypes: z.array(z.object({ id: fileTypeId, name: z.string(), icon: iconName })),
+    fileTypes: z.array(
+      z.object({
+        id: fileTypeId,
+        name: z.string(),
+        icon: iconName,
+        /** What draws one: the ID of the extension that brings it, and the addresses of its code and its style. Left out when the page can't show it. */
+        drawn: z.object({ by: z.string(), code: z.string(), style: z.string().exactOptional() }).exactOptional(),
+      }),
+    ),
     /** What somebody should correct, one sentence each. */
     notices: z.array(z.string()),
     /** All that it needs, each with what somebody has to correct about it, which is among the notices too. */

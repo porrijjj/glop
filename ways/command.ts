@@ -6,11 +6,12 @@ import { HELP, helpOn, itself } from './command/itself.ts';
 import { Mistyped } from './command/mistyped.ts';
 import { answered } from './answered.ts';
 import { callNamed } from './named.ts';
-import { asked, type Terminal } from './command/asked.ts';
+import { asked } from './command/asked.ts';
 import { ownNamed } from './command/own.ts';
 import { worded } from './command/worded.ts';
 
 type Finds = Parameters<typeof hereWith>[1];
+type Terminal = Parameters<typeof asked>[3];
 
 /** All that somebody said, with the project it is about. `around` is the one they are in, which can matter to any. */
 function given(name: string, call: AnyCall, argv: readonly string[], terminal: Terminal) {

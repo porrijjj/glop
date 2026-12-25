@@ -1,7 +1,7 @@
 /** Installs what adds to glop on this computer. Nothing else ever does. */
 import { findExtensions, placesOn } from '#backend/extensions/installed.ts';
 import { installFrom, installZip } from '#backend/extensions/installing.ts';
-import { refuseAnother, replacing } from '#backend/extensions/replacing.ts';
+import { refuseAnother, refuseOwn, replacing } from '#backend/extensions/replacing.ts';
 import { sourceOf, type World } from '#backend/extensions/source.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import * as formats from '#backend/files/formats.ts';
@@ -22,6 +22,8 @@ interface Installing {
 interface Around extends World {
   /** The folder that somebody is in. */
   readonly folder: string;
+  /** The extensions that come with glop. */
+  readonly own: readonly InstalledExtension[];
 }
 interface Asked {
   /** The address or the folder, or an ID that the project needs. None for all that it needs. */
@@ -57,8 +59,9 @@ async function need(here: Here, project: string, installing: Installing): Promis
 }
 
 /** Gives what refuses one that would take the place of another. `said` is what to type to get it anyway. */
-function guard({ home }: Here, project: string | undefined, { said = '', replaces }: Asked) {
+function guard({ home }: Here, project: string | undefined, { said = '', replaces }: Asked, { own }: Around) {
   const check = (extension: InstalledExtension, place: string) => {
+    refuseOwn(own, extension.id);
     if (!replaces) refuseAnother(home, { extension, place }, { project, command: replacing(said) });
   };
   return { check, anew: replaces };
@@ -110,7 +113,7 @@ async function getNeeded(
   for (const one of wanted.filter(({ id }) => without.has(id)))
     try {
       if (one.from === undefined) throw new Refused(without.get(one.id) ?? one.id);
-      const asked = guard(here, project, { said: one.id, replaces });
+      const asked = guard(here, project, { said: one.id, replaces }, world);
       installed.push({ ...(await get(here.home, one.from, world, asked, one)), isNew: false });
     } catch (error) {
       const why = refusalIn(error);
@@ -140,6 +143,7 @@ function knownAs(home: string, id: string | undefined): Installing | undefined {
  */
 export async function install(here: Here, project: string | undefined, asked: Asked, world: Around) {
   const { said, replaces } = asked;
+  refuseOwn(world.own, said);
   const needed = project === undefined ? [] : await here.ask(project, ({ setup }) => setup.extensions);
   const wanted = said === undefined ? needed : needed.filter(({ id }) => id === said);
   if (project !== undefined && wanted.length > 0) return getNeeded(here, project, { wanted, replaces }, world);
@@ -147,7 +151,8 @@ export async function install(here: Here, project: string | undefined, asked: As
     throw new Refused(
       `${project === undefined ? 'There is no project around here' : 'This project needs no extension yet'}, so name the folder or the address of one`,
     );
-  const installing = knownAs(here.home, said) ?? (await get(here.home, said, world, guard(here, project, asked)));
+  const installing =
+    knownAs(here.home, said) ?? (await get(here.home, said, world, guard(here, project, asked, world)));
   const isNew = project !== undefined && (await need(here, project, installing));
   return { installed: [{ ...installing, isNew }], known: [], missing: [] };
 }

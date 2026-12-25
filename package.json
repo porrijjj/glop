@@ -11,7 +11,7 @@
     "check": "node scripts/check.ts",
     "page": "vite page",
     "look-dev": "vite example/look-dev",
-    "build": "vite build page && vite build scripts",
+    "build": "node scripts/build.ts",
     "glop": "node scripts/glop.ts",
     "serve": "node scripts/serve.ts",
     "fix": "oxlint --fix && oxfmt",

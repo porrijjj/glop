@@ -30,7 +30,7 @@ export async function sendPreview(
   const file = place === undefined ? null : await open(place).catch(() => null);
   if (!file) return false;
   try {
-    await send(file, '.webp', request, response, FOREVER);
+    await send(file, 'image/webp', request, response, FOREVER);
     return true;
   } finally {
     await file.close();

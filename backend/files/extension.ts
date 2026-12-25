@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { areaProblems, rowProblems } from '#backend/rules/area.ts';
 import { area, type SavedArea } from './area.ts';
+import { fileType } from './file-type.ts';
 import { parsed, Unreadable } from './json.ts';
 import { address, hash, path, text, version, word } from './pieces.ts';
 import { Problems } from './problems.ts';
@@ -45,6 +46,7 @@ const extension = z
     /** What to read first. It can lead to others beside it. */
     guide: path.exactOptional(),
     area: area.exactOptional(),
+    file_types: z.array(fileType).exactOptional(),
     /** What has to run once, in its folder, before its tools can, and again when the file changes that says what it gets. */
     prepare: z.array(z.strictObject({ run: command, lock: path })).exactOptional(),
     programs: z.record(word, program).exactOptional(),
@@ -75,6 +77,7 @@ export interface InstalledExtension {
   readonly guide: string | undefined;
   /** None when it brings none, or when nobody can use it. */
   readonly area: SavedArea | undefined;
+  readonly fileTypes: NonNullable<SavedExtension['file_types']>;
   readonly prepare: NonNullable<SavedExtension['prepare']>;
   readonly programs: NonNullable<SavedExtension['programs']>;
   /** Why nobody can use it, in one sentence. */
@@ -92,6 +95,7 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   about: undefined,
   guide: undefined,
   area: undefined,
+  fileTypes: [],
   prepare: [],
   programs: {},
   why: undefined,
@@ -131,6 +135,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   if (!said) return { ...none, why: `Nobody can read the extension ${id}. Correct ${place}: ${all.join('\n')}` };
   if (said.id !== id) return { ...none, why: `${folder} has the extension ${said.id} now, and not ${id} any more` };
   const { name, version: its, about: when, guide, area: own, prepare = [], programs = {} } = said;
+  const { file_types: fileTypes = [] } = said;
   const brings = own && { id, name, ...own };
   return {
     ...none,
@@ -139,6 +144,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
     about: when,
     guide,
     area: brings,
+    fileTypes,
     prepare,
     programs,
     problems: [...all, ...(brings ? areaProblems(brings) : [])],

@@ -34,6 +34,9 @@ type Extension = ReturnType<typeof remove>['extension'];
 const called = ({ id: own, name, version }: Extension) => (version === undefined ? own : `${name} ${version} (${own})`);
 /** What somebody has to correct in it. */
 const wrongIn = ({ why, problems }: Extension) => [...(why === undefined ? [] : [why]), ...problems];
+/** With what is wrong in it, further in. */
+const listed = (home: string, one: Extension, whence: string) =>
+  [`${called(one)} ${whence}`, ...wrongIn(one), ...missingIn(home, one)].join('\n').replaceAll('\n', '\n  ');
 
 type Installing = Awaited<ReturnType<typeof install>>['installed'][number];
 function installedNow({ extension, why, folder, from, isNew }: Installing): string[] {
@@ -79,7 +82,7 @@ export const extensions: Readonly<Record<string, Own>> = {
       gives: z.null(),
     }),
     does: ({ terminal, takes }) => {
-      const { extension, kept } = remove(terminal.home, id.parse(takes).id);
+      const { extension, kept } = remove(terminal.home, terminal.own, id.parse(takes).id);
       const rest = kept === undefined ? '' : `. ${kept} stays as it is`;
       const lines = [`${called(extension)} isn't installed any more${rest}`, ...takeSkill(terminal.home, extension.id)];
       return Promise.resolve(lines.join('\n'));
@@ -119,18 +122,15 @@ export const extensions: Readonly<Record<string, Own>> = {
   extensions: {
     call: call({
       kind: 'ask',
-      help: 'List the extensions on this computer',
+      help: 'List the extensions on this computer, and those that come with glop',
       takes: z.strictObject({}),
       gives: z.null(),
     }),
     does: ({ terminal }) => {
       const [all, places] = [findExtensions(terminal.home)(), placesOn(terminal.home)];
-      const lines = all.flatMap((one) =>
-        [`${called(one)} from ${places.get(one.id) ?? one.folder}`].concat(
-          [...wrongIn(one), ...missingIn(terminal.home, one)].map((why) => `  ${why.replaceAll('\n', '\n  ')}`),
-        ),
-      );
-      return Promise.resolve(lines.length > 0 ? lines.join('\n') : 'No extension is installed');
+      const lines = all.map((one) => listed(terminal.home, one, `from ${places.get(one.id) ?? one.folder}`));
+      const own = terminal.own.map((one) => listed(terminal.home, one, 'comes with glop'));
+      return Promise.resolve([...(lines.length > 0 ? lines : ['No extension is installed']), ...own].join('\n'));
     },
   },
 };

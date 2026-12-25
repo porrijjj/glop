@@ -1,5 +1,5 @@
 import { readSync } from 'node:fs';
-import type { Content } from './file-type.ts';
+import type { Content } from './type-code.ts';
 
 /** An open file as its type reads it. */
 export const contentOf = (file: number, size: number): Content => ({

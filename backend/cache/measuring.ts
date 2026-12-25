@@ -2,7 +2,8 @@
 import { closeSync, fstatSync, openSync } from 'node:fs';
 import { contentOf } from '#backend/files/content.ts';
 import { Folders } from '#backend/files/folders.ts';
-import { type FileType, measure, type Measured, typeOf } from '#backend/files/file-type.ts';
+import { type FileType, typeOf } from '#backend/files/file-type.ts';
+import { type Measured, measureWith, type TypeCode } from '#backend/files/type-code.ts';
 import type { Database } from './database.ts';
 import type { Installed } from './from.ts';
 import { isListed, measuredOf } from './measured.ts';
@@ -16,14 +17,17 @@ const OFTEN = 1000;
 
 type Known = [place: string, size: number, changed: number, mark: string];
 
-interface Found {
-  readonly mark: string;
+interface By {
   readonly type: FileType;
+  readonly code: TypeCode;
+}
+interface Found extends Pick<By, 'type'> {
+  readonly mark: string;
   readonly said: Measured;
 }
 
 /** One with nothing to say about it, or that its type stumbles over, has nothing measured. None when nobody can read it, or when it is another file by now. */
-function found(folders: Folders, [place, size, changed, mark]: Known, type: FileType): Found | undefined {
+function found(folders: Folders, [place, size, changed, mark]: Known, { type, code }: By): Found | undefined {
   let file: number;
   try {
     file = openSync(folders.file(place) ?? '', 'r');
@@ -35,7 +39,7 @@ function found(folders: Folders, [place, size, changed, mark]: Known, type: File
       const now = fstatSync(file);
       return now.size === size && now.mtimeMs === changed;
     };
-    const said = isSame() ? (measure(type, contentOf(file, size)) ?? {}) : {};
+    const said = isSame() ? (measureWith(code, contentOf(file, size)) ?? {}) : {};
     return isSame() ? { mark, type, said } : undefined;
   } catch (error) {
     if (error instanceof Error && 'errno' in error) return undefined;
@@ -50,7 +54,14 @@ function save(db: Database, all: readonly Found[]): void {
   if (all.length === 0) return;
   db.change(() => {
     for (const { mark, type, said } of all)
-      db.run('insert or replace into measured values (?, ?, ?, ?)', mark, type.id, type.version, JSON.stringify(said));
+      db.run(
+        'insert or replace into measured values (?, ?, ?, ?, ?)',
+        mark,
+        type.id,
+        type.extension,
+        type.version,
+        JSON.stringify(said),
+      );
     // No list depends on it, so no item is another one now
     if (all.some(({ said }) => Object.keys(said).length > 0)) newVersion(db, new Set());
   });
@@ -74,7 +85,10 @@ export function* measuring(db: Database, root: string, { extensions, types }: In
       last = place;
       const type = typeOf(types, place);
       if (!type || measuredOf(db, mark, type)) continue;
-      const now = found(folders, one, type);
+      const code = type.code();
+      if (code === 'coming') isAll = false;
+      if (typeof code === 'string') continue;
+      const now = found(folders, one, { type, code });
       if (now) all.push(now);
       else isAll = false;
       yield;

@@ -5,7 +5,7 @@ import { type AnyCall, call, inProject } from '#calls/call.ts';
 import { keepServing } from '#ways/keep-serving.ts';
 import { addressFor } from '#ways/open.ts';
 import { builtPage } from '#ways/page.ts';
-import type { Terminal } from './asked.ts';
+import type { Terminal } from './terminal.ts';
 import { extensions } from './extensions.ts';
 
 interface Typed {

@@ -1,89 +1,70 @@
 /**
- * What the `backend.ts` of a file type says. A type only knows its files. It decides nothing about an asset, so no status,
- * approval or fingerprint depends on one, and what it gives back has no place for any.
+ * What an extension says of each type of file it brings, in the `file_types` of its `extension.json`, and what glop finds out
+ * with that. Only `type-code.ts` runs any code of one.
  */
 import { z } from 'zod';
 import { isAddress } from '#backend/rules/files.ts';
 import { iconName } from '#calls/shapes/icons.ts';
+import { path, text, word } from './pieces.ts';
+import type { Elsewhere, TypeCode } from './type-code.ts';
 
-/** A file, read in pieces, so a long video is never all in memory. A piece past its end is shorter. */
-export interface Content {
-  readonly size: number;
-  readonly read: (from: number, length: number) => Buffer;
-}
+/** Of one that is coming, somebody can ask again. */
+export type Code = TypeCode | 'coming' | 'broken';
 
-const measured = z
+/** The page gets nothing that lies beside this folder. */
+const inFolder = path.regex(/\//u, 'put this into a folder of its own, since the page can read everything beside it');
+
+export const fileType = z
   .strictObject({
-    width: z.int().positive().exactOptional(),
-    height: z.int().positive().exactOptional(),
-    seconds: z.number().nonnegative().exactOptional(),
-    /** It holds still in a list until somebody points at it. */
-    moves: z.boolean().exactOptional(),
-    /** The other files it needs to be shown, by the paths from its own folder just as they are written in it. */
-    names: z.array(z.string()).exactOptional(),
-    /** The files that a text shows between its words, written like those. It can be read without them. */
-    shows: z.array(z.string()).exactOptional(),
-    /** And those its links lead to. */
-    leads: z.array(z.string()).exactOptional(),
-    /** Whatever else its own page reads, such as a waveform. */
-    more: z.json().exactOptional(),
+    id: word,
+    /** What people call one, such as "Image". */
+    name: text,
+    icon: iconName,
+    /** In small letters, such as `.png` or `.level.json`. */
+    endings: z.record(
+      z.string().regex(/^(?:\.[a-z0-9]+)+$/u, 'use an ending such as .png, in small letters'),
+      z.strictObject({
+        /** Those have a name of their own, such as "Animated GIF". */
+        name: text.exactOptional(),
+        /** Those move. It is only for one on another website, since `measure` finds it out about any other. */
+        moves: z.boolean().exactOptional(),
+        /** What a browser has to know to show one, such as `image/png`. */
+        media_type: text.exactOptional(),
+      }),
+    ),
+    /** The page can show one straight from another website, so an address with such an ending is one too. */
+    linked: z.boolean().exactOptional(),
+    /**
+     * No extension may count on this. It goes as soon as every link gets its picture the same way, from what its website says.
+     *
+     * What can only be seen on its own website, by the end of the name of that, such as `example.com`, or `*` for any
+     * other.
+     */
+    websites: z
+      .array(z.string().regex(/^(?:\*|[a-z0-9-]+(?:\.[a-z0-9-]+)+)$/u, 'use example.com, or *'))
+      .exactOptional(),
+    /** Whether one can be the cover of an asset. */
+    cover: z.boolean(),
+    /** The JavaScript that measures one, and says a spot in it in words. */
+    backend: path.exactOptional(),
+    /** The JavaScript that draws one on the page. Without it, the page can't show one. */
+    page: inFolder.exactOptional(),
+    /** How it looks there. */
+    style: inFolder.exactOptional(),
   })
-  .refine((one) => (one.width === undefined) === (one.height === undefined), {
-    error: 'a width needs a height, and a height a width',
-  });
-export type Measured = z.output<typeof measured>;
+  .refine(({ page, style }) => page !== undefined || style === undefined, { error: 'a style needs a page' });
 
-/** What an address says about something that can only be seen on its own website. */
-export interface Elsewhere {
-  /** Where to see it, when that is another address. */
-  readonly link?: string;
-  /** The address of its picture there. */
-  readonly preview?: string;
-  /** How wide the picture is that the website gives in place of one that is gone. */
-  readonly blank?: number;
-}
-
-const does = <Does>() => z.custom<Does>((one) => typeof one === 'function', 'this is no function');
-
-const fileType = z.strictObject({
-  name: z.string(),
-  /** One of glop's own. */
-  icon: iconName,
-  /** In small letters, such as `.png` or `.level.json`. Files with one can have a name of their own. */
-  endings: z.record(
-    z.string().regex(/^(?:\.[a-z0-9]+)+$/u),
-    z.strictObject({
-      name: z.string().exactOptional(),
-      /** Those move. It is only for one on another website, since `measure` finds it out about any other. */
-      moves: z.boolean().exactOptional(),
-    }),
-  ),
-  /** The page can show one straight from another website, so an address with such an ending is one too. */
-  linked: z.boolean().exactOptional(),
-  /**
-   * What can only be seen on its own website, by the end of the name of that, such as `example.com`, or nothing for every
-   * other one. It has only the address to go by, and gives nothing back for one that is of another type.
-   */
-  websites: z.record(z.string(), does<(address: URL) => Elsewhere | undefined>()).exactOptional(),
-  /** Whether one can be the cover of an asset. */
-  cover: z.boolean(),
-  /** Raised when `measure` finds something else than before, so every file is measured again. */
-  version: z.int(),
-  /** Gives nothing back for a file that is still being written, and leaves out what it can't read. */
-  measure: does<(file: Content) => Measured | undefined>(),
-  /** A spot in words, for whoever has to act on it. Throws when it isn't one. Without this there is nothing to point at. */
-  spot: does<(spot: unknown) => string>().exactOptional(),
-});
-const module = z.object({ default: fileType });
-export type FileType = z.output<typeof fileType> & { readonly id: string };
-
-/** The type a `backend.ts` gives as its default. Refuses one with anything that isn't above. */
-export const readFileType = (id: string, given: unknown): FileType => ({ ...module.parse(given).default, id });
-
-/** What a type found out about a file, or a refusal of what has no place there. An empty file is still being written. */
-export function measure(type: FileType, file: Content): Measured | undefined {
-  const found = file.size === 0 ? undefined : type.measure(file);
-  return found && measured.parse(found);
+export interface FileType extends z.output<typeof fileType> {
+  /** The ID of the extension that brings it. */
+  readonly extension: string;
+  /** Another one as soon as it could find something else in a file, so that is measured again. */
+  readonly version: string;
+  /** Another one as soon as it could draw a file another way. */
+  readonly drawing: string;
+  /** Where its extension is. It is no part of what is said, since the same one can be anywhere. */
+  readonly folder: () => string;
+  /** What its `backend` does. */
+  readonly code: () => Code;
 }
 
 interface Fitting {
@@ -103,12 +84,20 @@ const byEnding = (types: readonly FileType[], file: string) =>
     ),
   );
 
+/** What its code says of an address. Without a word about any, it takes all of them. */
+function elsewhereIn(type: FileType, address: URL): Elsewhere | undefined {
+  const code = type.code();
+  if (typeof code === 'string') return undefined;
+  return code.elsewhere ? code.elsewhere(address) : {};
+}
+
 const byWebsite = (types: readonly FileType[], address: URL) =>
   longest(
     types.flatMap((type) =>
-      Object.entries(type.websites ?? {}).flatMap(([ending, read]) => {
+      (type.websites ?? []).flatMap((website) => {
+        const ending = website === '*' ? '' : website;
         const isThere = ending === '' || `.${address.hostname}`.endsWith(`.${ending}`);
-        const elsewhere = isThere ? read(address) : undefined;
+        const elsewhere = isThere ? elsewhereIn(type, address) : undefined;
         return elsewhere ? [{ type, ending, elsewhere }] : [];
       }),
     ),
@@ -129,14 +118,20 @@ export const elsewhereOf = (types: readonly FileType[], address: string): Elsewh
 /** The type of a file or a link, by its path or its address. */
 export const typeOf = (types: readonly FileType[], file: string): FileType | undefined => fitting(types, file)?.type;
 
-/** Whether one on another website moves. */
-export function doesMove(types: readonly FileType[], address: string): boolean {
-  const { type, ending = '' } = fitting(types, address) ?? {};
-  return type?.endings[ending]?.moves === true;
+/** What is said of files with the ending of this one. */
+function endingOf(types: readonly FileType[], file: string) {
+  const { type, ending = '' } = fitting(types, file) ?? {};
+  return type?.endings[ending];
 }
 
+/** Whether one on another website moves. */
+export const doesMove = (types: readonly FileType[], address: string): boolean =>
+  endingOf(types, address)?.moves === true;
+
+/** What a browser has to know of one. */
+export const mediaTypeOf = (types: readonly FileType[], file: string): string | undefined =>
+  endingOf(types, file)?.media_type;
+
 /** What people call one, such as "Animated GIF". */
-export function typeNameOf(types: readonly FileType[], file: string): string | undefined {
-  const { type, ending = '' } = fitting(types, file) ?? {};
-  return type?.endings[ending]?.name ?? type?.name;
-}
+export const typeNameOf = (types: readonly FileType[], file: string): string | undefined =>
+  endingOf(types, file)?.name ?? typeOf(types, file)?.name;

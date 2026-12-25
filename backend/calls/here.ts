@@ -73,6 +73,11 @@ export class Here {
     return folder;
   }
 
+  /** The types of files that every project can have. */
+  get types(): ReturnType<Finds>['types'] {
+    return this.#finds().types;
+  }
+
   /** Those that somebody has asked about. */
   get open(): string[] {
     return [...this.#open.keys()];

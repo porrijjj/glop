@@ -1,17 +1,14 @@
 /** The page: which project it is about, and what it says until that is there. */
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
 import { readProject } from '#page/data/address.ts';
-import { useConnection, useLost } from '#page/data/connection.ts';
-import { ProjectContext, useSetup } from '#page/data/project.ts';
+import { useConnection } from '#page/data/connection.ts';
 import type { Gives } from '#page/data/router.ts';
 import { Says } from '#page/pieces/says.tsx';
-import { Frame } from './frame.tsx';
 import { NoAnswer } from './no-answer.tsx';
+import { Project } from './project.tsx';
 import { SetUp } from './set-up.tsx';
 
 type Projects = Gives<'projects'>['projects'];
-type You = NonNullable<Gives<'projects'>['you']>;
 
 const AGAIN = 2000;
 
@@ -37,26 +34,5 @@ export function App() {
     <Says>The folder of {project.name} isn’t there any more.</Says>
   ) : (
     <Project id={project.id} name={project.name} you={data.you} />
-  );
-}
-
-function Project({ id, name, you }: { id: Projects[number]['id']; name: string; you: You }) {
-  const { setup, error, stopped, read } = useSetup(id);
-  const lost = useLost();
-  const project = useMemo(() => setup && { id, setup, you }, [id, setup, you]);
-  if (project) {
-    return (
-      <ProjectContext value={project}>
-        <Frame stopped={stopped} />
-      </ProjectContext>
-    );
-  }
-  if (error) return <Says>{error.message}</Says>;
-  if (lost) return <NoAnswer />;
-  if (stopped?.why !== undefined) return <Says>{stopped.why}</Says>;
-  return read === undefined ? null : (
-    <Says>
-      Reading {name} for the first time, {Math.floor(read * 100)}%
-    </Says>
   );
 }

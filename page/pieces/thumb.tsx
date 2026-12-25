@@ -17,7 +17,7 @@ interface Props {
   icon: IconName;
   /** There is no picture yet, but one is coming. */
   coming?: boolean;
-  /** The class of what lies behind a picture that is see-through, such as `behind-model`. */
+  /** The class of what lies behind a picture that is see-through. */
   behind?: string;
   /** Why it can't be shown, such as "Missing file", the name of what that is about, and whether it is broken. */
   absent?: { says: string; name?: string; bad?: boolean };

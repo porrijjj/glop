@@ -1,0 +1,33 @@
+{
+  "id": "video-files",
+  "name": "Video files",
+  "version": "0.0.0",
+  "about": "Plays videos, and says how large and long they are.",
+  "needs": [
+    {
+      "id": "glop",
+      "version": "0.0.0"
+    }
+  ],
+  "file_types": [
+    {
+      "id": "video",
+      "name": "Video",
+      "icon": "play",
+      "endings": {
+        ".mp4": {
+          "media_type": "video/mp4"
+        },
+        ".webm": {
+          "media_type": "video/webm"
+        },
+        ".mov": {}
+      },
+      "linked": true,
+      "cover": true,
+      "backend": "backend.ts",
+      "page": "page/video.tsx",
+      "style": "page/style.css"
+    }
+  ]
+}

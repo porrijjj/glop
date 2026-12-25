@@ -22,7 +22,16 @@ afterEach(() => {
 const nothing = () => Promise.reject(new Error('Nothing here needs that'));
 const run = async (...argv: string[]) => {
   const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
-  const terminal = { home, folder: home, env: {}, input: () => '', tell: () => {}, get: nothing, run: nothing };
+  const terminal = {
+    home,
+    folder: home,
+    env: {},
+    input: () => '',
+    tell: () => {},
+    get: nothing,
+    run: nothing,
+    own: [],
+  };
   return (await command(argv, { ...terminal, programs, guides }, INSTALLED)).text;
 };
 /** What the skill of the extension is called. */

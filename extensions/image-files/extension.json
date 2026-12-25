@@ -1,0 +1,49 @@
+{
+  "id": "image-files",
+  "name": "Image files",
+  "version": "0.0.0",
+  "about": "Shows pictures, and says how large they are.",
+  "needs": [
+    {
+      "id": "glop",
+      "version": "0.0.0"
+    }
+  ],
+  "file_types": [
+    {
+      "id": "image",
+      "name": "Image",
+      "icon": "image",
+      "endings": {
+        ".png": {
+          "media_type": "image/png"
+        },
+        ".jpg": {
+          "media_type": "image/jpeg"
+        },
+        ".jpeg": {
+          "media_type": "image/jpeg"
+        },
+        ".webp": {
+          "media_type": "image/webp"
+        },
+        ".avif": {
+          "media_type": "image/avif"
+        },
+        ".svg": {
+          "media_type": "image/svg+xml"
+        },
+        ".gif": {
+          "name": "Animated GIF",
+          "moves": true,
+          "media_type": "image/gif"
+        }
+      },
+      "linked": true,
+      "cover": true,
+      "backend": "backend.ts",
+      "page": "page/image.tsx",
+      "style": "page/style.css"
+    }
+  ]
+}

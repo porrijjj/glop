@@ -1,15 +1,57 @@
-/** Finds file types. Each is a folder, whose name is its ID, so no list names them. */
-import { existsSync, readdirSync } from 'node:fs';
+/** Finds what extensions bring for files: those that come with glop, and those that somebody installed. */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { readFileType, type FileType } from '#backend/files/file-type.ts';
+import { type InstalledExtension, extensionIn } from '#backend/files/extension.ts';
+import type { FileType } from '#backend/files/file-type.ts';
+import { contentIn, findExtensions } from './installed.ts';
+import { hashOf } from './source.ts';
+import { codeOf } from './type-code.ts';
 
-export function findFileTypes(folder: string): Promise<FileType[]> {
-  const ids = readdirSync(folder).filter((id) => existsSync(join(folder, id, 'backend.ts')));
-  return Promise.all(
-    ids.map(async (id) => readFileType(id, await import(pathToFileURL(join(folder, id, 'backend.ts')).href))),
-  );
+/** The extensions that come with glop, each in a folder with its ID. They are read like any other. */
+export const extensionsIn = (folder: string): readonly InstalledExtension[] =>
+  (existsSync(folder) ? readdirSync(folder) : []).flatMap((id) => {
+    const content = contentIn(join(folder, id));
+    return content === undefined ? [] : [extensionIn(id, join(folder, id), content)];
+  });
+
+/** What was in a file when it had this size and date. */
+const seen = new Map<string, { readonly size: number; readonly changed: number; readonly mark: string }>();
+
+/** Another one as soon as something else is in the file. Without the file it is always the same. */
+function markOf(file: string): string {
+  const { size = 0, mtimeMs: changed = 0 } = statSync(file, { throwIfNoEntry: false }) ?? {};
+  const before = seen.get(file);
+  if (before?.size === size && before.changed === changed) return before.mark;
+  const mark = changed === 0 ? '' : hashOf(readFileSync(file)).slice(0, 16);
+  seen.set(file, { size, changed, mark });
+  return mark;
 }
 
-/** Those that glop brings. */
-export const OWN = join(import.meta.dirname, '../../types');
+const NOTHING = {};
+
+/** Its version counts too, since a file can have others beside it. */
+function typesIn({ id, folder, version = '', fileTypes }: InstalledExtension): FileType[] {
+  const markOfAll = (...files: readonly (string | undefined)[]) =>
+    [version, ...files.map((file) => (file === undefined ? '' : markOf(join(folder, file))))].join('-');
+  return fileTypes.map((type) => {
+    const { backend, page, style } = type;
+    const own = markOfAll(backend);
+    return {
+      ...type,
+      extension: id,
+      version: own,
+      drawing: markOfAll(page, style),
+      folder: () => folder,
+      code: () => (backend === undefined ? NOTHING : codeOf(join(folder, backend), own)),
+    };
+  });
+}
+
+/** Gives what there is right now, for every project on this computer. `own` are the extensions that come with glop. */
+export function finding(home: string, own: readonly InstalledExtension[]) {
+  const find = findExtensions(home);
+  return () => {
+    const extensions = find();
+    return { extensions, types: [...own, ...extensions].flatMap(typesIn) };
+  };
+}

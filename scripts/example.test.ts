@@ -4,17 +4,18 @@ import { extname, join, relative } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { findFileTypes, OWN } from '#backend/extensions/file-types.ts';
+import { finding } from '#backend/extensions/file-types.ts';
 import { EXTENSION, extensionIn } from '#backend/files/extension.ts';
 import { newProject, remove } from '#backend/files/sample.ts';
+import { own } from './own.ts';
 
 const folder = join(import.meta.dirname, '../example');
 const extensions = ['props', 'noises'].map((id) => {
   const place = join(folder, 'extensions', id);
   return extensionIn(id, place, readFileSync(join(place, EXTENSION), 'utf8'));
 });
-const types = await findFileTypes(OWN);
 const root = newProject(); // a copy, since glop writes into a project it opens
+const { types } = finding(root, own)();
 const here = new Here([{ id: 'game', folder: root }], () => ({ extensions, types }), root);
 const asking = new Asking(here, 'game');
 beforeAll(async () => {

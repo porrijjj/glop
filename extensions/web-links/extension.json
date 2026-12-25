@@ -1,0 +1,31 @@
+{
+  "id": "web-links",
+  "name": "Web links",
+  "version": "0.0.0",
+  "about": "Knows what can only be seen on its own website.",
+  "needs": [
+    {
+      "id": "glop",
+      "version": "0.0.0"
+    }
+  ],
+  "file_types": [
+    {
+      "id": "web-page",
+      "name": "Web page",
+      "icon": "globe",
+      "endings": {},
+      "websites": ["*"],
+      "cover": false
+    },
+    {
+      "id": "web-video",
+      "name": "Web video",
+      "icon": "play",
+      "endings": {},
+      "websites": ["youtube.com", "youtube-nocookie.com", "youtu.be"],
+      "cover": true,
+      "backend": "web-video.ts"
+    }
+  ]
+}

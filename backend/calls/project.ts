@@ -1,42 +1,11 @@
-import type { Collection } from '#backend/cache/collections.ts';
-import type { Everything } from '#backend/cache/everything.ts';
-import { viewsOf } from '#backend/cache/pages.ts';
-import type { Tab } from '#backend/cache/tabs.ts';
 import { definitions } from '#backend/rules/definitions.ts';
-import type { Given } from '#calls/call.ts';
 import type { project as definition } from '#calls/project.ts';
 import type { Answers } from './does.ts';
 import { teamAndYou } from './people.ts';
+import { fileTypeOf } from './shown/file-type.ts';
 import { propertyOf } from './shown/property.ts';
-
-type Shown = Given<(typeof definition)['gives']>;
-
-function tabOf(tab: Tab, { setup }: Everything): Shown['sections'][number] {
-  const { id, name, icon, views = [], filter } = tab;
-  const collection = setup.collections.all.get(tab.data);
-  // An extension's own view knows by itself what to show
-  const { all, first } = collection ? viewsOf(tab, collection) : { all: views, first: views[0] ?? '' };
-  return { id, name, ...(icon !== undefined && { icon }), views: [...all], first, filtered: filter.size > 0 };
-}
-
-/** The collections that are about a type the most. One of several types shows what all of them do. */
-function closest(type: string, collections: Iterable<Collection>): Collection[] {
-  const own = [...collections].filter(({ types }) => types.includes(type));
-  const few = Math.min(...own.map(({ types }) => types.length));
-  return own.filter(({ types }) => types.length === few);
-}
-
-function typesOf({ setup }: Everything): Shown['types'] {
-  return definitions.types.map(({ id, name, article, many, icon, picture, comments = false, document = false }) => {
-    const own = closest(id, setup.collections.all.values());
-    const column = own.find((one) => one.column !== undefined)?.column;
-    const shows = [...new Set(own.flatMap((one) => one.shows))];
-    return Object.assign(
-      { id, name, article, many, icon, picture, shows, comments, document },
-      column !== undefined && { column },
-    );
-  });
-}
+import { tabOf } from './shown/tab.ts';
+import { typesOf } from './shown/types.ts';
 
 /** `home` is the folder of whoever uses this computer. */
 export const projectFor =
@@ -56,7 +25,7 @@ export const projectFor =
       workflow: definitions.workflow.map(({ id, name, tone, weak }) =>
         Object.assign({ id, name, tone }, weak && { weak }),
       ),
-      fileTypes: types.map(({ id, name, icon }) => ({ id, name, icon })),
+      fileTypes: types.map(fileTypeOf),
       notices: [...notices],
       extensions: setup.extensions.map(({ id, name, problems }) => ({ id, name, problems: [...problems] })),
     };

@@ -3,10 +3,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Database } from '#backend/cache/database.ts';
 import { takeIn } from '#backend/cache/take-in.ts';
-import { findFileTypes, OWN } from '#backend/extensions/file-types.ts';
+import { finding } from '#backend/extensions/file-types.ts';
 import { folderFor } from '#backend/files/lock.ts';
 import { assetId, taskId, userId } from '#scripts/convert/names.ts';
 import { installedOf } from '#scripts/convert/sample.ts';
+import { own as ownOnes } from '#scripts/own.ts';
 import { open } from './open.ts';
 
 type Value = string | number | { readonly name: string };
@@ -149,12 +150,10 @@ function* eventsOf(answers: readonly Answer[], db: Database): Generator<{ was: s
   }
 }
 
-const types = await findFileTypes(OWN);
-
 /** What both versions say of a project. Each project has a test file of its own, so both run at the same time. */
 export function bothOf(name: string) {
   const root = open(name);
-  const installed = { extensions: installedOf(name), types };
+  const installed = { extensions: installedOf(name), types: finding(root, ownOnes)().types };
   const db = new Database(join(folderFor(root), 'cache.db')); // where whoever asks about the project finds it
   const version = takeIn(db, root, installed);
   const answers = answersOf(name);

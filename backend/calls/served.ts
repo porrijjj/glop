@@ -1,7 +1,9 @@
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt, listing } from '#backend/cache/stored.ts';
+import { mediaTypeOf } from '#backend/files/file-type.ts';
 import { inExtension, placeOfExtension } from '#backend/files/folders.ts';
 import { isProject } from '#backend/files/look.ts';
+import { folderOf } from '#backend/files/places.ts';
 import type { Here } from './here.ts';
 import { isSent } from './shown/address.ts';
 
@@ -10,13 +12,22 @@ export interface Served {
   readonly bytes: number;
   readonly changed: number;
   readonly mark: string | undefined;
+  /** What a browser has to know of it. */
+  readonly mediaType: string | undefined;
 }
 
 /** None for one that no record lists, also when it lies in the project. */
 function servedIn(now: Now, path: string): Served | undefined {
   const isThere = listing(now.db, path).length > 0 && isSent(now, path);
   const seen = isThere ? fileAt(now.db, path) : undefined;
-  return seen && { bytes: seen.bytes, changed: seen.changed, mark: seen.found?.sha256 };
+  return (
+    seen && {
+      bytes: seen.bytes,
+      changed: seen.changed,
+      mark: seen.found?.sha256,
+      mediaType: mediaTypeOf(now.types, path),
+    }
+  );
 }
 
 /** Which file somebody wants. */
@@ -47,6 +58,12 @@ export async function inInstalled(here: Here, [id = '', ...names]: readonly stri
   }
   return undefined;
 }
+
+/** The folder of the extension `id`, when a type of files has what it draws with there, at `place`. */
+export const inType = (here: Here, id: string, place: string): string | undefined =>
+  here.types
+    .find(({ extension, page }) => extension === id && page !== undefined && place.startsWith(`${folderOf(page)}/`))
+    ?.folder();
 
 /** What is known about a file that is on its way to the page. When it isn't as `isSame` finds it, glop looks once more. */
 export async function served(

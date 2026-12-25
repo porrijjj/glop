@@ -1,9 +1,8 @@
 /* One look for every page. Tailwind starts empty and knows only the names below, so nothing else can be used.
    Everywhere: content first, small facts last. */
-@layer theme, base, utilities;
+@layer theme, base, extensions, utilities;
 @import 'tailwindcss/preflight' layer(base);
 @import 'tailwindcss/utilities' layer(utilities);
-@source '../types';
 
 @theme static {
   --*: initial;
@@ -86,9 +85,6 @@
   --spacing-fade: 56px; /* The end of a row of tabs that goes on */
   --spacing-side: 16px; /* The one margin of the page: names, tabs, boxes and pictures all start on that line */
   --spacing-tall: 68vh; /* The tallest a file gets on a page */
-  --spacing-stage: clamp(360px, calc(100svh - 330px), 760px); /* How tall a model is on a page */
-  --spacing-wave: 170px; /* The least a sound is there */
-  --spacing-sound: 110px; /* How tall one is in a text */
   --text-initials: 11px; /* Letters in a user's picture */
   --text-initials-calm: 8.6px; /* The same where the picture stands alone */
   --tracking-initials: -0.4px; /* How close they stand beside a name */
@@ -105,7 +101,6 @@
   --z-index-over: 3; /* The arrow of such a row, and what stays at the top over all of them */
   --aspect-card: 2.05; /* The picture on a card */
   --aspect-tile: 1.5; /* A file beside others */
-  --aspect-model: 1.6; /* A model in a text */
   --line-clamp-about: 4; /* How many lines of a description a card shows */
   --line-clamp-closed: 1; /* And a row that says what was found, until it is open */
   --opacity-off: 40%; /* A button that does nothing now */
@@ -207,20 +202,6 @@
   --color-mark: #ffc53d; /* The chosen pin, frame or moment */
   --color-mark-wash: #ffc53d47; /* The chosen stretch of a sound */
   --color-stretch: color-mix(in srgb, var(--color-blue) 28%, transparent); /* Any other stretch */
-  --color-stage-ink: #4d555c; /* The icon while a model loads */
-  /* Models: how they are drawn without their own materials. */
-  --color-clay: #d9c8b2; /* Clay */
-  --color-outline: #1c2530; /* Silhouette and Wireframe */
-  --color-floor-dark: #66707a; /* The grid on a light background */
-  --color-floor-light: #c3ccd4; /* The grid on a dark background */
-  --color-object-1: #6588b3; /* Object colors, one after the other */
-  --color-object-2: #d59863;
-  --color-object-3: #589d8f;
-  --color-object-4: #bd7995;
-  --color-object-5: #8c81b3;
-  --color-object-6: #d4b657;
-  --color-object-7: #73a5c5;
-  --color-object-8: #aa755e;
 }
 
 :root {
@@ -877,14 +858,6 @@
   left: clamp(var(--spacing-control-1) / 2, var(--at), 100% - var(--spacing-control-1) / 2);
   translate: -50%;
 }
-/* The place of an open sound. */
-@utility around-wave {
-  min-height: var(--spacing-wave);
-  padding-block: var(--spacing-5);
-  .file-framed & {
-    padding-block: var(--spacing-2);
-  }
-}
 /* The bars of a sound, and over them those that were played, always whole ones. */
 @utility wave {
   fill: currentColor;
@@ -944,17 +917,6 @@
     fill: currentColor;
   }
 }
-/* What a row offers only while somebody points at it, or always where nobody can point. */
-@utility shown-by-row {
-  opacity: var(--opacity-none);
-  &:focus-visible,
-  .group:hover & {
-    opacity: 1;
-  }
-  @media (hover: none) {
-    opacity: 1;
-  }
-}
 /* The frame a picture is seen through. It is as high as all of the picture needs, or fills a place with a height. */
 @utility lens {
   position: relative;
@@ -968,50 +930,6 @@
     width: min(100%, var(--wide) * 1px, var(--spacing-tall) * var(--wide) / var(--high));
     aspect-ratio: var(--wide) / var(--high);
   }
-}
-/* Where a video plays in such a frame: all of it in the middle, and never larger than it is. */
-@utility film {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  container-type: size;
-  & > * {
-    position: relative;
-    width: min(100cqw, var(--wide) * 1px, 100cqh * var(--wide) / var(--high));
-    aspect-ratio: var(--wide) / var(--high);
-  }
-}
-/* Where a model is seen. It has its own height, or fills a place with a height. */
-@utility stage {
-  position: relative;
-  height: 100%;
-  overflow: hidden;
-  user-select: none;
-  &::before {
-    content: '';
-    display: block;
-    height: var(--spacing-stage);
-    @container file-room (max-width: 480px) {
-      height: 52svh;
-    }
-  }
-}
-/* What is behind a model. How bright it is, somebody can choose. */
-@utility behind-model {
-  --tone: 76%;
-  background-image: radial-gradient(ellipse at 50% 38%, hsl(207 8% calc(var(--tone) + 10%)), hsl(207 8% var(--tone)));
-  & > [aria-busy] {
-    color: var(--color-stage-ink);
-  }
-}
-/* The size of the small picture of a model, so the model stays in its place when it begins to move. */
-@utility small-model {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  aspect-ratio: 512 / 341;
-  height: 100%;
 }
 /* The frame of a comment shows on any picture. */
 @utility spot-frame {
@@ -1135,6 +1053,8 @@
 }
 /* One that stands between other things is as high as what it shows. */
 @utility file-framed {
+  --tallest: var(--spacing-tall);
+  --room-around: var(--spacing-2);
   height: auto;
 }
 /* Two files that are compared. Over each other, they are no wider than what they show. */
@@ -1206,18 +1126,9 @@
 }
 /* Its file fills it. */
 @utility twin-pane {
+  --room-above: var(--spacing-below-name);
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-}
-/* Words begin under a name that lies over their corner. */
-@utility below-name {
-  padding-top: var(--spacing-5);
-  :is(.twin-pane, .has-corner) & {
-    padding-top: var(--spacing-below-name);
-  }
-  .file-framed & {
-    max-height: var(--spacing-tall);
-  }
 }
 /* The name of a file lies over its corner, and isn't cut or faded with it. */
 @utility twin-corner {
@@ -1299,13 +1210,7 @@
 /* What else lies over the file stays below that name. */
 @utility has-corner {
   --hint-at: var(--spacing-below-name);
-}
-/* The open part of the Display options scrolls by itself, so the names of all parts stay in sight. */
-@utility option-open {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  min-height: 120px;
+  --room-above: var(--spacing-below-name);
 }
 /* Says how to point at a spot, over the middle of the file. */
 @utility hint {

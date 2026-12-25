@@ -47,6 +47,7 @@ const terminal = {
   run: starts,
   programs,
   guides: '',
+  own: [],
 };
 const run = async (...argv: string[]) => (await command(argv, { ...terminal, folder: project.root, home }, finds)).text;
 /** What the list says under the extension, since none of these brings the file of its tool. */
