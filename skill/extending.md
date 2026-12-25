@@ -110,7 +110,7 @@ Beside `area`, put this:
 - **A path that leads out of the folder**, starts with `/` or has a `\`.
 - **Another extension with the same `id`**, unless somebody adds `--replace`.
 
-While you work on it in a folder, glop still shows its assets, but nobody can change one before you correct what is wrong. A ZIP or a repo with something wrong isn't installed at all.
+While you work on it in a folder, glop still shows its assets, but nobody can change one before you correct what is wrong. If it can't read the file at all, they are Invalid until then. A ZIP or a repo with something wrong isn't installed at all.
 
 ## Give it to others
 

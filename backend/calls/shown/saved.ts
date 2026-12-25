@@ -4,9 +4,9 @@ import { type Standing, standingOf } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { AreaHere } from '#backend/cache/setup.ts';
 import { fileAt, type StoredRecord } from '#backend/cache/stored.ts';
-import { earlierReviews } from '#backend/files/current.ts';
+import { currentAsset, earlierReviews } from '#backend/files/current.ts';
 import type { EarlierReview } from '#backend/files/history.ts';
-import { asFile, evidenceOf, handedIn } from '#backend/rules/files.ts';
+import { addressOf, asFile, evidenceOf, handedIn } from '#backend/rules/files.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import { readAsset, readTask, userOf, type SavedAsset, type SavedTask } from '#backend/files/read.ts';
 
@@ -42,6 +42,22 @@ export interface AssetHere extends Pick<Standing, 'history' | 'ever'> {
   readonly earlier: readonly EarlierReview[];
 }
 
+/** Every file that the steps of an asset list now. */
+const filesOf = ({ steps }: Standing['asset']): ListedFile[] => [
+  ...steps.flatMap(handedIn),
+  ...steps.flatMap(({ live = [] }) => live.map(asFile)),
+  ...steps.flatMap(evidenceOf),
+];
+
+/** The same while nobody can use its extension, so that nobody knows what its steps are. None for any other asset. */
+export function filesWithoutArea({ setup }: Now, saved: SavedAsset): readonly ListedFile[] {
+  const { area, unknown } = setup.areaOf(saved.text.area);
+  if (unknown === undefined) return [];
+  // One file can be the evidence of several results
+  const all = filesOf(currentAsset(area, saved).asset);
+  return [...new Map(all.map((file) => [addressOf(file), file])).values()];
+}
+
 const kept = new WeakMap<Now, Map<string, AssetHere | undefined>>();
 
 /** None while nobody can say where it stands. One answer can ask for it again and again. */
@@ -68,10 +84,5 @@ function assetIn(now: Now, record: StoredRecord): AssetHere | undefined {
   if (!standing) return undefined;
   const earlier = earlierReviews(here.area, saved);
   const { steps, whole } = standing;
-  const files = [
-    ...asset.steps.flatMap(handedIn),
-    ...asset.steps.flatMap(({ live = [] }) => live.map(asFile)),
-    ...asset.steps.flatMap(evidenceOf),
-  ];
-  return { saved, here, asset, recorded, history, ever, files, steps, stages: whole.stages, earlier };
+  return { saved, here, asset, recorded, history, ever, files: filesOf(asset), steps, stages: whole.stages, earlier };
 }

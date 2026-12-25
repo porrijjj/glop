@@ -18,7 +18,7 @@ export interface AssetType {
 export function assetTypeCalled(now: Now, called: string, area: string | undefined): AssetType {
   const all = [...now.setup.areas.values()];
   const without = [...now.setup.without.values()];
-  if (all.length === 0) {
+  if (all.every(({ unknown }) => unknown !== undefined)) {
     const none = 'This project has no extension with an area yet, so it has no asset types. Add one with glop install';
     throw new Refused(without.length > 0 ? without.join('\n') : none);
   }
@@ -40,7 +40,7 @@ export function assetTypeCalled(now: Now, called: string, area: string | undefin
 
 function areaCalled(all: readonly AreaHere[], area: string): AreaHere {
   const found = all.find((one) => isCalled(area, one.area));
-  if (found) return found;
+  if (found) return found.unknown === undefined ? found : usable(found);
   throw new Refused(`${area} is not an area of this project. Use ${joined(all.map((one) => one.area.name))}`);
 }
 

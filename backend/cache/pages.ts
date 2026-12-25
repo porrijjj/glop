@@ -3,7 +3,7 @@ import type { SavedArea } from '#backend/files/area.ts';
 import { iconName, type IconName } from '#calls/shapes/icons.ts';
 import type { Collection } from './collections.ts';
 import { pageProblems, VIEWS } from './setting-problems.ts';
-import type { WholeSetup } from './setup.ts';
+import type { AreaHere, WholeSetup } from './setup.ts';
 import { meant } from './scope.ts';
 import { type SavedTab, type Tab, tabFrom } from './tabs.ts';
 
@@ -68,6 +68,12 @@ const TASKS: SavedPage = {
 /** Those of glop that are only there while there is something in them. */
 const ONLY_FULL = new Set(['completed', 'assets', 'team']);
 
+/** What it brings to work with isn't known while nobody can use its extension. */
+const ofUnknown = (area: SavedArea): SavedPage => {
+  const { tabs, ...page } = ofArea(area);
+  return { ...page, tabs: tabs.filter(({ id }) => id === 'assets' || id === 'activity') };
+};
+
 const ofArea = ({ id, name, icon }: SavedArea): SavedPage => ({
   id,
   name,
@@ -109,11 +115,17 @@ export function pagesOf(
     const { tabs, ...rest } = made(page);
     return { ...rest, tabs: tabs.filter((tab) => !ONLY_FULL.has(tab.id) || isFull(tab)) };
   };
+  /** Nobody knows whether an extension that is missing brings an area, unless there are assets of it. */
+  const pageOf = ({ area, unknown }: AreaHere): Page[] => {
+    if (unknown === undefined) return [made(ofArea(area))];
+    const page = made(ofUnknown(area));
+    return page.tabs.some(isFull) ? [page] : [];
+  };
   const hasTasks = tasks.statuses.length > 0;
   const overview = own(OVERVIEW);
   const offered = [
     ...(hasTasks || team.length > 0 || overview.tabs.some(({ id }) => id === 'assets') ? [overview] : []),
-    ...Array.from(areas.values(), ({ area }) => made(ofArea(area))).toSorted((a, b) => (a.id < b.id ? -1 : 1)),
+    ...[...areas.values()].flatMap(pageOf).toSorted((a, b) => (a.id < b.id ? -1 : 1)),
     ...(hasTasks ? [own(TASKS)] : []),
   ];
   const named = (id: string) => offered.find((page) => page.id === id) ?? { id, name: id, tabs: [] };

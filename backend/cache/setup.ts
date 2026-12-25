@@ -1,22 +1,16 @@
 /** What the shared files of a project say, in the shapes the rules take. */
 import { readShared, type Shared } from '#backend/files/read.ts';
 import type { Formats } from '#backend/rules/formats.ts';
-import { besideArea, type ProjectTags } from '#backend/rules/tags.ts';
 import type { User } from '#backend/rules/team.ts';
+import { type AreaHere, areaOfWanted, strange } from './area-here.ts';
 import { type Collections, collectionsOf } from './collections.ts';
 import type { Database } from './database.ts';
 import { Kept } from './kept.ts';
 import { sortKey } from './order.ts';
 import { listProblems } from './setting-problems.ts';
-import { type BroughtArea, type InstalledExtension, type Wanted, wantedOf } from './wanted.ts';
+import { type InstalledExtension, type Wanted, wantedOf } from './wanted.ts';
 
-/** An area with the tags that the project adds to it. */
-export interface AreaHere {
-  readonly area: BroughtArea;
-  readonly tags: ProjectTags;
-  /** Why nobody can change its assets, one sentence each. */
-  readonly problems: readonly string[];
-}
+export type { AreaHere };
 
 /** Everything of it that records are made from. */
 export interface Setup {
@@ -24,15 +18,18 @@ export interface Setup {
   /** Those who were on the team. Nobody can choose them any more. */
   readonly left: readonly User[];
   readonly tasks: Formats['tasks'];
+  /** Those that its extensions bring, also while nobody can use one of them. */
   readonly areas: ReadonlyMap<string, AreaHere>;
+  /** The area of an asset, whatever it says. */
+  readonly areaOf: (id: string) => AreaHere;
   readonly collections: Collections;
   /** The extensions of the project that nobody here can use, by their ID, with the reason. */
   readonly without: ReadonlyMap<string, string>;
 }
 export interface WholeSetup extends Setup {
   readonly name: string;
-  /** The extensions of the project, with the address of each that has one. */
-  readonly extensions: readonly Wanted[];
+  /** The extensions of the project, with the address of each that has one, and what somebody has to correct first. */
+  readonly extensions: readonly (Wanted & { readonly name: string; readonly problems: readonly string[] })[];
   readonly pages: NonNullable<Shared['pages']>['pages'];
   /** What somebody has to correct, one sentence each. */
   readonly notices: readonly string[];
@@ -82,24 +79,20 @@ const usersOf = (users: Shared['users'], isThere: boolean): User[] =>
       ),
   );
 
-const whyFixed =
-  ({ name }: BroughtArea) =>
-  (why: string) =>
-    `Nobody can change an asset of ${name} until this is corrected: ${why}`;
-
 /** `installed` are the extensions there are on this computer. */
 export function setupOf(shared: Shared, installed: readonly InstalledExtension[]): WholeSetup {
   const properties = shared.properties?.properties ?? [];
   const tasks: Formats['tasks'] = { format: 2, statuses: shared.statuses?.statuses ?? [], properties };
   const tags = tagsOf(shared.tags);
-  const extensions = shared.project?.extensions ?? [];
-  const wanted = wantedOf(extensions, installed);
-  const beside = wanted.flatMap(({ found: { area, problems = [] } = {}, why }) =>
-    area && why === undefined
-      ? [Object.assign(besideArea(area, tags), { area, problems: problems.map(whyFixed(area)) })]
-      : [],
-  );
-  const areas = beside.map(({ area }) => area);
+  const wanted = wantedOf(shared.project?.extensions ?? [], installed);
+  const beside = wanted.map((one) => {
+    const { here, notices = [] } = areaOfWanted(one, tags) ?? {};
+    const { found, why, ...needed } = one;
+    const problems = here?.problems ?? (why === undefined ? [] : [why]);
+    return { here, notices, extension: Object.assign(needed, { name: found?.name ?? one.id, problems }) };
+  });
+  const extensions = beside.map(({ extension }) => extension);
+  const areas = new Map(beside.flatMap(({ here }) => (here ? [[here.area.id, here] as const] : [])));
   const without = new Map(wanted.flatMap(({ id, why }) => (why === undefined ? [] : [[id, why] as const])));
   return {
     name: shared.project?.name ?? '',
@@ -107,8 +100,14 @@ export function setupOf(shared: Shared, installed: readonly InstalledExtension[]
     team: usersOf(shared.users, true),
     left: usersOf(shared.users, false),
     tasks,
-    areas: new Map(beside.map(({ area, own, problems }) => [area.id, { area, tags: own, problems }])),
-    collections: collectionsOf({ statuses: tasks.statuses, properties, ...tags, areas }),
+    areas,
+    areaOf: (id) => areas.get(id) ?? strange(id),
+    collections: collectionsOf({
+      statuses: tasks.statuses,
+      properties,
+      ...tags,
+      areas: Array.from(areas.values(), ({ area }) => area),
+    }),
     without,
     pages: shared.pages?.pages ?? [],
     notices: [
@@ -116,8 +115,7 @@ export function setupOf(shared: Shared, installed: readonly InstalledExtension[]
         tasks,
         beside.flatMap(({ notices }) => notices),
       ),
-      ...beside.flatMap(({ problems }) => problems),
-      ...Array.from(without, ([id, why]) => `The assets of ${id} are not shown. ${why}`),
+      ...extensions.flatMap(({ problems }) => problems),
     ],
   };
 }

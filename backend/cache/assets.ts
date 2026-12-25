@@ -10,14 +10,12 @@ import { shownIn } from './made/shown.ts';
 import { standingOf } from './made/standing.ts';
 import { deletedItem, told, unreadable } from './made/unreadable.ts';
 
-/** None for one of an area that nobody has here. The notices say that. */
 export function assetItems(found: FoundAsset, { texts, media, setup, types }: From): Item[] {
   const { value: saved, problems } = readAsset(texts, found);
   texts.doubt(problems);
   if (!saved) return [unreadable(found, { name: undefined, kind: 'assets', problems: told(problems) })];
   if (isDeleted(saved)) return [deletedItem(saved, 'asset')];
-  const here = setup.areas.get(saved.text.area);
-  if (!here) return [];
+  const here = setup.areaOf(saved.text.area);
   if (saved.folder !== undefined) media.know(shownIn(saved.folder, saved.events));
   const standing = standingOf(saved, { ...here, team: setup.team }, media);
   return [

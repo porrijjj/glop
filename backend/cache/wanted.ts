@@ -24,9 +24,15 @@ function whyNot({ id, version, from }: Wanted, found: InstalledExtension | undef
     : undefined;
 }
 
+/** An extension that the project needs. `why` says why nobody here can use it. */
+export interface WantedHere extends Wanted {
+  readonly found: InstalledExtension | undefined;
+  readonly why: string | undefined;
+}
+
 /** In the order of the project, so that it is the same on every computer. */
-export const wantedOf = (all: readonly Wanted[], installed: readonly InstalledExtension[]) =>
+export const wantedOf = (all: readonly Wanted[], installed: readonly InstalledExtension[]): WantedHere[] =>
   all.map((one) => {
     const found = installed.find(({ id }) => id === one.id);
-    return { id: one.id, found, why: whyNot(one, found) };
+    return { ...one, found, why: whyNot(one, found) };
   });

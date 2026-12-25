@@ -81,6 +81,9 @@ export class Ids {
   property = (owner: Owner, own: string): string => this.#byOwn.get(`${owner}//${own}`) ?? own;
   choice = (owner: Owner, property: string, own: string): string =>
     this.#byOwn.get(`${owner}/${this.property(owner, property)}/${own}`) ?? own;
+  /** One whose name only its owner knows, so it must not look like that of somebody else. */
+  plain = (owner: Owner, property: string, own: string): string =>
+    this.#taken.has(`${this.property(owner, property)}/${own}`) ? `${owner}.${own}` : own;
 }
 
 /**

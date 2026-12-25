@@ -58,6 +58,6 @@ export const projectFor =
       ),
       fileTypes: types.map(({ id, name, icon }) => ({ id, name, icon })),
       notices: [...notices],
-      extensions: Array.from(setup.areas.values(), ({ area: { id, name } }) => ({ id, name })),
+      extensions: setup.extensions.map(({ id, name, problems }) => ({ id, name, problems: [...problems] })),
     };
   };

@@ -38,10 +38,11 @@ function filesOf(asset: Asset, folder: string | undefined, media: Pick<Media, 'l
 
 export function standingOf(
   saved: SavedAsset,
-  { area, tags, team }: AreaHere & Pick<Setup, 'team'>,
+  { area, tags, unknown, team }: AreaHere & Pick<Setup, 'team'>,
   media: Pick<Media, 'look'>,
 ): Standing {
   const { asset: recorded, history, ever } = currentAsset(area, saved);
+  if (unknown !== undefined) return { asset: recorded, recorded, history, ever, now: undefined, problems: [unknown] };
   const { found, closed = [] } = filesOf(recorded, saved.folder, media);
   if (closed.length > 0)
     return {
