@@ -56,6 +56,13 @@ export class Guard {
     return OURS.some((one) => one === site) && isSame(cookieIn(request, this.#cookie) ?? '', this.#secret);
   }
 
+  /** Whether it is the command of the same user, which knows the secret itself. A browser always says from which page it asks. */
+  isCommand(request: IncomingMessage): boolean {
+    const { authorization = '', origin } = request.headers;
+    const isPage = origin !== undefined || request.headers['sec-fetch-site'] !== undefined;
+    return !isPage && this.isFor(request) && isSame(authorization, `Bearer ${this.#secret}`);
+  }
+
   /** Lets a browser in that has a key. Gives whether it had one. */
   letIn(key: string, response: ServerResponse): boolean {
     const to = this.#keys.get(key);

@@ -1,29 +1,27 @@
 /**
- * Shows converted projects in the page while we work on it. The page changes as soon as its code does. It goes away once
- * `glop open` is there.
+ * Answers the page while we work on it, so that it changes as soon as its code does. `glop open` in a project then uses this
+ * one. It takes GLOP_AREAS and GLOP_HOME, as the command does.
  *
- *     npm run serve -- PROJECT [PROJECT ...] [AREA.json ...]
+ *     npm run serve
  */
-import { homedir } from 'node:os';
-import { basename, resolve } from 'node:path';
-import { createServer } from 'vite';
-import { findFileTypes, OWN } from '#backend/extensions/file-types.ts';
-import { Here } from '#backend/calls/here.ts';
-import { serve } from '#ways/server.ts';
-import { readArea } from './convert/old.ts';
+import { resolve } from 'node:path';
+import { createServer, type ViteDevServer } from 'vite';
+import { keepServing } from '#ways/keep-serving.ts';
+import { home, installed } from './installed.ts';
 
-const named = process.argv.slice(2).map((one) => resolve(one));
-const areas = named.filter((one) => basename(one) === 'area.json');
-const folders = named.filter((one) => !areas.includes(one));
-const projects = folders.map((folder) => ({ id: basename(folder), folder }));
-const glop = await serve(
-  new Here(projects, { areas: areas.map(readArea), types: await findFileTypes(OWN) }, homedir()),
-  {
-    page: (request, response) => vite.middlewares(request, response),
-  },
-);
-const vite = await createServer({
-  configFile: resolve(import.meta.dirname, '../page/vite.config.ts'),
-  server: { middlewareMode: true, ws: { server: glop.server } },
+let vite: ViteDevServer | undefined;
+const glop = await keepServing({
+  home,
+  installed: await installed(),
+  page: { send: (request, response) => vite?.middlewares(request, response), hasSockets: true },
+  rest: Infinity,
 });
-for (const { id } of projects) console.log(`${id}: ${glop.open(`/?project=${encodeURIComponent(id)}`)}`);
+if (glop) {
+  vite = await createServer({
+    configFile: resolve(import.meta.dirname, '../page/vite.config.ts'),
+    server: { middlewareMode: true, ws: { server: glop.server } },
+  });
+  console.log('Now run glop open in a project.');
+  await glop.over;
+  await vite.close();
+} else console.log('Another glop answers the page already, so close its pages first, or stop it.');

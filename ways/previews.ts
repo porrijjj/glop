@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Here } from '#backend/calls/here.ts';
 import { keepPreview, previewAt } from '#backend/calls/previews.ts';
 import { mark as fingerprint } from '#calls/shapes/ids.ts';
+import { bodyOf } from './body.ts';
 import { FOREVER, send } from './send.ts';
 
 /** Ten times what one mostly has. */
@@ -35,22 +36,9 @@ export async function sendPreview(
   }
 }
 
-/** None when it is too large. */
-async function bodyOf(request: IncomingMessage): Promise<Buffer | undefined> {
-  const pieces: Buffer[] = [];
-  let size = 0;
-  for await (const piece of request) {
-    if (!Buffer.isBuffer(piece)) return undefined;
-    size += piece.length;
-    if (size > MOST) return undefined;
-    pieces.push(piece);
-  }
-  return Buffer.concat(pieces);
-}
-
 /** Keeps one that the page drew. Gives whether it did. */
 export async function takePreview(here: Here, url: URL, request: IncomingMessage): Promise<boolean> {
   const wanted = named(here, url);
-  const content = wanted && (await bodyOf(request));
+  const content = wanted && (await bodyOf(request, MOST));
   return wanted !== undefined && content !== undefined && keepPreview(here, wanted.project, wanted.mark, content);
 }

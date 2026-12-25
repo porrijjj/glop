@@ -1,0 +1,39 @@
+/** What glop remembers for somebody on this computer, whatever the project. It is in their own folder, and nobody else can read it. */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { z } from 'zod';
+import { folderFor, locked } from './lock.ts';
+import { MADE } from './places.ts';
+import { moveTo } from './saving.ts';
+
+export class AtHome<Of> {
+  readonly #name: string;
+  readonly #format: z.ZodType<Of>;
+
+  constructor(name: string, format: z.ZodType<Of>) {
+    this.#name = name;
+    this.#format = format;
+  }
+
+  /** `home` is the folder of whoever uses this computer. A file that nobody can read is as if it weren't there. */
+  read(home: string): Of | undefined {
+    const file = join(home, MADE, this.#name);
+    if (!existsSync(file)) return undefined;
+    try {
+      return this.#format.parse(JSON.parse(readFileSync(file, 'utf8')));
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Remembers what `work` makes of what was there before. */
+  change<Now extends Of>(home: string, work: (before: Of | undefined) => Now): Now {
+    return locked(home, () => {
+      const now = work(this.read(home));
+      const draft = join(folderFor(home), `${this.#name}.new`);
+      writeFileSync(draft, `${JSON.stringify(now, undefined, 2)}\n`, { flush: true, mode: 0o600 });
+      moveTo(draft, join(home, MADE, this.#name));
+      return now;
+    });
+  }
+}

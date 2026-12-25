@@ -1,34 +1,20 @@
-import { type IncomingHttpHeaders, type IncomingMessage, request } from 'node:http';
-import { text } from 'node:stream/consumers';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { WebSocket } from 'ws';
 import { bakery } from '#backend/calls/sample.ts';
+import { askAt, cookieFrom } from './sample.ts';
 import { serve } from './server.ts';
 
 const EGGS = 'Buy eggs lantern-0';
 const LANTERN = 'Lantern lantern-0';
 const SECRET = 'a'.repeat(43);
 const { here, asking, end } = bakery();
-const glop = await serve(here, { page: (_, response) => response.end('The page'), secret: SECRET });
+const glop = await serve(here, { page: { send: (_, response) => response.end('The page') }, secret: SECRET });
 const HOST = `127.0.0.1:${glop.port}`;
 const own: { cookie?: string } = {};
 let file = '';
 
-interface Answered {
-  readonly code: number | undefined;
-  readonly headers: IncomingHttpHeaders;
-  readonly text: string;
-}
-/** Not `fetch`, since that lets nobody say that they are someone else. */
-async function get(path: string, headers: object = {}, content?: Buffer): Promise<Answered> {
-  const { promise, resolve, reject } = Promise.withResolvers<IncomingMessage>();
-  const method = content ? 'PUT' : 'GET';
-  request(`http://${HOST}${path}`, { method, headers: { ...own, ...headers } }, resolve)
-    .on('error', reject)
-    .end(content);
-  const response = await promise;
-  return { code: response.statusCode, headers: response.headers, text: await text(response) };
-}
+const get = (path: string, headers: object = {}, content?: Buffer) =>
+  askAt(glop.port, path, { method: content ? 'PUT' : 'GET', headers: { ...own, ...headers }, content });
 
 /** Asks something the way the page does, and gives what comes back first. */
 async function ask(question: object, headers: object = {}): Promise<unknown> {
@@ -53,8 +39,7 @@ async function ask(question: object, headers: object = {}): Promise<unknown> {
 
 const key = new URL(glop.open('/?project=bakery'));
 beforeAll(async () => {
-  const { headers } = await get(key.pathname + key.search);
-  own.cookie = String(headers['set-cookie']).replace(/;.*$/u, '');
+  own.cookie = await cookieFrom(key.href);
   const { comment } = await asking.comment({ name: LANTERN, by: 'Ann', files: ['art/lantern-0/top.txt'] });
   file = comment.files?.[0]?.url ?? '';
 });

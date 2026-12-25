@@ -32,7 +32,7 @@ const REST = 2000;
 /** How much longer it rests than it looked, so that a large project doesn't keep the computer busy. */
 const CALM = 10;
 export class Here {
-  readonly #folders: ReadonlyMap<string, string>;
+  readonly #folders: Map<string, string>;
   readonly #installed: Installed;
   readonly #open = new Map<string, Open>();
   readonly #failed = new Map<string, Failed>();
@@ -49,6 +49,11 @@ export class Here {
     this.home = home;
     this.#folders = new Map(folders.map(({ id, folder }) => [id, folder]));
     this.#installed = installed;
+  }
+
+  /** One that somebody opens while others are open already. */
+  add({ id, folder }: Folder): void {
+    this.#folders.set(id, folder);
   }
 
   get ids(): string[] {
