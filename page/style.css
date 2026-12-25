@@ -1,0 +1,256 @@
+/* One look for every page. Tailwind starts empty and knows only the names below, so nothing else can be used.
+   Everywhere: content first, small facts last. */
+@layer theme, base, utilities;
+@import 'tailwindcss/preflight' layer(base);
+@import 'tailwindcss/utilities' layer(utilities);
+
+@theme static {
+  --*: initial;
+  /* Spacing: the room inside things and between them. */
+  --spacing-0: 0px; /* None, where something would be there by itself */
+  --spacing-1: 4px; /* Inside a line of text, and between what belongs together */
+  --spacing-2: 8px; /* Between an icon and its words, and in a row or a menu */
+  --spacing-3: 12px; /* Inside a bar, card or box, and between small groups */
+  --spacing-4: 16px; /* From the edge of the page to its content, and between groups */
+  --spacing-5: 24px; /* Between cards side by side, and above and below a section */
+  --spacing-6: 32px; /* Below the last thing on a page, and between days */
+  /* Corners: how round they are. */
+  --radius-1: 4px; /* A pill, a label, a small picture or a frame on a file */
+  --radius-2: 6px; /* A button, a field, a row or a notice */
+  --radius-3: 10px; /* A card, a menu, a popup or a file */
+  --radius-full: 999px; /* A pin, a dot or the end of a bar */
+  /* Text: its size, its weight and how far apart its lines are. */
+  --text-1: 12px; /* Pills, dates, counts and names of properties */
+  --text-2: 13px; /* Buttons, tabs, rows and cards */
+  --text-3: 14px; /* Everything not named here, such as comments and notices */
+  --text-4: 16px; /* Titles, headings and documents */
+  --font-weight-1: 400; /* Body text */
+  --font-weight-2: 600; /* Names, buttons, tabs and statuses */
+  --font-weight-3: 700; /* Headings */
+  --leading-1: 1.3; /* Titles */
+  --leading-2: 1.5; /* Everything else */
+  --tracking-snug: -0.014em; /* How close the letters of a title stand */
+  --font-words: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; /* All words */
+  --font-mono: ui-monospace, Consolas, monospace; /* Code and plain text files */
+  /* Icons: how wide and high they are. */
+  --icon-1: 12px; /* Arrows that open something */
+  --icon-2: 16px; /* Beside words and in buttons */
+  --icon-3: 20px; /* A user's picture beside their name, and a type icon in a title */
+  --icon-4: 28px; /* In place of a thumbnail at the start of a row */
+  /* Heights: how high buttons, fields and rows are. */
+  --spacing-control-1: 24px; /* A small button inside something else */
+  --spacing-control-2: 32px; /* A button or a field */
+  --spacing-control-3: 40px; /* A row of tabs, or a heading you can press */
+  --spacing-row: 36px; /* A list row and a table header */
+  --spacing-title: 44px; /* The row of a title */
+  /* Lines: how thick they are. */
+  --spacing-hair: 1px; /* Every edge, and the line between two things */
+  --spacing-thick: 2px; /* The open tab, a quote, a pin's edge and the keyboard's ring */
+  --spacing-strip: 4px; /* A progress bar */
+  /* Widths and small shapes: sizes of things that stand in more than one place. */
+  --spacing-reading: 960px; /* What you read from top to bottom */
+  --spacing-column: 640px; /* A document */
+  --spacing-menu: 190px; /* The narrowest menu */
+  --spacing-thumb: 36px; /* A thumbnail at the start of a row */
+  --spacing-arrow: 20px; /* The place of an arrow before a row, and one step in under it */
+  --spacing-dot: 8px; /* The dot of a status */
+  --spacing-fade: 56px; /* The end of a row of tabs that goes on */
+  --spacing-side: 16px; /* The one margin of the page: names, tabs, boxes and pictures all start on that line */
+  --spacing-tall: 68vh; /* The tallest a file gets on a page */
+  --text-initials: 11px; /* Letters in a user's picture */
+  --text-initials-calm: 8.6px; /* The same where the picture stands alone */
+  --tracking-initials: -0.4px; /* How close they stand beside a name */
+  --spacing-below-name: calc(
+    2 * var(--spacing-2) + var(--spacing-control-1)
+  ); /* What starts under the name on a file */
+  /* Shadows: what lies above the page. */
+  --shadow-1: 0 2px 4px #00000008; /* A card */
+  --shadow-2: 0 5px 24px #16263724; /* A menu, a popup or a card beside a name */
+  --shadow-3: 0 1px 5px #0006; /* A pin or a grip on a picture */
+  /* Surfaces and lines: what everything stands on. */
+  --color-page: light-dark(#fff, #18191a); /* The page */
+  --color-raised: light-dark(#fff, #1f2122); /* Cards, buttons and menus */
+  --color-sunk: light-dark(#f6f6f4, #27292b); /* A button you point at, a notice and behind a file */
+  --color-quiet: light-dark(#f6f6f4, #1f2122); /* The list beside a record */
+  --color-deep: light-dark(#e6e9ed, #303336); /* Behind a picture, and what is chosen */
+  --color-line: light-dark(#e8e7e4, #35383b); /* Edges and lines */
+  --color-line-strong: color-mix(in srgb, var(--color-soft) 55%, var(--color-line)); /* The edge of what you point at */
+  --color-between: color-mix(in srgb, var(--color-ink) 40%, var(--color-deep)); /* The line between two files */
+  --color-veil: #11151866; /* Over the page behind a popup */
+  /* Words: the colors of text and icons. */
+  --color-ink: light-dark(#2c2c29, #e9e9e6); /* Names and most text */
+  --color-soft: light-dark(#73736e, #a2a4a6); /* Small facts and hints */
+  --color-firm: light-dark(
+    #575953,
+    #b9bbb7
+  ); /* Small facts on anything darker than the page, and the part of a slider that is filled */
+  --color-dimmed: color-mix(in srgb, var(--color-soft) 55%, transparent); /* A stage with nothing to open yet */
+  /* Pointing and choosing: what answers the mouse and the keyboard. */
+  --color-focus: #4380c2; /* The keyboard's ring */
+  --color-point: color-mix(in srgb, var(--color-soft) 12%, transparent); /* A row or an arrow you point at */
+  --color-point-on: color-mix(
+    in srgb,
+    var(--color-blue) 14%,
+    transparent
+  ); /* A button that is on, when you point at it */
+  --color-open: color-mix(in srgb, var(--color-deep), var(--color-soft) 7%); /* The row of the open record */
+  --color-scroll: color-mix(in srgb, var(--color-soft) 45%, transparent); /* Scroll bars */
+  /* Meaning: blue for what is chosen or in progress, green for what is good or done, amber for a warning and red for what has to be fixed. */
+  --color-blue: light-dark(#34679b, #93bfec); /* Words */
+  --color-blue-wash: light-dark(#e3effb, #20344a); /* Behind those words */
+  --color-blue-fill: light-dark(#287acf, #5b9fe4); /* Dots and bars: In progress */
+  --color-blue-weak: light-dark(
+    color-mix(in srgb, var(--color-blue-fill) 45%, var(--color-page)),
+    color-mix(in srgb, var(--color-blue-fill) 60%, var(--color-page))
+  ); /* The same, weaker, only for workflow progress: In review and Changed */
+  --color-green: light-dark(#316e53, #8ad0ad); /* Words */
+  --color-green-wash: light-dark(#e0f1e6, #1d3a2c); /* Behind those words */
+  --color-green-fill: light-dark(#30855d, #57b68a); /* Dots and bars: Done and Canceled */
+  --color-amber: light-dark(#935308, #ecbf72); /* Words */
+  --color-amber-wash: light-dark(#fcf0d4, #40321a); /* Behind those words */
+  --color-amber-fill: light-dark(
+    #c98718,
+    #dda644
+  ); /* Dots that are not a status, such as a comment that was not sent */
+  --color-red: light-dark(#97372b, #f0a097); /* Words */
+  --color-red-wash: light-dark(#fff0ee, #47241f); /* Behind those words */
+  --color-red-fill: light-dark(#c4493a, #e67d70); /* Dots and bars: Needs changes and Invalid */
+  --color-plain-fill: light-dark(#858580, #8d8f91); /* Dots and bars: To do, and what has no meaning of its own */
+  --color-plain-weak: light-dark(
+    color-mix(in srgb, var(--color-plain-fill) 45%, var(--color-page)),
+    color-mix(in srgb, var(--color-plain-fill) 60%, var(--color-page))
+  ); /* The same, weaker, only for workflow progress: Waiting */
+  /* Pills and users: these never say where something stands. */
+  --color-violet: light-dark(#534381, #ccc0ff); /* Words */
+  --color-violet-wash: light-dark(#e7e0ff, #342d4c); /* Behind them */
+  --color-teal: light-dark(#0a5b5f, #7edde2); /* Words */
+  --color-teal-wash: light-dark(#baf0f3, #003b3e); /* Behind them */
+  --color-pink: light-dark(#75365b, #f6b3d7); /* Words */
+  --color-pink-wash: light-dark(#ffd7ec, #472739); /* Behind them */
+  --color-olive: light-dark(#4c5526, #c5d38f); /* Words */
+  --color-olive-wash: light-dark(#dfedb0, #303714); /* Behind them */
+  --color-orchid: light-dark(#55285c, #f5cffa); /* Words */
+  --color-orchid-wash: light-dark(#efbdf6, #643b6a); /* Behind them */
+  --color-cyan: light-dark(#004652, #a8ebf9); /* Words */
+  --color-cyan-wash: light-dark(#8ce0f1, #005969); /* Behind them */
+  --color-lime: light-dark(#354316, #d3e7b4); /* Words */
+  --color-lime-wash: light-dark(#bfdf86, #425517); /* Behind them */
+  --color-indigo: light-dark(#343470, #d4daff); /* Words */
+  --color-indigo-wash: light-dark(#bec4ff, #44467d); /* Behind them */
+  /* Over a file: the same in light and dark, because what is under them doesn't change. */
+  --color-over: #fff; /* Words, lines and edges on a picture */
+  --color-over-ink: #1f1f1e; /* Words on a chosen pin and on a grip */
+  --color-label: #182732b3; /* Behind a label on a picture, the time on a sound and the words over a link's picture */
+  --color-label-name: color-mix(
+    in srgb,
+    var(--color-raised) 90%,
+    transparent
+  ); /* Behind the name of a file, and the ring while it loads */
+  --color-edge-name: color-mix(in srgb, var(--color-ink) 12%, transparent); /* Around the name of a file */
+  --color-edge-frame: #0008; /* Around the frame of a comment */
+  --color-edge-inside: #0004; /* Inside the frame of a comment */
+  --color-pin: #34679b; /* A comment's pin */
+  --color-pin-point: #275a90; /* One you point at */
+  --color-pin-done: #6d7176; /* One that is resolved */
+  --color-mark: #ffc53d; /* The chosen pin, frame or moment */
+  --color-mark-wash: #ffc53d47; /* The chosen stretch of a sound */
+  --color-stretch: color-mix(in srgb, var(--color-blue) 28%, transparent); /* Any other stretch */
+  --color-stage-ink: #4d555c; /* The icon while a model loads */
+  /* Models: how they are drawn without their own materials. */
+  --color-clay: #d9c8b2; /* Clay */
+  --color-outline: #1c2530; /* Silhouette and Wireframe */
+  --color-floor-dark: #66707a; /* The grid on a light background */
+  --color-floor-light: #c3ccd4; /* The grid on a dark background */
+  --color-object-1: #6588b3; /* Object colors, one after the other */
+  --color-object-2: #d59863;
+  --color-object-3: #589d8f;
+  --color-object-4: #bd7995;
+  --color-object-5: #8c81b3;
+  --color-object-6: #d4b657;
+  --color-object-7: #73a5c5;
+  --color-object-8: #aa755e;
+}
+
+:root {
+  color-scheme: light dark;
+  --default-font-family: var(--font-words);
+  --default-mono-font-family: var(--font-mono);
+  --pixel: 1px; /* One pixel of the screen, which the page sets, because it follows the zoom */
+}
+
+@media (max-width: 675px) {
+  :root {
+    --spacing-side: var(--spacing-3);
+  }
+}
+
+@layer base {
+  * {
+    min-width: 0;
+  }
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-size: var(--text-3);
+  }
+  :focus-visible {
+    outline: var(--spacing-thick) solid var(--color-focus);
+    outline-offset: var(--spacing-thick);
+  }
+}
+
+/* The size of an icon, on whatever holds it. */
+@utility icon-* {
+  --size: --value(--icon-*);
+}
+/* A small sign beside words has its middle on the middle of their capital letters. Its size and that step are whole
+   numbers of the screen's own pixels, so words and sign land on the same ones. */
+@utility sign {
+  --drawn: round(var(--size), var(--pixel));
+  width: var(--drawn);
+  height: var(--drawn);
+  vertical-align: round((1cap - var(--drawn)) / 2, var(--pixel));
+}
+/* What opens at a button hangs on it, below when there is room. */
+@utility hangs {
+  inset: auto;
+  position-area: bottom span-right;
+  position-try-fallbacks:
+    flip-inline,
+    flip-block,
+    flip-block flip-inline;
+  margin: var(--spacing-1) 0;
+}
+/* A row that goes on fades out at that end. */
+@utility fades {
+  --before: 0px;
+  --after: 0px;
+  mask: linear-gradient(
+    90deg,
+    transparent calc(var(--before) * 0.4),
+    #000 var(--before),
+    #000 calc(100% - var(--after)),
+    transparent calc(100% - var(--after) * 0.4)
+  );
+}
+@utility fades-before {
+  --before: var(--spacing-fade);
+}
+@utility fades-after {
+  --after: var(--spacing-fade);
+}
+/* What is reached by the keyboard comes clear of both ends of such a row. */
+@utility clear-of-fades {
+  scroll-padding-inline: calc(var(--spacing-fade) + var(--spacing-1));
+}
+/* For what is cut at its edge, where a ring around it would not show. */
+@utility ring-inside {
+  outline-offset: calc(-1 * var(--spacing-thick));
+}
+@utility no-scroll-bar {
+  scrollbar-width: none;
+}
+/* The page keeps the place itself when lines come in above. */
+@utility keeps-place {
+  overflow-anchor: none;
+}

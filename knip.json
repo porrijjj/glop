@@ -1,4 +1,5 @@
 {
-  "entry": ["calls/**/*.ts"],
-  "project": ["**/*.ts"]
+  "entry": ["calls/**/*.ts", "page/main.tsx"],
+  "project": ["**/*.{ts,tsx}", "page/**/*.css"],
+  "vite": { "config": ["page/vite.config.ts"] }
 }

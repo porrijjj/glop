@@ -1,0 +1,54 @@
+/** Answers the calls over a WebSocket, as the backend will, but with whatever it is given. */
+import type { IncomingMessage } from 'node:http';
+import type { Duplex } from 'node:stream';
+import { initTRPC } from '@trpc/server';
+import { applyWSSHandler } from '@trpc/server/adapters/ws';
+import { WebSocketServer } from 'ws';
+import type { z } from 'zod';
+import { calls } from '#calls/list.ts';
+
+type Calls = typeof calls;
+export type Question<Name extends keyof Calls> = z.output<Calls[Name]['takes']>;
+export type Output<Name extends keyof Calls> = z.input<Calls[Name]['gives']>;
+type Answer<Name extends keyof Calls> = (question: Question<Name>) => Output<Name> | Promise<Output<Name>>;
+
+/** What answers each call the page asks so far. */
+export interface Answers {
+  projects: Answer<'projects'>;
+  project: Answer<'project'>;
+  find: Answer<'find'>;
+  watch: (question: Question<'watch'>, signal: AbortSignal | undefined) => AsyncIterable<Output<'watch'>>;
+}
+
+const { procedure, router } = initTRPC.create();
+
+const routerOf = (answers: Answers) =>
+  router({
+    projects: procedure.input(calls.projects.takes).query(({ input }) => answers.projects(input)),
+    project: procedure.input(calls.project.takes).query(({ input }) => answers.project(input)),
+    find: procedure.input(calls.find.takes).query(({ input }) => answers.find(input)),
+    watch: procedure.input(calls.watch.takes).subscription(({ input, signal }) => answers.watch(input, signal)),
+  });
+
+type Upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => void;
+
+/** Any server that lets go of a request for a WebSocket, such as that of Vite. */
+interface Server {
+  on: (event: 'upgrade', does: Upgrade) => unknown;
+  off: (event: 'upgrade', does: Upgrade) => unknown;
+}
+
+/** Answers at `/calls` of this server, beside whatever else it does. Gives back how to stop. */
+export function serve(server: Server, answers: Answers) {
+  const sockets = new WebSocketServer({ noServer: true });
+  const upgrade: Upgrade = (request, socket, head) => {
+    if (request.url !== '/calls') return;
+    sockets.handleUpgrade(request, socket, head, (opened) => sockets.emit('connection', opened, request));
+  };
+  server.on('upgrade', upgrade);
+  applyWSSHandler({ wss: sockets, router: routerOf(answers) });
+  return () => {
+    server.off('upgrade', upgrade);
+    for (const client of sockets.clients) client.terminate();
+  };
+}

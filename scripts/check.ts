@@ -1,7 +1,7 @@
 /** Runs every check at the same time and shows what the failed ones say. */
 import { spawn } from 'node:child_process';
 
-const CHECKS = ['oxlint', 'oxfmt --check', 'tsc', 'vitest run', 'knip'];
+const CHECKS = ['oxlint', 'oxfmt --check', 'tsc', 'tsc -p page', 'vitest run', 'knip'];
 
 const run = (command: string) =>
   new Promise<boolean>((resolve) => {
