@@ -39,8 +39,21 @@ test('an agent finds the guide of an extension as long as that is installed', as
   expect(await run('guide')).toMatch(/^Start here\.[^]*glop guide cakes/u);
   put(guides, 'extending.md', 'Write it.');
   expect(await run('guide', 'extending')).toMatch(/^Write it\./u);
+  remove(join(home, '.agents/skills/glop'));
   await run('uninstall', 'cakes');
   expect(readdirSync(join(home, '.claude/skills'))).toEqual(['glop']);
+  expect(readdirSync(join(home, '.agents/skills'))).toEqual([]); // what somebody deleted stays away
+});
+
+test('agents get the skill of glop when somebody sets it up, and it stays away once it is deleted', async () => {
+  const own = join(home, '.claude/skills/glop');
+  await run('you');
+  expect(existsSync(own)).toBe(false); // since nobody has said who they are
+  expect(await run('you', 'Ann')).toMatch(/^You are Ann\n[^]*Agents find the skill glop in /u);
+  expect(readFileSync(join(own, 'SKILL.md'), 'utf8')).toContain('glop guide');
+  remove(own);
+  expect(await run('you', 'Zoe')).not.toContain('Agents');
+  expect(existsSync(own)).toBe(false);
 });
 
 test('a skill of the same name that glop did not write stays as it is', async () => {

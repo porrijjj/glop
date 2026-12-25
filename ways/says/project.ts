@@ -82,9 +82,14 @@ export function validationText(
 type You = typeof calls.you;
 
 /** A new name is only for projects they aren't in yet. */
-export const youText = ({ you }: Given<You['gives']>, _around: undefined, { name, color }: Taken<You>): string[] => [
+export const youText = (
+  { you, skills }: Given<You['gives']>,
+  _around: undefined,
+  { name, color }: Taken<You>,
+): string[] => [
   `You are ${you.name}`,
   ...(name === undefined && color === undefined
     ? []
     : ['Projects whose team you are on already keep the name and color they have for you.']),
+  ...skills,
 ];

@@ -4,15 +4,11 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { z } from 'zod';
-import { AtHome } from '#backend/files/at-home.ts';
 import { whyNot } from '#backend/files/saving.ts';
 import { typedFor, withGuide } from './guides.ts';
 import { findExtensions } from './installed.ts';
 
 const PLACES = ['.agents/skills', '.claude/skills'];
-/** Where glop wrote its first skills. Whoever deletes them after that doesn't want them, so they don't come back by themselves. */
-const first = new AtHome('skills.json', z.array(z.string()));
 const GLOP = 'glop';
 const FILE = 'SKILL.md';
 /** Whoever wrote a skill without this line keeps it. */
@@ -31,10 +27,13 @@ ${OURS}
 Run \`${typed}\` and follow what it says.
 `;
 
+/** What the skill of an extension is called. */
+const nameFor = (id: string) => `${GLOP}-${id}`;
+
 /** What each skill says, by its name. */
 function wantedOn(home: string): ReadonlyMap<string, string> {
   const others = withGuide(findExtensions(home)()).map(({ id, about = '' }): [string, string] => {
-    const name = `${GLOP}-${id}`;
+    const name = nameFor(id);
     return [name, textOf(name, about, typedFor(id))];
   });
   return new Map([[GLOP, textOf(GLOP, ABOUT, typedFor())], ...others]);
@@ -104,18 +103,13 @@ export function writeSkills(home: string): string[] {
   ];
 }
 
-/** So that agents find glop before any extension is installed. Gives what somebody should know, and nothing after the first time. */
-export function writeFirstSkills(home: string): string[] {
-  const lines: string[] = [];
-  try {
-    if (first.read(home)) return [];
-    first.change(home, (before) => {
-      if (before) return before; // another glop was faster
-      lines.push(...writeSkills(home));
-      return PLACES.filter((place) => isOurs(join(home, place, GLOP)));
-    });
-  } catch {
-    // An agent may be kept out of this folder, and has found glop anyway. The next start tries again
-  }
-  return lines;
-}
+/** Takes away the skill of an extension that goes, and writes none. Gives what somebody should know, one sentence each. */
+export const takeSkill = (home: string, id: string): string[] =>
+  PLACES.map((place) => join(home, place)).flatMap((all) => {
+    try {
+      take(join(all, nameFor(id)));
+      return [];
+    } catch (error) {
+      return [`Agents may still find the skill ${nameFor(id)}, because ${whyNot(all, error)}`];
+    }
+  });

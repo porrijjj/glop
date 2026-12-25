@@ -7,7 +7,8 @@
 import { resolve } from 'node:path';
 import { createServer, type ViteDevServer } from 'vite';
 import { keepServing } from '#ways/keep-serving.ts';
-import { finds, home } from './installed.ts';
+import { home } from './home.ts';
+import { finds } from './installed.ts';
 
 let vite: ViteDevServer | undefined;
 const glop = await keepServing({
