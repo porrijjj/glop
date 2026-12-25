@@ -13,6 +13,8 @@ interface Props {
   preview: string | null;
   /** The icon of what kind of file it is. */
   icon: string;
+  /** The class of what lies behind a picture that is see-through, such as `behind-model`. */
+  behind?: string;
   /** Why it can't be shown, such as "Missing file", and the name of what that is about. */
   absent?: { says: string; name?: string };
   /** In a corner, what moves or can be turned. */
@@ -22,10 +24,10 @@ interface Props {
 }
 
 /** A file in small. */
-export function Thumb({ preview, icon, absent, badge, place = 'card' }: Props) {
+export function Thumb({ preview, icon, behind = '', absent, badge, place = 'card' }: Props) {
   return (
     <span
-      className={`relative flex items-center justify-center overflow-hidden bg-deep text-soft ${places[place].box}`}
+      className={`relative flex items-center justify-center overflow-hidden bg-deep text-soft ${preview === null ? '' : behind} ${places[place].box}`}
     >
       <Inside place={place} preview={preview} icon={icon} {...(absent && { absent })} />
       {badge !== undefined && place !== 'row' && !absent && (
@@ -35,7 +37,7 @@ export function Thumb({ preview, icon, absent, badge, place = 'card' }: Props) {
   );
 }
 
-function Inside({ preview, icon, absent, place = 'card' }: Omit<Props, 'badge'>) {
+function Inside({ preview, icon, absent, place = 'card' }: Omit<Props, 'badge' | 'behind'>) {
   const small = place === 'row';
   if (absent && !small) return <Absent {...absent} />;
   if (preview === null || absent)

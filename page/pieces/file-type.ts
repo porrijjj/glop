@@ -111,8 +111,13 @@ export interface Full {
 export interface FileType {
   /** On a card or a tile, in place of its small picture, such as the wave of a sound. */
   readonly Small?: ComponentType<{ file: Cover; load: Load }>;
-  /** What takes the place of its small picture while somebody points at the card. It calls `there` once it can be seen. */
+  /**
+   * What takes the place of its small picture while somebody points at the card, or nothing when this file is too large for
+   * that. It calls `there` once it can be seen. It stands in the link of its card, so a click opens that.
+   */
   readonly Alive?: ComponentType<{ file: Cover; load: Load; there: () => void }>;
+  /** The class of what lies behind its small picture, when that is see-through. */
+  readonly behind?: string;
   /** What stands in the corner of its small picture, such as "GIF". */
   readonly badge?: (file: Cover) => ReactNode;
   /** As a part of a text. `href` opens it in the viewer. */

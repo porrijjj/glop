@@ -45,6 +45,7 @@ export const cover = z.object({
   mark: mark.exactOptional(),
   /** The small picture. None until the page has drawn it, and never one of something on another website. */
   preview: url.nullable(),
+  bytes: z.number().exactOptional(),
   /** What its type measured. Nothing of it is there until somebody has, and then a new version is. */
   width: z.number().exactOptional(),
   height: z.number().exactOptional(),
@@ -61,7 +62,6 @@ export const cover = z.object({
 });
 
 const shown = cover.extend({
-  bytes: z.number().exactOptional(),
   at: moment.exactOptional(),
   /** How far the step is, as far as this file goes. */
   workflow: workflowId.exactOptional(),
