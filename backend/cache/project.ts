@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { folderFor } from '#backend/files/lock.ts';
 import { Columns } from './columns.ts';
 import { Database, deleteCache, isDamaged } from './database.ts';
-import type { Installed } from './from.ts';
+import type { Installed, Seen } from './from.ts';
 import { forget, measuring } from './measuring.ts';
 import { versionOf } from './notes.ts';
 import { type Now, nowOf } from './now.ts';
@@ -75,11 +75,14 @@ export class Project {
     }
   }
 
-  #takeIn = (): string => takeIn(this.#cache.db, this.#root, this.#installed);
+  #takeIn = (seen?: Seen): string | undefined => takeIn(this.#cache.db, this.#root, this.#installed, seen);
   #read = <Of>(question: (now: Now) => Of): Of => this.#cache.db.read(() => question(this.#asNow()));
 
-  /** Takes in what changed in the files. Whoever keeps a project open does this now and then, and anybody else before asking. */
-  look = (): string => this.#sound(this.#takeIn);
+  /**
+   * Takes in what changed in the files. Whoever keeps a project open does this now and then, and anybody else before asking.
+   * None when what was seen is older than what is known by now.
+   */
+  look = (seen?: Seen): string | undefined => this.#sound(() => this.#takeIn(seen));
 
   /** Answers from what was taken in last. An answer never mixes two versions. */
   ask = <Of>(question: (now: Now) => Of): Of => this.#sound(() => this.#read(question));

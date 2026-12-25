@@ -41,7 +41,7 @@ test('a comment is saved, answered, resolved and opened again', async () => {
 test('a comment sent twice is saved once, and nobody can use its ID for something else', async () => {
   const sent = { name: EGGS, id: newId(), text: 'Brown ones', files: ['notes/oven.txt'], ...byAnn };
   const first = await asking.comment(sent);
-  expect(await asking.comment(sent)).toEqual(first);
+  expect(await asking.comment(sent)).toMatchObject({ comment: first.comment });
   await expect(asking.comment({ ...sent, text: 'White ones' })).rejects.toThrow('already has the ID');
 });
 

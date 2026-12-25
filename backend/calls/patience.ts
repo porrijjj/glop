@@ -26,11 +26,11 @@ export const pause = (time: number): Promise<void> =>
   });
 
 /** Tries again while another program takes in the same project. */
-export async function patiently<Of>(work: () => Of): Promise<Of> {
+export async function patiently<Of>(work: () => Of | Promise<Of>): Promise<Of> {
   const end = performance.now() + PATIENCE;
   while (true) {
     try {
-      return work();
+      return await work();
     } catch (error) {
       if (!isBusy(error)) throw error;
     }

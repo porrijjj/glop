@@ -1,5 +1,5 @@
 /** Finds the saved files of a project without opening them, and sorts them by what they are about. */
-import { type Dirent, readdirSync, readFileSync, statSync } from 'node:fs';
+import { type Dirent, promises, readdirSync, readFileSync, type Stats, statSync } from 'node:fs';
 import { join } from 'node:path';
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
@@ -80,28 +80,70 @@ export function isLookedInto(root: string, folder: string): boolean {
   );
 }
 
-/** Every file of glop in a project. A link, another project and another checkout are not looked into. */
-export function look(root: string): ReadonlyMap<string, Mark> {
-  const found: string[] = [];
-  const open = [''];
-  for (let folder = open.pop(); folder !== undefined; folder = open.pop()) {
-    const rows = rowsIn(join(root, folder));
+/** Goes through the folders of a project, all at one depth at a time. A link, another project and another checkout are left out. */
+class Walk {
+  readonly #root: string;
+  #folders: readonly string[] = [''];
+  readonly #events: string[] = [];
+  readonly #others: string[] = [];
+
+  constructor(root: string) {
+    this.#root = root;
+  }
+
+  /** The folders to read next. None once it has been through all of them. */
+  get folders(): readonly string[] {
+    return this.#folders.map((folder) => join(this.#root, folder));
+  }
+
+  /** Takes what is in each of those folders. */
+  take(rows: readonly (readonly Dirent[])[]): void {
+    this.#folders = this.#folders.flatMap((folder, at) => this.#under(folder, rows[at] ?? []));
+  }
+
+  #under(folder: string, rows: readonly Dirent[]): string[] {
     const inside = folder === '' ? '' : `${folder}/`;
     const isOurs = inside.startsWith(`${places.HOME}/`);
-    if (folder !== '' && !isOurs && isOthers(root, folder, rows)) continue;
-    for (const row of rows) {
-      if (row.isDirectory() && (isOurs || !SKIP.has(row.name))) open.push(inside + row.name);
-      else if (row.isFile() && (isOurs ? !FROM_SYSTEMS.has(row.name) : row.name === places.MARKER))
-        found.push(inside + row.name);
+    if (folder !== '' && !isOurs && isOthers(this.#root, folder, rows)) return [];
+    for (const { name } of rows.filter((row) => row.isFile())) {
+      const place = inside + name;
+      if (isOurs ? FROM_SYSTEMS.has(name) : name !== places.MARKER) continue;
+      (places.isEvent(place) ? this.#events : this.#others).push(place);
     }
+    return rows.filter((row) => row.isDirectory() && (isOurs || !SKIP.has(row.name))).map((row) => inside + row.name);
   }
-  return new Map(
-    found.toSorted().flatMap((place) => {
-      if (places.isEvent(place)) return [[place, NEVER_CHANGES]];
-      const file = statSync(join(root, place), { throwIfNoEntry: false });
+
+  /** The files whose size and date tell whether they changed. */
+  get files(): readonly string[] {
+    return this.#others.map((place) => join(this.#root, place));
+  }
+
+  /** Every file of glop, given what the system says about `files`. One that was just deleted has nothing. */
+  marks(stats: readonly (Stats | undefined)[]): ReadonlyMap<string, Mark> {
+    const others = this.#others.flatMap((place, at): [string, Mark][] => {
+      const file = stats[at];
       return file ? [[place, { size: file.size, changed: file.mtimeMs }]] : [];
-    }),
-  );
+    });
+    const events = this.#events.map((place): [string, Mark] => [place, NEVER_CHANGES]);
+    return new Map([...others, ...events].toSorted(([a], [b]) => (a < b ? -1 : 1)));
+  }
+}
+
+/** Every file of glop in a project, while everything else in this program waits. */
+export function look(root: string): ReadonlyMap<string, Mark> {
+  const walk = new Walk(root);
+  for (let { folders } = walk; folders.length > 0; { folders } = walk) walk.take(folders.map(rowsIn));
+  return walk.marks(walk.files.map((file) => statSync(file, { throwIfNoEntry: false })));
+}
+
+/** The same, while everything else goes on. The system also answers many such questions at once, so it is over sooner. */
+export async function lookAside(root: string): Promise<ReadonlyMap<string, Mark>> {
+  const walk = new Walk(root);
+  for (let { folders } = walk; folders.length > 0; { folders } = walk)
+    walk.take(
+      await Promise.all(folders.map((folder) => promises.readdir(folder, { withFileTypes: true }).catch(() => []))),
+    );
+  return walk.marks(await Promise.all(walk.files.map((file) => promises.stat(file, { throwIfNoEntry: false }))));
 }
 
 export const isProject = (folder: string) =>

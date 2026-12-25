@@ -32,10 +32,11 @@ export class Texts implements Files {
   readonly #read = new Set<string>();
   readonly #failed = new Set<string>();
 
-  constructor(root: string, db: Database) {
+  /** `files` is every file there is. */
+  constructor(root: string, db: Database, files = look(root)) {
     this.#root = root;
     this.#db = db;
-    this.places = new Map(look(root));
+    this.places = new Map(files);
     const before = new Map(
       db
         .all<[string, number, number]>('select place, size, changed from texts')
