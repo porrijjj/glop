@@ -27,8 +27,7 @@ const property = z.object({
   color: z.string().exactOptional(),
   /** Its choices are the names of things, such as users, and not labels. */
   names: z.boolean().exactOptional(),
-  /** What a filter calls all of them, and having none. */
-  all: z.string().exactOptional(),
+  /** What a filter calls having none. */
   none: z.string().exactOptional(),
   /** In order. Left out when they come from the records, such as epics and branches. */
   choices: z.array(choice).exactOptional(),
@@ -50,6 +49,8 @@ const type = z.object({
   id: typeId,
   name: z.string(),
   article: z.enum(['a', 'an']),
+  /** What several are called, as in the middle of a sentence. */
+  many: z.string(),
   icon: z.string(),
   /** What stands for one: its cover, or the face of a user. */
   picture: z.enum(['cover', 'face']),

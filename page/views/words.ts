@@ -8,23 +8,8 @@ type Property = Setup['properties'][number];
 export const lower = (name: string) =>
   name.replaceAll(/\S+/gu, (word) => (/[A-Z]{2}/u.test(word) ? word : word.toLowerCase()));
 
-export function many(name: string) {
-  if (name.endsWith('y')) return `${name.slice(0, -1)}ies`;
-  return /(?:s|x|ch|sh)$/u.test(name) ? `${name}es` : `${name}s`;
-}
-
-/** "Copies" to "copy". */
-const oneOf = (name: string) =>
-  lower(name)
-    .replace(/ies$/u, 'y')
-    .replace(/(?<end>x|ch|sh|ss)es$/u, '$<end>')
-    .replace(/(?<end>[^s])s$/u, '$<end>');
-
-/** Having any choice of a property, and having none. It can bring its own words for both. */
-export function allOf({ name, all }: Property) {
-  const own = lower(name);
-  return all ?? `All ${/[^su]s$/u.test(own) ? own : many(own)}`;
-}
+/** Having any choice of a property, and having none, which it can have its own word for. */
+export const allOf = ({ name }: Property) => `Any ${lower(name)}`;
 export const noneOf = ({ name, none }: Property) => none ?? `No ${lower(name)}`;
 
 /** What the records of a tab are called. */
@@ -35,16 +20,15 @@ export interface Things {
   many: string;
 }
 
-/** Records of one type go by its name, and some mixes have a name together. Any other is work. */
+/** Records of one type go by its words, and some mixes by those of one of theirs. Any other is work. */
 export function useThings({ types: own, called }: Pick<Found, 'types' | 'called'>): Things {
   const { types } = useProject().setup;
-  const type = own.length === 1 ? types.find(({ id }) => id === own[0]) : undefined;
-  const one = type ? lower(type.name) : called !== undefined && oneOf(called);
-  if (one === false) return { find: 'Find work', after: () => '', many: 'work' };
-  const all = many(one);
+  const type = types.find(({ id }) => id === (own.length === 1 ? own[0] : called));
+  if (!type) return { find: 'Find work', after: () => '', many: 'work' };
+  const { name, article, many } = type;
   return {
-    find: `Find ${type?.article ?? 'a'} ${one}`,
-    after: (count) => ` ${count === 1 ? one : all}`,
-    many: all,
+    find: `Find ${article} ${lower(name)}`,
+    after: (count) => ` ${count === 1 ? lower(name) : many}`,
+    many,
   };
 }

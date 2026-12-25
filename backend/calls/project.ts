@@ -27,12 +27,12 @@ function closest(type: string, collections: Iterable<Collection>): Collection[] 
 }
 
 function typesOf({ setup }: Everything): Shown['types'] {
-  return definitions.types.map(({ id, name, article, icon, picture, comments = false, document = false }) => {
+  return definitions.types.map(({ id, name, article, many, icon, picture, comments = false, document = false }) => {
     const own = closest(id, setup.collections.all.values());
     const column = own.find((one) => one.column !== undefined)?.column;
     const shows = [...new Set(own.flatMap((one) => one.shows))];
     return Object.assign(
-      { id, name, article, icon, picture, shows, comments, document },
+      { id, name, article, many, icon, picture, shows, comments, document },
       column !== undefined && { column },
     );
   });

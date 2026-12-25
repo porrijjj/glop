@@ -7,6 +7,7 @@ import { Column } from './column.ts';
 import type { Database, Fact, Value } from './database.ts';
 import type { Kind } from './item.ts';
 import { changedSince, versionOf } from './notes.ts';
+import { Numbers } from './numbers.ts';
 
 /** With more changes than this, loading everything again takes no longer. */
 const MANY = 5000;
@@ -19,7 +20,9 @@ interface Known {
   readonly order: string;
 }
 
-type Row = [item: number, id: string, kind: Kind, area: string, order: string];
+type Row = [item: number, id: string, kind: Kind, area: string, order: string, length: number];
+
+const ROW = 'n, id, kind, area, sort, length(name)';
 
 const marks = (values: readonly unknown[]) => values.map(() => '?').join(', ');
 
@@ -28,6 +31,8 @@ export class Columns {
   #version: string;
   #known: (Known | undefined)[] = [];
   #items = new Map<string, number>();
+  /** How long the name of each item is. */
+  #lengths = new Numbers();
   /** By the kinds in them, with a space between. */
   #columns = new Map<string, Map<string, Column>>();
   #inOrder = new Map<string, readonly number[]>();
@@ -45,8 +50,12 @@ export class Columns {
   /** The item with an ID, if it is of a kind that a list asked for. */
   item = (id: string): number | undefined => this.#items.get(id);
 
-  #know([item, id, kind, area, order]: Row): void {
+  /** Which of some items has the longest name. */
+  longestName = (items: Int32Array): number | undefined => this.#lengths.widest(items, (length) => length);
+
+  #know([item, id, kind, area, order, length]: Row): void {
     this.#known[item] = { id, kind, area, order };
+    this.#lengths.set(item, length);
     this.#items.set(id, item);
   }
 
@@ -56,7 +65,7 @@ export class Columns {
     const known = this.#inOrder.get(key);
     if (known) return known;
     const rows = this.db.all<Row>(
-      `select n, id, kind, area, sort from items where kind in (${marks(kinds)}) order by sort, id`,
+      `select ${ROW} from items where kind in (${marks(kinds)}) order by sort, id`,
       ...kinds,
     );
     for (const row of rows) this.#know(row);
@@ -104,6 +113,7 @@ export class Columns {
   #forget(): void {
     this.#known = [];
     this.#items = new Map();
+    this.#lengths = new Numbers();
     this.#columns = new Map();
     this.#inOrder = new Map();
   }
@@ -113,7 +123,7 @@ export class Columns {
     const before = this.#known[item];
     if (before && this.item(before.id) === item) this.#items.delete(before.id);
     this.#known[item] = undefined;
-    const [row] = this.db.all<Row>('select n, id, kind, area, sort from items where n = ?', item);
+    const [row] = this.db.all<Row>(`select ${ROW} from items where n = ?`, item);
     if (row) this.#know(row);
     const facts = this.db.all<[string, Fact]>('select property, value from facts where n = ? order by place', item);
     for (const [kinds, columns] of this.#columns) {

@@ -7,6 +7,7 @@ import { Column } from './column.ts';
 import type { Property } from './properties.ts';
 import { Refused } from './refused.ts';
 import { every, meant } from './scope.ts';
+import { widestOf } from './widest.ts';
 import { hasWords } from './words.ts';
 
 /** What somebody chose. Anything left out is as the tab starts. */
@@ -74,6 +75,7 @@ export class List {
   /** Everything found, in order. */
   readonly items: readonly number[];
   #columns: readonly string[] | undefined;
+  #widest: ReadonlyMap<string, number> | undefined;
 
   constructor(gathered: Gathered, { view, words = '', filters, group, sort, down }: Chosen) {
     this.#gathered = gathered;
@@ -103,6 +105,12 @@ export class List {
   get columns(): readonly string[] {
     this.#columns ??= this.#saying();
     return this.#columns;
+  }
+
+  /** For each column of a table the item whose value needs the most room. None in any other view. */
+  get widest(): ReadonlyMap<string, number> | undefined {
+    if (this.#view === 'table') this.#widest ??= widestOf(this.items, this.columns, this.#gathered);
+    return this.#widest;
   }
 
   #saying(): readonly string[] {

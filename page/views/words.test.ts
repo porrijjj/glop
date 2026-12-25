@@ -1,10 +1,9 @@
 import { expect, test } from 'vitest';
 import { withFold, type Key } from './with-fold.ts';
-import { lower, many } from './words.ts';
+import { lower } from './words.ts';
 
-test('a name is right inside a sentence, for one and for many', () => {
+test('a name is right inside a sentence', () => {
   expect(['Asset type', 'NPC group', 'Requested by'].map(lower)).toEqual(['asset type', 'NPC group', 'requested by']);
-  expect(['category', 'status', 'branch', 'epic'].map(many)).toEqual(['categories', 'statuses', 'branches', 'epics']);
 });
 
 test('what is said about everything forgets all before it, and what is under one stays as it was', () => {

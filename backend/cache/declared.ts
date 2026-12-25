@@ -42,7 +42,7 @@ export const ofTasks = ({ statuses, properties }: Declared): Property[] => [
     INVALID,
   ]),
   from('assignee', 'Assignee', { from: 'user' }),
-  from('requested-by', 'Requested by', { who: true, all: 'All requesters', none: 'No requester' }),
+  from('requested-by', 'Requested by', { who: true, none: 'No requester' }),
   ...properties,
   from('branch', 'Branch'),
   { id: 'pull-request', name: 'Pull request', kind: 'link' },
@@ -62,7 +62,6 @@ export const ofTeam: readonly Property[] = [
 
 export const ofActivity: readonly Property[] = [
   from('kind', 'Event', {
-    all: 'All activity',
     choices: [
       { id: 'moved', name: 'Status change' },
       { id: 'assigned', name: 'Assignee change' },
@@ -118,7 +117,6 @@ export const YES_OR_NO: readonly Property[] = [
     kind: 'choice',
     icon: 'requirement',
     color: OWN.requirement,
-    all: 'Required and optional',
     choices: [
       { id: 'yes', name: 'Required' },
       { id: 'no', name: 'Optional' },
@@ -129,7 +127,6 @@ export const YES_OR_NO: readonly Property[] = [
     name: 'Runs on',
     kind: 'choice',
     icon: 'scope',
-    all: 'Whole asset and parts',
     choices: [
       { id: 'whole', name: 'Whole asset' },
       { id: 'part', name: 'Parts' },
