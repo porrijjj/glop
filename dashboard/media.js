@@ -14,13 +14,13 @@ const still = (key, props, state, make) => loaded || ![state.m, ...state.all || 
 let playing = null; // one thing plays at a time, so starting one stops the last
 const claim = player => { if (playing && playing !== player) playing.halt(); playing = player; };
 
-const pin = (s, state, style) => el('button', { type: 'button', class: 'pin' + (s.id === state.focus ? ' on' : '') + (s.done ? ' done' : ''), style, title: s.text, onclick: e => { e.stopPropagation(); state.onspot?.(s.id); } }, String(s.n));
+const pin = (s, state, style) => el('button', { type: 'button', class: 'pin' + (s.id === state.focus ? ' on' : '') + (s.done ? ' done' : ''), 'aria-current': s.id === state.focus ? 'true' : null, style, title: s.text, onclick: e => { e.stopPropagation(); state.onspot?.(s.id); } }, String(s.n));
 
 /* A time bar: drag to move, or while pointing, click a moment or drag a stretch. With `play`, letting go plays from there.
    With `peaks` it is the wave of a sound, for a pointer only since a button or a plain bar does the same, with as many bars as there is room for, each the loudest moment it stands for. A `small` one is only clicked, so a finger on it still scrolls the page. */
 function timebar(seek, { peaks, play, small } = {}) {
   const fill = el('i', { class: 'played' }), range = el('i', { class: 'range', hidden: true }), marks = el('div', { class: 'marks' }), bars = peaks ? el('div', { class: 'wave' }) : null;
-  const node = el('div', { class: 'timebar' + (peaks ? ' tall' : ''), ...small ? { 'aria-hidden': 'true' } : peaks ? {} : { role: 'slider', tabindex: 0, 'aria-label': 'Time', 'aria-valuemin': 0 } }, bars, fill, range, marks);
+  const node = el('div', { class: 'timebar' + (peaks ? ' tall' : ''), ...small ? { 'aria-hidden': 'true' } : peaks ? { role: 'group', 'aria-label': 'Wave' } : { role: 'slider', tabindex: 0, 'aria-label': 'Time', 'aria-valuemin': 0 } }, bars, fill, range, marks);
   let state = {}, length = 0, from = null, now = 0, wide = 0;
   const rise = () => {
     const n = Math.max(1, Math.min(peaks.length, Math.round(wide / 4))), at = i => Math.floor(i * peaks.length / n);
@@ -339,7 +339,7 @@ const spare = [], returning = new Set();
 async function borrow(T) {
   if (!spare.length && returning.size) await Promise.race(returning);
   for (let set; set = spare.pop();) if (!set.renderer.getContext().isContextLost()) return set;
-  const canvas = el('canvas', { tabindex: 0 }), renderer = painter(T, canvas);
+  const canvas = el('canvas', { role: 'img', tabindex: 0 }), renderer = painter(T, canvas);
   return { canvas, renderer, made: {}, ...studio(T, renderer) };
 }
 function giveBack(set) {
@@ -412,7 +412,7 @@ document.addEventListener('fullscreenchange', () => glop.draw());
 
 /* One model on its stage. It has no controls, so one set of controls can drive several. `hears` is told when it is ready, turned, given another size or asked to go to a moment. It says how much room to leave at the bottom, and what has to show. */
 function stage(state, hears) {
-  const node = el('div', { class: 'stage' }), says = () => `${state.m.name}, 3D model. Drag to turn${wheeling(node)}`, sheet = () => el('canvas', { 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), wait = waiting(node, () => state.m);
+  const node = el('div', { class: 'stage' }), says = () => `${state.m.name}, 3D model. Drag to turn${wheeling(node)}`, sheet = () => el('canvas', { role: 'img', 'aria-label': says(), tabindex: 0 }), layer = el('div', { class: 'layer free' }), wait = waiting(node, () => state.m);
   let pictured = null;  // the model whose picture is on show, drawn live or not
   let canvas = sheet(), T, left, due = [], testing, renderer, controls, camera, set, now, shown, mixer, action, resting = true, need = true, ball, focus, told = 0, look = USUAL, quiet = false, gone = () => false, out = '', before = null, drawing = null;
   node.append(canvas, layer);
@@ -780,7 +780,7 @@ function pieces(m, key, body, { title, tools, notes, seen = m, about = [m], plac
   /* The button that opened it gets the focus back. */
   const shut = e => { const all = shown(e, key), near = all.closest('.record, dialog, main') || all; show(null); setTimeout(() => (all.querySelector(`[data-opens="${now}"]`) || near.querySelector(`[data-opens="${now}"]`))?.focus({ preventScroll: true })); };
   const its = {
-    key, kind: kindOf(m), hint: talk?.hint, onshut: talk?.onshut, at, aside: now ? sidebar(at, now, `${key}/${now}`, bar[0], facts && two ? `File info for ${facts.name}` : bar[0], shut, bar[1]()) : null, body: () => body({ ...talk?.state, objects: glop.memory(key), named }), corner: two ? null : () => named(0),
+    key, kind: kindOf(m), called: title || about.map(f => f.name).join(' vs '), hint: talk?.hint, onshut: talk?.onshut, at, aside: now ? sidebar(at, now, `${key}/${now}`, bar[0], facts && two ? `File info for ${facts.name}` : bar[0], shut, bar[1]()) : null, body: () => body({ ...talk?.state, objects: glop.memory(key), named }), corner: two ? null : () => named(0),
     title: el('span', { class: 'file-name' }, two ? [title ? el('strong', {}, title) : null, el(title ? 'span' : 'strong', { class: title ? 'soft' : null }, about.map(f => f.name).join(' vs '))] : named(0), !title && seen.bytes ? el('span', { class: 'soft' }, glop.size(seen.bytes)) : null, (says => says && el('span', { class: 'soft within' }, says))(within(seen))),
     tools: [
       tools,
@@ -838,7 +838,7 @@ const header = p => el('header', { class: 'bar' }, p.title, el('span', { class: 
 /* The name of a file over its corner, in the same place for every kind of file. */
 const corner = name => el('div', { key: 'corner', class: 'corner' }, name);
 /* The body has a key, so the file stays as you left it when the header comes or goes. */
-const inside = (p, head, how, name) => el('div', { class: ['full', p.kind, how].filter(Boolean).join(' '), key: p.key, onshut: p.onshut }, head,
+const inside = (p, head, how, name) => el('div', { class: ['full', p.kind, how].filter(Boolean).join(' '), key: p.key, role: 'group', 'aria-label': p.called, onshut: p.onshut }, head,
   el('div', { key: 'body', class: 'body' + (p.aside ? ' both' : ''), style: p.aside ? glop.edge.kept(['sidebar', 'sidebar-height'], p.at) : null }, p.body(), name && corner(name), p.hint ? el('p', { key: 'hint', class: 'hint', role: 'status' }, p.hint) : null, p.aside));
 const framed = p => inside(p, header(p)), alone = key => document.fullscreenElement?._key === key;
 /* A file that fills all the space it is given, with nothing around it. `titled` when what is above it says its name. With the whole screen to itself it needs its own header, since what held its buttons is out of sight. */
@@ -858,6 +858,7 @@ const WAYS = ['Side by side', 'Split', 'Overlay'], way = key => glop.memory(key)
 /* A drag moves a picture and turns a model, so you compare by dragging the divider or the slider. */
 function twin(panes, key) {
   const mine = glop.memory(key), divider = el('i', { class: 'divider' }), frame = el('div', { class: 'twin' }, panes, divider);
+  for (const p of panes) p.setAttribute('role', 'group');
   const range = el('input', { type: 'range', min: 0, max: 100, value: mine.cut ?? 50 }), sides = [el('span'), el('span')], corners = panes.map(() => corner(null)), ends = el('div', { class: 'ends' }, sides[0], range, sides[1]);
   frame.append(...corners);  // not in the pictures, which are cut and faded
   const draw = () => {
@@ -870,7 +871,7 @@ function twin(panes, key) {
   divider.onpointermove = e => { if (divider.hasPointerCapture(e.pointerId)) slide(e); };
   divider.onpointerup = keep; range.oninput = draw; range.onchange = keep;
   /* What each side is called, and how that is drawn. Choosing another asset to compare with changes it. */
-  const name = (names, named) => { range.setAttribute('aria-label', `Compare ${names[0]} and ${names[1]}`); names.forEach((n, i) => { sides[i].textContent = n; const was = corners[i].firstChild; was ? glop.morph(was, named(i)) : corners[i].append(named(i)); }); draw(); };
+  const name = (names, named) => { range.setAttribute('aria-label', `Compare ${names[0]} and ${names[1]}`); names.forEach((n, i) => { sides[i].textContent = n; panes[i].setAttribute('aria-label', n); const was = corners[i].firstChild; was ? glop.morph(was, named(i)) : corners[i].append(named(i)); }); draw(); };
   return { frame, ends, name };
 }
 /* Both pictures are drawn at one size, that of the larger one, and move together. */
@@ -890,7 +891,7 @@ glop.pair = (a, b, names, key = 'compare', how = {}) => {
   const sides = [a, b].map((m, i) => ({ ...m, name: names[i] }));
   const body = ({ objects, named }) => pictures ? still(key + ':pictures', { class: 'view pictures' }, { all: sides, names, named, key }, matched)
     : all('3d') ? still(key + ':models', { class: 'view model' }, { pair: sides.map(m => ({ m })), names, named, key, objects }, viewer)
-    : el('div', { class: 'view pair' }, el('div', { class: 'twin' }, sides.map((m, i) => el('div', { key: 'side' + i, class: 'pane' }, view(m, {}, key + i), corner(named(i))))));
+    : el('div', { class: 'view pair' }, el('div', { class: 'twin' }, sides.map((m, i) => el('div', { key: 'side' + i, class: 'pane', role: 'group', 'aria-label': m.name }, view(m, {}, key + i), corner(named(i))))));
   return pieces(both ? a : { ...a, kind: 'pair' }, key, body, { title: how.title, seen: {}, about: sides, place: how.place, tools: [how.tools, switcher] });
 };
 glop.compare = (a, b, names, key, how) => framed(glop.pair(a, b, names, key, how));
