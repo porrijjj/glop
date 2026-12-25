@@ -1,9 +1,15 @@
-/** Waits for other programs without keeping everybody else waiting. */
-import { isBusy, type Steps } from '#backend/cache/database.ts';
+/** Waits for other programs and for large files without keeping everybody else waiting. */
+import type { Steps } from '#backend/cache/database.ts';
 import { Refused } from '#backend/cache/refused.ts';
+import { Fingerprints } from '#backend/files/fingerprints.ts';
 import { isGitAtWork, PATIENCE as GIT_PATIENCE } from '#backend/files/git.ts';
+import { isBusy as isBusyNow } from '#backend/files/sqlite.ts';
+import { Unread } from '#backend/files/save.ts';
+import { NotSaved } from '#backend/files/write.ts';
 
-export { isBusy };
+/** Whether another program is at the same project right now. Then nothing of this has been saved. */
+export const isBusy = (error: unknown): boolean =>
+  isBusyNow(error) || (error instanceof NotSaved && isBusyNow(error.cause));
 
 /** A first look at a large project can take longer. */
 const PATIENCE = 10_000;
@@ -44,18 +50,36 @@ export async function inTurns<Of>(steps: Steps<Of>, tell: (share: number) => voi
   }
 }
 
-/** Tries again while another program takes in the same project. */
-export async function patiently<Of>(work: () => Of | Promise<Of>): Promise<Of> {
-  const end = performance.now() + PATIENCE;
+/** Tries again while another program is at the same project. So `work` must not have done anything by then. */
+export async function patiently<Of>(work: () => Of | Promise<Of>, patience = PATIENCE): Promise<Of> {
+  const end = performance.now() + patience;
   while (true) {
     try {
       return await work();
     } catch (error) {
       if (!isBusy(error)) throw error;
+      if (performance.now() >= end) throw error instanceof NotSaved ? error : new StillReading();
     }
-    if (performance.now() >= end) throw new StillReading();
     await pause(LONGER_PAUSE);
   }
+}
+
+/** A file with more bytes isn't read in a moment. */
+const LARGE = 1_000_000;
+/** Which files a change needs can depend on what is in others. */
+const TRIES = 5;
+
+/** Reads the large files of a change before anybody has to wait for it. `save` saves nothing as long as it throws `Unread`. */
+export async function onceRead<Of>(save: (fingerprints: Fingerprints) => Promise<Of>): Promise<Of> {
+  const fingerprints = new Fingerprints(LARGE);
+  for (let tries = 0; tries < TRIES; tries += 1)
+    try {
+      return await save(fingerprints);
+    } catch (error) {
+      if (!(error instanceof Unread)) throw error;
+      await fingerprints.read();
+    }
+  throw new NotSaved('Nothing was saved, because a large file keeps changing. Try again once it is finished');
 }
 
 /** Looks at the files of a project once Git is done with them. */

@@ -1,7 +1,9 @@
-/** The only file that knows SQLite. Its cache can be deleted at any time, and is then made again. */
+/** The only file that knows how the cache is kept. It can be deleted at any time, and is then made again. */
 import { rmSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import { Refused } from './refused.ts';
+
+export { isDamaged } from '#backend/files/sqlite.ts';
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
 const FORM = 5;
@@ -79,14 +81,6 @@ export type Fact = string | number;
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unnecessary-type-parameters -- only our own code wrote it, in this form
 export const unpacked = <Of>(text: string): Of => JSON.parse(text) as Of;
 
-/** Whether SQLite says one of these. The last two digits of its number, in the base it counts in, are the kind of error. */
-const isOneOf = (kinds: readonly number[]) => (error: unknown) =>
-  error instanceof Error && 'errcode' in error && kinds.includes(Number(error.errcode) % 256);
-
-/** Whether a cache can only be made again, such as after somebody cut its file short, or put something else in its place. */
-export const isDamaged = isOneOf([11, 26]);
-/** Whether another program writes in it right now. */
-export const isBusy = isOneOf([5]);
 /** Everything else in this program stands still meanwhile, so whoever has more time tries again. */
 const PATIENCE = 50;
 

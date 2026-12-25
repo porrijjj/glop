@@ -4,7 +4,6 @@ import { isAddress } from '#backend/rules/files.ts';
 import { ATTRIBUTES } from './attributes.ts';
 import type { Change } from './change.ts';
 import { fileAt, isFile } from './file-at.ts';
-import { fingerprint } from './ids.ts';
 import { MARKER } from './places.ts';
 import type { SavedAsset } from './read.ts';
 import { NotSaved } from './write.ts';
@@ -37,11 +36,11 @@ export function pathIn(saved: SavedAsset, place: string, root: string): string {
 export function listedWithAsset(
   saved: SavedAsset,
   place: string,
-  root: string,
+  all: Change,
 ): { link: string } | { path: string; sha256: string } {
   if (isAddress(place)) return { link: place };
-  const path = pathIn(saved, place, root);
-  return { path, sha256: fingerprint(join(root, folderOf(saved) + path)) };
+  const path = pathIn(saved, place, all.root);
+  return { path, sha256: all.fingerprint(join(all.root, folderOf(saved) + path)) };
 }
 
 /** In the folder of an asset, for what shows how something looked and came from somewhere else. */
@@ -59,9 +58,9 @@ export function evidenceWith(saved: SavedAsset, place: string, all: Change): { p
   );
   if (own !== undefined) {
     const path = pathIn(saved, own, root);
-    return { path, sha256: fingerprint(join(root, folder + path)) };
+    return { path, sha256: all.fingerprint(join(root, folder + path)) };
   }
   if (!isFile(file)) throw new NotSaved(`There is no file ${place}`);
   if (file.split(sep).some((name) => name.toLowerCase() === '.git')) throw new NotSaved(`${place} belongs to Git`);
-  return { path: all.copy(file, folder + EVIDENCE).slice(folder.length), sha256: fingerprint(file) };
+  return { path: all.copy(file, folder + EVIDENCE).slice(folder.length), sha256: all.fingerprint(file) };
 }

@@ -17,12 +17,15 @@ export class Change {
   /** The folder of the project. */
   readonly root: string;
   readonly copies: Copy[] = [];
+  /** What is in a file as it is now. */
+  readonly fingerprint: (file: string) => string;
   readonly #writes = new Map<string, Write>();
   /** The last moment of each record that has one. */
   readonly #last = new Map<string, number>();
 
-  constructor(root: string) {
+  constructor(root: string, fingerprintOf = fingerprint) {
     this.root = root;
+    this.fingerprint = fingerprintOf;
   }
 
   get writes(): readonly Write[] {
@@ -126,7 +129,7 @@ export class Change {
   /** Copies a file into a folder of the project and returns its place. A different file with that name keeps it, and this one gets a number. */
   copy(source: string, folder: string): string {
     const { name, ext } = parse(source);
-    const made = fingerprint(source);
+    const made = this.fingerprint(source);
     for (let n = 1; ; n += 1) {
       const place = `${folder}/${n > 1 ? `${name}-${n}` : name}${ext}`;
       const pending = this.copies.find((one) => one.place.toLowerCase() === place.toLowerCase());
@@ -135,7 +138,7 @@ export class Change {
         this.copies.push({ place, source, sha256: made });
         return place;
       }
-      if (fingerprint(there) === made) return pending?.place ?? place;
+      if (this.fingerprint(there) === made) return pending?.place ?? place;
     }
   }
 

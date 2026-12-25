@@ -1,4 +1,5 @@
 import { Refused } from '#backend/cache/refused.ts';
+import type { Change } from '#backend/files/change.ts';
 import type { Made } from '#backend/files/hand-in.ts';
 import { saying } from '#backend/files/info.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
@@ -8,7 +9,7 @@ import type { FileInfo } from '#calls/shapes/files.ts';
 import { ownPathCalled } from './choose.ts';
 
 /** What somebody hands in, with what they say about its files. Also gives the copies of licenses that they name. */
-export function withInfo(saved: SavedAsset, made: Made, info: Readonly<Record<string, FileInfo>>, root: string) {
+export function withInfo(saved: SavedAsset, made: Made, info: Readonly<Record<string, FileInfo>>, all: Change) {
   const paths = [...made.files, ...(made.attachments ?? [])].map(addressOf);
   const told = Object.entries(info).map(([called, one]) => {
     const path = ownPathCalled(paths, saved.folder ?? '', called);
@@ -16,6 +17,6 @@ export function withInfo(saved: SavedAsset, made: Made, info: Readonly<Record<st
       throw new Refused(`${called} is not among the files to hand in, which are ${joined(paths)}`);
     return [path, one] as const;
   });
-  const { copies, ...said } = saying(saved, made, new Map(told), root);
+  const { copies, ...said } = saying(saved, made, new Map(told), all);
   return { ...said, copies: withoutLinks(copies) };
 }

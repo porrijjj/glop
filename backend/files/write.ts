@@ -1,13 +1,16 @@
 /** Writes several files as one: all of them, or none. */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fingerprint } from './ids.ts';
 import { copied, placeOf, type Row, Saving, whyNot, whyRefused, writtenOut } from './saving.ts';
 
 /** Why nothing was saved, or what was if that could not be undone. */
 export class NotSaved extends Error {
   override name = 'NotSaved';
 }
+
+/** Why, when somebody else changed what is in there. */
+const meanwhile = (place: string) =>
+  new NotSaved(`Nothing was saved, because ${place} changed at the same time. Try again`);
 
 /** Does something that changes a project. What the system refuses is said in words. */
 export function inWords<Of>(root: string, work: () => Of): Of {
@@ -51,8 +54,9 @@ function isAsBefore(root: string, { place, before }: Write): boolean {
 /** What is written, each with the file to name when that fails. */
 function everything(root: string, copies: readonly Copy[], writes: readonly Write[]) {
   return [
-    ...copies.map(({ place, source }) => ({
+    ...copies.map(({ place, source, sha256 }) => ({
       place,
+      sha256,
       from: placeOf(root, source),
       isNew: true,
       fill: (draft: string) => {
@@ -61,6 +65,7 @@ function everything(root: string, copies: readonly Copy[], writes: readonly Writ
     })),
     ...writes.map(({ place, content, before }) => ({
       place,
+      sha256: undefined,
       from: place,
       isNew: before === undefined,
       fill: (draft: string) => {
@@ -72,20 +77,18 @@ function everything(root: string, copies: readonly Copy[], writes: readonly Writ
 
 /** Only while the project is locked. */
 export function writeAll(root: string, copies: readonly Copy[], writes: readonly Write[]): void {
-  const [changed] = [
-    ...writes.filter((one) => !isAsBefore(root, one)).map(({ place }) => place),
-    ...copies.filter(({ source, sha256 }) => fingerprint(source) !== sha256).map(({ source }) => placeOf(root, source)),
-  ];
-  if (changed !== undefined)
-    throw new NotSaved(`Nothing was saved, because ${changed} changed at the same time. Try again`);
+  const changed = writes.find((one) => !isAsBefore(root, one));
+  if (changed) throw meanwhile(changed.place);
   const saving = new Saving(root);
   const rows: Row[] = [];
   let now = '';
   try {
     saving.start();
-    for (const [n, { place, from, fill, isNew }] of everything(root, copies, writes).entries()) {
+    for (const [n, { place, from, fill, isNew, sha256 }] of everything(root, copies, writes).entries()) {
       now = from;
-      rows.push(saving.prepare(n, place, fill, isNew));
+      const row = saving.prepare(n, place, fill, isNew);
+      rows.push(row);
+      if (sha256 !== undefined && row.sha256 !== sha256) throw meanwhile(from);
     }
     saving.note(rows);
     for (const row of rows) {
@@ -101,7 +104,7 @@ export function writeAll(root: string, copies: readonly Copy[], writes: readonly
         { cause: error },
       );
     saving.end();
-    throw new NotSaved(`Nothing was saved, because ${why}`, { cause: error });
+    throw error instanceof NotSaved ? error : new NotSaved(`Nothing was saved, because ${why}`, { cause: error });
   }
   try {
     saving.end();

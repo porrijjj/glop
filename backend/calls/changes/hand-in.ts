@@ -16,7 +16,7 @@ export const handIn: Changes<typeof calls.handIn> = (now, takes, all) => {
   const own = stepCalled(now, takes, false);
   const { saved, step, key, history } = own;
   const { folder = '' } = saved;
-  const { made, copies } = givenFiles(now, own, takes, all.root);
+  const { made, copies } = givenFiles(now, own, takes, all);
   const follows = history.last('handed in', key);
   // Two from different branches are brought together also by one that says the same as either
   if (follows.length <= 1 && isSameMade(made, step))

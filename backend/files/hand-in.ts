@@ -4,6 +4,7 @@ import { addressOf, asFile, handedIn, isAddress, withoutLinks } from '#backend/r
 import type { Step } from '#backend/rules/shapes.ts';
 import type { AssetEvent } from './events.ts';
 import { listedWithAsset, pathIn } from './asset-files.ts';
+import type { Change } from './change.ts';
 import type { SavedAsset } from './read.ts';
 import { NotSaved } from './write.ts';
 
@@ -35,13 +36,13 @@ export function liveOf(saved: SavedAsset, before: Step, places: readonly string[
 }
 
 /** The files at these places, as they are now. */
-export function madeOf(saved: SavedAsset, before: Step, { files, attachments = [], note }: Given, root: string): Made {
+export function madeOf(saved: SavedAsset, before: Step, { files, attachments = [], note }: Given, all: Change): Made {
   const known = knownIn(before);
   const rows = (places: readonly string[]) => {
-    const all = new Map(
-      [...new Set(places)].map((place) => listedWithAsset(saved, place, root)).map((one) => [addressOf(one), one]),
+    const listed = new Map(
+      [...new Set(places)].map((place) => listedWithAsset(saved, place, all)).map((one) => [addressOf(one), one]),
     );
-    return Array.from(all, ([called, one]) => ({ ...known.get(called), ...one }));
+    return Array.from(listed, ([called, one]) => ({ ...known.get(called), ...one }));
   };
   const link = attachments.find(isAddress);
   if (link !== undefined) throw new NotSaved(`${link} is no file, so hand it in with the others or leave it out`);
