@@ -22,6 +22,6 @@ export function tellFailure(what: string, { by, code }: Drawn, error: unknown): 
 /** Until the code is another one, or the page is loaded anew. */
 export function useFailures(): string[] {
   const all = useSyncExternalStore(listen, () => failures);
-  const { types = [], views = [] } = use(DrawingContext) ?? {};
-  return [...types, ...views].flatMap(({ drawn }) => all.get(drawn?.code ?? '') ?? []);
+  const { types = [], others = [] } = use(DrawingContext) ?? {};
+  return [...types, ...others].flatMap(({ drawn }) => all.get(drawn?.code ?? '') ?? []);
 }

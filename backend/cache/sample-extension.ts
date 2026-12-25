@@ -2,6 +2,7 @@
 import { extensionIn, type InstalledExtension, type SavedExtension } from '#backend/files/extension.ts';
 import type { Statuses } from '#backend/files/formats.ts';
 import { OLDEST } from '#backend/files/version.ts';
+import { SECTIONS } from '#backend/files/section.ts';
 import { VIEWS } from '#backend/files/view.ts';
 import type { Installed } from './from.ts';
 import { setupOf } from './setup.ts';
@@ -71,6 +72,7 @@ const all: Installed = {
     },
   ],
   views: VIEWS,
+  sections: SECTIONS,
 };
 
 /** With a type of files that takes a second to read a byte. */

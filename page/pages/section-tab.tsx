@@ -18,9 +18,11 @@ export interface Drawn {
   onHere: (section: string) => void;
 }
 
+export type Tab = Setup['pages'][number]['tabs'][number];
+
 interface Props extends Drawn {
   record: RecordId;
-  tab: Setup['sections'][number];
+  tab: Tab;
 }
 
 function useTold(isHere: boolean, { tab: { id }, onHere }: Props) {

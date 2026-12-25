@@ -39,7 +39,7 @@ const property = z.object({
   choices: z.array(choice).exactOptional(),
 });
 
-/** A tab of a page, or a section of Details, as it is after all rules. What is in it, `find` knows. */
+/** A tab of a page, or what a section of Details lists, as it is after all rules. What is in it, `find` knows. */
 const tab = z.object({
   id: z.string(),
   name: z.string(),
@@ -55,6 +55,20 @@ const tab = z.object({
 
 /** What draws something: the ID of the extension that brings it, and the addresses of its code and its style. */
 const drawn = z.object({ by: z.string(), code: z.string(), style: z.string().exactOptional() });
+
+const section = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** What it lists. Left out for one that draws something else. */
+  tab: tab.exactOptional(),
+  /** It is the log of the record: where that stands is beside its name, and people write comments in it. */
+  log: z.boolean().exactOptional(),
+  /** Of one with code of its own, the only types of records that can have it, and one of these properties they need for it. */
+  types: z.array(typeId).exactOptional(),
+  properties: z.array(propertyId).exactOptional(),
+  /** Left out for a list, for one of glop, and for one that can't be used. */
+  drawn: drawn.exactOptional(),
+});
 
 const view = z.object({
   id: z.string(),
@@ -101,8 +115,8 @@ export const project = call({
     you: user.nullable(),
     users: z.array(user),
     pages: z.array(z.object({ id: z.string(), name: z.string(), icon: iconName.exactOptional(), tabs: z.array(tab) })),
-    /** Those that Details can have, for every type of record. */
-    sections: z.array(tab),
+    /** Those that Details can have, for every type of record, in the order they stand in. */
+    sections: z.array(section),
     types: z.array(type),
     /** All there are in the project, in order. */
     properties: z.array(property),

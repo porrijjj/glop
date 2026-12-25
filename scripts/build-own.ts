@@ -69,9 +69,9 @@ const backend = (folder: string, outDir: string, file: string, more: readonly Pl
 
 async function buildOne(folder: string, outDir: string, more: readonly Plugin[]): Promise<void> {
   const says = JSON.parse(readFileSync(join(folder, 'extension.json'), 'utf8')) as SavedExtension;
-  const { file_types: types = [], views = [] } = says;
+  const { file_types: types = [], views = [], sections = [] } = says;
   const all = (key: 'backend' | 'page' | 'style') =>
-    new Set([...types, ...views].flatMap((one) => (key in one ? (one[key as 'page'] ?? []) : [])));
+    new Set([...types, ...views, ...sections].flatMap((one) => (key in one ? (one[key as 'page'] ?? []) : [])));
   mkdirSync(outDir, { recursive: true });
   const drawn = all('page');
   await Promise.all([

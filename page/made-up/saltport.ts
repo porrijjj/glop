@@ -1,5 +1,6 @@
 /** The made-up project: a small harbor with every kind of record, and as many tasks as anyone wants. */
 import type { IconName } from '#calls/shapes/icons.ts';
+import { ofEpic, sections } from './belongs.ts';
 import { eventsOf } from './events.ts';
 import type { Gathers, Property, Row, Setup, World } from './world.ts';
 
@@ -74,6 +75,7 @@ const ALL = ['list', 'grid', 'table', 'board'];
 const tab = (id: string, name: string, icon: IconName, first = 'grid') => {
   return { id, name, icon, views: ALL, first, filtered: true };
 };
+const listing = (its: ReturnType<typeof tab>) => ({ id: its.id, name: its.name, tab: its });
 
 const PEOPLE = [
   { id: 'iris', name: 'Iris', letters: 'IR', color: 'violet', shape: 'circle', userType: 'Person' },
@@ -132,9 +134,15 @@ const setup: Setup = {
     },
   ],
   sections: [
-    { ...tab('work', 'Work', 'board', 'table'), views: ['grid', 'table'] },
-    { ...tab('assets', 'Assets', 'shapes'), views: ['grid', 'table'] },
-    { ...tab('activity', 'Activity', 'clock', 'timeline'), views: ['timeline'], filtered: false },
+    { id: 'problems', name: 'Problems' },
+    { id: 'description', name: 'Description' },
+    listing({ ...tab('work', 'Work', 'board', 'table'), views: ['grid', 'table'] }),
+    listing({ ...tab('assets', 'Assets', 'shapes'), views: ['grid', 'table'] }),
+    { id: 'properties', name: 'Properties' },
+    {
+      ...listing({ ...tab('activity', 'Activity', 'clock', 'timeline'), views: ['timeline'], filtered: false }),
+      log: true,
+    },
   ],
   types: [
     type('Epic', 'layers', [...WORK, 'open-work', 'comments', 'at']),
@@ -175,23 +183,6 @@ const tabs: Record<string, Gathers> = {
   'tasks/statuses': { has: ({ type: is }) => is === 'task', group: 'status', sort: 'at', down: true },
   'tasks/all': { has: ({ type: is }) => is === 'task', sort: 'at', down: true },
   'tasks/release-tasks': { has: () => false, types: ['task'], sort: 'at', down: true },
-};
-
-/** What belongs to a record: the work of an epic, some assets of the first task, and what happened to it or somebody did. */
-const sections: World['sections'] = {
-  work: (record) => ({
-    has: (row) => row.id !== record && ofEpic(row).includes(record),
-    group: 'status-category',
-    sort: 'at',
-    down: true,
-  }),
-  assets: (record) => ({ has: (row) => record === 'task-0' && row.type === 'asset', sort: 'at', down: true }),
-  activity: (record) => ({
-    has: () => false,
-    log: (event) => event.record === record || (event.who && 'user' in event.who && event.who.user === record) === true,
-    sort: 'at',
-    down: true,
-  }),
 };
 
 const DAY = 86_400_000;
@@ -280,8 +271,6 @@ const task = (i: number): Row => ({
     at: before(10 * (i + 1)),
   },
 });
-
-const ofEpic = (row: Row) => (Array.isArray(row.properties['epic']) ? row.properties['epic'].map(String) : []);
 
 /** Its records, with this many tasks among them. */
 export function saltport(count: number): World {

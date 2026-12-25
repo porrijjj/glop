@@ -60,6 +60,6 @@
     {"id": "work", "name": "Work", "data": "work", "by": ["epic"], "group": "status-category", "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
     {"id": "direct-reports", "name": "Direct reports", "data": "team", "by": ["manager"], "nest": ["records"], "views": ["grid", "table"], "sort": "name"},
     {"id": "mentions", "name": "Assets", "data": "work", "from": "mentions", "views": ["grid", "table"], "sort": "-at"},
-    {"id": "activity", "name": "Activity", "data": "activity", "by": ["by"], "views": ["timeline"], "sort": "-at"}
+    {"id": "activity", "name": "Activity", "data": "activity", "by": ["by"], "views": ["timeline"], "sort": "-at", "log": true}
   ]
 }

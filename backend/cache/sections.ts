@@ -1,8 +1,8 @@
 /** The records and events that belong to a record. Each section of Details is a tab that gathers only those. */
-import { definitions } from '#backend/rules/definitions.ts';
-import type { Collection } from './collections.ts';
+import type { Section as Said } from '#backend/files/section.ts';
+import { isWhole } from '#backend/rules/whole-ids.ts';
+import type { Collection, Collections } from './collections.ts';
 import type { Columns } from './columns.ts';
-import type { Ids } from './properties.ts';
 import { has, some, type Test } from './scope.ts';
 import { type Tab, tabFrom } from './tabs.ts';
 
@@ -12,14 +12,32 @@ export interface Section {
   readonly by: readonly string[];
   /** The list of that record that names what is in it. */
   readonly from: string | undefined;
+  /** The types of the records that can have it, or every type. */
+  readonly types: readonly string[] | undefined;
 }
 
-export const sectionsOf = (ids: Ids): Section[] =>
-  definitions.sections.map((section) => ({
-    tab: tabFrom(section, '', ids),
-    by: 'by' in section ? section.by.map((property) => ids.property('', property)) : [],
-    from: 'from' in section ? section.from : undefined,
-  }));
+/** Those that list something, as far as the project has any of that. */
+export const listsOf = (all: readonly Said[], { all: collections, ids }: Collections): Section[] =>
+  all.flatMap(({ data, by = [], from, types, ...section }) =>
+    data !== undefined && collections.has(data)
+      ? {
+          tab: { ...tabFrom({ ...section, data }, '', ids), isSection: true },
+          by: by.map((property) => ids.property('', property)),
+          from,
+          types,
+        }
+      : [],
+  );
+
+/**
+ * The two pieces of a place with a list, which is PAGE/TAB or RECORD/SECTION. The ID of a section that an extension brings
+ * has its extension in front, so the `sections` say how much belongs to it.
+ */
+export function cutPlace(place: string, sections: readonly Section[]): [owner: string, id: string] {
+  const brought = sections.find(({ tab: { id } }) => isWhole(id) && place.endsWith(`/${id}`))?.tab.id;
+  const cut = brought === undefined ? place.lastIndexOf('/') : place.length - brought.length - 1;
+  return [place.slice(0, Math.max(cut, 0)), place.slice(cut + 1)];
+}
 
 /** What a record names in a list of its own. */
 export const namedBy = (columns: Columns, record: string, list: string): string[] =>

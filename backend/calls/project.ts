@@ -5,6 +5,7 @@ import { teamAndYou } from './people.ts';
 import { drawnBy } from './shown/drawn.ts';
 import { fileTypeOf } from './shown/file-type.ts';
 import { propertyOf } from './shown/property.ts';
+import { sectionsIn } from './shown/section.ts';
 import { tabOf } from './shown/tab.ts';
 import { typesOf } from './shown/types.ts';
 
@@ -20,7 +21,7 @@ export const projectFor =
       pages: all.pages.map(({ id, name, icon, tabs }) =>
         Object.assign({ id, name, tabs: tabs.map((tab) => tabOf(tab, all)) }, icon !== undefined && { icon }),
       ),
-      sections: all.sections.map(({ tab }) => tabOf(tab, all)),
+      sections: sectionsIn(all),
       types: typesOf(all),
       properties: setup.collections.properties.map((one) => propertyOf(one, now)),
       workflow: definitions.workflow.map(({ id, name, tone, weak }) =>

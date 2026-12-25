@@ -1,11 +1,10 @@
-/** Finds what extensions bring to glop, its types of files and its views: those that come with it, and those that somebody installed. */
+/** Finds what extensions bring to glop, its types of files, views and sections: those that come with it, and those that somebody installed. */
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { inOrder } from '#backend/files/entries.ts';
 import { type InstalledExtension, extensionIn } from '#backend/files/extension.ts';
 import { wrongWith } from '#backend/files/file-type.ts';
-import { VIEWS } from '#backend/files/view.ts';
-import { typesIn, viewsIn } from './brought.ts';
+import { broughtBy, typesIn } from './brought.ts';
 import { ownersOf, sayTaken, takenFrom } from './endings.ts';
 import { contentIn, findExtensions } from './installed.ts';
 import { missingIn } from './missing.ts';
@@ -23,9 +22,7 @@ export function finding(home: string, own: readonly InstalledExtension[]) {
   return () => {
     const extensions = find();
     const all = inOrder(own, extensions);
-    const types = all.flatMap((one) => typesIn(one, own.includes(one)));
-    const views = [...VIEWS, ...all.flatMap((one) => viewsIn(one, own.includes(one)))];
-    return { extensions, types, views };
+    return { extensions, ...broughtBy(all, own) };
   };
 }
 

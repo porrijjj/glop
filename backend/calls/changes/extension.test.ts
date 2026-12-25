@@ -1,6 +1,7 @@
 /** What happens to the assets of an extension when its file is wrong, or asks for more. */
 import { afterEach, expect, test } from 'vitest';
 import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
+import { broughtBy } from '#backend/extensions/brought.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { put } from '#backend/files/sample.ts';
 
@@ -14,7 +15,8 @@ afterEach(() => {
 /** A project on a computer whose extension says something else. */
 function bakeryWith(other: object) {
   const extensions = [installed(other)];
-  const made = bakery(() => ({ ...INSTALLED(), extensions }));
+  const { sections } = broughtBy(extensions, []);
+  const made = bakery(() => ({ ...INSTALLED(), extensions, sections }));
   ({ end } = made);
   return made;
 }
@@ -121,6 +123,25 @@ test.each([[{}], [{ needs: [{ id: 'glop', version: '900.0.0' }] }]])(
     expect((await asking.find({ tab: 'mine/activity' })).count).toBeGreaterThan(count);
   },
 );
+
+test('a section of an extension lists what belongs to a record of its types', async () => {
+  const asked = {
+    id: 'asked',
+    name: 'Asked for',
+    data: 'work',
+    by: ['requested-by'],
+    types: ['user'],
+    before: 'activity',
+  };
+  const { asking } = bakeryWith({ sections: [asked, { ...asked, id: 'pies', data: 'pies.assets' }] });
+  const all = (await asking.project()).sections.map(({ id }) => id);
+  expect(all.slice(-3)).toEqual(['properties', 'cakes/asked', 'activity']);
+  const of = async (name: string) => (await asking.show({ name })).sections.find(({ id }) => id === 'cakes/asked');
+  const { count } = await asking.find({ tab: 'Ann/cakes/asked' });
+  expect(count).toBeGreaterThan(0);
+  expect(await of('Ann')).toMatchObject({ name: 'Asked for', count });
+  expect(await of(CAKE)).toBeUndefined();
+});
 
 const mine = (tab: object) => [{ id: 'mine', name: 'Mine', tabs: [{ id: 'all', name: 'All', data: 'tasks', ...tab }] }];
 test.each([

@@ -1,7 +1,8 @@
-import { entriesFor, placed } from '#backend/files/entries.ts';
+import { entriesFor } from '#backend/files/entries.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import type { Mark } from '#backend/files/look.ts';
+import type { Section } from '#backend/files/section.ts';
 import type { View } from '#backend/files/view.ts';
 import type { Contents } from './contents.ts';
 import type { Media } from './media.ts';
@@ -13,6 +14,7 @@ export interface Installed {
   readonly extensions: readonly InstalledExtension[];
   readonly types: readonly FileType[];
   readonly views: readonly View[];
+  readonly sections: readonly Section[];
 }
 /** Somebody can install something while a project is open. */
 export type Finds = () => Installed;
@@ -36,10 +38,6 @@ export interface From {
   readonly types: readonly FileType[];
   readonly setup: Setup;
 }
-
-/** The views that a tab of a project can have, in the order it offers them. It `uses` these extensions. */
-export const viewsFor = ({ views }: Pick<Installed, 'views'>, uses: ReadonlySet<string>): readonly View[] =>
-  placed(entriesFor(views, uses));
 
 /** The types of files of a project. */
 export const typesFor = ({ types }: Installed, { uses }: Setup): readonly FileType[] => entriesFor(types, uses);

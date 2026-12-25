@@ -6,7 +6,7 @@ import { memory, useMemory } from '#page/data/memory.ts';
 import type { Setup } from '#page/data/project.ts';
 import { useViews, type View } from '#page/data/views.ts';
 
-type Tab = Setup['sections'][number];
+type Tab = Setup['pages'][number]['tabs'][number];
 
 interface Where {
   /** What glop calls it: `PAGE/TAB`, or `RECORD/SECTION`. */

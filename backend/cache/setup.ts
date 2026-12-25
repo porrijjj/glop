@@ -5,7 +5,7 @@ import type { User } from '#backend/rules/team.ts';
 import { type ExtensionHere, extensionIn, neededBy } from './extension-here.ts';
 import { type Collections, collectionsOf } from './collections.ts';
 import type { Database } from './database.ts';
-import { type Installed, viewsFor } from './from.ts';
+import { type InstalledHere, lacking, sectionsFor, viewsFor } from './for-page.ts';
 import { Kept } from './kept.ts';
 import { sortKey } from './order.ts';
 import { listProblems } from './list-problems.ts';
@@ -34,7 +34,9 @@ export interface WholeSetup extends Setup {
   readonly extensions: ReturnType<typeof neededBy>['extensions'];
   readonly pages: NonNullable<Shared['pages']>['pages'];
   /** Those that a tab can have, in the order it offers them. */
-  readonly views: Installed['views'];
+  readonly views: InstalledHere['views'];
+  /** Those that a record can have, in the order they stand in. */
+  readonly sections: InstalledHere['sections'];
   /** What somebody has to correct, one sentence each. */
   readonly notices: readonly string[];
 }
@@ -84,13 +86,14 @@ const usersOf = (users: Shared['users'], isThere: boolean): User[] =>
   );
 
 /** `installed` is what there is on this computer. */
-export function setupOf(shared: Shared, installed: Omit<Installed, 'types'>): WholeSetup {
+export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   const properties = shared.properties?.properties ?? [];
   const tasks: Formats['tasks'] = { format: 2, statuses: shared.statuses?.statuses ?? [], properties };
   const tags = tagsOf(shared.tags);
   const needs = shared.project?.extensions ?? [];
   const { notices, ...needed } = neededBy(needs, installed.extensions, tags);
   const { extensions, withAssets, uses } = needed;
+  const sections = sectionsFor(installed, uses);
   return {
     name: shared.project?.name ?? '',
     ...needed,
@@ -106,10 +109,15 @@ export function setupOf(shared: Shared, installed: Omit<Installed, 'types'>): Wh
     }),
     pages: shared.pages?.pages ?? [],
     views: viewsFor(installed, uses),
-    notices: [...listProblems(tasks, notices), ...extensions.flatMap(({ problems }) => problems)],
+    sections,
+    notices: [
+      ...listProblems(tasks, notices),
+      ...extensions.flatMap(({ problems }) => problems),
+      ...lacking('section', sections),
+    ],
   };
 }
 
 /** The same from what the cache has of the shared files. */
-export const setupIn = (db: Database, installed: Omit<Installed, 'types'>): WholeSetup =>
+export const setupIn = (db: Database, installed: InstalledHere): WholeSetup =>
   setupOf(readShared(Kept.shared(db)).value, installed);

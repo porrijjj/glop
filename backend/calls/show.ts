@@ -12,7 +12,7 @@ import { sectionsOf } from './shown/sections.ts';
 export const show: Answers<typeof definition> = (now, { name, stage, part, fresh = false }) => {
   const item = recordNamed(now.db, name);
   const found = now.items.record(item);
-  const { id, refused, row } = found;
+  const { refused, row } = found;
   const mentioned = new Mentioned(now);
   const files = ownFiles(now, found);
   const own = savedAsset(now, found);
@@ -23,7 +23,7 @@ export const show: Answers<typeof definition> = (now, { name, stage, part, fresh
     row: rowOf(now, item, mentioned),
     ...(row.about !== undefined && { about: row.about }),
     ...(place !== undefined && { path: place }),
-    sections: sectionsOf(now, id),
+    sections: sectionsOf(now, found),
     problems: [...refused, ...(row.problems ?? [])],
     ...(files.length > 0 && { files }),
     ...askedOf(now, { record: found, own, asset, mentioned }, { stage, part, fresh }),

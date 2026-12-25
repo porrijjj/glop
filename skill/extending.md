@@ -1,6 +1,6 @@
 # Writing an extension
 
-An extension is a folder with an `extension.json` file. It can add asset types with their stages, tags, validations, and tools. It can also add file types, views and a guide, with or without asset types. Here a made-up `flags` extension grows step by step.
+An extension is a folder with an `extension.json` file. It can add asset types with their stages, tags, validations, and tools. It can also add file types, views, sections and a guide, with or without asset types. Here a made-up `flags` extension grows step by step.
 
 ## The smallest one
 
@@ -237,6 +237,55 @@ A tab shows the view only when the project names it. In `glop/pages.json`, add `
 - Your view gets `list`, `place`, `name`, `width`, `open` and `options`. Give `list` to `Lines`, which loads only the records near the screen. `open` is the record that is open beside the view.
 - To let a project set options for your view, read them from `options`. A tab sets them, as in `"options": { "size": "large" }`. glop passes `options` through as written.
 - If something goes wrong, only this view fails. The other views of the tab still work.
+
+## Sections
+
+Details is divided into titled sections, such as Description and Properties. This example shows a task's priority as signal flags. Add this to `extension.json`:
+
+```json
+"sections": [{
+  "id": "signals", "name": "Signals", "after": "description",
+  "types": ["task"], "properties": ["priority"],
+  "page": "page/signals.js", "style": "page/signals.css"
+}]
+```
+
+`page` draws the content under the section's title. Save it as `flags/page/signals.js`:
+
+```js
+import { createElement as draw } from 'react';
+
+const COLORS = { must: ['crimson', 'gold'], nice: ['seagreen'] };
+
+/** The priority of a record as signal flags. */
+export default function Signals({ record }) {
+  const colors = record.properties.priority.flatMap((one) => COLORS[one] ?? []);
+  const flags = colors.map((color) => draw('span', { key: color, style: { background: color } }));
+  return draw('div', { className: 'signals' }, ...flags);
+}
+```
+
+`style` applies only to what your extension draws. Save it as `flags/page/signals.css`:
+
+```css
+.signals {
+  display: flex;
+  gap: var(--spacing-2);
+}
+.signals span {
+  width: 60px;
+  height: 40px;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+```
+
+- **A section with a `page` appears only on records that have one of its `properties`,** so glop doesn't load your code just to find nothing to show. Here the project needs a `priority` property with the choices `must` and `nice`.
+- `types` limits it to some types of records: `epic`, `task`, `asset`, `user`, `validation` or `tool`. Leave it out for all of them.
+- `after` or `before` names the section yours stands next to: `problems`, `description`, `open-work`, `work`, `direct-reports`, `mentions`, `properties`, or `activity`, or one from an extension such as `flags/signals`. Without either, yours comes last.
+- Your code receives `record`, `files`, and `shown`. `record` has `id`, `name`, and `properties`, and `shown` is passed to widgets from `glop/page`, such as `RecordLink`.
+- A section can also list records without any code. Leave out `page`, `style` and `properties`, and say what it lists as in a tab of `glop/pages.json`. `by` names the properties that lead to the record: `"data": "work", "by": ["requested-by"], "types": ["user"]` lists everything that a user asked for.
+- If a project does not have the section's `data` or `properties`, the section is left out without a warning.
+- If something goes wrong, only this section fails.
 
 ## What glop refuses
 

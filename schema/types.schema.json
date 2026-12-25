@@ -91,7 +91,8 @@
           "from": {"description": "It gathers the records this one lists in that field.", "const": "mentions"},
           "filter": {"$ref": "layout.schema.json#/$defs/tab/properties/filter"},
           "group": {"$ref": "layout.schema.json#/$defs/tab/properties/group"}, "nest": {"$ref": "#/$defs/ids"}, "views": {"$ref": "#/$defs/ids"},
-          "sort": {"type": "string", "pattern": "^-?[a-z0-9][a-z0-9-]*$"}
+          "sort": {"type": "string", "pattern": "^-?[a-z0-9][a-z0-9-]*$"},
+          "log": {"description": "It is the log of the record: where that stands is beside its name, and people write comments in it.", "const": true}
         }
       }
     }

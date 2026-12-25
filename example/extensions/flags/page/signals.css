@@ -1,0 +1,9 @@
+.signals {
+  display: flex;
+  gap: var(--spacing-2);
+}
+.signals span {
+  width: 60px;
+  height: 40px;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}

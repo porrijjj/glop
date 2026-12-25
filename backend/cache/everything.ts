@@ -6,7 +6,7 @@ import { Lately } from './lately.ts';
 import { type Page, pagesOf } from './pages.ts';
 import { Refused } from './refused.ts';
 import type { Test } from './scope.ts';
-import { belongsTo, type Section, sectionsOf } from './sections.ts';
+import { belongsTo, cutPlace, listsOf, type Section } from './sections.ts';
 import type { WholeSetup } from './setup.ts';
 import { type Tab, tabFrom } from './tabs.ts';
 
@@ -28,15 +28,16 @@ export class Everything {
   readonly columns: Columns;
   readonly setup: WholeSetup;
   readonly pages: readonly Page[];
+  /** The sections of a record that list something. */
   readonly sections: readonly Section[];
-  /** What somebody has to correct in the pages. */
+  /** What somebody has to correct in the pages and the sections. */
   readonly notices: readonly string[];
   readonly #gathered = new Lately<Gathered>(MOST);
 
   constructor(columns: Columns, setup: WholeSetup) {
     this.columns = columns;
     this.setup = setup;
-    this.sections = sectionsOf(setup.collections.ids);
+    this.sections = listsOf(setup.sections, setup.collections);
     const { pages, notices } = pagesOf(setup, (tab) => !this.#gather(tab).isEmpty);
     this.pages = pages;
     this.notices = notices;
@@ -60,8 +61,7 @@ export class Everything {
   }
 
   #inPlace(place: string): Gathered {
-    const cut = place.lastIndexOf('/');
-    const [owner, id] = [place.slice(0, cut), place.slice(cut + 1)];
+    const [owner, id] = cutPlace(place, this.sections);
     const page = this.pages.find((one) => one.id === owner);
     if (page) {
       const tab = page.tabs.find((one) => one.id === id);

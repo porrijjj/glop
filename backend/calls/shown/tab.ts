@@ -5,7 +5,7 @@ import type { Tab } from '#backend/cache/tabs.ts';
 import type { Given } from '#calls/call.ts';
 import type { project } from '#calls/project.ts';
 
-type Shown = Given<(typeof project)['gives']>['sections'][number];
+type Shown = Given<(typeof project)['gives']>['pages'][number]['tabs'][number];
 
 export function tabOf(tab: Tab, { setup }: Everything): Shown {
   const { id, name, icon, options, filter } = tab;
