@@ -49,6 +49,8 @@ const terminal = {
   guides: '',
 };
 const run = async (...argv: string[]) => (await command(argv, { ...terminal, folder: project.root, home }, finds)).text;
+/** What the list says under the extension, since none of these brings the file of its tool. */
+const LOST = '\n  Tool mixer: there is no ./mixer.py';
 /** What the extension says. */
 const saying = (other: object) => JSON.stringify({ ...EXTENSION, id: 'pies', name: 'Pies', ...other });
 const say = (other: object) => {
@@ -104,7 +106,7 @@ test('everybody gets the version of a repo that the project was given', async ()
     `This project needs Pies 1.10.0 (pies) from now on, from ${REPO}/tree/${NEW}`,
   );
   expect(told).toEqual([`Getting ${REPO}/tree/${NEW}`, expect.stringContaining('can do whatever you can do')]);
-  expect(await run('extensions')).toBe(`Pies 1.10.0 (pies) from ${REPO}/tree/${NEW}`);
+  expect(await run('extensions')).toBe(`Pies 1.10.0 (pies) from ${REPO}/tree/${NEW}${LOST}`);
   web.clear();
   const other = bakery();
   const there = await command(['install', 'pies'], { ...terminal, folder: other.root, home }, finds);
@@ -175,7 +177,7 @@ test('one from somewhere else, or an older one, takes the place of another only 
   expect(said).toContain(`Pies 1.2.0 from ${folder} is installed, and ${at} has Pies 1.3.0`);
   expect(said).toContain(other.root);
   expect(said).toContain(`use glop install ${at} --replace`);
-  expect([own(), told, await run('extensions')]).toEqual([[], [], `Pies 1.2.0 (pies) from ${folder}`]);
+  expect([own(), told, await run('extensions')]).toEqual([[], [], `Pies 1.2.0 (pies) from ${folder}${LOST}`]);
   expect(await run('install', at, '--replace')).toContain('Pies 1.3.0 (pies) is installed');
   zip('1.1.0');
   expect(await run('install', at)).toContain('has Pies 1.1.0, which is older');
@@ -194,7 +196,7 @@ test('one that is installed while somebody takes the version before it off is th
   zip({ version: '1.3.0', prepare: [{ run: ['./oven'], lock: 'oven' }] });
   begin = () => run('uninstall', 'pies');
   expect(await run('install', at)).toContain('Pies 1.3.0 (pies) is installed');
-  expect(await run('extensions')).toBe(`Pies 1.3.0 (pies) from ${at}`);
+  expect(await run('extensions')).toBe(`Pies 1.3.0 (pies) from ${at}${LOST}`);
 });
 
 test.each([

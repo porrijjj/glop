@@ -2,7 +2,16 @@
 import { z } from 'zod';
 import { hereWith } from '#backend/calls/around.ts';
 import { install } from '#backend/calls/extensions.ts';
-import { findExtensions, guide, placesOn, remove, runTool, takeSkill, writeSkills } from '#backend/calls/installed.ts';
+import {
+  findExtensions,
+  guide,
+  missingIn,
+  placesOn,
+  remove,
+  runTool,
+  takeSkill,
+  writeSkills,
+} from '#backend/calls/installed.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { call } from '#calls/call.ts';
 import type { Own } from './own.ts';
@@ -118,7 +127,7 @@ export const extensions: Readonly<Record<string, Own>> = {
       const [all, places] = [findExtensions(terminal.home)(), placesOn(terminal.home)];
       const lines = all.flatMap((one) =>
         [`${called(one)} from ${places.get(one.id) ?? one.folder}`].concat(
-          wrongIn(one).map((why) => `  ${why.replaceAll('\n', '\n  ')}`),
+          [...wrongIn(one), ...missingIn(terminal.home, one)].map((why) => `  ${why.replaceAll('\n', '\n  ')}`),
         ),
       );
       return Promise.resolve(lines.length > 0 ? lines.join('\n') : 'No extension is installed');
