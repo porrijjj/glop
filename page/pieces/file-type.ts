@@ -1,0 +1,133 @@
+/** What the `page.tsx` of a file type gives, so one viewer, one card and one text can show every file. */
+import type { ComponentType, ReactNode } from 'react';
+import type { Spot } from '#calls/shapes/activity.ts';
+import type { Cover, File } from '#calls/shapes/files.ts';
+
+/** A comment that points at something in the file, with its number. */
+export interface Pin {
+  readonly id: string;
+  readonly number: string;
+  /** What it says. */
+  readonly text: string;
+  readonly spot: Spot;
+  readonly resolved: boolean;
+}
+
+/** One file in the viewer. */
+export interface Pane {
+  readonly shows: ReactNode;
+  /** The viewer says that it is loading, with the part that is there from 0 to 1 when that is known, or that it is damaged. */
+  readonly state: 'there' | 'damaged' | { readonly loaded?: number };
+  /** What only the page found out, since nobody measures a file on another website. File info shows it. */
+  readonly measured?: Pick<File, 'width' | 'height' | 'seconds'>;
+}
+
+interface Loading {
+  /** Cancels it. */
+  signal: AbortSignal;
+  /** Only this piece of the file, in bytes. */
+  piece?: { from: number; length: number };
+  /** Hears how much of it is there, from 0 to 1. */
+  told?: (loaded: number) => void;
+}
+
+/** Brings the bytes of a file, for a type that reads them itself. No type loads anything another way. */
+export type Load = (url: string, how: Loading) => Promise<Blob>;
+
+/** Everything the viewer tells an open file. */
+export interface Given {
+  /** One, or two of the same type that are compared. The first is the one the comments are about. */
+  readonly files: readonly [File] | readonly [File, File];
+  /** Puts each file into its place: alone, or two side by side, split or laid over each other. */
+  readonly frame: (panes: readonly Pane[]) => ReactNode;
+  readonly pins: readonly Pin[];
+  /** The chosen comment. The file goes to its spot. */
+  readonly chosen: string | undefined;
+  readonly choose: (pin: string) => void;
+  /** What to do with a spot somebody points at, or with a click beside everything. Nobody is pointing without it. */
+  readonly point: ((spot: Spot | undefined) => void) | undefined;
+  /** What `seen` gave when somebody left it. Only the type knows its form. */
+  readonly before: unknown;
+  /** What somebody chose for all files of this type, such as how models are drawn. */
+  readonly choices: unknown;
+  readonly keepChoices: (choices: unknown) => void;
+  readonly repeats: boolean;
+  /** Whether the wheel zooms here, or scrolls the page as it does over a comparison in a review. */
+  readonly wheel: boolean;
+  readonly load: Load;
+  /** Draws another file at its place in this one, such as a picture in a text, from its path and the words beside it. */
+  readonly show: (path: string, words: string) => ReactNode;
+  /** Draws several of them together. */
+  readonly shelf: (files: readonly { path: string; words: string }[]) => ReactNode;
+  /** Where a link to another file leads, or nothing when nobody lists that one. */
+  readonly linkTo: (path: string) => string | undefined;
+  /** Whether it is on or near the screen. Far from it, it gives back what takes much memory. */
+  readonly near: boolean;
+}
+
+/** What plays. The viewer draws the time bar and its buttons for all of them. */
+export interface Player {
+  readonly seconds: number;
+  readonly playing: boolean;
+  readonly play: (from?: number, until?: number) => void;
+  readonly pause: () => void;
+  readonly seek: (seconds: number) => void;
+  /**
+   * The moment now, at once and then many times a second, without drawing anything else again. Gives back how to stop. It
+   * has to stay the same function, or the time bar begins to follow anew.
+   */
+  readonly follow: (told: (seconds: number) => void) => () => void;
+  /** The pins that are about a moment or a stretch, which only the type can read from their spots. */
+  readonly marks: readonly { readonly pin: string; readonly from: number; readonly until?: number }[];
+  /** The spot for a moment or a stretch that somebody chose on the time bar. */
+  readonly spotAt: (from: number, until?: number) => Spot;
+  /** The movements of a model. The viewer offers them when there are several. */
+  readonly clips?: {
+    readonly names: readonly string[];
+    readonly now: string;
+    readonly choose: (name: string) => void;
+  };
+  /** Why it doesn't repeat well: with a short gap, or never because it is too large. */
+  readonly repeat?: 'gap' | 'never';
+}
+
+/** What an open file gives the viewer. */
+export interface Full {
+  readonly view: ReactNode;
+  /** Those only this type has, before the ones every file has. */
+  readonly buttons?: readonly {
+    readonly icon: string;
+    readonly label: string;
+    readonly press: () => void;
+    readonly off?: boolean;
+  }[];
+  /** Its Display options. */
+  readonly options?: ReactNode;
+  readonly player?: Player;
+  /** From where somebody sees it now, to come back to. The viewer asks when they leave. */
+  readonly seen?: () => unknown;
+}
+
+export interface FileType {
+  /** On a card or a tile, in place of its small picture, such as the wave of a sound. */
+  readonly Small?: ComponentType<{ file: Cover; load: Load }>;
+  /** What takes the place of its small picture while somebody points at the card. It calls `there` once it can be seen. */
+  readonly Alive?: ComponentType<{ file: Cover; load: Load; there: () => void }>;
+  /** What stands in the corner of its small picture, such as "GIF". */
+  readonly badge?: (file: Cover) => ReactNode;
+  /** As a part of a text. `href` opens it in the viewer. */
+  readonly Inline: ComponentType<{ file: File; load: Load; href: string }>;
+  /** A hook, so everything about an open file is in one place while the viewer decides where it stands. */
+  readonly useFull: (given: Given) => Full;
+  /** Two of them can be seen as one, split or laid over each other, and not only side by side. */
+  readonly compares?: boolean;
+  /** It can have the whole screen. */
+  readonly fullScreen?: boolean;
+  /** How to point at a spot, and what to say after a click beside everything. */
+  readonly hint?: string;
+  readonly missed?: string;
+  /** What plays starts over at its end, until somebody chooses otherwise. */
+  readonly repeats?: boolean;
+  /** Draws its small picture, or nothing when the file is small enough to be its own. */
+  readonly draw?: (content: Blob) => Promise<Blob | undefined>;
+}

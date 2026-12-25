@@ -131,6 +131,8 @@ export default defineConfig({
     // What draws a line or a heading is given to the piece that knows where it stands
     'react/no-unstable-nested-components': ['error', { allowAsProps: true }],
     'unicorn/no-array-callback-reference': 'off',
+    // It takes a worker for a window, and only a window has an origin
+    'unicorn/require-post-message-target-origin': 'off',
   },
   overrides: [
     { files: ['*.config.ts'], rules: { 'no-restricted-imports': 'off' } },
@@ -147,13 +149,14 @@ export default defineConfig({
         'better-tailwindcss/no-restricted-classes': ['error', { restrict: [UNNAMED] }],
       },
     },
-    // How far down or in a row is, and how much of a bar is filled, can't have a name
+    // How far down or in a row is, how much of a bar is filled and where a spot is can't have a name
     {
       files: ['page/**/*.tsx', 'types/**/*.tsx'],
       excludeFiles: [
         'page/views/lines.tsx',
         'page/pieces/progress.tsx',
         'page/pieces/row.tsx',
+        'page/pieces/spots.tsx',
         'page/pieces/table.tsx',
         'page/pieces/time-bar.tsx',
       ],

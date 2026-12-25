@@ -1,5 +1,14 @@
 {
-  "entry": ["calls/**/*.ts", "page/main.tsx", "page/pieces/*"],
+  "entry": [
+    "calls/**/*.ts",
+    "page/main.tsx",
+    "backend/extensions/file-types.ts",
+    "page/pieces/*",
+    "page/viewer/types.ts",
+    "types/*/backend.ts",
+    "types/*/page.tsx",
+    "types/*/page/draw.ts"
+  ],
   "project": ["**/*.{ts,tsx}", "page/**/*.css"],
   "vite": { "config": ["page/vite.config.ts"] }
 }
