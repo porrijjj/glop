@@ -57,18 +57,25 @@ const CANT = {
 };
 type Doing = keyof typeof CANT;
 
+/** What the first step that can't begin yet waits for, on the whole asset or on a part. */
+function waitsFor(own: AssetHere, part: string | undefined): string[] {
+  const steps = planned(own);
+  const waiting = [...steps].find(([key, step]) => step.part === part && own.stands?.get(key)?.workflow === 'waiting');
+  if (!waiting) return [];
+  const [key, step] = waiting;
+  const names = (own.stands?.get(key)?.waiting ?? []).flatMap((one) => steps.get(one) ?? []);
+  return [`${titleOf(own, step)} waits for ${names.map((one) => titleOf(own, one)).join('; ')}`];
+}
+
 /** That nothing can be done on the whole asset or on the part somebody named, and on which parts it can. */
-function nothing(
-  { saved, asset }: AssetHere,
-  part: string | undefined,
-  others: readonly string[],
-  doing: Doing,
-): Refused {
+function nothing(own: AssetHere, part: string | undefined, others: readonly string[], doing: Doing): Refused {
+  const { saved, asset } = own;
   const { name } = saved.text;
+  const waiting = waitsFor(own, part);
   const isWhole = part === undefined && others.length > 0;
   const of = asset.parts?.find(({ id }) => id === part);
   const about = `${of ? `${of.name} of ` : ''}${name}${isWhole ? ' as a whole' : ''}`;
-  const says = CANT[doing](about);
+  const says = [CANT[doing](about), ...waiting].join('\n');
   return new Refused(isWhole ? `${says}\nSay the part for one that can: ${others.join('; ')}` : says);
 }
 

@@ -14,6 +14,8 @@ export interface Form {
   readonly isFromAnywhere: boolean;
   /** Has fields of its own, so it is typed as JSON. */
   readonly isJson: boolean;
+  /** Can also be typed as a text, which says the most important of those fields. */
+  readonly isAlsoText: boolean;
   /** Whether it can be taken away. */
   readonly isNothing: boolean;
   /** All there is to choose from. Left out when it can be anything. */
@@ -59,6 +61,7 @@ function formOf(shapes: readonly Shape[]): Form {
     isPath: all.some((one) => one['isPath'] === true),
     isFromAnywhere: all.some((one) => one['isFull'] === true),
     isJson: shapes.some(({ properties }) => properties !== undefined),
+    isAlsoText: is('string'),
     isNothing: is('null'),
     ...(oneOf.length > 0 && { oneOf }),
   };

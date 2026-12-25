@@ -42,9 +42,7 @@ export async function runTool(
   const again = `If something that ${tool.name} needs is gone, prepare it again with ${replacing(place)}`;
   const canHelp = extension.prepare.length > 0;
   try {
-    const code = await start(home, extension, tool.run, { folder, isAside: false, world, typed });
-    if (code !== 0 && canHelp) world.tell(again);
-    return code;
+    return await start(home, extension, tool.run, { folder, isAside: false, world, typed });
   } catch (error) {
     throw error instanceof NotSaved && canHelp ? new NotSaved(`${error.message}\n${again}`, { cause: error }) : error;
   }

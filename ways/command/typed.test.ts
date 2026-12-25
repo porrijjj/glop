@@ -20,6 +20,14 @@ test.each([
     { name: 'eggs', branch: null, epics: [], properties: { size: null } },
   ],
   ['a text can come in', typed('comment', 'eggs', '-'), { name: 'eggs', text: 'What came in' }],
+  [
+    'a file with a place in it is JSON, and any other only its path',
+    [typed('comment', 'eggs', 'Hm', '--on', 'a.png'), typed('comment', 'eggs', 'Hm', '--on', '{"path": "a.png"}')],
+    [
+      { name: 'eggs', text: 'Hm', on: 'a.png' },
+      { name: 'eggs', text: 'Hm', on: { path: 'a.png' } },
+    ],
+  ],
   ['after two hyphens everything is a word', typed('comment', 'eggs', '--', '--no'), { name: 'eggs', text: '--no' }],
   [
     'one of several goes by its name alone',
