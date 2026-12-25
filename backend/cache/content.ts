@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { closeSync, openSync, readSync } from 'node:fs';
 import type { Found } from '#backend/rules/disk.ts';
+import { atOnce, type Steps } from './database.ts';
 
 const PIECE = 1 << 20;
 /** Git takes a file without a zero up to here for text. */
@@ -10,28 +11,47 @@ const START = 8000;
 export const hashOf = (content: string | Buffer): string => createHash('sha256').update(content).digest('hex');
 
 /** What a text would be with each way to end a line. */
-function lineEndingsOf(text: Buffer): string[] {
-  const lines = text.toString('latin1').replaceAll('\r\n', '\n'); // one letter for each byte, so none is lost
-  return [lines, lines.replaceAll('\n', '\r\n')].map((one) => hashOf(Buffer.from(one, 'latin1')));
+class Lines {
+  readonly #hashes = ['\n', '\r\n'].map((end) => ({ end, hash: createHash('sha256') }));
+  /** The next piece can say that this is half of the end of a line. */
+  #half = '';
+
+  add(piece: Buffer): void {
+    const text = this.#half + piece.toString('latin1'); // one letter for each byte, so none is lost
+    this.#half = text.endsWith('\r') ? '\r' : '';
+    this.#put(text.slice(0, text.length - this.#half.length));
+  }
+
+  #put(text: string): void {
+    const lines = text.replaceAll('\r\n', '\n');
+    for (const { end, hash } of this.#hashes) hash.update(lines.replaceAll('\n', end), 'latin1');
+  }
+
+  /** The fingerprint with each of them. */
+  end(): string[] {
+    this.#put(this.#half);
+    return this.#hashes.map(({ hash }) => hash.digest('hex'));
+  }
 }
 
-/** Reads a file piece by piece, since a video can be bigger than what fits into memory. Only a text is kept whole. */
-export function contentOf(file: string): Found {
+/** Reads a file piece by piece, since a video can be bigger than what fits into memory. It can rest after each. */
+export function* reading(file: string): Steps<Found> {
   const from = openSync(file, 'r');
   try {
     const hash = createHash('sha256');
-    const text: Buffer[] = [];
-    let isText = true;
+    const piece = Buffer.alloc(PIECE);
+    let lines: Lines | undefined = new Lines();
     for (let first = true; ; first = false) {
-      const piece = Buffer.alloc(PIECE);
       const own = piece.subarray(0, readSync(from, piece));
       if (own.length === 0) break;
-      if (first) isText = !own.subarray(0, START).includes(0);
-      if (isText) text.push(own);
+      if (first && own.subarray(0, START).includes(0)) lines = undefined;
+      lines?.add(own);
       hash.update(own);
+      yield 0;
     }
-    return { sha256: hash.digest('hex'), lineEndings: isText ? lineEndingsOf(Buffer.concat(text)) : [] };
+    return { sha256: hash.digest('hex'), lineEndings: lines?.end() ?? [] };
   } finally {
     closeSync(from);
   }
 }
+export const contentOf = (file: string): Found => atOnce(reading(file));

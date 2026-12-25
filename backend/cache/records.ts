@@ -44,14 +44,21 @@ export class Records {
   }
 
   /** Makes a record again if a file of it is another one, or anything all records share. */
-  #record<Of extends Found>(found: Of, shared: string, itemsOf: (found: Of, from: From) => Item[]): void {
+  *#record<Of extends Found>(found: Of, shared: string, itemsOf: (found: Of, from: From) => Item[]): Steps<void> {
     const { texts, media } = this.#from;
+    const { contents } = media;
     const { id, files } = found;
     const from = 'folder' in found ? [...files, String(found.folder)] : files;
     const before = this.#before.get(id);
     const mark = hashOf(`${shared}\n${texts.markOf(from)}`);
     if (before?.mark === mark && !before.listed.some(media.isChanged)) return;
-    const items = itemsOf(found, this.#from);
+    if (!contents.isAside) contents.rested();
+    let items = itemsOf(found, this.#from);
+    if (contents.isUnread && contents.isAside) return; // all of it is thrown away, but the others say what else to read
+    while (contents.isUnread) {
+      yield* contents.read();
+      items = itemsOf(found, this.#from);
+    }
     const made = hashOf(JSON.stringify(items));
     if (made !== before?.made) {
       for (const item of items) this.#keep.put(item);
@@ -87,11 +94,11 @@ export class Records {
     let done = 0;
     const share = () => (done += 1) / (tasks.size + assets.size);
     for (const found of tasks.values()) {
-      this.#record(found, shared, taskItems);
+      yield* this.#record(found, shared, taskItems);
       yield share();
     }
     for (const found of assets.values()) {
-      this.#record(found, shared, assetItems);
+      yield* this.#record(found, shared, assetItems);
       yield share();
     }
     for (const id of this.#before.keys())

@@ -7,7 +7,7 @@ import type { Mark } from '#backend/files/look.ts';
 import type { Found } from '#backend/rules/disk.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
-import { contentOf } from './content.ts';
+import { Contents } from './contents.ts';
 import { type Database, unpacked } from './database.ts';
 
 /** A file as it was last seen. It has no mark when it isn't there, and nothing found while nobody asked what is in it. */
@@ -24,12 +24,14 @@ export const isSame = (a: Mark | undefined, b: Mark | undefined): boolean =>
 
 export class Media {
   readonly #root: string;
+  readonly contents: Contents;
   readonly #before: ReadonlyMap<string, Seen>;
   readonly #now = new Map<string, Seen>();
   #asked = new Set<string>();
 
-  constructor(root: string, db: Database) {
+  constructor(root: string, db: Database, contents = new Contents(root)) {
     this.#root = root;
+    this.contents = contents;
     const rows = db.all<[string, number | null, number | null, string | null]>(
       'select place, size, changed, found from media',
     );
@@ -66,15 +68,20 @@ export class Media {
     return this.#seen(place).mark;
   }
 
-  /** What is in it. Refuses one that nobody can open right now, such as while another program writes it. */
+  /**
+   * What is in it, or nothing while a large one has to be read first, which `contents` says. Refuses one that nobody can open
+   * right now, such as while another program writes it.
+   */
   look(place: string): Found | undefined {
     const { mark, found } = this.#seen(place);
     this.#asked.add(place);
     if (!mark || found) return found;
     try {
-      const now = contentOf(join(this.#root, place));
-      this.#now.set(place, { mark, found: now });
-      return now;
+      const read = this.contents.of(place, mark);
+      if (!read) return undefined;
+      if ('error' in read) throw read.error;
+      this.#now.set(place, read); // with the size and date it had then, so another one since is read the next time
+      return read.found;
     } catch (error) {
       if (!(error instanceof Error && 'code' in error)) throw error;
       this.#now.set(place, { mark: { size: -1, changed: 0 } }); // no file is like this, so the next look tries again

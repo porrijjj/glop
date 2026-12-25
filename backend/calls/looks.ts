@@ -8,7 +8,7 @@ import type { Fingerprints } from '#backend/files/fingerprints.ts';
 import { BRIEFLY, changesOf } from '#backend/files/lock.ts';
 import { eventsAside, lookAgain, lookAside } from '#backend/files/look.ts';
 import { change, settleFirst } from '#backend/files/save.ts';
-import { inTurns } from './patience.ts';
+import { besideLarge, inTurns } from './patience.ts';
 
 /** How often it looks again because somebody took in something newer meanwhile. */
 const TRIES = 3;
@@ -54,7 +54,7 @@ export class Looks {
             this.#goOn();
             tell(share);
           })
-        : project.look(seen);
+        : await this.#beside(project, folder, seen);
       if (since === undefined) continue;
       this.#seen.set(project.id, { files, since, changes });
       return since;
@@ -87,11 +87,20 @@ export class Looks {
   }
 
   /** Takes in what was saved. Gives the version with that in it, or none when only another look can tell. */
-  follow(project: Project, folder: string, { all, seen }: Saved<unknown>): string | undefined {
+  follow(project: Project, folder: string, { all, seen }: Saved<unknown>): Promise<string | undefined> | undefined {
     if (!seen) return undefined;
     const places = [...all.writes, ...all.copies].map(({ place }) => place);
-    return project.look({ files: lookAgain(folder, seen.files, places), since: seen.since });
+    return this.#beside(project, folder, { files: lookAgain(folder, seen.files, places), since: seen.since });
   }
+
+  #beside = (project: Project, folder: string, seen: Seen): Promise<string | undefined> =>
+    besideLarge(
+      folder,
+      (contents) => project.look({ ...seen, contents }),
+      () => {
+        this.#goOn();
+      },
+    );
 
   #goOn(): void {
     if (this.#isClosed) throw new Refused('glop is about to end');

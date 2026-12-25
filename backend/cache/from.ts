@@ -1,6 +1,7 @@
 import type { FileType } from '#backend/files/file-type.ts';
 import type { Mark } from '#backend/files/look.ts';
 import type { Area } from '#backend/rules/shapes.ts';
+import type { Contents } from './contents.ts';
 import type { Media } from './media.ts';
 import type { Setup } from './setup.ts';
 import type { Texts } from './texts.ts';
@@ -18,6 +19,8 @@ export interface Seen {
   readonly events?: ReadonlyMap<string, Mark>;
   /** The version there was before. */
   readonly since: string;
+  /** The large files somebody has read by now. */
+  readonly contents?: Contents;
 }
 
 /** What everything in the cache is made from. */
