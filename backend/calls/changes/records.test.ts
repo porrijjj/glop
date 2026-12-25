@@ -121,7 +121,7 @@ const user = { type: 'user', name: 'New', userType: 'agent' };
 const cake = { type: 'asset', name: 'New', assetType: 'cake', folder: 'art/new' };
 test.each([
   ['a task nobody asked for', { ...task, requestedBy: undefined }, 'Say who asked for New'],
-  ['a task with a folder', { ...task, folder: 'art/new' }, 'Only an asset has'],
+  ['a task with a folder', { ...task, folder: 'art/new' }, 'Only an asset can have'],
   ['a status that is not there', { ...task, status: 'gone' }, 'Use To do, Doing, Done'],
   ['a value that is not there', { ...task, properties: { priority: 'odd' } }, 'Use High, Low'],
   ['a text for a number', { ...task, properties: { eggs: 'some' } }, 'Eggs needs a number'],

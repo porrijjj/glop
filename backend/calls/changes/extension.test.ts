@@ -192,7 +192,7 @@ test.each([
 
 test.each([
   ['mine/done', { page: 'mine', tab: 'done' }, []],
-  ['menu', { page: 'work' }, ['glop/pages.json: default_page: There is no page menu. Use work or mine']],
+  ['menu', { page: 'work' }, ['glop/pages.json: default_page: unknown page menu. Use work or mine']],
   ['mine/menu', { page: 'work' }, ['glop/pages.json: default_page: Mine has no tab menu. Use all or done']],
 ])('a project opens at the page it names, or at its first one when %s is not there', async (named, place, wrong) => {
   const { root, asking } = bakeryWith({});
@@ -214,7 +214,7 @@ test('two asset types with one name say which extension they are from', async ()
   const { properties } = await made.asking.project();
   const named = [{ name: 'Cake (Cakes)' }, { name: 'Cake (Pies)' }];
   expect(properties.find(({ name }) => name === 'Asset type')).toMatchObject({ choices: named });
-  await expect(made.asking.add(TART)).rejects.toThrow('so write cakes/cake or pies/cake');
+  await expect(made.asking.add(TART)).rejects.toThrow('so use cakes/cake or pies/cake');
   const { row } = await made.asking.add({ ...TART, assetType: 'Cake (Pies)' });
   expect(row).toMatchObject({ properties: { 'asset-type': ['pies/cake'] } });
 });

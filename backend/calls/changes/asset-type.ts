@@ -37,7 +37,7 @@ export function assetTypeCalled(now: Now, called: string): Found {
   }
   if (others.length > 0) {
     const whole = [found, ...others].map(({ type }) => type.id).join(' or ');
-    throw new Refused(`Several extensions have the asset type ${called}, so write ${whole}`);
+    throw new Refused(`Several extensions have the asset type ${called}, so use ${whole}`);
   }
   usable(found.here);
   return found;

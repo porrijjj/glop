@@ -26,7 +26,7 @@ export function addTask(now: Before, takes: Takes, all: Change): string {
   const { type, name, requestedBy, assignee, status, assets } = takes;
   if (requestedBy === undefined) throw new Refused(`Say who asked for ${name}`, 'requestedBy');
   if ((takes.assetType ?? takes.folder) !== undefined)
-    throw new Refused('Only an asset has an asset type and a folder');
+    throw new Refused('Only an asset can have an asset type or a folder');
   if (assets && type === 'task') throw new Refused('Only an epic has assets in it. A task mentions them');
   const { statuses } = now.setup;
   const first = status === undefined ? statuses[0] : choose(statuses, status, 'a status');

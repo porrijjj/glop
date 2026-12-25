@@ -47,7 +47,7 @@ function problemsOf(tab: Tab, around: Around): string[] {
   const { data, group, splits, sort, columns, filter, picked } = tab;
   const collection = collections.all.get(data);
   if (data === '') return viewProblems(tab, around);
-  if (!collection) return [`shows ${data}, which is not available here. Install its extension`];
+  if (!collection) return [`shows ${data}, which is not available here. Fix the name or install its extension`];
   const properties = [...collection.properties, collection.order];
   const property = (id: string) => properties.find((one) => one.id === id);
   const named = [group, sort?.by, ...splits, ...filter.keys(), ...picked.keys()].filter((id) => id !== undefined);
@@ -77,7 +77,7 @@ export function defaultProblems(named: string | undefined, saved: readonly Saved
   if (named === undefined) return [];
   const [id, tab] = named.split('/');
   const page = saved.find((one) => one.id === id);
-  if (!page) return inFile(PAGES, [`default_page: There is no page ${id}. Use ${orOf(saved)}`]);
+  if (!page) return inFile(PAGES, [`default_page: unknown page ${id}. Use ${orOf(saved)}`]);
   return tab === undefined || page.tabs.some((one) => one.id === tab)
     ? []
     : inFile(PAGES, [`default_page: ${page.name} has no tab ${tab}. Use ${orOf(page.tabs)}`]);
