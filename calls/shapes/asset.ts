@@ -4,21 +4,25 @@ import { file } from './files.ts';
 import { choiceId, mark, moment, propertyId, stepId, toolId, validationId, workflowId } from './ids.ts';
 import { stage } from './records.ts';
 
-/** A validation that applies to a step. */
-const validation = z.object({
+/** What somebody has to find out about an asset. */
+export const validation = z.object({
   id: validationId,
   name: z.string(),
   proves: z.string(),
   required: z.boolean(),
   /** A result counts only with a saved file. */
   evidence: z.boolean(),
+});
+
+/** One that applies to a step. */
+const applied = validation.extend({
   /** The worst of its results. None while nothing found is about the files as they are. */
   outcome: z.enum(['pass', 'fail', 'open']).exactOptional(),
   results: z.array(result),
 });
 
-/** A tool that fits a step. */
-const tool = z.object({
+/** Something to make an asset with. */
+export const tool = z.object({
   id: toolId,
   name: z.string(),
   /** When to use it. */
@@ -50,7 +54,7 @@ const step = z.object({
   maker: who.exactOptional(),
   /** Those that fit it, in order. */
   tools: z.array(tool),
-  validations: z.array(validation),
+  validations: z.array(applied),
   review: review.exactOptional(),
   /** Whether the review and the results are about the files as they are. */
   current: z.boolean(),

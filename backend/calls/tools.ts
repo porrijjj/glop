@@ -1,0 +1,74 @@
+/** What the areas of a project bring to make its assets with and to check them. */
+import { isCalled } from '#backend/cache/named.ts';
+import type { Now } from '#backend/cache/now.ts';
+import { Refused } from '#backend/cache/refused.ts';
+import type { Area } from '#backend/rules/shapes.ts';
+import type { calls } from '#calls/list.ts';
+import { choose } from './changes/choose.ts';
+import type { Answers } from './does.ts';
+import { Mentioned } from './shown/names.ts';
+import { rowOf, type Value } from './shown/row.ts';
+
+interface Thing {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** Those of all areas, each with an ID that no other has. */
+function everyOne<Of extends Thing>({ setup }: Now, of: (area: Area) => readonly Of[]) {
+  const all = Array.from(setup.areas.values()).flatMap(({ area }) => of(area).map((own) => ({ area: area.id, own })));
+  const isTwice = (id: string) => all.filter(({ own }) => own.id === id).length > 1;
+  return all.map(({ area, own }) => {
+    const { id, name } = own;
+    return { id: isTwice(id) ? `${area}.${id}` : id, name, area, own };
+  });
+}
+
+/** All of them, or the one that somebody calls like this. */
+function called<Of extends Thing>(all: readonly Of[], name: string | undefined, what: string): readonly Of[] {
+  if (name === undefined) return all;
+  const found = all.filter((one) => isCalled(name, one));
+  if (found.length > 1 && !found.some(({ id }) => id === name))
+    throw new Refused(`${name} matches ${found.length}, so use the ID of one: ${found.map(({ id }) => id).join(', ')}`);
+  return [choose(all, name, what)];
+}
+
+/** What one fits, by the ID it has as a record. */
+function fits(now: Now, record: string, mentioned: Mentioned): Record<string, Value> {
+  const item = now.items.numbers([record]).get(record);
+  return item === undefined ? {} : rowOf(now, item, mentioned).properties;
+}
+
+export const tools: Answers<typeof calls.tools> = (now, takes) => {
+  const mentioned = new Mentioned(now);
+  const all = called(
+    everyOne(now, (area) => area.tools),
+    takes.name,
+    'a tool',
+  );
+  return {
+    version: now.version,
+    tools: all.map(({ id, name, area, own: { id: own, use, args } }) => {
+      const properties = fits(now, `${area}.tools/${own}`, mentioned);
+      return Object.assign({ id, name, area, use, properties }, args !== undefined && { args });
+    }),
+    names: mentioned.all(),
+  };
+};
+
+export const validation: Answers<typeof calls.validation> = (now, takes) => {
+  const mentioned = new Mentioned(now);
+  const all = called(
+    everyOne(now, (area) => area.validations),
+    takes.name,
+    'a validation',
+  );
+  return {
+    version: now.version,
+    validations: all.map(({ id, name, area, own: { id: own, proves, required, evidence } }) => {
+      const properties = fits(now, `${area}.validations/${own}`, mentioned);
+      return { id, name, area, proves, required, evidence, properties };
+    }),
+    names: mentioned.all(),
+  };
+};

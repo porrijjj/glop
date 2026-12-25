@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { call, inProject, version } from './call.ts';
+import { tool, validation as provable } from './shapes/asset.ts';
 import { choiceId, fileTypeId, propertyId, recordId, typeId, url, words, workflowId } from './shapes/ids.ts';
-import { face, userType } from './shapes/records.ts';
+import { face, names, row, userType } from './shapes/records.ts';
 
 /** `plain` is gray. */
 const tone = z.enum(['plain', 'blue', 'green', 'red']);
@@ -92,6 +93,36 @@ export const project = call({
     notices: z.array(z.string()),
     /** `page` is what one adds to the page. */
     extensions: z.array(z.object({ id: z.string(), name: z.string(), page: url.exactOptional() })),
+  }),
+});
+
+/** One that an area brings, with what it fits, such as a stage. */
+const fitting = { area: choiceId, properties: row.shape.properties };
+const forSteps = 'glop show ASSET lists those that fit its open steps';
+
+export const tools = call({
+  kind: 'ask',
+  help: `List the tools to make assets with, or explain one. ${forSteps}`,
+  words: ['name'],
+  takes: z.strictObject({ ...inProject, name: words.optional().describe('The tool to explain: its ID or name') }),
+  gives: z.object({
+    version,
+    /** In the order of their areas. When two areas have the same ID, the area stands before it, as in AREA.ID. */
+    tools: z.array(tool.extend(fitting)),
+    names,
+  }),
+});
+
+export const validation = call({
+  kind: 'ask',
+  help: `List the validations of assets, or explain one. ${forSteps}`,
+  words: ['name'],
+  takes: z.strictObject({ ...inProject, name: words.optional().describe('The validation to explain: its ID or name') }),
+  gives: z.object({
+    version,
+    /** In the same order, with IDs like those of tools. */
+    validations: z.array(provable.extend(fitting)),
+    names,
   }),
 });
 

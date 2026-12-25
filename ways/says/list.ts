@@ -6,7 +6,7 @@ import { commentText, describedText, recordText } from './changed.ts';
 import { fileText } from './file.ts';
 import { findText } from './find.ts';
 import { addPartText, planText, removePartText, setPartText, unplanText } from './parts.ts';
-import { choicesText, projectText } from './project.ts';
+import { choicesText, projectText, toolsText, validationText } from './project.ts';
 import { showText } from './show.ts';
 import { assignText, handInText, liveText, resultText, reviewText } from './step.ts';
 
@@ -24,6 +24,8 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   projects: null, // a command is always about one
   project: projectText,
   you: ({ you }, { project }) => [`You are ${project.users.find(({ id }) => id === you)?.name ?? you}`],
+  tools: toolsText,
+  validation: validationText,
   find: findText,
   choices: choicesText,
   show: showText,
