@@ -4,7 +4,7 @@ import { Button } from '#page/pieces/button.tsx';
 import { Icon } from '#page/pieces/icon.tsx';
 import { sayBytes } from '#page/pieces/words.ts';
 import type { Kept } from './kept.ts';
-import { useRefocus } from './refocus.ts';
+import { useRefocus } from '#page/pieces/refocus.ts';
 
 interface Props {
   file: Pick<File, 'name' | 'bytes'>;

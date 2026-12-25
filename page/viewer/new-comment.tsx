@@ -16,7 +16,7 @@ interface Props {
   clips: readonly string[];
 }
 
-export function NewComment({ type, talk: { text, write, spot, hold, add, failed }, aim, clips }: Props) {
+export function NewComment({ type, talk: { text, write, spot, hold, add, sending, failed }, aim, clips }: Props) {
   const box = useRef<HTMLTextAreaElement>(null);
   const isHeld = aim.chosen === DRAFT;
   useEffect(() => {
@@ -40,6 +40,7 @@ export function NewComment({ type, talk: { text, write, spot, hold, add, failed 
         value={text}
         onChange={write}
         onSend={() => void send()}
+        sending={sending}
         {...(failed !== undefined && { failed })}
       />
       <div className="flex items-center gap-2">

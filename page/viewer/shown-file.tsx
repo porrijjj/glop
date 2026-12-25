@@ -3,7 +3,7 @@ import { Suspense, type ComponentProps, type ReactNode } from 'react';
 import { Absent } from '#page/pieces/absent.tsx';
 import { Buttons } from './buttons.tsx';
 import { Place, Waiting } from './file-place.tsx';
-import { Guarded } from './guarded.tsx';
+import { Guarded } from '#page/pieces/guarded.ts';
 import { OpenFile } from './open-file.tsx';
 
 const NOT_THERE = { missing: 'Missing file', changed: 'Changed since' };

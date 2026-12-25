@@ -361,6 +361,13 @@
     outline-offset: var(--ring-at, var(--spacing-thick));
   }
 }
+/* A card cuts off what lies in it, so the ring of its link is around the card itself. */
+@utility ring-by-link {
+  &:has(.covers:focus-visible) {
+    outline: var(--spacing-thick) solid var(--color-focus);
+    outline-offset: var(--spacing-thick);
+  }
+}
 @utility above {
   position: relative;
   z-index: var(--z-index-above);
@@ -584,6 +591,7 @@
 @utility hangs {
   inset: auto;
   min-width: max(anchor-size(width), var(--spacing-menu));
+  max-width: calc(100vw - 2 * var(--spacing-2));
   position-area: bottom span-right;
   position-try-fallbacks:
     flip-inline,
@@ -595,6 +603,7 @@
 @utility hangs-beside {
   inset: auto;
   min-width: var(--spacing-menu);
+  max-width: calc(100vw - 2 * var(--spacing-2));
   position-area: right span-bottom;
   position-try-fallbacks:
     flip-inline,

@@ -108,7 +108,7 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights, sp
 
 const TooMany = ({ shown, all }: { shown: number; all: number }) => (
   <p className="py-3 text-center text-soft">
-    The first {shown.toLocaleString('en')} of {all.toLocaleString('en')}. Filter to see the others.
+    The first {shown.toLocaleString()} of {all.toLocaleString()}. Filter to see the others.
   </p>
 );
 

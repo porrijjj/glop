@@ -33,13 +33,26 @@ export function QuietLine({ facts, at, end }: LineProps) {
   // No paragraph, since what ends it can open facts of its own
   return (
     <div className="wrap-anywhere text-soft">
-      {all.map(({ id, name, value, goesOn }, i) => (
-        <span key={id} className={goesOn === true ? '' : 'whitespace-nowrap'}>
-          {name !== undefined && `${name} `}
-          {value}
-          {i < all.length - 1 ? <Between /> : end}
-        </span>
-      ))}
+      {all.map(({ id, name, value, goesOn }, i) => {
+        const after = i < all.length - 1 ? <Between /> : end;
+        const words = (
+          <>
+            {name !== undefined && `${name} `}
+            {value}
+          </>
+        );
+        return goesOn === true ? (
+          <span key={id}>
+            {words}
+            {after}
+          </span>
+        ) : (
+          <span key={id} className="inline-flex max-w-full items-baseline">
+            <span className="cut-short">{words}</span>
+            <span className="flex-none">{after}</span>
+          </span>
+        );
+      })}
     </div>
   );
 }

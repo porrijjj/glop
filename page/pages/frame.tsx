@@ -1,11 +1,11 @@
 /** The frame around every page: which page, which tab, and what somebody should know first. */
-import { toAddress, usePlace } from '#page/data/address.ts';
+import { usePlace } from '#page/data/address.ts';
 import { useProject } from '#page/data/project.ts';
 import { Says } from '#page/pieces/says.tsx';
-import { Tabs } from '#page/pieces/tabs.tsx';
 import { BesideName } from './beside-name.tsx';
 import { Header } from './header.tsx';
 import { useHome } from './home.ts';
+import { PageTabs } from './page-tabs.tsx';
 import { Popup } from './popup.tsx';
 import { TabView } from './tab-view.tsx';
 import { Warnings } from './warnings.tsx';
@@ -23,12 +23,7 @@ export function Frame({ stopped }: { stopped: { why?: string } | null }) {
       <title>{[setup.name, page?.name].filter(Boolean).join(', ')}</title>
       <Header project={setup.name} home={home} pages={pages} page={page} />
       {page && page.tabs.length > 1 ? (
-        <Tabs
-          key={page.id}
-          label={page.name}
-          open={tab?.id}
-          tabs={page.tabs.map((one) => ({ ...one, href: toAddress({ page: page.id, tab: one.id }) }))}
-        />
+        <PageTabs key={page.id} page={page} open={tab?.id} />
       ) : (
         <div className="flex-none border-b border-line" />
       )}

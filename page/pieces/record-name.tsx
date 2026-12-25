@@ -2,10 +2,11 @@ import type { ReactNode } from 'react';
 import type { Face as Shown } from '#calls/shapes/records.ts';
 import { Face } from './face.tsx';
 import { Icon } from './icon.tsx';
+import type { IconName } from './icons.ts';
 
 /** What a record is, and for a user their picture. */
 export interface Sign {
-  type: { name: string; icon: string };
+  type: { name: string; icon: IconName };
   face?: Shown;
 }
 
@@ -53,7 +54,7 @@ export const Marks = ({ fork, problem }: MarksProps): ReactNode => (
   </>
 );
 
-const Mark = ({ icon, says, className }: { icon: string; says: string; className: string }) => (
+const Mark = ({ icon, says, className }: { icon: IconName; says: string; className: string }) => (
   <span title={says} className={`above ml-1 flex-none ${className}`}>
     <Icon name={icon} label={says} />
   </span>

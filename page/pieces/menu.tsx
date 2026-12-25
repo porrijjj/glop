@@ -98,21 +98,18 @@ function List({
       label={name}
       kind="menu"
       beside={beside}
+      open={open}
       onBeforeToggle={(event) => event.target === event.currentTarget && onBeforeToggle(event)}
       onToggle={toggle}
       onKeyDown={walk}
     >
-      {open && (
-        <>
-          {isLong && <Finder words={words} onChange={setWords} />}
-          {first && <Row row={first} kind={kind} isOut={words.trim() !== ''} />}
-          {first && words.trim() === '' && <hr className="my-1 border-line" />}
-          {rows.map((row) => (
-            <Row key={row.id} row={row} kind={kind} hasIcons={hasIcons} isOut={!left.has(row.id)} />
-          ))}
-          {left.size === 0 && <p className="px-2 py-1 text-soft">No matches</p>}
-        </>
-      )}
+      {isLong && <Finder words={words} onChange={setWords} />}
+      {first && <Row row={first} kind={kind} isOut={words.trim() !== ''} />}
+      {first && words.trim() === '' && <hr className="my-1 border-line" />}
+      {rows.map((row) => (
+        <Row key={row.id} row={row} kind={kind} hasIcons={hasIcons} isOut={!left.has(row.id)} />
+      ))}
+      {left.size === 0 && <p className="px-2 py-1 text-soft">No matches</p>}
     </Panel>
   );
 }
@@ -162,7 +159,7 @@ function Row({ row, kind, hasIcons = false, isOut }: RowProps) {
         {kind === 'one' && <Tick on={row.on ?? false} />}
         {row.icon !== undefined && <Icon name={row.icon} className="text-soft" />}
         {row.icon === undefined && hasIcons && <span className="w-sign flex-none" />}
-        <span className={`flex-none ${row.heads === true ? 'font-2' : ''}`}>
+        <span className={`cut-short ${row.heads === true ? 'font-2' : ''}`}>
           {row.status && <Dot {...row.status} className="dot mr-2" />}
           {row.name}
         </span>

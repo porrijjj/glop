@@ -33,11 +33,11 @@ const NONE: readonly Fact[] = [];
 
 function EventInfo({ facts }: { facts: Info }) {
   const id = useId();
-  const { open, ...toggles } = useOpen();
+  const panel = useOpen();
   return (
     <>
-      <Button look="inside" icon="info" label="Event info" opens={{ id, kind: 'dialog', open }} />
-      <Panel id={id} label="Event info" kind="dialog" {...toggles}>
+      <Button look="inside" icon="info" label="Event info" opens={{ id, kind: 'dialog', open: panel.open }} />
+      <Panel id={id} label="Event info" kind="dialog" {...panel}>
         <div className="p-2 whitespace-normal">
           <Pairs facts={facts} />
         </div>

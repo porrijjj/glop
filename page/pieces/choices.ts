@@ -1,10 +1,11 @@
 /** What a menu lets you choose, and in a few words what is chosen. */
+import type { IconName } from './icons.ts';
 import type { Tone } from './tone.ts';
 
 export interface Choice {
   id: string;
   name: string;
-  icon?: string;
+  icon?: IconName;
   /** Only a status has its dot in a menu. */
   status?: Tone;
   /** The heading it stands under with those next to it, which ticks all of them. */
@@ -21,7 +22,7 @@ export interface MenuRow extends Omit<Choice, 'heading'> {
   /** At its right end: what is chosen in its own menu, or how it is now. */
   says?: string;
   /** After that. */
-  sign?: string;
+  sign?: IconName;
   onChoose?: () => void;
   /** Its own menu, which opens beside it. */
   opens?: MenuRows;

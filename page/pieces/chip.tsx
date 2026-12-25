@@ -1,13 +1,14 @@
 import { Button } from './button.tsx';
 import type { MenuRows } from './choices.ts';
 import { Icon } from './icon.tsx';
+import type { IconName } from './icons.ts';
 import { Menu } from './menu.tsx';
 import { lower } from './words.ts';
 
 interface Props {
   /** The property it is about. */
   name: string;
-  icon?: string;
+  icon?: IconName;
   /** What is chosen, in words. */
   says: string;
   /** Its menu, to choose something else. */

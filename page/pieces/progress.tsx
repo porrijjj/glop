@@ -10,11 +10,14 @@ interface ShareProps {
   wide?: boolean;
 }
 
+/** What you point at is higher than what you see. */
+const HIGHER = '-my-1 block py-1';
+
 /** Blue until all of it is done, also when the percent only rounds to 100. */
 export function Share({ value, name, wide = false }: ShareProps) {
   const percent = `${Math.round(value * 100)}%`;
   return (
-    <span title={percent} className={wide ? 'block' : 'inline-block'}>
+    <span title={percent} className={wide ? HIGHER : 'inline-block'}>
       <meter value={value} aria-label={name} aria-valuetext={percent} className="sr-only" />
       <span
         aria-hidden
@@ -38,7 +41,8 @@ export interface Stage extends Tone {
 export const Stages = ({ stages }: { stages: readonly Stage[] }) => (
   <span className="flex gap-thick">
     {stages.map(({ name, says, ...tone }) => (
-      <span key={name} title={`${name}: ${says}`} className={`h-strip flex-1 bg-current ${fillOf(tone)}`}>
+      <span key={name} title={`${name}: ${says}`} className={`flex-1 ${HIGHER}`}>
+        <span className={`block h-strip bg-current ${fillOf(tone)}`} />
         <span className="sr-only">
           {name}: {says}
         </span>

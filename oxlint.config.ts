@@ -121,7 +121,8 @@ const UNNAMED = {
 const OUTSIDE = ['fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'indexedDB'];
 
 /** The page's own tests run against the made-up answers. */
-const inTests = (folder: string) => (folder.startsWith('page/') ? ['vitest', 'node:*', '#page/made-up/*'] : ['vitest']);
+const inTests = (folder: string) =>
+  folder.startsWith('page/') ? ['vitest', 'node:*', 'react-dom', 'react-dom/client', '#page/made-up/*'] : ['vitest'];
 
 export default defineConfig({
   plugins: ['typescript', 'import', 'unicorn', 'oxc', 'vitest', 'promise', 'react', 'jsx-a11y'],
@@ -189,8 +190,11 @@ export default defineConfig({
       excludeFiles: ['page/data/**', '**/*.test.*'],
       rules: { 'no-restricted-globals': ['error', ...OUTSIDE] },
     },
-    // Its rows stand in boxes that measure them, which no `table` can hold
-    { files: ['page/pieces/table.tsx'], rules: { 'jsx-a11y/prefer-tag-over-role': 'off' } },
+    // Their rows stand in boxes that measure them, which no `table` or `ul` can hold
+    {
+      files: ['page/pieces/table.tsx', 'page/pieces/row.tsx', 'page/views/list-rows.tsx'],
+      rules: { 'jsx-a11y/prefer-tag-over-role': 'off' },
+    },
     // Nothing here reaches the computer without an import either
     { files: ['backend/rules/**'], rules: { 'no-restricted-globals': ['error', 'process', 'fetch', 'globalThis'] } },
     // They read our own schemas and answers, whose form is known

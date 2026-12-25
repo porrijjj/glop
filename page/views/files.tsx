@@ -2,6 +2,7 @@
 import type { File } from '#calls/shapes/files.ts';
 import { toAddress, usePlace, withLink } from '#page/data/address.ts';
 import { useProject } from '#page/data/project.ts';
+import { iconOf } from '#page/pieces/icons.ts';
 import { PlainFiles, Tile, Tiles } from '#page/pieces/shelf.tsx';
 import { Thumb } from '#page/pieces/thumb.tsx';
 import { sayBytes } from '#page/pieces/words.ts';
@@ -30,7 +31,7 @@ export function Files({ files }: { files: readonly File[] }) {
               <Thumb
                 place="tile"
                 preview={file.preview}
-                icon={fileTypes.find(({ id }) => id === file.type)?.icon ?? 'file'}
+                icon={iconOf(fileTypes.find(({ id }) => id === file.type)?.icon ?? 'file')}
               />
             </Tile>
           ))}

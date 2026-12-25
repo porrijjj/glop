@@ -26,6 +26,7 @@ export const start = (menu: Element) =>
   (fieldOf(menu) ?? menu.querySelector<HTMLElement>(':scope > [aria-checked=true]') ?? rowsOf(menu)[0])?.focus();
 
 export function walk(event: KeyboardEvent<HTMLElement>) {
+  if (event.ctrlKey || event.metaKey || event.altKey) return; // that is for the browser
   event.stopPropagation(); // so the menu around this one stays where it is
   if (event.key === 'Tab') closeAll(event.currentTarget);
   else if (goTo(event)) event.preventDefault();
