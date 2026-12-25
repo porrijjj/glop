@@ -2,7 +2,8 @@
 import type { Item } from '#backend/cache/item.ts';
 import type { AreaHere, Setup } from '#backend/cache/setup.ts';
 import type { Read, SavedAsset } from '#backend/files/read.ts';
-import { factsOf, stagesOf, statusOf } from './asset-facts.ts';
+import { statusOfAsset } from '#backend/rules/statuses.ts';
+import { factsOf, stagesOf } from './asset-facts.ts';
 import { recordItem } from './record.ts';
 import type { Standing } from './standing.ts';
 import { isLost, told } from './unreadable.ts';
@@ -24,14 +25,14 @@ export function assetItem(
   const standing: Standing = isLost(problems) ? { ...found, now: undefined } : found;
   const { now } = standing;
   const { ids } = setup.collections;
-  const status = statusOf(standing);
+  const { id, category } = statusOfAsset(standing.asset, now?.whole);
   const area = here.area.id;
   const stages = stagesOf(standing, area, setup);
   return recordItem(saved, {
     area,
     type: 'asset',
-    status,
-    choice: ids.choice(area, 'status', status.id),
+    status: { id, category },
+    choice: ids.choice(area, 'status', id),
     facts: factsOf(standing, here, setup),
     row: {
       ...(stages && { stages }),

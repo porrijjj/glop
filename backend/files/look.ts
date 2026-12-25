@@ -113,7 +113,8 @@ export const onDisk = (root: string): Files => ({
   ...textsIn(root),
 });
 
-function recordsOf(kind: places.Kind, files: Files, problems: Problems): Map<string, Found> {
+/** The files of each record of a kind, by its folder. */
+function foldersOf(kind: places.Kind, files: Files, problems: Problems): Map<string, readonly string[]> {
   const home = `${places.recordsIn(kind)}/`;
   const folders = Map.groupBy(
     [...files.places.keys()].filter((place) => place.startsWith(home)),
@@ -121,22 +122,38 @@ function recordsOf(kind: places.Kind, files: Files, problems: Problems): Map<str
   );
   for (const place of folders.get('') ?? [])
     problems.add(place, 'it is in no folder with an ID at the end of its name, so move it somewhere else');
-  const named = new Map<string, string[]>();
+  folders.delete('');
   for (const place of folders.keys()) {
-    const id = idIn(place);
-    if (id === undefined) continue;
-    if (files.places.has(places.textOf(kind, place))) named.set(id, [...(named.get(id) ?? []), place]);
-    else problems.add(place, 'what it was about is deleted, so delete this too or bring the rest back with Git');
+    if (files.places.has(places.textOf(kind, place))) continue;
+    problems.add(place, 'what it was about is deleted, so delete this too or bring the rest back with Git');
+    folders.delete(place);
   }
-  return new Map(
-    Array.from(problems.apart(named), ([id, place]) => [id, { id, place, files: folders.get(place) ?? [] }]),
-  );
+  return folders;
+}
+
+/** Those with an ID that no other record has, whatever it is. */
+function recordsIn(
+  { tasks, assets }: Readonly<Record<places.Kind, ReadonlyMap<string, readonly string[]>>>,
+  problems: Problems,
+): Record<places.Kind, Map<string, Found>> {
+  const named = Map.groupBy([...tasks.keys(), ...assets.keys()], (place) => idIn(place) ?? '');
+  const only = [...problems.apart(named)];
+  const found = (folders: ReadonlyMap<string, readonly string[]>) =>
+    new Map(
+      only.flatMap(([id, place]): [string, Found][] => {
+        const own = folders.get(place);
+        return own ? [[id, { id, place, files: own }]] : [];
+      }),
+    );
+  return { tasks: found(tasks), assets: found(assets) };
 }
 
 export function outline(files: Files): Outline {
   const problems = new Problems();
-  const tasks = recordsOf('tasks', files, problems);
-  const assets = recordsOf('assets', files, problems);
+  const { tasks, assets } = recordsIn(
+    { tasks: foldersOf('tasks', files, problems), assets: foldersOf('assets', files, problems) },
+    problems,
+  );
   const folders = new Map<string, string[]>();
   for (const place of files.places.keys()) {
     if (place.startsWith(`${places.HOME}/`)) continue;

@@ -5,6 +5,7 @@ import { CATEGORY, type Filters, type Gathered, type Option } from './gathered.t
 import { ordered } from './order.ts';
 import { Column } from './column.ts';
 import type { Property } from './properties.ts';
+import { Refused } from './refused.ts';
 import { every, meant } from './scope.ts';
 import { hasWords } from './words.ts';
 
@@ -77,7 +78,9 @@ export class List {
   constructor(gathered: Gathered, { view, words = '', filters, group, sort, down }: Chosen) {
     this.#gathered = gathered;
     this.#view = view;
-    const { tab } = gathered;
+    const { tab, collection } = gathered;
+    if (view === 'timeline' && collection.order.kind !== 'date-time')
+      throw new Refused(`${tab.name} holds records, and only what happened to them can stand on a timeline`);
     const usual = this.#sort(tab.sort?.by ?? 'at', tab.sort?.down);
     this.starts = { filters: gathered.startingFilters(), group: this.#group(), ...usual };
     // A property that is gone sorts nothing, so then it is as the tab starts

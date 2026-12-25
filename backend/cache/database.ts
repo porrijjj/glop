@@ -1,6 +1,7 @@
 /** The only file that knows SQLite. Its cache can be deleted at any time, and is then made again. */
 import { rmSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
+import { Refused } from './refused.ts';
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
 const FORM = 1;
@@ -69,14 +70,16 @@ export type Fact = string | number;
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unnecessary-type-parameters -- only our own code wrote it, in this form
 export const unpacked = <Of>(text: string): Of => JSON.parse(text) as Of;
 
-/** SQLite's numbers for a file whose content is wrong, and for one that is no database at all. */
-const DAMAGED = new Set([11, 26]);
-/** Its last two digits, in the base SQLite counts in, are the kind of error. */
-const kindOf = (code: unknown) => Number(code) % 256;
+/** Whether SQLite says one of these. The last two digits of its number, in the base it counts in, are the kind of error. */
+const isOneOf = (kinds: readonly number[]) => (error: unknown) =>
+  error instanceof Error && 'errcode' in error && kinds.includes(Number(error.errcode) % 256);
 
-/** Whether a cache can only be made again, such as after somebody cut its file short. */
-export const isDamaged = (error: unknown): boolean =>
-  error instanceof Error && 'errcode' in error && DAMAGED.has(kindOf(error.errcode));
+/** Whether a cache can only be made again, such as after somebody cut its file short, or put something else in its place. */
+export const isDamaged = isOneOf([11, 26]);
+/** Whether another program writes in it right now. */
+export const isBusy = isOneOf([5]);
+/** Everything else in this program stands still meanwhile, so whoever has more time tries again. */
+const PATIENCE = 50;
 
 /** Deletes a cache with the files SQLite keeps beside it. */
 export function deleteCache(place: string): void {
@@ -89,7 +92,7 @@ export class Database {
 
   /** Opens a cache. Without a place it is only kept in memory. */
   constructor(place = ':memory:') {
-    this.#file = new DatabaseSync(place, { timeout: 10_000 });
+    this.#file = new DatabaseSync(place, { timeout: PATIENCE });
     try {
       this.#prepare();
     } catch (error) {
@@ -100,8 +103,8 @@ export class Database {
 
   #prepare(): void {
     this.#file.exec('pragma journal_mode = wal; pragma synchronous = off');
-    this.change(() => {
-      if (this.one('pragma user_version') === FORM) return;
+    this.#together('begin immediate', () => {
+      if (this.#isOurs()) return;
       for (const [table] of this.all<[string]>("select name from sqlite_schema where type = 'table'"))
         this.#file.exec(`drop table ${table}`);
       this.#file.exec(TABLES);
@@ -132,10 +135,18 @@ export class Database {
   }
 
   /** All of it happens or nothing does, and nobody else changes anything meanwhile. */
-  change = <Of>(work: () => Of): Of => this.#together('begin immediate', work);
+  change = <Of>(work: () => Of): Of => this.#together('begin immediate', () => this.#asOurs(work));
 
   /** Sees everything as it is at one moment, also while somebody else changes it. */
-  read = <Of>(work: () => Of): Of => this.#together('begin', work);
+  read = <Of>(work: () => Of): Of => this.#together('begin', () => this.#asOurs(work));
+
+  #isOurs = (): boolean => this.one('pragma user_version') === FORM;
+
+  /** Another version of glop can have made the cache again since this program opened it. */
+  #asOurs<Of>(work: () => Of): Of {
+    if (!this.#isOurs()) throw new Refused('Another version of glop has opened this project, so start this one again');
+    return work();
+  }
 
   #together<Of>(begin: string, work: () => Of): Of {
     this.#file.exec(begin);

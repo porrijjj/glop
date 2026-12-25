@@ -6,13 +6,16 @@ import { type IdOf, keyOf, linesFrom, type Placed } from './placed.ts';
 type Stretch = NonNullable<Asked['stretches']>[number];
 type Follow = NonNullable<Stretch['follow']>;
 
+/** What a key can end with: the ID of a record, or that of an event, which has the record it happened to in front. */
+const ends = (key: string) => [-1, -2].map((from) => key.split('/').slice(from).join('/'));
+
 /**
  * By how many lines most of them moved, so most of what is on screen stays where it is, whatever jumped. With as many of
  * two kinds the first one counts, and when none is left, nothing moved.
  */
 function movedBy({ key, lines }: Heading, { at, lines: keys }: Follow, idOf: IdOf): number {
   const wanted = new Set<string>(keys);
-  const ids = new Set(keys.map((one) => one.slice(one.lastIndexOf('/') + 1)));
+  const ids = new Set(keys.flatMap(ends));
   const places = new Map<string, number>();
   for (const [place, line] of lines.entries()) {
     if (!ids.has(idOf(line.item))) continue;

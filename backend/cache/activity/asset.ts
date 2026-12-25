@@ -1,10 +1,9 @@
 /** Everything that happened to an asset. */
 import type { Item } from '#backend/cache/item.ts';
 import type { AreaHere, Setup } from '#backend/cache/setup.ts';
-import { assetNow } from '#backend/files/now.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
-import { handedIn } from '#backend/rules/files.ts';
-import { filesBeside } from './beside.ts';
+import { reviewedAs, saidOf, type WorkflowProgress } from '#backend/rules/steps.ts';
+import { filesThen } from './beside.ts';
 import { commentHappening, type Commented } from './comments.ts';
 import { eventItem, type Happening } from './event.ts';
 import { type Moment, replay } from './replay.ts';
@@ -12,9 +11,6 @@ import { stepNames } from './step-names.ts';
 
 type Event<What> = Extract<Moment['event'], { what: What }>;
 type Common = Pick<Happening, 'id' | 'at' | 'who'>;
-
-/** What a step is said to be. It is done because somebody approved it. */
-const said = (workflow: string) => (workflow === 'done' ? 'approved' : workflow);
 
 class Told {
   readonly #saved: SavedAsset;
@@ -69,16 +65,15 @@ class Told {
   #review(own: Common, event: Event<'reviewed'>, { history }: Moment): Happening {
     const { step, verdict, finding, evidence } = event;
     const results = history.seenBy(event);
-    const all = assetNow(this.#saved, history).steps.flatMap(handedIn);
     return {
       ...own,
       kind: 'review',
       says: `${this.#nameOf(step)}: ${verdict}`,
       text: finding,
       files: evidence,
-      workflow: verdict === 'approved' ? 'done' : verdict,
+      workflow: reviewedAs(verdict),
       results,
-      beside: filesBeside([...results, event], all),
+      beside: filesThen(this.#saved, history, [...results, event]),
     };
   }
 
@@ -87,14 +82,14 @@ class Told {
     const workflow = after.steps.get(step);
     const name = this.#nameOf(step);
     if (workflow !== undefined && workflow !== before.steps.get(step))
-      return { ...own, kind: 'moved', says: `${name}: ${said(workflow)}`, workflow };
+      return { ...own, kind: 'moved', says: `${name}: ${saidOf(workflow)}`, workflow };
     return what === 'validated' ? undefined : { ...own, kind: 'updated', says: `${name}: files updated` };
   }
 
   /** The steps that stand somewhere else because of what happened to another one. Nobody did that, so it names nobody. */
   consequences({ event, before, after }: Moment): Happening[] {
     const own = 'step' in event ? event.step : undefined;
-    const isNews = ([step, workflow]: readonly [string, string]) =>
+    const isNews = ([step, workflow]: readonly [string, WorkflowProgress]) =>
       step !== own && before.handedIn.has(step) && after.handedIn.has(step) && before.steps.get(step) !== workflow;
     return Array.from(after.steps)
       .filter(isNews)
@@ -102,7 +97,7 @@ class Told {
         id: `${event.id}.${step}`,
         at: event.at,
         kind: 'moved',
-        says: `${this.#nameOf(step)}: ${said(workflow)}`,
+        says: `${this.#nameOf(step)}: ${saidOf(workflow)}`,
         workflow,
       }));
   }

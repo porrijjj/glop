@@ -31,6 +31,13 @@ export const namedBy = (columns: Columns, record: string, list: string): string[
     )
     .map(([id]) => id);
 
+/** Whether it stands with the comment it answers. One whose comment is gone stands by itself. */
+const IS_SHOWN = `exists (
+  select 1 from items as first
+  where first.id = items.record || '/' || (items.row->>'$.comment.answers')
+    and first.row->>'$.comment.id' is not null and first.row->>'$.comment.answers' is null
+)`;
+
 /** Which items belong to a record. What happened to it does too, but there a reply stands with its comment. */
 export function belongsTo(record: string, { by, from }: Section, { kinds, types }: Collection, columns: Columns): Test {
   const isIn = (condition: string, ...values: readonly string[]): Test => {
@@ -42,9 +49,7 @@ export function belongsTo(record: string, { by, from }: Section, { kinds, types 
     ...(from === undefined
       ? []
       : [isIn('id in (select value from json_each(?))', JSON.stringify(namedBy(columns, record, from)))]),
-    ...(types.includes('event')
-      ? [isIn("kind = 'activity' and record = ? and row->>'$.comment.answers' is null", record)]
-      : []),
+    ...(types.includes('event') ? [isIn(`kind = 'activity' and record = ? and not ${IS_SHOWN}`, record)] : []),
   ]);
   return (item) => isAbout(item) && columns.id(item) !== record;
 }

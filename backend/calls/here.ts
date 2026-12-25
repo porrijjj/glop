@@ -3,11 +3,12 @@ import type { Now } from '#backend/cache/now.ts';
 import { Project } from '#backend/cache/project.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Change } from '#backend/files/change.ts';
-import { isGitAtWork } from '#backend/files/git.ts';
+import { isGitAtWork, PATIENCE } from '#backend/files/git.ts';
 import { isProject } from '#backend/files/look.ts';
 import { nameIn } from '#backend/files/read.ts';
 import { change } from '#backend/files/save.ts';
 import type { Area } from '#backend/rules/shapes.ts';
+import { isBusy, patiently, pause, StillReading } from './patience.ts';
 
 interface Folder {
   /** What the project is called in addresses. */
@@ -26,18 +27,11 @@ interface Failed {
 }
 type State = 'ready' | 'reading' | 'missing';
 
-/** Git mostly needs a moment. When it takes this long, it may have crashed. */
-const PATIENCE = 10_000;
 const PAUSE = 50;
 /** Nobody waits longer than this for what an editor or Git changed, unless looking takes long itself. */
 const REST = 2000;
 /** How much longer it rests than it looked, so that a large project doesn't keep the computer busy. */
 const CALM = 10;
-
-export const pause = (time: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, time);
-  });
 
 export class Here {
   readonly #folders: ReadonlyMap<string, string>;
@@ -80,29 +74,44 @@ export class Here {
   /** Takes in what changed in the files of a project, once Git is done with them. */
   async look(id: string): Promise<string> {
     const folder = this.folder(id);
-    for (let waited = 0; isGitAtWork(folder) && waited < PATIENCE; waited += PAUSE) await pause(PAUSE);
-    const start = performance.now();
-    const due = () => performance.now() + Math.max(REST, (performance.now() - start) * CALM);
+    const end = performance.now() + PATIENCE;
+    const isGitBusy = () => isGitAtWork(folder) && performance.now() < end;
+    let version: string;
+    do {
+      while (isGitBusy()) await pause(PAUSE);
+      version = await this.#lookPatiently(id, folder);
+    } while (isGitBusy()); // it began meanwhile, so half of this can be from before
+    return version;
+  }
+
+  /** One that is open already answers with what it knew when another program keeps it busy. */
+  async #lookPatiently(id: string, folder: string): Promise<string> {
     try {
-      if (!isProject(folder)) throw new Refused(`There is no project in ${folder} any more`);
-      const { project, version } = this.#taken(id, folder);
-      this.#open.set(id, { project, due: due() });
-      this.#failed.delete(id);
-      return version;
+      return await patiently(() => this.#takeIn(id, folder));
     } catch (error) {
-      if (error instanceof Error) this.#failed.set(id, { error, due: due() });
-      throw error;
+      const known = this.#open.get(id)?.project;
+      if (!known || !(error instanceof StillReading)) throw error;
+      this.#open.set(id, { project: known, due: performance.now() + REST });
+      return known.version();
     }
   }
 
   /** One that can't even be read the first time doesn't stay open. */
-  #taken(id: string, folder: string): { project: Project; version: string } {
+  #takeIn(id: string, folder: string): string {
+    const start = performance.now();
+    const due = () => performance.now() + Math.max(REST, (performance.now() - start) * CALM);
     const known = this.#open.get(id)?.project;
-    const project = known ?? new Project(id, folder, this.#installed);
+    let project = known;
     try {
-      return { project, version: project.look() };
+      if (!isProject(folder)) throw new Refused(`There is no project in ${folder} any more`);
+      project ??= new Project(id, folder, this.#installed);
+      const version = project.look();
+      this.#open.set(id, { project, due: due() });
+      this.#failed.delete(id);
+      return version;
     } catch (error) {
-      if (!known) project.close();
+      if (!known) project?.close();
+      if (error instanceof Error && !isBusy(error)) this.#failed.set(id, { error, due: due() });
       throw error;
     }
   }
@@ -126,10 +135,14 @@ export class Here {
   async change<Of>(id: string, work: (now: Now, all: Change) => (after: Now) => Of): Promise<Of> {
     await this.look(id);
     const project = this.#project(id);
-    const answer = change(this.folder(id), (all) => {
-      project.look();
-      return project.askOnce((now) => work(now, all));
-    });
+    const folder = this.folder(id);
+    // When another program keeps it busy, that shows before anything is saved
+    const answer = await patiently(() =>
+      change(folder, (all) => {
+        project.look();
+        return project.askOnce((now) => work(now, all));
+      }),
+    );
     await this.look(id);
     return project.ask(answer);
   }

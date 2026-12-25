@@ -9,15 +9,9 @@ import { commentOf } from './shown/event.ts';
 import { listedFile, StepFile } from './shown/listed.ts';
 import { Mentioned } from './shown/names.ts';
 
-/** The records that list it, or only the one that somebody named. */
-function recordsWith({ db, items }: Now, path: string, name: string | undefined): StoredRecord[] {
-  const all = listing(db, path).flatMap((id) => items.named(id) ?? []);
-  if (all.length === 0) throw new Refused(`No record lists ${path}`);
-  if (name === undefined) return all;
-  const wanted = items.record(recordNamed(db, name));
-  if (!all.some(({ id }) => id === wanted.id)) throw new Refused(`${wanted.name} does not list ${path}`);
-  return [wanted];
-}
+/** The only record somebody asks about, or each that lists the file. */
+const recordsFor = ({ db, items }: Now, all: readonly string[], name: string | undefined): StoredRecord[] =>
+  name === undefined ? all.flatMap((id) => items.named(id) ?? []) : [items.record(recordNamed(db, name))];
 
 /** The same file in the other forks, as far as they have it. */
 const alikeIn = (now: Now, own: StepFile, mentioned: Mentioned) =>
@@ -29,11 +23,14 @@ const alikeIn = (now: Now, own: StepFile, mentioned: Mentioned) =>
 
 export const file: Answers<typeof definition> = (now, { path, name, step }) => {
   const mentioned = new Mentioned(now);
-  const records = recordsWith(now, path, name);
+  const listed = listing(now.db, path);
+  const records = recordsFor(now, listed, name);
   const [own] = records.flatMap((record) => StepFile.find(now, record, { path, step }, mentioned) ?? []);
   if (!own && step !== undefined) throw new Refused(`Step ${step} does not list ${path}`);
-  const [shown] = own ? [own.file] : records.map((record) => listedFile(now, record, path));
-  if (!shown) throw new Refused(`No record lists ${path}`);
+  const others = records.filter(({ id }) => listed.includes(id));
+  const [shown] = own ? [own.file] : others.map((record) => listedFile(now, record, path));
+  if (!shown)
+    throw new Refused(name === undefined ? `No record lists ${path}` : `${records[0]?.name} does not list ${path}`);
   const comments = own ? commentsAbout(now.db, own.record.id, own.step, own.path) : [];
   return {
     version: now.version,

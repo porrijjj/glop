@@ -37,7 +37,9 @@ const commented = event('commented', {
    * The file of an asset it is about, exactly as it was. Only the type of the file knows what a spot in it says, so any is
    * valid here.
    */
-  file: z.strictObject({ step, path: text, sha256: hash, spot: anything.exactOptional() }).exactOptional(),
+  file: z
+    .strictObject({ step, path: z.union([address, path]), sha256: hash, spot: anything.exactOptional() })
+    .exactOptional(),
   /** The comment it answers, which answers none itself. */
   answers: id.exactOptional(),
   /** Resolves the comment it answers, or reopens it. */

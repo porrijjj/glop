@@ -11,7 +11,7 @@ function choicesOf(gathered: Gathered, property: Property, filters: Filters): st
   const types = filters.get('asset-type') ?? [];
   const fit = gathered.filterable(property).filter((id) => gathered.fits(property, id, types));
   const offered = new Set([...fit, ...(filters.get(property.id) ?? [])]);
-  const all = [...gathered.options(property).map(({ id }) => id), ''];
+  const all = [...gathered.inMenu(property).map(({ id }) => id), ''];
   return all.filter((id) => offered.has(id));
 }
 

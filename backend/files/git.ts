@@ -1,5 +1,5 @@
 /** Whether Git is changing the files of a project right now. */
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 /** Where Git keeps what it knows about a checkout. A second checkout has only a file there that says where. */
@@ -18,8 +18,12 @@ function folderOfGit(root: string): string | undefined {
   return above === root ? undefined : folderOfGit(above);
 }
 
-/** Git holds this file while it works. One that crashed leaves it there, so never wait for it without an end. */
+/** Git mostly needs a moment. When it takes this long, it may have crashed. */
+export const PATIENCE = 10_000;
+
+/** Git holds this file while it works. One that crashed leaves it there, so an old one says nothing. */
 export function isGitAtWork(root: string): boolean {
   const folder = folderOfGit(root);
-  return folder !== undefined && existsSync(join(folder, 'index.lock'));
+  const lock = folder === undefined ? folder : statSync(join(folder, 'index.lock'), { throwIfNoEntry: false });
+  return lock !== undefined && Date.now() - lock.mtimeMs < PATIENCE;
 }

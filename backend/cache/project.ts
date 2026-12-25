@@ -95,7 +95,7 @@ export class Project {
   }
 
   /** The version that was taken in last, by this program or another one. */
-  version = (): string => this.#sound(() => versionOf(this.#cache.db));
+  version = (): string => this.#sound(() => this.#cache.db.read(() => versionOf(this.#cache.db)));
 
   close(): void {
     this.#cache.db.close();

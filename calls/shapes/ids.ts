@@ -42,7 +42,7 @@ export const fileTypeId = z.string().brand<'File type'>();
 export const commentId = made.brand<'Comment'>();
 
 const ADDRESS = /https?:\/\/[^\s/?#\\@:]+(?::\d+)?(?:[/?#][^\s\\]*)?/u;
-const INSIDE = /(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:]+/u;
+const INSIDE = /(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:\p{Cc}]+/u;
 /** From the project's folder, with `/`, and never out of it. Of something on another website it is the address. */
 export const path = z
   .string()
@@ -50,6 +50,7 @@ export const path = z
     new RegExp(`^(?:${ADDRESS.source}|${INSIDE.source})$`, 'u'),
     'use a path inside the project, with /, or the address of a website',
   )
+  .refine((one) => !one.includes('://') || URL.canParse(one), 'this is no address of a website')
   .brand<'Path'>();
 /** Where the page gets something, from the same server. */
 export const url = z.string().brand<'Address'>();

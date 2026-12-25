@@ -1,9 +1,9 @@
 /** The properties records have by themselves, and those that areas and the project declare for them. */
-import type { Category } from '#backend/rules/category.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { OWN } from '#backend/rules/pills.ts';
 import type { Area, Tag, TagGroup } from '#backend/rules/shapes.ts';
+import { INVALID, statusLike } from '#backend/rules/statuses.ts';
 import type { Choice, Property } from './properties.ts';
 
 /** What the shared files of a project declare. */
@@ -22,36 +22,6 @@ export const DATES: readonly Property[] = [
   { id: 'created', name: 'Created', kind: 'date-time' },
 ];
 
-/** The color and the look of a status come from what it counts as. */
-const looks = new Map<string, Pick<Choice, 'tone' | 'hollow'>>(
-  definitions.calculated
-    .filter((property) => property.how === 'status-category')
-    .flatMap((property) => property.choices ?? [])
-    .map(({ id, tone, hollow }) => [id, { ...(tone && { tone }), ...(hollow && { hollow }) }]),
-);
-
-const status = (id: string, name: string, category: Category, own: Pick<Choice, 'tone' | 'hollow'> = {}): Choice => ({
-  id,
-  name,
-  ...looks.get(category),
-  ...own,
-  category,
-});
-
-const WRONG = { tone: 'red' } as const;
-/** While nobody can say where a record stands, because something about it is wrong. */
-const INVALID: Choice = { ...status('invalid', 'Invalid', 'in-progress', { ...WRONG, hollow: true }), onlyUsed: true };
-/** Where an asset can stand. Its steps have a list of their own. */
-export const OF_ASSETS = [
-  status('needs changes', 'Needs changes', 'in-progress', WRONG),
-  status('in review', 'In review', 'in-progress', { hollow: true }),
-  status('in progress', 'In progress', 'in-progress'),
-  status('to do', 'To do', 'to-do'),
-  status('done', 'Done', 'done'),
-  status('canceled', 'Canceled', 'canceled'),
-  INVALID,
-];
-
 export const statusOf = (choices: readonly Choice[]): Property => ({
   id: 'status',
   name: 'Status',
@@ -68,7 +38,7 @@ const from = (id: string, name: string, more: Partial<Property> = {}): Property 
 
 export const ofTasks = ({ statuses, properties }: Declared): Property[] => [
   statusOf([
-    ...statuses.map(({ id, name, category, hollow }) => status(id, name, category, { ...(hollow && { hollow }) })),
+    ...statuses.map(({ id, name, category, hollow }) => statusLike(id, name, category, { ...(hollow && { hollow }) })),
     INVALID,
   ]),
   from('assignee', 'Assignee', { from: 'user' }),
