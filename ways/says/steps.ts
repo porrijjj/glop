@@ -60,6 +60,18 @@ function toChoose(id: string, { stages }: Asset, words: Words): string[] {
   });
 }
 
+/** What the stages of these steps are for, and when they are done. */
+function goalLines(steps: readonly Step[], { stages }: Asset, words: Words): string[] {
+  const lines = stages
+    .filter(({ id }) => steps.some(({ stage }) => stage === id))
+    .flatMap(({ id, goal, done }) =>
+      goal === undefined || done === undefined
+        ? []
+        : inside(`${words.choice('stage', id)}: ${goal}`).concat(inside(`Done when: ${done}`, 2)),
+    );
+  return lines.length > 0 ? ['Stages', ...lines] : [];
+}
+
 /** What to work and to check with, once for all steps that something can be done on. */
 function helpLines(steps: readonly Step[]): string[] {
   const tools = new Map(steps.flatMap((step) => step.tools).map((tool) => [tool.id, tool]));
@@ -100,6 +112,7 @@ export function assetBlocks(id: string, asset: Asset, words: Words): string[][] 
   return [
     [...open.flatMap((step) => openStep(step, asset, words)), ...others],
     toChoose(id, asset, words),
+    goalLines(open, asset, words),
     helpLines(open),
   ];
 }

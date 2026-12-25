@@ -30,7 +30,8 @@ const NAME = `glop-${EXTENSION.id}`;
 const skill = (place: string) => join(home, place, 'skills', NAME);
 
 test('an agent finds the guide of an extension as long as that is installed', async () => {
-  await run('install', folder);
+  expect(await run('install', folder)).toContain(`Agents find the skills glop and ${NAME} in `);
+  expect(await run('install', folder)).not.toContain('Agents'); // since nothing is new
   const said = readFileSync(join(skill('.claude'), 'SKILL.md'), 'utf8');
   expect(said).toContain(`---\nname: ${NAME}\ndescription: "Bake \\"round\\" cakes: all."\n---\n`);
   expect(readFileSync(join(skill('.agents'), 'SKILL.md'), 'utf8')).toBe(said);
