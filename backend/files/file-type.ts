@@ -18,6 +18,8 @@ const measured = z
     seconds: z.number().nonnegative().exactOptional(),
     /** It holds still in a list until somebody points at it. */
     moves: z.boolean().exactOptional(),
+    /** The other files it needs to be shown, by the paths from its own folder just as they are written in it. */
+    names: z.array(z.string()).exactOptional(),
     /** Whatever else its own page reads, such as a waveform. */
     more: z.json().exactOptional(),
   })

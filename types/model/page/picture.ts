@@ -13,7 +13,7 @@ function end(): void {
   worker = undefined;
 }
 
-function ask(content: Blob): Promise<Blob> {
+function ask(content: Blob, beside: ReadonlyMap<string, Blob>): Promise<Blob> {
   clearTimeout(leaving);
   const own = (worker ??= new Worker(new URL('draw.ts', import.meta.url), { type: 'module' }));
   return new Promise<Blob>((resolve, reject) => {
@@ -25,14 +25,14 @@ function ask(content: Blob): Promise<Blob> {
       once: true,
     });
     own.addEventListener('error', fail, { once: true });
-    own.postMessage(content);
+    own.postMessage({ content, beside });
   }).finally(() => {
     leaving = setTimeout(end, STAYS);
   });
 }
 
-export function draw(content: Blob): Promise<Blob> {
-  const mine = last.then(() => ask(content));
+export function draw(content: Blob, beside: ReadonlyMap<string, Blob>): Promise<Blob> {
+  const mine = last.then(() => ask(content, beside));
   last = mine.catch(() => null);
   return mine;
 }

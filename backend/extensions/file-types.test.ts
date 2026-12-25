@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert, expect, test } from 'vitest';
 import { measure, typeOf, type Content } from '#backend/files/file-type.ts';
+import { lacking } from '#backend/files/needed.ts';
 import { findFileTypes, OWN } from './file-types.ts';
 
 /** A type of an extension, whose file says how many tiles a level has. */
@@ -35,5 +36,31 @@ test('a type is one folder, which no list names, and it decides nothing', async 
     expect(level.spot?.({ tile: [3, 4] })).toBe('tile 3, 4');
   } finally {
     rmSync(folder, { recursive: true });
+  }
+});
+
+/** The first two pieces of a model, which say how long it is and what is in it. */
+function glb(says: object): Buffer {
+  const inside = Buffer.from(JSON.stringify(says));
+  const head = Buffer.alloc(20);
+  head.write('glTF');
+  head.writeUInt32LE(2, 4);
+  head.writeUInt32LE(head.length + inside.length, 8);
+  head.writeUInt32LE(inside.length, 12);
+  head.write('JSON', 16);
+  return Buffer.concat([head, inside]);
+}
+
+test('a model can only be handed in with every texture it names', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'glop-'));
+  try {
+    const images = [{ uri: 'dark%20wood.png' }, { uri: 'data:image/png;base64,' }, { bufferView: 0 }];
+    writeFileSync(join(root, 'lamp.glb'), glb({ images, buffers: [{ byteLength: 4 }] }));
+    writeFileSync(join(root, 'dark wood.png'), 'a picture');
+    const types = await findFileTypes(OWN);
+    expect(lacking(types, root, ['lamp.glb'])).toEqual(['lamp.glb needs dark wood.png, so hand that in with it']);
+    expect(lacking(types, root, ['lamp.glb', 'dark wood.png'])).toEqual([]);
+  } finally {
+    rmSync(root, { recursive: true });
   }
 });

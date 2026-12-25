@@ -24,6 +24,9 @@ const place = z
     error: 'an end or a clip needs a time',
   });
 
+const beside = z.array(z.object({ uri: z.string().optional() })).default([]);
+const inside = z.object({ animations: z.array(z.unknown()).default([]), images: beside, buffers: beside });
+
 const HEAD = 20;
 const JSON_CHUNK = 0x4e_4f_53_4a;
 
@@ -33,10 +36,12 @@ function measure(file: Content): Measured | undefined {
   if (head.length < HEAD || head.toString('latin1', 0, 4) !== 'glTF' || head.readUInt32LE(8) !== file.size)
     return undefined;
   if (head.readUInt32LE(16) !== JSON_CHUNK) return {};
-  const says = z
-    .object({ animations: z.array(z.unknown()).optional() })
-    .safeParse(parsed(file.read(HEAD, head.readUInt32LE(12)).toString()));
-  return (says.data?.animations?.length ?? 0) > 0 ? { moves: true } : {};
+  const says = inside.safeParse(parsed(file.read(HEAD, head.readUInt32LE(12)).toString())).data;
+  if (!says) return {};
+  const names = [...says.images, ...says.buffers].flatMap(({ uri }) =>
+    uri === undefined || uri.startsWith('data:') ? [] : [uri],
+  );
+  return { ...(says.animations.length > 0 && { moves: true }), ...(names.length > 0 && { names }) };
 }
 
 function parsed(text: string): unknown {
@@ -55,7 +60,7 @@ export default {
   icon: 'shapes',
   endings: { '.glb': {} },
   cover: true,
-  version: 1,
+  version: 2,
   measure,
   spot: (spot) => {
     const { position, object, camera, time, until, clip } = place.parse(spot);

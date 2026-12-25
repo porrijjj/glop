@@ -23,18 +23,24 @@ export function useModel({ stage, n, file, load, near }: Loads): Pane['state'] {
   const [isThere, setThere] = useState(false);
   const [damaged, setDamaged] = useState<string>();
   const [loaded, setLoaded] = useState<number>();
-  const url = file?.url;
+  const { url, needs = {} } = file ?? {};
+  const others = Object.values(needs).join(' ');
   const bring = useEffectEvent((from: string, signal: AbortSignal) =>
-    load(from, { signal, ...(file && isHeavy(file) && { told: setLoaded }) }),
+    Promise.all([
+      load(from, { signal, ...(file && isHeavy(file) && { told: setLoaded }) }),
+      Promise.all(
+        Object.entries(needs).map(async ([name, at]): Promise<[string, Blob]> => [name, await load(at, { signal })]),
+      ),
+    ]),
   );
   useEffect(() => {
     if (url === undefined || !near) return () => {};
     const left = new AbortController();
     const { signal } = left;
     const show = async () => {
-      const content = await bring(url, signal);
+      const [content, beside] = await bring(url, signal);
       signal.throwIfAborted();
-      await stage.show(n, await read(content, studio().renderer), signal);
+      await stage.show(n, await read(content, new Map(beside), studio().renderer), signal);
       signal.throwIfAborted();
       setThere(true);
       setDamaged(undefined);
@@ -49,7 +55,8 @@ export function useModel({ stage, n, file, load, near }: Loads): Pane['state'] {
       left.abort();
       setLoaded(undefined);
     };
-  }, [stage, n, url, near]);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the same model can have another texture
+  }, [stage, n, url, others, near]);
   useEffect(() => (near ? () => stage.rest(n) : undefined), [stage, n, near]);
   if (url !== undefined && damaged === url) return 'damaged';
   return isThere ? 'there' : { ...(loaded !== undefined && { loaded }) };

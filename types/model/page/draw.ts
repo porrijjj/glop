@@ -7,9 +7,14 @@ const WIDTH = 512;
 const HEIGHT = 341;
 const QUALITY = 0.9;
 
-async function draw(content: Blob): Promise<Blob> {
+interface Asked {
+  readonly content: Blob;
+  readonly beside: ReadonlyMap<string, Blob>;
+}
+
+async function draw({ content, beside }: Asked): Promise<Blob> {
   const { renderer } = studio();
-  const { scene, bounds, free } = await read(content, renderer);
+  const { scene, bounds, free } = await read(content, beside, renderer);
   const camera = new PerspectiveCamera(32, WIDTH / HEIGHT);
   frame(camera, bounds);
   focus(camera, bounds);
@@ -27,6 +32,6 @@ async function draw(content: Blob): Promise<Blob> {
   return studio().save(QUALITY);
 }
 
-addEventListener('message', ({ data }: MessageEvent<Blob>) => {
+addEventListener('message', ({ data }: MessageEvent<Asked>) => {
   void draw(data).then(postMessage, () => postMessage(null));
 });

@@ -56,6 +56,8 @@ export const cover = z.object({
   seconds: z.number().exactOptional(),
   /** Whether it comes alive when you point at it. */
   moves: z.boolean().exactOptional(),
+  /** Where the page gets the other files it needs to be shown, by the paths written in it. */
+  needs: z.record(z.string(), url).exactOptional(),
   /** Whatever else its type needs to show it, such as a waveform. */
   more: z.json().exactOptional(),
   /** Something on another website, and the name of that. */
