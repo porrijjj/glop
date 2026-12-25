@@ -6,7 +6,8 @@ from disk import alone, write
 from nesting import DEFINED, arrange, link
 from status import Invalid, entry, fits, info_problems, property_problems, read_json, shape, unique
 
-OWN = ("status", "assignee", "epic", "requested-by", "branch", "pull-request", "at", "created", *(c["id"] for c in DEFINED["calculated"]))  # what every epic and task says besides the properties of its project
+OWN = ("status", "assignee", "epic", "requested-by", "branch", "pull-request", "at", "created", *(c["id"] for c in DEFINED["calculated"] if c["how"] != "who"))  # what every epic and task says besides the properties of its project
+WHO = [c["id"] for c in DEFINED["calculated"] if c["how"] == "who"]  # what an entry of activity says, each an option of the glop command
 
 
 def read_team(project):
@@ -27,6 +28,7 @@ def confirm_shared(shared):
     shape("tasks", shared)
     found = unique(shared["statuses"], "status") + property_problems(shared.get("properties", []))
     found += [f"Property {p['name']}: reserved name (every task already has {p['id']})" for p in shared.get("properties", []) if p["id"] in OWN]
+    found += [f"Property {p['name']} needs another name, because the glop command already uses {p['id']} to say who did something and how an agent ran" for p in shared.get("properties", []) if p["id"] in WHO]
     if found:
         raise Invalid("\n".join(found))
 
