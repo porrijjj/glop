@@ -5,13 +5,13 @@ import { assign } from './assign.ts';
 import { ofAssets } from './assets.ts';
 import { changing } from './changing.ts';
 import { comment, reopen, reply, resolve } from './comments.ts';
+import { ofComputer } from './computer.ts';
 import { move } from './move.ts';
 import { set } from './set.ts';
 import { ofSteps } from './steps.ts';
-import { you } from './you.ts';
 
 export const changes: Does<'change'> = {
-  you: (here, takes) => Promise.try(you, here, takes),
+  ...ofComputer,
   add: changing<All['add']>(add),
   set: changing<All['set']>(set),
   move: changing<All['move']>(move),

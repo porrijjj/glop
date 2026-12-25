@@ -17,7 +17,7 @@ async function answerFor(argv: readonly string[], terminal: Terminal, installed:
   const [name, call] = callNamed(first);
   if (rest.some((one) => one !== 'help' && HELP.has(one))) return helpFor(name, call);
   const { folder, isJson, takes } = asked(name, call, rest, terminal);
-  const around = projectFrom(terminal.folder, folder);
+  const around = call.begins ? (folder ?? terminal.folder) : projectFrom(terminal.folder, folder);
   const project = 'project' in call.takes.shape ? needed(around) : undefined;
   const here = hereWith(around, installed, terminal.home);
   try {

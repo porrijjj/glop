@@ -12,7 +12,8 @@ export function projectFrom(folder: string, named: string | undefined): string |
 
 /** Refuses when somebody asks for something in a project and is in none. */
 export function needed(project: string | undefined): string {
-  if (project === undefined) throw new Refused('There is no project around here. Go to one, or name its folder');
+  if (project === undefined)
+    throw new Refused('There is no project around here. Go to one, name its folder, or make one with glop init');
   return project;
 }
 
