@@ -17,7 +17,7 @@ export function Commented({ shown, record, comment }: Props) {
   const { id: project } = useProject();
   const place = usePlace();
   const { id, file } = comment;
-  if (!file) return <Said shown={shown} record={record} comment={comment} facts={aboutFile(comment)} />;
+  if (!file) return <Said shown={shown} record={record} comment={comment} facts={[]} />;
   const { path, step } = file;
   const link: Link = { kind: 'file', path, record, step };
   const choose = () => {
@@ -30,6 +30,7 @@ export function Commented({ shown, record, comment }: Props) {
       {path.split('/').at(-1)}
     </a>
   );
-  const facts = [{ id: 'file', value: name }, ...aboutFile(comment)];
+  // Whether the file has changed since is said beside it
+  const facts = [{ id: 'file', value: name }, ...aboutFile({ ...comment, earlier: false })];
   return <Said shown={shown} record={record} comment={comment} facts={facts} />;
 }

@@ -15,7 +15,7 @@ export interface Fact {
   /** Before a value that doesn't say by itself what it is. */
   name?: string | undefined;
   value: ReactNode;
-  /** A sentence before all others, which can go on in another line. */
+  /** A sentence, which can go on in another line. */
   goesOn?: boolean;
 }
 
@@ -30,29 +30,35 @@ interface LineProps {
 /** Quiet text, with a dot between any two. What follows a sentence goes on in the next line as one when there is no room beside it. */
 export function QuietLine({ facts, at, end }: LineProps) {
   const all: readonly Fact[] = at === undefined ? facts : [...facts, { id: 'at', value: <Time at={at} /> }];
-  const sentence = all.filter(({ goesOn }) => goesOn === true);
-  const others = all.filter(({ goesOn }) => goesOn !== true);
+  const after = all.findLastIndex(({ goesOn }) => goesOn === true) + 1;
+  const drawn = all.map((fact, i) => (
+    <OneFact key={fact.id} {...fact} after={i < all.length - 1 ? <Between /> : end} />
+  ));
   // No paragraph, since what ends it can open facts of its own
   return (
     <div className="wrap-anywhere text-soft">
-      {sentence.map(({ id, value }, i) => (
-        <span key={id}>
-          {value}
-          {i < all.length - 1 ? <Between /> : end}
-        </span>
-      ))}
-      <span className={sentence.length > 0 ? 'inline-block max-w-full' : ''}>
-        {others.map(({ id, name, value }, i) => (
-          <span key={id} className="inline-flex max-w-full items-baseline">
-            <span className="cut-short">
-              {name !== undefined && `${name} `}
-              {value}
-            </span>
-            <span className="flex-none">{i < others.length - 1 ? <Between /> : end}</span>
-          </span>
-        ))}
-      </span>
+      {drawn.slice(0, after)}
+      {after === 0 ? drawn : <span className="inline-block max-w-full">{drawn.slice(after)}</span>}
     </div>
+  );
+}
+
+function OneFact({ name, value, goesOn, after }: Fact & { after: ReactNode }) {
+  if (goesOn === true)
+    return (
+      <span>
+        {value}
+        {after}
+      </span>
+    );
+  return (
+    <span className="inline-flex max-w-full items-baseline">
+      <span className="cut-short">
+        {name !== undefined && `${name} `}
+        {value}
+      </span>
+      <span className="flex-none">{after}</span>
+    </span>
   );
 }
 

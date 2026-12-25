@@ -42,7 +42,7 @@ interface Props {
 export function Room({ kind = 'usual', children }: Props) {
   const [room, setRoom] = useState<HTMLElement | null>(null);
   if (use(InSectionContext)) {
-    if (kind !== 'table') return <div className={kind === 'read' ? 'max-w-reading' : ''}>{children}</div>;
+    if (kind !== 'table') return <div className={kind === 'read' ? 'in-section' : ''}>{children}</div>;
     return (
       <div ref={setRoom} className="table-in-section">
         <AcrossContext value={room}>{children}</AcrossContext>

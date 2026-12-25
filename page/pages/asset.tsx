@@ -37,9 +37,10 @@ export function AssetOpen({ known, asset, place, inside, to, toOrigin }: Props) 
           tabs={[
             { id: 'details', name: 'Details', href: to({ sub: 'details' }) },
             ...asset.stages.map((stage) => {
-              const { name, says, tone = {} } = stageIn(shown, stage);
+              const { name, says, tone } = stageIn(shown, stage);
               const id = String(stage.id);
-              return { id, name, title: says, tone, ...(stage.started && { href: to({ step: id, sub: undefined }) }) };
+              const href = to({ step: id, sub: undefined });
+              return { id, name, title: says, ...(tone && { tone }), ...(stage.started && { href }) };
             }),
           ]}
         />
