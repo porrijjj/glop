@@ -1,6 +1,6 @@
 /** Who somebody is on this computer: the people they can be, how they would look, and how glop is told. */
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { useConnection } from './connection.ts';
+import { useConnection, whyNot } from './connection.ts';
 
 /** Those on the teams of the projects here. */
 export const usePeople = () => useQuery(useConnection().ask.people.queryOptions({}));
@@ -21,5 +21,5 @@ export function useBeing() {
       },
     }),
   );
-  return { be: mutate, sending: isPending, failed: error?.message };
+  return { be: mutate, sending: isPending, failed: error ? whyNot(error) : undefined };
 }

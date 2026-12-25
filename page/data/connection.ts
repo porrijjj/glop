@@ -13,6 +13,10 @@ const wait = (tries: number) => Math.min(250 * 2 ** tries, 2000);
 /** Whether glop said no itself. Without an answer from it, asking again helps. */
 const refused = (error: Error) => error instanceof TRPCClientError && Boolean(error.data);
 
+/** Why something could not be sent. Whatever is sent has an ID or says all of it, so glop never does it twice. */
+export const whyNot = (error: { readonly message: string }) =>
+  error instanceof TRPCClientError && !refused(error) ? 'glop didn’t answer. It is safe to try again.' : error.message;
+
 export function connect(address: string) {
   const socket = createWSClient({
     url: address,

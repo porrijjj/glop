@@ -3,7 +3,8 @@ import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { knownSpot, type Spot } from '#calls/shapes/activity.ts';
 import { commentId, type CommentId, type RecordId } from '#calls/shapes/ids.ts';
-import { useConnection } from './connection.ts';
+import { useConnection, whyNot } from './connection.ts';
+import { memory, useMemory } from './memory.ts';
 import { useProject } from './project.ts';
 import type { Takes } from './router.ts';
 
@@ -19,29 +20,28 @@ function useSigned(record: RecordId) {
   return { project, name: record, by: you.id };
 }
 
-/**
- * Says what was wrong when it could not be sent. Sent again as it was, it has the ID it had, so glop saves it only once
- * also when only its answer was lost.
- */
-function useSending() {
+/** Says what was wrong when it could not be sent. `place` is where the page remembers what somebody writes there. */
+function useSending(place: string) {
   const { refresh } = useConnection();
   const [failed, setFailed] = useState<string>();
-  const last = useRef<{ what: string; id: CommentId }>(null);
+  const [last, keep] = useMemory(memory.sent, place);
   const isGoing = useRef(false); // known at once, while what is drawn hears of it a moment later
   const [sending, setSending] = useState(false);
-  const send = async (what: string, change: (id: CommentId) => Promise<{ version: string }>) => {
+  /** `what` tells whether it is the same again. Without it nobody wrote anything, and glop refuses the second one itself. */
+  const send = async (what: string | undefined, change: (id: CommentId) => Promise<{ version: string }>) => {
     if (isGoing.current) return false;
     isGoing.current = true;
     setSending(true);
-    if (last.current?.what !== what) last.current = { what, id: newId() };
+    const id = last && last.what === what ? last.id : newId();
+    if (what !== undefined) keep({ what, id });
     try {
-      const { version } = await change(last.current.id);
-      last.current = null;
+      const { version } = await change(id);
+      keep();
       setFailed(undefined);
       refresh(version);
       return true;
     } catch (error) {
-      setFailed(error instanceof Error ? error.message : String(error));
+      setFailed(error instanceof Error ? whyNot(error) : String(error));
       return false;
     } finally {
       isGoing.current = false;
@@ -57,11 +57,11 @@ interface About extends Pick<Exclude<Takes<'comment'>['on'], string | undefined>
 }
 
 /** Adds a comment on a record, or on a file of it. It gives back whether it was sent. */
-export function useNewComment(record: RecordId) {
+export function useNewComment(record: RecordId, place: string) {
   const { ask } = useConnection();
   const signed = useSigned(record);
   const { mutateAsync } = useMutation(ask.comment.mutationOptions());
-  const { send, ...sent } = useSending();
+  const { send, ...sent } = useSending(place);
   const add = (text: string, about?: About) =>
     send(JSON.stringify([text, about]), (id) => {
       if (!about) return mutateAsync({ ...signed, id, text });
@@ -73,15 +73,17 @@ export function useNewComment(record: RecordId) {
 }
 
 /** What somebody answers a comment with. */
-export function useAnswer(record: RecordId, comment: CommentId) {
+export function useAnswer(record: RecordId, comment: CommentId, place: string) {
   const { ask } = useConnection();
   const signed = { ...useSigned(record), comment };
   const { mutateAsync: reply } = useMutation(ask.reply.mutationOptions());
   const { mutateAsync: resolve } = useMutation(ask.resolve.mutationOptions());
   const { mutateAsync: reopen } = useMutation(ask.reopen.mutationOptions());
-  const { send, ...sent } = useSending();
+  const { send, ...sent } = useSending(place);
   const changes = { reply, resolve, reopen };
   const answer = (how: keyof typeof changes, text: string) =>
-    send(JSON.stringify([how, text]), (id) => changes[how]({ ...signed, id, ...(text !== '' && { text }) }));
+    send(text === '' ? undefined : JSON.stringify([how, text]), (id) =>
+      changes[how]({ ...signed, id, ...(text !== '' && { text }) }),
+    );
   return { ...sent, answer };
 }

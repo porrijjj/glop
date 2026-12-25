@@ -25,8 +25,9 @@ interface Props {
 
 export function Said({ shown, record, comment, facts }: Props) {
   const { id, resolved, replies } = comment;
-  const [text, write] = useMemory(memory.text, `reply/${id}`);
-  const { failed, sending, answer } = useAnswer(record, id);
+  const place = `reply/${id}`;
+  const [text, write] = useMemory(memory.text, place);
+  const { failed, sending, answer } = useAnswer(record, id, place);
   const send = async (how: Answer, words: string) => {
     if (await answer(how, words)) write();
   };
