@@ -6,24 +6,33 @@ import { viewsOf } from '#backend/cache/pages.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { Taken } from '#calls/call.ts';
 import type { find } from '#calls/find.ts';
+import { Meaning } from './meant.ts';
 
 export type Asked = Omit<Taken<typeof find>, 'project'>;
 
 const filtersIn = (filters: Asked['filters']) =>
   filters && new Map(Object.entries(filters).map(([property, choices]) => [property, choices.map(String)]));
 
-export const askedIn = ({ tab, words, filters }: Pick<Asked, 'tab' | 'words' | 'filters'>) => ({
-  tab,
-  words,
-  filters: filtersIn(filters),
-});
+/** What somebody asked for with the IDs of what they mean, and a sentence for each thing that means nothing here. */
+export function meantBy(
+  gathered: Gathered,
+  { filters, group, sort }: Partial<Pick<Asked, 'filters' | 'group' | 'sort'>>,
+) {
+  const meaning = new Meaning(gathered);
+  return { ...meaning.of({ filters: filtersIn(filters), group, sort }), ignored: meaning.ignored };
+}
+
+interface Found extends Shown {
+  readonly gathered: Gathered;
+  readonly ignored: readonly string[];
+}
 
 /** The list that somebody asked for, with what it is made from. */
-export function shownFor({ all, lists }: Now, asked: Asked): Shown & { readonly gathered: Gathered } {
-  const { view, records, folds = [], group, sort, down } = asked;
-  const { tab, words, filters } = askedIn(asked);
+export function shownFor({ all, lists }: Now, asked: Asked): Found {
+  const { tab, words, view, records, folds = [], down } = asked;
   const gathered = all.gathered({ tab, records });
-  const chosen = { view: view ?? viewsOf(gathered.tab, gathered.collection).first, words, filters, group, sort, down };
+  const { ignored, ...meant } = meantBy(gathered, asked);
+  const chosen = { view: view ?? viewsOf(gathered.tab, gathered.collection).first, words, down, ...meant };
   const own: Fold[] = folds.map(({ key, open, all: every }) => ({ key, open, all: every }));
-  return { ...lists.show({ tab, records }, chosen, own), gathered };
+  return { ...lists.show({ tab, records }, chosen, own), gathered, ignored };
 }
