@@ -7,10 +7,13 @@ export type User = Formats['team']['team'][number];
 
 const COLORS = schema.properties.team.items.properties.color.enum;
 
+/** A letter without its case. Through its capital ẞ and ß are the same, and ı without a dot stays another letter than i. */
+const folded = (letter: string) => (letter === 'ı' ? letter : letter.toLowerCase().toUpperCase().toLowerCase());
+
 /** A name as it is compared: its letters, with the marks written on them, and digits. One without any is only itself. */
 function plain(name: string): string {
   const letters = name.normalize('NFC').replaceAll(/[^\p{L}\p{M}\p{N}]/gu, '');
-  return /[\p{L}\p{N}]/u.test(letters) ? letters.toUpperCase().toLowerCase() : name.trim();
+  return /[\p{L}\p{N}]/u.test(letters) ? Array.from(letters, folded).join('') : name.trim();
 }
 
 /** Every user this can stand for: the one with this ID, or else those whose ID or name is spelled like it. */

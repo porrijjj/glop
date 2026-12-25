@@ -22,9 +22,11 @@ export const assetProperties: ReadonlySet<string> = new Set(
   ),
 );
 
+/** The year has four digits, from 0001. */
 const isDate = (text: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(text) || text.startsWith('0000')) return false;
   const date = new Date(`${text}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(`${text}T`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
 };
 
 const FITS: Readonly<Record<Property['kind'], (value: unknown, property: Property) => boolean>> = {

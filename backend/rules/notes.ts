@@ -1,18 +1,22 @@
-import { listed } from './lists.ts';
+import { joined } from './lists.ts';
 import type { Area, Asset } from './shapes.ts';
-import { standing, type StepStatus } from './steps.ts';
+import { standing, type StepWorkflow } from './steps.ts';
 import { resultsFor, unsettled, validationsFor, withoutResult } from './validations.ts';
 
-/** What a maker or reviewer should know about a step besides its status. */
-export function notesOn(area: Area, asset: Asset, { step, status, waiting, reopened, unchosen }: StepStatus): string[] {
+/** What a maker or reviewer should know about a step besides its workflow progress. */
+export function notesOn(
+  area: Area,
+  asset: Asset,
+  { step, workflow, waiting, reopened, unchosen }: StepWorkflow,
+): string[] {
   const start = [
-    ...(waiting.length > 0 ? [`for ${listed(waiting)}`] : []),
+    ...(waiting.length > 0 ? [`for ${joined(waiting)}`] : []),
     ...unchosen.map(({ group }) => `needs a tag for ${group.name}`),
   ];
-  if (!step.files || status === 'changed') return start; // nothing recorded so far is about these files
+  if (!step.files || workflow === 'changed') return start; // nothing recorded so far is about these files
   const validations = validationsFor(area, asset, step);
   const lacking = withoutResult(validations, step);
-  const open = status === 'in review' ? unsettled(area, validations, step) : [];
+  const open = workflow === 'in review' ? unsettled(area, validations, step) : [];
   const counted = resultsFor(validations, step);
   const unused = (step.report?.results ?? []).filter((result) => !counted.includes(result));
   return [
@@ -30,7 +34,7 @@ export function notesOn(area: Area, asset: Asset, { step, status, waiting, reope
 }
 
 /** Why an approval of this step would not count, whether it can start already or not. Nothing when it would. */
-export function approvalProblems(area: Area, asset: Asset, found: StepStatus): string[] {
+export function approvalProblems(area: Area, asset: Asset, found: StepWorkflow): string[] {
   const { step, revision } = found;
   const validations = validationsFor(area, asset, step);
   const results = resultsFor(validations, step);
@@ -38,5 +42,5 @@ export function approvalProblems(area: Area, asset: Asset, found: StepStatus): s
   if (failed.length > 0)
     return failed.map((id) => `${validations.find((validation) => validation.id === id)?.name ?? id} failed`);
   const now = standing(area, asset, step, revision);
-  return now.status === 'done' ? [] : notesOn(area, asset, { ...found, ...now, status: 'in review', waiting: [] });
+  return now.workflow === 'done' ? [] : notesOn(area, asset, { ...found, ...now, workflow: 'in review', waiting: [] });
 }

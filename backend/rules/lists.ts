@@ -1,9 +1,15 @@
+/** Half of a character that takes two units, such as an emoji. In Unicode those come after all others. */
+const placeOf = (unit: number) => (unit >= 0xd8_00 && unit <= 0xdf_ff ? unit + 0x1_00_00 : unit);
+
 /** Orders texts by the numbers of their characters in Unicode. JavaScript's own order differs for some, such as emojis. */
 export function byCharacter(a: string, b: string): number {
-  const [left, right] = [a, b].map((text) => Array.from(text, (character) => character.codePointAt(0) ?? 0));
-  if (!left || !right) return 0;
-  const at = left.findIndex((character, index) => character !== right[index]);
-  return at === -1 ? left.length - right.length : (left[at] ?? 0) - (right[at] ?? -1);
+  const end = Math.min(a.length, b.length);
+  for (let at = 0; at < end; at += 1) {
+    // oxlint-disable-next-line unicorn/prefer-code-point -- a whole character would be read twice
+    const [left, right] = [a.charCodeAt(at), b.charCodeAt(at)];
+    if (left !== right) return placeOf(left) - placeOf(right);
+  }
+  return a.length - b.length;
 }
 
 /** One sentence for each ID that more than one row has. */
@@ -17,4 +23,5 @@ export function duplicates(rows: readonly { readonly id: string }[], what: strin
 /** The IDs of rows. */
 export const idsOf = (rows: readonly { readonly id: string }[]): string[] => rows.map((row) => row.id);
 
-export const listed = (names: Iterable<string>): string => [...names].join(', ');
+/** Names in a sentence. */
+export const joined = (names: Iterable<string>): string => [...names].join(', ');

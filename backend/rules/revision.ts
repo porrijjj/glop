@@ -2,8 +2,8 @@
 import { createHash } from 'node:crypto';
 import { handedIn, withoutLinks } from './files.ts';
 import { byCharacter } from './lists.ts';
-import type { Plan } from './plan.ts';
-import type { Listed, Step } from './shapes.ts';
+import { keyOf, type Plan } from './plan.ts';
+import type { Asset, ListedFile, Step } from './shapes.ts';
 
 const fingerprint = (lines: readonly string[]) => createHash('sha256').update(lines.join('\n')).digest('hex');
 
@@ -16,7 +16,7 @@ function written(value: unknown): string {
 }
 
 /** What a file is, with what is recorded about where it came from. A link has its address and name instead of its contents. */
-function lineOf(file: Listed & { readonly sha256?: string }): string {
+function lineOf(file: ListedFile & { readonly sha256?: string }): string {
   const { name, sources, tools, properties } = file;
   const isLink = 'link' in file;
   const said = Object.entries({ ...(isLink && { name }), sources, tools, properties }).filter(
@@ -62,3 +62,15 @@ export function reachOf({ steps, waits, order }: Plan): ReadonlyMap<string, Read
 /** What was said about a step, as long as it is about its files as they are now. */
 export const currentReport = ({ report }: Step, revision: string) =>
   report?.revision === revision ? report : undefined;
+
+/** The asset without its reports about earlier files. Those count for nothing, so nothing in them can be wrong. */
+export const withoutOldReports = <T extends Pick<Asset, 'steps'>>(
+  asset: T,
+  revisions: ReadonlyMap<string, string>,
+): T => ({
+  ...asset,
+  steps: asset.steps.map((step) => {
+    const { report, ...rest } = step;
+    return report && report.revision !== revisions.get(keyOf(step)) ? rest : step;
+  }),
+});

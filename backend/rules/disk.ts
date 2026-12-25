@@ -2,6 +2,7 @@
 import { evidenceOf, handedIn, withoutLinks } from './files.ts';
 import { licenseCopies } from './info.ts';
 import { keyOf } from './plan.ts';
+import { withoutOldReports } from './revision.ts';
 import type { Asset } from './shapes.ts';
 
 /** What is known about a file that is there. */
@@ -11,8 +12,13 @@ export interface Found {
   readonly lineEndings: readonly string[];
 }
 
-export const fileProblems = ({ steps }: Asset, found: ReadonlyMap<string, Found>): string[] =>
-  steps.flatMap((step) => {
+/** `revisions` are those of its files as they are now, since nobody misses the evidence for earlier ones. */
+export const fileProblems = (
+  asset: Asset,
+  revisions: ReadonlyMap<string, string>,
+  found: ReadonlyMap<string, Found>,
+): string[] =>
+  withoutOldReports(asset, revisions).steps.flatMap((step) => {
     const key = keyOf(step);
     const files = [...handedIn(step), ...evidenceOf(step)];
     const problems = withoutLinks(files).flatMap(({ path, sha256 }) => {

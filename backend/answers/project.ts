@@ -4,6 +4,7 @@ import { fileProblems } from '#backend/rules/disk.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { refuse } from '#backend/rules/invalid.ts';
 import { byCharacter, idsOf } from '#backend/rules/lists.ts';
+import { keyOf } from '#backend/rules/plan.ts';
 import type { Area, Asset } from '#backend/rules/shapes.ts';
 import { besideArea, declaredProblems } from '#backend/rules/tags.ts';
 import { taskProblems, tasksProblems } from '#backend/rules/tasks.ts';
@@ -46,5 +47,7 @@ export function askFiles({ asset, disk }: { asset: Asset; disk: Disk }) {
   const found = Object.entries(disk).flatMap(([path, file]) =>
     file ? [[path, { sha256: file.sha256, lineEndings: file['line-endings'] }] as const] : [],
   );
-  return { problems: fileProblems(asset, new Map(found)).toSorted(byCharacter) };
+  // The sheet names no area, and so takes every report as one about the files as they are
+  const revisions = asset.steps.flatMap((step) => (step.report ? [[keyOf(step), step.report.revision] as const] : []));
+  return { problems: fileProblems(asset, new Map(revisions), new Map(found)).toSorted(byCharacter) };
 }

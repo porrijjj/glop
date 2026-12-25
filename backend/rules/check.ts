@@ -2,23 +2,23 @@
 import { asFile, evidenceOf, handedIn } from './files.ts';
 import { forkProblems } from './fork.ts';
 import { infoProblems } from './info.ts';
-import { idsOf, listed } from './lists.ts';
+import { idsOf, joined } from './lists.ts';
 import { keyOf, type Plan } from './plan.ts';
 import { reportProblems } from './report.ts';
-import { reachOf } from './revision.ts';
+import { reachOf, withoutOldReports } from './revision.ts';
 import type { Area, Asset, Step } from './shapes.ts';
-import { choicesFor, chosenProblems } from './tags.ts';
+import { tagGroupsFor, chosenProblems } from './tags.ts';
 import type { User } from './team.ts';
 
 /** Its type and tags have to be ones the area has. */
 export function typeProblems(area: Area, { type, tags = [] }: Asset): string[] {
   if (!idsOf(area.types).includes(type))
-    return [`Unknown asset type ${type} for ${area.id}, so use ${listed(idsOf(area.types))}`];
+    return [`Unknown asset type ${type} for ${area.id}, so use ${joined(idsOf(area.types))}`];
   return [
-    ...chosenProblems(area.id, area.tags, choicesFor(area, type), tags),
+    ...chosenProblems(area.id, area.tags, tagGroupsFor(area, type), tags),
     ...area.tags
       .filter((tag) => tags.includes(tag.id) && !tag.types.includes(type))
-      .map((tag) => `Tag ${tag.id} does not support type ${type} (only ${listed(tag.types)}), so remove it`),
+      .map((tag) => `Tag ${tag.id} does not support type ${type} (only ${joined(tag.types)}), so remove it`),
   ];
 }
 
@@ -45,15 +45,6 @@ function filesOf({ steps }: Asset) {
     steps.flatMap((step) => files(step).map((file) => ({ place: keyOf(step), file: asFile(file) })));
   return [...from(handedIn), ...from((step) => [...(step.live ?? []), ...evidenceOf(step)])];
 }
-
-/** The asset without its reports about earlier files. Those count for nothing, so nothing in them can be wrong. */
-const withoutOldReports = (asset: Asset, revisions: ReadonlyMap<string, string>): Asset => ({
-  ...asset,
-  steps: asset.steps.map((step) => {
-    const { report, ...rest } = step;
-    return report && report.revision !== revisions.get(keyOf(step)) ? rest : step;
-  }),
-});
 
 export function assetProblems(
   area: Area,

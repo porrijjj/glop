@@ -1,5 +1,5 @@
 /** The tags of areas and projects. Those of a project are only for its assets: no stage, validation or status depends on one. */
-import { duplicates, idsOf, listed } from './lists.ts';
+import { duplicates, idsOf, joined } from './lists.ts';
 import { assetProperties } from './properties.ts';
 import type { Area, Asset, Tag, TagGroup } from './shapes.ts';
 
@@ -10,7 +10,7 @@ interface Declared<T extends Tag = Tag> {
 }
 
 /** A tag group with the tags in it, or those of them that can be chosen. */
-export interface Choice<T extends Tag = Tag> {
+export interface GroupWithTags<T extends Tag = Tag> {
   readonly group: TagGroup;
   readonly tags: readonly T[];
 }
@@ -24,18 +24,18 @@ const TAGS: TagGroup = {
   several: true,
 };
 
-const byGroup = <T extends Tag>({ tags, tag_groups = [] }: Declared<T>): Choice<T>[] =>
+const byGroup = <T extends Tag>({ tags, tag_groups = [] }: Declared<T>): GroupWithTags<T>[] =>
   [TAGS, ...tag_groups].map((group) => ({ group, tags: tags.filter((tag) => (tag.group ?? TAGS.id) === group.id) }));
 
 /** The tag groups an asset can have a tag of, each with the tags that fit its type. */
-export const choicesFor = (area: Area, type: string) =>
+export const tagGroupsFor = (area: Area, type: string) =>
   byGroup(area)
     .map(({ group, tags }) => ({ group, tags: tags.filter((tag) => tag.types.includes(type)) }))
     .filter(({ tags }) => tags.length > 0);
 
 export function unknownGroup(id: string, { tag_groups = [] }: Declared, owner: 'area' | 'project'): string {
   const instead =
-    tag_groups.length > 0 ? `, so use ${listed(idsOf(tag_groups))}` : `; this ${owner} has no tag groups, so remove it`;
+    tag_groups.length > 0 ? `, so use ${joined(idsOf(tag_groups))}` : `; this ${owner} has no tag groups, so remove it`;
   return `unknown tag group ${id}${instead}`;
 }
 
@@ -71,7 +71,7 @@ export function declaredProblems(declared: Declared, owner: 'area' | 'project'):
 export function chosenProblems(
   owner: string,
   declared: readonly Tag[],
-  choices: readonly Choice[],
+  choices: readonly GroupWithTags[],
   chosen: readonly string[],
 ): string[] {
   const known = idsOf(declared);
@@ -81,7 +81,7 @@ export function chosenProblems(
       .filter((id) => !known.includes(id))
       .map((id) =>
         known.length > 0
-          ? `Unknown tag ${id} for ${owner}, so use ${listed(known)}`
+          ? `Unknown tag ${id} for ${owner}, so use ${joined(known)}`
           : `Unknown tag ${id}: ${owner} has no tags, so remove it`,
       ),
     ...unique
@@ -93,7 +93,7 @@ export function chosenProblems(
       .filter(({ both }) => both.length > 1)
       .map(
         ({ group, fit, both }) =>
-          `${group.name} takes only one tag, not ${listed(both)}, so pick one of ${listed(fit)}`,
+          `${group.name} takes only one tag, not ${joined(both)}, so pick one of ${joined(fit)}`,
       ),
   ];
 }
