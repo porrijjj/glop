@@ -84,8 +84,10 @@ export const memory = {
   shown: visit('shown', recordId),
   /** Which side bar of a file is open. */
   side: visit('side', z.string()),
-  /** What someone looks at in a file. Each type of file has its own. */
-  camera: visit('camera', z.json()),
+  /** How much room it has there, beside the file or below it. */
+  sideRoom: visit('side-room', z.object({ width: z.number().optional(), height: z.number().optional() })),
+  /** What someone looks at in a file. Each type of file has its own, and only that knows its form. */
+  camera: visit('camera', z.unknown()),
   /** What is being written there and isn't sent. */
   text: visit('text', z.string()),
 

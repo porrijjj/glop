@@ -19,6 +19,7 @@ export interface Answers {
   find: Answer<'find'>;
   choices: Answer<'choices'>;
   show: Answer<'show'>;
+  file: Answer<'file'>;
   watch: (question: Question<'watch'>, signal: AbortSignal | undefined) => AsyncIterable<Output<'watch'>>;
 }
 
@@ -31,6 +32,7 @@ const routerOf = (answers: Answers) =>
     find: procedure.input(calls.find.takes).query(({ input }) => answers.find(input)),
     choices: procedure.input(calls.choices.takes).query(({ input }) => answers.choices(input)),
     show: procedure.input(calls.show.takes).query(({ input }) => answers.show(input)),
+    file: procedure.input(calls.file.takes).query(({ input }) => answers.file(input)),
     watch: procedure.input(calls.watch.takes).subscription(({ input, signal }) => answers.watch(input, signal)),
   });
 

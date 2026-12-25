@@ -929,7 +929,87 @@
 @utility popup {
   margin: auto;
   width: min(calc(var(--spacing-reading) + 2 * var(--spacing-5) + var(--spacing-4)), 96%);
+  max-width: none;
   max-height: 90%;
+}
+@utility popup-file {
+  margin: auto;
+  width: min(1240px, 96%);
+  max-width: none;
+  height: 90%;
+}
+/* Its title, and the buttons of a file beside that. In a narrow window they have a row of their own. */
+@utility popup-title {
+  gap: var(--spacing-4);
+  min-height: calc(var(--spacing-title) + var(--spacing-hair));
+  padding: var(--spacing-1) var(--spacing-3) var(--spacing-1) var(--spacing-5);
+  @media (max-width: 675px) {
+    flex-wrap: wrap;
+    gap: var(--spacing-1) var(--spacing-3);
+    padding-left: var(--spacing-3);
+    & > h2 {
+      flex: 1;
+    }
+  }
+}
+/* Back and Close stay beside the first line of a long title. */
+@utility popup-corner {
+  display: flex;
+  align-self: start;
+  margin-top: calc((var(--spacing-title) - 2 * var(--spacing-1) - var(--spacing-control-2)) / 2);
+}
+@utility popup-buttons {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-1);
+  &:empty {
+    display: none;
+  }
+  @media (max-width: 675px) {
+    flex: 1 1 100%;
+    order: 1;
+    justify-content: flex-start;
+    margin-left: calc(-1 * var(--spacing-2));
+  }
+}
+/* The same row where a file has the whole screen. */
+@utility screen-title {
+  min-height: calc(var(--spacing-title) + var(--spacing-hair));
+}
+/* A plain button whose words start where they would without it. */
+@utility words-first {
+  margin-left: calc(-1 * var(--spacing-2) - var(--spacing-hair));
+}
+/* A file and the bar beside it, or below it when there is little room. */
+@utility file-room {
+  container-type: inline-size;
+}
+@utility file-and-side {
+  grid-template-columns: minmax(0, 1fr) clamp(240px, var(--side-width, 300px), 60%);
+  @container (max-width: 640px) {
+    grid-template: minmax(0, 1fr) clamp(120px, var(--side-height, 50%), 80%) / minmax(0, 1fr);
+  }
+}
+/* It is as high as the file, which never grows for it, and only what it holds scrolls. */
+@utility side-bar {
+  position: relative;
+  contain: size;
+  border-left: var(--spacing-hair) solid var(--color-line);
+  & > .edge-above {
+    display: none;
+  }
+  @container (max-width: 640px) {
+    border-top: var(--spacing-hair) solid var(--color-line);
+    border-left: 0;
+    & > .edge-above {
+      display: block;
+    }
+    & > .edge-left {
+      display: none;
+    }
+  }
 }
 /* What only shows has nothing to press, and nothing looks as if it could be. */
 @layer utilities {

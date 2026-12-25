@@ -2,6 +2,7 @@
 import { on } from 'node:events';
 import { Readable } from 'node:stream';
 import { finder } from './find.ts';
+import { pictureAt } from './picture.ts';
 import { fresh, saltport, worldOf } from './saltport.ts';
 import type { Answers } from './server.ts';
 import type { Row, World } from './world.ts';
@@ -38,6 +39,7 @@ function answersOf(first: World) {
       if (!row) throw new Error(`Nothing is called ${wanted}.`);
       return { row, path: `records/${row.id}`, sections: [], problems: [], names: {}, version: version() };
     },
+    file: ({ path }) => ({ file: pictureAt(path), comments: [], alike: [], names: {}, version: version() }),
     async *watch(_, signal) {
       yield now();
       yield* Readable.from(on(changes, 'change', { signal })).map(now);
