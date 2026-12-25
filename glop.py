@@ -23,9 +23,9 @@ import steps
 from calculate import finished
 from disk import when, write
 from nesting import TYPES, a, link
-from status import Invalid, choices_of, confirm_area, current, digest, fits, key, listed, listed_as, names, notes, read_json, results_for, stages_of, status, tools_for, validations_for, validator, with_missing
+from status import INFO, Invalid, choices_of, confirm_area, current, digest, fits, key, listed, listed_as, names, notes, read_json, results_for, stages_of, status, tools_for, validations_for, validator, with_missing
 from tags import beside, choose, own_problems, read_tags, together
-from tasks import confirm_shared, save_task
+from tasks import WHO, confirm_shared, save_task
 from words import COMMANDS, NAMES, NOBODY, NONE, count, help_for, say
 
 MOST = 20  # rows in a list
@@ -91,30 +91,36 @@ def need(name, options, *wanted):
             raise Invalid(say("needs", command=NAMES[name], option=NAMES[f"--{option}"]))
 
 
-WHO = ("by", "app", "ai", "effort")  # the options that say who did something
-# What an app sets for the programs it starts. The AI in it and its effort are never among that.
-APPS = {"CLAUDECODE": "Claude Code", "CODEX_SANDBOX_NETWORK_DISABLED": "Codex", "GEMINI_CLI": "Gemini CLI"}
+def told(rows, option):
+    """What NAME=VALUE texts say about an event, by the ID of each property. `option` is what they came with."""
+    out = {}
+    for row in rows:
+        name, _, value = row.partition("=")
+        id = next((id for id, p in INFO.items() if same(name, id, p["name"])), None)
+        if not id or not value.strip():
+            raise Invalid(say("no-info", option=option, names=names(INFO), given=row))
+        out[id] = value.strip()
+    return out
 
 
 def who_did(board, name, options, type=None, needed=False):
     """Who does this, as who.schema.json has it: what was typed, then what is set for the session, then what can be found out. Nothing is guessed, so what is left open is left out, and None is nobody known.
 
-    What an agent runs in says nothing about a person, or about someone who may be one, so there only what was typed counts.
+    A session is an agent's, so what is known about it says nothing about a person, or about someone who may be one.
     """
-    given = {k: v for k in WHO if (v := options.get(k))}
-    if by := given.get("by") or os.environ.get("GLOP_BY"):
+    info = told(options.get("info", []), NAMES["--info"])
+    if by := options.get("by") or os.environ.get("GLOP_BY"):
         by = board.called(by)
-    elif needed or given:
+    elif needed or info:
         need(name, {}, "by")
     else:
         return None
-    type = type or board.kinds.get(by)
-    if type == "person" and len(given) > ("by" in given):
-        raise Invalid(say("person-runs", name=board.team.get(by, by)))
-    if type == "agent":
-        app = os.environ.get("GLOP_APP") or (found[0] if len(found := [app for sign, app in APPS.items() if os.environ.get(sign)]) == 1 else None)  # one started by another says both
-        given = {k: v for k, v in (("app", app), ("ai", os.environ.get("GLOP_AI")), ("effort", os.environ.get("GLOP_EFFORT"))) if v} | given
-    return {"by": by, **{k: given[k] for k in WHO[1:] if k in given}}
+    if (type or board.kinds.get(by)) == "agent":
+        signs = {id: {value for sign, value in p.get("signs", {}).items() if os.environ.get(sign)} for id, p in INFO.items()}
+        found = {id: next(iter(values)) for id, values in signs.items() if len(values) == 1}  # a program started by another has the signs of both
+        session = os.environ.get("GLOP_INFO")
+        info = {**found, **told(re.split(r",\s*(?=[^,=]+=)", session) if session else [], "GLOP_INFO"), **info}
+    return {"by": by, **({"info": info} if info else {})}
 
 
 def text_of(value):
@@ -1070,17 +1076,17 @@ def sync(board, words, options):
 RUN = {
     "find": Command(look_for, once=("collection",), flags=("all",), any=True),
     "show": Command(show, flags=("all",)),
-    "add": Command(add, once=("requested-by", "description", "epic", "assignee", "status", "branch", "pull-request", "id", "type", "in", "area", *WHO), many=("mentions", "asset", "tag"), any=True),
+    "add": Command(add, once=("requested-by", "description", "epic", "assignee", "status", "branch", "pull-request", "id", "type", "in", "area", "by"), many=("mentions", "asset", "tag", "info"), any=True),
     "set": Command(set_, once=("description", "branch", "pull-request"), any=True),
-    "move": Command(move, once=WHO),
-    "assign": Command(assign, once=WHO),
+    "move": Command(move, once=("by",), many=("info",)),
+    "assign": Command(assign, once=("by",), many=("info",)),
     "tool": Command(offered("tool"), once=("for", "stage"), any=True),
     "validation": Command(offered("validation"), once=("for", "stage"), any=True),
-    "hand-in": Command(hand_in, once=(*WHO, "stage", "part", "note"), many=("attach",)),
-    "result": Command(result, once=(*WHO, "revision", "file", "where", "against", "stage", "part"), many=("evidence",)),
-    "review": Command(review, once=(*WHO, "revision", "type", "stage", "part"), many=("evidence",)),
-    "comment": Command(comment, once=(*WHO, "on"), many=("file",)),
-    **{what: Command(answering(what), once=WHO) for what in comments.ANSWERS},
+    "hand-in": Command(hand_in, once=("by", "stage", "part", "note"), many=("attach", "info")),
+    "result": Command(result, once=("by", "revision", "file", "where", "against", "stage", "part"), many=("evidence", "info")),
+    "review": Command(review, once=("by", "revision", "type", "stage", "part"), many=("evidence", "info")),
+    "comment": Command(comment, once=("by", "on"), many=("file", "info")),
+    **{what: Command(answering(what), once=("by",), many=("info",)) for what in comments.ANSWERS},
     "paste": Command(paste, once=("by",)),
     "sync": Command(sync, many=("use",), flags=("watch",)),
 }

@@ -323,7 +323,7 @@ def step_name(area, asset, k):
 
 def event(owner, n, at, name, kind, who=None, about=None, files=None, tone="plain", status=None, whom=None, results=None):
     """`status` is where its asset or task stood then, as the event itself says. Its color wins over `tone`. `whom` is the user its name ends with, by link, and `results` is what a reviewer saw."""
-    return {"id": f"{owner}#{n}", "type": "event", "name": name, "at": utc(at), "tone": status["tone"] if status else tone, **({"status": status} if status else {}), "properties": {"kind": kind, **(who or {})},
+    return {"id": f"{owner}#{n}", "type": "event", "name": name, "at": utc(at), "tone": status["tone"] if status else tone, **({"status": status} if status else {}), "properties": {"kind": kind, **({"by": who["by"], **who.get("info", {})} if who else {})},
             **({"about": about} if about else {}), **({"files": files} if files else {}), **({"whom": whom} if whom else {}), **({"results": results} if results else {})}
 
 

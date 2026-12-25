@@ -6,9 +6,10 @@
   "required": ["by"],
   "properties": {
     "by": {"description": "The user who is responsible, by their ID in the project's team.json, or the plain name of anyone who isn't on the team.", "$ref": "#/$defs/text"},
-    "app": {"description": "The app an agent ran in then, such as a coding tool. Never an account, a session or the name of a computer.", "$ref": "#/$defs/text"},
-    "ai": {"description": "The AI that did the work in that app, by the name its maker gives it.", "$ref": "#/$defs/text"},
-    "effort": {"description": "How hard that AI was set to think then, by the name the app gives it, such as High.", "$ref": "#/$defs/text"}
+    "info": {
+      "description": "What else is known about that one event, by the ID of each property types.json calls info. Never an account, a session or the name of a computer.",
+      "type": "object", "minProperties": 1, "propertyNames": {"$ref": "event-info"}, "additionalProperties": {"$ref": "#/$defs/text"}
+    }
   },
   "$defs": {"text": {"type": "string", "pattern": "\\S"}}
 }

@@ -46,8 +46,11 @@ def exists(value):
     return not isinstance(value, str) or bool(datetime.fromisoformat(value))
 
 
-# A schema can point to another by its file name. All of them are read once, or every such step would read and search one again.
-SHARED = Registry().with_resources((f.name, Resource.from_contents(schema(f.name))) for f in (ROOT / "schema").glob("*.json")).crawl()
+DEFINED = read_json(ROOT / "types.json")
+INFO = {p["id"]: p for p in DEFINED["calculated"] if p["how"] == "info"}  # what can be known about an event besides who did it
+# A schema can point to another by its file name, and to event-info for the names in INFO. All of them are read once, or every such step would read and search one again.
+SHARED = Registry().with_resources([("event-info", Resource.from_contents({"$schema": Draft202012Validator.META_SCHEMA["$id"], "enum": [*INFO]})),
+                                    *((f.name, Resource.from_contents(schema(f.name))) for f in (ROOT / "schema").glob("*.json"))]).crawl()
 
 
 @lru_cache

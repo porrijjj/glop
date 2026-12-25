@@ -127,9 +127,9 @@ const choice = (key, role, checked, run, ...inside) => el('button', { key, type:
 glop.menu = (id, label, props, face, rows) => el('span', { key: id, class: 'opener' }, el('button', { 'aria-label': label, ...props, ...opens(id, 'ArrowDown', 'ArrowUp') }, face), list(id, label, rows));
 /* Facts, each value beside its name, leaving out those without one. */
 glop.pairs = rows => el('dl', {}, rows.filter(([, v]) => v != null && v !== '').map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v))));
-/* The button that ends the quiet line of an event, and what it opens: every property types.json gives an event, but for who did it, since the line says that. There is none when nothing more is known. The two belong together without an id, as one event can be in several places at once. */
+/* The button that ends the quiet line of an event, and what it opens: every property types.json calls info, since the line says who did it. There is none when nothing more is known. The two belong together without an id, as one event can be in several places at once. */
 glop.eventInfo = own => {
-  const known = (glop.feeds.project?.types?.calculated || []).filter(p => p.for?.event && p.id !== 'by').map(p => [p.name, glop.property(p, { properties: own })]).filter(([, v]) => v), name = 'Event info';
+  const known = (glop.feeds.project?.types?.calculated || []).filter(p => p.how === 'info').map(p => [p.name, glop.property(p, { properties: own })]).filter(([, v]) => v), name = 'Event info';
   if (!known.length) return null;
   const facts = panel({ role: 'dialog', 'aria-label': name }, el('div', { class: 'facts' }, glop.pairs(known))), button = el('button', { type: 'button', class: 'plain', title: name, 'aria-label': name, 'aria-haspopup': 'dialog', onkeydown: e => { if (e.key === 'Tab') away(); } }, glop.icon('info'));
   button.popoverTargetElement = facts;

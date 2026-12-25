@@ -64,12 +64,12 @@ def calculate(feeds):
             if not rows:
                 continue
             choices = [{"id": t["id"], "name": t["name"]} for t in TYPES.values()] if how == "type" else p.get("choices", [])
-            if how == "who":  # an event says it itself
+            if how in ("who", "info"):  # an event says it itself
                 found = {}
                 for own in (r["properties"] for r in rows):
                     if id in own:
                         at = link("user", own[id])
-                        found[own[id]] = {"id": own[id], "name": all.records[at]["name"], "record": at} if id == "by" and at in all.records else {"id": own[id], "name": own[id]}
+                        found[own[id]] = {"id": own[id], "name": all.records[at]["name"], "record": at} if how == "who" and at in all.records else {"id": own[id], "name": own[id]}
                 choices, rows = sorted(found.values(), key=lambda c: (c["name"].casefold(), c["id"])), []
             for r in rows:
                 at, own = f"{name}/{r['id']}", r["properties"]

@@ -1,7 +1,6 @@
 """Work out what sits under what. types.json alone says what can sit under what, and which field of which file says so."""
-from status import ROOT, looped, loops, read_json, shape
+from status import DEFINED, looped, loops, shape
 
-DEFINED = read_json(ROOT / "types.json")
 shape("types", DEFINED)
 TYPES = {t["id"]: t for t in DEFINED["types"]}
 FIELDS = {}  # field: [(the way it nests, the child it is about)]

@@ -197,15 +197,15 @@ Each comment and each reply is a file of its own, `comments/TASK/ID.json` in the
 Every place that records who did something uses the same `who`: comments, reviews, results, a step's `maker`, a canceled asset and the activity log. See [who.schema.json](schema/who.schema.json).
 
 ~~~json
-{"by": "level-builder", "app": "Claude Code", "ai": "Claude Opus 5.6", "effort": "High"}
+{"by": "level-builder", "info": {"app": "Claude Code", "ai": "Claude Opus 5.6", "effort": "High"}}
 ~~~
 
 - `by` is the `id` of a user in `team.json`, or the plain name of someone who isn't on the team.
-- `app`, `ai` and `effort` are only for an agent: the app it ran in, the AI it ran with and how hard that was set to think, as the app calls it. They belong to that one event. The user stays the same whatever they run in. The dashboard names the user, and Event info, the button at the end of the line, says the rest.
-- An agent sets them once for its session, in `GLOP_BY`, `GLOP_APP`, `GLOP_AI` and `GLOP_EFFORT`. `--by`, `--app`, `--ai` and `--effort` win over them. For a few apps, `glop` can tell by itself which one it runs in.
+- `info` is what else is known about that one event, by the ID of a property. Each property that `calculated` in [types.json](types.json) calls `info` can be in it, and nothing else. Today these are the app an agent ran in, its AI, and its effort, which is how hard that AI was set to think, as the app calls it. One more row there is all a new one takes. The dashboard names the user, and Event info, the button at the end of the line, says the rest.
+- `--info NAME=VALUE` says one of them, and can be repeated. An agent sets `GLOP_BY` and `GLOP_INFO` once for its session, as in `GLOP_INFO="app=Claude Code, effort=High"`. `--by` and `--info` win over them, and `GLOP_INFO` only counts for an agent. Some `glop` can find out by itself, from the environment variables a property lists as `signs`.
 - What nobody said and `glop` can't find out is left out, never guessed, and nothing is refused for it. An account, a session or the name of a computer is never saved.
 
-A user's Details show everything they did in Activity, which can be filtered by App, AI and Effort like any other. The user has none of these, and nothing about them is written in `team.json`.
+A user's Details show everything they did in Activity, which can be filtered by each of these. They belong to the event, so the user stays the same whatever they run in, and `team.json` says nothing about them.
 
 ## Tasks
 
