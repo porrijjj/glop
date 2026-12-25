@@ -1,6 +1,6 @@
 /** What happened to a record, and what people and agents said about it. */
 import { z } from 'zod';
-import { file } from './files.ts';
+import { file, since } from './files.ts';
 import {
   choiceId,
   commentId,
@@ -81,8 +81,8 @@ const reply = z.object({
 
 export const comment = reply.extend({
   file: commented.exactOptional(),
-  /** The file has changed since. */
-  earlier: z.boolean().exactOptional(),
+  /** What became of the file since. None while the asset has it as it was. */
+  state: since.exactOptional(),
   resolved: z.boolean(),
   /** The oldest first. */
   replies: z.array(reply),
@@ -106,6 +106,8 @@ export const result = z.object({
 });
 
 export const review = z.object({
+  /** The one it was about. Left out when nobody knows. */
+  revision: mark.exactOptional(),
   verdict: z.enum(['approved', 'needs changes']),
   finding: z.string(),
   /** Whoever reviewed it. */

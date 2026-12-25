@@ -10,6 +10,7 @@
     "listen": "wcf4fx3k5z"
   },
   "finding": "Loop seam is audible on every cycle.",
+  "revision": "fdf4dd1bceb93c611261baa477981e074285dd46f2a8a20d556d0c6a3ee13dc3",
   "verdict": "needs changes",
   "user_type": "person",
   "results": [

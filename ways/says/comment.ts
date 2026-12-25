@@ -1,6 +1,6 @@
 import type { Given } from '#calls/call.ts';
 import type { comment, knownSpot } from '#calls/shapes/activity.ts';
-import { dayOf, inside, type Words } from './words.ts';
+import { dayOf, GONE, inside, type Words } from './words.ts';
 
 type Comment = Given<typeof comment>;
 type Reply = Comment['replies'][number];
@@ -27,10 +27,10 @@ function placeOf(spot: Spot): string {
   ].join(' ');
 }
 
-function aboutOf({ file, earlier }: Comment): string {
+function aboutOf({ file, state }: Comment): string {
   if (!file) return '';
   const where = file.spot ? ` (${placeOf(file.spot)})` : '';
-  return ` on ${file.path}${earlier === true ? ', which has changed since' : ''}${where}`;
+  return ` on ${file.path}${state ? GONE[state] : ''}${where}`;
 }
 
 const filesOf = ({ files = [] }: Pick<Comment, 'files'>) => files.map(({ path }) => path);

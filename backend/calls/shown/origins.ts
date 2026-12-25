@@ -20,8 +20,8 @@ export const baseOf = (path: string): string => path.slice(path.lastIndexOf('/')
 
 const nameOf = ({ file, path, isThere }: Named): string => file?.name ?? (isThere ? baseOf(path) : path);
 
-/** What happened to the asset that lists the files. They can be made from some that it no longer has. */
-export type Past = Pick<AssetHere, 'history' | 'ever'>;
+/** The asset that lists the files, which can be made from some that it no longer has. */
+export type Past = Pick<AssetHere, 'history' | 'ever' | 'files'>;
 
 /** A file that another one was made from or with. */
 export interface Named {
@@ -31,7 +31,7 @@ export interface Named {
   readonly file: Recorded | undefined;
   /** Whether what is at its path is still what it was. */
   readonly isThere: boolean;
-  /** None while it is among the files of now. */
+  /** What became of it since. */
   readonly state?: NonNullable<Shown['state']>;
 }
 

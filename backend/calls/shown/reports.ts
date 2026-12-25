@@ -3,14 +3,12 @@ import { filesBeside, rowsIn } from '#backend/cache/activity/beside.ts';
 import { whoFrom } from '#backend/files/who.ts';
 import { handedIn } from '#backend/rules/files.ts';
 import type { ListedFile, Report, Result as Saved } from '#backend/rules/shapes.ts';
-import type { Given } from '#calls/call.ts';
-import type { review } from '#calls/shapes/activity.ts';
 import { type Around, type Result, resultOf } from './results.ts';
 import type { AssetHere } from './saved.ts';
 import type { Step } from './stages.ts';
 import { whoIn } from './who.ts';
 
-type Review = Given<typeof review>;
+type Review = NonNullable<Step['review']>;
 
 export class Reports {
   readonly #around: Around;
@@ -38,8 +36,17 @@ export class Reports {
     return results.map((one) => resultOf(one, beside, this.#around));
   }
 
-  review({ verdict, finding, who, kind, at, evidence = [] }: NonNullable<Report['review']>): Review {
+  /** What a review of a step was about. */
+  #revisionOf(key: string, at: string): string | undefined {
+    for (const event of this.#own.saved.events)
+      if (event.what === 'reviewed' && event.step === key && event.at.toISOString() === at) return event.revision;
+    return undefined;
+  }
+
+  review(key: string, { verdict, finding, who, kind, at, evidence = [] }: NonNullable<Report['review']>): Review {
+    const revision = this.#revisionOf(key, at);
     return {
+      ...(revision !== undefined && { revision }),
       verdict,
       finding,
       who: this.who(who),
@@ -54,7 +61,7 @@ export class Reports {
     const own = this.#own.earlier.filter(({ step }) => step === key).toReversed();
     return own.map(({ report, handIn }) => {
       const about = handIn ? [...handIn.files, ...(handIn.attachments ?? [])] : [];
-      const said = { review: this.review(report.review), results: this.results(report, report.results, about) };
+      const said = { review: this.review(key, report.review), results: this.results(report, report.results, about) };
       return Object.assign(said, handIn && { handIn: handIn.id });
     });
   }

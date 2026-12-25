@@ -14,4 +14,4 @@ export const sayAbsent = (state?: 'missing' | 'changed') =>
   state === undefined ? 'No preview' : { missing: 'Missing file', changed: 'Changed since' }[state];
 
 /** What to say after the name of a file that isn't what it was. */
-export const gone = { missing: 'is missing', changed: 'has changed since' };
+export const gone = { missing: 'is missing', changed: 'has changed since', replaced: 'was replaced since' };

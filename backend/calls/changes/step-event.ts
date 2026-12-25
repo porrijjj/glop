@@ -31,18 +31,20 @@ interface Adding {
   readonly fresh: Parameters<typeof checkAsset>[4];
 }
 
-/** Gives where the asset then stands. */
+/** Gives where the asset then stands. A hand-in and a review also keep the revision their step then has. */
 export function addEvent(
   now: Now,
   own: StepHere,
   { event, id = newId(), fresh }: Adding,
   all: Change,
 ): ReturnType<typeof checkAsset> {
-  const { saved, here } = own;
+  const { saved, here, key } = own;
   const text = begun(own, all);
   const at = new Date();
   const events = [...saved.events, { ...event, id, at, order: at }];
   const stands = checkAsset(now, here, { ...saved, text, events }, saved, fresh);
-  all.happened('assets', saved.place, event, id);
+  const revision = stands.now?.steps.get(key)?.revision;
+  const isNamed = event.what === 'handed in' || event.what === 'reviewed';
+  all.happened('assets', saved.place, isNamed && revision !== undefined ? { ...event, revision } : event, id);
   return stands;
 }

@@ -4,7 +4,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import { commentsAbout, listing, type StoredRecord } from '#backend/cache/stored.ts';
 import type { file as definition } from '#calls/file.ts';
 import type { Answers } from './does.ts';
-import { commentOf } from './shown/event.ts';
+import { commentOf } from './shown/comment.ts';
 import { StepFile } from './shown/listed.ts';
 import { Mentioned } from './shown/names.ts';
 import { listedFile } from './shown/own-files.ts';

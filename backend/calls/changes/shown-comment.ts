@@ -1,7 +1,7 @@
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { eventNamed } from '#backend/cache/stored.ts';
-import { commentOf } from '#backend/calls/shown/event.ts';
+import { commentOf } from '#backend/calls/shown/comment.ts';
 import { Mentioned } from '#backend/calls/shown/names.ts';
 import type { Given } from '#calls/call.ts';
 import type { comment as definition } from '#calls/comments.ts';

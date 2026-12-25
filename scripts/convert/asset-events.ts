@@ -22,6 +22,7 @@ type Told = Map<string, { readonly id: string; readonly result: Result }>;
 interface Reported {
   readonly report: Report;
   readonly judged: Judged;
+  readonly revision: string;
   readonly at: number;
   /** When there was a result that the reviewer didn't see. */
   readonly later: number;
@@ -135,7 +136,7 @@ export class AssetEvents {
       const at = report.review ? timeOf({ report }) : end;
       const hand_in = handIn?.id ?? eventId(this.#id, key, 'unknown');
       const judged = { step: key, hand_in, ...grounds.of(key, handIn, report.revision, at) };
-      return { report, judged, at, later: isNow ? end : at };
+      return { report, judged, revision: grounds.nameOf(key, report.revision), at, later: isNow ? end : at };
     });
     return { step, reports, end };
   }
@@ -158,8 +159,13 @@ export class AssetEvents {
   }
 
   /** The results its reviewer saw, the review, and then the results that came later. */
-  #report({ judged, report, at, later }: Reported, n: string, told: Told, reviewed: Map<string, string>): void {
-    const { revision, results, review } = report;
+  #report(
+    { judged, revision, report, at, later }: Reported,
+    n: string,
+    told: Told,
+    reviewed: Map<string, string>,
+  ): void {
+    const { results, review } = report;
     const saw = (one: Result) => review?.validations.includes(one.validation) ?? false;
     const tell = (result: Result, moment: number): string => {
       const place = JSON.stringify([judged.hand_in, revision, aboutOf(result)]);
@@ -186,6 +192,7 @@ export class AssetEvents {
         what: 'reviewed',
         who: this.#people.who(who),
         ...judged,
+        revision,
         ...(before !== undefined && { follows: [before] }),
         user_type: kind,
         ...rest,

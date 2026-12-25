@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { result, review, who } from './activity.ts';
-import { file } from './files.ts';
+import { file, since } from './files.ts';
 import { choiceId, eventId, mark, moment, propertyId, stepId, toolId, validationId, workflowId } from './ids.ts';
 import { stage } from './records.ts';
 
@@ -85,15 +85,15 @@ const step = z.object({
   data: z.json().exactOptional(),
 });
 
-/** A file by its name alone, and whether it is no longer there or no longer the same. */
-const named = file.pick({ path: true, state: true });
+/** A file by its name alone, and what became of it since. */
+const named = file.pick({ path: true }).extend({ state: since.exactOptional() });
 
 /** What was handed in for a step before the files it has now. */
 export const handIn = z.object({
   id: eventId,
   at: moment,
   who,
-  /** The last one it had. Left out when nobody ever saw it as the files of its step. */
+  /** The one it had when somebody handed it in. Left out when nobody ever saw it as the files of its step. */
   revision: mark.exactOptional(),
   note: z.string().exactOptional(),
   files: z.array(named),

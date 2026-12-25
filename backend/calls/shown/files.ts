@@ -10,6 +10,8 @@ import { type Fact, type File, recordedFacts, typeFact, updated } from './facts.
 import { filesIn } from './in-text.ts';
 import { baseOf, type Named, type Origin, ORIGINS, Origins, type Past, type Recorded } from './origins.ts';
 
+type Since = NonNullable<Named['state']>;
+
 /** How to show one. */
 interface How {
   /** What else is known about it, such as who handed it in. Without it, when it was changed. */
@@ -20,8 +22,8 @@ interface How {
 
 interface Known {
   readonly properties?: readonly Property[] | undefined;
-  /** Only of those of an asset. */
-  readonly past?: Past;
+  /** Only of those of an asset. Nobody works it out before something was made from another file. */
+  readonly past?: () => Past | undefined;
 }
 
 /** Files that are listed together, so each can bring along what is recorded about the others. */
@@ -31,7 +33,8 @@ export class Files {
   readonly #folder: string | undefined;
   readonly #known = new Map<string, Recorded & { readonly sha256?: string }>();
   readonly #properties: ReadonlyMap<string, Property>;
-  readonly #past: Past | undefined;
+  readonly #past: (() => Past | undefined) | undefined;
+  #paths: ReadonlySet<string> | undefined;
   readonly #origins: Origins;
 
   constructor(
@@ -64,13 +67,22 @@ export class Files {
 
   /** A file that another one was made from or with, as it was then. */
   #named = (origin: Origin, before: string): Named => {
-    const path = this.#past?.history.names.now(before) ?? before;
-    const file = this.#past?.ever.named(origin) ?? this.#known.get(path);
-    const seen = this.seen(path);
-    const isThere = seen !== undefined && (file?.sha256 === undefined || this.#isStill(seen, file.sha256));
-    const isOwn = !this.#past || this.#known.has(path);
-    return { path, file, isThere, ...(!(isThere && isOwn) && { state: seen ? 'changed' : 'missing' }) };
+    const past = this.#past?.();
+    const path = past?.history.names.now(before) ?? before;
+    const file = past?.ever.named(origin) ?? this.#known.get(path);
+    const state = this.since(path, file?.sha256);
+    return { path, file, isThere: state === undefined || state === 'replaced', ...(state && { state }) };
   };
+
+  /** What became of a file with this fingerprint, if it isn't one of now any more. */
+  since(path: string, sha256: string | undefined): Since | undefined {
+    const seen = this.seen(path);
+    if (!seen) return 'missing';
+    if (sha256 !== undefined && !this.#isStill(seen, sha256)) return 'changed';
+    const past = this.#past?.();
+    this.#paths ??= past && new Set(past.files.map(addressOf));
+    return this.#paths?.has(path) === false ? 'replaced' : undefined;
+  }
 
   #info(listed: ListedFile, name: string, known: Recorded, facts: readonly Fact[]): File['info'] {
     const lacking = ORIGINS.filter((kind) => known[kind] === undefined);

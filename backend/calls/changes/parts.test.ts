@@ -73,7 +73,7 @@ test('a whole goes on saying what it was made from after a part of it has anothe
 
   await asking.handIn({ ...filling, files: ['r2/filling.txt'] });
   const [first, ...others] = await infoOf();
-  expect(first).toEqual({ name: 'filling.txt', file: place, state: 'changed' });
+  expect(first).toEqual({ name: 'filling.txt', file: place, state: 'replaced' });
   expect(others).toMatchObject([{ name: 'Plums', from: ['filling.txt'] }]);
   await asking.removePart({ ...CAKE, part: 'Filling' });
   remove(`${root}/${place}`);

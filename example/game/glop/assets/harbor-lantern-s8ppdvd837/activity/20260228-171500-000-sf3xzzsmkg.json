@@ -9,6 +9,7 @@
     }
   },
   "step": "build",
+  "revision": "b9c4cda2df5f30f576395182434825581af534158ba60e333baabd3fba42a0a5",
   "files": [
     {
       "path": "build/lantern.glb",

@@ -9,10 +9,10 @@ import { saySpot } from '#page/viewer/spot-words.ts';
 import type { Shown } from './facts.tsx';
 import { replyOf, wordsOf } from './said-words.tsx';
 
-/** Where in its file it points, and that the file has changed since. */
-export const aboutFile = ({ file, earlier }: Known, where = saySpot(file?.spot)): Fact[] => [
+/** Where in its file it points, and that the file isn't what it was. */
+export const aboutFile = ({ file, state }: Pick<Known, 'file' | 'state'>, where = saySpot(file?.spot)): Fact[] => [
   ...(where === undefined ? [] : [{ id: 'spot', value: where, goesOn: true }]),
-  ...(earlier === true ? [{ id: 'earlier', value: 'Earlier file' }] : []),
+  ...(state ? [{ id: 'earlier', value: 'Earlier file' }] : []),
 ];
 
 interface Props {

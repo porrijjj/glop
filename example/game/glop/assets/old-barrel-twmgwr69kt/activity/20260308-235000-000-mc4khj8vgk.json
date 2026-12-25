@@ -9,6 +9,7 @@
     }
   },
   "step": "build",
+  "revision": "f9a47413ae7d6943df3096824893012f8a6e28eb0437cacfbc826b5efddc4dfb",
   "files": [
     {
       "path": "build/barrel.glb",

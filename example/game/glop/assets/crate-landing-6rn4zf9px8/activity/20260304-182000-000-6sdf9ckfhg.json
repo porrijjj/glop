@@ -8,6 +8,7 @@
     }
   },
   "step": "record",
+  "revision": "8a52b3cd94ce517ae98d1645cd80ca1925cfb850867ac350c5c7ba2b2599b1ac",
   "files": [
     {
       "path": "record/thump.wav",
