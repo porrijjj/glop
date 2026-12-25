@@ -7,6 +7,7 @@ import { Mistyped } from './mistyped.ts';
 import { commandFor, type Option, optionsOf } from './options.ts';
 import { withPaths } from './paths.ts';
 import { signed } from './signed.ts';
+import type { run } from '#ways/run.ts';
 import { takesFrom } from './typed.ts';
 
 /** What a command can start beside itself. */
@@ -30,6 +31,7 @@ export interface Terminal {
   readonly tell: (line: string) => void;
   /** Gets a file from a website, unless it is larger than `most`. */
   readonly get: (address: string, most: number) => Promise<Buffer>;
+  readonly run: typeof run;
   readonly programs: Programs;
 }
 

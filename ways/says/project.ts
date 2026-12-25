@@ -49,7 +49,7 @@ export function toolsText({ tools, names }: Tools, { project }: Around, { name: 
   if (asked === undefined) return tools.map(({ id, use }) => `${id}: ${use}`);
   return tools.flatMap((tool) => [
     `${tool.id}: ${tool.name}`,
-    ...(tool.args === undefined ? [] : [`Takes: ${tool.args}`]),
+    `Run it: ${['glop tool', tool.id, ...(tool.args === undefined ? [] : [tool.args])].join(' ')}`,
     ...fitLines(tool, new Words(project, names)),
     '',
     tool.use,

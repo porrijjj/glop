@@ -11,6 +11,12 @@ export interface World {
   readonly get: (address: string, most: number) => Promise<Buffer>;
   /** Says something at once, before it goes on. */
   readonly tell: (line: string) => void;
+  /** Runs a program in a folder and gives how it ended. When it `isAside`, what it prints is no answer to anybody. */
+  readonly run: (
+    program: string,
+    args: readonly string[],
+    options: { readonly folder: string; readonly isAside: boolean },
+  ) => Promise<number>;
 }
 
 /** A ZIP, with the address that always gives this very one. One from this computer has only a path. */
@@ -25,7 +31,7 @@ const LARGEST = 200_000_000;
 /** The names of all versions of a repo. */
 const NAMES = 20_000_000;
 
-const hashOf = (content: Buffer) => createHash('sha256').update(content).digest('hex');
+export const hashOf = (content: Buffer) => createHash('sha256').update(content).digest('hex');
 
 function refuseOther(address: string, content: Buffer, sha256: string): void {
   if (hashOf(content) !== sha256)

@@ -1,7 +1,7 @@
 /** The commands for what adds to glop. Only a terminal has them, so no page or project can ever install something. */
 import { z } from 'zod';
 import { hereWith } from '#backend/calls/around.ts';
-import { findExtensions, install, placesOn, remove } from '#backend/calls/extensions.ts';
+import { findExtensions, install, placesOn, remove, runTool } from '#backend/calls/extensions.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { call } from '#calls/call.ts';
 import type { Own } from './own.ts';
@@ -22,12 +22,13 @@ const called = ({ id: own, name, version }: Extension) => (version === undefined
 const wrongIn = ({ why, problems }: Extension) => [...(why === undefined ? [] : [why]), ...problems];
 
 type Installing = Awaited<ReturnType<typeof install>>['installed'][number];
-function installedNow({ extension, folder, from, isNew }: Installing): string[] {
+function installedNow({ extension, why, folder, from, isNew }: Installing): string[] {
   const where = folder === undefined ? '' : `. It is used from ${folder}, so what you change there counts at once`;
   const needs = `This project needs ${called(extension)} from now on`;
   return [
     `${called(extension)} is installed${where}`,
     ...(isNew ? [from === undefined ? `${needs}, and has no address to get it from` : `${needs}, from ${from}`] : []),
+    ...(why === undefined ? [] : [`Its tools can't run yet. ${why}`]),
     ...wrongIn(extension),
   ];
 }
@@ -66,6 +67,22 @@ export const extensions: Readonly<Record<string, Own>> = {
       const rest = kept === undefined ? '' : `. ${kept} stays as it is`;
       return Promise.resolve(`${called(extension)} isn't installed any more${rest}`);
     },
+  },
+  tool: {
+    call: call({
+      kind: 'change',
+      help: 'Run a tool in the folder you are in. All that follows its ID goes to the tool, and glop hand-in saves what it made',
+      words: ['id', 'args...'],
+      takes: z.strictObject({
+        id: some.describe('Its ID, which glop tools shows'),
+        args: z
+          .array(z.string())
+          .optional()
+          .describe('What the tool takes. glop tools ID says that, and mostly --help'),
+      }),
+      gives: z.null(),
+    }),
+    passes: (argv, terminal) => runTool(terminal.home, argv, terminal.folder, terminal),
   },
   extensions: {
     call: call({

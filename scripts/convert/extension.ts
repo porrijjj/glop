@@ -26,7 +26,10 @@ export function extensionFrom(text: string, { icon, about }: Besides): object {
     needs: [{ id: 'glop', version: OLDEST }],
     area: { icon, ...area, tools: tools.map(({ script, ...tool }) => ({ ...tool, run: run(script) })) },
     ...(tools.length > 0 && {
-      prepare: folders.map((folder) => ['uv', 'sync', '--project', folder, '--locked']),
+      prepare: folders.map((folder) => ({
+        run: ['uv', 'sync', '--project', folder, '--locked'],
+        lock: posix.join(folder, 'uv.lock'),
+      })),
       programs,
     }),
   };

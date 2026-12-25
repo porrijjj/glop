@@ -5,7 +5,8 @@ import { EXTENSION, extensionIn, idIn, type InstalledExtension } from '#backend/
 import { newId } from '#backend/files/ids.ts';
 import { inWords, NotSaved } from '#backend/files/write.ts';
 import { contentIn, homeOf, type Known, list } from './installed.ts';
-import type { Got } from './source.ts';
+import { prepared } from './running.ts';
+import type { Got, World } from './source.ts';
 import { extensionFiles, unpack } from './unpacked.ts';
 
 /** An extension by the ID it gives itself. Refuses one that nobody could use. */
@@ -52,20 +53,42 @@ function tidy(home: string, id: string): void {
   }
 }
 
-/** From now on it is used from this folder, however somebody wrote that. */
-export function installFrom(home: string, named: string): InstalledExtension {
-  const folder = realpathSync.native(named);
-  const extension = usable(folder, contentIn(folder), folder);
-  count(home, { id: extension.id, folder });
-  return extension;
+interface Installing {
+  readonly extension: InstalledExtension;
+  /** Why its tools can't run yet. The next one that somebody starts tries it again. */
+  readonly why: string | undefined;
 }
 
-/** Puts it into a folder of glop first. `check` can refuse it before anything is written. */
-export function installZip(
+/** Gives what they were prepared with, or why that went wrong. */
+async function trying(home: string, extension: InstalledExtension, world: World) {
+  try {
+    const mark = await prepared(home, extension, world);
+    return { why: undefined, done: mark === undefined ? {} : { prepared: mark } };
+  } catch (error) {
+    if (!(error instanceof NotSaved)) throw error;
+    return { why: error.message, done: {} };
+  }
+}
+
+/** From now on it is used from this folder, however somebody wrote that. */
+export async function installFrom(home: string, named: string, world: World): Promise<Installing> {
+  const folder = realpathSync.native(named);
+  const extension = usable(folder, contentIn(folder), folder);
+  const { why, done } = await trying(home, extension, world);
+  count(home, { id: extension.id, folder, ...done });
+  return { extension, why };
+}
+
+/**
+ * Puts it into a folder of glop first. `check` can refuse it before anything is written. One whose tools can't be prepared
+ * doesn't take the place of another, but it is better than none, since its assets can be shown.
+ */
+export async function installZip(
   home: string,
   { zip, from }: Pick<Got, 'zip' | 'from'>,
+  world: World,
   check: (extension: InstalledExtension) => void,
-): InstalledExtension {
+): Promise<Installing> {
   const files = extensionFiles(zip, from);
   const content = files
     .find(({ path }) => path === EXTENSION)
@@ -80,12 +103,15 @@ export function installZip(
     inWords(home, () => {
       unpack(files, folder);
     });
-    count(home, { id, folder, from });
+    const { why, done } = await trying(home, extension, world);
+    if (why !== undefined && list.read(home)?.some((one) => one.id === id) === true)
+      throw new NotSaved(`${why}\nThe one that was here before stays`);
+    count(home, { id, folder, from, ...done });
+    return { extension, why };
   } catch (error) {
     drop(folder);
     throw error;
   }
-  return extension;
 }
 
 /** Gives where it was, or nothing when it wasn't there. A folder that somebody works in stays as it is. */

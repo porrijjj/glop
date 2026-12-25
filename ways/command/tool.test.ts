@@ -1,0 +1,131 @@
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { bakery, EXTENSION, INSTALLED, newProject, remove, zipOf } from '#backend/calls/sample.ts';
+import { command } from '#ways/command.ts';
+
+const KNIFE = 'https://example.com/knife.zip';
+const zip = zipOf({ 'bin/knife': 'Sharp.' });
+const packed = { get: KNIFE, sha256: createHash('sha256').update(zip).digest('hex'), file: 'bin/knife' };
+const systems = ['windows', 'mac', 'linux'].flatMap((system) => [`${system}-x64`, `${system}-arm64`]);
+const PIES = {
+  ...EXTENSION,
+  id: 'pies',
+  name: 'Pies',
+  area: {
+    ...EXTENSION.area,
+    tools: [
+      {
+        id: 'slice',
+        name: 'Slice',
+        use: 'Cuts a pie.',
+        types: ['cake'],
+        stages: ['bake'],
+        args: 'PIE',
+        run: ['knife', 'cut', '--on', './board.txt'],
+      },
+    ],
+  },
+  prepare: [{ run: ['knife', 'sharpen'], lock: 'knife.lock' }],
+  programs: { knife: { version: '2.0.0', ...Object.fromEntries(systems.map((system) => [system, packed])) } },
+};
+
+let project = bakery();
+let [home, folder] = ['', ''];
+/** What was started, each with the folder it ran in. */
+let started: { words: string[]; folder: string }[] = [];
+let web = new Map<string, Buffer>();
+let code = 0;
+beforeEach(() => {
+  project = bakery();
+  [home, folder] = [newProject(), newProject()];
+  started = [];
+  web = new Map([[KNIFE, zip]]);
+  code = 0;
+  writeFileSync(join(folder, 'extension.json'), JSON.stringify(PIES));
+  writeFileSync(join(folder, 'knife.lock'), 'one');
+});
+afterEach(() => {
+  project.end();
+  [home, folder].forEach(remove);
+});
+
+const terminal = {
+  env: {},
+  input: () => '',
+  tell: () => {},
+  get: (address: string) => {
+    const file = web.get(address);
+    return file ? Promise.resolve(file) : Promise.reject(new Error(`${address} doesn't answer`));
+  },
+  run: (program: string, args: readonly string[], options: { folder: string }) => {
+    started.push({ words: [basename(program), ...args], folder: options.folder });
+    return Promise.resolve(code);
+  },
+  programs: { page: '', start: () => {}, browse: () => Promise.resolve(false) },
+};
+const run = (...argv: string[]) => command(argv, { ...terminal, folder: project.root, home }, INSTALLED);
+const commands = () => started.splice(0).map(({ words }) => words[1]);
+const programs = () => {
+  const all = join(home, '.glop/programs');
+  return existsSync(all) ? readdirSync(all) : [];
+};
+const packedAs = (version: string, other: object = {}) =>
+  zipOf({ 'extension.json': JSON.stringify({ ...PIES, version, ...other }), 'knife.lock': version });
+
+test('a tool runs where somebody is, with all they typed, and is prepared again only when its lock file changes', async () => {
+  await run('install', folder);
+  web.clear(); // it is here now
+  expect(commands()).toEqual(['sharpen']);
+  code = 3;
+  expect(await run('tool', 'slice', 'apple pie', '--help')).toEqual({ isFine: false, code: 3, text: '' });
+  expect(started).toEqual([
+    {
+      words: ['knife', 'cut', '--on', expect.stringMatching(/[\\/]board\.txt$/u), 'apple pie', '--help'],
+      folder: project.root,
+    },
+  ]);
+  code = 0;
+  writeFileSync(join(folder, 'knife.lock'), 'two');
+  started = [];
+  await run('tool', 'pies.slice');
+  await run('tool', 'slice');
+  expect(commands()).toEqual(['sharpen', 'cut', 'cut']);
+});
+
+test('nothing of a program is used when it is another one than the extension says', async () => {
+  web.set(KNIFE, zipOf({ 'bin/knife': 'Blunt.' }));
+  const at = join(folder, 'pies.zip');
+  writeFileSync(at, packedAs('1.0.0'));
+  expect((await run('install', at)).text).toMatch(
+    /Pies 1\.0\.0 \(pies\) is installed[^]*tools can't run yet.* is not the knife/u,
+  );
+  expect((await run('tool', 'slice')).text).toContain('is not the knife');
+  expect([programs(), started]).toEqual([[], []]);
+  web.set(KNIFE, zip);
+  await run('tool', 'slice');
+  expect(commands()).toEqual(['sharpen', 'cut']);
+});
+
+test('an extension that can be used stays when the tools of the next one can not be prepared', async () => {
+  const at = join(folder, 'pies.zip');
+  writeFileSync(at, packedAs('1.0.0'));
+  await run('install', at);
+  writeFileSync(at, packedAs('1.1.0'));
+  code = 1;
+  expect((await run('install', at)).text).toContain('The one that was here before stays');
+  expect((await run('extensions')).text).toContain('Pies 1.0.0');
+});
+
+test('a tool that a project brings is never started', async () => {
+  writeFileSync(join(project.root, 'extension.json'), JSON.stringify(PIES));
+  writeFileSync(join(project.root, 'knife.lock'), 'one');
+  writeFileSync(
+    join(project.root, 'glop/project.json'),
+    JSON.stringify({ glop: '0.0.0', name: 'Bakery', extensions: [{ id: 'pies', version: '1.0.0', from: KNIFE }] }),
+  );
+  expect((await run('tool', 'slice')).text).toContain('slice is not a tool. None is installed');
+  await run('project');
+  expect([programs(), started]).toEqual([[], []]);
+});

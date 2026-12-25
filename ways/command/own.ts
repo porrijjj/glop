@@ -17,10 +17,11 @@ interface Typed {
   readonly around: string | undefined;
   readonly takes: object;
 }
-export interface Own {
-  readonly call: AnyCall;
-  readonly does: (typed: Typed) => Promise<string>;
-}
+export type Own = { readonly call: AnyCall } & (
+  | { readonly does: (typed: Typed) => Promise<string> }
+  /** It gets all that somebody typed as it is, says its answer by itself and gives how that ended. */
+  | { readonly passes: (argv: readonly string[], terminal: Terminal) => Promise<number> }
+);
 
 const open = call({
   kind: 'ask',
