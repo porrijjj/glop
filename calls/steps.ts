@@ -43,6 +43,19 @@ const gives = z.object({
 
 const files = z.array(path);
 
+export const live = call({
+  kind: 'change',
+  help: 'Name the files that somebody still changes for a stage or a part',
+  words: ['name', 'files...'],
+  takes: z.strictObject({
+    ...onStep,
+    files: files.describe(
+      'All files somebody still changes, in place of those named before, or none. Nobody reviews them before they are handed in',
+    ),
+  }),
+  gives,
+});
+
 export const handIn = call({
   kind: 'change',
   help: 'Hand in the files of a stage or a part',

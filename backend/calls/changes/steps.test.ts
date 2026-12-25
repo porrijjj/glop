@@ -40,6 +40,18 @@ test('a part is handed in, validated and approved, and a new result takes the ap
   expect((await workflow())?.workflow).toBe('in review');
 });
 
+test('a file is live until it is handed in', async () => {
+  put(root, `${FOLDER}/dough.txt`, 'Wet');
+  const files = [`${FOLDER}/dough.txt`, 'base.txt'];
+  await expect(asking.live({ ...base, files: ['https://site.example/a'] })).rejects.toThrow('is no file');
+  expect((await asking.live({ ...base, files, by: 'ann' })).isNew).toBe(true);
+  expect((await asking.live({ ...base, files })).isNew).toBe(false);
+  await baked('Spelt');
+  expect((await workflow())?.live).toMatchObject([{ path: `${FOLDER}/dough.txt` }]);
+  await asking.live({ ...base, files: [] });
+  expect((await workflow())?.live).toEqual([]);
+});
+
 test('what was said before is saved only once', async () => {
   const revision = await baked('Rye');
   const tasted = { ...base, revision, validation: 'taste', outcome: 'pass', finding: 'Sour', id: newId() };

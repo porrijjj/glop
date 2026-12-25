@@ -16,7 +16,7 @@ export const shortOf = (revision: string): string => revision.slice(0, SHORT);
 const FEW = 6;
 
 /** The first ones, and how many more there are. */
-function few(names: readonly string[]): string {
+export function few(names: readonly string[]): string {
   const more = names.length - FEW;
   return [...names.slice(0, FEW), ...(more > 0 ? [`and ${more} more`] : [])].join(', ');
 }
@@ -38,9 +38,10 @@ function handedIn({ revision, maker, files, attachments }: Step, words: Words): 
 }
 
 function openStep(step: Step, asset: Asset, words: Words): string[] {
-  const { workflow, review, earlier, needs, note, validations } = step;
+  const { workflow, review, earlier, live, needs, note, validations } = step;
   const own = [
     ...handedIn(step, words),
+    ...(live.length > 0 ? [`Live files: ${few(live.map(({ path }) => path))}`] : []),
     ...(note === undefined ? [] : [`Note: ${note}`]),
     ...(review ? reviewLines(review, words) : []),
     ...badLines(validations.flatMap(({ results }) => results)),

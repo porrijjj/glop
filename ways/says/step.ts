@@ -2,7 +2,7 @@
 import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
-import { nameOf, shortOf, stepLines } from './steps.ts';
+import { few, nameOf, shortOf, stepLines } from './steps.ts';
 import { Words } from './words.ts';
 
 type Shown = Given<(typeof calls.result)['gives']>;
@@ -15,6 +15,12 @@ function told({ row, step: id, asset, names }: Shown, { project }: Around, says:
   if (!asset || !step) return [`${row.name}, ${id}: ${says()}`];
   return [`${row.name}, ${nameOf(step, asset, words)}: ${says(step)}`, ...stepLines(row.id, step, asset, words)];
 }
+
+export const liveText = (shown: Shown, around: Around): string[] =>
+  told(shown, around, (step) => {
+    const names = step?.live.map(({ path }) => path) ?? [];
+    return `${names.length > 0 ? `live files ${few(names)}` : 'no live files'}${shown.isNew ? '' : ', as it was already'}`;
+  });
 
 export function handInText(shown: Given<(typeof calls.handIn)['gives']>, around: Around): string[] {
   const { isNew, left } = shown;
