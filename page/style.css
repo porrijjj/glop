@@ -416,6 +416,25 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(var(--spacing-fact), 100%), 1fr));
 }
+/* One thing in a section, which is as wide as a popup is. */
+@utility in-section {
+  max-width: calc(var(--spacing-reading) + var(--spacing-4));
+}
+/* A tab in a section. It starts and ends where the words of the other sections do. */
+@utility tab-in-section {
+  --spacing-side: 0px;
+  --toolbar-above: 0px;
+  --toolbar-line: 0px;
+}
+/* What its rows react with reaches a little further out, and the last one has no line. */
+@utility table-in-section {
+  --spacing-side: var(--spacing-2);
+  overflow-x: auto;
+  margin-inline: calc(-1 * var(--spacing-2));
+  & [data-index]:last-child > .table-row {
+    border-bottom: 0;
+  }
+}
 /* A table. Every box inside it that holds rows hands on its columns, which are as wide as their headings say. */
 @utility table-columns {
   --column-name: minmax(max-content, 34%);
@@ -686,6 +705,10 @@
 @utility keeps-width {
   scrollbar-gutter: stable;
 }
+/* What the keyboard reaches comes clear of the name of its section. */
+@utility sections-room {
+  scroll-padding-top: calc(var(--spacing-5) + var(--spacing-control-1) + var(--spacing-1));
+}
 /* The list beside a record. It starts wide enough for the longest status, a date and a time on one line, one step in. */
 @utility list-box {
   position: relative;
@@ -721,12 +744,16 @@
     flex: 1;
   }
 }
+@utility toolbar {
+  padding: var(--toolbar-above, var(--spacing-3)) var(--spacing-side) var(--spacing-3);
+  border-bottom: var(--toolbar-line, var(--spacing-hair)) solid var(--color-line);
+}
 /* The search of a toolbar takes the whole row while somebody writes in it and nothing else is left to give. */
 @utility takes-the-row {
   &:focus-within {
     position: absolute;
     z-index: var(--z-index-above);
-    inset: var(--spacing-3) var(--spacing-side);
+    inset: var(--toolbar-above, var(--spacing-3)) var(--spacing-side) var(--spacing-3);
     max-width: none;
     background: var(--color-raised);
   }
@@ -941,18 +968,34 @@
     opacity: var(--opacity-behind);
   }
 }
-/* What opens over the page. */
-@utility popup {
+/* What opens over the page, as large as what it shows needs: to read, to look at or only a text. */
+@utility over-page {
+  --spacing-side: var(--spacing-5);
   margin: auto;
-  width: min(calc(var(--spacing-reading) + 2 * var(--spacing-5) + var(--spacing-4)), 96%);
   max-width: none;
   max-height: 90%;
+  @media (max-width: 675px) {
+    --spacing-side: var(--spacing-3);
+  }
 }
-@utility popup-file {
-  margin: auto;
+@utility popup {
+  width: min(calc(var(--spacing-reading) + 2 * var(--spacing-side) + var(--spacing-4)), 96%);
+}
+@utility popup-large {
   width: min(1240px, 96%);
-  max-width: none;
   height: 90%;
+}
+@utility popup-text {
+  width: min(calc(var(--spacing-column) + 2 * var(--spacing-side) + var(--spacing-4)), 96%);
+}
+/* The title of a record, in a row as high as one line of it needs. Several lines have the same room around them. */
+@utility title-lines {
+  padding-block: calc((var(--spacing-title) - 1lh) / 2 - var(--spacing-1));
+}
+/* The place of the icon in it, as wide as the picture of a user there. */
+@utility title-sign {
+  width: var(--icon-3);
+  text-align: center;
 }
 /* Its title, and the buttons of a file beside that. In a narrow window they have a row of their own. */
 @utility popup-title {

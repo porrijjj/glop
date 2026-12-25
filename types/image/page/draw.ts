@@ -6,8 +6,8 @@ const QUALITY = 0.88;
 
 async function draw(content: Blob): Promise<Blob | null> {
   const whole = await createImageBitmap(content);
-  const by = LONGEST / Math.max(whole.width, whole.height);
-  if (by >= 1) return null;
+  const by = Math.min(1, LONGEST / Math.max(whole.width, whole.height));
+  if (by === 1 && content.type !== 'image/gif') return null; // that one would move all the time
   const canvas = new OffscreenCanvas(Math.max(1, whole.width * by), Math.max(1, whole.height * by));
   const pen = canvas.getContext('2d');
   if (!pen) return null;

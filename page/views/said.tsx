@@ -6,8 +6,15 @@ import { memory, useMemory } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
 import { Comment, type Answer } from '#page/pieces/comment.tsx';
 import type { Fact } from '#page/pieces/facts.tsx';
-import type { Shown } from '#page/views/facts.tsx';
+import { saySpot } from '#page/viewer/spot-words.ts';
+import type { Shown } from './facts.tsx';
 import { replyOf, wordsOf } from './said-words.tsx';
+
+/** Where in its file it points, and that the file has changed since. */
+export const aboutFile = ({ file, earlier }: Known, where = saySpot(file?.spot)): Fact[] => [
+  ...(where === undefined ? [] : [{ id: 'spot', value: where, goesOn: true }]),
+  ...(earlier === true ? [{ id: 'earlier', value: 'Earlier file' }] : []),
+];
 
 interface Props {
   shown: Shown;

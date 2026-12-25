@@ -16,6 +16,13 @@ export interface Shown {
   linkTo: (record: RecordId) => string;
 }
 
+/** A user or any other record that an answer names, and where it leads. Of one that is in no answer only its ID is known. */
+export function nameOf({ byId, names, linkTo }: Shown, id: string) {
+  const known = names[id];
+  if (!known) return { name: id };
+  return { name: known.name, record: { id, href: linkTo(recordId.parse(id)), sign: signOf(byId, known) } };
+}
+
 /** What a record says about itself. */
 export type Said = Pick<Row, 'id' | 'status' | 'properties'>;
 
@@ -47,10 +54,10 @@ const pillsOf = ({ byId, names }: Shown, row: Said, { icon, color = '', ...prope
   }));
 
 /** The names of things, each of which leads to its record when it is one. */
-const recordsOf = ({ byId, names, linkTo }: Shown, row: Said, property: Property) =>
+const recordsOf = (shown: Shown, row: Said, property: Property) =>
   choicesIn(row, property).map((id) => {
-    const { name, sign } = namedIn(byId, names, property, id);
-    return sign ? { id, name, record: { id, href: linkTo(recordId.parse(id)), sign } } : { id, name };
+    const { name, sign } = namedIn(shown.byId, shown.names, property, id);
+    return Object.assign({ id }, sign ? nameOf(shown, id) : { name });
   });
 
 /** What a record has for a property. None when there is nothing to say, such as no comments. */

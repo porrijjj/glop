@@ -52,8 +52,8 @@ function nameIn({ widest = {}, groups, nests, picture }: Found, { id }: Property
 }
 
 /** A click on a heading sorts by it, and another click turns it around. Nobody looks for an order in the words. */
-export function useColumns(shown: Shown, place: string, found: Found, facts: readonly Fact[]): Column[] {
-  const { by, down, onSort } = useOrder(place, found);
+export function useColumns(shown: Shown, keeps: string, found: Found, facts: readonly Fact[]): Column[] {
+  const { by, down, onSort } = useOrder(keeps, found);
   const sorting = (property: Property) => {
     const isBy = property.id === by;
     return {

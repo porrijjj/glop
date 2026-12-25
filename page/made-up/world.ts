@@ -18,8 +18,8 @@ export interface Gathers {
   types?: string[];
   /** Whether they stand under each other. */
   nests?: boolean;
-  /** It gathers what happened instead. */
-  log?: boolean;
+  /** It gathers those of what happened instead. */
+  log?: (event: Happened) => boolean;
 }
 
 export interface World {
@@ -29,6 +29,8 @@ export interface World {
   events: readonly Happened[];
   /** By PAGE/TAB. */
   tabs: Record<string, Gathers>;
+  /** What a section of Details gathers, by its ID. */
+  sections: Record<string, (record: string) => Gathers>;
   /** Those a record sits under, by its ID. */
   above: (id: string) => readonly string[];
 }

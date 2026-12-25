@@ -17,7 +17,11 @@ export interface List {
 }
 
 const EVERYTHING: Gathers = { has: () => true, sort: 'name', down: false };
-export const gathersOf = ({ tabs }: World, tab = '') => tabs[tab] ?? EVERYTHING;
+/** Of `PAGE/TAB`, or of `RECORD/SECTION`. */
+export function gathersOf({ tabs, sections }: World, tab = '') {
+  const [record = '', section = ''] = tab.split('/');
+  return tabs[tab] ?? sections[section]?.(record) ?? EVERYTHING;
+}
 export const propertyOf = ({ setup }: World, id: string) => setup.properties.find((one) => one.id === id);
 
 const LETTERS = new Intl.Collator('en', { numeric: true });

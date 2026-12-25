@@ -5,10 +5,10 @@ import type { RecordId, StepId } from '#calls/shapes/ids.ts';
 import { useNewComment } from '#page/data/comments.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
-import type { Fact } from '#page/pieces/facts.tsx';
 import type { Talk } from '#page/viewer/talk.ts';
 import type { Shown } from '#page/views/facts.tsx';
-import { Said } from './said.tsx';
+import { aboutFile, Said } from '#page/views/said.tsx';
+import { WhoAreYou } from '#page/views/who-are-you.tsx';
 
 interface Known {
   shown: Shown;
@@ -25,13 +25,17 @@ export function useTalk(place: string, { shown, file, of, comments }: Known): Ta
   const [chosen, choose] = useMemory(memory.chosen, place);
   const { failed, sending, add } = useNewComment(of.record);
   const { path, mark } = file;
-  const canAdd = mark !== undefined && setup.you !== null;
+  const isKnown = setup.you !== null;
   return {
     comments,
     draw: (comment, where) => (
-      <Said shown={shown} record={of.record} comment={comment} facts={factsOf(comment, where)} />
+      <Said shown={shown} record={of.record} comment={comment} facts={aboutFile(comment, where)} />
     ),
-    ...(canAdd && { add: (words, at) => add(words, { path, mark, step: of.step, ...(at && { spot: at }) }) }),
+    ...(!isKnown && { asks: <WhoAreYou /> }),
+    ...(isKnown &&
+      mark !== undefined && {
+        add: (words, at) => add(words, { path, mark, step: of.step, ...(at && { spot: at }) }),
+      }),
     failed,
     sending,
     text,
@@ -42,8 +46,3 @@ export function useTalk(place: string, { shown, file, of, comments }: Known): Ta
     choose,
   };
 }
-
-const factsOf = ({ earlier }: Comment, where?: string): Fact[] => [
-  ...(where === undefined ? [] : [{ id: 'spot', value: where, goesOn: true }]),
-  ...(earlier === true ? [{ id: 'earlier', value: 'Earlier file' }] : []),
-];

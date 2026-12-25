@@ -1,0 +1,62 @@
+/** What a section of Details lists: the records that belong to one, as in any other tab, or what happened to it. */
+import { useLayoutEffect } from 'react';
+import type { RecordId } from '#calls/shapes/ids.ts';
+import { useList } from '#page/data/lines.ts';
+import type { Setup } from '#page/data/project.ts';
+import { InSectionContext } from '#page/pieces/room.tsx';
+import { Says } from '#page/pieces/says.tsx';
+import { Timeline } from '#page/views/timeline.tsx';
+import { View } from '#page/views/view.tsx';
+import { useTab } from './question.ts';
+
+export interface Drawn {
+  /** Where Details is. What you look for is about this record, and how it is shown is one choice for the section everywhere. */
+  place: string;
+  /** Nothing is drawn until every section can be, so all of them come at once and where you were is there again. */
+  isDrawn: boolean;
+  /** Told once this one can be. */
+  onHere: (section: string) => void;
+}
+
+interface Props extends Drawn {
+  record: RecordId;
+  tab: Setup['sections'][number];
+}
+
+function useTold(isHere: boolean, { tab: { id }, onHere }: Props) {
+  useLayoutEffect(() => {
+    if (isHere) onHere(id);
+  }, [isHere, id, onHere]);
+}
+
+export function SectionTab(props: Props) {
+  const { record, tab, place: details, isDrawn } = props;
+  const [place, keeps] = [`${details}/${tab.id}`, `section/${tab.id}`];
+  const { list, offers } = useTab({ asks: `${record}/${tab.id}`, place, keeps }, tab);
+  const { found, error } = list;
+  useTold(Boolean(error ?? (found && offers)), props);
+  if (!isDrawn) return null;
+  if (!found || !offers) return error && <Says>{error.message}</Says>;
+  return (
+    <InSectionContext value>
+      <div className="tab-in-section">
+        <View {...{ place, keeps, tab, list, found, offers }} />
+      </div>
+    </InSectionContext>
+  );
+}
+
+export function OwnLog(props: Props) {
+  const { record, tab, place: details, isDrawn } = props;
+  const place = `${details}/${tab.id}`;
+  const list = useList({ tab: `${record}/${tab.id}`, view: tab.first }, place);
+  const { found, error } = list;
+  useTold(Boolean(error ?? found), props);
+  if (!isDrawn) return null;
+  if (!found) return error && <Says>{error.message}</Says>;
+  return (
+    <InSectionContext value>
+      <Timeline ofOne list={list} place={place} />
+    </InSectionContext>
+  );
+}

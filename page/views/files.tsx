@@ -1,17 +1,17 @@
 /** Files that belong to something: a picture of each, then the names of those nobody can show. */
 import type { File } from '#calls/shapes/files.ts';
-import { toAddress, usePlace, withLink } from '#page/data/address.ts';
 import { PlainFiles, Tile, Tiles } from '#page/pieces/shelf.tsx';
 import { sayBytes } from '#page/pieces/words.ts';
 import { Cover } from './cover.tsx';
+import { useFileLinks } from './file-links.ts';
 
 const gone = { missing: 'is missing', changed: 'has changed since' };
 
 const canShow = ({ type, state }: File) => type !== null && state === undefined;
 
 export function Files({ files }: { files: readonly File[] }) {
-  const place = usePlace();
-  const hrefOf = ({ link, path }: File) => link ?? toAddress(withLink(place, { kind: 'file', path }));
+  const linkTo = useFileLinks();
+  const hrefOf = ({ link, path }: File) => link ?? linkTo(path);
   const others = files.filter((file) => !canShow(file));
   return (
     <div className="mt-2 grid gap-3">

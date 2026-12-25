@@ -1,31 +1,24 @@
 /** How File info draws what is known about a file, and where it leads. */
-import { recordId, type Path } from '#calls/shapes/ids.ts';
-import { toAddress, usePlace, withLink } from '#page/data/address.ts';
 import { iconOf } from '#page/pieces/icons.ts';
 import { Pill } from '#page/pieces/pill.tsx';
-import { Value, type Shown } from '#page/pieces/value.tsx';
+import { Value, type Shown as Drawn } from '#page/pieces/value.tsx';
 import { sayBytes } from '#page/pieces/words.ts';
 import type { Fact } from '#page/viewer/file-info.tsx';
-import type { Shown as Known } from '#page/views/facts.tsx';
-import { signOf } from '#page/views/named.ts';
+import { nameOf, type Shown } from '#page/views/facts.tsx';
+import { useFileLinks } from '#page/views/file-links.ts';
 
-export function useFileFacts({ byId, names, linkTo: recordAt }: Known) {
+export function useFileFacts(shown: Shown) {
+  const { byId } = shown;
   const { fileTypes } = byId.setup;
-  const here = usePlace();
-  const whoIs = (id: string): Shown => {
-    const user = names[id];
-    if (!user) return { kind: 'text', text: id };
-    const record = { id, href: recordAt(recordId.parse(id)), sign: signOf(byId, user) };
-    return { kind: 'records', records: [{ id, name: user.name, record }] };
-  };
+  const linkTo = useFileLinks();
   const pillOf = ({ id, name, icon }: Fact, choice: string) => {
     const color = byId.properties.get(id.replace(/^property:/u, ''))?.color ?? '';
     return <Pill name={choice} group={{ name, icon: iconOf(icon), color }} />;
   };
 
-  const valueOf = ({ name, kind, value }: Fact): Shown => {
+  const valueOf = ({ name, kind, value }: Fact): Drawn => {
     const words = String(value);
-    if (kind === 'user') return whoIs(words);
+    if (kind === 'user') return { kind: 'records', records: [{ id: words, ...nameOf(shown, words) }] };
     if (kind === 'share') return { kind, share: Number(value), name };
     if (kind === 'number') return { kind, number: Number(value) };
     if (kind === 'link') return { kind, name: words, href: words };
@@ -37,5 +30,5 @@ export function useFileFacts({ byId, names, linkTo: recordAt }: Known) {
     if (kind === 'file-type') return pillOf(fact, fileTypes.find(({ id }) => id === value)?.name ?? String(value));
     return kind === 'bytes' ? sayBytes(Number(value)) : <Value value={valueOf(fact)} />;
   };
-  return { draw, linkTo: (path: Path) => toAddress(withLink(here, { kind: 'file', path })) };
+  return { draw, linkTo };
 }

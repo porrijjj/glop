@@ -55,7 +55,6 @@ const properties: Property[] = [
   { ...naming('AI', { none: 'Not recorded' }), id: 'ai' },
   { id: 'at', name: 'Updated', kind: 'date-time' },
   { id: 'created', name: 'Created', kind: 'date-time' },
-  naming('App'),
 ];
 
 const WORK = ['status', 'stage', 'milestone', 'priority', 'location', 'tags', 'assignee', 'due', 'progress'];
@@ -96,14 +95,7 @@ const setup: Setup = {
         tab('completed-work', 'Completed work', 'check'),
         tab('assets', 'Assets', 'shapes', 'list'),
         tab('team', 'Team', 'people'),
-        {
-          id: 'activity',
-          name: 'Activity',
-          icon: 'clock',
-          views: ['timeline'],
-          first: 'timeline',
-          filtered: false,
-        },
+        { ...tab('activity', 'Activity', 'clock', 'timeline'), views: ['timeline'], filtered: false },
       ],
     },
     {
@@ -117,7 +109,11 @@ const setup: Setup = {
       ],
     },
   ],
-  sections: [],
+  sections: [
+    { ...tab('work', 'Work', 'board', 'table'), views: ['grid', 'table'] },
+    { ...tab('assets', 'Assets', 'shapes'), views: ['grid', 'table'] },
+    { ...tab('activity', 'Activity', 'clock', 'timeline'), views: ['timeline'], filtered: false },
+  ],
   types: [
     type('Epic', 'layers', [...WORK, 'open-work', 'comments', 'at']),
     type('Task', 'task', [...WORK, 'comments', 'at']),
@@ -152,10 +148,27 @@ const tabs: Record<string, Gathers> = {
   'overview/completed-work': { has: (row) => isWork(row) && isOver(row), sort: 'at', down: true },
   'overview/assets': { has: ({ type: is }) => is === 'asset', sort: 'at', down: true },
   'overview/team': { has: ({ type: is }) => is === 'user', sort: 'name', down: false },
-  'overview/activity': { has: () => false, log: true, sort: 'at', down: true },
+  'overview/activity': { has: () => false, log: () => true, sort: 'at', down: true },
   'tasks/statuses': { has: ({ type: is }) => is === 'task', group: 'status', sort: 'at', down: true },
   'tasks/all': { has: ({ type: is }) => is === 'task', sort: 'at', down: true },
   'tasks/release-tasks': { has: () => false, types: ['task'], sort: 'at', down: true },
+};
+
+/** What belongs to a record: the work of an epic, some assets of the first task, and what happened to it or somebody did. */
+const sections: World['sections'] = {
+  work: (record) => ({
+    has: (row) => row.id !== record && ofEpic(row).includes(record),
+    group: 'status-category',
+    sort: 'at',
+    down: true,
+  }),
+  assets: (record) => ({ has: (row) => record === 'task-0' && row.type === 'asset', sort: 'at', down: true }),
+  activity: (record) => ({
+    has: () => false,
+    log: (event) => event.record === record || (event.who && 'user' in event.who && event.who.user === record) === true,
+    sort: 'at',
+    down: true,
+  }),
 };
 
 const DAY = 86_400_000;
@@ -255,7 +268,7 @@ export function saltport(count: number): World {
 
 export function worldOf(rows: Row[]): World {
   const parents = new Map(rows.map((row) => [row.id, ofEpic(row).filter((id) => id !== row.id)]));
-  return { setup, rows, events: eventsOf(rows, NOW), tabs, above: (id) => parents.get(id) ?? [] };
+  return { setup, rows, events: eventsOf(rows, NOW), tabs, sections, above: (id) => parents.get(id) ?? [] };
 }
 
 /** One that has just been made. */

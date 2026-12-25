@@ -10,17 +10,18 @@ import { useSetupById } from './named.ts';
 import { useOrder } from './order.ts';
 
 interface Arranged {
-  place: string;
+  /** Where the page remembers it. */
+  keeps: string;
   found: Found;
   offers: Offers;
   isBoard: boolean;
 }
 
 /** What is changed is forgotten once it is as the tab starts, so a tab that starts another way later still does. */
-function useArranged({ place, found: { uses: used, starts }, offers, isBoard }: Arranged) {
+function useArranged({ keeps, found: { uses: used, starts }, offers, isBoard }: Arranged) {
   const byId = useSetupById();
-  const [group, setGroup] = useMemory(memory.group, place);
-  const { by: sort, down, isStart, onSort, reset: resetOrder } = useOrder(place, { uses: used, starts });
+  const [group, setGroup] = useMemory(memory.group, keeps);
+  const { by: sort, down, isStart, onSort, reset: resetOrder } = useOrder(keeps, { uses: used, starts });
   const uses = { ...used, sort, down };
   const rows = arrangeRows({
     byId,

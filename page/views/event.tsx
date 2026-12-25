@@ -2,13 +2,11 @@
 import type { ComponentProps } from 'react';
 import type { Event as Happened } from '#calls/shapes/activity.ts';
 import type { About } from '#page/data/lines.ts';
-import { Markdown } from '#page/pieces/markdown.tsx';
 import { Event } from '#page/pieces/timeline.tsx';
-import { pictureOf, statusOf, type Shown } from './facts.tsx';
-import { ByWhom, infoOf, What } from './event-words.tsx';
-import { Files } from './files.tsx';
+import { dotOf, isWritten, What, Written } from './event-words.tsx';
+import { pictureOf, type Shown } from './facts.tsx';
 import { namedIn } from './named.ts';
-import { Results } from './results.tsx';
+import { ByWhom, moreAbout } from './who.tsx';
 
 interface Props {
   shown: Shown;
@@ -17,15 +15,14 @@ interface Props {
   beside: About[Happened['record']] | undefined;
   /** The last of its day. */
   last: boolean;
-  /** Whether its results are open. */
-  fold: ComponentProps<typeof Results>['fold'];
+  fold: ComponentProps<typeof Written>['fold'];
 }
 
 export function RecordEvent({ shown, event, beside, last, fold }: Props) {
   const { names, linkTo } = shown;
-  const { at, who, record: id, text, files, results } = event;
+  const { at, who, record: id } = event;
   const record = names[id];
-  const isWritten = (text ?? files ?? results) !== undefined;
+  const written = isWritten(event);
   const says = <What shown={shown} event={event} />;
   const area = areaOf(shown, beside);
   return (
@@ -40,35 +37,18 @@ export function RecordEvent({ shown, event, beside, last, fold }: Props) {
           ...(record && pictureOf(shown, { ...record, ...(beside?.cover && { cover: beside.cover }) })),
         },
       }}
-      {...(isWritten && { says })}
+      {...(written && { says })}
       facts={[
-        ...(isWritten ? [] : [{ id: 'says', value: says, goesOn: true }]),
+        ...(written ? [] : [{ id: 'says', value: says, goesOn: true }]),
         ...(who ? [{ id: 'who', value: <ByWhom shown={shown} who={who} /> }] : []),
         ...(area === undefined ? [] : [{ id: 'area', value: area }]),
       ]}
       at={at}
-      {...(who?.note !== undefined && { note: who.note })}
-      info={who ? infoOf(shown, who) : []}
+      {...(who && moreAbout(shown, who))}
     >
-      {isWritten ? (
-        <>
-          {text !== undefined && (
-            <div className="mt-1">
-              <Markdown text={text} wide />
-            </div>
-          )}
-          {files && <Files files={files} />}
-          {results && <Results results={results} fold={fold} />}
-        </>
-      ) : undefined}
+      {written ? <Written event={event} fold={fold} /> : undefined}
     </Event>
   );
-}
-
-/** Where the step it is about stood then, or else the record. */
-function dotOf(shown: Shown, { status, workflow }: Happened) {
-  const step = workflow === undefined ? undefined : shown.byId.workflow.get(workflow);
-  return step ?? statusOf(shown, status).status ?? {};
 }
 
 function areaOf({ byId, names }: Shown, beside: Props['beside']) {

@@ -1,9 +1,10 @@
 /** The records as cards, in as many columns as there is room for. */
-import type { ReactNode } from 'react';
+import { use, type ReactNode } from 'react';
 import { recordOf, type Group, type List } from '#page/data/lines.ts';
-import { Room } from '#page/pieces/room.tsx';
+import { InSectionContext, Room } from '#page/pieces/room.tsx';
 import { useFolds } from './folds.ts';
 import { CardsHeading } from './group.tsx';
+import { columnsIn } from './lay-out.ts';
 import { Lines, type Side } from './lines.tsx';
 import { RecordCard, useShown } from './record.tsx';
 import { isSplit } from './rows.ts';
@@ -19,20 +20,13 @@ interface Props {
 
 const heights = { heading: 60, row: 260 };
 
-/** From how wide a view on there is room for so many, and the room between them. */
-const COLUMNS = [
-  { from: 1720, across: 5, look: 'grid-cols-5 gap-x-5' },
-  { from: 1340, across: 4, look: 'grid-cols-4 gap-x-5' },
-  { from: 881, across: 3, look: 'grid-cols-3 gap-x-5' },
-];
-const LEAST = { across: 2, look: 'grid-cols-2 gap-x-4' };
-
 export function Grid({ list, place, width, empty }: Props) {
   const shown = useShown();
   const onFold = useFolds(place);
   const { groups = [], names = {} } = list.found ?? {};
   const split = isSplit(groups);
-  const { across, look } = COLUMNS.find(({ from }) => width >= from) ?? LEAST;
+  const isBelowEdge = !use(InSectionContext) && !split;
+  const { across, look } = columnsIn(width);
   const row = ({ lines, isLast, names: here }: Side) => {
     const below = split ? 'pb-5' : '';
     return (
@@ -49,7 +43,7 @@ export function Grid({ list, place, width, empty }: Props) {
   );
   return (
     <Room kind="cards">
-      <div className={split ? '' : 'pt-4'}>
+      <div className={isBelowEdge ? 'pt-4' : ''}>
         {empty ?? (
           <Lines list={list} across={across} heights={heights} row={row} heading={split ? heading : undefined} />
         )}

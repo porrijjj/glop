@@ -24,6 +24,7 @@ export interface Answers {
   reply: Answer<'reply'>;
   resolve: Answer<'resolve'>;
   reopen: Answer<'reopen'>;
+  you: Answer<'you'>;
   watch: (question: Question<'watch'>, signal: AbortSignal | undefined) => AsyncIterable<Output<'watch'>>;
 }
 
@@ -41,6 +42,7 @@ const routerOf = (answers: Answers) =>
     reply: procedure.input(calls.reply.takes).mutation(({ input }) => answers.reply(input)),
     resolve: procedure.input(calls.resolve.takes).mutation(({ input }) => answers.resolve(input)),
     reopen: procedure.input(calls.reopen.takes).mutation(({ input }) => answers.reopen(input)),
+    you: procedure.input(calls.you.takes).mutation(({ input }) => answers.you(input)),
     watch: procedure.input(calls.watch.takes).subscription(({ input, signal }) => answers.watch(input, signal)),
   });
 

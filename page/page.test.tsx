@@ -106,6 +106,31 @@ test('a place is found again as it was left, also after the page is loaded again
   await vi.waitFor(() => expect(main()?.scrollTop).toBe(500 * TALL + 10));
 });
 
+const cards = () =>
+  [...document.querySelectorAll('dialog article h3')]
+    .filter((one) => layer()?.contains(one) === true)
+    .map((one) => one.textContent);
+const search = () => layer()?.querySelector<HTMLInputElement>('input[type="search"]');
+
+test('a record holds what belongs to it, and what you look for there is still there on the way back', async () => {
+  layOut();
+  open('#/tasks/all?over=record/task-0');
+  await vi.waitFor(() => expect(cards()).toContain('Old barrel'));
+  const field = search();
+  field?.focus();
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, 'tall');
+  field?.dispatchEvent(new Event('input', { bubbles: true }));
+  await vi.waitFor(() => expect(cards()).not.toContain('Old barrel'));
+
+  location.hash = '#/tasks/all?over=record/task-0&over=record/tall-lantern';
+  await popup('Harbor lantern, tall');
+  history.back();
+  await popup('Draw the harbor 1');
+  expect(search()?.value).toBe('tall');
+  expect(cards()).toContain('Harbor lantern, tall');
+  expect(cards()).not.toContain('Old barrel');
+});
+
 test('what is gone or damaged never breaks the page', async () => {
   sessionStorage.setItem('glop:saltport:scroll:tasks/statuses', '{"left":');
   sessionStorage.setItem('glop:saltport:filters:tasks/statuses', '[1]');

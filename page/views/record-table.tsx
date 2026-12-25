@@ -14,18 +14,20 @@ interface Props {
   list: List;
   found: Found;
   place: string;
+  /** Where the page remembers what it is sorted by. */
+  keeps: string;
   /** What it is about, for a screen reader. */
   name: string;
 }
 
 const heights = { heading: 33, row: 37 };
 
-export function RecordTable({ list, found, place, name }: Props) {
+export function RecordTable({ list, found, place, keeps, name }: Props) {
   const shown = useShown();
   const onFold = useFolds(place);
   const facts = useFacts(found);
   const { groups, names } = found;
-  const columns = useColumns(shown(names), place, found, facts);
+  const columns = useColumns(shown(names), keeps, found, facts);
   const split = isSplit(groups);
   const row = ({ group, lines: [line], names: here, at }: Side) =>
     line && <RecordLine shown={shown(here)} {...{ found, facts, group, line, at, onFold }} />;
