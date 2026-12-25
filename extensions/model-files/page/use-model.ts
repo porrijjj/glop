@@ -18,19 +18,22 @@ interface Loads {
   near: boolean;
 }
 
-/** An earlier save stays until the new one is there, and far from the screen it is given back. */
+/**
+ * An earlier save stays until the new one is there, and far from the screen it is given back. A model waits until it is known
+ * which files it needs, so nobody sees it without them.
+ */
 export function useModel({ stage, n, file, load, near }: Loads): Pane['state'] {
   const [isThere, setThere] = useState(false);
   const [damaged, setDamaged] = useState<string>();
   const [loaded, setLoaded] = useState<number>();
-  const { url, needs = {} } = file ?? {};
-  const others = Object.values(needs).join(' ');
+  const { url, needs } = file ?? {};
+  const others = needs && Object.values(needs).join(' ');
   const ask = useEffectEvent(
     (from: string, signal: AbortSignal) =>
       file && bring(from, file, { load, signal, ...(isHeavy(file) && { told: setLoaded }) }),
   );
   useEffect(() => {
-    if (url === undefined || !near) return () => {};
+    if (url === undefined || others === undefined || !near) return () => {};
     const left = new AbortController();
     const { signal } = left;
     const show = async () => {
@@ -51,7 +54,6 @@ export function useModel({ stage, n, file, load, near }: Loads): Pane['state'] {
       left.abort();
       setLoaded(undefined);
     };
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the same model can have another texture
   }, [stage, n, url, others, near]);
   useEffect(() => (near ? () => stage.rest(n) : undefined), [stage, n, near]);
   if (url !== undefined && damaged === url) return 'damaged';

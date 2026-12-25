@@ -25,6 +25,9 @@ export function urlOf(project: string, place: string, mark: string | undefined):
   return `${address}${mark === undefined ? '' : `?v=${mark}`}`;
 }
 
+/** Where the page gets a small picture, and leaves one that it drew. */
+export const previewOf = (project: string, drawn: string): string => `/previews/${inAddress(project, drawn)}.webp`;
+
 /** Where the page gets the files that this one names. One that no record lists isn't there. */
 export const needed = ({ db, id }: Now, path: string, names: readonly string[]): Record<string, string> =>
   Object.fromEntries(

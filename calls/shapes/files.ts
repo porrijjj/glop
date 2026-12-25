@@ -58,6 +58,11 @@ export const cover = z.object({
   mark: mark.exactOptional(),
   /** The small picture. None until the page has drawn it. For something on another website it is one from there, if any. */
   preview: url.nullable(),
+  /**
+   * Where the page leaves the small picture that it draws, which is another place once a file it needs has changed. None while
+   * there is one already, and while nobody has measured the file.
+   */
+  previewAt: url.exactOptional(),
   /** How wide the one is that a website gives when what it shows is gone. */
   blank: z.number().exactOptional(),
   bytes: z.number().exactOptional(),
@@ -67,7 +72,10 @@ export const cover = z.object({
   seconds: z.number().exactOptional(),
   /** Whether it comes alive when you point at it. */
   moves: z.boolean().exactOptional(),
-  /** Where the page gets the other files it needs to be shown, by the paths written in it. */
+  /**
+   * Where the page gets the other files it needs to be shown, by the paths written in it. None while nobody has measured it, so
+   * until then it can't be shown as it is.
+   */
   needs: z.record(z.string(), url).exactOptional(),
   /** Whatever else its type needs to show it, such as a waveform. */
   more: z.json().exactOptional(),

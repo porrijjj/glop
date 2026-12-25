@@ -27,6 +27,7 @@ export function linked(types: readonly FileType[], link: string, name: string | 
     type: type?.id ?? null,
     ...(type && !elsewhere && { url: link.replace(/#.*$/u, '') }),
     ...(doesMove(types, link) && { moves: true }),
+    needs: {},
     preview: null,
     link: to,
     site: new URL(to).hostname.replace(/^www\./u, ''),

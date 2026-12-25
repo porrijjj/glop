@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import type { Cover } from '#calls/shapes/files.ts';
 import { load } from './load.ts';
-import { useProject } from './project.ts';
 import { reach } from './reach.ts';
 
 /** What a type of file draws, or nothing when the file is small enough to be its own picture. */
@@ -111,9 +110,7 @@ const previews = new Previews();
  * a new save. Nothing yet when it is still coming.
  */
 export function usePreview(file: Cover, draw: Draw | undefined, near: boolean): Preview | undefined {
-  const { preview, url, mark } = file;
-  const { id } = useProject();
-  const place = mark === undefined ? undefined : `/previews/${encodeURIComponent(id)}/${mark}.webp`;
+  const { preview, url, previewAt: place } = file;
   const drawn = useSyncExternalStore(
     previews.subscribe,
     useCallback(() => previews.at(place), [place]),

@@ -65,6 +65,8 @@ export const anyPath = path.or(
 );
 /** Where the page gets something, mostly from the same server. */
 export const url = z.string().brand<'Address'>();
+/** What a small picture is called: the fingerprint of its file, and with other files that needs, one of those after it. */
+export const drawn = z.string().regex(/^[0-9a-f]{64}(?:-[0-9a-f]{64})?$/u);
 /** The fingerprint of what is in a file. */
 export const mark = z
   .string()
