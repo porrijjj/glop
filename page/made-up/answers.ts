@@ -34,10 +34,7 @@ function answersOf(first: World) {
   const { find, choices } = finder(() => world);
   const comments = commentsBy('theo');
   /** Everybody who watches hears of it. */
-  const said = (comment: Comment) => {
-    change((same) => same);
-    return { comment, version: version() };
-  };
+  const said = (comment: Comment) => ({ comment, version: change((same) => same) });
   const answers: Answers = {
     projects: () => ({ projects: [{ id: 'saltport', name: 'Saltport', folder: 'games/saltport', state: 'ready' }] }),
     project: () => ({ ...world.setup, version: version() }),
@@ -60,6 +57,10 @@ function answersOf(first: World) {
     reply: (question) => said(comments.answer(question)),
     resolve: (question) => said(comments.answer(question, true)),
     reopen: (question) => said(comments.answer(question, false)),
+    you: ({ name: wanted }) => {
+      world = { ...world, setup: { ...world.setup, you: wanted } };
+      return { you: wanted, version: version() };
+    },
     async *watch(_, signal) {
       yield now();
       yield* Readable.from(on(changes, 'change', { signal })).map(now);
@@ -69,6 +70,7 @@ function answersOf(first: World) {
     world = to(world);
     at += 1;
     changes.dispatchEvent(new Event('change'));
+    return version();
   };
   return { answers, change };
 }

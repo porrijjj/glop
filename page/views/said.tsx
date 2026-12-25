@@ -49,3 +49,9 @@ export function Said({ shown, record, comment, facts }: Props) {
     />
   );
 }
+
+/** What stands before when one beside its file was written: its spot, in words, and that it is about an earlier one. */
+export const factsOf = ({ earlier }: Known, where?: string): Fact[] => [
+  ...(where === undefined ? [] : [{ id: 'spot', value: where, goesOn: true }]),
+  ...(earlier === true ? [{ id: 'earlier', value: 'Earlier file' }] : []),
+];

@@ -14,14 +14,22 @@ interface Props {
   talk: Talk;
   aim: Aim;
   clips: readonly string[];
+  /** Somebody has just said who they are to write here. */
+  starts: boolean;
 }
 
-export function NewComment({ type, talk: { text, write, spot, hold, add, sending, failed }, aim, clips }: Props) {
+export function NewComment({
+  starts,
+  type,
+  talk: { text, write, spot, hold, add, sending, failed },
+  aim,
+  clips,
+}: Props) {
   const box = useRef<HTMLTextAreaElement>(null);
   const isHeld = aim.chosen === DRAFT;
   useEffect(() => {
-    if (isHeld) goTo(box);
-  }, [isHeld]);
+    if (isHeld || starts) goTo(box);
+  }, [isHeld, starts]);
   const send = async () => {
     const words = text.trim();
     if (words === '' || add === undefined || !(await add(words, spot))) return;

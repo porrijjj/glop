@@ -8,6 +8,7 @@ import { useProject } from '#page/data/project.ts';
 import type { Talk } from '#page/viewer/talk.ts';
 import type { Shown } from '#page/views/facts.tsx';
 import { aboutFile, Said } from '#page/views/said.tsx';
+import { WhoAreYou } from '#page/views/who-are-you.tsx';
 
 interface Known {
   shown: Shown;
@@ -24,13 +25,17 @@ export function useTalk(place: string, { shown, file, of, comments }: Known): Ta
   const [chosen, choose] = useMemory(memory.chosen, place);
   const { failed, sending, add } = useNewComment(of.record);
   const { path, mark } = file;
-  const canAdd = mark !== undefined && setup.you !== null;
+  const isKnown = setup.you !== null;
   return {
     comments,
     draw: (comment, where) => (
       <Said shown={shown} record={of.record} comment={comment} facts={aboutFile(comment, where)} />
     ),
-    ...(canAdd && { add: (words, at) => add(words, { path, mark, step: of.step, ...(at && { spot: at }) }) }),
+    ...(!isKnown && { asks: <WhoAreYou /> }),
+    ...(isKnown &&
+      mark !== undefined && {
+        add: (words, at) => add(words, { path, mark, step: of.step, ...(at && { spot: at }) }),
+      }),
     failed,
     sending,
     text,
