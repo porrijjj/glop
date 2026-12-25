@@ -10,6 +10,7 @@ export function useKept(place: string, own = place): Kept {
   const [against, compareWith] = useMemory(memory.against, own);
   const [comparison, keepComparison] = useMemory(memory.comparison, own);
   const [repeats, keepRepeats] = useMemory(memory.repeat);
+  const [choices, keepChoices] = useMemory(memory.display);
   const sights = {
     alone: useSight(own),
     both: useSight(`${own}/both`),
@@ -27,6 +28,8 @@ export function useKept(place: string, own = place): Kept {
     keepComparison,
     repeats,
     keepRepeats,
+    choices,
+    keepChoices,
     sights,
   };
 }

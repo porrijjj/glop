@@ -58,22 +58,32 @@ const coming = (file: Files[0]) => ({
   ),
 });
 
+const nothing = () => {};
+
 /** Any other two only stand side by side, each as if it was alone and without the buttons. */
-function Apart({ first, second, learn, ...props }: TwoProps) {
+function Apart({ first, second, hears, ...props }: TwoProps) {
   const { kept, buttons } = props;
   const none = { ...buttons, at: null };
+  const [one, other] = hears.measured;
+  const alone = { ...hears, clips: nothing, options: nothing };
   return (
     <Twin
       kept={kept}
       sides={[
         {
           name: first.name,
-          shows: <OneFile {...props} file={first} sight={kept.sights.first} learn={learn} buttons={none} />,
+          shows: <OneFile {...props} file={first} sight={kept.sights.first} hears={alone} buttons={none} />,
         },
         {
           name: second.name,
           shows: (
-            <OneFile {...props} file={second} sight={kept.sights.second} learn={[learn[1], learn[0]]} buttons={none} />
+            <OneFile
+              {...props}
+              file={second}
+              sight={kept.sights.second}
+              hears={{ ...alone, measured: [other, one] }}
+              buttons={none}
+            />
           ),
         },
       ]}

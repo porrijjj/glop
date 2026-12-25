@@ -3,8 +3,9 @@ import { useEffect, useEffectEvent, useMemo, type ComponentProps } from 'react';
 import type { FileType, Full, Given, Load } from '#page/pieces/file-type.ts';
 import type { Aim } from './aim.ts';
 import { Buttons } from './buttons.tsx';
-import { Frames, type Learn } from './frames.tsx';
+import { Frames } from './frames.tsx';
 import type { Kept, Sight } from './kept.ts';
+import type { Hears } from './learned.ts';
 import { PlayerRow } from './player-row.tsx';
 import { wayOf, type Files } from './sides.ts';
 import { pinsOf, type Talk } from './talk.ts';
@@ -17,34 +18,31 @@ interface Props {
   /** What the page remembers of what somebody saw here. */
   sight: Sight;
   load: Load;
-  /** Hears what the type found out about each file. */
-  learn: Learn;
-  /** Hears which movements a model has. */
-  learnClips: (names: readonly string[] | undefined) => void;
+  hears: Hears;
   talk: Talk | undefined;
   aim: Aim;
-  buttons: Omit<ComponentProps<typeof Buttons>, 'file' | 'kept' | 'talk' | 'own' | 'canFill' | 'asOne'>;
+  buttons: Omit<ComponentProps<typeof Buttons>, 'file' | 'kept' | 'talk' | 'own' | 'options' | 'canFill' | 'asOne'>;
 }
 
-const NONE: Readonly<Record<string, boolean>> = {};
+const NONE: Readonly<Record<string, never>> = {};
 const nothing = (): undefined => {};
 
-export function Drawn({ look, type, files, kept, sight, load, learn, learnClips, talk, aim, buttons }: Props) {
-  const { repeats = NONE, keepRepeats } = kept;
+export function Drawn({ look, type, files, kept, sight, load, hears, talk, aim, buttons }: Props) {
+  const { repeats = NONE, keepRepeats, choices = NONE, keepChoices } = kept;
   const isRepeating = repeats[type] ?? look.repeats ?? false;
   const { comments, spot } = talk ?? {};
   const pins = useMemo(() => pinsOf(comments, spot, aim.chosen), [comments, spot, aim.chosen]);
   const given: Given = {
     files,
-    frame: (panes) => <Frames panes={panes} files={files} learn={learn} kept={kept} />,
+    frame: (panes) => <Frames panes={panes} files={files} learn={hears.measured} kept={kept} />,
     stands: files.length === 1 ? 'alone' : wayOf(kept.comparison?.way) === 'beside' ? 'beside' : 'over',
     pins,
     chosen: aim.chosen,
     choose: aim.choose,
     point: aim.pointing ? aim.point : undefined,
     before: sight.before,
-    choices: undefined,
-    keepChoices: nothing,
+    choices: choices[type],
+    keepChoices: (own) => keepChoices({ ...choices, [type]: own }),
     repeats: isRepeating,
     wheel: true,
     load,
@@ -54,10 +52,9 @@ export function Drawn({ look, type, files, kept, sight, load, learn, learnClips,
     near: true,
   };
   // oxlint-disable-next-line react/hooks -- another type is opened anew, so it is always the same one here
-  const { view, buttons: own, player, seen } = look.useFull(given);
+  const { view, buttons: own, options, player, seen } = look.useFull(given);
   useWhenLeft(sight, seen);
-  const names = player?.clips?.names;
-  useEffect(() => learnClips(names), [learnClips, names]);
+  useHears(hears, player?.clips?.names, options !== undefined);
   const asOne = files.length === 2;
   const canFill = look.fullScreen === true;
   return (
@@ -73,7 +70,7 @@ export function Drawn({ look, type, files, kept, sight, load, learn, learnClips,
           turnRepeat={() => keepRepeats({ ...repeats, [type]: !isRepeating })}
         />
       )}
-      <Buttons file={files[0]} kept={kept} talk={talk} {...buttons} own={own} canFill={canFill} asOne={asOne} />
+      <Buttons file={files[0]} {...{ kept, talk, own, options, canFill, asOne }} {...buttons} />
     </div>
   );
 }
@@ -81,4 +78,12 @@ export function Drawn({ look, type, files, kept, sight, load, learn, learnClips,
 function useWhenLeft({ whenLeft }: Sight, seen: Full['seen']) {
   const ask = useEffectEvent(() => seen?.());
   useEffect(() => whenLeft(() => ask()), [whenLeft]);
+}
+
+function useHears({ clips, options }: Hears, names: readonly string[] | undefined, hasOptions: boolean) {
+  useEffect(() => clips(names), [clips, names]);
+  useEffect(() => {
+    options(hasOptions);
+    return () => options(false);
+  }, [options, hasOptions]);
 }

@@ -9,6 +9,9 @@ export interface Kept {
   /** Whether files of a type start over at their end, by its ID, for those where somebody chose. */
   readonly repeats: Readonly<Record<string, boolean>> | undefined;
   readonly keepRepeats: (repeats: Readonly<Record<string, boolean>>) => void;
+  /** What somebody chose for all files of a type, by its ID. Only that type knows the form. */
+  readonly choices: Readonly<Record<string, unknown>> | undefined;
+  readonly keepChoices: (choices: Readonly<Record<string, unknown>>) => void;
   /** The record whose file it is compared with. */
   readonly against: string | undefined;
   readonly compareWith: (record?: string) => void;

@@ -60,7 +60,7 @@ export function Options({ choices, choose, objects, hidden, hide }: Props) {
             type="button"
             aria-pressed={name === surface}
             onClick={() => choose({ ...choices, surface: name })}
-            className={`${ROW} ${name === surface ? 'bg-blue-wash font-2 text-blue' : 'hover:bg-sunk'}`}
+            className={`${ROW} ${EDGE} ${name === surface ? 'bg-blue-wash font-2 text-blue' : 'hover:bg-sunk'}`}
           >
             {name}
           </button>
@@ -94,7 +94,7 @@ const Scene = ({ light, grid, choose }: SceneProps) => (
         value={light}
         aria-label="Scene brightness"
         onChange={(event) => choose({ light: event.target.valueAsNumber })}
-        className="flex-1 accent-firm"
+        className="mx-thick flex-1 accent-firm"
       />
     </label>
     <label className={`${ROW} hover:bg-sunk`}>
@@ -102,7 +102,7 @@ const Scene = ({ light, grid, choose }: SceneProps) => (
         type="checkbox"
         checked={grid}
         onChange={(event) => choose({ grid: event.target.checked })}
-        className="icon-2 accent-blue-fill"
+        className="h-sign w-sign accent-blue-fill"
       />
       Grid
     </label>
@@ -110,6 +110,8 @@ const Scene = ({ light, grid, choose }: SceneProps) => (
 );
 
 const ROW = 'flex min-h-control-2 w-full cursor-pointer items-center gap-2 rounded-2 px-2 text-left text-2';
+/** A button has an edge like every other, also when you don't see it. */
+const EDGE = 'border border-transparent';
 
 interface PartProps {
   name: string;
@@ -121,20 +123,20 @@ interface PartProps {
 }
 
 const Part = ({ name, says, open, onOpen, children }: PartProps) => (
-  <section aria-label={name} className="border-b border-line">
-    <h4>
+  <section aria-label={name} className={`border-b border-line pl-3 ${open ? 'option-open' : 'flex-none'}`}>
+    <h4 className="flex-none">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => onOpen(!open)}
-        className="flex min-h-control-3 w-full cursor-pointer items-center gap-2 text-2 font-2"
+        className="flex min-h-control-3 w-full cursor-pointer items-center gap-2 border border-transparent pr-4 text-2 font-2"
       >
-        <Icon name="right" size={1} className={`turns text-soft ${open ? 'turned' : ''}`} />
+        <Icon name="right" className={`turns text-soft ${open ? 'turned' : ''}`} />
         {name}
         {!open && says !== undefined && <span className="ml-auto truncate font-1 text-soft">{says}</span>}
       </button>
     </h4>
-    {open && <div className="grid content-start pr-2 pb-3">{children}</div>}
+    {open && <div className="grid content-start overflow-auto overscroll-contain pr-2 pb-3">{children}</div>}
   </section>
 );
 
@@ -154,7 +156,7 @@ function Objects({ objects, hidden, hide }: Pick<Props, 'objects' | 'hidden' | '
         title="Show all objects"
         disabled={off.length === 0}
         onClick={() => hide(NOTHING_HIDDEN)}
-        className="cursor-pointer justify-self-start px-2 py-1 text-2 text-blue hover:underline disabled:pointer-events-none disabled:text-soft"
+        className="cursor-pointer justify-self-start px-2 py-1 text-2 font-2 text-blue hover:underline disabled:pointer-events-none disabled:opacity-off"
       >
         Show all
       </button>
@@ -170,7 +172,7 @@ function Objects({ objects, hidden, hide }: Pick<Props, 'objects' | 'hidden' | '
               title={way}
               aria-label={`${way} ${name}`}
               onClick={() => hide({ off: isOff ? others : [...off, name] })}
-              className={`${ROW} flex-1`}
+              className={`${ROW} ${EDGE} flex-1`}
             >
               <Icon name={isOff ? 'hidden' : 'shown'} className="text-soft" />
               <span className="truncate">{name}</span>
@@ -181,7 +183,7 @@ function Objects({ objects, hidden, hide }: Pick<Props, 'objects' | 'hidden' | '
               aria-label={`Solo ${name}`}
               aria-pressed={isSolo}
               onClick={() => hide(isSolo ? NOTHING_HIDDEN : { off: [], solo: name })}
-              className={`mr-1 min-h-control-1 flex-none cursor-pointer rounded-2 px-2 text-2 font-2 text-blue hover:underline ${isSolo ? 'bg-blue-wash' : 'shown-by-row'}`}
+              className={`mr-1 min-h-control-1 flex-none cursor-pointer rounded-2 px-2 text-1 font-2 text-blue hover:underline ${isSolo ? 'bg-blue-wash' : 'shown-by-row'}`}
             >
               Solo
             </button>

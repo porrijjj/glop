@@ -5,7 +5,7 @@ import { useAim } from './aim.ts';
 import { besideOf, type Beside } from './beside.tsx';
 import { FirstTools } from './compare.tsx';
 import { FileTitle } from './file-title.tsx';
-import { useClips, useMeasured } from './learned.ts';
+import { useLearned } from './learned.ts';
 import { ShownFile } from './shown-file.tsx';
 import { SideBar } from './side-bar.tsx';
 import { filesOf, type Alike } from './sides.ts';
@@ -32,8 +32,8 @@ function Opened({ file, alike, kept, load, talk: said, above, tools, corner = fa
   const talk = files.length === 1 ? said : undefined; // two that are compared have no comments
   const [box, setBox] = useState<HTMLElement | null>(null);
   const [own, setOwn] = useState<HTMLElement | null>(null);
-  const [measured, learn] = useMeasured();
-  const [clips, learnClips] = useClips();
+  const [optionsAt, setOptionsAt] = useState<HTMLElement | null>(null);
+  const { hears, ...learned } = useLearned();
   const hasScreen = useHasScreen(box);
   const aim = useAim(talk, kept);
   const at = hasScreen ? own : above;
@@ -53,18 +53,11 @@ function Opened({ file, alike, kept, load, talk: said, above, tools, corner = fa
         </header>
       )}
       <FirstTools tools={tools} alike={alike} kept={kept} at={at} />
-      <SideBar open={besideOf({ files, measured, draw, linkTo, side: kept.side, clips, talk, aim })} kept={kept}>
-        <ShownFile
-          files={files}
-          corner={corner}
-          kept={kept}
-          load={load}
-          learn={learn}
-          learnClips={learnClips}
-          talk={talk}
-          aim={aim}
-          buttons={{ box, hasScreen, at }}
-        />
+      <SideBar
+        open={besideOf({ files, ...learned, setOptionsAt, draw, linkTo, side: kept.side, talk, aim })}
+        kept={kept}
+      >
+        <ShownFile {...{ files, corner, kept, load, hears, talk, aim }} buttons={{ box, hasScreen, at, optionsAt }} />
       </SideBar>
     </section>
   );

@@ -23,11 +23,17 @@ export interface Beside extends Pick<FileInfoProps, 'draw' | 'linkTo'> {
   aim: Aim;
   /** The names of the movements of a model. */
   clips: readonly string[];
+  /** Whether its type has Display options, which it puts into this place itself. */
+  hasOptions: boolean;
+  setOptionsAt: (place: HTMLElement | null) => void;
 }
 
-export function besideOf({ side, files, measured, talk, aim, clips, ...info }: Beside): Open | undefined {
+export function besideOf(all: Beside): Open | undefined {
+  const { side, files, measured, talk, aim, clips, hasOptions, setOptionsAt, ...info } = all;
   if (side === 'comments' && talk)
     return { name: 'Comments', shows: <Comments type={files[0].type} talk={talk} aim={aim} clips={clips} /> };
+  if (side === 'options' && hasOptions)
+    return { name: 'Display options', shows: <div ref={setOptionsAt} className="flex h-full flex-col" /> };
   const at = ['info', 'info:2'].indexOf(side ?? '');
   const file = files[at];
   if (!file) return undefined;
