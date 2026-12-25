@@ -31,7 +31,11 @@ export const Results = ({ shown, results, fold, place }: Props) => (
           key={[validation, where, file].join('\n')}
           outcome={outcomes[outcome]}
           about={[name, where, file].filter(Boolean).join(', ')}
-          says={<Markdown text={finding} wide />}
+          says={
+            <div className="mt-1 text-3">
+              <Markdown text={finding} />
+            </div>
+          }
         >
           {proofOf(shown, result, `${place}/${i}`)}
         </Result>

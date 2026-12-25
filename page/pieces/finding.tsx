@@ -89,7 +89,7 @@ export const Result = ({ outcome, about, says, children }: ResultProps) => (
         {about !== undefined && <span className="text-soft">{about}</span>}
       </p>
     )}
-    {says !== undefined && <div className="mt-1 text-3">{says}</div>}
+    {says}
     {children !== undefined && <div className="mt-2 grid gap-3">{children}</div>}
   </div>
 );
