@@ -99,9 +99,21 @@ export class Gathered {
     return known;
   }
 
-  #choicesOf({ id, choices, from }: Property): readonly Option[] {
+  /** One that nobody declared stands last with its ID, such as an asset type while its extension is missing. */
+  #declared(property: Property, choices: readonly Choice[]): readonly Option[] {
+    const { id } = property;
+    const known = new Set<Fact>(['', ...choices.map((choice) => choice.id)]);
+    const others = [...this.used(property).keys()].filter((value) => !known.has(value)).map(String);
+    return [
+      ...choices.filter((choice) => !choice.onlyUsed || this.#all().some(this.has(id, [choice.id]))),
+      ...others.map((other) => ({ id: other, name: other })),
+    ];
+  }
+
+  #choicesOf(property: Property): readonly Option[] {
+    const { id, choices, from } = property;
     const { db } = this.columns;
-    if (choices) return choices.filter((choice) => !choice.onlyUsed || this.#all().some(this.has(id, [choice.id])));
+    if (choices) return this.#declared(property, choices);
     // Whatever the items of the collection say, which can be a record too. A tab may gather none that says it
     const column = this.column(id);
     const used = column.used();

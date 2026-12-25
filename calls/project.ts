@@ -95,7 +95,8 @@ export const project = call({
     fileTypes: z.array(z.object({ id: fileTypeId, name: z.string(), icon: iconName })),
     /** What somebody should correct, one sentence each. */
     notices: z.array(z.string()),
-    extensions: z.array(z.object({ id: z.string(), name: z.string() })),
+    /** All that it needs, each with what somebody has to correct about it, which is among the notices too. */
+    extensions: z.array(z.object({ id: z.string(), name: z.string(), problems: z.array(z.string()) })),
   }),
 });
 

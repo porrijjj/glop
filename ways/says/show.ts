@@ -3,6 +3,7 @@ import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
 import { commentLines } from './comment.ts';
 import { listLines } from './find.ts';
+import { wrongExtensions } from './project.ts';
 import { rowLine } from './row.ts';
 import { commandFor } from './cut.ts';
 import { assetBlocks } from './steps.ts';
@@ -78,6 +79,7 @@ export async function showText(
     (file) => `  ${file.full ?? file.path}${file.state === undefined ? '' : ` (${file.state})`}`,
   );
   const blocks = [
+    wrongExtensions(around.project),
     [rowLine(own, words), ...facts(shown, words), ...(path === undefined ? [] : [`Saved in: ${path}`])],
     problems.map((problem) => `Problem: ${problem}`),
     about?.split('\n') ?? [],

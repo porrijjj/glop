@@ -19,28 +19,37 @@ function bakeryWith(other: object, besides: object = {}) {
   return made;
 }
 
-test('the assets of an area with a mistake are shown, but nobody changes them before it is corrected', async () => {
-  const { asking } = bakeryWith({ icon: 'spoon' });
-  const why = 'Nobody can change an asset of Cakes until this is corrected: area.icon: ';
-  const { pages, notices } = await asking.project();
-  expect(notices.join('\n')).toContain(why);
-  expect(pages.map(({ id }) => id)).toContain('cakes');
-  expect((await asking.show({ name: CAKE })).asset?.steps.length).toBeGreaterThan(0);
-  await expect(asking.live({ name: CAKE, part: 'base', files: ['base.txt'] })).rejects.toThrow(why);
-  await expect(asking.add(TART)).rejects.toThrow(why);
-});
+test.each([
+  [{ icon: 'spoon' }, 'area.icon: '],
+  [{ tools: [{ ...EXTENSION.area?.tools[0], run: ['oven'] }] }, 'programs: there is no oven'],
+])(
+  'the assets of an area with a mistake are shown, but nobody changes them before it is corrected: %j',
+  async (other, wrong) => {
+    const { asking } = bakeryWith(other);
+    const why = `Nobody can change an asset of Cakes until this is corrected: ${wrong}`;
+    const { pages, notices } = await asking.project();
+    expect(notices.join('\n')).toContain(why);
+    expect(pages.map(({ id }) => id)).toContain('cakes');
+    expect((await asking.show({ name: CAKE })).asset?.steps.length).toBeGreaterThan(0);
+    await expect(asking.live({ name: CAKE, part: 'base', files: ['base.txt'] })).rejects.toThrow(why);
+    await expect(asking.add(TART)).rejects.toThrow(why);
+  },
+);
 
 test.each([
   [{ area: { stages: 'bake' } }, 'Nobody can read the extension cakes. Correct /made-up/cakes/extension.json: area.'],
   [{ needs: [{ id: 'glop', version: '900.0.0' }], area: 'new' }, 'Cakes needs glop 900.0.0 or newer, and this is '],
   [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: an extension can only need glop'],
-  [
-    { area: { ...EXTENSION.area, tools: [{ ...EXTENSION.area?.tools[0], run: ['oven'] }] } },
-    'programs: there is no oven',
-  ],
-])('without an extension that works, nobody changes its assets: %j', async (besides, why) => {
+])('without an extension that works, its assets stay, and nobody changes them: %j', async (besides, why) => {
   const { asking } = bakeryWith({}, besides);
-  expect((await asking.project()).notices.join('\n')).toContain(why);
+  const { notices, extensions } = await asking.project();
+  expect(notices.join('\n')).toContain(why);
+  expect(extensions).toMatchObject([{ id: 'cakes', problems: [expect.stringContaining(why)] }]);
+  expect((await asking.find({ tab: 'cakes/assets' })).count).toBeGreaterThan(0);
+  const { row, files } = await asking.show({ name: CAKE });
+  expect(row).toMatchObject({ status: 'invalid', properties: { area: ['cakes'], 'asset-type': ['cake'] } });
+  expect(files?.length).toBeGreaterThan(0);
+  await expect(asking.comment({ name: CAKE, text: 'Hi.', by: 'ann' })).rejects.toThrow(why);
   await expect(asking.add(TART)).rejects.toThrow(why);
 });
 

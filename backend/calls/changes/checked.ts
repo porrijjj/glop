@@ -38,9 +38,5 @@ export function usable(here: AreaHere): AreaHere {
   return here;
 }
 
-/** The area of an asset. Without its extension, nobody knows the rules of its assets. */
-export function areaOf({ setup }: Now, area: string): AreaHere {
-  const here = setup.areas.get(area);
-  if (!here) throw new Refused(setup.without.get(area) ?? `This project has no extension with the area ${area}`);
-  return usable(here);
-}
+/** The area of an asset, for whoever changes it. */
+export const areaOf = ({ setup }: Now, area: string): AreaHere => usable(setup.areaOf(area));

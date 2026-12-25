@@ -7,6 +7,12 @@ type Choices = Given<(typeof calls.choices)['gives']>;
 
 const namesOf = (all: readonly { readonly name: string }[]) => all.map(({ name }) => name).join(', ');
 
+/** For whoever looks at records while something is wrong with an extension, since theirs then say less than they could. */
+export const wrongExtensions = ({ extensions }: Project): string[] =>
+  extensions
+    .filter(({ problems }) => problems.length > 0)
+    .map(({ name }) => `Notice: Something about the extension ${name} has to be corrected, and glop project says what`);
+
 /** How it is set up, with the names to use in other commands. */
 export function projectText(project: Project): string[] {
   const { name, you, users, pages, properties, extensions, notices } = project;

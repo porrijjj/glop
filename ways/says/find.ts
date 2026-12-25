@@ -2,6 +2,7 @@ import type { calls } from '#calls/list.ts';
 import type { Taken } from '#calls/call.ts';
 import type { Around, Found } from './around.ts';
 import { eventLines } from './event.ts';
+import { wrongExtensions } from './project.ts';
 import { rowLine, standing } from './row.ts';
 import { dayOf, inside, Words } from './words.ts';
 
@@ -48,5 +49,5 @@ export function listLines({ groups, lines, names }: Found, { project }: Around, 
 
 export function findText(found: Found, around: Around, { tab }: Taken<typeof calls.find>): string[] {
   const lines = listLines(found, around, tab?.slice(0, tab.lastIndexOf('/')));
-  return lines.length > 0 ? lines : ['Nothing found.'];
+  return [...wrongExtensions(around.project), ...(lines.length > 0 ? lines : ['Nothing found.'])];
 }
