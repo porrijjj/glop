@@ -4,7 +4,7 @@ import { Readable } from 'node:stream';
 import type { Comment } from '#calls/shapes/activity.ts';
 import { recordId } from '#calls/shapes/ids.ts';
 import { commentsBy } from './comments.ts';
-import { finder } from './find.ts';
+import { finder, namesOf } from './find.ts';
 import { pictureAt } from './picture.ts';
 import { fresh, saltport, worldOf } from './saltport.ts';
 import type { Answers } from './server.ts';
@@ -53,7 +53,7 @@ function answersOf(first: World) {
       of: { record: recordId.parse('lantern'), step: comments.step },
       comments: comments.all(),
       alike: [],
-      names: {},
+      names: namesOf(world, [], { by: world.setup.users.map(({ id }) => id) }),
       version: version(),
     }),
     comment: (question) => said(comments.add(question)),

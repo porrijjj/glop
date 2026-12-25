@@ -4,9 +4,8 @@ import { Absent } from '#page/pieces/absent.tsx';
 import { Buttons } from './buttons.tsx';
 import { Place, Waiting } from './file-place.tsx';
 import { Guarded } from '#page/pieces/guarded.ts';
+import { sayAbsent } from '#page/pieces/words.ts';
 import { OpenFile } from './open-file.tsx';
-
-const NOT_THERE = { missing: 'Missing file', changed: 'Changed since' };
 
 export function ShownFile(props: Omit<ComponentProps<typeof OpenFile>, 'type' | 'otherwise'>) {
   const { file, kept, talk, buttons } = props;
@@ -16,7 +15,7 @@ export function ShownFile(props: Omit<ComponentProps<typeof OpenFile>, 'type' | 
       <Buttons file={file} kept={kept} talk={talk} {...buttons} />
     </>
   );
-  const none = only(<Absent says={file.state ? NOT_THERE[file.state] : 'No preview'} name={file.name} />);
+  const none = only(<Absent says={sayAbsent(file.state)} name={file.name} />);
   if (file.state || file.type === null) return none;
   return (
     <Guarded instead={none}>

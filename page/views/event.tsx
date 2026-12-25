@@ -1,13 +1,13 @@
 /** One thing that happened, in a log about many records. */
 import type { ComponentProps } from 'react';
-import type { Event as Happened, Who } from '#calls/shapes/activity.ts';
+import type { Event as Happened } from '#calls/shapes/activity.ts';
 import type { About } from '#page/data/lines.ts';
 import { Markdown } from '#page/pieces/markdown.tsx';
 import { Event } from '#page/pieces/timeline.tsx';
-import { statusOf, type Shown } from './facts.tsx';
-import { ByWhom, What } from './event-words.tsx';
+import { pictureOf, statusOf, type Shown } from './facts.tsx';
+import { ByWhom, infoOf, What } from './event-words.tsx';
 import { Files } from './files.tsx';
-import { namedIn, signOf } from './named.ts';
+import { namedIn } from './named.ts';
 import { Results } from './results.tsx';
 
 interface Props {
@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function RecordEvent({ shown, event, beside, last, fold }: Props) {
-  const { byId, names, linkTo } = shown;
+  const { names, linkTo } = shown;
   const { at, who, record: id, text, files, results } = event;
   const record = names[id];
   const isWritten = (text ?? files ?? results) !== undefined;
@@ -35,7 +35,10 @@ export function RecordEvent({ shown, event, beside, last, fold }: Props) {
       about={{
         name: record?.name ?? id,
         ...(record && { record: { id, href: linkTo(id) } }),
-        picture: { widest: 'cover', ...(record && signOf(byId, record)) },
+        picture: {
+          widest: 'cover',
+          ...(record && pictureOf(shown, { ...record, ...(beside?.cover && { cover: beside.cover }) })),
+        },
       }}
       {...(isWritten && { says })}
       facts={[
@@ -72,10 +75,3 @@ function areaOf({ byId, names }: Shown, beside: Props['beside']) {
   const property = byId.properties.get('area');
   return property && beside?.area !== undefined ? namedIn(byId, names, property, String(beside.area)).name : undefined;
 }
-
-/** What else is known about who did it, in the order of the properties. */
-const infoOf = ({ byId }: Shown, { info }: Who) =>
-  byId.setup.properties.flatMap(({ id, name }) => {
-    const value = info[id];
-    return value === undefined ? [] : [{ id, name, value }];
-  });

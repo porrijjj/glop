@@ -129,9 +129,8 @@ async function draw(content: Blob): Promise<Blob | undefined> {
 
 export default {
   badge: ({ moves }) => moves === true && 'GIF',
-  Alive: ({ file: { url, name }, there }) => (
-    <img src={url} alt={name} onLoad={there} className="size-full object-contain" />
-  ),
+  Alive: ({ file: { url, name, moves }, there }) =>
+    moves === true && <img src={url} alt={name} onLoad={there} className="size-full object-contain" />,
   Inline: ({ file: { url, name, width, height }, href }) => (
     <a href={href} aria-label={`Open ${name}`} className="block w-fit cursor-zoom-in">
       <img src={url} alt="" width={width} height={height} className="h-auto max-w-full rounded-2" />

@@ -1,33 +1,34 @@
 /** A comment on a record with its replies, the same in Activity and beside its file, with the same words you have started. */
-import type { Comment as Shown } from '#calls/shapes/activity.ts';
+import type { Comment as Known } from '#calls/shapes/activity.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
 import { useAnswer } from '#page/data/comments.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
 import { Comment, type Answer } from '#page/pieces/comment.tsx';
 import type { Fact } from '#page/pieces/facts.tsx';
-import { useWords } from './said-words.tsx';
+import type { Shown } from '#page/views/facts.tsx';
+import { replyOf, wordsOf } from './said-words.tsx';
 
 interface Props {
+  shown: Shown;
   record: RecordId;
-  comment: Shown;
+  comment: Known;
   /** What it is about, before when it was written. */
   facts: readonly Fact[];
 }
 
-export function Said({ record, comment, facts }: Props) {
+export function Said({ shown, record, comment, facts }: Props) {
   const { id, resolved, replies } = comment;
   const { setup } = useProject();
   const [text, write] = useMemory(memory.text, `reply/${id}`);
   const { failed, sending, answer } = useAnswer(record, id);
-  const { wordsOf, replyOf } = useWords();
   const send = async (how: Answer, words: string) => {
     if (await answer(how, words)) write();
   };
   return (
     <Comment
-      {...wordsOf(comment, facts)}
-      replies={replies.map((reply) => replyOf(reply))}
+      {...wordsOf(shown, comment, facts)}
+      replies={replies.map((reply) => replyOf(shown, reply))}
       {...(setup.you !== null && {
         answer: {
           resolved,

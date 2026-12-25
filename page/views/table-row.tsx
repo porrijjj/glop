@@ -3,10 +3,10 @@ import type { Row } from '#calls/shapes/records.ts';
 import { recordOf, type Found, type Group, type Line } from '#page/data/lines.ts';
 import { TableHeading, TableRow } from '#page/pieces/table.tsx';
 import { cellOf, type Fact } from './columns.tsx';
-import type { Shown } from './facts.tsx';
+import { pictureOf, type Shown } from './facts.tsx';
 import type { OnFold } from './folds.ts';
 import { valueOfGroup } from './group.tsx';
-import { marksOf, signOf } from './named.ts';
+import { marksOf } from './named.ts';
 import { standingOf } from './standing.ts';
 
 interface Props {
@@ -40,7 +40,7 @@ function Record({ shown, found, facts, row, ...standing }: RecordProps) {
       {...standing}
       name={row.name}
       href={linkTo(row.id)}
-      picture={{ widest: found.picture, ...signOf(byId, row) }}
+      picture={{ widest: found.picture, ...pictureOf(shown, row) }}
       marks={marksOf(byId, names, row)}
       cells={facts.map((fact) =>
         fact.kind === 'words'
