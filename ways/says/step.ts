@@ -3,7 +3,7 @@ import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
 import { recordText } from './changed.ts';
-import { few, nameOf, shortOf, stepLines } from './steps.ts';
+import { commandFor, few, nameOf, shortOf, stepLines } from './steps.ts';
 import { Words } from './words.ts';
 
 type Shown = Given<(typeof calls.result)['gives']>;
@@ -33,7 +33,7 @@ export const assignText = (shown: Given<(typeof calls.assign)['gives']>, around:
 export const liveText = (shown: Shown, around: Around): string[] =>
   told(shown, around, (step) => {
     const names = step?.live.map(({ path }) => path) ?? [];
-    return `${names.length > 0 ? `live files ${few(names)}` : 'no live files'}${shown.isNew ? '' : ', as it was already'}`;
+    return `${names.length > 0 ? `live files ${few(names, step ? commandFor({ id: shown.row.id, isFresh: false }, step) : '')}` : 'no live files'}${shown.isNew ? '' : ', as it was already'}`;
   });
 
 export function handInText(shown: Given<(typeof calls.handIn)['gives']>, around: Around): string[] {

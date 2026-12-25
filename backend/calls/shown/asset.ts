@@ -10,15 +10,26 @@ import type { AssetHere } from './saved.ts';
 import { stagesOf, type Asset } from './stages.ts';
 import { stepOf } from './step.ts';
 
-export function assetOf(now: Now, own: AssetHere, record: StoredRecord, mentioned: Mentioned): Asset {
+/** Without what the maker and others say about the files. How far each step is stays. */
+function withoutOpinions(own: AssetHere): AssetHere {
+  const steps = Array.from(own.steps, ([key, found]) => {
+    const { report: _, note: __, ...step } = found.step;
+    return [key, { ...found, step, reopened: [] }] as const;
+  });
+  return { ...own, steps: new Map(steps), earlier: [] };
+}
+
+/** `isFresh` is for somebody who should look at the files before they read what others think. */
+export function assetOf(now: Now, all: AssetHere, record: StoredRecord, mentioned: Mentioned, isFresh = false): Asset {
+  const own = isFresh ? withoutOpinions(all) : all;
   const { here, asset, steps } = own;
   const { ids } = now.setup.collections;
   const stageId = (stage: string) => ids.choice(here.area.id, 'stage', stage);
-  const all = new AssetFiles(now, own, mentioned.add);
-  const reports = new Reports(own, { now, files: all.all, validations: here.area.validations, mentioned });
+  const files = new AssetFiles(now, own, mentioned.add);
+  const reports = new Reports(own, { now, files: files.all, validations: here.area.validations, mentioned });
   const before = approvedBefore(here.area, asset, steps);
   const shown = Array.from(steps, (one) =>
-    stepOf(own, one, stageId(one[1].step.stage), before.get(one[0]) ?? [], all.of(...one), reports),
+    stepOf(own, one, stageId(one[1].step.stage), before.get(one[0]) ?? [], files.of(...one), reports),
   );
   const { canceled } = asset;
   return {

@@ -46,12 +46,12 @@ export class Reports {
     };
   }
 
-  /** The last review of a step that isn't about the files it has now, with the results its reviewer saw. */
-  earlier(key: string): { review: Review; results: Result[] } | undefined {
-    const last = this.#own.earlier.findLast(({ step }) => step === key);
-    if (!last) return undefined;
-    const { report, handIn } = last;
-    const about = handIn ? [...handIn.files, ...(handIn.attachments ?? [])] : [];
-    return { review: this.review(report.review), results: this.results(report, report.results, about) };
+  /** The reviews of a step besides the one it has now, the newest first, each with the results its reviewer saw. */
+  earlier(key: string): { review: Review; results: Result[] }[] {
+    const own = this.#own.earlier.filter(({ step }) => step === key).toReversed();
+    return own.map(({ report, handIn }) => {
+      const about = handIn ? [...handIn.files, ...(handIn.attachments ?? [])] : [];
+      return { review: this.review(report.review), results: this.results(report, report.results, about) };
+    });
   }
 }
