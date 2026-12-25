@@ -1,6 +1,32 @@
 /** What does a call: the question or the change behind its definition. */
 import type { Now } from '#backend/cache/now.ts';
-import type { AnyCall, Given, Taken } from '#calls/call.ts';
+import type { Change } from '#backend/files/change.ts';
+import type { AnyCall, Given, Kind, Taken } from '#calls/call.ts';
+import type { calls } from '#calls/list.ts';
+import type { Here } from './here.ts';
 
 /** Answers from one version of a project. */
 export type Answers<Of extends AnyCall> = (now: Now, takes: Omit<Taken<Of>, 'project'>) => Given<Of['gives']>;
+
+/**
+ * Adds what changes in a project, which nobody else can change meanwhile. What it gives back makes the answer, once all of
+ * it is saved and taken in.
+ */
+export type Changes<Of extends AnyCall> = (
+  now: Now,
+  takes: Omit<Taken<Of>, 'project'>,
+  all: Change,
+) => (after: Now) => Given<Of['gives']>;
+
+type All = typeof calls;
+type Answer<Of extends AnyCall> = Of['kind'] extends 'watch'
+  ? AsyncIterable<Given<Of['gives']>>
+  : Promise<Given<Of['gives']>>;
+
+/** What does each call of a kind, under the same name. */
+export type Does<K extends Kind> = {
+  readonly [Name in keyof All as All[Name]['kind'] extends K ? Name : never]: (
+    here: Here,
+    takes: Taken<All[Name]>,
+  ) => Answer<All[Name]>;
+};

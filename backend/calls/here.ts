@@ -2,9 +2,11 @@
 import type { Now } from '#backend/cache/now.ts';
 import { Project } from '#backend/cache/project.ts';
 import { Refused } from '#backend/cache/refused.ts';
+import type { Change } from '#backend/files/change.ts';
 import { isGitAtWork } from '#backend/files/git.ts';
 import { isProject } from '#backend/files/look.ts';
 import { nameIn } from '#backend/files/read.ts';
+import { change } from '#backend/files/save.ts';
 import type { Area } from '#backend/rules/shapes.ts';
 
 interface Folder {
@@ -36,9 +38,12 @@ export class Here {
   readonly #folders: ReadonlyMap<string, string>;
   readonly #installed: readonly Area[];
   readonly #open = new Map<string, Open>();
+  /** The folder of whoever uses this computer. */
+  readonly home: string;
 
   /** `installed` are the areas there are on this computer. */
-  constructor(folders: readonly Folder[], installed: readonly Area[]) {
+  constructor(folders: readonly Folder[], installed: readonly Area[], home: string) {
+    this.home = home;
     this.#folders = new Map(folders.map(({ id, folder }) => [id, folder]));
     this.#installed = installed;
   }
@@ -89,9 +94,25 @@ export class Here {
   /** Answers from what was taken in last. The first question of a program looks at the files, so a command always does. */
   async ask<Of>(id: string, question: (now: Now) => Of): Promise<Of> {
     if (!this.#open.has(id)) await this.look(id);
+    return this.#project(id).ask(question);
+  }
+
+  /** Changes a project while nobody else can, and answers once that is taken in. `work` finds everything as it is then. */
+  async change<Of>(id: string, work: (now: Now, all: Change) => (after: Now) => Of): Promise<Of> {
+    await this.look(id);
+    const project = this.#project(id);
+    const answer = change(this.#folder(id), (all) => {
+      project.look();
+      return project.ask((now) => work(now, all));
+    });
+    await this.look(id);
+    return project.ask(answer);
+  }
+
+  #project(id: string): Project {
     const open = this.#open.get(id);
     if (!open) throw new Refused(`There is no project ${id}`);
-    return open.project.ask(question);
+    return open.project;
   }
 
   close(): void {

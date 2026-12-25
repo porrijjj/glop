@@ -5,7 +5,8 @@ import { open } from './open.ts';
 
 /** Asks about everything in the converted project, which has something of every kind. */
 export async function askedAbout(name: string) {
-  const here = new Here([{ id: name, folder: open(name) }], areasOf(name));
+  const folder = open(name);
+  const here = new Here([{ id: name, folder }], areasOf(name), folder);
   const asking = new Asking(here, name);
   const { wrong } = await asking.everything();
   here.close();

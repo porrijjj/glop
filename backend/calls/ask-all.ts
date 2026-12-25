@@ -17,9 +17,9 @@ export class Asking {
   }
 
   #asks<Takes extends AnyTakes, Gives extends AnyGives>(
-    call: Call<'ask', Takes, Gives>,
-    answers: (here: Here, asked: Taken<Call<'ask', Takes, Gives>>) => Promise<unknown>,
-  ): (asked?: object) => Promise<Read<Call<'ask', Takes, Gives>>> {
+    call: Call<'ask' | 'change', Takes, Gives>,
+    answers: (here: Here, asked: Taken<Call<'ask' | 'change', Takes, Gives>>) => Promise<unknown>,
+  ): (asked?: object) => Promise<Read<Call<'ask' | 'change', Takes, Gives>>> {
     return async (asked = {}) => {
       const answer = await answers(this.#here, call.takes.parse({ project: this.#project, ...asked }));
       const read = call.gives.parse(JSON.parse(JSON.stringify(answer)));
@@ -34,6 +34,11 @@ export class Asking {
   choices = this.#asks(calls.choices, does.choices);
   show = this.#asks(calls.show, does.show);
   file = this.#asks(calls.file, does.file);
+  you = this.#asks(calls.you, does.you);
+  comment = this.#asks(calls.comment, does.comment);
+  reply = this.#asks(calls.reply, does.reply);
+  resolve = this.#asks(calls.resolve, does.resolve);
+  reopen = this.#asks(calls.reopen, does.reopen);
 
   /** What there is to filter and to see in a tab. Gives the records in it. */
   async tab(tab: string, views: readonly string[]): Promise<string[]> {

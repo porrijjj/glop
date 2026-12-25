@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { call, inProject, record, version } from './call.ts';
-import { choiceId, fileTypeId, propertyId, recordId, typeId, url, workflowId } from './shapes/ids.ts';
+import { call, inProject, version } from './call.ts';
+import { choiceId, fileTypeId, propertyId, recordId, typeId, url, words, workflowId } from './shapes/ids.ts';
 import { face } from './shapes/records.ts';
 
 /** `plain` is gray. */
@@ -94,6 +94,6 @@ export const project = call({
 export const you = call({
   kind: 'change',
   help: 'Say which user you are in this project, for this computer',
-  takes: z.strictObject({ ...inProject, name: record }),
+  takes: z.strictObject({ ...inProject, name: words.describe('The user: their ID or name') }),
   gives: z.object({ version, you: recordId }),
 });

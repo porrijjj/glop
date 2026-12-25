@@ -36,19 +36,25 @@ export class StepFile {
     this.path = file.path.startsWith(inside) ? file.path.slice(inside.length) : file.path;
   }
 
-  static find(now: Now, record: StoredRecord, { path, step }: Wanted, mentioned: Mentioned): StepFile | undefined {
+  /** Those of one step, or of all. */
+  static *all(
+    now: Now,
+    record: StoredRecord,
+    step: string | undefined,
+    mentioned: Mentioned,
+  ): Generator<StepFile, undefined> {
     const own = savedAsset(now, record);
-    if (!own) return undefined;
+    if (!own) return;
     const files = new AssetFiles(now, own, mentioned);
     for (const [key, found] of own.steps) {
       if (step !== undefined && step !== key) continue;
       const all = files.of(key, found);
-      for (const list of LISTS) {
-        const file = all[list].find((one) => one.path === path);
-        if (file) return new StepFile(record, key, list, file);
-      }
+      for (const list of LISTS) for (const file of all[list]) yield new StepFile(record, key, list, file);
     }
-    return undefined;
+  }
+
+  static find(now: Now, record: StoredRecord, { path, step }: Wanted, mentioned: Mentioned): StepFile | undefined {
+    return StepFile.all(now, record, step, mentioned).find(({ file }) => file.path === path);
   }
 
   /** The one that another asset has in its place, if it is there. */

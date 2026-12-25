@@ -72,6 +72,12 @@ export function eventAt(db: Database, item: number): StoredEvent {
   return eventFrom(row);
 }
 
+/** What happened to a record, by the ID it is saved under. */
+export function eventNamed(db: Database, record: string, id: string): StoredEvent | undefined {
+  const [row] = db.all<RecordRow>(`select ${RECORD_COLUMNS} from items where id = ?`, `${record}/${id}`);
+  return row && eventFrom(row);
+}
+
 /** A file as it was last seen. */
 export interface SeenFile {
   readonly bytes: number;

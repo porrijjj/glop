@@ -9,7 +9,7 @@ import { does } from './list.ts';
 
 const made = new RandomProject(1);
 const { root } = made;
-const here = new Here([{ id: 'bakery', folder: root }], [AREA]);
+const here = new Here([{ id: 'bakery', folder: root }], [AREA], root);
 beforeAll(() => {
   put(root, '.env', 'KEY=1');
   put(root, '.git/config', 'url = 1');

@@ -11,14 +11,15 @@ import * as places from './places.ts';
 import { type Copy, NotSaved, type Write } from './write.ts';
 
 export class Change {
-  readonly #root: string;
+  /** The folder of the project. */
+  readonly root: string;
   readonly copies: Copy[] = [];
   readonly #writes = new Map<string, Write>();
   /** The last moment of each record that has one. */
   readonly #last = new Map<string, number>();
 
   constructor(root: string) {
-    this.#root = root;
+    this.root = root;
   }
 
   get writes(): readonly Write[] {
@@ -51,7 +52,7 @@ export class Change {
   /** Keeps Git from changing the files of a folder. */
   keep(folder: string, whose: string): void {
     const place = `${folder}/${ATTRIBUTES}`;
-    const file = join(this.#root, place);
+    const file = join(this.root, place);
     const before = existsSync(file) ? readFileSync(file) : undefined;
     const content = keepingLineEndings(whose, before?.toString());
     if (content !== before?.toString()) this.#writes.set(place, { place, content, before });
@@ -60,7 +61,7 @@ export class Change {
   /** Changes a text, beginning with what it says now. What is wrong with that can be corrected here, but not left. */
   edit<Of extends object>(format: Format<Of>, place: string, change: (now: Of) => Of): void {
     const pending = this.#writes.get(place);
-    const before = pending ? pending.before : readFileSync(join(this.#root, place));
+    const before = pending ? pending.before : readFileSync(join(this.root, place));
     const now = pending ? pending.content : String(before);
     const content = writtenApart(format, change(read(format, now, () => {})));
     if (content !== now) this.#writes.set(place, { place, content, before });
@@ -68,7 +69,7 @@ export class Change {
 
   /** The moment of the last event a record has. */
   #lastOf(record: string): number {
-    const folder = join(this.#root, places.eventsOf(record));
+    const folder = join(this.root, places.eventsOf(record));
     let last = 0;
     for (const file of existsSync(folder) ? readdirSync(folder) : []) {
       const at = places.eventNamed(file)?.at ?? new Date(0);
@@ -81,10 +82,9 @@ export class Change {
   }
 
   /** Adds an event to a record. It is never earlier than the last one, so a wrong clock can't put an answer before its question. */
-  happened(kind: places.Kind, record: string, event: TaskEvent | AssetEvent): string {
+  happened(kind: places.Kind, record: string, event: TaskEvent | AssetEvent, id = newId()): string {
     const at = Math.max(Date.now(), (this.#last.get(record) ?? this.#lastOf(record)) + 1);
     this.#last.set(record, at);
-    const id = newId();
     const format: Format<TaskEvent | AssetEvent> = kind === 'tasks' ? taskEvent : assetEvent;
     this.#new(places.eventAt(record, new Date(at), id), written(format, event));
     return id;
@@ -97,7 +97,7 @@ export class Change {
     for (let n = 1; ; n += 1) {
       const place = `${folder}/${n > 1 ? `${name}-${n}` : name}${ext}`;
       const pending = this.copies.find((one) => one.place.toLowerCase() === place.toLowerCase());
-      const there = pending?.source ?? join(this.#root, place);
+      const there = pending?.source ?? join(this.root, place);
       if (!existsSync(there)) {
         this.copies.push({ place, source });
         return place;
@@ -107,7 +107,7 @@ export class Change {
   }
 
   #new(place: string, content: string): void {
-    if (this.#writes.has(place) || existsSync(join(this.#root, place))) throw new NotSaved(`${place} is there already`);
+    if (this.#writes.has(place) || existsSync(join(this.root, place))) throw new NotSaved(`${place} is there already`);
     this.#writes.set(place, { place, content, before: undefined });
   }
 }
