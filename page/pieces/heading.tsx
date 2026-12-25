@@ -52,9 +52,7 @@ export function GroupHeading({ first, open, onFold, children, ...named }: NamePr
           </>
         ) : (
           <Fold {...fold}>
-            <span className="-ml-1">
-              <Name {...named}>{look}</Name>
-            </span>
+            <Name {...named}>{look}</Name>
           </Fold>
         )}
       </h3>

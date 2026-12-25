@@ -25,7 +25,7 @@ export function useOfStep(known: ReturnType<typeof useFile>['data']) {
   const name = asset.parts.find(({ id }) => id === step.part)?.name;
   const turn = (toWorking: boolean) => {
     const other = mainOf(toWorking ? step.live : step.files);
-    if (other && toWorking !== isWorking) turnTo(here, other.path);
+    if (other) turnTo(here, other.path);
   };
   return {
     ...(name !== undefined && {

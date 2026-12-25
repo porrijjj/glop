@@ -47,7 +47,7 @@ export function Fold({ name, open, onFold, children, row = false, className = ''
       onMouseDown={hold}
       onKeyDown={press}
       onClick={(event) => onFold(!open, whichOf(event))}
-      className={`cursor-pointer rounded-2 ${row ? ROW : `flex flex-none items-center hover:bg-point ${children === undefined ? '' : 'min-h-control-2 gap-2 pr-2'}`} ${className}`}
+      className={`cursor-pointer rounded-2 ${row ? ROW : `flex flex-none items-center hover:bg-point ${children === undefined ? '' : 'min-h-control-2 gap-1 pr-2'}`} ${className}`}
     >
       <span className={row ? 'finding-arrow' : 'flex w-arrow justify-center'}>
         <Icon name="right" size={1} className={`turns text-soft ${open ? 'turned' : ''}`} />
