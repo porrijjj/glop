@@ -61,7 +61,7 @@
   "live": "A working file or web link the maker has not handed in yet. It appears on the dashboard and stays out of review; it moves a To do step to In progress, and leaves any other workflow progress as it is.",
   "link": "Something on another website, listed beside files. Only a stage that allows links can hold one, whether live or handed in; a review covers its address and name, not what is behind it.",
   "requested by": "The user, or anyone else such as another project, that asked for a task, not who builds it.",
-  "assignee": "The person or agent currently working on an epic, task, or asset step, different from who requested it. For an epic or task, chosen from the project's team. For an asset step, whoever was assigned to it, or else handed in last.",
+  "assignee": "The person or agent currently working on an epic, task, or asset step, different from who requested it. For an epic or task, chosen from the project's team. For an asset step, whoever was assigned to it, set its live files, or handed in most recently.",
   "team": "The project's list of people and agents who work on it, along with what each one does. A task's assignee is chosen from the team.",
   "user": "A person or agent that works on the project.",
   "app": "The program an agent ran in when it did something, such as Claude Code or Codex.",
