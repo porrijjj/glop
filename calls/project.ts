@@ -98,7 +98,12 @@ export const project = call({
 });
 
 /** One that an area brings, with what it fits, such as a stage. */
-const fitting = { area: choiceId, properties: row.shape.properties };
+const fitting = {
+  area: choiceId,
+  properties: row.shape.properties,
+  /** What explains it: the full path of each file, or the address of a link. */
+  files: z.array(z.string()),
+};
 const forSteps = 'glop show ASSET lists those that fit its open steps';
 
 export const tools = call({

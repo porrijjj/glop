@@ -3,7 +3,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, writeFileSync } from 'no
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { MADE } from './places.ts';
-import { isDamaged } from './sqlite.ts';
+import { isBusy, isDamaged } from './sqlite.ts';
 import { NotSaved } from './write.ts';
 
 const PATIENCE = 30_000; // no change takes longer than a moment, so somebody else is stuck
@@ -85,3 +85,39 @@ export const locked = <Of>(root: string, work: (changes: number) => Of, patience
       count(database, changes + 1);
     }
   });
+
+function begins(database: DatabaseSync): boolean {
+  try {
+    database.exec('BEGIN IMMEDIATE');
+    return true;
+  } catch (error) {
+    if (!isBusy(error)) throw error;
+    return false;
+  }
+}
+
+/** How long it waits before it asks again. */
+const PAUSE = 200;
+
+/** The same for something that takes long, which has a lock of its own called `name`. `waits` hears that somebody else has it. */
+export async function alone<Of>(
+  root: string,
+  name: string,
+  { work, waits }: { readonly work: () => Promise<Of>; readonly waits: () => void },
+): Promise<Of> {
+  const place = join(folderFor(root), `${name}.db`);
+  const database = new DatabaseSync(place, { timeout: BRIEFLY });
+  try {
+    refuseDamaged(database, place);
+    if (!begins(database)) {
+      waits();
+      while (!begins(database))
+        await new Promise((resolve) => {
+          setTimeout(resolve, PAUSE);
+        });
+    }
+    return await work();
+  } finally {
+    database.close(); // which also lets go
+  }
+}

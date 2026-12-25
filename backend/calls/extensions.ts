@@ -1,13 +1,14 @@
 /** Installs what adds to glop on this computer. Nothing else ever does. */
+import { findExtensions, placesOn } from '#backend/extensions/installed.ts';
 import { installFrom, installZip } from '#backend/extensions/installing.ts';
-import { refuseAnother } from '#backend/extensions/replacing.ts';
+import { refuseAnother, replacing } from '#backend/extensions/replacing.ts';
 import { sourceOf, type World } from '#backend/extensions/source.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import * as formats from '#backend/files/formats.ts';
 import { PROJECT } from '#backend/files/places.ts';
 import { isOlder } from '#backend/files/version.ts';
 import type { Here } from './here.ts';
-import { Refused } from './refusal.ts';
+import { refusalIn, Refused } from './refusal.ts';
 
 interface Installing {
   readonly extension: InstalledExtension;
@@ -57,10 +58,10 @@ async function need(here: Here, project: string, installing: Installing): Promis
 
 /** Gives what refuses one that would take the place of another. `said` is what to type to get it anyway. */
 function guard({ home }: Here, project: string | undefined, { said = '', replaces }: Asked) {
-  const command = `glop install ${/\s/u.test(said) ? `"${said}"` : said} --replace`;
-  return (extension: InstalledExtension, place: string) => {
-    if (!replaces) refuseAnother(home, { extension, place }, { project, command });
+  const check = (extension: InstalledExtension, place: string) => {
+    if (!replaces) refuseAnother(home, { extension, place }, { project, command: replacing(said) });
   };
+  return { check, anew: replaces };
 }
 
 /** Says what it is before anything of it is written. `wanted` is the only one it may be. */
@@ -68,10 +69,12 @@ async function get(
   home: string,
   said: string,
   world: Around,
-  { check, wanted }: { readonly check: ReturnType<typeof guard>; readonly wanted?: Wanted },
+  { check, anew }: ReturnType<typeof guard>,
+  wanted?: Wanted,
 ): Promise<Installing> {
   const source = await sourceOf(said, world.folder, world);
-  if ('folder' in source) return { ...(await installFrom(home, source.folder, world, check)), from: undefined };
+  if ('folder' in source)
+    return { ...(await installFrom(home, source.folder, world, { check, anew })), from: undefined };
   const done = await installZip(home, source, world, (extension) => {
     const { id, name, version = '' } = extension;
     if (wanted && id !== wanted.id) throw new Refused(`${source.from} has the extension ${id}, and not ${wanted.id}`);
@@ -102,23 +105,38 @@ async function getNeeded(
   world: Around,
 ): Promise<Installed> {
   const without = await here.ask(project, ({ setup }) => setup.without);
-  const missing = wanted.filter(({ id }) => without.has(id));
   const installed: Installed['installed'][number][] = [];
-  for (const one of missing) {
-    const check = guard(here, project, { said: one.id, replaces });
-    if (one.from !== undefined)
-      installed.push({ ...(await get(here.home, one.from, world, { check, wanted: one })), isNew: false });
-  }
+  const missing: string[] = [];
+  for (const one of wanted.filter(({ id }) => without.has(id)))
+    try {
+      if (one.from === undefined) throw new Refused(without.get(one.id) ?? one.id);
+      const asked = guard(here, project, { said: one.id, replaces });
+      installed.push({ ...(await get(here.home, one.from, world, asked, one)), isNew: false });
+    } catch (error) {
+      const why = refusalIn(error);
+      if (why === undefined) throw error;
+      missing.push(why); // and the next one can still be installed
+    }
+  return { installed, known: wanted.filter(({ id }) => !without.has(id)).map(({ id }) => id), missing };
+}
+
+/** One that is on this computer already, as it is. */
+function knownAs(home: string, id: string | undefined): Installing | undefined {
+  const extension = findExtensions(home)().find((one) => one.id === id);
+  if (!extension) return undefined;
+  if (extension.why !== undefined) throw new Refused(extension.why);
+  const place = placesOn(home).get(extension.id);
   return {
-    installed,
-    known: wanted.filter(({ id }) => !without.has(id)).map(({ id }) => id),
-    missing: missing.filter(({ from }) => from === undefined).map(({ id }) => without.get(id) ?? id),
+    extension,
+    why: undefined,
+    folder: place === extension.folder ? place : undefined,
+    from: place?.startsWith('https:') === true ? place : undefined,
   };
 }
 
 /**
  * Installs what somebody named by its address or its folder, and the project they are in needs it from then on. An ID stands
- * for one that the project needs already, and nothing for all of those.
+ * for one that the project needs already or that is on this computer, and nothing for all that the project needs.
  */
 export async function install(here: Here, project: string | undefined, asked: Asked, world: Around) {
   const { said, replaces } = asked;
@@ -129,7 +147,7 @@ export async function install(here: Here, project: string | undefined, asked: As
     throw new Refused(
       `${project === undefined ? 'There is no project around here' : 'This project needs no extension yet'}, so name the folder or the address of one`,
     );
-  const installing = await get(here.home, said, world, { check: guard(here, project, asked) });
+  const installing = knownAs(here.home, said) ?? (await get(here.home, said, world, guard(here, project, asked)));
   const isNew = project !== undefined && (await need(here, project, installing));
   return { installed: [{ ...installing, isNew }], known: [], missing: [] };
 }

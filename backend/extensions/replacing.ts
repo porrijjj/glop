@@ -24,10 +24,17 @@ function uses(project: string, id: string): boolean {
 }
 
 /** The same for every version from there. */
-const sourceIn = (from: string) => (from.startsWith('https:') ? from.replace(/(?:\/tree\/|#sha256=).*$/u, '') : from);
+const sourceIn = (from: string) => {
+  if (!from.startsWith('https:')) return from;
+  const source = from.replace(/(?:\/tree\/|#sha256=).*$/u, '');
+  return source.startsWith('https://github.com/') ? source.toLowerCase() : source;
+};
 
 const isFrom = (place: string, { from, folder }: Known) =>
   from === undefined ? place === folder : sourceIn(place) === sourceIn(from);
+
+/** What to type to get one in any case, however it is called there. */
+export const replacing = (said: string): string => `glop install ${/\s/u.test(said) ? `"${said}"` : said} --replace`;
 
 export interface Next {
   readonly extension: InstalledExtension;

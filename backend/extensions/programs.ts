@@ -65,10 +65,12 @@ export async function programFor(
       unpack(filesIn(zip), draft);
       if (!existsSync(join(draft, file))) throw new NotSaved(`There is no ${file} in ${address}`);
       chmodSync(join(draft, file), 0o755);
-      if (!existsSync(program)) moveTo(draft, folder);
+      if (existsSync(program)) return; // another glop was faster
+      rmSync(folder, { recursive: true, force: true }); // which has lost it, or is not there
+      moveTo(draft, folder);
     });
   } finally {
-    rmSync(draft, { recursive: true, force: true }); // which is only there when it went wrong, or another glop was faster
+    rmSync(draft, { recursive: true, force: true }); // which is only there when nobody needed it
   }
   return program;
 }

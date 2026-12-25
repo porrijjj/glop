@@ -6,6 +6,7 @@ import type { Area } from '#backend/rules/shapes.ts';
 import type { calls } from '#calls/list.ts';
 import { choose } from './changes/choose.ts';
 import type { Answers } from './does.ts';
+import { whereIn } from './shown/address.ts';
 import { Mentioned } from './shown/names.ts';
 import { rowOf, type Value } from './shown/row.ts';
 
@@ -48,9 +49,12 @@ export const tools: Answers<typeof calls.tools> = (now, takes) => {
   );
   return {
     version: now.version,
-    tools: all.map(({ id, name, area, own: { id: own, use, args } }) => {
+    tools: all.map(({ id, name, area, own: { id: own, use, args, files } }) => {
       const properties = fits(now, `${area}.tools/${own}`, mentioned);
-      return Object.assign({ id, name, area, use, properties }, args !== undefined && { args });
+      return Object.assign(
+        { id, name, area, use, properties, files: whereIn(now, area, files) },
+        args !== undefined && { args },
+      );
     }),
     names: mentioned.all(),
   };
@@ -65,9 +69,9 @@ export const validation: Answers<typeof calls.validation> = (now, takes) => {
   );
   return {
     version: now.version,
-    validations: all.map(({ id, name, area, own: { id: own, proves, required, evidence } }) => {
+    validations: all.map(({ id, name, area, own: { id: own, proves, required, evidence, files } }) => {
       const properties = fits(now, `${area}.validations/${own}`, mentioned);
-      return { id, name, area, proves, required, evidence, properties };
+      return { id, name, area, proves, required, evidence, properties, files: whereIn(now, area, files) };
     }),
     names: mentioned.all(),
   };

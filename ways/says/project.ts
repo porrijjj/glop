@@ -43,6 +43,9 @@ interface Asked {
 const fitLines = ({ properties }: Tools['tools'][number] | Validations['validations'][number], words: Words) =>
   Object.entries(properties).map(([id, value]) => `${words.property(id)?.name ?? id}: ${words.value(id, value)}`);
 
+const fileLines = ({ files }: Tools['tools'][number] | Validations['validations'][number]) =>
+  files.length > 0 ? ['', 'Files', ...files.map((file) => `  ${file}`)] : [];
+
 /** Each in a line, or all there is to know about the one somebody asked for. */
 export function toolsText({ tools, names }: Tools, { project }: Around, { name: asked }: Asked): string[] {
   if (tools.length === 0) return ['No area here brings a tool'];
@@ -53,6 +56,7 @@ export function toolsText({ tools, names }: Tools, { project }: Around, { name: 
     ...fitLines(tool, new Words(project, names)),
     '',
     tool.use,
+    ...fileLines(tool),
   ]);
 }
 
@@ -71,6 +75,7 @@ export function validationText(
     ...fitLines(one, new Words(project, names)),
     '',
     one.proves,
+    ...fileLines(one),
   ]);
 }
 

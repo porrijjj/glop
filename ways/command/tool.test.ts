@@ -91,8 +91,7 @@ test('a tool runs where somebody is, with all they typed as it is, and is prepar
   code = 0;
   writeFileSync(join(folder, 'knife.lock'), 'two');
   started = [];
-  await run('tool', 'pies.slice');
-  await run('tool', 'slice');
+  await Promise.all([run('tool', 'pies.slice'), run('tool', 'slice')]);
   expect(commands()).toEqual(['sharpen', 'cut', 'cut']);
   const { prepare: _, ...without } = PIES;
   writeFileSync(join(folder, 'extension.json'), JSON.stringify(without));

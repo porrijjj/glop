@@ -5,7 +5,7 @@ import { EXTENSION, extensionIn, idIn, type InstalledExtension } from '#backend/
 import { newId } from '#backend/files/ids.ts';
 import { inWords, NotSaved } from '#backend/files/write.ts';
 import { allIn, contentIn, homeOf, type Known, list } from './installed.ts';
-import { prepared } from './running.ts';
+import { prepared } from './preparing.ts';
 import type { Got, World } from './source.ts';
 import { extensionFiles, unpack } from './unpacked.ts';
 
@@ -74,9 +74,9 @@ interface Installing {
 }
 
 /** Gives what they were prepared with, or why that went wrong. */
-async function trying(home: string, extension: InstalledExtension, world: World) {
+async function trying(home: string, extension: InstalledExtension, world: World, anew = false) {
   try {
-    const mark = await prepared(home, extension, world);
+    const mark = await prepared(home, extension, world, anew);
     return { why: undefined, done: mark === undefined ? {} : { prepared: mark } };
   } catch (error) {
     if (!(error instanceof NotSaved)) throw error;
@@ -87,12 +87,17 @@ async function trying(home: string, extension: InstalledExtension, world: World)
 /** Can refuse it before anything of it is written or runs. */
 type Check = (extension: InstalledExtension, folder: string) => void;
 
-/** From now on it is used from this folder, however somebody wrote that. */
-export async function installFrom(home: string, named: string, world: World, check: Check) {
+/** From now on it is used from this folder, however somebody wrote that. What was prepared there stays, unless it is `anew`. */
+export async function installFrom(
+  home: string,
+  named: string,
+  world: World,
+  { check, anew }: { readonly check: Check; readonly anew: boolean },
+) {
   const folder = realpathSync.native(named);
   const extension = usable(folder, contentIn(folder), folder);
   check(extension, folder);
-  const { why, done } = await trying(home, extension, world);
+  const { why, done } = await trying(home, extension, world, anew);
   count(home, { id: extension.id, folder, ...done });
   return { extension, why, folder };
 }
@@ -143,6 +148,7 @@ export function uninstall(home: string, id: string): { readonly kept: string | u
   if (!found) return undefined;
   list.change(home, (all = []) => all.filter((one) => one.id !== id));
   if (!isOwn(found)) return { kept: found.folder };
-  drop(homeOf(home, id));
+  drop(found.folder); // another version can just be on its way
+  tidy(home);
   return { kept: undefined };
 }

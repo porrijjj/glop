@@ -5,9 +5,12 @@ import { EXTENSION } from '#backend/files/extension.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { filesIn, type Packed } from './zip.ts';
 
+/** What a Mac adds to a ZIP beside the files. */
+const OF_MAC = '__MACOSX/';
+
 /** The files of an extension. A repo comes with one folder around everything, which is left out. */
 export function extensionFiles(zip: Buffer, from: string): readonly Packed[] {
-  const files = filesIn(zip);
+  const files = filesIn(zip).filter(({ path }) => !path.startsWith(OF_MAC));
   if (files.some(({ path }) => path === EXTENSION)) return files;
   const [around = ''] = files[0]?.path.split('/') ?? [];
   const start = `${around}/`;
