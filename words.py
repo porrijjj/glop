@@ -202,8 +202,8 @@ Comments
 NAME is an ID, name, or enough of either to match one record. Quote spaces.
 Every change goes to the project's main copy, even from a worktree, and syncs the dashboard.
 
-{--by} says who does something: a team user, or the name of anyone else. For an agent, {--app} and {--ai} say what it runs in.
-To say it once for a session, set GLOP_BY, GLOP_APP and GLOP_AI. glop finds out the app by itself where it can."""
+{--by} names who acts (a team user or any name). For an agent, {--app} and {--ai} name what it runs in.
+Set GLOP_BY, GLOP_APP and GLOP_AI once per session; glop detects the app when it can."""
 
 SAY = {
     # Lists

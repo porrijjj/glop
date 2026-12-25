@@ -190,11 +190,11 @@ glop paste < copied.txt                                # save what was copied in
 
 The dashboard cannot save files, so it copies what people write there as text for an agent. The text names each record, so every comment goes where it belongs.
 
-Each comment and each reply is a file of its own, `comments/TASK/ID.json` in the folder of the tasks or `comments/ID.json` beside an asset, so several can write at once, also in different copies of the project: nobody overwrites anyone, and Git has nothing to merge. It keeps the `status` that the record, or the step whose file it is about, had when it was written. Never edit one that is there. Write another. A comment never changes a status. Only a review does. See [comment.schema.json](schema/comment.schema.json).
+Each comment and each reply is a file of its own, `comments/TASK/ID.json` in the folder of the tasks or `comments/ID.json` beside an asset, so several can write at once, also in different copies of the project: nobody overwrites anyone, and Git has nothing to merge. It keeps the `status` that the record, or the step whose file it is about, had when it was written. Never edit one that is there. Write another. A comment never changes a status or workflow progress. See [comment.schema.json](schema/comment.schema.json).
 
 ## Who did it
 
-Every entry that says who did something has the same `who`, in comments, reviews, results, the `maker` of a step, a canceled asset and the activity log. See [who.schema.json](schema/who.schema.json).
+Every place that records who did something uses the same `who`: comments, reviews, results, a step's `maker`, a canceled asset and the activity log. See [who.schema.json](schema/who.schema.json).
 
 ~~~json
 {"by": "level-builder", "app": "Claude Code", "ai": "Claude Opus 5.6"}
@@ -205,7 +205,7 @@ Every entry that says who did something has the same `who`, in comments, reviews
 - An agent sets all three once for its session, in `GLOP_BY`, `GLOP_APP` and `GLOP_AI`. `--by`, `--app` and `--ai` win over them. For a few apps, `glop` can tell by itself which one it runs in.
 - What nobody said and `glop` can't find out is left out, never guessed, and nothing is refused for it. An account, a session or the name of a computer is never saved.
 
-A user's Details show everything they did in Activity, and the app and AI of their newest entry that says one. Nothing about that is written in `team.json`.
+A user's Details show everything they did in Activity, and the app and AI from their newest event that records one. Nothing about that is written in `team.json`.
 
 ## Tasks
 
@@ -278,8 +278,8 @@ Some properties are worked out automatically, never written by hand. `calculated
 | Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset. Canceled work is left out, so 2 done, 1 canceled and 1 to do is 2 of 3 |
 | Open work | User, epic | How many records under it are open, whatever their type: the epics and tasks assigned to a user, and the tasks and assets of an epic |
 | Comments | Epic, task, asset | How many comments it has. A resolved one no longer counts |
-| By | Activity | The user who did it |
-| App, AI | Activity, user | What an agent ran in when it did something. For a user, what their newest entry that says one has |
+| By | Activity | Who did it |
+| App, AI | Activity, user | What an agent ran in and with. For a user, the latest known from their activity |
 
 **Type** is what a record is, such as Epic, Task, Asset or User. **Asset type** (`asset-type` in a layout) is the sort of asset from its area's list, and **User type** (`user-type`) is Person or Agent.
 

@@ -81,7 +81,7 @@ def add(file, who, text=None, status=None, files=(), **more):
     """Write one comment now. `status` is where the record stands, or the step whose file it is about. `more` is what it is about or answers."""
     at = when(exact=True)
     if gone := [f for f in files if "://" not in f and not (Path(file).parent / f).is_file()]:
-        raise Invalid(f"File not found from {Path(file).parent.name}: {', '.join(gone)}")
+        raise Invalid(f"File not found in {Path(file).parent.name}: {', '.join(gone)}")
     said = {"text": text, "status": status, "files": list(files)}
     id, = save(file, [{"id": new_id(at), "at": at, "who": who, **{k: v for k, v in said.items() if v}, **more}])
     return id
