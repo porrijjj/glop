@@ -262,12 +262,13 @@ function joinWork() {
     const types = properties.find(p => p.id === 'asset-type')?.choices || [];
     for (const p of properties) {
       const to = same(p) || all[all.push({ ...p, id: all.some(o => o.id === p.id) ? `${p.id}-${all.length}` : p.id, ...p.choices ? { choices: [] } : {}, ...p.groups ? { groups: [] } : {} }) - 1];
+      let before = null;
       for (const c of p.choices || []) {
         const id = goes(p, c), had = to.choices.find(o => o.id === id), fits = c.types && types.filter(t => c.types.includes(t.id)).map(t => low(t.name));
-        if (had) { had.types = had.types && fits && [...new Set([...had.types, ...fits])]; continue; }
-        /* A status only some have stands after those that look like it. */
-        const like = p.id === 'status' ? to.choices.findLastIndex(o => o.tone === c.tone && o.category === c.category) : -1;
-        to.choices.splice(like < 0 ? to.choices.length : like + 1, 0, { ...c, id, types: fits });
+        if (had) { had.types = had.types && fits && [...new Set([...had.types, ...fits])]; before = id; continue; }
+        /* A status only some have stands after those that look like it. A red one says that something is wrong, whatever its status category, so it stands after the one before it in its own list, and Invalid is last here too. */
+        const at = p.id === 'status' ? to.choices.findLastIndex(o => c.tone === 'red' ? o.id === before : o.tone === c.tone && o.category === c.category) + 1 || to.choices.length : to.choices.length;
+        to.choices.splice(at, 0, { ...c, id, types: fits }); before = id;
       }
       for (const g of p.groups || []) {
         const choices = p.choices.filter(c => g.choices.includes(c.id)).map(c => goes(p, c)), had = to.groups.find(o => o.id === g.id);
