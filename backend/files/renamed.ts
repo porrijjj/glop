@@ -1,11 +1,11 @@
 /** Lets what was said about a file follow it when somebody gives it another name. */
 import { addressOf, handedIn } from '#backend/rules/files.ts';
 import { contentOf, isSameFile } from '#backend/rules/revision.ts';
-import type { Listed, Report, Result, Step } from '#backend/rules/shapes.ts';
+import type { ListedFile, Report, Result, Step } from '#backend/rules/shapes.ts';
 
 type Files = Pick<Step, 'files' | 'attachments' | 'note'>;
 
-const filesOf = (step: Files): readonly Listed[] => handedIn({ stage: '', ...step });
+const filesOf = (step: Files): readonly ListedFile[] => handedIn({ stage: '', ...step });
 
 /**
  * Whether these are the same files as before, at most with other names. Two files that swap their names are not, because
