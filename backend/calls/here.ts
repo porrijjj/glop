@@ -2,7 +2,7 @@
 import type { Now } from '#backend/cache/now.ts';
 import { Project } from '#backend/cache/project.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import type { Installed } from '#backend/cache/from.ts';
+import type { Finds } from '#backend/cache/from.ts';
 import type { Change } from '#backend/files/change.ts';
 import { isProject } from '#backend/files/look.ts';
 import { nameIn } from '#backend/files/read.ts';
@@ -38,7 +38,7 @@ const NOT_SHOWN =
 
 export class Here {
   readonly #folders: Map<string, string>;
-  readonly #installed: Installed;
+  readonly #finds: Finds;
   readonly #open = new Map<string, Open>();
   readonly #failed = new Map<string, Failed>();
   /** The looks that are going on. */
@@ -51,16 +51,11 @@ export class Here {
   readonly home: string;
 
   /** `looks` says how it looks at the files. */
-  constructor(
-    folders: readonly Folder[],
-    installed: Installed,
-    home: string,
-    looks?: ConstructorParameters<typeof Looks>[0],
-  ) {
+  constructor(folders: readonly Folder[], finds: Finds, home: string, looks?: ConstructorParameters<typeof Looks>[0]) {
     this.#seen = new Looks(looks);
     this.home = home;
     this.#folders = new Map(folders.map(({ id, folder }) => [id, folder]));
-    this.#installed = installed;
+    this.#finds = finds;
   }
 
   /** One that somebody opens while others are open already. */
@@ -126,7 +121,7 @@ export class Here {
     let project = known;
     try {
       if (!isProject(folder)) throw new Refused(`There is no project in ${folder} any more`);
-      project ??= new Project(id, folder, this.#installed);
+      project ??= new Project(id, folder, this.#finds);
       const version = await this.#seen.aside(project, folder, known ? undefined : (share) => this.#read.set(id, share));
       this.#open.set(id, { project, due: due() });
       this.#failed.delete(id);

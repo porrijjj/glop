@@ -6,7 +6,7 @@
  *
  * The new files are written beside the old ones, which stay as they are, except that Git no longer changes the line endings
  * of an asset's files. Everything is converted or nothing, and running it again gives the same files. When the old ones have
- * changed since, it refuses until somebody deletes what it made before. Areas without a project are changed in their place.
+ * changed since, it refuses until somebody deletes what it made before. Areas without a project get an extension.json.
  */
 import { existsSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
@@ -43,11 +43,11 @@ export const convertProject = (
 
 const isArea = (one: string) => basename(one) === 'area.json';
 
-function main(named: readonly string[]): string {
+async function main(named: readonly string[]): Promise<string> {
   const [project, ...areas] = named;
   if (named.length > 0 && named.every(isArea)) {
     named.map(rightArea); // or none of them is changed
-    named.forEach(convertArea);
+    await Promise.all(named.map(convertArea));
     return 'Converted.';
   }
   if (project === undefined)
@@ -60,7 +60,7 @@ function main(named: readonly string[]): string {
 
 if (import.meta.main)
   try {
-    console.log(main(process.argv.slice(2)));
+    console.log(await main(process.argv.slice(2)));
   } catch (error) {
     console.log(`${error instanceof Error ? error.message : String(error)}\nNothing was converted.`);
     process.exitCode = 1;

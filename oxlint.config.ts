@@ -12,7 +12,7 @@ const mayImport = {
   'backend/answers': ['#backend/rules/**', 'node:*'],
   'backend/files': ['#package.json', ICONS, '#backend/rules/**', 'node:*', 'zod'],
   'backend/cache': [ICONS, '#backend/files/**', '#backend/rules/**', 'node:*'],
-  'backend/extensions': ['#backend/files/**', '#backend/rules/**', 'node:*'],
+  'backend/extensions': ['#backend/files/**', '#backend/rules/**', 'node:*', 'zod'],
   'backend/calls': [
     '#backend/cache/**',
     '#backend/extensions/**',

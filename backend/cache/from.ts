@@ -1,4 +1,4 @@
-import type { InstalledArea } from '#backend/files/area.ts';
+import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import type { Mark } from '#backend/files/look.ts';
 import type { Contents } from './contents.ts';
@@ -8,9 +8,11 @@ import type { Texts } from './texts.ts';
 
 /** What there is on this computer for every project. */
 export interface Installed {
-  readonly areas: readonly InstalledArea[];
+  readonly extensions: readonly InstalledExtension[];
   readonly types: readonly FileType[];
 }
+/** Somebody can install something while a project is open. */
+export type Finds = () => Installed;
 
 /** What somebody saw of the files while this program did something else. */
 export interface Seen {

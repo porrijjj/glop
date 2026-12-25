@@ -1,4 +1,4 @@
-/** The commands that no other way in has. They open one, which is nothing glop does for somebody. */
+/** The commands that no other way in has: they open one, or install something. */
 import { z } from 'zod';
 import type { hereWith } from '#backend/calls/around.ts';
 import { type AnyCall, call, inProject } from '#calls/call.ts';
@@ -6,15 +6,18 @@ import { keepServing } from '#ways/keep-serving.ts';
 import { addressFor } from '#ways/open.ts';
 import { builtPage } from '#ways/page.ts';
 import type { Terminal } from './asked.ts';
+import { extensions } from './extensions.ts';
 
 interface Typed {
   readonly terminal: Terminal;
-  readonly installed: Parameters<typeof hereWith>[1];
+  readonly finds: Parameters<typeof hereWith>[1];
   /** The folder of the project, for those that are about one. */
   readonly project: string | undefined;
+  /** The one that somebody is in. */
+  readonly around: string | undefined;
   readonly takes: object;
 }
-interface Own {
+export interface Own {
   readonly call: AnyCall;
   readonly does: (typed: Typed) => Promise<string>;
 }
@@ -46,13 +49,14 @@ const own: Readonly<Record<string, Own>> = {
   },
   serve: {
     call: serve,
-    does: async ({ terminal: { home, programs }, installed }) => {
-      const glop = await keepServing({ home, installed, page: builtPage(programs.page) });
+    does: async ({ terminal: { home, programs }, finds }) => {
+      const glop = await keepServing({ home, finds, page: builtPage(programs.page) });
       if (!glop) return 'Another glop answers the page already';
       await glop.over;
       return 'Nobody needs the page any more';
     },
   },
+  ...extensions,
 };
 export const ownCalls = Object.fromEntries(Object.entries(own).map(([name, one]) => [name, one.call]));
 

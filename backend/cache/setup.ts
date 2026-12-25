@@ -1,5 +1,4 @@
 /** What the shared files of a project say, in the shapes the rules take. */
-import type { InstalledArea, SavedArea } from '#backend/files/area.ts';
 import { readShared, type Shared } from '#backend/files/read.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { besideArea, type ProjectTags } from '#backend/rules/tags.ts';
@@ -9,10 +8,11 @@ import { type Collections, collectionsOf } from './collections.ts';
 import type { Database } from './database.ts';
 import { Kept } from './kept.ts';
 import { sortKey } from './order.ts';
+import { type BroughtArea, type InstalledExtension, wantedOf } from './wanted.ts';
 
 /** An area with the tags that the project adds to it. */
 export interface AreaHere {
-  readonly area: SavedArea;
+  readonly area: BroughtArea;
   readonly tags: ProjectTags;
   /** Why nobody can change its assets, one sentence each. */
   readonly problems: readonly string[];
@@ -26,8 +26,8 @@ export interface Setup {
   readonly tasks: Formats['tasks'];
   readonly areas: ReadonlyMap<string, AreaHere>;
   readonly collections: Collections;
-  /** The areas nobody can read, one sentence each. */
-  readonly unreadable: readonly string[];
+  /** The extensions of the project that nobody here can use, by their ID, with the reason. */
+  readonly without: ReadonlyMap<string, string>;
 }
 export interface WholeSetup extends Setup {
   readonly name: string;
@@ -81,33 +81,23 @@ const usersOf = (users: Shared['users'], isThere: boolean): User[] =>
   );
 
 const whyFixed =
-  ({ name }: SavedArea) =>
+  ({ name }: BroughtArea) =>
   (why: string) =>
     `Nobody can change an asset of ${name} until this is corrected: ${why}`;
 
-/** One without an ID could be any that is missing. */
-const unreadableIn = (installed: readonly InstalledArea[], missing: readonly string[]): string[] =>
-  installed.flatMap(({ place, id, area, problems }) => {
-    if (area || (id === undefined ? missing.length === 0 : !missing.includes(id))) return [];
-    const [whose, whos] = id === undefined ? ['an area', 'the'] : [`the area ${id}`, 'its'];
-    return `Nobody can read ${whose}, so ${whos} assets are not shown. Correct ${place}: ${problems.join('\n')}`;
-  });
-
-/** `installed` are the areas there are on this computer. */
-export function setupOf(shared: Shared, installed: readonly InstalledArea[]): WholeSetup {
+/** `installed` are the extensions there are on this computer. */
+export function setupOf(shared: Shared, installed: readonly InstalledExtension[]): WholeSetup {
   const properties = shared.properties?.properties ?? [];
   const tasks: Formats['tasks'] = { format: 2, statuses: shared.statuses?.statuses ?? [], properties };
   const tags = tagsOf(shared.tags);
-  const named = (shared.project?.extensions ?? []).map(({ id }) => id);
-  // In the order of the project, so that it is the same on every computer
-  const beside = named.flatMap((id) => {
-    const { area, problems = [] } = installed.find((one) => one.id === id) ?? {};
-    return area ? [Object.assign(besideArea(area, tags), { area, problems: problems.map(whyFixed(area)) })] : [];
-  });
+  const wanted = wantedOf(shared.project?.extensions ?? [], installed);
+  const beside = wanted.flatMap(({ found: { area, problems = [] } = {}, why }) =>
+    area && why === undefined
+      ? [Object.assign(besideArea(area, tags), { area, problems: problems.map(whyFixed(area)) })]
+      : [],
+  );
   const areas = beside.map(({ area }) => area);
-  const missing = named.filter((id) => !areas.some((area) => area.id === id));
-  const unknown = missing.filter((id) => !installed.some((one) => one.id === id));
-  const unreadable = unreadableIn(installed, missing);
+  const without = new Map(wanted.flatMap(({ id, why }) => (why === undefined ? [] : [[id, why] as const])));
   return {
     name: shared.project?.name ?? '',
     team: usersOf(shared.users, true),
@@ -115,17 +105,16 @@ export function setupOf(shared: Shared, installed: readonly InstalledArea[]): Wh
     tasks,
     areas: new Map(beside.map(({ area, own, problems }) => [area.id, { area, tags: own, problems }])),
     collections: collectionsOf({ statuses: tasks.statuses, properties, ...tags, areas }),
-    unreadable,
+    without,
     pages: shared.pages?.pages ?? [],
     notices: [
       ...tasksProblems(tasks),
       ...beside.flatMap(({ problems, notices }) => problems.concat(notices)),
-      ...unreadable,
-      ...unknown.map((id) => `Nobody here knows the area ${id}, so its assets are not shown. Install its extension.`),
+      ...Array.from(without, ([id, why]) => `The assets of ${id} are not shown. ${why}`),
     ],
   };
 }
 
 /** The same from what the cache has of the shared files. */
-export const setupIn = (db: Database, installed: readonly InstalledArea[]): WholeSetup =>
+export const setupIn = (db: Database, installed: readonly InstalledExtension[]): WholeSetup =>
   setupOf(readShared(Kept.shared(db)).value, installed);

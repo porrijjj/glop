@@ -1,12 +1,14 @@
-/** Converts the file of an area. Only its number goes, and an icon comes, so everything else stays as somebody wrote it. */
-import { existsSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
-import { areaIn, type InstalledArea, type SavedArea } from '#backend/files/area.ts';
+/** Makes the `extension.json` of an area out of its `area.json`, which stays as it is. */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { format } from 'oxfmt';
+import STYLE from '#.oxfmtrc.json' with { type: 'json' };
+import type { SavedArea } from '#backend/files/area.ts';
+import { EXTENSION, extensionIn, type InstalledExtension } from '#backend/files/extension.ts';
 import type { Formats } from '#backend/rules/formats.ts';
-import { json, jsonIf, parsed, textOf, Wrong } from './old-files.ts';
+import { json, jsonIf, textOf, Wrong } from './old-files.ts';
+import { extensionFrom } from './extension.ts';
 
-const NUMBER = /"format"\s*:\s*3(?=\s*[,}])/u;
 /** What every area had that arranged no page of its own. */
 const USUAL = 'shapes';
 
@@ -18,38 +20,31 @@ function iconOf(file: string): string {
   return (own.find((page) => page.id === said?.id) ?? own[0])?.icon ?? USUAL;
 }
 
-/** What it says in its new form. One that has it already stays as it is, and so does whatever is no area at all. */
-export function converted(text: string, icon: string): string {
-  const said = parsed(text);
-  if (typeof said !== 'object' || said === null || !('format' in said) || said.format !== 3) return text;
-  const { format: _, ...rest } = said;
-  const now = text.replace(NUMBER, `"icon": ${JSON.stringify(icon)}`);
-  if (!isDeepStrictEqual(parsed(now), { icon, ...rest }))
-    throw new Wrong('An area names something else that is called format first, so put its own number at the top');
-  return now;
+/** When to use it, which its SKILL.md says at the top. */
+function aboutIn(file: string): string | undefined {
+  const skill = join(dirname(file), 'SKILL.md');
+  return existsSync(skill) ? /^description: (.+)$/mu.exec(readFileSync(skill, 'utf8'))?.[1]?.trim() : undefined;
 }
 
-/** An area in either form, with its text in the new one. */
-function read(file: string): InstalledArea & { readonly text: string } {
+function read(file: string): InstalledExtension & { readonly text: string } {
   if (!existsSync(file) || basename(file) !== 'area.json') throw new Wrong(`${file} is not the area.json of an area`);
-  const text = converted(textOf(file), iconOf(file));
-  return { ...areaIn(text, `${basename(dirname(resolve(file)))}/area.json`), text };
-}
-
-export function areaAt(file: string): InstalledArea {
-  const { text: _, ...area } = read(file);
-  return area;
+  const text = JSON.stringify(extensionFrom(textOf(file), { icon: iconOf(file), about: aboutIn(file) }));
+  const { id } = json(file) as { readonly id: string };
+  return { ...extensionIn(id, dirname(file), text), text };
 }
 
 /** One with nothing to correct. */
 function rightAt(file: string): { readonly area: SavedArea; readonly text: string } {
-  const { area, problems, text } = read(file);
-  if (!area || problems.length > 0) throw new Wrong(`${file}: ${problems.join('\n')}`);
+  const { area, why, problems, text } = read(file);
+  if (!area || problems.length > 0) throw new Wrong(`${file}: ${[why ?? '', ...problems].join('\n').trim()}`);
   return { area, text };
 }
 export const rightArea = (file: string): SavedArea => rightAt(file).area;
 
-/** Writes the new form in the place of the old one, which only Git still has then. */
-export function convertArea(file: string): void {
-  writeFileSync(file, rightAt(file).text);
+/** What somebody wrote into the new file since stays. */
+export async function convertArea(file: string): Promise<void> {
+  const made = join(dirname(file), EXTENSION);
+  if (existsSync(made)) throw new Wrong(`There is ${made} already, so delete it to make it again`);
+  const { code } = await format(made, rightAt(file).text, STYLE);
+  writeFileSync(made, code);
 }

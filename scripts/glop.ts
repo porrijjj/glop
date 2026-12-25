@@ -1,6 +1,6 @@
 /**
- * The `glop` command while we work on it. GLOP_AREAS and GLOP_HOME are explained in installed.ts, and also count for the glop
- * that `glop open` starts. That one goes on with the areas it was started with.
+ * The `glop` command while we work on it. GLOP_HOME is explained in installed.ts, and also counts for the glop that
+ * `glop open` starts.
  *
  *     node scripts/glop.ts find lantern
  */
@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { Refused } from '#backend/calls/refusal.ts';
 import { command } from '#ways/command.ts';
 import { browse, startServing } from '#ways/open.ts';
-import { home, installed } from './installed.ts';
+import { finds, home } from './installed.ts';
 
 const page = join(import.meta.dirname, '../dist');
 const programs = {
@@ -29,7 +29,7 @@ const { isFine, text } = await command(
     input: () => readFileSync(0, 'utf8').trim(),
     programs,
   },
-  await installed(),
+  await finds(),
 );
 (isFine ? process.stdout : process.stderr).write(`${text}\n`);
 process.exitCode = isFine ? 0 : 1;

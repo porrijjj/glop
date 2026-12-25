@@ -7,7 +7,8 @@ import { open } from './open.ts';
 /** Asks about everything in the converted project, which has something of every kind. */
 export async function askedAbout(name: string) {
   const folder = open(name);
-  const here = new Here([{ id: name, folder }], { areas: installedOf(name), types: await findFileTypes(OWN) }, folder);
+  const installed = { extensions: installedOf(name), types: await findFileTypes(OWN) };
+  const here = new Here([{ id: name, folder }], () => installed, folder);
   const asking = new Asking(here, name);
   const { wrong } = await asking.everything();
   here.close();

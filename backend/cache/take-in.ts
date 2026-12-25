@@ -36,7 +36,7 @@ function* allOf(db: Database, root: string, installed: Installed, seen: Seen | u
   if (!isNew && texts.changed.size === 0 && ![...before.values()].some(isOld)) return versionOf(db);
 
   const { value, problems } = readShared(texts);
-  const setup = setupOf(value, installed.areas);
+  const setup = setupOf(value, installed.extensions);
   const records = new Records(db, { texts, media, setup, types: installed.types }, before);
   const shared = `${known} ${markOf(value)}`;
   const isOther = note(db, 'shared') !== shared;

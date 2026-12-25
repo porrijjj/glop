@@ -1,5 +1,5 @@
 import { Refused } from '#backend/cache/refused.ts';
-import type { Installed } from '#backend/cache/from.ts';
+import type { Finds } from '#backend/cache/from.ts';
 import { projectAround } from '#backend/files/around.ts';
 import { isProject } from '#backend/files/look.ts';
 import { Here } from './here.ts';
@@ -20,5 +20,5 @@ export function needed(project: string | undefined): string {
 }
 
 /** Only this project, or none. */
-export const hereWith = (project: string | undefined, installed: Installed, home: string): Here =>
-  new Here(project === undefined ? [] : [{ id: project, folder: project }], installed, home);
+export const hereWith = (project: string | undefined, finds: Finds, home: string): Here =>
+  new Here(project === undefined ? [] : [{ id: project, folder: project }], finds, home);

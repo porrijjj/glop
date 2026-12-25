@@ -46,14 +46,14 @@ const lists = (columns: Columns) =>
   });
 
 test('after any changes a cache is the same as one made from nothing', () => {
-  takeIn(db, project.root, INSTALLED);
+  takeIn(db, project.root, INSTALLED());
   const columns = new Columns(db);
   for (let n = 1; n <= Number(GLOP_ROUNDS); n += 1) {
     for (let more = n % 3; more >= 0; more -= 1) project.change();
-    const version = takeIn(db, project.root, INSTALLED);
-    expect(takeIn(db, project.root, INSTALLED)).toBe(version); // nothing changed
+    const version = takeIn(db, project.root, INSTALLED());
+    expect(takeIn(db, project.root, INSTALLED())).toBe(version); // nothing changed
     const fresh = new Database();
-    takeIn(fresh, project.root, INSTALLED);
+    takeIn(fresh, project.root, INSTALLED());
     expect(everything(db)).toEqual(everything(fresh));
     columns.refresh();
     expect(lists(columns)).toEqual(lists(new Columns(fresh)));

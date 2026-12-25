@@ -40,7 +40,7 @@ export const isJson = (file: string): boolean => /\.json$/iu.test(file);
 export const textOf = (file: string): string => readFileSync(file, 'utf8').replace(/^\u{FEFF}/u, '');
 
 /** What a text says, or nothing when it isn't JSON. */
-export function parsed(text: string): unknown {
+function parsed(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {

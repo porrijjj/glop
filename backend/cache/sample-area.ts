@@ -1,5 +1,6 @@
 /** What a made-up project is about, for tests. */
-import type { InstalledArea, SavedArea } from '#backend/files/area.ts';
+import type { SavedArea } from '#backend/files/area.ts';
+import { extensionIn, type InstalledExtension, type SavedExtension } from '#backend/files/extension.ts';
 import type { Statuses } from '#backend/files/formats.ts';
 import { OLDEST } from '#backend/files/version.ts';
 import type { Installed } from './from.ts';
@@ -18,7 +19,7 @@ export const AREA: SavedArea = {
       id: 'mixer',
       name: 'Mixer',
       use: 'Mix the dough.',
-      script: 'mixer.py',
+      run: ['./mixer.py'],
       args: 'IN OUT',
       types: ['cake'],
       stages: ['bake'],
@@ -38,16 +39,22 @@ export const AREA: SavedArea = {
   ],
 };
 
-const installed = (area: SavedArea): InstalledArea => ({
-  place: `${area.id}/area.json`,
-  id: area.id,
+const { id, name, ...area } = AREA;
+/** What the extension that brings it says. */
+export const EXTENSION: SavedExtension = {
+  id,
+  name,
+  version: '1.2.0',
+  about: 'Bake cakes.',
+  needs: [{ id: 'glop', version: OLDEST }],
   area,
-  problems: [],
-});
+};
+/** That extension on somebody's computer. `other` is what it says besides or instead. */
+export const installed = (other: object = {}): InstalledExtension =>
+  extensionIn(id, '/made-up/cakes', JSON.stringify({ ...EXTENSION, ...other }));
 
-/** With a type of files that takes a second to read a byte. */
-export const INSTALLED: Installed = {
-  areas: [installed(AREA)],
+const all: Installed = {
+  extensions: [installed()],
   types: [
     {
       id: 'recipe',
@@ -60,6 +67,9 @@ export const INSTALLED: Installed = {
     },
   ],
 };
+
+/** With a type of files that takes a second to read a byte. */
+export const INSTALLED = (): Installed => all;
 
 export const STATUSES = ['to-do', 'doing', 'done'];
 /** `doing` is the name of the second one. */
@@ -79,5 +89,5 @@ export const { collections } = setupOf(
     project: { glop: OLDEST, name: 'Bakery', extensions: [{ id: AREA.id, version: OLDEST }] },
     statuses: statusesWith('Doing'),
   },
-  [installed(AREA)],
+  all.extensions,
 );

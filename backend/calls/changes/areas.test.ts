@@ -1,8 +1,7 @@
 /** What happens to the assets of an area when its file is wrong, or asks for more. */
 import { afterEach, expect, test } from 'vitest';
-import { AREA, INSTALLED } from '#backend/cache/sample-area.ts';
+import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-area.ts';
 import { bakery } from '#backend/calls/sample.ts';
-import { areaIn } from '#backend/files/area.ts';
 import { put } from '#backend/files/sample.ts';
 
 const CAKE = 'Lantern lantern-0';
@@ -12,17 +11,17 @@ afterEach(() => {
   end();
 });
 
-/** A project on a computer whose area says something else. */
-function bakeryWith(other: object) {
-  const areas = [areaIn(JSON.stringify({ ...AREA, ...other }), 'cakes/area.json')];
-  const made = bakery({ ...INSTALLED, areas });
+/** A project on a computer whose area says something else, or its extension. */
+function bakeryWith(other: object, besides: object = {}) {
+  const extensions = [installed({ area: { ...EXTENSION.area, ...other }, ...besides })];
+  const made = bakery(() => ({ ...INSTALLED(), extensions }));
   ({ end } = made);
   return made;
 }
 
 test('the assets of an area with a mistake are shown, but nobody changes them before it is corrected', async () => {
   const { asking } = bakeryWith({ icon: 'spoon' });
-  const why = 'Nobody can change an asset of Cakes until this is corrected: icon: ';
+  const why = 'Nobody can change an asset of Cakes until this is corrected: area.icon: ';
   const { pages, notices } = await asking.project();
   expect(notices.join('\n')).toContain(why);
   expect(pages.map(({ id }) => id)).toContain('cakes');
@@ -31,9 +30,16 @@ test('the assets of an area with a mistake are shown, but nobody changes them be
   await expect(asking.add(TART)).rejects.toThrow(why);
 });
 
-test('an area that nobody can read is named with its file', async () => {
-  const { asking } = bakeryWith({ stages: 'bake' });
-  const why = 'Nobody can read the area cakes, so its assets are not shown. Correct cakes/area.json: stages';
+test.each([
+  [{ area: { stages: 'bake' } }, 'Nobody can read the extension cakes. Correct /made-up/cakes/extension.json: area.'],
+  [{ needs: [{ id: 'glop', version: '900.0.0' }], area: 'new' }, 'Cakes needs glop 900.0.0 or newer, and this is '],
+  [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: an extension can only need glop'],
+  [
+    { area: { ...EXTENSION.area, tools: [{ ...EXTENSION.area?.tools[0], run: ['oven'] }] } },
+    'programs: there is no oven',
+  ],
+])('without an extension that works, nobody changes its assets: %j', async (besides, why) => {
+  const { asking } = bakeryWith({}, besides);
   expect((await asking.project()).notices.join('\n')).toContain(why);
   await expect(asking.add(TART)).rejects.toThrow(why);
 });
