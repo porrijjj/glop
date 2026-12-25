@@ -188,9 +188,12 @@ export class History {
         .map(([step, id]) => [step, this.#works.get(id)?.holds ?? id]),
     );
 
+  /** A hand-in with the names its files have now. None when it is missing. */
+  handIn = (id: string): HandIn | undefined => this.#works.get(id)?.handIn;
+
   /** What a hand-in holds, in the words of the rules and with the names of now, or its own ID when it is missing. */
   holds(id: string): string {
-    const handIn = this.#works.get(id)?.handIn;
+    const handIn = this.handIn(id);
     return handIn ? contentOf(handIn) : id;
   }
 
@@ -274,8 +277,7 @@ export class History {
   /** What two branches did to a step without knowing of each other, until somebody says what counts. */
   problems(key: string): string[] {
     const { handIns, live } = this.#steps.get(key) ?? {};
-    const files = handIns?.apart;
-    const working = live?.apart;
+    const [files, working] = [handIns?.apart, live?.apart];
     return [
       ...(files === undefined ? [] : [`${key}: handed in ${files}, so hand in again with all that should stay`]),
       ...(working === undefined ? [] : [`${key}: live files were named ${working}, so name again all that are live`]),
@@ -286,8 +288,7 @@ export class History {
   earlierReviews(today?: Today): EarlierReview[] {
     const works = [...new Set(this.#works.values())];
     const all = works.flatMap(({ step, handIn, judgements }) => {
-      const isPlanned = !today || today.below.has(step);
-      const now = isPlanned ? this.#shown(step, today) : undefined;
+      const now = !today || today.below.has(step) ? this.#shown(step, today) : undefined;
       return Array.from(judgements.values(), (judgement) => {
         const counts = now?.judgement === judgement && now.report.review !== undefined;
         const reviews = judgement.reviewsBut(counts);

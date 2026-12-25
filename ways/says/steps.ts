@@ -1,6 +1,7 @@
 /** What to know about the steps of an asset, to go on with it. */
 import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
+import { commandFor, few, FEW, shortOf } from './cut.ts';
 import { resultLine } from './event.ts';
 import { count, dayOf, inside, type Words } from './words.ts';
 
@@ -16,29 +17,8 @@ export interface About {
   readonly asset: Asset;
   readonly words: Words;
   readonly isFresh: boolean;
-}
-
-/** A few letters are enough to tell what was handed in from anything else. */
-const SHORT = 8;
-export const shortOf = (revision: string): string => revision.slice(0, SHORT);
-/** Files in a line, and steps whose approvals are there with all that was found. */
-const FEW = 6;
-
-/** What to type for all about a step. */
-export const commandFor = ({ id, isFresh }: Pick<About, 'id' | 'isFresh'>, { stage, part }: Step): string =>
-  [
-    'glop show',
-    id,
-    '--stage',
-    stage,
-    ...(part === undefined ? [] : ['--part', part]),
-    ...(isFresh ? ['--fresh'] : []),
-  ].join(' ');
-
-/** The first ones, and how many more there are. `all` is what to type for those. */
-export function few(names: readonly string[], all: string): string {
-  const more = names.length - FEW;
-  return [...names.slice(0, FEW), ...(more > 0 ? [`and ${more} more (${all})`] : [])].join(', ');
+  /** Only of the one step that somebody asks for. */
+  readonly handIns?: Shown['handIns'];
 }
 
 /** Its stage, after the part it belongs to if it has one. */
@@ -85,8 +65,9 @@ function openStep(step: Step, about: About): string[] {
   return [`${nameOf(step, asset, words)}: ${words.workflow(workflow)}`, ...own.flatMap((line) => inside(line))];
 }
 
-const listOf = (name: string, files: readonly { readonly path: string }[]) =>
-  files.length > 0 ? [name, ...files.map(({ path }) => `  ${path}`)] : [];
+const GONE = { missing: ', which is missing', changed: ', which has changed since' };
+const listOf = (name: string, files: readonly Pick<Step['files'][number], 'path' | 'state'>[]) =>
+  files.length > 0 ? [name, ...files.map(({ path, state }) => `  ${path}${state ? GONE[state] : ''}`)] : [];
 const evidenceLine = (files: Review['evidence']) =>
   files.length > 0 ? [`Evidence: ${files.map(({ path }) => path).join(', ')}`] : [];
 const foundLines = (results: readonly Result[]) =>
@@ -97,11 +78,30 @@ const judged = ({ review, results }: Step['earlier'][number], words: Words) =>
     [evidenceLine(review.evidence), foundLines(results)].flat().map((line) => `  ${line}`),
   );
 
+/** The files of each earlier hand-in, and what was said about them. */
+function handInLines({ earlier }: Step, { handIns = [], words }: About): string[] {
+  const all = handIns.flatMap(({ id, at, who, revision, note, files, attachments }) => [
+    `${revision === undefined ? 'Handed in' : `Revision ${shortOf(revision)}`} by ${words.who(who)}, ${dayOf(at)}`,
+    ...[
+      listOf('Files', files),
+      listOf('Attachments', attachments),
+      note === undefined ? [] : [`Note: ${note}`],
+      earlier.filter(({ handIn }) => handIn === id).flatMap((one) => judged(one, words)),
+    ].flatMap((lines) => lines.map((line) => `  ${line}`)),
+  ]);
+  const lost = earlier.filter(({ handIn }) => handIn === undefined).flatMap((one) => judged(one, words));
+  return [
+    ...(all.length > 0 ? ['Earlier hand-ins', ...all.map((line) => `  ${line}`)] : []),
+    ...(lost.length > 0 ? ['About files whose hand-in is missing', ...lost.map((line) => `  ${line}`)] : []),
+  ];
+}
+
 /** All there is to know about one step. */
 function wholeStep(step: Step, about: About): string[] {
   const { workflow, revision, maker, files, attachments, live, note, needs, review, earlier } = step;
-  const { asset, words } = about;
+  const { asset, words, handIns = [] } = about;
   const [results, by] = [resultsOf(step), words.who(maker)];
+  const same = earlier.filter(({ handIn }) => handIn !== undefined && !handIns.some(({ id }) => id === handIn));
   const own = [
     ...(revision === undefined ? [] : [`Revision ${shortOf(revision)} by ${by}`]),
     ...(revision === undefined && maker ? [`${by} works on it`] : []),
@@ -113,7 +113,9 @@ function wholeStep(step: Step, about: About): string[] {
     ...needs,
     ...(results.length > 0 ? ['Results', ...foundLines(results).map((line) => `  ${line}`)] : []),
     ...(review ? judged({ review, results: [] }, words) : []),
-    ...earlier.flatMap((one) => judged(one, words)),
+    ...(same.length > 0 ? ['Earlier reviews of these files'] : []),
+    ...same.flatMap((one) => judged(one, words)).map((line) => `  ${line}`),
+    ...handInLines(step, about),
   ];
   return [`${nameOf(step, asset, words)}: ${words.workflow(workflow)}`, ...own.flatMap((line) => inside(line))];
 }

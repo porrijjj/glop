@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { result, review, who } from './activity.ts';
 import { file } from './files.ts';
-import { choiceId, mark, moment, propertyId, stepId, toolId, validationId, workflowId } from './ids.ts';
+import { choiceId, eventId, mark, moment, propertyId, stepId, toolId, validationId, workflowId } from './ids.ts';
 import { stage } from './records.ts';
 
 /** What somebody has to find out about an asset. */
@@ -70,8 +70,11 @@ const step = z.object({
   outcome: z.enum(['pass', 'fail']).exactOptional(),
   /** Something was found, but about earlier files, so it needs to be reviewed again. */
   outdated: z.boolean(),
-  /** Every other review it had, the newest first, each with the results its reviewer saw. */
-  earlier: z.array(z.object({ review, results: z.array(result) })),
+  /**
+   * Every other review it had, the newest first, each with the results its reviewer saw and the ID of the hand-in it is about.
+   * Without that, the hand-in is missing.
+   */
+  earlier: z.array(z.object({ handIn: eventId.exactOptional(), review, results: z.array(result) })),
   /**
    * Why its approval no longer counts: these validations are required now. Those without a result come first, and only when
    * all have one it is those whose result the reviewer hasn't seen.
@@ -80,6 +83,21 @@ const step = z.object({
     .object({ why: z.enum(['no result', 'not seen']), validations: z.array(validationId).min(1) })
     .exactOptional(),
   data: z.json().exactOptional(),
+});
+
+/** A file by its name alone, and whether it is no longer there or no longer the same. */
+const named = file.pick({ path: true, state: true });
+
+/** What was handed in for a step before the files it has now. */
+export const handIn = z.object({
+  id: eventId,
+  at: moment,
+  who,
+  /** The last one it had. Left out when nobody ever saw it as the files of its step. */
+  revision: mark.exactOptional(),
+  note: z.string().exactOptional(),
+  files: z.array(named),
+  attachments: z.array(named),
 });
 
 /** Everything about an asset that isn't about every record. */

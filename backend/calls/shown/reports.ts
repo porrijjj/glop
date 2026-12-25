@@ -7,6 +7,7 @@ import type { Given } from '#calls/call.ts';
 import type { review } from '#calls/shapes/activity.ts';
 import { type Around, type Result, resultOf } from './results.ts';
 import type { AssetHere } from './saved.ts';
+import type { Step } from './stages.ts';
 import { whoIn } from './who.ts';
 
 type Review = Given<typeof review>;
@@ -47,11 +48,12 @@ export class Reports {
   }
 
   /** The reviews of a step besides the one it has now, the newest first, each with the results its reviewer saw. */
-  earlier(key: string): { review: Review; results: Result[] }[] {
+  earlier(key: string): Step['earlier'] {
     const own = this.#own.earlier.filter(({ step }) => step === key).toReversed();
     return own.map(({ report, handIn }) => {
       const about = handIn ? [...handIn.files, ...(handIn.attachments ?? [])] : [];
-      return { review: this.review(report.review), results: this.results(report, report.results, about) };
+      const said = { review: this.review(report.review), results: this.results(report, report.results, about) };
+      return Object.assign(said, handIn && { handIn: handIn.id });
     });
   }
 }

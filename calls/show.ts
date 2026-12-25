@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { call, inProject, record, version } from './call.ts';
-import { asset } from './shapes/asset.ts';
+import { asset, handIn } from './shapes/asset.ts';
 import { file } from './shapes/files.ts';
 import { path, stepId, words } from './shapes/ids.ts';
 import { names, row } from './shapes/records.ts';
@@ -42,6 +42,8 @@ export const show = call({
     asset: asset.exactOptional(),
     /** The one that was asked for. Then the asset has only that, those it waits for and those whose approvals matter to it. */
     step: stepId.exactOptional(),
+    /** What was handed in for that step before, the newest first. */
+    handIns: z.array(handIn).exactOptional(),
     names,
   }),
 });

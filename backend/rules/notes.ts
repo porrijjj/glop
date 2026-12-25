@@ -3,16 +3,17 @@ import type { Area, Asset } from './shapes.ts';
 import { standing, type StepWorkflow } from './steps.ts';
 import { resultsFor, unsettled, validationsFor, withoutResult } from './validations.ts';
 
+/** The tags it still needs, which nobody has to have looked at its files for. */
+export const tagsNeeded = ({ unchosen }: Pick<StepWorkflow, 'unchosen'>): string[] =>
+  unchosen.map(({ group }) => `needs a tag for ${group.name}`);
+
 /** What a maker or reviewer should know about a step besides its workflow progress. */
 export function notesOn(
   area: Area,
   asset: Asset,
   { step, workflow, waiting, reopened, unchosen }: StepWorkflow,
 ): string[] {
-  const start = [
-    ...(waiting.length > 0 ? [`for ${joined(waiting)}`] : []),
-    ...unchosen.map(({ group }) => `needs a tag for ${group.name}`),
-  ];
+  const start = [...(waiting.length > 0 ? [`for ${joined(waiting)}`] : []), ...tagsNeeded({ unchosen })];
   if (!step.files || workflow === 'changed') return start; // nothing recorded so far is about these files
   const validations = validationsFor(area, asset, step);
   const lacking = withoutResult(validations, step);

@@ -1,6 +1,7 @@
 import type { Given } from '#calls/call.ts';
 import type { event, result } from '#calls/shapes/activity.ts';
 import { commentLines } from './comment.ts';
+import { commandFor, few } from './cut.ts';
 import { clockOf, inside, type Words } from './words.ts';
 
 type Event = Given<typeof event>;
@@ -12,6 +13,14 @@ export function resultLine({ name, outcome, finding, where, file }: Result): str
   return `${name}, ${outcome}${place === '' ? '' : ` (${place})`}: ${finding}`;
 }
 
+/** The files somebody made, in one line. The key of a step is its stage, after the part it belongs to if it has one. */
+function madeLine({ record, made }: Event): string[] {
+  if (!made) return [];
+  const [stage, ...part] = made.step.split('.').toReversed();
+  const step = part.length > 0 ? { stage, part: part.toReversed().join('.') } : { stage };
+  return [few(made.files, commandFor({ id: record }, step))];
+}
+
 /** Something that happened, under its day. `isOwn` says that all of the list is about one record, so none is named. */
 export function eventLines(event: Event, words: Words, isOwn: boolean): string[] {
   const { at, who, record, says, text, files = [], results = [], comment } = event;
@@ -21,7 +30,7 @@ export function eventLines(event: Event, words: Words, isOwn: boolean): string[]
   return [
     `${clockOf(at)} ${about}${says}${by}`,
     ...(text === undefined ? [] : inside(text)),
-    ...files.flatMap(({ path }) => inside(path)),
+    ...[...madeLine(event), ...files.map(({ path }) => path)].flatMap((line) => inside(line)),
     ...results.flatMap((one) => inside(resultLine(one))),
   ];
 }

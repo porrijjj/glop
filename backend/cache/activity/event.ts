@@ -2,6 +2,7 @@
 import { filled, type Item } from '#backend/cache/item.ts';
 import type { AssetEvent } from '#backend/files/events.ts';
 import { calledOf } from '#backend/files/who.ts';
+import { addressOf, asFile } from '#backend/rules/files.ts';
 import type { ListedFile, Result } from '#backend/rules/shapes.ts';
 
 type Commented = Extract<AssetEvent, { what: 'commented' }>;
@@ -30,12 +31,19 @@ export interface Happening {
   readonly workflow?: string;
   readonly text?: string | undefined;
   readonly files?: readonly ListedFile[] | undefined;
+  /** The files somebody made for a step, by their paths in the folder of the asset. */
+  readonly made?: { readonly step: string; readonly files: readonly string[] };
   /** What a reviewer saw. */
   readonly results?: readonly Result[];
   /** The files those are about, with what is recorded about them. */
   readonly beside?: readonly ListedFile[];
   readonly comment?: Said;
 }
+
+/** What somebody made for a step. */
+export const madeFor = (step: string, files: readonly (string | ListedFile)[]): Pick<Happening, 'made'> => ({
+  made: { step, files: files.map((file) => addressOf(asFile(file))) },
+});
 
 export interface Owner {
   readonly id: string;

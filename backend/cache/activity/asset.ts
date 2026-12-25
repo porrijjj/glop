@@ -5,7 +5,7 @@ import type { SavedAsset } from '#backend/files/read.ts';
 import { reviewedAs, saidOf, type WorkflowProgress } from '#backend/rules/steps.ts';
 import { filesThen } from './beside.ts';
 import { commentHappening, type Commented, fileNames } from './comments.ts';
-import { eventItem, type Happening } from './event.ts';
+import { eventItem, type Happening, madeFor } from './event.ts';
 import { type Moment, replay } from './replay.ts';
 import { stepNames } from './step-names.ts';
 
@@ -85,12 +85,15 @@ class Told {
   }
 
   #moved(own: Common, event: Event<'handed in' | 'validated'>, { before, after }: Moment): Happening | undefined {
-    const { step, what } = event;
+    const { step } = event;
+    const made = event.what === 'handed in' && madeFor(step, [...event.files, ...(event.attachments ?? [])]);
     const workflow = after.steps.get(step);
     const name = this.#nameOf(step);
     if (workflow !== undefined && workflow !== before.steps.get(step))
-      return { ...own, kind: 'moved', says: `${name}: ${this.#reason(event) ?? saidOf(workflow)}`, workflow };
-    return what === 'validated' ? undefined : { ...own, kind: 'updated', says: `${name}: files updated` };
+      return { ...own, kind: 'moved', says: `${name}: ${this.#reason(event) ?? saidOf(workflow)}`, workflow, ...made };
+    return event.what === 'handed in'
+      ? { ...own, kind: 'updated', says: `${name}: files updated`, ...made }
+      : undefined;
   }
 
   /** A reviewer can ask for changes too, so a validation that does says which one it was. */

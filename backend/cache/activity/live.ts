@@ -7,7 +7,7 @@ import { whoFrom } from '#backend/files/who.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { Asset } from '#backend/rules/shapes.ts';
-import { eventItem } from './event.ts';
+import { eventItem, madeFor } from './event.ts';
 import { stepNames } from './step-names.ts';
 
 export function liveEvents(saved: SavedAsset, { steps }: Asset, here: AreaHere, media: Media): Item[] {
@@ -28,6 +28,7 @@ export function liveEvents(saved: SavedAsset, { steps }: Asset, here: AreaHere, 
         kind: 'updated',
         says: `${nameOf(key)}: file updated`,
         workflow: 'in progress',
+        ...madeFor(key, step.live ?? []),
         ...(step.maker && { who: whoFrom(step.maker) }),
       },
     );

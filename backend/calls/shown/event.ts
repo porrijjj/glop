@@ -64,7 +64,7 @@ export function commentOf(now: Now, found: StoredEvent, mentioned: Mentioned): C
 export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: string): Event {
   const found = eventAt(now.db, item);
   const { id, record, name, order, row } = found;
-  const { who, whom, status, workflow, text, files = [], results, beside = [] } = row;
+  const { who, whom, status, workflow, text, files = [], made, results, beside = [] } = row;
   const comment = record === owner ? commentOf(now, found, mentioned) : undefined;
   const shown = new Files(now, homeOf(now, record), [
     ...files,
@@ -88,6 +88,9 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
           ...(text !== undefined && { text }),
           ...(files.length > 0 && { files: files.map((file) => shown.show(file, { isProof: results !== undefined })) }),
         }),
+    ...(made && {
+      made: { ...made, files: made.files.map((file) => (isAddress(file) ? file : shown.placeOf(file))) },
+    }),
     ...(results && {
       results: results.map((one) => resultOf(one, beside, around)),
     }),
