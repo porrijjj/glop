@@ -56,8 +56,8 @@ export class Grounds {
     const today = now ? [idsOf(below, (step) => this.#handIns.get(step)?.now)] : [];
     const then = new Map([[key, own], ...below.map((step) => [step, this.#handIns.get(step)?.at(at)] as const)]);
     const known = idsOf(below, (step) => then.get(step));
-    // One whose files nobody knows is like no other
-    const isLost = below.some((step) => then.get(step) !== undefined && then.get(step)?.handed === undefined);
+    // Nobody can check a revision without the note of each hand-in, which only the last one of a step still has. What the log says then counts
+    const isLost = Array.from(then).some(([step, one]) => one !== undefined && one !== this.#handIns.get(step)?.now);
     // The same files under other names were others to the old version. So were those that came back after another report
     const isNew = ![...others, ...today].some((one) => isDeepStrictEqual(this.#held(one), this.#held(known)));
     if (isNew && (isLost || this.#revisionWith(key, then) === revision)) return known;

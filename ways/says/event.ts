@@ -9,7 +9,7 @@ type Result = Given<typeof result>;
 
 /** What a validation found, and where. */
 export function resultLine({ name, outcome, finding, where, file }: Result): string {
-  const place = [where ?? [], file ?? []].flat().join(', ');
+  const place = [where ?? [], file?.path ?? []].flat().join(', ');
   return `${name}, ${outcome}${place === '' ? '' : ` (${place})`}: ${finding}`;
 }
 

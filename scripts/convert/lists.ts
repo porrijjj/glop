@@ -5,6 +5,8 @@ import { writtenApart } from '#backend/files/json.ts';
 import * as places from '#backend/files/places.ts';
 import { OLDEST } from '#backend/files/version.ts';
 import { careful } from './careful.ts';
+import { faceOf } from '#backend/rules/team.ts';
+import { userColor } from '#calls/shapes/records.ts';
 import { type People, taskId, userId } from './names.ts';
 import type { OldProject } from './old.ts';
 
@@ -80,7 +82,9 @@ export function addLists({ name, team, tags, shared, pages, assets }: OldProject
     files.set(places.PAGES, writtenApart(formats.pages, { pages: pagesFrom(pages, people) }));
   });
   careful('team.json', problems, () => {
-    for (const { id, name: called, type, about, manager, color = null } of team) {
+    for (const one of team) {
+      const { id, name: called, type, about, manager } = one;
+      const color = userColor.parse(faceOf(one).color); // it comes from the ID, which is another from now on
       const reportsTo = manager === undefined ? null : people.called(manager);
       const user = { name: called, type, about, manager: reportsTo, color, deleted: false };
       files.set(places.newUser(called, userId(id)), writtenApart(formats.user, user));

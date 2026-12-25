@@ -28,9 +28,9 @@ export const Results = ({ shown, results, fold, place }: Props) => (
       const { validation, name, outcome, finding, where, file } = result;
       return (
         <Result
-          key={[validation, where, file].join('\n')}
+          key={[validation, where, file?.path].join('\n')}
           outcome={outcomes[outcome]}
-          about={[name, where, file].filter(Boolean).join(', ')}
+          about={[name, where, file?.name].filter(Boolean).join(', ')}
           says={
             <div className="mt-1 text-3">
               <Markdown text={finding} />

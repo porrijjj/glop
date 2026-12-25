@@ -62,7 +62,7 @@ const steps: Step[] = [
   step('reference', 'reference', {
     workflow: 'done',
     files: [file('pier-at-dusk.png', 'done'), file('old-lamp.png', 'done'), file('handle.png', 'in review')],
-    review: { verdict: 'approved', finding: 'Clear from every side.', who: IRIS, at, evidence: [] },
+    review: { verdict: 'approved', finding: 'Clear from every side.', who: IRIS, userType: 'person', at, evidence: [] },
     outcome: 'pass',
   }),
   step('shape', 'shape', {
@@ -84,7 +84,14 @@ const steps: Step[] = [
     workflow: 'needs changes',
     files: [file('glass.png', 'needs changes')],
     validations: [validation('outline', 'Outline', OUTLINE, 'pass', 'Matches.')],
-    review: { verdict: 'needs changes', finding: 'It clips into the middle ring.', who: THEO, at, evidence: [] },
+    review: {
+      verdict: 'needs changes',
+      finding: 'It clips into the middle ring.',
+      who: THEO,
+      userType: 'person',
+      at,
+      evidence: [],
+    },
     outcome: 'fail',
   }),
   step('shape/ring', 'shape', { part: 'ring', waiting: ['shape/glass'], empty: 'waiting' }),

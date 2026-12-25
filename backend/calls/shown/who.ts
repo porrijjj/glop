@@ -11,13 +11,13 @@ type Who = Given<typeof who>;
 /** Those that say how somebody was helped, such as the app that an agent ran in. */
 const NOTED = definitions.calculated.flatMap(({ id, note }) => (note === undefined ? [] : [{ id, note }]));
 
-/** What an agent does as itself needs no note. */
+/** Only what somebody sent for a person needs a note. An agent did it itself, and nobody knows what a plain name is. */
 export function whoIn({ setup }: Now, saved: NonNullable<EventRow['who']>, mentioned: Mentioned): Who {
   const { info = {} } = saved;
-  const isAgent = 'user' in saved && userWith(setup, saved.user)?.type === 'agent';
-  const [note] = isAgent
-    ? []
-    : NOTED.flatMap(({ id, note: words }) => (info[id] === undefined ? [] : words.replace('{}', info[id])));
+  const isPerson = 'user' in saved && userWith(setup, saved.user)?.type === 'person';
+  const [note] = isPerson
+    ? NOTED.flatMap(({ id, note: words }) => (info[id] === undefined ? [] : words.replace('{}', info[id])))
+    : [];
   const known = { info: { ...info }, ...(note !== undefined && { note }) };
   return 'user' in saved ? { user: mentioned.add(saved.user), ...known } : { name: saved.name, ...known };
 }

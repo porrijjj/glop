@@ -5,6 +5,7 @@ import { isAddress } from '#backend/rules/files.ts';
 import type { ListedFile, Result as Saved, Validation } from '#backend/rules/shapes.ts';
 import type { Given } from '#calls/call.ts';
 import type { result } from '#calls/shapes/activity.ts';
+import { shownSmall } from './cover.ts';
 import type { Files } from './files.ts';
 import type { Mentioned } from './names.ts';
 import { whoIn } from './who.ts';
@@ -34,12 +35,16 @@ function comparedIn(evidence: NonNullable<Saved['evidence']>, about: readonly Li
   }));
 }
 
+/** What a result is about, as the report calls it. */
+function fileOf(path: string, about: readonly ListedFile[], { now, files }: Around): NonNullable<Result['file']> {
+  const { name } = files.listed(path, about);
+  const place = isAddress(path) ? path : files.placeOf(path);
+  return { path: place, name: shownSmall(now, { path: place, ...(name !== undefined && { name }) }).name };
+}
+
 /** `about` are the files that the report is about. */
-export function resultOf(
-  saved: Saved,
-  about: readonly ListedFile[],
-  { now, files, validations, mentioned }: Around,
-): Result {
+export function resultOf(saved: Saved, about: readonly ListedFile[], around: Around): Result {
+  const { now, files, validations, mentioned } = around;
   const { validation, outcome, finding, where, file, who, evidence = [], data } = saved;
   const compared = comparedIn(evidence, about, files);
   return {
@@ -48,7 +53,7 @@ export function resultOf(
     outcome,
     finding,
     ...(where !== undefined && { where }),
-    ...(file !== undefined && { file: isAddress(file) ? file : files.placeOf(file) }),
+    ...(file !== undefined && { file: fileOf(file, about, around) }),
     ...(who && { who: whoIn(now, whoFrom(who), mentioned) }),
     evidence: evidence.map((one) => files.show(one, { isProof: true })),
     ...(compared.length > 0 && { compared }),

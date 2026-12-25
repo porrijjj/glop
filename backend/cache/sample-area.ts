@@ -82,8 +82,7 @@ export const statusesWith = (doing: string): Statuses => ({
 });
 
 const nothing = { project: undefined, properties: undefined, pages: undefined, users: new Map(), tags: new Map() };
-/** What its lists can hold. */
-export const { collections } = setupOf(
+export const SETUP = setupOf(
   {
     ...nothing,
     project: { glop: OLDEST, name: 'Bakery', extensions: [{ id: AREA.id, version: OLDEST }] },
@@ -91,3 +90,5 @@ export const { collections } = setupOf(
   },
   all.extensions,
 );
+/** What its lists can hold. */
+export const { collections } = SETUP;
