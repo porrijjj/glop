@@ -34,7 +34,7 @@ export function Drawn({ look, type, files, kept, sight, load, hears, talk, aim, 
   const pins = useMemo(() => pinsOf(comments, spot, aim.chosen), [comments, spot, aim.chosen]);
   const given: Given = {
     files,
-    frame: (panes) => <Frames panes={panes} files={files} learn={hears.measured} kept={kept} />,
+    frame: (panes) => <Frames {...{ panes, files, kept }} behind={look.behind} learn={hears.measured} />,
     stands: files.length === 1 ? 'alone' : wayOf(kept.comparison?.way) === 'beside' ? 'beside' : 'over',
     pins,
     chosen: aim.chosen,

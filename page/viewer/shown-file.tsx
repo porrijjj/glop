@@ -1,8 +1,9 @@
 /** What is open: one file, or two that are compared. */
 import { Suspense } from 'react';
+import { Coming } from '#page/pieces/coming.tsx';
 import { Guarded } from '#page/pieces/guarded.ts';
 import { Corner } from './corner.tsx';
-import { Place, Waiting } from './file-place.tsx';
+import { Place } from './file-place.tsx';
 import { OneFile, type OneFileProps } from './one-file.tsx';
 import { OpenFile } from './open-file.tsx';
 import type { Files } from './sides.ts';
@@ -53,7 +54,7 @@ const coming = (file: Files[0]) => ({
   name: file.name,
   shows: (
     <Place>
-      <Waiting file={file} />
+      <Coming file={file} icon="file" loading />
     </Place>
   ),
 });

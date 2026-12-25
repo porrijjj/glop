@@ -320,6 +320,7 @@
 /* Everything in it lies in the middle, one over the other. */
 @utility all-in-one {
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   & > * {
     grid-area: 1 / 1;
