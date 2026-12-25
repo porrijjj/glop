@@ -12,6 +12,13 @@ export interface Mark {
   readonly changed: number;
 }
 
+/**
+ * The same for every event. Most files are events and none of them ever changes, so asking each for its size and date would
+ * more than double the time a look takes. Whoever keeps one has to have read it without a problem first, since Git could have
+ * been in the middle of writing it.
+ */
+const NEVER_CHANGES: Mark = { size: 0, changed: 0 };
+
 /** The files to read from. Their texts can come from anywhere, such as a cache. */
 export interface Files {
   readonly places: ReadonlyMap<string, Mark>;
@@ -68,6 +75,7 @@ export function look(root: string): ReadonlyMap<string, Mark> {
   }
   return new Map(
     found.toSorted().flatMap((place) => {
+      if (places.isEvent(place)) return [[place, NEVER_CHANGES]];
       const file = statSync(join(root, place), { throwIfNoEntry: false });
       return file ? [[place, { size: file.size, changed: file.mtimeMs }]] : [];
     }),

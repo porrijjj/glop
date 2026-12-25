@@ -46,6 +46,10 @@ export function eventAt(record: string, at: Date, id: string): string {
 export const folderOf = (place: string | undefined): string | undefined =>
   place?.slice(0, Math.max(0, place.lastIndexOf('/')));
 
+const EVENT_FOLDER = new RegExp(`^${HOME}/[^/]+/[^/]+/${EVENTS}/`, 'u');
+/** Whether a file is among the events of a record. */
+export const isEvent = (place: string): boolean => EVENT_FOLDER.test(place);
+
 const EVENT = /(?:^|\/)(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)-(\d{3})-([^-]+)\.json$/u;
 
 export function eventNamed(file: string): { readonly id: string; readonly at: Date } | undefined {
