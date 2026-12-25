@@ -96,6 +96,7 @@ export const project = call({
 export const you = call({
   kind: 'change',
   help: 'Say which user you are in this project, for this computer',
+  words: ['name'],
   takes: z.strictObject({ ...inProject, name: words.describe('The user: their ID or name') }),
   gives: z.object({ version, you: recordId }),
 });

@@ -19,7 +19,16 @@ const mayImport = {
     '#backend/rules/**',
     '#calls/**',
   ],
-  ways: ['#backend/calls/**', '#calls/**', '@trpc/server', '@trpc/server/adapters/ws', 'node:*', 'node:*/*', 'ws'],
+  ways: [
+    '#backend/calls/**',
+    '#calls/**',
+    '@trpc/server',
+    '@trpc/server/adapters/ws',
+    'node:*',
+    'node:*/*',
+    'ws',
+    'zod',
+  ],
   page: [
     '#page/*',
     '@tailwindcss/vite',

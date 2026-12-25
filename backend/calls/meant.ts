@@ -1,0 +1,104 @@
+/** Finds what somebody means by the names they filter, group and sort by. The page has their IDs already. */
+import type { Filters, Gathered } from '#backend/cache/gathered.ts';
+import { isCalled } from '#backend/cache/named.ts';
+import type { Property } from '#backend/cache/properties.ts';
+import { meant as choicesMeant } from '#backend/cache/scope.ts';
+import { joined } from '#backend/rules/lists.ts';
+
+interface Asked {
+  readonly filters?: Filters | undefined;
+  readonly group?: string | undefined;
+  readonly sort?: string | undefined;
+}
+interface Named {
+  readonly id: string;
+  readonly name: string;
+}
+
+const NONE = { id: 'none', name: 'none' };
+/** More would not help anybody to choose. */
+const MOST = 20;
+
+const instead = (all: readonly Named[]) => {
+  const names = all.slice(0, MOST).map(({ name }) => name);
+  const more = all.length - names.length;
+  return names.length === 0 ? '' : `. Use ${joined(names)}${more > 0 ? ` or one of ${more} more` : ''}`;
+};
+
+/** The page gives an ID, so that is looked for first. */
+export const calledIn = <Of extends Named>(all: readonly Of[], called: string): Of | undefined =>
+  all.find(({ id }) => id === called) ?? all.find((one) => isCalled(called, one));
+
+/** Collects what means nothing here, in a sentence each. */
+export class Meaning {
+  readonly ignored: string[] = [];
+  readonly #gathered: Gathered;
+
+  constructor(gathered: Gathered) {
+    this.#gathered = gathered;
+  }
+
+  /** The ID of a choice. An empty one is for having none. Several can go by one name, such as those that are open. */
+  #choice(property: Property, called: string): string {
+    if (called === '') return called;
+    const options = this.#gathered.options(property);
+    const found = calledIn(options, called);
+    if (found) return found.id;
+    if ([NONE, { id: '', name: property.none ?? '' }].some((none) => isCalled(called, none))) return '';
+    if (choicesMeant(property.id, [called])[0] === called)
+      this.ignored.push(`${called} is not a value of ${property.name}${instead(options)}`);
+    return called;
+  }
+
+  #filters(filters: Filters): Filters {
+    const { properties } = this.#gathered.collection;
+    const all = properties.filter(({ kind }) => kind === 'choice');
+    const own = Array.from(filters, ([called, choices]): [string, string[]] => {
+      const property = calledIn(all, called);
+      if (property) return [property.id, choices.map((choice) => this.#choice(property, choice))];
+      this.ignored.push(`Nothing here can be filtered by ${called}${instead(this.#gathered.offers())}`);
+      return [called, [...choices]];
+    });
+    return new Map(own);
+  }
+
+  /** A filter that no longer fits the others is let go as a whole, so what it says is nowhere. */
+  #letGo(filters: Filters): void {
+    if (this.ignored.length > 0) return;
+    const kept = this.#gathered.fitting(filters);
+    for (const [id, choices] of filters) {
+      const property = this.#gathered.property(id);
+      if (kept.has(id) || !property || choices.length === 0) continue;
+      const names = this.#gathered.options(property).filter((option) => choices.includes(option.id));
+      const said = names.length === 0 ? 'none' : names.map(({ name }) => name).join(' or ');
+      this.ignored.push(`Nothing that fits the other filters has ${property.name} ${said}`);
+    }
+  }
+
+  #group(called: string): string {
+    const { properties } = this.#gathered.collection;
+    const all = [NONE, ...properties.filter(({ kind }) => kind === 'choice')];
+    const found = calledIn(all, called);
+    if (!found) this.ignored.push(`Nothing here can be grouped by ${called}${instead(this.#gathered.offers())}`);
+    return found?.id ?? called;
+  }
+
+  #sort(called: string): string {
+    const { order, properties } = this.#gathered.collection;
+    const found = calledIn([order, ...properties], called);
+    if (found && this.#gathered.isSortable(found)) return found.id;
+    this.ignored.push(`Nothing here can be sorted by ${called}${instead(this.#gathered.sortable())}`);
+    return called;
+  }
+
+  /** The same with IDs, as far as anything goes by these names. */
+  of({ filters, group, sort }: Asked): Asked {
+    const own = filters && this.#filters(filters);
+    if (own) this.#letGo(own);
+    return {
+      filters: own,
+      group: group === undefined ? group : this.#group(group),
+      sort: sort === undefined ? sort : this.#sort(sort),
+    };
+  }
+}

@@ -27,6 +27,8 @@ const said = {
 export const add = call({
   kind: 'change',
   help: 'Add an epic, a task or an asset',
+  words: ['type', 'name'],
+  others: 'properties',
   takes: z.strictObject({
     ...inProject,
     type: z.enum(['epic', 'task', 'asset']).describe('What to add'),
@@ -50,6 +52,8 @@ export const add = call({
 export const set = call({
   kind: 'change',
   help: 'Change what an epic, a task or an asset says about itself',
+  words: ['name'],
+  others: 'properties',
   takes: z.strictObject({
     ...inProject,
     name: record,
@@ -63,6 +67,7 @@ export const set = call({
 export const move = call({
   kind: 'change',
   help: 'Move an epic or a task to another status, or cancel something',
+  words: ['name', 'status', 'why'],
   takes: z.strictObject({
     ...inProject,
     name: record,
@@ -78,6 +83,7 @@ export const move = call({
 export const resume = call({
   kind: 'change',
   help: 'Go on with an asset that was canceled',
+  words: ['name'],
   takes: z.strictObject({ ...inProject, name: record, ...signed }),
   gives,
 });
@@ -85,6 +91,7 @@ export const resume = call({
 export const assign = call({
   kind: 'change',
   help: 'Say who works on an epic or a task',
+  words: ['name', 'user'],
   takes: z.strictObject({
     ...inProject,
     name: record,

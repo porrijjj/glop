@@ -9,6 +9,7 @@ import { names } from './shapes/records.ts';
 export const file = call({
   kind: 'ask',
   help: 'Show what is known about a file',
+  words: ['path'],
   takes: z.strictObject({
     ...inProject,
     path: path.describe("The file, from the project's folder"),

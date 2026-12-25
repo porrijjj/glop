@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { call, version } from './call.ts';
-import { wanted } from './find.ts';
+import { ignored, wanted } from './find.ts';
 import { choiceId, propertyId } from './shapes/ids.ts';
 import { names } from './shapes/records.ts';
 
 export const choices = call({
   kind: 'ask',
   help: 'Say what a list can be filtered, grouped and sorted by',
+  words: ['properties...'],
+  others: 'filters',
   takes: z.strictObject({
     ...wanted,
     properties: z.array(propertyId).optional().describe('Say which choices of these properties there are'),
@@ -19,6 +21,7 @@ export const choices = call({
     sorts: z.array(propertyId),
     /** Those of the properties asked for that fit the other filters, in order. An empty one is for having none. */
     choices: z.record(propertyId, z.array(choiceId)),
+    ignored,
     names,
   }),
 });

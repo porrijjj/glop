@@ -2,8 +2,9 @@ import { CATEGORY, type Filters, type Gathered } from '#backend/cache/gathered.t
 import type { Property } from '#backend/cache/properties.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { choices as definition } from '#calls/choices.ts';
-import { askedIn } from './asked.ts';
+import { meantBy } from './asked.ts';
 import type { Answers } from './does.ts';
+import { calledIn } from './meant.ts';
 import { Mentioned } from './shown/names.ts';
 
 /** The choices to filter by. What goes with other asset types than those picked is left out, unless it is on itself. */
@@ -18,14 +19,15 @@ function choicesOf(gathered: Gathered, property: Property, filters: Filters): st
 const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id);
 
 export const choices: Answers<typeof definition> = (now, { properties = [], ...asked }) => {
-  const { tab, filters: picked } = askedIn(asked);
-  const gathered = now.all.gathered({ tab });
+  const gathered = now.all.gathered({ tab: asked.tab });
+  const { filters: picked, ignored } = meantBy(gathered, asked);
   const filters = picked ? gathered.fitting(picked) : gathered.startingFilters();
   const mentioned = new Mentioned(now);
-  const own = properties.map((id): [string, string[]] => {
-    const property = gathered.choosable(id);
-    if (!property) throw new Refused(`Nothing here can be filtered by ${id}`);
-    return [id, choicesOf(gathered, property, filters).map(mentioned.add)];
+  const all = gathered.collection.properties.filter(({ kind }) => kind === 'choice');
+  const own = properties.map((called): [string, string[]] => {
+    const property = calledIn(all, called);
+    if (!property) throw new Refused(`Nothing here can be filtered by ${called}`);
+    return [property.id, choicesOf(gathered, property, filters).map(mentioned.add)];
   });
   const { group } = gathered.tab;
   return {
@@ -38,6 +40,7 @@ export const choices: Answers<typeof definition> = (now, { properties = [], ...a
     groups: idsOf(gathered.offers(group === undefined ? [] : [group])),
     sorts: idsOf(gathered.sortable()),
     choices: Object.fromEntries(own),
+    ...(ignored.length > 0 && { ignored }),
     names: mentioned.all(),
   };
 };

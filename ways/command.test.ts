@@ -1,0 +1,49 @@
+import { join } from 'node:path';
+import { afterAll, expect, test } from 'vitest';
+import { bakery, INSTALLED } from '#backend/calls/sample.ts';
+import { calls } from '#calls/list.ts';
+import { command } from './command.ts';
+import { says } from './says/list.ts';
+
+const { root, end } = bakery();
+afterAll(end);
+
+const run = (...argv: string[]) =>
+  command(argv, { folder: join(root, 'art'), home: root, env: { GLOP_BY: 'Ann' }, input: () => '' }, INSTALLED);
+
+test('somebody works on a task from its first day to its last', async () => {
+  const added = await run('add', 'task', 'Bake bread', '--requested-by', 'Ann', '--description', 'With seeds.');
+  const [id = ''] = added.text.split(' ');
+  expect(added).toEqual({ isFine: true, text: `${id} Bake bread (Task, To do)` });
+  await run('assign', 'bake bread', 'ann');
+  const [comment = ''] = (await run('comment', id, 'Which seeds?')).text.split(' ');
+  await run('reply', id, comment, 'Poppy.');
+  const { text } = await run('show', 'bake bread');
+  expect(text).toContain(`${id} Bake bread (Task, To do, Ann)`);
+  expect(text).toMatch(/With seeds\.[^]*Which seeds\?\n {4}Ann: Poppy\./u);
+  await run('move', id, 'done');
+  expect((await run('find', 'bake', '--status', 'Done')).text).toBe(`${id} Bake bread (Task, Done, Ann)`);
+});
+
+test.each([
+  [['find', '--status', 'Lost'], 'Lost is not a value of Status. Use '],
+  [['find', '--color', 'red'], 'Nothing here can be filtered by color. Use '],
+  [['find', '--group', 'color'], 'Nothing here can be grouped by color. Use '],
+  [['add', 'cake', 'Pie'], 'TYPE: use epic, task, asset. See glop help add'],
+  [['comment', 'eggs', ' '], 'TEXT: this is empty'],
+  [['paint', 'eggs'], 'There is no command paint'],
+  [['show', 'eggs', '--project', '../gone'], 'There is no project in '],
+])('glop %j is refused', async (argv, why) => {
+  const { isFine, text } = await run(...argv);
+  expect(isFine).toBe(false);
+  expect(text).toContain(why);
+});
+
+const names = Object.keys(calls).filter((name) =>
+  Object.entries(says).some(([one, text]) => one === name && text !== null),
+);
+test.each(names)('glop help %s explains all it takes', async (name) => {
+  const { isFine, text } = await run('help', name);
+  expect(isFine).toBe(true);
+  expect(text).not.toMatch(/ {2}\n|undefined/u);
+});

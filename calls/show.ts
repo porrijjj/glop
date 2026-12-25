@@ -83,6 +83,7 @@ const asset = z.object({
 export const show = call({
   kind: 'ask',
   help: 'Show all there is to know about a record',
+  words: ['name'],
   takes: z.strictObject({ ...inProject, name: record }),
   gives: z.object({
     version,

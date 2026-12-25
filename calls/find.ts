@@ -20,6 +20,9 @@ const arrangement = z.object({
   down: z.boolean(),
 });
 
+/** What somebody asked for that means nothing here, a sentence each. The page only leaves it out, and any other way in refuses. */
+export const ignored = z.array(z.string()).exactOptional();
+
 /** What picks records. `choices` takes the same. */
 export const wanted = {
   ...inProject,
@@ -30,7 +33,9 @@ export const wanted = {
     .describe('Only what is in this tab, as PAGE/TAB, or in this section of a record, as ID/SECTION'),
   filters: filters
     .optional()
-    .describe('For each property the choices of which it has one. Without it, those the tab starts with'),
+    .describe(
+      'Only records with one of these choices, by their property, such as a status. Without it, those the tab starts with',
+    ),
 };
 
 const group = z.object({
@@ -80,6 +85,9 @@ const stretch = z.strictObject({
 export const find = call({
   kind: 'ask',
   help: 'List epics, tasks and assets, or what happened to them',
+  words: ['words...'],
+  others: 'filters',
+  onlyPage: ['folds', 'stretches', 'headings'],
   takes: z.strictObject({
     ...wanted,
     records: z.array(recordId).optional().describe('Only these'),
@@ -128,6 +136,7 @@ export const find = call({
     uses: arrangement,
     /** What the tab starts with. */
     starts: arrangement,
+    ignored,
     /** Whether records can stand under each other here. Then every row keeps room for an arrow. */
     nests: z.boolean(),
     /** The properties that at least one record found has a value for, in order. */

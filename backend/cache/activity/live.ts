@@ -25,6 +25,7 @@ export function liveEvents(saved: SavedAsset, { steps }: Asset, here: AreaHere, 
         at: new Date(Math.max(...dates)),
         kind: 'updated',
         says: `${nameOf(key)}: file updated`,
+        workflow: 'in progress',
         ...(step.maker && { who: whoFrom(step.maker) }),
       },
     );

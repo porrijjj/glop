@@ -5,7 +5,8 @@ import type { StoredRecord } from '#backend/cache/stored.ts';
 import { asFile } from '#backend/rules/files.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import { AssetFiles, type StepFiles } from './asset-files.ts';
-import { type File, Files } from './files.ts';
+import type { File } from './facts.ts';
+import { Files } from './files.ts';
 import type { Mentioned } from './names.ts';
 import { savedAsset, savedRecord } from './saved.ts';
 
@@ -45,7 +46,7 @@ export class StepFile {
   ): Generator<StepFile, undefined> {
     const own = savedAsset(now, record);
     if (!own) return;
-    const files = new AssetFiles(now, own, mentioned);
+    const files = new AssetFiles(now, own, mentioned.add);
     for (const [key, found] of own.steps) {
       if (step !== undefined && step !== key) continue;
       const all = files.of(key, found);

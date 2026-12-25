@@ -26,7 +26,7 @@ function typesOf(tab: Gathered): string[] {
 }
 
 export const find: Answers<typeof definition> = (now, asked) => {
-  const { gathered, list, headings: all } = shownFor(now, asked);
+  const { gathered, list, headings: all, ignored } = shownFor(now, asked);
   const headings = asked.headings ? all : [];
   const mentioned = new Mentioned(now);
   const { lines, moved } = portion(all, asked, gathered.columns.id);
@@ -46,6 +46,7 @@ export const find: Answers<typeof definition> = (now, asked) => {
     ...(called !== undefined && types.length > 1 && { called }),
     uses: arrangementOf(list.uses),
     starts: arrangementOf(list.starts),
+    ...(ignored.length > 0 && { ignored: [...ignored] }),
     nests: list.nests,
     columns: [...list.columns],
     ...(asked.headings && list.widest && { widest: widestValues(now, list.widest, mentioned) }),

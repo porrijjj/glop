@@ -5,6 +5,9 @@ import { remove } from '#backend/files/sample.ts';
 import { Asking } from './ask-all.ts';
 import { Here } from './here.ts';
 
+/** What there is on the computer of whoever uses it. */
+export { INSTALLED } from '#backend/cache/sample-area.ts';
+
 export function bakery() {
   const made = new RandomProject(1);
   const { root } = made;

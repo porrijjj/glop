@@ -5,8 +5,8 @@ import { fileOutcome, fileWorkflow } from '#backend/rules/outcomes.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/steps.ts';
 import { validationsFor } from '#backend/rules/validations.ts';
-import { dateFact, type Fact, type File, Files, updated } from './files.ts';
-import type { Mentioned } from './names.ts';
+import { dateFact, type Fact, type File, updated } from './facts.ts';
+import { Files } from './files.ts';
 import { openComments } from './open-comments.ts';
 import type { AssetHere } from './saved.ts';
 
@@ -16,10 +16,11 @@ export type StepFiles = Record<'live' | 'files' | 'attachments', File[]>;
 export class AssetFiles {
   readonly all: Files;
   readonly #own: AssetHere;
-  readonly #mentioned: Mentioned;
+  /** Says that an answer names somebody. */
+  readonly #mention: (id: string) => string;
   readonly #comments: ReturnType<typeof openComments>;
 
-  constructor(now: Now, own: AssetHere, mentioned: Mentioned) {
+  constructor(now: Now, own: AssetHere, mention: (id: string) => string) {
     const { saved, here, asset } = own;
     const listed = [
       ...asset.steps.flatMap(handedIn),
@@ -28,13 +29,13 @@ export class AssetFiles {
     ];
     this.all = new Files(now, saved.folder, listed, here.area.file_properties);
     this.#own = own;
-    this.#mentioned = mentioned;
+    this.#mention = mention;
     this.#comments = openComments(saved);
   }
 
   #maker({ step }: StepWorkflow, name: string): Fact[] {
     if (!step.maker) return [];
-    return [{ id: 'maker', name, kind: 'user', value: this.#mentioned.add(step.maker.by) }];
+    return [{ id: 'maker', name, kind: 'user', value: this.#mention(step.maker.by) }];
   }
 
   of(key: string, found: StepWorkflow): StepFiles {

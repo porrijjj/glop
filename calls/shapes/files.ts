@@ -8,6 +8,8 @@ const fact = z.object({
   kind: z.enum(['text', 'number', 'share', 'date', 'date-time', 'choice', 'bytes', 'file-type', 'user', 'link']),
   value: z.union([z.string(), z.number()]),
   icon: z.string().exactOptional(),
+  /** Only of one that is shown as a pill. */
+  color: z.string().exactOptional(),
 });
 
 /** A source or a tool. */
@@ -25,6 +27,8 @@ const origin = z.object({
       name: z.string(),
       link: z.string().exactOptional(),
       copy: path.exactOptional(),
+      /** The saved copy isn't there. */
+      missing: z.boolean().exactOptional(),
       credit: z.string().exactOptional(),
     })
     .exactOptional(),

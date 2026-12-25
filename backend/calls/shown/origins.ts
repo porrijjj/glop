@@ -17,14 +17,20 @@ const written = (file: Recorded, kind: Kind): readonly Origin[] => {
 
 export const baseOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
 
-/** `known` is what is recorded about each file by its path, and `placeOf` says where one is in the project. */
+/** `known` is what is recorded about each file by its path. `placeOf` says where one is in the project, and `isThere` if it is. */
 export class Origins {
   readonly #known: ReadonlyMap<string, Recorded>;
   readonly #placeOf: (path: string) => string;
+  readonly #isThere: (path: string) => boolean;
 
-  constructor(known: ReadonlyMap<string, Recorded>, placeOf: (path: string) => string) {
+  constructor(
+    known: ReadonlyMap<string, Recorded>,
+    placeOf: (path: string) => string,
+    isThere: (path: string) => boolean,
+  ) {
     this.#known = known;
     this.#placeOf = placeOf;
+    this.#isThere = isThere;
   }
 
   #nameOf = (path: string): string => this.#known.get(path)?.name ?? baseOf(path);
@@ -37,15 +43,18 @@ export class Origins {
     return [...(author === undefined ? ['author'] : []), ...(license ? [] : ['license'])];
   }
 
+  #license({ copy, ...given }: NonNullable<Origin['license']>): NonNullable<Shown['license']> {
+    if (copy === undefined) return given;
+    return { ...given, copy: this.#placeOf(copy), ...(!this.#isThere(copy) && { missing: true }) };
+  }
+
   #shown(origin: Origin, kind: Kind): Shown {
     const { name, path, license, ...given } = origin;
     const lacking = this.#lacking(origin, kind);
     return {
       name: name ?? this.#nameOf(path ?? ''),
       ...given,
-      ...(license && {
-        license: { ...license, ...(license.copy !== undefined && { copy: this.#placeOf(license.copy) }) },
-      }),
+      ...(license && { license: this.#license(license) }),
       ...(path !== undefined && { file: this.#placeOf(path) }),
       ...(lacking.length > 0 && { unrecorded: lacking }),
     };

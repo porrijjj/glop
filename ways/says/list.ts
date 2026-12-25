@@ -1,0 +1,39 @@
+/** What a command says for each answer. TypeScript refuses a call without one. */
+import type { AnyCall, Given, Taken } from '#calls/call.ts';
+import type { calls } from '#calls/list.ts';
+import type { Around } from './around.ts';
+import { commentText, describedText, recordText } from './changed.ts';
+import { fileText } from './file.ts';
+import { findText } from './find.ts';
+import { choicesText, projectText } from './project.ts';
+import { showText } from './show.ts';
+
+type All = typeof calls;
+
+/** One line after another. */
+type Text<Of extends AnyCall> = (
+  answer: Given<Of['gives']>,
+  around: Around,
+  takes: Taken<Of>,
+) => readonly string[] | Promise<readonly string[]>;
+
+/** Those without a text are no commands. */
+export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
+  projects: null, // a command is always about one
+  project: projectText,
+  you: ({ you }, { project }) => [`You are ${project.users.find(({ id }) => id === you)?.name ?? you}`],
+  find: findText,
+  choices: choicesText,
+  show: showText,
+  file: fileText,
+  add: describedText,
+  set: describedText,
+  move: recordText,
+  resume: recordText,
+  assign: recordText,
+  comment: commentText,
+  reply: commentText,
+  resolve: commentText,
+  reopen: commentText,
+  watch: null, // the page needs it, and a command is over once it has answered
+};
