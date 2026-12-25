@@ -1,0 +1,129 @@
+/** Reads what the saved files of a project say. */
+import type { z } from 'zod';
+import { assetEvent, taskEvent, type AssetEvent, type TaskEvent } from './events.ts';
+import * as formats from './formats.ts';
+import { idIn } from './ids.ts';
+import type { Files, Found, FoundAsset } from './look.ts';
+import * as places from './places.ts';
+import { type Problem, Problems } from './problems.ts';
+
+/** An event with what the name of its file says. */
+export type Happened<Event> = Event & { readonly id: string; readonly at: Date };
+
+/** A task or an asset with everything that happened to it, oldest first. */
+interface Saved<Text, Event> {
+  readonly id: string;
+  /** Its folder. */
+  readonly place: string;
+  readonly text: Text;
+  readonly events: readonly Happened<Event>[];
+}
+
+export type SavedTask = Saved<formats.Task, TaskEvent>;
+export interface SavedAsset extends Saved<formats.Asset, AssetEvent> {
+  readonly parts: ReadonlyMap<string, formats.Part>;
+  readonly folder: string | undefined;
+}
+
+/** What is read, with what is wrong in its files. The value is missing when nothing can be said without the wrong one. */
+export interface Read<Of> {
+  readonly value: Of;
+  readonly problems: readonly Problem[];
+}
+
+/** What all records of a project share. */
+export interface Shared {
+  readonly project: formats.Project | undefined;
+  readonly statuses: formats.Statuses | undefined;
+  readonly properties: formats.Properties | undefined;
+  readonly pages: formats.Pages | undefined;
+  readonly team: ReadonlyMap<string, formats.User>;
+  readonly tags: ReadonlyMap<string, formats.TagGroup>;
+}
+
+const inFolder = (all: Iterable<string>, folder: string) => [...all].filter((place) => place.startsWith(`${folder}/`));
+
+class Reader {
+  readonly problems = new Problems();
+  readonly #files: Files;
+
+  constructor(files: Files) {
+    this.#files = files;
+  }
+
+  one<Of>(format: z.ZodType<Of>, place: string): Of | undefined {
+    return this.problems.read(format, this.#files, place);
+  }
+
+  /** Every file by the ID that `named` finds in its place. */
+  many<Of>(
+    format: z.ZodType<Of>,
+    all: readonly string[],
+    named: (place: string) => string | undefined,
+  ): [string, string, Of][] {
+    const found = new Map<string, string[]>();
+    for (const place of all) {
+      const id = named(place);
+      if (id === undefined) this.problems.add(place, 'its name is not one that glop gives, so move it somewhere else');
+      else found.set(id, [...(found.get(id) ?? []), place]);
+    }
+    return Array.from(this.problems.apart(found)).flatMap(([id, place]) => {
+      const value = this.one(format, place);
+      return value === undefined ? [] : [[id, place, value]];
+    });
+  }
+
+  listed<Of>(
+    format: z.ZodType<Of>,
+    all: readonly string[],
+    named: (place: string) => string | undefined,
+  ): Map<string, Of> {
+    return new Map(this.many(format, all, named).map(([id, , value]) => [id, value]));
+  }
+
+  events<Event extends object>(format: z.ZodType<Event>, { place, files }: Found): Happened<Event>[] {
+    return this.many(format, inFolder(files, places.eventsOf(place)), (file) => places.eventNamed(file)?.id).flatMap(
+      ([id, file, event]) => {
+        const at = places.eventNamed(file)?.at;
+        return at ? [Object.assign({ id, at }, event)] : [];
+      },
+    );
+  }
+
+  read<Of>(value: Of): Read<Of> {
+    return { value, problems: this.problems.all };
+  }
+}
+
+/** The name of a file without its ending. */
+const nameOf = (place: string) => /([^/]+)\.json$/u.exec(place)?.[1];
+const userOf = (place: string) => idIn(nameOf(place) ?? '');
+
+export function readShared(files: Files): Read<Shared> {
+  const reader = new Reader(files);
+  const all = [...files.places.keys()];
+  return reader.read({
+    project: reader.one(formats.project, places.PROJECT),
+    statuses: reader.one(formats.statuses, places.STATUSES),
+    properties: reader.one(formats.properties, places.PROPERTIES),
+    pages: reader.one(formats.pages, places.PAGES),
+    team: reader.listed(formats.user, inFolder(all, places.TEAM), userOf),
+    tags: reader.listed(formats.tagGroup, inFolder(all, places.TAGS), nameOf),
+  });
+}
+
+export function readTask(files: Files, found: Found): Read<SavedTask | undefined> {
+  const reader = new Reader(files);
+  const text = reader.one(formats.task, places.textOf('tasks', found.place));
+  const events = reader.events(taskEvent, found);
+  return reader.read(text && { id: found.id, place: found.place, text, events });
+}
+
+export function readAsset(files: Files, found: FoundAsset): Read<SavedAsset | undefined> {
+  const { id, place, folder } = found;
+  const reader = new Reader(files);
+  const text = reader.one(formats.asset, places.textOf('assets', place));
+  const events = reader.events(assetEvent, found);
+  const parts = reader.listed(formats.part, inFolder(found.files, places.partsOf(place)), nameOf);
+  return reader.read(text && { id, place, text, parts, events, folder });
+}

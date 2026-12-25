@@ -1,0 +1,62 @@
+/** What several formats of saved files have in common. */
+import { z } from 'zod';
+import { ID } from './ids.ts';
+
+export const text = z.string().regex(/\S/u, 'this is empty, so write something');
+export const word = z.string().regex(/^[a-z0-9][a-z0-9-]*$/u, 'use small letters, digits and hyphens');
+export const id = z.string().regex(ID, 'this is no ID');
+export const hash = z.string().regex(/^[0-9a-f]{64}$/u, 'this is no fingerprint');
+export const path = z
+  .string()
+  .regex(/^(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:]+$/u, 'use a path inside the folder, with /');
+export const address = z
+  .string()
+  .regex(/^https?:\/\/[^\s/?#\\@:]+(?::\d+)?(?:[/?#][^\s\\]*)?$/u, 'use an address of a website');
+export const step = z.string().regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u, 'use STAGE or PART.STAGE');
+export const anything = z.record(z.string(), z.json());
+export const values = z.record(word, z.union([z.string(), z.number()]));
+
+/** A user by their ID, or the plain name of anyone who isn't on the team. */
+const named = <Shape extends z.ZodRawShape>(shape: Shape) =>
+  z.union([z.strictObject({ user: id, ...shape }), z.strictObject({ name: text, ...shape })], {
+    error: 'name either a user by their ID or somebody else by their name',
+  });
+export const somebody = named({});
+/** Who did something, with what else is known about it. */
+export const who = named({ info: z.record(word, text).exactOptional() });
+
+const origin = z
+  .strictObject({
+    name: text.exactOptional(),
+    link: address.exactOptional(),
+    path: path.exactOptional(),
+    author: text.exactOptional(),
+    version: text.exactOptional(),
+    changed: z.boolean().exactOptional(),
+    via: address.exactOptional(),
+    note: text.exactOptional(),
+    license: z
+      .strictObject({
+        name: text,
+        link: address.exactOptional(),
+        copy: path.exactOptional(),
+        credit: text.exactOptional(),
+      })
+      .exactOptional(),
+  })
+  .refine((one) => (one.path === undefined ? one.name !== undefined : one.link === undefined), {
+    error: 'use either a path or a name, and a link only with a name',
+  });
+
+const said = {
+  name: text.exactOptional(),
+  note: text.exactOptional(),
+  sources: z.union([z.literal('none'), z.array(origin).min(1).readonly()]).exactOptional(),
+  tools: z.array(origin).min(1).readonly().exactOptional(),
+  properties: values.exactOptional(),
+};
+export const link = z.strictObject({ link: address, ...said });
+export const file = z.strictObject({ path, ...said });
+/** A file as it was at that moment. */
+export const kept = z.strictObject({ path, sha256: hash, ...said });
+export const evidence = z.strictObject({ path, sha256: hash, against: path.exactOptional(), ...said });

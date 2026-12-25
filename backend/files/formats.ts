@@ -1,0 +1,151 @@
+/**
+ * What people agree on: the project, its lists, and what each task and asset is. Every field is always there, `null` or empty
+ * when there is nothing, so two people who change different ones never touch the same lines.
+ */
+import { z } from 'zod';
+import { address, anything, file, hash, id, link, somebody, step, text, values, word } from './pieces.ts';
+
+const icon = z.enum([
+  'type',
+  'stage',
+  'requirement',
+  'scope',
+  'tag',
+  'file-type',
+  'flag',
+  'pin',
+  'ruler',
+  'code',
+  'star',
+  'bolt',
+]);
+const property = z.discriminatedUnion('kind', [
+  z.strictObject({ id: word, name: text, kind: z.enum(['text', 'number', 'share', 'date']) }),
+  z.strictObject({
+    id: word,
+    name: text,
+    kind: z.literal('choice'),
+    icon: icon.exactOptional(),
+    choices: z.array(z.strictObject({ id: word, name: text })).min(1),
+  }),
+]);
+
+/** One format number for everything in a project. */
+export const FORMAT = 1;
+export const project = z.strictObject({ format: z.literal(FORMAT), name: text, extensions: z.array(word) });
+
+/** Lists whose order means something. */
+export const statuses = z.strictObject({
+  statuses: z
+    .array(
+      z.strictObject({
+        id: word,
+        name: text,
+        category: z.enum(['to-do', 'in-progress', 'done', 'canceled']),
+        hollow: z.literal(true).exactOptional(),
+      }),
+    )
+    .min(1),
+});
+export const properties = z.strictObject({ properties: z.array(property) });
+
+const view = z.string().regex(/^(?:[a-z0-9-]+\.)?[a-z0-9-]+$/u, 'use NAME or AREA.NAME');
+const choice = z.union([z.string(), z.number()]);
+const tab = z.strictObject({
+  id: word,
+  name: text,
+  icon: word.exactOptional(),
+  views: z.array(view).min(1).exactOptional(),
+  data: view.exactOptional(),
+  /** What comes under each group, from the top. */
+  nest: z.array(word).min(1).exactOptional(),
+  /** What the tab is about, which nobody can take away. */
+  filter: z.record(word, z.union([choice, z.array(choice)])).exactOptional(),
+  /** What the viewer's own filters start with. */
+  picked: z.record(word, z.array(z.string()).min(1)).exactOptional(),
+  sort: z
+    .string()
+    .regex(/^-?[a-z0-9][a-z0-9-]*$/u, 'use a property, with - in front for the other way round')
+    .exactOptional(),
+  group: word.exactOptional(),
+  columns: z.union([z.enum(['all', 'used']), z.array(z.string()).min(1)]).exactOptional(),
+  /** Read only by an extension's own view. */
+  options: anything.exactOptional(),
+});
+/** A page by its ID is one that glop or an extension brings. */
+export const pages = z.strictObject({
+  pages: z.array(
+    z.union([word, z.strictObject({ id: word, name: text, icon: word.exactOptional(), tabs: z.array(tab).min(1) })]),
+  ),
+});
+
+export const user = z.strictObject({
+  name: text,
+  type: z.enum(['person', 'agent']),
+  about: text,
+  manager: id.nullable(),
+  color: z.enum(['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime']).nullable(),
+});
+
+/** A group of tags. Its file is called after its ID. `tags` is the one for every tag without a group of its own. */
+export const tagGroup = z.strictObject({
+  name: text,
+  about: text.nullable(),
+  icon: icon.nullable(),
+  several: z.boolean(),
+  tags: z.array(z.strictObject({ id: word, name: text, about: text })),
+});
+
+export const task = z
+  .strictObject({
+    type: z.enum(['epic', 'task']),
+    name: text,
+    about: text.nullable(),
+    requested_by: somebody,
+    epic: id.nullable(),
+    branch: z
+      .string()
+      .regex(/^(?![/~.-])(?!.*\.\.)[^\s\\:]+$/u, 'use the name of a branch')
+      .nullable(),
+    pull_request: address.regex(/\/\d+$/u, 'use the address of a pull request').nullable(),
+    mentions: z.array(id),
+    files: z.array(z.union([link, file])).readonly(),
+    properties: values,
+  })
+  .refine((one) => one.pull_request === null || one.branch !== null, { error: 'a pull request needs its branch too' });
+
+/** What is planned: which stages, and what has to be done first beyond what the area says. */
+const plan = z.array(
+  z.strictObject({ stage: word, after: z.array(step).exactOptional(), data: anything.exactOptional() }),
+);
+
+export const asset = z.strictObject({
+  area: word,
+  type: word,
+  name: text,
+  about: text.nullable(),
+  epics: z.array(id),
+  tags: z.array(word),
+  project_tags: z.array(word),
+  steps: plan,
+  data: anything.nullable(),
+  fork: z
+    .strictObject({ origin: z.strictObject({ id, name: text }), stage: word, inherited: z.record(step, hash) })
+    .nullable(),
+});
+
+/** A part of an asset. Its file is called after its ID. */
+export const part = z.strictObject({ name: text, parent: word.nullable(), steps: plan });
+
+/** The only file of glop in the folder with an asset's own files. It says whose they are, and never changes. */
+export const marker = z.strictObject({ asset: id });
+
+export type Project = z.infer<typeof project>;
+export type Statuses = z.infer<typeof statuses>;
+export type Properties = z.infer<typeof properties>;
+export type Pages = z.infer<typeof pages>;
+export type User = z.infer<typeof user>;
+export type TagGroup = z.infer<typeof tagGroup>;
+export type Task = z.infer<typeof task>;
+export type Asset = z.infer<typeof asset>;
+export type Part = z.infer<typeof part>;

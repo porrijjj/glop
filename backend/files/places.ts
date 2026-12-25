@@ -1,0 +1,59 @@
+/**
+ * Where everything of a project lies. No other file knows a folder's name, so all of it can move by changing only this one.
+ *
+ * All places are written from the project's folder, with `/`.
+ */
+import { called } from './ids.ts';
+
+export const HOME = 'glop';
+const EVENTS = 'activity';
+
+export type Kind = 'tasks' | 'assets';
+
+export const PROJECT = `${HOME}/project.json`;
+export const STATUSES = `${HOME}/statuses.json`;
+export const PROPERTIES = `${HOME}/properties.json`;
+/** The project's own pages and their tabs. */
+export const PAGES = `${HOME}/pages.json`;
+export const TEAM = `${HOME}/team`;
+export const TAGS = `${HOME}/tags`;
+/** In the folder with an asset's own files, which can be anywhere. */
+export const MARKER = 'glop.json';
+/** What can be made again at any time. Git leaves it out. */
+export const MADE = '.glop';
+
+export const recordsIn = (kind: Kind): string => `${HOME}/${kind}`;
+export const newRecord = (kind: Kind, name: string, id: string): string => `${recordsIn(kind)}/${called(name, id)}`;
+export const newUser = (name: string, id: string): string => `${TEAM}/${called(name, id)}.json`;
+export const tagGroupAt = (id: string): string => `${TAGS}/${id}.json`;
+
+/** What is said about a record. */
+export const textOf = (kind: Kind, record: string): string =>
+  `${record}/${kind === 'tasks' ? 'task.json' : 'asset.json'}`;
+export const partsOf = (record: string): string => `${record}/parts`;
+export const partAt = (record: string, id: string): string => `${partsOf(record)}/${id}.json`;
+export const eventsOf = (record: string): string => `${record}/${EVENTS}`;
+/** Files shown with a task or a comment on it. An asset keeps its own in its folder. */
+export const filesOf = (record: string): string => `${record}/files`;
+
+/** When an event happened and its ID are its name, so all of them in order of their names are in the order they happened. */
+export function eventAt(record: string, at: Date, id: string): string {
+  const [day = '', time = ''] = at.toISOString().split('T');
+  return `${eventsOf(record)}/${day.replaceAll('-', '')}-${time.slice(0, 12).replaceAll(':', '').replace('.', '-')}-${id}.json`;
+}
+
+/** The folder of a file. */
+export const folderOf = (place: string | undefined): string | undefined =>
+  place?.slice(0, Math.max(0, place.lastIndexOf('/')));
+
+const EVENT_FOLDER = new RegExp(`^${HOME}/[^/]+/[^/]+/${EVENTS}/`, 'u');
+/** Whether a file is among the events of a record. */
+export const isEvent = (place: string): boolean => EVENT_FOLDER.test(place);
+
+const EVENT = /(?:^|\/)(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)-(\d{3})-([^-]+)\.json$/u;
+
+export function eventNamed(file: string): { readonly id: string; readonly at: Date } | undefined {
+  const [, year, month, day, hour, minute, second, part, id] = EVENT.exec(file) ?? [];
+  const at = new Date(`${year}-${month}-${day}T${hour}:${minute}:${second}.${part}Z`);
+  return id === undefined || Number.isNaN(at.getTime()) ? undefined : { id, at };
+}

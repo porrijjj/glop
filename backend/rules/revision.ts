@@ -15,26 +15,32 @@ function written(value: unknown): string {
   return `{${rows.map(([key, row]) => `${JSON.stringify(key)}: ${written(row)}`).join(', ')}}`;
 }
 
-/** What a file is, with what is recorded about where it came from. A link has its address and name instead of its contents. */
+/**
+ * What a file is, with what is recorded about where it came from, but not what it is called, so a renamed file stays
+ * approved. A link has its address and name instead of its contents.
+ */
 function lineOf(file: ListedFile & { readonly sha256?: string }): string {
   const { name, sources, tools, properties } = file;
   const isLink = 'link' in file;
   const said = Object.entries({ ...(isLink && { name }), sources, tools, properties }).filter(
     ([, value]) => value !== undefined,
   );
-  const what = isLink ? file.link : `${file.path} ${file.sha256 ?? ''}`;
+  const what = isLink ? file.link : (file.sha256 ?? '');
   return said.length > 0 ? `${what} ${written(Object.fromEntries(said))}` : what;
 }
 
+/** Whether two are the same file, whatever they are called. */
+export const isSameFile = (one: ListedFile, other: ListedFile): boolean => lineOf(one) === lineOf(other);
+
 /** One line for each file a step hands in. A main file that becomes an attachment changes its line. The step's note is a line too. */
-const linesOf = ({ files = [], attachments = [], note }: Step) => [
+const linesOf = ({ files = [], attachments = [], note }: Pick<Step, 'files' | 'attachments' | 'note'>) => [
   ...files.map(lineOf).toSorted(byCharacter),
   ...attachments.map((file) => `attachment ${lineOf(file)}`).toSorted(byCharacter),
   ...(note === undefined ? [] : [`note ${JSON.stringify(note)}`]),
 ];
 
 /** What a step hands in, without the steps before it. */
-export const contentOf = (step: Step): string => fingerprint(linesOf(step));
+export const contentOf = (step: Pick<Step, 'files' | 'attachments' | 'note'>): string => fingerprint(linesOf(step));
 
 /** The revision of every step. It covers everything the step waits for too, so a change there reopens it. */
 export function revisionsOf({ steps, waits, order }: Plan): ReadonlyMap<string, string> {
