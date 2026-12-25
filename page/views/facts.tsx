@@ -106,9 +106,10 @@ const ELSEWHERE = new Set(['status', 'progress', 'at', 'created']);
 /** What the card of a record says at its foot. */
 export function footOf(shown: Shown, row: Row): FootProps {
   const { byId, names } = shown;
-  const { shows = [] } = byId.typeOf(row) ?? {};
+  const type = byId.typeOf(row);
+  const { shows = [] } = type ?? {};
   const all = shows.flatMap((id) => byId.properties.get(id) ?? []);
-  const hasStatus = shows.some((id) => String(id) === 'status');
+  const hasStatus = !type || shows.some((id) => String(id) === 'status'); // all that is known while its file can't be read
   const stage = hasStatus ? all.find(({ id }) => String(id) === 'stage') : undefined;
   const changed = all.find(({ id }) => String(id) === 'at');
   const [now] = stage ? choicesIn(row, stage) : [];
