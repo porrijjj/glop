@@ -28,9 +28,8 @@ export class AssetFiles {
     this.#comments = openComments(saved);
   }
 
-  #maker({ step }: StepWorkflow, name: string): Fact[] {
-    if (!step.maker) return [];
-    return [{ id: 'maker', name, kind: 'user', value: this.#mention(step.maker.by) }];
+  #maker(name: string, maker: StepWorkflow['step']['maker']): Fact[] {
+    return maker ? [{ id: 'maker', name, kind: 'user', value: this.#mention(maker.by) }] : [];
   }
 
   of(key: string, found: StepWorkflow): StepFiles {
@@ -39,7 +38,7 @@ export class AssetFiles {
     const validations = validationsFor(type, asset, step);
     const handIn = this.#own.saved.events.findLast((event) => event.what === 'handed in' && event.step === key);
     const by = [
-      ...this.#maker(found, 'Handed in by'),
+      ...this.#maker('Handed in by', step.maker),
       ...(handIn ? [dateFact('handed-in', 'Handed in', handIn.at.getTime())] : []),
     ];
     const comments = (file: ListedFile) => this.#comments(key, addressOf(file));
@@ -51,7 +50,7 @@ export class AssetFiles {
         outcome && { outcome },
       );
     };
-    const maker = this.#maker(found, 'Made by');
+    const maker = this.#maker('Made by', this.#own.history.assignee(key));
     const live = (file: ListedFile): File =>
       Object.assign(this.all.show(file, { facts: (seen) => [...maker, ...updated(seen)] }), {
         comments: comments(file),

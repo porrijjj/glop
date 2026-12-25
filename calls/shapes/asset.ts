@@ -62,6 +62,8 @@ const step = z.object({
   revision: mark.exactOptional(),
   /** Whoever handed them in, or works on the first ones. */
   maker: who.exactOptional(),
+  /** Whoever works on it now: the last one who got it, named live files or handed in. */
+  assignee: who.exactOptional(),
   /** Those that fit it, in order. */
   tools: z.array(tool),
   validations: z.array(applied),

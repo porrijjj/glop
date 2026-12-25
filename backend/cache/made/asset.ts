@@ -17,11 +17,11 @@ export interface Around extends Choosing {
   readonly setup: Setup;
 }
 
-/** How far each step is, with the user who works on it or made what was handed in last. */
-const stepsOf = ({ now }: Standing, setup: Setup) =>
+/** How far each step is, with the user who works on it. */
+const stepsOf = ({ now, history }: Standing, setup: Setup) =>
   now &&
-  Array.from(now.steps.values(), ({ workflow, step }) => {
-    const by = userWith(setup, step.maker?.by)?.id;
+  Array.from(now.steps, ([key, { workflow }]) => {
+    const by = userWith(setup, history.assignee(key)?.by)?.id;
     return { workflow, ...(by !== undefined && { by }) };
   });
 

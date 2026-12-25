@@ -88,13 +88,16 @@ test('what is said about a file stays with it until somebody says something else
   await expect(asking.handIn(other)).rejects.toThrow('top.txt is not among the files');
 });
 
-test('somebody takes a step, until it has files', async () => {
+test('somebody takes a step, also one with files from somebody else', async () => {
   const bake = { name: CAKE, stage: 'bake' };
   const { asset, step } = await asking.assign({ ...bake, user: 'Rosa', by: 'ann' });
   expect(asset?.steps.find(({ id }) => id === step)?.maker).toMatchObject({ name: 'Rosa' });
   await asking.assign({ ...bake, user: null });
   await baked('Barley');
-  await expect(asking.assign({ ...base, user: 'Rosa' })).rejects.toThrow('already has files from Ann');
+  const later = await asking.assign({ ...base, user: 'Rosa' });
+  const taken = later.asset?.steps.find(({ id }) => id === later.step);
+  expect(taken?.assignee).toMatchObject({ name: 'Rosa' });
+  expect(taken?.maker).not.toMatchObject({ name: 'Rosa' });
   await expect(asking.assign({ name: 'Buy eggs lantern-0', stage: 'bake', user: 'ann' })).rejects.toThrow(
     'is not an asset',
   );

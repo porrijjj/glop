@@ -198,22 +198,29 @@ export class History {
     return { judgement, report: { revision, results, ...(counts && { review }) } };
   }
 
-  /** Whoever took over last, by naming live files or because somebody gave them the step. */
-  #workingOn(live: Live | undefined, assigned: StepNow['assigned']): HandIn['who'] | undefined {
-    const placeOf = ({ id }: Live | Event<'assigned'>) => this.#places.get(id) ?? 0;
-    const given = assigned && givenTo(assigned);
-    return assigned && live && placeOf(assigned) > placeOf(live) ? given : (live?.who ?? given);
+  /**
+   * Whoever took it over last: somebody gave it to them, or they named live files or handed in. Live files that nobody signed
+   * change nothing.
+   */
+  assignee(key: string): Step['maker'] {
+    const { work, live, assigned } = this.#steps.get(key) ?? {};
+    const placeOf = ({ id }: { readonly id: string }) => this.#places.get(id) ?? 0;
+    const [last] = [assigned, live?.withFiles.findLast(({ who: by }) => by), work?.handIn]
+      .filter((event) => event !== undefined)
+      .toSorted((a, b) => placeOf(b) - placeOf(a));
+    const who = last?.what === 'assigned' ? givenTo(last) : last?.who;
+    return who && whoOf(who);
   }
 
   /** What a step has besides its plan. */
   step(key: string, today?: Today): Omit<Step, 'stage'> {
-    const { work, live: all, assigned } = this.#steps.get(key) ?? {};
+    const { work, live: all } = this.#steps.get(key) ?? {};
     const handIn = work?.handIn;
     const live = all?.withFiles.at(-1);
     const report = this.#shown(key, today)?.report;
-    const maker = work?.maker ?? this.#workingOn(live, assigned);
+    const maker = work?.maker ? whoOf(work.maker) : this.assignee(key);
     return {
-      ...(maker && { maker: whoOf(maker) }),
+      ...(maker && { maker }),
       ...(handIn?.note !== undefined && { note: handIn.note }),
       ...(live && { live: live.files }),
       ...(handIn && { files: handIn.files }),

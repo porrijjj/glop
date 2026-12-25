@@ -103,10 +103,22 @@ test('what comes after a missing hand-in stands beside the last one that is ther
   expect(after(...events, following(handIn('bake', ANN, base), 7)).problems('bake')).toHaveLength(1);
 });
 
-test('whoever took over a step last works on it', () => {
+test('whoever took over a step last works on it, and who made its files stays', () => {
   const live: AssetEvent = { what: 'live', who: ANN, step: 'bake', files: [{ path: 'base.txt' }] };
   const given: AssetEvent = { what: 'assigned', who: CY, step: 'bake', to: BO };
-  expect([after(live, given), after(given, live)].map((one) => one.step('bake').maker?.by)).toEqual(['Bo', 'Ann']);
+  const unsigned: AssetEvent = { what: 'live', step: 'bake', files: [{ path: 'base.txt' }] };
+  const made = handIn('bake', CY, file('base.txt', 'a'));
+  const all = [
+    [live, given],
+    [given, live],
+    [given, made],
+    [made, given],
+    [made, given, live],
+    [made, unsigned],
+  ];
+  const now = all.map((events) => after(...events));
+  expect(now.map((one) => one.assignee('bake')?.by)).toEqual(['Bo', 'Ann', 'Cy', 'Bo', 'Ann', 'Cy']);
+  expect(now.map((one) => one.step('bake').maker?.by)).toEqual(['Bo', 'Ann', 'Cy', 'Cy', 'Cy', 'Cy']);
 });
 
 test('two hand-ins that follow the same one are named until somebody hands in again', () => {
