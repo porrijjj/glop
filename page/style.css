@@ -917,6 +917,10 @@
 @utility on-top {
   z-index: 1;
 }
+/* Its edge sets it off from any picture. */
+@utility pin {
+  border: var(--spacing-thick) solid;
+}
 /* Its middle is on the spot. */
 @utility pin-place {
   position: absolute;
@@ -1010,6 +1014,31 @@
       display: none;
     }
   }
+}
+/* Says how to point at a spot, over the middle of the file. */
+@utility hint {
+  position: absolute;
+  z-index: 3;
+  top: var(--spacing-2);
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--spacing-3));
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-page);
+  font-size: var(--text-1);
+  text-align: center;
+  pointer-events: none;
+}
+/* A comment beside its number. The line above it reaches both edges of the side bar. */
+@utility comment-line {
+  display: grid;
+  grid-template-columns: var(--spacing-control-1) minmax(0, 1fr);
+  gap: var(--spacing-2);
+  margin-inline: calc(-1 * var(--spacing-4));
+  padding-inline: var(--spacing-4);
 }
 /* What only shows has nothing to press, and nothing looks as if it could be. */
 @layer utilities {

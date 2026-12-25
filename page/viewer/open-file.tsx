@@ -1,11 +1,13 @@
 /** Lets the type of a file draw it, and gives that everything it needs. */
-import { use, useEffect, useEffectEvent, type ComponentProps, type ReactNode } from 'react';
+import { use, useEffect, useEffectEvent, useMemo, type ComponentProps, type ReactNode } from 'react';
 import type { File } from '#calls/shapes/files.ts';
 import type { FileTypeId } from '#calls/shapes/ids.ts';
 import type { FileType, Given, Load, Pane } from '#page/pieces/file-type.ts';
+import type { Aim } from './aim.ts';
 import { Buttons } from './buttons.tsx';
 import { FilePane } from './file-place.tsx';
 import type { Kept } from './kept.ts';
+import { pinsOf, type Talk } from './talk.ts';
 import { lookOf } from './types.ts';
 
 interface Props {
@@ -15,7 +17,9 @@ interface Props {
   load: Load;
   /** Hears what the type found out about the file. */
   learn: (measured: Pane['measured']) => void;
-  buttons: Omit<ComponentProps<typeof Buttons>, 'file' | 'own' | 'canFill'>;
+  talk: Talk | undefined;
+  aim: Aim;
+  buttons: Omit<ComponentProps<typeof Buttons>, 'file' | 'kept' | 'talk' | 'own' | 'canFill'>;
   /** When nobody can show this type here. */
   otherwise: ReactNode;
 }
@@ -27,14 +31,17 @@ export function OpenFile({ type, otherwise, ...props }: Props) {
 
 const nothing = (): undefined => {};
 
-function Drawn({ look, file, kept, load, learn, buttons }: Omit<Props, 'type' | 'otherwise'> & { look: FileType }) {
+type DrawnProps = Omit<Props, 'type' | 'otherwise'> & { look: FileType };
+
+function Drawn({ look, file, kept, load, learn, talk, aim, buttons }: DrawnProps) {
+  const pins = useMemo(() => (talk ? pinsOf(talk, aim.chosen) : []), [talk, aim.chosen]);
   const given: Given = {
     files: [file],
     frame: ([pane]) => pane && <FilePane pane={pane} file={file} learn={learn} />,
-    pins: [],
-    chosen: undefined,
-    choose: nothing,
-    point: undefined,
+    pins,
+    chosen: aim.chosen,
+    choose: aim.choose,
+    point: aim.pointing ? aim.point : undefined,
     before: kept.before,
     choices: undefined,
     keepChoices: nothing,
@@ -52,9 +59,10 @@ function Drawn({ look, file, kept, load, learn, buttons }: Omit<Props, 'type' | 
   const ask = useEffectEvent(() => seen?.());
   useEffect(() => whenLeft(() => ask()), [whenLeft]);
   return (
-    <>
+    <div className="relative min-h-0">
       {view}
-      <Buttons file={file} {...buttons} own={own} canFill={look.fullScreen === true} />
-    </>
+      {aim.pointing && <output className="hint">{(aim.missed ? look.missed : undefined) ?? look.hint}</output>}
+      <Buttons file={file} kept={kept} talk={talk} {...buttons} own={own} canFill={look.fullScreen === true} />
+    </div>
   );
 }

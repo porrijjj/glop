@@ -1,4 +1,5 @@
 /** A file at any path, which is always the same picture of the harbor at night. */
+import { MARK } from './comments.ts';
 import type { Output } from './server.ts';
 
 const HARBOR = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400">
@@ -13,6 +14,7 @@ export const pictureAt = (path: string): Output<'file'>['file'] => {
     name,
     type: 'image',
     url: `data:image/svg+xml,${encodeURIComponent(HARBOR)}`,
+    mark: MARK,
     preview: null,
     bytes: HARBOR.length,
     at: '2026-03-12T20:00:00.000Z',

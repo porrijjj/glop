@@ -9,11 +9,11 @@ import { OpenFile } from './open-file.tsx';
 const NOT_THERE = { missing: 'Missing file', changed: 'Changed since' };
 
 export function ShownFile(props: Omit<ComponentProps<typeof OpenFile>, 'type' | 'otherwise'>) {
-  const { file, buttons } = props;
+  const { file, kept, talk, buttons } = props;
   const only = (shows: ReactNode) => (
     <>
       <Place>{shows}</Place>
-      <Buttons file={file} {...buttons} />
+      <Buttons file={file} kept={kept} talk={talk} {...buttons} />
     </>
   );
   const none = only(<Absent says={file.state ? NOT_THERE[file.state] : 'No preview'} name={file.name} />);

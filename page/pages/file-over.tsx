@@ -2,11 +2,9 @@
 import { useState } from 'react';
 import { nameLink, type Link } from '#page/data/address.ts';
 import { useFile } from '#page/data/file.ts';
-import { load } from '#page/data/load.ts';
 import { Says } from '#page/pieces/says.tsx';
 import { FileName } from '#page/viewer/file-name.tsx';
-import { Viewer } from '#page/viewer/viewer.tsx';
-import { useFileFacts } from './file-facts.tsx';
+import { FileIn } from './file-in.tsx';
 import { useKept } from './file-kept.ts';
 import { PopupTitle } from './popup-title.tsx';
 
@@ -18,8 +16,8 @@ interface Props {
 
 export function FileOver({ link, before, title }: Props) {
   const { data, error } = useFile(link);
-  const kept = useKept(`over/${nameLink(link)}`);
-  const { draw, linkTo } = useFileFacts();
+  const place = `over/${nameLink(link)}`;
+  const kept = useKept(place);
   const [above, setAbove] = useState<Element | null>(null);
   return (
     <>
@@ -33,7 +31,7 @@ export function FileOver({ link, before, title }: Props) {
       {error ? (
         <Says>This file is no longer available.</Says>
       ) : (
-        data && <Viewer file={data.file} kept={kept} load={load} above={above} draw={draw} linkTo={linkTo} />
+        data && <FileIn place={place} known={data} kept={kept} above={above} />
       )}
     </>
   );

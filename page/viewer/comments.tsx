@@ -1,0 +1,56 @@
+/** All comments on a file beside it, each with the number of its pin, and the box for a new one above them. */
+import { useEffect, useRef } from 'react';
+import type { Comment } from '#calls/shapes/activity.ts';
+import type { FileTypeId } from '#calls/shapes/ids.ts';
+import { PinButton } from '#page/pieces/spots.tsx';
+import type { Aim } from './aim.ts';
+import { NewComment } from './new-comment.tsx';
+import { saySpot } from './spot-words.ts';
+import { numbered, type Talk } from './talk.ts';
+
+interface Props {
+  type: FileTypeId | null;
+  talk: Talk;
+  aim: Aim;
+}
+
+export function Comments({ type, talk, aim }: Props) {
+  const all = numbered(talk.comments);
+  const open = all.filter(({ comment }) => !comment.resolved);
+  const resolved = all.filter(({ comment }) => comment.resolved);
+  const draw = ({ comment, number }: (typeof all)[number]) => (
+    <Line key={comment.id} comment={comment} number={number} talk={talk} aim={aim} />
+  );
+  return (
+    <div className="grid content-start gap-3 px-4 py-3">
+      {talk.add && <NewComment type={type} talk={talk} aim={aim} />}
+      {open.length > 0 ? <ol>{open.map(draw)}</ol> : <p className="text-soft">No open comments.</p>}
+      {resolved.length > 0 && (
+        <details open={resolved.some(({ comment }) => comment.id === aim.chosen)}>
+          <summary className="cursor-pointer">{resolved.length} resolved</summary>
+          <ol>{resolved.map(draw)}</ol>
+        </details>
+      )}
+    </div>
+  );
+}
+
+interface LineProps extends Pick<Props, 'talk' | 'aim'> {
+  comment: Comment;
+  number: string;
+}
+
+function Line({ comment, number, talk, aim: { chosen, choose } }: LineProps) {
+  const { id, text = '', resolved, file } = comment;
+  const isChosen = id === chosen;
+  const line = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (isChosen) line.current?.scrollIntoView({ block: 'nearest' });
+  }, [isChosen]);
+  return (
+    <li ref={line} className={`comment-line border-t border-line py-3 ${isChosen ? 'bg-sunk' : ''}`}>
+      <PinButton pin={{ id, number, text, resolved, spot: file?.spot ?? {} }} chosen={isChosen} choose={choose} />
+      {talk.draw(comment, saySpot(file?.spot))}
+    </li>
+  );
+}

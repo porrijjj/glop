@@ -1,6 +1,9 @@
 /** Answers from made-up records, for the page to show until the backend is there. Nothing here is how glop will really work. */
 import { on } from 'node:events';
 import { Readable } from 'node:stream';
+import type { Comment } from '#calls/shapes/activity.ts';
+import { recordId } from '#calls/shapes/ids.ts';
+import { commentsBy } from './comments.ts';
 import { finder } from './find.ts';
 import { pictureAt } from './picture.ts';
 import { fresh, saltport, worldOf } from './saltport.ts';
@@ -29,6 +32,12 @@ function answersOf(first: World) {
   const version = () => String(at);
   const now = () => ({ project: 'saltport', version: version() });
   const { find, choices } = finder(() => world);
+  const comments = commentsBy('theo');
+  /** Everybody who watches hears of it. */
+  const said = (comment: Comment) => {
+    change((same) => same);
+    return { comment, version: version() };
+  };
   const answers: Answers = {
     projects: () => ({ projects: [{ id: 'saltport', name: 'Saltport', folder: 'games/saltport', state: 'ready' }] }),
     project: () => ({ ...world.setup, version: version() }),
@@ -39,7 +48,18 @@ function answersOf(first: World) {
       if (!row) throw new Error(`Nothing is called ${wanted}.`);
       return { row, path: `records/${row.id}`, sections: [], problems: [], names: {}, version: version() };
     },
-    file: ({ path }) => ({ file: pictureAt(path), comments: [], alike: [], names: {}, version: version() }),
+    file: ({ path }) => ({
+      file: pictureAt(path),
+      of: { record: recordId.parse('lantern'), step: comments.step },
+      comments: comments.all(),
+      alike: [],
+      names: {},
+      version: version(),
+    }),
+    comment: (question) => said(comments.add(question)),
+    reply: (question) => said(comments.answer(question)),
+    resolve: (question) => said(comments.answer(question, true)),
+    reopen: (question) => said(comments.answer(question, false)),
     async *watch(_, signal) {
       yield now();
       yield* Readable.from(on(changes, 'change', { signal })).map(now);

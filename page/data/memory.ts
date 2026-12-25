@@ -5,6 +5,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import { find } from '#calls/find.ts';
+import { spot } from '#calls/shapes/activity.ts';
 import { recordId } from '#calls/shapes/ids.ts';
 import { useProject } from './project.ts';
 
@@ -90,6 +91,10 @@ export const memory = {
   camera: visit('camera', z.unknown()),
   /** What is being written there and isn't sent. */
   text: visit('text', z.string()),
+  /** What in a file that is about. */
+  spot: visit('spot', spot),
+  /** The chosen comment on a file. */
+  chosen: visit('chosen', z.string()),
 
   /** Of a tab, or of a section wherever it is. */
   view: good('view', z.string()),
