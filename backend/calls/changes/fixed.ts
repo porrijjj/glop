@@ -1,7 +1,6 @@
 /** What a fork takes from the asset it comes from. */
 import { placeIn } from '#backend/cache/made/on-disk.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import { stagesOf } from '#backend/rules/area.ts';
 import { evidenceOf, handedIn, withoutLinks } from '#backend/rules/files.ts';
 import { licenseCopies } from '#backend/rules/info.ts';
 import { idsOf } from '#backend/rules/lists.ts';
@@ -11,9 +10,9 @@ import { type AssetHere, planned, titleOf } from './asset-here.ts';
 
 /** Its steps before a stage, which stay as they are. Each has to be done, with everything it was built on. */
 export function fixedBefore(own: AssetHere, stage: string): Step[] {
-  const { here, saved, stands, today, problems } = own;
+  const { type, saved, stands, today, problems } = own;
   if (!stands) throw new Refused(`Correct this first in ${saved.text.name}: ${problems.join('\n')}`);
-  const stages = idsOf(stagesOf(here.area, saved.text.type));
+  const stages = idsOf(type.stages);
   const before = new Set(stages.slice(0, stages.indexOf(stage)));
   const steps = planned(own);
   const called = (key: string) => {

@@ -3,7 +3,6 @@ import { isCalled } from '#backend/rules/names.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Part } from '#backend/files/formats.ts';
-import { stagesOf } from '#backend/rules/area.ts';
 import type { assetGoingOn } from './asset-here.ts';
 import { choose } from './choose.ts';
 import { stageCalled } from './step-called.ts';
@@ -30,7 +29,7 @@ export function stepsWith(
   before: Part['steps'] = [],
 ): Part['steps'] {
   const stages = new Set(called.map((stage) => stageCalled(now, own, stage)));
-  return stagesOf(own.here.area, own.saved.text.type)
+  return (own.type?.stages ?? [])
     .filter(({ id }) => stages.has(id))
     .map(({ id: stage }) => before.find((one) => one.stage === stage) ?? { stage });
 }

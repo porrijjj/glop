@@ -9,10 +9,10 @@ import type { AssetHere } from './saved.ts';
 import type { Step } from './stages.ts';
 
 /** The validations that apply to a step, each with what it found. */
-function validationsOf({ here: { area }, asset }: AssetHere, found: StepWorkflow, reports: Reports) {
+function validationsOf({ type, asset }: AssetHere, found: StepWorkflow, reports: Reports) {
   const { step, revision } = found;
   const report = step.report ?? { revision, results: [] };
-  return validationsFor(area, asset, step).map((validation) => {
+  return validationsFor(type, asset, step).map((validation) => {
     const { id, name, proves, required, evidence } = validation;
     const outcome = validationOutcome(validation, found);
     const results = reports.results(report, resultsFor([validation], step), handedIn(step));

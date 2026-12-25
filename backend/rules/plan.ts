@@ -3,8 +3,8 @@ import { type Graph, leadsBack, turns, walk } from './graph.ts';
 import { refuse } from './invalid.ts';
 import { asFile } from './files.ts';
 import { byCharacter, duplicates, idsOf, joined } from './lists.ts';
-import { stagesOf } from './area.ts';
-import type { Area, Asset, Stage, Step } from './shapes.ts';
+import { neededIn } from './asset-type.ts';
+import type { Asset, AssetType, Stage, Step } from './shapes.ts';
 
 /** What a step is called everywhere: its stage alone for the whole asset, part.stage for a part. */
 export const keyOf = ({ part, stage }: Pick<Step, 'part' | 'stage'>): string =>
@@ -24,11 +24,8 @@ export interface Plan {
  * The asset with a step for every stage it still has to go through and has none for: the whole asset, with nothing handed
  * in. Nothing is written to the asset's file. A stage its type calls optional is left out until it has a step.
  */
-export function withMissing(area: Area, asset: Asset): Asset {
-  const type = area.types.find((one) => one.id === asset.type);
-  const missing = (type?.stages ?? []).filter(
-    (stage) => !(type?.optional ?? []).includes(stage) && !asset.steps.some((step) => step.stage === stage),
-  );
+export function withMissing(type: AssetType, asset: Asset): Asset {
+  const missing = idsOf(neededIn(type)).filter((stage) => !asset.steps.some((step) => step.stage === stage));
   return { ...asset, steps: [...asset.steps, ...missing.map((stage) => ({ stage }))] };
 }
 
@@ -101,8 +98,7 @@ function stepContentProblems(step: Step, asset: Asset, stages: readonly Stage[])
 }
 
 /** What the stages of its steps can't hold. That changes with every file, and no plan depends on it. */
-export function contentProblems(area: Area, asset: Asset): string[] {
-  const stages = stagesOf(area, asset.type);
+export function contentProblems({ stages }: AssetType, asset: Asset): string[] {
   return asset.steps.flatMap((step) => stepContentProblems(step, asset, stages));
 }
 
@@ -156,9 +152,8 @@ export function around(asset: Asset, part: string | undefined): (string | undefi
 }
 
 /** Refuses an asset whose parts or steps can't be planned like this, and names what is wrong with those steps besides. */
-export function planOf(area: Area, asset: Asset, besides: readonly string[] = []): Plan {
+export function planOf({ stages }: AssetType, asset: Asset, besides: readonly string[] = []): Plan {
   refuse(partProblems(asset));
-  const stages = stagesOf(area, asset.type);
   const steps = new Map(asset.steps.map((step) => [keyOf(step), step]));
   refuse([
     ...(steps.size === asset.steps.length ? [] : ['Duplicate step in asset plan']),

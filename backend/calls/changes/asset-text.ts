@@ -5,15 +5,17 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { AreaHere } from '#backend/cache/setup.ts';
 import type { Asset } from '#backend/files/formats.ts';
 import { idsOf, joined } from '#backend/rules/lists.ts';
-import { type GroupWithTags, tagGroupsFor } from '#backend/rules/tags.ts';
+import type { GroupWithTags } from '#backend/rules/shapes.ts';
+import { choicesOf } from '#backend/rules/tags.ts';
 import { choose, type Given, given } from './choose.ts';
 import { idsIn, type Said } from './task-text.ts';
 
-/** The tag groups of the area and of the project, each with the tags that fit the type. */
-const groupsFor = ({ area, tags }: AreaHere, type: string): GroupWithTags[] => {
-  const own = tags.tags.map((tag) => ({ ...tag, types: idsOf(area.types) }));
-  const groups = [...(area.tag_groups ?? []), ...tags.tag_groups];
-  return tagGroupsFor({ ...area, tag_groups: groups, tags: [...area.tags, ...own] }, type);
+/** The tag groups of the type and of the project, each with the tags that fit. */
+const groupsFor = ({ types, tags }: AreaHere, type: string): GroupWithTags[] => {
+  const own = types.get(type);
+  if (!own) return [];
+  const fit = own.choices.flatMap((group) => group.tags);
+  return choicesOf({ tag_groups: [...own.tag_groups, ...tags.tag_groups], tags: [...fit, ...tags.tags] });
 };
 
 /** Also by the ID that the whole project has for it, which is what the page knows. */

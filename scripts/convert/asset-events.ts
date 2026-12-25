@@ -2,7 +2,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { AssetEvent } from '#backend/files/events.ts';
 import { keyOf } from '#backend/rules/plan.ts';
-import type { Area } from '#backend/rules/shapes.ts';
+import type { AssetType } from '#backend/rules/shapes.ts';
 import { assetComment } from './comment.ts';
 import { Grounds } from './grounds.ts';
 import { HandIns, timeOf } from './hand-ins.ts';
@@ -57,12 +57,12 @@ export class AssetEvents {
   }
 
   /** Returns what each step had handed in. */
-  whole(area: Area): ReadonlyMap<string, HandIns> {
+  whole(type: AssetType): ReadonlyMap<string, HandIns> {
     const { said, first, comments, log } = this.#old;
     this.add(first.getTime(), { what: 'created' }, 'created');
     this.#canceled(said, log);
     const steps = this.#steps(this.#old);
-    const grounds = new Grounds(this.#id, area, said, steps);
+    const grounds = new Grounds(this.#id, type, said, steps);
     const all = Array.from(steps, ([key, handIns]) => this.#said(key, handIns, grounds));
     for (const { judged, at } of all.flatMap(({ reports }) => reports))
       for (const [step, id] of Object.entries(judged.built_on ?? {})) steps.get(step)?.known(id, at);

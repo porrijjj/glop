@@ -7,7 +7,7 @@ import { fileAt, type StoredRecord } from '#backend/cache/stored.ts';
 import { currentAsset, earlierReviews } from '#backend/files/current.ts';
 import type { EarlierReview } from '#backend/files/history.ts';
 import { addressOf, asFile, evidenceOf, handedIn } from '#backend/rules/files.ts';
-import type { ListedFile } from '#backend/rules/shapes.ts';
+import type { AssetType, ListedFile } from '#backend/rules/shapes.ts';
 import { readAsset, readTask, userOf, type SavedAsset, type SavedTask } from '#backend/files/read.ts';
 
 const readIn = (
@@ -33,6 +33,7 @@ export interface AssetHere extends Pick<Standing, 'history' | 'ever'> {
   readonly files: readonly ListedFile[];
   readonly saved: SavedAsset;
   readonly here: AreaHere;
+  readonly type: AssetType;
   /** With its files as they were last seen, and as they were handed in. */
   readonly asset: Standing['asset'];
   readonly recorded: Standing['asset'];
@@ -51,10 +52,10 @@ const filesOf = ({ steps }: Standing['asset']): ListedFile[] => [
 
 /** The same while nobody can use its extension, so that nobody knows what its steps are. None for any other asset. */
 export function filesWithoutArea({ setup }: Now, saved: SavedAsset): readonly ListedFile[] {
-  const { area, unknown } = setup.areaOf(saved.text.area);
+  const { unknown } = setup.areaOf(saved.text.area);
   if (unknown === undefined) return [];
   // One file can be the evidence of several results
-  const all = filesOf(currentAsset(area, saved).asset);
+  const all = filesOf(currentAsset(undefined, saved).asset);
   return [...new Map(all.map((file) => [addressOf(file), file])).values()];
 }
 
@@ -72,7 +73,8 @@ function assetIn(now: Now, record: StoredRecord): AssetHere | undefined {
   const saved = record.row.stages ? savedRecord(now, record) : undefined;
   if (!saved || !('parts' in saved)) return undefined;
   const here = now.setup.areas.get(saved.text.area);
-  if (!here) return undefined;
+  const type = here?.types.get(saved.text.type);
+  if (!here || !type) return undefined;
   const look = (file: string) => fileAt(now.db, file)?.found;
   const {
     asset,
@@ -82,7 +84,19 @@ function assetIn(now: Now, record: StoredRecord): AssetHere | undefined {
     now: standing,
   } = standingOf(saved, { ...here, team: now.setup.team }, { look });
   if (!standing) return undefined;
-  const earlier = earlierReviews(here.area, saved);
+  const earlier = earlierReviews(type, saved);
   const { steps, whole } = standing;
-  return { saved, here, asset, recorded, history, ever, files: filesOf(asset), steps, stages: whole.stages, earlier };
+  return {
+    saved,
+    here,
+    type,
+    asset,
+    recorded,
+    history,
+    ever,
+    files: filesOf(asset),
+    steps,
+    stages: whole.stages,
+    earlier,
+  };
 }

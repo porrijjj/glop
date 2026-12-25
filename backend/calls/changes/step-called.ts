@@ -1,11 +1,11 @@
 /** Finds the step of an asset that somebody hands in or judges, by the stage and the part they name. */
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import { stagesOf } from '#backend/rules/area.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { Step } from '#backend/rules/shapes.ts';
 import { type AssetHere, assetHere, planned, titleOf } from './asset-here.ts';
 import { choose } from './choose.ts';
+import type { GoingOn } from './part-text.ts';
 
 interface Called {
   readonly name: string;
@@ -23,10 +23,10 @@ export interface StepHere extends AssetHere {
 /** Its ID. The whole project can have another one for it, which is what the page knows. */
 export function stageCalled(
   now: Now,
-  { here: { area }, saved: { text } }: Pick<AssetHere, 'here' | 'saved'>,
+  { here: { area }, saved: { text }, type }: Pick<GoingOn, 'here' | 'saved' | 'type'>,
   called: string,
 ) {
-  const all = stagesOf(area, text.type);
+  const all = type?.stages ?? [];
   const { ids } = now.setup.collections;
   const found = all.find((one) => ids.choice(area.id, 'stage', one.id) === called);
   return (found ?? choose(all, called, `a stage of ${text.name}`)).id;

@@ -5,7 +5,7 @@
 import { Invalid } from '#backend/rules/invalid.ts';
 import { planOf, withMissing } from '#backend/rules/plan.ts';
 import { contentOf, revisionsOf } from '#backend/rules/revision.ts';
-import type { Area, Asset, Step } from '#backend/rules/shapes.ts';
+import type { Asset, AssetType, Step } from '#backend/rules/shapes.ts';
 
 type File = NonNullable<Step['files']>[number];
 
@@ -26,17 +26,17 @@ const withNames = (asset: Asset): Asset => ({ ...asset, steps: asset.steps.map(w
 export const oldContentOf = (step: Step): string => contentOf(withNamesIn(step));
 
 /** Of every step, also of those it still has to go through. Nothing that is handed in is about those. */
-const revisionsIn = (area: Area, asset: Asset): ReadonlyMap<string, string> =>
-  new Map([withMissing(area, asset), asset].flatMap((one) => Array.from(revisionsOf(planOf(area, one)))));
+const revisionsIn = (type: AssetType, asset: Asset): ReadonlyMap<string, string> =>
+  new Map([withMissing(type, asset), asset].flatMap((one) => Array.from(revisionsOf(planOf(type, one)))));
 
-export const oldRevisions = (area: Area, asset: Asset): ReadonlyMap<string, string> =>
-  revisionsIn(area, withNames(asset));
+export const oldRevisions = (type: AssetType, asset: Asset): ReadonlyMap<string, string> =>
+  revisionsIn(type, withNames(asset));
 
 /** The same, which can be the asset itself or what was said about it, with a new revision wherever it has one of the old ones. */
-function renewed<Of>(value: Of, area: Area, asset: Asset): Of {
-  const revisions = revisionsIn(area, asset);
+function renewed<Of>(value: Of, type: AssetType, asset: Asset): Of {
+  const revisions = revisionsIn(type, asset);
   const now = new Map([
-    ...Array.from(oldRevisions(area, asset), ([key, old]) => [old, revisions.get(key) ?? ''] as const),
+    ...Array.from(oldRevisions(type, asset), ([key, old]) => [old, revisions.get(key) ?? ''] as const),
     ...asset.steps.map((step) => [oldContentOf(step), contentOf(step)] as const),
   ]);
   return JSON.parse(
@@ -45,9 +45,9 @@ function renewed<Of>(value: Of, area: Area, asset: Asset): Of {
 }
 
 /** An asset of the sheet with the revisions of today, and its old ones. Steps that make no plan have none. */
-export function withOldRevisions(area: Area, asset: Asset) {
+export function withOldRevisions(type: AssetType, asset: Asset) {
   try {
-    return { asset: renewed(asset, area, asset), revisions: oldRevisions(area, asset) };
+    return { asset: renewed(asset, type, asset), revisions: oldRevisions(type, asset) };
   } catch (error) {
     if (error instanceof Invalid) return { asset, revisions: new Map<string, string>() };
     throw error;

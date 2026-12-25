@@ -4,18 +4,19 @@ import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { AreaHere } from '#backend/cache/setup.ts';
 import type { Asset } from '#backend/files/formats.ts';
+import { neededIn } from '#backend/rules/asset-type.ts';
 import { joined } from '#backend/rules/lists.ts';
-import { withMissing } from '#backend/rules/plan.ts';
+import type { AssetType } from '#backend/rules/shapes.ts';
 import { usable } from './checked.ts';
 
-/** An area with one of its asset types. */
-export interface AssetType {
+/** An asset type with the area it is from. */
+interface Found {
   readonly here: AreaHere;
-  readonly type: AreaHere['area']['types'][number];
+  readonly type: AssetType;
 }
 
 /** The one asset type somebody means. Two areas can have one with the same name. */
-export function assetTypeCalled(now: Now, called: string, area: string | undefined): AssetType {
+export function assetTypeCalled(now: Now, called: string, area: string | undefined): Found {
   const all = [...now.setup.areas.values()];
   const without = [...now.setup.without.values()];
   if (all.every(({ unknown }) => unknown !== undefined)) {
@@ -23,7 +24,7 @@ export function assetTypeCalled(now: Now, called: string, area: string | undefin
     throw new Refused(without.length > 0 ? without.join('\n') : none);
   }
   const inside = area === undefined ? all : [areaCalled(all, area)];
-  const kinds = inside.flatMap((here) => here.area.types.map((type) => ({ here, type })));
+  const kinds = inside.flatMap((here) => Array.from(here.types.values(), (type) => ({ here, type })));
   const [found, ...others] = kinds.filter(({ type }) => isCalled(called, type));
   if (!found) {
     const names = new Set(kinds.map(({ type }) => type.name));
@@ -45,9 +46,7 @@ function areaCalled(all: readonly AreaHere[], area: string): AreaHere {
 }
 
 /** With every stage its type has to go through, and at least one. */
-export function stepsFor({ here: { area }, type }: AssetType, name: string): Asset['steps'] {
-  const none = { format: 6, id: name, area: area.id, type: type.id, name, tags: [], steps: [] } as const;
-  const { steps } = withMissing(area, none);
-  const stages = steps.length > 0 ? steps.map(({ stage }) => stage) : type.stages.slice(0, 1);
-  return stages.map((stage) => ({ stage }));
+export function stepsFor(type: AssetType): Asset['steps'] {
+  const needed = neededIn(type);
+  return (needed.length > 0 ? needed : type.stages.slice(0, 1)).map(({ id }) => ({ stage: id }));
 }

@@ -34,9 +34,9 @@ export class AssetFiles {
   }
 
   of(key: string, found: StepWorkflow): StepFiles {
-    const { area } = this.#own.here;
+    const { type, asset } = this.#own;
     const { step } = found;
-    const validations = validationsFor(area, this.#own.asset, step);
+    const validations = validationsFor(type, asset, step);
     const handIn = this.#own.saved.events.findLast((event) => event.what === 'handed in' && event.step === key);
     const by = [
       ...this.#maker(found, 'Handed in by'),
