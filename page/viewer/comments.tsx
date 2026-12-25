@@ -1,5 +1,5 @@
 /** All comments on a file beside it, each with the number of its pin, and the box for a new one above them. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Comment } from '#calls/shapes/activity.ts';
 import type { FileTypeId } from '#calls/shapes/ids.ts';
 import { PinButton } from '#page/pieces/spots.tsx';
@@ -17,7 +17,6 @@ interface Props {
 }
 
 export function Comments({ type, talk, aim, clips }: Props) {
-  const [hasAsked] = useState(talk.asks !== undefined);
   const all = numbered(talk.comments);
   const open = all.filter(({ comment }) => !comment.resolved);
   const resolved = all.filter(({ comment }) => comment.resolved);
@@ -26,7 +25,7 @@ export function Comments({ type, talk, aim, clips }: Props) {
   );
   return (
     <div className="grid content-start gap-3 px-4 py-3">
-      {talk.add ? <NewComment type={type} talk={talk} aim={aim} clips={clips} starts={hasAsked} /> : talk.asks}
+      {talk.add && <NewComment type={type} talk={talk} aim={aim} clips={clips} />}
       {open.length > 0 ? <ol>{open.map(draw)}</ol> : <p className="text-soft">No open comments.</p>}
       {resolved.length > 0 && (
         <details open={resolved.some(({ comment }) => comment.id === aim.chosen)}>

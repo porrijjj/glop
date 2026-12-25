@@ -58,6 +58,24 @@ test('the way back and forward leads through the popups, and each is as it was l
   await popup('Check the harbor 2');
 });
 
+const people = () => document.querySelectorAll<HTMLElement>('[name="person"]');
+
+test('the page asks once who you are, before anything else', async () => {
+  const server = await start(madeUp(10, false).answers);
+  ends.push(server.end);
+  ({ calls } = server);
+  const close = open('#/tasks/all?over=record/task-0');
+  await vi.waitFor(() => expect(people()).toHaveLength(2));
+  expect(document.querySelector('header')).toBe(null);
+  people()[1]?.click();
+  [...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Continue')?.click();
+  await popup('Draw the harbor 1');
+
+  close();
+  open('#/tasks/all?over=record/task-1');
+  await popup('Check the harbor 2');
+});
+
 /** How high a row of the list is. */
 const TALL = 51;
 const scrolls = (one: Element) => one.closest('.keeps-place');

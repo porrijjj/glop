@@ -8,8 +8,10 @@ import { ProjectContext, useSetup } from '#page/data/project.ts';
 import type { Gives } from '#page/data/router.ts';
 import { Says } from '#page/pieces/says.tsx';
 import { Frame } from './frame.tsx';
+import { SetUp } from './set-up.tsx';
 
 type Projects = Gives<'projects'>['projects'];
+type You = NonNullable<Gives<'projects'>['you']>;
 
 const AGAIN = 2000;
 
@@ -25,6 +27,7 @@ export function App() {
   });
   if (error) return <Says>{error.message}</Says>;
   if (!data) return lost ? <NotRunning /> : null;
+  if (!data.you) return <SetUp />;
 
   const project = choose(data.projects);
   if (!project) {
@@ -33,14 +36,14 @@ export function App() {
   return project.state === 'missing' ? (
     <Says>The folder of {project.name} isn’t there any more.</Says>
   ) : (
-    <Project id={project.id} name={project.name} />
+    <Project id={project.id} name={project.name} you={data.you} />
   );
 }
 
-function Project({ id, name }: { id: ProjectId; name: string }) {
+function Project({ id, name, you }: { id: ProjectId; name: string; you: You }) {
   const { setup, error, stopped, read } = useSetup(id);
   const lost = useLost();
-  const project = useMemo(() => setup && { id, setup }, [id, setup]);
+  const project = useMemo(() => setup && { id, setup, you }, [id, setup, you]);
   if (project) {
     return (
       <ProjectContext value={project}>
