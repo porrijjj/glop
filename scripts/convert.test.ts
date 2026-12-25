@@ -37,16 +37,27 @@ test('a project is converted beside its old files, and again without a change', 
 });
 
 const LOST = '{"at":"2026-05-01T00:00:00Z","of":"lost","to":"done","who":{"by":"ann"}}';
+const NOT_LOST = '{ "format": 2, "at": "2026-01-02T00:00:00Z", "text": "Nobody lost this" }';
 const shown = (...files: string[]) =>
   JSON.stringify({ format: 5, type: 'task', name: 'New', status: 'next', requested_by: 'ann', files });
 
+test('a task has any name but tasks.json, also that of a file of the project', () => {
+  for (const id of ['dashboard', 'team', 'tags']) put(root, `tasks/${id}.json`, shown());
+  put(root, 'tasks/comments/dashboard/one.json', NOT_LOST);
+  const texts = [...convert(readOld(root), AREAS).files.values()];
+  expect(texts.filter((text) => text.includes('"name": "New"'))).toHaveLength(3);
+  expect(texts.filter((text) => text.includes('Nobody lost this'))).toHaveLength(1);
+});
+
 test('what the new files have no place for is named', () => {
   put(root, 'tasks/new.json', shown('gone.png'));
-  put(root, 'tasks/comments/lost/one.json', '{ "format": 2, "at": "2026-01-02T00:00:00Z", "text": "Too dark" }');
+  put(root, 'tasks/comments/lost/one.json', NOT_LOST);
+  put(root, 'tasks/comments/two.json', NOT_LOST);
   put(root, 'tasks/activity.jsonl', LOST); // without an end
   put(root, 'dashboard.json', '{ "format": 1, "use": ["tools/own"] }');
   expect(convertProject(root, AREAS)).toEqual([
     expect.stringMatching(/^dashboard.json: left out .* tools\/own$/u),
+    expect.stringMatching(/^tasks\/comments\/two.json: left out/u),
     expect.stringMatching(/^tasks\/comments\/lost: left out/u),
     expect.stringMatching(/^tasks\/activity.jsonl: left out .* gone: lost$/u),
     "tasks/new.json: gone.png isn't there, so only its name stays",

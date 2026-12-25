@@ -1,10 +1,10 @@
 /** Reads a project as glop saved it before. */
 import { type Dirent, existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, join, parse, relative } from 'node:path';
 import { HOME, MADE } from '#backend/files/places.ts';
 import type { Area } from '#backend/rules/shapes.ts';
 import type { Formats } from '#backend/rules/formats.ts';
-import { leftOutOfAsset, leftOutOfLayout, leftOutOfTasks } from './left-out.ts';
+import { isJson, leftOutOfAsset, leftOutOfLayout, leftOutOfTasks } from './left-out.ts';
 import { about, type Moments, momentsOf, timesOf } from './moments.ts';
 
 export type OldAsset = Formats['asset'];
@@ -106,13 +106,17 @@ const logIn = (folder: string): Line[] => {
   return lines.map((line, n) => parsed(line, `Line ${n + 1} of ${file}`) as Line);
 };
 
-const commentsIn = (folder: string): OldComment[] =>
+/** Each file of glop in a folder, by its name. */
+const allIn = (folder: string): [id: string, file: string][] =>
   existsSync(folder)
     ? readdirSync(folder)
-        .filter((file) => file.endsWith('.json'))
+        .filter(isJson)
         .toSorted()
-        .map((file) => Object.assign(json(join(folder, file)) as Formats['comment'], { id: basename(file, '.json') }))
+        .map((file) => [parse(file).name, join(folder, file)])
     : [];
+
+const commentsIn = (folder: string): OldComment[] =>
+  allIn(folder).map(([id, file]) => Object.assign(json(file) as Formats['comment'], { id }));
 
 type Assets = OldProject['assets'];
 type OldAssetRecord = Assets extends ReadonlyMap<string, infer Of> ? Of : never;
@@ -138,21 +142,18 @@ function assetsIn(root: string, files: readonly string[]): Map<string, Undated<O
   return assets;
 }
 
-function tasksIn(root: string, folder: string, log: readonly Line[]): Map<string, Undated<OldRecord<OldTask>>> {
-  const files = readdirSync(folder).filter((file) => file.endsWith('.json'));
-  return new Map(
-    files
-      .filter((file) => !['tasks.json', 'dashboard.json', 'team.json', 'tags.json'].includes(file))
-      .toSorted()
-      .map((file) => {
-        const id = basename(file, '.json');
-        const place = relative(root, join(folder, file)).replaceAll('\\', '/');
-        const said = json(join(folder, file)) as OldTask;
+/** Every other file beside tasks.json is a task, whatever it is called. */
+const tasksIn = (root: string, folder: string, log: readonly Line[]): Map<string, Undated<OldRecord<OldTask>>> =>
+  new Map(
+    allIn(folder)
+      .filter(([, file]) => basename(file) !== 'tasks.json')
+      .map(([id, file]) => {
+        const place = relative(root, file).replaceAll('\\', '/');
+        const said = json(file) as OldTask;
         const [comments, own] = [commentsIn(join(folder, 'comments', id)), about(log, id)];
         return [id, { place, said, comments, log: own, times: timesOf([...comments, ...own]) }];
       }),
   );
-}
 
 /** Gives each record its first and last moment. One that nothing is known about gets the first of the project. */
 function dated(root: string, folder: string, files: readonly string[]) {
