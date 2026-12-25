@@ -75,8 +75,10 @@ export const watch = call({
   /** The first ones are how each project is now. */
   gives: z.object({
     project: projectId,
-    /** None until glop has read it once. */
+    /** None until glop has read it once, and while it can't. */
     version: version.nullable(),
+    /** Why it can't, such as a project that needs a newer glop. What it told before may be old then. */
+    why: z.string().exactOptional(),
     /** How much of it is read, while that is the first time. */
     read: share.exactOptional(),
   }),

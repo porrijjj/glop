@@ -4,8 +4,9 @@ export class Refused extends Error {
   /** What they have to say, or said wrong, as the call has it. Each way in then says how to say it there. */
   readonly field: string | undefined;
 
-  constructor(message: string, field?: string) {
-    super(message);
+  /** `cause` is a mistake of glop itself, which whoever looks after it wants to see. */
+  constructor(message: string, field?: string, options?: { readonly cause: unknown }) {
+    super(message, options);
     this.field = field;
   }
 }

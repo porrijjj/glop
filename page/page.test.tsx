@@ -255,8 +255,10 @@ test('a change keeps the rows on the screen, their focus and the place, also whi
   expect(document.activeElement).toBe(row);
 });
 
-async function* once() {
-  yield await Promise.resolve({ project: 'saltport', version: '1' });
+async function* once(until: Promise<void>) {
+  yield { project: 'saltport', version: null, why: 'This project needs a newer glop' };
+  await until;
+  yield { project: 'saltport', version: '1' };
   throw new Error('The folder can’t be read');
 }
 const says = (words: string) => soon(() => expect(document.body.textContent).toContain(words));
@@ -264,12 +266,14 @@ const says = (words: string) => soon(() => expect(document.body.textContent).toC
 test('what may be old is said, and glop is asked again by itself', async () => {
   fastClock();
   const { watch, find } = records.answers;
-  records.answers.watch = once;
+  const { promise, resolve } = Promise.withResolvers<void>();
+  records.answers.watch = () => once(promise);
   open('#/tasks/all');
+  await says('This project needs a newer glop');
+  resolve();
   await says('What you see may be old. The folder can’t be read');
   records.answers.watch = watch;
   await later(() => expect(document.body.textContent).not.toContain('may be old'));
-
   records.answers.find = () => {
     throw new Error('This list can’t be read');
   };

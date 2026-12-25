@@ -38,3 +38,15 @@ test('a change waits for another program before it is saved, and is never saved 
   expect(tried).toEqual(['Milk']);
   expect(after.filter((name) => name === 'Yeast')).toHaveLength(1);
 });
+
+const full = () => {
+  throw new Error('disk is full');
+};
+test('what is saved is never said to have failed, whatever goes wrong after that', async () => {
+  const saving = here.change('bakery', (_, all) => {
+    add('Salt')(all);
+    return full;
+  });
+  await expect(saving).rejects.toThrow(/^This is saved, so don't send it again\. .*disk is full$/u);
+  expect(await here.ask('bakery', names)).toContain('Salt');
+});

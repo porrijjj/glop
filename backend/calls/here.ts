@@ -1,7 +1,6 @@
 /** The projects on this computer, each open from the first question on. */
 import type { Now } from '#backend/cache/now.ts';
 import { Project } from '#backend/cache/project.ts';
-import { Refused } from '#backend/cache/refused.ts';
 import type { Finds } from '#backend/cache/from.ts';
 import type { Change } from '#backend/files/change.ts';
 import { isProject } from '#backend/files/look.ts';
@@ -9,6 +8,7 @@ import { nameIn } from '#backend/files/read.ts';
 import { Looks } from './looks.ts';
 import { Measures } from './measures.ts';
 import { besideGit, isBusy, onceRead, patiently, StillReading } from './patience.ts';
+import { refusalIn, Refused } from './refusal.ts';
 
 interface Folder {
   /** What the project is called in addresses. */
@@ -33,8 +33,7 @@ const REST = 2000;
 const CALM = 10;
 /** For how long a change waits for those of others. */
 const LONGEST = 30_000;
-const NOT_SHOWN =
-  "This is saved, so don't send it again. It can't be shown yet, because another program keeps this project busy";
+const SAVED = "This is saved, so don't send it again. It can't be shown now";
 
 export class Here {
   readonly #folders: Map<string, string>;
@@ -173,8 +172,10 @@ export class Here {
       else this.#measures.start(project, version);
       return await patiently(() => project.ask(saved.answer));
     } catch (error) {
-      if (error instanceof StillReading) throw new Refused(NOT_SHOWN);
-      throw error;
+      if (error instanceof StillReading) throw new Refused(`${SAVED}, because another program keeps this project busy`);
+      const why = refusalIn(error);
+      if (why !== undefined) throw new Refused(`${SAVED}: ${why}`);
+      throw new Refused(`${SAVED}: ${String(error)}`, undefined, { cause: error });
     }
   }
 

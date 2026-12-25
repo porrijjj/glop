@@ -2,7 +2,7 @@
 import { initTRPC, TRPCError } from '@trpc/server';
 import type { Here } from '#backend/calls/here.ts';
 import { does } from '#backend/calls/list.ts';
-import { refusalIn } from '#backend/calls/refusal.ts';
+import { refusalIn, Refused } from '#backend/calls/refusal.ts';
 import type { AnyCall } from '#calls/call.ts';
 import { calls } from '#calls/list.ts';
 
@@ -17,6 +17,7 @@ async function told<Of>(answer: () => Promise<Of>): Promise<Of> {
     return await answer();
   } catch (error) {
     const message = refusalIn(error);
+    if (error instanceof Refused && error.cause !== undefined) console.error(error.cause);
     throw message === undefined ? error : new TRPCError({ code: 'BAD_REQUEST', message });
   }
 }
