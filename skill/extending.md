@@ -240,7 +240,7 @@ A tab shows the view only when the project names it. In `glop/pages.json`, add `
 
 ## Sections
 
-A section is one part of Details, such as Description or Properties. This example shows the priority of a task as signal flags. Add this to `extension.json`:
+Details is divided into titled sections, such as Description and Properties. This example shows a task's priority as signal flags. Add this to `extension.json`:
 
 ```json
 "sections": [{
@@ -250,7 +250,7 @@ A section is one part of Details, such as Description or Properties. This exampl
 }]
 ```
 
-`page` draws what is under the name of the section. Save it as `flags/page/signals.js`:
+`page` draws the content under the section's title. Save it as `flags/page/signals.js`:
 
 ```js
 import { createElement as draw } from 'react';
@@ -279,11 +279,12 @@ export default function Signals({ record }) {
 }
 ```
 
-- **A section with a `page` shows only on records that have one of its `properties`,** so glop doesn’t load your code to find out that there is nothing to show. Here the project needs a property `priority` with the choices `must` and `nice`.
+- **A section with a `page` appears only on records that have one of its `properties`,** so glop doesn't load your code just to find nothing to show. Here the project needs a `priority` property with the choices `must` and `nice`.
 - `types` limits it to some types of records: `epic`, `task`, `asset`, `user`, `validation` or `tool`. Leave it out for all of them.
-- `after` or `before` names the section that yours stands beside: `problems`, `description`, `open-work`, `work`, `direct-reports`, `mentions`, `properties` or `activity`, or one of an extension, such as `flags/signals`. Without it, yours comes last.
-- Your code gets `record`, `files` and `shown`. `record` has an `id`, a `name` and its `properties`, and `shown` is for pieces from `glop/page`, such as `RecordLink`.
+- `after` or `before` names the section yours stands next to: `problems`, `description`, `open-work`, `work`, `direct-reports`, `mentions`, `properties`, or `activity`, or one from an extension such as `flags/signals`. Without either, yours comes last.
+- Your code receives `record`, `files`, and `shown`. `record` has `id`, `name`, and `properties`, and `shown` is passed to widgets from `glop/page`, such as `RecordLink`.
 - A section can also list records without any code. Leave out `page`, `style` and `properties`, and say what it lists as in a tab of `glop/pages.json`. `by` names the properties that lead to the record: `"data": "work", "by": ["requested-by"], "types": ["user"]` lists everything that a user asked for.
+- If a project does not have the section's `data` or `properties`, the section is left out without a warning.
 - If something goes wrong, only this section fails.
 
 ## What glop refuses

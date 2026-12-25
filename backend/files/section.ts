@@ -36,8 +36,6 @@ export const section = z
     by: z.array(anyWord).min(1).exactOptional(),
     /** or what this record names itself. */
     from: z.literal('mentions').exactOptional(),
-    /** It is the log of the record: where that stands is beside its name, and people write comments in it. */
-    log: z.boolean().exactOptional(),
     /** The JavaScript that draws it, for one that lists nothing. */
     page: inFolder.exactOptional(),
     style: inFolder.exactOptional(),
@@ -50,15 +48,19 @@ export const section = z
   })
   .refine((one) => (one.data === undefined) !== (one.page === undefined), {
     path: ['data'],
-    error: 'use data for a list, or page for code of your own',
+    error: 'use either data for a list or page for your own code',
   })
-  .refine((one) => one.data === undefined || (one.by === undefined) !== (one.from === undefined), {
+  .refine((one) => one.by === undefined || one.from === undefined, {
+    path: ['from'],
+    error: 'use either by or from, not both',
+  })
+  .refine((one) => one.data === undefined || one.by !== undefined || one.from !== undefined, {
     path: ['by'],
-    error: 'name the properties that lead to the record',
+    error: 'list the properties that point to this record',
   })
   .refine((one) => one.page === undefined || one.properties !== undefined, {
     path: ['properties'],
-    error: 'name the properties it is about, since only a record with one of them has it',
+    error: 'list the properties this section uses, since it only shows on records that have one of them',
   })
   .refine(isInOneFolder, notInOneFolder);
 
@@ -66,7 +68,8 @@ type Listed = Formats['types']['sections'][number];
 /** Without `data` and `page` it is one of glop, whose code is in the page already. */
 export interface Section extends Partial<Omit<Listed, 'id' | 'name' | 'log'>>, Entry, Drawing {
   readonly name: string;
-  readonly log?: boolean;
+  /** The one that is the log of the record, which only glop has. */
+  readonly log?: true;
   readonly types?: readonly string[];
   readonly properties?: readonly string[];
 }

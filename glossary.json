@@ -94,7 +94,7 @@
   "grid": "A view that shows records as cards, good for finding something by look.",
   "table": "A view that shows records as rows with columns, sorted by clicking a column heading, good for comparing many at once.",
   "list": "A view that shows records down the left side with the open record beside them, good for working through them one by one.",
-  "section": "A titled part of Details, such as Description, Properties or Activity. One with nothing in it isn't there. Extensions can add more.",
+  "section": "A titled division of Details, such as Description, Properties, or Activity. Empty sections are hidden. Extensions can add more.",
   "timeline": "A chronological display of activity grouped by day, newest first. Used on the Activity tab, on Details and on an open task.",
   "toolbar": "The single bar across the top of a tab holding search, Filter with any active filters, the count, Arrange (grouping and sorting) and the view switch. Filter and Arrange each show a reset button while changed. Its controls stay in place and keep their choices when you switch views.",
   "widget": "A small display unit used to build a view, such as a card, list row, table row, pill or player.",
