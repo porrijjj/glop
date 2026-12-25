@@ -87,6 +87,8 @@
   --spacing-side: 16px; /* The one margin of the page: names, tabs, boxes and pictures all start on that line */
   --spacing-tall: 68vh; /* The tallest a file gets on a page */
   --spacing-stage: clamp(360px, calc(100svh - 330px), 760px); /* How tall a model is on a page */
+  --spacing-wave: 170px; /* The least a sound is there */
+  --spacing-sound: 110px; /* How tall one is in a text */
   --text-initials: 11px; /* Letters in a user's picture */
   --text-initials-calm: 8.6px; /* The same where the picture stands alone */
   --tracking-initials: -0.4px; /* How close they stand beside a name */

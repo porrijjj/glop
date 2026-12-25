@@ -12,6 +12,8 @@ export interface Pin {
   readonly text: string;
   readonly spot: Spot;
   readonly resolved: boolean;
+  /** Somebody is still writing it. */
+  readonly isNew?: boolean;
 }
 
 /** One file in the viewer. */

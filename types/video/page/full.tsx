@@ -125,6 +125,7 @@ export function useFull({ files, frame, pins, chosen, choose, point, before, rep
       seek: deck.seek,
       follow: deck.follow,
       marks: places.map(({ pin, place: at }) => markOf(pin.id, at)),
+      repeat: 'gap',
       spotAt: (time, until) => (until === undefined ? { time } : { time, until }),
     },
     seen: () => ({ time: deck.at }),

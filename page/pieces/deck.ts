@@ -55,6 +55,7 @@ export class Deck {
     });
     hear('pause', this.#rest);
     hear('ended', this.#rest);
+    hear('error', this.#rest); // the browser doesn't call that a pause
     hear('seeked', this.#tick);
     hear('loadedmetadata', this.#measure);
     hear('durationchange', this.#measure);
