@@ -1,0 +1,60 @@
+import type { ReactNode } from 'react';
+import type { Face as Shown } from '#calls/shapes/records.ts';
+import { Face } from './face.tsx';
+import { Icon } from './icon.tsx';
+
+/** What a record is, and for a user their picture. */
+export interface Sign {
+  type: { name: string; icon: string };
+  face?: Shown;
+}
+
+/** What stands before the name of a record: the picture of a user, and for any other the icon of its type. */
+export const TypeIcon = ({ type, face }: Sign) =>
+  face ? (
+    <Face face={face} kind={type.name} />
+  ) : (
+    <span title={type.name} className="flex-none text-soft">
+      <Icon name={type.icon} label={type.name} />
+    </span>
+  );
+
+interface Props {
+  name: string;
+  /** Left out for a name that is no record here, which is only text. */
+  record?: { href: string; sign: Sign };
+}
+
+/** A record, wherever a line names one. */
+export const RecordName = ({ name, record }: Props) =>
+  record ? (
+    <a href={record.href} className="hover:underline">
+      <span className="mr-1">
+        <TypeIcon {...record.sign} />
+      </span>
+      {name}
+    </a>
+  ) : (
+    <span>{name}</span>
+  );
+
+interface MarksProps {
+  /** What it was forked from, in words. */
+  fork?: string;
+  /** The first thing that is wrong with its data, and how many more there are. */
+  problem?: string;
+}
+
+/** What follows the name of a record, each saying more when you point at it. */
+export const Marks = ({ fork, problem }: MarksProps): ReactNode => (
+  <>
+    {fork !== undefined && <Mark icon="fork" says={fork} className="text-blue" />}
+    {problem !== undefined && <Mark icon="failed" says={problem} className="text-red" />}
+  </>
+);
+
+const Mark = ({ icon, says, className }: { icon: string; says: string; className: string }) => (
+  <span title={says} className={`above ml-1 flex-none ${className}`}>
+    <Icon name={icon} label={says} />
+  </span>
+);

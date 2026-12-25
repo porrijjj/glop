@@ -1,0 +1,19 @@
+import { colorOf } from './colors.ts';
+import { Icon } from './icon.tsx';
+
+interface Props {
+  name: string;
+  /** The property it is a choice of, which gives all of its pills their color and icon. */
+  group: { name: string; icon: string; color: string };
+}
+
+/** A short label from a fixed list. */
+export const Pill = ({ name, group }: Props) => (
+  <span
+    title={`${group.name}: ${name}`}
+    className={`cut-short inline-block max-w-full rounded-1 px-1 text-1 font-1 ${colorOf(group.color).pill}`}
+  >
+    <Icon name={group.icon} label={group.name} className="mr-1" />
+    {name}
+  </span>
+);

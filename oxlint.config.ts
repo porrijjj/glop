@@ -80,7 +80,7 @@ const NUMBERED = [
   '(?:[mp][xytrbl]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|scroll-[mp][xytrbl]?)-[0-6]',
   '(?:min-|max-)?[wh]-(?:control-)?[0-6]',
   '(?:min-|max-)?[wh]-[1-5]/[2-5]',
-  '(?:text|font|leading|shadow)-[1-4]',
+  '(?:text|font|leading|shadow|icon)-[1-4]',
   'rounded(?:-[trbl]{1,2})?-[1-3]',
   'flex-1',
 ].join('|');
@@ -140,10 +140,10 @@ export default defineConfig({
         'better-tailwindcss/no-restricted-classes': ['error', { restrict: [UNNAMED] }],
       },
     },
-    // How far down a row is can't have a name
+    // How far down or in a row is, and how much of a bar is filled, can't have a name
     {
       files: ['page/**/*.tsx', 'types/**/*.tsx'],
-      excludeFiles: ['page/views/lines.tsx'],
+      excludeFiles: ['page/views/lines.tsx', 'page/pieces/progress.tsx', 'page/pieces/row.tsx'],
       rules: { 'react/forbid-dom-props': ['error', { forbid: ['style'] }] },
     },
     {
