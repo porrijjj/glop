@@ -23,6 +23,10 @@ function write(text: string) {
 const enter = () => box()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
 test('a comment has the ID it had when only the answer was lost, also after the page is loaded again', async () => {
+  onTestFinished(() => {
+    sessionStorage.clear();
+    dispatchEvent(new StorageEvent('storage')); // so the page lets go of what it held of it
+  });
   const { answers } = madeUp(10);
   const { port, calls, end } = await start(answers);
   const ids: unknown[] = [];

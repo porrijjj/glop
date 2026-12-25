@@ -107,7 +107,10 @@ test('one question brings all that is on the screen, wherever it is after a chan
 
 test('a change is quick also with thousands of answers held', () => {
   const { queries, refresh, close } = connect('ws://127.0.0.1:9/calls');
-  ends.push(() => void close()); // nothing answers there
+  ends.push(
+    () => queries.clear(), // each answer has a timer
+    () => void close(), // nothing answers there
+  );
   for (let i = 0; i < 5000; i += 1) queries.setQueryData(['held', i], { version: '1' });
   const before = performance.now();
   refresh('2');

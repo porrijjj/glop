@@ -1,7 +1,10 @@
 export default {
   test: {
-    // With more it is hardly faster, and takes half as much memory again from everybody else
-    maxWorkers: 8,
+    // Loading the same modules again for each file takes longer than most tests. So files share a worker, and a test puts back
+    // whatever it changed outside itself, also when it fails: globals, fake timers, module state, what the page saved, and files.
+    isolate: false,
+    // With more it is hardly faster, and takes more memory from everybody else
+    maxWorkers: 6,
     // While the computer is busy, a test and cleaning up after it can take many times as long
     testTimeout: 20_000,
     hookTimeout: 20_000,

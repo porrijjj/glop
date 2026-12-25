@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 import { cover, type Cover } from '#calls/shapes/files.ts';
 import type { load as bring } from './load.ts';
 import { Previews } from './previews.ts';
@@ -62,6 +62,7 @@ test('one that was cut off is drawn once glop is back, and only one that comes a
     fetching(new URL(to, at), how),
   );
   // The file, and then glop itself
+  onTestFinished(() => void vi.unstubAllGlobals());
   vi.stubGlobal('fetch', reaching.mockRejectedValueOnce(away).mockRejectedValueOnce(away));
   const wanted = (name: string, draw: () => Promise<Blob>) => ({
     place: `${at}/${name}.webp`,
@@ -81,5 +82,4 @@ test('one that was cut off is drawn once glop is back, and only one that comes a
     signal,
   );
   expect(previews.at(`${at}/broken.webp`)).toBe('damaged');
-  vi.unstubAllGlobals();
 });
