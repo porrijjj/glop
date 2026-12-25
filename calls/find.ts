@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { call, inProject, version } from './call.ts';
 import { event } from './shapes/activity.ts';
 import { choiceId, propertyId, recordId, typeId } from './shapes/ids.ts';
-import { names, row } from './shapes/records.ts';
+import { names, row, value } from './shapes/records.ts';
 
 /** Where a heading or a line stands in this list. A record that sits under two others is there twice, with two keys. */
 const key = z.string().brand<'Key'>();
@@ -121,8 +121,8 @@ export const find = call({
     of: z.number(),
     /** What the records of the tab are, without the words and filters. While there are none, what they can be. */
     types: z.array(typeId),
-    /** What epics and tasks are called together. Left out for a single type, and for a mix that has no name but work. */
-    called: z.string().exactOptional(),
+    /** The type whose words stand for several of them together. Left out for a single type, and for a mix that is only work. */
+    called: typeId.exactOptional(),
     /** What this answer was made with. A filter that no longer fits the others is gone from it. */
     uses: arrangement,
     /** What the tab starts with. */
@@ -131,6 +131,11 @@ export const find = call({
     nests: z.boolean(),
     /** The properties that at least one record found has a value for, in order. */
     columns: z.array(propertyId),
+    /**
+     * Only for a table: for each column the value that takes the most room among all records found, and the earliest date,
+     * since that says whether years show. Also for the name, the status and the type, but not for a share. Left out with the headings.
+     */
+    widest: z.record(propertyId, value).exactOptional(),
     /** The widest picture of all records found. */
     picture: z.enum(['cover', 'face', 'icon']).nullable(),
     /** Every heading, in order. Empty only when the headings were to be left out. */

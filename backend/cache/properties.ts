@@ -24,7 +24,6 @@ export interface Property {
   readonly icon?: string;
   readonly color?: string;
   readonly names?: boolean;
-  readonly all?: string;
   readonly none?: string;
   /** In order. One without them has whatever its records say. */
   readonly choices?: readonly Choice[];
@@ -133,7 +132,7 @@ type Calculated = (typeof definitions.calculated)[number];
 
 /** A calculated property without what only glop itself has to know about it. */
 function calculated(property: Calculated): Property {
-  const { id, name, kind, names, all, none, how } = property;
+  const { id, name, kind, names, none, how } = property;
   const parent = definitions.parents.find((way) => how === 'parents' && way.id === id)?.parent;
   const choices =
     how === 'type' ? definitions.types.map((type) => ({ id: type.id, name: type.name })) : property.choices;
@@ -142,7 +141,6 @@ function calculated(property: Calculated): Property {
     name,
     kind,
     ...(names && { names }),
-    ...(all !== undefined && { all }),
     ...(none !== undefined && { none }),
     ...(choices && { choices }),
     ...(parent !== undefined && { from: parent }),

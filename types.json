@@ -1,16 +1,16 @@
 {
   "format": 1,
   "types": [
-    {"id": "epic", "name": "Epic", "article": "an", "icon": "layers", "picture": "cover", "link": "tasks/ID", "comments": true},
-    {"id": "task", "name": "Task", "article": "a", "icon": "task", "picture": "cover", "link": "tasks/ID", "comments": true},
-    {"id": "asset", "name": "Asset", "article": "an", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list", "comments": true, "opens": "stages"},
-    {"id": "user", "name": "User", "article": "a", "icon": "person", "picture": "face", "link": "team/ID", "types": [
+    {"id": "epic", "name": "Epic", "article": "an", "many": "epics", "icon": "layers", "picture": "cover", "link": "tasks/ID", "comments": true},
+    {"id": "task", "name": "Task", "article": "a", "many": "tasks", "icon": "task", "picture": "cover", "link": "tasks/ID", "comments": true},
+    {"id": "asset", "name": "Asset", "article": "an", "many": "assets", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list", "comments": true, "opens": "stages"},
+    {"id": "user", "name": "User", "article": "a", "many": "users", "icon": "person", "picture": "face", "link": "team/ID", "types": [
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}
     ]},
-    {"id": "validation", "name": "Validation", "article": "a", "icon": "check", "picture": "cover", "document": true},
-    {"id": "tool", "name": "Tool", "article": "a", "icon": "wrench", "picture": "cover", "document": true},
-    {"id": "event", "name": "Event", "article": "an", "icon": "clock", "picture": "cover", "about": "mentions"}
+    {"id": "validation", "name": "Validation", "article": "a", "many": "validations", "icon": "check", "picture": "cover", "document": true},
+    {"id": "tool", "name": "Tool", "article": "a", "many": "tools", "icon": "wrench", "picture": "cover", "document": true},
+    {"id": "event", "name": "Event", "article": "an", "many": "events", "icon": "clock", "picture": "cover", "about": "mentions"}
   ],
   "parents": [
     {"id": "epic", "parent": "epic", "children": [

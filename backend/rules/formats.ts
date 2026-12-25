@@ -857,6 +857,7 @@ export interface Formats {
       id: string;
       name: string;
       article: 'a' | 'an';
+      many: string;
       icon: string;
       picture: 'face' | 'cover';
       link?: string;

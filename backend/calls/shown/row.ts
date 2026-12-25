@@ -9,14 +9,19 @@ import type { Mentioned } from './names.ts';
 import { plain, short } from './plain.ts';
 
 type Row = Given<typeof row>;
-type Value = Row['properties'][string];
+export type Value = Row['properties'][string];
 
 /** A row has these in places of their own. The status category says nothing more than the status. */
 const ELSEWHERE = new Set(['name', 'type', 'status', 'status-category']);
 
 const dateOf = (at: Fact) => new Date(Number(at)).toISOString();
 
-function valueOf({ id, kind }: Property, facts: readonly Fact[], { row: { links } }: StoredRecord): Value | undefined {
+/** What a record says for a property. A choice it names has to be mentioned. */
+export function valueOf(
+  { id, kind }: Property,
+  facts: readonly Fact[],
+  { row: { links } }: StoredRecord,
+): Value | undefined {
   const [first] = facts;
   if (first === undefined) return undefined;
   if (kind === 'choice') return facts.map(String);

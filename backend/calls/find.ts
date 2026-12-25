@@ -7,7 +7,7 @@ import type { Answers } from './does.ts';
 import { portion } from './portion.ts';
 import { eventsIn, recordsIn } from './shown/lines.ts';
 import { Mentioned } from './shown/names.ts';
-import { widest } from './shown/widest.ts';
+import { widest, widestValues } from './shown/widest.ts';
 
 type Shown = Given<(typeof definition)['gives']>;
 
@@ -48,6 +48,7 @@ export const find: Answers<typeof definition> = (now, asked) => {
     starts: arrangementOf(list.starts),
     nests: list.nests,
     columns: [...list.columns],
+    ...(asked.headings && list.widest && { widest: widestValues(now, list.widest, mentioned) }),
     picture: isActivity ? null : widest(now, list.items, all),
     ...shown,
     moved,
