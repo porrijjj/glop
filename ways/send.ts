@@ -4,35 +4,19 @@ import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:
 import { extname } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
-/** Those a browser has to know. It gets any other as bytes. */
+/**
+ * Those of the page itself, and of what a browser opens although no type of file has it. A type says its own, and a browser
+ * gets any other as bytes.
+ */
 const TYPES: Readonly<Record<string, string>> = {
-  '.avif': 'image/avif',
   '.css': 'text/css; charset=utf-8',
-  '.flac': 'audio/flac',
-  '.gif': 'image/gif',
-  '.glb': 'model/gltf-binary',
-  '.gltf': 'model/gltf+json',
   '.html': 'text/html; charset=utf-8',
-  '.jpeg': 'image/jpeg',
-  '.jpg': 'image/jpeg',
   '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json',
-  '.m4a': 'audio/mp4',
-  '.md': 'text/plain; charset=utf-8',
-  '.mp3': 'audio/mpeg',
-  '.mp4': 'video/mp4',
-  '.ogg': 'audio/ogg',
   '.opus': 'audio/ogg',
   '.pdf': 'application/pdf',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-  '.txt': 'text/plain; charset=utf-8',
   '.wasm': 'application/wasm',
-  '.wav': 'audio/wav',
-  '.webm': 'video/webm',
-  '.webp': 'image/webp',
-  '.woff2': 'font/woff2',
 };
+export const mediaTypeFor = (name: string): string | undefined => TYPES[extname(name).toLowerCase()];
 
 const YEAR = 31_536_000;
 /** For what never becomes another, so a browser doesn't ask for it again. */
@@ -53,10 +37,10 @@ function pieceOf(range: string | undefined, size: number): Piece | 'outside' | u
   return start > end ? 'outside' : { start, end };
 }
 
-/** `name` says what kind of file it is. */
+/** `mediaType` is what a browser has to know of it. */
 export async function send(
   file: FileHandle,
-  name: string,
+  mediaType: string | undefined,
   { method, headers }: IncomingMessage,
   response: ServerResponse,
   more: OutgoingHttpHeaders,
@@ -66,7 +50,7 @@ export async function send(
   const own = {
     ...more,
     'accept-ranges': 'bytes',
-    'content-type': TYPES[extname(name).toLowerCase()] ?? 'application/octet-stream',
+    'content-type': mediaType ?? 'application/octet-stream',
     'cross-origin-resource-policy': 'same-origin',
     'x-content-type-options': 'nosniff',
   };

@@ -1,0 +1,45 @@
+{
+  "id": "text-files",
+  "name": "Text files",
+  "version": "0.0.0",
+  "about": "Shows texts, and those with formatting together with the files between their words.",
+  "needs": [
+    {
+      "id": "glop",
+      "version": "0.0.0"
+    }
+  ],
+  "file_types": [
+    {
+      "id": "markdown",
+      "name": "Text",
+      "icon": "text",
+      "endings": {
+        ".md": {
+          "media_type": "text/plain; charset=utf-8"
+        }
+      },
+      "cover": false,
+      "backend": "markdown.ts",
+      "page": "page/markdown.tsx",
+      "style": "page/style.css"
+    },
+    {
+      "id": "text",
+      "name": "Text",
+      "icon": "text",
+      "endings": {
+        ".txt": {
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".json": {
+          "media_type": "application/json"
+        },
+        ".csv": {}
+      },
+      "cover": false,
+      "page": "page/text.tsx",
+      "style": "page/style.css"
+    }
+  ]
+}

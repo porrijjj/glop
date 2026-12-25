@@ -5,6 +5,7 @@ import { afterAll, expect, test } from 'vitest';
 import { build } from 'vite';
 import { newProject, remove } from '#backend/files/sample.ts';
 import { spawnSync } from '#backend/files/starting.ts';
+import { buildOwn } from './build-own.ts';
 
 const folder = newProject();
 const guides = join(import.meta.dirname, '../skill');
@@ -24,7 +25,10 @@ const glop = (...argv: string[]) =>
   });
 
 test('the built command works by itself, with its guides and the types of files', async () => {
-  await build({ configFile: join(import.meta.dirname, 'vite.config.ts'), build: { outDir }, logLevel: 'error' });
+  await Promise.all([
+    build({ configFile: join(import.meta.dirname, 'vite.config.ts'), build: { outDir }, logLevel: 'error' }),
+    buildOwn(join(folder, 'extensions')), // where it finds them
+  ]);
   for (const one of [home, other, project]) mkdirSync(one);
   writeFileSync(join(project, 'dough.md'), '# Dough');
   glop('init', 'Bakery');
@@ -42,4 +46,7 @@ test('the built command works by itself, with its guides and the types of files'
   expect(glop('you', 'Ann').stdout).toContain(`Agents find the skill glop in ${home}`);
   expect(readdirSync(home).toSorted()).toEqual(['.agents', '.claude', '.glop']);
   expect(readdirSync(other)).toEqual([]);
+  remove(join(folder, 'extensions'));
+  const without = glop('find', '--tab', 'bake bread/activity', '--json');
+  expect(without.stdout).toContain('"type": null'); // the page says that it can't show such a file
 });

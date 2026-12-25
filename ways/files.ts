@@ -5,7 +5,7 @@ import type { Here } from '#backend/calls/here.ts';
 import { inInstalled, inProject, served, type Wanted } from '#backend/calls/served.ts';
 import { path as inside } from '#calls/shapes/ids.ts';
 import { namesIn } from './names.ts';
-import { FOREVER, send } from './send.ts';
+import { FOREVER, mediaTypeFor, send } from './send.ts';
 
 /** One that somebody asks for by its fingerprint never becomes another, so a browser keeps it. It asks for any other each time. */
 const kept = (wanted: string | null, mark: string | undefined): OutgoingHttpHeaders => ({
@@ -37,7 +37,7 @@ async function sendFile(
     const headers = kept(wanted, known.mark);
     if (known.mark !== undefined && request.headers['if-none-match'] === headers['etag'])
       response.writeHead(304, headers).end();
-    else await send(file, place, request, response, headers);
+    else await send(file, known.mediaType ?? mediaTypeFor(place), request, response, headers);
     return true;
   } finally {
     await file.close();

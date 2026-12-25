@@ -1,5 +1,6 @@
 /** An open file as its type draws it, or two that are seen as one, with everything the viewer adds to that. */
 import { useEffect, useEffectEvent, useMemo, type ComponentProps } from 'react';
+import { DrawnBy } from '#page/viewer/drawn-by.tsx';
 import type { Full } from '#page/pieces/file-type.ts';
 import { Buttons } from './buttons.tsx';
 import { givenTo, type About } from './given.tsx';
@@ -40,7 +41,12 @@ export function Drawn(props: Props) {
           turnRepeat={() => keepRepeats({ ...repeats, [type]: !isRepeating })}
         />
       )}
-      <Buttons file={files[0]} {...{ kept, talk, own, options, canFill, asOne }} {...buttons} />
+      <Buttons
+        file={files[0]}
+        {...{ kept, talk, own, canFill, asOne }}
+        {...(options !== undefined && { options: <DrawnBy extension={look.by}>{options}</DrawnBy> })}
+        {...buttons}
+      />
     </div>
   );
 }

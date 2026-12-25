@@ -35,6 +35,8 @@ const mayImport = {
     '@tailwindcss/vite',
     '@tanstack/react-query',
     '@vitejs/plugin-react',
+    '#calls/shapes/*',
+    'node:*',
     'react',
     'react-dom/client',
     'vite',
@@ -69,14 +71,15 @@ const mayImport = {
     'react',
   ],
   'page/made-up': ['#calls/**', '@trpc/server', '@trpc/server/adapters/ws', 'node:*', 'ws', 'zod'],
-  types: ['#backend/files/file-type.ts', 'marked', 'zod'], // glop hands a type the bytes of its file, so it opens nothing
-  'types/*/page.tsx': ['#calls/shapes/*', '#page/pieces/*', 'react', 'zod'],
-  'types/*/page': ['#calls/shapes/*', '#page/pieces/*', 'react', 'three', 'three/addons/**', 'zod'],
+  // glop hands a type the bytes of its file, so it opens nothing. What draws it has only what every extension is promised.
+  'extensions/*': ['#backend/files/type-code.ts', 'marked', 'zod'],
+  'extensions/*/page': ['#page/for-extensions.ts', 'react', 'three', 'three/addons/**', 'zod'],
   'example/look-dev': [
     '#calls/shapes/*',
     '#page/pieces/*',
     '#page/style.css?raw',
-    '#page/vite.config.ts',
+    '@tailwindcss/vite',
+    '@vitejs/plugin-react',
     'react',
     'react-dom/client',
   ],
@@ -85,6 +88,7 @@ const mayImport = {
     '#backend/**',
     '#calls/**',
     'ajv/dist/2020.js',
+    '#page/sharing.ts',
     '#ways/**',
     'node:*',
     'oxfmt',
@@ -111,8 +115,6 @@ const only = (folder: string, allowed: string[], startsPrograms = false): NonNul
     },
   ],
 });
-
-const filesOf = (row: string) => (row.endsWith('.tsx') ? row : `${row}/**`);
 
 /** The only classes with a number in them. Whether there is such a name is checked by itself. */
 const NUMBERED = [
@@ -172,11 +174,11 @@ export default defineConfig({
   overrides: [
     { files: ['*.config.ts'], rules: { 'no-restricted-imports': 'off' } },
     ...Object.entries(mayImport).flatMap(([folder, allowed]) => [
-      { files: [filesOf(folder)], rules: only(folder, allowed, folder === 'scripts') },
+      { files: [`${folder}/**`], rules: only(folder, allowed, folder === 'scripts') },
       { files: [`${folder}/**/*.test.*`], rules: only(folder, [...allowed, ...inTests(folder)], true) },
     ]),
     {
-      files: ['page/**/*.tsx', 'types/**/*.tsx'],
+      files: ['page/**/*.tsx'], // an extension has a style of its own
       rules: {
         'better-tailwindcss/no-unknown-classes': 'error',
         'better-tailwindcss/no-conflicting-classes': 'error',
@@ -187,7 +189,7 @@ export default defineConfig({
     { files: ['backend/files/starting.ts'], rules: only('backend/files', mayImport['backend/files'], true) },
     // How far down or in a row is, how much of a bar is filled and where a spot is can't have a name
     {
-      files: ['page/**/*.tsx', 'types/**/*.tsx'],
+      files: ['page/**/*.tsx', 'extensions/**/*.tsx'],
       excludeFiles: [
         'page/views/lines.tsx',
         'page/views/list-side.tsx',
@@ -203,7 +205,7 @@ export default defineConfig({
       rules: { 'react/forbid-dom-props': ['error', { forbid: ['style'] }] },
     },
     {
-      files: ['page/**', 'types/**'],
+      files: ['page/**', 'extensions/**'],
       excludeFiles: ['page/data/**', '**/*.test.*'],
       rules: { 'no-restricted-globals': ['error', ...OUTSIDE] },
     },

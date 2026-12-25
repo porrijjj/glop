@@ -33,6 +33,12 @@ const sourceIn = (from: string) => {
 const isFrom = (place: string, { from, folder }: Known) =>
   from === undefined ? place === folder : sourceIn(place) === sourceIn(from);
 
+/** Those that come with glop are always there, as they are. */
+export function refuseOwn(own: readonly InstalledExtension[], id: string | undefined): void {
+  const found = own.find((one) => one.id === id);
+  if (found) throw new NotSaved(`${found.name} (${found.id}) comes with glop, so it stays as it is`);
+}
+
 /** What to type to get one in any case, however it is called there. */
 export const replacing = (said: string): string => `glop install ${/\s/u.test(said) ? `"${said}"` : said} --replace`;
 

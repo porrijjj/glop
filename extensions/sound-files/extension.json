@@ -1,0 +1,41 @@
+{
+  "id": "sound-files",
+  "name": "Sound files",
+  "version": "0.0.0",
+  "about": "Plays sounds, and draws how loud they are all along.",
+  "needs": [
+    {
+      "id": "glop",
+      "version": "0.0.0"
+    }
+  ],
+  "file_types": [
+    {
+      "id": "sound",
+      "name": "Sound",
+      "icon": "sound",
+      "endings": {
+        ".wav": {
+          "media_type": "audio/wav"
+        },
+        ".mp3": {
+          "media_type": "audio/mpeg"
+        },
+        ".ogg": {
+          "media_type": "audio/ogg"
+        },
+        ".flac": {
+          "media_type": "audio/flac"
+        },
+        ".m4a": {
+          "media_type": "audio/mp4"
+        }
+      },
+      "linked": true,
+      "cover": true,
+      "backend": "backend.ts",
+      "page": "page/sound.tsx",
+      "style": "page/style.css"
+    }
+  ]
+}

@@ -65,6 +65,7 @@ const terminal = {
     return Promise.resolve(code);
   },
   guides: '',
+  own: [],
   programs: { page: '', start: () => {}, browse: () => Promise.resolve(false) },
 };
 const run = (...argv: string[]) => command(argv, { ...terminal, folder: project.root, home }, INSTALLED);

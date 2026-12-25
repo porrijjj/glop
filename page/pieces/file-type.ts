@@ -1,4 +1,4 @@
-/** What the `page.tsx` of a file type gives, so one viewer, one card and one text can show every file. */
+/** What the `page` of a file type gives, so one viewer, one card and one text can show every file. */
 import type { ComponentType, ReactNode } from 'react';
 import type { Spot } from '#calls/shapes/activity.ts';
 import type { Cover, File } from '#calls/shapes/files.ts';
@@ -140,7 +140,7 @@ export interface FileType {
    * that. It calls `there` once it can be seen. It stands in the link of its card, so a click opens that.
    */
   readonly Alive?: ComponentType<{ file: Cover; load: Load; there: () => void }>;
-  /** The class of what lies behind its small picture, when that is see-through. */
+  /** A class of its own for what lies behind its small picture, when that is see-through. */
   readonly behind?: string;
   /** What stands in the corner of its small picture, such as "GIF". */
   readonly badge?: (file: Cover) => ReactNode;

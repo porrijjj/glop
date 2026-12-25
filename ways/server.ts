@@ -3,20 +3,14 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import type { Here } from '#backend/calls/here.ts';
 import { answerCalls } from './calls.ts';
-import { sendInstalled, sendListed } from './files.ts';
-import { sendPreview, takePreview } from './previews.ts';
+import { SENDS } from './sends.ts';
+import { takePreview } from './previews.ts';
 import { Guard } from './guard.ts';
 import type { Page } from './page.ts';
 import { fresh } from './proof.ts';
 import { type Does, Told } from './told.ts';
 
 const PREVIEWS = '/previews/';
-/** What is no part of the page itself, by the first name in its address. */
-const SENDS = new Map([
-  ['files', sendListed],
-  ['extensions', sendInstalled],
-  ['previews', sendPreview],
-]);
 
 interface Options {
   readonly page: Page;
@@ -66,7 +60,9 @@ export async function serve(here: Here, { page, does = {}, port: wanted = 0, sec
       const isCommand = request.method === 'POST' && guard.isNoPage(request);
       if (isCommand && (await told.answer(url.pathname.slice(1), running, request, response))) return;
       if (!isWelcome(guard, url, request, response)) return;
-      const send = SENDS.get(url.pathname.split('/')[1] ?? '');
+      const [, first = '', extension = ''] = url.pathname.split('/');
+      const isWithPage = first === 'types' && page.draws?.(extension) === true;
+      const send = isWithPage ? undefined : SENDS.get(first);
       if (request.method === 'PUT') {
         if (await takePreview(here, url, request)) response.writeHead(204).end();
         else refuse(response, 400, 'This is no small picture of a file here.');

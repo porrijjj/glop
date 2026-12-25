@@ -1,9 +1,10 @@
 /** Look dev is a page of its own, with the pieces of glop's page and nothing of a project. */
-import glop from '#page/vite.config.ts';
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
 
 export default {
-  ...glop,
   root: import.meta.dirname,
   base: './',
-  build: { target: 'esnext', outDir: '../../dist/look-dev', emptyOutDir: true },
+  plugins: [react(), tailwindcss()],
+  build: { target: 'esnext', outDir: '../../dist/look-dev', assetsDir: 'page', emptyOutDir: true },
 };

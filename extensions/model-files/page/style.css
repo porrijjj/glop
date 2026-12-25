@@ -1,0 +1,244 @@
+/* Where a model is seen. It has its own height, or fills a place with a height. */
+.model-stage {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  &::before {
+    content: '';
+    display: block;
+    height: clamp(360px, calc(100svh - 330px), 760px);
+    @container (max-width: 480px) {
+      height: 52svh;
+    }
+  }
+}
+/* What is behind a model. How bright it is, somebody can choose. */
+.model-behind {
+  --tone: 76%;
+  background-image: radial-gradient(ellipse at 50% 38%, hsl(207 8% calc(var(--tone) + 10%)), hsl(207 8% var(--tone)));
+  & > [aria-busy] {
+    color: #4d555c;
+  }
+}
+.model-sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.model-turns {
+  cursor: grab;
+  &:active {
+    cursor: grabbing;
+  }
+}
+.model-points {
+  cursor: crosshair;
+}
+.model-opens {
+  cursor: pointer;
+}
+/* On a card. It is as large as the small picture, so the model stays in its place when it begins to move. */
+.model-small {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: auto;
+  aspect-ratio: 512 / 341;
+}
+.model-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+/* In a text, which a finger still scrolls. */
+.model-part {
+  position: relative;
+  aspect-ratio: 1.6;
+  overflow: hidden;
+  border-radius: var(--radius-2);
+  & > .model-sheet {
+    touch-action: pan-y;
+  }
+}
+/* Its small picture, no larger than the file says. One without a size fills its place. */
+.model-before {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  &:not([width]) {
+    width: 100%;
+    height: 100%;
+  }
+}
+/* The pins of its comments, which stand with their middle on the spot. */
+.model-pins {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+}
+.model-pin {
+  position: absolute;
+  translate: -50% -50%;
+  &[data-behind] {
+    opacity: 0.3;
+  }
+}
+.model-chosen {
+  z-index: 1;
+}
+
+/* The Display options. Only the open part scrolls, so the names of all of them stay in sight. */
+.model-options {
+  flex: none;
+  padding-left: var(--spacing-3);
+  border-bottom: 1px solid var(--color-line);
+  & > h4 {
+    flex: none;
+  }
+}
+.model-options-open {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 120px;
+}
+.model-options-name {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  width: 100%;
+  min-height: var(--spacing-control-3);
+  padding-right: var(--spacing-4);
+  border: 1px solid transparent;
+  font-size: var(--text-2);
+  font-weight: var(--font-weight-2);
+  cursor: pointer;
+}
+.model-arrow {
+  color: var(--color-soft);
+  & > svg {
+    transition: rotate 0.12s;
+  }
+}
+.model-arrow-open > svg {
+  rotate: 90deg;
+}
+.model-says {
+  overflow: hidden;
+  margin-left: auto;
+  color: var(--color-soft);
+  font-weight: var(--font-weight-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-choices {
+  display: grid;
+  align-content: start;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-right: var(--spacing-2);
+  padding-bottom: var(--spacing-3);
+}
+.model-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  width: 100%;
+  min-height: var(--spacing-control-2);
+  padding-inline: var(--spacing-2);
+  border-radius: var(--radius-2);
+  font-size: var(--text-2);
+  text-align: left;
+  cursor: pointer;
+}
+/* A button has an edge like every other, also when you don't see it. */
+button.model-choice {
+  border: 1px solid transparent;
+}
+@media (hover: hover) {
+  .model-choice:hover,
+  .model-object:hover {
+    background: var(--color-sunk);
+  }
+}
+.model-choice.model-choice-on {
+  background: var(--color-blue-wash);
+  color: var(--color-blue);
+  font-weight: var(--font-weight-2);
+}
+.model-slider {
+  flex: 1;
+  margin-inline: 2px;
+  accent-color: var(--color-firm);
+}
+.model-tick {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-blue-fill);
+}
+.model-object {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-2);
+  & > .model-choice {
+    flex: 1;
+  }
+}
+.model-object-off {
+  color: var(--color-soft);
+}
+.model-eye {
+  color: var(--color-soft);
+}
+.model-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-all,
+.model-solo {
+  padding-inline: var(--spacing-2);
+  color: var(--color-blue);
+  font-weight: var(--font-weight-2);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .model-all:hover,
+  .model-solo:hover {
+    text-decoration-line: underline;
+  }
+}
+.model-all {
+  justify-self: start;
+  padding-block: var(--spacing-1);
+  font-size: var(--text-2);
+  &:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
+/* It is there while somebody points at its row, or always where nobody can point. */
+.model-solo {
+  flex: none;
+  min-height: var(--spacing-control-1);
+  margin-right: var(--spacing-1);
+  border-radius: var(--radius-2);
+  font-size: var(--text-1);
+  opacity: 0;
+  &:focus-visible,
+  .model-object:hover & {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
+.model-solo.model-solo-on {
+  background: var(--color-blue-wash);
+  opacity: 1;
+}

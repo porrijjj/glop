@@ -7,7 +7,7 @@ import { TextBox } from '#page/pieces/text-box.tsx';
 import type { Aim } from './aim.ts';
 import { saySpot } from './spot-words.ts';
 import { DRAFT, type Talk } from './talk.ts';
-import { lookOf } from './types.ts';
+import { useLookOf } from './types.ts';
 
 interface Props {
   type: FileTypeId | null;
@@ -73,7 +73,7 @@ interface PointProps extends Pick<Props, 'aim'> {
 
 /** Once there is a spot it says which, joined with an X that lets go of it. */
 function PointAt({ type, held, letGo, aim: { pointing, turn } }: PointProps) {
-  if (use(lookOf(type))?.hint === undefined) return null;
+  if (use(useLookOf()(type))?.hint === undefined) return null;
   const label = pointing ? 'Stop pointing (Esc)' : held === undefined ? 'Point at a spot' : 'Point at another spot';
   if (held === undefined) return <Button icon="target" label={label} on={pointing} onClick={turn} />;
   return (

@@ -3,43 +3,11 @@ import type { CoverFile } from '#backend/cache/made/cover.ts';
 import { measuredOf } from '#backend/cache/measured.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt } from '#backend/cache/stored.ts';
-import { doesMove, elsewhereOf, type FileType, type Measured, typeOf } from '#backend/files/file-type.ts';
+import { typeOf } from '#backend/files/file-type.ts';
 import { isAddress } from '#backend/rules/files.ts';
-import type { Given } from '#calls/call.ts';
-import type { cover } from '#calls/shapes/files.ts';
 import { inAddress, isSent, needed, urlOf } from './address.ts';
+import { linked, type Cover } from './linked.ts';
 import { baseOf } from './origins.ts';
-
-export type Cover = Given<typeof cover>;
-
-const withoutScheme = (link: string) => link.replace(/^https?:\/\//u, '').replace(/\/+$/u, '');
-
-function nameBehind(link: string): string {
-  const { pathname } = new URL(link);
-  try {
-    return baseOf(decodeURIComponent(pathname));
-  } catch {
-    return baseOf(pathname); // a percent sign that stands for itself
-  }
-}
-
-/** Only its own website has it. */
-function linked(types: readonly FileType[], link: string, name: string | undefined): Cover {
-  const elsewhere = elsewhereOf(types, link);
-  const type = typeOf(types, link);
-  const { link: to = link, ...picture } = elsewhere ?? {};
-  return {
-    path: link,
-    name: name ?? (type && !elsewhere ? nameBehind(link) : withoutScheme(link)),
-    type: type?.id ?? null,
-    ...(type && !elsewhere && { url: link.replace(/#.*$/u, '') }),
-    ...(doesMove(types, link) && { moves: true }),
-    preview: null,
-    link: to,
-    site: new URL(to).hostname.replace(/^www\./u, ''),
-    ...picture,
-  };
-}
 
 /** `seen` is the file as it is now. */
 export function shownSmall(now: Now, { path, name }: CoverFile, seen = fileAt(now.db, path)): Cover {
@@ -50,7 +18,7 @@ export function shownSmall(now: Now, { path, name }: CoverFile, seen = fileAt(no
   const mark = seen.found?.sha256;
   const there = { ...own, ...(isSent(now, path) && { url: urlOf(now.id, path, mark) }), bytes: seen.bytes };
   if (mark === undefined) return there;
-  const { names, shows: _, leads: __, ...measured }: Measured = (type && measuredOf(now.db, mark, type)) ?? {};
+  const { names, shows: _, leads: __, ...measured } = (type && measuredOf(now.db, mark, type)) ?? {};
   return {
     ...there,
     mark,

@@ -26,6 +26,7 @@ const typed = {
   run: () => Promise.reject(new Error('Nothing here starts a program')),
   programs,
   guides: '',
+  own: [],
 };
 const run = (...argv: string[]) => command(argv, { ...typed, folder: join(root, 'art') }, INSTALLED);
 

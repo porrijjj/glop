@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-area.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
-import { findFileTypes, OWN } from '#backend/extensions/file-types.ts';
+import { extensionsIn, finding } from './installed.ts';
 import * as formats from '#backend/files/formats.ts';
 import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
 import { Asking } from './ask-all.ts';
@@ -106,7 +106,7 @@ test('a document finds the files it shows by the paths written there, as far as 
   const picture = 'pictures/dark%20dough.png';
   const text = `![Dough](${picture}) ![](secret.png) ![](../../../.env) [the plan](plan.md#today) [a site](https://example.com)`;
   put(root, `${place}/files/notes.md`, text);
-  const types = await findFileTypes(OWN);
+  const { types } = finding(root, extensionsIn(`${import.meta.dirname}/../../extensions`))();
   const own = new Here([{ id: 'bakery', folder: root }], () => ({ ...INSTALLED(), types }), root);
   try {
     await own.look('bakery');
