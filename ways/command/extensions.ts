@@ -99,7 +99,7 @@ export const extensions: Readonly<Record<string, Own>> = {
         id: some
           .optional()
           .describe(
-            'An extension ID. Or making or reviewing for assets, or extending to write an extension. Leave out for the main guide',
+            'An extension ID, making or reviewing for assets, or extending to write an extension. Leave out for the main guide',
           ),
       }),
       gives: z.null(),

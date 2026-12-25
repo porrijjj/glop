@@ -67,6 +67,6 @@ export function measureWith({ measure }: TypeCode, file: Content): Measured | un
   const found = measure ? measure(file) : {};
   if (!found) return undefined;
   const { data, error } = measured.safeParse(found, { error: inWords });
-  if (error) throw new Unreadable(`what it measured can't be used. ${reasons(error)}`);
+  if (error) throw new Unreadable(`its measure output could not be used. ${reasons(error)}`);
   return data;
 }

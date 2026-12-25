@@ -56,7 +56,7 @@ export const fileType = z
   .refine(({ page, style }) => page !== undefined || style === undefined, { error: 'a style needs a page' })
   .refine(({ page, style }) => page === undefined || style === undefined || style.startsWith(`${folderOf(page)}/`), {
     path: ['style'],
-    error: 'put this into the folder of page, since the browser can read nothing else',
+    error: 'put this in the same folder as page, since the browser cannot read files outside it',
   });
 
 export interface FileType extends z.output<typeof fileType> {
