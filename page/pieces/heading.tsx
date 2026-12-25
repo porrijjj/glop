@@ -38,7 +38,9 @@ function Name({ name, children, record, count }: NameProps) {
 type Folding = Pick<ComponentProps<typeof Fold>, 'open' | 'onFold'>;
 
 /** Above a group of cards or tiles. It has the room above and below it, so every group stands alike. */
-export function GroupHeading({ first, open, onFold, ...named }: NameProps & Folding & { first: boolean }) {
+export function GroupHeading({ first, open, onFold, children, ...named }: NameProps & Folding & { first: boolean }) {
+  // A status is as strong as the names under it
+  const look = children === undefined ? undefined : <span className="font-3">{children}</span>;
   const fold = { name: named.name, open, onFold };
   return (
     <div className={`pt-4 ${open ? 'pb-3' : 'pb-4'} ${first ? '' : 'border-t border-line'}`}>
@@ -51,7 +53,7 @@ export function GroupHeading({ first, open, onFold, ...named }: NameProps & Fold
         ) : (
           <Fold {...fold}>
             <span className="-ml-1">
-              <Name {...named} />
+              <Name {...named}>{look}</Name>
             </span>
           </Fold>
         )}

@@ -18,7 +18,7 @@ import {
   YES_OR_NO,
 } from './declared.ts';
 import type { Kind } from './item.ts';
-import { Ids, type Property, together, withCalculated } from './properties.ts';
+import { countedLast, Ids, type Property, together, withCalculated } from './properties.ts';
 
 export interface Collection {
   readonly name: string;
@@ -177,6 +177,6 @@ export function collectionsOf(declared: Declared): Collections {
   return {
     all: new Map(all.map((one) => [one.name, one])),
     ids,
-    properties: withLooks(together([[NAME, area], ...all.map((one) => one.properties)]), lists),
+    properties: withLooks(countedLast(together([[NAME, area], ...all.map((one) => one.properties)])), lists),
   };
 }
