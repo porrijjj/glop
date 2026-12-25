@@ -21,7 +21,9 @@ export interface StepWorkflow {
   readonly step: Step;
   readonly workflow: WorkflowProgress;
   readonly revision: string;
-  /** The steps that have to be done first. */
+  /** The steps right before it in the plan. */
+  readonly before: readonly string[];
+  /** Those of them that are not done yet. */
   readonly waiting: readonly string[];
   /** The required validations its approval doesn't cover, so it no longer counts. */
   readonly reopened: readonly Validation[];
@@ -100,11 +102,12 @@ export function workflowOf(
     const step = whole.steps.get(key);
     const revision = allRevisions.get(key);
     if (!step || revision === undefined) continue;
-    const waits = (step.files ? plan : whole).waits.get(key) ?? [];
-    const waiting = waits.filter((other) => found.get(other)?.workflow !== 'done');
+    const before = (step.files ? plan : whole).waits.get(key) ?? [];
+    const waiting = before.filter((other) => found.get(other)?.workflow !== 'done');
     found.set(key, {
       step,
       revision,
+      before,
       waiting,
       ...(waiting.length > 0 ? WAITING : standing(area, asset, step, revision)),
     });

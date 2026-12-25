@@ -30,13 +30,14 @@ export function stepOf(
   reports: Reports,
 ): Step {
   const { asset, here } = own;
-  const { step, workflow, waiting } = found;
+  const { step, workflow, before, waiting } = found;
   const earlier = step.report?.review ? undefined : reports.earlier(key);
   return {
     id: key,
     stage,
     ...(step.part !== undefined && { part: step.part }),
     workflow,
+    before: [...before],
     waiting: [...waiting],
     open: !asset.canceled && workflow !== 'waiting' && workflow !== 'done',
     needs: approvalProblems(here.area, asset, found).map(sentence),

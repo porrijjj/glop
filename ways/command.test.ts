@@ -75,6 +75,22 @@ test('a file is handed in and judged from the folder somebody is in', async () =
   expect(readFileSync(join(root, 'art/lantern-0/evidence/photo.png'), 'utf8')).toBe('Dark');
 });
 
+test('whoever starts a step reads once and in full what the approval right before it said', async () => {
+  const cake = 'lantern lantern-0';
+  const base = [cake, '--part', 'base'];
+  const { text } = await run('hand-in', ...base, 'lantern-0/base.txt');
+  const revision = ['--revision', text.replace(/^.*revision (\w+)[^]*$/u, '$1')];
+  const theo = ['--by', 'Theo', '--user-type', 'person'];
+  await run('result', ...base, 'taste', 'pass', 'Sweet', ...revision);
+  await run('add-part', cake, 'lid', 'bake');
+  for (const part of ['top', 'lid']) await run('plan', cake, 'bake', '--part', part, '--after', 'base.bake');
+  expect((await run('show', cake)).text).not.toContain('Approvals');
+  await run('review', ...base, 'approved', 'Good.\nGlaze the edge later.', ...revision, ...theo);
+  expect((await run('show', cake)).text).toMatch(
+    /\n\nApprovals of the steps before\n {2}base, bake \(before lid, bake; top, bake\)\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n\n/u,
+  );
+});
+
 test('from a worktree, a path is the file there and never the one with that path in the project', async () => {
   const oven = `${root}-oven`;
   const git = join(root, '.git/worktrees/oven');
