@@ -2,7 +2,7 @@
   "id": "flags",
   "name": "Flags",
   "version": "0.0.0",
-  "about": "Shows flags stored as a list of colors, and records as pennants.",
+  "about": "Shows flags stored as a list of colors, records as pennants, and the priority of a task as signal flags.",
   "needs": [{ "id": "glop", "version": "0.0.0" }],
   "file_types": [
     {
@@ -26,6 +26,17 @@
       "opens": "over",
       "page": "page/pennants.js",
       "style": "page/pennants.css"
+    }
+  ],
+  "sections": [
+    {
+      "id": "signals",
+      "name": "Signals",
+      "after": "description",
+      "types": ["task"],
+      "properties": ["priority"],
+      "page": "page/signals.js",
+      "style": "page/signals.css"
     }
   ]
 }

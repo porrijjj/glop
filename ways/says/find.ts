@@ -28,8 +28,8 @@ function restOf({ key, lines }: Group, shown: readonly Line[], isOnly: boolean):
   return [`${more} more: ${isOnly ? '' : `--under ${key} `}--from ${next}`];
 }
 
-/** All lines under their headings. `owner` is the record that all of it is about, if it is one. */
-export function listLines({ groups, lines, names }: Found, { project }: Around, owner?: string): string[] {
+/** All lines under their headings. In a section of a record, which is its `tab`, no line has to name that record. */
+export function listLines({ groups, lines, names }: Found, { project }: Around, tab = ''): string[] {
   const words = new Words(project, names);
   const under = Map.groupBy(lines, (line) => line.under);
   return groups.flatMap((group) => {
@@ -39,7 +39,7 @@ export function listLines({ groups, lines, names }: Found, { project }: Around, 
     const all = own.flatMap((line) =>
       'row' in line
         ? inside(rowLine(line.row, words), line.depth)
-        : eventLines(line.event, words, line.event.record === owner),
+        : eventLines(line.event, words, tab.startsWith(`${line.event.record}/`)),
     );
     const depth = group.depth + (heading === undefined ? 0 : 1);
     const rest = [...all, ...restOf(group, own, groups.length === 1)].flatMap((line) => inside(line, depth));
@@ -48,6 +48,6 @@ export function listLines({ groups, lines, names }: Found, { project }: Around, 
 }
 
 export function findText(found: Found, around: Around, { tab }: Taken<typeof calls.find>): string[] {
-  const lines = listLines(found, around, tab?.slice(0, tab.lastIndexOf('/')));
+  const lines = listLines(found, around, tab);
   return [...wrongExtensions(around.project), ...(lines.length > 0 ? lines : ['Nothing found.'])];
 }

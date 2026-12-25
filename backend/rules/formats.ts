@@ -910,6 +910,7 @@ export interface Formats {
       nest?: readonly string[];
       views: readonly string[];
       sort: string;
+      log?: true;
     }>[];
   }>;
   who: Readonly<{ by: string; info?: Readonly<Record<string, string>> }>;

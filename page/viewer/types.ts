@@ -10,10 +10,11 @@ export interface Look extends FileType {
 
 interface Drawing {
   readonly types: readonly { readonly id: string; readonly drawn?: Drawn }[];
-  readonly views: readonly { readonly drawn?: Drawn }[];
+  /** Views and sections. */
+  readonly others: readonly { readonly drawn?: Drawn }[];
   readonly load: Load;
 }
-/** What draws files and views here. */
+/** What draws files, views and sections here. */
 export const DrawingContext = createContext<Drawing | null>(null);
 
 const NONE = Promise.resolve<undefined>(void 0);

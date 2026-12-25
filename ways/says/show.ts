@@ -12,7 +12,6 @@ import { count, inside, Words } from './words.ts';
 type Shown = Given<(typeof calls.show)['gives']>;
 type Section = Shown['sections'][number];
 
-const ACTIVITY = 'activity';
 /** Under each heading of a section. */
 const SOME = 10;
 /** As many as one question gives. */
@@ -25,6 +24,9 @@ const facts = ({ row }: Shown, words: Words) =>
       ? []
       : `${words.property(id)?.name ?? id}: ${words.value(id, value)}`,
   );
+
+/** The section with what happened to a record and what people wrote. */
+const logIn = ({ project }: Around): string => project.sections.find(({ log }) => log === true)?.id ?? '';
 
 async function sectionLines(id: string, { id: section, name, lost = [] }: Section, around: Around): Promise<string[]> {
   const tab = `${id}/${section}`;
@@ -40,7 +42,7 @@ async function sectionLines(id: string, { id: section, name, lost = [] }: Sectio
  * but each one about a file, since somebody still has to do something there.
  */
 async function openComments(id: string, around: Around, step: string | undefined): Promise<string[]> {
-  const tab = `${id}/${ACTIVITY}`;
+  const tab = `${id}/${logIn(around)}`;
   const found = await around.find({ tab, filters: { kind: ['comment'] }, take: MOST });
   const all = found.lines.flatMap((line) => ('event' in line ? (line.event.comment ?? []) : []));
   const open = all.filter(({ resolved, file }) => !resolved && (step === undefined || !file || file.step === step));
@@ -74,7 +76,7 @@ export async function showText(
   const one = asset?.steps.find(({ id }) => id === step);
   const lists: string[][] = [];
   for (const section of step === undefined ? sections : [])
-    if (section.id !== ACTIVITY) lists.push(await sectionLines(row.id, section, around));
+    if (section.id !== logIn(around)) lists.push(await sectionLines(row.id, section, around));
   const listed = files.map(
     (file) => `  ${file.full ?? file.path}${file.state === undefined ? '' : ` (${file.state})`}`,
   );

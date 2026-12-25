@@ -1,0 +1,23 @@
+/** What a project has for its page, from what there is on this computer. */
+import type { Drawing } from '#backend/files/drawn.ts';
+import { entriesFor, placed } from '#backend/files/entries.ts';
+import type { Section } from '#backend/files/section.ts';
+import type { View } from '#backend/files/view.ts';
+import type { Installed } from './from.ts';
+
+/** All of that but the types of files, which only count once somebody measures files. */
+export type InstalledHere = Omit<Installed, 'types'>;
+
+/** The views that a tab of a project can have, in the order it offers them. It `uses` these extensions. */
+export const viewsFor = ({ views }: InstalledHere, uses: ReadonlySet<string>): readonly View[] =>
+  placed(entriesFor(views, uses));
+
+/** The sections that a record of a project can have, in the order they stand in. */
+export const sectionsFor = ({ sections }: InstalledHere, uses: ReadonlySet<string>): readonly Section[] =>
+  placed(entriesFor(sections, uses));
+
+/** What extensions lack to show their views or sections, one sentence each. */
+export const lacking = (what: 'view' | 'section', all: readonly (Drawing & { readonly name: string })[]): string[] =>
+  all.flatMap(({ extension, name, missing }) =>
+    missing.map((why) => `The extension ${extension} can't show ${what} ${name}. ${why}`),
+  );

@@ -94,6 +94,7 @@
   "grid": "A view that shows records as cards, good for finding something by look.",
   "table": "A view that shows records as rows with columns, sorted by clicking a column heading, good for comparing many at once.",
   "list": "A view that shows records down the left side with the open record beside them, good for working through them one by one.",
+  "section": "A titled part of Details, such as Description, Properties or Activity. One with nothing in it isn't there. Extensions can add more.",
   "timeline": "A chronological display of activity grouped by day, newest first. Used on the Activity tab, on Details and on an open task.",
   "toolbar": "The single bar across the top of a tab holding search, Filter with any active filters, the count, Arrange (grouping and sorting) and the view switch. Filter and Arrange each show a reset button while changed. Its controls stay in place and keep their choices when you switch views.",
   "widget": "A small display unit used to build a view, such as a card, list row, table row, pill or player.",
@@ -107,5 +108,5 @@
   "layout": "The file that arranges pages and tabs on the dashboard.",
   "extension": "A folder that adds to glop, such as an area, a guide or file types. Every skill can be one.",
   "file type": "One sort of file that glop can show, such as an image or a sound. Added by an extension, along with its file endings and the code that reads and draws it.",
-  "extension point": "A place in glop that extensions can add to, such as file types and views. Each one is a list in extension.json."
+  "extension point": "A place in glop that extensions can add to, such as file types, views and sections. Each one is a list in extension.json."
 }

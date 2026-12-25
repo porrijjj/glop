@@ -66,6 +66,16 @@ test('a type of file that an extension brings from its folder is measured like a
     .toContainEqual({ type: 'flags/flag', width: 960, more });
 });
 
+test('a section of an extension stands among those of glop, and only says which records have it', async () => {
+  const { sections } = await asking.project();
+  expect(sections.slice(0, 4)).toMatchObject([
+    { id: 'problems' },
+    { id: 'description' },
+    { id: 'flags/signals', types: ['task'], properties: ['priority'], drawn: { by: 'flags' } },
+    { id: 'open-work' },
+  ]);
+});
+
 test('a view of an extension stands in the tab that names it, where it wants to, and the next one is there once it is gone', async () => {
   const release = async () => {
     const { pages, notices } = await asking.project();

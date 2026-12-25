@@ -4,10 +4,11 @@ import type { RecordId } from '#calls/shapes/ids.ts';
 import type { Known } from '#page/data/record.ts';
 import { Room } from '#page/pieces/room.tsx';
 import { Section } from '#page/pieces/section.tsx';
+import { DrawnSection, hasDrawn } from '#page/views/drawn-section.tsx';
 import { Kept } from '#page/views/kept.tsx';
 import { useShown } from '#page/views/record.tsx';
-import { drawTab, tabsOf } from './sections-listed.tsx';
-import { aboutIt, tellsOf } from './sections-told.tsx';
+import { hasList } from '#page/views/section-code.ts';
+import { drawList, listIn } from './sections-listed.tsx';
 
 interface Props {
   known: Known;
@@ -19,15 +20,16 @@ interface Props {
 
 export function Details({ known, place, toOrigin }: Props) {
   const shown = useShown()(known.names);
-  const { records, logs } = tabsOf(shown, known);
-  const { areHere, onHere } = useHere([...records, ...logs].filter(({ count }) => count > 0).map(({ tab }) => tab.id));
-  const draw = (one: (typeof logs)[number]) => drawTab(one, { shown, row: known.row, place, isDrawn: areHere, onHere });
-  const all = [
-    ...aboutIt(shown, known),
-    ...records.map(draw),
-    ...tellsOf({ shown, row: known.row, stands: logs.length === 0, toOrigin }),
-    ...logs.map(draw),
-  ];
+  const { row, sections, files = [] } = known;
+  const { areHere, onHere } = useHere(sections.flatMap(({ id, count }) => (count > 0 ? id : [])));
+  const given = { record: row, files, shown, known, toOrigin };
+  // One with nothing in it isn't there
+  const all = shown.byId.setup.sections.flatMap((section) => {
+    const { id, name: title, tab } = section;
+    if (!tab) return hasDrawn(section, given) ? { id, title, holds: <DrawnSection {...{ section, ...given }} /> } : [];
+    if (!hasList(shown, known, section)) return [];
+    return drawList(listIn(shown, known, { ...section, tab }), { shown, row, place, isDrawn: areHere, onHere });
+  });
   return (
     <Room kind="sections">
       {areHere && <Kept place={place} />}

@@ -3,6 +3,7 @@ import type { Fold } from '#backend/cache/arrange.ts';
 import type { Gathered } from '#backend/cache/gathered.ts';
 import type { Shown } from '#backend/cache/lists.ts';
 import { recordNamed } from '#backend/cache/named.ts';
+import { cutPlace } from '#backend/cache/sections.ts';
 import { viewsOf } from '#backend/cache/views.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { Taken } from '#calls/call.ts';
@@ -26,12 +27,13 @@ export function meantBy(
 interface Found extends Shown {
   readonly gathered: Gathered;
   readonly ignored: readonly string[];
+  /** The record it belongs to, or the page it is in. */
+  readonly owner: string;
 }
 
 /** A tab, or a section of a record, which somebody can name like everywhere else. */
 export function tabCalled({ all, db, items }: Now, tab: string | undefined): string | undefined {
-  const cut = tab?.lastIndexOf('/') ?? -1;
-  const [owner, id] = [tab?.slice(0, cut) ?? '', tab?.slice(cut + 1)];
+  const [owner, id] = cutPlace(tab ?? '', all.sections);
   if (all.pages.some((page) => page.id === owner) || !all.sections.some((one) => one.tab.id === id)) return tab;
   return `${items.record(recordNamed(db, owner)).id}/${id}`;
 }
@@ -46,5 +48,6 @@ export function shownFor({ all, lists, setup }: Now, asked: Asked): Found {
   const { lines, nests, widest } = named ?? viewsOf(gathered.tab, gathered.collection, setup).first;
   const chosen = { view: { lines, nests, widest }, words, down, ...meant };
   const folded: Fold[] = folds.map(({ key, open, all: every }) => ({ key, open, all: every }));
-  return { ...lists.show({ tab, records }, chosen, folded), gathered, ignored };
+  const [owner] = cutPlace(tab ?? '', all.sections);
+  return { ...lists.show({ tab, records }, chosen, folded), gathered, ignored, owner };
 }

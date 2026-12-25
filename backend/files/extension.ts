@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { extensionProblems, rowProblems } from '#backend/rules/extension.ts';
 import { broughtForAssets, forAssets, type ForAssets } from './for-assets.ts';
-import { type ForPage, forPage, pageProblems } from './for-page.ts';
+import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, pageProblems } from './for-page.ts';
 import { parsed, Unreadable } from './json.ts';
 import { address, hash, path, text, version, word } from './pieces.ts';
 import { Problems } from './problems.ts';
@@ -97,8 +97,7 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   about: undefined,
   guide: undefined,
   forAssets: undefined,
-  fileTypes: [],
-  views: [],
+  ...NOTHING_FOR_PAGE,
   prepare: [],
   programs: {},
   why: undefined,
@@ -138,8 +137,8 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   if (!said) return { ...none, why: `Cannot read extension ${id}. Fix ${place}: ${all.join('\n')}` };
   if (said.id !== id) return { ...none, why: `${folder} now contains extension ${said.id} instead of ${id}` };
   const { name, version: its, about: when, guide, prepare = [], programs = {} } = said;
-  const { file_types: fileTypes = [], views = [] } = said;
   const brings = broughtForAssets(said);
+  const drawn = broughtForPage(said);
   return {
     ...none,
     name,
@@ -147,11 +146,10 @@ export function extensionIn(id: string, folder: string, content: string): Instal
     about: when,
     guide,
     forAssets: brings.asset_types.length > 0 ? brings : undefined,
-    fileTypes,
-    views,
+    ...drawn,
     prepare,
     programs,
-    problems: [...all, ...pageProblems({ fileTypes, views }), ...extensionProblems(brings)],
+    problems: [...all, ...pageProblems(drawn), ...extensionProblems(brings)],
   };
 }
 

@@ -20,8 +20,10 @@ export function Project({ id, name, you }: Props) {
   const { setup, error, stopped, read } = useSetup(id);
   const lost = useLost();
   const project = useMemo(() => setup && { id, setup, you }, [id, setup, you]);
-  const { fileTypes: types, views } = setup ?? {};
-  const drawing = useMemo(() => types && views && { types, views, load }, [types, views]);
+  const drawing = useMemo(
+    () => setup && { types: setup.fileTypes, others: [...setup.views, ...setup.sections], load },
+    [setup],
+  );
   if (project) {
     return (
       <ProjectContext value={project}>

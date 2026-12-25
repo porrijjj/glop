@@ -63,7 +63,7 @@ const data = z.string().regex(/^(?:[a-z0-9-]+\.)?[a-z0-9-]+$/u, 'use NAME or ARE
 const choice = z.union([z.string(), z.number()]);
 /** Only the records that match it, by the ID of each property. */
 const filter = z.record(anyWord, z.union([choice, z.array(choice)]));
-const tab = z.strictObject({
+export const tab = z.strictObject({
   id: word,
   name: text,
   icon: word.exactOptional(),

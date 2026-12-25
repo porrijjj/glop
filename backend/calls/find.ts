@@ -27,11 +27,10 @@ function typesOf(tab: Gathered): string[] {
 
 export const find: Answers<typeof definition> = (now, { tab, ...rest }) => {
   const asked = { ...rest, tab: tabCalled(now, tab) };
-  const { gathered, list, headings: all, ignored } = shownFor(now, asked);
+  const { gathered, list, headings: all, ignored, owner } = shownFor(now, asked);
   const headings = asked.headings ? all : [];
   const mentioned = new Mentioned(now);
   const { lines, moved } = portion(all, asked, gathered.columns.id);
-  const owner = asked.tab?.slice(0, asked.tab.lastIndexOf('/'));
   const types = typesOf(gathered);
   const { called } = gathered.collection;
   const isActivity = gathered.collection.types.includes('event');

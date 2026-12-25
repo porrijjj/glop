@@ -9,7 +9,7 @@ import { lower } from '#page/pieces/words.ts';
 import { isSplit } from './rows.ts';
 import { useThings } from './words.ts';
 
-type Tab = Setup['sections'][number];
+type Tab = Setup['pages'][number]['tabs'][number];
 
 export function Empty({ found, tab }: { found: Found; tab: Tab }) {
   const { many } = useThings(found);

@@ -21,7 +21,8 @@ const problemsOf = ({ problems }: Row) =>
 export function detailsOf(world: World, row: Row): Omit<Output<'show'>, 'version'> {
   const { id, about } = row;
   const isFirst = id === 'task-0';
-  const sections = world.setup.sections.flatMap(({ id: section, name }) => {
+  const sections = world.setup.sections.flatMap(({ id: section, name, tab }) => {
+    if (!tab) return [];
     const count = rowsIn(world, gathersOf(world, `${id}/${section}`)).length;
     const lost = isFirst && section === 'assets' ? { lost: ['Rope ladder'] } : {};
     return count > 0 ? [{ id: section, name, count, ...lost }] : [];

@@ -1,11 +1,12 @@
-/** What one extension brings to the page, with everything glop has to know to use it. */
+/** What extensions bring to the page, with everything glop has to know to use it. */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Drawing } from '#backend/files/drawn.ts';
 import { entryId } from '#backend/files/entries.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { FileType } from '#backend/files/file-type.ts';
-import type { View } from '#backend/files/view.ts';
-import { missingOf, missingOfView } from './missing.ts';
+import { OWN_FOR_PAGE } from '#backend/files/for-page.ts';
+import { type Draws, missingOf, missingOfDrawn } from './missing.ts';
 import { hashOf } from './source.ts';
 import { codeOf } from './type-code.ts';
 
@@ -49,10 +50,29 @@ export function typesIn({ id: extension, folder, version, fileTypes }: Brings, i
   });
 }
 
-export function viewsIn({ id: extension, folder, version, views }: Brings, isOwn: boolean): View[] {
-  return views.map((view) => {
-    const drawing = markOfAll(folder, version, view.page, view.style);
-    const missing = missingOfView(folder, view);
-    return { ...view, id: entryId(extension, view.id, { isOwn }), extension, drawing, missing, folder: () => folder };
-  });
+/** The views or the sections of one, which only the page has code for. */
+const drawnIn = <Of extends InstalledExtension['views' | 'sections'][number]>(
+  { id: extension, folder, version }: Brings,
+  { what, all, isOwn }: { what: Draws; all: readonly Of[]; isOwn: boolean },
+): (Of & Drawing)[] =>
+  all.map((one) =>
+    Object.assign({}, one, {
+      id: entryId(extension, one.id, { isOwn }),
+      extension,
+      drawing: markOfAll(folder, version, one.page, one.style),
+      missing: missingOfDrawn(folder, what, one),
+      folder: () => folder,
+    }),
+  );
+
+/** All there is: what glop brings itself, and what each extension does. Those that come with glop are its `own`. */
+export function broughtBy(all: readonly Brings[], own: readonly Brings[]) {
+  const isOwn = (one: Brings) => own.includes(one);
+  const views = all.flatMap((one) => drawnIn(one, { what: 'View', all: one.views, isOwn: isOwn(one) }));
+  const sections = all.flatMap((one) => drawnIn(one, { what: 'Section', all: one.sections, isOwn: isOwn(one) }));
+  return {
+    types: all.flatMap((one) => typesIn(one, isOwn(one))),
+    views: [...OWN_FOR_PAGE.views, ...views],
+    sections: [...OWN_FOR_PAGE.sections, ...sections],
+  };
 }

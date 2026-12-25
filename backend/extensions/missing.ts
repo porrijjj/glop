@@ -20,7 +20,9 @@ const lostWith =
     [...new Set(paths)].filter((path) => !has(path)).map((path) => `${what}: missing ${path}`);
 
 type FileType = InstalledExtension['fileTypes'][number];
-type View = InstalledExtension['views'][number];
+type Drawn = InstalledExtension['views' | 'sections'][number];
+/** What it calls whatever draws something other than a file. */
+export type Draws = 'View' | 'Section';
 
 const lostOf = (has: Has, what: string, all: readonly (string | undefined)[]): string[] =>
   lostWith(has)(
@@ -29,11 +31,12 @@ const lostOf = (has: Has, what: string, all: readonly (string | undefined)[]): s
   );
 const lostOfType = (has: Has, { id, backend, page, style }: FileType) =>
   lostOf(has, `File type ${id}`, [backend, page, style]);
-const lostOfView = (has: Has, { id, page, style }: View) => lostOf(has, `View ${id}`, [page, style]);
+const lostOfDrawn = (has: Has, what: Draws, { id, page, style }: Drawn) => lostOf(has, `${what} ${id}`, [page, style]);
 
-/** The files of one type of file, and those of a view. */
+/** The files of one type of file, and those of a view or a section. */
 export const missingOf = (folder: string, type: FileType): string[] => lostOfType(onDisk(folder), type);
-export const missingOfView = (folder: string, view: View): string[] => lostOfView(onDisk(folder), view);
+export const missingOfDrawn = (folder: string, what: Draws, one: Drawn): string[] =>
+  lostOfDrawn(onDisk(folder), what, one);
 
 /**
  * Each in one sentence, with what names it. What a tool starts can be something that only its preparation makes, so that
@@ -42,7 +45,7 @@ export const missingOfView = (folder: string, view: View): string[] => lostOfVie
 function allLost(
   has: Has,
   isReady: boolean,
-  { guide, prepare, forAssets, fileTypes, views }: InstalledExtension,
+  { guide, prepare, forAssets, fileTypes, views, sections }: InstalledExtension,
 ): string[] {
   const { validations = [], tools = [] } = forAssets ?? {};
   const lost = lostWith(has);
@@ -56,7 +59,8 @@ function allLost(
       lost(`Tool ${one.id}`, [...(isReady ? one.run.filter((word) => OWN_FILE.test(word)) : []), ...listed(one)]),
     ),
     ...fileTypes.flatMap((one) => lostOfType(has, one)),
-    ...views.flatMap((one) => lostOfView(has, one)),
+    ...views.flatMap((one) => lostOfDrawn(has, 'View', one)),
+    ...sections.flatMap((one) => lostOfDrawn(has, 'Section', one)),
   ];
 }
 

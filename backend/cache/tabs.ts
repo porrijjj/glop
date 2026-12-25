@@ -5,7 +5,8 @@ import type { Ids } from './properties.ts';
 
 type Page = Exclude<NonNullable<Formats['layout']['pages']>[number], string>;
 export type SavedTab = Page['tabs'][number];
-type Section = Formats['types']['sections'][number];
+type Section = Omit<Formats['types']['sections'][number], 'log' | 'views' | 'sort'> &
+  Partial<Pick<SavedTab, 'views' | 'sort'>>;
 
 export interface Tab {
   readonly id: string;
@@ -27,6 +28,8 @@ export interface Tab {
   /** Whether its records stand under each other there. */
   readonly nests: boolean;
   readonly sort?: { readonly by: string; readonly down: boolean };
+  /** It is a section of a record. Where that is open already, no view opens another one beside itself. */
+  readonly isSection?: true;
   /** The columns its board always has while it is grouped by `group`. */
   readonly columns: 'all' | 'used' | readonly string[];
 }
