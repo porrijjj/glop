@@ -26,6 +26,6 @@ export const setUpBy = (now: () => Setup, put: (setup: Setup) => void) =>
     you: (question) => {
       const setup = withYou(now(), question);
       put(setup);
-      return { you: setup.you };
+      return { you: setup.you, skills: [] };
     },
   }) satisfies Partial<Answers>;

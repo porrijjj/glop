@@ -1,5 +1,5 @@
 /** The one file that people get works without anything beside it. */
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { build } from 'vite';
@@ -10,6 +10,7 @@ const folder = newProject();
 const guides = join(import.meta.dirname, '../skill');
 const outDir = join(folder, 'command');
 const home = join(folder, 'home');
+const other = join(folder, 'other');
 const project = join(folder, 'project');
 afterAll(() => {
   remove(folder);
@@ -18,15 +19,15 @@ afterAll(() => {
 const glop = (...argv: string[]) =>
   spawnSync(process.execPath, [join(outDir, 'glop.mjs'), ...argv], {
     cwd: project,
-    env: { ...process.env, HOME: home, USERPROFILE: home },
+    env: { ...process.env, HOME: other, USERPROFILE: other, GLOP_HOME: home },
     encoding: 'utf8',
   });
 
 test('the built command works by itself, with its guides and the types of files', async () => {
   await build({ configFile: join(import.meta.dirname, 'vite.config.ts'), build: { outDir }, logLevel: 'error' });
-  for (const one of [home, project]) mkdirSync(one);
+  for (const one of [home, other, project]) mkdirSync(one);
   writeFileSync(join(project, 'dough.md'), '# Dough');
-  expect(glop('init', 'Bakery').stderr).toContain('Agents find the skill glop in ');
+  glop('init', 'Bakery');
   glop('add', 'task', 'Bake bread', '--requested-by', 'Ann');
   glop('comment', 'bake bread', 'This one rose.', '--files', 'dough.md', '--by', 'Ann');
   const { stdout } = glop('find', '--tab', 'bake bread/activity', '--json');
@@ -34,7 +35,11 @@ test('the built command works by itself, with its guides and the types of files'
   expect(stdout).toContain('"type": "markdown"');
   const guide = glop('guide');
   expect(guide.stdout).toContain(`The other files it names are in ${outDir}`);
-  expect(guide.stderr).toBe(''); // it was only the first start that said something
   expect(readdirSync(outDir).toSorted()).toEqual(['glop.mjs', ...readdirSync(guides)].toSorted());
-  expect(readFileSync(join(home, '.agents/skills/glop/SKILL.md'), 'utf8')).toContain('glop guide');
+  for (const shows of ['--help', '--version', 'choices', 'extensions']) expect(glop(shows).status).toBe(0);
+  expect(glop('show', 'bake bread').stdout).toContain('Bake bread');
+  expect(readdirSync(home)).toEqual([]); // since nobody has set glop up
+  expect(glop('you', 'Ann').stdout).toContain(`Agents find the skill glop in ${home}`);
+  expect(readdirSync(home).toSorted()).toEqual(['.agents', '.claude', '.glop']);
+  expect(readdirSync(other)).toEqual([]);
 });

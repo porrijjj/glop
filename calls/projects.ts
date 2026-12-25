@@ -65,7 +65,11 @@ export const you = call({
     color: userColor.optional().describe('The color of your picture. Without it, glop picks one'),
     as: words.optional().describe('Go on as this person of a project, such as on a second computer: their ID or name'),
   }),
-  gives: z.object({ you: user }),
+  gives: z.object({
+    you: user,
+    /** Where agents find the skill of glop from now on, or why they don't, one sentence each. Only the first time. */
+    skills: z.array(z.string()),
+  }),
 });
 
 export const watch = call({
