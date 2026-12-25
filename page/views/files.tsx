@@ -4,7 +4,7 @@ import { toAddress, usePlace, withLink } from '#page/data/address.ts';
 import { useProject } from '#page/data/project.ts';
 import { PlainFiles, Tile, Tiles } from '#page/pieces/shelf.tsx';
 import { Thumb } from '#page/pieces/thumb.tsx';
-import { inBytes } from '#page/pieces/words.ts';
+import { sayBytes } from '#page/pieces/words.ts';
 
 const gone = { missing: 'is missing', changed: 'has changed since' };
 
@@ -42,7 +42,7 @@ export function Files({ files }: { files: readonly File[] }) {
             const { path: id, name, state, bytes } = file;
             if (state) return { id, name: `${name} ${gone[state]}` };
             const href = hrefOf(file);
-            return bytes === undefined ? { id, name, href } : { id, name, href, size: inBytes(bytes) };
+            return bytes === undefined ? { id, name, href } : { id, name, href, size: sayBytes(bytes) };
           })}
         />
       )}

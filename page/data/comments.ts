@@ -49,7 +49,7 @@ function useSending() {
 }
 
 /** The file somebody comments on, as they see it, and where in it. */
-interface About extends Pick<NonNullable<Takes<'comment'>['file']>, 'path' | 'step' | 'mark'> {
+interface About extends Pick<Exclude<Takes<'comment'>['file'], string | undefined>, 'path' | 'step' | 'mark'> {
   spot?: Spot;
 }
 
