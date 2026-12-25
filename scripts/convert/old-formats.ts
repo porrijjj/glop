@@ -93,9 +93,3 @@ export function confirmOld(root: string, tasks: string, assets: readonly string[
   say(({ name, value }) => shapeProblems(name, value));
   say(({ name, value }) => (listProblems[name] as ((one: unknown) => readonly string[]) | undefined)?.(value) ?? []);
 }
-
-/** Refuses a file by itself. */
-export function confirm(name: keyof Formats, file: string): void {
-  const problems = shapeProblems(name, json(file)).map((why) => `${file}: ${why}`);
-  if (problems.length > 0) throw new Wrong(problems.join('\n'));
-}

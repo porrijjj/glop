@@ -1,5 +1,9 @@
-/** Every drawing, on a square of 24. A project names one by its word. */
-export const icons = {
+import type { GroupIcon, LineIcon } from '#calls/shapes/icons.ts';
+
+export type { IconName } from '#calls/shapes/icons.ts';
+
+/** A drawing for each, on a square of 24. */
+export const icons: Readonly<Record<LineIcon, string>> = {
   filter: 'M4 7h16M7 12h10M10 17h4',
   arrange: 'M4 7h16M4 12h11M4 17h6',
   board: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z',
@@ -56,7 +60,7 @@ export const icons = {
 };
 
 /** Those for groups of pills, drawn on the 13 pixels they are shown at, so every line is one of them. */
-export const groupIcons = {
+export const groupIcons: Readonly<Record<GroupIcon, string>> = {
   type: 'M6.500 1.500 9 5.500H4zM1.500 7.500h4v4h-4zM11.500 9.500a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
   stage: 'M1.500 10.500h3v-4h4v-4h3',
   requirement: 'M6.500 2.500v8M3 4.500l7 4M10 4.500l-7 4',
@@ -75,11 +79,5 @@ export const groupIcons = {
   wave: 'M1.500 5c1.700-2 3.300 1.500 5 0s3.300-1.500 5 0M1.500 9c1.700-2 3.300 1.500 5 0s3.300-1.500 5 0',
 };
 
-export type IconName = keyof typeof icons | keyof typeof groupIcons;
-
 /** Whether it is one for a group of pills. */
-export const isGroupIcon = (word: string): word is keyof typeof groupIcons => Object.hasOwn(groupIcons, word);
-const isIcon = (word: string): word is IconName => isGroupIcon(word) || Object.hasOwn(icons, word);
-
-/** The one a project names, or a plain one when it names none that is here. */
-export const iconOf = (word: string | undefined): IconName => (word !== undefined && isIcon(word) ? word : 'grid');
+export const isGroupIcon = (name: string): name is GroupIcon => Object.hasOwn(groupIcons, name);

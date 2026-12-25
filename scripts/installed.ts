@@ -6,7 +6,7 @@
 import { homedir } from 'node:os';
 import { delimiter, resolve } from 'node:path';
 import { findFileTypes, OWN } from '#backend/extensions/file-types.ts';
-import { readArea } from './convert/old.ts';
+import { areaAt } from './convert/area.ts';
 
 /** Gives the paths in a variable. One that is started from here can be in another folder, so they are whole from now on. */
 function pathsIn(name: string): readonly string[] {
@@ -21,5 +21,5 @@ function pathsIn(name: string): readonly string[] {
 export const [home = homedir()] = pathsIn('GLOP_HOME');
 
 export async function installed() {
-  return { areas: pathsIn('GLOP_AREAS').map(readArea), types: await findFileTypes(OWN) };
+  return { areas: pathsIn('GLOP_AREAS').map(areaAt), types: await findFileTypes(OWN) };
 }

@@ -1,8 +1,8 @@
 /** The color and the icon that all pills of one property share, so it looks the same on every page. */
-import schema from '#schema/properties.schema.json' with { type: 'json' };
+import { chosenIcon, type IconName, plainIcon } from '#calls/shapes/icons.ts';
 
 export interface Look {
-  readonly icon: string;
+  readonly icon: IconName;
   readonly color: string;
 }
 
@@ -16,7 +16,7 @@ const COLORS = ['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', '
 /** The same in every project, so no other group gets one while there are enough, not even where these aren't shown. */
 export const OWN = { stage: 'violet', requirement: 'teal', fileType: 'pink', tags: 'gray' } as const;
 /** For a property that names none: the plain ones first. */
-const ICONS = ['diamond', 'hash', 'drop', 'wave', ...schema.$defs.icon.enum.toReversed()];
+const ICONS: readonly IconName[] = [...plainIcon.options, ...chosenIcon.options.toReversed()];
 
 /** All colors, starting at the one that a name always gets while it is free. */
 function colorsFor(name: string): string[] {
@@ -46,7 +46,7 @@ export function looksOf(groups: readonly Group[], cards: readonly (readonly stri
   const beside = ({ id }: Group, given: ReadonlyMap<string, string>) =>
     new Set((near.get(id) ?? []).flat().map((other) => given.get(other)));
 
-  const icons = new Map<string, string>();
+  const icons = new Map<string, IconName>();
   const isOwn = ({ icon }: Group) => icon !== undefined;
   for (const group of [...inOrder.filter(isOwn), ...inOrder.filter((one) => !isOwn(one))]) {
     const taken = beside(group, icons);

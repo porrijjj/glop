@@ -1,5 +1,4 @@
 /** How File info draws what is known about a file, and where it leads. */
-import { iconOf } from '#page/pieces/icons.ts';
 import { Pill } from '#page/pieces/pill.tsx';
 import { Value, type Shown as Drawn } from '#page/pieces/value.tsx';
 import { sayBytes } from '#page/pieces/words.ts';
@@ -8,7 +7,7 @@ import { nameOf, type Shown } from '#page/views/facts.tsx';
 import { useFileLinks } from '#page/views/file-links.ts';
 
 const pillOf = ({ name, icon, color = '' }: Fact, choice: string) => (
-  <Pill name={choice} group={{ name, icon: iconOf(icon), color }} />
+  <Pill name={choice} group={{ name, icon, color }} />
 );
 
 export function useFileFacts(shown: Shown) {

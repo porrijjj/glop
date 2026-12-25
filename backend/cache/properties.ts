@@ -1,6 +1,7 @@
 /** What records can be filtered, grouped and sorted by. Areas and the project declare it, and here it comes together. */
 import type { Category } from '#backend/rules/category.ts';
 import { definitions } from '#backend/rules/definitions.ts';
+import type { IconName } from '#calls/shapes/icons.ts';
 
 /** One value a property with a fixed list can have. */
 export interface Choice {
@@ -23,7 +24,7 @@ export interface Property {
   /** What a tag group is for. */
   readonly about?: string;
   /** What all of its pills have. In the whole project each group of pills has both, see `pills.ts`. */
-  readonly icon?: string;
+  readonly icon?: IconName;
   readonly color?: string;
   readonly names?: boolean;
   readonly none?: string;

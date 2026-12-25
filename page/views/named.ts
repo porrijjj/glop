@@ -5,7 +5,6 @@ import type { Face, Row } from '#calls/shapes/records.ts';
 import { toAddress, usePlace, withLink } from '#page/data/address.ts';
 import type { Names } from '#page/data/lines.ts';
 import { useProject, type Setup } from '#page/data/project.ts';
-import { iconOf } from '#page/pieces/icons.ts';
 import type { Sign } from '#page/pieces/record-name.tsx';
 import type { Tone } from '#page/pieces/tone.ts';
 import { noneOf } from './words.ts';
@@ -41,7 +40,7 @@ type ById = ReturnType<typeof useSetupById>;
 /** What stands before the name of a record. */
 export function signOf({ typeOf }: ById, { face, ...record }: { type?: TypeId; face?: Face }): Sign {
   const { name, icon } = typeOf(record) ?? { name: 'Unknown', icon: 'file' };
-  return { type: { name, icon: iconOf(icon) }, ...(face && { face }) };
+  return { type: { name, icon }, ...(face && { face }) };
 }
 
 export function namedIn(byId: ById, names: Names, property: Property, id: string): Named {

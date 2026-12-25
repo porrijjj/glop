@@ -1,5 +1,6 @@
 /** What a tab gathers and how it starts. A section of Details is one too, which gathers what belongs to a record. */
 import type { Formats } from '#backend/rules/formats.ts';
+import { type IconName, iconName } from '#calls/shapes/icons.ts';
 import type { Ids } from './properties.ts';
 
 type Page = Exclude<NonNullable<Formats['layout']['pages']>[number], string>;
@@ -9,7 +10,7 @@ type Section = Formats['types']['sections'][number];
 export interface Tab {
   readonly id: string;
   readonly name: string;
-  readonly icon?: string;
+  readonly icon?: IconName;
   /** The name of a collection. Empty when an extension's own view knows by itself what to show. */
   readonly data: string;
   readonly views?: readonly string[];
@@ -42,7 +43,7 @@ export function tabFrom(saved: Omit<SavedTab, 'options'> | Section, owner: strin
       ]),
     );
   const columns = 'columns' in saved ? saved.columns : undefined;
-  const icon = 'icon' in saved ? saved.icon : undefined;
+  const icon = 'icon' in saved ? iconName.safeParse(saved.icon).data : undefined;
   return {
     id,
     name,

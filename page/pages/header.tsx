@@ -4,10 +4,12 @@ import { toAddress } from '#page/data/address.ts';
 import type { Setup } from '#page/data/project.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Icon } from '#page/pieces/icon.tsx';
-import { iconOf } from '#page/pieces/icons.ts';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
 
 type Page = Setup['pages'][number];
+
+/** For a page that names no icon. */
+const PLAIN = 'grid';
 
 interface Props {
   project: string;
@@ -36,7 +38,7 @@ export function Header({ project, home, pages, page }: Props) {
 function OnlyPage({ page }: { page: Page }) {
   return (
     <span className="flex items-center gap-2 px-2 py-1 whitespace-nowrap">
-      <Icon name={iconOf(page.icon)} />
+      <Icon name={page.icon ?? PLAIN} />
       {page.name}
     </span>
   );
@@ -48,7 +50,7 @@ function PageMenu({ pages, page }: { pages: readonly Page[]; page: Page }) {
   const panel = useOpen();
   return (
     <span className="-mx-hair">
-      <Button look="plain" icon={iconOf(page.icon)} opens={{ id, kind: 'dialog', open: panel.open }}>
+      <Button look="plain" icon={page.icon ?? PLAIN} opens={{ id, kind: 'dialog', open: panel.open }}>
         {page.name}
         <span className="sr-only">, choose another page</span>
         <Icon name="down" size={1} className="text-soft" />
@@ -63,7 +65,7 @@ function PageMenu({ pages, page }: { pages: readonly Page[]; page: Page }) {
               onClick={close}
               className="flex min-h-control-2 items-center gap-2 rounded-2 px-2 hover:bg-sunk aria-[current]:bg-blue-wash aria-[current]:text-blue"
             >
-              <Icon name={iconOf(one.icon)} />
+              <Icon name={one.icon ?? PLAIN} />
               {one.name}
             </a>
           ))}

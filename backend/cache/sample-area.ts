@@ -1,14 +1,14 @@
 /** What a made-up project is about, for tests. */
+import type { InstalledArea, SavedArea } from '#backend/files/area.ts';
 import type { Statuses } from '#backend/files/formats.ts';
 import { OLDEST } from '#backend/files/version.ts';
-import type { Area } from '#backend/rules/shapes.ts';
 import type { Installed } from './from.ts';
 import { setupOf } from './setup.ts';
 
-export const AREA: Area = {
-  format: 3,
+export const AREA: SavedArea = {
   id: 'cakes',
   name: 'Cakes',
+  icon: 'star',
   approval: { by: ['person'], open_results: 'block' },
   stages: ['bake', 'pack'].map((id) => ({ id, name: id, goal: 'Do it.', done: 'It is done.', holds: 'several' })),
   types: [{ id: 'cake', name: 'Cake', about: 'Round.', stages: ['bake', 'pack'], optional: ['pack'] }],
@@ -38,9 +38,16 @@ export const AREA: Area = {
   ],
 };
 
+const installed = (area: SavedArea): InstalledArea => ({
+  place: `${area.id}/area.json`,
+  id: area.id,
+  area,
+  problems: [],
+});
+
 /** With a type of files that takes a second to read a byte. */
 export const INSTALLED: Installed = {
-  areas: [AREA],
+  areas: [installed(AREA)],
   types: [
     {
       id: 'recipe',
@@ -72,5 +79,5 @@ export const { collections } = setupOf(
     project: { glop: OLDEST, name: 'Bakery', extensions: [{ id: AREA.id, version: OLDEST }] },
     statuses: statusesWith('Doing'),
   },
-  [AREA],
+  [installed(AREA)],
 );

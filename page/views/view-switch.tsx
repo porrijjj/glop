@@ -1,6 +1,6 @@
 /** Shows the same records another way. */
 import { Either } from '#page/pieces/either.tsx';
-import { iconOf, type IconName } from '#page/pieces/icons.ts';
+import type { IconName } from '#page/pieces/icons.ts';
 
 const VIEWS: Readonly<Record<string, { name: string; icon: IconName }>> = {
   list: { name: 'List', icon: 'list' },
@@ -19,6 +19,6 @@ interface Props {
 
 export function ViewSwitch({ views, view, onView }: Props) {
   if (views.length < 2) return null;
-  const options = views.map((id) => Object.assign({ id }, VIEWS[id] ?? { name: id, icon: iconOf(id) }));
+  const options = views.map((id) => Object.assign({ id }, VIEWS[id] ?? { name: id, icon: 'grid' as const }));
   return <Either label="View" options={options} picked={view} onPick={onView} />;
 }

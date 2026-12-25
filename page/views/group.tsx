@@ -2,7 +2,6 @@
 import type { ReactNode } from 'react';
 import type { Group, Names } from '#page/data/lines.ts';
 import { GroupHeading } from '#page/pieces/heading.tsx';
-import { iconOf } from '#page/pieces/icons.ts';
 import { Pill } from '#page/pieces/pill.tsx';
 import { Status } from '#page/pieces/status.tsx';
 import type { Shown } from './facts.tsx';
@@ -20,7 +19,7 @@ export function valueOfGroup({ byId, names }: Shown, { value, row }: Group): { n
     return { name, look: <Status name={name} tone={tone} hollow={hollow} size="around" /> };
   const { icon, color } = property;
   if (id === '' || icon === undefined || color === undefined) return { name };
-  return { name, look: <Pill name={name} group={{ name: property.name, icon: iconOf(icon), color }} /> };
+  return { name, look: <Pill name={name} group={{ name: property.name, icon, color }} /> };
 }
 
 interface Props {

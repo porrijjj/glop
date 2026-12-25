@@ -1,7 +1,7 @@
 /** Short names for what the rules talk about, taken from the formats of the saved files. */
 import type { Formats } from './formats.ts';
 
-export type Area = Formats['area'];
+export type Area = Omit<Formats['area'], 'format'>;
 export type AssetType = Area['types'][number];
 export type Stage = Area['stages'][number];
 export type Validation = Area['validations'][number];

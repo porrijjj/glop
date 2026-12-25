@@ -1,5 +1,6 @@
 /** The pages of a project with their tabs: those of glop, one for each area, and the project's own. */
-import type { Area } from '#backend/rules/shapes.ts';
+import type { SavedArea } from '#backend/files/area.ts';
+import { iconName, type IconName, noIcon } from '#calls/shapes/icons.ts';
 import type { Collection, Collections } from './collections.ts';
 import type { WholeSetup } from './setup.ts';
 import { meant } from './scope.ts';
@@ -11,7 +12,8 @@ interface SavedPage {
   readonly icon?: string;
   readonly tabs: readonly SavedTab[];
 }
-export interface Page extends Omit<SavedPage, 'tabs'> {
+export interface Page extends Omit<SavedPage, 'tabs' | 'icon'> {
+  readonly icon?: IconName;
   /** None on a page that nobody brings any more. */
   readonly tabs: readonly Tab[];
 }
@@ -65,12 +67,12 @@ const TASKS: SavedPage = {
 /** Those of glop that are only there while there is something in them. */
 const ONLY_FULL = new Set(['completed', 'assets', 'team']);
 
-const ofArea = ({ id, name }: Area): SavedPage => ({
+const ofArea = ({ id, name, icon }: SavedArea): SavedPage => ({
   id,
   name,
-  icon: 'shapes',
+  icon,
   tabs: [
-    { id: 'assets', name: 'Assets', icon: 'shapes', data: `${id}.assets`, sort: '-at' },
+    { id: 'assets', name: 'Assets', icon, data: `${id}.assets`, sort: '-at' },
     { ...LOG, data: `${id}.activity` },
     { id: 'validations', name: 'Validations', icon: 'check', data: `${id}.validations` },
     { id: 'tools', name: 'Tools', icon: 'wrench', data: `${id}.tools` },
@@ -89,6 +91,16 @@ export function viewsOf({ views, filter }: Tab, { types }: Collection): { all: r
   const own = meant('type', filter.get('type') ?? types);
   return { all: VIEWS, first: own.every((type) => type === 'asset') ? 'list' : 'grid' };
 }
+
+const unknownIcon = (place: string, icon: string | undefined): string[] =>
+  icon === undefined || iconName.safeParse(icon).success ? [] : [`${place}: ${noIcon(icon)}`];
+
+/** The names on the project's own pages that no icon has. A page or a tab with one shows as if it named none. */
+const iconProblems = (pages: readonly SavedPage[]): string[] =>
+  pages.flatMap(({ name, icon, tabs }) => [
+    ...unknownIcon(`Page ${name}`, icon),
+    ...tabs.flatMap((tab) => unknownIcon(`Tab ${tab.name}`, tab.icon)),
+  ]);
 
 /** What a tab was given that means nothing here. */
 function problemsOf({ name, data, group, columns }: Tab, { all }: Collections): string[] {
@@ -111,7 +123,10 @@ export function pagesOf(
     const [owner = ''] = (tab.data ?? '').split('.');
     return tabFrom(tab, areas.has(owner) ? owner : '', collections.ids);
   };
-  const made = ({ tabs, ...page }: SavedPage): Page => ({ ...page, tabs: tabs.map(tabOf) });
+  const made = ({ tabs, icon: named, ...page }: SavedPage): Page => {
+    const icon = iconName.safeParse(named).data;
+    return { ...page, ...(icon !== undefined && { icon }), tabs: tabs.map(tabOf) };
+  };
   const own = (page: SavedPage): Page => {
     const { tabs, ...rest } = made(page);
     return { ...rest, tabs: tabs.filter((tab) => !ONLY_FULL.has(tab.id) || isFull(tab)) };
@@ -125,7 +140,10 @@ export function pagesOf(
   ];
   const named = (id: string) => offered.find((page) => page.id === id) ?? { id, name: id, tabs: [] };
   const all = saved.length === 0 ? offered : saved.map((page) => (typeof page === 'string' ? named(page) : made(page)));
-  const notices = all.flatMap(({ tabs }) => tabs).flatMap((tab) => problemsOf(tab, collections));
+  const notices = [
+    ...iconProblems(saved.filter((page) => typeof page !== 'string')),
+    ...all.flatMap(({ tabs }) => tabs).flatMap((tab) => problemsOf(tab, collections)),
+  ];
   const isKnown = ({ data }: Tab) => data === '' || collections.all.has(data);
   return { pages: all.map((page) => Object.assign({}, page, { tabs: page.tabs.filter(isKnown) })), notices };
 }

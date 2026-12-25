@@ -2,26 +2,27 @@
  * Converts the saved files of a project to those of the new version. It goes away once all of ours are converted.
  *
  *     node scripts/convert.ts PROJECT [AREA.json ...]
+ *     node scripts/convert.ts AREA.json ...
  *
  * The new files are written beside the old ones, which stay as they are, except that Git no longer changes the line endings
  * of an asset's files. Everything is converted or nothing, and running it again gives the same files. When the old ones have
- * changed since, it refuses until somebody deletes what it made before.
+ * changed since, it refuses until somebody deletes what it made before. Areas without a project are changed in their place.
  */
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { locked } from '#backend/files/lock.ts';
 import { inWords, settle } from '#backend/files/write.ts';
-import type { Area } from '#backend/rules/shapes.ts';
 import { Wrong } from './convert/old-files.ts';
-import { readArea, readOld } from './convert/old.ts';
+import { convertArea, rightArea } from './convert/area.ts';
+import { readOld } from './convert/old.ts';
 import { convert } from './convert/project.ts';
 import { isConverted, put } from './convert/put.ts';
 
 /** Returns what the new files don't say any more, or throws what somebody has to correct first. `meanwhile` is for a test. */
 export const convertProject = (
   root: string,
-  areas: readonly Area[],
+  areas: Parameters<typeof convert>[1],
   meanwhile = (): void => undefined,
 ): readonly string[] =>
   inWords(root, () =>
@@ -40,11 +41,19 @@ export const convertProject = (
     }),
   );
 
-function main([project, ...areas]: readonly string[]): string {
+const isArea = (one: string) => basename(one) === 'area.json';
+
+function main(named: readonly string[]): string {
+  const [project, ...areas] = named;
+  if (named.length > 0 && named.every(isArea)) {
+    named.map(rightArea); // or none of them is changed
+    named.forEach(convertArea);
+    return 'Converted.';
+  }
   if (project === undefined)
     throw new Wrong('Name one project and the areas of its assets: node scripts/convert.ts PROJECT [AREA.json ...]');
   if (!existsSync(project)) throw new Wrong(`There is no folder ${project}`);
-  return [...convertProject(resolve(project), areas.map(readArea)), 'Converted. The old files are still there.'].join(
+  return [...convertProject(resolve(project), areas.map(rightArea)), 'Converted. The old files are still there.'].join(
     '\n',
   );
 }

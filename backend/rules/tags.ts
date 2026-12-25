@@ -68,7 +68,7 @@ export function declaredProblems(declared: Declared, owner: 'area' | 'project'):
 }
 
 /** What is wrong with the tags an asset has of one owner. `choices` has each tag group with the tags the asset can have. */
-export function chosenProblems(
+function chosenProblems(
   owner: string,
   declared: readonly Tag[],
   choices: readonly GroupWithTags[],
@@ -95,6 +95,18 @@ export function chosenProblems(
         ({ group, fit, both }) =>
           `${group.name} takes only one tag, not ${joined(both)}, so pick one of ${joined(fit)}`,
       ),
+  ];
+}
+
+/** Its type and tags have to be ones the area has. */
+export function typeProblems(area: Area, { type, tags = [] }: Asset): string[] {
+  if (!idsOf(area.types).includes(type))
+    return [`Unknown asset type ${type} for ${area.id}, so use ${joined(idsOf(area.types))}`];
+  return [
+    ...chosenProblems(area.id, area.tags, tagGroupsFor(area, type), tags),
+    ...area.tags
+      .filter((tag) => tags.includes(tag.id) && !tag.types.includes(type))
+      .map((tag) => `Tag ${tag.id} does not support type ${type} (only ${joined(tag.types)}), so remove it`),
   ];
 }
 

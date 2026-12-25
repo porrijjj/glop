@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'vitest';
 import { bakery } from '#backend/calls/sample.ts';
 import { look } from '#backend/files/look.ts';
-import { copyFolder, put } from '#backend/files/sample.ts';
+import { copyFolder, put, rename } from '#backend/files/sample.ts';
 
 const { root, here, asking, end } = bakery();
 afterAll(end);
@@ -62,4 +62,9 @@ test('a copied folder becomes an asset of its own, with everything that happened
   expect(await stepsOf('copy')).toEqual(before?.map((step) => step.replace('pack: to do', 'pack: in progress')));
   expect(await stepsOf(CAKE)).toEqual(before);
   expect((await asking.show({ name: CAKE })).problems).toEqual([]);
+  rename(root, 'art/copy', 'art/lantern-0/copy');
+  await here.look('bakery');
+  expect((await asking.project()).notices).toContain(
+    'art/lantern-0/copy: it is in art/lantern-0, where another asset has its files, so move one of the two out',
+  );
 });

@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { isAddress } from '#backend/rules/files.ts';
+import { iconName } from '#calls/shapes/icons.ts';
 
 /** A file, read in pieces, so a long video is never all in memory. A piece past its end is shorter. */
 export interface Content {
@@ -47,7 +48,7 @@ const does = <Does>() => z.custom<Does>((one) => typeof one === 'function', 'thi
 const fileType = z.strictObject({
   name: z.string(),
   /** One of glop's own. */
-  icon: z.string(),
+  icon: iconName,
   /** In small letters, such as `.png` or `.level.json`. Files with one can have a name of their own. */
   endings: z.record(
     z.string().regex(/^(?:\.[a-z0-9]+)+$/u),

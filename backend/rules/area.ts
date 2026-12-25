@@ -2,6 +2,7 @@
 import { asFile } from './files.ts';
 import { infoProblems } from './info.ts';
 import { byCharacter, duplicates, idsOf, joined } from './lists.ts';
+import { schemaProblems } from './own-data.ts';
 import { propertyProblems } from './properties.ts';
 import type { Area, AssetType, Stage, Tool, Validation } from './shapes.ts';
 import { declaredProblems, unknownGroup } from './tags.ts';
@@ -113,5 +114,6 @@ export function areaProblems(area: Area): string[] {
       rows.flatMap(({ name, files = [] }) => files.map((file) => ({ place: name, file: asFile(file) }))),
       { kind: 'area', definedBy: area.name, properties },
     ),
+    ...schemaProblems(area),
   ];
 }

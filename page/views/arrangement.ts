@@ -3,7 +3,6 @@ import type { PropertyId } from '#calls/shapes/ids.ts';
 import type { Offers } from '#page/data/choices.ts';
 import type { Found } from '#page/data/lines.ts';
 import { one, type MenuRow } from '#page/pieces/choices.ts';
-import { iconOf } from '#page/pieces/icons.ts';
 import type { Property, useSetupById } from './named.ts';
 
 type Uses = Found['uses'];
@@ -34,7 +33,7 @@ const ways: Record<Property['kind'], readonly string[]> = {
 export const startsDown = ({ kind }: Property) => kind !== 'text' && kind !== 'choice';
 
 const options = (all: readonly Property[]) =>
-  all.map(({ id, name, icon }) => (icon === undefined ? { id, name } : { id, name, icon: iconOf(icon) }));
+  all.map(({ id, name, icon }) => (icon === undefined ? { id, name } : { id, name, icon }));
 
 export function arrangeRows({ byId: { properties }, offers, uses, isBoard, onGroup, onSort }: Asked): MenuRow[] {
   const known = (ids: readonly PropertyId[]) => ids.flatMap((id) => properties.get(id) ?? []);

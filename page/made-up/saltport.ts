@@ -1,4 +1,5 @@
 /** The made-up project: a small harbor with every kind of record, and as many tasks as anyone wants. */
+import type { IconName } from '#calls/shapes/icons.ts';
 import { eventsOf } from './events.ts';
 import type { Gathers, Property, Row, Setup, World } from './world.ts';
 
@@ -6,7 +7,7 @@ const choice = (name: string) => ({ id: name.toLowerCase().replaceAll(' ', '-'),
 const status = (name: string, tone: 'plain' | 'blue' | 'green' | 'red', category: string, hollow = false) => {
   return { ...choice(name), tone, category, ...(hollow && { hollow }) };
 };
-const pills = (name: string, icon: string, color: string, names: readonly string[]): Property => {
+const pills = (name: string, icon: IconName, color: string, names: readonly string[]): Property => {
   return { ...choice(name), kind: 'choice', icon, color, choices: names.map(choice) };
 };
 /** One whose choices are records or names, and no labels. */
@@ -58,7 +59,7 @@ const properties: Property[] = [
 ];
 
 const WORK = ['status', 'stage', 'milestone', 'priority', 'location', 'tags', 'assignee', 'due', 'progress'];
-const type = (name: string, icon: string, shows: string[]): Setup['types'][number] => ({
+const type = (name: string, icon: IconName, shows: string[]): Setup['types'][number] => ({
   ...choice(name),
   article: /^[AEIO]/u.test(name) ? 'an' : 'a',
   many: `${name.toLowerCase()}s`,
@@ -70,7 +71,7 @@ const type = (name: string, icon: string, shows: string[]): Setup['types'][numbe
 });
 
 const ALL = ['list', 'grid', 'table', 'board'];
-const tab = (id: string, name: string, icon: string, first = 'grid') => {
+const tab = (id: string, name: string, icon: IconName, first = 'grid') => {
   return { id, name, icon, views: ALL, first, filtered: true };
 };
 
