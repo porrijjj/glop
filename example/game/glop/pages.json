@@ -6,7 +6,7 @@
     {
       "id": "tasks",
       "name": "Tasks",
-      "icon": "board",
+      "icon": "task",
       "tabs": [
         {
           "id": "level-2",

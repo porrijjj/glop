@@ -34,7 +34,6 @@ export const lineIcon = z.enum([
   'refresh',
   'search',
   'down',
-  'up',
   'table',
   'left',
   'right',

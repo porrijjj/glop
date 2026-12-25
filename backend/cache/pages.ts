@@ -29,8 +29,8 @@ const OVERVIEW: SavedPage = {
   name: 'Overview',
   icon: 'house',
   tabs: [
-    { ...WORK, id: 'open', name: 'Open work', icon: 'board', filter: OPEN, group: 'status-category', columns: 'all' },
-    { ...WORK, id: 'completed', name: 'Completed work', icon: 'check', filter: OVER },
+    { ...WORK, id: 'open', name: 'Open work', icon: 'task', filter: OPEN, group: 'status-category', columns: 'all' },
+    { ...WORK, id: 'completed', name: 'Completed work', icon: 'passed', filter: OVER },
     { id: 'assets', name: 'Assets', icon: 'shapes', data: 'work', filter: { type: 'asset' }, sort: '-at' },
     {
       id: 'team',
@@ -48,7 +48,7 @@ const OVERVIEW: SavedPage = {
 const TASKS: SavedPage = {
   id: 'tasks',
   name: 'Tasks',
-  icon: 'board',
+  icon: 'task',
   tabs: [
     {
       id: 'board',
