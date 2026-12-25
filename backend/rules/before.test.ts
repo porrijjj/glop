@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { planOf } from './plan.ts';
+import { beforeOf } from './before.ts';
 import type { Area } from './shapes.ts';
 
 const STAGES = ['mix', 'bake', 'pack'];
@@ -13,7 +13,7 @@ const AREA: Area = {
   tools: [],
   validations: [],
 };
-const { before } = planOf(AREA, {
+const before = beforeOf(AREA, {
   format: 6,
   id: 'cake',
   name: 'Cake',

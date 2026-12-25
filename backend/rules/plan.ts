@@ -14,8 +14,8 @@ export interface Plan {
   readonly steps: ReadonlyMap<string, Step>;
   /** The steps each one waits for. */
   readonly waits: Graph;
-  /** The steps whose approvals matter to each one. It doesn't wait for all of them. */
-  readonly before: Graph;
+  /** The step each one goes on from: the same section's previous planned stage. If it has none, the previous one of what it is inside. */
+  readonly previous: ReadonlyMap<string, string>;
   /** Every step after all that it waits for. */
   readonly order: readonly string[];
 }
@@ -117,7 +117,6 @@ const planned = (steps: Steps, part: string | undefined, stage: string): string[
   return steps.has(key) ? [key] : [];
 };
 
-/** The step each one goes on from: the same section's previous planned stage. If it has none, the previous one of what it is inside. */
 function previousOf(steps: Steps, asset: Asset, stages: readonly string[]): ReadonlyMap<string, string> {
   return new Map(
     [...steps].flatMap(([key, { part, stage }]) => {
@@ -145,26 +144,8 @@ function waitsOf(steps: Steps, asset: Asset, previous: ReadonlyMap<string, strin
   return new Map(Array.from(waits, ([key, others]) => [key, Array.from(others).toSorted(byCharacter)]));
 }
 
-/**
- * The steps whose approvals matter to each step: those it waits for, those of the stage it goes on from that are about the
- * same section, what it is inside or what is inside it, and those of its own stage that are about what is inside it.
- */
-function beforeOf(steps: Steps, asset: Asset, previous: ReadonlyMap<string, string>, waits: Graph): Graph {
-  const all = Array.from(steps, ([key, { part, stage }]) => ({ key, part, stage, sections: around(asset, part) }));
-  return new Map(
-    all.map(({ key, part, stage, sections }) => {
-      const from = steps.get(previous.get(key) ?? '')?.stage;
-      const touching = all.filter((other) => {
-        const isInside = other.part !== part && other.sections.includes(part);
-        return other.stage === stage ? isInside : other.stage === from && (isInside || sections.includes(other.part));
-      });
-      return [key, [...new Set([...(waits.get(key) ?? []), ...touching.map((other) => other.key)])]];
-    }),
-  );
-}
-
 /** A part and everything it is inside, from the inside out. Undefined is the whole asset. */
-function around(asset: Asset, part: string | undefined): (string | undefined)[] {
+export function around(asset: Asset, part: string | undefined): (string | undefined)[] {
   if (part === undefined) return [undefined];
   return [part, ...around(asset, asset.parts?.find((one) => one.id === part)?.parent)];
 }
@@ -184,5 +165,5 @@ export function planOf(area: Area, asset: Asset): Plan {
   // In the order they would be done, so the first one comes again at the end
   const [loop] = loops.map((names) => [...names, ...names.slice(0, 1)].toReversed());
   refuse(loop ? [`Circular step dependency: ${loop.join(' -> ')}`] : []);
-  return { steps, waits, before: beforeOf(steps, asset, previous, waits), order };
+  return { steps, waits, previous, order };
 }

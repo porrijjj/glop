@@ -21,8 +21,6 @@ export interface StepWorkflow {
   readonly step: Step;
   readonly workflow: WorkflowProgress;
   readonly revision: string;
-  /** The approved steps whose approvals matter to it. */
-  readonly before: readonly string[];
   /** The steps that have to be done first. */
   readonly waiting: readonly string[];
   /** The required validations its approval doesn't cover, so it no longer counts. */
@@ -97,14 +95,13 @@ export function workflowOf(
   // nothing handed in wait for it.
   const whole = planOf(area, withMissing(area, asset));
   const allRevisions = new Map([...revisionsOf(whole), ...revisions]);
-  const found = new Map<string, Omit<StepWorkflow, 'before'>>();
-  const planFor = (step: Step) => (step.files ? plan : whole);
-  const isDone = (key: string) => found.get(key)?.workflow === 'done';
+  const found = new Map<string, StepWorkflow>();
   for (const key of whole.order) {
     const step = whole.steps.get(key);
     const revision = allRevisions.get(key);
     if (!step || revision === undefined) continue;
-    const waiting = (planFor(step).waits.get(key) ?? []).filter((other) => !isDone(other));
+    const waits = (step.files ? plan : whole).waits.get(key) ?? [];
+    const waiting = waits.filter((other) => found.get(other)?.workflow !== 'done');
     found.set(key, {
       step,
       revision,
@@ -115,7 +112,7 @@ export function workflowOf(
   return new Map(
     [...whole.steps.keys()].flatMap((key) => {
       const row = found.get(key);
-      return row ? [[key, { ...row, before: (planFor(row.step).before.get(key) ?? []).filter(isDone) }] as const] : [];
+      return row ? [[key, row] as const] : [];
     }),
   );
 }
