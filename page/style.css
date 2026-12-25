@@ -638,6 +638,72 @@
 @utility keeps-place {
   overflow-anchor: none;
 }
+/* How far something is that plays, as a share in `--now`. A wave has no line, since its bars say it. */
+@utility time-line {
+  position: absolute;
+  top: calc(50% - var(--spacing-strip) / 2);
+  left: 0;
+  width: 100%;
+  height: var(--spacing-strip);
+  border-radius: var(--radius-full);
+  background: var(--color-line);
+}
+@utility time-passed {
+  width: calc(var(--now, 0) * 100%);
+  background: var(--color-blue);
+}
+@utility time-stretch {
+  position: absolute;
+  inset-block: 0;
+  border-radius: var(--radius-1);
+}
+@utility time-moment {
+  position: absolute;
+  inset-block: 0;
+  width: var(--spacing-thick);
+  margin-left: calc(-1 * var(--spacing-hair));
+}
+/* A pin stands at its moment in `--at`, but never past the ends of the bar. */
+@utility time-pin {
+  position: absolute;
+  top: 0;
+  left: clamp(var(--spacing-control-1) / 2, var(--at), 100% - var(--spacing-control-1) / 2);
+  translate: -50%;
+}
+/* The bars of a sound, and over them those that were played, always whole ones. */
+@utility wave {
+  fill: currentColor;
+  opacity: 0.5;
+}
+@utility wave-passed {
+  fill: var(--color-blue-fill);
+  clip-path: inset(0 calc(100% - round(up, var(--now, 0) * 100%, 100% / var(--bars))) 0 0) view-box;
+}
+/* The round button that plays something. */
+@utility play-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--spacing-control-2);
+  height: var(--spacing-control-2);
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-page);
+  cursor: pointer;
+  transition:
+    scale 0.1s,
+    filter 0.1s;
+  &:hover {
+    filter: brightness(1.15);
+    scale: 1.06;
+  }
+  &:active {
+    scale: 0.96;
+  }
+  & svg {
+    fill: currentColor;
+  }
+}
 /* What opens over the page. */
 @utility popup {
   margin: auto;

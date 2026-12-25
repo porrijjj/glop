@@ -155,6 +155,7 @@ export default defineConfig({
         'page/pieces/progress.tsx',
         'page/pieces/row.tsx',
         'page/pieces/table.tsx',
+        'page/pieces/time-bar.tsx',
       ],
       rules: { 'react/forbid-dom-props': ['error', { forbid: ['style'] }] },
     },
