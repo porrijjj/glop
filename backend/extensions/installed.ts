@@ -6,6 +6,8 @@ import { AtHome } from '#backend/files/at-home.ts';
 import { EXTENSION, extensionIn, type InstalledExtension, nothingIn } from '#backend/files/extension.ts';
 import { word } from '#backend/files/pieces.ts';
 import { MADE } from '#backend/files/places.ts';
+import { whyNot } from '#backend/files/saving.ts';
+import { NotSaved } from '#backend/files/write.ts';
 
 /**
  * One that somebody works on is used from their own folder, so what they change there counts at once. Any other says where it
@@ -21,34 +23,42 @@ const known = z.strictObject({
 export type Known = z.infer<typeof known>;
 export const list = new AtHome('extensions.json', z.array(known));
 
-/** Where glop puts all versions of an extension, each into a folder of its own. */
-export const homeOf = (home: string, id: string): string => join(home, MADE, 'extensions', id);
+/** Where glop puts extensions. Each has a folder, and each of its versions one of its own in there. */
+export const allIn = (home: string): string => join(home, MADE, 'extensions');
+export const homeOf = (home: string, id: string): string => join(allIn(home), id);
 
 const isGone = (error: unknown) =>
   error instanceof Error && 'code' in error && ['ENOENT', 'ENOTDIR'].includes(String(error.code));
 
-/** What the file in a folder says. None when there is no such file. */
+/** What the file in a folder says. None when there is no such file. One that nobody can open is refused in words. */
 export function contentIn(folder: string): string | undefined {
+  const file = join(folder, EXTENSION);
   try {
-    return readFileSync(join(folder, EXTENSION), 'utf8');
+    return readFileSync(file, 'utf8');
   } catch (error) {
     if (isGone(error)) return undefined;
-    throw error;
+    throw new NotSaved(whyNot(file, error), { cause: error });
   }
 }
 
-const missing = (id: string, folder: string): InstalledExtension => ({
-  ...nothingIn(id, folder),
-  why: `The extension ${id} is not in ${folder} any more. Install it again`,
-});
+/** What it says right now, or why nobody can tell. One that can't be read must not hide the others. */
+function lookAt(id: string, folder: string): string | InstalledExtension {
+  const gone = `The extension ${id} is not in ${folder} any more. Install it again`;
+  try {
+    return contentIn(folder) ?? { ...nothingIn(id, folder), why: gone };
+  } catch (error) {
+    if (!(error instanceof NotSaved)) throw error;
+    return { ...nothingIn(id, folder), why: `Nobody can read the extension ${id}: ${error.message}` };
+  }
+}
 
 /** Gives what is installed right now. It reads a file again only when that says something else than before. */
 export function findExtensions(home: string): () => readonly InstalledExtension[] {
   const read = new Map<string, { readonly content: string; readonly extension: InstalledExtension }>();
   return () =>
     (list.read(home) ?? []).map(({ id, folder }) => {
-      const content = contentIn(folder);
-      if (content === undefined) return missing(id, folder);
+      const content = lookAt(id, folder);
+      if (typeof content !== 'string') return content;
       const before = read.get(id);
       if (before?.content === content && before.extension.folder === folder) return before.extension;
       const extension = extensionIn(id, folder, content);

@@ -76,15 +76,15 @@ const programs = () => {
 const packedAs = (version: string, other: object = {}) =>
   zipOf({ 'extension.json': JSON.stringify({ ...PIES, version, ...other }), 'knife.lock': version });
 
-test('a tool runs where somebody is, with all they typed, and is prepared again only when its lock file changes', async () => {
+test('a tool runs where somebody is, with all they typed as it is, and is prepared again only when its lock file changes', async () => {
   await run('install', folder);
   web.clear(); // it is here now
   expect(commands()).toEqual(['sharpen']);
   code = 3;
-  expect(await run('tool', 'slice', 'apple pie', '--help')).toEqual({ isFine: false, code: 3, text: '' });
+  expect(await run('tool', 'slice', './board.txt', '--help')).toEqual({ isFine: false, code: 3, text: '' });
   expect(started).toEqual([
     {
-      words: ['knife', 'cut', '--on', expect.stringMatching(/[\\/]board\.txt$/u), 'apple pie', '--help'],
+      words: ['knife', 'cut', '--on', expect.stringMatching(/[\\/]board\.txt$/u), './board.txt', '--help'],
       folder: project.root,
     },
   ]);
@@ -100,6 +100,19 @@ test('a tool runs where somebody is, with all they typed, and is prepared again 
   await run('tool', 'slice');
   await run('tool', 'slice');
   expect([commands(), told]).toEqual([['cut', 'cut'], []]);
+});
+
+test('while somebody works on an extension, only a tool that is wrong does not run', async () => {
+  const [slice] = PIES.area.tools;
+  const steal = { ...slice, id: 'steal', name: 'Steal', run: ['./../oven/steal'] };
+  const { prepare: _, ...without } = PIES;
+  const area = { ...PIES.area, tools: [slice, steal] };
+  writeFileSync(join(folder, 'extension.json'), JSON.stringify({ ...without, area }));
+  expect((await run('install', folder)).text).toContain('use a path inside the folder');
+  expect((await run('tool', 'steal')).text).toMatch(/^Steal doesn't run before this is corrected in .*\n\.\/\.\./u);
+  expect(started).toEqual([]);
+  await run('tool', 'slice');
+  expect(commands()).toEqual(['cut']);
 });
 
 test('nothing of a program is used when it is another one than the extension says', async () => {

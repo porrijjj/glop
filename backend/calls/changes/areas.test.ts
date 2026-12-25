@@ -48,9 +48,18 @@ test('an asset needs the fields that its area requires', async () => {
   const asset = { type: 'object', properties: { guests: { type: 'integer' } }, required: ['guests'] };
   const { asking } = bakeryWith({ data: { asset } });
   await expect(asking.add(TART)).rejects.toThrow("must have required property 'guests'");
-  await expect(bakeryWith({ data: { asset: { type: 'round' } } }).asking.add(TART)).rejects.toThrow(
-    'Invalid asset data schema',
-  );
+});
+
+const cake = { type: 'object', properties: { above: { $ref: '#/$defs/cake' } } };
+test.each([
+  [{ type: 'round' }, 'schema is invalid'],
+  [{ $ref: '#' }, 'there is no #'],
+  [{ ...cake, $defs: { cake } }, '#/$defs/cake leads back to itself'],
+  [{ properties: { note: { type: 'string', pattern: '^(a+)+$' } } }, 'glop has no pattern'],
+])('an area whose fields nobody could check is named before it has an asset: %j', async (asset, why) => {
+  const { asking } = bakeryWith({ data: { asset } });
+  expect((await asking.project()).notices.join('\n')).toContain(`Invalid asset data schema: ${why}`);
+  await expect(asking.add(TART)).rejects.toThrow(why);
 });
 
 test('an icon that glop does not have is named, and what asked for it is still shown', async () => {

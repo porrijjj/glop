@@ -33,19 +33,40 @@ test.runIf(isWindows)('no program that it brings is started instead of the real 
   expect(spawnSync(process.execPath, words, { cwd: root, env, encoding: 'utf8' }).stdout.trim()).toBe('ENOENT');
 });
 
-test('the settings of its repo start no program', () => {
+/** Another checkout of its repo, which says where Git finds what both share. */
+function checkout(shared: string): string {
   const copy = join(root, 'copies/oven');
   const git = join(root, '.git/worktrees/oven');
   execFileSync('git', ['init', '-q', root]);
   execFileSync('git', ['-C', root, 'add', PROJECT]);
-  appendFileSync(join(root, '.git/config'), '[core]\n\tfsmonitor = "echo > started; false"\n');
-  put(git, 'commondir', '../..\n');
+  put(git, 'commondir', `${shared}\n`);
   put(git, 'HEAD', 'ref: refs/heads/oven\n');
   copyFileSync(join(root, '.git/index'), join(git, 'index'));
   put(copy, '.git', `gitdir: ${git}\n`);
   addProject(copy);
-  expect(projectAround(copy)).toBe(root);
-  expect(existsSync(join(copy, 'started'))).toBe(false);
+  return copy;
+}
+const set = (...lines: string[]) => {
+  appendFileSync(join(root, '.git/config'), ['[core]', ...lines, ''].join('\n'));
+};
+
+test('the settings of its repo start no program and lead to no file outside', () => {
+  const copy = checkout('../..');
+  put(outside, 'all.txt', '*\n');
+  set('fsmonitor = "echo > started; false"', `excludesFile = ${join(outside, 'all.txt').replaceAll('\\', '/')}`);
+  const [here, there] = [join(copy, 'bakery'), join(root, 'bakery')];
+  addProject(here);
+  addProject(there);
+  expect(projectAround(here)).toBe(there);
+  expect(existsSync(join(here, 'started'))).toBe(false);
+  put(copy, '.gitignore', 'bakery/\n');
+  set(`worktree = ${outside.replaceAll('\\', '/')}`); // where Git would not find this file
+  expect(projectAround(here)).toBe(here);
+});
+
+test('a checkout that names another repo than the one it is in is only a folder', () => {
+  const copy = checkout(outside);
+  expect(projectAround(copy)).toBe(copy);
 });
 
 const noted = (row: object) => JSON.stringify([{ ...row, sha256: fingerprint(join(outside, 'secret.txt')) }]);

@@ -3,7 +3,7 @@
  * the files of a project it leaves out what isn't there. Every path in it starts at that folder.
  */
 import { z } from 'zod';
-import { areaProblems } from '#backend/rules/area.ts';
+import { areaProblems, rowProblems } from '#backend/rules/area.ts';
 import { area, type SavedArea } from './area.ts';
 import { parsed, Unreadable } from './json.ts';
 import { address, hash, path, text, version, word } from './pieces.ts';
@@ -141,4 +141,12 @@ export function extensionIn(id: string, folder: string, content: string): Instal
     programs,
     problems: [...all, ...(brings ? areaProblems(brings) : [])],
   };
+}
+
+/** Why a tool can't run. Somebody who works on an extension can use the rest of it while one of its tools is wrong. */
+export function toolProblems({ area: own, prepare }: InstalledExtension, tool: SavedArea['tools'][number]): string[] {
+  const runs = [...prepare, tool].flatMap(({ run }) =>
+    (command.safeParse(run).error?.issues ?? []).map(({ message }) => `${run.join(' ')}: ${message}`),
+  );
+  return own ? runs.concat(rowProblems(own, tool)) : runs;
 }

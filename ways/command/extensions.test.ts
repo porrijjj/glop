@@ -1,9 +1,10 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { know } from '#backend/calls/at-home.ts';
 import { findExtensions } from '#backend/calls/installed.ts';
 import { Here } from '#backend/calls/here.ts';
-import { bakery, EXTENSION, newProject, remove, zipOf } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, newProject, put, remove, zipOf } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 
 const REPO = 'https://github.com/bakers/pies';
@@ -30,7 +31,10 @@ const get = (address: string) => {
 };
 const finds = () => ({ extensions: findExtensions(home)(), types: [] });
 const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
-const starts = () => Promise.reject(new Error('Nothing here starts a program'));
+const starts = (program: string) => {
+  told.push(`Started ${program}`);
+  return Promise.resolve(0);
+};
 const terminal = {
   env: {},
   input: () => '',
@@ -113,6 +117,7 @@ test('a new version takes the place of the old one only when it is whole', async
     [damaged, 'art/pie.txt is damaged'],
     [zipOf(good).subarray(0, -30), 'damaged or not complete'],
     [zipOf({ 'pie.txt': 'Hi' }), 'it has no extension.json'],
+    [zipOf({ 'extension.json': saying({ prepare: [{ run: ['./../oven'], lock: 'a' }] }) }), 'has problems, so nothing'],
   ];
   for (const [zip, why] of bad) {
     writeFileSync(at, zip);
@@ -122,8 +127,55 @@ test('a new version takes the place of the old one only when it is whole', async
   expect(await run('extensions')).toContain('Pies 1.2.0');
   writeFileSync(at, zipOf(good));
   await run('install', at);
-  expect(own()).toHaveLength(1);
-  expect(own()).not.toEqual(before);
+  expect(own()).toEqual(expect.arrayContaining(before)); // which a tool can still run from
+  const [old = ''] = before;
+  utimesSync(join(home, '.glop/extensions/pies', old), 0, 0);
+  await run('install', at);
+  expect(own()).not.toContain(old);
+});
+
+test('one from somewhere else, or an older one, takes the place of another only when somebody says so', async () => {
+  const other = bakery();
+  know(home, other.root);
+  put(
+    other.root,
+    'glop/project.json',
+    JSON.stringify({ glop: '0.0.0', name: 'Other', extensions: [{ id: 'pies', version: '1.2.0' }] }),
+  );
+  const at = join(folder, 'pies.zip');
+  const zip = (version: string) => {
+    writeFileSync(
+      at,
+      zipOf({ 'extension.json': saying({ version, prepare: [{ run: ['./oven'], lock: 'oven' }] }), oven: '' }),
+    );
+  };
+  say({});
+  zip('1.3.0');
+  await run('install', folder);
+  const said = await run('install', at);
+  expect(said).toContain(`Pies 1.2.0 from ${folder} is installed, and ${at} has Pies 1.3.0`);
+  expect(said).toContain(other.root);
+  expect(said).toContain(`use glop install ${at} --replace`);
+  expect([own(), told, await run('extensions')]).toEqual([[], [], `Pies 1.2.0 (pies) from ${folder}`]);
+  expect(await run('install', at, '--replace')).toContain('Pies 1.3.0 (pies) is installed');
+  zip('1.1.0');
+  expect(await run('install', at)).toContain('has Pies 1.1.0, which is older');
+  expect(await run('install', folder)).toContain('--replace');
+  expect(await run('extensions')).toContain('Pies 1.3.0');
+  other.end();
+});
+
+test('an extension that nobody can read hides no other and can be taken off', async () => {
+  say({});
+  await run('install', folder);
+  const cakes = newProject();
+  put(cakes, 'extension.json', JSON.stringify(EXTENSION));
+  await run('install', cakes);
+  rmSync(join(folder, 'extension.json'));
+  mkdirSync(join(folder, 'extension.json'));
+  expect(await run('extensions')).toMatch(/pies from [^]*Nobody can read the extension pies: .*is a folder[^]*Cakes/u);
+  expect(await run('uninstall', 'pies')).toContain("isn't installed any more");
+  remove(cakes);
 });
 
 test('a ZIP on a website is only used while it is the same', async () => {

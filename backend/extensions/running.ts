@@ -1,7 +1,7 @@
 /** Starts what an extension brings. Nothing of it ever runs unless somebody installs it or names one of its tools. */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { InstalledExtension } from '#backend/files/extension.ts';
+import { EXTENSION, type InstalledExtension, toolProblems } from '#backend/files/extension.ts';
 import { OWN_FILE } from '#backend/files/run.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { isCalled } from '#backend/rules/names.ts';
@@ -9,17 +9,26 @@ import { findExtensions, list } from './installed.ts';
 import { programFor, programIn } from './programs.ts';
 import { hashOf, type World } from './source.ts';
 
-/** `folder` is where it runs. Gives how it ended, where 0 means that it worked. */
+interface Running {
+  /** Where it runs. */
+  readonly folder: string;
+  readonly isAside: boolean;
+  readonly world: World;
+  /** What somebody typed. It is about the folder they are in, so nothing in it means a file of the extension. */
+  readonly typed?: readonly string[];
+}
+
+/** Gives how it ended, where 0 means that it worked. */
 async function start(
   home: string,
   extension: InstalledExtension,
   [first = '', ...rest]: readonly string[],
-  { folder, isAside, world }: { readonly folder: string; readonly isAside: boolean; readonly world: World },
+  { folder, isAside, world, typed = [] }: Running,
 ): Promise<number> {
   const whole = (word: string) => (OWN_FILE.test(word) ? join(extension.folder, word) : word);
   const program = OWN_FILE.test(first) ? whole(first) : await programFor(home, extension, first, world);
   try {
-    return await world.run(program, rest.map(whole), { folder, isAside });
+    return await world.run(program, [...rest.map(whole), ...typed], { folder, isAside });
   } catch (error) {
     throw new NotSaved(`${program} can't be started`, { cause: error });
   }
@@ -80,6 +89,11 @@ export async function runTool(
   world: World,
 ): Promise<number> {
   const { extension, tool } = toolCalled(findExtensions(home)(), called);
+  const wrong = toolProblems(extension, tool);
+  if (wrong.length > 0) {
+    const place = join(extension.folder, EXTENSION);
+    throw new NotSaved([`${tool.name} doesn't run before this is corrected in ${place}`, ...wrong].join('\n'));
+  }
   const before = list.read(home)?.find(({ id }) => id === extension.id)?.prepared;
   const now = await prepared(home, extension, world, before);
   if (now !== before)
@@ -90,5 +104,5 @@ export async function runTool(
         return now === undefined ? others : Object.assign(others, { prepared: now });
       }),
     );
-  return start(home, extension, [...tool.run, ...rest], { folder, isAside: false, world });
+  return start(home, extension, tool.run, { folder, isAside: false, world, typed: rest });
 }

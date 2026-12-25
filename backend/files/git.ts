@@ -44,12 +44,12 @@ export function outsideSubmodules(folder: string): string {
   return outsideSubmodules(dirname(found.root));
 }
 
-/** What a repo can say itself, and Git would then start a program or reach another computer, only because somebody looks. */
-const QUIET = ['--no-pager', '-c', 'core.fsmonitor=false'];
+/** What a repo can say itself, and Git would then start a program or open a file anywhere, only because somebody looks. */
+const QUIET = ['--no-pager', '-c', 'core.fsmonitor=false', '-c', 'core.excludesFile='];
 
 /** Whether Git leaves a folder out, so that no other checkout has the same one. */
-const isIgnored = (folder: string) =>
-  spawnSync('git', [...QUIET, '-C', folder, 'check-ignore', '-q', '.'], {
+const isIgnored = (folder: string, { root }: Checkout) =>
+  spawnSync('git', [...QUIET, `--work-tree=${root}`, '-C', folder, 'check-ignore', '-q', '.'], {
     windowsHide: true,
     env: { ...process.env, GIT_ALLOW_PROTOCOL: 'none', GIT_NO_LAZY_FETCH: '1' },
   }).status === 0;
@@ -59,9 +59,11 @@ export function inMainCopy(folder: string): string | undefined {
   const found = checkoutAround(folder);
   if (!found) return undefined;
   const worktrees = dirname(found.git);
-  const isWorktree = basename(worktrees) === 'worktrees' && existsSync(join(found.git, 'commondir'));
-  if (!isWorktree) return undefined;
+  const shared = join(found.git, 'commondir');
+  if (basename(worktrees) !== 'worktrees' || !existsSync(shared)) return undefined;
+  // Git writes nothing else there, and would follow it to any other place
+  if (resolve(found.git, readFileSync(shared, 'utf8').trim()) !== dirname(worktrees)) return undefined;
   const main = dirname(dirname(worktrees));
   const same = join(main, relative(found.root, folder));
-  return !statSync(same, { throwIfNoEntry: false }) || isIgnored(folder) ? undefined : same;
+  return !statSync(same, { throwIfNoEntry: false }) || isIgnored(folder, found) ? undefined : same;
 }
