@@ -120,7 +120,7 @@ const finding = 'Fine';
 const taste = { validation: 'taste', outcome: 'pass', finding };
 const approval = { verdict: 'approved', finding, by: 'Theo', userType: 'person' };
 test.each([
-  ['a result about other files', 'result', { ...taste, revision: '12345678' }, 'is out of date'],
+  ['a result about other files', 'result', { ...taste, revision: '12345678' }, 'does not match the current hand-in'],
   ['a validation of something else', 'result', { ...taste, validation: 'smell' }, 'Use Taste'],
   ['a file that is not handed in', 'result', { ...taste, file: 'top.txt' }, 'has no file top.txt. Use base.txt'],
   ['something to compare nothing with', 'result', { ...taste, against: 'base.txt' }, 'Only evidence can be compared'],

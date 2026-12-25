@@ -30,4 +30,4 @@ if (glop) {
   console.log('Now run glop open in a project.');
   await glop.over;
   await vite.close();
-} else console.log('Another glop answers the page already, so close its pages first, or stop it.');
+} else console.log('Another glop is already serving the dashboard, so close the dashboard first, or stop it.');

@@ -11,7 +11,7 @@ export class NotSaved extends Error {
 
 /** Why, when somebody else changed what is in there. */
 const meanwhile = (place: string) =>
-  new NotSaved(`Nothing was saved, because ${place} changed at the same time. Try again`);
+  new NotSaved(`Nothing was saved because ${place} changed at the same time. Try again`);
 
 /** Does something that changes a project. What the system refuses is said in words. */
 export function inWords<Of>(root: string, work: () => Of): Of {
@@ -19,7 +19,7 @@ export function inWords<Of>(root: string, work: () => Of): Of {
     return work();
   } catch (error) {
     const why = whyRefused(root, error);
-    throw why === undefined ? error : new NotSaved(`Nothing was saved, because ${why}`, { cause: error });
+    throw why === undefined ? error : new NotSaved(`Nothing was saved because ${why}`, { cause: error });
   }
 }
 
@@ -114,7 +114,7 @@ export function writeAll(root: string, copies: readonly Copy[], writes: readonly
         { cause: error },
       );
     saving.end();
-    throw error instanceof NotSaved ? error : new NotSaved(`Nothing was saved, because ${why}`, { cause: error });
+    throw error instanceof NotSaved ? error : new NotSaved(`Nothing was saved because ${why}`, { cause: error });
   }
   try {
     saving.end();

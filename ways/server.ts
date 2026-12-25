@@ -73,7 +73,7 @@ export async function serve(here: Here, { page, does = {}, port: wanted = 0, sec
       if (response.headersSent) response.destroy(); // mostly somebody who left before the end of a file
       else {
         console.error(request.url, error);
-        refuse(response, 500, 'glop made a mistake. Where it runs, it says more.');
+        refuse(response, 500, 'glop ran into an unexpected error. Look where glop is running for details.');
       }
     });
   });
