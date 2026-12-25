@@ -106,11 +106,14 @@ export class Gathered {
   #declared(property: Property, all: readonly Choice[]): readonly Option[] {
     const { id } = property;
     const only = this.tab.filter.get(TYPE);
-    const choices = only ? all.filter(({ types }) => !types || types.some((type) => only.includes(type))) : all;
+    const choices = all.filter((choice) => {
+      const types = id === TYPE ? [choice.id] : choice.types;
+      return !only || !types || types.some((type) => only.includes(type));
+    });
     const known = new Set<Fact>(['', ...choices.map((choice) => choice.id)]);
     const others = [...this.used(property).keys()].filter((value) => !known.has(value)).map(String);
     return [
-      ...choices.filter((choice) => !choice.onlyUsed || this.#all().some(this.has(id, [choice.id]))),
+      ...choices.filter((choice) => !choice.onlyUsed || this.items.some(this.has(id, [choice.id]))),
       ...others.map((other) => ({ id: other, name: other })),
     ];
   }
