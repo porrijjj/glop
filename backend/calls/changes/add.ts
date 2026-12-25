@@ -4,6 +4,7 @@ import type { Changes } from '#backend/calls/does.ts';
 import type { calls } from '#calls/list.ts';
 import { addAsset } from './add-asset.ts';
 import { addTask } from './add-task.ts';
+import { addUser } from './add-user.ts';
 import { shownRecord } from './shown.ts';
 
 /** The ID of what is there already, because somebody sent it twice. */
@@ -18,9 +19,11 @@ export function addedBefore({ items }: Now, id: string | undefined, type: string
 }
 
 export const add: Changes<typeof calls.add> = (now, takes, all) => {
-  const { id, type, name } = takes;
-  const isAsset = type === 'asset';
-  return shownRecord(
-    addedBefore(now, id, type, name) ?? (isAsset ? addAsset(now, takes, all) : addTask(now, { ...takes, type }, all)),
-  );
+  const { id, type, name, userType } = takes;
+  if (type !== 'user' && userType !== undefined) throw new Refused('Only a user is a person or an agent');
+  const adds = () => {
+    if (type === 'user') return addUser(now, takes, all);
+    return type === 'asset' ? addAsset(now, takes, all) : addTask(now, { ...takes, type }, all);
+  };
+  return shownRecord(addedBefore(now, id, type, name) ?? adds());
 };

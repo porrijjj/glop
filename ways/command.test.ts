@@ -119,7 +119,7 @@ test.each([
   [['find', '--status', 'Lost'], 'Lost is not a value of Status. Use '],
   [['find', '--color', 'red'], 'Nothing here can be filtered by color. Use '],
   [['find', '--group', 'color'], 'Nothing here can be grouped by color. Use '],
-  [['add', 'cake', 'Pie'], 'TYPE: use epic, task, asset. See glop help add'],
+  [['add', 'cake', 'Pie'], 'TYPE: use epic, task, asset, user. See glop help add'],
   [['comment', 'eggs', ' '], 'TEXT: this is empty'],
   [['paint', 'eggs'], 'There is no command paint'],
   [['tools', 'saw'], 'saw is not a tool. Use Mixer'],

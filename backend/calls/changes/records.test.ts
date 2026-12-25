@@ -61,6 +61,16 @@ test('an asset is added with the stages of its type, in a folder that can be the
     await expect(asking.add({ ...asset, folder })).rejects.toThrow('no asset can be in the folder of another');
 });
 
+test('an agent joins the team, and can work on a task from then on', async () => {
+  const joins = { type: 'user', name: 'Whisk', userType: 'agent', description: 'Beats eggs.', id: newId() };
+  const { row } = await asking.add(joins);
+  expect(await asking.add(joins)).toMatchObject({ row });
+  expect((await asking.project()).users).toContainEqual(expect.objectContaining({ id: row.id, userType: 'agent' }));
+  await asking.assign({ name: MILK, user: 'whisk' });
+  expect(await labels(MILK)).toContain(row.id);
+  await asking.assign({ name: MILK, user: null });
+});
+
 test('what is sent twice is added once, and nobody can use its ID for something else', async () => {
   const sent = { type: 'task', name: 'Wash up', requestedBy: 'Theo', id: newId() };
   const first = await asking.add(sent);
@@ -107,6 +117,7 @@ test('an asset is only canceled with a reason, and can go on', async () => {
 });
 
 const task = { type: 'task', name: 'New', requestedBy: 'Theo' };
+const user = { type: 'user', name: 'New', userType: 'agent' };
 const cake = { type: 'asset', name: 'New', assetType: 'cake', folder: 'art/new' };
 test.each([
   ['a task nobody asked for', { ...task, requestedBy: undefined }, 'Say who asked for New'],
@@ -124,6 +135,10 @@ test.each([
   ['a folder of glop', { ...cake, folder: 'Glop/new' }, 'never looks into'],
   ['a file as folder', { ...cake, folder: 'notes/oven.txt/new' }, 'is not a folder'],
   ['a tag that is not there', { ...cake, properties: { tags: 'big' } }, 'Use Small'],
+  ['a user who could be anything', { ...user, userType: undefined }, 'Say whether New is a person or an agent'],
+  ['a user who is on the team already', { ...user, name: 'ann' }, 'Ann is a user of Bakery already'],
+  ['a user with a status', { ...user, status: 'done' }, 'A user only has'],
+  ['a task that is an agent', { ...task, userType: 'agent' }, 'Only a user is'],
   ['an asset with an assignee', { ...cake, assignee: 'ann' }, 'has no assignee'],
 ])('%s is refused, and nothing is saved', async (_, wrong, why) => {
   const before = saved();
