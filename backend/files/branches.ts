@@ -35,8 +35,10 @@ interface Known<Of> {
   now: Of;
   /** Whether everything it goes back to is there. */
   readonly isWhole: boolean;
-  /** Everything that somebody knew of who wrote it. */
-  readonly before: ReadonlySet<Known<Of>>;
+  /** How many came before it. */
+  readonly place: number;
+  /** Those among them that whoever wrote it didn't know of. */
+  readonly unknown: ReadonlySet<Known<Of>>;
   /** Those that say the same and didn't know of it, nor it of them. */
   readonly twins: Set<Known<Of>>;
   /** Those that name it under `follows`. */
@@ -46,23 +48,39 @@ interface Known<Of> {
 /** Events of one kind that no other follows yet. More than one means that somebody has to say what counts. */
 export class Last<Of extends Following> {
   readonly #known = new Map<string, Known<Of>>();
+  readonly #all: Known<Of>[] = [];
+  /** Those that no other names under `follows`. */
+  readonly #ends = new Set<Known<Of>>();
   #standing: readonly Known<Of>[] = [];
 
   /** Gives one that says the same without knowing of this one, if there is any. */
   add(event: Of): Of | undefined {
     const follows = event.follows ?? [];
     const named = follows.flatMap((id) => this.#known.get(id) ?? []);
-    const before = new Set(named.flatMap((one) => [one, ...one.before]));
+    const unknown = this.#unknownTo(named);
     // After something that is missing, nobody can say whether it knew of another
     const isWhole = named.length === follows.length && named.every((one) => one.isWhole);
-    const others = [...this.#known.values()].filter((one) => isWhole && one.isWhole && !before.has(one));
+    const others = unknown.filter((one) => isWhole && one.isWhole);
     const twins = new Set(others.filter((one) => isAlike(one.event, event)));
-    const own: Known<Of> = { event, now: event, isWhole, before, twins, next: [] };
+    const place = this.#all.length;
+    const own: Known<Of> = { event, now: event, isWhole, place, unknown: new Set(unknown), twins, next: [] };
     for (const one of twins) one.twins.add(own);
-    for (const one of named) one.next.push(own);
+    for (const one of named) {
+      one.next.push(own);
+      this.#ends.delete(one);
+    }
     this.#known.set(event.id, own);
-    this.#standing = [...this.#known.values()].filter(stands);
+    this.#all.push(own);
+    this.#ends.add(own);
+    this.#standing = [...this.#ends].filter(stands);
     return [...twins].at(-1)?.event;
+  }
+
+  /** Those that nobody knew of who only knew these, oldest first. */
+  #unknownTo(named: readonly Known<Of>[]): Known<Of>[] {
+    const [first, ...rest] = named.map((one) => new Set([...one.unknown, ...this.#all.slice(one.place + 1)]));
+    const missed = first ? [...first].filter((one) => rest.every((others) => others.has(one))) : this.#all;
+    return missed.filter((one) => !named.includes(one));
   }
 
   /** Changes what those that stand say. */
@@ -77,11 +95,6 @@ export class Last<Of extends Following> {
 
   get all(): readonly Of[] {
     return this.#standing.map(({ now }) => now);
-  }
-
-  /** Every one there ever was, oldest first. */
-  get ever(): readonly Of[] {
-    return Array.from(this.#known.values(), ({ event }) => event);
   }
 
   /** What two branches did, or nothing. Two that did exactly the same leave nothing to say. */

@@ -1,7 +1,7 @@
 /** Everything that happened to an asset. */
 import type { Item } from '#backend/cache/item.ts';
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
-import { Ever } from '#backend/files/ever.ts';
+import type { CurrentAsset } from '#backend/files/current.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { reviewedAs, saidOf, type WorkflowProgress } from '#backend/rules/steps.ts';
 import { filesThen } from './beside.ts';
@@ -11,11 +11,13 @@ import { type Moment, replay } from './replay.ts';
 import { stepNames } from './step-names.ts';
 
 type Event<What> = Extract<Moment['event'], { what: What }>;
+/** What it is now, with its files as they were handed in. */
+type Now = Pick<CurrentAsset, 'asset' | 'ever'>;
 type Common = Pick<Happening, 'id' | 'at' | 'order' | 'who'>;
 
 class Told {
   readonly #saved: SavedAsset;
-  readonly #ever: Ever;
+  readonly #ever: Now['ever'];
   readonly #nameOf: (step: string) => string;
   /** The ID that a status of assets has in the project. */
   readonly #statusId: (own: string) => string;
@@ -23,14 +25,14 @@ class Told {
   readonly #comments: ReadonlyMap<string, Commented>;
   readonly #names: ReadonlyMap<string, string>;
 
-  constructor(saved: SavedAsset, here: ExtensionHere, { collections }: Setup) {
+  constructor(saved: SavedAsset, { asset, ever }: Now, here: ExtensionHere, { collections }: Setup) {
     this.#saved = saved;
-    this.#ever = new Ever(saved);
+    this.#ever = ever;
     this.#nameOf = stepNames(here, saved);
     this.#statusId = (own) => collections.ids.choice(here.extension.id, 'status', own);
     this.#validations = new Map(here.extension.validations.map(({ id, name }) => [id, name]));
     this.#comments = new Map(saved.events.flatMap((one) => (one.what === 'commented' ? [[one.id, one]] : [])));
-    this.#names = fileNames(saved);
+    this.#names = fileNames(asset);
   }
 
   /** What an event says itself. None when it changed nothing worth telling. */
@@ -124,8 +126,8 @@ class Told {
   }
 }
 
-export function assetEvents(saved: SavedAsset, here: ExtensionHere, setup: Setup): Item[] {
-  const told = new Told(saved, here, setup);
+export function assetEvents(saved: SavedAsset, now: Now, here: ExtensionHere, setup: Setup): Item[] {
+  const told = new Told(saved, now, here, setup);
   const owner = { id: saved.id, area: here.extension.id, type: 'asset', assetType: saved.text.type };
   // What a fork has from its origin happened there, before there was a fork
   const begun = saved.events.find(({ what }) => what === 'created')?.at ?? 0;

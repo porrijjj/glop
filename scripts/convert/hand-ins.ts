@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type { AssetEvent } from '#backend/files/events.ts';
-import { withOrigins } from '#backend/files/renamed.ts';
+import { withOrigins } from '#backend/files/views.ts';
 import { contentOf } from '#backend/rules/revision.ts';
 import { eventId, type People } from './names.ts';
 import type { EarlierReview, Line, OldStep } from './old.ts';

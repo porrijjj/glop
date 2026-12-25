@@ -1,6 +1,7 @@
 /** What the activity of an asset says happened. */
 import { expect, test } from 'vitest';
 import { EXTENSION, SETUP } from '#backend/cache/sample-extension.ts';
+import { currentAsset } from '#backend/files/current.ts';
 import type { AssetEvent } from '#backend/files/events.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { assetEvents } from './asset.ts';
@@ -22,7 +23,7 @@ function saidAfter(...events: readonly AssetEvent[]) {
     events: events.map((event, n) => Object.assign({ id: String(n), at: new Date(n), order: new Date(n) }, event)),
   };
   const here = SETUP.withAssets.get(EXTENSION.id);
-  return here && assetEvents(saved, here, SETUP);
+  return here && assetEvents(saved, currentAsset(here.types.get('cake'), saved), here, SETUP);
 }
 const handIn = (step: string, letter: string, ...sources: readonly string[]): AssetEvent => ({
   what: 'handed in',

@@ -17,13 +17,21 @@ export interface CurrentAsset {
 }
 
 /** `history` is what happened to it up to the moment somebody asks about. Without its type nobody knows its plan. */
+export function assetAfter(
+  type: AssetType | undefined,
+  saved: SavedAsset,
+  history: History,
+): Pick<CurrentAsset, 'asset' | 'today'> {
+  const today = type && todayIn(type, assetNow(saved, history));
+  return { asset: assetNow(saved, history, today), today };
+}
+
 export function currentAsset(
   type: AssetType | undefined,
   saved: SavedAsset,
   history = new History(saved.events),
 ): CurrentAsset {
-  const today = type && todayIn(type, assetNow(saved, history));
-  return { asset: assetNow(saved, history, today), today, history, ever: new Ever(saved) };
+  return { ...assetAfter(type, saved, history), history, ever: new Ever(saved) };
 }
 
 /** Every review that isn't the one of its step, oldest first. */
