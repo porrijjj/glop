@@ -1,0 +1,37 @@
+/** What people and agents said about a record. Each reply is an event of its own. */
+import type { AssetEvent } from '#backend/files/events.ts';
+import type { Happened } from '#backend/files/read.ts';
+import type { Happening } from './event.ts';
+
+export type Commented = Happened<Extract<AssetEvent, { what: 'commented' }>>;
+
+function wordFor({ answers, resolved }: Commented): string {
+  if (answers === undefined) return 'Comment';
+  if (resolved === undefined) return 'Reply';
+  return resolved ? 'Resolved comment' : 'Reopened comment';
+}
+
+/** `then` is where the record stood, or the step with the file it is about. `step` is the name of that. */
+export function commentHappening(
+  event: Commented,
+  step: string | undefined,
+  then: Pick<Happening, 'status' | 'workflow'>,
+): Happening {
+  const { id, at, who, text, files, answers, resolved, file } = event;
+  return {
+    id,
+    at,
+    kind: 'comment',
+    says: step === undefined ? wordFor(event) : `${wordFor(event)} on ${step}`,
+    ...(who && { who }),
+    text,
+    files,
+    ...then,
+    comment: {
+      id,
+      ...(answers !== undefined && { answers }),
+      ...(resolved !== undefined && { resolved }),
+      ...(file && { file }),
+    },
+  };
+}

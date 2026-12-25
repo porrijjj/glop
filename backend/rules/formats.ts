@@ -889,6 +889,7 @@ export interface Formats {
       how: 'type' | 'parents' | 'status-category' | 'unresolved' | 'open' | 'done' | 'busy' | 'who' | 'info';
       for?: Readonly<Record<string, string>>;
       signs?: Readonly<Record<string, string>>;
+      note?: string;
       groups?: readonly Readonly<{ id: string; name: string; choices: readonly string[] }>[];
       choices?: readonly Readonly<{
         id: string;

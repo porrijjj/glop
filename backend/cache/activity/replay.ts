@@ -1,0 +1,59 @@
+/** Goes through everything that happened to an asset, and says after each event where its steps stood. */
+import type { AreaHere, Setup } from '#backend/cache/setup.ts';
+import { assetNow, History } from '#backend/files/history.ts';
+import type { SavedAsset } from '#backend/files/read.ts';
+import { assetStatus } from '#backend/rules/asset.ts';
+import { Invalid } from '#backend/rules/invalid.ts';
+import { workflowOf } from '#backend/rules/steps.ts';
+
+type Event = SavedAsset['events'][number];
+
+/** Where an asset stood. */
+interface Then {
+  /** Its status, unless somebody canceled it. */
+  readonly status: string | undefined;
+  readonly steps: ReadonlyMap<string, string>;
+  /** Those with files handed in. Only about them a new status is news. */
+  readonly handedIn: ReadonlySet<string>;
+}
+
+const NOTHING: Then = { status: undefined, steps: new Map(), handedIn: new Set() };
+
+/** What can change where a step stands. */
+const MOVES: ReadonlySet<Event['what']> = new Set(['created', 'live', 'handed in', 'validated', 'reviewed']);
+
+export interface Moment {
+  readonly event: Event;
+  readonly before: Then;
+  readonly after: Then;
+  /** Everything up to and with this event. Good only until the next one. */
+  readonly history: History;
+}
+
+export function* replay(saved: SavedAsset, { area }: AreaHere, { team }: Setup): Generator<Moment> {
+  const history = new History();
+  let before = NOTHING;
+  for (const event of saved.events) {
+    history.add(event);
+    const after = MOVES.has(event.what) ? standing() : before;
+    yield { event, before, after, history };
+    before = after;
+  }
+
+  /** With the files as they were handed in. As before while it broke a rule, since nobody knew it then. */
+  function standing(): Then {
+    try {
+      const asset = assetNow(saved, history);
+      const steps = workflowOf(area, asset, team);
+      const own = Array.from(steps);
+      return {
+        status: assetStatus(area, asset, steps).status,
+        steps: new Map(own.map(([key, { workflow }]) => [key, workflow])),
+        handedIn: new Set(own.filter(([, { step }]) => step.files).map(([key]) => key)),
+      };
+    } catch (error) {
+      if (error instanceof Invalid) return before;
+      throw error;
+    }
+  }
+}

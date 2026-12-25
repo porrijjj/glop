@@ -1,0 +1,63 @@
+/** One thing that happened, as an item of its own. */
+import { filled, type Item } from '#backend/cache/item.ts';
+import type { AssetEvent } from '#backend/files/events.ts';
+import { calledOf } from '#backend/files/history.ts';
+import type { ListedFile, Result } from '#backend/rules/shapes.ts';
+
+type Commented = Extract<AssetEvent, { what: 'commented' }>;
+
+/** What there is to know about a comment besides its words and files. */
+interface Said extends Pick<Commented, 'answers' | 'resolved' | 'file'> {
+  readonly id: string;
+}
+
+export interface Happening {
+  readonly id: string;
+  readonly at: Date;
+  readonly kind: 'moved' | 'assigned' | 'updated' | 'plan' | 'review' | 'comment';
+  readonly says: string;
+  /** Left out when nobody knows. */
+  readonly who?: AssetEvent['who'];
+  /** Whoever it was given to, whose name ends what it says. */
+  readonly whom?: string;
+  /** Where the record stood then, by the ID its status has in the project. */
+  readonly status?: string;
+  /** Where the step it is about stood then. */
+  readonly workflow?: string;
+  readonly text?: string | undefined;
+  readonly files?: readonly ListedFile[] | undefined;
+  /** What a reviewer saw. */
+  readonly results?: readonly Result[];
+  /** The files those are about, with what is recorded about them. */
+  readonly beside?: readonly ListedFile[];
+  readonly comment?: Said;
+}
+
+export interface Owner {
+  readonly id: string;
+  /** Empty for what belongs to none. */
+  readonly area: string;
+  readonly type: string;
+}
+
+export function eventItem(owner: Owner, happening: Happening): Item {
+  const { id, at, kind, says, who, text, ...more } = happening;
+  return {
+    id: `${owner.id}/${id}`,
+    kind: 'activity',
+    area: owner.area,
+    type: 'event',
+    record: owner.id,
+    name: says,
+    order: at.toISOString(),
+    words: [says, text ?? ''],
+    facts: {
+      kind,
+      type: owner.type, // an event goes by what it is about
+      ...(owner.area !== '' && { area: owner.area }),
+      ...who?.info,
+      ...(who && { by: calledOf(who) }),
+    },
+    row: filled<unknown>({ who, text, ...more }),
+  };
+}

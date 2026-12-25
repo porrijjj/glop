@@ -1,0 +1,101 @@
+/** Makes the items of every record whose files changed, and takes out those of records that are gone. */
+import { type Found, outline } from '#backend/files/look.ts';
+import { assetItems } from './assets.ts';
+import { hashOf } from './content.ts';
+import type { Database } from './database.ts';
+import type { From } from './from.ts';
+import type { Item } from './item.ts';
+import { Keep } from './keep.ts';
+import { sharedItems } from './made/others.ts';
+import { told } from './made/unreadable.ts';
+import { taskItems } from './tasks.ts';
+
+export interface Source {
+  readonly mark: string;
+  /** The files it lists. */
+  readonly listed: readonly string[];
+  /** The same as long as its items are. */
+  readonly made: string;
+}
+
+/** What each record was made from the last time. */
+export function sourcesIn(db: Database): Map<string, Source> {
+  const listed = Map.groupBy(db.all<[string, string]>('select record, place from listed'), ([record]) => record);
+  const rows = db.all<[string, string, string]>('select record, mark, made from sources');
+  return new Map(
+    rows.map(([record, mark, made]) => [
+      record,
+      { mark, made, listed: (listed.get(record) ?? []).map(([, place]) => place) },
+    ]),
+  );
+}
+
+export class Records {
+  readonly #db: Database;
+  readonly #from: From;
+  readonly #keep: Keep;
+  readonly #before: ReadonlyMap<string, Source>;
+
+  constructor(db: Database, from: From, before: ReadonlyMap<string, Source>) {
+    this.#db = db;
+    this.#from = from;
+    this.#keep = new Keep(db);
+    this.#before = before;
+  }
+
+  /** Makes a record again if a file of it is another one, or anything all records share. */
+  #record<Of extends Found>(found: Of, shared: string, itemsOf: (found: Of, from: From) => Item[]): void {
+    const { texts, media } = this.#from;
+    const { id, files } = found;
+    const from = 'folder' in found ? [...files, String(found.folder)] : files;
+    const before = this.#before.get(id);
+    const mark = hashOf(`${shared}\n${texts.markOf(from)}`);
+    if (before?.mark === mark && !before.listed.some(media.isChanged)) return;
+    const items = itemsOf(found, this.#from);
+    const made = hashOf(JSON.stringify(items));
+    if (made !== before?.made) {
+      for (const item of items) this.#keep.put(item);
+      this.#keep.only(id, new Set(items.map((item) => item.id)));
+    }
+    const now = texts.markOf(files) === '' ? '' : mark; // read again the next time
+    this.#db.run('insert or replace into sources values (?, ?, ?)', id, now, made);
+    this.#list(id, before?.listed ?? [], media.asked());
+  }
+
+  /** Remembers which files a record lists now. */
+  #list(id: string, before: readonly string[], now: readonly string[]): void {
+    const [old, own] = [new Set(before), new Set(now)];
+    for (const place of old.difference(own))
+      this.#db.run('delete from listed where record = ? and place = ?', id, place);
+    for (const place of own.difference(old)) this.#db.run('insert into listed values (?, ?)', id, place);
+  }
+
+  /** What only the shared files say, when they changed. */
+  shared(): void {
+    const items = sharedItems(this.#from.setup);
+    for (const item of items) this.#keep.put(item);
+    const ids = new Set(items.map(({ id }) => id));
+    const before = this.#db.all<[string]>("select id from items where kind in ('team', 'validations', 'tools')");
+    for (const [id] of before) if (!ids.has(id)) this.#keep.only(id, new Set());
+  }
+
+  /** Every record there is now. Gives what is wrong between them. */
+  take(shared: string): string[] {
+    const { tasks, assets, problems } = outline(this.#from.texts);
+    for (const found of tasks.values()) this.#record(found, shared, taskItems);
+    for (const found of assets.values()) this.#record(found, shared, assetItems);
+    for (const id of this.#before.keys())
+      if (!tasks.has(id) && !assets.has(id)) {
+        this.#keep.only(id, new Set());
+        this.#db.run('delete from sources where record = ?', id);
+        this.#db.run('delete from listed where record = ?', id);
+      }
+    return told(problems);
+  }
+
+  /** What follows for other records. Gives every item that is another one now. */
+  finish(): ReadonlySet<number> {
+    if (this.#keep.changed.size > 0) this.#keep.workOut();
+    return this.#keep.changed;
+  }
+}

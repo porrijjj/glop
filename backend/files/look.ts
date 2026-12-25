@@ -82,12 +82,17 @@ export function look(root: string): ReadonlyMap<string, Mark> {
   );
 }
 
-const isProject = (folder: string) => statSync(join(folder, places.PROJECT), { throwIfNoEntry: false }) !== undefined;
+export const isProject = (folder: string) =>
+  statSync(join(folder, places.PROJECT), { throwIfNoEntry: false }) !== undefined;
+
+export const textsIn = (root: string): Pick<Files, 'text'> => ({
+  text: (place) => readFileSync(join(root, place), 'utf8'),
+});
 
 /** The files as they are now. */
 export const onDisk = (root: string): Files => ({
   places: look(root),
-  text: (place) => readFileSync(join(root, place), 'utf8'),
+  ...textsIn(root),
 });
 
 function recordsOf(kind: places.Kind, files: Files, problems: Problems): Map<string, Found> {

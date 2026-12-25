@@ -17,8 +17,21 @@ export const call = <const K extends Kind, Takes extends z.ZodObject, Gives exte
   definition: Call<K, Takes, Gives>,
 ): Call<K, Takes, Gives> => definition;
 
+export type AnyTakes = z.ZodObject;
+export type AnyGives = z.ZodType;
+export type AnyCall = Call<Kind, AnyTakes, AnyGives>;
+/** One about a project. */
+export type InProject = Call<Kind, z.ZodObject<typeof inProject>, z.ZodType>;
+/** What something in an answer is before it is checked, so IDs are still plain texts. */
+export type Given<Of extends z.ZodType> = z.input<Of>;
+/** What a call was given, checked. */
+export type Taken<Of extends AnyCall> = z.output<Of['takes']>;
+
 /** Another text after each change that glop has taken in. It is only ever compared for being the same. */
 export const version = z.string();
+
+/** What somebody reads who follows the definition. */
+export type Read<Of extends AnyCall> = z.output<Of['gives']>;
 
 /** Nearly every call is about one project. */
 export const inProject = { project: projectId.describe('The project') };

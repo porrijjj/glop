@@ -7,13 +7,19 @@ import { defineConfig, type OxlintOverride } from 'oxlint';
  */
 const mayImport = {
   calls: ['zod'],
-  'backend/rules': ['#types.json', '#schema/*', 'node:crypto', 'node:zlib'], // both only count, and open nothing
-  'backend/answers': ['#backend/rules/*', 'node:*'],
-  'backend/files': ['#backend/rules/*', 'node:*', 'zod'],
-  'backend/cache': ['#backend/files/*', '#backend/rules/*', 'node:*'],
-  'backend/extensions': ['#backend/files/*', '#backend/rules/*', 'node:*'],
-  'backend/calls': ['#backend/cache/*', '#backend/extensions/*', '#backend/files/*', '#backend/rules/*', '#calls/*'],
-  ways: ['#backend/calls/*', '#calls/*', 'node:*'],
+  'backend/rules': ['#types.json', '#schema/**', 'node:crypto', 'node:zlib'], // both only count, and open nothing
+  'backend/answers': ['#backend/rules/**', 'node:*'],
+  'backend/files': ['#backend/rules/**', 'node:*', 'zod'],
+  'backend/cache': ['#backend/files/**', '#backend/rules/**', 'node:*'],
+  'backend/extensions': ['#backend/files/**', '#backend/rules/**', 'node:*'],
+  'backend/calls': [
+    '#backend/cache/**',
+    '#backend/extensions/**',
+    '#backend/files/**',
+    '#backend/rules/**',
+    '#calls/**',
+  ],
+  ways: ['#backend/calls/**', '#calls/**', 'node:*'],
   page: [
     '#page/*',
     '@tailwindcss/vite',
@@ -114,6 +120,7 @@ export default defineConfig({
     // These only have an opinion about how it looks, and following them makes it longer
     'no-inline-comments': 'off',
     'typescript/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
+    'no-await-in-loop': 'off', // whoever writes one means one after another
     'typescript/prefer-readonly-parameter-types': 'off',
     // `String` makes text of a closed ID
     'typescript/no-base-to-string': ['error', { ignoredTypeNames: ['Closed', 'URLSearchParams'] }],

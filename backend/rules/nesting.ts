@@ -21,10 +21,18 @@ const typeOf = (id: string) => {
 };
 
 /** Every field that names another record, with the ways and children it is about. */
-const FIELDS = Map.groupBy(
-  definitions.parents.flatMap((way) => way.children.map((child) => ({ way, child }))),
-  ({ child }) => child.as,
-);
+const fieldsOf = (ways: readonly Way[]) =>
+  Map.groupBy(
+    ways.flatMap((way) => way.children.map((child) => ({ way, child }))),
+    ({ child }) => child.as,
+  );
+
+/** How files name each other. */
+export interface Naming {
+  readonly ways: readonly Way[];
+  /** The link of a record of some type that a file names. */
+  readonly linkTo: (type: string, named: string) => string;
+}
 
 /** Where the record is that a file names, such as AREA.assets/ID for AREA.ID. */
 function linkTo(type: string, named: string): string {
@@ -32,6 +40,8 @@ function linkTo(type: string, named: string): string {
   const link = typeOf(type).link ?? '';
   return link.replace('AREA', () => named.slice(0, Math.max(dot, 0))).replace('ID', () => named.slice(dot + 1));
 }
+
+const TODAY: Naming = { ways: definitions.parents, linkTo };
 
 const nameOf = (type: string) => typeOf(type).name.toLowerCase();
 const aRecord = (type: string) => `${typeOf(type).article} ${nameOf(type)}`;
@@ -51,12 +61,13 @@ function read(
   named: string,
   ways: { way: Way; child: Child }[],
   known: ReadonlyMap<string, Known>,
+  naming: Naming,
 ) {
   const [first] = ways;
   if (!first || own.type === undefined) return []; // nobody knows what it could sit under
   const isChild = first.child.saved === 'child';
   const wanted = isChild ? first.way.parent : first.child.type;
-  const other = linkTo(wanted, named);
+  const other = naming.linkTo(wanted, named);
   const found = known.get(other);
   if (!found)
     return `${own.name} names ${nameOf(wanted)} ${named}, which does not exist, so fix the name or remove it.`;
@@ -76,15 +87,17 @@ function read(
 export function nest(
   known: ReadonlyMap<string, Known>,
   files: ReadonlyMap<string, Readonly<Record<string, string | readonly string[]>>>,
+  naming: Naming = TODAY,
 ): { under: Map<string, Parents>; refused: Map<string, string[]> } {
   const refused = new Map<string, string[]>();
   const refuse = (at: string, problem: string) => refused.set(at, [...(refused.get(at) ?? []), problem]);
   const links: Link[] = [];
+  const fields = fieldsOf(naming.ways);
   for (const [at, file] of files) {
     const own = known.get(at);
-    for (const [field, ways] of FIELDS)
+    for (const [field, ways] of fields)
       for (const named of [file[field] ?? []].flat()) {
-        const found = own ? read(at, own, named, ways, known) : [];
+        const found = own ? read(at, own, named, ways, known, naming) : [];
         if (typeof found === 'string') refuse(at, found);
         else links.push(...[found].flat());
       }

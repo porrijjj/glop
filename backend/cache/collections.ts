@@ -1,0 +1,170 @@
+/** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
+import type { Area } from '#backend/rules/shapes.ts';
+import { besideArea } from '#backend/rules/tags.ts';
+import {
+  AT,
+  DATES,
+  type Declared,
+  NAME,
+  OF_ASSETS,
+  ofActivity,
+  ofTags,
+  ofTasks,
+  ofTeam,
+  stageOf,
+  statusOf,
+  typeOf,
+  YES_OR_NO,
+} from './declared.ts';
+import type { Kind } from './item.ts';
+import { Ids, type Property, together, withCalculated } from './properties.ts';
+
+export interface Collection {
+  readonly name: string;
+  readonly kinds: readonly Kind[];
+  /** The types its records can have. */
+  readonly types: readonly string[];
+  /** Only what is of this area. An empty one is for what belongs to none. */
+  readonly area?: string;
+  readonly properties: readonly Property[];
+  /** What its items are in order of by themselves: their names, or when they happened. */
+  readonly order: Property;
+  /** Those a card and a table show, in order. */
+  readonly shows: readonly string[];
+  /** What a table calls the description, when it is a column of its own. */
+  readonly column?: string;
+}
+
+const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id);
+
+/** Gives properties the IDs they have in the project. */
+type Naming = (all: readonly Property[]) => Property[];
+
+const activityOf = (named: Naming, name: string): Collection => ({
+  name,
+  kinds: ['activity'],
+  types: ['event'],
+  properties: named(withCalculated(ofActivity, ['event'])),
+  order: AT,
+  shows: [],
+});
+
+function assetsOf(area: Area, declared: Declared, named: Naming): Collection {
+  const { own } = besideArea(area, declared);
+  const tags = ofTags([...(area.tag_groups ?? []), ...own.tag_groups], [...area.tags, ...own.tags]);
+  const [status, type, stage] = named([statusOf(OF_ASSETS), typeOf(area), stageOf(area)]);
+  if (!status || !type || !stage) throw new Error('an area always has these');
+  return {
+    name: `${area.id}.assets`,
+    kinds: ['assets'],
+    types: ['asset'],
+    area: area.id,
+    properties: withCalculated([status, type, ...named(tags), stage, ...DATES], ['asset']),
+    order: NAME,
+    shows: [status.id, stage.id, 'progress', 'comments', 'at'],
+  };
+}
+
+/** What an area has to work with. */
+function helpOf(area: Area, named: Naming): Collection[] {
+  const [type, stage, ...tags] = named([typeOf(area), stageOf(area), ...ofTags(area.tag_groups ?? [], area.tags)]);
+  if (!type || !stage) throw new Error('an area always has these');
+  const yesOrNo = named(YES_OR_NO);
+  const own = [type, ...tags, stage];
+  const shows = idsOf([type, stage, ...tags]);
+  const both = { area: area.id, order: NAME };
+  return [
+    {
+      ...both,
+      name: `${area.id}.validations`,
+      kinds: ['validations'],
+      types: ['validation'],
+      properties: withCalculated([...own, ...yesOrNo], []),
+      shows: [...idsOf(yesOrNo), ...shows],
+      column: 'Proves',
+    },
+    {
+      ...both,
+      name: `${area.id}.tools`,
+      kinds: ['tools'],
+      types: ['tool'],
+      properties: withCalculated(own, []),
+      shows,
+      column: 'Use',
+    },
+  ];
+}
+
+function tasksOf(declared: Declared, named: Naming): Collection {
+  const onCards = declared.properties.filter(({ kind }) => ['date', 'choice', 'share'].includes(kind));
+  return {
+    name: 'tasks',
+    kinds: ['tasks'],
+    types: ['epic', 'task'],
+    properties: named(withCalculated(ofTasks(declared), ['epic', 'task'])),
+    order: NAME,
+    shows: ['status', 'assignee', ...idsOf(onCards), 'progress', 'open-work', 'comments', 'at'],
+  };
+}
+
+const teamOf = (named: Naming): Collection => ({
+  name: 'team',
+  kinds: ['team'],
+  types: ['user'],
+  properties: named(withCalculated(ofTeam, ['user'])),
+  order: NAME,
+  shows: ['status', 'user-type', 'manager', 'open-work'],
+});
+
+/** Every collection of a project, by its name. */
+export interface Collections {
+  readonly all: ReadonlyMap<string, Collection>;
+  readonly ids: Ids;
+  /** Every property there is, once. */
+  readonly properties: readonly Property[];
+}
+
+export function collectionsOf(declared: Declared): Collections {
+  const ids = new Ids();
+  const naming =
+    (owner: string): Naming =>
+    (all) =>
+      all.map((property) => ids.in(owner, property));
+  const own = naming('');
+  const area: Property = {
+    id: 'area',
+    name: 'Area',
+    kind: 'choice',
+    names: true,
+    choices: declared.areas.map(({ id, name }) => ({ id, name })),
+  };
+  // What the project calls its own comes first, so its IDs stay as they are
+  const tasks = tasksOf(declared, own);
+  const team = teamOf(own);
+  const assets = declared.areas.map((one) => assetsOf(one, declared, naming(one.id)));
+  const help = declared.areas.flatMap((one) => helpOf(one, naming(one.id)));
+  const activity = activityOf(own, 'activity');
+  const work: Collection = {
+    name: 'work',
+    kinds: ['assets', 'tasks'],
+    types: ['epic', 'task', 'asset'],
+    properties: together([[area], ...assets.map((one) => one.properties), tasks.properties]),
+    order: NAME,
+    shows: [...new Set([...assets, tasks].flatMap((one) => one.shows))],
+  };
+  const all = [
+    tasks,
+    team,
+    ...assets,
+    ...help,
+    work,
+    { ...activity, properties: together([[area], activity.properties]) },
+    { ...activity, name: 'tasks.activity', area: '' },
+    ...declared.areas.map(({ id }) => ({ ...activity, name: `${id}.activity`, area: id })),
+  ];
+  return {
+    all: new Map(all.map((one) => [one.name, one])),
+    ids,
+    properties: together([[area], ...all.map((one) => one.properties)]),
+  };
+}

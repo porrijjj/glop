@@ -17,7 +17,7 @@ export class Problems {
   }
 
   /** What a file says, or nothing when nobody can use it before it is corrected. */
-  read<Of>(format: z.ZodType<Of>, files: Files, place: string): Of | undefined {
+  read<Of>(format: z.ZodType<Of>, files: Pick<Files, 'text'>, place: string): Of | undefined {
     try {
       return read(format, files.text(place), (why) => {
         this.add(place, why);

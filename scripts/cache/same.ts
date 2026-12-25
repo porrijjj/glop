@@ -1,0 +1,170 @@
+/** Takes in the made-up projects of the answer sheet and asks the cache what the old version answered about every record. */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Database } from '#backend/cache/database.ts';
+import { takeIn } from '#backend/cache/take-in.ts';
+import { assetId, taskId, userId } from '#scripts/convert/names.ts';
+import { areasOf } from '#scripts/convert/sample.ts';
+import { open } from './open.ts';
+
+type Value = string | number | { readonly name: string };
+interface Stage {
+  readonly status?: string;
+  readonly planned: number;
+  readonly finished: number;
+}
+interface Answer {
+  readonly record: string;
+  readonly type?: string;
+  readonly name: string;
+  readonly at?: string;
+  readonly status: string | null;
+  readonly properties: Readonly<Record<string, Value | readonly Value[]>>;
+  readonly problems?: readonly string[];
+  readonly stages?: Readonly<Record<string, Stage>>;
+  readonly steps?: Readonly<Record<string, { readonly files: object }>>;
+  readonly activity?: readonly OldEvent[];
+}
+interface OldEvent {
+  readonly at: string;
+  readonly kind: string;
+  readonly name: string;
+  readonly about?: string;
+  readonly by?: string;
+}
+
+const SHEET = join(import.meta.dirname, '../../backend/answers/sheet/records');
+const COUNTS = new Set(['comments', 'open-work']);
+
+/** What a record is called now. */
+function idNow(link: string): string {
+  const [list = '', id = ''] = link.split('/');
+  if (list === 'tasks') return taskId(id);
+  if (list === 'team') return userId(id);
+  return list.endsWith('.assets') ? assetId(`${list.slice(0, -'.assets'.length)}.${id}`) : link;
+}
+
+/** Comments have other IDs now. */
+const withoutIds = (problems: readonly string[]) => problems.map((one) => one.replaceAll(/omment \w+/gu, 'omment'));
+
+const line = (id: string, { status, planned, finished }: Stage) => `${id}: ${status ?? '-'} ${finished}/${planned}`;
+
+function answersOf(name: string): Answer[] {
+  const lines = readFileSync(join(SHEET, `${name}.jsonl`), 'utf8')
+    .trim()
+    .split('\n');
+  return lines.map((one) => JSON.parse(one) as Answer).filter((one) => 'record' in one);
+}
+
+/** What the old version answered, in the words of today. */
+function before(answers: readonly Answer[]) {
+  const team = new Set(answers.filter(({ type }) => type === 'user').map(({ record }) => record.slice('team/'.length)));
+  const user = (id: Value) => (typeof id === 'string' && team.has(id) ? userId(id) : id);
+  const now: Readonly<Record<string, (value: Value) => Value>> = {
+    epic: (id) => (typeof id === 'string' ? taskId(id) : id),
+    assignee: user,
+    manager: user,
+    'requested-by': user,
+    'pull-request': (link) => (typeof link === 'object' ? link.name : link),
+  };
+  return Object.fromEntries(
+    answers.map(({ record, type, status, properties, problems = [], stages = {}, ...one }) => {
+      const facts = Object.entries({ ...properties, ...(status !== null && { status }) }).flatMap(([id, value]) => {
+        const values = [value].flat<(Value | readonly Value[])[]>().map((own) => now[id]?.(own) ?? own);
+        const isNothing = values.length === 0 || (COUNTS.has(id) && values[0] === 0);
+        return isNothing ? [] : [[id === 'stages' ? 'stage' : id, values] as const];
+      });
+      return [
+        idNow(record),
+        {
+          facts: Object.fromEntries(facts),
+          problems: withoutIds(problems),
+          stages: Object.entries(stages).map(([id, stage]) => line(id, stage)),
+          // One nobody can read had no name of its own
+          ...(type !== undefined && { type, name: one.name }),
+          // Without files, an asset had the date of its text, which is no longer kept in one file
+          ...(Object.values(one.steps ?? {}).some(({ files }) => Object.keys(files).length > 0) &&
+            one.at !== undefined && { at: Date.parse(one.at) }),
+        },
+      ];
+    }),
+  );
+}
+
+/** Two areas can call different things the same, and then the project has the name of the area in front. */
+const own = (id: string) => id.replace(/^(?:cakes|pies|bakes)\./u, '');
+
+interface Row {
+  readonly problems?: readonly string[];
+  readonly stages?: readonly (Stage & { readonly id: string; readonly workflow?: string })[];
+}
+
+/** What only the cache needs to know. */
+const MORE = new Set(['area', 'at', 'created', 'mentions', 'origin', 'works']);
+
+/** What the cache says. */
+function after(db: Database) {
+  const items = db.all<[number, string, string | null, string, string, string]>(
+    'select n, id, type, name, row, worked from items',
+  );
+  return Object.fromEntries(
+    items.map(([item, id, type, name, text, worked]) => {
+      const facts: Record<string, (string | number)[]> = {};
+      for (const [property, value] of db.all<[string, string | number]>(
+        'select property, value from facts where n = ? order by place',
+        item,
+      ))
+        (facts[own(property)] ??= []).push(typeof value === 'string' ? own(value) : value);
+      const { problems = [], stages = [] } = JSON.parse(text) as Row;
+      const { refused } = JSON.parse(worked) as { readonly refused: readonly string[] };
+      const [at] = facts['at'] ?? [];
+      return [
+        id,
+        {
+          facts: Object.fromEntries(Object.entries(facts).filter(([property]) => !MORE.has(property))),
+          problems: withoutIds([...refused, ...problems]),
+          stages: stages.map(({ workflow, ...stage }) =>
+            line(own(stage.id), { ...stage, ...(workflow !== undefined && { status: workflow }) }),
+          ),
+          ...(type !== null && { type, name }),
+          ...(at !== undefined && { at: Math.floor(Number(at) / 1000) * 1000 }), // those of old were whole seconds
+        },
+      ];
+    }),
+  );
+}
+
+/** Those that somebody did. The old version also told what it only noticed, which is worked out now. */
+const DONE = new Set(['comment', 'review']);
+
+/** One line for each event that the old version knew, with the same one in the cache. */
+function* eventsOf(answers: readonly Answer[], db: Database): Generator<{ was: string; now: string }> {
+  for (const { record, activity = [] } of answers) {
+    const mine = db
+      .all<[string, string, string | null]>(
+        "select name, sort, row->>'$.text' from items where kind = 'activity' and record = ?",
+        idNow(record),
+      )
+      .map(([says, at, text]) => [Math.floor(Date.parse(at) / 1000), says, text ?? ''].join(' '));
+    for (const { at, kind, name, about = '' } of activity) {
+      const was = [Date.parse(at) / 1000, name, about].join(' ');
+      if (DONE.has(kind) || name === 'Canceled' || name.endsWith(': file updated'))
+        yield { was, now: mine.find((one) => one === was) ?? `none of ${mine.join(', ')}` };
+    }
+  }
+}
+
+/** What both versions say of a project. Each project has a test file of its own, so both run at the same time. */
+export function bothOf(name: string) {
+  const root = open(name);
+  const areas = areasOf(name);
+  const db = new Database();
+  const version = takeIn(db, root, areas);
+  const answers = answersOf(name);
+  const events = [...eventsOf(answers, db)];
+  const old = { records: before(answers), events: events.map(({ was }) => was), version };
+  const again = takeIn(db, root, areas); // nothing changed
+  const now = { records: after(db), events: events.map((event) => event.now), version: again };
+  db.close();
+  return { old, now };
+}

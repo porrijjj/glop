@@ -1,0 +1,163 @@
+/**
+ * What lists filter, group and sort by, kept in memory as one column for each property. SQLite has it from one start to the
+ * next, but asking it for every list would take a hundred times as long.
+ */
+import { byCharacter } from '#backend/rules/lists.ts';
+import { Column } from './column.ts';
+import type { Database, Fact, Value } from './database.ts';
+import type { Kind } from './item.ts';
+import { changedSince, versionOf } from './notes.ts';
+
+/** With more changes than this, loading everything again takes no longer. */
+const MANY = 5000;
+
+interface Known {
+  readonly id: string;
+  readonly kind: Kind;
+  readonly area: string;
+  /** The text that puts it in order. */
+  readonly order: string;
+}
+
+type Row = [item: number, id: string, kind: Kind, area: string, order: string];
+
+const marks = (values: readonly unknown[]) => values.map(() => '?').join(', ');
+
+export class Columns {
+  readonly db: Database;
+  #version: string;
+  #known: (Known | undefined)[] = [];
+  #items = new Map<string, number>();
+  /** By the kinds in them, with a space between. */
+  #columns = new Map<string, Map<string, Column>>();
+  #inOrder = new Map<string, readonly number[]>();
+
+  constructor(db: Database) {
+    this.db = db;
+    this.#version = versionOf(db);
+  }
+
+  /** Also of one that no list asked for, such as a user whose name is a heading. */
+  id = (item: number): string =>
+    this.#known[item]?.id ?? this.db.all<[string]>('select id from items where n = ?', item)[0]?.[0] ?? '';
+  area = (item: number): string => this.#known[item]?.area ?? '';
+  order = (item: number): string => this.#known[item]?.order ?? '';
+  /** The item with an ID, if it is of a kind that a list asked for. */
+  item = (id: string): number | undefined => this.#items.get(id);
+
+  #know([item, id, kind, area, order]: Row): void {
+    this.#known[item] = { id, kind, area, order };
+    this.#items.set(id, item);
+  }
+
+  /** All items of some kinds, in order of their names, or of when they happened. */
+  inOrder(kinds: readonly Kind[]): readonly number[] {
+    const key = kinds.join(' ');
+    const known = this.#inOrder.get(key);
+    if (known) return known;
+    const rows = this.db.all<Row>(
+      `select n, id, kind, area, sort from items where kind in (${marks(kinds)}) order by sort, id`,
+      ...kinds,
+    );
+    for (const row of rows) this.#know(row);
+    const items = rows.map(([item]) => item);
+    this.#inOrder.set(key, items);
+    return items;
+  }
+
+  /** What the items of some kinds say for a property. */
+  column(property: string, kinds: readonly Kind[]): Column {
+    const key = kinds.join(' ');
+    const own = this.#columns.get(key) ?? new Map<string, Column>();
+    this.#columns.set(key, own);
+    const known = own.get(property);
+    if (known) return known;
+    const column = new Column();
+    for (const kind of kinds)
+      for (const [item, value] of this.db.all<[number, Fact]>(
+        'select n, value from facts where kind = ? and property = ? order by n, place',
+        kind,
+        property,
+      ))
+        column.add(item, value);
+    own.set(property, column);
+    return column;
+  }
+
+  /** The items that a condition in SQL is true for. */
+  found(condition: string, ...values: readonly Value[]): ReadonlySet<number> {
+    return new Set(this.db.all<[number]>(`select n from items where ${condition}`, ...values).map(([item]) => item));
+  }
+
+  /** Brings in what changed since the last time, whoever took it in. Every list made before is old then. */
+  refresh(): string {
+    const now = versionOf(this.db);
+    if (now === this.#version) return now;
+    const changed = changedSince(this.db, this.#version);
+    if (!changed || changed.length > MANY) this.#forget();
+    else for (const item of changed) this.#again(item);
+    if (changed && changed.length <= MANY) this.#putInOrder(new Set(changed));
+    this.#version = now;
+    return now;
+  }
+
+  #forget(): void {
+    this.#known = [];
+    this.#items = new Map();
+    this.#columns = new Map();
+    this.#inOrder = new Map();
+  }
+
+  /** Reads one item again, or forgets one that is gone. */
+  #again(item: number): void {
+    const before = this.#known[item];
+    if (before && this.item(before.id) === item) this.#items.delete(before.id);
+    this.#known[item] = undefined;
+    const [row] = this.db.all<Row>('select n, id, kind, area, sort from items where n = ?', item);
+    if (row) this.#know(row);
+    const facts = this.db.all<[string, Fact]>('select property, value from facts where n = ? order by place', item);
+    for (const [kinds, columns] of this.#columns) {
+      for (const column of columns.values()) column.forget(item);
+      if (row && kinds.split(' ').includes(row[2]))
+        for (const [property, value] of facts) columns.get(property)?.add(item, value);
+    }
+  }
+
+  #putInOrder(changed: ReadonlySet<number>): void {
+    const byOrder = (a: number, b: number) =>
+      byCharacter(this.order(a), this.order(b)) || byCharacter(this.id(a), this.id(b));
+    for (const [key, items] of this.#inOrder) {
+      const kinds = key.split(' ');
+      const own = [...changed].filter((item) => kinds.includes(this.#known[item]?.kind ?? '')).toSorted(byOrder);
+      this.#inOrder.set(
+        key,
+        merged(
+          items.filter((item) => !changed.has(item)),
+          own,
+          byOrder,
+        ),
+      );
+    }
+  }
+}
+
+/** Two lists in order as one, where the second is short. */
+function merged(
+  first: readonly number[],
+  second: readonly number[],
+  compare: (a: number, b: number) => number,
+): readonly number[] {
+  let from = 0;
+  const pieces = second.map((item) => {
+    let [low, high] = [from, first.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (compare(first[middle] ?? 0, item) < 0) low = middle + 1;
+      else high = middle;
+    }
+    const before = first.slice(from, low);
+    from = low;
+    return [...before, item];
+  });
+  return [...pieces, first.slice(from)].flat();
+}

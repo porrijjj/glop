@@ -3,14 +3,20 @@ import { addressOf } from '#backend/rules/files.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { Last } from './branches.ts';
 import type { AssetEvent } from './events.ts';
+import { ID } from './ids.ts';
 import { Judgement, type Verdict } from './judgement.ts';
 import { isSameWork, Names } from './renamed.ts';
 import type { Asset, Report, Result, Step } from '#backend/rules/shapes.ts';
 import type { Happened, SavedAsset, SavedTask } from './read.ts';
 
 /** The rules have one text for a user's ID and for the name of anyone else. */
-const calledOf = (one: SavedTask['text']['requested_by']) => ('user' in one ? one.user : one.name);
+export const calledOf = (one: SavedTask['text']['requested_by']) => ('user' in one ? one.user : one.name);
 const whoOf = (who: HandIn['who']) => ({ by: calledOf(who), ...(who.info && { info: who.info }) });
+/** The other way round. A saved name is never written like an ID. */
+export const whoFrom = ({ by, info }: ReturnType<typeof whoOf>): HandIn['who'] => ({
+  ...(ID.test(by) ? { user: by } : { name: by }),
+  ...(info && { info }),
+});
 
 type Event<What extends AssetEvent['what']> = Happened<Extract<AssetEvent, { what: What }>>;
 type HandIn = Event<'handed in'>;
@@ -154,6 +160,11 @@ export class History {
     change(judgement, work === this.#steps.get(step)?.work);
     judgements.delete(revision); // so that it becomes the last one
     judgements.set(revision, judgement);
+  }
+
+  /** The results that a reviewer saw, with the names their files have now. */
+  seenBy({ hand_in: id, revision, results }: Event<'reviewed'>): Result[] {
+    return this.#works.get(id)?.judgements.get(revision)?.seen(new Set(results)) ?? [];
   }
 
   /**

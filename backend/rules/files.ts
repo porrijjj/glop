@@ -3,6 +3,9 @@ import type { ListedFile, Step } from './shapes.ts';
 /** A file as an object, also where a list has only its path. */
 export const asFile = (file: string | ListedFile): ListedFile => (typeof file === 'string' ? { path: file } : file);
 
+/** Whether what something is called is the address of a link. No path has a colon. */
+export const isAddress = (called: string): boolean => called.includes('://');
+
 /** What everything else calls it: its path, or the address of a link. */
 export const addressOf = (file: ListedFile): string => ('link' in file ? file.link : file.path);
 

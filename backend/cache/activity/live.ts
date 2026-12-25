@@ -1,0 +1,32 @@
+/** When somebody last changed the files they are still working on. Only the newest, so a busy maker doesn't fill the activity. */
+import type { Item } from '#backend/cache/item.ts';
+import { placesOf } from '#backend/cache/made/shown.ts';
+import type { Media } from '#backend/cache/media.ts';
+import type { AreaHere } from '#backend/cache/setup.ts';
+import { whoFrom } from '#backend/files/history.ts';
+import type { SavedAsset } from '#backend/files/read.ts';
+import { keyOf } from '#backend/rules/plan.ts';
+import type { Asset } from '#backend/rules/shapes.ts';
+import { eventItem } from './event.ts';
+import { stepNames } from './step-names.ts';
+
+export function liveEvents(saved: SavedAsset, { steps }: Asset, here: AreaHere, media: Media): Item[] {
+  const { id, folder } = saved;
+  if (folder === undefined) return [];
+  const nameOf = stepNames(here, saved);
+  return steps.flatMap((step) => {
+    const dates = placesOf(folder, step.live ?? []).flatMap((place) => media.mark(place)?.changed ?? []);
+    if (dates.length === 0) return [];
+    const key = keyOf(step);
+    return eventItem(
+      { id, area: here.area.id, type: 'asset' },
+      {
+        id: `${key}.live`,
+        at: new Date(Math.max(...dates)),
+        kind: 'updated',
+        says: `${nameOf(key)}: file updated`,
+        ...(step.maker && { who: whoFrom(step.maker) }),
+      },
+    );
+  });
+}

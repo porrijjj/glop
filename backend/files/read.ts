@@ -4,7 +4,7 @@ import { tooEarly } from './clock.ts';
 import { assetEvent, taskEvent, type AssetEvent, type TaskEvent } from './events.ts';
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
-import type { Files, Found, FoundAsset } from './look.ts';
+import { type Files, type Found, type FoundAsset, textsIn } from './look.ts';
 import * as places from './places.ts';
 import { type Problem, Problems } from './problems.ts';
 
@@ -109,7 +109,13 @@ class Reader {
 
 /** The name of a file without its ending. */
 const nameOf = (place: string) => /([^/]+)\.json$/u.exec(place)?.[1];
-const userOf = (place: string) => idIn(nameOf(place) ?? '');
+/** What a project is called, without looking at anything else in it. */
+export const nameIn = (root: string): string | undefined =>
+  new Problems().read(formats.project, textsIn(root), places.PROJECT)?.name;
+
+/** The ID of the user whose file this is. */
+export const userOf = (place: string): string | undefined =>
+  place.startsWith(`${places.TEAM}/`) ? idIn(nameOf(place) ?? '') : undefined;
 
 export function readShared(files: Files): Read<Shared> {
   const reader = new Reader(files);

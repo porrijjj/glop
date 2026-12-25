@@ -8,7 +8,8 @@ import type { ListedFile, Property } from './shapes.ts';
 /** Its sources can also be "none", which says that somebody looked and there are none. */
 const originsOf = ({ sources = [], tools = [] }: ListedFile) => [...(sources === 'none' ? [] : sources), ...tools];
 
-const pathsIn = (file: ListedFile) => originsOf(file).flatMap((origin) => origin.path ?? []);
+/** The files it was made from or with. */
+export const pathsIn = (file: ListedFile) => originsOf(file).flatMap((origin) => origin.path ?? []);
 
 /** The saved copies of licenses a file needs. */
 export const licenseCopies = (file: ListedFile): string[] =>

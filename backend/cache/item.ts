@@ -1,0 +1,44 @@
+/** What a list can show, as the cache saves it. */
+import type { Row } from '#backend/rules/calculated.ts';
+import type { Fact } from './database.ts';
+
+/** What an item is, for finding all of a collection. */
+export type Kind = 'tasks' | 'assets' | 'team' | 'validations' | 'tools' | 'activity';
+
+/** What a record says that others are worked out from. */
+export interface Own {
+  readonly name: string;
+  readonly row: Omit<Row, 'id' | 'type'>;
+  /** The records its file names, by the field that does. */
+  readonly names: Readonly<Record<string, string | readonly string[]>>;
+  /** The asset it is a fork of. */
+  readonly origin?: string;
+}
+
+export type Facts = Readonly<Record<string, Fact | readonly Fact[]>>;
+
+export interface Item {
+  readonly id: string;
+  readonly kind: Kind;
+  /** Empty for what belongs to none. */
+  readonly area: string;
+  /** Left out while its file can't be read. */
+  readonly type?: string;
+  /** The record an event happened to. Any other item is its own. */
+  readonly record: string;
+  readonly name: string;
+  /** Puts items in order when it is compared as a text: what `sortKey` makes of a name, or a moment. */
+  readonly order: string;
+  /** What somebody could look for, besides the names of its choices. */
+  readonly words: readonly string[];
+  /** By the IDs that properties and choices have in the project. */
+  readonly facts: Facts;
+  /** What else is shown of it. */
+  readonly row: object;
+  readonly own?: Own;
+}
+
+/** Without those that say nothing. */
+export const filled = <Of>(all: Readonly<Record<string, Of | undefined>>): Record<string, Of> =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the filter leaves out what is undefined
+  Object.fromEntries(Object.entries(all).filter(([, one]) => one !== undefined)) as Record<string, Of>;
