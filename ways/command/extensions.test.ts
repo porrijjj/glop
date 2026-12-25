@@ -129,7 +129,7 @@ test('a new version takes the place of the old one only when it is whole', async
 test('a ZIP on a website is only used while it is the same', async () => {
   const address = 'https://example.com/pies.zip';
   web.set(address, zipOf({ 'extension.json': saying({}) }));
-  expect(await run('install', address)).toMatch(/from https:\/\/example\.com\/pies\.zip#sha256=[0-9a-f]{64}$/u);
+  expect(await run('install', address)).toMatch(/from https:\/\/example\.com\/pies\.zip#sha256=[0-9a-f]{64}$/mu);
   await run('uninstall', 'pies');
   web.set(address, zipOf({ 'extension.json': saying({ about: 'Sell pies.' }) }));
   expect(await run('install')).toContain('gives another file than it did before');

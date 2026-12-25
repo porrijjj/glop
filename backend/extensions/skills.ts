@@ -47,27 +47,55 @@ function take(folder: string): void {
   if (readdirSync(folder).length === 0) rmdirSync(folder);
 }
 
-/** Gives why it is not there, when it isn't. */
-function put(folder: string, text: string): string[] {
-  if (existsSync(folder) && !isOurs(folder) && readdirSync(folder).length > 0)
-    return [`${folder} is not from glop, so it stays as it is, and agents don't find what glop would write there`];
+/** Whether somebody else has a skill there, or anything. */
+const isTaken = (folder: string) => existsSync(folder) && !isOurs(folder) && readdirSync(folder).length > 0;
+
+/** Gives whether that is new. */
+function put(folder: string, text: string): boolean {
+  const file = join(folder, FILE);
+  const isNew = !existsSync(file);
   mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, FILE), text);
-  return [];
+  writeFileSync(file, text);
+  return isNew;
 }
 
-function writeIn(all: string, wanted: ReadonlyMap<string, string>): string[] {
+interface Written {
+  /** The names of those that were not there before. */
+  readonly added: readonly string[];
+  /** Why some are not there, one sentence each. */
+  readonly why: readonly string[];
+}
+
+function writeIn(all: string, wanted: ReadonlyMap<string, string>): Written {
   try {
     const there = existsSync(all) ? readdirSync(all) : [];
     for (const name of there) if (name.startsWith(`${GLOP}-`) && !wanted.has(name)) take(join(all, name));
-    return Array.from(wanted, ([name, text]) => put(join(all, name), text)).flat();
+    const { taken = [], free = [] } = Object.groupBy(wanted, ([name]) => (isTaken(join(all, name)) ? 'taken' : 'free'));
+    return {
+      added: free.filter(([name, text]) => put(join(all, name), text)).map(([name]) => name),
+      why: taken.map(
+        ([name]) =>
+          `${join(all, name)} is not from glop, so it stays as it is, and agents don't find what glop would write there`,
+      ),
+    };
   } catch (error) {
-    return [`Agents may not find glop, because ${whyNot(all, error)}`];
+    return { added: [], why: [`Agents may not find glop, because ${whyNot(all, error)}`] };
   }
 }
 
 /** Makes them say what is installed now. Gives what somebody should know, one sentence each. */
 export function writeSkills(home: string): string[] {
   const wanted = wantedOn(home);
-  return PLACES.flatMap((place) => writeIn(join(home, place), wanted));
+  const all = PLACES.map((place) => join(home, place)).map((place) => ({ place, done: writeIn(place, wanted) }));
+  const added = Map.groupBy(
+    all.filter(({ done }) => done.added.length > 0),
+    ({ done: { added: names } }) => `${names.length > 1 ? 'skills' : 'skill'} ${names.join(' and ')}`,
+  );
+  return [
+    ...Array.from(
+      added,
+      ([names, places]) => `Agents find the ${names} in ${places.map(({ place }) => place).join(' and ')}`,
+    ),
+    ...all.flatMap(({ done }) => done.why),
+  ];
 }

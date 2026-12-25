@@ -88,6 +88,9 @@ export const asset = z.object({
   opens: choiceId.exactOptional(),
   stages: z.array(
     stage.extend({
+      /** What it is for, and when it is done. Left out when its area no longer has it. */
+      goal: z.string().exactOptional(),
+      done: z.string().exactOptional(),
       /** Something has been made for it. */
       started: z.boolean(),
       /** Something is said about it besides its files: a note, a tag to choose or a validation. */

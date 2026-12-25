@@ -37,6 +37,7 @@ export function stagesOf(
   const { ids } = now.setup.collections;
   const all = rows.map((row, i) => {
     const { id, started = false, unchosen = [] } = stages[i] ?? {};
+    const own = area.stages.find((one) => one.id === id);
     const here = steps.filter(({ stage }) => stage === row.id);
     const needsTag = unchosen.length > 0;
     const tags = unchosen.map(({ group, tags: fit }) => ({
@@ -45,10 +46,11 @@ export function stagesOf(
     }));
     const stage = {
       ...row,
+      ...(own && { goal: own.goal, done: own.done }),
       started,
       reviewable: isReviewable(here, needsTag),
       ...whyEmpty(here, undefined, needsTag),
-      ...(area.stages.find((one) => one.id === id)?.holds === 'several' && { several: true as const }),
+      ...(own?.holds === 'several' && { several: true as const }),
       ...(needsTag && { unchosen: tags }),
     };
     return { stage, here, needsTag };

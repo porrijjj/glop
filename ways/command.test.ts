@@ -52,6 +52,9 @@ test('a file is handed in and judged from the folder somebody is in', async () =
   expect(text).toMatch(
     /^Lantern lantern-0, base, bake: handed in, revision \w{8}\nbase, bake: In review\n {2}Needs Taste$/u,
   );
+  expect((await run('show', 'lantern lantern-0')).text).toMatch(
+    /Stages\n {2}bake: Do it\.\n {4}Done when: It is done\./u,
+  );
   const revision = ['--revision', text.replace(/^.*revision (\w+)[^]*$/u, '$1')];
   mkdirSync(elsewhere);
   writeFileSync(join(elsewhere, 'photo.png'), 'Dark');

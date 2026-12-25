@@ -2,8 +2,8 @@
 
 ## Before you begin
 
-1. `glop show ASSET` says where each stage stands, what it needs next, and which tools and validations fit.
-2. The guide of its extension says what each stage is for and when it is done.
+1. `glop show ASSET` says what each open stage is for, when it is done, what it needs next, and which tools and validations fit.
+2. The guide of its extension says how to work on it.
 3. Read the open comments and the last review. They say what to change first.
 4. `glop assign ASSET NAME` says that you work on it.
 
@@ -12,6 +12,8 @@
 - Keep the files in the folder of the asset.
 - `glop live ASSET FILES` shows files that you still change on the page. Nobody reviews those.
 - `glop tools ID` explains a tool, and `glop tool ID` runs it.
+- `glop add-part ASSET PART STAGES` adds a part that is made and reviewed by itself.
+- `glop plan ASSET STAGE` begins an optional stage. With `--after STEP` it says what a step waits for, besides what always comes first.
 - To try something different without losing what is done, use `glop fork`. It makes an asset of its own.
 
 ## Hand in

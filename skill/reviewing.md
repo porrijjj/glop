@@ -2,7 +2,7 @@
 
 Review only what somebody else made.
 
-1. `glop show ASSET` shows which files were handed in, their revision and the results so far. The guide of its extension says what the stage is for and when it is done.
+1. `glop show ASSET` says what the stage is for, when it is done, which files were handed in, their revision and the results so far. The guide of its extension says how to review it.
 2. Open the files yourself, and compare them with what the stage is for and with its references. The pictures and results of the maker are not enough.
 3. Check every required validation. `glop validation ID` explains one. Record what you find with `glop result`, and add a file of your own that shows it with `--evidence`.
 4. Decide with `glop review ASSET VERDICT FINDING --revision REVISION`. The verdict is `approved` or `needs-changes`.
