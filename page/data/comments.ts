@@ -49,7 +49,7 @@ function useSending() {
 }
 
 /** The file somebody comments on, as they see it, and where in it. */
-interface About extends Pick<Exclude<Takes<'comment'>['file'], string | undefined>, 'path' | 'step' | 'mark'> {
+interface About extends Pick<Exclude<Takes<'comment'>['on'], string | undefined>, 'path' | 'step' | 'mark'> {
   spot?: Spot;
 }
 
@@ -61,8 +61,8 @@ export function useNewComment(record: RecordId) {
   const { failed, send } = useSending();
   const add = (text: string, { spot, ...at }: About) =>
     send(JSON.stringify([text, at, spot]), (id) => {
-      const file = { ...at, ...(spot && { spot: knownSpot.parse(spot) }) };
-      return mutateAsync({ ...signed, id, text, file });
+      const on = { ...at, ...(spot && { spot: knownSpot.parse(spot) }) };
+      return mutateAsync({ ...signed, id, text, on });
     });
   return { failed, add };
 }

@@ -54,8 +54,8 @@ export function commentsBy(user: string) {
       ...(text !== undefined && { text }),
     };
   };
-  const add = ({ file, ...signed }: Question<'comment'>) => {
-    const { spot, path = about.path } = file ?? {};
+  const add = ({ on, ...signed }: Question<'comment'>) => {
+    const { spot, path = about.path } = on ?? {};
     const comment: Comment = {
       ...now(signed),
       file: { ...about, path, ...(spot && { spot: { ...spot } }) },

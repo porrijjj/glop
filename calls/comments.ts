@@ -45,7 +45,7 @@ export const comment = call({
       ...inProject,
       name: record,
       ...said,
-      file: fileOfAsset
+      on: fileOfAsset
         .or(fileOfAsset.shape.path.transform((one): z.output<typeof fileOfAsset> => ({ path: one })))
         .optional()
         .describe('The file of the asset it is about, or only its name when no other file has it'),

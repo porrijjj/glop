@@ -52,7 +52,7 @@ test('a task keeps a copy of what is shown with a comment', async () => {
 });
 
 test('a comment on a file knows its step and what was in it, and says when that has changed', async () => {
-  const { comment } = await asking.comment({ name: LANTERN, text: 'Dark', file: { path: 'base.txt' }, ...byAnn });
+  const { comment } = await asking.comment({ name: LANTERN, text: 'Dark', on: { path: 'base.txt' }, ...byAnn });
   put(root, 'art/lantern-0/base.txt', 'other');
   const later = await asking.reply({ name: LANTERN, comment: comment.id, text: 'Now?', ...byAnn });
   expect(comment.file).toMatchObject({ step: 'base.bake', path: 'art/lantern-0/base.txt' });
@@ -69,7 +69,7 @@ test.each([
   ['a file that is not there', { files: ['notes/gone.txt'] }, 'There is no file notes/gone.txt'],
   ['a file of Git', { files: ['.git/config'] }, 'belongs to Git'],
   ['a file beside those of the asset', { name: LANTERN, files: ['notes/oven.txt'] }, 'is not in art/lantern-0'],
-  ['a file nobody handed in', { name: LANTERN, file: { path: 'idea.txt' } }, 'has no file idea.txt'],
+  ['a file nobody handed in', { name: LANTERN, on: { path: 'idea.txt' } }, 'has no file idea.txt'],
 ])('a comment is refused with %s, and nothing is saved', async (_, wrong, why) => {
   const before = saved();
   await expect(asking.comment({ name: EGGS, text: 'So', ...byAnn, ...wrong })).rejects.toThrow(why);
