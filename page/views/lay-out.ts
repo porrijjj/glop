@@ -42,3 +42,13 @@ export const roomAt = (step: number) => {
   if (step < 1) return {};
   return { room: step > 3 ? 'tightest' : 'tight' } as const;
 };
+
+/** From how wide a view on there is room for so many cards side by side, and the room between them. */
+const COLUMNS = [
+  { from: 1720, across: 5, look: 'grid-cols-5 gap-x-5' },
+  { from: 1340, across: 4, look: 'grid-cols-4 gap-x-5' },
+  { from: 881, across: 3, look: 'grid-cols-3 gap-x-5' },
+];
+const LEAST = { across: 2, look: 'grid-cols-2 gap-x-4' };
+
+export const columnsIn = (width: number) => COLUMNS.find(({ from }) => width >= from) ?? LEAST;

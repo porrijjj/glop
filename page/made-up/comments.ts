@@ -73,5 +73,5 @@ export function commentsBy(user: string) {
     all = all.map((one) => (one === comment ? answered : one));
     return answered;
   };
-  return { step, all: () => all, add, answer };
+  return { of: { record: recordId.parse('lantern'), step }, all: () => all, add, answer };
 }

@@ -1,6 +1,6 @@
 /** A file that is open over the page: what glop knows about it, and what the page remembers of it there. */
 import { useState } from 'react';
-import { nameLink, type Link } from '#page/data/address.ts';
+import { placeOver, type Link } from '#page/data/address.ts';
 import { useFile } from '#page/data/file.ts';
 import { Says } from '#page/pieces/says.tsx';
 import { FileName } from '#page/viewer/file-name.tsx';
@@ -16,7 +16,7 @@ interface Props {
 
 export function FileOver({ link, before, title }: Props) {
   const { data, error } = useFile(link);
-  const place = `over/${nameLink(link)}`;
+  const place = placeOver(link);
   const kept = useKept(place);
   const [above, setAbove] = useState<Element | null>(null);
   return (

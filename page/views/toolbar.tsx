@@ -12,14 +12,16 @@ import { useThings } from './words.ts';
 
 interface Props extends ComponentProps<typeof ViewSwitch> {
   place: string;
+  /** The same for what belongs to a section wherever it is: its grouping and order. */
+  keeps: string;
   found: Found;
   offers: Offers;
 }
 
-export function Toolbar({ place, found, offers, views, view, onView }: Props) {
+export function Toolbar({ place, keeps, found, offers, views, view, onView }: Props) {
   const [words = '', setWords] = useMemory(memory.search, place);
-  const [group] = useMemory(memory.group, place);
-  const [order] = useMemory(memory.order, place);
+  const [group] = useMemory(memory.group, keeps);
+  const [order] = useMemory(memory.order, keeps);
   const { filters, onReset } = useFilters(place, found, offers);
   const things = useThings(found);
   const { count, of } = found;
@@ -31,7 +33,7 @@ export function Toolbar({ place, found, offers, views, view, onView }: Props) {
   const all = useRef<HTMLDivElement>(null);
   const toFilter = () => all.current?.querySelector<HTMLElement>('[aria-haspopup]')?.focus();
   return (
-    <div ref={all} className="relative flex-none border-b border-line px-side py-3 text-2 whitespace-nowrap">
+    <div ref={all} className="toolbar relative flex-none text-2 whitespace-nowrap">
       <div ref={ref} className={`flex items-center all-stiff ${step > 3 ? 'gap-1' : 'gap-2'}`}>
         <div className={searches[Math.max(step, 2) - 2]}>
           <Search label={things.find} value={words} onChange={(to) => setWords(to === '' ? undefined : to)} />
@@ -44,7 +46,7 @@ export function Toolbar({ place, found, offers, views, view, onView }: Props) {
         </output>
         {/* What happened is always in the order it happened */}
         {view !== 'timeline' && (
-          <Arrange place={place} found={found} offers={offers} isBoard={view === 'board'} step={step} />
+          <Arrange keeps={keeps} found={found} offers={offers} isBoard={view === 'board'} step={step} />
         )}
         <ViewSwitch views={views} view={view} onView={onView} />
       </div>

@@ -2,7 +2,7 @@
 import { use, useLayoutEffect } from 'react';
 import { memory, untilLeft } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
-import { RoomContext } from '#page/pieces/room.tsx';
+import { AcrossContext, RoomContext } from '#page/pieces/room.tsx';
 
 interface Props {
   place: string;
@@ -12,7 +12,7 @@ interface Props {
 
 export function Kept({ place, across = false }: Props) {
   const { id } = useProject();
-  const room = use(RoomContext);
+  const room = use(across ? AcrossContext : RoomContext);
   useLayoutEffect(() => {
     const come = () => {
       const was = memory.scroll.recall(id, place);

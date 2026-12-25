@@ -3,24 +3,24 @@
  * are, only hidden, so going back shows each as it was left.
  */
 import { Activity, useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
-import { closeLink, nameLink, type Link } from '#page/data/address.ts';
+import { closeLink, nameLink, placeOver, type Link } from '#page/data/address.ts';
 import { memory } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
-import { Room } from '#page/pieces/room.tsx';
-import { Says } from '#page/pieces/says.tsx';
-import { Kept } from '#page/views/kept.tsx';
 import { FileOver } from './file-over.tsx';
-import { PopupTitle, useNamed } from './popup-title.tsx';
-
-const placeOf = (link: Link) => `over/${nameLink(link)}`;
+import { PartOver } from './part-over.tsx';
+import { useSize } from './popup-size.ts';
+import { RecordOver } from './record-over.tsx';
 
 export function Popup({ links }: { links: readonly Link[] }) {
   const { id } = useProject();
   // One that is closed starts anew when it is opened again
   const open = useRef<string[]>([]);
   useEffect(() => {
-    const now = links.map(placeOf);
-    for (const place of open.current) if (!now.includes(place)) memory.scroll.forget(id, place);
+    const now = links.map(placeOver);
+    for (const place of open.current.filter((one) => !now.includes(one))) {
+      memory.scroll.leave(id, place);
+      memory.row.leave(id, place);
+    }
     open.current = now;
   }, [id, links]);
   return links.length > 0 && <Dialog links={links} />;
@@ -28,6 +28,7 @@ export function Popup({ links }: { links: readonly Link[] }) {
 
 function Dialog({ links }: { links: readonly Link[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const size = useSize(links.at(-1));
   useLayoutEffect(() => {
     const { current } = dialog;
     const closed = () => current?.open === false && closeLink(); // by the browser itself
@@ -51,7 +52,7 @@ function Dialog({ links }: { links: readonly Link[] }) {
         closeLink();
       }}
       onClick={({ target, currentTarget }) => target === currentTarget && closeLink()}
-      className={`flex-col overflow-hidden rounded-3 bg-page text-ink shadow-2 backdrop:bg-veil open:flex ${links.at(-1)?.kind === 'file' ? 'popup-file' : 'popup'}`}
+      className={`over-page flex-col overflow-hidden rounded-3 bg-page text-ink shadow-2 backdrop:bg-veil open:flex ${size}`}
     >
       {links.map((link, i) => (
         <Activity key={nameLink(link)} mode={i === links.length - 1 ? 'visible' : 'hidden'}>
@@ -87,25 +88,11 @@ function Layer({ link, before, title }: { link: Link; before: Link | undefined; 
     <div ref={layer} className="flex min-h-0 flex-1 flex-col">
       {link.kind === 'file' ? (
         <FileOver link={link} before={before} title={title} />
+      ) : link.kind === 'record' ? (
+        <RecordOver link={link} before={before} title={title} />
       ) : (
-        <Named link={link} before={before} title={title} />
+        <PartOver link={link} before={before} title={title} />
       )}
     </div>
-  );
-}
-
-/** Only its name, until Details are here. */
-function Named({ link, before, title }: { link: Link; before: Link | undefined; title: string }) {
-  const { name, gone } = useNamed(link);
-  return (
-    <>
-      <PopupTitle id={title} before={before}>
-        <span className="text-4 leading-1 font-2 tracking-snug">{name}</span>
-      </PopupTitle>
-      <Room>
-        {gone ? <Says>This {link.kind} is no longer available.</Says> : <Says>{name}</Says>}
-        <Kept place={placeOf(link)} />
-      </Room>
-    </>
   );
 }

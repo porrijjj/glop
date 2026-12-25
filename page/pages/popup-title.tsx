@@ -1,9 +1,7 @@
 /** The row at the top of a popup: the way back, the title, what can be done, and Close. */
-import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { closeLink, type Link } from '#page/data/address.ts';
-import { useConnection } from '#page/data/connection.ts';
-import { useProject } from '#page/data/project.ts';
+import { useRecord } from '#page/data/record.ts';
 import { Button } from '#page/pieces/button.tsx';
 
 interface Props {
@@ -39,12 +37,7 @@ function Back({ to }: { to: Link }) {
 
 /** What a link opens is called, and whether it isn't there any more. */
 export function useNamed(link: Link) {
-  const { ask } = useConnection();
-  const { id: project } = useProject();
-  const asks = link.kind === 'file' ? undefined : link.record;
-  const { data, error } = useQuery(
-    ask.show.queryOptions({ project, name: asks ?? '' }, { enabled: asks !== undefined, meta: { told: true } }),
-  );
+  const { data, error } = useRecord(link.kind === 'file' ? undefined : link.record);
   if (link.kind === 'file') return { name: link.path.split('/').at(-1), gone: false };
   if (error) return { name: undefined, gone: true };
   if (link.kind === 'record') return { name: data?.row.name, gone: false };

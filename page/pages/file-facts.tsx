@@ -1,17 +1,17 @@
 /** How File info draws what is known about a file, and where it leads. */
-import { recordId, type Path } from '#calls/shapes/ids.ts';
-import { toAddress, usePlace, withLink } from '#page/data/address.ts';
+import { recordId } from '#calls/shapes/ids.ts';
 import { iconOf } from '#page/pieces/icons.ts';
 import { Pill } from '#page/pieces/pill.tsx';
 import { Value, type Shown } from '#page/pieces/value.tsx';
 import { sayBytes } from '#page/pieces/words.ts';
 import type { Fact } from '#page/viewer/file-info.tsx';
 import type { Shown as Known } from '#page/views/facts.tsx';
+import { useFileLinks } from '#page/views/file-links.ts';
 import { signOf } from '#page/views/named.ts';
 
 export function useFileFacts({ byId, names, linkTo: recordAt }: Known) {
   const { fileTypes } = byId.setup;
-  const here = usePlace();
+  const linkTo = useFileLinks();
   const whoIs = (id: string): Shown => {
     const user = names[id];
     if (!user) return { kind: 'text', text: id };
@@ -37,5 +37,5 @@ export function useFileFacts({ byId, names, linkTo: recordAt }: Known) {
     if (kind === 'file-type') return pillOf(fact, fileTypes.find(({ id }) => id === value)?.name ?? String(value));
     return kind === 'bytes' ? sayBytes(Number(value)) : <Value value={valueOf(fact)} />;
   };
-  return { draw, linkTo: (path: Path) => toAddress(withLink(here, { kind: 'file', path })) };
+  return { draw, linkTo };
 }

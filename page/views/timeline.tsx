@@ -6,36 +6,30 @@ import { DayHeading } from '#page/pieces/timeline.tsx';
 import { RecordEvent } from './event.tsx';
 import { useOpened } from './folds.ts';
 import { Lines, type Side } from './lines.tsx';
+import { OwnEvent } from './own-event.tsx';
 import { useShown } from './record.tsx';
 
 interface Props {
   list: List;
   place: string;
+  /** It is about a single record, which therefore isn't named. */
+  ofOne?: boolean;
   /** In place of the events, when there are none. */
-  empty: ReactNode;
+  empty?: ReactNode;
 }
 
 const heights = { heading: 57, row: 65 };
 
 const heading = ({ value }: Group, at: number) => <DayHeading day={String(value?.choice)} first={at === 0} />;
 
-export function Timeline({ list, place, empty }: Props) {
+export function Timeline({ list, place, ofOne = false, empty }: Props) {
   const shown = useShown();
   const opened = useOpened(`${place}/results`);
-  const row = ({ lines: [line], isLast, names, about }: Side) => {
+  const row = ({ lines: [line], isLast: last, names, about }: Side) => {
     const event = eventOf(line);
-    return (
-      line &&
-      event && (
-        <RecordEvent
-          shown={shown(names)}
-          event={event}
-          beside={about[event.record]}
-          last={isLast}
-          fold={opened(line.key)}
-        />
-      )
-    );
+    if (!line || !event) return null;
+    const props = { shown: shown(names), event, last, fold: opened(line.key) };
+    return ofOne ? <OwnEvent {...props} /> : <RecordEvent {...props} beside={about[event.record]} />;
   };
   return <Room kind="read">{empty ?? <Lines list={list} heights={heights} row={row} heading={heading} />}</Room>;
 }

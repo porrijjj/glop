@@ -17,6 +17,8 @@ interface Memory<T> {
   recall: (project: string, place: string) => T | undefined;
   remember: (project: string, place: string, value: T) => void;
   forget: (project: string, place: string) => void;
+  /** Forgets it for this place and everything inside it. */
+  leave: (project: string, place: string) => void;
 }
 
 const changes = new EventTarget();
@@ -50,8 +52,23 @@ function keep<T>(box: () => Storage, kind: string, shape: z.ZodType<T>): Memory<
     },
     remember: (project, place, value) =>
       change(named(project, place), value, (saved, name) => saved.setItem(name, JSON.stringify(value))),
-    forget: (project, place) => change(named(project, place), undefined, (saved, name) => saved.removeItem(name)),
+    forget: (project, place) => change(named(project, place), undefined, remove),
+    leave: (project, place) => {
+      const all = named(project, place);
+      const known = new Set([...held.keys(), ...namesIn(box)]);
+      for (const name of known) if (name === all || name.startsWith(`${all}/`)) change(name, undefined, remove);
+    },
   };
+}
+
+const remove = (saved: Storage, name: string) => saved.removeItem(name);
+
+function namesIn(box: () => Storage) {
+  try {
+    return Object.keys(box());
+  } catch {
+    return []; // nothing was ever saved
+  }
 }
 
 function read<T>(box: () => Storage, name: string, shape: z.ZodType<T>) {

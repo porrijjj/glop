@@ -1,7 +1,11 @@
-import { createContext, useState, type ReactNode } from 'react';
+import { createContext, use, useState, type ReactNode } from 'react';
 
 /** What scrolls around a list. */
 export const RoomContext = createContext<HTMLElement | null>(null);
+/** What scrolls to the side, which in a section is only the table. */
+export const AcrossContext = createContext<HTMLElement | null>(null);
+/** Whether a view stands in a section, where all of it moves with the page and has no edges of its own. */
+export const InSectionContext = createContext(false);
 
 const kinds = {
   /** Words and whatever is read. */
@@ -16,6 +20,8 @@ const kinds = {
   board: 'board-room px-side pt-4 pb-2',
   /** A column of a board. Its scroll bar stands in the room between two of them. */
   column: 'column-room',
+  /** The sections of a record, which bring their own room. */
+  sections: 'sections-room',
   /** The list beside a record, whose rows reach further out than their words. */
   list: 'list-room pt-2 pb-3 text-2',
 };
@@ -28,11 +34,21 @@ interface Props {
 /** The place that scrolls. The lists in it draw only what is near its middle. */
 export function Room({ kind = 'usual', children }: Props) {
   const [room, setRoom] = useState<HTMLElement | null>(null);
+  if (use(InSectionContext)) {
+    if (kind !== 'table') return <div className={kind === 'read' ? 'max-w-reading' : ''}>{children}</div>;
+    return (
+      <div ref={setRoom} className="table-in-section">
+        <AcrossContext value={room}>{children}</AcrossContext>
+      </div>
+    );
+  }
   return (
     <div ref={setRoom} className={`keeps-place min-h-0 flex-1 overflow-auto ${kinds[kind]}`}>
       {/* Grows with anything in it, which is how a list notices that something above it did */}
       <div className={kind === 'read' ? 'mx-auto max-w-reading' : ''}>
-        <RoomContext value={room}>{children}</RoomContext>
+        <RoomContext value={room}>
+          <AcrossContext value={room}>{children}</AcrossContext>
+        </RoomContext>
       </div>
     </div>
   );

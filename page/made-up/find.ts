@@ -81,7 +81,8 @@ const has = (world: World, rows: readonly Row[], { id }: Property) =>
 
 /** All that is the same whichever lines somebody asks for. */
 function said(world: World, asked: Asked) {
-  if (gathersOf(world, asked.tab).log === true) return log(world, asked);
+  const { log: isMeant } = gathersOf(world, asked.tab);
+  if (isMeant) return log(world, asked, isMeant);
   const { of, rows, ...arranged } = arrange(world, asked);
   const shown = new Set(world.setup.types.flatMap(({ shows }) => shows));
   const columns = world.setup.properties.filter((one) => shown.has(one.id) && has(world, rows, one));

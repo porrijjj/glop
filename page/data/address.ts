@@ -99,6 +99,9 @@ export function toAddress({ page = '', tab = '', on, step, sub, over = [] }: Pla
 export const nameLink = (link: Link) =>
   writeLink(link.kind === 'record' ? { ...link, step: undefined, sub: undefined } : link);
 
+/** Where the page remembers things about it, for as long as it is open. */
+export const placeOver = (link: Link) => `over/${nameLink(link)}`;
+
 /**
  * With this on top. One that is open already, further down or beside the list, comes back to the top instead. `beside` is
  * the record beside the list, which a list also has when the address doesn't say which.

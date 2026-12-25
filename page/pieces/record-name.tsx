@@ -10,13 +10,13 @@ export interface Sign {
   face?: Shown;
 }
 
-/** What stands before the name of a record: the picture of a user, and for any other the icon of its type. */
-export const TypeIcon = ({ type, face }: Sign) =>
+/** What stands before the name of a record: the picture of a user, and for any other the icon of its type. In a title it has a little more room. */
+export const TypeIcon = ({ type, face, title = false }: Sign & { title?: boolean }) =>
   face ? (
     <Face face={face} />
   ) : (
-    <span title={type.name} className="flex-none text-soft">
-      <Icon name={type.icon} label={type.name} />
+    <span title={type.name} className={`flex-none text-soft ${title ? 'title-sign' : ''}`}>
+      <Icon name={type.icon} label={type.name} size={2} />
     </span>
   );
 

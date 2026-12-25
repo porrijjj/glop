@@ -2,8 +2,8 @@
 import { on } from 'node:events';
 import { Readable } from 'node:stream';
 import type { Comment } from '#calls/shapes/activity.ts';
-import { recordId } from '#calls/shapes/ids.ts';
 import { commentsBy } from './comments.ts';
+import { detailsOf } from './details.ts';
 import { finder, namesOf } from './find.ts';
 import { pictureAt } from './picture.ts';
 import { fresh, saltport, worldOf } from './saltport.ts';
@@ -46,11 +46,11 @@ function answersOf(first: World) {
     show: ({ name: wanted }) => {
       const row = world.rows.find(({ id }) => id === wanted);
       if (!row) throw new Error(`Nothing is called ${wanted}.`);
-      return { row, path: `records/${row.id}`, sections: [], problems: [], names: {}, version: version() };
+      return { ...detailsOf(world, row), version: version() };
     },
     file: ({ path }) => ({
       file: pictureAt(path),
-      of: { record: recordId.parse('lantern'), step: comments.step },
+      of: comments.of,
       comments: comments.all(),
       alike: [],
       names: namesOf(world, [], { by: world.setup.users.map(({ id }) => id) }),
