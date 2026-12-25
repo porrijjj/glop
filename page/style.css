@@ -3,6 +3,7 @@
 @layer theme, base, utilities;
 @import 'tailwindcss/preflight' layer(base);
 @import 'tailwindcss/utilities' layer(utilities);
+@source '../types';
 
 @theme static {
   --*: initial;
@@ -703,6 +704,38 @@
   & svg {
     fill: currentColor;
   }
+}
+/* The frame a picture is seen through. It is as high as all of the picture needs, or fills a place with a height. */
+@utility lens {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  &::before {
+    content: '';
+    display: block;
+    width: min(100%, var(--wide) * 1px, var(--spacing-tall) * var(--wide) / var(--high));
+    aspect-ratio: var(--wide) / var(--high);
+  }
+}
+/* The frame of a comment shows on any picture. */
+@utility spot-frame {
+  position: absolute;
+  border: var(--spacing-thick) solid;
+  border-radius: var(--radius-1);
+  box-shadow:
+    0 0 0 var(--spacing-hair) var(--color-edge-frame),
+    inset 0 0 0 var(--spacing-hair) var(--color-edge-inside);
+}
+/* The chosen one lies over its neighbors. */
+@utility on-top {
+  z-index: 1;
+}
+/* Its middle is on the spot. */
+@utility pin-place {
+  position: absolute;
+  translate: -50% -50%;
 }
 /* What opens over the page. */
 @utility popup {
