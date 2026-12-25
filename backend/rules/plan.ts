@@ -56,7 +56,7 @@ function placeProblems(key: string, { part, stage }: Step, asset: Asset, { own, 
   if (!stages.some((one) => one.id === stage))
     return [
       ...unknown,
-      `Step ${key}: stage ${stage} is not in type ${own}, so install a version of its extension that has it`,
+      `Step ${key}: stage ${stage} is not in asset type ${own}. Install a version of its extension that includes it`,
     ];
   if (!isPlanned(asset, stage))
     return [

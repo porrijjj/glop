@@ -67,7 +67,7 @@ test.each([
       tools: [],
       validations: [],
     },
-    'stage bake is not in type cake',
+    'stage bake is not in asset type cake',
   ],
 ])('the files of an asset stay in sight when its extension calls its %s something else', async (_, other, why) => {
   const { asking } = bakeryWith(other);

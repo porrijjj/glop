@@ -53,9 +53,7 @@ function pagesFrom(pages: OldProject['pages'], areas: readonly Area[], people: P
   const tabFrom = (tab: OldTab) => {
     const [owner = ''] = (tab.data ?? '').split('.');
     if (ofAreas.has(owner))
-      problems.push(
-        `dashboard.json: tab ${tab.name} shows ${tab.data}, and the conversion doesn't know how to say that. It has to learn this first`,
-      );
+      problems.push(`dashboard.json: tab ${tab.name} shows ${tab.data}, which the converter does not support yet`);
     return Object.assign(
       {},
       tab,

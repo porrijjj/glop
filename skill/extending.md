@@ -24,7 +24,7 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 
 - `about` tells agents when to use this extension. It is all they read before deciding.
 - `needs` names the oldest glop version that can use it. Run `glop --version` to see yours.
-- `approval` sets who may approve a step of an asset of that type. With `block`, nobody can approve while a result is open.
+- `approval` sets who can approve steps for this asset type. With `block`, nobody can approve while a result is open.
 
 ## Try it
 
@@ -43,7 +43,7 @@ glop uses `flags` right where it is, so each change you save counts at once. Out
 
 An asset moves through the stages of its asset type in order. A stage `holds` either `one` main file or `several`. Tags say how assets of one type differ, and tags that answer one question share a tag group.
 
-Add this to `extension.json`. The order of its lists does not matter:
+Add these lists to `extension.json` in any order:
 
 ```json
 "tag_groups": [{ "id": "size", "name": "Size", "about": "How large it is in the game." }],
@@ -57,7 +57,7 @@ Add this to `extension.json`. The order of its lists does not matter:
 ```
 
 - A validation says what has to be true, clearly enough that two people reach the same result. Set `evidence` to ask for a file that shows it.
-- A tag, validation or tool is for every asset type that it can fit. With `"types": ["banner"]`, it is only for the ones you name.
+- By default, a tag, validation, or tool applies to every matching asset type. Add `"types": ["banner"]` to limit it to the ones you name.
 - With `"tags": ["small"]`, a validation or tool applies only to assets with that tag. With `files`, it names pictures or texts that explain it.
 - With `"requires": ["size"]` in a stage, nobody can approve it until the asset has a tag from that group. With `"optional": ["sketch"]` in an asset type, its assets only have that stage when somebody plans it.
 - Keep each `id` once an asset uses it. You can change a `name` anytime.

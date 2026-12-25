@@ -36,7 +36,7 @@ export const assetTypesOf = (extension: Extension): AssetTypes =>
 /** The type with this ID. Every asset began with one that was there, so when it isn't, its extension changed. */
 export function typeWith(types: AssetTypes, id: string): AssetType {
   const found = types.get(id);
-  if (!found) throw new Invalid([`Unknown asset type ${id}, so install a version of its extension that has it`]);
+  if (!found) throw new Invalid([`Unknown asset type ${id}. Install a version of its extension that includes it`]);
   return found;
 }
 

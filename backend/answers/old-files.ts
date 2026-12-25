@@ -15,11 +15,11 @@ const NOW: readonly (readonly [string, string])[] = [
 ];
 
 /** It asked people to change an asset whose stage is gone. */
-const STAGE_GONE = /(?<=is not in type \S+, so )remove it or use [^"\\]*/gu;
+const STAGE_GONE = /is not in type ([^\s,]+), so remove it or use [^"\\]*/gu;
 
 /** With the names of today. */
 export const readAnswers = (file: string): string =>
   NOW.reduce((text, [before, after]) => text.replaceAll(before, after), readFileSync(file, 'utf8')).replaceAll(
     STAGE_GONE,
-    'install a version of its extension that has it',
+    'is not in asset type $1. Install a version of its extension that includes it',
   );

@@ -67,7 +67,7 @@ function unknownIn(extension: Extension, { name, types, stages, tags = [] }: Val
 function unusableIn(extension: Extension, { name, types, stages, tags = [] }: Validation | Tool): string[] {
   // One that names no types is for all with one of its stages
   if (types.length === 0)
-    return [`${name}: no asset type has stages ${joined(stages)}, so add one of them to an asset type`];
+    return [`${name}: no asset type uses ${joined(stages)}, so add a matching stage to an asset type`];
   const own = extension.asset_types.filter((type) => types.includes(type.id));
   return [
     ...own
