@@ -1,5 +1,5 @@
 /** Waits for other programs without keeping everybody else waiting. */
-import { isBusy } from '#backend/cache/database.ts';
+import { isBusy, type Steps } from '#backend/cache/database.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { isGitAtWork, PATIENCE as GIT_PATIENCE } from '#backend/files/git.ts';
 
@@ -24,6 +24,25 @@ export const pause = (time: number): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, time);
   });
+
+/** For how long it works before it lets everything else have a turn. */
+const SLICE = 20;
+
+/** Goes on with something until it is done, while everything else goes on too. `tell` hears how much of it is, and can stop it. */
+export async function inTurns<Of>(steps: Steps<Of>, tell: (share: number) => void): Promise<Of> {
+  while (true) {
+    const end = performance.now() + SLICE;
+    let step = steps.next();
+    while (step.done !== true && performance.now() < end) step = steps.next();
+    if (step.done === true) return step.value;
+    try {
+      tell(step.value);
+    } catch (error) {
+      steps.throw(error); // so that it takes back what it did
+    }
+    await new Promise(setImmediate);
+  }
+}
 
 /** Tries again while another program takes in the same project. */
 export async function patiently<Of>(work: () => Of | Promise<Of>): Promise<Of> {

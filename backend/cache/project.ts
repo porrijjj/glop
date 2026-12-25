@@ -2,13 +2,13 @@
 import { join } from 'node:path';
 import { folderFor } from '#backend/files/lock.ts';
 import { Columns } from './columns.ts';
-import { Database, deleteCache, isDamaged } from './database.ts';
+import { Database, deleteCache, isDamaged, type Steps } from './database.ts';
 import type { Installed, Seen } from './from.ts';
 import { forget, measuring } from './measuring.ts';
 import { versionOf } from './notes.ts';
 import { type Now, nowOf } from './now.ts';
 import { Refused } from './refused.ts';
-import { takeIn } from './take-in.ts';
+import { takeIn, takingIn } from './take-in.ts';
 
 interface Cache {
   readonly db: Database;
@@ -83,6 +83,17 @@ export class Project {
    * None when what was seen is older than what is known by now.
    */
   look = (seen?: Seen): string | undefined => this.#sound(() => this.#takeIn(seen));
+
+  /** The same in steps, for the first look, which can take long. Nobody may ask anything before it is over. */
+  *lookFirst(seen: Seen): Steps<string | undefined> {
+    try {
+      return yield* takingIn(this.#cache.db, this.#root, this.#installed, seen);
+    } catch (error) {
+      if (!isDamaged(error)) throw error;
+      this.#again();
+      return this.version();
+    }
+  }
 
   /** Answers from what was taken in last. An answer never mixes two versions. */
   ask = <Of>(question: (now: Now) => Of): Of => this.#sound(() => this.#read(question));

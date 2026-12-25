@@ -7,6 +7,7 @@ import type { Change } from '#backend/files/change.ts';
 import { changesOf } from '#backend/files/lock.ts';
 import { lookAgain, lookAside } from '#backend/files/look.ts';
 import { change } from '#backend/files/save.ts';
+import { inTurns } from './patience.ts';
 
 /** How often it looks again because somebody took in something newer meanwhile. */
 const TRIES = 3;
@@ -21,14 +22,23 @@ export class Looks {
   readonly #seen = new Map<string, Looked>();
   #isClosed = false;
 
-  /** Takes in what changed, and gives the version there is then. Everything else goes on while it looks. */
-  async aside(project: Project, folder: string): Promise<string> {
+  /**
+   * Takes in what changed, and gives the version there is then. Everything else goes on while it looks. With `tell`, it is the
+   * first look, and all of it goes on beside everything else.
+   */
+  async aside(project: Project, folder: string, tell?: (share: number) => void): Promise<string> {
     for (let tries = 0; tries < TRIES; tries += 1) {
       const changes = changesOf(folder);
       const before = project.version();
       const files = await lookAside(folder);
-      if (this.#isClosed) throw new Refused('glop is about to end');
-      const since = project.look({ files, since: before });
+      this.#goOn();
+      const seen = { files, since: before };
+      const since = tell
+        ? await inTurns(project.lookFirst(seen), (share) => {
+            this.#goOn();
+            tell(share);
+          })
+        : project.look(seen);
       if (since === undefined) continue;
       this.#seen.set(project.id, { files, since, changes });
       return since;
@@ -56,6 +66,10 @@ export class Looks {
     if (!seen) return { answer, version: undefined };
     const places = [...all.writes, ...all.copies].map(({ place }) => place);
     return { answer, version: project.look({ files: lookAgain(folder, seen.files, places), since: seen.since }) };
+  }
+
+  #goOn(): void {
+    if (this.#isClosed) throw new Refused('glop is about to end');
   }
 
   close(): void {

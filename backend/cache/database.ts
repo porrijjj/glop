@@ -95,6 +95,19 @@ export function deleteCache(place: string): void {
   for (const end of ['', '-wal', '-shm']) rmSync(place + end, { force: true });
 }
 
+/**
+ * A change that can rest between two steps, so that whoever waits for it can do something else meanwhile. After each it says
+ * how much of it is done, from 0 to 1.
+ */
+export type Steps<Of> = Generator<number, Of>;
+
+/** Does all of it without a rest. */
+export function atOnce<Of>(steps: Steps<Of>): Of {
+  let step = steps.next();
+  while (step.done !== true) step = steps.next();
+  return step.value;
+}
+
 export class Database {
   readonly #file: DatabaseSync;
   readonly #statements = new Map<string, StatementSync>();
@@ -145,6 +158,18 @@ export class Database {
 
   /** All of it happens or nothing does, and nobody else changes anything meanwhile. */
   change = <Of>(work: () => Of): Of => this.#together('begin immediate', () => this.#asOurs(work));
+
+  /** The same in steps. Nobody may use this connection between them, since whatever they did would be a part of it. */
+  *changing<Of>(work: () => Steps<Of>): Steps<Of> {
+    this.#file.exec('begin immediate');
+    try {
+      const done = yield* this.#asOurs(work);
+      this.#file.exec('commit');
+      return done;
+    } finally {
+      if (this.#file.isTransaction) this.#file.exec('rollback'); // also when nobody goes on with it
+    }
+  }
 
   /** Sees everything as it is at one moment, also while somebody else changes it. */
   read = <Of>(work: () => Of): Of => this.#together('begin', () => this.#asOurs(work));

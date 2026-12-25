@@ -50,15 +50,18 @@ export async function* watch(
   { project: only }: Taken<typeof definition>,
 ): AsyncGenerator<Given<(typeof definition)['gives']>> {
   const versions = new Versions(here);
-  const told = new Map<string, Version>();
+  const told = new Map<string, string>();
   while (true) {
     const ids = only === undefined ? here.ids : [only];
     await Promise.race([Promise.all(ids.map((id) => versions.ask(id))), pause(PAUSE)]);
     for (const project of ids) {
-      const version = versions.get(project);
-      if (version === undefined || told.get(project) === version) continue;
-      told.set(project, version);
-      yield { project, version };
+      const [version, read] = [versions.get(project), here.read(project)];
+      if (version === undefined && read === undefined) continue;
+      const now = { project, version: version ?? null, ...(read !== undefined && { read }) };
+      const said = JSON.stringify(now);
+      if (told.get(project) === said) continue;
+      told.set(project, said);
+      yield now;
     }
     await pause(PAUSE);
   }

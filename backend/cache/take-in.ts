@@ -1,7 +1,7 @@
 /** Takes in what changed in the files of a project since the last time. */
 import { readShared, type Shared } from '#backend/files/read.ts';
 import { hashOf } from './content.ts';
-import type { Database } from './database.ts';
+import { atOnce, type Database, type Steps } from './database.ts';
 import type { Installed, Seen } from './from.ts';
 import { told } from './made/unreadable.ts';
 import { Media } from './media.ts';
@@ -18,10 +18,13 @@ const markOf = ({ project, statuses, properties, team, tags }: Shared): string =
  * Gives the version of what is there now. None when somebody took in something since the files were seen, so that nothing
  * newer is ever taken out again.
  */
-export const takeIn = (db: Database, root: string, installed: Installed, seen?: Seen): string | undefined =>
-  db.change(() => (seen && versionOf(db) !== seen.since ? undefined : allOf(db, root, installed, seen)));
+export const takingIn = (db: Database, root: string, installed: Installed, seen?: Seen): Steps<string | undefined> =>
+  db.changing(function* newer() {
+    return seen && versionOf(db) !== seen.since ? undefined : yield* allOf(db, root, installed, seen);
+  });
+export const takeIn = (...from: Parameters<typeof takingIn>): string | undefined => atOnce(takingIn(...from));
 
-function allOf(db: Database, root: string, installed: Installed, seen: Seen | undefined): string {
+function* allOf(db: Database, root: string, installed: Installed, seen: Seen | undefined): Steps<string> {
   const texts = new Texts(root, db, seen?.files);
   texts.refuseTooNew();
   const media = new Media(root, db);
@@ -37,7 +40,7 @@ function allOf(db: Database, root: string, installed: Installed, seen: Seen | un
   const shared = `${known} ${markOf(value)}`;
   const isOther = note(db, 'shared') !== shared;
   if (isOther) records.shared();
-  const wrong = records.take(shared);
+  const wrong = yield* records.take(shared);
   const changed = records.finish();
   texts.save();
   const isNews = media.save(db) || texts.isNews();

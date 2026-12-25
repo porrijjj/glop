@@ -2,7 +2,7 @@
 import { type Found, outline } from '#backend/files/look.ts';
 import { assetItems } from './assets.ts';
 import { hashOf } from './content.ts';
-import type { Database } from './database.ts';
+import type { Database, Steps } from './database.ts';
 import type { From } from './from.ts';
 import type { Item } from './item.ts';
 import { Keep } from './keep.ts';
@@ -80,10 +80,18 @@ export class Records {
   }
 
   /** Every record there is now. Gives what is wrong between them. */
-  take(shared: string): string[] {
+  *take(shared: string): Steps<string[]> {
     const { tasks, assets, problems } = outline(this.#from.texts);
-    for (const found of tasks.values()) this.#record(found, shared, taskItems);
-    for (const found of assets.values()) this.#record(found, shared, assetItems);
+    let done = 0;
+    const share = () => (done += 1) / (tasks.size + assets.size);
+    for (const found of tasks.values()) {
+      this.#record(found, shared, taskItems);
+      yield share();
+    }
+    for (const found of assets.values()) {
+      this.#record(found, shared, assetItems);
+      yield share();
+    }
     for (const id of this.#before.keys())
       if (!tasks.has(id) && !assets.has(id)) {
         this.#keep.only(id, new Set());
