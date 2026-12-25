@@ -12,7 +12,7 @@ import { Warnings } from './warnings.tsx';
 
 const HOME = 'overview';
 
-export function Frame() {
+export function Frame({ stopped }: { stopped: { why?: string } | null }) {
   const { setup } = useProject();
   const place = usePlace();
   const { pages } = setup;
@@ -23,6 +23,7 @@ export function Frame() {
   // The project's name leads to Overview, or to the first page without one, at the address it had when you left it
   const home = pages.find(({ id }) => id === HOME) ?? pages[0];
   const here = toAddress({ ...place, page: page?.id, tab: tab?.id, over: [] });
+  const back = page === home ? here : (left ?? toAddress({ page: home?.id }));
   useEffect(() => {
     if (page && page === home) setLeft(here);
   }, [page, home, here, setLeft]);
@@ -30,7 +31,7 @@ export function Frame() {
   return (
     <>
       <title>{[setup.name, page?.name].filter(Boolean).join(', ')}</title>
-      <Header project={setup.name} home={left ?? toAddress({ page: home?.id })} pages={pages} page={page} />
+      <Header project={setup.name} home={back} pages={pages} page={page} />
       {page && page.tabs.length > 1 ? (
         <Tabs
           key={page.id}
@@ -41,7 +42,7 @@ export function Frame() {
       ) : (
         <div className="flex-none border-b border-line" />
       )}
-      <Warnings notices={setup.notices} />
+      <Warnings notices={setup.notices} stopped={stopped} />
       <main className="flex min-h-0 flex-1 flex-col">
         {page && tab ? (
           <TabView key={`${page.id}/${tab.id}`} page={page.id} tab={tab} />

@@ -5,8 +5,9 @@ import { projectId } from '#calls/shapes/ids.ts';
 import { madeUp } from '#page/made-up/answers.ts';
 import { start as serveAt } from '#page/made-up/start.ts';
 import { connect } from './connection.ts';
-import { askLines } from './lines.ts';
+import { askList, movedBetween, type Group } from './lines.ts';
 
+type Key = Group['key'];
 const project = projectId.parse('saltport');
 const question = { project, tab: 'tasks/all' };
 const ends: (() => unknown)[] = [];
@@ -75,16 +76,37 @@ test('a change that comes while an answer is on its way is not missed', async ()
   await vi.waitFor(() => expect(page.first()).toBe('Newer'));
 });
 
-test('a list asked again also brings the lines on screen, wherever they are now', async () => {
-  const { records, port } = await start();
-  const { client } = open(port);
-  const { lines } = await client.find.query({ ...question, from: 700, take: 1 });
-  const more = async () => {
-    const found = await askLines(client, question, lines);
-    return found.lines.slice(50).map(({ key, at }) => `${at} ${key}`);
-  };
-  records.add('New');
-  expect((await more())[0]).toBe('701 task-700');
-  records.remove('task-700');
-  expect((await more())[0]).toBe('700 task-699'); // it is gone, so what now stands there
+test('one question brings all that is on the screen, wherever it is after a change', async () => {
+  const { records, calls } = await start();
+  const { client, close } = connect(calls);
+  ends.push(close);
+  const asked = { project, tab: 'tasks/statuses' };
+  const first = await askList(client, asked, []);
+  const [todo, doing] = first.groups.map(({ key }) => key) as [Key, Key];
+  const { lines } = await client.find.query({ ...asked, under: todo, from: 240, take: 10 });
+  const top = { under: todo, at: 240, lines: lines.map(({ key }) => key) };
+  const drawn = [
+    { under: todo, from: 235, to: 250 },
+    { under: doing, from: 0, to: 8 },
+  ];
+  const find = vi.spyOn(records.answers, 'find');
+
+  records.toTop('task-960'); // the line at the top, which is not followed there
+  for (let i = 0; i < 20; i += 1) records.add(`New ${i}`);
+  const now = await askList(client, asked, [{ from: first, drawn, top }]);
+  expect(find).toHaveBeenCalledTimes(1);
+  const at = (key: string) => now.lines.find((line) => String(line.key) === key)?.at;
+  expect(movedBetween(first, now, todo)).toBe(20);
+  expect([at('task-964'), at('task-1')]).toEqual([261, 0]);
+  expect(now.lines).toHaveLength(23);
+});
+
+test('a change is quick also with thousands of answers held', () => {
+  const { queries, refresh, close } = connect('ws://127.0.0.1:9/calls');
+  ends.push(() => void close()); // nothing answers there
+  for (let i = 0; i < 5000; i += 1) queries.setQueryData(['held', i], { version: '1' });
+  const before = performance.now();
+  refresh('2');
+  expect(performance.now() - before).toBeLessThan(500); // one by one it takes a minute
+  expect(queries.getQueryState(['held', 4999])?.isInvalidated).toBe(true);
 });

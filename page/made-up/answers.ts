@@ -136,17 +136,14 @@ function stretched(lists: readonly List[], stretches: NonNullable<Question<'find
   return { lines, moved };
 }
 
-/** By how many lines the first of these moved that kept its order. They stood one after another from `at` on. */
+/** By how many lines most of these moved, which stood one after another from `at` on. */
 function movedBy(now: readonly (number | undefined)[], at: number) {
-  // For each line the longest run of rising places that starts with it. The first line with the longest is the one
-  const runs: number[] = [];
-  for (let i = now.length - 1; i >= 0; i -= 1) {
-    const place = now[i];
-    const after = now.slice(i + 1).map((other, j) => (Number(other) > Number(place) ? (runs[i + 1 + j] ?? 0) : 0));
-    runs[i] = place === undefined ? 0 : 1 + Math.max(0, ...after);
+  const votes = new Map<number, number>();
+  for (const [i, place] of now.entries()) {
+    if (place !== undefined) votes.set(place - at - i, (votes.get(place - at - i) ?? 0) + 1);
   }
-  const first = runs.indexOf(Math.max(...runs));
-  return (now[first] ?? at + first) - at - first;
+  const most = Math.max(...votes.values());
+  return [...votes].find(([, count]) => count === most)?.[0] ?? 0;
 }
 
 const tab = (id: string, name: string, icon: string) => {

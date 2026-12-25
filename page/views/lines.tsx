@@ -1,7 +1,18 @@
 /** Every view of records stands on this. It draws only the rows near the screen, and keeps the place when they change. */
 import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual';
 import { use, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { PART, useLines, type Group, type Line, type LineAt, type List, type Top } from '#page/data/lines.ts';
+import {
+  AT_ONCE,
+  movedBetween,
+  useLines,
+  type Found,
+  type Group,
+  type Line,
+  type LineAt,
+  type List,
+  type Screen,
+  type Stretch,
+} from '#page/data/lines.ts';
 import { untilLeft } from '#page/data/memory.ts';
 import { RoomContext } from '#page/pieces/room.tsx';
 import { follow, layRows, nameRows, stretches, type Row, type Rows } from './rows.ts';
@@ -32,13 +43,13 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights }: 
     return layRows(groups, across, headings);
   }, [all, under, across, headings]);
   const count = Math.min(rows.count, Math.floor(TALLEST / devicePixelRatio / heights.row));
-  const { near, setNear } = useNear(rows, count);
-  const lineAt = useLines(list, near);
+  const part = Math.ceil(AT_ONCE / across);
+  const { near, setNear } = useNear(rows, count, part);
+  const lineAt = useLines(list.found, near);
   const { virtual, above } = useRows({ list, rows, count, across, heights, lineAt, box });
 
   const drawn = virtual.getVirtualItems();
   const [first, last] = [drawn[0], drawn.at(-1)];
-  const part = Math.ceil(PART / across);
   const from = Math.max(0, Math.floor((first?.index ?? 0) / part) - 1) * part;
   const to = (Math.floor((last?.index ?? 0) / part) + 2) * part;
   useLayoutEffect(() => setNear({ from, to }), [setNear, from, to]);
@@ -62,31 +73,31 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights }: 
           );
         })}
       </div>
-      {count < rows.count && <TooMany shown={count * across} groups={rows.groups} />}
+      {count < rows.count && <TooMany shown={rows.linesAbove(count)} all={rows.linesAbove(rows.count)} />}
     </>
   );
 }
 
-function TooMany({ shown, groups }: { shown: number; groups: readonly Group[] }) {
-  const all = groups.reduce((sum, { lines }) => sum + lines, 0);
-  return (
-    <p className="py-3 text-center text-soft">
-      The first {shown.toLocaleString('en')} of {all.toLocaleString('en')}. Filter to see the others.
-    </p>
-  );
-}
+const TooMany = ({ shown, all }: { shown: number; all: number }) => (
+  <p className="py-3 text-center text-soft">
+    The first {shown.toLocaleString('en')} of {all.toLocaleString('en')}. Filter to see the others.
+  </p>
+);
 
 const linesOf = ({ group, lines }: Row, lineAt: LineAt) =>
-  lines ? Array.from({ length: lines.to - lines.from }, (_, i) => lineAt(group, lines.from + i)) : [];
+  lines ? Array.from({ length: lines.to - lines.from }, (_, i) => lineAt(group.key, lines.from + i)) : [];
 
-/** The lines that have to be here soon, a part before and after those on the screen. */
-function useNear(rows: Rows, count: number) {
+/** The rows that have to be here soon, a part before and after those on the screen. A part always has the same rows. */
+function useNear(rows: Rows, count: number, part: number) {
   const [span, setNear] = useState({ from: 0, to: 0 });
   const near = useMemo(() => {
-    const found: Row[] = [];
-    for (let index = span.from; index < Math.min(span.to, count); index += 1) found.push(rows.row(index));
-    return stretches(found);
-  }, [rows, span, count]);
+    const parts: Stretch[][] = [];
+    for (let from = span.from; from < Math.min(span.to, count); from += part) {
+      const length = Math.min(part, count - from);
+      parts.push(stretches(Array.from({ length }, (_, i) => rows.row(from + i))));
+    }
+    return parts;
+  }, [rows, span, count, part]);
   return { near, setNear };
 }
 
@@ -100,11 +111,12 @@ interface Laid extends Required<Pick<Props, 'list' | 'across' | 'heights'>> {
 /** Where each row is, and which are near the screen. */
 function useRows({ list, rows, count, across, heights, lineAt, box }: Laid) {
   const id = useId();
-  const { tops } = list;
+  const { screens, found } = list;
   const room = use(RoomContext);
   const above = useAbove(room, box);
+  const atTop = !room || room.scrollTop <= above;
 
-  const getItemKey = useNames(rows, tops.get(id), list);
+  const getItemKey = useNames(rows, screens.get(id)?.top ?? null, found);
   // oxlint-disable-next-line react/incompatible-library -- nothing here is made by the React Compiler
   const virtual = useVirtualizer({
     count,
@@ -113,7 +125,7 @@ function useRows({ list, rows, count, across, heights, lineAt, box }: Laid) {
     estimateSize: (index) => (rows.row(index).lines ? heights.row : heights.heading),
     scrollMargin: above,
     overscan: Math.ceil(10 / across),
-    anchorTo: room && room.scrollTop > above ? 'end' : 'start', // at the very top, what is new shows
+    anchorTo: atTop ? 'start' : 'end', // at the very top, what is new shows
   });
 
   // A row above the screen that gets another height moves nothing you see. The library's own rule leaves some of them out
@@ -121,22 +133,38 @@ function useRows({ list, rows, count, across, heights, lineAt, box }: Laid) {
     virtual.shouldAdjustScrollPositionOnItemSizeChange = ({ end }, _, { scrollOffset }) => end <= (scrollOffset ?? 0);
   }, [virtual]);
 
-  const top = room ? virtual.getVirtualItemForOffset(room.scrollTop)?.index : undefined;
+  const drawn = virtual.getVirtualItems().filter(({ index }) => index < count);
+  const top = room && !atTop ? virtual.getVirtualItemForOffset(room.scrollTop)?.index : undefined;
   useLayoutEffect(() => {
-    const line = top === undefined || top >= count ? undefined : linesOf(rows.row(top), lineAt)[0];
-    if (line) tops.set(id, line);
-    else tops.delete(id);
-    return () => void tops.delete(id);
-  }, [top, count, rows, lineAt, tops, id]);
+    if (!found) return;
+    const rowsFrom = (start: number) => drawn.flatMap(({ index }) => (index < start ? [] : rows.row(index)));
+    screens.set(id, {
+      from: found,
+      drawn: stretches(rowsFrom(0)),
+      top: top === undefined ? null : topOfScreen(rowsFrom(top), lineAt),
+    });
+  });
+  useLayoutEffect(() => () => void screens.delete(id), [screens, id]);
   useLeft({ list, rows, lineAt, box, virtual });
   return { virtual, above };
+}
+
+/** The line at the top, and those after it under the same heading as far as they are here. */
+function topOfScreen(rows: readonly Row[], lineAt: LineAt): Screen['top'] {
+  const [first] = rows;
+  if (!first?.lines) return null;
+  const under = first.group.key;
+  const all = rows.filter(({ group }) => group === first.group).flatMap((row) => linesOf(row, lineAt));
+  const gap = all.findIndex((line) => !line);
+  const lines = (gap < 0 ? all : all.slice(0, gap)).flatMap((line) => line?.key ?? []);
+  return { under, at: first.lines.from, lines: lines.slice(0, 200) };
 }
 
 type Virtual = Virtualizer<HTMLElement, Element>;
 
 /** Comes back to the row that was at the top when the list was left, wherever that is now. */
 function useLeft({
-  list: { row, tops, found },
+  list: { row, screens, found },
   rows,
   lineAt,
   box,
@@ -159,7 +187,7 @@ function useLeft({
       const same = here?.lines.find((one) => one.key === line?.key && one.under === under);
       const index = all.indexOf(under, same?.at ?? line?.at);
       if (index !== null) room.scrollTo({ top: topOf(room, current) + start(index) - start(0) + left.above });
-      tops.delete('left');
+      screens.delete('left');
     };
     const leave = () => {
       if (!room || !current) return;
@@ -168,20 +196,21 @@ function useLeft({
       const item = virtual.getVirtualItemForOffset(start(0) + below);
       if (item && below > 0 && below < current.offsetHeight) {
         const { group, lines } = all.row(item.index);
-        const line = lines ? at(group, lines.from) : undefined;
+        const line = lines ? at(group.key, lines.from) : undefined;
         const above = start(0) + below - item.start;
         row.remember({ under: group.key, line: line && { key: line.key, at: line.at }, above });
       } else if (all.indexOf(row.recall()?.under ?? '', 0) !== null) row.forget();
     };
     return untilLeft(come, leave);
-  }, [room, box, virtual, row, tops]);
+  }, [room, box, virtual, row, screens]);
 }
 
 /** The names of the rows, which follow the line at the top. They change only with a new answer, never while lines arrive. */
-function useNames(rows: Rows, top: Top | undefined, { found }: List) {
+function useNames(rows: Rows, top: Screen['top'], found: Found | undefined) {
   const [named, setNamed] = useState(() => ({ rows, found, names: nameRows(rows) }));
   if (named.rows === rows && named.found === found) return named.names.nameOf;
-  const names = follow(named.names, rows, top, found?.lines);
+  const by = top && named.found && found ? movedBetween(named.found, found, top.under) : 0;
+  const names = follow(named.names, rows, top, by);
   setNamed({ rows, found, names });
   return names.nameOf;
 }

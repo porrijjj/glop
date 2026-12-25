@@ -1,9 +1,8 @@
 import { expect, test } from 'vitest';
-import type { Group, Line } from '#page/data/lines.ts';
+import type { Group } from '#page/data/lines.ts';
 import { follow, layRows, nameRows, stretches } from './rows.ts';
 
 const group = (key: string, lines: number) => ({ key, lines, count: lines, depth: 0, open: true }) as Group;
-const line = (key: string, at: number) => ({ key, under: 'a', at }) as Line;
 const groups = [group('a', 5), group('empty', 0), group('b', 3)];
 
 const all = (across: number, headings: boolean) => {
@@ -25,23 +24,29 @@ test('a line and a heading are found in their row, unless they are gone', () => 
 });
 
 test('rows that follow each other are asked for as one stretch', () => {
-  const near = stretches(all(2, true).slice(2, 7)).map(({ group: { key }, from, to }) => [key, from, to]);
+  const near = stretches(all(2, true).slice(2, 7)).map(({ under, from, to }) => [String(under), from, to]);
   expect(near).toEqual([
     ['a', 2, 5],
     ['b', 0, 2],
   ]);
 });
 
-test('the row with the line at the top keeps its name wherever that line is now', () => {
+const at = (line: number) => ({ under: 'a', at: line });
+
+test('the row with the line at the top keeps its name when that line moves, and in another width', () => {
   const rows = layRows(groups, 2, true);
   const before = nameRows(rows);
 
-  const pushed = follow(before, rows, line('x', 2), [line('y', 2), line('x', 4)]); // another came up above it
+  const pushed = follow(before, rows, at(2), 2); // two came up above it
   expect(pushed.nameOf(3)).toBe(before.nameOf(2));
   expect(pushed.nameOf(0)).toBe(before.nameOf(0));
 
-  const wider = layRows(groups, 1, true);
-  const back = follow(pushed, wider, line('x', 4), [line('x', 1)]);
-  expect(back.nameOf(2)).toBe(before.nameOf(2));
-  expect(follow(back, wider, line('x', 1), [line('x', 1)])).toBe(back);
+  const narrow = follow(pushed, layRows(groups, 1, true), at(4));
+  expect(narrow.nameOf(5)).toBe(pushed.nameOf(3));
+  expect(follow(before, rows, at(2))).toBe(before);
+});
+
+test('where a list ends early, only whole lines are counted', () => {
+  const rows = layRows(groups, 2, true);
+  expect([rows.linesAbove(3), rows.linesAbove(7), rows.linesAbove(rows.count)]).toEqual([4, 7, 8]);
 });

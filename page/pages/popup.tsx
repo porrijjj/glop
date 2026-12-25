@@ -127,7 +127,7 @@ function useNamed(link: Link) {
   const { id: project } = useProject();
   const asks = link.kind === 'file' ? undefined : link.record;
   const { data, error } = useQuery(
-    ask.show.queryOptions({ project, name: asks ?? '' }, { enabled: asks !== undefined }),
+    ask.show.queryOptions({ project, name: asks ?? '' }, { enabled: asks !== undefined, meta: { told: true } }),
   );
   if (link.kind === 'file') return { name: link.path.split('/').at(-1), gone: false };
   if (error) return { name: undefined, gone: true };

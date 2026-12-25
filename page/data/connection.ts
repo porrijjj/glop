@@ -1,5 +1,5 @@
 /** The one connection to glop, and what is held of its answers. */
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, type Query } from '@tanstack/react-query';
 import { createTRPCClient, createWSClient, routerType, TRPCClientError, wsLink } from '@trpc/client';
 import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
 import { createContext, use, useSyncExternalStore } from 'react';
@@ -14,7 +14,12 @@ const wait = (tries: number) => Math.min(250 * 2 ** tries, 2000);
 const refused = (error: Error) => error instanceof TRPCClientError && Boolean(error.data);
 
 export function connect(address: string) {
-  const socket = createWSClient({ url: address, retryDelayMs: wait });
+  const socket = createWSClient({
+    url: address,
+    retryDelayMs: wait,
+    // One that says nothing any more is closed and opened again
+    keepAlive: { enabled: true, intervalMs: 10_000, pongTimeoutMs: 10_000 },
+  });
   const client = createTRPCClient({
     router: routerType<Router>(),
     links: [wsLink({ client: socket, transformer: asIs })],
@@ -37,6 +42,7 @@ export function connect(address: string) {
     queries,
     ask: createTRPCOptionsProxy<Router>({ client, queryClient: queries }),
     refresh: refresher(queries),
+    refusals: keepRefusals(queries),
     state: socket.connectionState,
     close: () => socket.close(),
   };
@@ -45,29 +51,58 @@ export function connect(address: string) {
 export type Connection = ReturnType<typeof connect>;
 export type Client = Connection['client'];
 
-/** Asks again for whatever is on screen and isn't from this version. What isn't on screen follows when it is shown. */
+/**
+ * Asks again for whatever is on screen and isn't from this version, or doesn't say from which it is. What isn't on screen
+ * follows when it is shown.
+ */
 function refresher(queries: QueryClient) {
   const cache = queries.getQueryCache();
   const missed = new Set<string>(); // was on its way when a new version came, so it may be from before
   let now: string;
 
-  const again = (hash: string) => {
-    const { queryKey, state } = cache.get(hash) ?? {};
-    if (!queryKey || !state) return;
-    const { data } = state;
-    const old = typeof data === 'object' && data !== null && 'version' in data && data.version !== now;
-    if (old || state.status === 'error') void queries.invalidateQueries({ queryKey, exact: true });
+  const old = ({ state: { data, status, fetchStatus } }: Query) => {
+    if (fetchStatus !== 'idle' || (data === undefined && status !== 'error')) return false;
+    return (
+      status === 'error' || typeof data !== 'object' || data === null || !('version' in data) || data.version !== now
+    );
   };
+  // All in one go, because each goes through everything that is held
+  const again = (which: (query: Query) => boolean) => void queries.invalidateQueries({ predicate: which });
   cache.subscribe(({ type, query: { queryHash, state } }) => {
     if (type === 'removed') missed.delete(queryHash);
-    if (type === 'updated' && state.fetchStatus === 'idle' && missed.delete(queryHash)) again(queryHash);
+    if (type === 'updated' && state.fetchStatus === 'idle' && missed.delete(queryHash)) {
+      again((query) => query.queryHash === queryHash && old(query));
+    }
   });
   return (version: string) => {
     now = version;
-    for (const { queryHash, state } of cache.getAll()) {
-      if (state.fetchStatus === 'idle') again(queryHash);
-      else missed.add(queryHash);
-    }
+    for (const { queryHash, state } of cache.getAll()) if (state.fetchStatus !== 'idle') missed.add(queryHash);
+    again(old);
+  };
+}
+
+/**
+ * What is on screen from before, because glop refused to bring it up to date. A question with `told` in its `meta` is left
+ * out, since what asked it says so in its own place.
+ */
+function keepRefusals(queries: QueryClient) {
+  const all = new Map<string, Error>();
+  const changes = new EventTarget();
+  queries.getQueryCache().subscribe(({ query }) => {
+    const { queryHash, state, meta } = query;
+    const shown = state.data !== undefined && query.getObserversCount() > 0;
+    const error: unknown = shown && meta?.['told'] !== true ? state.error : null;
+    if (error instanceof Error === all.has(queryHash)) return;
+    if (error instanceof Error) all.set(queryHash, error);
+    else all.delete(queryHash);
+    changes.dispatchEvent(new Event('change'));
+  });
+  return {
+    subscribe: (changed: () => void) => {
+      changes.addEventListener('change', changed);
+      return () => changes.removeEventListener('change', changed);
+    },
+    first: () => all.values().next().value,
   };
 }
 
@@ -89,4 +124,10 @@ export function useLost() {
     },
     () => state.get().state === 'connecting' && state.get().error !== null,
   );
+}
+
+/** Why something on screen may be old although glop can be reached. */
+export function useRefused() {
+  const { refusals } = useConnection();
+  return useSyncExternalStore(refusals.subscribe, refusals.first);
 }

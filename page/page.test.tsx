@@ -6,8 +6,10 @@ import { openPage } from './open.tsx';
 
 const ends: (() => void)[] = [];
 let calls = '';
+let records = madeUp(0);
 beforeEach(async () => {
-  const server = await start(madeUp(100).answers);
+  records = madeUp(1000);
+  const server = await start(records.answers);
   ({ calls } = server);
   ends.push(server.end);
 });
@@ -77,4 +79,78 @@ test('what is gone or damaged never breaks the page', async () => {
   open('#/old/tab?over=record/deleted');
   await vi.waitFor(() => expect(layer()?.textContent).toBe('This record is no longer available.'));
   expect(main()).not.toBeNull();
+});
+
+const scrolls = (one: Element) => one.closest('.keeps-place');
+
+/** happy-dom lays nothing out: what scrolls is 500 px high here, and everything else as high as a row. */
+function layOut() {
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function height(this: HTMLElement) {
+    return scrolls(this) === this ? 500 : 36;
+  });
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function box(this: HTMLElement) {
+    return new DOMRect(0, scrolls(this) === this ? 0 : -(scrolls(this)?.scrollTop ?? 0), 800, 36);
+  });
+  ends.push(() => vi.restoreAllMocks());
+}
+
+const scroll = (top: number) => {
+  main()?.scrollTo(0, top);
+  main()?.dispatchEvent(new Event('scroll'));
+};
+const drawn = () => [...document.querySelectorAll('main [data-index]')].map(({ textContent }) => textContent);
+
+test('a change keeps the rows on the screen, their focus and the place, also while someone scrolls up', async () => {
+  layOut();
+  open('#/tasks/all');
+  await vi.waitFor(() => expect(drawn()).toContain('Draw the harbor 1'));
+  scroll(500 * 36);
+  await vi.waitFor(() => expect(drawn()).toContain('Measure the map 500'));
+  const row = [...document.querySelectorAll<HTMLElement>('main a')].find((one) => one.textContent?.endsWith(' 505'));
+  row?.focus();
+  const seen = new Set<number>();
+  const watching = new MutationObserver(() => seen.add(drawn().filter((text) => text === '').length));
+  watching.observe(document.body, { childList: true, subtree: true });
+
+  const { find } = records.answers;
+  const { promise, resolve } = Promise.withResolvers<void>();
+  records.answers.find = async (question) => {
+    const answer = await find(question);
+    await promise;
+    return answer;
+  };
+  for (let i = 0; i < 20; i += 1) records.add(`New ${i}`);
+  scroll(497 * 36);
+  resolve();
+  await vi.waitFor(() => expect(main()?.scrollTop).toBe(517 * 36));
+  watching.disconnect();
+  expect(drawn()).toContain('Measure the map 500');
+  expect([...seen]).toEqual([0]);
+  expect(document.activeElement).toBe(row);
+});
+
+async function* once() {
+  yield await Promise.resolve({ project: 'saltport', version: '1' });
+  throw new Error('The folder can’t be read');
+}
+const says = (words: string) => vi.waitFor(() => expect(document.body.textContent).toContain(words), 4000);
+
+test('what may be old is said, and glop is asked again by itself', async () => {
+  const { watch, find } = records.answers;
+  records.answers.watch = once;
+  open('#/tasks/all');
+  await says('What you see may be old. The folder can’t be read');
+  records.answers.watch = watch;
+  await vi.waitFor(() => expect(document.body.textContent).not.toContain('may be old'), 4000);
+
+  records.answers.find = () => {
+    throw new Error('This list can’t be read');
+  };
+  records.add('New');
+  await says('What you see may be old. This list can’t be read');
+  records.answers.find = find;
+  records.add('Newer');
+  await vi.waitFor(() => expect(document.body.textContent).not.toContain('may be old'));
 });

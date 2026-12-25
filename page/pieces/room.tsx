@@ -8,7 +8,10 @@ export function Room({ children }: { children: ReactNode }) {
   const [room, setRoom] = useState<HTMLElement | null>(null);
   return (
     <div ref={setRoom} className="keeps-place flex-1 overflow-auto px-side pt-4 pb-6">
-      <RoomContext value={room}>{children}</RoomContext>
+      {/* Grows with anything in it, which is how a list notices that something above it did */}
+      <div>
+        <RoomContext value={room}>{children}</RoomContext>
+      </div>
     </div>
   );
 }

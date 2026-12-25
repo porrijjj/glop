@@ -2,7 +2,8 @@ import { defineConfig, type OxlintOverride } from 'oxlint';
 
 /**
  * What each folder may import besides its own files. Another folder is always written from the top, as in
- * `#backend/rules/category.ts`. A new package has to be added here too, so it is always a decision.
+ * `#backend/rules/category.ts`. A new package has to be added here too, so it is always a decision. A folder that isn't
+ * here may import nothing.
  */
 const mayImport = {
   calls: ['zod'],
@@ -22,6 +23,7 @@ const mayImport = {
     'react-dom/client',
     'vite',
   ],
+  'page/*': [], // a folder there that has no row of its own
   'page/data': [
     '#calls/**',
     '@tanstack/react-query',
@@ -32,16 +34,29 @@ const mayImport = {
     'zod',
   ],
   'page/pieces': ['#calls/shapes/*', 'react'],
-  'page/views': ['#calls/shapes/*', '#page/data/*', '#page/pieces/*', '@tanstack/react-virtual', 'react'],
+  'page/viewer': ['#calls/shapes/*', '#page/pieces/*', 'react'],
+  'page/views': [
+    '#calls/shapes/*',
+    '#page/data/*',
+    '#page/pieces/*',
+    '#page/viewer/*',
+    '@tanstack/react-virtual',
+    'react',
+  ],
   'page/pages': [
     '#calls/shapes/*',
     '#page/data/*',
     '#page/pieces/*',
+    '#page/viewer/*',
     '#page/views/*',
     '@tanstack/react-query',
     'react',
   ],
   'page/made-up': ['#calls/**', '@trpc/server', '@trpc/server/adapters/ws', 'node:*', 'ws', 'zod'],
+  types: ['#backend/files/file-type.ts', 'zod'], // glop hands a type the bytes of its file, so it opens nothing
+  'types/*/page.tsx': ['#calls/shapes/*', '#page/pieces/*', 'react', 'zod'],
+  'types/*/page': ['#calls/shapes/*', '#page/pieces/*', 'react', 'zod'],
+  scripts: ['#.oxfmtrc.json', '#backend/**', '#calls/**', 'node:*', 'oxfmt'],
 };
 
 const only = (folder: string, allowed: string[]): NonNullable<OxlintOverride['rules']> => ({
@@ -50,7 +65,7 @@ const only = (folder: string, allowed: string[]): NonNullable<OxlintOverride['ru
     {
       patterns: [
         {
-          group: ['*', ...['./**', `#${folder}/**`, ...allowed].map((one) => `!${one}`)],
+          group: ['*', ...['./**', `#${folder}/**`, ...allowed].map((one) => `!${one}`), '**/../**'],
           message: `${folder} may only import ${['its own files', ...allowed].join(', ')}. See oxlint.config.ts.`,
         },
       ],
@@ -58,11 +73,26 @@ const only = (folder: string, allowed: string[]): NonNullable<OxlintOverride['ru
   ],
 });
 
-/** A value in brackets, or a bare number where the theme has no names. */
+const filesOf = (row: string) => (row.endsWith('.tsx') ? row : `${row}/**`);
+
+/** The only classes with a number in them. Whether there is such a name is checked by itself. */
+const NUMBERED = [
+  '(?:[mp][xytrbl]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|scroll-[mp][xytrbl]?)-[0-6]',
+  '(?:min-|max-)?[wh]-(?:control-)?[0-6]',
+  '(?:min-|max-)?[wh]-[1-5]/[2-5]',
+  '(?:text|font|leading|shadow)-[1-4]',
+  'rounded(?:-[trbl]{1,2})?-[1-3]',
+  'flex-1',
+].join('|');
+
+/** Any other number, and a value in brackets, stands for something that has no name. */
 const UNNAMED = {
-  pattern: String.raw`^(?:.*:)?-?(?:[\w-]+-\[.*\]|\[.*\]|(?:z|opacity|duration|delay|border|outline|ring|stroke|scale|rotate|grid-cols|line-clamp)-\d+)$`,
+  pattern: `^(?!(?:.*:)?-?(?:[a-z-]+|${NUMBERED})$)`,
   message: 'Use a name from style.css. Ask before adding one.',
 };
+
+/** How the page reaches glop and what it keeps in the browser. Only `page/data` does either. */
+const OUTSIDE = ['fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'indexedDB'];
 
 /** The page's own tests run against the made-up answers. */
 const inTests = (folder: string) => (folder.startsWith('page/') ? ['vitest', 'node:*', '#page/made-up/*'] : ['vitest']);
@@ -75,7 +105,10 @@ export default defineConfig({
   options: { typeAware: true, denyWarnings: true, reportUnusedDisableDirectives: 'error' },
   ignorePatterns: ['dashboard/', 'backend/rules/formats.ts'],
   rules: {
+    ...only('A folder without a row', []),
     'import/no-cycle': 'error',
+    // Also none of `import('…')` as a type, which the rule above doesn't see
+    'typescript/consistent-type-imports': 'error',
     'typescript/no-explicit-any': 'error',
     'typescript/no-non-null-assertion': 'error',
     // These only have an opinion about how it looks, and following them makes it longer
@@ -93,12 +126,13 @@ export default defineConfig({
     'unicorn/no-array-callback-reference': 'off',
   },
   overrides: [
+    { files: ['*.config.ts'], rules: { 'no-restricted-imports': 'off' } },
     ...Object.entries(mayImport).flatMap(([folder, allowed]) => [
-      { files: [`${folder}/**`], rules: only(folder, allowed) },
+      { files: [filesOf(folder)], rules: only(folder, allowed) },
       { files: [`${folder}/**/*.test.*`], rules: only(folder, [...allowed, ...inTests(folder)]) },
     ]),
     {
-      files: ['page/**/*.tsx'],
+      files: ['page/**/*.tsx', 'types/**/*.tsx'],
       rules: {
         'better-tailwindcss/no-unknown-classes': 'error',
         'better-tailwindcss/no-conflicting-classes': 'error',
@@ -108,9 +142,14 @@ export default defineConfig({
     },
     // How far down a row is can't have a name
     {
-      files: ['page/**/*.tsx'],
+      files: ['page/**/*.tsx', 'types/**/*.tsx'],
       excludeFiles: ['page/views/lines.tsx'],
       rules: { 'react/forbid-dom-props': ['error', { forbid: ['style'] }] },
+    },
+    {
+      files: ['page/**', 'types/**'],
+      excludeFiles: ['page/data/**', '**/*.test.*'],
+      rules: { 'no-restricted-globals': ['error', ...OUTSIDE] },
     },
     // Nothing here reaches the computer without an import either
     { files: ['backend/rules/**'], rules: { 'no-restricted-globals': ['error', 'process', 'fetch', 'globalThis'] } },

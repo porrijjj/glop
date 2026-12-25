@@ -5,18 +5,28 @@ import type { ProjectId } from '#calls/shapes/ids.ts';
 import { readProject } from '#page/data/address.ts';
 import { useConnection, useLost } from '#page/data/connection.ts';
 import { ProjectContext, useSetup } from '#page/data/project.ts';
+import type { Gives } from '#page/data/router.ts';
 import { Says } from '#page/pieces/says.tsx';
 import { Frame } from './frame.tsx';
+
+type Projects = Gives<'projects'>['projects'];
+
+const AGAIN = 2000;
 
 export function App() {
   const { ask } = useConnection();
   const lost = useLost();
-  const { data, error } = useQuery(ask.projects.queryOptions({}));
+  const wanted = readProject();
+  const choose = (projects: Projects) => (wanted === null ? projects[0] : projects.find(({ id }) => id === wanted));
+  const { data, error } = useQuery({
+    ...ask.projects.queryOptions({}),
+    // Nothing says when a project comes or is back, so it is asked for while there is none to show
+    refetchInterval: ({ state }) => (choose(state.data?.projects ?? [])?.state ?? 'missing') === 'missing' && AGAIN,
+  });
   if (error) return <Says>{error.message}</Says>;
   if (!data) return lost ? <NotRunning /> : null;
 
-  const wanted = readProject();
-  const project = wanted === null ? data.projects[0] : data.projects.find(({ id }) => id === wanted);
+  const project = choose(data.projects);
   if (!project) {
     return <Says>{wanted === null ? 'No projects yet.' : `glop doesn’t know a project ${wanted}.`}</Says>;
   }
@@ -28,18 +38,19 @@ export function App() {
 }
 
 function Project({ id, name }: { id: ProjectId; name: string }) {
-  const { setup, error, read } = useSetup(id);
+  const { setup, error, stopped, read } = useSetup(id);
   const lost = useLost();
   const project = useMemo(() => setup && { id, setup }, [id, setup]);
   if (project) {
     return (
       <ProjectContext value={project}>
-        <Frame />
+        <Frame stopped={stopped} />
       </ProjectContext>
     );
   }
   if (error) return <Says>{error.message}</Says>;
   if (lost) return <NotRunning />;
+  if (stopped?.why !== undefined) return <Says>{stopped.why}</Says>;
   return read === undefined ? null : (
     <Says>
       Reading {name} for the first time, {Math.floor(read * 100)}%
