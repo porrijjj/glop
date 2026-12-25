@@ -445,7 +445,7 @@ AREA_HAS = ("assets", "activity", "validations", "tools")  # the collections are
 
 
 def read_asset(file):
-    """What an asset.json says, and what is wrong with the file when nobody can read it. A damaged one still says whose asset it is, so that is shown with its problem and keeps its ID."""
+    """What an asset.json says, and what is wrong with the file when nobody can read it. A damaged one is shown with its problem as long as it says its area. What it says of itself comes before anything else in it that has an ID, such as a part."""
     try:
         asset, damage = read_json(file), None
     except Invalid as e:
@@ -453,13 +453,19 @@ def read_asset(file):
             text = file.read_text("utf-8-sig", "replace")
         except OSError:
             raise e from None
-        said = {k: m[1] for k in ("area", "id", "name") if (m := re.search(rf'"{k}"\s*:\s*"([^"\\]+)"', text))}
+        own = text.partition("{")[2].partition("{")[0]
+        said = {k: m[1] for k, value in (("area", "[a-z0-9-]+"), ("id", "[a-z0-9-]+"), ("name", r'[^"\\\n]+')) if (m := re.search(rf'"{k}"[ \t]*:[ \t]*"({value})"', own))}
         if "area" not in said:
             raise
-        asset, damage = {"id": file.parent.name, **said}, str(e)
+        asset, damage = said, str(e) if "id" in said else f"{e}\nIts ID cannot be read either"
     if not isinstance(asset, dict) or not isinstance(asset.get("area"), str):
         raise Invalid("asset.json does not name an area")
     return asset, damage
+
+
+def id_of(asset, file):
+    """The ID an asset is shown with. One that has none gets that of its folder with a mark no ID can have, so it never takes that of another."""
+    return str(asset["id"]) if "id" in asset else f"{file.parent.name}~"
 
 
 def area_collections(area, folder, found, shelf, added=None, team=()):
@@ -473,7 +479,7 @@ def area_collections(area, folder, found, shelf, added=None, team=()):
             continue
         if raw["area"] != area["id"]:
             continue
-        record_id = str(raw.get("id", file.parent.name))
+        record_id = id_of(raw, file)
         if record_id in taken:  # a copied folder keeps its id, so show both
             record_id = next(f"{record_id}~{n}" for n in range(2, 10**6) if f"{record_id}~{n}" not in taken)
         taken.add(record_id)

@@ -1,6 +1,6 @@
 """Refuse an asset that breaks the rules, or work out the status of each step."""
 import json
-import re
+import unicodedata
 from datetime import date, datetime
 from functools import lru_cache
 from graphlib import CycleError, TopologicalSorter
@@ -27,10 +27,19 @@ def no_number(name):
     raise Invalid(f"{name} is not a number")
 
 
+def finite(text):
+    if float("-inf") < (value := float(text)) < float("inf"):
+        return value
+    raise Invalid(f"{text} is too large a number")
+
+
+JSON = json.JSONDecoder(parse_constant=no_number, parse_float=finite)  # everything people and agents write is read with it
+
+
 def read_json(path):
     path = Path(path)
     try:
-        return json.loads(path.read_text("utf-8-sig"), parse_constant=no_number)
+        return JSON.decode(path.read_text("utf-8-sig"))
     except (OSError, ValueError) as e:
         raise Invalid(f"Could not read {path.name}: {reason(e)}") from None
 
@@ -103,13 +112,23 @@ def property_problems(properties):
 
 
 def plain(text):
-    """A name the way it is compared, so one written two ways is never two people. One without a letter or digit is only itself."""
-    return re.sub(r"[\W_]+", "", text).casefold() or text.strip()
+    """A name the way it is compared: its letters, with their marks, and digits. One without any is only itself."""
+    kinds = [(c, unicodedata.category(c)[0]) for c in unicodedata.normalize("NFC", text)]
+    return "".join(c for c, kind in kinds if kind in "LMN").casefold() if any(kind in "LN" for _, kind in kinds) else text.strip()
 
 
 def member(team, by):
-    """The user of a team this names, by ID or by name, or None."""
-    return next((m for k in ("id", "name") for m in team or () if plain(m[k]) == plain(by)), None)
+    """The user of a team this names, or None. That is the one with this ID, or else the only one whose ID or name is spelled like it. Invalid when it could be several, because then it is none of them."""
+    if found := [m for m in team or () if m["id"] == by] or [m for m in team or () if plain(by) in (plain(m["id"]), plain(m["name"]))]:
+        if len(found) > 1:
+            raise Invalid(f"{by} could be {' or '.join(m['id'] for m in found)}, so use one of these IDs")
+        return found[0]
+    return None
+
+
+def in_file(value):
+    """A value in a message, as it stands in its file."""
+    return json.dumps(value, ensure_ascii=False)
 
 
 def names(ids):
@@ -454,10 +473,15 @@ def report_problems(area, step, at, reach, team):
     review = report.get("review")
     if not review:
         return found
-    judge, maker = (member(team, who["by"]) or {"id": who["by"]} for who in (review["who"], step["maker"]))
-    if plain(judge["id"]) == plain(maker["id"]):
-        found.append(f"{at}: maker cannot review their own work")
-    if judge.get("type", review["kind"]) not in rules["by"]:
+    kind = review["kind"]
+    try:
+        judge, maker = (member(team, who["by"]) for who in (review["who"], step["maker"]))
+        kind = judge["type"] if judge else kind
+        if judge["id"] == maker["id"] if judge and maker else not judge and not maker and plain(review["who"]["by"]) == plain(step["maker"]["by"]):
+            found.append(f"{at}: maker cannot review their own work")
+    except Invalid as e:
+        found.append(f"{at}: {e}")
+    if kind not in rules["by"]:
         found.append(f"{at}: review must be by {' or '.join(rules['by'])}")
     return found + [f"{at}: the review lists {v}, which has no result here, so remove it from the review" for v in review["validations"] if v not in {r["validation"] for r in report["results"]}]
 
@@ -556,7 +580,7 @@ def info_problems(rows, owner, area=None):
             elif k not in fields:
                 found.append(f"{at}: {file} has unknown file property {k}, so use {names(fields)} or remove it")
             elif not fits(fields[k], v):
-                found.append(f"{at}: {file} has {fields[k]['name']} {v!r}, which is not a valid {fields[k]['kind']} value")
+                found.append(f"{at}: {file} has {fields[k]['name']} {in_file(v)}, which is not a valid {fields[k]['kind']} value")
     try:
         TopologicalSorter({p: [e["path"] for e in origins(f) if e.get("path", p) != p] for p, f in known.items()}).prepare()
     except CycleError as e:

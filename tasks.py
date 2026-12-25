@@ -3,7 +3,7 @@ import json
 
 from disk import alone, write
 from nesting import DEFINED, arrange, link
-from status import Invalid, entry, fits, info_problems, plain, property_problems, read_json, shape, unique
+from status import Invalid, entry, fits, in_file, info_problems, plain, property_problems, read_json, shape, unique
 
 OWN = ("status", "assignee", "epic", "requested-by", "branch", "pull-request", "at", "created", *(c["id"] for c in DEFINED["calculated"] if "event" not in c.get("for", ())))  # what every epic and task says besides the properties of its project
 WHO = ("by", "info")  # what a file says about who did something, each an option of the glop command
@@ -42,7 +42,7 @@ def confirm_task(shared, task):
         if k not in known:
             found.append(f"tasks.json has no property with ID {k}")
         elif not fits(known[k], v):
-            found.append(f"{known[k]['name']}: {v!r} is not a valid {known[k]['kind']} value")
+            found.append(f"{known[k]['name']}: {in_file(v)} is not a valid {known[k]['kind']} value")
     found += info_problems([(task["name"], entry(f)) for f in task.get("files", [])], "task")
     if found:
         raise Invalid("\n".join(found))

@@ -374,7 +374,7 @@ def sync_all(project, out, uses):
         shelf.look(file)
         try:
             asset, _ = records.read_asset(file)
-            named[nesting.link("asset", f"{asset['area']}.{asset.get('id', file.parent.name)}")] = str(asset.get("name") or file.parent.name)
+            named[nesting.link("asset", f"{asset['area']}.{records.id_of(asset, file)}")] = str(asset.get("name") or file.parent.name)
             if asset["area"] not in shown_areas:
                 lost.setdefault(asset["area"], []).append(file.parent.name)
         except Invalid as e:

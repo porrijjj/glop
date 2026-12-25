@@ -277,14 +277,13 @@ class Board:
 
     def user(self, text):
         """The ID of someone on the team."""
-        for id, name in self.team.items():
-            if same(text, id, name):
-                return id
+        if user := member(self.members, text):
+            return user["id"]
         raise Invalid(say("no-user", name=text, names=names(self.team)))
 
     def called(self, text):
         """What files call whoever this is: a user by ID, and someone who is not on the team by the name as it was written."""
-        return next((id for id, name in self.team.items() if same(text, id, name)), text)
+        return (member(self.members, text) or {"id": text})["id"]
 
     def name(self, who):
         """What people call whoever a file names."""
@@ -322,7 +321,7 @@ def narrow(board, rows, options):
         if not about and rows:
             ids = names(dict.fromkeys(p["id"] for c in kinds for p in c["properties"] if p["kind"] == "choice"))
             raise Invalid(say("no-property", name=typed, names=ids))
-        picked = {c["id"] for text in wanted for p in about for c in p["choices"] if same(text, c["id"], c["name"])}
+        picked = {id for text in wanted for p in about for id in ([c["id"] for c in p["choices"] if c["id"] == text] or [c["id"] for c in p["choices"] if same(text, c["id"], c["name"])])}
         picked |= {c for text in wanted for p in about for g in p.get("groups", []) if same(text, g["id"], g["name"]) for c in g["choices"]}
         if not picked and rows:
             raise Invalid(say("no-choice", value=", ".join(wanted), name=about[0]["name"], names=names(dict.fromkeys(c["name"] for p in about for c in p["choices"]))))
