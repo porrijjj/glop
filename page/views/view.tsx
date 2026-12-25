@@ -2,13 +2,11 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { readPlace, toAddress, usePlace } from '#page/data/address.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
-import { Board } from './board.tsx';
 import { Empty } from './empty.tsx';
-import { Grid } from './grid.tsx';
 import { useWidth } from './lay-out.ts';
 import { List } from './list.tsx';
-import { RecordTable } from './record-table.tsx';
 import { Toolbar } from './toolbar.tsx';
+import { Wide } from './wide.tsx';
 
 type OpenRecord = Parameters<ComponentProps<typeof List>['beside']>[0];
 
@@ -56,16 +54,4 @@ export function View({ place, tab, list, found, offers, beside }: Props) {
         ))}
     </div>
   );
-}
-
-interface WideProps extends ComponentProps<typeof Grid>, ComponentProps<typeof RecordTable> {
-  view: string;
-}
-
-/** The views that have all of the room, where a record opens over them. */
-function Wide({ view, width, empty, ...props }: WideProps) {
-  if (view === 'table' && empty === null) return <RecordTable {...props} />;
-  // What a board always has is there without any records
-  if (view === 'board' && props.found.groups.length > 0) return <Board {...props} />;
-  return <Grid {...props} width={width} empty={empty} />;
 }

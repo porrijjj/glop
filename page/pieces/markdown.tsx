@@ -12,16 +12,18 @@ interface Props {
   files?: (files: readonly { path: string; words: string }[]) => ReactNode;
   /** The address a link inside the project goes to. Without one only its words show. */
   linkTo?: (path: string) => string | undefined;
+  /** Its lines are as long as its place, as in a log. */
+  wide?: boolean;
 }
 
-interface How extends Omit<Props, 'text'> {
+interface How extends Omit<Props, 'text' | 'wide'> {
   /** It stands in a quote, which is quieter. */
   quoted?: boolean;
 }
 
-export function Markdown({ text, ...how }: Props) {
+export function Markdown({ text, wide = false, ...how }: Props) {
   const tokens = useMemo(() => lexer(text), [text]);
-  return <div className="max-w-words wrap-anywhere">{draw(tokens, how)}</div>;
+  return <div className={`wrap-anywhere ${wide ? '' : 'max-w-words'}`}>{draw(tokens, how)}</div>;
 }
 
 type Kinds = { [One in MarkedToken as One['type']]: One };

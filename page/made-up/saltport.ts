@@ -1,4 +1,5 @@
 /** The made-up project: a small harbor with every kind of record, and as many tasks as anyone wants. */
+import { eventsOf } from './events.ts';
 import type { Gathers, Property, Row, Setup, World } from './world.ts';
 
 const choice = (name: string) => ({ id: name.toLowerCase().replaceAll(' ', '-'), name });
@@ -49,6 +50,9 @@ const properties: Property[] = [
   { id: 'due', name: 'Due', kind: 'date' },
   { id: 'open-work', name: 'Open work', kind: 'number' },
   { id: 'comments', name: 'Comments', kind: 'number' },
+  naming('By', { icon: 'person', none: 'Unknown' }),
+  naming('App', { none: 'Not recorded' }),
+  { ...naming('AI', { none: 'Not recorded' }), id: 'ai' },
   { id: 'at', name: 'Updated', kind: 'date-time' },
   { id: 'created', name: 'Created', kind: 'date-time' },
 ];
@@ -84,6 +88,14 @@ const setup: Setup = {
         tab('completed-work', 'Completed work', 'check'),
         tab('assets', 'Assets', 'shapes', 'list'),
         tab('team', 'Team', 'people'),
+        {
+          id: 'activity',
+          name: 'Activity',
+          icon: 'clock',
+          views: ['timeline'],
+          first: 'timeline',
+          filtered: false,
+        },
       ],
     },
     {
@@ -103,6 +115,7 @@ const setup: Setup = {
     type('Task', 'task', [...WORK, 'comments', 'at']),
     type('Asset', 'shapes', [...WORK, 'comments', 'at']),
     type('User', 'person', ['status', 'open-work', 'at']),
+    type('Event', 'clock', []),
   ],
   properties,
   workflow: [
@@ -131,6 +144,7 @@ const tabs: Record<string, Gathers> = {
   'overview/completed-work': { has: (row) => isWork(row) && isOver(row), sort: 'at', down: true },
   'overview/assets': { has: ({ type: is }) => is === 'asset', sort: 'at', down: true },
   'overview/team': { has: ({ type: is }) => is === 'user', sort: 'name', down: false },
+  'overview/activity': { has: () => false, log: true, sort: 'at', down: true },
   'tasks/statuses': { has: ({ type: is }) => is === 'task', group: 'status', sort: 'at', down: true },
   'tasks/all': { has: ({ type: is }) => is === 'task', sort: 'at', down: true },
   'tasks/release-tasks': { has: () => false, types: ['task'], sort: 'at', down: true },
@@ -239,7 +253,7 @@ export function saltport(count: number): World {
 
 export function worldOf(rows: Row[]): World {
   const parents = new Map(rows.map((row) => [row.id, ofEpic(row).filter((id) => id !== row.id)]));
-  return { setup, rows, tabs, above: (id) => parents.get(id) ?? [] };
+  return { setup, rows, events: eventsOf(rows, NOW), tabs, above: (id) => parents.get(id) ?? [] };
 }
 
 /** One that has just been made. */

@@ -6,6 +6,8 @@ export const RoomContext = createContext<HTMLElement | null>(null);
 const kinds = {
   /** Words and whatever is read. */
   usual: 'px-side pt-4 pb-6',
+  /** What you read from top to bottom, in one column in the middle. */
+  read: 'keeps-width px-side pt-4 pb-6',
   /** Cards and groups of them, which bring the room above them, and keep their width with or without a scroll bar. */
   cards: 'keeps-width px-side pb-6',
   /** A table, which reaches all edges. Its rows bring their own room. */
@@ -29,7 +31,7 @@ export function Room({ kind = 'usual', children }: Props) {
   return (
     <div ref={setRoom} className={`keeps-place min-h-0 flex-1 overflow-auto ${kinds[kind]}`}>
       {/* Grows with anything in it, which is how a list notices that something above it did */}
-      <div>
+      <div className={kind === 'read' ? 'mx-auto max-w-reading' : ''}>
         <RoomContext value={room}>{children}</RoomContext>
       </div>
     </div>

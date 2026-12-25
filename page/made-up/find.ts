@@ -10,58 +10,11 @@ import {
   type Filters,
   type Found,
   type Line,
-  type List,
 } from './arrange.ts';
+import { cut } from './cut.ts';
+import { log, namedIn, rowsIn, type LogLine } from './events.ts';
 import type { Output, Question } from './server.ts';
 import { choicesOf, valueOf, type Property, type Row, type World } from './world.ts';
-
-const show = ({ group: { key: under } }: List, from: number, lines: readonly Line[]) =>
-  lines.map((line, i) => ({ ...line, under, at: from + i }));
-
-/** Some lines of each list, as `find` was asked for them, and how far what they follow has moved. */
-function cut(all: readonly List[], { under, from, take, stretches }: Asked): Pick<Found, 'lines' | 'moved'> {
-  if (stretches) return stretched(all, stretches);
-  let left = 200;
-  const lines = all.flatMap((list) => {
-    if (under !== undefined && list.group.key !== under) return [];
-    const of = (line: Line) => line.key === from || line.row.id === from;
-    const start = typeof from === 'string' ? list.lines.findIndex(of) : (from ?? 0);
-    const some = start < 0 ? [] : show(list, start, list.lines.slice(start, start + Math.min(take, left)));
-    left -= some.length;
-    return some;
-  });
-  return { lines, moved: {} };
-}
-
-function stretched(all: readonly List[], stretches: NonNullable<Asked['stretches']>) {
-  const listOf = (under: string) => all.find(({ group: { key } }) => key === under);
-  const moved: Record<string, number> = {};
-  for (const { under, follow } of stretches) {
-    const list = listOf(under);
-    if (!list || !follow || under in moved) continue;
-    const places = new Map(list.lines.map(({ key }, at) => [key, at]));
-    moved[under] = movedBy(
-      follow.lines.map((line) => places.get(line)),
-      follow.at,
-    );
-  }
-  const lines = stretches.flatMap(({ under, from, take }) => {
-    const list = listOf(under);
-    const start = Math.max(0, from + (moved[under] ?? 0));
-    return list ? show(list, start, list.lines.slice(start, start + take)) : [];
-  });
-  return { lines, moved };
-}
-
-/** By how many lines most of these moved, which stood one after another from `at` on. */
-function movedBy(now: readonly (number | undefined)[], at: number) {
-  const votes = new Map<number, number>();
-  for (const [i, place] of now.entries()) {
-    if (place !== undefined) votes.set(place - at - i, (votes.get(place - at - i) ?? 0) + 1);
-  }
-  const most = Math.max(...votes.values());
-  return [...votes].find(([, count]) => count === most)?.[0] ?? 0;
-}
 
 const byId = new WeakMap<readonly Row[], Map<string, Row>>();
 function rowsOf({ rows }: World) {
@@ -128,6 +81,7 @@ const has = (world: World, rows: readonly Row[], { id }: Property) =>
 
 /** All that is the same whichever lines somebody asks for. */
 function said(world: World, asked: Asked) {
+  if (gathersOf(world, asked.tab).log === true) return log(world, asked);
   const { of, rows, ...arranged } = arrange(world, asked);
   const shown = new Set(world.setup.types.flatMap(({ shows }) => shows));
   const columns = world.setup.properties.filter((one) => shown.has(one.id) && has(world, rows, one));
@@ -163,17 +117,22 @@ export function finder(world: () => World) {
   };
   const find = (asked: Question<'find'>): Found => {
     const { lists: all, ...about } = arranged(asked);
-    const { lines, moved } = cut(all, asked);
+    const { lines, moved } = cut<Line | LogLine>(all, asked);
     const shown = [
       ...lines.flatMap((line) => ('row' in line ? line.row : [])),
       ...all.flatMap(({ group: { row } }) => row ?? []),
     ];
+    const named = lines.flatMap((line) => ('event' in line ? namedIn(line.event) : []));
     return {
       ...about,
       groups: asked.headings ? all.map(({ group }) => group) : [],
       moved,
       lines,
-      names: namesOf(from, shown, { ...about.uses.filters, ...choicesAmong(about.widest) }),
+      names: namesOf(from, shown, {
+        ...about.uses.filters,
+        ...choicesAmong('widest' in about ? about.widest : {}),
+        named,
+      }),
     };
   };
   return { find, choices: (asked: Question<'choices'>) => choices(world(), asked) };
@@ -182,7 +141,7 @@ export function finder(world: () => World) {
 function choices(world: World, asked: Question<'choices'>): Omit<Output<'choices'>, 'version'> {
   const { setup } = world;
   const tab = gathersOf(world, asked.tab);
-  const rows = world.rows.filter(tab.has);
+  const rows = rowsIn(world, tab);
   const filters = filtersOf(tab, asked);
   const split = setup.properties.filter(({ kind }) => kind === 'choice');
   const differ = new Set(

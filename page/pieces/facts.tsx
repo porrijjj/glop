@@ -30,8 +30,9 @@ interface LineProps {
 /** Quiet text, with a dot between any two. */
 export function QuietLine({ facts, at, end }: LineProps) {
   const all: readonly Fact[] = at === undefined ? facts : [...facts, { id: 'at', value: <Time at={at} /> }];
+  // No paragraph, since what ends it can open facts of its own
   return (
-    <p className="wrap-anywhere text-soft">
+    <div className="wrap-anywhere text-soft">
       {all.map(({ id, name, value, goesOn }, i) => (
         <span key={id} className={goesOn === true ? '' : 'whitespace-nowrap'}>
           {name !== undefined && `${name} `}
@@ -39,7 +40,7 @@ export function QuietLine({ facts, at, end }: LineProps) {
           {i < all.length - 1 ? <Between /> : end}
         </span>
       ))}
-    </p>
+    </div>
   );
 }
 

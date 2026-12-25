@@ -17,6 +17,8 @@ export type Group = Answer['groups'][number];
 export type Line = Answer['lines'][number];
 /** Every record an answer mentions, by its ID. */
 export type Names = Answer['names'];
+/** What stands beside each event of the records it is about, by their ID. */
+export type About = NonNullable<Answer['about']>;
 
 /**
  * An answer with the question it is for, because the list before is still shown while the next question is on its way.
@@ -159,6 +161,8 @@ export function useFirst(found: Found | undefined): RecordId | undefined {
 
 /** The record of a line, and none for what happened. */
 export const recordOf = (line: Line | undefined) => (line && 'row' in line ? line.row : undefined);
+/** And the other way round. */
+export const eventOf = (line: Line | undefined) => (line && 'event' in line ? line.event : undefined);
 
 /** Where a record stands in a list, for the first time it is there. */
 export function useSpot(found: Found | undefined, record: RecordId | undefined) {
@@ -212,8 +216,12 @@ export function useLines(found: Found | undefined, near: readonly (readonly Stre
     const all = new Map([...lines.map((line) => [place(line.under, line.at), line] as const), ...first]);
     const lineAt: LineAt = (under, at) => all.get(place(under, at));
     const names: Names = {};
-    for (const part of [...same, found]) Object.assign(names, part?.names);
-    return { lineAt, names };
+    const about: About = {};
+    for (const part of [...same, found]) {
+      Object.assign(names, part?.names);
+      Object.assign(about, part?.about);
+    }
+    return { lineAt, names, about };
   }, [rest, first, found, version]);
 }
 

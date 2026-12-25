@@ -80,7 +80,7 @@ export const fits = (world: World, filters: Filters) => (row: Row) =>
     ([id, all]) => all.length === 0 || choicesOf(world.setup, row, id).some((choice) => all.includes(choice)),
   );
 
-function saidIn(words = '') {
+export function saidIn(words = '') {
   const wanted = words.toLowerCase().split(/\s+/u).filter(Boolean);
   return ({ name, about = '' }: Row) => wanted.every((word) => `${name} ${about}`.toLowerCase().includes(word));
 }

@@ -4,7 +4,6 @@ import type { Offers } from '#page/data/choices.ts';
 import type { Found } from '#page/data/lines.ts';
 import { saysOf, several, type Choice, type MenuRow } from '#page/pieces/choices.ts';
 import { namedIn, type Named, type Property, type useSetupById } from './named.ts';
-import { anyOf } from './words.ts';
 
 type Filters = Found['uses']['filters'];
 
@@ -38,7 +37,7 @@ export function filtersOf({ byId, offers, uses, onFilter }: Asked): Filter[] {
       {
         property,
         says: saysOf({ options, picked }),
-        rows: several({ every: anyOf(property), options, picked, onPick }),
+        rows: several({ every: 'Any', options, picked, onPick }),
         onRemove: () => onPick([]),
       },
     ];
