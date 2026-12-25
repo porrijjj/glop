@@ -71,6 +71,8 @@ export const asset = z.object({
     stage.extend({
       /** Something has been made for it. */
       started: z.boolean(),
+      /** It holds more than one main file. Left out when it holds only one. */
+      several: z.literal(true).exactOptional(),
       /** The tag groups it needs a tag of before it can be approved, each with the tags that fit the asset. */
       unchosen: z.array(z.object({ group: propertyId, tags: z.array(choiceId).min(1) })).exactOptional(),
     }),
