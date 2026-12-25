@@ -2,6 +2,7 @@ import { Button } from './button.tsx';
 import type { MenuRows } from './choices.ts';
 import { Icon } from './icon.tsx';
 import { Menu } from './menu.tsx';
+import { lower } from './words.ts';
 
 interface Props {
   /** The property it is about. */
@@ -13,10 +14,6 @@ interface Props {
   rows: MenuRows;
   onRemove: () => void;
 }
-
-/** Inside a sentence. What is written in capitals stays. */
-const lower = (name: string) =>
-  name.replaceAll(/\S+/gu, (word) => (/[A-Z]{2}/u.test(word) ? word : word.toLowerCase()));
 
 /** A filter that is on. */
 export const Chip = ({ name, icon, says, rows, onRemove }: Props) => (
