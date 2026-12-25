@@ -1,7 +1,8 @@
 /** The pages of a project with their tabs: those of glop, one for each area, and the project's own. */
 import type { SavedArea } from '#backend/files/area.ts';
-import { iconName, type IconName, noIcon } from '#calls/shapes/icons.ts';
-import type { Collection, Collections } from './collections.ts';
+import { iconName, type IconName } from '#calls/shapes/icons.ts';
+import type { Collection } from './collections.ts';
+import { pageProblems, VIEWS } from './setting-problems.ts';
 import type { WholeSetup } from './setup.ts';
 import { meant } from './scope.ts';
 import { type SavedTab, type Tab, tabFrom } from './tabs.ts';
@@ -79,8 +80,6 @@ const ofArea = ({ id, name, icon }: SavedArea): SavedPage => ({
   ],
 });
 
-/** The views in the order they are always offered. An extension's own come after them. */
-const VIEWS = ['list', 'grid', 'table', 'board'];
 const placeOf = (view: string) => (VIEWS.includes(view) ? VIEWS.indexOf(view) : VIEWS.length);
 
 /** The views a tab offers, and the one it starts with. Assets start in the list, to work through them one by one. */
@@ -92,30 +91,9 @@ export function viewsOf({ views, filter }: Tab, { types }: Collection): { all: r
   return { all: VIEWS, first: own.every((type) => type === 'asset') ? 'list' : 'grid' };
 }
 
-const unknownIcon = (place: string, icon: string | undefined): string[] =>
-  icon === undefined || iconName.safeParse(icon).success ? [] : [`${place}: ${noIcon(icon)}`];
-
-/** The names on the project's own pages that no icon has. A page or a tab with one shows as if it named none. */
-const iconProblems = (pages: readonly SavedPage[]): string[] =>
-  pages.flatMap(({ name, icon, tabs }) => [
-    ...unknownIcon(`Page ${name}`, icon),
-    ...tabs.flatMap((tab) => unknownIcon(`Tab ${tab.name}`, tab.icon)),
-  ]);
-
-/** What a tab was given that means nothing here. */
-function problemsOf({ name, data, group, columns }: Tab, { all }: Collections): string[] {
-  const collection = all.get(data);
-  if (!collection)
-    return data === '' ? [] : [`Tab ${name} shows ${data}, which nobody here has. Install its extension.`];
-  const by = collection.properties.find(({ id }) => id === group);
-  const unknown =
-    typeof columns === 'object' && by ? columns.filter((id) => !(by.choices ?? []).some((one) => one.id === id)) : [];
-  return unknown.map((id) => `Tab ${name} asks for column ${id}, which ${by?.name ?? ''} does not have.`);
-}
-
 /** `isFull` says whether a tab has any records. The notices are what somebody has to correct. */
 export function pagesOf(
-  { areas, collections, tasks, team, pages: saved }: WholeSetup,
+  { areas, without, collections, tasks, team, pages: saved }: WholeSetup,
   isFull: (tab: Tab) => boolean,
 ): { readonly pages: readonly Page[]; readonly notices: readonly string[] } {
   /** The area whose records a tab shows is also the one whose words it uses. */
@@ -140,10 +118,9 @@ export function pagesOf(
   ];
   const named = (id: string) => offered.find((page) => page.id === id) ?? { id, name: id, tabs: [] };
   const all = saved.length === 0 ? offered : saved.map((page) => (typeof page === 'string' ? named(page) : made(page)));
-  const notices = [
-    ...iconProblems(saved.filter((page) => typeof page !== 'string')),
-    ...all.flatMap(({ tabs }) => tabs).flatMap((tab) => problemsOf(tab, collections)),
-  ];
+  const known = new Set([OVERVIEW.id, TASKS.id, ...areas.keys(), ...without.keys()]);
+  const tabs = saved.flatMap((page) => (typeof page === 'string' ? [] : made(page).tabs));
+  const notices = pageProblems(saved, tabs, { collections, known });
   const isKnown = ({ data }: Tab) => data === '' || collections.all.has(data);
   return { pages: all.map((page) => Object.assign({}, page, { tabs: page.tabs.filter(isKnown) })), notices };
 }

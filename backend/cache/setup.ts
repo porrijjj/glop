@@ -2,12 +2,12 @@
 import { readShared, type Shared } from '#backend/files/read.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { besideArea, type ProjectTags } from '#backend/rules/tags.ts';
-import { tasksProblems } from '#backend/rules/tasks.ts';
 import type { User } from '#backend/rules/team.ts';
 import { type Collections, collectionsOf } from './collections.ts';
 import type { Database } from './database.ts';
 import { Kept } from './kept.ts';
 import { sortKey } from './order.ts';
+import { listProblems } from './setting-problems.ts';
 import { type BroughtArea, type InstalledExtension, type Wanted, wantedOf } from './wanted.ts';
 
 /** An area with the tags that the project adds to it. */
@@ -112,8 +112,11 @@ export function setupOf(shared: Shared, installed: readonly InstalledExtension[]
     without,
     pages: shared.pages?.pages ?? [],
     notices: [
-      ...tasksProblems(tasks),
-      ...beside.flatMap(({ problems, notices }) => problems.concat(notices)),
+      ...listProblems(
+        tasks,
+        beside.flatMap(({ notices }) => notices),
+      ),
+      ...beside.flatMap(({ problems }) => problems),
       ...Array.from(without, ([id, why]) => `The assets of ${id} are not shown. ${why}`),
     ],
   };

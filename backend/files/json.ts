@@ -1,5 +1,6 @@
 /** The text of a saved file, and back. */
 import type { z } from 'zod';
+import { inWords, reasons } from './reasons.ts';
 
 /** What a kind of file has to say. */
 export type Format<Of> = z.ZodType<Of>;
@@ -11,12 +12,8 @@ export class Unreadable extends Error {
 
 const CONFLICT = /^(?:<{7}|={7}|>{7})(?: |$)/mu;
 
-/** One line for each reason. */
-const reasons = ({ issues }: z.ZodError) =>
-  issues.map(({ path, message }) => (path.length > 0 ? `${path.join('.')}: ${message}` : message)).join('\n');
-
 function checked<Of>(format: z.ZodType<Of>, value: unknown): Of {
-  const { data, error } = format.safeParse(value);
+  const { data, error } = format.safeParse(value, { error: inWords });
   if (error) throw new Unreadable(reasons(error));
   return data;
 }
@@ -44,7 +41,7 @@ function refuseNewer(value: unknown): void {
 export function read<Of>(format: z.ZodType<Of>, content: string, broken: (why: string) => void): Of {
   const value = parsed(content);
   refuseNewer(value);
-  const { data, error } = format.safeParse(value);
+  const { data, error } = format.safeParse(value, { error: inWords });
   if (!error) return data;
   if (error.issues.some((one) => one.code !== 'custom')) throw new Unreadable(reasons(error));
   broken(reasons(error));

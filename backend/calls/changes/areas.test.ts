@@ -65,12 +65,28 @@ test.each([
 
 test('an icon that glop does not have is named, and what asked for it is still shown', async () => {
   const { root, asking } = bakeryWith({});
-  const tabs = [{ id: 'all', name: 'All', icon: 'ladle', data: 'tasks' }];
+  const tabs = [{ id: 'all', name: 'All', icon: 'ladle', data: 'tasks', group: 'status', sort: 'name' }];
   put(root, 'glop/pages.json', JSON.stringify({ pages: [{ id: 'mine', name: 'Mine', icon: 'spoon', tabs }] }));
   const { pages, notices } = await asking.project();
-  expect(notices.filter((one) => /spoon|ladle/u.test(one))).toEqual([
-    expect.stringMatching(/^Page Mine: .*spoon/u),
-    expect.stringMatching(/^Tab All: .*ladle/u),
+  expect(notices.filter((one) => one.startsWith('glop/pages.json'))).toEqual([
+    expect.stringMatching(/Page Mine: .*spoon/u),
+    expect.stringMatching(/Tab All: .*ladle/u),
   ]);
   expect(pages).toMatchObject([{ name: 'Mine', tabs: [{ name: 'All' }] }]);
+});
+
+const mine = (tab: object) => [{ id: 'mine', name: 'Mine', tabs: [{ id: 'all', name: 'All', data: 'tasks', ...tab }] }];
+test.each([
+  ['pages', mine({ icon: 'ladle' }), 'Tab All: there is no icon ladle'],
+  ['pages', mine({ views: ['shelf'] }), 'Tab All has the view shelf'],
+  ['pages', mine({ group: 'taste' }), 'Tab All names taste'],
+  ['pages', mine({ filter: { status: 'eaten' } }), 'Tab All names eaten'],
+  ['pages', mine({ filter: { status: true } }), 'pages.0.tabs.0.filter.status: use text in quotes, a number or a list'],
+  ['pages', ['menu'], 'There is no page menu'],
+  ['statuses', [{ id: 'raw', name: 'Raw', category: 'cold' }], 'statuses.0.category: use to-do, in-progress, done or'],
+  ['properties', [{ id: 'by', name: 'Baker', kind: 'text' }], 'Property Baker needs another name'],
+])('a mistake that somebody made in %s by hand is named with its file: %j', async (file, saved, why) => {
+  const { root, asking } = bakeryWith({});
+  put(root, `glop/${file}.json`, JSON.stringify({ [file]: saved }));
+  expect((await asking.project()).notices).toContainEqual(expect.stringContaining(`glop/${file}.json: ${why}`));
 });
