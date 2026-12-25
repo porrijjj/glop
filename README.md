@@ -1,6 +1,6 @@
-# glop-core
+# glop
 
-The shared rules and the dashboard for making game assets. Each kind of work, called an **area**, is its own skill built on this one. The core never knows which areas exist.
+The shared rules and the dashboard for making game assets, called **the core** in these texts. Each kind of work, called an **area**, is its own skill built on this one. The core never knows which areas exist.
 
 Draft. Skills include their own copy, so there is nothing to install from here.
 
