@@ -212,7 +212,7 @@ class Board:
         """The records of a collection a skill adds."""
         if text not in self.added:
             wrong = [n for id, feed in self.feeds.items() if id != "project" for n in feed["notices"]]  # maybe the reason it isn't there
-            raise Invalid("\n".join([say("no-collection", name=text, names=names(self.added)) if self.added else say("no-collections"), *wrong]))
+            raise Invalid("\n".join([say("no-collection", name=text, names=names(self.added)), *wrong]))
         return self.added[text]
 
     def one_added(self, text):
@@ -280,7 +280,7 @@ class Board:
         for id, name in self.team.items():
             if same(text, id, name):
                 return id
-        raise Invalid(say("no-user", name=text, names=names(self.team) or NOBODY))
+        raise Invalid(say("no-user", name=text, names=names(self.team)))
 
     def called(self, text):
         """What files call whoever this is: a user by ID, and someone who is not on the team by the name as it was written."""
@@ -321,7 +321,7 @@ def narrow(board, rows, options):
         about = [areas] if typed == "area" else [p for c in kinds for p in c["properties"] if p["kind"] == "choice" and same(typed, p["id"], p["name"])]
         if not about and rows:
             ids = names(dict.fromkeys(p["id"] for c in kinds for p in c["properties"] if p["kind"] == "choice"))
-            raise Invalid(say("no-property", name=typed, names=ids) if ids else say("no-properties"))
+            raise Invalid(say("no-property", name=typed, names=ids))
         picked = {c["id"] for text in wanted for p in about for c in p["choices"] if same(text, c["id"], c["name"])}
         picked |= {c for text in wanted for p in about for g in p.get("groups", []) if same(text, g["id"], g["name"]) for c in g["choices"]}
         if not picked and rows:
@@ -774,8 +774,6 @@ def add_asset(board, kind, name, options):
     (area, type), id = fitting[0], id_for(name, options)
     own = own_tags(board, area)
     tags = [t for t in together(area, own)["tags"] if type["id"] in t["types"]]
-    if options.get("tag") and not tags:
-        raise Invalid(say("no-tags", type=type["name"]))
     folder = (board.project / options["in"] / id).resolve()
     if not folder.is_relative_to(board.project):
         raise Invalid(say("outside", folder=options["in"]))
@@ -1006,7 +1004,7 @@ def one_file(name, own, text):
     wanted = text.replace("\\", "/")
     found = [p for p in own if p == wanted] or [p for p in own if p.endswith(f"/{wanted}")]
     if len(found) != 1:
-        raise Invalid("\n".join([say("several", name=text, n=len(found)), *found]) if found else say("no-file", name=name, file=text, names=names(own) or NONE))
+        raise Invalid("\n".join([say("several", name=text, n=len(found)), *found]) if found else say("no-file", name=name, file=text, names=names(own)))
     return found[0]
 
 
@@ -1085,7 +1083,7 @@ def resume(board, text, options):
 
 
 def paste(board, words, options):
-    who, out, wrong = {"who": who_did(board, "paste", options)} if "by" in options else {}, [], []  # who has this session need not have written them
+    who, out, wrong = {"who": {"by": board.called(options["by"])}} if "by" in options else {}, [], []  # they were written on the page, so nothing about this session counts
     for id, rows in comments.pasted(text_in(words[0]) if words else text_of("-")):
         found = [i for i in board.items.values() if id == i.id] or [i for i in board.items.values() if id == written(i)]
         item = found[0] if found else None
