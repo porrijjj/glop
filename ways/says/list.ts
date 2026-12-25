@@ -1,12 +1,12 @@
 /** What a command says for each answer. TypeScript refuses a call without one. */
-import type { AnyCall, Given, Taken } from '#calls/call.ts';
+import type { AnyCall, Given, InProject, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
 import { commentText, describedText, recordText } from './changed.ts';
 import { fileText } from './file.ts';
 import { findText } from './find.ts';
 import { addPartText, planText, removePartText, setPartText, unplanText } from './parts.ts';
-import { choicesText, projectText, toolsText, validationText } from './project.ts';
+import { choicesText, projectText, toolsText, validationText, youText } from './project.ts';
 import { showText } from './show.ts';
 import { assignText, handInText, liveText, resultText, reviewText } from './step.ts';
 
@@ -15,15 +15,17 @@ type All = typeof calls;
 /** One line after another. */
 type Text<Of extends AnyCall> = (
   answer: Given<Of['gives']>,
-  around: Around,
+  around: Of extends InProject ? Around : undefined,
   takes: Taken<Of>,
 ) => readonly string[] | Promise<readonly string[]>;
 
 /** Those without a text are no commands. */
 export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
-  projects: null, // a command is always about one
+  projects: null, // a command only knows the one around it
+  people: null, // `glop you --as` says who there is
+  faces: null, // only the page can show a picture
+  you: youText,
   project: projectText,
-  you: ({ you }, { project }) => [`You are ${project.users.find(({ id }) => id === you)?.name ?? you}`],
   tools: toolsText,
   validation: validationText,
   find: findText,

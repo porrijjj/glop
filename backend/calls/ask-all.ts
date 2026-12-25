@@ -21,7 +21,10 @@ export class Asking {
     answers: (here: Here, asked: Taken<Call<'ask' | 'change', Takes, Gives>>) => Promise<unknown>,
   ): (asked?: object) => Promise<Read<Call<'ask' | 'change', Takes, Gives>>> {
     return async (asked = {}) => {
-      const answer = await answers(this.#here, call.takes.parse({ project: this.#project, ...asked }));
+      const answer = await answers(
+        this.#here,
+        call.takes.parse({ ...('project' in call.takes.shape && { project: this.#project }), ...asked }),
+      );
       const read = call.gives.parse(JSON.parse(JSON.stringify(answer)));
       this.answers.push(answer);
       this.read.push(read);
@@ -29,6 +32,10 @@ export class Asking {
     };
   }
 
+  projects = this.#asks(calls.projects, does.projects);
+  people = this.#asks(calls.people, does.people);
+  faces = this.#asks(calls.faces, does.faces);
+  you = this.#asks(calls.you, does.you);
   project = this.#asks(calls.project, does.project);
   find = this.#asks(calls.find, does.find);
   choices = this.#asks(calls.choices, does.choices);
@@ -36,7 +43,6 @@ export class Asking {
   validation = this.#asks(calls.validation, does.validation);
   show = this.#asks(calls.show, does.show);
   file = this.#asks(calls.file, does.file);
-  you = this.#asks(calls.you, does.you);
   add = this.#asks(calls.add, does.add);
   set = this.#asks(calls.set, does.set);
   move = this.#asks(calls.move, does.move);
@@ -83,7 +89,7 @@ export class Asking {
   /** Gives how many records there were, and the files that are wrong. */
   async everything(): Promise<{ records: number; wrong: string[] }> {
     const { pages, users } = await this.project();
-    await Promise.all([this.tools(), this.validation()]);
+    await Promise.all([this.projects(), this.people(), this.faces({ name: '' }), this.tools(), this.validation()]);
     const found = new Set<string>(users.map(({ id }) => id));
     for (const page of pages)
       for (const { id, views } of page.tabs)

@@ -16,7 +16,7 @@ const newId = () =>
 /** Everything that is said is signed, so somebody can only write once glop knows who they are. */
 function useSigned(record: RecordId) {
   const { id: project, setup } = useProject();
-  return { project, name: record, ...(setup.you !== null && { by: setup.you }) };
+  return { project, name: record, ...(setup.you !== null && { by: setup.you.id }) };
 }
 
 /**

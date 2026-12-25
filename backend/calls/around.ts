@@ -4,15 +4,18 @@ import { projectAround } from '#backend/files/around.ts';
 import { isProject } from '#backend/files/look.ts';
 import { Here } from './here.ts';
 
-/** Only the project that a folder is in, or the one that is `named` instead. */
-export function hereAround(
-  folder: string,
-  named: string | undefined,
-  installed: Installed,
-  home: string,
-): { readonly here: Here; readonly project: string } {
+/** The project that a folder is in, or the one that is `named` instead. */
+export function projectFrom(folder: string, named: string | undefined): string | undefined {
   if (named !== undefined && !isProject(named)) throw new Refused(`There is no project in ${named}`);
-  const found = named ?? projectAround(folder);
-  if (found === undefined) throw new Refused('There is no project around here. Go to one, or name its folder');
-  return { here: new Here([{ id: found, folder: found }], installed, home), project: found };
+  return named ?? projectAround(folder);
 }
+
+/** Refuses when somebody asks for something in a project and is in none. */
+export function needed(project: string | undefined): string {
+  if (project === undefined) throw new Refused('There is no project around here. Go to one, or name its folder');
+  return project;
+}
+
+/** Only this project, or none. */
+export const hereWith = (project: string | undefined, installed: Installed, home: string): Here =>
+  new Here(project === undefined ? [] : [{ id: project, folder: project }], installed, home);

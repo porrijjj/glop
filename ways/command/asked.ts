@@ -51,8 +51,10 @@ export function asked(name: string, call: AnyCall, argv: readonly string[], { fo
   return {
     folder: typeof project === 'string' ? resolve(folder, project) : undefined,
     isJson: json === true,
-    /** A project has its folder as its ID here. */
-    takes: (root: string) =>
-      typed(() => checked(call, { ...withPaths(takes, options, { folder, root }), ...who, project: root }, options)),
+    /** A project has its folder as its ID here. None for what isn't about one. */
+    takes: (root: string | undefined) => {
+      const own = root === undefined ? takes : { ...withPaths(takes, options, { folder, root }), project: root };
+      return typed(() => checked(call, { ...own, ...who }, options));
+    },
   };
 }

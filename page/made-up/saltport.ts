@@ -81,15 +81,16 @@ const PEOPLE = [
   { id: 'level-builder', name: 'Level builder', letters: 'LB', color: 'cyan', shape: 'square', userType: 'Agent' },
 ] as const;
 
+const users = PEOPLE.map(({ id, name, ...face }) => ({
+  id,
+  name,
+  userType: face.userType === 'Agent' ? ('agent' as const) : ('person' as const),
+  face,
+}));
 const setup: Setup = {
   name: 'Saltport',
-  you: 'iris',
-  users: PEOPLE.map(({ id, name, ...face }) => ({
-    id,
-    name,
-    userType: face.userType === 'Agent' ? 'agent' : 'person',
-    face,
-  })),
+  you: users[0] ?? null,
+  users,
   pages: [
     {
       id: 'overview',

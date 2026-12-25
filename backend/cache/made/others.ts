@@ -7,17 +7,18 @@ import type { Area, Tool, Validation } from '#backend/rules/shapes.ts';
 import { tagsByGroup } from '#backend/rules/tags.ts';
 import { faceOf, type User } from '#backend/rules/team.ts';
 
-const itemOf = (id: string, name: string, about: string) => ({
+const itemOf = (id: string, name: string, about: string | undefined) => ({
   id,
   record: id,
   name,
   order: sortKey(name),
-  words: [name, about],
+  words: about === undefined ? [name] : [name, about],
 });
 
 const userTypes = definitions.types.flatMap(({ types = [] }) => types);
 
-function pictureOf(user: User) {
+/** The picture of a user, also of one who is on no team yet. */
+export function pictureOf(user: Pick<User, 'id' | 'name' | 'type' | 'color'>) {
   const { shape, name: userType } = userTypes.find(({ id }) => id === user.type) ?? {};
   return { ...faceOf(user), shape, userType };
 }
@@ -28,7 +29,7 @@ const userItem = (user: User): Item =>
     area: '',
     type: 'user',
     facts: { 'user-type': user.type },
-    row: { about: user.about, face: pictureOf(user) },
+    row: { ...(user.about !== undefined && { about: user.about }), face: pictureOf(user) },
     own: { name: user.name, row: {}, names: user.manager === undefined ? {} : { manager: user.manager } },
   });
 

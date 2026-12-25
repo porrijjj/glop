@@ -75,11 +75,3 @@ test.each([
   await expect(asking.comment({ name: EGGS, text: 'So', ...byAnn, ...wrong })).rejects.toThrow(why);
   expect(saved()).toEqual(before);
 });
-
-test('glop remembers who you are, and the project does not', async () => {
-  const before = await asking.project();
-  await asking.you({ name: 'ann' });
-  const after = await asking.project();
-  expect([before.you, after.you]).toEqual([null, ANN]);
-  expect(after.version).toBe(before.version);
-});

@@ -1,5 +1,5 @@
 /** The way in for a terminal, such as `glop find lantern --status "In review"`. It is made from the list of calls and decides nothing. */
-import { hereAround } from '#backend/calls/around.ts';
+import { hereWith, needed, projectFrom } from '#backend/calls/around.ts';
 import { refusalIn } from '#backend/calls/refusal.ts';
 import { helpFor, helpForAll } from './command/help.ts';
 import { Mistyped } from './command/mistyped.ts';
@@ -7,7 +7,7 @@ import { answered } from './answered.ts';
 import { callNamed, commands } from './named.ts';
 import { asked, type Terminal } from './command/asked.ts';
 
-type Installed = Parameters<typeof hereAround>[2];
+type Installed = Parameters<typeof hereWith>[1];
 
 const HELP = new Set(['help', '--help', '-h']);
 
@@ -17,7 +17,9 @@ async function answerFor(argv: readonly string[], terminal: Terminal, installed:
   const [name, call] = callNamed(first);
   if (rest.some((one) => one !== 'help' && HELP.has(one))) return helpFor(name, call);
   const { folder, isJson, takes } = asked(name, call, rest, terminal);
-  const { here, project } = hereAround(terminal.folder, folder, installed, terminal.home);
+  const around = projectFrom(terminal.folder, folder);
+  const project = 'project' in call.takes.shape ? needed(around) : undefined;
+  const here = hereWith(around, installed, terminal.home);
   try {
     return await answered(here, name, { project, takes: takes(project), isJson });
   } finally {
