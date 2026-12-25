@@ -21,6 +21,7 @@ export default {
     '.svg': {},
     '.gif': { name: 'Animated GIF' },
   },
+  linked: true,
   cover: true,
   version: 1,
   measure,

@@ -1,8 +1,8 @@
 /** A model on a card and in a text. */
 import { useEffect, useEffectEvent, useRef, useState, type ComponentProps } from 'react';
 import { Absent } from '#page/pieces/absent.tsx';
+import { Coming } from '#page/pieces/coming.tsx';
 import type { FileType } from '#page/pieces/file-type.ts';
-import { Loading } from '#page/pieces/loading.tsx';
 import { useNear } from '#page/pieces/near.ts';
 import { Sheet } from './sheet.tsx';
 import { Stage } from './stage.ts';
@@ -49,10 +49,12 @@ export function Inline({ file, load }: ComponentProps<FileType['Inline']>) {
           <Absent says="Unreadable file" name={file.name} bad />
         </div>
       ) : (
-        <Loading
-          loading={state !== 'there'}
+        <Coming
+          file={file}
           icon="shapes"
-          {...(state !== 'there' && state.loaded !== undefined && { share: state.loaded })}
+          behind="behind-model"
+          loading={state !== 'there'}
+          share={state === 'there' ? undefined : state.loaded}
         />
       )}
     </div>

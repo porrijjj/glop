@@ -12,6 +12,8 @@ export interface Pin {
   readonly text: string;
   readonly spot: Spot;
   readonly resolved: boolean;
+  /** Somebody is still writing it. */
+  readonly isNew?: boolean;
 }
 
 /** One file in the viewer. */
@@ -63,12 +65,12 @@ export interface Given {
   /** Whether the wheel zooms here, or scrolls the page as it does over a comparison in a review. */
   readonly wheel: boolean;
   readonly load: Load;
-  /** Draws another file at its place in this one, such as a picture in a text, from its path and the words beside it. */
-  readonly show: (path: string, words: string) => ReactNode;
+  /** Draws another file at its place in one, such as a picture in a text, from the path written there and the words beside it. */
+  readonly show: (within: File, path: string, words: string) => ReactNode;
   /** Draws several of them together. */
-  readonly shelf: (files: readonly { path: string; words: string }[]) => ReactNode;
+  readonly shelf: (within: File, files: readonly { path: string; words: string }[]) => ReactNode;
   /** Where a link to another file leads, or nothing when nobody lists that one. */
-  readonly linkTo: (path: string) => string | undefined;
+  readonly linkTo: (within: File, path: string) => string | undefined;
   /** Whether it is on or near the screen. Far from it, it gives back what takes much memory. */
   readonly near: boolean;
 }
@@ -118,7 +120,12 @@ export interface Full {
 
 export interface FileType {
   /** On a card or a tile, in place of its small picture, such as the wave of a sound. */
-  readonly Small?: ComponentType<{ file: Cover; load: Load }>;
+  readonly Small?: ComponentType<{ file: Cover; load: Load; broken: () => void }>;
+  /**
+   * In place of the small picture of one on another website, which nobody can draw and keep. It fills its place, and says
+   * once it can be seen or that it doesn't load.
+   */
+  readonly Linked?: ComponentType<{ file: Cover; there: () => void; broken: () => void }>;
   /**
    * What takes the place of its small picture while somebody points at the card, or nothing when this file is too large for
    * that. It calls `there` once it can be seen. It stands in the link of its card, so a click opens that.
@@ -142,5 +149,5 @@ export interface FileType {
   /** What plays starts over at its end, until somebody chooses otherwise. */
   readonly repeats?: boolean;
   /** Draws its small picture, or nothing when the file is small enough to be its own. */
-  readonly draw?: (content: Blob) => Promise<Blob | undefined>;
+  readonly draw?: (file: Cover, how: { load: Load; signal: AbortSignal }) => Promise<Blob | undefined>;
 }

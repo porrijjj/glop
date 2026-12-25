@@ -71,18 +71,21 @@ async function usedBy(content: Blob): Promise<ReadonlySet<string>> {
   return new Set(inside.parse(says).extensionsUsed);
 }
 
-/** Only the page brings files, so whatever a model names outside of itself is left out. */
+/** Only the page brings files, so whatever a model names that nobody lists is left out. */
 const NOWHERE = 'data:,';
 
-export async function read(content: Blob, renderer: WebGLRenderer): Promise<Model> {
+/** `beside` are the other files it needs, by the paths written in it. */
+export async function read(content: Blob, beside: ReadonlyMap<string, Blob>, renderer: WebGLRenderer): Promise<Model> {
   const manager = new LoadingManager();
-  manager.setURLModifier((url) => (/^(?:blob|data):/u.test(url) ? url : NOWHERE));
+  const urls = new Map(Array.from(beside, ([name, one]) => [name, URL.createObjectURL(one)]));
+  manager.setURLModifier((url) => (/^(?:blob|data):/u.test(url) ? url : (urls.get(url) ?? NOWHERE)));
   const loader = new GLTFLoader(manager);
   const done = await unpacking(loader, renderer, await usedBy(content));
   try {
     return await modelOf(await loader.parseAsync(await content.arrayBuffer(), ''));
   } finally {
     done();
+    for (const url of urls.values()) URL.revokeObjectURL(url);
   }
 }
 

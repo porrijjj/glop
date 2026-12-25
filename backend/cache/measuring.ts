@@ -1,7 +1,8 @@
 /** Measures the files that records list. It takes too long for an answer to wait, so whoever keeps a project open does it bit by bit. */
-import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
+import { closeSync, fstatSync, openSync } from 'node:fs';
 import { join } from 'node:path';
-import { type Content, type FileType, measure, type Measured, typeOf } from '#backend/files/file-type.ts';
+import { contentOf } from '#backend/files/content.ts';
+import { type FileType, measure, type Measured, typeOf } from '#backend/files/file-type.ts';
 import type { Database } from './database.ts';
 import { isListed, measuredOf } from './measured.ts';
 import { newVersion } from './notes.ts';
@@ -19,14 +20,6 @@ interface Found {
   readonly type: FileType;
   readonly said: Measured;
 }
-
-const contentOf = (file: number, size: number): Content => ({
-  size,
-  read: (from, length) => {
-    const piece = Buffer.alloc(Math.max(0, Math.min(length, size - from)));
-    return piece.subarray(0, readSync(file, piece, 0, piece.length, from));
-  },
-});
 
 /** One with nothing to say about it, or that its type stumbles over, has nothing measured. None when nobody can read it, or when it is another file by now. */
 function found(root: string, [place, size, changed, mark]: Known, type: FileType): Found | undefined {

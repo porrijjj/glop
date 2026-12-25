@@ -1,8 +1,8 @@
 import type { Changes } from '#backend/calls/does.ts';
-import { isSameMade, madeOf } from '#backend/files/hand-in.ts';
+import { isSameMade } from '#backend/files/hand-in.ts';
 import { addressOf, handedIn, withoutLinks } from '#backend/rules/files.ts';
 import type { calls } from '#calls/list.ts';
-import { withInfo } from './file-info.ts';
+import { givenFiles } from './given-files.ts';
 import { shownStep } from './shown-step.ts';
 import { signedBy } from './signed.ts';
 import { stepCalled } from './step-called.ts';
@@ -16,7 +16,7 @@ export const handIn: Changes<typeof calls.handIn> = (now, takes, all) => {
   const own = stepCalled(now, takes, false);
   const { saved, step, key, history } = own;
   const { folder = '' } = saved;
-  const { made, copies } = withInfo(saved, madeOf(saved, step, takes, all.root), takes.fileInfo ?? {}, all.root);
+  const { made, copies } = givenFiles(now, own, takes, all.root);
   const follows = history.last('handed in', key);
   // Two from different branches are brought together also by one that says the same as either
   if (follows.length <= 1 && isSameMade(made, step))

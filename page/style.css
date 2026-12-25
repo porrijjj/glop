@@ -87,6 +87,8 @@
   --spacing-side: 16px; /* The one margin of the page: names, tabs, boxes and pictures all start on that line */
   --spacing-tall: 68vh; /* The tallest a file gets on a page */
   --spacing-stage: clamp(360px, calc(100svh - 330px), 760px); /* How tall a model is on a page */
+  --spacing-wave: 170px; /* The least a sound is there */
+  --spacing-sound: 110px; /* How tall one is in a text */
   --text-initials: 11px; /* Letters in a user's picture */
   --text-initials-calm: 8.6px; /* The same where the picture stands alone */
   --tracking-initials: -0.4px; /* How close they stand beside a name */
@@ -320,6 +322,7 @@
 /* Everything in it lies in the middle, one over the other. */
 @utility all-in-one {
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   & > * {
     grid-area: 1 / 1;
@@ -926,6 +929,19 @@
     aspect-ratio: var(--wide) / var(--high);
   }
 }
+/* Where a video plays in such a frame: all of it in the middle, and never larger than it is. */
+@utility film {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  & > * {
+    position: relative;
+    width: min(100cqw, var(--wide) * 1px, 100cqh * var(--wide) / var(--high));
+    aspect-ratio: var(--wide) / var(--high);
+  }
+}
 /* Where a model is seen. It has its own height, or fills a place with a height. */
 @utility stage {
   position: relative;
@@ -1106,6 +1122,13 @@
 @utility twin-pane {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+/* Words begin under a name that lies over their corner. */
+@utility below-name {
+  padding-top: var(--spacing-5);
+  :is(.twin-pane, .has-corner) & {
+    padding-top: var(--spacing-below-name);
+  }
 }
 /* The name of a file lies over its corner, and isn't cut or faded with it. */
 @utility twin-corner {

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-area.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
+import { findFileTypes, OWN } from '#backend/extensions/file-types.ts';
 import * as formats from '#backend/files/formats.ts';
 import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
 import { Asking } from './ask-all.ts';
@@ -86,4 +87,27 @@ test('a list says at once which file stands for a record, and after a while what
   const cover = async () => (await asking.show({ name: 'Knead' })).row.cover;
   expect(await cover()).toMatchObject({ name: 'Dough', type: 'recipe', preview: null });
   await expect.poll(cover).toMatchObject({ seconds: 'flour'.length });
+});
+
+test('a document finds the files it shows by the paths written there, as far as a record lists them', async () => {
+  const names = ['notes.md', 'pictures/dark dough.png', 'plan.md', 'secret.png'];
+  const files = names.slice(0, 3).map((name) => ({ path: `files/${name}` }));
+  const { place } = fill(root, (all) =>
+    all.record('tasks', { ...taskNamed('Write it down'), files }, { what: 'created', to: 'to-do' }),
+  );
+  for (const name of names) put(root, `${place}/files/${name}`, 'something');
+  const picture = 'pictures/dark%20dough.png';
+  const text = `![Dough](${picture}) ![](secret.png) ![](../../../.env) [the plan](plan.md#today) [a site](https://example.com)`;
+  put(root, `${place}/files/notes.md`, text);
+  const own = new Here([{ id: 'bakery', folder: root }], { ...INSTALLED, types: await findFileTypes(OWN) }, root);
+  try {
+    await own.look('bakery');
+    const asking = new Asking(own, 'bakery');
+    const document = async () => (await asking.file({ path: `${place}/files/notes.md` })).file;
+    await expect.poll(async () => (await document()).leads).toEqual({ 'plan.md#today': `${place}/files/plan.md` });
+    const { shows = {} } = await document();
+    expect(Object.entries(shows).map(([path, { name }]) => [path, name])).toEqual([[picture, 'dark dough.png']]);
+  } finally {
+    own.close();
+  }
 });

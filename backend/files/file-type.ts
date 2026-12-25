@@ -18,6 +18,12 @@ const measured = z
     seconds: z.number().nonnegative().exactOptional(),
     /** It holds still in a list until somebody points at it. */
     moves: z.boolean().exactOptional(),
+    /** The other files it needs to be shown, by the paths from its own folder just as they are written in it. */
+    names: z.array(z.string()).exactOptional(),
+    /** The files that a text shows between its words, written like those. It can be read without them. */
+    shows: z.array(z.string()).exactOptional(),
+    /** And those its links lead to. */
+    leads: z.array(z.string()).exactOptional(),
     /** Whatever else its own page reads, such as a waveform. */
     more: z.json().exactOptional(),
   })
@@ -25,6 +31,16 @@ const measured = z
     error: 'a width needs a height, and a height a width',
   });
 export type Measured = z.output<typeof measured>;
+
+/** What an address says about something that can only be seen on its own website. */
+export interface Elsewhere {
+  /** Where to see it, when that is another address. */
+  readonly link?: string;
+  /** The address of its picture there. */
+  readonly preview?: string;
+  /** How wide the picture is that the website gives in place of one that is gone. */
+  readonly blank?: number;
+}
 
 const does = <Does>() => z.custom<Does>((one) => typeof one === 'function', 'this is no function');
 
@@ -34,6 +50,13 @@ const fileType = z.strictObject({
   icon: z.string(),
   /** In small letters, such as `.png` or `.level.json`. Files with one can have a name of their own. */
   endings: z.record(z.string().regex(/^(?:\.[a-z0-9]+)+$/u), z.strictObject({ name: z.string().exactOptional() })),
+  /** The page can show one straight from another website, so an address with such an ending is one too. */
+  linked: z.boolean().exactOptional(),
+  /**
+   * What can only be seen on its own website, by the end of the name of that, such as `example.com`, or nothing for every
+   * other one. It has only the address to go by, and gives nothing back for one that is of another type.
+   */
+  websites: z.record(z.string(), does<(address: URL) => Elsewhere | undefined>()).exactOptional(),
   /** Whether one can be the cover of an asset. */
   cover: z.boolean(),
   /** Raised when `measure` finds something else than before, so every file is measured again. */
@@ -55,14 +78,45 @@ export function measure(type: FileType, file: Content): Measured | undefined {
   return found && measured.parse(found);
 }
 
-/** The longest ending wins, and then the first type. Nobody looks at what is behind a link, so its address has to say it. */
-function fitting(types: readonly FileType[], file: string) {
-  const name = (isAddress(file) ? new URL(file).pathname : file).toLowerCase();
-  const all = types.flatMap((type) =>
-    Object.keys(type.endings).flatMap((ending) => (name.endsWith(ending) ? [{ type, ending }] : [])),
-  );
-  return all.toSorted((a, b) => b.ending.length - a.ending.length)[0];
+interface Fitting {
+  readonly type: FileType;
+  /** What the end of its name is, or that of its website. */
+  readonly ending: string;
+  readonly elsewhere?: Elsewhere;
 }
+
+const longest = (all: readonly Fitting[]) => all.toSorted((a, b) => b.ending.length - a.ending.length)[0];
+
+/** The longest ending wins, and then the first type. */
+const byEnding = (types: readonly FileType[], file: string) =>
+  longest(
+    types.flatMap((type) =>
+      Object.keys(type.endings).flatMap((ending) => (file.toLowerCase().endsWith(ending) ? [{ type, ending }] : [])),
+    ),
+  );
+
+const byWebsite = (types: readonly FileType[], address: URL) =>
+  longest(
+    types.flatMap((type) =>
+      Object.entries(type.websites ?? {}).flatMap(([ending, read]) => {
+        const isThere = ending === '' || `.${address.hostname}`.endsWith(`.${ending}`);
+        const elsewhere = isThere ? read(address) : undefined;
+        return elsewhere ? [{ type, ending, elsewhere }] : [];
+      }),
+    ),
+  );
+
+/** Nobody looks at what is behind a link, so its address has to say it. */
+function fitting(types: readonly FileType[], file: string): Fitting | undefined {
+  if (!isAddress(file)) return byEnding(types, file);
+  const address = new URL(file);
+  const shown = types.filter(({ linked }) => linked === true);
+  return byEnding(shown, address.pathname) ?? byWebsite(types, address);
+}
+
+/** What an address says about something that the page can't show itself. */
+export const elsewhereOf = (types: readonly FileType[], address: string): Elsewhere | undefined =>
+  fitting(types, address)?.elsewhere;
 
 /** The type of a file or a link, by its path or its address. */
 export const typeOf = (types: readonly FileType[], file: string): FileType | undefined => fitting(types, file)?.type;

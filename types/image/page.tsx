@@ -1,10 +1,11 @@
 /** Shows pictures. */
 import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import { z } from 'zod';
-import type { File } from '#calls/shapes/files.ts';
+import type { Cover, File } from '#calls/shapes/files.ts';
 import type { FileType, Full, Given, Pane, Pin } from '#page/pieces/file-type.ts';
 import { Spots, type Box } from '#page/pieces/spots.tsx';
 import { Lens } from './page/lens.ts';
+import { Linked } from './page/linked.tsx';
 
 const share = z.number().min(0).max(1);
 const place = z.object({ box: z.tuple([share, share, share, share]) });
@@ -115,8 +116,12 @@ function useFull(given: Given): Full {
   };
 }
 
+type Bringing = Parameters<NonNullable<FileType['draw']>>[1];
+
 /** Another thread draws it, and gives back all the memory a large picture took. */
-async function draw(content: Blob): Promise<Blob | undefined> {
+async function draw({ url }: Cover, { load, signal }: Bringing): Promise<Blob | undefined> {
+  if (url === undefined) return undefined;
+  const content = await load(url, { signal });
   const worker = new Worker(new URL('page/draw.ts', import.meta.url), { type: 'module' });
   try {
     return await new Promise<Blob | undefined>((resolve, reject) => {
@@ -129,10 +134,15 @@ async function draw(content: Blob): Promise<Blob | undefined> {
   }
 }
 
+/** Nobody measures one on another website, so there its address has to say it. */
+const doesMove = ({ moves, link, url }: Cover) =>
+  moves ?? (link !== undefined && url !== undefined && /\.gif$/iu.test(new URL(url).pathname));
+
 export default {
-  badge: ({ moves }) => moves === true && 'GIF',
-  Alive: ({ file: { url, name, moves }, there }) =>
-    moves === true && <img src={url} alt={name} onLoad={there} className="size-full object-contain" />,
+  badge: (file) => doesMove(file) && 'GIF',
+  Linked,
+  Alive: ({ file, there }) =>
+    doesMove(file) && <img src={file.url} alt={file.name} onLoad={there} className="size-full object-contain" />,
   Inline: ({ file: { url, name, width, height }, href }) => (
     <a href={href} aria-label={`Open ${name}`} className="block w-fit cursor-zoom-in">
       <img src={url} alt="" width={width} height={height} className="h-auto max-w-full rounded-2" />

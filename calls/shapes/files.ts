@@ -44,11 +44,13 @@ export const cover = z.object({
   name: z.string(),
   /** None for a file of a type that nobody can show. */
   type: fileTypeId.nullable(),
-  /** Where the page gets it. Of something on another website it is the address there. */
+  /** Where the page gets it, also from another website. Without one it can only be seen where its `link` leads. */
   url: url.exactOptional(),
   mark: mark.exactOptional(),
-  /** The small picture. None until the page has drawn it, and never one of something on another website. */
+  /** The small picture. None until the page has drawn it. For something on another website it is one from there, if any. */
   preview: url.nullable(),
+  /** How wide the one is that a website gives when what it shows is gone. */
+  blank: z.number().exactOptional(),
   bytes: z.number().exactOptional(),
   /** What its type measured. Nothing of it is there until somebody has, and then a new version is. */
   width: z.number().exactOptional(),
@@ -56,9 +58,11 @@ export const cover = z.object({
   seconds: z.number().exactOptional(),
   /** Whether it comes alive when you point at it. */
   moves: z.boolean().exactOptional(),
+  /** Where the page gets the other files it needs to be shown, by the paths written in it. */
+  needs: z.record(z.string(), url).exactOptional(),
   /** Whatever else its type needs to show it, such as a waveform. */
   more: z.json().exactOptional(),
-  /** Something on another website, and the name of that. */
+  /** Where something on another website can be seen, and the name of that. */
   link: z.string().exactOptional(),
   site: z.string().exactOptional(),
   /** It isn't there, or is no longer what somebody saw. */

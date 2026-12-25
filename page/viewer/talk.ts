@@ -37,5 +37,5 @@ export function pinsOf(comments: readonly Comment[] = [], spot?: Spot, chosen?: 
   const pins = numbered(comments).flatMap(({ comment: { id, file, resolved, text = '' }, number }) =>
     file?.spot && (!resolved || id === chosen) ? [{ id, number, text, spot: file.spot, resolved }] : [],
   );
-  return spot ? [...pins, { id: DRAFT, number: '+', text: 'New comment', spot, resolved: false }] : pins;
+  return spot ? [...pins, { id: DRAFT, number: '+', text: 'New comment', spot, resolved: false, isNew: true }] : pins;
 }

@@ -44,7 +44,13 @@ export function Buttons({ file, kept, talk, box, hasScreen, at, own, options, op
       {own?.map(({ icon, label, press, off = false }) => (
         <Button key={icon} look="plain" icon={icon} label={label} onClick={press} off={off} />
       ))}
-      {asOne !== true && file.url !== undefined && <ButtonLink icon="open" label="Open file" href={file.url} />}
+      {asOne !== true && (file.link ?? file.url) !== undefined && (
+        <ButtonLink
+          icon="open"
+          label={file.link === undefined ? 'Open file' : 'Open link'}
+          href={file.link ?? file.url ?? ''}
+        />
+      )}
       {canFill === true && document.fullscreenEnabled && (
         <span ref={around} className="flex">
           <Button look="plain" icon="full" label={hasScreen ? 'Exit full screen' : 'Full screen'} onClick={turn} />

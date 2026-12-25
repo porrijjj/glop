@@ -1,8 +1,9 @@
 /** What is open: one file, or two that are compared. */
 import { Suspense } from 'react';
+import { useElsewhere } from '#page/pieces/elsewhere.ts';
 import { Guarded } from '#page/pieces/guarded.ts';
 import { Corner } from './corner.tsx';
-import { Place, Waiting } from './file-place.tsx';
+import { Waiting } from './file-place.tsx';
 import { OneFile, type OneFileProps } from './one-file.tsx';
 import { OpenFile } from './open-file.tsx';
 import type { Files } from './sides.ts';
@@ -37,8 +38,11 @@ interface TwoProps extends Omit<Props, 'files' | 'corner'> {
 
 /** Two of one type can be seen as one, when that type can do it. */
 function Two({ first, second, ...props }: TwoProps) {
-  const { kept } = props;
+  const { iconOf, kept } = props;
+  const isElsewhere = useElsewhere();
+  const coming = (file: Files[0]) => ({ name: file.name, shows: <Waiting file={file} icon={iconOf(file)} /> });
   const apart = <Apart {...props} first={first} second={second} />;
+  if (isElsewhere(first) || isElsewhere(second)) return apart;
   if (first.state || second.state || first.type === null || first.type !== second.type) return apart;
   return (
     <Guarded instead={apart}>
@@ -48,15 +52,6 @@ function Two({ first, second, ...props }: TwoProps) {
     </Guarded>
   );
 }
-
-const coming = (file: Files[0]) => ({
-  name: file.name,
-  shows: (
-    <Place>
-      <Waiting file={file} />
-    </Place>
-  ),
-});
 
 const nothing = () => {};
 
