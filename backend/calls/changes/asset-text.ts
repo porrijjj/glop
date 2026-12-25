@@ -23,7 +23,10 @@ function groupCalled({ setup }: Now, area: string, groups: readonly GroupWithTag
     ({ group }) => ids.property(area, group.id) === called || group.id === called || isCalled(called, group),
   );
   if (found) return found;
-  throw new Refused(`${called} is not a tag group for this. Use ${joined(groups.map(({ group }) => group.name))}`);
+  throw new Refused(
+    `${called} is not a tag group for this. Use ${joined(groups.map(({ group }) => group.name))}`,
+    'properties',
+  );
 }
 
 /** Its tags with those somebody chose for some groups, each in the list of whoever declares it. */

@@ -47,24 +47,34 @@ function stepNamed(now: Now, own: AssetHere, stage: string, part: string | undef
   throw new Refused(`${saved.text.name} has nothing planned for ${titleOf(own, { stage: id, part })}. Use ${names}`);
 }
 
+/** What somebody wants to do with a step, and what to say when it can't be done with any. */
+const CANT = {
+  judge: (about: string) => `Nothing on ${about} is ready to review`,
+  'hand in': (about: string) => `Nothing can be handed in for ${about} now`,
+  live: (about: string) => `Nobody can name live files for ${about} now`,
+  assign: (about: string) => `Nobody can be assigned to ${about} now`,
+  plan: (about: string) => `Nothing can be planned for ${about} now`,
+};
+type Doing = keyof typeof CANT;
+
 /** That nothing can be done on the whole asset or on the part somebody named, and on which parts it can. */
 function nothing(
   { saved, asset }: AssetHere,
   part: string | undefined,
   others: readonly string[],
-  judging: boolean,
+  doing: Doing,
 ): Refused {
   const { name } = saved.text;
   const isWhole = part === undefined && others.length > 0;
   const of = asset.parts?.find(({ id }) => id === part);
   const about = `${of ? `${of.name} of ` : ''}${name}${isWhole ? ' as a whole' : ''}`;
-  const says = judging ? `Nothing on ${about} is ready to review` : `Nothing can be handed in for ${about} now`;
+  const says = CANT[doing](about);
   return new Refused(isWhole ? `${says}\nSay the part for one that can: ${others.join('; ')}` : says);
 }
 
 /** The only one that something can be done on now. Without a part it is always the whole asset, never a part. */
-function stepOpen(own: AssetHere, part: string | undefined, judging: boolean): Step {
-  const steps = [...planned(own)].filter(([, { files }]) => !judging || files !== undefined);
+function stepOpen(own: AssetHere, part: string | undefined, doing: Doing): Step {
+  const steps = [...planned(own)].filter(([, { files }]) => doing !== 'judge' || files !== undefined);
   const isAt = (key: string, ...those: readonly string[]) => those.includes(own.stands?.get(key)?.workflow ?? '');
   const open = steps.filter(([key]) => !isAt(key, 'done', 'waiting'));
   const ofPart = (all: typeof steps) => all.filter(([, step]) => step.part === part);
@@ -74,18 +84,18 @@ function stepOpen(own: AssetHere, part: string | undefined, judging: boolean): S
   const [first] = found;
   const titles = (all: readonly Step[]) => all.map((step) => titleOf(own, step));
   const others = open.map(([, step]) => step).filter((step) => step.part !== undefined);
-  if (!first) throw nothing(own, part, titles(others), judging);
+  if (!first) throw nothing(own, part, titles(others), doing);
   if (found.length === 1) return first;
   throw new Refused(
     `Matches ${found.length} steps of ${own.saved.text.name}, so say the stage: ${titles(found).join('; ')}`,
   );
 }
 
-/** `judging` says that it needs something handed in. */
-export function stepCalled(now: Now, { name, stage, part: called }: Called, judging: boolean): StepHere {
+/** To judge one, it needs something handed in. */
+export function stepCalled(now: Now, { name, stage, part: called }: Called, doing: Doing): StepHere {
   const own = assetHere(now, name);
   const part =
     called === undefined ? undefined : choose(own.asset.parts ?? [], called, `a part of ${own.saved.text.name}`).id;
-  const step = stage === undefined ? stepOpen(own, part, judging) : stepNamed(now, own, stage, part);
+  const step = stage === undefined ? stepOpen(own, part, doing) : stepNamed(now, own, stage, part);
   return { ...own, step, key: keyOf(step), title: titleOf(own, step) };
 }

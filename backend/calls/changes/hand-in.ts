@@ -13,7 +13,7 @@ export const handIn: Changes<typeof calls.handIn> = (now, takes, all) => {
   const before = sentBefore(now, takes, 'handed in');
   if (before) return (after) => ({ ...before(after), left: [] });
 
-  const own = stepCalled(now, takes, false);
+  const own = stepCalled(now, takes, 'hand in');
   const { saved, step, key, history } = own;
   const { folder = '' } = saved;
   const { made, copies } = givenFiles(now, own, takes, all);

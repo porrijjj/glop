@@ -2,6 +2,7 @@
 import type { Fold } from '#backend/cache/arrange.ts';
 import type { Gathered } from '#backend/cache/gathered.ts';
 import type { Shown } from '#backend/cache/lists.ts';
+import { recordNamed } from '#backend/cache/named.ts';
 import { viewsOf } from '#backend/cache/pages.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { Taken } from '#calls/call.ts';
@@ -25,6 +26,14 @@ export function meantBy(
 interface Found extends Shown {
   readonly gathered: Gathered;
   readonly ignored: readonly string[];
+}
+
+/** A tab, or a section of a record, which somebody can name like everywhere else. */
+export function tabCalled({ all, db, items }: Now, tab: string | undefined): string | undefined {
+  const cut = tab?.lastIndexOf('/') ?? -1;
+  const [owner, id] = [tab?.slice(0, cut) ?? '', tab?.slice(cut + 1)];
+  if (all.pages.some((page) => page.id === owner) || !all.sections.some((one) => one.tab.id === id)) return tab;
+  return `${items.record(recordNamed(db, owner)).id}/${id}`;
 }
 
 /** The list that somebody asked for, with what it is made from. */

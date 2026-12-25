@@ -15,7 +15,7 @@ export function addUser({ setup }: Before, takes: Takes, all: Change): string {
   const { id = newId(), name, description = null, userType } = takes;
   if (Object.entries(takes).some(([field, value]) => value !== undefined && !OWN.has(field)))
     throw new Refused('A user only has a name, a description and a user type');
-  if (userType === undefined) throw new Refused(`Say whether ${name} is a person or an agent`);
+  if (userType === undefined) throw new Refused(`Say whether ${name} is a person or an agent`, 'userType');
   const other = namesake(setup.team, { id, name });
   if (other) throw new Refused(`${other.name} is a user of ${setup.name} already, so use another name`);
   addFile(all, id, { name, type: userType, about: description });

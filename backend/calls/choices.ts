@@ -2,7 +2,7 @@ import { CATEGORY, type Filters, type Gathered } from '#backend/cache/gathered.t
 import type { Property } from '#backend/cache/properties.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { choices as definition } from '#calls/choices.ts';
-import { meantBy } from './asked.ts';
+import { meantBy, tabCalled } from './asked.ts';
 import type { Answers } from './does.ts';
 import { calledIn } from './meant.ts';
 import { Mentioned } from './shown/names.ts';
@@ -19,7 +19,7 @@ function choicesOf(gathered: Gathered, property: Property, filters: Filters): st
 const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id);
 
 export const choices: Answers<typeof definition> = (now, { properties = [], ...asked }) => {
-  const gathered = now.all.gathered({ tab: asked.tab });
+  const gathered = now.all.gathered({ tab: tabCalled(now, asked.tab) });
   const { filters: picked, ignored } = meantBy(gathered, asked);
   const filters = picked ? gathered.fitting(picked) : gathered.startingFilters();
   const mentioned = new Mentioned(now);

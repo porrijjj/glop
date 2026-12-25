@@ -24,7 +24,7 @@ function gather(now: Before, assets: readonly string[], epic: string, all: Chang
 /** Gives its ID. */
 export function addTask(now: Before, takes: Takes, all: Change): string {
   const { type, name, requestedBy, assignee, status, assets } = takes;
-  if (requestedBy === undefined) throw new Refused(`Say who asked for ${name}`);
+  if (requestedBy === undefined) throw new Refused(`Say who asked for ${name}`, 'requestedBy');
   if ((takes.assetType ?? takes.area ?? takes.folder) !== undefined)
     throw new Refused('Only an asset has an asset type, an area and a folder');
   if (assets && type === 'task') throw new Refused('Only an epic has assets in it. A task mentions them');
