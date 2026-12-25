@@ -5,27 +5,6 @@
 import { z } from 'zod';
 import { address, anything, evidence, file, hash, id, kept, link, path, step, text, who, word } from './pieces.ts';
 
-const seconds = z.number().min(0);
-const share = z.number().min(0).max(1);
-const point = z.tuple([z.number(), z.number(), z.number()]).readonly();
-const spot = z
-  .strictObject({
-    time: seconds.exactOptional(),
-    until: seconds.exactOptional(),
-    box: z.tuple([share, share, share, share]).readonly().exactOptional(),
-    position: point.exactOptional(),
-    object: text.exactOptional(),
-    clip: text.exactOptional(),
-    camera: z.strictObject({ position: point, target: point }).exactOptional(),
-  })
-  .refine((one) => (one.time ?? one.box ?? one.position) !== undefined, { error: 'this points nowhere' })
-  .refine((one) => one.time !== undefined || (one.until ?? one.clip) === undefined, {
-    error: 'until and clip need a time',
-  })
-  .refine((one) => one.position !== undefined || (one.object ?? one.camera) === undefined, {
-    error: 'object and camera need a position',
-  });
-
 const event = <What extends string, Shape extends z.ZodRawShape>(what: What, shape: Shape) =>
   z.strictObject({ what: z.literal(what), who: who.exactOptional(), ...shape });
 
@@ -39,8 +18,11 @@ const commented = event('commented', {
     .array(z.union([link, file]))
     .readonly()
     .exactOptional(),
-  /** The file of an asset it is about, exactly as it was. */
-  about: z.strictObject({ step, path: text, sha256: hash, spot: spot.exactOptional() }).exactOptional(),
+  /**
+   * The file of an asset it is about, exactly as it was. Only the type of the file knows what a spot in it says, so any is
+   * valid here.
+   */
+  file: z.strictObject({ step, path: text, sha256: hash, spot: anything.exactOptional() }).exactOptional(),
   /** The comment it answers, which answers none itself. */
   answers: id.exactOptional(),
   /** Resolves the comment it answers, or reopens it. */
@@ -50,7 +32,7 @@ const commented = event('commented', {
   .refine((one) => one.resolved === undefined || one.answers !== undefined, {
     error: 'only an answer resolves a comment or reopens it',
   })
-  .refine((one) => one.about === undefined || one.answers === undefined, {
+  .refine((one) => one.file === undefined || one.answers === undefined, {
     error: 'an answer is about what the comment it answers is about',
   });
 
@@ -61,6 +43,12 @@ export const taskEvent = z.discriminatedUnion('what', [
   commented,
 ]);
 
+/**
+ * What this took the place of when somebody wrote it, which is one, or several to bring together what two branches did.
+ * Nothing when it is the first.
+ */
+const follows = z.array(id).min(1).readonly().exactOptional();
+
 /** A result and a review name the hand-in they are about, so one that arrives late never counts for newer files. */
 const judged = { step, hand_in: id, revision: hash, finding: text, data: anything.exactOptional() };
 
@@ -68,11 +56,12 @@ export const assetEvent = z.discriminatedUnion('what', [
   event('created', {}),
   signed('canceled', { why: text }),
   event('restored', {}),
-  /** The files someone is still changing, and links to what they work on elsewhere. They take the place of those named before. */
-  event('live', { step, files: z.array(z.union([link, file])).readonly() }),
+  /** The files someone is still changing. They take the place of those named before. */
+  event('live', { step, follows, files: z.array(file).readonly() }),
   /** The files of a step, in place of all it had. */
   signed('handed in', {
     step,
+    follows,
     files: z
       .array(z.union([link, kept]))
       .min(1)
@@ -92,9 +81,9 @@ export const assetEvent = z.discriminatedUnion('what', [
     ...judged,
     verdict: z.enum(['approved', 'needs changes']),
     /** Counts only for someone who isn't on the team. */
-    kind: z.enum(['person', 'agent']),
-    /** The validations whose results the reviewer saw. */
-    validations: z.array(word),
+    type: z.enum(['person', 'agent']),
+    /** The results the reviewer saw. Any other isn't covered. */
+    results: z.array(id),
     evidence: z.array(kept).min(1).readonly().exactOptional(),
   }),
   commented,

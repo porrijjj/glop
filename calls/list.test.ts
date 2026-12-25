@@ -26,7 +26,7 @@ test('no code can ask for a status by its name', () => {
 });
 
 const signedBy = { project: 'p', name: 'lantern', by: 'ada' };
-const about = (more: object) => ({ ...signedBy, text: 'Too dark', about: { path: 'final/lantern.png', ...more } });
+const about = (more: object) => ({ ...signedBy, text: 'Too dark', file: { path: 'final/lantern.png', ...more } });
 
 test.each([
   ['a file by its name', about({ path: 'lantern.png' })],
@@ -39,7 +39,7 @@ test.each([
 test.each([
   ['nothing to say', signedBy],
   ['an empty text', { ...signedBy, text: ' ' }],
-  ['an empty spot', about({ spot: {} })],
+  ['a spot no type knows', about({ spot: { tile: [3, 4] } })],
   ['an end without a start', about({ spot: { until: 3 } })],
   ['a field nobody knows', about({ page: 3 })],
   ['a file outside of the project', { ...signedBy, files: ['a/../../b.png'] }],

@@ -5,7 +5,7 @@ import { Unreadable } from '#backend/files/json.ts';
 import { unclear, userNamed } from '#backend/rules/team.ts';
 import type { OldUser } from './old.ts';
 
-export type Who = NonNullable<TaskEvent['who']>;
+type Who = NonNullable<TaskEvent['who']>;
 type Named = { readonly user: string } | { readonly name: string };
 
 export const taskId = (id: string): string => idFor('task', id);

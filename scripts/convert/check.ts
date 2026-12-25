@@ -35,7 +35,11 @@ const named = (people: People, value: unknown): unknown => {
 };
 
 const reportOf = (report: OldStep['report']) =>
-  report && { ...report, results: byText(report.results, (one) => [one.validation, one.file, one.where]) };
+  report && {
+    ...report,
+    results: byText(report.results, (one) => [one.validation, one.file, one.where]),
+    review: report.review && { ...report.review, validations: report.review.validations.toSorted() },
+  };
 
 const asset = (one: OldAsset) =>
   bare({

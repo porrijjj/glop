@@ -1,7 +1,7 @@
 /** What two people do at the same time, and what has to be there afterwards. */
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, renameSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import type { Change } from './change.ts';
 import * as formats from './formats.ts';
 import { assetNow, commentsOf, History, taskNow } from './history.ts';
@@ -29,29 +29,37 @@ const both =
     for (const work of all) work(sample);
   };
 
+/** What a hand-in of a step follows. The sample has one for its first part. */
+const following = (step: string, { handIn: id }: Sample) => (step === 'base.bake' ? { follows: [id] } : {});
 const handIn = (step: string, name: string, text: string) =>
   both(
     (sample) => {
       samples.put(sample.root, `art/${sample.name}/${name}.txt`, text);
     },
-    saving((all, { lantern }) => {
+    saving((all, sample) => {
       const files = [{ path: `${name}.txt`, sha256: createHash('sha256').update(text).digest('hex') }];
-      all.happened('assets', lantern.place, { what: 'handed in', who, step, files });
+      const event = { what: 'handed in', who, step, ...following(step, sample), files } as const;
+      all.happened('assets', sample.lantern.place, event);
     }),
   );
 const again = handIn('base.bake', 'base', 'base, once more\n');
-const renamed = saving((all, { lantern }) => {
+const renamed = saving((all, { lantern, handIn: id }) => {
   const files = [{ path: 'bottom.txt', sha256: samples.HASH }];
-  all.happened('assets', lantern.place, { what: 'handed in', who, step: 'base.bake', files });
+  all.happened('assets', lantern.place, { what: 'handed in', who, step: 'base.bake', follows: [id], files });
+});
+const openTaste = saving((all, { lantern, handIn: id }) => {
+  const about = { step: 'base.bake', hand_in: id, revision: samples.HASH };
+  const found = { validation: 'taste', outcome: 'open', finding: 'Too salty? Somebody has to decide.' } as const;
+  all.happened('assets', lantern.place, { what: 'validated', ...about, ...found });
 });
 const review = (verdict: 'approved' | 'needs changes') =>
-  saving((all, { lantern, handIn: id }) => {
-    const about = { step: 'base.bake', hand_in: id, revision: samples.HASH, validations: [] };
+  saving((all, { lantern, handIn: id, taste }) => {
+    const about = { step: 'base.bake', hand_in: id, revision: samples.HASH, results: [taste] };
     all.happened('assets', lantern.place, {
       what: 'reviewed',
       who,
       ...about,
-      kind: 'person',
+      type: 'person',
       verdict,
       finding: 'Seen.',
     });
@@ -118,7 +126,9 @@ const verdict = (sample: Merged) => stepOf(sample)?.report?.review?.verdict;
 const earlier = (sample: Merged) => new History(read(sample).asset?.events ?? []).earlierReviews().length;
 const folder = (sample: Merged) => read(sample).asset?.folder?.replace(sample.name, '');
 const named = (folders: string) => (sample: Merged) =>
-  readdirSync(join(sample.root, folders)).filter((one) => one.includes(sample.name)).length;
+  readdirSync(join(sample.root, folders), { recursive: true }).filter((one) =>
+    basename(String(one)).includes(sample.name),
+  ).length;
 
 export interface Row {
   readonly name: string;
@@ -173,6 +183,20 @@ export const ROWS: readonly Row[] = [
     other: review('needs changes'),
     after: (sample) => [verdict(sample), earlier(sample)],
     is: ['needs changes', 1],
+  },
+  {
+    name: 'a review that comes after a result its reviewer never saw',
+    one: openTaste,
+    other: review('approved'),
+    after: (sample) => [verdict(sample), earlier(sample)],
+    is: [undefined, 1],
+  },
+  {
+    name: 'nothing is approved while two hand-ins follow the same one',
+    one: both(renamed, review('approved')),
+    other: again,
+    after: (sample) => [verdict(sample), new History(read(sample).asset?.events).problems('base.bake').length],
+    is: [undefined, 1],
   },
   {
     name: 'a review, and a comment',

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type { AssetEvent } from '#backend/files/events.ts';
 import type * as formats from '#backend/files/formats.ts';
 import type { Happened, SavedAsset } from '#backend/files/read.ts';
-import { assetId, eventId, type People, type Who } from './names.ts';
+import { assetId, eventId, type People } from './names.ts';
 import type { EarlierReview, Line, OldAsset, OldComment, OldProject, OldStep } from './old.ts';
 import { commentFrom, toldOf } from './tasks.ts';
 import { Timeline } from './timeline.ts';
@@ -52,6 +52,9 @@ function printsOf(log: readonly Line[], key: string): Print[] {
   });
   return all.filter((one, n) => one.print !== all[n - 1]?.print);
 }
+
+/** Each result that was said, by what it is about, with the ID of its event. */
+type Told = Map<string, { readonly id: string; readonly result: Result }>;
 
 class AssetEvents {
   readonly events = new Timeline<AssetEvent>();
@@ -118,7 +121,7 @@ class AssetEvents {
     const last = Number.isFinite(latest) ? latest : changed.getTime();
     const reviews = this.#old.reviews.filter((one) => one.step === key);
     const handIns = this.#handIns(key, step, reviews);
-    const said = new Map<string, Result>();
+    const said: Told = new Map();
     const reports = [
       ...reviews.map((one) => ({ of: handedOf(one), report: one.report })),
       { of: handedOf(step), report: step.report },
@@ -152,14 +155,13 @@ class AssetEvents {
     const now = own && printOf(own);
     if (now !== undefined && prints.at(-1)?.print !== now)
       prints.push({ at: this.#old.changed.getTime(), print: now, who: step.maker });
-    const found = new Map<string, HandIn>();
-    for (const [n, { at, print, who }] of prints.entries()) {
+    const rows = prints.flatMap(({ at, print, who }, n) => {
       const files = known.get(print);
       const isNow = print === now && n === prints.length - 1;
       const by = isNow ? step.maker : who;
       if (!files || !by) {
         this.left += 1;
-        continue;
+        return [];
       }
       const review = [
         ...reviews.filter((one) => printIf(handedOf(one)) === print).map((one) => one.report),
@@ -168,33 +170,41 @@ class AssetEvents {
         .map((report) => Date.parse(report.review?.at ?? ''))
         .filter((one) => !Number.isNaN(one));
       const before = Math.min(at, ...review.map((one) => one - 1)); // a log that began later only knows that it was there
-      const id = this.#handIn(before, key, String(n), files, this.#people.who(by), isNow ? step.note : undefined);
-      found.set(print, { id, at: before });
-      if (isNow) found.set('now', { id, at: before });
+      const note = isNow && step.note !== undefined && { note: step.note };
+      return [{ n, print, isNow, at: before, event: { ...files, ...note, who: this.#people.who(by) } }];
+    });
+    const found = new Map<string, HandIn>();
+    let follows: string[] = [];
+    for (const { n, print, isNow, at, event } of rows.toSorted((a, b) => a.at - b.at)) {
+      const { who, ...rest } = event;
+      const id = this.add(
+        at,
+        { what: 'handed in', who, step: key, ...(follows.length > 0 && { follows }), ...rest },
+        key,
+        'hand-in',
+        String(n),
+      );
+      follows = [id];
+      found.set(print, { id, at });
+      if (isNow) found.set('now', { id, at });
     }
     return found;
   }
 
-  #handIn(at: number, step: string, n: string, files: Handed, who: Who, note: string | undefined): string {
-    return this.add(
-      at,
-      { what: 'handed in', who, step, ...files, ...(note !== undefined && { note }) },
-      step,
-      'hand-in',
-      n,
-    );
-  }
-
   /** The results its reviewer saw, the review, and then the results that came later. */
-  #report(step: string, n: string, report: Report, handIn: HandIn, last: number, said: Map<string, Result>): void {
+  #report(step: string, n: string, report: Report, handIn: HandIn, last: number, said: Told): void {
     const { revision, results, review } = report;
     const at = review ? Date.parse(review.at) : Math.max(last, handIn.at);
     const judged = { step, hand_in: handIn.id, revision };
+    const seen: string[] = [];
     const saw = (one: Result) => review?.validations.includes(one.validation) ?? false;
     for (const [m, result] of [...results.filter(saw), ...results.filter((one) => !saw(one))].entries()) {
       const place = JSON.stringify([handIn.id, revision, aboutOf(result)]);
-      if (JSON.stringify(said.get(place)) === JSON.stringify(result)) continue;
-      said.set(place, result);
+      const same = said.get(place);
+      if (JSON.stringify(same?.result) === JSON.stringify(result)) {
+        if (same && saw(result)) seen.push(same.id);
+        continue;
+      }
       const { who, ...rest } = result;
       const event = {
         what: 'validated',
@@ -202,13 +212,15 @@ class AssetEvents {
         ...judged,
         ...rest,
       } as Event<'validated'>;
-      this.add(!review || saw(result) ? at : Math.max(at, last), event, step, 'result', n, String(m));
+      const id = this.add(!review || saw(result) ? at : Math.max(at, last), event, step, 'result', n, String(m));
+      said.set(place, { id, result });
+      if (saw(result)) seen.push(id);
     }
     if (!review) return;
-    const { at: _, who, ...rest } = review;
+    const { at: _at, who, kind: type, validations: _validations, ...rest } = review;
     this.add(
       at,
-      { what: 'reviewed', who: this.#people.who(who), ...judged, ...rest } as Event<'reviewed'>,
+      { what: 'reviewed', who: this.#people.who(who), ...judged, type, ...rest, results: seen } as Event<'reviewed'>,
       step,
       'review',
       n,

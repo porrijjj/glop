@@ -1,7 +1,7 @@
 /** Lets what was said about a file follow it when somebody gives it another name. */
 import { addressOf, handedIn } from '#backend/rules/files.ts';
 import { contentOf, isSameFile } from '#backend/rules/revision.ts';
-import type { ListedFile, Report, Result, Step } from '#backend/rules/shapes.ts';
+import type { ListedFile, Result, Step } from '#backend/rules/shapes.ts';
 
 type Files = Pick<Step, 'files' | 'attachments' | 'note'>;
 
@@ -71,13 +71,5 @@ export class Names {
   inResult(result: Result, isNow: boolean): Result {
     const { file } = result;
     return this.inEvidence(isNow && file !== undefined ? { ...result, file: this.#now(file) } : result);
-  }
-
-  inReport({ review, ...report }: Report, isNow: boolean): Report {
-    return {
-      ...report,
-      results: report.results.map((one) => this.inResult(one, isNow)),
-      ...(review && { review: this.inEvidence(review) }),
-    };
   }
 }
