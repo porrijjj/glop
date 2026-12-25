@@ -79,5 +79,5 @@ interface DrawnProps extends Pick<Around, 'load' | 'linkTo'> {
 
 function Drawn({ file, type, load, linkTo, otherwise }: DrawnProps) {
   const look = use(lookOf(type));
-  return look ? <look.Inline file={file} load={load} href={file.link ?? linkTo(file.path)} /> : otherwise;
+  return look ? <look.Inline file={file} load={load} href={linkTo(file.path)} /> : otherwise;
 }

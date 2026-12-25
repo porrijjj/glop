@@ -1126,7 +1126,7 @@
 /* Words begin under a name that lies over their corner. */
 @utility below-name {
   padding-top: var(--spacing-5);
-  .twin-pane & {
+  :is(.twin-pane, .has-corner) & {
     padding-top: var(--spacing-below-name);
   }
 }

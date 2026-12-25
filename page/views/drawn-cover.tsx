@@ -1,22 +1,14 @@
 /** A file in small as its type draws it. */
-import { use, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { use, useRef, useState, type ReactNode } from 'react';
 import type { Cover as File } from '#calls/shapes/files.ts';
 import type { FileTypeId } from '#calls/shapes/ids.ts';
 import { load } from '#page/data/load.ts';
-import { usePreview } from '#page/data/previews.ts';
 import type { FileType } from '#page/pieces/file-type.ts';
-import { useNear } from '#page/pieces/near.ts';
-import { usePointed } from '#page/pieces/pointed.ts';
 import { Thumb } from '#page/pieces/thumb.tsx';
 import { lookOf } from '#page/viewer/types.ts';
-
-export type Kind = Required<Pick<ComponentProps<typeof Thumb>, 'icon' | 'place'>>;
-
-/** Why it can't be shown. A tile has its name under it already. */
-export const absentOf = ({ place }: Kind, { name }: File, says: string) => ({
-  says,
-  ...(place === 'card' && { name }),
-});
+import { absentOf, type Kind } from './absent-of.ts';
+import { LinkedCover } from './linked-cover.tsx';
+import { useSmallPicture } from './small-picture.ts';
 
 interface Props extends Kind {
   file: File;
@@ -30,29 +22,27 @@ export function DrawnCover({ type, otherwise, ...props }: Props & { type: FileTy
 }
 
 function Drawn({ file, look, href, ...kind }: Props & { look: FileType }) {
-  const { Small, Alive, behind, badge, draw } = look;
+  const { Small, Linked, Alive, behind, badge, draw } = look;
   const box = useRef<HTMLSpanElement>(null);
-  const [broken, setBroken] = useState<string>();
+  const { at, isBad, fail, near, isPointed } = useSmallPicture(file, draw, box);
   const [alive, setAlive] = useState(false);
-  const preview = usePreview(file, draw, useNear(box));
-  const isPointed = usePointed(box) && href !== undefined;
   if (!isPointed && alive) setAlive(false);
-  const at = preview === 'damaged' ? undefined : preview?.at;
-  const isBad = preview === 'damaged' || (at !== undefined && at === broken);
   return (
     <Thumb
       {...kind}
       ref={box}
       preview={at ?? null}
       coming={draw !== undefined}
-      {...(isBad && { absent: { ...absentOf(kind, file, 'Unreadable file'), bad: true } })}
+      {...(isBad && { absent: absentOf(kind, file, true) })}
       {...(behind !== undefined && { behind })}
       {...(badge && { badge: badge(file) })}
-      {...(Small && kind.place !== 'row' && { instead: <Small file={file} load={load} /> })}
+      {...(Small && kind.place !== 'row' && { instead: <Small file={file} load={load} broken={fail} /> })}
+      {...(file.link !== undefined &&
+        Linked && { instead: <LinkedCover {...{ ...kind, file, near, alive, Linked }} broken={fail} /> })}
       alive={alive}
-      onBroken={() => setBroken(at)}
+      onBroken={fail}
     >
-      {isPointed && Alive && (
+      {isPointed && Alive && href !== undefined && (
         <a
           href={href}
           tabIndex={-1}

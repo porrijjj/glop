@@ -1,55 +1,28 @@
 /** An open file as its type draws it, or two that are seen as one, with everything the viewer adds to that. */
 import { useEffect, useEffectEvent, useMemo, type ComponentProps } from 'react';
-import type { FileType, Full, Given } from '#page/pieces/file-type.ts';
-import type { Aim } from './aim.ts';
+import type { Full } from '#page/pieces/file-type.ts';
 import { Buttons } from './buttons.tsx';
-import { Frames } from './frames.tsx';
-import { inText, type Around } from './in-text.tsx';
-import type { Kept, Sight } from './kept.ts';
+import { givenTo, type About } from './given.tsx';
+import type { Sight } from './kept.ts';
 import type { Hears } from './learned.ts';
 import { PlayerRow } from './player-row.tsx';
-import { wayOf, type Files } from './sides.ts';
 import { pinsOf, type Talk } from './talk.ts';
 
-interface Props extends Around {
-  look: FileType;
-  type: string;
-  files: Files;
-  kept: Kept;
-  /** What the page remembers of what somebody saw here. */
-  sight: Sight;
-  hears: Hears;
+interface Props extends About {
   talk: Talk | undefined;
-  aim: Aim;
   buttons: Omit<ComponentProps<typeof Buttons>, 'file' | 'kept' | 'talk' | 'own' | 'options' | 'canFill' | 'asOne'>;
 }
 
 const NONE: Readonly<Record<string, never>> = {};
 
-export function Drawn({ look, type, files, kept, sight, hears, talk, aim, buttons, ...around }: Props) {
-  const { repeats = NONE, keepRepeats, choices = NONE, keepChoices } = kept;
+export function Drawn(props: Props) {
+  const { look, type, files, kept, sight, hears, talk, aim, buttons } = props;
+  const { repeats = NONE, keepRepeats } = kept;
   const isRepeating = repeats[type] ?? look.repeats ?? false;
   const { comments, spot } = talk ?? {};
   const pins = useMemo(() => pinsOf(comments, spot, aim.chosen), [comments, spot, aim.chosen]);
-  const given: Given = {
-    files,
-    frame: (panes) => <Frames {...{ panes, files, kept }} behind={look.behind} learn={hears.measured} />,
-    stands: files.length === 1 ? 'alone' : wayOf(kept.comparison?.way) === 'beside' ? 'beside' : 'over',
-    pins,
-    chosen: aim.chosen,
-    choose: aim.choose,
-    point: aim.pointing ? aim.point : undefined,
-    before: sight.before,
-    choices: choices[type],
-    keepChoices: (own) => keepChoices({ ...choices, [type]: own }),
-    repeats: isRepeating,
-    wheel: true,
-    load: around.load,
-    ...inText(around),
-    near: true,
-  };
   // oxlint-disable-next-line react/hooks -- another type is opened anew, so it is always the same one here
-  const { view, buttons: own, options, player, seen } = look.useFull(given);
+  const { view, buttons: own, options, player, seen } = look.useFull(givenTo(props, pins, isRepeating));
   useWhenLeft(sight, seen);
   useHears(hears, player?.clips?.names, options !== undefined);
   const asOne = files.length === 2;

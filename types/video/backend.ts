@@ -19,6 +19,7 @@ export default {
   name: 'Video',
   icon: 'play',
   endings: { '.mp4': {}, '.webm': {}, '.mov': {} },
+  linked: true,
   cover: true,
   version: 1,
   measure,

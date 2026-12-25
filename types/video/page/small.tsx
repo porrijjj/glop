@@ -1,5 +1,5 @@
 /** A video on a card and in a text. */
-import { useEffect, useRef, type ComponentProps } from 'react';
+import { useEffect, useEffectEvent, useRef, type ComponentProps } from 'react';
 import { Absent } from '#page/pieces/absent.tsx';
 import { Coming } from '#page/pieces/coming.tsx';
 import type { FileType } from '#page/pieces/file-type.ts';
@@ -20,6 +20,24 @@ export function Moving({ file: { url, name }, there }: ComponentProps<NonNullabl
   return (
     <video ref={film} aria-label={name} muted loop playsInline onPlaying={there} className="size-full object-contain" />
   );
+}
+
+/** The start of one on another website, whose first picture is often black. */
+export function Linked({ file: { url }, there, broken }: ComponentProps<NonNullable<FileType['Linked']>>) {
+  const film = useRef<HTMLVideoElement>(null);
+  const fail = useEffectEvent(broken);
+  useEffect(() => {
+    const { current: player } = film;
+    if (!player || url === undefined) return () => {};
+    const left = new AbortController();
+    player.addEventListener('error', () => fail(), left);
+    player.src = `${url}#t=0.1`;
+    return () => {
+      left.abort();
+      letGo(player);
+    };
+  }, [url]);
+  return <video ref={film} aria-hidden muted playsInline preload="metadata" onLoadedData={there} />;
 }
 
 /** With the browser's own buttons, since a text has no room for ours. */

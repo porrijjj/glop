@@ -8,12 +8,12 @@ import { TimeBar } from '#page/pieces/time-bar.tsx';
 import { waveOf } from './more.ts';
 import { Voice } from './voice.ts';
 
-type Props = ComponentProps<NonNullable<FileType['Small']>>;
+type Props = Omit<ComponentProps<NonNullable<FileType['Small']>>, 'broken'> & { broken?: () => void };
 
 /** A new save is another sound. */
 export const Small = (props: Props) => <OneSound key={props.file.url} {...props} />;
 
-function OneSound({ file, load }: Props) {
+function OneSound({ file, load, broken }: Props) {
   const [voice] = useState(() => new Voice());
   const { deck } = voice;
   const { name, link, more } = file;
@@ -24,6 +24,10 @@ function OneSound({ file, load }: Props) {
     if (link !== undefined) ask();
   }, [link]);
   const { state } = useSyncExternalStore(voice.changes, voice.now);
+  const fail = useEffectEvent(() => broken?.());
+  useEffect(() => {
+    if (state === 'damaged') fail();
+  }, [state]);
   const { playing, seconds: heard } = useSyncExternalStore(deck.changes, deck.now);
   const wave = useMemo(() => waveOf(more), [more]);
   const seconds = heard || (file.seconds ?? 0);

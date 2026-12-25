@@ -28,7 +28,7 @@ function namedIn(text: string) {
 }
 
 export default {
-  name: 'Markdown',
+  name: 'Text',
   icon: 'text',
   endings: { '.md': {} },
   cover: false,

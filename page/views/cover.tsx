@@ -1,12 +1,13 @@
 /** A file in small, wherever one is shown: on a card, on a tile and at the start of a row. */
 import { Suspense } from 'react';
 import type { Cover as File } from '#calls/shapes/files.ts';
-import { useProject } from '#page/data/project.ts';
+import { useElsewhere } from '#page/pieces/elsewhere.ts';
 import { Guarded } from '#page/pieces/guarded.ts';
-import { iconOf } from '#page/pieces/icons.ts';
 import { Thumb } from '#page/pieces/thumb.tsx';
-import { sayAbsent } from '#page/pieces/words.ts';
-import { absentOf, DrawnCover, type Kind } from './drawn-cover.tsx';
+import { absentOf, type Kind } from './absent-of.ts';
+import { DrawnCover } from './drawn-cover.tsx';
+import { useFileIcon } from './file-icon.ts';
+import { WebsiteCover } from './website-cover.tsx';
 
 interface Props extends Pick<Kind, 'place'> {
   file: File;
@@ -15,12 +16,12 @@ interface Props extends Pick<Kind, 'place'> {
 }
 
 export function Cover({ file, place, href }: Props) {
-  const { fileTypes } = useProject().setup;
-  const { type, state, link } = file;
-  const kind: Kind = { place, icon: iconOf(fileTypes.find(({ id }) => id === type)?.icon ?? 'file') };
-  const none = <Thumb {...kind} preview={null} absent={absentOf(kind, file, sayAbsent(state))} />;
+  const { type, state } = file;
+  const isElsewhere = useElsewhere();
+  const kind: Kind = { place, icon: useFileIcon()(file) };
+  const none = <Thumb {...kind} preview={null} absent={absentOf(kind, file)} />;
+  if (isElsewhere(file)) return <WebsiteCover {...kind} file={file} />;
   if (type === null || state) return none;
-  if (link !== undefined) return <Thumb {...kind} preview={null} />;
   return (
     <Guarded of={type} instead={<Thumb {...kind} preview={null} />}>
       <Suspense fallback={<Thumb {...kind} preview={null} coming />}>

@@ -13,6 +13,7 @@ export default {
   name: 'Sound',
   icon: 'sound',
   endings: { '.wav': {}, '.mp3': {}, '.ogg': {}, '.flac': {}, '.m4a': {} },
+  linked: true,
   cover: true,
   version: 1,
   measure,

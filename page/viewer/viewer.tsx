@@ -10,7 +10,7 @@ import { ShownFile } from './shown-file.tsx';
 import { SideBar } from './side-bar.tsx';
 import { filesOf, type Alike } from './sides.ts';
 
-type ForFile = Pick<ComponentProps<typeof ShownFile>, 'kept' | 'load' | 'linkTo' | 'shelf'>;
+type ForFile = Pick<ComponentProps<typeof ShownFile>, 'iconOf' | 'kept' | 'load' | 'linkTo' | 'shelf'>;
 
 interface Props extends ForFile, Pick<Beside, 'draw'> {
   file: File;
@@ -30,7 +30,7 @@ interface Props extends ForFile, Pick<Beside, 'draw'> {
 export const Viewer = (props: Props) => <Opened key={`${props.file.type} ${props.file.path}`} {...props} />;
 
 function Opened(props: Props) {
-  const { file, alike, kept, load, talk: said, above, tools, corner = false, draw, linkTo, shelf } = props;
+  const { file, iconOf, alike, kept, load, talk: said, above, tools, corner = false, draw, linkTo, shelf } = props;
   const files = filesOf(file, alike, kept.against);
   const talk = files.length === 1 ? said : undefined; // two that are compared have no comments
   const [box, setBox] = useState<HTMLElement | null>(null);
@@ -61,7 +61,7 @@ function Opened(props: Props) {
         kept={kept}
       >
         <ShownFile
-          {...{ files, corner, kept, load, linkTo, shelf, hears, talk, aim }}
+          {...{ files, iconOf, corner, kept, load, linkTo, shelf, hears, talk, aim }}
           buttons={{ box, hasScreen, at, optionsAt }}
         />
       </SideBar>

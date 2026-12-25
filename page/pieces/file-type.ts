@@ -120,7 +120,12 @@ export interface Full {
 
 export interface FileType {
   /** On a card or a tile, in place of its small picture, such as the wave of a sound. */
-  readonly Small?: ComponentType<{ file: Cover; load: Load }>;
+  readonly Small?: ComponentType<{ file: Cover; load: Load; broken: () => void }>;
+  /**
+   * In place of the small picture of one on another website, which nobody can draw and keep. It fills its place, and says
+   * once it can be seen or that it doesn't load.
+   */
+  readonly Linked?: ComponentType<{ file: Cover; there: () => void; broken: () => void }>;
   /**
    * What takes the place of its small picture while somebody points at the card, or nothing when this file is too large for
    * that. It calls `there` once it can be seen. It stands in the link of its card, so a click opens that.

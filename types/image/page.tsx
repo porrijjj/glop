@@ -5,6 +5,7 @@ import type { Cover, File } from '#calls/shapes/files.ts';
 import type { FileType, Full, Given, Pane, Pin } from '#page/pieces/file-type.ts';
 import { Spots, type Box } from '#page/pieces/spots.tsx';
 import { Lens } from './page/lens.ts';
+import { Linked } from './page/linked.tsx';
 
 const share = z.number().min(0).max(1);
 const place = z.object({ box: z.tuple([share, share, share, share]) });
@@ -133,10 +134,15 @@ async function draw({ url }: Cover, { load, signal }: Bringing): Promise<Blob | 
   }
 }
 
+/** Nobody measures one on another website, so there its address has to say it. */
+const doesMove = ({ moves, link, url }: Cover) =>
+  moves ?? (link !== undefined && url !== undefined && /\.gif$/iu.test(new URL(url).pathname));
+
 export default {
-  badge: ({ moves }) => moves === true && 'GIF',
-  Alive: ({ file: { url, name, moves }, there }) =>
-    moves === true && <img src={url} alt={name} onLoad={there} className="size-full object-contain" />,
+  badge: (file) => doesMove(file) && 'GIF',
+  Linked,
+  Alive: ({ file, there }) =>
+    doesMove(file) && <img src={file.url} alt={file.name} onLoad={there} className="size-full object-contain" />,
   Inline: ({ file: { url, name, width, height }, href }) => (
     <a href={href} aria-label={`Open ${name}`} className="block w-fit cursor-zoom-in">
       <img src={url} alt="" width={width} height={height} className="h-auto max-w-full rounded-2" />
