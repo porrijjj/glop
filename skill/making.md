@@ -2,7 +2,7 @@
 
 ## Before you begin
 
-1. `glop show ASSET` says what each open stage is for, when it is done, what it needs next, and which tools and validations fit.
+1. `glop show ASSET` says what each open stage is for, when it is done, what it needs next, and which tools and validations fit. It also has all that the approvals of the stage before said about the same part, what it is inside of and what is inside it, with any notes for yours.
 2. The guide of its extension says how to work on it.
 3. Read the open comments and the last review. They say what to change first.
 4. `glop assign ASSET NAME` says that you work on it.

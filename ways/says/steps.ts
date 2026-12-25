@@ -51,6 +51,19 @@ function openStep(step: Step, asset: Asset, words: Words): string[] {
   return [`${nameOf(step, asset, words)}: ${words.workflow(workflow)}`, ...own.flatMap((line) => inside(line))];
 }
 
+/** What the approvals that matter to these steps said, since they can hold notes for whoever goes on. Each once, however many steps it matters to. */
+function approvalsBefore(open: readonly Step[], asset: Asset, words: Words): string[] {
+  const lines = asset.steps.flatMap((step) => {
+    const next = open.filter(({ before }) => before.includes(step.id)).map((one) => nameOf(one, asset, words));
+    if (next.length === 0 || !step.review) return [];
+    return [
+      ...inside(`${nameOf(step, asset, words)} (before ${next.join('; ')})`),
+      ...reviewLines(step.review, words).flatMap((line) => inside(line, 2)),
+    ];
+  });
+  return lines.length > 0 ? ['Approvals of the steps before', ...lines] : [];
+}
+
 /** Those it can't be approved without, once for all of its stages. */
 function toChoose(id: string, { stages }: Asset, words: Words): string[] {
   const all = new Map(stages.flatMap(({ unchosen = [] }) => unchosen).map(({ group, tags }) => [group, tags]));
@@ -111,6 +124,7 @@ export function assetBlocks(id: string, asset: Asset, words: Words): string[][] 
   ).map(([name, all = []]) => `${name}: ${all.map((step) => nameOf(step, asset, words)).join('; ')}`);
   return [
     [...open.flatMap((step) => openStep(step, asset, words)), ...others],
+    approvalsBefore(open, asset, words),
     toChoose(id, asset, words),
     goalLines(open, asset, words),
     helpLines(open),

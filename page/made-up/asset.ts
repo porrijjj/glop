@@ -14,6 +14,7 @@ const step = (id: string, stage: string, more: Partial<Step> = {}): Step => ({
   id,
   stage,
   workflow: 'waiting',
+  before: [],
   waiting: [],
   open: false,
   needs: [],

@@ -1,0 +1,43 @@
+import { expect, test } from 'vitest';
+import { beforeOf } from './before.ts';
+import type { Area } from './shapes.ts';
+
+const STAGES = ['mix', 'bake', 'pack'];
+const AREA: Area = {
+  id: 'bakery',
+  name: 'Bakery',
+  approval: { by: ['person'], open_results: 'block' },
+  stages: STAGES.map((id) => ({ id, name: id, goal: 'Do it.', done: 'It is done.', holds: 'several' })),
+  types: [{ id: 'cake', name: 'Cake', about: 'Round.', stages: STAGES }],
+  tags: [],
+  tools: [],
+  validations: [],
+};
+const before = beforeOf(AREA, {
+  format: 6,
+  id: 'cake',
+  name: 'Cake',
+  area: 'bakery',
+  type: 'cake',
+  parts: [
+    { id: 'base', name: 'Base' },
+    { id: 'cream', name: 'Cream', parent: 'base' },
+    { id: 'lid', name: 'Lid' },
+    { id: 'sign', name: 'Sign' },
+  ],
+  steps: [
+    ...STAGES.map((stage) => ({ stage })),
+    ...['base', 'cream', 'lid'].map((part) => ({ part, stage: 'mix' })),
+    { part: 'base', stage: 'bake' },
+    { part: 'sign', stage: 'bake', after: ['lid.mix'] },
+  ],
+});
+
+test.each([
+  ['the whole', 'bake', ['mix', 'base.mix', 'cream.mix', 'lid.mix', 'base.bake', 'sign.bake']],
+  ['a later stage, not of those long past', 'pack', ['bake', 'base.bake', 'sign.bake']],
+  ['a part, not of those beside it', 'base.bake', ['mix', 'base.mix', 'cream.mix']],
+  ['a part that says what it comes after', 'sign.bake', ['mix', 'lid.mix']],
+])('the approvals that matter are found for %s', (_, key, expected) => {
+  expect(new Set(before.get(key))).toEqual(new Set(expected));
+});

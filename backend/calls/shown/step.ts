@@ -21,11 +21,12 @@ const madeOf = ({ step, revision }: StepWorkflow, reports: Reports) => {
   };
 };
 
-/** `stage` is its stage by the ID that has in the project. */
+/** `stage` is its stage by the ID that has in the project, and `before` the steps whose approvals matter to it. */
 export function stepOf(
   own: AssetHere,
   [key, found]: readonly [string, StepWorkflow],
   stage: string,
+  before: readonly string[],
   files: Pick<Step, 'live' | 'files' | 'attachments'>,
   reports: Reports,
 ): Step {
@@ -37,6 +38,7 @@ export function stepOf(
     stage,
     ...(step.part !== undefined && { part: step.part }),
     workflow,
+    before: [...before],
     waiting: [...waiting],
     open: !asset.canceled && workflow !== 'waiting' && workflow !== 'done',
     needs: approvalProblems(here.area, asset, found).map(sentence),
