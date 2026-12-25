@@ -4,6 +4,7 @@ import type { Cover as File } from '#calls/shapes/files.ts';
 import { useElsewhere } from '#page/pieces/elsewhere.ts';
 import { Guarded } from '#page/pieces/guarded.ts';
 import { Thumb } from '#page/pieces/thumb.tsx';
+import { sayAbsent } from '#page/pieces/words.ts';
 import { absentOf, type Kind } from './absent-of.ts';
 import { DrawnCover } from './drawn-cover.tsx';
 import { useFileIcon } from './file-icon.ts';
@@ -19,7 +20,7 @@ export function Cover({ file, place, href }: Props) {
   const { type, state } = file;
   const isElsewhere = useElsewhere();
   const kind: Kind = { place, icon: useFileIcon()(file) };
-  const none = <Thumb {...kind} preview={null} absent={absentOf(kind, file)} />;
+  const none = <Thumb {...kind} preview={null} absent={absentOf(kind, file, { says: sayAbsent(state) })} />;
   if (isElsewhere(file)) return <WebsiteCover {...kind} file={file} />;
   if (type === null || state) return none;
   return (

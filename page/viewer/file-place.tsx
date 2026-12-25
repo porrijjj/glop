@@ -47,7 +47,7 @@ export function FilePane({ pane: { shows, state, measured }, file, icon, behind,
       {shows}
       {tried.isDamaged ? (
         <div className="absolute inset-0">
-          <Absent {...sayBroken(file)} name={file.name} />
+          <Absent {...sayBroken(file)} />
         </div>
       ) : (
         <Coming

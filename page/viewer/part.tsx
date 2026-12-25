@@ -28,6 +28,8 @@ export function Part({ file, type, otherwise, ...around }: Props) {
   const look = use(lookOf(type));
   const { again, isDamaged, fail } = useAgain(file);
   if (!look) return otherwise;
+  const refused = look.refuses?.(file);
+  if (refused !== undefined) return <Gone says={refused} name={file.name} />;
   if (isDamaged) return <Gone {...sayBroken(file)} name={file.name} />;
   return <look.Inline key={again} file={file} broken={fail} {...around} />;
 }
