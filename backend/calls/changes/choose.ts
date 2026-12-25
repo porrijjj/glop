@@ -21,6 +21,14 @@ export function choose<Of extends Choice>(choices: readonly Of[], text: string, 
   throw new Refused(`${text} is not ${what}${names === '' ? ', and there is none' : `. Use ${names}`}`);
 }
 
+/** The one of these paths that somebody means, who can also name only its end as long as no other ends like it. */
+export function pathCalled(paths: readonly string[], text: string): string | undefined {
+  const all = new Set(paths);
+  const found = all.has(text) ? [text] : [...all].filter((one) => one.endsWith(`/${text}`));
+  if (found.length > 1) throw new Refused([`${text} matches ${found.length} files:`, ...found].join('\n'));
+  return found[0];
+}
+
 /** Those that somebody gives a property, one or several. */
 export function given(value: Given, property: Choice, several: boolean): Value[] {
   const all = value === null ? [] : [value].flat();

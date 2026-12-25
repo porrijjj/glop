@@ -7,6 +7,7 @@ import { fileText } from './file.ts';
 import { findText } from './find.ts';
 import { choicesText, projectText } from './project.ts';
 import { showText } from './show.ts';
+import { handInText, resultText, reviewText } from './step.ts';
 
 type All = typeof calls;
 
@@ -31,6 +32,9 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   move: recordText,
   resume: recordText,
   assign: recordText,
+  handIn: handInText,
+  result: resultText,
+  review: reviewText,
   comment: commentText,
   reply: commentText,
   resolve: commentText,

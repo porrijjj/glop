@@ -1,0 +1,95 @@
+/** Everything somebody can do with a step of an asset: hand in what they made, and judge what is handed in. */
+import { z } from 'zod';
+import { call, inProject, record, signed, version } from './call.ts';
+import { asset } from './shapes/asset.ts';
+import { anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
+import { names, row } from './shapes/records.ts';
+
+const onStep = {
+  ...inProject,
+  name: record,
+  stage: words.optional().describe('The stage: its ID or name. Without it, the only one where this can be done now'),
+  part: words.optional().describe('The part: its ID or name. Without it, it is about the whole asset'),
+  id: eventId.optional().describe('A new ID for this. With one it happens only once, even when it is sent twice'),
+  ...signed,
+};
+
+const judging = {
+  ...onStep,
+  revision: z
+    .string()
+    .regex(/^[0-9a-f]{8,64}$/iu, 'use the revision that show gives, or its first 8 letters')
+    .describe('The revision that was looked at, as show gives it, or its first 8 letters'),
+  finding: words.describe('What was seen or measured, in Markdown'),
+  evidence: z
+    .array(anyPath)
+    .min(1, 'this names no file, so leave it out')
+    .optional()
+    .describe('Files that show it. One from outside the folder of the asset is copied into evidence/ there'),
+};
+
+const gives = z.object({
+  version,
+  row,
+  /** The step this was about. */
+  step: stepId,
+  /** Whether something was saved. Otherwise all of it had been said before. */
+  isNew: z.boolean(),
+  /** As it is afterwards. Left out while nobody can say where it stands. */
+  asset: asset.exactOptional(),
+  names,
+});
+
+const files = z.array(path);
+
+export const handIn = call({
+  kind: 'change',
+  help: 'Hand in the files of a stage or a part',
+  words: ['name', 'files...'],
+  takes: z.strictObject({
+    ...onStep,
+    files: files
+      .min(1, 'name a file')
+      .describe(
+        'All files of the step, in place of those it had. Where a stage allows it, also the address of a website',
+      ),
+    attachments: files.optional().describe('Files that belong with them, such as the working file they were made from'),
+    note: words.optional().describe('What a reviewer has to know'),
+  }),
+  gives: gives.extend({
+    /** What was handed in before and no longer is. */
+    left: z.array(path),
+  }),
+});
+
+export const result = call({
+  kind: 'change',
+  help: 'Record what a validation found',
+  words: ['name', 'validation', 'outcome', 'finding'],
+  takes: z.strictObject({
+    ...judging,
+    validation: words.describe('The validation: its ID or name'),
+    outcome: z.enum(['pass', 'fail', 'open']).describe('How it went'),
+    against: anyPath
+      .optional()
+      .describe('What the evidence is compared with: a file handed in here or before, or another file of the evidence'),
+    file: path.optional().describe('The file it is about, if not all of them, or only its name when no other has it'),
+    where: words.optional().describe('The place it is about. A result takes the place of the last one about the same'),
+  }),
+  gives,
+});
+
+export const review = call({
+  kind: 'change',
+  help: 'Approve what is handed in, or ask for changes',
+  words: ['name', 'verdict', 'finding'],
+  takes: z.strictObject({
+    ...judging,
+    verdict: z.enum(['approved', 'needs changes']).describe('What the reviewer decided. Nobody reviews their own work'),
+    userType: z
+      .enum(['person', 'agent'])
+      .optional()
+      .describe('Whether it is a person or an agent, for a reviewer who is not on the team'),
+  }),
+  gives,
+});

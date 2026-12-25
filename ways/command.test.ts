@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { bakery, INSTALLED } from '#backend/calls/sample.ts';
-import { calls } from '#calls/list.ts';
 import { command } from './command.ts';
-import { says } from './says/list.ts';
+import { commandFor } from './command/options.ts';
+import { commands } from './named.ts';
 
 const { root, end } = bakery();
 afterAll(end);
@@ -25,6 +25,27 @@ test('somebody works on a task from its first day to its last', async () => {
   expect((await run('find', 'bake', '--status', 'Done')).text).toBe(`${id} Bake bread (Task, Done, Ann)`);
 });
 
+test('a file is handed in and judged from the folder somebody is in', async () => {
+  const base = ['lantern lantern-0', '--part', 'base'];
+  const { text } = await run('hand-in', ...base, 'lantern-0/base.txt');
+  expect(text).toMatch(
+    /^Lantern lantern-0, base, bake: handed in, revision \w{8}\nbase, bake: In review\n {2}Needs Taste$/u,
+  );
+  const revision = ['--revision', text.replace(/^.*revision (\w+)[^]*$/u, '$1')];
+  const judged = await run(
+    'review',
+    ...base,
+    'needs-changes',
+    'Too dark',
+    ...revision,
+    '--by',
+    'Theo',
+    '--user-type',
+    'person',
+  );
+  expect(judged.text).toContain('base, bake: Needs changes');
+});
+
 test.each([
   [['find', '--status', 'Lost'], 'Lost is not a value of Status. Use '],
   [['find', '--color', 'red'], 'Nothing here can be filtered by color. Use '],
@@ -39,10 +60,7 @@ test.each([
   expect(text).toContain(why);
 });
 
-const names = Object.keys(calls).filter((name) =>
-  Object.entries(says).some(([one, text]) => one === name && text !== null),
-);
-test.each(names)('glop help %s explains all it takes', async (name) => {
+test.each(Object.keys(commands).map(commandFor))('glop help %s explains all it takes', async (name) => {
   const { isFine, text } = await run('help', name);
   expect(isFine).toBe(true);
   expect(text).not.toMatch(/ {2}\n|undefined/u);

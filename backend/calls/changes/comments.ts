@@ -2,11 +2,11 @@
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Changes } from '#backend/calls/does.ts';
-import { commentedFile } from '#backend/calls/shown/commented.ts';
 import type { Change } from '#backend/files/change.ts';
 import { commentsOf } from '#backend/files/now.ts';
 import { threadsOf } from '#backend/rules/comments.ts';
 import type { calls } from '#calls/list.ts';
+import { commentedFile } from './commented.ts';
 import { type Said, say } from './say.ts';
 
 export const comment: Changes<typeof calls.comment> = (now, takes, all) =>

@@ -8,6 +8,8 @@ export interface Form {
   readonly isFlag: boolean;
   readonly isMany: boolean;
   readonly isNumber: boolean;
+  /** Names a file, so it can be typed from the folder somebody is in. */
+  readonly isPath: boolean;
   /** Whether it can be taken away. */
   readonly isNothing: boolean;
   /** All there is to choose from. Left out when it can be anything. */
@@ -47,6 +49,10 @@ function formOf(shapes: readonly Shape[]): Form {
     isFlag: is('boolean'),
     isMany: is('array'),
     isNumber: is('number', 'integer'),
+    isPath: shapes
+      .flatMap(({ items }) => (isShape(items) ? shapesIn(items) : []))
+      .concat(shapes)
+      .some((one) => one['isPath'] === true),
     isNothing: is('null'),
     ...(oneOf.length > 0 && { oneOf }),
   };
@@ -82,6 +88,8 @@ export function optionsOf({ takes, words = [], others, onlyPage = [] }: AnyCall)
 
 const typed = (field: string) => field.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
 
+/** What people type for a call. */
+export const commandFor = (call: string): string => typed(call);
 /** What people type for it. */
 export const nameOf = (field: string): string => `--${typed(field)}`;
 /** What stands for it where it is only a word. */

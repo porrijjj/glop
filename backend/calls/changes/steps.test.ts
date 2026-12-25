@@ -1,0 +1,86 @@
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { bakery } from '#backend/calls/sample.ts';
+import { newId } from '#backend/files/ids.ts';
+import { look } from '#backend/files/look.ts';
+import { put, remove } from '#backend/files/sample.ts';
+
+const { root, asking, end } = bakery();
+/** A folder that is in no project. */
+const elsewhere = `${root}-elsewhere`;
+const CAKE = 'Lantern lantern-0';
+const FOLDER = 'art/lantern-0';
+
+beforeAll(() => {
+  put(elsewhere, 'photo.png', 'Brown');
+});
+afterAll(() => {
+  end();
+  remove(elsewhere);
+});
+
+const saved = () => [...look(root).keys()];
+const base = { name: CAKE, part: 'base' };
+/** Hands in the base with these words in it, and gives its revision. */
+async function baked(words: string): Promise<string> {
+  put(root, `${FOLDER}/base.txt`, words);
+  const { asset } = await asking.handIn({ ...base, files: [`${FOLDER}/base.txt`], by: 'ann' });
+  return asset?.steps.find(({ id }) => id === 'base.bake')?.revision ?? '';
+}
+const workflow = async () => {
+  const { asset } = await asking.show({ name: CAKE });
+  return asset?.steps.find(({ id }) => id === 'base.bake');
+};
+
+test('a part is handed in, validated and approved, and a new result takes the approval back', async () => {
+  const revision = await baked('Flour');
+  const judged = { ...base, revision };
+  const photo = `${elsewhere}/photo.png`.replaceAll('\\', '/');
+  const tasted = { ...judged, validation: 'Taste', outcome: 'pass', finding: 'Sweet', evidence: [photo] };
+  await asking.result(tasted);
+  const approved = { ...judged, verdict: 'approved', finding: 'Good', by: 'Theo', userType: 'person' };
+  await asking.review(approved);
+  const step = await workflow();
+  expect(step).toMatchObject({ workflow: 'done', files: [{ path: `${FOLDER}/base.txt` }] });
+  expect(step?.validations[0]?.results[0]?.evidence?.[0]?.path).toBe(`${FOLDER}/evidence/photo.png`);
+  await asking.result({ ...judged, validation: 'taste', outcome: 'pass', finding: 'Too sweet' });
+  expect((await workflow())?.workflow).toBe('in review');
+});
+
+test('what was said before is saved only once', async () => {
+  const revision = await baked('Rye');
+  const tasted = { ...base, revision, validation: 'taste', outcome: 'pass', finding: 'Sour', id: newId() };
+  expect((await asking.result(tasted)).isNew).toBe(true);
+  const before = saved();
+  expect((await asking.result(tasted)).isNew).toBe(false);
+  expect((await asking.result({ ...tasted, id: undefined })).isNew).toBe(false);
+  expect((await asking.handIn({ ...base, files: ['base.txt'], by: 'ann' })).isNew).toBe(false);
+  expect(saved()).toEqual(before);
+});
+
+const finding = 'Fine';
+const taste = { validation: 'taste', outcome: 'pass', finding };
+const approval = { verdict: 'approved', finding, by: 'Theo', userType: 'person' };
+test.each([
+  ['a result about other files', 'result', { ...taste, revision: '12345678' }, 'is not the one handed in now'],
+  ['a validation of something else', 'result', { ...taste, validation: 'smell' }, 'Use Taste'],
+  ['a file that is not handed in', 'result', { ...taste, file: 'top.txt' }, 'has no file top.txt. Use base.txt'],
+  ['something to compare nothing with', 'result', { ...taste, against: 'base.txt' }, 'Only evidence is compared'],
+  ['an approval that lacks a result', 'review', approval, 'would not count: needs Taste'],
+  ['an approval of their own work', 'review', { ...approval, by: 'ann', userType: undefined }, 'their own work'],
+  ['a reviewer nobody knows', 'review', { ...approval, userType: undefined }, 'is a person or an agent'],
+  ['a reviewer who may not', 'review', { ...approval, userType: 'agent' }, 'must be by person'],
+] as const)('%s is refused', async (_, call, takes, why) => {
+  const revision = await baked('Oats');
+  const before = saved();
+  await expect(asking[call]({ ...base, revision, ...takes })).rejects.toThrow(why);
+  expect(saved()).toEqual(before);
+});
+
+test('nobody judges files that changed since, or hands in what is not there', async () => {
+  const revision = await baked('Corn');
+  put(root, `${FOLDER}/base.txt`, 'Burnt');
+  await expect(asking.result({ ...base, revision, ...taste })).rejects.toThrow('Hand in the current files first');
+  const top = { name: CAKE, part: 'top', by: 'ann' };
+  await expect(asking.handIn({ ...top, files: ['gone.txt'] })).rejects.toThrow('gone.txt');
+  await expect(asking.handIn({ name: CAKE, files: ['idea.txt'], by: 'ann' })).rejects.toThrow('Say the part');
+});

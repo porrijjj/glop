@@ -43,7 +43,8 @@ export function assetOf(now: Now, own: AssetHere, record: StoredRecord, mentione
         group: ids.property(area, group.id),
         tags: tags.map(({ id }) => ids.choice(area, group.id, id)),
       }));
-      return Object.assign({ started }, stage, groups.length > 0 && { unchosen: groups });
+      const several = here.area.stages.find((one) => one.id === stages[i]?.id)?.holds === 'several';
+      return Object.assign({ started }, stage, several && { several }, groups.length > 0 && { unchosen: groups });
     }),
     parts: (asset.parts ?? []).map(({ id, name, parent }) =>
       Object.assign({ id, name }, parent !== undefined && { parent }),

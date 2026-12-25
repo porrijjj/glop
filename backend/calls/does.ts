@@ -5,7 +5,7 @@ import type { AnyCall, Given, Kind, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Here } from './here.ts';
 
-type All = typeof calls;
+export type All = typeof calls;
 
 /** What a call takes, apart from its project. */
 export type TakesOf<Name extends keyof All> = Omit<Taken<All[Name]>, 'project'>;

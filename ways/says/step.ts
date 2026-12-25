@@ -1,0 +1,39 @@
+/** What a command says after it changed something about a step of an asset. */
+import type { Given } from '#calls/call.ts';
+import type { calls } from '#calls/list.ts';
+import type { Around } from './around.ts';
+import { nameOf, shortOf, stepLines } from './steps.ts';
+import { Words } from './words.ts';
+
+type Shown = Given<(typeof calls.result)['gives']>;
+type Step = NonNullable<Shown['asset']>['steps'][number];
+
+/** What was done, and then where the step stands. */
+function told({ row, step: id, asset, names }: Shown, { project }: Around, says: (step?: Step) => string): string[] {
+  const words = new Words(project, names);
+  const step = asset?.steps.find((one) => one.id === id);
+  if (!asset || !step) return [`${row.name}, ${id}: ${says()}`];
+  return [`${row.name}, ${nameOf(step, asset, words)}: ${says(step)}`, ...stepLines(row.id, step, asset, words)];
+}
+
+export function handInText(shown: Given<(typeof calls.handIn)['gives']>, around: Around): string[] {
+  const { isNew, left } = shown;
+  const [first = '', ...others] = told(shown, around, (step) => {
+    const revision = step?.revision === undefined ? '' : `, revision ${shortOf(step.revision)}`;
+    return `${isNew ? 'handed in' : 'these files are handed in already'}${revision}`;
+  });
+  return [first, ...(left.length > 0 ? [`No longer handed in: ${left.join(', ')}`] : []), ...others];
+}
+
+export const resultText = (
+  shown: Shown,
+  around: Around,
+  { validation, outcome }: { readonly validation: string; readonly outcome: string },
+): string[] =>
+  told(shown, around, (step) => {
+    const name = step?.validations.find(({ id }) => id === validation)?.name ?? validation;
+    return `${name}, ${outcome}${shown.isNew ? '' : ', as it was already'}`;
+  });
+
+export const reviewText = (shown: Shown, around: Around, { verdict }: { readonly verdict: string }): string[] =>
+  told(shown, around, () => verdict);

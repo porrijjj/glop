@@ -1,6 +1,6 @@
 /** What the command says about itself. All of it comes from the list of calls. */
 import type { AnyCall } from '#calls/call.ts';
-import { nameOf, type Option, optionsOf, wordFor } from './options.ts';
+import { commandFor, nameOf, type Option, optionsOf, wordFor } from './options.ts';
 
 const GENERAL = `NAME is an ID, a name, or enough of either to match one record. Put quotes around spaces.
 Write none to take a value away, and - for a text from the standard input.
@@ -23,7 +23,7 @@ function usageOf(name: string, call: AnyCall): string {
     const text = `${wordFor(word.field)}${takesRest && word === words.at(-1) ? ' ...' : ''}`;
     return word.isNeeded ? text : `[${text}]`;
   });
-  return [name, ...all].join(' ');
+  return [commandFor(name), ...all].join(' ');
 }
 
 const helpOf = ({ help, isMany, oneOf, isNeeded }: Option) =>

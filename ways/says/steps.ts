@@ -11,6 +11,7 @@ type Review = NonNullable<Step['review']>;
 
 /** A few letters are enough to tell what was handed in from anything else. */
 const SHORT = 8;
+export const shortOf = (revision: string): string => revision.slice(0, SHORT);
 /** Files in a line. */
 const FEW = 6;
 
@@ -21,7 +22,7 @@ function few(names: readonly string[]): string {
 }
 
 /** Its stage, after the part it belongs to if it has one. */
-const nameOf = ({ stage, part }: Step, { parts }: Asset, words: Words) =>
+export const nameOf = ({ stage, part }: Step, { parts }: Asset, words: Words) =>
   [parts.find(({ id }) => id === part)?.name ?? part ?? [], words.choice('stage', stage)].flat().join(', ');
 
 const reviewLines = ({ who, at, verdict, finding }: Review, words: Words) =>
@@ -33,7 +34,7 @@ const badLines = (results: Step['validations'][number]['results']) =>
 function handedIn({ revision, maker, files, attachments }: Step, words: Words): string[] {
   if (revision === undefined) return [];
   const names = [...files, ...attachments].map(({ path }) => path);
-  return [`${revision.slice(0, SHORT)} by ${words.who(maker)}: ${few(names)}`];
+  return [`${shortOf(revision)} by ${words.who(maker)}: ${few(names)}`];
 }
 
 function openStep(step: Step, asset: Asset, words: Words): string[] {
@@ -74,6 +75,13 @@ function helpLines(steps: readonly Step[]): string[] {
     ...(others && others.length > 0 ? [`Optional validations: ${others.map(({ id }) => id).join(', ')}`] : []),
   ];
 }
+
+/** Where one step stands, with what it needs next. */
+export const stepLines = (id: string, step: Step, asset: Asset, words: Words): string[] => [
+  `${nameOf(step, asset, words)}: ${words.workflow(step.workflow)}`,
+  ...step.needs.flatMap((line) => inside(line)),
+  ...toChoose(id, asset, words),
+];
 
 export function assetBlocks(id: string, asset: Asset, words: Words): string[][] {
   const { canceled, steps } = asset;

@@ -35,5 +35,8 @@ export function changeable(now: Now, name: string): Named {
   return savedIn(now, record);
 }
 
-export const assetCalled = (now: Now, name: string): Named =>
-  savedIn(now, now.items.record(recordNamed(now.db, name, ['asset'])));
+export function assetCalled(now: Now, name: string): SavedAsset {
+  const { saved } = savedIn(now, now.items.record(recordNamed(now.db, name, ['asset'])));
+  if (!('parts' in saved)) throw new Error('an asset is never saved as a task');
+  return saved;
+}

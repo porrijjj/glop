@@ -1,17 +1,35 @@
-/** Refuses a change of an asset that would break a rule. What is wrong with it already can stay, so it can be corrected step by step. */
-import { standingOf } from '#backend/cache/made/standing.ts';
+/**
+ * Refuses a change of an asset that would break a rule. What is wrong with it already can stay, so it can be corrected step by
+ * step.
+ */
+import { placeIn } from '#backend/cache/made/on-disk.ts';
+import { type Standing, standingOf } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { AreaHere } from '#backend/cache/setup.ts';
 import { fileAt } from '#backend/cache/stored.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 
-export function checkAsset({ db, setup }: Now, here: AreaHere, after: SavedAsset, before?: SavedAsset): void {
-  const look = (file: string) => fileAt(db, file)?.found;
-  const wrongIn = (saved: SavedAsset) => standingOf(saved, { ...here, team: setup.team }, { look }).problems;
-  const known = before ? wrongIn(before) : [];
-  const wrong = wrongIn(after).filter((problem) => !known.includes(problem));
+export type { AreaHere };
+
+/** Gives where it would then stand. `fresh` are files that this change lists for the first time, so nobody has looked at them yet. */
+export function checkAsset(
+  { db, setup }: Now,
+  here: AreaHere,
+  after: SavedAsset,
+  before?: SavedAsset,
+  fresh: readonly { readonly path: string; readonly sha256: string }[] = [],
+): Standing {
+  const known = new Map(
+    fresh.map(({ path, sha256 }) => [placeIn(after.folder ?? '', path), { sha256, lineEndings: [] }]),
+  );
+  const look = (file: string) => known.get(file) ?? fileAt(db, file)?.found;
+  const standsAs = (saved: SavedAsset) => standingOf(saved, { ...here, team: setup.team }, { look });
+  const wrongBefore = before ? standsAs(before).problems : [];
+  const stands = standsAs(after);
+  const wrong = stands.problems.filter((problem) => !wrongBefore.includes(problem));
   if (wrong.length > 0) throw new Refused(wrong.join('\n'));
+  return stands;
 }
 
 /** The area of an asset. While it isn't installed, nobody knows the rules of its assets. */

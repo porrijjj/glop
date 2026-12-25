@@ -48,3 +48,14 @@ export function signedBy(now: Now, { by, info }: Signed): Who {
   if (other !== undefined) throw new Refused(`Nothing has the info ${other}. Use ${KNOWN.join(', ')}`);
   return { ...someone(now, by), ...(info && { info }) };
 }
+
+/** Whether it is a person or an agent. The team knows that of everyone on it, so only anyone else has to say it. */
+export function userTypeOf({ setup }: Now, who: Who, said: User['type'] | undefined): User['type'] {
+  const user = 'user' in who ? setup.team.find(({ id }) => id === who.user) : undefined;
+  if (user && said !== undefined && said !== user.type)
+    throw new Refused(`${user.name} is on the team as ${user.type}, so leave out what they are`);
+  const type = user?.type ?? said;
+  if (type === undefined)
+    throw new Refused(`Say whether ${'name' in who ? who.name : who.user} is a person or an agent`);
+  return type;
+}

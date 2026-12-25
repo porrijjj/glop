@@ -29,13 +29,14 @@ export interface Copy {
   readonly source: string;
 }
 
-/** Undoes what a program left halfway when it was stopped, unless it was finished. Only while the project is locked. */
-export function settle(root: string): void {
+/** Undoes what a program left halfway when it was stopped, unless it was finished. Says whether there was any. Only while the project is locked. */
+export function settle(root: string): boolean {
   const saving = new Saving(root);
   const rows = saving.noted();
   const [why] = rows.every((row) => saving.isPut(row)) ? [] : saving.undo(rows);
   if (why !== undefined) throw new NotSaved(`A change that stopped halfway has to be undone first, but ${why}`);
   saving.end();
+  return rows.length > 0;
 }
 
 function isAsBefore(root: string, { place, before }: Write): boolean {

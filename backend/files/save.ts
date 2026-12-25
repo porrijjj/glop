@@ -24,17 +24,20 @@ function refuseUnknown(says: () => string): void {
   }
 }
 
-/** Saves what `work` adds to the change, or nothing when it refuses. */
-export const change = <Of>(root: string, work: (change: Change) => Of): Of =>
+/**
+ * Saves what `work` adds to the change, or nothing when it refuses. It also gets how often a glop was done with changing the
+ * project before. None when one was stopped halfway, since nobody counted what that did.
+ */
+export const change = <Of>(root: string, work: (change: Change, changes: number | undefined) => Of): Of =>
   inWords(root, () =>
-    locked(root, () => {
+    locked(root, (changes) => {
       const says = () => readFileSync(join(root, PROJECT), 'utf8');
       const why = whyTooOld(says);
       if (why !== undefined) throw new NotSaved(why);
-      settle(root);
+      const isSettled = settle(root);
       refuseUnknown(says);
       const all = new Change(root);
-      const result = work(all);
+      const result = work(all, isSettled ? undefined : changes);
       if (isBehind(says) && all.writes.length > 0) all.edit(project, PROJECT, (now) => ({ ...now, glop: OLDEST }));
       writeAll(root, all.copies, all.writes);
       return result;
