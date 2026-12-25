@@ -121,6 +121,8 @@ export const find = call({
     of: z.number(),
     /** What the records of the tab are, without the words and filters. While there are none, what they can be. */
     types: z.array(typeId),
+    /** What epics and tasks are called together. Left out for a single type, and for a mix that has no name but work. */
+    called: z.string().exactOptional(),
     /** What this answer was made with. A filter that no longer fits the others is gone from it. */
     uses: arrangement,
     /** What the tab starts with. */

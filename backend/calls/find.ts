@@ -31,6 +31,8 @@ export const find: Answers<typeof definition> = (now, asked) => {
   const mentioned = new Mentioned(now);
   const { lines, moved } = portion(all, asked, gathered.columns.id);
   const owner = asked.tab?.slice(0, asked.tab.lastIndexOf('/'));
+  const types = typesOf(gathered);
+  const { called } = gathered.collection;
   const isActivity = gathered.collection.types.includes('event');
   const shown = isActivity
     ? eventsIn(now, headings, lines, mentioned, owner)
@@ -40,7 +42,8 @@ export const find: Answers<typeof definition> = (now, asked) => {
     version: now.version,
     count: list.items.length,
     of: gathered.items.length,
-    types: typesOf(gathered),
+    types,
+    ...(called !== undefined && types.length > 1 && { called }),
     uses: arrangementOf(list.uses),
     starts: arrangementOf(list.starts),
     nests: list.nests,
