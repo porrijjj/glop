@@ -88,6 +88,10 @@ function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | unde
     : undefined;
 }
 
+/** What an extension calls itself. None when glop can't use that. */
+export const idIn = (content: string): string | undefined =>
+  z.looseObject({ id: about.id }).safeParse(parsed(content)).data?.id;
+
 /** `content` is what the file of the extension `id` says, which is in `folder`. */
 export function extensionIn(id: string, folder: string, content: string): InstalledExtension {
   const none = { id, folder, name: id, version: undefined, area: undefined, why: undefined, problems: [] };

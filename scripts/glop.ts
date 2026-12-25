@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Refused } from '#backend/calls/refusal.ts';
 import { command } from '#ways/command.ts';
+import { get } from '#ways/get.ts';
 import { browse, startServing } from '#ways/open.ts';
 import { finds, home } from './installed.ts';
 
@@ -27,6 +28,10 @@ const { isFine, text } = await command(
     home,
     env: process.env,
     input: () => readFileSync(0, 'utf8').trim(),
+    tell: (line) => {
+      process.stderr.write(`${line}\n`);
+    },
+    get,
     programs,
   },
   await finds(),

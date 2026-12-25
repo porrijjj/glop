@@ -26,7 +26,7 @@ export const project = z.strictObject({
   /** The oldest version of glop that can read it. */
   glop: version,
   name: text,
-  /** Each with its oldest version that can read what it saved here, and the address to get it from when it has one. */
+  /** Each with the oldest version that works here, and with the address that always gives one that does, if it has any. */
   extensions: z.array(z.strictObject({ id: word, version, from: address.exactOptional() })),
 });
 

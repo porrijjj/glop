@@ -6,15 +6,21 @@ import { isOlder } from '#backend/files/version.ts';
 export type { InstalledExtension };
 /** What an extension says about its area. */
 export type BroughtArea = NonNullable<InstalledExtension['area']>;
-type Wanted = Project['extensions'][number];
+export type Wanted = Project['extensions'][number];
+
+/** What to type. Only an address that belongs to the project is the same for everybody. */
+const howToGet = (id: string, from: string | undefined) =>
+  from === undefined
+    ? 'This project has no address for it, so ask for its folder or its address and run glop install with that'
+    : `Run glop install ${id} in this project, which gets it from ${from}`;
 
 /** Why nobody here can use an extension of the project. None for one that is fine. */
 function whyNot({ id, version, from }: Wanted, found: InstalledExtension | undefined): string | undefined {
-  if (!found) return `The extension ${id} isn't installed. Run glop install ${from ?? 'with its address'}`;
+  if (!found) return `The extension ${id} isn't installed. ${howToGet(id, from)}`;
   const { name, why, version: own } = found;
   if (why !== undefined || own === undefined) return why;
   return isOlder(own, version)
-    ? `${name} ${own} is too old for this project, which needs ${version}. Install a newer one`
+    ? `${name} ${own} is too old for this project, which needs ${version}. ${howToGet(id, from)}`
     : undefined;
 }
 

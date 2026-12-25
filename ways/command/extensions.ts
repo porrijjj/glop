@@ -1,20 +1,36 @@
 /** The commands for what adds to glop. Only a terminal has them, so no page or project can ever install something. */
-import { statSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { z } from 'zod';
 import { hereWith } from '#backend/calls/around.ts';
-import { findExtensions, install, remove } from '#backend/calls/extensions.ts';
+import { findExtensions, install, placesOn, remove } from '#backend/calls/extensions.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { call } from '#calls/call.ts';
 import type { Own } from './own.ts';
 
-const address = z.strictObject({ address: z.string().min(1).describe('The folder with its extension.json') });
-const id = z.strictObject({ id: z.string().min(1).describe('Its ID, which glop extensions shows') });
+const some = z.string().min(1);
+const address = z.strictObject({
+  address: some
+    .optional()
+    .describe(
+      'Its folder, a ZIP, or a repo such as https://github.com/OWNER/NAME, with /tree/ and a tag or a commit for that one. An ID gets one that this project needs, and nothing all of those',
+    ),
+});
+const id = z.strictObject({ id: some.describe('Its ID, which glop extensions shows') });
 
-type Extension = ReturnType<typeof remove>;
+type Extension = ReturnType<typeof remove>['extension'];
 const called = ({ id: own, name, version }: Extension) => (version === undefined ? own : `${name} ${version} (${own})`);
 /** What somebody has to correct in it. */
 const wrongIn = ({ why, problems }: Extension) => [...(why === undefined ? [] : [why]), ...problems];
+
+type Installing = Awaited<ReturnType<typeof install>>['installed'][number];
+function installedNow({ extension, folder, from, isNew }: Installing): string[] {
+  const where = folder === undefined ? '' : `. It is used from ${folder}, so what you change there counts at once`;
+  const needs = `This project needs ${called(extension)} from now on`;
+  return [
+    `${called(extension)} is installed${where}`,
+    ...(isNew ? [from === undefined ? `${needs}, and has no address to get it from` : `${needs}, from ${from}`] : []),
+    ...wrongIn(extension),
+  ];
+}
 
 export const extensions: Readonly<Record<string, Own>> = {
   install: {
@@ -26,17 +42,12 @@ export const extensions: Readonly<Record<string, Own>> = {
       gives: z.null(),
     }),
     does: async ({ terminal, finds, around, takes }) => {
-      const folder = resolve(terminal.folder, address.parse(takes).address);
-      if (statSync(folder, { throwIfNoEntry: false })?.isDirectory() !== true)
-        throw new Refused(`There is no folder ${folder}`);
       const here = hereWith(around, finds, terminal.home);
       try {
-        const { extension, isNew } = await install(here, around, folder);
-        return [
-          `${called(extension)} is installed. It is used from ${extension.folder}, so what you change there counts at once`,
-          ...(isNew ? ['This project needs it from now on'] : []),
-          ...wrongIn(extension),
-        ].join('\n');
+        const { installed, known, missing } = await install(here, around, address.parse(takes).address, terminal);
+        const done = installed.flatMap(installedNow).concat(known.map((one) => `${one} is here already`));
+        if (missing.length > 0) throw new Refused([...done, ...missing].join('\n'));
+        return done.join('\n');
       } finally {
         here.close();
       }
@@ -51,8 +62,9 @@ export const extensions: Readonly<Record<string, Own>> = {
       gives: z.null(),
     }),
     does: ({ terminal, takes }) => {
-      const extension = remove(terminal.home, id.parse(takes).id);
-      return Promise.resolve(`${called(extension)} isn't installed any more. ${extension.folder} stays as it is`);
+      const { extension, kept } = remove(terminal.home, id.parse(takes).id);
+      const rest = kept === undefined ? '' : `. ${kept} stays as it is`;
+      return Promise.resolve(`${called(extension)} isn't installed any more${rest}`);
     },
   },
   extensions: {
@@ -63,9 +75,11 @@ export const extensions: Readonly<Record<string, Own>> = {
       gives: z.null(),
     }),
     does: ({ terminal }) => {
-      const all = findExtensions(terminal.home)();
+      const [all, places] = [findExtensions(terminal.home)(), placesOn(terminal.home)];
       const lines = all.flatMap((one) =>
-        [`${called(one)} from ${one.folder}`].concat(wrongIn(one).map((why) => `  ${why.replaceAll('\n', '\n  ')}`)),
+        [`${called(one)} from ${places.get(one.id) ?? one.folder}`].concat(
+          wrongIn(one).map((why) => `  ${why.replaceAll('\n', '\n  ')}`),
+        ),
       );
       return Promise.resolve(lines.length > 0 ? lines.join('\n') : 'No extension is installed');
     },
