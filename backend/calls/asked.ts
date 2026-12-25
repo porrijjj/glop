@@ -42,7 +42,7 @@ export function shownFor({ all, lists, setup }: Now, asked: Asked): Found {
   const gathered = all.gathered({ tab, records });
   const { ignored, ...meant } = meantBy(gathered, asked);
   const named = view === undefined ? undefined : calledIn(setup.views, view);
-  if (view !== undefined && !named) ignored.push(`There is no view ${view}${instead(setup.views)}`);
+  if (view !== undefined && !named) ignored.push(`Unknown view ${view}${instead(setup.views)}`);
   const { lines, nests, widest } = named ?? viewsOf(gathered.tab, gathered.collection, setup).first;
   const chosen = { view: { lines, nests, widest }, words, down, ...meant };
   const folded: Fold[] = folds.map(({ key, open, all: every }) => ({ key, open, all: every }));

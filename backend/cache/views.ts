@@ -51,6 +51,6 @@ export const unknownViews = (named: readonly string[], { uses, without, views }:
     .filter((id) => !without.has(extensionOf(id)) && !views.some((one) => one.id === id))
     .map((id) =>
       isWhole(id) && !uses.has(extensionOf(id))
-        ? `uses view ${id}, which is not available here. Install its extension`
+        ? `uses view ${id}, which is not available here. Fix the name or install its extension`
         : `uses unknown view ${id}. Use ${views.map((one) => one.id).join(', ')}`,
     );

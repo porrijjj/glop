@@ -231,11 +231,11 @@ export default function Pennants({ list, place, width }) {
 A tab shows the view only when the project names it. In `glop/pages.json`, add `"flags/pennants"` to the `views` of a tab, as in `"views": ["list", "grid", "flags/pennants"]`. The first one is the view the tab starts with.
 
 - `after` or `before` names the view that yours stands beside. Without it, yours comes last.
-- `lines` says how the records stand: in `groups` one after another, or in `columns` side by side. Use `days` for a view of what happened, on an Activity tab.
+- `lines` sets how records are arranged: in `groups` stacked top to bottom, or in `columns` side by side. Use `days` for an activity view, such as on an Activity tab.
 - `opens` says where a click opens a record: `beside` the view or `over` it.
 - Add `"nests": true` if your view shows records under the ones they belong to, and `"widest": true` if it has a column for each property.
 - Your view gets `list`, `place`, `name`, `width`, `open` and `options`. Give `list` to `Lines`, which loads only the records near the screen. `open` is the record that is open beside the view.
-- To let a project set something, read it from `options`. A tab sets it, as in `"options": { "size": "large" }`. glop doesn’t check what is in it.
+- To let a project set options for your view, read them from `options`. A tab sets them, as in `"options": { "size": "large" }`. glop passes `options` through as written.
 - If something goes wrong, only this view fails. The other views of the tab still work.
 
 ## What glop refuses
