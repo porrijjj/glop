@@ -272,8 +272,10 @@ def sources(out):
 
     An extension is `used` when the core that runs the page brings it. A listed skill with its own core is not, which is why `listed` is kept apart.
     """
-    file = out / "sources.json"
-    return json.loads(file.read_text("utf-8")) if file.is_file() else {"page": None, "extensions": {}, "missing": []}
+    try:
+        return json.loads((out / "sources.json").read_text("utf-8"))
+    except (FileNotFoundError, ValueError):  # a damaged one is written again
+        return {"page": None, "extensions": {}, "missing": []}
 
 
 def own_core(folder):
@@ -377,7 +379,10 @@ def write_feeds(out, feeds):
     """Put the new feeds beside those other skills left here, and work out in all of them what takes several."""
     for file in (out / "feeds").glob("*.js"):
         if file.stem not in feeds:
-            _, found = json.loads(f"[{file.read_text('utf-8').strip().removeprefix('glop.feed(').removesuffix(')')}]")
+            try:
+                _, found = json.loads(f"[{file.read_text('utf-8').strip().removeprefix('glop.feed(').removesuffix(')')}]")
+            except ValueError:  # a damaged one is written again when its own skill publishes
+                continue
             if found.get("format") == FEED:  # the page says what to update for any other
                 feeds[file.stem] = found
     calculate(feeds)

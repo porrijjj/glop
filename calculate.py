@@ -54,6 +54,8 @@ def calculate(feeds):
         id, wanted, how, named = p["id"], p.get("for"), p["how"], {}
         for name, c in all.collections.items():
             rows = [r for r in c["records"] if (r.get("type") in wanted if wanted else all.type(r) in TYPES)]
+            if how == "status-category":  # a file nobody can read has no type, and its status still says where it belongs
+                rows += [r for r in c["records"] if "type" not in r and "status" in r and category(r)]
             if not rows:
                 continue
             choices = [{"id": t["id"], "name": t["name"]} for t in TYPES.values()] if how == "type" else p.get("choices", [])

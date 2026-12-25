@@ -35,7 +35,7 @@
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "name", "properties"],
-        "if": {"$ref": "#/$defs/work"}, "then": {"required": ["status"], "properties": {"status": {"required": ["category"]}}},
+        "if": {"$ref": "#/$defs/work"}, "then": {"required": ["status"], "properties": {"status": {"required": ["category"]}, "detail": {"dependentRequired": {"steps": ["stages", "parts"]}, "properties": {"steps": {"$ref": "#/$defs/steps"}, "comments": {"type": "array", "items": {"type": "object"}}}}}},
         "properties": {
           "id": {"$ref": "#/$defs/text"}, "name": {"$ref": "#/$defs/text"},
           "type": {"description": "One from types.json, or one of an extension's own, which starts with its ID. Left out for a file nobody can read.", "$ref": "#/$defs/id"},
@@ -62,6 +62,7 @@
   },
   "$defs": {
     "work": {"description": "An epic, task or asset. Each has a status, and that status and every other one it could have say their category.", "required": ["type"], "properties": {"type": {"enum": ["epic", "task", "asset"]}}},
+    "steps": {"description": "The steps of an asset. Its progress is how many of them are done, and the page opens the files and validations of each.", "type": "array", "items": {"type": "object", "required": ["id", "stage", "status", "waiting", "live", "files", "attachments", "validations"]}},
     "tone": {"description": "The colors of every status, of a record and of a step. plain is gray.", "enum": ["plain", "blue", "green", "red"]},
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
     "text": {"type": "string", "pattern": "\\S"}
