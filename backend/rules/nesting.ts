@@ -45,7 +45,8 @@ function linkTo(type: string, named: string): string {
 const TODAY: Naming = { ways: definitions.parents, linkTo };
 
 const nameOf = (type: string) => typeOf(type).name.toLowerCase();
-const aRecord = (type: string) => `${typeOf(type).article} ${nameOf(type)}`;
+/** Such as a task or an epic. */
+export const aRecord = (type: string) => `${typeOf(type).article} ${nameOf(type)}`;
 
 interface Link {
   readonly way: string;
