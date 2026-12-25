@@ -8,7 +8,7 @@ import { Items } from './items.ts';
 import { Lists } from './lists.ts';
 import { note } from './notes.ts';
 import { Previews } from './previews.ts';
-import { type Setup, setupIn } from './setup.ts';
+import { type WholeSetup, setupIn } from './setup.ts';
 
 /** Everything as it is in one version. */
 export interface Now {
@@ -16,7 +16,7 @@ export interface Now {
   readonly id: string;
   readonly version: string;
   readonly db: Database;
-  readonly setup: Setup;
+  readonly setup: WholeSetup;
   readonly all: Everything;
   readonly lists: Lists;
   readonly items: Items;

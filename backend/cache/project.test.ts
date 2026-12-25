@@ -2,7 +2,7 @@ import { readFileSync, truncateSync, writeFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import * as formats from '#backend/files/formats.ts';
 import { textOf } from '#backend/files/places.ts';
-import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
+import { fill, lookAt, put, remove, taskNamed } from '#backend/files/sample.ts';
 import type * as Content from './content.ts';
 import type { Now } from './now.ts';
 import { Project } from './project.ts';
@@ -61,6 +61,14 @@ test('everything that somebody changes in a record gives a new version', () => {
   const after = open.look();
   expect(after).not.toBe(before);
   expect(open.look()).toBe(after);
+});
+
+test('what somebody saw of the files never takes out what was added since', () => {
+  const seen = { files: lookAt(root).files.places, since: open.version() };
+  fill(root, (all) => all.record('tasks', taskNamed('Whisk'), { what: 'created', to: 'to-do' }));
+  open.look();
+  expect(open.look(seen)).toBeUndefined();
+  expect(open.ask(namesIn)).toContain('Whisk');
 });
 
 const cut = (share: number) => () => {

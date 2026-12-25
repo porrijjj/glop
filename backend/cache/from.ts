@@ -1,4 +1,5 @@
 import type { FileType } from '#backend/files/file-type.ts';
+import type { Mark } from '#backend/files/look.ts';
 import type { Area } from '#backend/rules/shapes.ts';
 import type { Media } from './media.ts';
 import type { Setup } from './setup.ts';
@@ -8,6 +9,13 @@ import type { Texts } from './texts.ts';
 export interface Installed {
   readonly areas: readonly Area[];
   readonly types: readonly FileType[];
+}
+
+/** What somebody saw of the files while this program did something else. */
+export interface Seen {
+  readonly files: ReadonlyMap<string, Mark>;
+  /** The version there was before. */
+  readonly since: string;
 }
 
 /** What everything in the cache is made from. */

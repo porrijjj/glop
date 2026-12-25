@@ -1,7 +1,7 @@
 /** The pages of a project with their tabs: those of glop, one for each area, and the project's own. */
 import type { Area } from '#backend/rules/shapes.ts';
 import type { Collection, Collections } from './collections.ts';
-import type { Setup } from './setup.ts';
+import type { WholeSetup } from './setup.ts';
 import { meant } from './scope.ts';
 import { type SavedTab, type Tab, tabFrom } from './tabs.ts';
 
@@ -103,7 +103,7 @@ function problemsOf({ name, data, group, columns }: Tab, { all }: Collections): 
 
 /** `isFull` says whether a tab has any records. The notices are what somebody has to correct. */
 export function pagesOf(
-  { areas, collections, tasks, team, pages: saved }: Setup,
+  { areas, collections, tasks, team, pages: saved }: WholeSetup,
   isFull: (tab: Tab) => boolean,
 ): { readonly pages: readonly Page[]; readonly notices: readonly string[] } {
   /** The area whose records a tab shows is also the one whose words it uses. */

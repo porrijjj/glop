@@ -10,7 +10,7 @@ import { StepFile } from './listed.ts';
 import { Mentioned } from './names.ts';
 import { savedAsset } from './saved.ts';
 
-type Wanted = NonNullable<Taken<typeof comment>['file']>;
+type Wanted = NonNullable<Taken<typeof comment>['on']>;
 type About = NonNullable<Extract<AssetEvent, { what: 'commented' }>['file']>;
 
 /** The fingerprint a file had when somebody handed it in. */

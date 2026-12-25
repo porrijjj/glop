@@ -7,7 +7,7 @@ import { type Page, pagesOf } from './pages.ts';
 import { Refused } from './refused.ts';
 import type { Test } from './scope.ts';
 import { belongsTo, type Section, sectionsOf } from './sections.ts';
-import type { Setup } from './setup.ts';
+import type { WholeSetup } from './setup.ts';
 import { type Tab, tabFrom } from './tabs.ts';
 
 /** As many as a page has on screen at once, and some more to go back to. */
@@ -26,14 +26,14 @@ export interface Asked {
 
 export class Everything {
   readonly columns: Columns;
-  readonly setup: Setup;
+  readonly setup: WholeSetup;
   readonly pages: readonly Page[];
   readonly sections: readonly Section[];
   /** What somebody has to correct in the pages. */
   readonly notices: readonly string[];
   readonly #gathered = new Lately<Gathered>(MOST);
 
-  constructor(columns: Columns, setup: Setup) {
+  constructor(columns: Columns, setup: WholeSetup) {
     this.columns = columns;
     this.setup = setup;
     this.sections = sectionsOf(setup.collections.ids);
