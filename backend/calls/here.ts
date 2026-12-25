@@ -73,7 +73,7 @@ export class Here {
     return folder;
   }
 
-  /** The types of files that every project can have. */
+  /** The types of files that there are on this computer, whether or not a project uses them. */
   get types(): ReturnType<Finds>['types'] {
     return this.#finds().types;
   }

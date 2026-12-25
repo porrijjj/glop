@@ -1,11 +1,10 @@
 /** Measures the files that records list. It takes too long for an answer to wait, so whoever keeps a project open does it bit by bit. */
-import { Folders } from '#backend/files/folders.ts';
 import { type FileType, typeOf, workingCode } from '#backend/files/file-type.ts';
 import type { Database } from './database.ts';
-import type { Installed } from './from.ts';
 import { type Found, found, type Known } from './found.ts';
 import { measuredOf } from './measured.ts';
 import { newVersion } from './notes.ts';
+import type { Now } from './now.ts';
 import { keepWrong } from './notices.ts';
 
 export { forget } from './measured.ts';
@@ -19,22 +18,14 @@ function save(db: Database, all: readonly Found[]): void {
   if (all.length === 0) return;
   db.change(() => {
     for (const { mark, type, said } of all)
-      db.run(
-        'insert or replace into measured values (?, ?, ?, ?, ?)',
-        mark,
-        type.id,
-        type.extension,
-        type.version,
-        JSON.stringify(said),
-      );
+      db.run('insert or replace into measured values (?, ?, ?, ?)', mark, type.id, type.version, JSON.stringify(said));
     // No list depends on it, so no item is another one now
     if (all.some(({ said }) => Object.keys(said).length > 0)) newVersion(db, new Set());
   });
 }
 
 /** Each step takes a moment. At the end it says whether every file has been measured. */
-export function* measuring(db: Database, root: string, { extensions, types }: Installed): Generator<void, boolean> {
-  const folders = new Folders(root, extensions);
+export function* measuring({ db, folders, types }: Pick<Now, 'db' | 'folders' | 'types'>): Generator<void, boolean> {
   const used = new Set<FileType>();
   let isAll = true;
   let all: Found[] = [];

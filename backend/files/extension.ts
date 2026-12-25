@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { extensionProblems, rowProblems } from '#backend/rules/extension.ts';
+import { duplicates } from '#backend/rules/lists.ts';
 import { fileType } from './file-type.ts';
 import { broughtForAssets, forAssets, type ForAssets } from './for-assets.ts';
 import { parsed, Unreadable } from './json.ts';
@@ -121,6 +122,14 @@ function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | unde
 export const idIn = (content: string): string | undefined =>
   z.looseObject({ id: about.id }).safeParse(parsed(content)).data?.id;
 
+const typeProblems = (types: InstalledExtension['fileTypes']) => [
+  ...duplicates(types, 'file type'),
+  ...duplicates(
+    types.flatMap(({ endings }) => Object.keys(endings).map((id) => ({ id }))),
+    'file ending',
+  ),
+];
+
 /** `content` is what the file of the extension `id` says, which is in `folder`. */
 export function extensionIn(id: string, folder: string, content: string): InstalledExtension {
   const none = nothingIn(id, folder);
@@ -150,7 +159,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
     fileTypes,
     prepare,
     programs,
-    problems: [...all, ...extensionProblems(brings)],
+    problems: [...all, ...typeProblems(fileTypes), ...extensionProblems(brings)],
   };
 }
 

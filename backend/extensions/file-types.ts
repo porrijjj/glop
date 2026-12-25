@@ -1,9 +1,10 @@
 /** Finds what extensions bring for files: those that come with glop, and those that somebody installed. */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { entryId, inOrder } from '#backend/files/entries.ts';
 import { type InstalledExtension, extensionIn } from '#backend/files/extension.ts';
 import { type FileType, wrongWith } from '#backend/files/file-type.ts';
-import { broughtBy, sayLeftOut } from './brought.ts';
+import { ownersOf, sayTaken, takenFrom } from './endings.ts';
 import { contentIn, findExtensions } from './installed.ts';
 import { missingIn, missingOf } from './missing.ts';
 import { hashOf } from './source.ts';
@@ -32,17 +33,18 @@ function markOf(file: string): string {
 const NOTHING = {};
 
 /** Its version counts too, since a file can have others beside it. */
-function typesIn({ id, folder, version = '' }: InstalledExtension, used: InstalledExtension['fileTypes']): FileType[] {
+function typesIn({ id: extension, folder, version = '', fileTypes }: InstalledExtension, isOwn: boolean): FileType[] {
   const markOfAll = (...files: readonly (string | undefined)[]) =>
     [version, ...files.map((file) => (file === undefined ? '' : markOf(join(folder, file))))].join('-');
-  return used.map((type) => {
+  return fileTypes.map((type) => {
     const { backend, page, style } = type;
     const own = markOfAll(backend);
     const missing = missingOf(folder, type);
     const isThere = backend !== undefined && existsSync(join(folder, backend));
     return {
       ...type,
-      extension: id,
+      id: entryId(extension, type.id, { isOwn }),
+      extension,
       version: own,
       drawing: markOfAll(page, style),
       missing,
@@ -52,23 +54,25 @@ function typesIn({ id, folder, version = '' }: InstalledExtension, used: Install
   });
 }
 
-/** Gives what there is right now, for every project on this computer. `own` are the extensions that come with glop. */
+/** Gives what there is right now on this computer, of which each project only has what it uses. `own` are the extensions that come with glop. */
 export function finding(home: string, own: readonly InstalledExtension[]) {
   const find = findExtensions(home);
   return () => {
     const extensions = find();
-    const brought = broughtBy([...own, ...extensions]);
-    return { extensions, types: brought.flatMap(({ extension, used }) => typesIn(extension, used)) };
+    const types = inOrder(own, extensions).flatMap((one) => typesIn(one, own.includes(one)));
+    return { extensions, types };
   };
 }
 
 /** What is wrong with the files of each extension, by its ID and one sentence each. This runs the code of their file types. */
 export function wrongFiles(home: string, own: readonly InstalledExtension[]): ReadonlyMap<string, readonly string[]> {
-  const all = broughtBy([...own, ...findExtensions(home)()]);
+  const all = inOrder(own, findExtensions(home)());
+  const owners = ownersOf(all);
   return new Map(
-    all.map(({ extension, used, leftOut }) => {
-      const types = typesIn(extension, used).flatMap(wrongWith);
-      return [extension.id, [...new Set([...missingIn(home, extension), ...types, ...leftOut.map(sayLeftOut)])]];
+    all.map((extension) => {
+      const types = typesIn(extension, own.includes(extension)).flatMap(wrongWith);
+      const taken = takenFrom(extension, owners).map(sayTaken);
+      return [extension.id, [...new Set([...missingIn(home, extension), ...types, ...taken])]];
     }),
   );
 }

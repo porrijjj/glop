@@ -143,7 +143,7 @@ const taste = () => asking.show({ name: 'cakes.validations/taste' });
 test('what a validation of an extension lists can be seen, and never runs in the page', async () => {
   const { row, files: [good, gone, ...others] = [] } = await taste();
   expect(row.cover?.url).toBe(good?.url);
-  expect(good).toMatchObject({ full: `${cakes.replaceAll('\\', '/')}/files/good.txt`, type: 'recipe' });
+  expect(good).toMatchObject({ full: `${cakes.replaceAll('\\', '/')}/files/good.txt`, type: 'cakes/recipe' });
   expect(gone).toMatchObject({ state: 'missing' });
   expect(others.map(({ url }) => url)).toEqual([undefined, undefined]);
   expect(await get(String(good?.url))).toMatchObject({ code: 200, text: 'good.txt' });

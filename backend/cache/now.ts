@@ -3,7 +3,7 @@ import { Folders } from '#backend/files/folders.ts';
 import type { Columns } from './columns.ts';
 import type { Database } from './database.ts';
 import { Everything } from './everything.ts';
-import type { Installed } from './from.ts';
+import { type From, type Installed, typesFor } from './from.ts';
 import { Items } from './items.ts';
 import { Lists } from './lists.ts';
 import { saidNotices, wrongTypes } from './notices.ts';
@@ -11,11 +11,13 @@ import { Previews } from './previews.ts';
 import { type WholeSetup, setupIn } from './setup.ts';
 
 /** Everything as it is in one version. */
-export interface Now extends Pick<Installed, 'types'> {
+export interface Now {
   /** What the project is called in addresses. */
   readonly id: string;
   readonly version: string;
   readonly db: Database;
+  /** The types of files that the project has. */
+  readonly types: From['types'];
   /** The IDs of those that can't be used, so the page shows no file of them. */
   readonly wrongTypes: ReadonlySet<string>;
   readonly setup: WholeSetup;
@@ -34,10 +36,10 @@ interface Named {
 }
 
 /** What was taken in last, which is `version`. */
-export function nowOf(version: string, columns: Columns, { extensions, types }: Installed, { id, root }: Named): Now {
+export function nowOf(version: string, columns: Columns, installed: Installed, { id, root }: Named): Now {
   const { db } = columns;
   columns.refresh();
-  const setup = setupIn(db, extensions);
+  const setup = setupIn(db, installed.extensions);
   const all = new Everything(columns, setup);
   const wrong = wrongTypes(db);
   const notices = [...saidNotices(db), ...wrong.flatMap(({ why }) => why), ...all.notices];
@@ -46,9 +48,9 @@ export function nowOf(version: string, columns: Columns, { extensions, types }: 
     version,
     db,
     previews: new Previews(root),
-    folders: new Folders(root, extensions),
+    folders: new Folders(root, installed.extensions),
     setup,
-    types,
+    types: typesFor(installed, setup),
     wrongTypes: new Set(wrong.map(({ type }) => type)),
     all,
     lists: new Lists(all),

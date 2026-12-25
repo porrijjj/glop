@@ -1,3 +1,4 @@
+import { entriesFor } from '#backend/files/entries.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import type { Mark } from '#backend/files/look.ts';
@@ -6,7 +7,7 @@ import type { Media } from './media.ts';
 import type { Setup } from './setup.ts';
 import type { Texts } from './texts.ts';
 
-/** What there is on this computer for every project. */
+/** What there is on this computer. A project only has what it uses. */
 export interface Installed {
   readonly extensions: readonly InstalledExtension[];
   readonly types: readonly FileType[];
@@ -26,8 +27,13 @@ export interface Seen {
 }
 
 /** What everything in the cache is made from. */
-export interface From extends Pick<Installed, 'types'> {
+export interface From {
   readonly texts: Texts;
   readonly media: Media;
+  /** The types of files that the project has. */
+  readonly types: readonly FileType[];
   readonly setup: Setup;
 }
+
+/** The types of files of a project. */
+export const typesFor = ({ types }: Installed, { uses }: Setup): readonly FileType[] => entriesFor(types, uses);

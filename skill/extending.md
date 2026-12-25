@@ -160,7 +160,9 @@ export default {
 
 - **The code can do whatever glop can**, with every file you can open. Only install extensions from people you trust.
 - **A `backend` that never finishes holds up glop** for every project, so read only as much of a file as you need.
-- The longest file ending wins, so `.flag.json` matches before `.json`. An extension cannot be installed if another one already uses the same file ending or file type.
+- The longest file ending wins, so `.flag.json` matches before `.json`. An extension cannot be installed if another one already uses the same file ending.
+- A file type only works in projects that need your extension. In any other project, glop shows its files as if your extension were not installed.
+- Everything outside your extension calls the file type `flags/flag`, so another extension can have a `flag` too.
 - `measure` can return `width` and `height` together, `seconds`, `names` for companion files it needs, and `more` for any extra data your page reads. Return nothing if a file is still being written.
 - Put `page` and `style` in the same subfolder of their own, since the browser can read everything inside it. A style cannot reference a separate image file, such as `url(dot.png)`, so embed images as `data:` addresses instead. Your page code can import `react` and `glop/page` for glop widgets such as `Icon`, `Loading`, and `TimeBar`.
 - An open dashboard updates on its own when you save any of those three files, without losing your place. If you edit another file they import, raise `version`.

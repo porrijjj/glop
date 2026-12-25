@@ -2,7 +2,7 @@
 import { readShared, type Shared } from '#backend/files/read.ts';
 import { hashOf } from './content.ts';
 import { atOnce, type Database, type Steps } from './database.ts';
-import type { Installed, Seen } from './from.ts';
+import { type Installed, type Seen, typesFor } from './from.ts';
 import { told } from './made/unreadable.ts';
 import { Media } from './media.ts';
 import { newVersion, note, setNote, versionOf } from './notes.ts';
@@ -37,7 +37,8 @@ function* allOf(db: Database, root: string, installed: Installed, seen: Seen | u
 
   const { value, problems } = readShared(texts);
   const setup = setupOf(value, installed.extensions);
-  const records = new Records(db, { texts, media, setup, types: installed.types }, before);
+  const types = typesFor(installed, setup);
+  const records = new Records(db, { texts, media, setup, types }, before);
   const shared = `${known} ${markOf(value)}`;
   const isOther = note(db, 'shared') !== shared;
   if (isOther) records.users();
