@@ -1,33 +1,18 @@
 /** Works out how the steps of an asset stand from what happened to it, in the shapes the rules take. */
 import { addressOf } from '#backend/rules/files.ts';
-import { byCharacter } from '#backend/rules/lists.ts';
-import { contentOf } from '#backend/rules/revision.ts';
 import { Last } from './branches.ts';
 import type { AssetEvent } from './events.ts';
 import { Judgement, resultFrom, type Said, verdictFrom } from './judgement.ts';
-import { Names, printsOf, sameAmong, type Views, viewsOf } from './renamed.ts';
+import { Names } from './renamed.ts';
 import type { Report, Result, Step } from '#backend/rules/shapes.ts';
 import type { Happened } from './read.ts';
 import { givenTo, whoOf } from './who.ts';
+import { printsOf, type Views, viewsOf } from './views.ts';
+import { type HandIn, type Work, Works } from './works.ts';
 
 type Event<What extends AssetEvent['what']> = Happened<Extract<AssetEvent, { what: What }>>;
-type HandIn = Event<'handed in'>;
 type Live = Event<'live'>;
 type Judged = Event<'validated' | 'reviewed'>;
-
-/** What somebody made for a step, with everything said about it. Handing it in again with renamed files doesn't make it another one. */
-interface Work {
-  readonly step: string;
-  /** What it holds, however its files are called now, or the ID of its hand-in when that is missing. */
-  readonly holds: string;
-  /** With the names the files have now. None when it is missing. */
-  handIn: HandIn | undefined;
-  /** The files of each of its hand-ins, oldest first. */
-  readonly all: Views[];
-  readonly maker: HandIn['who'] | undefined;
-  /** By what it was built on then. The one of the last event is the last. */
-  readonly judgements: Map<string, Judgement>;
-}
 
 /** What the plan says about each step, once it is known. It takes only the plan and the files, never a report. */
 export interface Today {
@@ -58,8 +43,7 @@ export class History {
   /** How many events came before each. */
   readonly #places = new Map<string, number>();
   readonly #steps = new Map<string, StepNow>();
-  /** By the ID of each hand-in. */
-  readonly #works = new Map<string, Work>();
+  readonly #works = new Works();
   /** The fingerprint of every file that was handed in, by its last name. */
   readonly #prints = new Map<string, string>();
   readonly names = new Names();
@@ -118,17 +102,8 @@ export class History {
     const now = this.#step(event.step);
     const views = viewsOf(event, this.#prints);
     const same = this.#sameAs(event, views, now);
-    const work = same ?? {
-      step: event.step,
-      holds: contentOf(event),
-      handIn: event,
-      all: [],
-      maker: event.who,
-      judgements: new Map<string, Judgement>(),
-    };
     if (same) this.names.renamed(same.all.at(-1) ?? [], views);
-    work.all.push(views);
-    this.#works.set(event.id, work);
+    this.#works.add(event, views, same);
     this.#goOn(event.step, now);
     const all = new Set([...event.files, ...(event.attachments ?? [])].map(addressOf));
     now.live.change((live) => ({ ...live, files: live.files.filter((file) => !all.has(addressOf(file))) }));
@@ -144,18 +119,17 @@ export class History {
     this.names.here(step, handIn);
     for (const [path, print] of printsOf(handIn)) this.#prints.set(path, print);
     // Only its own results name its files, but evidence can name those of other steps
-    for (const { judgements, ...one } of new Set(this.#works.values()))
-      for (const judgement of judgements.values()) judgement.rename(this.names, one.handIn === handIn);
+    for (const one of this.names.saysNews() ? this.#works.all : [work])
+      for (const judgement of one.judgements.values()) judgement.rename(this.names, one === work);
   }
 
   /** The work that has the same files. */
   #sameAs(event: HandIn, views: Views, { handIns }: StepNow): Work | undefined {
-    const works = new Set(handIns.ever.toReversed().flatMap(({ id }) => this.#works.get(id) ?? []));
     const twin = handIns.add(event); // somebody on another branch handed in the same
     if (twin) return this.#works.get(twin.id);
     // While one that it follows is missing, nobody can say what became of the others
     const isWhole = (event.follows ?? []).every((id) => this.#works.get(id)?.handIn !== undefined);
-    return isWhole ? sameAmong([...works], views) : undefined;
+    return isWhole ? this.#works.same(event.step, views) : undefined;
   }
 
   /** Changes what is said about the work this names, also when a newer one has already taken its place, so that it isn't the one of now. */
@@ -163,45 +137,25 @@ export class History {
     { step, hand_in: id, built_on: builtOn }: Judged,
     change: (judgement: Judgement, isNow: boolean) => void,
   ): void {
-    const work = this.#works.get(id) ?? {
-      step,
-      holds: id,
-      handIn: undefined,
-      all: [],
-      maker: undefined,
-      judgements: new Map<string, Judgement>(),
-    };
-    this.#works.set(id, work);
+    const work = this.#works.about(step, id);
     const { judgements } = work;
-    const ground = this.#groundOf(builtOn);
+    const ground = this.#works.groundOf(builtOn);
     const judgement = judgements.get(ground) ?? new Judgement();
     change(judgement, work === this.#steps.get(step)?.work);
     judgements.delete(ground); // so that it becomes the last one
     judgements.set(ground, judgement);
   }
 
-  /** The same for hand-ins that hold the same. One that is missing is like no other. */
-  #groundOf = (builtOn: Judged['built_on'] = {}): string =>
-    JSON.stringify(
-      Object.entries(builtOn)
-        .toSorted(([a], [b]) => byCharacter(a, b))
-        .map(([step, id]) => [step, this.#works.get(id)?.holds ?? id]),
-    );
-
   /** A hand-in with the names its files have now. None when it is missing. */
   handIn = (id: string): HandIn | undefined => this.#works.get(id)?.handIn;
 
-  /** What a hand-in holds, in the words of the rules and with the names of now, or its own ID when it is missing. */
-  holds(id: string): string {
-    const handIn = this.handIn(id);
-    return handIn ? contentOf(handIn) : id;
-  }
+  holds = (id: string): string => this.#works.holds(id);
 
   /** What a result or a review of a step has to name now, and what was said about it before. None while it has no files. */
   judged(key: string, today?: Today) {
     const handIn = this.#steps.get(key)?.work?.handIn;
     const builtOn = this.#builtOn(today?.below.get(key) ?? []);
-    const judgement = handIn && this.#works.get(handIn.id)?.judgements.get(this.#groundOf(builtOn));
+    const judgement = handIn && this.#works.get(handIn.id)?.judgements.get(this.#works.groundOf(builtOn));
     return (
       handIn && {
         names: { step: key, hand_in: handIn.id, ...(Object.keys(builtOn).length > 0 && { built_on: builtOn }) },
@@ -224,7 +178,7 @@ export class History {
 
   /** The results that a reviewer saw, with the names their files have now. */
   seenBy({ hand_in: id, built_on: builtOn, results }: Event<'reviewed'>): Result[] {
-    return this.#works.get(id)?.judgements.get(this.#groundOf(builtOn))?.seen(new Set(results)) ?? [];
+    return this.#works.get(id)?.judgements.get(this.#works.groundOf(builtOn))?.seen(new Set(results)) ?? [];
   }
 
   /**
@@ -235,7 +189,7 @@ export class History {
     const { work, handIns } = this.#steps.get(key) ?? {};
     if (!work) return undefined;
     const steps = today?.below.get(key);
-    const now = steps && work.judgements.get(this.#groundOf(this.#builtOn(steps)));
+    const now = steps && work.judgements.get(this.#works.groundOf(this.#builtOn(steps)));
     const judgement = now ?? [...work.judgements.values()].at(-1);
     if (!judgement) return undefined;
     const { results, review } = judgement.said;
@@ -286,7 +240,7 @@ export class History {
 
   /** Every review that isn't the one of its step, oldest first. */
   earlierReviews(today?: Today): EarlierReview[] {
-    const works = [...new Set(this.#works.values())];
+    const works = [...this.#works.all];
     const all = works.flatMap(({ step, handIn, judgements }) => {
       const now = !today || today.below.has(step) ? this.#shown(step, today) : undefined;
       return Array.from(judgements.values(), (judgement) => {

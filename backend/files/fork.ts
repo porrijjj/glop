@@ -5,7 +5,7 @@ import type { CurrentAsset } from './current.ts';
 import type { AssetEvent } from './events.ts';
 import { newId } from './ids.ts';
 import type { Placed, SavedAsset } from './read.ts';
-import { withOrigins } from './renamed.ts';
+import { withOrigins } from './views.ts';
 import { whoFrom } from './who.ts';
 
 type Event<What extends AssetEvent['what']> = Extract<AssetEvent, { what: What }>;
