@@ -2,7 +2,7 @@
   "id": "flags",
   "name": "Flags",
   "version": "0.0.0",
-  "about": "Shows flags stored as a list of colors.",
+  "about": "Shows flags stored as a list of colors, and records as pennants.",
   "needs": [{ "id": "glop", "version": "0.0.0" }],
   "file_types": [
     {
@@ -14,6 +14,18 @@
       "backend": "flag.mjs",
       "page": "page/flag.js",
       "style": "page/flag.css"
+    }
+  ],
+  "views": [
+    {
+      "id": "pennants",
+      "name": "Pennants",
+      "icon": "flag",
+      "after": "grid",
+      "lines": "groups",
+      "opens": "over",
+      "page": "page/pennants.js",
+      "style": "page/pennants.css"
     }
   ]
 }

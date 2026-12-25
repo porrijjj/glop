@@ -1,6 +1,7 @@
-/** What failed while the code of an extension drew a file. Only the page finds that out. */
+/** What failed while the code of an extension drew something. Only the page finds that out. */
 import { use, useSyncExternalStore } from 'react';
-import { DrawingContext, type Drawn } from './types.ts';
+import type { Drawn } from './code.ts';
+import { DrawingContext } from './types.ts';
 
 /** One sentence for each address of such code. */
 let failures: ReadonlyMap<string, string> = new Map();
@@ -11,15 +12,16 @@ const listen = (changed: () => void) => {
   return () => changes.removeEventListener('change', changed);
 };
 
-export function tellFailure(type: string, { by, code }: Drawn, error: unknown): void {
+/** `what` it can't show, such as a type of file. */
+export function tellFailure(what: string, { by, code }: Drawn, error: unknown): void {
   const why = error instanceof Error ? error.message : String(error);
-  failures = new Map(failures).set(code, `The extension ${by} can’t show file type ${type}. ${why}`);
+  failures = new Map(failures).set(code, `The extension ${by} can’t show ${what}. ${why}`);
   changes.dispatchEvent(new Event('change'));
 }
 
 /** Until the code is another one, or the page is loaded anew. */
 export function useFailures(): string[] {
   const all = useSyncExternalStore(listen, () => failures);
-  const types = use(DrawingContext)?.types ?? [];
-  return types.flatMap(({ drawn }) => all.get(drawn?.code ?? '') ?? []);
+  const { types = [], views = [] } = use(DrawingContext) ?? {};
+  return [...types, ...views].flatMap(({ drawn }) => all.get(drawn?.code ?? '') ?? []);
 }

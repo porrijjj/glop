@@ -3,11 +3,11 @@ import type { Fold } from '#backend/cache/arrange.ts';
 import type { Gathered } from '#backend/cache/gathered.ts';
 import type { Shown } from '#backend/cache/lists.ts';
 import { recordNamed } from '#backend/cache/named.ts';
-import { viewsOf } from '#backend/cache/pages.ts';
+import { viewsOf } from '#backend/cache/views.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { Taken } from '#calls/call.ts';
 import type { find } from '#calls/find.ts';
-import { Meaning } from './meant.ts';
+import { calledIn, instead, Meaning } from './meant.ts';
 
 export type Asked = Omit<Taken<typeof find>, 'project'>;
 
@@ -37,11 +37,14 @@ export function tabCalled({ all, db, items }: Now, tab: string | undefined): str
 }
 
 /** The list that somebody asked for, with what it is made from. */
-export function shownFor({ all, lists }: Now, asked: Asked): Found {
+export function shownFor({ all, lists, setup }: Now, asked: Asked): Found {
   const { tab, words, view, records, folds = [], down } = asked;
   const gathered = all.gathered({ tab, records });
   const { ignored, ...meant } = meantBy(gathered, asked);
-  const chosen = { view: view ?? viewsOf(gathered.tab, gathered.collection).first, words, down, ...meant };
-  const own: Fold[] = folds.map(({ key, open, all: every }) => ({ key, open, all: every }));
-  return { ...lists.show({ tab, records }, chosen, own), gathered, ignored };
+  const named = view === undefined ? undefined : calledIn(setup.views, view);
+  if (view !== undefined && !named) ignored.push(`There is no view ${view}${instead(setup.views)}`);
+  const { lines, nests, widest } = named ?? viewsOf(gathered.tab, gathered.collection, setup).first;
+  const chosen = { view: { lines, nests, widest }, words, down, ...meant };
+  const folded: Fold[] = folds.map(({ key, open, all: every }) => ({ key, open, all: every }));
+  return { ...lists.show({ tab, records }, chosen, folded), gathered, ignored };
 }

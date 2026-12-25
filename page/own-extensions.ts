@@ -6,9 +6,9 @@ import type { IconName } from '#calls/shapes/icons.ts';
 
 const FOLDER = join(import.meta.dirname, '../extensions');
 
-/** The file at `/types/EXTENSION/MARK/PATH`. The mark is only there to load what changed, which Vite does by itself. */
+/** The file at `/drawn/EXTENSION/MARK/PATH`. The mark is only there to load what changed, which Vite does by itself. */
 const fileAt = (address: string) => {
-  const [, extension, path] = /^\/types\/([^/]+)\/[^/]+\/([^?]+)/u.exec(address) ?? [];
+  const [, extension, path] = /^\/drawn\/([^/]+)\/[^/]+\/([^?]+)/u.exec(address) ?? [];
   return extension !== undefined && path !== undefined && readdirSync(FOLDER).includes(extension)
     ? join(FOLDER, extension, path)
     : undefined;
@@ -26,7 +26,7 @@ export const ownTypes = () =>
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it is one of ours, which a test reads too
       const { file_types: types } = JSON.parse(readFileSync(join(FOLDER, by, 'extension.json'), 'utf8')) as Says;
       return types.map(({ id, name, icon, page, style }) => {
-        const at = (file: string) => `/types/${by}/0/${file}`;
+        const at = (file: string) => `/drawn/${by}/0/${file}`;
         if (page === undefined) return { id, name, icon };
         return {
           id,

@@ -2,13 +2,13 @@
 import { readShared, type Shared } from '#backend/files/read.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import type { User } from '#backend/rules/team.ts';
-import { type ExtensionHere, extensionIn, extensionOfWanted } from './extension-here.ts';
+import { type ExtensionHere, extensionIn, neededBy } from './extension-here.ts';
 import { type Collections, collectionsOf } from './collections.ts';
 import type { Database } from './database.ts';
+import { type Installed, viewsFor } from './from.ts';
 import { Kept } from './kept.ts';
 import { sortKey } from './order.ts';
-import { listProblems } from './setting-problems.ts';
-import { type InstalledExtension, type Wanted, wantedOf } from './wanted.ts';
+import { listProblems } from './list-problems.ts';
 
 export type { ExtensionHere };
 
@@ -31,8 +31,10 @@ export interface Setup {
 export interface WholeSetup extends Setup {
   readonly name: string;
   /** The extensions of the project, with the address of each that has one, and what somebody has to correct first. */
-  readonly extensions: readonly (Wanted & { readonly name: string; readonly problems: readonly string[] })[];
+  readonly extensions: ReturnType<typeof neededBy>['extensions'];
   readonly pages: NonNullable<Shared['pages']>['pages'];
+  /** Those that a tab can have, in the order it offers them. */
+  readonly views: Installed['views'];
   /** What somebody has to correct, one sentence each. */
   readonly notices: readonly string[];
 }
@@ -81,28 +83,20 @@ const usersOf = (users: Shared['users'], isThere: boolean): User[] =>
       ),
   );
 
-/** `installed` are the extensions there are on this computer. */
-export function setupOf(shared: Shared, installed: readonly InstalledExtension[]): WholeSetup {
+/** `installed` is what there is on this computer. */
+export function setupOf(shared: Shared, installed: Omit<Installed, 'types'>): WholeSetup {
   const properties = shared.properties?.properties ?? [];
   const tasks: Formats['tasks'] = { format: 2, statuses: shared.statuses?.statuses ?? [], properties };
   const tags = tagsOf(shared.tags);
-  const wanted = wantedOf(shared.project?.extensions ?? [], installed);
-  const beside = wanted.map((one) => {
-    const { here, notices = [] } = extensionOfWanted(one, tags) ?? {};
-    const { found, why, ...needed } = one;
-    const problems = here?.problems ?? (why === undefined ? (found?.problems ?? []) : [why]);
-    return { here, notices, extension: Object.assign(needed, { name: found?.name ?? one.id, problems }) };
-  });
-  const extensions = beside.map(({ extension }) => extension);
-  const withAssets = new Map(beside.flatMap(({ here }) => (here ? [[here.extension.id, here] as const] : [])));
-  const without = new Map(wanted.flatMap(({ id, why }) => (why === undefined ? [] : [[id, why] as const])));
+  const needs = shared.project?.extensions ?? [];
+  const { notices, ...needed } = neededBy(needs, installed.extensions, tags);
+  const { extensions, withAssets, uses } = needed;
   return {
     name: shared.project?.name ?? '',
-    extensions,
+    ...needed,
     team: usersOf(shared.users, true),
     left: usersOf(shared.users, false),
     tasks,
-    withAssets,
     extensionOf: extensionIn(withAssets),
     collections: collectionsOf({
       statuses: tasks.statuses,
@@ -110,19 +104,12 @@ export function setupOf(shared: Shared, installed: readonly InstalledExtension[]
       ...tags,
       extensions: Array.from(withAssets.values(), ({ extension }) => extension),
     }),
-    uses: new Set(wanted.flatMap(({ id, why }) => (why === undefined ? id : []))),
-    without,
     pages: shared.pages?.pages ?? [],
-    notices: [
-      ...listProblems(
-        tasks,
-        beside.flatMap(({ notices }) => notices),
-      ),
-      ...extensions.flatMap(({ problems }) => problems),
-    ],
+    views: viewsFor(installed, uses),
+    notices: [...listProblems(tasks, notices), ...extensions.flatMap(({ problems }) => problems)],
   };
 }
 
 /** The same from what the cache has of the shared files. */
-export const setupIn = (db: Database, installed: readonly InstalledExtension[]): WholeSetup =>
+export const setupIn = (db: Database, installed: Omit<Installed, 'types'>): WholeSetup =>
   setupOf(readShared(Kept.shared(db)).value, installed);

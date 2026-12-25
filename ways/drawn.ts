@@ -1,15 +1,15 @@
-/** What extensions draw files with on the page, at `/types/EXTENSION/MARK/PATH`. */
+/** What extensions draw with on the page, at `/drawn/EXTENSION/MARK/PATH`. */
 import { open } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Here } from '#backend/calls/here.ts';
-import { inType } from '#backend/calls/served.ts';
+import { forDrawing } from '#backend/calls/served.ts';
 import { path as inside } from '#calls/shapes/ids.ts';
 import { namesIn } from './names.ts';
 import { mayDo } from './page.ts';
 import { mediaTypeFor, send } from './send.ts';
 
 /**
- * Only what lies in the folder that a type has for it. The mark is only there so that an open page loads what changed. The
+ * Only what lies in the folder that an extension has for it. The mark is only there so that an open page loads what changed. The
  * files beside that one don't have it in their names, so a browser asks for all of them each time. Gives whether there was one.
  */
 export async function sendDrawn(
@@ -20,7 +20,7 @@ export async function sendDrawn(
 ): Promise<boolean> {
   const [extension = '', , ...names] = namesIn(url);
   const { data: place } = inside.safeParse(names.join('/'));
-  const path = place === undefined ? undefined : inType(here, extension, place);
+  const path = place === undefined ? undefined : forDrawing(here, extension, place);
   const file = path === undefined ? null : await open(path).catch(() => null);
   if (!file || place === undefined) return false;
   try {

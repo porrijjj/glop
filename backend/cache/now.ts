@@ -39,7 +39,7 @@ interface Named {
 export function nowOf(version: string, columns: Columns, installed: Installed, { id, root }: Named): Now {
   const { db } = columns;
   columns.refresh();
-  const setup = setupIn(db, installed.extensions);
+  const setup = setupIn(db, installed);
   const all = new Everything(columns, setup);
   const wrong = wrongTypes(db);
   const notices = [...saidNotices(db), ...wrong.flatMap(({ why }) => why), ...all.notices];

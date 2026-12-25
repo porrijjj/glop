@@ -40,7 +40,7 @@ export function SectionTab(props: Props) {
   return (
     <InSectionContext value>
       <div className="tab-in-section">
-        <View {...{ place, keeps, tab, list, found, offers }} />
+        <View {...{ place, keeps, tab, offers }} list={{ ...list, found }} />
       </div>
     </InSectionContext>
   );
@@ -56,7 +56,7 @@ export function OwnLog(props: Props) {
   if (!found) return error && <Says>{error.message}</Says>;
   return (
     <InSectionContext value>
-      <Timeline ofOne list={list} place={place} />
+      <Timeline ofOne list={{ ...list, found }} place={place} />
     </InSectionContext>
   );
 }

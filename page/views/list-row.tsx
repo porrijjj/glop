@@ -1,7 +1,6 @@
 /** What stands in the list: records, and the values they are grouped by. */
 import type { RecordId } from '#calls/shapes/ids.ts';
 import type { Row } from '#calls/shapes/records.ts';
-import { toAddress, usePlace } from '#page/data/address.ts';
 import type { Found, Group } from '#page/data/lines.ts';
 import { HeadingRow, ListRow } from '#page/pieces/row.tsx';
 import { Value } from '#page/pieces/value.tsx';
@@ -29,15 +28,14 @@ interface RecordProps extends Props {
 
 /** A click on it opens the record beside the list. */
 export function RecordRow({ shown, found: { picture, uses }, open, row, ...line }: RecordProps) {
-  const place = usePlace();
-  const { byId, names } = shown;
+  const { byId, names, hrefOf } = shown;
   const by = byId.properties.get(uses.sort);
   const value = by && BRIEF.has(by.kind) ? valueOf(shown, row, by) : null;
   return (
     <ListRow
       {...line}
       name={row.name}
-      href={toAddress({ ...place, on: row.id, step: undefined, sub: undefined })}
+      href={hrefOf(row.id)}
       open={row.id === open}
       picture={{ widest: picture, ...pictureOf(shown, row) }}
       marks={marksOf(byId, names, row)}

@@ -1,27 +1,13 @@
-/** What is wrong with the settings of a project. People write them by hand, so each mistake is said in one sentence, with its file. */
-import { PAGES, PROPERTIES, STATUSES, TAGS } from '#backend/files/places.ts';
-import type { Formats } from '#backend/rules/formats.ts';
-import { duplicates } from '#backend/rules/lists.ts';
-import { tasksProblems } from '#backend/rules/tasks.ts';
+/** What is wrong with the pages of a project. People write them by hand, so each mistake is said in one sentence, with its file. */
+import { PAGES } from '#backend/files/places.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { iconName, noIcon } from '#calls/shapes/icons.ts';
 import type { Collections } from './collections.ts';
+import { inFile } from './list-problems.ts';
 import type { Property } from './properties.ts';
 import { meant } from './scope.ts';
 import type { Tab } from './tabs.ts';
-
-const inFile = (place: string, all: readonly string[]): string[] => all.map((why) => `${place}: ${why}`);
-
-/** Of the lists for tasks, and with the notices about tags of the project that an extension already has. */
-export const listProblems = (tasks: Formats['tasks'], ofTags: readonly string[]): string[] => [
-  ...inFile(STATUSES, duplicates(tasks.statuses, 'status')),
-  ...inFile(PROPERTIES, tasksProblems({ ...tasks, statuses: [] })),
-  ...inFile(TAGS, ofTags),
-];
-
-/** The views in the order they are always offered. An extension's own come after them. */
-export const VIEWS: readonly string[] = ['list', 'grid', 'table', 'board'];
-const EVERY_VIEW = [...VIEWS, 'timeline'];
+import { lackingViews, unknownViews } from './views.ts';
 
 interface Saved {
   readonly name: string;
@@ -47,18 +33,18 @@ function unknownChoices({ id, name, choices }: Property, named: readonly string[
     .map((one) => `names ${one}, which ${name} does not have`);
 }
 
-interface Around {
+type AroundViews = Parameters<typeof unknownViews>[1];
+interface Around extends AroundViews {
   readonly collections: Collections;
   /** The pages that glop and the extensions bring, also those that nobody can use here. */
   readonly known: ReadonlySet<string>;
-  /** The extensions that nobody can use here. Which ones is said already, so nothing of theirs is missing as well. */
-  readonly without: Pick<ReadonlySet<string>, 'has'>;
 }
 
 /** What a tab was given that means nothing here. */
-function problemsOf(tab: Tab, { collections: { all }, without }: Around): string[] {
+function problemsOf(tab: Tab, around: Around): string[] {
+  const { collections, without } = around;
   const { data, views = [], group, splits, sort, columns, filter, picked } = tab;
-  const collection = all.get(data);
+  const collection = collections.all.get(data);
   if (!collection) return data === '' ? [] : [`shows ${data}, which is not available here. Install its extension`];
   const properties = [...collection.properties, collection.order];
   const property = (id: string) => properties.find((one) => one.id === id);
@@ -66,9 +52,7 @@ function problemsOf(tab: Tab, { collections: { all }, without }: Around): string
   const by = group === undefined ? undefined : property(group);
   const chosen = [...filter, ...picked, ...(by && typeof columns === 'object' ? [[by.id, columns] as const] : [])];
   return [
-    ...views
-      .filter((view) => !view.includes('.') && !EVERY_VIEW.includes(view))
-      .map((view) => `uses unknown view ${view}. Use ${EVERY_VIEW.join(', ')}`),
+    ...unknownViews(views, around),
     ...[...new Set(named)].filter((id) => !property(id)).map((id) => `names ${id}, which its records don't have`),
     ...chosen.flatMap(([id, choices]) => {
       const one = property(id);
@@ -85,7 +69,7 @@ interface Written {
 }
 
 export function pageProblems(saved: readonly (string | Saved)[], { tabs, filters }: Written, around: Around): string[] {
-  return inFile(PAGES, [
+  const inPages = inFile(PAGES, [
     ...saved.flatMap((one) => {
       if (typeof one !== 'string') return iconProblems(one);
       return around.known.has(one) ? [] : [`Unknown page ${one}. Install its extension or remove it`];
@@ -97,4 +81,5 @@ export function pageProblems(saved: readonly (string | Saved)[], { tabs, filters
         .flatMap(({ page, tab }) => problemsOf(tab, around).map((why) => `Page ${page} ${why}`)),
     ),
   ]);
+  return [...inPages, ...lackingViews(tabs, around)];
 }

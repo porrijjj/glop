@@ -12,7 +12,7 @@ const within = (extension: string, rules: string) =>
   `@layer extensions { @scope ([data-drawn-by="${CSS.escape(extension)}"]) to (:scope [data-drawn-by]) { ${rules} } }`;
 
 /** Its address without the mark, which is another one after each change. */
-const nameOf = (at: string) => at.replace(/^(\/types\/[^/]+)\/[^/]+/u, '$1');
+const nameOf = (at: string) => at.replace(/^(\/drawn\/[^/]+)\/[^/]+/u, '$1');
 
 export async function styled(extension: string, at: string, load: Load): Promise<void> {
   const name = nameOf(at);

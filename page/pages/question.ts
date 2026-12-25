@@ -4,6 +4,7 @@ import { useOffers } from '#page/data/choices.ts';
 import { useList } from '#page/data/lines.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
 import type { Setup } from '#page/data/project.ts';
+import { useViews, type View } from '#page/data/views.ts';
 
 type Tab = Setup['sections'][number];
 
@@ -16,10 +17,12 @@ interface Where {
   keeps: string;
 }
 
-/** The view of a tab. A record beside its list is only in the list. */
-function viewOf({ views, first }: Tab, chosen: string | undefined, beside: boolean) {
-  if (beside && views.includes('list')) return 'list';
-  return chosen !== undefined && views.includes(chosen) ? chosen : first;
+const named = (views: readonly View[], id: string | undefined) => views.find((one) => one.id === id);
+
+/** The view of a tab. While a record is open in it, that is one that shows it beside itself, if the tab has any. */
+function viewOf(views: readonly View[], { first }: Tab, chosen: string | undefined, isOpen: boolean) {
+  const all = isOpen ? views.filter(({ opens }) => opens === 'beside') : [];
+  return named(all, chosen) ?? all[0] ?? named(views, chosen) ?? named(views, first);
 }
 
 function useQuestion({ asks, place, keeps }: Where, tab: Tab) {
@@ -30,10 +33,10 @@ function useQuestion({ asks, place, keeps }: Where, tab: Tab) {
   const [folds] = useMemory(memory.folds, place);
   const [group] = useMemory(memory.group, keeps);
   const [order] = useMemory(memory.order, keeps);
-  const view = viewOf(tab, chosen, on !== undefined);
+  const view = viewOf(useViews(tab.views), tab, chosen, on !== undefined);
   // A column doesn't fold, so what is folded in the other views is all there on a board
-  const folded = view === 'board' ? undefined : folds;
-  return { tab: asks, view, words, filters, folds: folded, group, sort: order?.by, down: order?.down };
+  const folded = view?.lines === 'columns' ? undefined : folds;
+  return { tab: asks, view: view?.id, words, filters, folds: folded, group, sort: order?.by, down: order?.down };
 }
 
 export function useTab(where: Where, tab: Tab) {

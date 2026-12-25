@@ -6,7 +6,7 @@ import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { extensionsIn, finding, wrongFiles } from '#backend/extensions/file-types.ts';
 import { list } from '#backend/extensions/installed.ts';
-import { newProject, remove } from '#backend/files/sample.ts';
+import { newProject, put, remove } from '#backend/files/sample.ts';
 import { own } from './own.ts';
 
 const folder = join(import.meta.dirname, '../example');
@@ -64,6 +64,27 @@ test('a type of file that an extension brings from its folder is measured like a
   await expect
     .poll(() => filesOf('Place lanterns along the pier'), { timeout: 15_000 }) // it is measured beside everything else
     .toContainEqual({ type: 'flags/flag', width: 960, more });
+});
+
+test('a view of an extension stands in the tab that names it, where it wants to, and the next one is there once it is gone', async () => {
+  const release = async () => {
+    const { pages, notices } = await asking.project();
+    const tabs = pages.flatMap((page) => page.tabs);
+    const named = tabs.filter(({ views }) => views.includes('flags/pennants')).map(({ id }) => id);
+    return { ...tabs.find(({ id }) => id === 'release'), named, notices };
+  };
+  const pages = readFileSync(join(root, 'glop/pages.json'), 'utf8');
+  put(root, 'glop/pages.json', pages.replace(/(?<="release"[^[]*\[\s*)"board"/u, '"flags/pennants", "board"'));
+  await here.look('game');
+  const views = ['list', 'grid', 'flags/pennants', 'table', 'board'];
+  expect(await release()).toMatchObject({ views, first: 'flags/pennants', named: ['release'], notices: [] });
+  expect((await asking.find({ tab: 'tasks/release' })).uses.group).toBe('status');
+
+  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Saltport', extensions: [] }));
+  await here.look('game');
+  const { notices, ...tab } = await release();
+  expect(tab).toMatchObject({ views: ['list', 'grid', 'table', 'board'], first: 'board', named: [] });
+  expect(notices.join('\n')).toContain('Tab Release uses view flags/pennants, which is not available here');
 });
 
 const TEXTS = new Set(['', '.css', '.html', '.json', '.md', '.py', '.ts', '.tsx', '.txt']);

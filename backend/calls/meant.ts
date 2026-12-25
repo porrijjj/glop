@@ -19,7 +19,8 @@ const NONE = { id: 'none', name: 'none' };
 /** More would not help anybody to choose. */
 const MOST = 20;
 
-const instead = (all: readonly Named[]) => {
+/** What somebody can name instead. */
+export const instead = (all: readonly Named[]) => {
   const names = all.slice(0, MOST).map(({ name }) => name);
   const more = all.length - names.length;
   return names.length === 0 ? '' : `. Use ${joined(names)}${more > 0 ? ` or one of ${more} more` : ''}`;

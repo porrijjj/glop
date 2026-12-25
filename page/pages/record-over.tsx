@@ -16,7 +16,7 @@ interface Props {
 
 export function RecordOver({ link, before, title }: Props) {
   const { data, error } = useRecord(link.record);
-  const linkTo = useLinks();
+  const { linkTo } = useLinks();
   const here = usePlace();
   const place = placeOver(link);
   const asset = error ? undefined : data?.asset;

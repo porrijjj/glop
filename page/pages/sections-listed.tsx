@@ -2,6 +2,7 @@
 import type { Row } from '#calls/shapes/records.ts';
 import type { Setup } from '#page/data/project.ts';
 import type { Known } from '#page/data/record.ts';
+import { isActivity } from '#page/data/views.ts';
 import { Status } from '#page/pieces/status.tsx';
 import { statusOf, type Shown } from '#page/views/facts.tsx';
 import { Lost } from '#page/views/lost.tsx';
@@ -14,9 +15,9 @@ interface Listed {
   lost: readonly string[];
   /** It is about the record alone. Any other is about many, such as what a user did. */
   ofOne: boolean;
+  /** It holds what happened, and not records. */
+  isLog: boolean;
 }
-
-const isLog = ({ views }: Listed['tab']) => views.includes('timeline');
 
 /** Those it has. The activity of what people can comment on is there from the start. */
 export function tabsOf({ byId }: Shown, { row, sections }: Known) {
@@ -24,18 +25,19 @@ export function tabsOf({ byId }: Shown, { row, sections }: Known) {
   const ofOne = typeOf(row)?.comments === true;
   const all = setup.sections.flatMap((tab): Listed[] => {
     const known = sections.find(({ id }) => id === tab.id);
-    const isOwn = ofOne && isLog(tab);
-    return known || isOwn ? [{ tab, count: known?.count ?? 0, lost: known?.lost ?? [], ofOne: isOwn }] : [];
+    const isLog = isActivity(setup, tab);
+    const isOwn = ofOne && isLog;
+    return known || isOwn ? [{ tab, count: known?.count ?? 0, lost: known?.lost ?? [], ofOne: isOwn, isLog }] : [];
   });
-  return { records: all.filter(({ tab }) => !isLog(tab)), logs: all.filter(({ tab }) => isLog(tab)) };
+  return { records: all.filter(({ isLog }) => !isLog), logs: all.filter(({ isLog }) => isLog) };
 }
 
 /** Where the record stands is beside what happened to it. */
 export function drawTab(
-  { tab, count, lost, ofOne }: Listed,
+  { tab, count, lost, ofOne, isLog }: Listed,
   { shown, row, ...how }: Drawn & { shown: Shown; row: Row },
 ) {
-  const { status } = isLog(tab) ? statusOf(shown, row.status) : {};
+  const { status } = isLog ? statusOf(shown, row.status) : {};
   const List = ofOne ? OwnLog : SectionTab;
   return {
     id: tab.id,

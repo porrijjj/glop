@@ -2,6 +2,7 @@
 import { extensionIn, type InstalledExtension, type SavedExtension } from '#backend/files/extension.ts';
 import type { Statuses } from '#backend/files/formats.ts';
 import { OLDEST } from '#backend/files/version.ts';
+import { VIEWS } from '#backend/files/view.ts';
 import type { Installed } from './from.ts';
 import { setupOf } from './setup.ts';
 
@@ -69,6 +70,7 @@ const all: Installed = {
       code: () => ({ measure: ({ size }) => ({ seconds: size }) }),
     },
   ],
+  views: VIEWS,
 };
 
 /** With a type of files that takes a second to read a byte. */
@@ -91,7 +93,7 @@ export const SETUP = setupOf(
     project: { glop: OLDEST, name: 'Bakery', extensions: [{ id: EXTENSION.id, version: OLDEST }] },
     statuses: statusesWith('Doing'),
   },
-  all.extensions,
+  all,
 );
 /** What its lists can hold. */
 export const { collections } = SETUP;

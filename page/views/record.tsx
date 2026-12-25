@@ -1,7 +1,8 @@
-/** A record of an answer, as a card and as a row of the list. */
+/** A record of an answer, as a card and by its name. */
 import type { Row } from '#calls/shapes/records.ts';
 import type { Names } from '#page/data/lines.ts';
 import { Card, Works } from '#page/pieces/card.tsx';
+import { RecordName } from '#page/pieces/record-name.tsx';
 import { Cover } from './cover.tsx';
 import { footOf, nameOf, progressOf, statusOf, type Shown } from './facts.tsx';
 import { marksOf, signOf, useLinks, useSetupById } from './named.ts';
@@ -9,24 +10,24 @@ import { marksOf, signOf, useLinks, useSetupById } from './named.ts';
 /** What every view needs to draw the records of an answer. */
 export function useShown(): (names: Names) => Shown {
   const byId = useSetupById();
-  const linkTo = useLinks();
-  return (names) => ({ byId, names, linkTo });
+  const links = useLinks();
+  return (names) => ({ byId, names, ...links });
 }
 
 export function RecordCard({ shown, row }: { shown: Shown; row: Row }) {
-  const { byId, names, linkTo } = shown;
+  const { byId, names, hrefOf } = shown;
   const { fork, problem } = marksOf(byId, names, row);
   return (
     <Card
       name={row.name}
-      href={linkTo(row.id)}
+      href={hrefOf(row.id)}
       sign={signOf(byId, row)}
       {...(fork !== undefined && { fork })}
       {...(row.about !== undefined && { about: row.about })}
       {...(row.problems && problem !== undefined && { problem: { first: row.problems.first, says: problem } })}
       middle={
         row.cover ? (
-          <Cover file={row.cover} place="card" href={linkTo(row.id)} />
+          <Cover file={row.cover} place="card" href={hrefOf(row.id)} />
         ) : (
           row.works && <OpenWork shown={shown} works={row.works} />
         )
@@ -36,6 +37,11 @@ export function RecordCard({ shown, row }: { shown: Shown; row: Row }) {
     />
   );
 }
+
+/** Its name after the sign of what it is. It opens the record, and pointing at it shows its card. */
+export const RecordLink = ({ shown: { byId, hrefOf }, row }: { shown: Shown; row: Row }) => (
+  <RecordName name={row.name} record={{ id: row.id, href: hrefOf(row.id), sign: signOf(byId, row) }} />
+);
 
 function OpenWork({ shown, works: { records, more } }: { shown: Shown; works: NonNullable<Row['works']> }) {
   const all = records.flatMap((id) => {

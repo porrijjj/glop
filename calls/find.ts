@@ -92,9 +92,9 @@ export const find = call({
     ...wanted,
     records: z.array(recordId).optional().describe('Only these'),
     view: z
-      .enum(['list', 'grid', 'table', 'board', 'timeline'])
+      .string()
       .optional()
-      .describe('View to format for; only changes headings and nesting'),
+      .describe('View to format for, such as list or board; only changes headings and nesting'),
     group: grouping.optional().describe('A heading for each choice of this property, or none'),
     sort: propertyId.optional().describe('Order them by this property'),
     down: z.boolean().optional().describe('The highest or newest first'),
@@ -140,7 +140,7 @@ export const find = call({
     /** The properties that at least one record found has a value for, in order. */
     columns: z.array(propertyId),
     /**
-     * Only for a table: for each column the value that takes the most room among all records found, and the earliest date,
+     * Only for a view with a column for each property: for each of them the value that takes the most room among all records found, and the earliest date,
      * since that says whether years show. Also for the name, the status and the type, but not for a share. Left out with the headings.
      */
     widest: z.record(propertyId, value).exactOptional(),
@@ -151,7 +151,7 @@ export const find = call({
     /** By how many lines a heading's stretches moved with what they follow. Empty without any. */
     moved: z.record(key, z.number()),
     lines: z.array(z.union([z.object({ ...place, row }), z.object({ ...place, event })])),
-    /** Only on a timeline: what stands beside each event of the records it is about. */
+    /** Only for what happened: what stands beside each event of the records it is about. */
     about: z
       .record(recordId, z.object({ cover: cover.exactOptional(), area: choiceId.exactOptional() }))
       .exactOptional(),

@@ -2,6 +2,7 @@ import { definitions } from '#backend/rules/definitions.ts';
 import type { project as definition } from '#calls/project.ts';
 import type { Answers } from './does.ts';
 import { teamAndYou } from './people.ts';
+import { drawnBy } from './shown/drawn.ts';
 import { fileTypeOf } from './shown/file-type.ts';
 import { propertyOf } from './shown/property.ts';
 import { tabOf } from './shown/tab.ts';
@@ -25,6 +26,10 @@ export const projectFor =
       workflow: definitions.workflow.map(({ id, name, tone, weak }) =>
         Object.assign({ id, name, tone }, weak && { weak }),
       ),
+      views: setup.views.map((view) => {
+        const { id, name, icon, lines, opens } = view;
+        return { id, name, icon, lines, opens, ...drawnBy(view) };
+      }),
       fileTypes: types.map((type) => fileTypeOf(type, now.wrongTypes)),
       notices: [...notices],
       extensions: setup.extensions.map(({ id, name, problems }) => ({ id, name, problems: [...problems] })),

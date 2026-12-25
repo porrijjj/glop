@@ -1,0 +1,21 @@
+.pennants {
+  display: grid;
+  grid-template-columns: repeat(var(--across), 1fr);
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-4);
+  border-top: 2px solid var(--color-line-strong); /* the line they hang on */
+}
+.pennants li {
+  position: relative;
+  isolation: isolate; /* what lies behind its name stays in front of everything around */
+  min-height: 56px;
+  padding: var(--spacing-2) var(--spacing-5) var(--spacing-2) var(--spacing-3);
+}
+.pennants li::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-blue-wash);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%);
+}

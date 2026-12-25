@@ -126,6 +126,7 @@ const mine = (tab: object) => [{ id: 'mine', name: 'Mine', tabs: [{ id: 'all', n
 test.each([
   ['pages', mine({ icon: 'ladle' }), 'Tab All: there is no icon ladle'],
   ['pages', mine({ views: ['shelf'] }), 'Tab All uses unknown view shelf'],
+  ['pages', mine({ views: ['pies/shelf'] }), 'Tab All uses view pies/shelf, which is not available here'],
   ['pages', mine({ group: 'taste' }), 'Tab All names taste'],
   ['pages', mine({ filter: { status: 'eaten' } }), 'Tab All names eaten'],
   ['pages', mine({ filter: { status: true } }), 'pages.0.tabs.0.filter.status: use text in quotes, a number or a list'],

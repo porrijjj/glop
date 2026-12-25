@@ -74,7 +74,7 @@ const mayImport = {
   // glop hands a type the bytes of its file, so it opens nothing. What draws it has only what every extension is promised.
   'extensions/*': ['#backend/files/type-code.ts', 'marked', 'zod'],
   'extensions/*/page': ['#page/for-extensions.ts', 'react', 'three', 'three/addons/**', 'zod'],
-  'example/extensions/*/page': ['react'],
+  'example/extensions/*/page': ['glop/page', 'react'],
   'example/look-dev': [
     '#calls/shapes/*',
     '#page/pieces/*',
@@ -212,7 +212,7 @@ export default defineConfig({
     },
     // Their rows stand in boxes that measure them, which no `table` or `ul` can hold
     {
-      files: ['page/pieces/table.tsx', 'page/pieces/row.tsx', 'page/views/list-rows.tsx'],
+      files: ['page/pieces/table.tsx', 'page/pieces/row.tsx', 'page/views/list.tsx'],
       rules: { 'jsx-a11y/prefer-tag-over-role': 'off' },
     },
     // Nothing here reaches the computer without an import either

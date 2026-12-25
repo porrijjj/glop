@@ -6,16 +6,13 @@ import { z } from 'zod';
 import { isAddress } from '#backend/rules/files.ts';
 import { ownId } from '#backend/rules/whole-ids.ts';
 import { iconName } from '#calls/shapes/icons.ts';
-import { path, text, word } from './pieces.ts';
+import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
 import type { Entry } from './entries.ts';
-import { folderOf } from './places.ts';
+import { path, text, word } from './pieces.ts';
 import type { Elsewhere, TypeCode } from './type-code.ts';
 
 /** Of one that is coming, somebody can ask again. `broken` says why nobody can use it. */
 export type Code = TypeCode | 'coming' | { readonly broken: string };
-
-/** The page gets nothing that lies beside this folder. */
-const inFolder = path.regex(/\//u, 'put this into a folder of its own, since the page can read everything beside it');
 
 export const fileType = z
   .strictObject({
@@ -56,20 +53,11 @@ export const fileType = z
     style: inFolder.exactOptional(),
   })
   .refine(({ page, style }) => page !== undefined || style === undefined, { error: 'a style needs a page' })
-  .refine(({ page, style }) => page === undefined || style === undefined || style.startsWith(`${folderOf(page)}/`), {
-    path: ['style'],
-    error: 'put this in the same folder as page, since the browser cannot read files outside it',
-  });
+  .refine(isInOneFolder, notInOneFolder);
 
-export interface FileType extends Omit<z.output<typeof fileType>, 'id'>, Entry {
+export interface FileType extends Omit<z.output<typeof fileType>, 'id' | 'page' | 'style'>, Entry, Drawing {
   /** Another one as soon as it could find something else in a file, so that is measured again. */
   readonly version: string;
-  /** Another one as soon as it could draw a file another way. */
-  readonly drawing: string;
-  /** Which of its files aren't there, one sentence each. */
-  readonly missing: readonly string[];
-  /** Where its extension is. It is no part of what is said, since the same one can be anywhere. */
-  readonly folder: () => string;
   /** What its `backend` does. */
   readonly code: () => Code;
 }

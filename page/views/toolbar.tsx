@@ -45,8 +45,8 @@ export function Toolbar({ place, keeps, found, offers, views, view, onView }: Pr
           {step < 3 && after}
         </output>
         {/* What happened is always in the order it happened */}
-        {view !== 'timeline' && (
-          <Arrange keeps={keeps} found={found} offers={offers} isBoard={view === 'board'} step={step} />
+        {view.lines !== 'days' && (
+          <Arrange keeps={keeps} found={found} offers={offers} isBoard={view.lines === 'columns'} step={step} />
         )}
         <ViewSwitch views={views} view={view} onView={onView} />
       </div>

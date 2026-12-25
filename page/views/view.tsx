@@ -2,70 +2,66 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { readPlace, toAddress, usePlace } from '#page/data/address.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
-import { Guarded } from '#page/pieces/guarded.ts';
-import { Says } from '#page/pieces/says.tsx';
-import { Empty } from './empty.tsx';
+import { useViews } from '#page/data/views.ts';
+import { Beside } from './beside.tsx';
+import { DrawnView } from './drawn-view.tsx';
+import { Empty, InPlaceOf, isEmpty } from './empty.tsx';
 import { useWidth } from './lay-out.ts';
-import { List } from './list.tsx';
 import { Toolbar } from './toolbar.tsx';
-import { Wide } from './wide.tsx';
+import type { GivenView } from './view-code.ts';
 
-type OpenRecord = Parameters<ComponentProps<typeof List>['beside']>[0];
+type Open = NonNullable<GivenView['open']>;
 
-interface Props extends Pick<ComponentProps<typeof Toolbar>, 'place' | 'keeps' | 'found' | 'offers'> {
+interface Props extends Pick<GivenView, 'list' | 'place' | 'keeps'> {
   tab: ComponentProps<typeof Empty>['tab'];
-  list: ComponentProps<typeof List>['list'];
-  /** Draws the record beside the list. Where there is only room for one of them, it has the way back. No section has a list. */
-  beside?: (record: OpenRecord, back: { href: string; name: string } | null) => ReactNode;
+  offers: ComponentProps<typeof Toolbar>['offers'];
+  /** Draws a record beside a view that opens them there. Where there is only room for one of them, it has the way back. No section has such a view. */
+  beside?: (record: Open, back: { href: string; name: string } | null) => ReactNode;
 }
 
-/** From how wide on there is room for a record beside the list. */
+/** From how wide on there is room for a record beside a view. */
 const WIDE = 821;
 
 const withoutOpen = () => toAddress({ ...readPlace(location.hash), on: undefined, step: undefined, sub: undefined });
 
-export function View({ place, keeps, tab, list, found, offers, beside }: Props) {
+export function View({ place, keeps, tab, list, offers, beside }: Props) {
+  const { found } = list;
   const [width, ref] = useWidth();
   const { on } = usePlace();
   const [, setView] = useMemory(memory.view, keeps);
-  const view = found.asked.view ?? tab.first;
+  const views = useViews(tab.views);
+  const view = views.find(({ id }) => id === found.asked.view) ?? views.find(({ id }) => id === tab.first);
+  if (!view) return null;
   const isNarrow = width !== null && width < WIDE;
-  const isList = view === 'list' && beside !== undefined;
+  const isBeside = view.opens === 'beside' && beside !== undefined;
   const onView = (to: string) => {
     setView(to);
-    if (beside && to !== 'list' && on !== undefined) location.hash = withoutOpen();
+    const { opens } = views.find(({ id }) => id === to) ?? {};
+    if (beside && opens !== 'beside' && on !== undefined) location.hash = withoutOpen();
   };
-  const empty = found.count === 0 ? <Empty found={found} tab={tab} /> : null;
-  const failed = <Says>This view can’t be shown.</Says>;
+  const empty = isEmpty(found) ? (
+    <InPlaceOf view={view}>
+      <Empty found={found} tab={tab} />
+    </InPlaceOf>
+  ) : null;
+  const { name, options = {} } = tab;
+  const drawn = (room: number, open?: Open) => (
+    <DrawnView {...{ view, list, place, keeps, name, open, options }} width={room} />
+  );
   return (
     <div ref={ref} className="flex min-h-0 flex-1 flex-col">
-      {!(isList && isNarrow && on !== undefined) && (
-        <Toolbar
-          place={place}
-          keeps={keeps}
-          found={found}
-          offers={offers}
-          views={tab.views}
-          view={view}
-          onView={onView}
-        />
+      {!(isBeside && isNarrow && on !== undefined) && (
+        <Toolbar {...{ place, keeps, found, offers, views, view, onView }} />
       )}
-      {width !== null && (
-        <Guarded key={view} of={found} instead={failed}>
-          {isList ? (
-            <List
-              list={list}
-              place={place}
-              name={tab.name}
-              isNarrow={isNarrow}
-              beside={(record) => beside(record, isNarrow ? { href: withoutOpen(), name: tab.name } : null)}
-              empty={empty}
-            />
-          ) : (
-            <Wide view={view} name={tab.name} {...{ list, found, place, keeps, width, empty }} />
-          )}
-        </Guarded>
+      {width !== null && isBeside && (
+        <Beside
+          {...{ list, name, isNarrow }}
+          beside={(record) => beside(record, isNarrow ? { href: withoutOpen(), name } : null)}
+        >
+          {(open, room) => empty ?? drawn(room, open)}
+        </Beside>
       )}
+      {width !== null && !isBeside && (empty ?? drawn(width))}
     </div>
   );
 }
