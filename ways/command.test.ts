@@ -23,6 +23,7 @@ const typed = {
   input: () => '',
   tell: () => {},
   get: () => Promise.reject(new Error('Nothing here needs the internet')),
+  run: () => Promise.reject(new Error('Nothing here starts a program')),
   programs,
 };
 const run = (...argv: string[]) => command(argv, { ...typed, folder: join(root, 'art') }, INSTALLED);
@@ -30,7 +31,7 @@ const run = (...argv: string[]) => command(argv, { ...typed, folder: join(root, 
 test('somebody works on a task from its first day to its last', async () => {
   const added = await run('add', 'task', 'Bake bread', '--requested-by', 'Ann', '--description', 'With seeds.');
   const [id = ''] = added.text.split(' ');
-  expect(added).toEqual({ isFine: true, text: `${id} Bake bread (Task, To do)` });
+  expect(added).toEqual({ isFine: true, code: 0, text: `${id} Bake bread (Task, To do)` });
   await run('assign', 'bake bread', 'ann');
   const [comment = ''] = (await run('comment', id, 'Which seeds?')).text.split(' ');
   await run('reply', id, comment, 'Poppy.');

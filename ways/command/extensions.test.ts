@@ -30,7 +30,8 @@ const get = (address: string) => {
 };
 const finds = () => ({ extensions: findExtensions(home)(), types: [] });
 const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
-const terminal = { env: {}, input: () => '', tell: (line: string) => told.push(line), get, programs };
+const starts = () => Promise.reject(new Error('Nothing here starts a program'));
+const terminal = { env: {}, input: () => '', tell: (line: string) => told.push(line), get, run: starts, programs };
 const run = async (...argv: string[]) => (await command(argv, { ...terminal, folder: project.root, home }, finds)).text;
 /** What the extension says. */
 const saying = (other: object) => JSON.stringify({ ...EXTENSION, id: 'pies', name: 'Pies', ...other });

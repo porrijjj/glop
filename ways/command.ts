@@ -28,11 +28,13 @@ function given(name: string, call: AnyCall, argv: readonly string[], terminal: T
   return { around, project, isJson, takes: takes(project) };
 }
 
-async function answerFor(argv: readonly string[], terminal: Terminal, finds: Finds): Promise<string> {
+async function answerFor(argv: readonly string[], terminal: Terminal, finds: Finds): Promise<string | number> {
   const [first = 'help', ...rest] = argv;
   if (HELP.has(first)) return helpOn(rest[0]);
-  if (rest.some((one) => one !== 'help' && HELP.has(one))) return helpOn(first);
   const own = ownNamed(first);
+  if (own && 'passes' in own)
+    return rest[0] === undefined || HELP.has(rest[0]) ? helpOn(first) : own.passes(rest, terminal);
+  if (rest.some((one) => one !== 'help' && HELP.has(one))) return helpOn(first);
   if (own) return own.does({ ...given(first, own.call, rest, terminal), terminal, finds });
   const [name, call] = callNamed(first);
   const { around, ...asks } = given(name, call, rest, terminal);
@@ -46,13 +48,16 @@ async function answerFor(argv: readonly string[], terminal: Terminal, finds: Fin
   }
 }
 
-/** What to say, and whether it went well. */
+/** What to say, and how it ended, where 0 means that it went well. A program that was started has said its own answer. */
 export async function command(argv: readonly string[], terminal: Terminal, finds: Finds) {
   try {
-    return { isFine: true, text: await answerFor(argv, terminal, finds) };
+    const answer = await answerFor(argv, terminal, finds);
+    return typeof answer === 'number'
+      ? { isFine: answer === 0, code: answer, text: '' }
+      : { isFine: true, code: 0, text: answer };
   } catch (error) {
     const why = error instanceof Mistyped ? error.message : refusalIn(error);
     if (why === undefined) throw error;
-    return { isFine: false, text: why };
+    return { isFine: false, code: 1, text: why };
   }
 }

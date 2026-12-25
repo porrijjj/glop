@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { AtHome } from '#backend/files/at-home.ts';
-import { EXTENSION, extensionIn, type InstalledExtension } from '#backend/files/extension.ts';
+import { EXTENSION, extensionIn, type InstalledExtension, nothingIn } from '#backend/files/extension.ts';
 import { word } from '#backend/files/pieces.ts';
 import { MADE } from '#backend/files/places.ts';
 
@@ -11,7 +11,13 @@ import { MADE } from '#backend/files/places.ts';
  * One that somebody works on is used from their own folder, so what they change there counts at once. Any other says where it
  * is from, and its folder is glop's own.
  */
-const known = z.strictObject({ id: word, folder: z.string().min(1), from: z.string().min(1).exactOptional() });
+const known = z.strictObject({
+  id: word,
+  folder: z.string().min(1),
+  from: z.string().min(1).exactOptional(),
+  /** What its tools were prepared with. None while they were not. */
+  prepared: z.string().exactOptional(),
+});
 export type Known = z.infer<typeof known>;
 export const list = new AtHome('extensions.json', z.array(known));
 
@@ -32,13 +38,8 @@ export function contentIn(folder: string): string | undefined {
 }
 
 const missing = (id: string, folder: string): InstalledExtension => ({
-  id,
-  folder,
-  name: id,
-  version: undefined,
-  area: undefined,
+  ...nothingIn(id, folder),
   why: `The extension ${id} is not in ${folder} any more. Install it again`,
-  problems: [],
 });
 
 /** Gives what is installed right now. It reads a file again only when that says something else than before. */

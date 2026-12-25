@@ -43,13 +43,13 @@ const extension = z
     /** What to read first. It can lead to others beside it. */
     guide: path.exactOptional(),
     area: area.exactOptional(),
-    /** What has to run once, in its folder, before its tools can. */
-    prepare: z.array(command).exactOptional(),
+    /** What has to run once, in its folder, before its tools can, and again when the file changes that says what it gets. */
+    prepare: z.array(z.strictObject({ run: command, lock: path })).exactOptional(),
     programs: z.record(word, program).exactOptional(),
   })
   .check(({ value: { area: own, prepare = [], programs = {} }, issues }) => {
-    const all = [...prepare, ...(own?.tools ?? []).map(({ run }) => run)];
-    const starts = new Set(all.map(([first = '']) => first));
+    const all = [...prepare, ...(own?.tools ?? [])];
+    const starts = new Set(all.map(({ run: [first = ''] }) => first));
     for (const one of starts)
       if (!OWN_FILE.test(one) && !Object.hasOwn(programs, one))
         issues.push({
@@ -70,11 +70,26 @@ export interface InstalledExtension {
   readonly version: string | undefined;
   /** None when it brings none, or when nobody can use it. */
   readonly area: SavedArea | undefined;
+  readonly prepare: NonNullable<SavedExtension['prepare']>;
+  readonly programs: NonNullable<SavedExtension['programs']>;
   /** Why nobody can use it, in one sentence. */
   readonly why: string | undefined;
   /** What has to be corrected before anybody changes an asset of its area. */
   readonly problems: readonly string[];
 }
+
+/** What is known of one that nobody can use. */
+export const nothingIn = (id: string, folder: string): InstalledExtension => ({
+  id,
+  folder,
+  name: id,
+  version: undefined,
+  area: undefined,
+  prepare: [],
+  programs: {},
+  why: undefined,
+  problems: [],
+});
 
 /** Only this, since a newer glop can have changed everything else. */
 const NEEDS = z.looseObject({ name: text, needs: z.array(z.looseObject({ id: z.string(), version })) });
@@ -94,7 +109,7 @@ export const idIn = (content: string): string | undefined =>
 
 /** `content` is what the file of the extension `id` says, which is in `folder`. */
 export function extensionIn(id: string, folder: string, content: string): InstalledExtension {
-  const none = { id, folder, name: id, version: undefined, area: undefined, why: undefined, problems: [] };
+  const none = nothingIn(id, folder);
   const problems = new Problems();
   const place = `${folder}/${EXTENSION}`;
   const readable = (): SavedExtension | undefined => problems.read(extension, { text: () => content }, place);
@@ -108,13 +123,15 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   const all = problems.all.map(({ why }) => why);
   if (!said) return { ...none, why: `Nobody can read the extension ${id}. Correct ${place}: ${all.join('\n')}` };
   if (said.id !== id) return { ...none, why: `${folder} has the extension ${said.id} now, and not ${id} any more` };
-  const { name, area: own } = said;
+  const { name, area: own, prepare = [], programs = {} } = said;
   const brings = own && { id, name, ...own };
   return {
     ...none,
     name,
     version: said.version,
     area: brings,
+    prepare,
+    programs,
     problems: [...all, ...(brings ? areaProblems(brings) : [])],
   };
 }

@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { Refused } from '#backend/calls/refusal.ts';
 import { command } from '#ways/command.ts';
 import { get } from '#ways/get.ts';
+import { run } from '#ways/run.ts';
 import { browse, startServing } from '#ways/open.ts';
 import { finds, home } from './installed.ts';
 
@@ -21,7 +22,7 @@ const programs = {
   },
   browse,
 };
-const { isFine, text } = await command(
+const { isFine, code, text } = await command(
   process.argv.slice(2),
   {
     folder: process.cwd(),
@@ -32,9 +33,10 @@ const { isFine, text } = await command(
       process.stderr.write(`${line}\n`);
     },
     get,
+    run,
     programs,
   },
   await finds(),
 );
-(isFine ? process.stdout : process.stderr).write(`${text}\n`);
-process.exitCode = isFine ? 0 : 1;
+if (text !== '') (isFine ? process.stdout : process.stderr).write(`${text}\n`);
+process.exitCode = code;

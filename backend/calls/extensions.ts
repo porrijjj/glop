@@ -1,6 +1,7 @@
 /** Installs what adds to glop on this computer, and says what there is. Nothing else ever installs or starts anything of it. */
 import { findExtensions, placesOn } from '#backend/extensions/installed.ts';
 import { installFrom, installZip, uninstall } from '#backend/extensions/installing.ts';
+import { runTool } from '#backend/extensions/running.ts';
 import { sourceOf, type World } from '#backend/extensions/source.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import * as formats from '#backend/files/formats.ts';
@@ -9,10 +10,12 @@ import { isOlder } from '#backend/files/version.ts';
 import type { Here } from './here.ts';
 import { Refused } from './refusal.ts';
 
-export { findExtensions, placesOn };
+export { findExtensions, placesOn, runTool };
 
 interface Installing {
   readonly extension: InstalledExtension;
+  /** Why its tools can't run yet. */
+  readonly why: string | undefined;
   /** The folder it is used from, when somebody works on it there. */
   readonly folder: string | undefined;
   /** The address that always gives this very version. */
@@ -53,14 +56,14 @@ async function need(here: Here, project: string, installing: Installing): Promis
 async function get(home: string, said: string, world: Around, wanted?: Wanted): Promise<Installing> {
   const source = await sourceOf(said, world.folder, world);
   if ('folder' in source)
-    return { extension: installFrom(home, source.folder), folder: source.folder, from: undefined };
-  const extension = installZip(home, source, ({ id, name, version = '' }) => {
+    return { ...(await installFrom(home, source.folder, world)), folder: source.folder, from: undefined };
+  const done = await installZip(home, source, world, ({ id, name, version = '' }) => {
     if (wanted && id !== wanted.id) throw new Refused(`${source.from} has the extension ${id}, and not ${wanted.id}`);
     if (wanted && isOlder(version, wanted.version))
       throw new Refused(`${source.from} has ${name} ${version}, and this project needs ${wanted.version}`);
     world.tell(`Installing ${name} ${version}. Its tools are programs, and can do whatever you can do`);
   });
-  return { extension, folder: undefined, from: source.isElsewhere ? source.from : undefined };
+  return { ...done, folder: undefined, from: source.isElsewhere ? source.from : undefined };
 }
 
 interface Installed {
