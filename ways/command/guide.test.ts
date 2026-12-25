@@ -67,7 +67,7 @@ test('agents get the skill of glop when somebody sets it up, and it stays away o
 
 test('a skill of the same name that glop did not write stays as it is', async () => {
   put(skill('.claude'), 'SKILL.md', 'Mine');
-  expect(await run('install', folder)).toContain(`${NAME} is not from glop, so it stays`);
+  expect(await run('install', folder)).toContain(`${NAME} was not created by glop, so it was left alone`);
   await run('uninstall', 'cakes');
   expect(readFileSync(join(skill('.claude'), 'SKILL.md'), 'utf8')).toBe('Mine');
   expect(existsSync(skill('.agents'))).toBe(false);

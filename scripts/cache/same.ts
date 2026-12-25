@@ -1,6 +1,6 @@
 /** Takes in the made-up projects of the answer sheet and asks the cache what the old version answered about every record. */
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readAnswers } from '#backend/answers/old-files.ts';
 import { Database } from '#backend/cache/database.ts';
 import { takeIn } from '#backend/cache/take-in.ts';
 import { finding } from '#backend/extensions/file-types.ts';
@@ -51,7 +51,7 @@ const withoutIds = (problems: readonly string[]) => problems.map((one) => one.re
 const line = (id: string, { status, planned, finished }: Stage) => `${id}: ${status ?? '-'} ${finished}/${planned}`;
 
 function answersOf(name: string): Answer[] {
-  const lines = readFileSync(join(SHEET, `${name}.jsonl`), 'utf8')
+  const lines = readAnswers(join(SHEET, `${name}.jsonl`))
     .trim()
     .split('\n');
   return lines.map((one) => JSON.parse(one) as Answer).filter((one) => 'record' in one);

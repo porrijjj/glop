@@ -54,10 +54,10 @@ export function fileText({ file, of, comments, alike, names }: Shown, { project 
     ...facts.map((fact) => factLine(fact, words)),
     ...sources.map(originLine('Source')),
     ...tools.map(originLine('Tool')),
-    ...unrecorded.map((what) => `Nobody wrote down its ${what}`),
+    ...unrecorded.map((what) => `No ${what} recorded`),
     ...(note === undefined ? [] : [note]),
     ...(comments.length > 0 ? ['Comments'] : []),
     ...comments.flatMap((one) => commentLines(one, words)).flatMap((line) => inside(line)),
-    ...alike.map((other) => `The same in ${other.record} ${words.record(other.record)}: ${other.file.path}`),
+    ...alike.map((other) => `Same file in ${other.record} ${words.record(other.record)}: ${other.file.path}`),
   ];
 }

@@ -11,7 +11,7 @@ type Shown = Pick<Given<(typeof calls.setPart)['gives']>, 'row' | 'part' | 'isNe
 
 const keptText = ({ kept }: Pick<Kept, 'kept'>): string[] =>
   kept.length > 0
-    ? [`Saved, and there again once it is back: what was handed in for ${kept.map(({ name }) => name).join('; ')}`]
+    ? [`Kept saved if you add it back later: hand-ins for ${kept.map(({ name }) => name).join('; ')}`]
     : [];
 
 /** What was done, and then where the steps of the part stand. */
@@ -20,7 +20,7 @@ function partText({ row, part, isNew, asset, names }: Shown, { project }: Around
   const name = asset?.parts.find(({ id }) => id === part)?.name ?? part;
   const steps = asset?.steps.filter((step) => step.part === part) ?? [];
   return [
-    `${row.name}, ${name}: ${isNew ? what : 'as it was already'}`,
+    `${row.name}, ${name}: ${isNew ? what : 'unchanged'}`,
     ...steps.flatMap((step) => (asset ? stepLines(row.id, step, asset, words) : [])),
   ];
 }
@@ -37,9 +37,9 @@ export const removePartText = (shown: Shown & Pick<Kept, 'kept'>, around: Around
 export const planText = (shown: Given<(typeof calls.plan)['gives']>, around: Around): string[] =>
   told(shown, around, (step) => {
     const waits = step?.waiting ?? [];
-    return `${shown.isNew ? 'planned' : 'as it was already'}${waits.length > 0 ? `, waits for ${waits.join(', ')}` : ''}`;
+    return `${shown.isNew ? 'planned' : 'unchanged'}${waits.length > 0 ? `, waits for ${waits.join(', ')}` : ''}`;
   });
 export const unplanText = (shown: Kept, _around: Around, { stage }: { readonly stage: string }): string[] => [
-  `${shown.row.name}, ${stage}: ${shown.isNew ? 'taken out' : 'not planned anyway'}`,
+  `${shown.row.name}, ${stage}: ${shown.isNew ? 'removed from plan' : 'was not planned'}`,
   ...keptText(shown),
 ];

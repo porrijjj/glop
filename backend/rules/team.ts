@@ -53,7 +53,7 @@ export const teamProblems = ({ team }: Formats['team']): string[] => [
   ...duplicates(team, 'user'),
   ...duplicates(
     team.map((user) => ({ id: plain(user.name) })),
-    'name in team.json',
+    'name in glop/team',
   ),
 ];
 

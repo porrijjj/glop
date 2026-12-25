@@ -59,9 +59,9 @@ test('what is wrong with a type of file is said, and leaves out only that', () =
   expect(typeOf(types, 'harbor.level.json')?.id).toBe('levels'); // the first one keeps it
   expect(typeOf(types, 'harbor.png')?.id).toBe('image');
   const wrong = wrongFiles(folder, some());
-  expect(wrong.get('halves')).toEqual([expect.stringContaining("File type halves: level.mjs can't be used: ")]);
-  expect(wrong.get('levels')).toEqual(['File type levels: there is no page/level.js']);
-  expect(wrong.get('maps')).toEqual(["File type maps isn't used, since levels (levels) already has .level.json"]);
+  expect(wrong.get('halves')).toEqual([expect.stringContaining('File type halves: could not load level.mjs: ')]);
+  expect(wrong.get('levels')).toEqual(['File type levels: missing page/level.js']);
+  expect(wrong.get('maps')).toEqual(['File type maps is not used because levels (levels) already handles .level.json']);
 });
 
 test('a type of file is another one as soon as its code is, without a new start', async () => {

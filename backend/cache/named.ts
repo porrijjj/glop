@@ -1,5 +1,6 @@
 /** Finds a record by what somebody calls it. */
 import { plain, wordsIn } from '#backend/rules/names.ts';
+import { aRecord } from '#backend/rules/nesting.ts';
 import type { Database } from './database.ts';
 import { Refused } from './refused.ts';
 
@@ -32,7 +33,7 @@ export function recordNamed(db: Database, called: string, types?: readonly strin
   const [first, ...others] = found;
   if (!first) {
     const other = exact ?? all.find(isNamed);
-    throw new Refused(other ? `${other[2]} is not an ${types?.join(' or an ')}` : `Nothing is called ${called}`);
+    throw new Refused(other ? `${other[2]} is not ${types?.map(aRecord).join(' or ')}` : `Nothing is called ${called}`);
   }
   if (others.length === 0) return first[0];
   const lines = found.slice(0, MOST).map(([, id, name]) => `${id} ${name}`);

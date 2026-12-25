@@ -29,7 +29,7 @@ const LOCKED = 1;
 const RUNS = 0o111;
 
 const wrong = (why: string) => new NotSaved(`This ZIP can't be used: ${why}`);
-const damaged = () => wrong('it is damaged or not complete');
+const damaged = () => wrong('it is damaged or incomplete');
 
 /** Where the list of its files is said to be. */
 function endOf(zip: Buffer): number {
@@ -64,7 +64,7 @@ function rowAt(zip: Buffer, at: number): Row & { readonly next: number } {
   const name = zip.toString('utf8', at + ROW_SIZE, at + ROW_SIZE + names);
   const method = zip.readUInt16LE(at + 10);
   if ((zip.readUInt16LE(at + 8) & LOCKED) !== 0) throw wrong('it has a password');
-  if (method !== STORED && method !== DEFLATED) throw wrong(`${name} is packed in a way that glop doesn't know`);
+  if (method !== STORED && method !== DEFLATED) throw wrong(`${name} is compressed in a way glop does not support`);
   return {
     name,
     method,

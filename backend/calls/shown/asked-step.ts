@@ -22,9 +22,7 @@ export function stepAsked(
 ): string | undefined {
   if (stage === undefined && called === undefined) return undefined;
   if (!own)
-    throw new Refused(
-      `Nobody can say which stages ${record} has${refused.length > 0 ? ' before it is corrected' : ''}`,
-    );
+    throw new Refused(`Cannot list stages for ${record}${refused.length > 0 ? ' until its problems are fixed' : ''}`);
   const { saved, asset, steps } = own;
   const { name } = saved.text;
   const part = called === undefined ? undefined : choose(asset.parts ?? [], called, `a part of ${name}`).id;

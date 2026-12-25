@@ -9,7 +9,7 @@ import { list } from './installed.ts';
 const lostIn =
   (folder: string) =>
   (what: string, paths: readonly string[]): string[] =>
-    [...new Set(paths)].filter((path) => !existsSync(join(folder, path))).map((path) => `${what}: there is no ${path}`);
+    [...new Set(paths)].filter((path) => !existsSync(join(folder, path))).map((path) => `${what}: missing ${path}`);
 
 /** The files of one type of file. */
 export const missingOf = (

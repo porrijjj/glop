@@ -53,7 +53,7 @@ test('a fork has files that were made from earlier ones of the original', async 
 });
 
 test.each([
-  ['into a folder that is there', { folder: 'notes' }, 'is there already'],
+  ['into a folder that is there', { folder: 'notes' }, 'already exists'],
   ['into the original', { folder: 'art/lantern-0/round' }, 'no asset can be in the folder of another'],
 ])('nobody forks %s', async (_, takes, why) => {
   put(root, 'notes/a.txt', 'Hot');
@@ -64,7 +64,7 @@ test.each([
 
 test('a copied folder becomes an asset of its own, with everything that happened', async () => {
   const before = await stepsOf(CAKE);
-  await expect(asking.newId({ folder: 'art/lantern-0' })).rejects.toThrow('nobody copied it');
+  await expect(asking.newId({ folder: 'art/lantern-0' })).rejects.toThrow('does not look like a copy');
   copyFolder(root, 'art/lantern-0', 'art/copy');
   await here.look('bakery');
   expect((await asking.show({ name: CAKE })).problems.join('\n')).toContain('glop new-id');

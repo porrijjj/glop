@@ -27,10 +27,10 @@ export function taskProblems({ statuses, properties = [] }: Formats['tasks'], ta
   return [
     ...(statuses.some((status) => status.id === task.status)
       ? []
-      : [`tasks.json has no status with ID ${task.status}`]),
+      : [`statuses.json has no status with ID ${task.status}`]),
     ...Object.entries(task.properties ?? {}).flatMap(([id, value]) => {
       const property = properties.find((one) => one.id === id);
-      if (!property) return `tasks.json has no property with ID ${id}`;
+      if (!property) return `properties.json has no property with ID ${id}`;
       return fits(property, value) ? [] : `${property.name}: ${quoted(value)} is not a valid ${property.kind} value`;
     }),
     ...infoProblems(

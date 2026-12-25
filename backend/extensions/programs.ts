@@ -28,7 +28,7 @@ export function programIn({ name, programs }: InstalledExtension, called: string
   const program = programs[called];
   const here = `${process.platform}-${process.arch}`;
   const packed = isKnown(here) ? program?.[SYSTEMS[here]] : undefined;
-  if (!program || !packed) throw new NotSaved(`${name} needs ${called}, and doesn't say where to get it for ${here}`);
+  if (!program || !packed) throw new NotSaved(`${name} needs ${called}, but has no download for ${here}`);
   return { ...packed, version: program.version };
 }
 
@@ -57,7 +57,7 @@ export async function programFor(
   world.tell(`Getting ${called} ${version} from ${address}`);
   const zip = await got(address, `${extension.name} needs ${called} ${version}`, world);
   if (hashOf(zip) !== sha256)
-    throw new NotSaved(`${address} is not the ${called} that ${extension.name} needs, so nothing of it is used`);
+    throw new NotSaved(`${address} did not match the expected ${called} for ${extension.name}, so it was not used`);
   const draft = `${folder}.${newId()}`;
   try {
     inWords(home, () => {

@@ -12,7 +12,7 @@ import { addEvent, sentBefore } from './step-event.ts';
 function refuseIdle({ here: { area }, key }: StepHere, { now, asset, problems }: ReturnType<typeof addEvent>): void {
   const found = now?.steps.get(key);
   const why = found?.step.report?.review ? approvalProblems(area, asset, found) : problems;
-  if (why.length > 0) throw new Refused(`Not saved, since the approval would not count: ${why.join(', ')}`);
+  if (why.length > 0) throw new Refused(`Approval not saved: ${why.join(', ')}`);
 }
 
 export const review: Changes<typeof calls.review> = (now, takes, all) => {

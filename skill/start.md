@@ -1,36 +1,36 @@
 # Working with glop
 
-A project with a `glop` folder keeps its epics, tasks and assets there. Use the `glop` command for all of them, and don't change their files yourself. The command checks each change, and says what to type instead when something is wrong.
+A project with a `glop` folder stores its epics, tasks, and assets there. Use the `glop` command for all of them, and never edit their files directly. The command catches mistakes and tells you what to type instead.
 
-Only the settings of the project are edited in their files: its name in `project.json`, and its `statuses.json`, `properties.json`, `pages.json` and `tags`. Run `glop project` after that, which names every mistake.
+Edit only the project's settings files directly: its name in `project.json`, plus `statuses.json`, `properties.json`, `pages.json`, and `tags`. Run `glop project` afterward to list any mistakes.
 
 ## Start
 
-1. Say who you are. Set `GLOP_BY` to your name, or add `--by NAME` to each command that changes something.
-2. `glop project` shows how the project is set up, with its statuses and properties.
-3. `glop find` lists the work, and `glop show NAME` says all there is to know about one task or asset, also its open comments. Read those before you begin.
-4. `glop help COMMAND` explains any command.
+1. Say who you are. Set `GLOP_BY` to your name, or pass `--by NAME` to each command that changes something. Agents also set `GLOP_INFO` to what else is known, as in `ai=NAME, effort=NAME`.
+2. Run `glop project` to see how the project is set up, including its statuses and properties.
+3. Run `glop find` to list the work, and `glop show NAME` to see everything about one task or asset, including its open comments. Read those before you start.
+4. Run `glop help COMMAND` to explain any command.
 
 ## Then read only what you need
 
-- **To make or change an asset:** [making](making.md)
-- **To review an asset:** [reviewing](reviewing.md)
-- **For one kind of asset:** the guide of its extension. The list below names those on this computer.
+- **Make or change an asset:** [making](making.md)
+- **Review an asset:** [reviewing](reviewing.md)
+- **Work on a specific asset type:** its extension's guide. The list below names the ones on this computer.
 
-A task about something else needs no other guide.
+A task about anything else needs no other guide.
 
 ## Tasks
 
-- Put your name on a task when you start with `glop assign`, and move it with `glop move` when its status changes. Take your name off when you stop.
-- The description of a task says what is wanted. Don't turn it into a report. What you did or found is a comment.
-- Add a task with `glop add task` for work that should not be forgotten, and name who asked for it.
+- Put your name on a task with `glop assign` when you start, and update its status with `glop move`. Take your name off when you stop.
+- Keep a task's description about what is wanted. Do not turn it into a report. Put what you did or found in a comment.
+- Use `glop add task` for work that should not be forgotten, and name who asked for it.
 
 ## Comments
 
-- Say what changed, what you decided or what you need, in a few sentences. Leave out what `glop show` says already.
+- Keep comments to a few sentences: what changed, what you decided, or what you need. Leave out what `glop show` already says.
 - Add a picture with `--files` when there is something to see.
-- Answer a comment with `glop reply`, and resolve it only when what it asks for is done.
+- Answer with `glop reply`, and resolve a comment only when what it asks for is done.
 
 ## Add to glop
 
-`glop guide extending` says how to write an extension, which can bring asset types, validations, tools or a guide of your own.
+Run `glop guide extending` to learn how to write an extension with your own asset types, validations, tools, or guide.

@@ -12,8 +12,8 @@ export const show = call({
   takes: z.strictObject({
     ...inProject,
     name: record,
-    stage: words.optional().describe('Only this stage of an asset, with all there is to know: its ID or name'),
-    part: words.optional().describe('The part, when the stage is not that of the whole asset: its ID or name'),
+    stage: words.optional().describe('Show this asset stage in full: its ID or name'),
+    part: words.optional().describe('Asset part to show instead of the whole asset: its ID or name'),
     fresh: z
       .boolean()
       .optional()

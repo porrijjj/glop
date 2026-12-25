@@ -15,7 +15,7 @@ const FILE = 'SKILL.md';
 const OURS = '<!-- glop writes this file, so whatever you change in it is lost. -->';
 
 const ABOUT =
-  'Find, plan, make, hand in or review the tasks, epics and assets of a project. Use it in every project that has a folder glop with a project.json.';
+  'Find, plan, make, hand in, or review the epics, tasks, and assets of a project. Use it in any project with a glop/project.json file.';
 
 const textOf = (name: string, about: string, typed: string) => `---
 name: ${name}
@@ -78,7 +78,7 @@ function writeIn(all: string, wanted: ReadonlyMap<string, string>): Written {
       added: free.filter(([name, text]) => put(join(all, name), text)).map(([name]) => name),
       why: taken.map(
         ([name]) =>
-          `${join(all, name)} is not from glop, so it stays as it is, and agents don't find what glop would write there`,
+          `${join(all, name)} was not created by glop, so it was left alone and agents will not see glop's skill there`,
       ),
     };
   } catch (error) {

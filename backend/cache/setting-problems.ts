@@ -50,7 +50,7 @@ function unknownChoices({ id, name, choices }: Property, named: readonly string[
 function problemsOf(tab: Tab, { all }: Collections): string[] {
   const { data, views = [], group, splits, sort, columns, filter, picked } = tab;
   const collection = all.get(data);
-  if (!collection) return data === '' ? [] : [`shows ${data}, which nobody here has. Install its extension`];
+  if (!collection) return data === '' ? [] : [`shows ${data}, which is not available here. Install its extension`];
   const properties = [...collection.properties, collection.order];
   const property = (id: string) => properties.find((one) => one.id === id);
   const named = [group, sort?.by, ...splits, ...filter.keys(), ...picked.keys()].filter((id) => id !== undefined);
@@ -59,7 +59,7 @@ function problemsOf(tab: Tab, { all }: Collections): string[] {
   return [
     ...views
       .filter((view) => !view.includes('.') && !EVERY_VIEW.includes(view))
-      .map((view) => `has the view ${view}, which glop doesn't know. Use ${EVERY_VIEW.join(', ')}`),
+      .map((view) => `uses unknown view ${view}. Use ${EVERY_VIEW.join(', ')}`),
     ...[...new Set(named)].filter((id) => !property(id)).map((id) => `names ${id}, which its records don't have`),
     ...chosen.flatMap(([id, choices]) => {
       const one = property(id);
@@ -77,7 +77,7 @@ export function pageProblems(
   return inFile(PAGES, [
     ...saved.flatMap((one) => {
       if (typeof one !== 'string') return iconProblems(one);
-      return known.has(one) ? [] : [`There is no page ${one}. Install its extension, or take it out`];
+      return known.has(one) ? [] : [`Unknown page ${one}. Install its extension or remove it`];
     }),
     ...tabs.flatMap((tab) => problemsOf(tab, collections).map((why) => `Tab ${tab.name} ${why}`)),
   ]);

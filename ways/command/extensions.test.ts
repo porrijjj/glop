@@ -51,7 +51,7 @@ const terminal = {
 };
 const run = async (...argv: string[]) => (await command(argv, { ...terminal, folder: project.root, home }, finds)).text;
 /** What the list says under the extension, since none of these brings the file of its tool. */
-const LOST = '\n  Tool mixer: there is no ./mixer.py';
+const LOST = '\n  Tool mixer: missing ./mixer.py';
 /** What the extension says. */
 const saying = (other: object) => JSON.stringify({ ...EXTENSION, id: 'pies', name: 'Pies', ...other });
 const say = (other: object) => {
@@ -106,7 +106,7 @@ test('everybody gets the version of a repo that the project was given', async ()
   expect(await run('install', REPO)).toContain(
     `This project needs Pies 1.10.0 (pies) from now on, from ${REPO}/tree/${NEW}`,
   );
-  expect(told).toEqual([`Getting ${REPO}/tree/${NEW}`, expect.stringContaining('can do whatever you can do')]);
+  expect(told).toEqual([`Getting ${REPO}/tree/${NEW}`, expect.stringContaining('can do anything you can do')]);
   expect(await run('extensions')).toBe(`Pies 1.10.0 (pies) from ${REPO}/tree/${NEW}${LOST}`);
   web.clear();
   const other = bakery();
@@ -116,12 +116,10 @@ test('everybody gets the version of a repo that the project was given', async ()
   web.set(`${REPO}/archive/${NEW}.zip`, zipOf(packed));
   await run('uninstall', 'pies');
   expect(own()).toEqual([]);
-  expect(await run('project')).toContain(
-    `Run glop install pies in this project, which gets it from ${REPO}/tree/${NEW}`,
-  );
+  expect(await run('project')).toContain(`Run glop install pies in this project to get it from ${REPO}/tree/${NEW}`);
   const before = needed();
   expect(await run('install')).toContain('Pies 1.10.0 (pies) is installed');
-  expect(await run('install')).toContain('pies is here already');
+  expect(await run('install')).toContain('pies is already installed');
   expect(needed()).toBe(before);
 });
 
@@ -137,9 +135,12 @@ test('a new version takes the place of the old one only when it is whole', async
     [zipOf({ ...good, '../../out.txt': 'Hi' }), 'use a path inside the folder'],
     [zipOf({ ...good, 'art/PIE.txt': 'Hi' }), 'the same name on some systems'],
     [damaged, 'art/pie.txt is damaged'],
-    [zipOf(good).subarray(0, -30), 'damaged or not complete'],
+    [zipOf(good).subarray(0, -30), 'damaged or incomplete'],
     [zipOf({ 'pie.txt': 'Hi' }), 'it has no extension.json'],
-    [zipOf({ 'extension.json': saying({ prepare: [{ run: ['./../oven'], lock: 'a' }] }) }), 'has problems, so nothing'],
+    [
+      zipOf({ 'extension.json': saying({ prepare: [{ run: ['./../oven'], lock: 'a' }] }) }),
+      'has problems and was not installed',
+    ],
   ];
   for (const [zip, why] of bad) {
     writeFileSync(at, zip);
@@ -204,7 +205,7 @@ test.each([
   ['www.github.com/bakers/pies/tree/v2#readme', `${REPO}/tree/${NEW}`],
   ['HTTPS://github.com/bakers/pies/tree/ready%2Fv2?tab=readme', `${REPO}/tree/${OLD}`],
   ['github.com/bakers/pies/tree/ready/v2', 'type each / in it as %2F: ready%2Fv2'],
-  ['https://github.com/bakers/pies/tree/%zz', 'has a % that stands for nothing'],
+  ['https://github.com/bakers/pies/tree/%zz', 'has a broken % code'],
 ])('an address can be written in any way that people do: %s', async (address, said) => {
   web.set(
     `${REPO}.git/info/refs?service=git-upload-pack`,
@@ -222,8 +223,8 @@ test('an extension that nobody can read hides no other and can be taken off', as
   await run('install', cakes);
   rmSync(join(folder, 'extension.json'));
   mkdirSync(join(folder, 'extension.json'));
-  expect(await run('extensions')).toMatch(/pies from [^]*Nobody can read the extension pies: .*is a folder[^]*Cakes/u);
-  expect(await run('uninstall', 'pies')).toContain("isn't installed any more");
+  expect(await run('extensions')).toMatch(/pies from [^]*Cannot read extension pies: .*is a folder[^]*Cakes/u);
+  expect(await run('uninstall', 'pies')).toContain('is no longer installed');
   remove(cakes);
 });
 
@@ -233,8 +234,8 @@ test('a ZIP on a website is only used while it is the same', async () => {
   expect(await run('install', address)).toMatch(/from https:\/\/example\.com\/pies\.zip#sha256=[0-9a-f]{64}$/mu);
   await run('uninstall', 'pies');
   web.set(address, zipOf({ 'extension.json': saying({ about: 'Sell pies.' }) }));
-  expect(await run('install')).toContain('gives another file than it did before');
-  expect(await run('install', 'http://example.com/pies.zip')).toContain('It starts with https://');
+  expect(await run('install')).toContain('returned a different file than expected');
+  expect(await run('install', 'http://example.com/pies.zip')).toContain('Use an address starting with https://');
 });
 
 const flagType = (id: string) => ({ id, name: id, icon: 'flag', endings: { '.flag.json': {} }, cover: true });
@@ -247,9 +248,9 @@ test('one whose files another extension shows already is refused, as is one of g
     put(other, 'extension.json', JSON.stringify({ ...EXTENSION, id, name: 'Other', file_types: [file] }));
   };
   brings('banners', flagType('banner'));
-  expect(await run('install', other)).toContain('Pies (pies) already has .flag.json');
+  expect(await run('install', other)).toContain('Pies (pies) already handles .flag.json');
   brings('cakes', flagType('flag'));
-  expect(await run('install', other)).toContain('use glop uninstall pies');
+  expect(await run('install', other)).toContain('run glop uninstall pies');
   expect(await run('extensions')).not.toContain('Other');
   remove(other);
 });

@@ -21,12 +21,14 @@ const address = z.strictObject({
   address: some
     .optional()
     .describe(
-      'Its folder, a ZIP, or a repo such as https://github.com/OWNER/NAME, with /tree/ and a tag or a commit for that one. An ID stands for one that this project needs or that is installed, and nothing for all that it needs',
+      'A folder, a ZIP, or a repo such as https://github.com/OWNER/NAME (add /tree/TAG or /tree/COMMIT for a specific version). Or pass an extension ID, or nothing to install all extensions this project needs',
     ),
   replace: z
     .boolean()
     .optional()
-    .describe('Take one from somewhere else, an older one, or the same one anew, for all projects on this computer'),
+    .describe(
+      'Replace an installed extension (from another place, an older version, or the same one) for all projects on this computer',
+    ),
 });
 const id = z.strictObject({ id: some.describe('Its ID, which glop extensions shows') });
 
@@ -40,7 +42,7 @@ const listed = (one: Extension, whence: string, files: readonly string[] = []) =
 
 type Installing = Awaited<ReturnType<typeof install>>['installed'][number];
 function installedNow({ extension, why, folder, from, isNew }: Installing): string[] {
-  const where = folder === undefined ? '' : `. It is used from ${folder}, so what you change there counts at once`;
+  const where = folder === undefined ? '' : `. It runs directly from ${folder}, so changes there take effect at once`;
   const needs = `This project needs ${called(extension)} from now on`;
   return [
     `${called(extension)} is installed${where}`,
@@ -64,7 +66,7 @@ export const extensions: Readonly<Record<string, Own>> = {
       try {
         const { address: said, replace: replaces = false } = address.parse(takes);
         const { installed, known, missing } = await install(here, around, { said, replaces }, terminal);
-        const done = installed.flatMap(installedNow).concat(known.map((one) => `${one} is here already`));
+        const done = installed.flatMap(installedNow).concat(known.map((one) => `${one} is already installed`));
         if (installed.length > 0) done.push(...writeSkills(terminal.home));
         if (missing.length > 0) throw new Refused([...done, ...missing].join('\n'));
         return done.join('\n');
@@ -76,7 +78,7 @@ export const extensions: Readonly<Record<string, Own>> = {
   uninstall: {
     call: call({
       kind: 'change',
-      help: 'Take an extension off this computer. Projects that need it go on needing it',
+      help: 'Uninstall an extension from this computer. Projects that need it still list it',
       words: ['id'],
       takes: id,
       gives: z.null(),
@@ -84,7 +86,7 @@ export const extensions: Readonly<Record<string, Own>> = {
     does: ({ terminal, takes }) => {
       const { extension, kept } = remove(terminal.home, terminal.own, id.parse(takes).id);
       const rest = kept === undefined ? '' : `. ${kept} stays as it is`;
-      const lines = [`${called(extension)} isn't installed any more${rest}`, ...takeSkill(terminal.home, extension.id)];
+      const lines = [`${called(extension)} is no longer installed${rest}`, ...takeSkill(terminal.home, extension.id)];
       return Promise.resolve(lines.join('\n'));
     },
   },
@@ -96,7 +98,7 @@ export const extensions: Readonly<Record<string, Own>> = {
       takes: z.strictObject({
         id: some
           .optional()
-          .describe('The ID of an extension, or extending for how to write one. Without it, the guide is about glop'),
+          .describe('An extension ID, or extending to learn how to write one. Leave out for the main glop guide'),
       }),
       gives: z.null(),
     }),
@@ -106,14 +108,11 @@ export const extensions: Readonly<Record<string, Own>> = {
   tool: {
     call: call({
       kind: 'change',
-      help: 'Run a tool in the folder you are in. All that follows its ID goes to the tool, and glop hand-in saves what it made',
+      help: 'Run a tool in the current folder. Everything after its ID goes to the tool; use glop hand-in to hand in what it made',
       words: ['id', 'args...'],
       takes: z.strictObject({
         id: some.describe('Its ID, which glop tools shows'),
-        args: z
-          .array(z.string())
-          .optional()
-          .describe('What the tool takes. glop tools ID says that, and mostly --help'),
+        args: z.array(z.string()).optional().describe('Arguments for the tool. See glop tools ID or pass --help'),
       }),
       gives: z.null(),
     }),

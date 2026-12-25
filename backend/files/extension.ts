@@ -37,7 +37,10 @@ const about = {
   about: text.max(1000, 'use at most 1000 characters, since agents read no more'),
   /** The oldest version of glop that knows all it says. */
   needs: z.tuple([
-    z.strictObject({ id: z.literal(GLOP, 'an extension can only need glop, and no other extension yet'), version }),
+    z.strictObject({
+      id: z.literal(GLOP, 'an extension can only list glop under needs, not other extensions yet'),
+      version,
+    }),
   ]),
 };
 const extension = z
@@ -132,8 +135,8 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   }
   const said = readable();
   const all = problems.all.map(({ why }) => why);
-  if (!said) return { ...none, why: `Nobody can read the extension ${id}. Correct ${place}: ${all.join('\n')}` };
-  if (said.id !== id) return { ...none, why: `${folder} has the extension ${said.id} now, and not ${id} any more` };
+  if (!said) return { ...none, why: `Cannot read extension ${id}. Fix ${place}: ${all.join('\n')}` };
+  if (said.id !== id) return { ...none, why: `${folder} now contains extension ${said.id} instead of ${id}` };
   const { name, version: its, about: when, guide, area: own, prepare = [], programs = {} } = said;
   const { file_types: fileTypes = [] } = said;
   const brings = own && { id, name, ...own };

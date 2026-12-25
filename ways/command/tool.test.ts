@@ -110,7 +110,7 @@ test('while somebody works on an extension, only a tool that is wrong does not r
   const area = { ...PIES.area, tools: [slice, steal] };
   writeFileSync(join(folder, 'extension.json'), JSON.stringify({ ...without, area }));
   expect((await run('install', folder)).text).toContain('use a path inside the folder');
-  expect((await run('tool', 'steal')).text).toMatch(/^Steal doesn't run before this is corrected in .*\n\.\/\.\./u);
+  expect((await run('tool', 'steal')).text).toMatch(/^Steal cannot run until this is fixed in .*\n\.\/\.\./u);
   expect(started).toEqual([]);
   await run('tool', 'slice');
   expect(commands()).toEqual(['cut']);
@@ -121,9 +121,9 @@ test('nothing of a program is used when it is another one than the extension say
   const at = join(folder, 'pies.zip');
   writeFileSync(at, packedAs('1.0.0'));
   expect((await run('install', at)).text).toMatch(
-    /Pies 1\.0\.0 \(pies\) is installed[^]*tools can't run yet.* is not the knife/u,
+    /Pies 1\.0\.0 \(pies\) is installed[^]*tools can't run yet.* did not match the expected knife/u,
   );
-  expect((await run('tool', 'slice')).text).toContain('is not the knife');
+  expect((await run('tool', 'slice')).text).toContain('did not match the expected knife');
   expect([programs(), started]).toEqual([[], []]);
   web.set(KNIFE, zip);
   await run('tool', 'slice');
@@ -136,7 +136,7 @@ test('an extension that can be used stays when the tools of the next one can not
   await run('install', at);
   writeFileSync(at, packedAs('1.1.0'));
   code = 1;
-  expect((await run('install', at)).text).toContain('The one that was here before stays');
+  expect((await run('install', at)).text).toContain('The previous version was kept');
   expect((await run('extensions')).text).toContain('Pies 1.0.0');
 });
 
@@ -147,7 +147,7 @@ test('a tool that a project brings is never started', async () => {
     join(project.root, 'glop/project.json'),
     JSON.stringify({ glop: '0.0.0', name: 'Bakery', extensions: [{ id: 'pies', version: '1.0.0', from: KNIFE }] }),
   );
-  expect((await run('tool', 'slice')).text).toContain('slice is not a tool. None is installed');
+  expect((await run('tool', 'slice')).text).toContain('slice is not a tool. No tools are installed');
   await run('project');
   expect([programs(), started]).toEqual([[], []]);
 });

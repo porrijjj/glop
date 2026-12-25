@@ -39,7 +39,7 @@ export function Inline({ file, load, broken }: ComponentProps<FileType['Inline']
       onPointerLeave={stage.movement.pause}
       className="model-part"
     >
-      <Sheet stage={stage} n={0} says={`${file.name}, 3D model. Drag to turn`} className="model-behind model-sheet" />
+      <Sheet stage={stage} n={0} says={`${file.name}, 3D model. Drag to rotate`} className="model-behind model-sheet" />
       <Loading loading={state !== 'there'} icon="shapes" {...(typeof state === 'object' && shareOf(state))}>
         {preview === null ? undefined : (
           <img src={preview} alt="" width={width} height={height} className="model-behind model-before" />

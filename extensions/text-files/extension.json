@@ -2,7 +2,7 @@
   "id": "text-files",
   "name": "Text files",
   "version": "0.0.0",
-  "about": "Shows texts, and those with formatting together with the files between their words.",
+  "about": "Shows plain text and Markdown documents, including inline files.",
   "needs": [
     {
       "id": "glop",

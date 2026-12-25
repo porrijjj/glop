@@ -38,7 +38,7 @@ export const changing =
       if (!other) return withThem(you, now, all, (then) => changes(then, takes, all));
       if (isNamedIn(you, JSON.stringify(takes)))
         throw new Refused(
-          `Another user of ${now.setup.name} is called ${other.name} already. Go on as them, or choose another name for yourself`,
+          `Another user in ${now.setup.name} is already named ${other.name}. Continue as them, or choose another name`,
         );
       return changes({ ...now, you }, takes, all);
     });

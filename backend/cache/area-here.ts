@@ -15,7 +15,7 @@ export interface AreaHere {
 const whyFixed =
   ({ name }: Pick<BroughtArea, 'name'>) =>
   (why: string) =>
-    `Nobody can change an asset of ${name} until this is corrected: ${why}`;
+    `Cannot change assets of ${name} until this is fixed: ${why}`;
 
 const withoutRules = (id: string, name: string): BroughtArea => ({
   id,
@@ -41,7 +41,7 @@ export function areaOfWanted(
   if (!area && version !== undefined) return undefined;
   if (!area || why !== undefined) {
     const own = withoutRules(id, name);
-    const unknown = `Nobody knows where it stands while the extension ${name} can't be used here`;
+    const unknown = `Status is unavailable while extension ${name} can't be used`;
     const { own: all } = besideArea(own, tags);
     return { here: { area: own, tags: all, problems: [whyFixed(own)(why ?? unknown)], unknown }, notices: [] };
   }

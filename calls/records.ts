@@ -38,13 +38,13 @@ export const add = call({
     type: z.enum(['epic', 'task', 'asset', 'user']).describe('What to add'),
     name: words.describe('What it is called'),
     ...said,
-    requestedBy: someone.optional().describe('Who asked for a task or an epic, which needs somebody'),
+    requestedBy: someone.optional().describe('Who asked for the task or epic (required for tasks and epics)'),
     assignee: user.optional().describe('The user who works on a task or an epic'),
     status: words.optional().describe('Where a task or an epic starts. Without it, at the first status'),
     assets: z.array(record).optional().describe('The assets that belong to an epic'),
-    assetType: words.optional().describe('The asset type, which an asset needs'),
+    assetType: words.optional().describe('Asset type (required for assets)'),
     area: words.optional().describe('The area of an asset, when more than one has that asset type'),
-    userType: userType.optional().describe('Whether a user is a person or an agent, which each of them needs'),
+    userType: userType.optional().describe('Whether the user is a person or an agent (required for users)'),
     folder: path
       .optional()
       .describe("The folder for the files of an asset, from the project's folder. It can be there already"),
@@ -56,7 +56,7 @@ export const add = call({
 
 /** An asset that begins with what another one has. */
 const second = {
-  called: words.optional().describe('What it is called. Without it, like its folder'),
+  called: words.optional().describe('Asset name. Uses the folder name if left out'),
   id: newRecordId.optional().describe('A new ID for it. With one it happens only once, even when it is sent twice'),
 };
 
@@ -79,7 +79,7 @@ export const fork = call({
 
 export const newId = call({
   kind: 'change',
-  help: 'Make an asset of its own out of the copied folder of another one',
+  help: 'Turn a copied asset folder into its own separate asset',
   words: ['folder'],
   takes: z.strictObject({
     ...inProject,
@@ -91,7 +91,7 @@ export const newId = call({
 
 export const set = call({
   kind: 'change',
-  help: 'Change what an epic, a task or an asset says about itself',
+  help: 'Edit an epic, task, or asset',
   words: ['name'],
   others: 'properties',
   takes: z.strictObject({
@@ -122,7 +122,7 @@ export const move = call({
 
 export const resume = call({
   kind: 'change',
-  help: 'Go on with an asset that was canceled',
+  help: 'Resume a canceled asset',
   words: ['name'],
   takes: z.strictObject({ ...inProject, name: record, ...signed }),
   gives,
@@ -130,14 +130,14 @@ export const resume = call({
 
 export const assign = call({
   kind: 'change',
-  help: 'Say who works on an epic, a task, or a stage or a part of an asset',
+  help: 'Assign an epic, task, or asset step to someone',
   words: ['name', 'user'],
   takes: z.strictObject({
     ...inProject,
     name: record,
     user: someone
       .nullable()
-      .describe('The user who works on it now, or nobody. On an asset it can also be somebody else'),
+      .describe('User working on it now, or nobody. On an asset, can also be someone outside the team'),
     ...atStep,
     ...signed,
   }),

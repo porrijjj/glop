@@ -31,7 +31,7 @@ async function sectionLines(id: string, { id: section, name, lost = [] }: Sectio
   const lines = listLines(await around.find({ tab, take: SOME }), around);
   return [
     `${name} (glop find --tab ${tab})`,
-    ...[...lines, ...lost.map((one) => `${one} is not there`)].flatMap((line) => inside(line)),
+    ...[...lines, ...lost.map((one) => `${one} is missing`)].flatMap((line) => inside(line)),
   ];
 }
 
@@ -60,7 +60,7 @@ const hasComments = ({ row }: Shown, { project }: Around) =>
 
 /** What to do after looking, for whoever has not read what others think. */
 const afterLooking = (command: string) => [
-  `Left out: what the maker and others say about the files. Once you have looked, read it with ${command}`,
+  `Hidden: what the maker and others say about these files. After you look, read it with ${command}`,
 ];
 
 export async function showText(

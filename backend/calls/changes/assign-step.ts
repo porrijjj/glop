@@ -20,7 +20,7 @@ export function assignStep(
   if (files || live.length > 0) {
     const by = maker ? nameOf(now, maker.by) : 'somebody';
     throw new Refused(
-      `${title} of ${saved.text.name} has files of ${by} already. Whoever names live files or hands in the next ones takes over`,
+      `${title} of ${saved.text.name} already has files from ${by}. Naming live files or handing in new ones takes over`,
     );
   }
   const to = takes.user === null ? null : someone(now, takes.user);

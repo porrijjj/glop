@@ -43,12 +43,12 @@ export function contentIn(folder: string): string | undefined {
 
 /** What it says right now, or why nobody can tell. One that can't be read must not hide the others. */
 function lookAt(id: string, folder: string): string | InstalledExtension {
-  const gone = `The extension ${id} is not in ${folder} any more. Install it again`;
+  const gone = `Extension ${id} is no longer in ${folder}. Install it again`;
   try {
     return contentIn(folder) ?? { ...nothingIn(id, folder), why: gone };
   } catch (error) {
     if (!(error instanceof NotSaved)) throw error;
-    return { ...nothingIn(id, folder), why: `Nobody can read the extension ${id}: ${error.message}` };
+    return { ...nothingIn(id, folder), why: `Cannot read extension ${id}: ${error.message}` };
   }
 }
 

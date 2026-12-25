@@ -13,7 +13,7 @@ const listen = (changed: () => void) => {
 
 export function tellFailure(type: string, { by, code }: Drawn, error: unknown): void {
   const why = error instanceof Error ? error.message : String(error);
-  failures = new Map(failures).set(code, `The extension ${by} can’t show a file of its type ${type}. ${why}`);
+  failures = new Map(failures).set(code, `The extension ${by} can’t show file type ${type}. ${why}`);
   changes.dispatchEvent(new Event('change'));
 }
 

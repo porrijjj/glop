@@ -82,9 +82,9 @@ test('your name is refused where somebody else has it too, and nobody is added',
   const before = teamOf(folders.bakery);
   const eggs = { name: 'Buy eggs lantern-0', text: 'Six' };
   await expect(bakery.comment({ ...eggs, by: 'Ann' })).rejects.toThrow(
-    `Ann is you, and also another user of Bakery. Use ${ANN} for them, or choose another name for yourself`,
+    `Ann matches both you and another user in Bakery. Use ${ANN} for them, or choose another name`,
   );
-  await expect(bakery.comment({ ...eggs, by: you.id })).rejects.toThrow('Another user of Bakery is called Ann already');
+  await expect(bakery.comment({ ...eggs, by: you.id })).rejects.toThrow('Another user in Bakery is already named Ann');
   await bakery.comment({ ...eggs, by: ANN });
   expect(teamOf(folders.bakery)).toEqual(before);
 });
@@ -96,6 +96,6 @@ test('a file that says who you are is never written over while nobody can read i
   put(home, '.glop/you.json', `\u{FEFF}${said}`);
   expect((await bakery.you({ color: 'teal' })).you.id).toBe(you.id);
   put(home, '.glop/you.json', said.slice(5));
-  await expect(bakery.you({ name: 'Theo' })).rejects.toThrow("you.json can't be used: it is not JSON");
+  await expect(bakery.you({ name: 'Theo' })).rejects.toThrow("you.json can't be read: it is not JSON");
   expect(textsIn(home).text('.glop/you.json')).toBe(said.slice(5));
 });

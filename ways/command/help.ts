@@ -3,12 +3,12 @@ import type { AnyCall } from '#calls/call.ts';
 import { commandFor, nameOf, type Option, optionsOf, wordFor } from './options.ts';
 
 const GENERAL = `NAME is an ID, a name, or enough of either to match one record. Put quotes around spaces.
-Write none to take a value away, and - for a text from the standard input.
+Use none to clear a value, and - to read text from standard input.
 
-  --project FOLDER  Another project than the one around this folder
-  --json            All of the answer as data
+  --project FOLDER  Use a different project instead of the current folder
+  --json            Print the full answer as JSON
   --help            Explain a command
-  --version         Say which version of glop this is, without a command
+  --version         Print the glop version
 
 An agent sets GLOP_BY to its name, and GLOP_INFO to what else is known, as in "ai=NAME, effort=NAME".`;
 
@@ -32,7 +32,7 @@ const helpOf = ({ help, isMany, oneOf, isNeeded }: Option) =>
     help,
     ...(oneOf ? [`One of ${oneOf.join(', ')}`] : []),
     ...(isMany ? ['Can be repeated'] : []),
-    ...(isNeeded ? ['Needed'] : []),
+    ...(isNeeded ? ['Required'] : []),
   ].join('. ');
 
 /** What to type after its name. */

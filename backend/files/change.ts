@@ -17,7 +17,7 @@ const NOTICED = 1000;
 function textOf(place: string, content: Buffer): string {
   const says = content.toString();
   if (!Buffer.from(says).equals(content))
-    throw new NotSaved(`Nothing was saved, because ${place} is not a text in UTF-8. Save it as one and try again`);
+    throw new NotSaved(`Nothing was saved because ${place} is not UTF-8 text. Save it as UTF-8 and try again`);
   return says;
 }
 
@@ -163,8 +163,7 @@ export class Change {
 
   /** Adds a file with this in it. */
   make(place: string, content: string): void {
-    if (this.#isThere(place))
-      throw new NotSaved(`${place} is there already, and nothing else gets its ID, also when it was deleted`);
+    if (this.#isThere(place)) throw new NotSaved(`${place} already exists; IDs cannot be reused, even after deletion`);
     this.#writes.set(place, { place, content, before: undefined });
   }
 }

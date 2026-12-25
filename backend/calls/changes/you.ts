@@ -19,7 +19,7 @@ function personCalled(here: Here, called: string) {
   const names = people.map(({ name }) => name).join(', ');
   throw new Refused(
     names === ''
-      ? 'There is nobody to go on as, since no project here has a person on its team'
+      ? 'No existing person to continue as: no project here has a person on its team yet'
       : `No person in a project here is called ${called}. Use ${names}`,
   );
 }
@@ -34,7 +34,7 @@ export function you(here: Here, { name, color, as }: Taken<typeof definition>): 
   const now = beOn(here.home, (before): You => {
     const known = person ?? before;
     const [id, called] = [known?.id ?? newId(), name ?? known?.name];
-    if (called === undefined) throw new Refused('Nobody has said who they are on this computer yet, so give a name');
+    if (called === undefined) throw new Refused('No user is set up on this computer yet, so give your name');
     if (before === undefined) skills = writeSkills(here.home);
     return {
       id,

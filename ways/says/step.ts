@@ -34,14 +34,14 @@ export const assignText = (shown: Given<(typeof calls.assign)['gives']>, around:
 export const liveText = (shown: Shown, around: Around): string[] =>
   told(shown, around, (step) => {
     const names = step?.live.map(({ path }) => path) ?? [];
-    return `${names.length > 0 ? `live files ${few(names, step ? commandFor(shown.row, step) : '')}` : 'no live files'}${shown.isNew ? '' : ', as it was already'}`;
+    return `${names.length > 0 ? `live files ${few(names, step ? commandFor(shown.row, step) : '')}` : 'no live files'}${shown.isNew ? '' : ' (unchanged)'}`;
   });
 
 export function handInText(shown: Given<(typeof calls.handIn)['gives']>, around: Around): string[] {
   const { isNew, left } = shown;
   const [first = '', ...others] = told(shown, around, (step) => {
     const revision = step?.revision === undefined ? '' : `, revision ${shortOf(step.revision)}`;
-    return `${isNew ? 'handed in' : 'these files are handed in already'}${revision}`;
+    return `${isNew ? 'handed in' : 'already handed in'}${revision}`;
   });
   return [first, ...(left.length > 0 ? [`No longer handed in: ${left.join(', ')}`] : []), ...others];
 }
@@ -53,7 +53,7 @@ export const resultText = (
 ): string[] =>
   told(shown, around, (step) => {
     const name = step?.validations.find(({ id }) => id === validation)?.name ?? validation;
-    return `${name}, ${outcome}${shown.isNew ? '' : ', as it was already'}`;
+    return `${name}, ${outcome}${shown.isNew ? '' : ' (unchanged)'}`;
   });
 
 export const reviewText = (shown: Shown, around: Around, { verdict }: { readonly verdict: string }): string[] =>

@@ -2,7 +2,7 @@
   "id": "model-files",
   "name": "3D model files",
   "version": "0.0.0",
-  "about": "Shows 3D models, as glTF in one file with everything inside.",
+  "about": "Shows 3D models in single-file glTF (.glb) format.",
   "needs": [
     {
       "id": "glop",

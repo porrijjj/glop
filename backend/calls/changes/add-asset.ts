@@ -13,9 +13,9 @@ type Takes = Omit<TakesOf<'add'>, 'type'>;
 export function addAsset(now: Before, takes: Takes, all: Change): string {
   const { name, assetType, area, folder: called, status, assignee, assets } = takes;
   if ((status ?? assignee ?? assets) !== undefined)
-    throw new Refused('An asset has no assignee and no assets in it, and its status follows from its files');
-  if (assetType === undefined) throw new Refused(`Say which asset type ${name} is`, 'assetType');
-  if (called === undefined) throw new Refused(`Say which folder the files of ${name} are in`, 'folder');
+    throw new Refused('An asset cannot have an assignee or hold other assets, and its status follows from its files');
+  if (assetType === undefined) throw new Refused(`Choose an asset type for ${name}`, 'assetType');
+  if (called === undefined) throw new Refused(`Set the folder for ${name}'s files`, 'folder');
   const kind = assetTypeCalled(now, assetType, area);
   const folder = homeFor(all.root, called, (asset) => now.items.deleted(asset) !== undefined);
   const text = assetWith(

@@ -11,7 +11,7 @@ export const sayBroken = ({ link }: { link?: string }) =>
   link === undefined ? { says: 'Unreadable file', bad: true } : { says: 'Link unavailable' };
 /** Why a file can't be shown: it isn't what somebody saw, or nobody knows how. */
 export const sayAbsent = (state?: 'missing' | 'changed') =>
-  state === undefined ? 'No preview' : { missing: 'Missing file', changed: 'Changed since' }[state];
+  state === undefined ? 'No preview' : { missing: 'Missing file', changed: 'File changed' }[state];
 
 /** What to say after the name of a file that isn't what it was. */
-export const gone = { missing: 'is missing', changed: 'has changed since', replaced: 'was replaced since' };
+export const gone = { missing: 'is missing', changed: 'has changed', replaced: 'was replaced' };

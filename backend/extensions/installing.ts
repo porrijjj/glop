@@ -122,9 +122,7 @@ export async function installZip(
   const extension = usable(folder, content, from);
   const { name, version = '', problems } = extension;
   if (problems.length > 0)
-    throw new NotSaved(
-      [`${name} ${version} from ${from} has problems, so nothing of it is used`, ...problems].join('\n'),
-    );
+    throw new NotSaved([`${name} ${version} from ${from} has problems and was not installed`, ...problems].join('\n'));
   check(extension, folder);
   tidy(home);
   try {
@@ -133,7 +131,7 @@ export async function installZip(
     });
     const { why, done } = await trying(home, extension, world);
     if (why !== undefined && list.read(home)?.some((one) => one.id === id) === true)
-      throw new NotSaved(`${why}\nThe one that was here before stays`);
+      throw new NotSaved(`${why}\nThe previous version was kept`);
     count(home, { id, folder, from, ...done });
     return { extension, why };
   } catch (error) {

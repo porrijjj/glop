@@ -31,4 +31,4 @@ export function broughtBy(all: readonly InstalledExtension[]) {
 
 /** One sentence for each. */
 export const sayLeftOut = ({ type, by, has }: LeftOut): string =>
-  `File type ${type.id} isn't used, since ${by.name} (${by.id}) already has ${has}`;
+  `File type ${type.id} is not used because ${by.name} (${by.id}) already handles ${has}`;

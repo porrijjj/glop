@@ -41,7 +41,9 @@ class Reading {
     const option = words[this.#words] ?? (takesRest ? words.at(-1) : undefined);
     if (!option) {
       const names = words.map(({ field }) => wordFor(field)).join(' ');
-      throw new Mistyped(names === '' ? `It doesn't take ${text}` : `It takes ${names}, so put quotes around spaces`);
+      throw new Mistyped(
+        names === '' ? `This command doesn't take ${text}` : `This command takes ${names}; put quotes around spaces`,
+      );
     }
     const { field } = option;
     const before = this.#said.get(JSON.stringify([field]))?.texts ?? [];
@@ -62,7 +64,7 @@ class Reading {
       all.find(({ field, isMany }) => isMany && nameOf(field) === `${name}s`);
     if (option) this.#given(option, option.isFlag ? '' : value(), name);
     else if (others?.pairs) this.#add({ field: others.field, under: name.slice(2), form: others.pairs }, value(), name);
-    else throw new Mistyped(`It has no ${name}`);
+    else throw new Mistyped(`Unknown option: ${name}`);
   }
 
   #given({ pairs, ...option }: Option, text: string, name: string): void {
@@ -109,7 +111,7 @@ function parsed(text: string, name: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
-    throw new Mistyped(`${name} is no JSON: ${text}`);
+    throw new Mistyped(`${name} is not JSON: ${text}`);
   }
 }
 
@@ -135,7 +137,7 @@ function valueOf({ field, under, form, texts }: Said, input: () => string): unkn
 export function takesFrom(options: Options, argv: readonly string[], input: () => string): Record<string, unknown> {
   const said = read(options, argv);
   const lacking = options.words.find(({ field, isNeeded }) => isNeeded && !said.some((one) => one.field === field));
-  if (lacking) throw new Mistyped(`It needs ${wordFor(lacking.field)}`);
+  if (lacking) throw new Mistyped(`Missing ${wordFor(lacking.field)}`);
   const takes: Record<string, unknown> = {};
   for (const [field, all] of Map.groupBy(said, (one) => one.field)) {
     const [one] = all;

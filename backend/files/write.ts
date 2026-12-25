@@ -45,7 +45,7 @@ export function settle(root: string): boolean {
   const rows = saving.noted();
   if (!rows)
     throw new NotSaved(
-      `A change stopped halfway, but glop can't have written what ${SAVING} says about it. Delete that folder and look at your files`,
+      `A previous change stopped halfway, and ${SAVING} looks unexpected. Delete that folder and inspect your files`,
     );
   const [why] = rows.every((row) => saving.isPut(row)) ? [] : saving.undo(rows);
   if (why !== undefined) throw new NotSaved(`A change that stopped halfway has to be undone first, but ${why}`);
@@ -88,7 +88,7 @@ export function writeAll(root: string, copies: readonly Copy[], writes: readonly
   const changed = writes.find((one) => !isAsBefore(root, one));
   if (changed) throw meanwhile(changed.place);
   const outside = [...copies, ...writes].find((one) => !staysInside(root, one.place));
-  if (outside) throw new NotSaved(`Nothing was saved, because ${outside.place} is no place in the project`);
+  if (outside) throw new NotSaved(`Nothing was saved because ${outside.place} is outside the project`);
   const saving = new Saving(root);
   const rows: Row[] = [];
   let now = '';
@@ -110,7 +110,7 @@ export function writeAll(root: string, copies: readonly Copy[], writes: readonly
     const left = saving.undo(rows);
     if (left.length > 0)
       throw new NotSaved(
-        `Only a part was saved, because ${why}. The next change undoes it first. Until then ${left.join(' and ')}`,
+        `Only part of the change was saved because ${why}. The next change will undo it first. Until then, ${left.join(' and ')}`,
         { cause: error },
       );
     saving.end();
