@@ -2,23 +2,15 @@
 import { hereWith, needed, projectFrom } from '#backend/calls/around.ts';
 import { refusalIn, Refused } from '#backend/calls/refusal.ts';
 import type { AnyCall } from '#calls/call.ts';
-import { helpFor, helpForAll } from './command/help.ts';
+import { HELP, helpOn, itself } from './command/itself.ts';
 import { Mistyped } from './command/mistyped.ts';
 import { answered } from './answered.ts';
-import { callNamed, commands } from './named.ts';
+import { callNamed } from './named.ts';
 import { asked, type Terminal } from './command/asked.ts';
-import { ownCalls, ownNamed } from './command/own.ts';
+import { ownNamed } from './command/own.ts';
 import { worded } from './command/worded.ts';
 
 type Finds = Parameters<typeof hereWith>[1];
-
-const HELP = new Set(['help', '--help', '-h']);
-
-function helpOn(name: string | undefined): string {
-  if (name === undefined) return helpForAll({ ...commands, ...ownCalls });
-  const own = ownNamed(name);
-  return own ? helpFor(name, own.call) : helpFor(...callNamed(name));
-}
 
 /** All that somebody said, with the project it is about. `around` is the one they are in, which can matter to any. */
 function given(name: string, call: AnyCall, argv: readonly string[], terminal: Terminal) {
@@ -30,7 +22,8 @@ function given(name: string, call: AnyCall, argv: readonly string[], terminal: T
 
 async function answerFor(argv: readonly string[], terminal: Terminal, finds: Finds): Promise<string | number> {
   const [first = 'help', ...rest] = argv;
-  if (HELP.has(first)) return helpOn(rest[0]);
+  const about = itself(first, rest[0]);
+  if (about !== undefined) return about;
   const own = ownNamed(first);
   if (own && 'passes' in own)
     return rest[0] === undefined || HELP.has(rest[0]) ? helpOn(first) : own.passes(rest, terminal);

@@ -8,6 +8,7 @@ Write none to take a value away, and - for a text from the standard input.
   --project FOLDER  Another project than the one around this folder
   --json            All of the answer as data
   --help            Explain a command
+  --version         Say which version of glop this is, without a command
 
 An agent sets GLOP_BY to its name, and GLOP_INFO to what else is known, as in "ai=NAME, effort=NAME".`;
 
