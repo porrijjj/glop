@@ -1,5 +1,6 @@
 /** The projects on this computer, each open from the first question on. */
-import { Project, type Now } from '#backend/cache/project.ts';
+import type { Now } from '#backend/cache/now.ts';
+import { Project } from '#backend/cache/project.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { isGitAtWork } from '#backend/files/git.ts';
 import { isProject } from '#backend/files/look.ts';

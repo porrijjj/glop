@@ -1,8 +1,8 @@
 /** A record the way cards, list rows and table rows show it. */
 import type { Fact } from '#backend/cache/database.ts';
-import type { Now } from '#backend/cache/project.ts';
+import type { Now } from '#backend/cache/now.ts';
 import type { Property } from '#backend/cache/properties.ts';
-import { factsOf, recordAt, type StoredRecord } from '#backend/cache/stored.ts';
+import type { StoredRecord } from '#backend/cache/stored.ts';
 import type { Given } from '#calls/call.ts';
 import type { row } from '#calls/shapes/records.ts';
 import type { Mentioned } from './names.ts';
@@ -26,8 +26,8 @@ function valueOf({ id, kind }: Property, facts: readonly Fact[], { row: { links 
 }
 
 export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {
-  const found = recordAt(now.db, item);
-  const facts = factsOf(now.db, item);
+  const found = now.items.record(item);
+  const facts = now.items.facts(item);
   const { id, type, name, row: own, refused } = found;
   const { collections } = now.setup;
   const properties = collections.properties.flatMap((property): [string, Value][] => {

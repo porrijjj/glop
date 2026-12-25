@@ -7,6 +7,8 @@ export interface Problem {
   /** The file or folder that has to be corrected. */
   readonly place: string;
   readonly why: string;
+  /** Nobody could read it, so what it says is missing from everything else. */
+  readonly isLost?: true;
 }
 
 export class Problems {
@@ -16,6 +18,10 @@ export class Problems {
     this.all.push({ place, why });
   }
 
+  lose(place: string, why: string): void {
+    this.all.push({ place, why, isLost: true });
+  }
+
   /** What a file says, or nothing when nobody can use it before it is corrected. */
   read<Of>(format: z.ZodType<Of>, files: Pick<Files, 'text'>, place: string): Of | undefined {
     try {
@@ -23,9 +29,9 @@ export class Problems {
         this.add(place, why);
       });
     } catch (error) {
-      if (error instanceof Unreadable) this.add(place, error.message);
+      if (error instanceof Unreadable) this.lose(place, error.message);
       else if (error instanceof Error && 'code' in error)
-        this.add(place, error.code === 'ENOENT' ? 'it is missing' : `it can't be opened (${String(error.code)})`);
+        this.lose(place, error.code === 'ENOENT' ? 'it is missing' : `it can't be opened (${String(error.code)})`);
       else throw error;
       return undefined;
     }
@@ -38,7 +44,7 @@ export class Problems {
       if (others.length === 0) only.set(id, first);
       else
         for (const place of [first, ...others])
-          this.add(place, `it has the same ID as ${[first, ...others].filter((one) => one !== place).join(' and ')}`);
+          this.lose(place, `it has the same ID as ${[first, ...others].filter((one) => one !== place).join(' and ')}`);
     }
     return only;
   }

@@ -3,25 +3,10 @@ import { join } from 'node:path';
 import { folderFor } from '#backend/files/lock.ts';
 import type { Area } from '#backend/rules/shapes.ts';
 import { Columns } from './columns.ts';
-import { Database, unpacked } from './database.ts';
-import { Everything } from './everything.ts';
-import { Lists } from './lists.ts';
-import { note, versionOf } from './notes.ts';
-import { type Setup, setupIn } from './setup.ts';
+import { Database } from './database.ts';
+import { versionOf } from './notes.ts';
+import { type Now, nowOf } from './now.ts';
 import { takeIn } from './take-in.ts';
-
-/** Everything as it is in one version. */
-export interface Now {
-  /** What the project is called in addresses. */
-  readonly id: string;
-  readonly version: string;
-  readonly db: Database;
-  readonly setup: Setup;
-  readonly all: Everything;
-  readonly lists: Lists;
-  /** What somebody has to correct, one sentence each. */
-  readonly notices: readonly string[];
-}
 
 export class Project {
   readonly id: string;
@@ -55,12 +40,7 @@ export class Project {
 
   #asNow(): Now {
     const version = versionOf(this.#db);
-    if (this.#now?.version === version) return this.#now;
-    this.#columns.refresh();
-    const setup = setupIn(this.#db, this.#installed);
-    const all = new Everything(this.#columns, setup);
-    const notices = [...unpacked<string[]>(note(this.#db, 'notices') ?? '[]'), ...all.notices];
-    this.#now = { id: this.id, version, db: this.#db, setup, all, lists: new Lists(all), notices };
+    if (this.#now?.version !== version) this.#now = nowOf(this.id, version, this.#columns, this.#installed);
     return this.#now;
   }
 }

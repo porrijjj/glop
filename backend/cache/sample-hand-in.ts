@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { AssetEvent } from '#backend/files/events.ts';
-import { change } from '#backend/files/save.ts';
 import { currentAsset } from '#backend/files/current.ts';
+import { fill } from '#backend/files/sample.ts';
 import { History } from '#backend/files/history.ts';
 import { onDisk, outline } from '#backend/files/look.ts';
 import { readAsset } from '#backend/files/read.ts';
@@ -44,7 +44,7 @@ export function judge(
   random: Random,
 ): void {
   const { judged, results } = lastHandIn(root, id);
-  const happened = (event: AssetEvent) => change(root, (all) => all.happened('assets', place, event));
+  const happened = (event: AssetEvent) => fill(root, (all) => all.happened('assets', place, event));
   const who = { name: 'Cy' }; // nobody reviews their own work
   const validate = () => {
     const outcome = random.one(['pass', 'fail', 'open'] as const);

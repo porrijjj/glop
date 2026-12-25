@@ -1,8 +1,8 @@
 import { familyOf } from '#backend/cache/family.ts';
 import { recordNamed } from '#backend/cache/named.ts';
-import type { Now } from '#backend/cache/project.ts';
+import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import { commentsAbout, itemOf, listing, recordAt, type StoredRecord } from '#backend/cache/stored.ts';
+import { commentsAbout, listing, type StoredRecord } from '#backend/cache/stored.ts';
 import type { file as definition } from '#calls/file.ts';
 import type { Answers } from './does.ts';
 import { commentOf } from './shown/event.ts';
@@ -10,21 +10,20 @@ import { listedFile, StepFile } from './shown/listed.ts';
 import { Mentioned } from './shown/names.ts';
 
 /** The records that list it, or only the one that somebody named. */
-function recordsWith({ db }: Now, path: string, name: string | undefined): StoredRecord[] {
-  const all = listing(db, path).flatMap((id) => itemOf(db, id) ?? []);
+function recordsWith({ db, items }: Now, path: string, name: string | undefined): StoredRecord[] {
+  const all = listing(db, path).flatMap((id) => items.named(id) ?? []);
   if (all.length === 0) throw new Refused(`No record lists ${path}`);
-  if (name === undefined) return all.map((item) => recordAt(db, item));
-  const wanted = recordAt(db, recordNamed(db, name));
-  if (!all.some((item) => recordAt(db, item).id === wanted.id))
-    throw new Refused(`${wanted.name} does not list ${path}`);
+  if (name === undefined) return all;
+  const wanted = items.record(recordNamed(db, name));
+  if (!all.some(({ id }) => id === wanted.id)) throw new Refused(`${wanted.name} does not list ${path}`);
   return [wanted];
 }
 
 /** The same file in the other forks, as far as they have it. */
 const alikeIn = (now: Now, own: StepFile, mentioned: Mentioned) =>
   familyOf(now.db, own.record.id).flatMap((id) => {
-    const item = itemOf(now.db, id);
-    const file = item === undefined ? undefined : own.alikeIn(now, recordAt(now.db, item), mentioned);
+    const found = now.items.named(id);
+    const file = found && own.alikeIn(now, found, mentioned);
     return file ? { record: mentioned.add(id), file } : [];
   });
 

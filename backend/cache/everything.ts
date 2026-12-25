@@ -37,7 +37,7 @@ export class Everything {
     this.columns = columns;
     this.setup = setup;
     this.sections = sectionsOf(setup.collections.ids);
-    const { pages, notices } = pagesOf(setup, (tab) => this.#gather(tab).items.length > 0);
+    const { pages, notices } = pagesOf(setup, (tab) => !this.#gather(tab).isEmpty);
     this.pages = pages;
     this.notices = notices;
   }

@@ -2,7 +2,6 @@ import type { Collection } from '#backend/cache/collections.ts';
 import type { Everything } from '#backend/cache/everything.ts';
 import { viewsOf } from '#backend/cache/pages.ts';
 import type { Choice, Property } from '#backend/cache/properties.ts';
-import { itemOf, recordAt } from '#backend/cache/stored.ts';
 import type { Tab } from '#backend/cache/tabs.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import type { Given } from '#calls/call.ts';
@@ -61,13 +60,12 @@ function typesOf({ setup }: Everything): Shown['types'] {
   });
 }
 
-export const project: Answers<typeof definition> = ({ all, db, notices, setup, version }) => ({
+export const project: Answers<typeof definition> = ({ all, items, notices, setup, version }) => ({
   version,
   name: setup.name,
   you: null,
   users: setup.team.flatMap(({ id, name }) => {
-    const item = itemOf(db, id);
-    const face = item === undefined ? undefined : recordAt(db, item).row.face;
+    const face = items.named(id)?.row.face;
     return face ? [{ id, name, face }] : [];
   }),
   pages: all.pages.map(({ id, name, icon, tabs }) =>

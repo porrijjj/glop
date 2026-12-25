@@ -65,7 +65,7 @@ class Reader {
     const found = new Map<string, string[]>();
     for (const place of all) {
       const id = named(place);
-      if (id === undefined) this.problems.add(place, 'its name is not one that glop gives, so move it somewhere else');
+      if (id === undefined) this.problems.lose(place, 'its name is not one that glop gives, so move it somewhere else');
       else found.set(id, [...(found.get(id) ?? []), place]);
     }
     return Array.from(this.problems.apart(found)).flatMap(([id, place]) => {

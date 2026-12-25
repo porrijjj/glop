@@ -1,5 +1,4 @@
 import { recordNamed } from '#backend/cache/named.ts';
-import { recordAt } from '#backend/cache/stored.ts';
 import type { show as definition } from '#calls/show.ts';
 import type { Answers } from './does.ts';
 import { assetOf } from './shown/asset.ts';
@@ -11,7 +10,7 @@ import { sectionsOf } from './shown/sections.ts';
 
 export const show: Answers<typeof definition> = (now, { name }) => {
   const item = recordNamed(now.db, name);
-  const found = recordAt(now.db, item);
+  const found = now.items.record(item);
   const { id, refused, row } = found;
   const mentioned = new Mentioned(now);
   const files = ownFiles(now, found);

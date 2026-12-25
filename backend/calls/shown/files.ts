@@ -1,6 +1,6 @@
 /** Files the way cards, tiles, texts and the viewer show them. */
 import { placeIn } from '#backend/cache/made/on-disk.ts';
-import type { Now } from '#backend/cache/project.ts';
+import type { Now } from '#backend/cache/now.ts';
 import { fileAt, type SeenFile } from '#backend/cache/stored.ts';
 import { addressOf, withoutLinks } from '#backend/rules/files.ts';
 import type { ListedFile, Property } from '#backend/rules/shapes.ts';

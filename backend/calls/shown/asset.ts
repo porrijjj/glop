@@ -1,5 +1,5 @@
 /** Everything about an asset that isn't about every record. */
-import type { Now } from '#backend/cache/project.ts';
+import type { Now } from '#backend/cache/now.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import type { Given } from '#calls/call.ts';
 import type { show } from '#calls/show.ts';

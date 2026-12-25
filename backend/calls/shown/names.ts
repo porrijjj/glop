@@ -1,6 +1,5 @@
 /** The records an answer mentions, so whoever shows it can name them without asking again. */
-import type { Now } from '#backend/cache/project.ts';
-import { factsOf, itemOf, recordAt } from '#backend/cache/stored.ts';
+import type { Now } from '#backend/cache/now.ts';
 import type { Given } from '#calls/call.ts';
 import type { names } from '#calls/shapes/records.ts';
 
@@ -22,14 +21,14 @@ export class Mentioned {
 
   /** Those the project has. Any other ID is all that is known, or already a name. */
   all(): Names {
-    const { db } = this.#now;
-    const found = Array.from(this.#ids, (id): [string, Names[string]][] => {
-      const item = itemOf(db, id);
-      if (item === undefined) return [];
-      const { type, name, row } = recordAt(db, item);
-      const [status] = factsOf(db, item).get('status') ?? [];
-      return [
-        [
+    const { items } = this.#now;
+    const found = items.numbers(this.#ids);
+    items.fetch(found.values());
+    return Object.fromEntries(
+      Array.from(found, ([id, item]): [string, Names[string]] => {
+        const { type, name, row } = items.record(item);
+        const [status] = items.facts(item).get('status') ?? [];
+        return [
           id,
           {
             ...(type !== undefined && { type }),
@@ -37,9 +36,8 @@ export class Mentioned {
             ...(row.face && { face: row.face }),
             ...(status !== undefined && { status: String(status) }),
           },
-        ],
-      ];
-    });
-    return Object.fromEntries(found.flat());
+        ];
+      }),
+    );
   }
 }

@@ -23,8 +23,8 @@ export class Gathered {
   readonly columns: Columns;
   readonly tab: Tab;
   readonly collection: Collection;
-  /** All of them, in order. */
-  readonly items: readonly number[];
+  #items: readonly number[] | undefined;
+  readonly #isOne: Test;
   readonly #options = new Map<string, readonly Option[]>();
   readonly #used = new Map<string, ReadonlyMap<Fact, number>>();
 
@@ -33,11 +33,20 @@ export class Gathered {
     this.columns = columns;
     this.tab = tab;
     this.collection = collection;
-    const isOne = every([
+    this.#isOne = every([
       ...Array.from(tab.filter, ([property, choices]) => this.has(property, meant(property, choices))),
       ...belongs,
     ]);
-    this.items = this.#all().filter(isOne);
+  }
+
+  /** All of them, in order. */
+  get items(): readonly number[] {
+    this.#items ??= this.#all().filter(this.#isOne);
+    return this.#items;
+  }
+
+  get isEmpty(): boolean {
+    return !this.#all().some(this.#isOne);
   }
 
   /** Everything in the collection. */
@@ -96,9 +105,14 @@ export class Gathered {
     // Whatever the items of the collection say, which can be a record too. A tab may gather none that says it
     const column = this.column(id);
     const used = column.used();
+    const rows = db.all<[string, string, number]>(
+      'select id, name, n from items where id in (select value from json_each(?))',
+      JSON.stringify(used.map(([, value]) => value)),
+    );
+    const records = new Map(rows.map(([record, name, item]) => [record, { id: record, name, item }]));
     const named = used.map(([, value]): Option => {
-      const [row] = db.all<[string, number]>('select name, n from items where id = ?', value);
-      return row ? { id: String(value), name: row[0], item: row[1] } : { id: String(value), name: String(value) };
+      const said = String(value);
+      return records.get(said) ?? { id: said, name: said };
     });
     const isRecords = named.some(({ item }) => item !== undefined);
     const places = isRecords

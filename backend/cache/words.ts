@@ -8,7 +8,7 @@ function hasWord(word: string, gathered: Gathered, columns: Columns): Test {
   const { kinds, properties } = gathered.collection;
   const said = columns.found(
     `kind in (select value from json_each(?))
-      and (instr(said, ?) > 0 or record in (select id from items where instr(called, ?) > 0))`,
+      and (instr(said, ?) > 0 or record in (select id from items where kind <> 'activity' and instr(called, ?) > 0))`,
     JSON.stringify(kinds),
     word,
     word,

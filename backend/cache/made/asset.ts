@@ -7,7 +7,7 @@ import { factsOf, stagesOf, statusOf } from './asset-facts.ts';
 import { changedAt } from './on-disk.ts';
 import { recordItem, spanOf } from './record.ts';
 import type { Standing } from './standing.ts';
-import { told } from './unreadable.ts';
+import { isLost, told } from './unreadable.ts';
 
 /** What it needs to know besides the asset. */
 export interface Around {
@@ -24,8 +24,7 @@ export function assetItem(
 ): Item {
   const { text, events, folder } = saved;
   const { epics, fork } = text;
-  // What can't be read may be what says where it stands
-  const standing: Standing = problems.length > 0 ? { ...found, now: undefined } : found;
+  const standing: Standing = isLost(problems) ? { ...found, now: undefined } : found;
   const { asset, now } = standing;
   const { ids } = setup.collections;
   const status = statusOf(standing);

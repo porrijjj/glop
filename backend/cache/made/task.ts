@@ -8,16 +8,14 @@ import { filesProblems } from './comment-files.ts';
 import { recordItem, spanOf } from './record.ts';
 import { factsOf, wordsOf } from './task-facts.ts';
 import { taskProblems } from '#backend/rules/tasks.ts';
-import { told, unreadable } from './unreadable.ts';
-
-const NO_START = 'Its first event is missing, so nobody knows where it stands. Bring it back with Git';
+import { isLost, told, unreadable } from './unreadable.ts';
 
 export function taskItem(found: Found, { value: saved, problems }: Read<SavedTask | undefined>, setup: Setup): Item {
   const { tasks, collections } = setup;
   const task = saved && taskNow(saved);
-  const wrong = [...told(problems), ...(saved && !task ? [NO_START] : []), ...(task ? taskProblems(tasks, task) : [])];
-  if (!saved || !task || wrong.length > 0)
-    return unreadable(found, { name: saved?.text.name, kind: 'tasks', problems: wrong });
+  const wrong = task ? taskProblems(tasks, task) : [];
+  if (!saved || !task || wrong.length > 0 || isLost(problems))
+    return unreadable(found, { name: saved?.text.name, kind: 'tasks', problems: [...told(problems), ...wrong] });
 
   const { text, events } = saved;
   const { epic, pull_request: pull } = text;
@@ -32,6 +30,6 @@ export function taskItem(found: Found, { value: saved, problems }: Read<SavedTas
     words: wordsOf(text, setup),
     row: { ...(pull !== null && { links: { 'pull-request': pull } }) },
     names: { ...(epic !== null && { epic }), ...(task.assignee !== undefined && { assignee: task.assignee }) },
-    problems: filesProblems(saved),
+    problems: [...told(problems), ...filesProblems(saved)],
   });
 }

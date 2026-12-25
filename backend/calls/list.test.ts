@@ -56,6 +56,12 @@ test('nobody can list a file of Git', () => {
   expect(all.filter(isListed)).toEqual(['.gitignore', 'art/git/a.txt']);
 });
 
+test('a filter, a group or a sort that is gone is as if nobody had chosen it', async () => {
+  const chosen = { filters: { gone: ['a'] }, group: 'gone', sort: 'gone', down: false };
+  const { uses, starts } = await new Asking(here, 'bakery').find({ tab: 'tasks/board', ...chosen });
+  expect(uses).toEqual(starts);
+});
+
 test('whoever watches hears of a change', async () => {
   const all = does.watch(here, {})[Symbol.asyncIterator]();
   const first = await all.next();

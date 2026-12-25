@@ -35,8 +35,10 @@ const TABLES = `
     own text,
     worked text not null
   ) strict;
-  create index items_in_order on items (kind, sort, id);
-  create index items_of_type on items (type, sort, id);
+  create index items_in_order on items (kind, sort, id, area);
+  create index items_of_type on items (type, sort, id, name);
+  create index items_by_words on items (kind, said, record);
+  create index records_called on items (called, id) where kind <> 'activity';
   create index items_of_record on items (record);
   create table facts (
     kind text not null,

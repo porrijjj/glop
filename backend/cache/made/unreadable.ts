@@ -11,6 +11,9 @@ const wordsOf = ({ id, place }: Found) =>
     .replaceAll('-', ' ')
     .trim();
 
+/** Whether something that nobody can read could say where a record stands. */
+export const isLost = (problems: readonly Problem[]): boolean => problems.some((one) => one.isLost === true);
+
 export const told = (problems: readonly Problem[]): string[] => problems.map(({ place, why }) => `${place}: ${why}`);
 
 export const INVALID = { id: 'invalid', category: 'in-progress' } as const satisfies Own['row']['status'];

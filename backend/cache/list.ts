@@ -34,10 +34,22 @@ const isUp = ({ kind }: Property) => kind === 'choice' || kind === 'text';
 
 const two = (part: number) => String(part).padStart(2, '0');
 
+interface Day {
+  readonly id: string;
+  /** Its first moment, and that of the next one. */
+  readonly from: string;
+  readonly to: string;
+}
+
 /** The day of a moment where this computer is. */
-function dayOf(moment: string): string {
+function dayOf(moment: string): Day {
   const at = new Date(moment);
-  return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+  const [year, month, day] = [at.getFullYear(), at.getMonth(), at.getDate()];
+  return {
+    id: `${year}-${two(month + 1)}-${two(day)}`,
+    from: new Date(year, month, day).toISOString(),
+    to: new Date(year, month, day + 1).toISOString(),
+  };
 }
 
 /** Which of some choices an item has, by their places. */
@@ -60,6 +72,7 @@ export class List {
   readonly uses: Arrangement;
   /** Everything found, in order. */
   readonly items: readonly number[];
+  #columns: readonly string[] | undefined;
 
   constructor(gathered: Gathered, { view, words = '', filters, group, sort, down }: Chosen) {
     this.#gathered = gathered;
@@ -67,17 +80,39 @@ export class List {
     const { tab } = gathered;
     const usual = this.#sort(tab.sort?.by ?? 'at', tab.sort?.down);
     this.starts = { filters: gathered.startingFilters(), group: this.#group(), ...usual };
-    const isAsTab = sort === undefined || sort === usual.sort;
+    // A property that is gone sorts nothing, so then it is as the tab starts
+    const by = gathered.property(sort) ? sort : undefined;
     this.uses = {
       filters: filters ? gathered.fitting(filters) : this.starts.filters,
       group: this.#group(group),
-      ...this.#sort(sort ?? usual.sort, down ?? (isAsTab && sort === undefined ? usual.down : undefined)),
+      ...(by === undefined
+        ? { ...usual, ...(sort === undefined && down !== undefined && { down }) }
+        : this.#sort(by, down)),
     };
     const isFound = every([
       ...Array.from(this.uses.filters, ([property, choices]) => gathered.has(property, choices)),
       hasWords(words, gathered),
     ]);
     this.items = this.#inOrder(gathered.items.filter(isFound));
+  }
+
+  /** The properties that a card or a table shows and that say something here. The epic of an epic is itself, which says nothing. */
+  get columns(): readonly string[] {
+    this.#columns ??= this.#saying();
+    return this.#columns;
+  }
+
+  #saying(): readonly string[] {
+    const { collection, column, columns } = this.#gathered;
+    const own = collection.properties.filter(({ id }) => collection.shows.includes(id)).map(({ id }) => id);
+    const status = own.filter((id) => id === 'status');
+    return [...status, ...own.filter((id) => id !== 'status')].filter((id) => {
+      const { of, values } = column(id);
+      return this.items.some((item) => {
+        const said = of(item);
+        return said !== undefined && (typeof said === 'object' || values[said] !== columns.id(item));
+      });
+    });
   }
 
   /** How to sort by a property. One that no item has a value for leaves them in their own order. */
@@ -108,30 +143,32 @@ export class List {
     const { order } = this.#gathered.collection;
     const property = this.#gathered.property(sort);
     if (!property || (sort === order.id && !down)) return items;
-    return ordered(items, sort === order.id ? this.#byOrder(items) : this.#byValue(property), down);
+    return sort === order.id ? this.#lastFirst(items) : ordered(items, this.#byValue(property), down);
   }
 
-  /** Those with the same name, or from the same moment, have one place. */
-  #byOrder(items: readonly number[]): (item: number) => number | undefined {
+  /** The other way round, but those with the same name, or from the same moment, stay as they are. */
+  #lastFirst(items: readonly number[]): readonly number[] {
     const { columns } = this.#gathered;
-    const places: number[] = [];
-    let place = -1;
-    let before: string | undefined;
-    for (const item of items) {
-      const sort = columns.order(item);
-      if (sort !== before) place += 1;
-      before = sort;
-      places[item] = place;
+    const all: number[] = [];
+    let end = items.length;
+    for (let i = end - 1; i >= 0; i -= 1) {
+      if (i > 0 && columns.order(items[i - 1] ?? 0) === columns.order(items[i] ?? 0)) continue;
+      for (let same = i; same < end; same += 1) all.push(items[same] ?? 0);
+      end = i;
     }
-    return (item) => places[item];
+    return all;
   }
 
   /** By the first value of each. Choices have an order of their own. */
   #byValue(property: Property): (item: number) => number | undefined {
     const column = this.#gathered.column(property.id);
-    const own = new Map(this.#gathered.options(property).map(({ id }, place) => [id, place]));
-    const places = property.kind === 'choice' ? column.values.map((value) => own.get(String(value))) : column.ranks;
+    const places = property.kind === 'choice' ? this.#choicePlaces(property, column) : column.ranks;
     return (item) => places[column.first(item) ?? -1];
+  }
+
+  #choicePlaces(property: Property, { values }: Column): (number | undefined)[] {
+    const own = new Map(this.#gathered.options(property).map(({ id }, place) => [id, place]));
+    return values.map((value) => own.get(String(value)));
   }
 
   /** What splits the items in this view, from the top. */
@@ -182,7 +219,13 @@ export class List {
   #days(): Split {
     const { columns, collection } = this.#gathered;
     const days = new Column();
-    for (const item of this.items) days.add(item, dayOf(columns.order(item)));
+    let day: Day | undefined;
+    for (const item of this.items) {
+      const moment = columns.order(item);
+      // They stand in the order they happened, so the next one is mostly from the same day
+      if (!day || moment < day.from || moment >= day.to) day = dayOf(moment);
+      days.add(item, day.id);
+    }
     const choices = days.values.map((id) => ({ id: String(id) }));
     return { property: collection.order.id, choices, always: new Set(), of: placesIn(days, choices) };
   }

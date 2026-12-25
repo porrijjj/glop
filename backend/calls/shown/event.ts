@@ -1,6 +1,6 @@
 /** Something that happened, the way Activity shows it. */
-import type { Now } from '#backend/cache/project.ts';
-import { type EventRow, eventAt, itemOf, recordAt, repliesTo, type StoredEvent } from '#backend/cache/stored.ts';
+import type { Now } from '#backend/cache/now.ts';
+import { type EventRow, eventAt, repliesTo, type StoredEvent } from '#backend/cache/stored.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import type { Given } from '#calls/call.ts';
 import type { event } from '#calls/shapes/activity.ts';
@@ -13,10 +13,7 @@ type Event = Given<typeof event>;
 type Comment = NonNullable<Event['comment']>;
 
 /** The folder of the files that a record lists, and its area. */
-function homeOf({ db }: Now, record: string) {
-  const item = itemOf(db, record);
-  return item === undefined ? undefined : recordAt(db, item).row.folder;
-}
+const homeOf = ({ items }: Now, record: string) => items.named(record)?.row.folder;
 
 /** What a comment and a reply have in common. */
 function saidIn(now: Now, { order, row }: StoredEvent, folder: string | undefined, mentioned: Mentioned) {

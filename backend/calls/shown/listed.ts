@@ -1,6 +1,6 @@
 /** Finds a file by its place where a record lists it. */
 import { listedIn, placesOf } from '#backend/cache/made/shown.ts';
-import type { Now } from '#backend/cache/project.ts';
+import type { Now } from '#backend/cache/now.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import { asFile } from '#backend/rules/files.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';

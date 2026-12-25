@@ -1,11 +1,11 @@
 /** What the cache keeps of one item besides what lists need, as it was put in. */
-import { type Database, type Fact, unpacked } from './database.ts';
+import { type Database, unpacked } from './database.ts';
 import type { Happening } from './activity/event.ts';
 import type { Found } from '#backend/rules/disk.ts';
 import type { Worked } from './worked-out.ts';
 
 /** What records show. Each kind has only some of it. */
-interface RecordRow {
+interface Shows {
   readonly about?: string;
   /** The folder of its saved files. Left out for what isn't saved in one of its own. */
   readonly place?: string;
@@ -39,50 +39,32 @@ interface Stored {
   readonly refused: readonly string[];
 }
 
-const COLUMNS = 'id, type, record, name, sort, row, worked';
-type Row = [id: string, type: string | null, record: string, name: string, order: string, row: string, worked: string];
+export const RECORD_COLUMNS = 'id, type, record, name, sort, row, worked';
+export type RecordRow = [
+  id: string,
+  type: string | null,
+  record: string,
+  name: string,
+  order: string,
+  row: string,
+  worked: string,
+];
 
-function stored([id, type, record, name, order, , worked]: Row): Stored {
+function stored([id, type, record, name, order, , worked]: RecordRow): Stored {
   const { refused } = unpacked<Worked>(worked);
   return { id, type: type ?? undefined, record, name, order, refused };
 }
 
-export type StoredRecord = Stored & { readonly row: RecordRow };
+export type StoredRecord = Stored & { readonly row: Shows };
 export type StoredEvent = Stored & { readonly row: EventRow };
 
-const recordFrom = (row: Row): StoredRecord => ({ ...stored(row), row: unpacked(row[5]) });
-const eventFrom = (row: Row): StoredEvent => ({ ...stored(row), row: unpacked(row[5]) });
+export const recordFrom = (row: RecordRow): StoredRecord => ({ ...stored(row), row: unpacked(row[5]) });
+const eventFrom = (row: RecordRow): StoredEvent => ({ ...stored(row), row: unpacked(row[5]) });
 
-/** One that a list has, by its number. */
-export const recordAt = (db: Database, item: number): StoredRecord =>
-  recordFrom(one(db.all<Row>(`select ${COLUMNS} from items where n = ?`, item)));
-export const eventAt = (db: Database, item: number): StoredEvent =>
-  eventFrom(one(db.all<Row>(`select ${COLUMNS} from items where n = ?`, item)));
-
-function one(rows: readonly Row[]): Row {
-  const [row] = rows;
-  if (!row) throw new Error('a list has an item that is gone');
-  return row;
-}
-
-/** The number of a record, if there is one with this ID. */
-export const itemOf = (db: Database, id: string): number | undefined => {
-  const [row] = db.all<[number]>("select n from items where id = ? and kind <> 'activity'", id);
-  return row?.[0];
-};
-
-/** Every value of an item, by its property. */
-export function factsOf(db: Database, item: number): ReadonlyMap<string, readonly Fact[]> {
-  const facts = new Map<string, Fact[]>();
-  for (const [property, value] of db.all<[string, Fact]>(
-    'select property, value from facts where n = ? order by property, place',
-    item,
-  )) {
-    const own = facts.get(property);
-    if (own) own.push(value);
-    else facts.set(property, [value]);
-  }
-  return facts;
+export function eventAt(db: Database, item: number): StoredEvent {
+  const [row] = db.all<RecordRow>(`select ${RECORD_COLUMNS} from items where n = ?`, item);
+  if (!row) throw new Error('a list has an event that is gone');
+  return eventFrom(row);
 }
 
 /** A file as it was last seen. */
@@ -112,8 +94,8 @@ export const listing = (db: Database, place: string): string[] =>
 /** The comments on a file of a step, the oldest first. */
 export const commentsAbout = (db: Database, record: string, step: string, path: string): StoredEvent[] =>
   db
-    .all<Row>(
-      `select ${COLUMNS} from items where record = ? and kind = 'activity'
+    .all<RecordRow>(
+      `select ${RECORD_COLUMNS} from items where record = ? and kind = 'activity'
         and row->>'$.comment.file.step' = ? and row->>'$.comment.file.path' = ? order by sort, id`,
       record,
       step,
@@ -124,8 +106,8 @@ export const commentsAbout = (db: Database, record: string, step: string, path: 
 /** The replies to a comment, the oldest first. */
 export const repliesTo = (db: Database, record: string, comment: string): StoredEvent[] =>
   db
-    .all<Row>(
-      `select ${COLUMNS} from items where record = ? and kind = 'activity' and row->>'$.comment.answers' = ? order by sort, id`,
+    .all<RecordRow>(
+      `select ${RECORD_COLUMNS} from items where record = ? and kind = 'activity' and row->>'$.comment.answers' = ? order by sort, id`,
       record,
       comment,
     )

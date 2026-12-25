@@ -66,10 +66,11 @@ export function setupOf(shared: Shared, installed: readonly Area[]): Setup {
   const properties = shared.properties?.properties ?? [];
   const tasks: Formats['tasks'] = { format: 2, statuses: shared.statuses?.statuses ?? [], properties };
   const tags = tagsOf(shared.tags);
-  const named = new Set(shared.project?.extensions);
-  const areas = installed.filter(({ id }) => named.has(id));
+  const named = shared.project?.extensions ?? [];
+  // In the order of the project, so that it is the same on every computer
+  const areas = named.flatMap((id) => installed.find((area) => area.id === id) ?? []);
   const beside = areas.map((area) => ({ area, ...besideArea(area, tags) }));
-  const missing = [...named].filter((id) => !areas.some((area) => area.id === id));
+  const missing = named.filter((id) => !areas.some((area) => area.id === id));
   return {
     name: shared.project?.name ?? '',
     team: teamOf(shared.team),

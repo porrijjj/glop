@@ -4,8 +4,7 @@ import { join } from 'node:path';
 import * as formats from '#backend/files/formats.ts';
 import { newId } from '#backend/files/ids.ts';
 import * as places from '#backend/files/places.ts';
-import { ANN, addSample, addUser, newProject, put, type Sample } from '#backend/files/sample.ts';
-import { change } from '#backend/files/save.ts';
+import { ANN, addSample, addUser, fill, newProject, put, type Sample } from '#backend/files/sample.ts';
 import { Random } from './random.ts';
 import { AREA, STATUSES, statusesWith } from './sample-area.ts';
 import { fileIn, following, judge } from './sample-hand-in.ts';
@@ -26,7 +25,7 @@ export class RandomProject {
     this.#random = new Random(seed);
     this.#write(places.PROJECT, { format: formats.FORMAT, name: 'Bakery', extensions: [AREA.id] });
     this.#write(places.STATUSES, statusesWith('Doing'));
-    change(this.root, (all) => {
+    fill(this.root, (all) => {
       addUser(all, 'Ann', ANN);
     });
     this.#add();
@@ -74,9 +73,9 @@ export class RandomProject {
 
   readonly #add = (): void => {
     if (this.#samples.length === MOST) return;
-    const sample = change(this.root, (all) => addSample(this.root, all, `lantern-${this.#count}`));
+    const sample = fill(this.root, (all) => addSample(this.root, all, `lantern-${this.#count}`));
     const steps = [{ stage: 'bake' }, { stage: 'pack' }];
-    change(this.root, (all) => {
+    fill(this.root, (all) => {
       all.edit(formats.asset, places.textOf('assets', sample.lantern.place), (now) => ({ ...now, steps }));
     });
     this.#samples.push(sample);
@@ -91,17 +90,17 @@ export class RandomProject {
 
   readonly #move = (): void => {
     const to = this.#random.one(STATUSES);
-    change(this.root, (all) => all.happened('tasks', this.#task(), { what: 'moved', to }));
+    fill(this.root, (all) => all.happened('tasks', this.#task(), { what: 'moved', to }));
   };
 
   readonly #assign = (): void => {
     const to = this.#random.one([ANN, null, newId()]);
-    change(this.root, (all) => all.happened('tasks', this.#task(), { what: 'assigned', to }));
+    fill(this.root, (all) => all.happened('tasks', this.#task(), { what: 'assigned', to }));
   };
 
   readonly #comment = (): void => {
     const said = { what: 'commented', who: WHO, text: `Number ${this.#count}` } as const;
-    change(this.root, (all) => {
+    fill(this.root, (all) => {
       all.happened('tasks', this.#task(), said);
       all.happened('assets', this.#sample().lantern.place, said);
     });
@@ -112,7 +111,7 @@ export class RandomProject {
     const type = this.#random.one(['epic', 'task'] as const);
     const epic = this.#random.one([null, newId(), ...this.#samples.map(({ eggs }) => eggs.id)]);
     const name = `${this.#count % 12} eggs`;
-    change(this.root, (all) => {
+    fill(this.root, (all) => {
       all.edit(formats.task, places.textOf('tasks', this.#samples[0]?.eggs.place ?? ''), (now) => ({
         ...now,
         name,
@@ -125,7 +124,7 @@ export class RandomProject {
   readonly #gather = (): void => {
     const epics = this.#samples.filter(() => this.#random.below(3) === 0).map(({ eggs }) => eggs.id);
     const place = places.textOf('assets', this.#sample().lantern.place);
-    change(this.root, (all) => {
+    fill(this.root, (all) => {
       all.edit(formats.asset, place, (now) => ({ ...now, epics }));
     });
   };
@@ -143,7 +142,7 @@ export class RandomProject {
     const files = [fileIn(this.#folder(sample), path)];
     const step = this.#random.one(['base.bake', 'top.bake', 'pack']);
     const follows = this.#following(id, 'handed in', step);
-    change(this.root, (all) => all.happened('assets', place, { what: 'handed in', who: WHO, step, ...follows, files }));
+    fill(this.root, (all) => all.happened('assets', place, { what: 'handed in', who: WHO, step, ...follows, files }));
     judge(this.root, sample.lantern, this.#random);
   };
 
@@ -152,7 +151,7 @@ export class RandomProject {
     const { id, place } = sample.lantern;
     const files = [{ path: 'idea.txt' }];
     const follows = this.#following(id, 'live', 'pack');
-    change(this.root, (all) =>
+    fill(this.root, (all) =>
       all.happened('assets', place, { what: 'live', who: WHO, step: 'pack', ...follows, files }),
     );
     writeFileSync(join(this.#folder(sample), 'idea.txt'), `Idea ${this.#count}`);
@@ -188,7 +187,7 @@ export class RandomProject {
     }
     const { place } = this.#sample().milk;
     const events = join(this.root, places.eventsOf(place));
-    change(this.root, (all) => all.happened('tasks', place, { what: 'moved', to: 'done' }));
+    fill(this.root, (all) => all.happened('tasks', place, { what: 'moved', to: 'done' }));
     const file = join(events, readdirSync(events).toSorted().at(-1) ?? '');
     const text = readFileSync(file, 'utf8');
     this.#half = { file, text };
@@ -200,7 +199,7 @@ export class RandomProject {
   };
 
   readonly #hire = (): void => {
-    change(this.root, (all) => {
+    fill(this.root, (all) => {
       addUser(all, `Bo ${this.#count}`);
     });
   };
