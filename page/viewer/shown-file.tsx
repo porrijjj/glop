@@ -2,6 +2,7 @@
 import { Suspense } from 'react';
 import { useElsewhere } from '#page/pieces/elsewhere.ts';
 import { Guarded } from '#page/pieces/guarded.ts';
+import { LoadingPlace } from '#page/pieces/loading.tsx';
 import { Corner } from './corner.tsx';
 import { Waiting } from './file-place.tsx';
 import { OneFile, type OneFileProps } from './one-file.tsx';
@@ -15,7 +16,13 @@ interface Props extends Omit<OneFileProps, 'file' | 'sight'> {
   corner: boolean;
 }
 
-export function ShownFile({ files: [file, other], corner, ...props }: Props) {
+export const ShownFile = (props: Props) => (
+  <LoadingPlace>
+    <Shown {...props} />
+  </LoadingPlace>
+);
+
+function Shown({ files: [file, other], corner, ...props }: Props) {
   const { kept, buttons } = props;
   if (other) return <Two {...props} first={file} second={other} />; // which each have theirs there
   const hasName = corner && !buttons.hasScreen;

@@ -1,5 +1,5 @@
 /** Stands in the place of something until it is there. */
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
 
@@ -29,8 +29,26 @@ const HERE: Steps = { quiet: LEAVES, seen: LONG, long: LEAVES, leaving: GONE };
 /** An icon alone is no blink, so it leaves at once. */
 const HERE_SMALL: Steps = { ...HERE, seen: LEAVES };
 
+/** How far the last one in a place got. */
+class Last {
+  #phase: Phase = 'quiet';
+  readonly phase = () => this.#phase;
+  readonly keep = (phase: Phase) => {
+    this.#phase = phase;
+  };
+}
+const LastContext = createContext<Last | null>(null);
+
+/** Around a place where one `Loading` can follow another, such as that of a file on that of its type. The ring goes on then. */
+export function LoadingPlace({ children }: { children: ReactNode }) {
+  const [last] = useState(() => new Last());
+  return <LastContext value={last}>{children}</LastContext>;
+}
+
 function usePhase(loading: boolean, small: boolean) {
-  const [phase, setPhase] = useState<Phase>(loading ? 'quiet' : 'gone');
+  const last = use(LastContext);
+  const [phase, setPhase] = useState<Phase>(() => (loading ? (last?.phase() ?? 'quiet') : 'gone'));
+  useEffect(() => last?.keep(phase), [last, phase]);
   const steps = loading ? COMING : small ? HERE_SMALL : HERE;
   const { to, after } = steps[phase] ?? {};
   useEffect(() => {
