@@ -20,6 +20,14 @@ const promised: Plugin = {
   },
 };
 
+/** Nobody said that others may pass on the grammar for GLSL which that for C++ brings along, so ours is there instead. */
+const licensed: Plugin = {
+  name: 'licensed',
+  enforce: 'pre',
+  resolveId: (id, from = '') =>
+    id === './glsl.mjs' && from.includes('@shikijs') ? join(OWN, 'text-files/page/glsl.ts') : undefined,
+};
+
 /** Without its ending. */
 const nameOf = (file: string) => join(dirname(file), basename(file, extname(file))).replaceAll('\\', '/');
 const named = (files: Iterable<string>, folder: string) =>
@@ -50,6 +58,7 @@ const pages = (folder: string, outDir: string, files: ReadonlySet<string>, more:
     },
     worker: {
       format: 'es',
+      plugins: () => [licensed],
       rolldownOptions: { output: { entryFileNames: 'page/[name]-[hash].js', ...beside } },
     },
   };

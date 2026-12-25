@@ -1,0 +1,12 @@
+{
+  "name": "Barrel stack",
+  "unit": "cm",
+  "barrel": { "height": 56, "width": 51, "hoops": 3, "bung": true },
+  "rope": { "thickness": 3, "turns": 2 },
+  "barrels": [
+    { "at": [-26.5, 0, 0], "turned": 12, "lies": false },
+    { "at": [26.5, 0, 0], "turned": -30, "lies": false },
+    { "at": [0, 54, 0], "turned": 75, "lies": true }
+  ],
+  "colors": ["#7a5230", "#5b3b22", "#3c4a52"]
+}

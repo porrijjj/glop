@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import type { Cover, Load, Pane } from '#page/for-extensions.ts';
 import { LARGEST } from './largest.ts';
 
-export const isTooLarge = ({ bytes = 0 }: Cover) => bytes > LARGEST;
+export const isTooLarge = ({ bytes = 0 }: Cover, largest: number) => bytes > largest;
 
 interface Brought {
   text?: string;
@@ -14,10 +14,22 @@ interface Brought {
   share?: number;
 }
 
-/** The words before stay until those of a new save are there. `most` is for only the first bytes of it. */
-export function useText(file: Cover, load: Load, { near = true, most }: { near?: boolean; most?: number }) {
+interface How {
+  near?: boolean;
+  /** For only the first bytes of it. */
+  most?: number;
+  /** What `isTooLarge` counts by. */
+  largest?: number;
+}
+
+/** The words before stay until those of a new save are there. */
+export function useText(
+  file: Cover,
+  load: Load,
+  { near = true, most, largest = most === undefined ? LARGEST : Infinity }: How,
+) {
   const [{ text, url: from, damaged, share }, set] = useState<Brought>({});
-  const url = isTooLarge(file) ? undefined : file.url;
+  const url = isTooLarge(file, largest) ? undefined : file.url;
   const isWanted = near && url !== undefined && url !== from && url !== damaged;
   const bring = useEffectEvent((at: string, signal: AbortSignal) =>
     load(at, {

@@ -67,6 +67,21 @@
       "path": "sketch/sizes.txt",
       "sha256": "0238939fe3bc688effa4d4022c382b123c57731b24606c554706fce453fbc7f9",
       "name": "Sizes"
+    },
+    {
+      "path": "sketch/stack.json",
+      "sha256": "eb950f3c1d10ffc516ca6385aa8df7518cfa317bf16a0ae91225be4cb5d54e1f",
+      "name": "Stack"
+    },
+    {
+      "path": "sketch/stack.py",
+      "sha256": "97882bc4aa710d549210f71668588a83f148fcc0c8eb625179d3e738423d8a9d",
+      "name": "Room it takes"
+    },
+    {
+      "path": "sketch/planks.csv",
+      "sha256": "dedeed274d82ca97aeb8cb414dc3f32005e99925edab0ab15a637cad6233502b",
+      "name": "Planks"
     }
   ]
 }

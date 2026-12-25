@@ -15,7 +15,7 @@
  * - the pieces below, with what they take
  * - the version of React in `package.json`
  * - of the names in `style.css` those of spacing (`--spacing-0` to `6`, `side`, `column` and `control-1` to `3`), corners, text
- *   (its size, weight and font) and the colors for surfaces, words, meaning and what lies over a file
+ *   (its size, weight, font and lines) and the colors for surfaces, words, meaning and what lies over a file, and `--color-violet`
  * - that the `style` of an extension reaches only what it draws. Where its file is open, it can ask for `--room-above`, which
  *   the name over its corner takes, and between other things for `--room-around` and `--tallest`, its margin and its height
  *
@@ -28,6 +28,8 @@ export type { FileType, Full, Given, Load, Names, Pane, Pin, Player } from './pi
 
 /** Says once that a file didn't load. */
 export { useFailed } from './pieces/again.ts';
+/** The arrow of what opens and closes. With Alt it takes everything under it along, and with Shift and Alt all there is. */
+export { Fold, type Folds } from './pieces/fold.tsx';
 /** Whether something is on or near the screen. */
 export { useNear } from './pieces/near.ts';
 export { Icon } from './pieces/icon.tsx';

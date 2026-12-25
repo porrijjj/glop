@@ -44,7 +44,7 @@ function measured(file: string, text: string) {
 test('an extension brings a type of file, which decides nothing', () => {
   bring('level', 'export default { measure: (file) => JSON.parse(file.read(0, file.size).toString()) };');
   const types = typesNow();
-  expect(typeOf(types, 'maps/harbor.json')?.id).toBe('text');
+  expect(typeOf(types, 'maps/harbor.json')?.id).toBe('json');
   expect(typeOf(types, 'maps/notes.xyz')).toBeUndefined();
   const tiles = '{ "width": 8, "height": 4, "more": { "tiles": 32 } }';
   expect(measured('maps/Harbor.LEVEL.json', tiles)?.more).toEqual({ tiles: 32 });
@@ -85,7 +85,7 @@ const typeWith = (...uses: string[]) => typeOf(entriesFor(typesNow(), new Set(us
 test('a project has the same types of files on every computer: only those of extensions it uses, whenever they were installed', () => {
   bring('maps', 'export default {};', { id: 'level' });
   bring('levels', 'export default {};', { id: 'level' });
-  expect([typeWith(), typeWith('maps'), typeWith('maps', 'levels')]).toEqual(['text', 'maps/level', 'levels/level']);
+  expect([typeWith(), typeWith('maps'), typeWith('maps', 'levels')]).toEqual(['json', 'maps/level', 'levels/level']);
 });
 
 test('a type of file is another one as soon as its code is, without a new start', async () => {

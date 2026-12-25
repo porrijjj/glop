@@ -2,7 +2,7 @@
   "id": "text-files",
   "name": "Text files",
   "version": "0.0.0",
-  "about": "Shows plain text and Markdown documents, including inline files.",
+  "about": "Shows texts, code and tables, and texts with formatting together with the files between their words.",
   "needs": [
     {
       "id": "glop",
@@ -31,14 +31,435 @@
       "endings": {
         ".txt": {
           "media_type": "text/plain; charset=utf-8"
-        },
-        ".json": {
-          "media_type": "application/json"
-        },
-        ".csv": {}
+        }
       },
       "cover": false,
       "page": "page/text.tsx",
+      "style": "page/style.css"
+    },
+    {
+      "id": "code",
+      "name": "Code",
+      "icon": "code",
+      "endings": {
+        ".py": {
+          "name": "Python",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".pyi": {
+          "name": "Python",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".ts": {
+          "name": "TypeScript",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".mts": {
+          "name": "TypeScript",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".cts": {
+          "name": "TypeScript",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".tsx": {
+          "name": "TypeScript",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".js": {
+          "name": "JavaScript",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".mjs": {
+          "name": "JavaScript",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".cjs": {
+          "name": "JavaScript",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".jsx": {
+          "name": "JavaScript",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".html": {
+          "name": "HTML",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".htm": {
+          "name": "HTML",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".css": {
+          "name": "CSS",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".scss": {
+          "name": "SCSS",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".less": {
+          "name": "Less",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".cs": {
+          "name": "C#",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".cpp": {
+          "name": "C++",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".cc": {
+          "name": "C++",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".cxx": {
+          "name": "C++",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".hpp": {
+          "name": "C++",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".hh": {
+          "name": "C++",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".inl": {
+          "name": "C++",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".h": {
+          "name": "C++",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".c": {
+          "name": "C",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".gd": {
+          "name": "GDScript",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".gdshader": {
+          "name": "Godot shader",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".gdshaderinc": {
+          "name": "Godot shader",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".tscn": {
+          "name": "Godot file",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".tres": {
+          "name": "Godot file",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".godot": {
+          "name": "Godot file",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".hlsl": {
+          "name": "HLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".hlsli": {
+          "name": "HLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".fx": {
+          "name": "HLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".usf": {
+          "name": "HLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".ush": {
+          "name": "HLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".cginc": {
+          "name": "HLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".compute": {
+          "name": "HLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".shader": {
+          "name": "ShaderLab",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".glsl": {
+          "name": "GLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".vert": {
+          "name": "GLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".frag": {
+          "name": "GLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".geom": {
+          "name": "GLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".comp": {
+          "name": "GLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".tesc": {
+          "name": "GLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".tese": {
+          "name": "GLSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".wgsl": {
+          "name": "WGSL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".lua": {
+          "name": "Lua",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".rs": {
+          "name": "Rust",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".go": {
+          "name": "Go",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".java": {
+          "name": "Java",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".kt": {
+          "name": "Kotlin",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".kts": {
+          "name": "Kotlin",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".swift": {
+          "name": "Swift",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".dart": {
+          "name": "Dart",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".zig": {
+          "name": "Zig",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".hx": {
+          "name": "Haxe",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".groovy": {
+          "name": "Groovy",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".gradle": {
+          "name": "Groovy",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".rb": {
+          "name": "Ruby",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".php": {
+          "name": "PHP",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".sh": {
+          "name": "Shell script",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".bash": {
+          "name": "Shell script",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".zsh": {
+          "name": "Shell script",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".ps1": {
+          "name": "PowerShell",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".psm1": {
+          "name": "PowerShell",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".psd1": {
+          "name": "PowerShell",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".bat": {
+          "name": "Batch file",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".cmd": {
+          "name": "Batch file",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".cmake": {
+          "name": "CMake",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".mk": {
+          "name": "Makefile",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".sql": {
+          "name": "SQL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".graphql": {
+          "name": "GraphQL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".gql": {
+          "name": "GraphQL",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".proto": {
+          "name": "Protocol Buffers",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".yaml": {
+          "name": "YAML",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".yml": {
+          "name": "YAML",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".toml": {
+          "name": "TOML",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".xml": {
+          "name": "XML",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".xsd": {
+          "name": "XML",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".xsl": {
+          "name": "XML",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".xaml": {
+          "name": "XML",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".csproj": {
+          "name": "XML",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".props": {
+          "name": "XML",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".targets": {
+          "name": "XML",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".ini": {
+          "name": "Settings",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".cfg": {
+          "name": "Settings",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".conf": {
+          "name": "Settings",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".properties": {
+          "name": "Settings",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".jsonc": {
+          "name": "JSON with comments",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".json5": {
+          "name": "JSON with comments",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".jsonl": {
+          "name": "JSON Lines",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".ndjson": {
+          "name": "JSON Lines",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".diff": {
+          "name": "Changes",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".patch": {
+          "name": "Changes",
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".log": {
+          "name": "Log",
+          "media_type": "text/plain; charset=utf-8"
+        }
+      },
+      "cover": false,
+      "page": "page/code.tsx",
+      "style": "page/style.css"
+    },
+    {
+      "id": "json",
+      "name": "JSON",
+      "icon": "code",
+      "endings": {
+        ".json": {
+          "media_type": "application/json"
+        }
+      },
+      "cover": false,
+      "page": "page/json.tsx",
+      "style": "page/style.css"
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "icon": "table",
+      "endings": {
+        ".csv": {
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".tsv": {
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".tab": {
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".psv": {
+          "media_type": "text/plain; charset=utf-8"
+        }
+      },
+      "cover": false,
+      "page": "page/table.tsx",
       "style": "page/style.css"
     }
   ]

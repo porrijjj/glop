@@ -4,8 +4,8 @@
     "page/main.tsx",
     "page/for-extensions.ts",
     "extensions/*/*.ts",
-    "extensions/*/page/{image,video,sound,model,text,markdown}.tsx",
-    "extensions/*/page/draw.ts",
+    "extensions/*/page/{image,video,sound,model,text,code,json,table,markdown}.tsx",
+    "extensions/*/page/{draw,color}.ts",
     "extensions/look-dev/page/{basics,records,styles}.tsx",
     "extensions/*/page/*.eval.ts"
   ],
