@@ -2,7 +2,7 @@ import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
 import { commentLines } from './comment.ts';
-import { dayOf, inside, momentOf, percent, Words } from './words.ts';
+import { dayOf, GONE, inside, momentOf, percent, Words } from './words.ts';
 
 type Shown = Given<(typeof calls.file)['gives']>;
 type File = Shown['file'];
@@ -33,7 +33,7 @@ function factLine({ name, kind, value }: Fact, words: Words): string {
 
 const originLine =
   (what: string) =>
-  ({ name, link, file, author, version, note, license }: Origin): string => {
+  ({ name, link, file, state, author, version, note, license }: Origin): string => {
     const more = [
       version,
       author === undefined ? author : `by ${author}`,
@@ -41,7 +41,7 @@ const originLine =
       license && `license ${license.name}${license.missing === true ? ', whose saved copy is missing' : ''}`,
       note,
     ];
-    return `${what}: ${[name, ...more].filter((one) => one !== undefined).join(', ')}`;
+    return `${what}: ${[name, ...more].filter((one) => one !== undefined).join(', ')}${state ? GONE[state] : ''}`;
   };
 
 export function fileText({ file, of, comments, alike, names }: Shown, { project }: Around): string[] {

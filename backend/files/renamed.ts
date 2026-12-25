@@ -24,7 +24,7 @@ function isSameWork(before: Files, now: Files): boolean {
 }
 
 /** With something else in place of each path in its sources and tools. */
-export function withOrigins(files: Files, instead: (path: string) => string): Files {
+export function withOrigins<Made extends Files>(files: Made, instead: (path: string) => string): Made {
   const origin = ({ path, license, ...rest }: Origin): Origin => ({
     ...rest,
     ...(path !== undefined && { path: instead(path) }),
@@ -104,7 +104,7 @@ export class Names {
   }
 
   /** What a file is called now. A name that some file still has, or has again, means that file. */
-  #now(name: string): string {
+  now = (name: string): string => {
     const seen = new Set<string>();
     let now = name;
     while (!seen.has(now) && ![...this.#here.values()].some((names) => names.has(now))) {
@@ -112,7 +112,7 @@ export class Names {
       now = this.#next.get(now) ?? now;
     }
     return now;
-  }
+  };
 
   /** Evidence can be compared with files of other steps too. */
   inEvidence = <Of extends Pick<Result, 'evidence'>>(row: Of): Of =>
@@ -120,7 +120,7 @@ export class Names {
       ? {
           ...row,
           evidence: row.evidence.map((one) =>
-            one.against === undefined ? one : { ...one, against: this.#now(one.against) },
+            one.against === undefined ? one : { ...one, against: this.now(one.against) },
           ),
         }
       : row;
@@ -128,6 +128,6 @@ export class Names {
   /** `isNow` says that this is about the files the step has now. */
   inResult(result: Result, isNow: boolean): Result {
     const { file } = result;
-    return this.inEvidence(isNow && file !== undefined ? { ...result, file: this.#now(file) } : result);
+    return this.inEvidence(isNow && file !== undefined ? { ...result, file: this.now(file) } : result);
   }
 }

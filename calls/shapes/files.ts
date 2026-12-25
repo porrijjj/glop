@@ -23,6 +23,8 @@ const origin = z.object({
   changed: z.boolean().exactOptional(),
   via: z.string().exactOptional(),
   note: z.string().exactOptional(),
+  /** It isn't among the files of now. Without `file`, what it was is nowhere any more. */
+  state: z.enum(['missing', 'changed']).exactOptional(),
   license: z
     .object({
       name: z.string(),

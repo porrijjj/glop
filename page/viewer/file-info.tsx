@@ -5,6 +5,7 @@ import type { Path } from '#calls/shapes/ids.ts';
 import { sayClock } from '#page/pieces/clock.ts';
 import type { Pane } from '#page/pieces/file-type.ts';
 import { Pairs } from '#page/pieces/named-facts.tsx';
+import { gone } from '#page/pieces/words.ts';
 import { WebLink } from '#page/pieces/web-link.tsx';
 
 type Info = File['info'];
@@ -107,6 +108,7 @@ function OneOrigin({ origin, linkTo }: OneProps) {
     <section>
       <h5 className="font-2">
         <Named origin={origin} linkTo={linkTo} />
+        {origin.state && <span className="text-soft"> {gone[origin.state]}</span>}
       </h5>
       {from && <Quiet>From {from.join(', ')}</Quiet>}
       {facts.length > 0 && <Pairs facts={facts} />}

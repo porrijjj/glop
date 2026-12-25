@@ -26,7 +26,7 @@ export const savedRecord = (now: Now, record: StoredRecord): SavedTask | SavedAs
   record.row.place === undefined || record.type === undefined ? undefined : readIn(now, record);
 
 /** An asset with where it stands. */
-export interface AssetHere {
+export interface AssetHere extends Pick<Standing, 'history' | 'ever'> {
   readonly saved: SavedAsset;
   readonly here: AreaHere;
   /** With its files as they were last seen, and as they were handed in. */
@@ -45,8 +45,14 @@ export function savedAsset(now: Now, record: StoredRecord): AssetHere | undefine
   const here = now.setup.areas.get(saved.text.area);
   if (!here) return undefined;
   const look = (file: string) => fileAt(now.db, file)?.found;
-  const { asset, recorded, now: standing } = standingOf(saved, { ...here, team: now.setup.team }, { look });
+  const {
+    asset,
+    recorded,
+    history,
+    ever,
+    now: standing,
+  } = standingOf(saved, { ...here, team: now.setup.team }, { look });
   if (!standing) return undefined;
   const earlier = earlierReviews(here.area, saved);
-  return { saved, here, asset, recorded, steps: standing.steps, stages: standing.whole.stages, earlier };
+  return { saved, here, asset, recorded, history, ever, steps: standing.steps, stages: standing.whole.stages, earlier };
 }

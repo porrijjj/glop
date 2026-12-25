@@ -6,7 +6,10 @@ import { fits, quoted } from './properties.ts';
 import type { ListedFile, Property } from './shapes.ts';
 
 /** Its sources can also be "none", which says that somebody looked and there are none. */
-const originsOf = ({ sources = [], tools = [] }: ListedFile) => [...(sources === 'none' ? [] : sources), ...tools];
+export const originsOf = ({ sources = [], tools = [] }: ListedFile) => [
+  ...(sources === 'none' ? [] : sources),
+  ...tools,
+];
 
 /** The files it was made from or with. */
 export const pathsIn = (file: ListedFile) => originsOf(file).flatMap((origin) => origin.path ?? []);
@@ -23,7 +26,7 @@ interface Owner {
 }
 
 /** `place` says where a file is listed, for whoever has to correct it. */
-interface Place {
+export interface Place {
   readonly place: string;
   readonly file: ListedFile;
 }
@@ -67,9 +70,14 @@ function loopProblems(places: readonly Place[]): string[] {
   ];
 }
 
-/** What is wrong with the sources, tools and properties of files that are listed together. Nothing here judges a license. */
-export function infoProblems(places: readonly Place[], owner: Owner): string[] {
-  const known = new Set(withoutLinks(places.map(({ file }) => file)).map((file) => file.path));
+export const pathsOf = (places: readonly Place[]): ReadonlySet<string> =>
+  new Set(withoutLinks(places.map(({ file }) => file)).map((file) => file.path));
+
+/**
+ * What is wrong with the sources, tools and properties of files that are listed together. They are made from each other, or
+ * from others that are `known`. Nothing here judges a license.
+ */
+export function infoProblems(places: readonly Place[], owner: Owner, known = pathsOf(places)): string[] {
   const each = places.flatMap((place) => [...originProblems(place, known, owner.kind), ...valueProblems(place, owner)]);
   return [...new Set([...each, ...loopProblems(places)])];
 }

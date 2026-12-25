@@ -8,7 +8,7 @@ import type { ListedFile, Property } from '#backend/rules/shapes.ts';
 import { shownSmall } from './cover.ts';
 import { type Fact, type File, recordedFacts, typeFact, updated } from './facts.ts';
 import { filesIn } from './in-text.ts';
-import { baseOf, ORIGINS, Origins, type Recorded } from './origins.ts';
+import { baseOf, type Named, type Origin, ORIGINS, Origins, type Past, type Recorded } from './origins.ts';
 
 /** How to show one. */
 interface How {
@@ -18,28 +18,36 @@ interface How {
   readonly isProof?: boolean;
 }
 
+interface Known {
+  readonly properties?: readonly Property[] | undefined;
+  /** Only of those of an asset. */
+  readonly past?: Past;
+}
+
 /** Files that are listed together, so each can bring along what is recorded about the others. */
 export class Files {
   readonly #now: Now;
   /** None while nobody knows where they are. */
   readonly #folder: string | undefined;
-  readonly #known = new Map<string, Recorded>();
+  readonly #known = new Map<string, Recorded & { readonly sha256?: string }>();
   readonly #properties: ReadonlyMap<string, Property>;
+  readonly #past: Past | undefined;
   readonly #origins: Origins;
 
   constructor(
     now: Now,
     folder: string | undefined,
     listed: readonly ListedFile[],
-    properties: readonly Property[] = [],
+    { properties = [], past }: Known = {},
   ) {
+    this.#past = past;
     this.#now = now;
     this.#folder = folder;
     // One listed twice, such as evidence that was also handed in, needs its sources only once
     for (const { path, note: _, ...said } of withoutLinks(listed))
       this.#known.set(path, { ...said, ...this.#known.get(path) });
     this.#properties = new Map(properties.map((property) => [property.id, property]));
-    this.#origins = new Origins(this.#known, this.placeOf, (path) => this.seen(path) !== undefined);
+    this.#origins = new Origins(this.#named, this.placeOf, (path) => this.seen(path) !== undefined);
   }
 
   /** From the folder of the project. */
@@ -48,6 +56,21 @@ export class Files {
   /** The file as it is now, if it is there. */
   seen = (path: string): SeenFile | undefined =>
     this.#folder === undefined ? undefined : fileAt(this.#now.db, this.placeOf(path));
+
+  /** Whether a file is still what it was. Git can change how its lines end. */
+  #isStill(seen: SeenFile | undefined, sha256: string | undefined): boolean {
+    return seen?.found?.sha256 === sha256 || seen?.found?.lineEndings.includes(sha256 ?? '') === true;
+  }
+
+  /** A file that another one was made from or with, as it was then. */
+  #named = (origin: Origin, before: string): Named => {
+    const path = this.#past?.history.names.now(before) ?? before;
+    const file = this.#past?.ever.named(origin) ?? this.#known.get(path);
+    const seen = this.seen(path);
+    const isThere = seen !== undefined && (file?.sha256 === undefined || this.#isStill(seen, file.sha256));
+    const isOwn = !this.#past || this.#known.has(path);
+    return { path, file, isThere, ...(!(isThere && isOwn) && { state: seen ? 'changed' : 'missing' }) };
+  };
 
   #info(listed: ListedFile, name: string, known: Recorded, facts: readonly Fact[]): File['info'] {
     const lacking = ORIGINS.filter((kind) => known[kind] === undefined);
@@ -88,11 +111,9 @@ export class Files {
     const known: Recorded = { ...this.#known.get(path), ...listed };
     const place = this.placeOf(path);
     const seen = this.seen(path);
-    const now = seen?.found?.sha256;
-    const isOther = now !== sha256 && seen?.found?.lineEndings.includes(sha256 ?? '') !== true;
     const facts = (how.facts ?? updated)(seen);
     const name = known.name ?? baseOf(path);
-    if (!seen || (how.isProof === true && isOther)) {
+    if (!seen || (how.isProof === true && !this.#isStill(seen, sha256))) {
       const state = seen ? 'changed' : 'missing';
       const type = typeOf(this.#now.types, place)?.id ?? null;
       return { path: place, name, type, preview: null, state, info: this.#info(listed, path, known, facts) };

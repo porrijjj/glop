@@ -3,6 +3,7 @@ import { Invalid } from '#backend/rules/invalid.ts';
 import { keyOf, planOf } from '#backend/rules/plan.ts';
 import { belowOf, revisionsOf } from '#backend/rules/revision.ts';
 import type { Area, Asset } from '#backend/rules/shapes.ts';
+import { Ever } from './ever.ts';
 import { type EarlierReview, History, type Today } from './history.ts';
 import { assetNow } from './now.ts';
 import type { SavedAsset } from './read.ts';
@@ -12,12 +13,13 @@ export interface CurrentAsset {
   /** None while its steps make no plan. Then each step has its last report. */
   readonly today: Today | undefined;
   readonly history: History;
+  readonly ever: Ever;
 }
 
 /** `history` is what happened to it up to the moment somebody asks about. */
 export function currentAsset(area: Area, saved: SavedAsset, history = new History(saved.events)): CurrentAsset {
   const today = todayIn(area, assetNow(saved, history));
-  return { asset: assetNow(saved, history, today), today, history };
+  return { asset: assetNow(saved, history, today), today, history, ever: new Ever(saved) };
 }
 
 /** Every review that isn't the one of its step, oldest first. */
@@ -37,10 +39,11 @@ export interface EarlierHandIn {
 export function earlierHandIns(area: Area, saved: SavedAsset, key: string): EarlierHandIn[] {
   const history = new History();
   const revisions = new Map<string, string | undefined>();
+  const revision = () => todayIn(area, assetNow(saved, history))?.revisions.get(key);
   const now = () => history.judged(key)?.names.hand_in ?? '';
   const own = saved.events.filter((event) => event.what === 'handed in' && event.step === key).map(({ id }) => id);
   for (const event of saved.events) {
-    if (own.includes(event.id)) revisions.set(now(), currentAsset(area, saved, history).today?.revisions.get(key));
+    if (own.includes(event.id)) revisions.set(now(), revision());
     history.add(event);
   }
   const others = new Set(own.toReversed().flatMap((id) => history.handIn(id) ?? []));
