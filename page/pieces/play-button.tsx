@@ -9,18 +9,26 @@ interface Props {
   /** What it plays, where several stand together. */
   name?: string;
   press: () => void;
+  /** All of the place it stands in can be pressed, such as the picture at the start of a row. */
+  fills?: boolean;
 }
 
-export function PlayButton({ does, name, press }: Props) {
+export function PlayButton({ does, name, press, fills = false }: Props) {
   return (
     <button
       type="button"
       title={says[does]}
       aria-label={name === undefined ? says[does] : `${says[does]} ${name}`}
       onClick={press}
-      className="play-button"
+      className={fills ? 'play-fills' : 'play-button'}
     >
-      <Icon name={does} />
+      {fills ? (
+        <span className="play-disc">
+          <Icon name={does} size={1} />
+        </span>
+      ) : (
+        <Icon name={does} />
+      )}
     </button>
   );
 }

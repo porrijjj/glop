@@ -124,6 +124,8 @@ export interface FileType {
    * as all of them do, and is then made anew to try again, or replaced by the words that it can't be read.
    */
   readonly Small?: ComponentType<{ file: Cover; load: Load; broken: () => void }>;
+  /** The same at the start of a row, where it has no words. Without it, its small picture stands there. */
+  readonly Row?: FileType['Small'];
   /**
    * In place of the small picture of one on another website, which nobody can draw and keep. It fills its place, and says
    * once it can be seen or that it doesn't load.

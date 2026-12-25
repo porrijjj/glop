@@ -12,12 +12,13 @@ import { Voice } from './voice.ts';
 type Props = ComponentProps<NonNullable<FileType['Small']>>;
 
 /** A new save is another sound. */
-export const Small = (props: Props) => <OneSound key={props.file.url} {...props} />;
+export const Small = (props: Props) => <OnCard key={props.file.url} {...props} />;
+export const Row = (props: Props) => <InRow key={props.file.url} {...props} />;
 
-function OneSound({ file, load, broken }: Props) {
+function useSound({ file, load, broken }: Props) {
   const [voice] = useState(() => new Voice());
   const { deck } = voice;
-  const { name, link, more } = file;
+  const { link, more } = file;
   useEffect(() => voice.open(), [voice]);
   // Only its website knows how long it is and whether it is still there. Any other is loaded once somebody plays it
   const ask = useEffectEvent(() => voice.need(file, load));
@@ -38,11 +39,30 @@ function OneSound({ file, load, broken }: Props) {
     deck.pause();
     deck.seek(0);
   };
+  return {
+    seconds,
+    bar: <TimeBar small seconds={seconds} follow={deck.follow} seek={deck.seek} letGo={play} wave={wave} />,
+    button: { does: playing ? 'stop' : 'play', name: file.name, press: playing ? stop : play },
+  } as const;
+}
+
+function InRow(props: Props) {
+  const { bar, button } = useSound(props);
+  return (
+    <div className="size-full py-1">
+      {bar}
+      <PlayButton fills {...button} />
+    </div>
+  );
+}
+
+function OnCard(props: Props) {
+  const { seconds, bar, button } = useSound(props);
   return (
     <div className="above size-full py-2">
-      <TimeBar small seconds={seconds} follow={deck.follow} seek={deck.seek} letGo={play} wave={wave} />
-      <span className="absolute bottom-2 left-2">
-        <PlayButton does={playing ? 'stop' : 'play'} name={name} press={playing ? stop : play} />
+      {bar}
+      <span className="absolute bottom-2 left-2 z-beside">
+        <PlayButton {...button} />
       </span>
       {seconds > 0 && <Badge>{sayClock(seconds)}</Badge>}
     </div>
