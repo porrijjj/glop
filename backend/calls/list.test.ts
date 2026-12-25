@@ -63,6 +63,7 @@ test('a filter, a group or a sort that is gone is as if nobody had chosen it', a
   expect(uses).toEqual(starts);
 });
 
+const numberOf = (version: string) => Number(version.split('.')[1]);
 test('whoever watches hears of a change, and why nobody can look any more', async () => {
   const all = does.watch(here, {})[Symbol.asyncIterator]();
   const first = await all.next();
@@ -77,7 +78,9 @@ test('whoever watches hears of a change, and why nobody can look any more', asyn
   await all.return?.();
   put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Other', extensions }));
   await here.look('bakery');
-  expect(second.value).toEqual({ project: 'bakery', version: now });
+  expect(second.value).toEqual({ project: 'bakery', version: expect.any(String) as unknown });
+  // What was measured meanwhile makes a newer one
+  expect(second.value).toSatisfy(({ version }: { version: string }) => numberOf(version) >= numberOf(now));
   const why = expect.stringContaining('needs glop 900.0.0') as unknown;
   expect(third.value).toEqual({ project: 'bakery', version: null, why });
   expect(first.value).not.toEqual(second.value);
