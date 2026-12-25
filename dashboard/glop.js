@@ -247,7 +247,10 @@ const PLACES = { type: 0, status: 1, area: 2, at: 4, created: 4 }, inOrder = all
 function joinLogs() {
   const logs = Object.entries(feeds).filter(([, f]) => f.collections.activity).map(([id, f]) => [id, f, f.collections.activity]), tasks = feeds.project?.collections['tasks.activity'];
   const properties = new Map([['area', areaOf(logs)]]);
-  for (const c of [...logs.map(l => l[2]), tasks]) for (const p of c?.properties || []) if (!properties.has(p.id)) properties.set(p.id, p);
+  for (const c of [...logs.map(l => l[2]), tasks]) for (const p of c?.properties || []) {
+    const same = properties.get(p.id), more = same?.choices && p.choices?.filter(c => !same.choices.some(o => o.id === c.id));  // each log only knows who and what is in it
+    if (!same || more?.length) properties.set(p.id, same ? { ...same, choices: [...same.choices, ...more].sort((a, b) => p.names ? a.name.localeCompare(b.name) : 0) } : p);
+  }
   const records = [...logs.flatMap(([id, , c]) => c.records.map(r => ({ ...r, id: `${id}:${r.id}`, properties: { ...r.properties, area: id } }))), ...(tasks?.records || []).map(r => ({ ...r, id: `tasks:${r.id}` }))];
   records.sort((a, b) => a.at < b.at ? 1 : -1);
   return { name: 'Activity', properties: inOrder([...properties.values()]), records };
