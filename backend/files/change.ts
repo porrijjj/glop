@@ -1,18 +1,18 @@
 /** Collects a change to the saved files, so whatever refuses it leaves every file as it was. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, parse } from 'node:path';
-import type { z } from 'zod';
 import { ATTRIBUTES, keepingLineEndings } from './attributes.ts';
+import { tooEarly } from './clock.ts';
 import { assetEvent, taskEvent, type AssetEvent, type TaskEvent } from './events.ts';
 import * as formats from './formats.ts';
-import { newId } from './ids.ts';
-import { read, written, writtenApart } from './json.ts';
+import { fingerprint, newId } from './ids.ts';
+import { type Format, read, written, writtenApart } from './json.ts';
 import * as places from './places.ts';
-import { type Copy, fingerprint, NotSaved, type Write, writeAll } from './write.ts';
+import { type Copy, NotSaved, type Write } from './write.ts';
 
 export class Change {
   readonly #root: string;
-  readonly #copies: Copy[] = [];
+  readonly copies: Copy[] = [];
   readonly #writes = new Map<string, Write>();
   /** The last moment of each record that has one. */
   readonly #last = new Map<string, number>();
@@ -21,8 +21,12 @@ export class Change {
     this.#root = root;
   }
 
+  get writes(): readonly Write[] {
+    return [...this.#writes.values()];
+  }
+
   /** Adds a text that isn't there yet. */
-  add<Of extends object>(format: z.ZodType<Of>, place: string, value: Of): void {
+  add<Of extends object>(format: Format<Of>, place: string, value: Of): void {
     this.#new(place, writtenApart(format, value));
   }
 
@@ -32,7 +36,7 @@ export class Change {
   record(kind: places.Kind, text: formats.Task | formats.Asset, first: TaskEvent | AssetEvent) {
     const id = newId();
     const place = kind === 'tasks' ? places.newTask(text.name, id, new Date()) : places.newAsset(text.name, id);
-    const format: z.ZodType<formats.Task | formats.Asset> = kind === 'tasks' ? formats.task : formats.asset;
+    const format: Format<formats.Task | formats.Asset> = kind === 'tasks' ? formats.task : formats.asset;
     this.add(format, places.textOf(kind, place), text);
     this.happened(kind, place, first);
     return { id, place };
@@ -53,28 +57,35 @@ export class Change {
     if (content !== before?.toString()) this.#writes.set(place, { place, content, before });
   }
 
-  /** Changes a text, beginning with what it says now. */
-  edit<Of extends object>(format: z.ZodType<Of>, place: string, change: (now: Of) => Of): void {
+  /** Changes a text, beginning with what it says now. What is wrong with that can be corrected here, but not left. */
+  edit<Of extends object>(format: Format<Of>, place: string, change: (now: Of) => Of): void {
     const pending = this.#writes.get(place);
     const before = pending ? pending.before : readFileSync(join(this.#root, place));
     const now = pending ? pending.content : String(before);
-    const content = writtenApart(format, change(read(format, now)));
+    const content = writtenApart(format, change(read(format, now, () => {})));
     if (content !== now) this.#writes.set(place, { place, content, before });
+  }
+
+  /** The moment of the last event a record has. */
+  #lastOf(record: string): number {
+    const folder = join(this.#root, places.eventsOf(record));
+    let last = 0;
+    for (const file of existsSync(folder) ? readdirSync(folder) : []) {
+      const at = places.eventNamed(file)?.at ?? new Date(0);
+      const why = tooEarly(at);
+      if (why !== undefined)
+        throw new NotSaved(`Nothing was saved, because of ${places.eventsOf(record)}/${file}: ${why}`);
+      last = Math.max(last, at.getTime());
+    }
+    return last;
   }
 
   /** Adds an event to a record. It is never earlier than the last one, so a wrong clock can't put an answer before its question. */
   happened(kind: places.Kind, record: string, event: TaskEvent | AssetEvent): string {
-    const folder = join(this.#root, places.eventsOf(record));
-    const last =
-      this.#last.get(record) ??
-      Math.max(
-        0,
-        ...(existsSync(folder) ? readdirSync(folder) : []).map((file) => Number(places.eventNamed(file)?.at ?? 0)),
-      );
-    const at = Math.max(Date.now(), last + 1);
+    const at = Math.max(Date.now(), (this.#last.get(record) ?? this.#lastOf(record)) + 1);
     this.#last.set(record, at);
     const id = newId();
-    const format: z.ZodType<TaskEvent | AssetEvent> = kind === 'tasks' ? taskEvent : assetEvent;
+    const format: Format<TaskEvent | AssetEvent> = kind === 'tasks' ? taskEvent : assetEvent;
     this.#new(places.eventAt(record, new Date(at), id), written(format, event));
     return id;
   }
@@ -85,10 +96,10 @@ export class Change {
     const made = fingerprint(source);
     for (let n = 1; ; n += 1) {
       const place = `${folder}/${n > 1 ? `${name}-${n}` : name}${ext}`;
-      const pending = this.#copies.find((one) => one.place.toLowerCase() === place.toLowerCase());
+      const pending = this.copies.find((one) => one.place.toLowerCase() === place.toLowerCase());
       const there = pending?.source ?? join(this.#root, place);
       if (!existsSync(there)) {
-        this.#copies.push({ place, source });
+        this.copies.push({ place, source });
         return place;
       }
       if (fingerprint(there) === made) return pending?.place ?? place;
@@ -98,9 +109,5 @@ export class Change {
   #new(place: string, content: string): void {
     if (this.#writes.has(place) || existsSync(join(this.#root, place))) throw new NotSaved(`${place} is there already`);
     this.#writes.set(place, { place, content, before: undefined });
-  }
-
-  save(): void {
-    writeAll(this.#root, this.#copies, [...this.#writes.values()]);
   }
 }

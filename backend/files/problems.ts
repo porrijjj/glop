@@ -16,10 +16,12 @@ export class Problems {
     this.all.push({ place, why });
   }
 
-  /** What a file says, or nothing when it has to be corrected first. */
+  /** What a file says, or nothing when nobody can use it before it is corrected. */
   read<Of>(format: z.ZodType<Of>, files: Files, place: string): Of | undefined {
     try {
-      return read(format, files.text(place));
+      return read(format, files.text(place), (why) => {
+        this.add(place, why);
+      });
     } catch (error) {
       if (error instanceof Unreadable) this.add(place, error.message);
       else if (error instanceof Error && 'code' in error)

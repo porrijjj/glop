@@ -1,5 +1,8 @@
 /** The text of a saved file, and back. */
-import { z } from 'zod';
+import type { z } from 'zod';
+
+/** What a kind of file has to say. */
+export type Format<Of> = z.ZodType<Of>;
 
 /** Nobody can use this file. The message says why, in a line for each reason. */
 export class Unreadable extends Error {
@@ -8,16 +11,21 @@ export class Unreadable extends Error {
 
 const CONFLICT = /^(?:<{7}|={7}|>{7})(?: |$)/mu;
 
+/** One line for each reason. */
+const reasons = ({ issues }: z.ZodError) =>
+  issues.map(({ path, message }) => (path.length > 0 ? `${path.join('.')}: ${message}` : message)).join('\n');
+
 function checked<Of>(format: z.ZodType<Of>, value: unknown): Of {
   const { data, error } = format.safeParse(value);
-  if (error)
-    throw new Unreadable(
-      error.issues.map(({ path, message }) => (path.length > 0 ? `${path.join('.')}: ${message}` : message)).join('\n'),
-    );
+  if (error) throw new Unreadable(reasons(error));
   return data;
 }
 
-export function read<Of>(format: z.ZodType<Of>, content: string): Of {
+/**
+ * What a file says. A rule between two fields only goes to `broken`, because Git can put two changes that were right into one
+ * file that breaks it. Nobody could correct that with glop if the file could not be read.
+ */
+export function read<Of>(format: z.ZodType<Of>, content: string, broken: (why: string) => void): Of {
   if (CONFLICT.test(content)) throw new Unreadable('Git left a conflict in it, so keep one of both sides');
   let value: unknown;
   try {
@@ -25,7 +33,12 @@ export function read<Of>(format: z.ZodType<Of>, content: string): Of {
   } catch {
     throw new Unreadable('it is not JSON');
   }
-  return checked(format, value);
+  const { data, error } = format.safeParse(value);
+  if (!error) return data;
+  if (error.issues.some((one) => one.code !== 'custom')) throw new Unreadable(reasons(error));
+  broken(reasons(error));
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every field has its form, and no format changes a value
+  return value as Of;
 }
 
 /** Refuses what could not be read again, such as NaN, which JSON has no word for. */
