@@ -98,8 +98,8 @@ const setup: Setup = {
       name: 'Overview',
       icon: 'house',
       tabs: [
-        tab('open-work', 'Open work', 'board'),
-        tab('completed-work', 'Completed work', 'check'),
+        tab('open-work', 'Open work', 'task'),
+        tab('completed-work', 'Completed work', 'passed'),
         tab('assets', 'Assets', 'shapes', 'list'),
         tab('team', 'Team', 'people'),
         { ...tab('activity', 'Activity', 'clock', 'timeline'), views: ['timeline'], filtered: false },
@@ -108,7 +108,7 @@ const setup: Setup = {
     {
       id: 'tasks',
       name: 'Tasks',
-      icon: 'board',
+      icon: 'task',
       tabs: [
         tab('statuses', 'By status', 'board'),
         tab('all', 'All', 'list', 'list'),
