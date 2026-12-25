@@ -257,6 +257,15 @@
   height: var(--drawn);
   vertical-align: round((1cap - var(--drawn)) / 2, var(--pixel));
 }
+/* A tick stands in the middle of its place, and not on the line of any words. */
+@utility tick-place {
+  display: grid;
+  flex: none;
+  place-items: center;
+  & svg {
+    display: block;
+  }
+}
 /* The dot of a status, as large as its place says. */
 @utility dot {
   --size: var(--spacing-dot);

@@ -157,11 +157,7 @@ function Row({ row, kind, hasIcons = false, isOut }: RowProps) {
         className={`flex w-full cursor-pointer items-center gap-2 rounded-2 text-left whitespace-nowrap outline-none hover:bg-sunk focus-visible:bg-sunk ${row.under === true ? 'pr-2 pl-6' : 'px-2'} ${open ? 'bg-sunk' : ''} ${isOut ? OUT : 'min-h-control-2'}`}
       >
         {kind === 'several' && <Box on={row.on ?? false} />}
-        {kind === 'one' && (
-          <span className="icon-2 sign flex flex-none text-blue-fill">
-            {row.on === true && <Icon name="check" bold />}
-          </span>
-        )}
+        {kind === 'one' && <Tick on={row.on ?? false} />}
         {row.icon !== undefined && <Icon name={row.icon} className="text-soft" />}
         {row.icon === undefined && hasIcons && <span className="w-sign flex-none" />}
         <span className={`flex-none ${row.heads === true ? 'font-2' : ''}`}>
@@ -179,10 +175,15 @@ function Row({ row, kind, hasIcons = false, isOut }: RowProps) {
   );
 }
 
+const BOX = 'icon-2 sign tick-place';
+
+/** Its place stays without it, so the words of all rows start at the same line. */
+const Tick = ({ on }: { on: boolean }) => (
+  <span className={`${BOX} text-blue-fill`}>{on && <Icon name="check" bold />}</span>
+);
+
 const Box = ({ on }: { on: boolean }) => (
-  <span
-    className={`icon-2 sign flex flex-none items-center justify-center rounded-1 ${on ? 'bg-blue-fill text-over' : 'border border-soft'}`}
-  >
+  <span className={`${BOX} rounded-1 ${on ? 'bg-blue-fill text-over' : 'border border-soft'}`}>
     {on && <Icon name="check" size={1} bold />}
   </span>
 );
