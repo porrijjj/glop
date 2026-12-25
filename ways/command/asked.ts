@@ -26,6 +26,10 @@ export interface Terminal {
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Reads the text that comes in. */
   readonly input: () => string;
+  /** Says something before there is an answer. */
+  readonly tell: (line: string) => void;
+  /** Gets a file from a website, unless it is larger than `most`. */
+  readonly get: (address: string, most: number) => Promise<Buffer>;
   readonly programs: Programs;
 }
 

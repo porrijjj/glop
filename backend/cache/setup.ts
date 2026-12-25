@@ -8,7 +8,7 @@ import { type Collections, collectionsOf } from './collections.ts';
 import type { Database } from './database.ts';
 import { Kept } from './kept.ts';
 import { sortKey } from './order.ts';
-import { type BroughtArea, type InstalledExtension, wantedOf } from './wanted.ts';
+import { type BroughtArea, type InstalledExtension, type Wanted, wantedOf } from './wanted.ts';
 
 /** An area with the tags that the project adds to it. */
 export interface AreaHere {
@@ -31,6 +31,8 @@ export interface Setup {
 }
 export interface WholeSetup extends Setup {
   readonly name: string;
+  /** The extensions of the project, with the address of each that has one. */
+  readonly extensions: readonly Wanted[];
   readonly pages: NonNullable<Shared['pages']>['pages'];
   /** What somebody has to correct, one sentence each. */
   readonly notices: readonly string[];
@@ -90,7 +92,8 @@ export function setupOf(shared: Shared, installed: readonly InstalledExtension[]
   const properties = shared.properties?.properties ?? [];
   const tasks: Formats['tasks'] = { format: 2, statuses: shared.statuses?.statuses ?? [], properties };
   const tags = tagsOf(shared.tags);
-  const wanted = wantedOf(shared.project?.extensions ?? [], installed);
+  const extensions = shared.project?.extensions ?? [];
+  const wanted = wantedOf(extensions, installed);
   const beside = wanted.flatMap(({ found: { area, problems = [] } = {}, why }) =>
     area && why === undefined
       ? [Object.assign(besideArea(area, tags), { area, problems: problems.map(whyFixed(area)) })]
@@ -100,6 +103,7 @@ export function setupOf(shared: Shared, installed: readonly InstalledExtension[]
   const without = new Map(wanted.flatMap(({ id, why }) => (why === undefined ? [] : [[id, why] as const])));
   return {
     name: shared.project?.name ?? '',
+    extensions,
     team: usersOf(shared.users, true),
     left: usersOf(shared.users, false),
     tasks,

@@ -8,6 +8,8 @@ import { Here } from './here.ts';
 
 /** What there is on the computer of whoever uses it. */
 export { EXTENSION, INSTALLED } from '#backend/cache/sample-area.ts';
+export { zipOf } from '#backend/extensions/sample.ts';
+export { newProject, remove } from '#backend/files/sample.ts';
 
 /** `finds` gives other extensions on that computer. */
 export function bakery(finds: Finds = INSTALLED) {

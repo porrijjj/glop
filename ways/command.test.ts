@@ -17,7 +17,14 @@ afterAll(() => {
 });
 
 const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
-const typed = { home: root, env: { GLOP_BY: 'Ann' }, input: () => '', programs };
+const typed = {
+  home: root,
+  env: { GLOP_BY: 'Ann' },
+  input: () => '',
+  tell: () => {},
+  get: () => Promise.reject(new Error('Nothing here needs the internet')),
+  programs,
+};
 const run = (...argv: string[]) => command(argv, { ...typed, folder: join(root, 'art') }, INSTALLED);
 
 test('somebody works on a task from its first day to its last', async () => {
