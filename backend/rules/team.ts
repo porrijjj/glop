@@ -7,22 +7,35 @@ export type User = Formats['team']['team'][number];
 
 const COLORS = schema.properties.team.items.properties.color.enum;
 
-/** A name as it is compared, so one written in two ways is never two people. One without a letter or digit is only itself. */
-const plain = (name: string) =>
-  name
-    .replaceAll(/[^\p{L}\p{N}]/gu, '')
-    .toUpperCase()
-    .toLowerCase() || name.trim();
+/** A name as it is compared: its letters, with the marks written on them, and digits. One without any is only itself. */
+function plain(name: string): string {
+  const letters = name.normalize('NFC').replaceAll(/[^\p{L}\p{M}\p{N}]/gu, '');
+  return /[\p{L}\p{N}]/u.test(letters) ? letters.toUpperCase().toLowerCase() : name.trim();
+}
 
-/** The user of the team this names, by ID or by name. */
-export const userNamed = (team: readonly User[], by: string): User | undefined =>
-  team.find((user) => plain(user.id) === plain(by)) ?? team.find((user) => plain(user.name) === plain(by));
+/** Every user this can stand for: the one with this ID, or else those whose ID or name is spelled like it. */
+function usersNamed(team: readonly User[], by: string): readonly User[] {
+  const own = team.filter(({ id }) => id === by);
+  return own.length > 0 ? own : team.filter(({ id, name }) => [id, name].some((one) => plain(one) === plain(by)));
+}
 
-/** Whether two files that say who did something mean the same person or agent. */
-export const isSame = (team: readonly User[], one: string, other: string): boolean => {
-  const [first, second] = [one, other].map((by) => plain(userNamed(team, by)?.id ?? by));
-  return first === second;
-};
+/** What is wrong with a name that could be several users. Then it is none of them. */
+export function unclear(team: readonly User[], by: string): string[] {
+  const all = usersNamed(team, by);
+  return all.length > 1 ? [`${by} could be ${all.map(({ id }) => id).join(' or ')}, so use one of these IDs`] : [];
+}
+
+/** The user of the team this names, or nobody. */
+export function userNamed(team: readonly User[], by: string): User | undefined {
+  const all = usersNamed(team, by);
+  return all.length === 1 ? all[0] : undefined;
+}
+
+/** Whether two names are the same person or agent. A user is only the same with the same ID, and anyone else by spelling. */
+export function isSame(team: readonly User[], one: string, other: string): boolean {
+  const [first, second] = [userNamed(team, one), userNamed(team, other)];
+  return first || second ? first?.id === second?.id : plain(one) === plain(other);
+}
 
 export const teamProblems = ({ team }: Formats['team']): string[] => [
   ...duplicates(team, 'user'),

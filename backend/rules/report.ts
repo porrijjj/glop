@@ -2,7 +2,7 @@
 import { addressOf, handedIn } from './files.ts';
 import { keyOf } from './plan.ts';
 import type { Area, Report, Step } from './shapes.ts';
-import { isSame, type User, userNamed } from './team.ts';
+import { isSame, unclear, type User, userNamed } from './team.ts';
 
 function resultProblems(area: Area, step: Step, report: Report, key: string, reach: ReadonlySet<string>): string[] {
   const files = new Set(handedIn(step).map(addressOf));
@@ -37,9 +37,13 @@ function resultProblems(area: Area, step: Step, report: Report, key: string, rea
 function reviewProblems(area: Area, { maker }: Step, { review, results }: Report, key: string, team: readonly User[]) {
   if (!review) return [];
   const allowed = area.approval.by;
+  const by = [review.who.by, ...(maker ? [maker.by] : [])];
+  const [problem] = by.flatMap((name) => unclear(team, name));
+  const isOwn = maker !== undefined && isSame(team, review.who.by, maker.by);
   const kind = userNamed(team, review.who.by)?.type ?? review.kind;
   return [
-    ...(maker && isSame(team, review.who.by, maker.by) ? [`${key}: maker cannot review their own work`] : []),
+    ...(problem === undefined ? [] : [`${key}: ${problem}`]),
+    ...(problem === undefined && isOwn ? [`${key}: maker cannot review their own work`] : []),
     ...(allowed.includes(kind) ? [] : [`${key}: review must be by ${allowed.join(' or ')}`]),
     ...review.validations
       .filter((id) => !results.some((result) => result.validation === id))

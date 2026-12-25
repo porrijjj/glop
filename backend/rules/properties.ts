@@ -39,7 +39,7 @@ const FITS: Readonly<Record<Property['kind'], (value: unknown, property: Propert
 export const fits = (property: Property, value: unknown): boolean => FITS[property.kind](value, property);
 
 /** A value as a sentence shows it. */
-export const quoted = (value: unknown): string => (typeof value === 'string' ? `'${value}'` : JSON.stringify(value));
+export const quoted = (value: unknown): string => JSON.stringify(value);
 
 /** What is wrong with the properties a project or an area defines. */
 export const propertyProblems = (properties: readonly Property[]): string[] => [
