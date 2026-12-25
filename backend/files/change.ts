@@ -75,10 +75,23 @@ export class Change {
 
   /** Keeps Git from changing the files of a folder. */
   keep(folder: string, whose: string, formerly = whose): void {
-    const place = `${folder}/${ATTRIBUTES}`;
+    this.#rewrite(`${folder}/${ATTRIBUTES}`, (now) => keepingLineEndings(whose, now?.replaceAll(formerly, whose)));
+  }
+
+  /** Adds a paragraph at the end of a text that people write, unless it is in there. */
+  addLine(place: string, line: string): void {
+    this.#rewrite(place, (now = '') => {
+      if (now.includes(line)) return now;
+      const end = now.includes('\r\n') ? '\r\n' : '\n';
+      return `${now === '' ? '' : `${now.trimEnd()}${end}${end}`}${line}${end}`;
+    });
+  }
+
+  /** Changes a file that isn't only glop's, or makes it. */
+  #rewrite(place: string, change: (now: string | undefined) => string): void {
     const file = join(this.root, place);
     const before = existsSync(file) ? readFileSync(file) : undefined;
-    const content = keepingLineEndings(whose, before?.toString().replaceAll(formerly, whose));
+    const content = change(before?.toString());
     if (content !== before?.toString()) this.#writes.set(place, { place, content, before });
   }
 

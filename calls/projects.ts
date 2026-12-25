@@ -1,6 +1,6 @@
 /** What is on this computer: its projects and when each changes, and the one user who works in all of them. */
 import { z } from 'zod';
-import { call, version } from './call.ts';
+import { call, inProject, version } from './call.ts';
 import { projectId, share, words } from './shapes/ids.ts';
 import { face, user, userColor } from './shapes/records.ts';
 
@@ -22,6 +22,18 @@ export const projects = call({
       }),
     ),
   }),
+});
+
+export const init = call({
+  kind: 'change',
+  help: 'Make a project out of this folder',
+  words: ['name'],
+  begins: true,
+  takes: z.strictObject({
+    ...inProject,
+    name: words.optional().describe('What it is called. Without it, like its folder'),
+  }),
+  gives: z.object({ version, name: z.string() }),
 });
 
 export const people = call({

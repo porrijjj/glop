@@ -60,6 +60,23 @@ test('a file is handed in and judged from the folder somebody is in', async () =
   expect(readFileSync(join(root, 'art/lantern-0/evidence/photo.png'), 'utf8')).toBe('Dark');
 });
 
+test('a folder becomes a project once, and what is in it stays', async () => {
+  const folder = `${root}-new`;
+  mkdirSync(folder);
+  writeFileSync(join(folder, 'AGENTS.md'), 'Be kind.\r\n');
+  const inside = { folder, home: root, env: { GLOP_BY: 'Ann' }, input: () => '' };
+  const init = () => command(['init', 'Harbor'], inside, INSTALLED);
+  expect((await init()).text).toContain('Harbor is a project now');
+  expect((await init()).text).toContain('There is a project in');
+  const added = await command(['add', 'task', 'Build a pier', '--requested-by', 'Ann'], inside, INSTALLED);
+  const { text } = await command(['project'], inside, INSTALLED);
+  const agents = readFileSync(join(folder, 'AGENTS.md'), 'utf8');
+  rmSync(folder, { recursive: true, force: true });
+  expect(added.text).toContain('Build a pier (Task, To do)');
+  expect(text).not.toContain('Notice');
+  expect(agents).toMatch(/^Be kind\.\r\n\r\nThis project uses glop.*\r\n$/u);
+});
+
 test('somebody says who they are outside of any project, and glop never signs for them by itself', async () => {
   const nowhere = { folder: tmpdir(), home: root, env: {}, input: () => '' };
   expect((await command(['you'], nowhere, INSTALLED)).text).toContain('so give a name');

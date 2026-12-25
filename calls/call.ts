@@ -17,6 +17,8 @@ interface Typed<Field extends string, Takes> {
    * theirs anyway. A page or another program could so take what it may not read.
    */
   readonly fromTerminal?: Takes;
+  /** Whether it makes the project. Then that isn't there yet, and it is the very folder somebody is in. */
+  readonly begins?: true;
 }
 
 /** What the page, a command and every other way in are made from. What it does lies in `backend/calls/`, under the same name. */
