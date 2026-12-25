@@ -254,3 +254,9 @@
 @utility keeps-place {
   overflow-anchor: none;
 }
+/* What opens over the page. */
+@utility popup {
+  margin: auto;
+  width: min(calc(var(--spacing-reading) + 2 * var(--spacing-5) + var(--spacing-4)), 96%);
+  max-height: 90%;
+}

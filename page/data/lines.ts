@@ -1,17 +1,24 @@
 /** The lines of a list: all headings and the first lines at once, and the others when they come near the screen. */
 import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { find } from '#calls/find.ts';
 import { useConnection, type Client } from './connection.ts';
+import { memory, type Held } from './memory.ts';
 import { useProject } from './project.ts';
 import type { Gives, Takes } from './router.ts';
 
-export type Question = Omit<Takes<'find'>, 'project' | 'take' | 'under' | 'from'>;
+type Question = Omit<Takes<'find'>, 'project' | 'take' | 'under' | 'from'>;
+/** An extension can add a view of its own, which `find` doesn't know. */
+type Shown = Omit<Question, 'view'> & { view?: string };
 type Found = Gives<'find'>;
 export type Group = Found['groups'][number];
 export type Line = Found['lines'][number];
 
 /** The line at the top of the screen, or of one column of a board. */
 export type Top = Pick<Line, 'key' | 'under' | 'at'>;
+
+/** The row at the top of the screen when a list was left. */
+export type Left = Held<typeof memory.row>;
 
 /** Lines under one heading, up to but without `to`. */
 export interface Stretch {
@@ -38,18 +45,27 @@ export async function askLines(client: Client, question: Asked, tops: Iterable<T
   return { ...first, lines: [first, ...same].flatMap(({ lines }) => lines) };
 }
 
-export function useList(question: Question) {
+/** `place` is where the list is, so it comes back at the row it was left at. */
+export function useList({ view, ...question }: Shown, place: string) {
   const { client } = useConnection();
   const { id: project } = useProject();
-  const [tops] = useState(() => new Map<string, Top>());
-  const asked = { ...question, project };
+  const [row] = useState(() => ({
+    recall: () => memory.row.recall(project, place),
+    remember: (left: Left) => memory.row.remember(project, place, left),
+    forget: () => memory.row.forget(project, place),
+  }));
+  const [tops] = useState(() => {
+    const { under, line } = row.recall() ?? {};
+    return new Map<string, Top>(under !== undefined && line ? [['left', { under, ...line }]] : []); // so it is asked for at once
+  });
+  const asked = { ...question, view: find.takes.shape.view.safeParse(view).data, project };
   const queryKey = ['lines', asked];
   const { data: found, error } = useQuery({
     queryKey,
     queryFn: ({ signal }) => askLines(client, asked, tops.values(), signal),
     placeholderData: keepPreviousData,
   });
-  return { found, error, asked, tops };
+  return { found, error, asked, tops, row };
 }
 
 export type List = ReturnType<typeof useList>;

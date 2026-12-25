@@ -1,11 +1,36 @@
 import { expect, test } from 'vitest';
-import { readPlace, toAddress } from './address.ts';
+import { path, recordId, stepId } from '#calls/shapes/ids.ts';
+import { readPlace, toAddress, withInside, withLink, type Link, type Place } from './address.ts';
+
+const [lamp, boat] = [recordId.parse('a&b?c'), recordId.parse('boat')];
+const links: Link[] = [
+  { kind: 'record', record: lamp, step: 'shape', sub: 'main' },
+  { kind: 'part', record: lamp, step: stepId.parse('shape.top') },
+  { kind: 'file', path: path.parse('tasks/50% & more?.png'), record: boat, step: undefined },
+];
 
 test('an address keeps what is open, whatever is in the names', () => {
-  const place = { page: 'my page', tab: 'a/b?c', over: ['tasks/a&b?step=shape', 'team/ana'] };
+  const place = { page: 'my page', tab: 'a/b?c', on: lamp, step: 'shape', sub: 'main', over: links };
   expect(readPlace(toAddress(place))).toEqual(place);
 });
 
-test('a damaged address opens nothing', () => {
-  expect(readPlace('#/%E0%A4%A')).toEqual({});
+test('of a damaged address, what is left of it opens', () => {
+  expect(readPlace('#/%E0%A4%A?over=record/').over).toEqual([]);
+  const place = readPlace('#/tasks/all?over=nothing/x&over=file/%25E0%25A4&over=part/boat&over=record/boat');
+  expect(place).toMatchObject({ page: 'tasks', tab: 'all', over: [{ kind: 'record', record: 'boat' }] });
+});
+
+test('nothing is open twice', () => {
+  const place: Place = { on: boat, over: links };
+  expect(withLink(place, { kind: 'record', record: lamp }).over).toEqual(links.slice(0, 1)); // as it was left
+  expect(withLink(place, { kind: 'record', record: boat }).over).toEqual([]); // it is beside the list
+});
+
+test('a stage is chosen in the record it is of', () => {
+  const place: Place = { on: boat, step: 'color', over: links };
+  expect(withInside(place, lamp, { step: 'color' })).toMatchObject({
+    step: 'color',
+    over: [{ step: 'color' }, {}, {}],
+  });
+  expect(withInside(place, null, { step: 'shape' })).toEqual({ ...place, step: 'shape' });
 });

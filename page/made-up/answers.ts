@@ -43,6 +43,18 @@ export function madeUp(count: number) {
     projects: () => ({ projects: [{ id: 'saltport', name: 'Saltport', folder: 'games/saltport', state: 'ready' }] }),
     project: () => ({ ...setup, version: String(version) }),
     find: (question) => ({ ...find(tasks, question), version: String(version) }),
+    show: ({ name: wanted }) => {
+      const task = tasks.find(({ id }) => id === wanted);
+      if (!task) throw new Error(`Nothing is called ${wanted}.`);
+      return {
+        row: rowOf(task),
+        path: `tasks/${task.id}`,
+        sections: [],
+        problems: [],
+        names: {},
+        version: String(version),
+      };
+    },
     async *watch(_, signal) {
       yield now();
       yield* Readable.from(on(changes, 'change', { signal })).map(now);
@@ -56,6 +68,8 @@ export function madeUp(count: number) {
   };
 }
 
+const rowOf = ({ id, name, status }: Task) => ({ id, name, status, type: 'task', properties: {} });
+
 function find(tasks: readonly Task[], { tab, under, from, take }: Question<'find'>): Omit<Output<'find'>, 'version'> {
   const split = tab !== 'tasks/all';
   const lists = split
@@ -68,10 +82,7 @@ function find(tasks: readonly Task[], { tab, under, from, take }: Question<'find
     const some = start < 0 ? [] : list.tasks.slice(start, start + Math.min(take, left));
     left -= some.length;
     const place = { under: list.key, depth: 0, children: 0, open: false };
-    return some.map(({ id, name, status }, i) => {
-      const row = { id, name, status, type: 'task', properties: {} };
-      return Object.assign({ key: id, at: start + i, row }, place);
-    });
+    return some.map((task, i) => Object.assign({ key: task.id, at: start + i, row: rowOf(task) }, place));
   });
   const arrangement = { filters: {}, group: split ? 'status' : 'none', sort: 'name', down: false };
   return {
