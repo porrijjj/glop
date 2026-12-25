@@ -4,7 +4,7 @@ import type { AreaHere, Setup } from '#backend/cache/setup.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { reviewedAs, saidOf, type WorkflowProgress } from '#backend/rules/steps.ts';
 import { filesThen } from './beside.ts';
-import { commentHappening, type Commented } from './comments.ts';
+import { commentHappening, type Commented, fileNames } from './comments.ts';
 import { eventItem, type Happening } from './event.ts';
 import { type Moment, replay } from './replay.ts';
 import { stepNames } from './step-names.ts';
@@ -19,6 +19,7 @@ class Told {
   readonly #statusId: (own: string) => string;
   readonly #validations: ReadonlyMap<string, string>;
   readonly #comments: ReadonlyMap<string, Commented>;
+  readonly #names: ReadonlyMap<string, string>;
 
   constructor(saved: SavedAsset, here: AreaHere, { collections }: Setup) {
     this.#saved = saved;
@@ -26,6 +27,7 @@ class Told {
     this.#statusId = (own) => collections.ids.choice(here.area.id, 'status', own);
     this.#validations = new Map(here.area.validations.map(({ id, name }) => [id, name]));
     this.#comments = new Map(saved.events.flatMap((one) => (one.what === 'commented' ? [[one.id, one]] : [])));
+    this.#names = fileNames(saved);
   }
 
   /** What an event says itself. None when it changed nothing worth telling. */
@@ -60,7 +62,8 @@ class Told {
     const step = (this.#comments.get(event.answers ?? '') ?? event).file?.step;
     if (step !== undefined) {
       const workflow = after.steps.get(step);
-      return commentHappening(event, this.#nameOf(step), workflow === undefined ? {} : { workflow });
+      const name = this.#names.get(event.file?.path ?? '');
+      return commentHappening(event, this.#nameOf(step), workflow === undefined ? {} : { workflow }, name);
     }
     const status = history.canceled ? 'canceled' : after.status;
     return commentHappening(event, undefined, status === undefined ? {} : { status: this.#statusId(status) });

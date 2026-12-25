@@ -65,15 +65,18 @@ test('what is said about a file stays with it until somebody says something else
   const infoOf = async () => (await asking.file({ path: `${FOLDER}/base.txt`, name: CAKE })).file.info;
   await baked('Millet');
   const files = ['base.txt'];
-  const first = { ...base, files, by: 'ann', fileInfo: { 'base.txt': { sources: [flour] } } };
+  const first = { ...base, files, by: 'ann', fileInfo: { 'base.txt': { name: 'Batter', sources: [flour] } } };
   expect((await asking.handIn(first)).isNew).toBe(true);
   expect((await asking.handIn(first)).isNew).toBe(false);
   await baked('Rice');
   expect((await infoOf()).sources).toMatchObject([
     { name: 'Flour', license: { copy: `${FOLDER}/recipe/license.txt` } },
   ]);
+  const { comment } = await asking.comment({ name: CAKE, text: 'Too wet', on: { path: 'base.txt' }, by: 'ann' });
+  expect(comment.file?.name).toBe('Batter');
   await asking.handIn({ ...first, fileInfo: { 'base.txt': { sources: 'none' } } });
   expect(await infoOf()).toMatchObject({ sources: [], unrecorded: ['tools'] });
+  expect((await asking.resolve({ name: CAKE, comment: comment.id, by: 'ann' })).comment.file?.name).toBe('base.txt');
   const other = { ...first, fileInfo: { 'top.txt': { note: 'High' } } };
   await expect(asking.handIn(other)).rejects.toThrow('top.txt is not among the files');
 });

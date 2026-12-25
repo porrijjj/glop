@@ -9,7 +9,7 @@ export type Told = Comment;
 export const MARK = mark.parse('a'.repeat(64));
 const step = stepId.parse('reference');
 
-const about = { step, path: anyPath.parse('files/picture.png'), mark: MARK };
+const about = { step, path: anyPath.parse('files/picture.png'), name: 'Harbor at night', mark: MARK };
 
 const said = (id: string, at: string, user: string) => ({
   id: commentId.parse(id),
