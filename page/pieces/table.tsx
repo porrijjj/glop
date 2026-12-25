@@ -148,7 +148,7 @@ export function TableRow({ name, href, at, depth, fold, picture, marks, count = 
           <span className="sr-only">{name}</span>
         </a>
         {picture.widest && (
-          <span className="-my-1 self-center">
+          <span className="-my-1 self-start">
             <RowPicture {...picture} />
           </span>
         )}

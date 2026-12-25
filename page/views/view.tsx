@@ -16,7 +16,7 @@ interface Props extends Pick<ComponentProps<typeof Toolbar>, 'place' | 'keeps' |
   tab: ComponentProps<typeof Empty>['tab'];
   list: ComponentProps<typeof List>['list'];
   /** Draws the record beside the list. Where there is only room for one of them, it has the way back. No section has a list. */
-  beside?: (record: OpenRecord, back: string | null) => ReactNode;
+  beside?: (record: OpenRecord, back: { href: string; name: string } | null) => ReactNode;
 }
 
 /** From how wide on there is room for a record beside the list. */
@@ -58,7 +58,7 @@ export function View({ place, keeps, tab, list, found, offers, beside }: Props) 
               place={place}
               name={tab.name}
               isNarrow={isNarrow}
-              beside={(record) => beside(record, isNarrow ? withoutOpen() : null)}
+              beside={(record) => beside(record, isNarrow ? { href: withoutOpen(), name: tab.name } : null)}
               empty={empty}
             />
           ) : (

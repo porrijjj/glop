@@ -100,20 +100,22 @@ export function progressOf(shown: Shown, { stages = [], properties }: Row) {
   return property && typeof value === 'number' ? <Share wide value={value} name={property.name} /> : undefined;
 }
 
-/** What stands elsewhere on a card than among its facts. */
-const ELSEWHERE = new Set(['status', 'stage', 'progress', 'at', 'created']);
+/** What stands elsewhere on a card than among its facts. A stage does only beside the status it is about. */
+const ELSEWHERE = new Set(['status', 'progress', 'at', 'created']);
 
 /** What the card of a record says at its foot. */
 export function footOf(shown: Shown, row: Row): FootProps {
   const { byId, names } = shown;
   const { shows = [] } = byId.typeOf(row) ?? {};
   const all = shows.flatMap((id) => byId.properties.get(id) ?? []);
-  const [stage, changed] = ['stage', 'at'].map((id) => all.find((one) => String(one.id) === id));
+  const hasStatus = shows.some((id) => String(id) === 'status');
+  const stage = hasStatus ? all.find(({ id }) => String(id) === 'stage') : undefined;
+  const changed = all.find(({ id }) => String(id) === 'at');
   const [now] = stage ? choicesIn(row, stage) : [];
   const at = changed && row.properties[changed.id];
-  const others = all.filter(({ id }) => !ELSEWHERE.has(id));
+  const others = all.filter((one) => one !== stage && !ELSEWHERE.has(one.id));
   return {
-    ...(shows.some((id) => String(id) === 'status') && statusOf(shown, row.status)),
+    ...(hasStatus && statusOf(shown, row.status)),
     ...(stage && now !== undefined && { about: namedIn(byId, names, stage, now).name }),
     pills: others.filter(({ color }) => color !== undefined).flatMap((one) => pillsOf(shown, row, one)),
     facts: others.filter(({ color }) => color === undefined).flatMap((one) => factOf(shown, row, one)),
