@@ -105,5 +105,6 @@
   "record": "One thing in a collection, such as an asset, task, validation or tool. A view draws each record as a card, a list row or a table row.",
   "parent": "A record that another record sits under in a list or table when both are there, such as an epic above its tasks or a manager above their direct reports. Different from a fork's origin, which stays a separate asset.",
   "layout": "The file that arranges pages and tabs on the dashboard.",
-  "extension": "A folder that adds data, a layout or code to the dashboard. Every skill can be one."
+  "extension": "A folder that adds to glop, such as an area, a guide or file types. Every skill can be one.",
+  "file type": "One sort of file that glop can show, such as an image or a sound. An extension brings it, with the endings of its files and the code that reads and draws them."
 }

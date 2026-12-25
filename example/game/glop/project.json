@@ -5,6 +5,10 @@
 
   "extensions": [
     {
+      "id": "flags",
+      "version": "0.0.0"
+    },
+    {
       "id": "noises",
       "version": "0.0.0"
     },

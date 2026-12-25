@@ -3,6 +3,8 @@
  * no status, approval or fingerprint depends on one, and what it gives back has no place for any.
  */
 import { z } from 'zod';
+import { Unreadable } from './json.ts';
+import { inWords, reasons } from './reasons.ts';
 
 /** A file, read in pieces, so a long video is never all in memory. A piece past its end is shorter. */
 export interface Content {
@@ -53,7 +55,11 @@ export type TypeCode = z.output<typeof typeCode>;
 
 const module = z.object({ default: typeCode });
 /** Refuses one with anything that isn't above. */
-export const typeCodeIn = (given: unknown): TypeCode => module.parse(given).default;
+export function typeCodeIn(given: unknown): TypeCode {
+  const { data, error } = module.safeParse(given, { error: inWords });
+  if (error) throw new Unreadable(reasons(error));
+  return data.default;
+}
 
 /** What a type found out about a file, or a refusal of what has no place there. An empty file is still being written. */
 export function measureWith({ measure }: TypeCode, file: Content): Measured | undefined {

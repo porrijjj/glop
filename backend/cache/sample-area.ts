@@ -65,6 +65,7 @@ const all: Installed = {
       extension: id,
       version: '1',
       drawing: '',
+      missing: [],
       folder: () => '/made-up/cakes',
       code: () => ({ measure: ({ size }) => ({ seconds: size }) }),
     },

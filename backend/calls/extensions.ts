@@ -1,7 +1,7 @@
 /** Installs what adds to glop on this computer. Nothing else ever does. */
 import { findExtensions, placesOn } from '#backend/extensions/installed.ts';
 import { installFrom, installZip } from '#backend/extensions/installing.ts';
-import { refuseAnother, refuseOwn, replacing } from '#backend/extensions/replacing.ts';
+import { refuseAnother, refuseOwn, refuseTaken, replacing } from '#backend/extensions/replacing.ts';
 import { sourceOf, type World } from '#backend/extensions/source.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import * as formats from '#backend/files/formats.ts';
@@ -62,6 +62,7 @@ async function need(here: Here, project: string, installing: Installing): Promis
 function guard({ home }: Here, project: string | undefined, { said = '', replaces }: Asked, { own }: Around) {
   const check = (extension: InstalledExtension, place: string) => {
     refuseOwn(own, extension.id);
+    refuseTaken(home, own, extension);
     if (!replaces) refuseAnother(home, { extension, place }, { project, command: replacing(said) });
   };
   return { check, anew: replaces };
@@ -84,7 +85,7 @@ async function get(
     if (wanted && isOlder(version, wanted.version))
       throw new Refused(`${source.from} has ${name} ${version}, and this project needs ${wanted.version}`);
     check(extension, source.from);
-    world.tell(`Installing ${name} ${version}. Its tools are programs, and can do whatever you can do`);
+    world.tell(`Installing ${name} ${version}. Its tools and file types are programs, and can do whatever you can do`);
   });
   return { ...done, folder: undefined, from: source.isElsewhere ? source.from : undefined };
 }

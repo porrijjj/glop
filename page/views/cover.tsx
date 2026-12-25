@@ -1,10 +1,9 @@
 /** A file in small, wherever one is shown: on a card, on a tile and at the start of a row. */
-import { Suspense } from 'react';
 import type { Cover as File } from '#calls/shapes/files.ts';
 import { useElsewhere } from '#page/pieces/elsewhere.ts';
-import { Guarded } from '#page/pieces/guarded.ts';
 import { Thumb } from '#page/pieces/thumb.tsx';
 import { sayAbsent } from '#page/pieces/words.ts';
+import { IfDrawn } from '#page/viewer/if-drawn.tsx';
 import { absentOf, type Kind } from './absent-of.ts';
 import { DrawnCover } from './drawn-cover.tsx';
 import { useFileIcon } from './file-icon.ts';
@@ -24,10 +23,8 @@ export function Cover({ file, place, href }: Props) {
   if (isElsewhere(file)) return <WebsiteCover {...kind} file={file} />;
   if (type === null || state) return none;
   return (
-    <Guarded of={type} instead={<Thumb {...kind} preview={null} />}>
-      <Suspense fallback={<Thumb {...kind} preview={null} coming />}>
-        <DrawnCover {...kind} file={file} type={type} href={href} otherwise={none} />
-      </Suspense>
-    </Guarded>
+    <IfDrawn type={type} instead={none} before={<Thumb {...kind} preview={null} coming />}>
+      <DrawnCover {...kind} file={file} type={type} href={href} otherwise={none} />
+    </IfDrawn>
   );
 }

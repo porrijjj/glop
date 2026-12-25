@@ -1,10 +1,10 @@
 /** Another file as a part of one, such as a picture between the words of a text. */
-import { Suspense, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { File } from '#calls/shapes/files.ts';
 import type { Given, Names } from '#page/pieces/file-type.ts';
-import { Guarded } from '#page/pieces/guarded.ts';
 import { sayAbsent } from '#page/pieces/words.ts';
 import type { FileInfoProps } from './file-info.tsx';
+import { IfDrawn } from './if-drawn.tsx';
 import { Gone, Part } from './part.tsx';
 
 export interface Around extends Pick<Given, 'load'>, Pick<FileInfoProps, 'linkTo'> {
@@ -56,10 +56,8 @@ function Listed({ file, load, linkTo }: { file: File } & Pick<Around, 'load' | '
   const none = <Gone says={sayAbsent(file.state)} name={file.name} />;
   if (file.state || file.type === null) return none;
   return (
-    <Guarded of={file.type} instead={none}>
-      <Suspense>
-        <Part file={file} type={file.type} load={load} href={linkTo(file.path)} otherwise={none} />
-      </Suspense>
-    </Guarded>
+    <IfDrawn type={file.type} instead={none}>
+      <Part file={file} type={file.type} load={load} href={linkTo(file.path)} otherwise={none} />
+    </IfDrawn>
   );
 }

@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { useLost, useRefused } from '#page/data/connection.ts';
 import { Icon } from '#page/pieces/icon.tsx';
+import { useFailures } from '#page/viewer/failures.ts';
 
 interface Props {
   notices: readonly string[];
@@ -12,6 +13,7 @@ interface Props {
 export function Warnings({ notices, stopped }: Props) {
   const lost = useLost();
   const refused = useRefused();
+  const failures = useFailures();
   const why = stopped ? stopped.why : refused?.message;
   return (
     <>
@@ -19,7 +21,7 @@ export function Warnings({ notices, stopped }: Props) {
         <Old>glop isn’t running. What you see may be old, and this page goes on by itself once glop is back.</Old>
       )}
       {!lost && (stopped ?? refused) && <Old>What you see may be old. {why}</Old>}
-      <Notices notices={notices} />
+      <Notices notices={[...notices, ...failures]} />
     </>
   );
 }

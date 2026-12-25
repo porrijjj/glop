@@ -74,6 +74,7 @@ const mayImport = {
   // glop hands a type the bytes of its file, so it opens nothing. What draws it has only what every extension is promised.
   'extensions/*': ['#backend/files/type-code.ts', 'marked', 'zod'],
   'extensions/*/page': ['#page/for-extensions.ts', 'react', 'three', 'three/addons/**', 'zod'],
+  'example/extensions/*/page': ['react'],
   'example/look-dev': [
     '#calls/shapes/*',
     '#page/pieces/*',
@@ -216,6 +217,16 @@ export default defineConfig({
     },
     // Nothing here reaches the computer without an import either
     { files: ['backend/rules/**'], rules: { 'no-restricted-globals': ['error', 'process', 'fetch', 'globalThis'] } },
+    // Written by hand without types, as people write their own
+    {
+      files: ['example/extensions/**'],
+      rules: Object.fromEntries(
+        ['argument', 'assignment', 'call', 'member-access', 'return'].map((one) => [
+          `typescript/no-unsafe-${one}`,
+          'off',
+        ]),
+      ),
+    },
     // They read our own schemas and answers, whose form is known
     {
       files: ['scripts/**', 'backend/answers/**', 'page/**/*.test.ts'],

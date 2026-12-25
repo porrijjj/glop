@@ -1,27 +1,10 @@
 /** An extension is there once for all projects of this computer, so another one can't just take its place. */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { z } from 'zod';
 import type { InstalledExtension } from '#backend/files/extension.ts';
-import { parsed, Unreadable } from '#backend/files/json.ts';
-import { knownOn } from '#backend/files/known.ts';
-import { PROJECT } from '#backend/files/places.ts';
 import { isOlder } from '#backend/files/version.ts';
 import { NotSaved } from '#backend/files/write.ts';
+import { broughtBy } from './brought.ts';
 import { findExtensions, type Known, list } from './installed.ts';
-
-const NEEDS = z.looseObject({ extensions: z.array(z.looseObject({ id: z.string() })) });
-
-/** Only what a project says itself. One that nobody can read right now is no reason to stop. */
-function uses(project: string, id: string): boolean {
-  try {
-    const { data } = NEEDS.safeParse(parsed(readFileSync(join(project, PROJECT), 'utf8')));
-    return data?.extensions.some((one) => one.id === id) === true;
-  } catch (error) {
-    if (error instanceof Unreadable || (error instanceof Error && 'code' in error)) return false;
-    throw error;
-  }
-}
+import { projectsWith } from './needing.ts';
 
 /** The same for every version from there. */
 const sourceIn = (from: string) => {
@@ -37,6 +20,21 @@ const isFrom = (place: string, { from, folder }: Known) =>
 export function refuseOwn(own: readonly InstalledExtension[], id: string | undefined): void {
   const found = own.find((one) => one.id === id);
   if (found) throw new NotSaved(`${found.name} (${found.id}) comes with glop, so it stays as it is`);
+}
+
+/** Refuses one that wants what another has, so that nobody wonders which of them shows a file. */
+export function refuseTaken(home: string, own: readonly InstalledExtension[], extension: InstalledExtension): void {
+  const beside = findExtensions(home)().filter(({ id }) => id !== extension.id);
+  const leftOut = broughtBy([...own, ...beside, extension]).at(-1)?.leftOut ?? [];
+  if (leftOut.length === 0) return;
+  const inWay = [...new Set(leftOut.map(({ by }) => by))].filter((by) => beside.includes(by));
+  throw new NotSaved(
+    [
+      `${extension.name} ${extension.version ?? ''} can't be installed beside what is here already`,
+      ...leftOut.map(({ by, has }) => `${by.name} (${by.id}) already has ${has}`),
+      ...inWay.map(({ id, name }) => `To take ${name} off this computer, use glop uninstall ${id}`),
+    ].join('\n'),
+  );
 }
 
 /** What to type to get one in any case, however it is called there. */
@@ -60,8 +58,7 @@ export function refuseAnother(
   if (!known || !now) return;
   const isBack = known.from !== undefined && now.version !== undefined && isOlder(version, now.version);
   if (isFrom(place, known) && !isBack) return;
-  const projects = new Set([...(project === undefined ? [] : [project]), ...knownOn(home).map(({ folder }) => folder)]);
-  const users = [...projects].filter((one) => uses(one, id));
+  const users = projectsWith(home, id, project);
   throw new NotSaved(
     [
       `${now.name} ${now.version ?? `(${id})`} from ${known.from ?? known.folder} is installed, and ${place} has ${name} ${version}${isBack ? ', which is older' : ''}`,

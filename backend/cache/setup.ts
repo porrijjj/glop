@@ -88,7 +88,7 @@ export function setupOf(shared: Shared, installed: readonly InstalledExtension[]
   const beside = wanted.map((one) => {
     const { here, notices = [] } = areaOfWanted(one, tags) ?? {};
     const { found, why, ...needed } = one;
-    const problems = here?.problems ?? (why === undefined ? [] : [why]);
+    const problems = here?.problems ?? (why === undefined ? (found?.problems ?? []) : [why]);
     return { here, notices, extension: Object.assign(needed, { name: found?.name ?? one.id, problems }) };
   });
   const extensions = beside.map(({ extension }) => extension);

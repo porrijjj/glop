@@ -1,0 +1,6 @@
+.flag {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: var(--tallest); /* where it is open on a page */
+}
