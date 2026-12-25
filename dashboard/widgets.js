@@ -38,8 +38,10 @@ glop.style = name => { const own = getComputedStyle(document.documentElement).ge
 const pixel = () => document.documentElement.style.setProperty('--pixel', 1 / devicePixelRatio + 'px');
 pixel(); addEventListener('resize', pixel);
 
+/* A name as it stands inside a line: "Asset type" is "asset type" there, while an abbreviation such as "PNG" stays as it is. */
+glop.lower = name => name.replace(/\S+/g, w => /[A-Z]{2}/.test(w) ? w : w.toLowerCase());
 /* "Copies" to "copy" and back, for the words around a view. */
-glop.one = w => w.toLowerCase().replace(/ies$/, 'y').replace(/(x|ch|sh|ss)es$/, '$1').replace(/([^s])s$/, '$1');
+glop.one = w => glop.lower(w).replace(/ies$/, 'y').replace(/(x|ch|sh|ss)es$/, '$1').replace(/([^s])s$/, '$1');
 glop.many = w => w.endsWith('y') ? w.slice(0, -1) + 'ies' : /(s|x|ch|sh)$/.test(w) ? w + 'es' : w + 's';
 
 /* The edge of an area that can be dragged to give it more or less room. Its size is kept for the next visit and every place it is used. With `where`, the key of a memory, it belongs to that place alone and lasts until the page is loaded again. It lies in that area, at its `right` or `left` side or along its top, `above`. The styles of what holds the area say how far it can go, and take the size from `--` and its name.

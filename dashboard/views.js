@@ -52,12 +52,12 @@ function grouped(ctx, view) {
 glop.narrow = (ctx, shown, nests) => {
   const { key, tab, collection, rows } = ctx, mine = glop.memory(key), log = shown === 'timeline', { joined, shows } = collection, group = !log && ORDER.includes(shown) ? grouped(ctx, shown) : { levels: [] };
   /* Records of one type go by its name, and a mix by that of the collection. */
-  const own = glop.once('type:' + key, () => { const all = new Set(rows.map(r => glop.typeOf(r).name)); return all.size === 1 && [...all][0] || ''; }), a = own ? own.toLowerCase() : one(collection), things = !own && joined ? 'work' : many(a), hint = log ? 'Filter activity' : !own && joined ? 'Find work' : `Find ${/^(?!us)[aeiou]/.test(a) ? 'an' : 'a'} ${a}`;
+  const own = glop.once('type:' + key, () => { const all = new Set(rows.map(r => glop.typeOf(r).name)); return all.size === 1 && [...all][0] || ''; }), a = own ? glop.lower(own) : one(collection), things = !own && joined ? 'work' : many(a), hint = log ? 'Filter activity' : !own && joined ? 'Find work' : `Find ${/^(?!us)[aeiou]/i.test(a) ? 'an' : 'a'} ${a}`;
   const words = (mine.search || '').toLowerCase().split(/\s+/).filter(Boolean), texts = glop.once('texts:' + key, () => new Map());
   const said = r => { if (!texts.has(r)) texts.set(r, [r.name, r.about, ...glop.tells(collection).filter(p => !p.kind.startsWith('date')).map(p => p.kind === 'choice' ? glop.chosen(p, r).map(c => c.name) : p.kind === 'link' ? glop.value(r, p.id)?.name : glop.value(r, p.id))].join(' ').toLowerCase()); return texts.get(r); };
   /* What is picked now: your own choice, or what the tab starts with until you make one. A value that is no choice any more picks nothing. Having none of a property is a choice too, once some of the records don't have it. */
   const lacks = (r, p) => ![glop.value(r, p.id) ?? []].flat().length, every = glop.tells(collection).filter(p => p.kind === 'choice'), real = all => Object.fromEntries(every.filter(p => all[p.id]).map(p => [p.id, all[p.id].filter(id => id ? p.choices.some(c => c.id === id) : rows.some(r => lacks(r, p)))]));
-  const some = p => glop.once(`options:${key}/${p.id}`, () => [...used(key, rows, p).filter(c => !tab.filter?.[p.id] || glop.meant(p, tab.filter[p.id]).includes(c.id)), ...rows.some(r => lacks(r, p)) ? [{ id: '', name: `No ${p.name.toLowerCase()}` }] : []]);
+  const some = p => glop.once(`options:${key}/${p.id}`, () => [...used(key, rows, p).filter(c => !tab.filter?.[p.id] || glop.meant(p, tab.filter[p.id]).includes(c.id)), ...rows.some(r => lacks(r, p)) ? [{ id: '', name: `No ${glop.lower(p.name)}` }] : []]);
   const kinds = collection.properties.find(p => p.id === 'status-category'), sorts = glop.meant(kinds, tab.picked?.['status-category']), of = all => all.filter(c => sorts.includes(c.category)).map(c => c.id), stands = every.find(p => p.id === 'status');
   /* A layout can name a status category, which picks the statuses some record here has, or all of them when none has any. */
   const start = sorts.length ? { status: of(some(stands)).length ? of(some(stands)) : of(stands.choices), ...tab.picked } : tab.picked;
@@ -77,7 +77,7 @@ glop.narrow = (ctx, shown, nests) => {
   /* Everything you can filter by here, with its choices, and what is chosen of it. Each status category is a heading over its statuses, and one with a single status isn't there, since that says as much. The same rows open from Filter and from the filter once it is on. */
   const headed = (p, all) => p.id !== 'status' || !kinds ? all : kinds.choices.flatMap(under => { const own = all.filter(c => c.category === under.id); return own.length > 1 ? own.map(c => ({ ...c, under })) : own; });
   const asked = filters.map(p => {
-    const fit = fits(p, picks['asset-type'] || []), named = p.name.toLowerCase(), tone = c => p.id === 'status' ? c : { ...c, tone: null };
+    const fit = fits(p, picks['asset-type'] || []), named = glop.lower(p.name), tone = c => p.id === 'status' ? c : { ...c, tone: null };
     if (!picked(p).length && !fit.length) return null;
     const how = { every: p.all || `All ${/[^su]s$/.test(named) ? named : many(named)}`, options: headed(p, [...p.choices, some(p).find(c => !c.id)].filter(c => c && (fit.some(o => o.id === c.id) || picked(p).includes(c.id)))).map(tone), picked: picked(p), set: change => pick(p, change) };
     return { p, id: p.id, name: p.name, named, says: glop.ticked(how), rows: () => glop.ticks(how), clear: () => { pick(p, () => []); document.querySelector(`[popovertarget="${CSS.escape('filter:' + key)}"]`)?.focus(); } };
