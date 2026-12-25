@@ -385,8 +385,8 @@ glop.property = (def, record) => {
   if (def.kind === 'number') return value ? el('span', { class: 'fact' }, value.toLocaleString()) : null;
   return el('span', { class: 'fact' }, value);
 };
-/* A number from 0 to 1 as a bar. Its percent shows when you point at it. It has one neutral color, since colors belong to statuses. */
-glop.share = (value, name) => { const done = Math.round(value * 100); return el('span', { class: 'share', title: `${done}%`, role: 'meter', 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': done, 'aria-valuetext': `${done}%` }, el('i', { style: `--of:${value}` })); };
+/* A number from 0 to 1 as a bar. Its percent shows when you point at it. It is blue until all of it is done and then green, also when the percent only rounds to 100. */
+glop.share = (value, name) => { const done = Math.round(value * 100); return el('span', { class: `share ${value < 1 ? 'blue' : 'green'}`, title: `${done}%`, role: 'meter', 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': done, 'aria-valuetext': `${done}%` }, el('i', { style: `--of:${value}` })); };
 /* When a record began and last changed stands at its end on its own, so it is never among the rest. */
 const DATES = ['at', 'created'];
 /* Each on its own row, and only when there is something to say: where it stands and `beside`, such as its stage, its labels, then the rest as quiet text ending with when it last changed. */
