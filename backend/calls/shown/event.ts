@@ -4,6 +4,7 @@ import { type EventRow, eventAt, repliesTo, type StoredEvent } from '#backend/ca
 import { isAddress } from '#backend/rules/files.ts';
 import type { Given } from '#calls/call.ts';
 import type { event } from '#calls/shapes/activity.ts';
+import { shownSmall } from './cover.ts';
 import { Files } from './files.ts';
 import type { Mentioned } from './names.ts';
 import { jsonOf, resultOf } from './results.ts';
@@ -29,12 +30,14 @@ function saidIn(now: Now, { order, row }: StoredEvent, folder: string | undefine
 
 function fileOf(now: Now, { file }: NonNullable<EventRow['comment']>, folder: string | undefined): Partial<Comment> {
   if (!file) return {};
-  const { step, path, sha256, spot } = file;
+  const { step, path, name, sha256, spot } = file;
   const files = new Files(now, folder, []);
   const isLink = isAddress(path);
   const mark = isLink ? undefined : files.seen(path)?.found?.sha256;
+  const place = isLink ? path : files.placeOf(path);
+  const called = shownSmall(now, { path: place, ...(name !== undefined && { name }) }).name;
   return {
-    file: { step, path: isLink ? path : files.placeOf(path), mark: sha256, ...(spot && { spot: jsonOf(spot) }) },
+    file: { step, path: place, name: called, mark: sha256, ...(spot && { spot: jsonOf(spot) }) },
     ...(!isLink && mark !== sha256 && { earlier: true }),
   };
 }

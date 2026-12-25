@@ -1,0 +1,38 @@
+/** Where a file is, for the page and for whoever asks at a command line. */
+import type { Now } from '#backend/cache/now.ts';
+import { fileAt } from '#backend/cache/stored.ts';
+import { typeOf } from '#backend/files/file-type.ts';
+import { inExtension } from '#backend/files/folders.ts';
+import { placeBeside } from '#backend/files/needed.ts';
+
+export const inAddress = (...names: readonly string[]) => names.map(encodeURIComponent).join('/');
+/**
+ * Whether the page can have a file. Of what an extension brings it only gets what a type can show, and so never a script or a
+ * page.
+ */
+export const isSent = ({ types }: Pick<Now, 'types'>, place: string): boolean =>
+  inExtension(place) === undefined || typeOf(types, place) !== undefined;
+
+/** Where the page gets a file. With its fingerprint a browser can keep it for good. */
+export function urlOf(project: string, place: string, mark: string | undefined): string {
+  const inside = inExtension(place);
+  const address =
+    inside === undefined
+      ? `/files/${inAddress(project, ...place.split('/'))}`
+      : `/extensions/${inAddress(...inside.split('/'))}`;
+  return `${address}${mark === undefined ? '' : `?v=${mark}`}`;
+}
+
+/** Where the page gets the files that this one names. One that no record lists isn't there. */
+export const needed = ({ db, id }: Now, path: string, names: readonly string[]): Record<string, string> =>
+  Object.fromEntries(
+    names.flatMap((name) => {
+      const place = placeBeside(path, name);
+      const seen = fileAt(db, place);
+      return seen ? [[name, urlOf(id, place, seen.found?.sha256)]] : [];
+    }),
+  );
+
+/** The full path of a file that an extension brings. None for one of a project, whose place is enough. */
+export const fullOf = ({ folders }: Now, place: string): string | undefined =>
+  inExtension(place) === undefined ? undefined : folders.file(place)?.replaceAll('\\', '/');

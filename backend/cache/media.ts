@@ -1,14 +1,13 @@
-/** The files that assets list, which people and tools change without telling glop. Each is only read again when it changed. */
-import { statSync } from 'node:fs';
-import { join } from 'node:path';
+/** The files that records list, which people and tools change without telling glop. Each is only read again when it changed. */
 import { isDeepStrictEqual } from 'node:util';
-import { isInside } from '#backend/files/file-at.ts';
+import { Folders } from '#backend/files/folders.ts';
 import type { Mark } from '#backend/files/look.ts';
 import type { Found } from '#backend/rules/disk.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { Contents } from './contents.ts';
 import { type Database, unpacked } from './database.ts';
+import type { Installed } from './from.ts';
 
 /** A file as it was last seen. It has no mark when it isn't there, and nothing found while nobody asked what is in it. */
 interface Seen {
@@ -23,14 +22,14 @@ export const isSame = (a: Mark | undefined, b: Mark | undefined): boolean =>
   a?.size === b?.size && a?.changed === b?.changed;
 
 export class Media {
-  readonly #root: string;
+  readonly #folders: Folders;
   readonly contents: Contents;
   readonly #before: ReadonlyMap<string, Seen>;
   readonly #now = new Map<string, Seen>();
   #asked = new Set<string>();
 
-  constructor(root: string, db: Database, contents = new Contents(root)) {
-    this.#root = root;
+  constructor(root: string, { extensions }: Installed, db: Database, contents = new Contents()) {
+    this.#folders = new Folders(root, extensions);
     this.contents = contents;
     const rows = db.all<[string, number | null, number | null, string | null]>(
       'select place, size, changed, found from media',
@@ -50,10 +49,8 @@ export class Media {
     if (isAddress(place)) return ELSEWHERE;
     const known = this.#now.get(place);
     if (known) return known;
-    const file = statSync(join(this.#root, place), { throwIfNoEntry: false });
-    const there = file?.isFile() === true ? { size: file.size, changed: file.mtimeMs } : undefined;
     const before = this.#before.get(place);
-    const mark = there && (isSame(before?.mark, there) || isInside(this.#root, place)) ? there : undefined;
+    const mark = this.#folders.mark(place, (now) => isSame(before?.mark, now));
     const seen = before && isSame(before.mark, mark) ? before : { mark };
     this.#now.set(place, seen);
     return seen;
@@ -75,9 +72,10 @@ export class Media {
   look(place: string): Found | undefined {
     const { mark, found } = this.#seen(place);
     this.#asked.add(place);
-    if (!mark || found) return found;
+    const file = this.#folders.file(place);
+    if (!mark || found || file === undefined) return found;
     try {
-      const read = this.contents.of(place, mark);
+      const read = this.contents.of(file, mark);
       if (!read) return undefined;
       if ('error' in read) throw read.error;
       this.#now.set(place, read); // with the size and date it had then, so another one since is read the next time

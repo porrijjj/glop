@@ -1,9 +1,10 @@
 /** Measures the files that records list. It takes too long for an answer to wait, so whoever keeps a project open does it bit by bit. */
 import { closeSync, fstatSync, openSync } from 'node:fs';
-import { join } from 'node:path';
 import { contentOf } from '#backend/files/content.ts';
+import { Folders } from '#backend/files/folders.ts';
 import { type FileType, measure, type Measured, typeOf } from '#backend/files/file-type.ts';
 import type { Database } from './database.ts';
+import type { Installed } from './from.ts';
 import { isListed, measuredOf } from './measured.ts';
 import { newVersion } from './notes.ts';
 import { Previews } from './previews.ts';
@@ -22,10 +23,10 @@ interface Found {
 }
 
 /** One with nothing to say about it, or that its type stumbles over, has nothing measured. None when nobody can read it, or when it is another file by now. */
-function found(root: string, [place, size, changed, mark]: Known, type: FileType): Found | undefined {
+function found(folders: Folders, [place, size, changed, mark]: Known, type: FileType): Found | undefined {
   let file: number;
   try {
-    file = openSync(join(root, place), 'r');
+    file = openSync(folders.file(place) ?? '', 'r');
   } catch {
     return undefined;
   }
@@ -56,7 +57,8 @@ function save(db: Database, all: readonly Found[]): void {
 }
 
 /** Each step takes a moment. At the end it says whether every file has been measured. */
-export function* measuring(db: Database, root: string, types: readonly FileType[]): Generator<void, boolean> {
+export function* measuring(db: Database, root: string, { extensions, types }: Installed): Generator<void, boolean> {
+  const folders = new Folders(root, extensions);
   let isAll = true;
   let all: Found[] = [];
   let said = performance.now();
@@ -72,7 +74,7 @@ export function* measuring(db: Database, root: string, types: readonly FileType[
       last = place;
       const type = typeOf(types, place);
       if (!type || measuredOf(db, mark, type)) continue;
-      const now = found(root, one, type);
+      const now = found(folders, one, type);
       if (now) all.push(now);
       else isAll = false;
       yield;

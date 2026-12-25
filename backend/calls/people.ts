@@ -1,5 +1,5 @@
 /** The people on the teams of all projects here, and who of them uses this computer. */
-import { pictureOf } from '#backend/cache/made/others.ts';
+import { pictureOf } from '#backend/cache/made/picture.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import { teamIn } from '#backend/files/team.ts';
 import { youOn } from '#backend/files/you.ts';

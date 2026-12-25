@@ -1,14 +1,12 @@
-/** Finds a file by its place where a record lists it. */
-import { listedIn, placesOf } from '#backend/cache/made/shown.ts';
+/** The files of the steps of an asset, by their place. */
+import { familyOf } from '#backend/cache/family.ts';
+import { placesOf } from '#backend/cache/made/shown.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
-import { asFile } from '#backend/rules/files.ts';
-import type { ListedFile } from '#backend/rules/shapes.ts';
 import { AssetFiles, type StepFiles } from './asset-files.ts';
 import type { File } from './facts.ts';
-import { Files } from './files.ts';
 import type { Mentioned } from './names.ts';
-import { savedAsset, savedRecord } from './saved.ts';
+import { savedAsset } from './saved.ts';
 
 interface Wanted {
   /** From the folder of the project. */
@@ -58,29 +56,18 @@ export class StepFile {
     return StepFile.all(now, record, step, mentioned).find(({ file }) => file.path === path);
   }
 
+  /** The same file in the other forks, as far as they have it. */
+  alike = (now: Now, mentioned: Mentioned): { record: string; file: File }[] =>
+    familyOf(now.db, this.record.id).flatMap((id) => {
+      const found = now.items.named(id);
+      const file = found && this.#alikeIn(now, found, mentioned);
+      return file ? { record: mentioned.add(id), file } : [];
+    });
+
   /** The one that another asset has in its place, if it is there. */
-  alikeIn(now: Now, other: StoredRecord, mentioned: Mentioned): File | undefined {
+  #alikeIn(now: Now, other: StoredRecord, mentioned: Mentioned): File | undefined {
     const [path = ''] = placesOf(other.row.folder ?? '', [this.path]);
     const own = StepFile.find(now, other, { path, step: this.step }, mentioned);
     return own && own.#list === this.#list && own.file.state !== 'missing' ? own.file : undefined;
   }
-}
-
-/** Any other file that a record or its history lists, such as one with a comment. */
-export function listedFile(now: Now, record: StoredRecord, path: string): File {
-  const { folder = '' } = record.row;
-  const saved = savedRecord(now, record);
-  const listed = saved ? listedIn(saved.events, 'files' in saved.text ? saved.text.files : []) : [];
-  const files = new Files(now, folder, listed);
-  const isIt = (one: ListedFile) => placesOf(folder, [one])[0] === path;
-  // The last one says what is known about it now
-  return files.show(listed.findLast(isIt) ?? { path: folder === '' ? path : path.slice(folder.length + 1) });
-}
-
-/** Those of a task itself. Those of an asset belong to its steps. */
-export function ownFiles(now: Now, found: StoredRecord): File[] {
-  const saved = savedRecord(now, found);
-  const listed = saved && 'files' in saved.text ? saved.text.files.map(asFile) : [];
-  const files = new Files(now, found.row.folder, listed);
-  return listed.map((file) => files.show(file));
 }

@@ -1,6 +1,8 @@
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt, listing } from '#backend/cache/stored.ts';
+import { inExtension, placeOfExtension } from '#backend/files/folders.ts';
 import type { Here } from './here.ts';
+import { isSent } from './shown/address.ts';
 
 /** A file somebody may have, as it was when glop last looked. */
 export interface Served {
@@ -10,21 +12,50 @@ export interface Served {
 }
 
 /** None for one that no record lists, also when it lies in the project. */
-function servedIn({ db }: Now, path: string): Served | undefined {
-  const seen = listing(db, path).length > 0 ? fileAt(db, path) : undefined;
+function servedIn(now: Now, path: string): Served | undefined {
+  const isThere = listing(now.db, path).length > 0 && isSent(now, path);
+  const seen = isThere ? fileAt(now.db, path) : undefined;
   return seen && { bytes: seen.bytes, changed: seen.changed, mark: seen.found?.sha256 };
+}
+
+/** Which file somebody wants. */
+export interface Wanted {
+  readonly project: string;
+  /** Where it is for everything that knows files by their place. */
+  readonly place: string;
+  /** Its full path. None for one of an extension that isn't here. */
+  readonly file: string | undefined;
+}
+
+/** Where a file of a project is. What an extension brings has another address. */
+export async function inProject(here: Here, [project = '', ...names]: readonly string[]): Promise<Wanted | undefined> {
+  const place = names.join('/');
+  if (!here.ids.includes(project) || inExtension(place) !== undefined) return undefined;
+  const file = await here.ask(project, ({ folders }) => folders.file(place));
+  return { project, place, file };
+}
+
+/** Where a file of an extension is. Any project that is open can list it. */
+export async function inInstalled(here: Here, [id = '', ...names]: readonly string[]): Promise<Wanted | undefined> {
+  const place = `${placeOfExtension(id)}/${names.join('/')}`;
+  for (const project of here.open) {
+    const file = await here.ask(project, ({ db, folders }) =>
+      listing(db, place).length > 0 ? folders.file(place) : undefined,
+    );
+    if (file !== undefined) return { project, place, file };
+  }
+  return undefined;
 }
 
 /** What is known about a file that is on its way to the page. When it isn't as `isSame` finds it, glop looks once more. */
 export async function served(
   here: Here,
-  project: string,
-  path: string,
+  { project, place }: Wanted,
   isSame: (known: Served) => boolean,
 ): Promise<Served | undefined> {
-  const known = await here.ask(project, (now) => servedIn(now, path));
+  const known = await here.ask(project, (now) => servedIn(now, place));
   if (known && isSame(known)) return known;
   await here.look(project);
-  const again = await here.ask(project, (now) => servedIn(now, path));
+  const again = await here.ask(project, (now) => servedIn(now, place));
   return again && isSame(again) ? again : undefined;
 }

@@ -74,6 +74,11 @@ export class Here {
     return folder;
   }
 
+  /** Those that somebody has asked about. */
+  get open(): string[] {
+    return [...this.#open.keys()];
+  }
+
   all(): (Folder & { readonly name: string; readonly state: State })[] {
     return Array.from(this.#folders, ([id, folder]) => {
       const state = isProject(folder) ? 'ready' : 'missing';

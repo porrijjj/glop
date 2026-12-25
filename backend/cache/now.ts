@@ -1,5 +1,5 @@
 /** Everything a question can be answered from. */
-import type { FileType } from '#backend/files/file-type.ts';
+import { Folders } from '#backend/files/folders.ts';
 import type { Columns } from './columns.ts';
 import { type Database, unpacked } from './database.ts';
 import { Everything } from './everything.ts';
@@ -11,7 +11,7 @@ import { Previews } from './previews.ts';
 import { type WholeSetup, setupIn } from './setup.ts';
 
 /** Everything as it is in one version. */
-export interface Now {
+export interface Now extends Pick<Installed, 'types'> {
   /** What the project is called in addresses. */
   readonly id: string;
   readonly version: string;
@@ -20,9 +20,8 @@ export interface Now {
   readonly all: Everything;
   readonly lists: Lists;
   readonly items: Items;
-  /** The types that files can have. */
-  readonly types: readonly FileType[];
   readonly previews: Previews;
+  readonly folders: Folders;
   /** What somebody has to correct, one sentence each. */
   readonly notices: readonly string[];
 }
@@ -39,6 +38,17 @@ export function nowOf(version: string, columns: Columns, { extensions, types }: 
   const setup = setupIn(db, extensions);
   const all = new Everything(columns, setup);
   const notices = [...unpacked<string[]>(note(db, 'notices') ?? '[]'), ...all.notices];
-  const previews = new Previews(root);
-  return { id, version, db, previews, setup, types, all, lists: new Lists(all), items: new Items(db), notices };
+  return {
+    id,
+    version,
+    db,
+    previews: new Previews(root),
+    folders: new Folders(root, extensions),
+    setup,
+    types,
+    all,
+    lists: new Lists(all),
+    items: new Items(db),
+    notices,
+  };
 }

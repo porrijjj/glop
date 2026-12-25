@@ -54,7 +54,7 @@ export class Looks {
             this.#goOn();
             tell(share);
           })
-        : await this.#beside(project, folder, seen);
+        : await this.#beside(project, seen);
       if (since === undefined) continue;
       this.#seen.set(project.id, { files, since, changes });
       return since;
@@ -90,12 +90,11 @@ export class Looks {
   follow(project: Project, folder: string, { all, seen }: Saved<unknown>): Promise<string | undefined> | undefined {
     if (!seen) return undefined;
     const places = [...all.writes, ...all.copies].map(({ place }) => place);
-    return this.#beside(project, folder, { files: lookAgain(folder, seen.files, places), since: seen.since });
+    return this.#beside(project, { files: lookAgain(folder, seen.files, places), since: seen.since });
   }
 
-  #beside = (project: Project, folder: string, seen: Seen): Promise<string | undefined> =>
+  #beside = (project: Project, seen: Seen): Promise<string | undefined> =>
     besideLarge(
-      folder,
       (contents) => project.look({ ...seen, contents }),
       () => {
         this.#goOn();

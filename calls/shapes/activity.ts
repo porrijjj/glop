@@ -59,7 +59,14 @@ export const knownSpot = z
   });
 
 /** The file of an asset a comment is about, as it was then. */
-const commented = z.object({ step: stepId, path, mark, spot: spot.exactOptional() });
+const commented = z.object({
+  step: stepId,
+  path,
+  /** What the asset calls it now, or the last part of its path. */
+  name: z.string(),
+  mark,
+  spot: spot.exactOptional(),
+});
 
 const reply = z.object({
   id: commentId,

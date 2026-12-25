@@ -1,9 +1,8 @@
-/** The files of projects, which the page shows. */
+/** The files that the page shows, of projects and of extensions. */
 import { open } from 'node:fs/promises';
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
-import { join } from 'node:path';
 import type { Here } from '#backend/calls/here.ts';
-import { served } from '#backend/calls/served.ts';
+import { inInstalled, inProject, served, type Wanted } from '#backend/calls/served.ts';
 import { path as inside } from '#calls/shapes/ids.ts';
 import { namesIn } from './names.ts';
 import { FOREVER, send } from './send.ts';
@@ -17,24 +16,23 @@ const kept = (wanted: string | null, mark: string | undefined): OutgoingHttpHead
 });
 
 /**
- * Sends the file at `/files/PROJECT/PATH?v=MARK`. Only one that a record lists is there. With `v`, one that has changed since
- * isn't either, so nothing newer passes for what somebody saw. Gives whether there was one.
+ * Sends a file. Only one that a record lists is there. With `v`, one that has changed since isn't either, so nothing newer
+ * passes for what somebody saw. Gives whether there was one.
  */
-export async function sendFile(
+async function sendFile(
   here: Here,
-  url: URL,
+  found: Wanted,
+  wanted: string | null,
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<boolean> {
-  const [project = '', ...names] = namesIn(url);
-  const place = names.join('/');
-  if (!inside.safeParse(place).success || place.includes('://') || !here.ids.includes(project)) return false;
-  const file = await open(join(here.folder(project), place)).catch(() => null);
+  const { place } = found;
+  if (!inside.safeParse(place).success || place.includes('://')) return false;
+  const file = await open(found.file ?? '').catch(() => null);
   if (!file) return false;
   try {
     const { size, mtimeMs } = await file.stat();
-    const known = await served(here, project, place, ({ bytes, changed }) => bytes === size && changed === mtimeMs);
-    const wanted = url.searchParams.get('v');
+    const known = await served(here, found, ({ bytes, changed }) => bytes === size && changed === mtimeMs);
     if (!known || (wanted !== null && wanted !== known.mark)) return false;
     const headers = kept(wanted, known.mark);
     if (known.mark !== undefined && request.headers['if-none-match'] === headers['etag'])
@@ -45,3 +43,15 @@ export async function sendFile(
     await file.close();
   }
 }
+
+const sending =
+  (find: typeof inProject) =>
+  async (here: Here, url: URL, request: IncomingMessage, response: ServerResponse): Promise<boolean> => {
+    const found = await find(here, namesIn(url));
+    return found !== undefined && sendFile(here, found, url.searchParams.get('v'), request, response);
+  };
+
+/** At `/files/PROJECT/PATH?v=MARK`. */
+export const sendListed = sending(inProject);
+/** At `/extensions/ID/PATH?v=MARK`, for what a validation or a tool lists. */
+export const sendInstalled = sending(inInstalled);

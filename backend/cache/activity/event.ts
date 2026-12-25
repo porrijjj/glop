@@ -7,8 +7,10 @@ import type { ListedFile, Result } from '#backend/rules/shapes.ts';
 type Commented = Extract<AssetEvent, { what: 'commented' }>;
 
 /** What there is to know about a comment besides its words and files. */
-interface Said extends Pick<Commented, 'answers' | 'resolved' | 'file'> {
+interface Said extends Pick<Commented, 'answers' | 'resolved'> {
   readonly id: string;
+  /** With the name the asset gives it now, if it still lists it with one. */
+  readonly file?: NonNullable<Commented['file']> & { readonly name?: string };
 }
 
 export interface Happening {

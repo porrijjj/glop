@@ -18,7 +18,7 @@ export function Commented({ shown, record, comment }: Props) {
   const place = usePlace();
   const { id, file } = comment;
   if (!file) return <Said shown={shown} record={record} comment={comment} facts={[]} />;
-  const { path, step } = file;
+  const { path, name: called, step } = file;
   const link: Link = { kind: 'file', path, record, step };
   const choose = () => {
     const there = placeOver(link);
@@ -27,7 +27,7 @@ export function Commented({ shown, record, comment }: Props) {
   };
   const name = (
     <a href={toAddress(withLink(place, link))} onClick={choose} className="hover:underline">
-      {path.split('/').at(-1)}
+      {called}
     </a>
   );
   // Whether the file has changed since is said beside it

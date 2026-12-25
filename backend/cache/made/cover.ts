@@ -20,8 +20,13 @@ export interface Choosing {
   readonly types: readonly FileType[];
 }
 
-function coverAmong(files: readonly ListedFile[], folder: string, { media, types }: Choosing): CoverFile | undefined {
-  for (const file of files) {
+/** The first of them that can be one. `folder` is where their paths start. */
+export function coverAmong(
+  files: readonly (ListedFile | string)[],
+  folder: string,
+  { media, types }: Choosing,
+): CoverFile | undefined {
+  for (const file of files.map(asFile)) {
     const called = addressOf(file);
     const path = isAddress(called) ? called : placeIn(folder, called);
     if (typeOf(types, path)?.cover !== true) continue;
@@ -47,5 +52,5 @@ export function coverOfAsset({ now }: Standing, folder: string | undefined, by: 
 /** The newest that somebody showed in a comment, before those of the task itself. */
 export function coverOfTask(saved: SavedTask, by: Choosing): CoverFile | undefined {
   const shown = commentsOf(saved).flatMap(({ files = [] }) => files);
-  return coverAmong([...shown.map(asFile).toReversed(), ...saved.text.files.map(asFile)], saved.place, by);
+  return coverAmong([...shown.toReversed(), ...saved.text.files], saved.place, by);
 }
