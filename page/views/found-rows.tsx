@@ -22,7 +22,9 @@ interface Row {
   row: ReactNode;
 }
 
+/** The words of a row are as wide as their column, and those behind it as wide as a text. */
 const says = (text: string) => <Markdown text={text} wide />;
+const saysBehind = (text: string) => <Markdown text={text} />;
 const joined = (all: readonly (string | undefined)[]) => all.filter(Boolean).join(', ');
 
 /** What a result is about. A file that was replaced since goes by its path. */
@@ -39,7 +41,7 @@ function resultOf(shown: Shown, result: Seen, named: Named, isOneOfSeveral: bool
   return [
     <Result
       key={place}
-      {...(isOneOfSeveral && { outcome: outcomes[result.outcome], says: says(result.finding) })}
+      {...(isOneOfSeveral && { outcome: outcomes[result.outcome], says: saysBehind(result.finding) })}
       {...(about !== '' && { about })}
     >
       {proof}
@@ -150,7 +152,7 @@ const outdated = (shown: Shown, { step: { id, review }, of }: Named) =>
           key={id}
           outcome={verdicts[review.verdict]}
           {...(of !== undefined && { about: of })}
-          says={says(review.finding)}
+          says={saysBehind(review.finding)}
         >
           {review.evidence.length > 0 && <Files files={review.evidence} />}
           <ByReviewer shown={shown} who={review.who} />
