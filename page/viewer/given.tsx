@@ -16,11 +16,13 @@ export interface About extends Around, Pick<ComponentProps<typeof Frames>, 'file
   /** What the page remembers of what somebody saw here. */
   sight: Sight;
   hears: Hears;
+  wheel: boolean;
+  near: boolean;
   aim: Aim;
 }
 
 export const givenTo = (
-  { look, type, files, iconOf, tries, hears, kept, sight, aim, ...around }: About,
+  { look, type, files, iconOf, tries, hears, kept, sight, aim, wheel, near, ...around }: About,
   pins: readonly Pin[],
   repeats: boolean,
 ): Given => ({
@@ -35,8 +37,8 @@ export const givenTo = (
   choices: kept.choices?.[type],
   keepChoices: (own) => kept.keepChoices({ ...kept.choices, [type]: own }),
   repeats,
-  wheel: true,
+  wheel,
   load: around.load,
   ...inText(around),
-  near: true,
+  near,
 });

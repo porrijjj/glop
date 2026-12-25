@@ -28,13 +28,14 @@ export function dotOf(shown: Shown, { status, workflow }: Event) {
 export const isWritten = ({ text, files, results }: Event) => (text ?? files ?? results) !== undefined;
 
 interface WrittenProps {
-  event: Pick<Event, 'text' | 'files' | 'results'>;
+  shown: Shown;
+  event: Pick<Event, 'id' | 'text' | 'files' | 'results'>;
   /** Whether its results are open. */
   fold: ComponentProps<typeof Results>['fold'];
 }
 
 /** The words that were written, with their files and results. */
-export const Written = ({ event: { text, files, results }, fold }: WrittenProps) => (
+export const Written = ({ shown, event: { id, text, files, results }, fold }: WrittenProps) => (
   <>
     {text !== undefined && (
       <div className="mt-1">
@@ -46,6 +47,6 @@ export const Written = ({ event: { text, files, results }, fold }: WrittenProps)
         <Files files={files} />
       </div>
     )}
-    {results?.[0] && <Results results={results} fold={fold} />}
+    {results?.[0] && <Results shown={shown} results={results} fold={fold} place={`results/${id}`} />}
   </>
 );

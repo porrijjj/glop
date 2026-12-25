@@ -46,7 +46,7 @@ export function RecordEvent({ shown, event, beside, last, fold }: Props) {
       at={at}
       {...(who && moreAbout(shown, who))}
     >
-      {written ? <Written event={event} fold={fold} /> : undefined}
+      {written ? <Written shown={shown} event={event} fold={fold} /> : undefined}
     </Event>
   );
 }

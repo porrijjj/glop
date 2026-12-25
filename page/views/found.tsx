@@ -32,7 +32,10 @@ export function Found({ shown, asset, stage, whole, parts, place }: Props) {
     const { step } = one;
     return all.length > 1 ? { step, of: 'name' in one ? one.name : 'Whole asset' } : { step };
   });
-  const rows: { group: string; row: ReactNode }[] = [...ran(shown, steps, opened), ...notYet(shown, steps, opened)];
+  const rows: { group: string; row: ReactNode }[] = [
+    ...ran(shown, steps, opened, place),
+    ...notYet(shown, steps, opened, place),
+  ];
   const some = groups.flatMap(({ id, start, name, ...tone }) => {
     const own = rows.filter(({ group }) => group === id);
     return own.length > 0 ? [{ id, start, name, tone, own }] : [];

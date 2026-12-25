@@ -877,6 +877,14 @@
   left: clamp(var(--spacing-control-1) / 2, var(--at), 100% - var(--spacing-control-1) / 2);
   translate: -50%;
 }
+/* The place of an open sound. */
+@utility around-wave {
+  min-height: var(--spacing-wave);
+  padding-block: var(--spacing-5);
+  .file-framed & {
+    padding-block: var(--spacing-2);
+  }
+}
 /* The bars of a sound, and over them those that were played, always whole ones. */
 @utility wave {
   fill: currentColor;
@@ -984,6 +992,9 @@
     content: '';
     display: block;
     height: var(--spacing-stage);
+    @container file-room (max-width: 480px) {
+      height: 52svh;
+    }
   }
 }
 /* What is behind a model. How bright it is, somebody can choose. */
@@ -1122,9 +1133,17 @@
 @utility file-room {
   container: file-room / inline-size;
 }
+/* One that stands between other things is as high as what it shows. */
+@utility file-framed {
+  height: auto;
+}
 /* Two files that are compared. Over each other, they are no wider than what they show. */
 @utility twin-room {
   container-type: size;
+  .file-framed & {
+    display: grid;
+    container-type: normal;
+  }
 }
 @utility twin {
   position: relative;
@@ -1133,16 +1152,31 @@
   gap: var(--spacing-hair);
   height: 100%;
   background: var(--color-between);
+  .file-framed & {
+    grid-auto-rows: auto;
+    height: auto;
+  }
 }
 @utility twin-beside {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   & > .twin-second {
     grid-area: 1 / 2;
   }
-  @container file-room (max-width: 675px) {
-    grid-template-columns: minmax(0, 1fr);
-    & > .twin-second {
-      grid-area: 2 / 1;
+  .file-room:not(.file-framed) & {
+    @container file-room (max-width: 675px) {
+      grid-template-columns: minmax(0, 1fr);
+      & > .twin-second {
+        grid-area: 2 / 1;
+      }
+    }
+  }
+  /* Between other things they stay side by side as long as each has 240 px, since there they are for comparing at a glance */
+  .file-framed & {
+    @container file-room (max-width: 480px) {
+      grid-template-columns: minmax(0, 1fr);
+      & > .twin-second {
+        grid-area: 2 / 1;
+      }
     }
   }
 }
@@ -1152,6 +1186,17 @@
 @utility twin-at-rest {
   width: min(100%, var(--wide) * 1px, 100cqh * var(--wide) / var(--high));
   margin-inline: auto;
+  .file-framed & {
+    width: min(100%, var(--wide) * 1px, var(--spacing-tall) * var(--wide) / var(--high));
+  }
+}
+/* What stands where a file would be. */
+@utility file-instead {
+  position: relative;
+  height: 100%;
+  .file-framed & {
+    min-height: 220px;
+  }
 }
 @utility twin-first {
   grid-area: 1 / 1;
@@ -1169,6 +1214,9 @@
   padding-top: var(--spacing-5);
   :is(.twin-pane, .has-corner) & {
     padding-top: var(--spacing-below-name);
+  }
+  .file-framed & {
+    max-height: var(--spacing-tall);
   }
 }
 /* The name of a file lies over its corner, and isn't cut or faded with it. */
@@ -1209,6 +1257,12 @@
   grid-template-columns: minmax(0, 1fr) clamp(240px, var(--side-width, 300px), 60%);
   @container (max-width: 640px) {
     grid-template: minmax(0, 1fr) clamp(120px, var(--side-height, 50%), 80%) / minmax(0, 1fr);
+  }
+  .file-framed & {
+    min-height: 340px;
+    @container (max-width: 640px) {
+      grid-template-rows: auto clamp(220px, var(--side-height, 320px), 70svh);
+    }
   }
 }
 /* It is as high as the file, which never grows for it, and only what it holds scrolls. */

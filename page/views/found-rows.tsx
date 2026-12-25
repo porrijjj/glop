@@ -6,7 +6,7 @@ import { Markdown } from '#page/pieces/markdown.tsx';
 import type { Shown } from './facts.tsx';
 import { Files } from './files.tsx';
 import type { Opened } from './folds.ts';
-import { filesOf, outcomes } from './results.tsx';
+import { outcomes, proofOf } from './results.tsx';
 import { waitedFor, madeFor, type Step } from './steps.ts';
 import { ByReviewer } from './who.tsx';
 
@@ -32,23 +32,23 @@ function aboutOf({ where, file }: Seen, { step, of }: Named) {
 }
 
 /** One of several says its own outcome and words. Nothing when there is nothing more to say than its row does. */
-function resultOf(result: Seen, named: Named, isOneOfSeveral: boolean, key: string) {
+function resultOf(shown: Shown, result: Seen, named: Named, isOneOfSeveral: boolean, place: string) {
   const about = aboutOf(result, named);
-  const files = filesOf(result);
-  if (!isOneOfSeveral && about === '' && files.length === 0) return [];
+  const proof = proofOf(shown, result, place);
+  if (!isOneOfSeveral && about === '' && proof === undefined) return [];
   return [
     <Result
-      key={key}
+      key={place}
       {...(isOneOfSeveral && { outcome: outcomes[result.outcome], says: says(result.finding) })}
       {...(about !== '' && { about })}
     >
-      {files.length > 0 ? <Files files={files} /> : undefined}
+      {proof}
     </Result>,
   ];
 }
 
 /** What was found about the files as they are. */
-export const ran = (shown: Shown, steps: readonly Named[], opened: Opened): Row[] =>
+export const ran = (shown: Shown, steps: readonly Named[], opened: Opened, place: string): Row[] =>
   steps.flatMap(({ step, of }) => {
     const about = of === undefined ? {} : { of: { says: of } };
     const foldAt = (group: string, id: string) => opened(`${group}/${step.id}/${id}`, group === 'fail');
@@ -56,7 +56,9 @@ export const ran = (shown: Shown, steps: readonly Named[], opened: Opened): Row[
       if (outcome === undefined) return [];
       const isSeveral = results.length > 1;
       const worst = results.find((one) => one.outcome === outcome);
-      const behind = results.flatMap((one, i) => resultOf(one, { step }, isSeveral, String(i)));
+      const behind = results.flatMap((one, i) =>
+        resultOf(shown, one, { step }, isSeveral, `${place}/${step.id}/${id}/${i}`),
+      );
       const row = (
         <Finding
           key={`${step.id} ${id}`}
@@ -95,7 +97,7 @@ const verdicts = {
 } as const;
 
 /** One row for everything that a validation, or the review, still has to look at. */
-export function notYet(shown: Shown, steps: readonly Named[], opened: Opened): Row[] {
+export function notYet(shown: Shown, steps: readonly Named[], opened: Opened, place: string): Row[] {
   const rowOf = (id: string, name: string, own: readonly Named[], behind: readonly ReactNode[], proves?: string) => {
     if (own.length === 0) return [];
     const parts = own.flatMap(({ step, of }) => (step.part === undefined || of === undefined ? [] : [of]));
@@ -120,7 +122,9 @@ export function notYet(shown: Shown, steps: readonly Named[], opened: Opened): R
     const behind = own.flatMap((one) =>
       one.step.validations
         .filter((validation) => validation.id === id)
-        .flatMap(({ results }) => results.flatMap((r, i) => resultOf(r, one, true, `${one.step.id} ${i}`))),
+        .flatMap(({ results }) =>
+          results.flatMap((r, i) => resultOf(shown, r, one, true, `${place}/${one.step.id}/${id}/${i}`)),
+        ),
     );
     return rowOf(id, name, own, behind, proves);
   });

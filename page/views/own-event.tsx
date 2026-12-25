@@ -31,7 +31,7 @@ export function OwnEvent({ shown, event, last, fold }: Props) {
   if (!isWritten(event)) return <Event {...line} facts={by ? [what, { id: 'who', value: by }] : [what]} />;
   return (
     <Event {...line} title={by ?? says} facts={by ? [what] : []}>
-      <Written event={event} fold={fold} />
+      <Written shown={shown} event={event} fold={fold} />
     </Event>
   );
 }

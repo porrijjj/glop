@@ -3,8 +3,8 @@ import { Pill } from '#page/pieces/pill.tsx';
 import { Value, type Shown as Drawn } from '#page/pieces/value.tsx';
 import { sayBytes } from '#page/pieces/words.ts';
 import type { Fact } from '#page/viewer/file-info.tsx';
-import { nameOf, type Shown } from '#page/views/facts.tsx';
-import { useFileLinks } from '#page/views/file-links.ts';
+import { nameOf, type Shown } from './facts.tsx';
+import { useFileLinks } from './file-links.ts';
 
 const pillOf = ({ name, icon, color = '' }: Fact, choice: string) => (
   <Pill name={choice} group={{ name, icon, color }} />

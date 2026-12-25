@@ -1,14 +1,19 @@
 /** What a reviewer saw, behind one arrow. Each result starts with its outcome and what it is about. */
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import type { Result as Seen } from '#calls/shapes/activity.ts';
 import { Findings, Result } from '#page/pieces/finding.tsx';
 import { Markdown } from '#page/pieces/markdown.tsx';
 import type { Tone } from '#page/pieces/tone.ts';
+import { Against } from './against.tsx';
+import type { Shown } from './facts.tsx';
 import { Files } from './files.tsx';
 
 interface Props {
+  shown: Shown;
   results: readonly Seen[];
   fold: Pick<ComponentProps<typeof Findings>, 'open' | 'onFold'>;
+  /** Where the page remembers what somebody did with its files. */
+  place: string;
 }
 
 export const outcomes: Record<Seen['outcome'], Tone & { name: string }> = {
@@ -17,11 +22,10 @@ export const outcomes: Record<Seen['outcome'], Tone & { name: string }> = {
   open: { name: 'Open', tone: 'amber' },
 };
 
-export const Results = ({ results, fold }: Props) => (
+export const Results = ({ shown, results, fold, place }: Props) => (
   <Findings name="Results" count={results.length} first {...fold}>
-    {results.map((result) => {
+    {results.map((result, i) => {
       const { validation, name, outcome, finding, where, file } = result;
-      const files = filesOf(result);
       return (
         <Result
           key={[validation, where, file].join('\n')}
@@ -29,15 +33,24 @@ export const Results = ({ results, fold }: Props) => (
           about={[name, where, file].filter(Boolean).join(', ')}
           says={<Markdown text={finding} wide />}
         >
-          {files.length > 0 ? <Files files={files} /> : undefined}
+          {proofOf(shown, result, `${place}/${i}`)}
         </Result>
       );
     })}
   </Findings>
 );
 
-/** Each once, first those that were compared. They stand side by side until the viewer can compare them. */
-export function filesOf({ evidence, compared = [] }: Seen) {
-  const all = [...compared.flatMap(({ reference, files }) => [reference, ...files]), ...evidence];
-  return [...new Map(all.map((file) => [file.path, file])).values()];
+/** The files that show it: first what was compared, each beside its reference, and then the rest. Nothing without any. */
+export function proofOf(shown: Shown, { evidence, compared = [] }: Seen, place: string): ReactNode {
+  const beside = new Set(compared.flatMap(({ reference, files }) => [reference, ...files]).map(({ path }) => path));
+  const rest = evidence.filter(({ path }) => !beside.has(path));
+  if (evidence.length === 0) return undefined;
+  return (
+    <>
+      {compared.map((one) => (
+        <Against key={one.reference.path} shown={shown} {...one} place={`${place}/${one.reference.path}`} />
+      ))}
+      {rest.length > 0 && <Files files={rest} />}
+    </>
+  );
 }

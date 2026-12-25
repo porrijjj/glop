@@ -5,8 +5,9 @@ import { memory, useMemory } from '#page/data/memory.ts';
 import { NewComment } from '#page/pieces/comment.tsx';
 
 export function Write({ record }: { record: RecordId }) {
-  const [text = '', write] = useMemory(memory.text, `say/${record}`);
-  const { failed, sending, add } = useNewComment(record);
+  const place = `say/${record}`;
+  const [text = '', write] = useMemory(memory.text, place);
+  const { failed, sending, add } = useNewComment(record, place);
   const send = async (words: string) => {
     if (await add(words)) write();
   };

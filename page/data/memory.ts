@@ -6,7 +6,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import { find } from '#calls/find.ts';
 import { spot } from '#calls/shapes/activity.ts';
-import { recordId } from '#calls/shapes/ids.ts';
+import { commentId, recordId } from '#calls/shapes/ids.ts';
 import { useProject } from './project.ts';
 
 const { filters, folds, group, sort, under } = find.takes.shape;
@@ -112,6 +112,11 @@ export const memory = {
   comparison: visit('comparison', z.object({ way: z.string().optional(), cut: z.number().min(0).max(100).optional() })),
   /** What is being written there and isn't sent. */
   text: visit('text', z.string()),
+  /**
+   * What was sent from there and nobody knows to be saved, with the ID it had. Sent again as it was, it has that ID again, so
+   * glop saves it only once also when only its answer was lost.
+   */
+  sent: visit('sent', z.object({ what: z.string(), id: commentId })),
   /** What in a file that is about. */
   spot: visit('spot', spot),
   /** Which file of a step somebody looks at, where one is being made and one was handed in. */
