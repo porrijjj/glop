@@ -85,9 +85,12 @@ const draws: Draws = {
     const words = draw(tokens, how);
     if (/^https?:\/\//u.test(href)) return <WebLink href={href}>{words}</WebLink>;
     const address = how.linkTo?.(href);
-    return address === undefined
-      ? words
-      : createElement('a', { href: address, className: 'text-blue underline' }, words);
+    if (address === undefined) return words;
+    return (
+      <a href={address} className="text-blue underline">
+        {words}
+      </a>
+    );
   },
   image: ({ href, text, raw }, { file }) => file?.(href, text) ?? raw,
   checkbox: ({ checked }) => (checked ? '☑ ' : '☐ '),

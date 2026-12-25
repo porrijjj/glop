@@ -421,8 +421,8 @@
     grid-template-columns: subgrid;
   }
 }
-/* One row of it. What a click opens is lit as one piece, but not from its arrow or the room before it. `--in` is where its
-   content starts. */
+/* One row of it. What a click opens is lit as one piece, but not from its arrow or the room before it. That gray lies
+   behind the cells, so pills keep their color. `--in` is where its content starts. */
 @utility table-row {
   position: relative;
   isolation: isolate;
@@ -432,6 +432,14 @@
   &:has(.row-link:focus-visible) {
     --ringed: var(--color-focus);
   }
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(var(--spacing-side) - var(--spacing-2)) 0 0;
+    border-radius: var(--radius-2);
+    background: var(--lit, transparent);
+  }
 }
 /* It lies over the cells and starts under the name, which stays in view and brings the start of that piece along. */
 @utility row-rest {
@@ -440,7 +448,6 @@
   inset: 0 calc(var(--spacing-side) - var(--spacing-2)) 0 0;
   border: var(--spacing-thick) solid var(--ringed, transparent);
   border-radius: var(--radius-2);
-  background: var(--lit, transparent) border-box;
 }
 /* The rows never say how wide a column is, or it would move with those that are drawn. */
 @utility row-cell {
@@ -458,6 +465,14 @@
   gap: var(--spacing-2);
   padding-left: var(--in);
   background: var(--color-page);
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 calc(var(--in) - var(--spacing-2));
+    border-radius: var(--radius-2) 0 0 var(--radius-2);
+    background: var(--lit, transparent);
+  }
 }
 /* The longest name, in the heading of its column. */
 @utility name-room {
@@ -474,7 +489,6 @@
   border: var(--spacing-thick) solid var(--ringed, transparent);
   border-right: 0;
   border-radius: var(--radius-2) 0 0 var(--radius-2);
-  background: var(--lit, transparent) border-box;
   &:focus-visible {
     outline: none;
   }
