@@ -16,8 +16,14 @@ export const step = z.string().regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*
 export const anything = z.record(z.string(), z.json());
 export const values = z.record(word, z.union([z.string(), z.number()]));
 
-/** Who did something: a user by their ID, or the plain name of anyone who isn't on the team. */
-export const who = z.strictObject({ by: text, info: z.record(word, text).exactOptional() });
+/** A user by their ID, or the plain name of anyone who isn't on the team. */
+const named = <Shape extends z.ZodRawShape>(shape: Shape) =>
+  z.union([z.strictObject({ user: id, ...shape }), z.strictObject({ name: text, ...shape })], {
+    error: 'name either a user by their ID or somebody else by their name',
+  });
+export const somebody = named({});
+/** Who did something, with what else is known about it. */
+export const who = named({ info: z.record(word, text).exactOptional() });
 
 const origin = z
   .strictObject({

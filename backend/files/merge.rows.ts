@@ -12,7 +12,7 @@ import { change } from './save.ts';
 type Sample = samples.Sample;
 type Work = (sample: Sample) => void;
 
-const who = { by: samples.ANN };
+const who = { user: samples.ANN };
 
 // ---------- what somebody can do ----------
 
@@ -102,18 +102,22 @@ const newFile: Work = ({ root, name }) => {
 };
 // ---------- what is there afterwards ----------
 
-function stepOf(sample: Sample, name = 'base.bake') {
-  const { asset } = samples.read(sample);
+/** A sample in the project that Git put together, which is looked at once for all of them. */
+type Merged = Sample & { readonly merged: samples.Project };
+const read = (sample: Merged) => samples.read(sample, sample.merged);
+
+function stepOf(sample: Merged, name = 'base.bake') {
+  const { asset } = read(sample);
   return asset && assetNow(asset).steps.find((one) => `${one.part ?? ''}.${one.stage}` === name);
 }
-function taskOf(sample: Sample) {
-  const { task: saved } = samples.read(sample);
+function taskOf(sample: Merged) {
+  const { task: saved } = read(sample);
   return saved && taskNow(saved);
 }
-const verdict = (sample: Sample) => stepOf(sample)?.report?.review?.verdict;
-const earlier = (sample: Sample) => new History(samples.read(sample).asset?.events ?? []).earlierReviews().length;
-const folder = (sample: Sample) => samples.read(sample).asset?.folder?.replace(sample.name, '');
-const named = (folders: string) => (sample: Sample) =>
+const verdict = (sample: Merged) => stepOf(sample)?.report?.review?.verdict;
+const earlier = (sample: Merged) => new History(read(sample).asset?.events ?? []).earlierReviews().length;
+const folder = (sample: Merged) => read(sample).asset?.folder?.replace(sample.name, '');
+const named = (folders: string) => (sample: Merged) =>
   readdirSync(join(sample.root, folders)).filter((one) => one.includes(sample.name)).length;
 
 export interface Row {
@@ -123,7 +127,7 @@ export interface Row {
   readonly other: Work;
   /** The kind of conflict Git finds, if any. */
   readonly conflict?: string;
-  readonly after?: (sample: Sample) => unknown;
+  readonly after?: (sample: Merged) => unknown;
   readonly is?: unknown;
 }
 
@@ -174,7 +178,7 @@ export const ROWS: readonly Row[] = [
     name: 'a review, and a comment',
     one: review('approved'),
     other: comment,
-    after: (sample) => commentsOf(samples.read(sample).asset ?? { events: [] }).length,
+    after: (sample) => commentsOf(read(sample).asset ?? { events: [] }).length,
     is: 1,
   },
   { name: 'two tasks are moved', one: move('eggs', 'done'), other: move('milk', 'done') },
@@ -182,7 +186,7 @@ export const ROWS: readonly Row[] = [
     name: 'a task is moved twice, and the last one counts',
     one: move('eggs', 'in-review'),
     other: move('eggs', 'done'),
-    after: (sample) => [taskOf(sample)?.status, samples.read(sample).task?.events.length],
+    after: (sample) => [taskOf(sample)?.status, read(sample).task?.events.length],
     is: ['done', 3],
   },
   {
@@ -211,7 +215,7 @@ export const ROWS: readonly Row[] = [
     name: 'two parts',
     one: newPart('lid'),
     other: newPart('ring'),
-    after: (sample) => samples.read(sample).asset?.parts.size,
+    after: (sample) => read(sample).asset?.parts.size,
     is: 4,
   },
   { name: 'two users with the same name', one: newUser, other: newUser, after: named(places.TEAM), is: 2 },

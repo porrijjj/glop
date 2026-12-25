@@ -6,6 +6,10 @@ import { isSameWork, Names } from './renamed.ts';
 import type { Asset, Report, Result, Step } from '#backend/rules/shapes.ts';
 import type { Happened, SavedAsset, SavedTask } from './read.ts';
 
+/** The rules have one text for a user's ID and for the name of anyone else. */
+const calledOf = (one: SavedTask['text']['requested_by']) => ('user' in one ? one.user : one.name);
+const whoOf = (who: HandIn['who']) => ({ by: calledOf(who), ...(who.info && { info: who.info }) });
+
 type Event<What extends AssetEvent['what']> = Happened<Extract<AssetEvent, { what: What }>>;
 type HandIn = Event<'handed in'>;
 
@@ -56,7 +60,7 @@ function resultFrom({ validation, file, where, outcome, finding, who, evidence, 
     ...(where !== undefined && { where }),
     outcome,
     finding,
-    ...(who && { who }),
+    ...(who && { who: whoOf(who) }),
     ...(evidence && { evidence }),
     ...(data && { data }),
   };
@@ -65,7 +69,7 @@ function resultFrom({ validation, file, where, outcome, finding, who, evidence, 
 function reviewFrom({ at, who, kind, verdict, finding, validations, evidence, data }: Event<'reviewed'>): Review {
   return {
     at: at.toISOString(),
-    who,
+    who: whoOf(who),
     kind,
     verdict,
     finding,
@@ -191,7 +195,7 @@ export class History {
     const report = this.#report(key, revision);
     const maker = work?.maker ?? live?.who;
     return {
-      ...(maker && { maker }),
+      ...(maker && { maker: whoOf(maker) }),
       ...(handIn?.note !== undefined && { note: handIn.note }),
       ...(live && live.files.length > 0 && { live: live.files }),
       ...(handIn && { files: handIn.files }),
@@ -238,7 +242,7 @@ export function assetNow(
     id,
     name: text.name,
     ...(text.about !== null && { about: text.about }),
-    ...(canceled && { canceled: { who: canceled.who, at: canceled.at.toISOString(), why: canceled.why } }),
+    ...(canceled && { canceled: { who: whoOf(canceled.who), at: canceled.at.toISOString(), why: canceled.why } }),
     ...(text.fork && { fork: text.fork }),
     ...(parts.size > 0 && {
       parts: Array.from(parts, ([part, { name, parent }]) => ({ id: part, name, ...(parent !== null && { parent }) })),
@@ -260,7 +264,7 @@ export function taskNow({ text, events }: SavedTask): Formats['task'] | undefine
     name,
     ...(about !== null && { about }),
     status,
-    requested_by,
+    requested_by: calledOf(requested_by),
     ...(assignee !== undefined && assignee !== null && { assignee }),
     ...(branch !== null && { branch }),
     ...(pull_request !== null && { pull_request }),
@@ -274,6 +278,6 @@ export function taskNow({ text, events }: SavedTask): Formats['task'] | undefine
 export const commentsOf = ({ events }: Pick<SavedAsset | SavedTask, 'events'>): Comment[] =>
   events.flatMap((event) => {
     if (event.what !== 'commented') return [];
-    const { what: _, at, ...said } = event;
-    return [{ format: 2, at: at.toISOString(), ...said }];
+    const { what: _, at, who, ...said } = event;
+    return [{ format: 2, at: at.toISOString(), ...(who && { who: whoOf(who) }), ...said }];
   });

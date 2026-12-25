@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import type { Change } from './change.ts';
 import * as formats from './formats.ts';
 import { newId } from './ids.ts';
-import { onDisk, outline } from './look.ts';
+import { type Files, onDisk, type Outline, outline } from './look.ts';
 import * as places from './places.ts';
 import { readAsset, readTask, type SavedAsset, type SavedTask } from './read.ts';
 
@@ -16,7 +16,7 @@ export const taskNamed = (name: string): formats.Task => ({
   type: 'task',
   name,
   about: 'Six of them.',
-  requested_by: ANN,
+  requested_by: { user: ANN },
   epic: null,
   branch: null,
   pull_request: null,
@@ -94,17 +94,28 @@ export function addSample(root: string, all: Change, name: string): Sample {
   for (const part of ['base', 'top']) addPart(all, lantern.place, part);
   const handIn = all.happened('assets', lantern.place, {
     what: 'handed in',
-    who: { by: ANN },
+    who: { user: ANN },
     step: 'base.bake',
     files: [{ path: 'base.txt', sha256: HASH }],
   });
   return { root, name, eggs, milk, lantern, handIn };
 }
 
-/** What the files of a sample say. */
-export function read({ root, lantern, eggs }: Sample): { asset: SavedAsset | undefined; task: SavedTask | undefined } {
+export interface Project {
+  readonly files: Files;
+  readonly found: Outline;
+}
+export function lookAt(root: string): Project {
   const files = onDisk(root);
-  const { tasks, assets } = outline(files);
+  return { files, found: outline(files) };
+}
+
+/** What the files of a sample say. */
+export function read(
+  { root, lantern, eggs }: Sample,
+  { files, found }: Project = lookAt(root),
+): { asset: SavedAsset | undefined; task: SavedTask | undefined } {
+  const { tasks, assets } = found;
   const [asset, task] = [assets.get(lantern.id), tasks.get(eggs.id)];
   return { asset: asset && readAsset(files, asset).value, task: task && readTask(files, task).value };
 }

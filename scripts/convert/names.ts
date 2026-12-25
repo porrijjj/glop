@@ -6,6 +6,7 @@ import { unclear, userNamed } from '#backend/rules/team.ts';
 import type { OldUser } from './old.ts';
 
 export type Who = NonNullable<TaskEvent['who']>;
+type Named = { readonly user: string } | { readonly name: string };
 
 export const taskId = (id: string): string => idFor('task', id);
 export const assetId = (id: string): string => idFor('asset', id);
@@ -20,15 +21,21 @@ export class People {
     this.#team = team;
   }
 
-  called(by: string): string {
+  named(by: string): Named {
     const [problem] = unclear(this.#team, by);
     if (problem !== undefined) throw new Unreadable(`${problem} here and in its comments, reviews and activity.jsonl`);
     const user = userNamed(this.#team, by);
-    return user ? userId(user.id) : by;
+    return user ? { user: userId(user.id) } : { name: by };
+  }
+
+  /** The same as one text. */
+  called(by: string): string {
+    const one = this.named(by);
+    return 'user' in one ? one.user : one.name;
   }
 
   who = ({ by, info }: { readonly by: string; readonly info?: Readonly<Record<string, string>> }): Who => ({
-    by: this.called(by),
+    ...this.named(by),
     ...(info && { info }),
   });
 }

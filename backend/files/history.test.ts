@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { type AssetEvent, assetEvent } from './events.ts';
 import { History } from './history.ts';
 
-const [ANN, BO] = [{ by: 'ann' }, { by: 'bo' }];
+const [ANN, BO] = [{ name: 'Ann' }, { name: 'Bo' }];
 const file = (path: string, letter: string) => ({ path, sha256: letter.repeat(64) });
 
 const after = (...events: readonly AssetEvent[]) =>
@@ -37,7 +37,7 @@ test('what was found about a file follows its name, and its maker stays', () => 
     found('bake', 0, { file: 'left.txt' }), // from a branch that didn't know the new name yet
   );
   const { maker, report } = history.step('bake');
-  expect([maker, report?.results.map((one) => one.file)]).toEqual([ANN, ['west.txt']]);
+  expect([maker, report?.results.map((one) => one.file)]).toEqual([{ by: 'Ann' }, ['west.txt']]);
   expect(history.step('ice').report?.results[0]?.evidence?.[0]?.against).toBe('west.txt');
 });
 
@@ -47,7 +47,7 @@ test('two files that swap their names have to be looked at again', () => {
     found('bake', 0, { file: 'left.txt' }),
     handIn('bake', BO, file('left.txt', 'b'), file('right.txt', 'a')),
   );
-  expect(history.step('bake')).toEqual({ maker: BO, files: [file('left.txt', 'b'), file('right.txt', 'a')] });
+  expect(history.step('bake')).toEqual({ maker: { by: 'Bo' }, files: [file('left.txt', 'b'), file('right.txt', 'a')] });
 });
 
 test('a link is live until it is handed in, like a file', () => {
@@ -55,5 +55,5 @@ test('a link is live until it is handed in, like a file', () => {
   const live = assetEvent.parse({ what: 'live', step: 'ideas', files: [board, song] });
   expect(after(live).step('ideas').live).toEqual([board, song]);
   const handedIn: AssetEvent = { what: 'handed in', who: ANN, step: 'ideas', files: [board] };
-  expect(after(live, handedIn).step('ideas')).toEqual({ maker: ANN, files: [board], live: [song] });
+  expect(after(live, handedIn).step('ideas')).toEqual({ maker: { by: 'Ann' }, files: [board], live: [song] });
 });

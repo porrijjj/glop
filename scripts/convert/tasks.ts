@@ -91,7 +91,7 @@ export function convertTask(
       type: said.type,
       name: said.name,
       about: said.about ?? null,
-      requested_by: people.called(said.requested_by),
+      requested_by: people.named(said.requested_by),
       epic: said.epic === undefined ? null : taskId(said.epic),
       branch: said.branch ?? null,
       pull_request: said.pull_request ?? null,

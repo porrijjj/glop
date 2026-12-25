@@ -3,7 +3,7 @@
  * when there is nothing, so two people who change different ones never touch the same lines.
  */
 import { z } from 'zod';
-import { address, anything, file, hash, id, link, step, text, values, word } from './pieces.ts';
+import { address, anything, file, hash, id, link, somebody, step, text, values, word } from './pieces.ts';
 
 const icon = z.enum([
   'type',
@@ -101,7 +101,7 @@ export const task = z
     type: z.enum(['epic', 'task']),
     name: text,
     about: text.nullable(),
-    requested_by: text,
+    requested_by: somebody,
     epic: id.nullable(),
     branch: z
       .string()
