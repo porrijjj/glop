@@ -154,7 +154,7 @@ const types = await findFileTypes(OWN);
 /** What both versions say of a project. Each project has a test file of its own, so both run at the same time. */
 export function bothOf(name: string) {
   const root = open(name);
-  const installed = { areas: installedOf(name), types };
+  const installed = { extensions: installedOf(name), types };
   const db = new Database(join(folderFor(root), 'cache.db')); // where whoever asks about the project finds it
   const version = takeIn(db, root, installed);
   const answers = answersOf(name);

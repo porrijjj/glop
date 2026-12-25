@@ -20,7 +20,7 @@ const HOUR = 3_600_000;
 const start = () =>
   keepServing({
     home,
-    installed: INSTALLED,
+    finds: INSTALLED,
     page: { send: (_, response) => response.end('The page') },
   });
 

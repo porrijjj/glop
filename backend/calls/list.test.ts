@@ -99,7 +99,8 @@ test('a document finds the files it shows by the paths written there, as far as 
   const picture = 'pictures/dark%20dough.png';
   const text = `![Dough](${picture}) ![](secret.png) ![](../../../.env) [the plan](plan.md#today) [a site](https://example.com)`;
   put(root, `${place}/files/notes.md`, text);
-  const own = new Here([{ id: 'bakery', folder: root }], { ...INSTALLED, types: await findFileTypes(OWN) }, root);
+  const types = await findFileTypes(OWN);
+  const own = new Here([{ id: 'bakery', folder: root }], () => ({ ...INSTALLED(), types }), root);
   try {
     await own.look('bakery');
     const asking = new Asking(own, 'bakery');

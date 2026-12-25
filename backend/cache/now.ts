@@ -33,10 +33,10 @@ interface Named {
 }
 
 /** What was taken in last, which is `version`. */
-export function nowOf(version: string, columns: Columns, { areas, types }: Installed, { id, root }: Named): Now {
+export function nowOf(version: string, columns: Columns, { extensions, types }: Installed, { id, root }: Named): Now {
   const { db } = columns;
   columns.refresh();
-  const setup = setupIn(db, areas);
+  const setup = setupIn(db, extensions);
   const all = new Everything(columns, setup);
   const notices = [...unpacked<string[]>(note(db, 'notices') ?? '[]'), ...all.notices];
   const previews = new Previews(root);

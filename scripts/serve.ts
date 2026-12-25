@@ -1,18 +1,18 @@
 /**
  * Answers the page while we work on it, so that it changes as soon as its code does. `glop open` in a project then uses this
- * one. It takes GLOP_AREAS and GLOP_HOME, as the command does.
+ * one. It takes GLOP_HOME, as the command does.
  *
  *     npm run serve
  */
 import { resolve } from 'node:path';
 import { createServer, type ViteDevServer } from 'vite';
 import { keepServing } from '#ways/keep-serving.ts';
-import { home, installed } from './installed.ts';
+import { finds, home } from './installed.ts';
 
 let vite: ViteDevServer | undefined;
 const glop = await keepServing({
   home,
-  installed: await installed(),
+  finds: await finds(),
   page: { send: (request, response) => vite?.middlewares(request, response), hasSockets: true },
   rest: Infinity,
 });

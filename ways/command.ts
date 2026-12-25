@@ -10,7 +10,7 @@ import { asked, type Terminal } from './command/asked.ts';
 import { ownCalls, ownNamed } from './command/own.ts';
 import { worded } from './command/worded.ts';
 
-type Installed = Parameters<typeof hereWith>[1];
+type Finds = Parameters<typeof hereWith>[1];
 
 const HELP = new Set(['help', '--help', '-h']);
 
@@ -28,15 +28,15 @@ function given(name: string, call: AnyCall, argv: readonly string[], terminal: T
   return { around, project, isJson, takes: takes(project) };
 }
 
-async function answerFor(argv: readonly string[], terminal: Terminal, installed: Installed): Promise<string> {
+async function answerFor(argv: readonly string[], terminal: Terminal, finds: Finds): Promise<string> {
   const [first = 'help', ...rest] = argv;
   if (HELP.has(first)) return helpOn(rest[0]);
   if (rest.some((one) => one !== 'help' && HELP.has(one))) return helpOn(first);
   const own = ownNamed(first);
-  if (own) return own.does({ ...given(first, own.call, rest, terminal), terminal, installed });
+  if (own) return own.does({ ...given(first, own.call, rest, terminal), terminal, finds });
   const [name, call] = callNamed(first);
   const { around, ...asks } = given(name, call, rest, terminal);
-  const here = hereWith(around, installed, terminal.home);
+  const here = hereWith(around, finds, terminal.home);
   try {
     return await answered(here, name, asks);
   } catch (error) {
@@ -47,9 +47,9 @@ async function answerFor(argv: readonly string[], terminal: Terminal, installed:
 }
 
 /** What to say, and whether it went well. */
-export async function command(argv: readonly string[], terminal: Terminal, installed: Installed) {
+export async function command(argv: readonly string[], terminal: Terminal, finds: Finds) {
   try {
-    return { isFine: true, text: await answerFor(argv, terminal, installed) };
+    return { isFine: true, text: await answerFor(argv, terminal, finds) };
   } catch (error) {
     const why = error instanceof Mistyped ? error.message : refusalIn(error);
     if (why === undefined) throw error;

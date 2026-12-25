@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { folderFor } from '#backend/files/lock.ts';
 import { Columns } from './columns.ts';
 import { Database, deleteCache, isDamaged, type Steps } from './database.ts';
-import type { Installed, Seen } from './from.ts';
+import type { Finds, Seen } from './from.ts';
 import { forget, measuring } from './measuring.ts';
 import { isEmpty, versionOf } from './notes.ts';
 import { type Now, nowOf } from './now.ts';
@@ -39,16 +39,16 @@ export class Project {
   readonly id: string;
   readonly #root: string;
   readonly #place: string;
-  readonly #installed: Installed;
+  readonly #finds: Finds;
   #cache: Cache;
   #now: Now | undefined;
 
   /** `id` is what it is called in addresses. */
-  constructor(id: string, root: string, installed: Installed) {
+  constructor(id: string, root: string, finds: Finds) {
     this.id = id;
     this.#root = root;
     this.#place = join(folderFor(root), 'cache.db');
-    this.#installed = installed;
+    this.#finds = finds;
     try {
       this.#cache = opened(this.#place);
     } catch (error) {
@@ -75,7 +75,7 @@ export class Project {
     }
   }
 
-  #takeIn = (seen?: Seen): string | undefined => takeIn(this.#cache.db, this.#root, this.#installed, seen);
+  #takeIn = (seen?: Seen): string | undefined => takeIn(this.#cache.db, this.#root, this.#finds(), seen);
   #read = <Of>(question: (now: Now) => Of): Of => this.#cache.db.read(() => question(this.#asNow()));
 
   /**
@@ -87,7 +87,7 @@ export class Project {
   /** The same in steps, for the first look, which can take long. Nobody may ask anything before it is over. */
   *lookFirst(seen: Seen): Steps<string | undefined> {
     try {
-      return yield* takingIn(this.#cache.db, this.#root, this.#installed, seen);
+      return yield* takingIn(this.#cache.db, this.#root, this.#finds(), seen);
     } catch (error) {
       if (!isDamaged(error)) throw error;
       this.#again();
@@ -116,7 +116,7 @@ export class Project {
   isNew = (): boolean => this.#sound(() => isEmpty(this.#cache.db));
 
   /** Measures the files that nobody has measured yet, one with each step, and says at the end whether that was all of them. */
-  measure = (): Generator<void, boolean> => measuring(this.#cache.db, this.#root, this.#installed.types);
+  measure = (): Generator<void, boolean> => measuring(this.#cache.db, this.#root, this.#finds().types);
 
   /** Forgets what is known about files that no record lists any more. */
   tidy = (): void => {
@@ -131,7 +131,7 @@ export class Project {
     const { db, columns } = this.#cache;
     const version = versionOf(db);
     if (this.#now?.version !== version)
-      this.#now = nowOf(version, columns, this.#installed, { id: this.id, root: this.#root });
+      this.#now = nowOf(version, columns, this.#finds(), { id: this.id, root: this.#root });
     return this.#now;
   }
 }

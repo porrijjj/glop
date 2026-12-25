@@ -1,0 +1,116 @@
+/**
+ * What an extension says about itself in the `extension.json` at the top of its folder. People write it by hand, so unlike
+ * the files of a project it leaves out what isn't there. Every path in it starts at that folder.
+ */
+import { z } from 'zod';
+import { areaProblems } from '#backend/rules/area.ts';
+import { area, type SavedArea } from './area.ts';
+import { parsed, Unreadable } from './json.ts';
+import { address, hash, path, text, version, word } from './pieces.ts';
+import { Problems } from './problems.ts';
+import { command, OWN_FILE } from './run.ts';
+import { isOlder, VERSION } from './version.ts';
+
+export const EXTENSION = 'extension.json';
+const GLOP = 'glop';
+
+/** A program that glop gets when a tool needs it. `file` is the one to start in the ZIP at that address. */
+const packed = z.strictObject({ get: address, sha256: hash, file: path }).exactOptional();
+const program = z.strictObject({
+  version,
+  'windows-x64': packed,
+  'windows-arm64': packed,
+  'mac-x64': packed,
+  'mac-arm64': packed,
+  'linux-x64': packed,
+  'linux-arm64': packed,
+});
+
+const about = {
+  id: word.refine((id) => id !== GLOP, 'this is glop itself, so use another'),
+  name: text,
+  version,
+  /** When to use it, for an agent that looks for something to help. */
+  about: text,
+  /** The oldest version of glop that knows all it says. */
+  needs: z.tuple([
+    z.strictObject({ id: z.literal(GLOP, 'an extension can only need glop, and no other extension yet'), version }),
+  ]),
+};
+const extension = z
+  .strictObject({
+    ...about,
+    /** What to read first. It can lead to others beside it. */
+    guide: path.exactOptional(),
+    area: area.exactOptional(),
+    /** What has to run once, in its folder, before its tools can. */
+    prepare: z.array(command).exactOptional(),
+    programs: z.record(word, program).exactOptional(),
+  })
+  .check(({ value: { area: own, prepare = [], programs = {} }, issues }) => {
+    const all = [...prepare, ...(own?.tools ?? []).map(({ run }) => run)];
+    const starts = new Set(all.map(([first = '']) => first));
+    for (const one of starts)
+      if (!OWN_FILE.test(one) && !Object.hasOwn(programs, one))
+        issues.push({
+          code: 'custom',
+          input: one,
+          path: ['programs'],
+          message: `there is no ${one}, so add it, or start a file of your own with ./ before its path`,
+        });
+  });
+export type SavedExtension = z.infer<typeof extension>;
+
+/** An extension on this computer. */
+export interface InstalledExtension {
+  readonly id: string;
+  /** Where it is, as a whole path. */
+  readonly folder: string;
+  readonly name: string;
+  readonly version: string | undefined;
+  /** None when it brings none, or when nobody can use it. */
+  readonly area: SavedArea | undefined;
+  /** Why nobody can use it, in one sentence. */
+  readonly why: string | undefined;
+  /** What has to be corrected before anybody changes an asset of its area. */
+  readonly problems: readonly string[];
+}
+
+/** Only this, since a newer glop can have changed everything else. */
+const NEEDS = z.looseObject({ name: text, needs: z.array(z.looseObject({ id: z.string(), version })) });
+
+/** One that only a newer glop understands, whatever else is in it. */
+function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | undefined {
+  const { data } = NEEDS.safeParse(parsed(content));
+  const needs = data?.needs.find(({ id }) => id === GLOP)?.version;
+  return data && needs !== undefined && isOlder(VERSION, needs)
+    ? { name: data.name, why: `${data.name} needs glop ${needs} or newer, and this is ${VERSION}. Update glop` }
+    : undefined;
+}
+
+/** `content` is what the file of the extension `id` says, which is in `folder`. */
+export function extensionIn(id: string, folder: string, content: string): InstalledExtension {
+  const none = { id, folder, name: id, version: undefined, area: undefined, why: undefined, problems: [] };
+  const problems = new Problems();
+  const place = `${folder}/${EXTENSION}`;
+  const readable = (): SavedExtension | undefined => problems.read(extension, { text: () => content }, place);
+  try {
+    const known = newer(content);
+    if (known) return { ...none, ...known };
+  } catch (error) {
+    if (!(error instanceof Unreadable)) throw error; // which `readable` says as well
+  }
+  const said = readable();
+  const all = problems.all.map(({ why }) => why);
+  if (!said) return { ...none, why: `Nobody can read the extension ${id}. Correct ${place}: ${all.join('\n')}` };
+  if (said.id !== id) return { ...none, why: `${folder} has the extension ${said.id} now, and not ${id} any more` };
+  const { name, area: own } = said;
+  const brings = own && { id, name, ...own };
+  return {
+    ...none,
+    name,
+    version: said.version,
+    area: brings,
+    problems: [...all, ...(brings ? areaProblems(brings) : [])],
+  };
+}

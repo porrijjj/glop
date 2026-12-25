@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { call, inProject, version } from './call.ts';
 import { tool, validation as provable } from './shapes/asset.ts';
 import { iconName } from './shapes/icons.ts';
-import { choiceId, fileTypeId, propertyId, typeId, url, words, workflowId } from './shapes/ids.ts';
+import { choiceId, fileTypeId, propertyId, typeId, words, workflowId } from './shapes/ids.ts';
 import { names, row, user } from './shapes/records.ts';
 
 /** `plain` is gray. */
@@ -93,8 +93,7 @@ export const project = call({
     fileTypes: z.array(z.object({ id: fileTypeId, name: z.string(), icon: iconName })),
     /** What somebody should correct, one sentence each. */
     notices: z.array(z.string()),
-    /** `page` is what one adds to the page. */
-    extensions: z.array(z.object({ id: z.string(), name: z.string(), page: url.exactOptional() })),
+    extensions: z.array(z.object({ id: z.string(), name: z.string() })),
   }),
 });
 

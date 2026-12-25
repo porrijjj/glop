@@ -15,7 +15,7 @@ const SOON = 100;
 interface Options {
   /** The folder of whoever uses this computer. */
   readonly home: string;
-  readonly installed: ConstructorParameters<typeof Here>[1];
+  readonly finds: ConstructorParameters<typeof Here>[1];
   readonly page: Page;
   /** Another time to go on after the last page was closed. */
   readonly rest?: number;
@@ -55,8 +55,8 @@ async function started(here: Here, home: string, options: Omit<Parameters<typeof
 }
 
 /** Gives none when another one runs already. `over` resolves once it has ended. */
-export async function keepServing({ home, installed, page, rest = REST }: Options) {
-  const here = new Here(knownOn(home), installed, home, { isThorough: true });
+export async function keepServing({ home, finds, page, rest = REST }: Options) {
+  const here = new Here(knownOn(home), finds, home, { isThorough: true });
   const { promise: ended, resolve: end } = Promise.withResolvers<void>();
   const does: Does = {
     open: ({ folder }, glop) => {

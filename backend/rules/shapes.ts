@@ -1,7 +1,9 @@
 /** Short names for what the rules talk about, taken from the formats of the saved files. */
 import type { Formats } from './formats.ts';
 
-export type Area = Omit<Formats['area'], 'format'>;
+type Old = Formats['area'];
+/** How a tool starts is nothing for a rule. */
+export type Area = Omit<Old, 'format' | 'tools'> & { readonly tools: readonly Omit<Old['tools'][number], 'script'>[] };
 export type AssetType = Area['types'][number];
 export type Stage = Area['stages'][number];
 export type Validation = Area['validations'][number];
