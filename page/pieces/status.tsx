@@ -3,6 +3,8 @@ import { fillOf, type Tone } from './tone.ts';
 /** The same words and dot, larger beside a title and quieter in a list of small things. */
 const sizes = {
   title: { words: 'text-4 font-2 text-ink', dot: 'icon-1' },
+  /** As large as the heading it is in. */
+  around: { words: 'text-ink', dot: 'dot' },
   usual: { words: 'text-2 font-2 text-ink', dot: 'dot' },
   small: { words: 'text-1 font-1 text-ink', dot: 'dot' },
 };

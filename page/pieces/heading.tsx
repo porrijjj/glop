@@ -1,0 +1,66 @@
+/** What stands above records that have something in common. */
+import type { ComponentProps, ReactNode } from 'react';
+import { Fold } from './fold.tsx';
+import { RowPicture } from './row.tsx';
+
+interface NameProps {
+  name: string;
+  /** How a value looks that is no record, such as a status or a pill. */
+  children?: ReactNode;
+  /** It is a record, which opens. */
+  record?: { href: string; picture: ComponentProps<typeof RowPicture> };
+  count: number;
+}
+
+const Count = ({ count }: { count: number }) => <span className="text-1 font-1 text-soft">{count}</span>;
+
+function Name({ name, children, record, count }: NameProps) {
+  if (!record)
+    return (
+      <span className="flex items-baseline gap-2">
+        {children ?? name}
+        <Count count={count} />
+      </span>
+    );
+  return (
+    <span className="relative isolate -my-1 flex items-center gap-2 self-center rounded-2 py-1 pr-2 pl-1 hover:bg-point">
+      <RowPicture {...record.picture} />
+      <span className="flex items-baseline gap-2">
+        <a href={record.href} className="covers truncate">
+          {name}
+        </a>
+        <Count count={count} />
+      </span>
+    </span>
+  );
+}
+
+type Folding = Pick<ComponentProps<typeof Fold>, 'open' | 'onFold'>;
+
+/** Above a group of cards or tiles. It has the room above and below it, so every group stands alike. */
+export function GroupHeading({ first, open, onFold, ...named }: NameProps & Folding & { first: boolean }) {
+  const fold = { name: named.name, open, onFold };
+  return (
+    <div className={`pt-4 ${open ? 'pb-3' : 'pb-4'} ${first ? '' : 'border-t border-line'}`}>
+      <h3 className="-ml-1 flex min-h-control-2 text-3 font-2">
+        {named.record ? (
+          <>
+            <Fold {...fold} />
+            <Name {...named} />
+          </>
+        ) : (
+          <Fold {...fold}>
+            <Name {...named} />
+          </Fold>
+        )}
+      </h3>
+    </div>
+  );
+}
+
+/** Above a column of a board, which doesn't fold. */
+export const ColumnHeading = (named: NameProps) => (
+  <h3 className="flex min-h-control-1 items-center text-2 font-2">
+    <Name {...named} />
+  </h3>
+);

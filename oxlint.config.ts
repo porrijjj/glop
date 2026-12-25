@@ -39,7 +39,7 @@ const mayImport = {
     'react',
     'zod',
   ],
-  'page/pieces': ['#calls/shapes/*', 'react'],
+  'page/pieces': ['#calls/shapes/*', 'marked', 'react'],
   'page/viewer': ['#calls/shapes/*', '#page/pieces/*', 'react'],
   'page/views': [
     '#calls/shapes/*',
@@ -150,7 +150,12 @@ export default defineConfig({
     // How far down or in a row is, and how much of a bar is filled, can't have a name
     {
       files: ['page/**/*.tsx', 'types/**/*.tsx'],
-      excludeFiles: ['page/views/lines.tsx', 'page/pieces/progress.tsx', 'page/pieces/row.tsx'],
+      excludeFiles: [
+        'page/views/lines.tsx',
+        'page/pieces/progress.tsx',
+        'page/pieces/row.tsx',
+        'page/pieces/table.tsx',
+      ],
       rules: { 'react/forbid-dom-props': ['error', { forbid: ['style'] }] },
     },
     {
@@ -158,6 +163,8 @@ export default defineConfig({
       excludeFiles: ['page/data/**', '**/*.test.*'],
       rules: { 'no-restricted-globals': ['error', ...OUTSIDE] },
     },
+    // Its rows stand in boxes that measure them, which no `table` can hold
+    { files: ['page/pieces/table.tsx'], rules: { 'jsx-a11y/prefer-tag-over-role': 'off' } },
     // Nothing here reaches the computer without an import either
     { files: ['backend/rules/**'], rules: { 'no-restricted-globals': ['error', 'process', 'fetch', 'globalThis'] } },
     // They read our own schemas and answers, whose form is known

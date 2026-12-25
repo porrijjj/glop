@@ -12,7 +12,7 @@ export interface Sign {
 /** What stands before the name of a record: the picture of a user, and for any other the icon of its type. */
 export const TypeIcon = ({ type, face }: Sign) =>
   face ? (
-    <Face face={face} kind={type.name} />
+    <Face face={face} />
   ) : (
     <span title={type.name} className="flex-none text-soft">
       <Icon name={type.icon} label={type.name} />
@@ -22,13 +22,13 @@ export const TypeIcon = ({ type, face }: Sign) =>
 interface Props {
   name: string;
   /** Left out for a name that is no record here, which is only text. */
-  record?: { href: string; sign: Sign };
+  record?: { id: string; href: string; sign: Sign };
 }
 
 /** A record, wherever a line names one. */
 export const RecordName = ({ name, record }: Props) =>
   record ? (
-    <a href={record.href} className="hover:underline">
+    <a href={record.href} data-glance={record.id} className="hover:underline">
       <span className="mr-1">
         <TypeIcon {...record.sign} />
       </span>

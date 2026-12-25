@@ -50,13 +50,25 @@
   /* Widths and small shapes: sizes of things that stand in more than one place. */
   --spacing-reading: 960px; /* What you read from top to bottom */
   --spacing-column: 640px; /* A document */
+  --spacing-words: 75ch; /* The longest a line of text gets anywhere else */
   --spacing-menu: 190px; /* The narrowest menu */
   --spacing-thumb: 36px; /* A thumbnail at the start of a row */
   --spacing-face: var(--icon-4); /* A user's picture there */
   --spacing-sign: var(--icon-2); /* An icon there */
   --spacing-arrow: 20px; /* The place of an arrow before a row, and one step in under it */
   --spacing-dot: 8px; /* The dot of a status */
+  --spacing-fact-name: 96px; /* The name of a fact, with its value beside it */
+  --spacing-fact: 176px; /* The narrowest a fact gets with its value under its name */
+  --spacing-name-least: 190px; /* The narrowest the names in a table get */
+  --spacing-name-most: 460px; /* And the widest */
+  --spacing-text-least: 200px; /* The narrowest a longer text in a table gets */
+  --spacing-finding-least: 170px; /* The narrowest the name of what was found gets */
+  --spacing-finding-most: 250px; /* And the widest */
+  --spacing-chip: 300px; /* The widest a filter that is on gets */
   --spacing-share: 64px; /* A bar in a line of text */
+  --spacing-tile: 180px; /* The narrowest a file beside others gets */
+  --spacing-glance: 320px; /* The card beside a name */
+  --spacing-ring: 52px; /* What turns while something loads */
   --spacing-chosen: 160px; /* What a row of a menu says is chosen in its own menu */
   --spacing-menu-tall: min(70vh, 560px); /* The tallest a menu gets before it scrolls */
   --spacing-fade: 56px; /* The end of a row of tabs that goes on */
@@ -74,8 +86,22 @@
   --shadow-3: 0 1px 5px #0006; /* A pin or a grip on a picture */
   /* Layers and limits: what lies over the rest of its box, and what is held back. */
   --z-index-above: 1; /* What stays in reach on a card or a row whose link lies over all of it */
+  --z-index-beside: 2; /* What stays at the side while the rest of its row scrolls away under it */
+  --z-index-over: 3; /* The arrow of such a row, and what stays at the top over all of them */
+  --aspect-card: 2.05; /* The picture on a card */
+  --aspect-tile: 1.5; /* A file beside others */
   --line-clamp-about: 4; /* How many lines of a description a card shows */
+  --line-clamp-closed: 1; /* And a row that says what was found, until it is open */
   --opacity-off: 40%; /* A button that does nothing now */
+  --opacity-none: 0%; /* What fades away or isn't there yet */
+  /* Movement: how long it takes. */
+  --transition-duration-fade: 170ms; /* What was in the way fades from what has come */
+  --animate-turn: turn 0.9s linear infinite; /* The ring while something loads */
+  @keyframes turn {
+    to {
+      rotate: 1turn;
+    }
+  }
   /* Surfaces and lines: what everything stands on. */
   --color-page: light-dark(#fff, #18191a); /* The page */
   --color-raised: light-dark(#fff, #1f2122); /* Cards, buttons and menus */
@@ -260,6 +286,36 @@
 @utility bar-on-line {
   vertical-align: round((1cap - var(--spacing-strip)) / 2, var(--pixel));
 }
+/* Everything in it lies in the middle, one over the other. */
+@utility all-in-one {
+  display: grid;
+  place-items: center;
+  & > * {
+    grid-area: 1 / 1;
+  }
+}
+/* As many files side by side as fit, and always two. */
+@utility tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(50% - var(--spacing-3) / 2, var(--spacing-tile)), 1fr));
+  gap: var(--spacing-3);
+}
+/* It grows with what is in it, from two lines to six, and then scrolls. */
+@utility text-box {
+  --edges: calc(2 * (var(--spacing-2) + var(--spacing-hair)));
+  field-sizing: content;
+  min-height: calc(2lh + var(--edges));
+  max-height: calc(6lh + var(--edges));
+}
+/* The line beside a quote or an answer. */
+@utility beside-line {
+  border-left: var(--spacing-thick) solid var(--color-line);
+  padding-left: var(--spacing-3);
+}
+@utility ring-line {
+  border: var(--spacing-strip) solid var(--color-line);
+  border-top-color: var(--color-blue-fill);
+}
 /* A link that lies over all of its card or row, so a click anywhere opens it. The ring is around all of that too. What
    else can be pressed there is `above`, or stands in something that `lets-through`. */
 @utility covers {
@@ -311,6 +367,151 @@
     border-end-end-radius: 0;
   }
 }
+/* Facts with their names above them, in as many columns as fit. */
+@utility sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--spacing-fact), 100%), 1fr));
+}
+/* A table. Every box inside it that holds rows hands on its columns, so they are as wide as what is in any row. */
+@utility table-columns {
+  --column-name: minmax(var(--spacing-name-least), min(34%, var(--spacing-name-most)));
+  --column: minmax(max-content, auto);
+  --column-text: minmax(var(--spacing-text-least), var(--spacing-column));
+  display: grid;
+  & > div,
+  & > div > div,
+  & [role='row'] {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+}
+/* One row of it. Its link lies over all of it but the name, which stays in view and brings the start of that link along.
+   `--in` is where its content starts. */
+@utility table-row {
+  position: relative;
+  isolation: isolate;
+}
+@utility row-link {
+  position: absolute;
+  z-index: var(--z-index-above);
+  inset: 0 calc(var(--spacing-side) - var(--spacing-2)) 0 0;
+  border-radius: var(--radius-2);
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 var(--spacing-thick) var(--color-focus);
+  }
+  &:focus-visible ~ .row-name .row-lit {
+    border-color: var(--color-focus);
+  }
+}
+@utility row-name {
+  position: sticky;
+  z-index: var(--z-index-beside);
+  left: 0;
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-2);
+  padding-left: var(--in);
+  background: var(--color-page);
+}
+@utility row-lit {
+  position: absolute;
+  z-index: var(--z-index-above);
+  inset: 0 0 0 calc(var(--in) - var(--spacing-2));
+  border: var(--spacing-thick) solid transparent;
+  border-right: 0;
+  border-radius: var(--radius-2) 0 0 var(--radius-2);
+}
+@utility row-arrow {
+  position: sticky;
+  z-index: var(--z-index-over);
+  left: 0;
+  grid-area: 1 / 1;
+  place-self: center start;
+  padding-left: calc(var(--in) - var(--spacing-5) - var(--spacing-1));
+}
+@utility row-heading {
+  position: sticky;
+  left: 0;
+  justify-self: start;
+  grid-column: 1 / -1;
+  padding-left: calc(var(--in) - var(--spacing-1));
+}
+/* An event in a log: a line with a dot on it, and what happened beside them. */
+@utility event {
+  position: relative;
+  margin-left: var(--spacing-2);
+  border-left: var(--spacing-hair) solid transparent;
+  padding-left: var(--spacing-4);
+}
+@utility event-goes-on {
+  border-color: var(--color-line);
+}
+@utility event-dot {
+  position: absolute;
+  top: calc((1lh - var(--spacing-dot)) / 2);
+  left: calc((var(--spacing-hair) + var(--spacing-dot)) / -2);
+  width: var(--spacing-dot);
+  height: var(--spacing-dot);
+  border: var(--spacing-thick) solid var(--color-page);
+  border-radius: var(--radius-full);
+  background: currentColor;
+  box-shadow: 0 0 0 var(--spacing-hair) currentColor;
+}
+@utility event-dot-hollow {
+  border-color: currentColor;
+  background: var(--color-page);
+  box-shadow: none;
+}
+/* The picture stands in a column of its own, in the middle of two lines. */
+@utility event-about {
+  position: relative;
+  padding-left: calc(var(--spacing-thumb) + var(--spacing-2));
+}
+@utility event-picture {
+  position: absolute;
+  top: calc(1lh - var(--icon-4) / 2);
+  left: 0;
+}
+/* The edge of an area, to drag. The line and what is right after it can be taken, so it never lies over a scroll bar. */
+@utility edge {
+  position: absolute;
+  z-index: var(--z-index-above);
+  &::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+  }
+  &:is(:hover, :active)::after {
+    background: var(--color-line-strong);
+  }
+}
+@utility edge-right {
+  inset: 0 auto 0 calc(100% + var(--spacing-hair));
+  width: var(--spacing-2);
+  &::after {
+    inset: 0 auto 0 calc(-1 * var(--spacing-hair));
+    width: var(--spacing-thick);
+  }
+}
+@utility edge-left {
+  inset: 0 auto 0 0;
+  width: var(--spacing-2);
+  &::after {
+    inset: 0 auto 0 calc(-1 * var(--spacing-hair));
+    width: var(--spacing-thick);
+  }
+}
+@utility edge-above {
+  inset: 0 0 auto;
+  height: var(--spacing-2);
+  &::after {
+    inset: calc(-1 * var(--spacing-hair)) 0 auto;
+    height: var(--spacing-thick);
+  }
+}
 /* What opens at a button hangs on it, below when there is room, and is at least as wide. */
 @utility hangs {
   inset: auto;
@@ -337,6 +538,71 @@
 @position-try --under {
   position-area: bottom span-right;
   margin: var(--spacing-1) 0;
+}
+/* What was found, a row for each: its name, and the words beside it, or under it where there is little room. */
+@utility findings {
+  container-type: inline-size;
+}
+@utility finding {
+  --column-name: clamp(var(--spacing-finding-least), 25cqw, var(--spacing-finding-most));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: var(--column-name) minmax(0, var(--spacing-words)) minmax(0, 1fr);
+  column-gap: var(--spacing-4);
+  margin-left: calc(
+    var(--spacing-arrow) + (var(--spacing-dot) - var(--icon-1)) / 2 - var(--spacing-1)
+  ); /* Its arrow is under the dot of the group */
+  padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) calc(2 * var(--spacing-2) + var(--icon-1));
+  @container (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@utility finding-more {
+  grid-column: 2 / -1;
+  @container (max-width: 640px) {
+    grid-column: 1;
+  }
+}
+/* Its arrow stands before all of its lines, and has the keyboard's ring, which would cut through the words. Once it is
+   open, only its first line opens and closes it. */
+@utility finding-arrow {
+  position: absolute;
+  left: var(--spacing-2);
+  border-radius: var(--radius-1);
+}
+@utility finding-fold {
+  &[aria-expanded='true']::before {
+    bottom: auto;
+    height: calc(1lh + 2 * var(--spacing-2));
+  }
+  &:focus-visible::before {
+    outline: none;
+  }
+  &:focus-visible .finding-arrow {
+    outline: var(--spacing-thick) solid var(--color-focus);
+  }
+}
+/* The card beside a name, below it when there is room. */
+@utility glance {
+  inset: auto;
+  width: min(var(--spacing-glance), 100vw - 2 * var(--spacing-2));
+  overflow: visible;
+  position-area: bottom span-right;
+  position-try-fallbacks:
+    flip-inline,
+    flip-block,
+    flip-block flip-inline,
+    --right-of-it;
+  margin: var(--spacing-1) 0;
+  background: none;
+  & > * {
+    box-shadow: var(--shadow-2);
+  }
+}
+@position-try --right-of-it {
+  position-area: right span-bottom;
+  margin: 0 var(--spacing-1);
 }
 /* A row that goes on fades out at that end. */
 @utility fades {
@@ -377,4 +643,14 @@
   margin: auto;
   width: min(calc(var(--spacing-reading) + 2 * var(--spacing-5) + var(--spacing-4)), 96%);
   max-height: 90%;
+}
+/* What only shows has nothing to press, and nothing looks as if it could be. */
+@layer utilities {
+  [inert] button {
+    display: none;
+  }
+  [inert] a {
+    color: inherit;
+    text-decoration: none;
+  }
 }

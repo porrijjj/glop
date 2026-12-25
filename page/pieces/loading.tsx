@@ -1,0 +1,93 @@
+/** Stands in the place of something until it is there. */
+import { useEffect, useState, type ReactNode } from 'react';
+import { Icon } from './icon.tsx';
+
+/** `quiet` until it has taken a moment, then `seen`, so what comes at once shows no ring. `long` once that has shown enough to be no blink. */
+type Phase = 'quiet' | 'seen' | 'long' | 'leaving' | 'gone';
+const MOMENT = 250;
+const SHOWN = 500;
+/** As long as `duration-fade` in style.css. */
+const FADE = 170;
+
+interface Next {
+  to: Phase;
+  after: number;
+}
+type Steps = Readonly<Partial<Record<Phase, Next>>>;
+
+const GONE: Next = { to: 'gone', after: FADE };
+const LEAVES: Next = { to: 'leaving', after: 0 };
+const LONG: Next = { to: 'long', after: SHOWN };
+const COMING: Steps = {
+  quiet: { to: 'seen', after: MOMENT },
+  seen: LONG,
+  leaving: GONE,
+  gone: { to: 'quiet', after: 0 },
+};
+const HERE: Steps = { quiet: LEAVES, seen: LONG, long: LEAVES, leaving: GONE };
+/** An icon alone is no blink, so it leaves at once. */
+const HERE_SMALL: Steps = { ...HERE, seen: LEAVES };
+
+function usePhase(loading: boolean, small: boolean) {
+  const [phase, setPhase] = useState<Phase>(loading ? 'quiet' : 'gone');
+  const steps = loading ? COMING : small ? HERE_SMALL : HERE;
+  const { to, after } = steps[phase] ?? {};
+  useEffect(() => {
+    const timer = to && setTimeout(() => setPhase(to), after);
+    return () => clearTimeout(timer);
+  }, [to, after]);
+  return phase;
+}
+
+interface Props {
+  loading: boolean;
+  /** What is coming. */
+  icon: string;
+  /** Only the icon, where there is little room. */
+  small?: boolean;
+  /** Leaves what is under it in sight. */
+  clear?: boolean;
+  /** How much is here, from 0 to 1. It shows only when it goes on for long. */
+  share?: number;
+  /** In the place of the icon, such as a small picture of what is coming. */
+  children?: ReactNode;
+}
+
+/** It lies over the place of what is coming, in the color of that place, and fades away from it. */
+export function Loading({ loading, icon, small = false, clear = false, share, children }: Props) {
+  const phase = usePhase(loading, small);
+  if (phase === 'gone') return null;
+  const isSeen = phase === 'seen' || phase === 'long';
+  const counts = phase === 'long' && share !== undefined && share < 1;
+  return (
+    <div
+      aria-busy={loading}
+      className={`all-in-one pointer-events-none absolute inset-0 text-soft ${clear ? '' : 'bg-inherit'} ${fades(phase !== 'leaving')}`}
+    >
+      {children}
+      {!small && <Ring isSeen={isSeen}>{share !== undefined && <Percent share={share} isSeen={counts} />}</Ring>}
+      {children === undefined && (
+        <span className={`flex icon-3 ${fades(isSeen && !counts)}`}>
+          <Icon name={icon} size={3} />
+        </span>
+      )}
+      <output className="sr-only">{isSeen && !small && 'Loading'}</output>
+    </div>
+  );
+}
+
+const fades = (isThere: boolean) =>
+  `transition-opacity duration-fade motion-reduce:transition-none ${isThere ? '' : 'opacity-none'}`;
+
+const Ring = ({ isSeen, children }: { isSeen: boolean; children: ReactNode }) => (
+  <span className={`all-in-one size-ring rounded-full bg-label-name text-1 text-ink tabular-nums ${fades(isSeen)}`}>
+    <span aria-hidden className="h-control-3 w-control-3 animate-turn rounded-full ring-line" />
+    {children}
+  </span>
+);
+
+const Percent = ({ share, isSeen }: { share: number; isSeen: boolean }) => (
+  <span aria-hidden className={fades(isSeen)}>
+    {Math.floor(share * 100)}%
+  </span>
+);

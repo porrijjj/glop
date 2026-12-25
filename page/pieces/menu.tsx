@@ -11,7 +11,7 @@ import { giveBack, openBy, start, walk } from './walk.ts';
 /** With more rows than this to choose from, a menu starts with a search field, whichever menu it is. */
 const MANY = 10;
 
-interface Props extends Pick<ButtonProps, 'look' | 'icon' | 'children' | 'label' | 'arrow'> {
+interface Props extends Pick<ButtonProps, 'look' | 'icon' | 'children' | 'label' | 'arrow' | 'room'> {
   /** What the menu is about. */
   name: string;
   rows: MenuRows;
@@ -55,7 +55,7 @@ export function Choose({ name, options, picked, onPick, none }: ChooseProps) {
   );
 }
 
-interface ListProps extends Omit<Props, 'look' | 'icon' | 'children' | 'label'> {
+interface ListProps extends Pick<Props, 'name' | 'rows'> {
   id: string;
   open: boolean;
   beside?: boolean;
