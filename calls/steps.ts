@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
+import { fileInfo } from './shapes/files.ts';
 import { anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
 import { names, row, userType } from './shapes/records.ts';
 
@@ -68,6 +69,12 @@ export const handIn = call({
       ),
     attachments: files.optional().describe('Files that belong with them, such as the working file they were made from'),
     note: words.optional().describe('What a reviewer has to know'),
+    fileInfo: z
+      .record(path, fileInfo)
+      .optional()
+      .describe(
+        'What is known about a file, in place of all that was, such as {"note": "Why it is there", "sources": [{"file": "another file of the asset"}, {"name": "Bell", "author": "Who made it", "link": "https://…", "license": {"name": "CC BY 4.0"}}], "tools": [{"name": "Mixer", "version": "2.1"}]}. Its sources are "none" when nothing in it is from somewhere else',
+      ),
   }),
   gives: gives.extend({
     /** What was handed in before and no longer is. */

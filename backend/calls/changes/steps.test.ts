@@ -40,6 +40,25 @@ test('a part is handed in, validated and approved, and a new result takes the ap
   expect((await workflow())?.workflow).toBe('in review');
 });
 
+test('what is said about a file stays with it until somebody says something else', async () => {
+  put(root, `${FOLDER}/recipe/license.txt`, 'Free');
+  const flour = { name: 'Flour', author: 'Rosa', license: { name: 'Free', copy: 'recipe/license.txt' } };
+  const infoOf = async () => (await asking.file({ path: `${FOLDER}/base.txt`, name: CAKE })).file.info;
+  await baked('Millet');
+  const files = ['base.txt'];
+  const first = { ...base, files, by: 'ann', fileInfo: { 'base.txt': { sources: [flour] } } };
+  expect((await asking.handIn(first)).isNew).toBe(true);
+  expect((await asking.handIn(first)).isNew).toBe(false);
+  await baked('Rice');
+  expect((await infoOf()).sources).toMatchObject([
+    { name: 'Flour', license: { copy: `${FOLDER}/recipe/license.txt` } },
+  ]);
+  await asking.handIn({ ...first, fileInfo: { 'base.txt': { sources: 'none' } } });
+  expect(await infoOf()).toMatchObject({ sources: [], unrecorded: ['tools'] });
+  const other = { ...first, fileInfo: { 'top.txt': { note: 'High' } } };
+  await expect(asking.handIn(other)).rejects.toThrow('top.txt is not among the files');
+});
+
 test('somebody takes a step, until it has files', async () => {
   const bake = { name: CAKE, stage: 'bake' };
   const { asset, step } = await asking.assign({ ...bake, user: 'Rosa', by: 'ann' });

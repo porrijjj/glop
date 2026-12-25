@@ -22,6 +22,8 @@ const ANY = {
   isMany: false,
   isNumber: false,
   isPath: false,
+  isJson: false,
+  isByPath: false,
   isNothing: false,
   isNeeded: false,
   help: '',

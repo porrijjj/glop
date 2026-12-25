@@ -33,7 +33,9 @@ test('somebody works on a task from its first day to its last', async () => {
 
 test('a file is handed in and judged from the folder somebody is in', async () => {
   const base = ['lantern lantern-0', '--part', 'base'];
-  const { text } = await run('hand-in', ...base, 'lantern-0/base.txt');
+  const info = 'lantern-0/base.txt={"tools": [{"name": "Oven"}]}';
+  const { text } = await run('hand-in', ...base, 'lantern-0/base.txt', '--file-info', info);
+  expect((await run('file', 'art/lantern-0/base.txt')).text).toContain('Oven');
   expect(text).toMatch(
     /^Lantern lantern-0, base, bake: handed in, revision \w{8}\nbase, bake: In review\n {2}Needs Taste$/u,
   );

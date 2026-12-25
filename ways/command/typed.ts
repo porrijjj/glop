@@ -71,8 +71,9 @@ class Reading {
       this.#add({ field, form: option }, text, name);
       return;
     }
-    const at = text.indexOf('=');
-    if (at < 1) throw new Mistyped(`${name} takes NAME=VALUE, not ${text}`);
+    // An address can have such a sign of its own
+    const at = pairs.isJson ? text.search(/=(?:\s*\{|-$)/u) : text.indexOf('=');
+    if (at < 1) throw new Mistyped(`${name} takes ${pairs.isJson ? 'FILE=JSON' : 'NAME=VALUE'}, not ${text}`);
     const under = text.slice(0, at).trim();
     this.#add({ field, under, form: pairs }, text.slice(at + 1).trim(), `${name} ${under}`);
   }
@@ -104,8 +105,16 @@ const isLike = (choice: string, said: string) =>
 /** A text such as 007 is no number. */
 const numberIn = (text: string) => (String(Number(text)) === text ? Number(text) : text);
 
-function valueOf({ under, form, texts }: Said, input: () => string): unknown {
-  const { isFlag, isMany, isNothing, isNumber, oneOf } = form;
+function parsed(text: string, name: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Mistyped(`${name} is no JSON: ${text}`);
+  }
+}
+
+function valueOf({ field, under, form, texts }: Said, input: () => string): unknown {
+  const { isFlag, isJson, isMany, isNothing, isNumber, oneOf } = form;
   if (isFlag) return true;
   const [first = '', ...others] = texts;
   if (others.length === 0 && NOTHING.has(first)) {
@@ -114,6 +123,7 @@ function valueOf({ under, form, texts }: Said, input: () => string): unknown {
   }
   const values = texts.map((text) => {
     const said = text === INPUT ? input() : text;
+    if (isJson) return parsed(said, `${nameOf(field)} ${under ?? ''}`.trim());
     const known = oneOf?.find((one) => isLike(one, said));
     return known ?? (isNumber ? numberIn(said) : said);
   });
