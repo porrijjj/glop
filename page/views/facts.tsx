@@ -1,0 +1,111 @@
+/** The properties of a record, as every view shows them. */
+import { recordId, type RecordId } from '#calls/shapes/ids.ts';
+import type { Row, Stage } from '#calls/shapes/records.ts';
+import type { Names } from '#page/data/lines.ts';
+import type { FootProps } from '#page/pieces/facts.tsx';
+import { Share, Stages } from '#page/pieces/progress.tsx';
+import { Value, type Shown as Drawn } from '#page/pieces/value.tsx';
+import { namedIn, type Property, type useSetupById } from './named.ts';
+
+/** What is needed to draw any record of an answer. */
+export interface Shown {
+  byId: ReturnType<typeof useSetupById>;
+  names: Names;
+  linkTo: (record: RecordId) => string;
+}
+
+/** Where a record stands, for one that stands anywhere. */
+export function statusOf({ byId, names }: Shown, status: Row['status']) {
+  const property = byId.properties.get('status');
+  if (status === undefined || !property) return {};
+  const { name, tone, hollow = false } = namedIn(byId, names, property, String(status));
+  return { status: { name, hollow, ...(tone && { tone }) } };
+}
+
+/** The choices a record has, without itself, which leads others and goes without saying. */
+const choicesIn = ({ id, properties }: Row, property: Property) => {
+  const value = properties[property.id];
+  return Array.isArray(value) ? value.map(String).filter((choice) => choice !== String(id)) : [];
+};
+
+const pillsOf = ({ byId, names }: Shown, row: Row, { icon = '', color = '', ...property }: Property) =>
+  choicesIn(row, property).map((id) => ({
+    id: `${property.id} ${id}`,
+    name: namedIn(byId, names, property, id).name,
+    group: { name: property.name, icon, color },
+  }));
+
+/** The names of things, each of which leads to its record when it is one. */
+const recordsOf = ({ byId, names, linkTo }: Shown, row: Row, property: Property) =>
+  choicesIn(row, property).map((id) => {
+    const { name, sign } = namedIn(byId, names, property, id);
+    return sign ? { id, name, record: { id, href: linkTo(recordId.parse(id)), sign } } : { id, name };
+  });
+
+/** What a record has for a property. None when there is nothing to say, such as no comments. */
+export function valueOf(shown: Shown, row: Row, property: Property): Drawn | null {
+  const { id, name, kind, color } = property;
+  if (String(id) === 'status') {
+    const { status } = statusOf(shown, row.status);
+    return status ? { kind: 'status', status } : null;
+  }
+  const value = row.properties[id];
+  if (value === undefined || value === '' || (value === 0 && kind !== 'share')) return null;
+  if (typeof value === 'number')
+    return kind === 'share' ? { kind, share: value, name } : { kind: 'number', number: value };
+  if (typeof value === 'string') return kind === 'text' ? { kind, text: value } : { kind: 'time', at: value };
+  if (!Array.isArray(value)) return { kind: 'link', name: value.name, href: value.link };
+  if (choicesIn(row, property).length === 0) return null;
+  return color === undefined
+    ? { kind: 'records', records: recordsOf(shown, row, property) }
+    : { kind: 'pills', pills: pillsOf(shown, row, property) };
+}
+
+/** One piece for each stage that counts. An optional one does once it is planned. */
+function stagesOf({ byId, names }: Shown, stages: readonly Stage[]) {
+  const property = byId.properties.get('stage');
+  return stages.flatMap(({ id, workflow, planned, finished }) => {
+    const step = workflow === undefined ? undefined : byId.workflow.get(workflow);
+    if (!step || !property) return [];
+    const { name, tone, weak = false } = step;
+    const says = planned > 1 ? `${name} · ${finished} of ${planned} done` : name;
+    return [{ says, name: namedIn(byId, names, property, String(id)).name, tone, weak }];
+  });
+}
+
+/** How far a record is: a piece for each stage of an asset, and one bar for anything else. */
+export function progressOf(shown: Shown, { stages = [], properties }: Row) {
+  const pieces = stagesOf(shown, stages);
+  if (pieces.length > 0) return <Stages stages={pieces} />;
+  const property = shown.byId.properties.get('progress');
+  const value = property && properties[property.id];
+  return property && typeof value === 'number' ? <Share wide value={value} name={property.name} /> : undefined;
+}
+
+/** What stands elsewhere on a card than among its facts. */
+const ELSEWHERE = new Set(['status', 'stage', 'progress', 'at', 'created']);
+
+/** What the card of a record says at its foot. */
+export function footOf(shown: Shown, row: Row): FootProps {
+  const { byId, names } = shown;
+  const { shows = [] } = byId.typeOf(row) ?? {};
+  const all = shows.flatMap((id) => byId.properties.get(id) ?? []);
+  const [stage, changed] = ['stage', 'at'].map((id) => all.find((one) => String(one.id) === id));
+  const [now] = stage ? choicesIn(row, stage) : [];
+  const at = changed && row.properties[changed.id];
+  const others = all.filter(({ id }) => !ELSEWHERE.has(id));
+  return {
+    ...(shows.some((id) => String(id) === 'status') && statusOf(shown, row.status)),
+    ...(stage && now !== undefined && { about: namedIn(byId, names, stage, now).name }),
+    pills: others.filter(({ color }) => color !== undefined).flatMap((one) => pillsOf(shown, row, one)),
+    facts: others.filter(({ color }) => color === undefined).flatMap((one) => factOf(shown, row, one)),
+    ...(typeof at === 'string' && { at }),
+  };
+}
+
+/** A quiet one. A name, a number or a date doesn't say by itself what it is, while a text does. */
+function factOf(shown: Shown, row: Row, property: Property) {
+  const value = valueOf(shown, row, property);
+  const name = property.kind === 'text' ? undefined : property.name;
+  return value ? [{ id: property.id, name, value: <Value value={value} /> }] : [];
+}

@@ -3,12 +3,12 @@
  * are, only hidden, so going back shows each as it was left.
  */
 import { useQuery } from '@tanstack/react-query';
-import { Activity, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { Activity, useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { closeLink, nameLink, type Link } from '#page/data/address.ts';
 import { useConnection } from '#page/data/connection.ts';
 import { memory } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
-import { Icon } from '#page/pieces/icon.tsx';
+import { Button } from '#page/pieces/button.tsx';
 import { Room } from '#page/pieces/room.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { Kept } from './kept.tsx';
@@ -93,7 +93,7 @@ function Layer({ link, before, title }: { link: Link; before: Link | undefined; 
           {name}
         </h2>
         <span className="flex-1" />
-        <Button label="Close" icon="close" />
+        <Button look="plain" label="Close" icon="close" onClick={closeLink} />
       </header>
       <Room>
         {gone ? <Says>This {link.kind} is no longer available.</Says> : <Says>{name}</Says>}
@@ -105,21 +105,9 @@ function Layer({ link, before, title }: { link: Link; before: Link | undefined; 
 
 function Back({ to }: { to: Link }) {
   const { name } = useNamed(to);
-  return <Button label={name === undefined ? 'Back' : `Back to ${name}`} icon="left" />;
+  const label = name === undefined ? 'Back' : `Back to ${name}`;
+  return <Button look="plain" label={label} icon="left" onClick={closeLink} />; // it takes away what is on top
 }
-
-/** The way back and Close do the same: they take away what is on top. */
-const Button = ({ label, icon }: { label: string; icon: string }): ReactNode => (
-  <button
-    type="button"
-    title={label}
-    aria-label={label}
-    onClick={closeLink}
-    className="flex min-h-control-2 flex-none cursor-pointer items-center rounded-2 px-2 text-2 hover:bg-sunk"
-  >
-    <Icon name={icon} />
-  </button>
-);
 
 /** What a link opens is called, and whether it isn't there any more. */
 function useNamed(link: Link) {

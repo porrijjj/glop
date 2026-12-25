@@ -58,19 +58,52 @@ test('the way back and forward leads through the popups, and each is as it was l
   await popup('Check the harbor 2');
 });
 
+/** How high a row of the list is. */
+const TALL = 51;
+const scrolls = (one: Element) => one.closest('.keeps-place');
+
+/** happy-dom lays nothing out: what scrolls is 500 px high here, what is around the rows as high as 1000 of them, and the rest as one. */
+function layOut() {
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function height(this: HTMLElement) {
+    if (scrolls(this) === this) return 500;
+    return this.querySelector('[data-index]') ? 1000 * TALL : TALL;
+  });
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function box(this: HTMLElement) {
+    return new DOMRect(0, scrolls(this) === this ? 0 : -(scrolls(this)?.scrollTop ?? 0), 800, TALL);
+  });
+  ends.push(() => vi.restoreAllMocks());
+}
+
+const scroll = (top: number) => {
+  main()?.scrollTo(0, top);
+  main()?.dispatchEvent(new Event('scroll'));
+};
+/** The names of the records on the screen, with nothing for one that isn't here yet. */
+const drawn = () =>
+  [...document.querySelectorAll('main [data-index]')].map((row) => row.querySelector('a')?.textContent ?? '');
+
+const shows = (name: string) => vi.waitFor(() => expect(drawn()).toContain(name));
+
+const scrolled = (top: number) => vi.waitFor(() => expect(main()?.scrollTop).toBe(top));
+
 test('a place is found again as it was left, also after the page is loaded again', async () => {
-  const scrolled = (top: number) => vi.waitFor(() => expect(main()?.scrollTop).toBe(top));
+  layOut();
   const close = open('#/tasks/all');
-  await scrolled(0);
-  main()?.scrollTo(0, 70);
+  await shows('Draw the harbor 1');
+  scroll(500 * TALL + 10);
+  await shows('Measure the map 500');
   location.hash = '#/tasks/statuses';
   await scrolled(0);
   location.hash = '#/tasks/all';
-  await scrolled(70);
+  await scrolled(500 * TALL + 10);
+  scroll(500 * TALL + 10); // a browser says this by itself
+  await shows('Measure the map 500');
   close();
   readAgain();
   open('#/tasks/all');
-  await scrolled(70);
+  await vi.waitFor(() => expect(main()?.scrollTop).toBe(500 * TALL + 10));
 });
 
 test('what is gone or damaged never breaks the page', async () => {
@@ -81,33 +114,12 @@ test('what is gone or damaged never breaks the page', async () => {
   expect(main()).not.toBeNull();
 });
 
-const scrolls = (one: Element) => one.closest('.keeps-place');
-
-/** happy-dom lays nothing out: what scrolls is 500 px high here, and everything else as high as a row. */
-function layOut() {
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function height(this: HTMLElement) {
-    return scrolls(this) === this ? 500 : 36;
-  });
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500);
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function box(this: HTMLElement) {
-    return new DOMRect(0, scrolls(this) === this ? 0 : -(scrolls(this)?.scrollTop ?? 0), 800, 36);
-  });
-  ends.push(() => vi.restoreAllMocks());
-}
-
-const scroll = (top: number) => {
-  main()?.scrollTo(0, top);
-  main()?.dispatchEvent(new Event('scroll'));
-};
-const drawn = () => [...document.querySelectorAll('main [data-index]')].map(({ textContent }) => textContent);
-
 test('a change keeps the rows on the screen, their focus and the place, also while someone scrolls up', async () => {
   layOut();
   open('#/tasks/all');
-  await vi.waitFor(() => expect(drawn()).toContain('Draw the harbor 1'));
-  scroll(500 * 36);
-  await vi.waitFor(() => expect(drawn()).toContain('Measure the map 500'));
+  await shows('Draw the harbor 1');
+  scroll(500 * TALL);
+  await shows('Measure the map 500');
   const row = [...document.querySelectorAll<HTMLElement>('main a')].find((one) => one.textContent?.endsWith(' 505'));
   row?.focus();
   const seen = new Set<number>();
@@ -122,9 +134,9 @@ test('a change keeps the rows on the screen, their focus and the place, also whi
     return answer;
   };
   for (let i = 0; i < 20; i += 1) records.add(`New ${i}`);
-  scroll(497 * 36);
+  scroll(497 * TALL);
   resolve();
-  await vi.waitFor(() => expect(main()?.scrollTop).toBe(517 * 36));
+  await vi.waitFor(() => expect(main()?.scrollTop).toBe(517 * TALL));
   watching.disconnect();
   expect(drawn()).toContain('Measure the map 500');
   expect([...seen]).toEqual([0]);

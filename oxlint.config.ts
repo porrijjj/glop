@@ -89,6 +89,7 @@ const NUMBERED = [
   '(?:text|font|leading|shadow|icon)-[1-4]',
   'rounded(?:-[trbl]{1,2})?-[1-3]',
   'flex-1',
+  'grid-cols-[1-5]',
 ].join('|');
 
 /** Any other number, and a value in brackets, stands for something that has no name. */
@@ -154,6 +155,7 @@ export default defineConfig({
       files: ['page/**/*.tsx', 'types/**/*.tsx'],
       excludeFiles: [
         'page/views/lines.tsx',
+        'page/views/list-side.tsx',
         'page/pieces/progress.tsx',
         'page/pieces/row.tsx',
         'page/pieces/spots.tsx',

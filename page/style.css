@@ -58,6 +58,13 @@
   --spacing-sign: var(--icon-2); /* An icon there */
   --spacing-arrow: 20px; /* The place of an arrow before a row, and one step in under it */
   --spacing-dot: 8px; /* The dot of a status */
+  --spacing-search: 260px; /* The search of a toolbar */
+  --spacing-search-least: 150px; /* The least of it before its words go */
+  --spacing-search-icon: calc(
+    var(--icon-2) + 2 * (var(--spacing-2) + var(--spacing-hair))
+  ); /* The least of it when only its icon is left */
+  --spacing-list: 328px; /* The list beside a record */
+  --spacing-list-least: 200px; /* The least of it */
   --spacing-fact-name: 96px; /* The name of a fact, with its value beside it */
   --spacing-fact: 176px; /* The narrowest a fact gets with its value under its name */
   --spacing-name-least: 190px; /* The narrowest the names in a table get */
@@ -232,6 +239,9 @@
   :focus-visible {
     outline: var(--spacing-thick) solid var(--color-focus);
     outline-offset: var(--spacing-thick);
+  }
+  ::placeholder {
+    color: revert; /* The browser's own, which is easier to read than Tailwind's */
   }
 }
 
@@ -604,6 +614,55 @@
 @position-try --right-of-it {
   position-area: right span-bottom;
   margin: 0 var(--spacing-1);
+}
+/* What scrolls has the same room with a scroll bar as without. */
+@utility keeps-width {
+  scrollbar-gutter: stable;
+}
+/* The list beside a record. It starts wide enough for the longest status, a date and a time on one line, one step in. */
+@utility list-box {
+  position: relative;
+  container-type: inline-size;
+}
+@utility list-beside {
+  flex: none;
+  width: clamp(var(--spacing-list-least), var(--list, var(--spacing-list)), 50%);
+}
+/* Its rows are as wide with a scroll bar as without, and what you see behind one ends right before the bar. */
+@utility list-room {
+  overflow-x: hidden;
+  padding-left: calc(var(--spacing-side) - var(--spacing-2));
+  & > div:has([data-index]) {
+    width: calc(100cqw - 2 * var(--spacing-side) + var(--spacing-4));
+  }
+  &::-webkit-scrollbar {
+    width: var(--spacing-2);
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: var(--radius-1);
+    background: var(--color-scroll);
+  }
+}
+/* Nothing in a row gives way but what says so, so it shows when there is too little room. */
+@utility all-stiff {
+  & > * {
+    flex: none;
+  }
+}
+@utility gives-way {
+  .all-stiff > & {
+    flex: 1;
+  }
+}
+/* The search of a toolbar takes the whole row while somebody writes in it and nothing else is left to give. */
+@utility takes-the-row {
+  &:focus-within {
+    position: absolute;
+    z-index: var(--z-index-above);
+    inset: var(--spacing-3) var(--spacing-side);
+    max-width: none;
+    background: var(--color-raised);
+  }
 }
 /* A row that goes on fades out at that end. */
 @utility fades {

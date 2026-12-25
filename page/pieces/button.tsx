@@ -62,7 +62,7 @@ export function Button({
 }: ButtonProps) {
   const alone = children === undefined;
   const inside = room ? tighter[room] : arrow ? ARROW : rooms[look];
-  const width = room === 'tightest' || look === 'inside' ? 'w-control-1' : 'w-control-2';
+  const square = look === 'inside' ? 'w-control-1' : 'w-control-2';
   return (
     <button
       type="button"
@@ -74,7 +74,7 @@ export function Button({
       disabled={off}
       onClick={onClick}
       onKeyDown={onKeyDown}
-      className={`inline-flex max-w-full cursor-pointer items-center justify-center gap-2 font-2 disabled:pointer-events-none disabled:opacity-off ${on === true ? ON : looks[look]} ${alone ? width : inside} ${opens?.open === true ? OPEN : ''}`}
+      className={`inline-flex max-w-full cursor-pointer items-center justify-center gap-2 font-2 disabled:pointer-events-none disabled:opacity-off ${on === true ? ON : looks[look]} ${alone && room !== 'tightest' ? square : inside} ${opens?.open === true ? OPEN : ''}`}
     >
       {icon !== undefined && <Icon name={icon} />}
       {children}

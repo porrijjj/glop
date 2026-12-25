@@ -2,6 +2,7 @@
 import { keepPreviousData, skipToken, useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { find } from '#calls/find.ts';
+import type { RecordId } from '#calls/shapes/ids.ts';
 import { useConnection, type Client } from './connection.ts';
 import { memory, type Held } from './memory.ts';
 import { useProject } from './project.ts';
@@ -14,6 +15,8 @@ type Asked = Question & Pick<Takes<'find'>, 'project'>;
 type Answer = Gives<'find'>;
 export type Group = Answer['groups'][number];
 export type Line = Answer['lines'][number];
+/** Every record an answer mentions, by its ID. */
+export type Names = Answer['names'];
 
 /**
  * An answer with the question it is for, because the list before is still shown while the next question is on its way.
@@ -37,7 +40,7 @@ export interface Screen {
 }
 
 /** The row at the top of the screen when a list was left. */
-export type Left = Held<typeof memory.row>;
+type Left = Held<typeof memory.row>;
 
 /** How many lines are asked for at a time. */
 export const AT_ONCE = 50;
@@ -88,29 +91,40 @@ function within<S extends { take: number }>(stretches: readonly S[]) {
   return stretches.filter(({ take }) => (left -= take) >= 0);
 }
 
-/** `place` is where the list is, so it comes back at the row it was left at. */
+/**
+ * `place` is where the list is, so each of its views comes back at the row it was left at. A view stays until the answer for
+ * the next one is here, so `asked` of what is found says which one to draw.
+ */
 export function useList({ view, ...question }: Shown, place: string) {
   const { client, queries } = useConnection();
   const { id: project } = useProject();
   const asked: Asked = { ...question, view: find.takes.shape.view.safeParse(view).data, project };
   const queryKey = ['list', asked];
-  const [row] = useState(() => ({
-    recall: () => memory.row.recall(project, place),
-    remember: (left: Left) => memory.row.remember(project, place, left),
-    forget: () => memory.row.forget(project, place),
-  }));
-  const [screens] = useState(() => {
-    const left = row.recall();
+  const [screens] = useState(() => new Map<string, Screen>());
+  const onScreen = () => {
+    const now = [...screens.values()].filter(({ from }) => from.asked.view === asked.view);
+    const left = memory.row.recall(project, viewIn(place, asked));
     const { moved = {} } = queries.getQueryData<Found>(queryKey) ?? {};
-    return new Map<string, Screen>(left ? [['left', screenOf(left, { asked, moved })]] : []);
-  });
+    return now.length > 0 || !left ? now : [screenOf(left, { asked, moved })];
+  };
   const { data: found, error } = useQuery({
     queryKey,
-    queryFn: ({ signal }) => askList(client, asked, [...screens.values()], signal),
+    queryFn: ({ signal }) => askList(client, asked, onScreen(), signal),
     placeholderData: keepPreviousData,
   });
+  const here = viewIn(place, found?.asked ?? asked);
+  const row = useMemo(
+    () => ({
+      recall: () => memory.row.recall(project, here),
+      remember: (left: Left) => memory.row.remember(project, here, left),
+      forget: () => memory.row.forget(project, here),
+    }),
+    [project, here],
+  );
   return { found, error, screens, row };
 }
+
+const viewIn = (place: string, { view }: Asked) => `${place}/${view ?? ''}`;
 
 /** About what was on the screen when the list was left, so it is asked for at once. */
 function screenOf({ under, line }: Left, from: Screen['from']): Screen {
@@ -121,12 +135,57 @@ function screenOf({ under, line }: Left, from: Screen['from']): Screen {
 
 export type List = ReturnType<typeof useList>;
 
+/** All records one after another, with nothing under anything. */
+const PLAIN: Pick<Question, 'folds' | 'group' | 'view'> = { folds: [], group: 'none', view: 'grid' };
+
+/** The first record of a list, or of all when every group is closed. It stands beside the list until somebody chooses one. */
+export function useFirst(found: Found | undefined): RecordId | undefined {
+  const { client } = useConnection();
+  const { asked, version, groups = [], lines = [] } = found ?? {};
+  const open = groups.find((group) => group.row !== undefined || group.lines > 0);
+  const line = lines.find(({ under, at }) => under === open?.key && at === 0);
+  const here = open?.row ?? recordOf(line);
+  const { data } = useQuery({
+    queryKey: ['first', asked, version],
+    queryFn:
+      asked && groups.length > 0 && !here
+        ? ({ signal }) => client.find.query({ ...asked, ...(!open && PLAIN), take: 1, headings: false }, { signal })
+        : skipToken,
+    placeholderData: keepPreviousData,
+  });
+  return (here ?? recordOf(data?.lines[0]))?.id;
+}
+
+/** The record of a line, and none for what happened. */
+export const recordOf = (line: Line | undefined) => (line && 'row' in line ? line.row : undefined);
+
+/** Where a record stands in a list, for the first time it is there. */
+export function useSpot(found: Found | undefined, record: RecordId | undefined) {
+  const { client } = useConnection();
+  const { asked, groups = [], lines = [] } = found ?? {};
+  const heading = groups.find(({ row }) => row !== undefined && row.id === record);
+  const line = lines.find((one) => record !== undefined && recordOf(one)?.id === record);
+  const { data } = useQuery({
+    queryKey: ['spot', asked, record],
+    queryFn:
+      asked && record !== undefined && !heading && !line
+        ? ({ signal }) => client.find.query({ ...asked, from: record, take: 1, headings: false }, { signal })
+        : skipToken,
+  });
+  const { key } = heading ?? {};
+  const { under, at } = line ?? data?.lines[0] ?? {};
+  return useMemo(() => {
+    if (key !== undefined) return { under: key };
+    return under === undefined || at === undefined ? null : { under, at };
+  }, [key, under, at]);
+}
+
 export type LineAt = (under: Group['key'], at: number) => Line | undefined;
 
 const place = (under: string, at: number) => `${at} ${under}`;
 
 /** Finds the line at a place. Each part of the list near the screen that isn't all here yet is one question. */
-export function useLines(found: Found | undefined, near: readonly (readonly Stretch[])[]): LineAt {
+export function useLines(found: Found | undefined, near: readonly (readonly Stretch[])[]) {
   const { client } = useConnection();
   const { asked, version } = found ?? {};
   const first = useMemo(() => new Map(found?.lines.map((line) => [place(line.under, line.at), line])), [found]);
@@ -147,10 +206,14 @@ export function useLines(found: Found | undefined, near: readonly (readonly Stre
     combine: together,
   });
   return useMemo(() => {
-    const same = rest.filter((part) => part.version === version).flatMap(({ lines }) => lines);
-    const all = new Map([...same.map((line) => [place(line.under, line.at), line] as const), ...first]);
-    return (under, at) => all.get(place(under, at));
-  }, [rest, first, version]);
+    const same = rest.filter((part) => part.version === version);
+    const lines = same.flatMap((part) => part.lines);
+    const all = new Map([...lines.map((line) => [place(line.under, line.at), line] as const), ...first]);
+    const lineAt: LineAt = (under, at) => all.get(place(under, at));
+    const names: Names = {};
+    for (const part of [...same, found]) Object.assign(names, part?.names);
+    return { lineAt, names };
+  }, [rest, first, found, version]);
 }
 
 const together = (parts: UseQueryResult<Answer>[]) => parts.flatMap(({ data }) => data ?? []);
