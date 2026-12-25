@@ -8,6 +8,12 @@ const kinds = {
   usual: 'px-side pt-4 pb-6',
   /** Cards and groups of them, which bring the room above them, and keep their width with or without a scroll bar. */
   cards: 'keeps-width px-side pb-6',
+  /** A table, which reaches all edges. Its rows bring their own room. */
+  table: '',
+  /** A board, whose columns end at the bottom of the window. In a very low one it scrolls instead. */
+  board: 'board-room px-side pt-4 pb-2',
+  /** A column of a board. Its scroll bar stands in the room between two of them. */
+  column: 'column-room',
   /** The list beside a record, whose rows reach further out than their words. */
   list: 'list-room pt-2 pb-3 text-2',
 };

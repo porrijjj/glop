@@ -11,7 +11,7 @@ import { useProject } from '#page/data/project.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Room } from '#page/pieces/room.tsx';
 import { Says } from '#page/pieces/says.tsx';
-import { Kept } from './kept.tsx';
+import { Kept } from '#page/views/kept.tsx';
 
 const placeOf = (link: Link) => `over/${nameLink(link)}`;
 

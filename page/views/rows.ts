@@ -18,6 +18,9 @@ export interface Rows {
   linesAbove: (index: number) => number;
 }
 
+/** Whether there is anything to head. When nothing splits the records, they are one group without a value. */
+export const isSplit = (groups: readonly Group[]) => groups.some(({ value }) => value !== undefined);
+
 export function layRows(groups: readonly Group[], across: number, headings: boolean): Rows {
   const starts: number[] = []; // the first row of each group
   let count = 0;

@@ -15,6 +15,7 @@ export const icons: Readonly<Record<string, string>> = {
   refresh: 'M20 11.340a8 8 0 1 0-2.300 6.300M20 5.340v6h-6',
   search: 'm20 20-4.500-4.500M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0Z',
   down: 'm6 9 6 6 6-6',
+  up: 'm6 15 6-6 6 6',
   table: 'M4 5.250h4M11 5.250h9M4 11.250h4M11 11.250h9M4 17.250h4M11 17.250h9',
   left: 'm15 6-6 6 6 6',
   right: 'm9 6 6 6-6 6',

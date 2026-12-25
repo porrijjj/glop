@@ -4,13 +4,19 @@ import { memory, untilLeft } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
 import { RoomContext } from '#page/pieces/room.tsx';
 
-export function Kept({ place }: { place: string }) {
+interface Props {
+  place: string;
+  /** Only how far it is to the side, where the lines in it keep the rest. */
+  across?: boolean;
+}
+
+export function Kept({ place, across = false }: Props) {
   const { id } = useProject();
   const room = use(RoomContext);
   useLayoutEffect(() => {
     const come = () => {
       const was = memory.scroll.recall(id, place);
-      if (was) room?.scrollTo(was);
+      if (was) room?.scrollTo(across ? { left: was.left } : was);
     };
     const leave = () => {
       const { scrollLeft: left = 0, scrollTop: top = 0 } = room ?? {};
@@ -18,6 +24,6 @@ export function Kept({ place }: { place: string }) {
       else if (room) memory.scroll.forget(id, place);
     };
     return untilLeft(come, leave);
-  }, [room, id, place]);
+  }, [room, id, place, across]);
   return null;
 }

@@ -2,7 +2,8 @@
 import type { Found } from '#page/data/lines.ts';
 import type { Setup } from '#page/data/project.ts';
 import { Says } from '#page/pieces/says.tsx';
-import { lower, useThings } from './words.ts';
+import { lower } from '#page/pieces/words.ts';
+import { useThings } from './words.ts';
 
 type Tab = Setup['sections'][number];
 

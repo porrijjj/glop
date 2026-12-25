@@ -27,6 +27,8 @@ export interface Side {
   /** One that isn't here yet is undefined. */
   lines: readonly (Line | undefined)[];
   names: Names;
+  /** Which row of all it is, from 0. */
+  at: number;
   /** Whether nothing of its group comes after it. */
   isLast: boolean;
 }
@@ -44,7 +46,7 @@ interface Props {
   /** How many lines stand side by side. */
   across?: number;
   /** Draws a heading. Without it there are none. */
-  heading?: ((group: Group, isFirst: boolean) => ReactNode) | undefined;
+  heading?: ((group: Group, at: number) => ReactNode) | undefined;
   row: (side: Side) => ReactNode;
   /** About how high a heading and a row are, until they have been drawn. */
   heights: { heading: number; row: number };
@@ -64,7 +66,7 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights, sp
   const part = Math.ceil(AT_ONCE / across);
   const { near, setNear } = useNear(rows, count, part);
   const { lineAt, names } = useLines(list.found, near);
-  const { virtual, above } = useRows({ list, rows, count, across, heights, lineAt, box });
+  const { virtual, above } = useRows({ list, under, rows, count, across, heights, lineAt, box });
   useGoTo(spot, rows, virtual);
 
   const drawn = virtual.getVirtualItems();
@@ -90,8 +92,8 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights, sp
           return (
             <div key={here[0]?.key ?? key} ref={virtual.measureElement} data-index={index} style={room}>
               {lines
-                ? draw({ group, lines: here, names, isLast: lines.to === group.lines })
-                : heading?.(group, index === 0)}
+                ? draw({ group, lines: here, names, at: index, isLast: lines.to === group.lines })
+                : heading?.(group, index)}
             </div>
           );
         })}
@@ -125,6 +127,7 @@ function useNear(rows: Rows, count: number, part: number) {
 }
 
 interface Laid extends Required<Pick<Props, 'list' | 'across' | 'heights'>> {
+  under: Group['key'] | undefined;
   rows: Rows;
   count: number;
   lineAt: LineAt;
@@ -132,7 +135,7 @@ interface Laid extends Required<Pick<Props, 'list' | 'across' | 'heights'>> {
 }
 
 /** Where each row is, and which are near the screen. */
-function useRows({ list, rows, count, across, heights, lineAt, box }: Laid) {
+function useRows({ list, under, rows, count, across, heights, lineAt, box }: Laid) {
   const id = useId();
   const { screens, found } = list;
   const room = use(RoomContext);
@@ -168,7 +171,7 @@ function useRows({ list, rows, count, across, heights, lineAt, box }: Laid) {
     });
   });
   useLayoutEffect(() => () => void screens.delete(id), [screens, id]);
-  useLeft({ list, rows, lineAt, box, virtual });
+  useLeft({ list, under, rows, lineAt, box, virtual });
   return { virtual, above };
 }
 
@@ -188,6 +191,7 @@ type Virtual = Virtualizer<HTMLElement, Element>;
 /** Comes back to the row that was at the top when the list was left, wherever that is now. */
 function useLeft({
   list: { row, found },
+  under: column,
   rows,
   lineAt,
   box,
@@ -203,13 +207,16 @@ function useLeft({
     const { current } = box;
     const start = (index: number) => virtual.measurementsCache[index]?.start ?? 0;
     const come = () => {
-      const left = row.recall();
+      const left = row.recall(column);
       if (!left || !room || !current) return;
       const { found: here, rows: all } = now.current;
       const { under, line } = left;
       const same = here?.lines.find((one) => one.key === line?.key && one.under === under);
       const index = all.indexOf(under, same?.at ?? line?.at);
-      if (index !== null) room.scrollTo({ top: topOf(room, current) + start(index) - start(0) + left.above });
+      if (index === null) return;
+      room.scrollTo({ top: topOf(room, current) + start(index) - start(0) + left.above });
+      // Rows above are only about right until they are drawn, and move nothing once it knows where this is
+      virtual.scrollOffset = room.scrollTop;
     };
     const leave = () => {
       if (!room || !current) return;
@@ -220,11 +227,11 @@ function useLeft({
         const { group, lines } = all.row(item.index);
         const line = lines ? at(group.key, lines.from) : undefined;
         const above = start(0) + below - item.start;
-        row.remember({ under: group.key, line: line && { key: line.key, at: line.at }, above });
-      } else if (all.indexOf(row.recall()?.under ?? '', 0) !== null) row.forget();
+        row.remember({ under: group.key, line: line && { key: line.key, at: line.at }, above }, column);
+      } else if (all.indexOf(row.recall(column)?.under ?? '', 0) !== null) row.forget(column);
     };
     return untilLeft(come, leave);
-  }, [room, box, virtual, row]);
+  }, [room, box, virtual, row, column]);
 }
 
 /** Brings a row that somebody has to see to the middle of the screen, once for each. */

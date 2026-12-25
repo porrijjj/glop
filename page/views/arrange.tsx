@@ -1,5 +1,4 @@
 /** The menu that groups and sorts a tab. */
-import type { PropertyId } from '#calls/shapes/ids.ts';
 import type { Offers } from '#page/data/choices.ts';
 import type { Found } from '#page/data/lines.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
@@ -8,6 +7,7 @@ import { Menu } from '#page/pieces/menu.tsx';
 import { arrangeRows } from './arrangement.ts';
 import { roomAt } from './lay-out.ts';
 import { useSetupById } from './named.ts';
+import { useOrder } from './order.ts';
 
 interface Arranged {
   place: string;
@@ -20,21 +20,20 @@ interface Arranged {
 function useArranged({ place, found: { uses: used, starts }, offers, isBoard }: Arranged) {
   const byId = useSetupById();
   const [group, setGroup] = useMemory(memory.group, place);
-  const [order, setOrder] = useMemory(memory.order, place);
-  const uses = { ...used, ...(order && { sort: order.by, down: order.down }) };
-  const isStart = (by: PropertyId, down: boolean) => by === starts.sort && down === starts.down;
+  const { by: sort, down, isStart, onSort, reset: resetOrder } = useOrder(place, { uses: used, starts });
+  const uses = { ...used, sort, down };
   const rows = arrangeRows({
     byId,
     offers,
     uses,
     isBoard,
     onGroup: (to) => setGroup(to === starts.group ? undefined : to),
-    onSort: (by, down) => setOrder(isStart(by, down) ? undefined : { by, down }),
+    onSort,
   });
-  const isChanged = (group !== undefined && used.group !== starts.group) || !isStart(uses.sort, uses.down);
+  const isChanged = (group !== undefined && used.group !== starts.group) || !isStart;
   const reset = () => {
     setGroup();
-    setOrder();
+    resetOrder();
   };
   return { rows, onReset: isChanged ? reset : undefined };
 }

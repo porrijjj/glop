@@ -3,9 +3,10 @@ import type { ReactNode } from 'react';
 import { recordOf, type Group, type List } from '#page/data/lines.ts';
 import { Room } from '#page/pieces/room.tsx';
 import { useFolds } from './folds.ts';
-import { CardsHeading, isSplit } from './group.tsx';
+import { CardsHeading } from './group.tsx';
 import { Lines, type Side } from './lines.tsx';
 import { RecordCard, useShown } from './record.tsx';
+import { isSplit } from './rows.ts';
 
 interface Props {
   list: List;
@@ -43,8 +44,8 @@ export function Grid({ list, place, width, empty }: Props) {
       </div>
     );
   };
-  const heading = (group: Group, isFirst: boolean) => (
-    <CardsHeading shown={shown} names={names} group={group} isFirst={isFirst} onFold={onFold} />
+  const heading = (group: Group, at: number) => (
+    <CardsHeading shown={shown} names={names} group={group} isFirst={at === 0} onFold={onFold} />
   );
   return (
     <Room kind="cards">

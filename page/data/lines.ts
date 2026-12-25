@@ -115,15 +115,16 @@ export function useList({ view, ...question }: Shown, place: string) {
   const here = viewIn(place, found?.asked ?? asked);
   const row = useMemo(
     () => ({
-      recall: () => memory.row.recall(project, here),
-      remember: (left: Left) => memory.row.remember(project, here, left),
-      forget: () => memory.row.forget(project, here),
+      recall: (column = '') => memory.row.recall(project, here + column),
+      remember: (left: Left, column = '') => memory.row.remember(project, here + column, left),
+      forget: (column = '') => memory.row.forget(project, here + column),
     }),
     [project, here],
   );
   return { found, error, screens, row };
 }
 
+/** A column of a board adds its own name, since each scrolls by itself. */
 const viewIn = (place: string, { view }: Asked) => `${place}/${view ?? ''}`;
 
 /** About what was on the screen when the list was left, so it is asked for at once. */

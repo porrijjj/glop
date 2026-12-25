@@ -65,6 +65,10 @@
   ); /* The least of it when only its icon is left */
   --spacing-list: 328px; /* The list beside a record */
   --spacing-list-least: 200px; /* The least of it */
+  --spacing-board-least: 244px; /* The lowest a board gets before the page scrolls */
+  --spacing-column-least: 200px; /* The narrowest a column of it gets */
+  --spacing-column-tight: 150px; /* The same in a narrow view, where several still fit */
+  --spacing-column-alone: 240px; /* And where one fills most of it */
   --spacing-fact-name: 96px; /* The name of a fact, with its value beside it */
   --spacing-fact: 176px; /* The narrowest a fact gets with its value under its name */
   --spacing-name-least: 190px; /* The narrowest the names in a table get */
@@ -402,71 +406,88 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(var(--spacing-fact), 100%), 1fr));
 }
-/* A table. Every box inside it that holds rows hands on its columns, so they are as wide as what is in any row. */
+/* A table. Every box inside it that holds rows hands on its columns, which are as wide as their headings say. */
 @utility table-columns {
-  --column-name: minmax(var(--spacing-name-least), min(34%, var(--spacing-name-most)));
+  --column-name: minmax(max-content, 34%);
   --column: minmax(max-content, auto);
   --column-text: minmax(var(--spacing-text-least), var(--spacing-column));
   display: grid;
-  & > div,
-  & > div > div,
-  & [role='row'] {
+  & div:not([role='row'] *) {
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
   }
 }
-/* One row of it. Its link lies over all of it but the name, which stays in view and brings the start of that link along.
-   `--in` is where its content starts. */
+/* One row of it. What a click opens is lit as one piece, but not from its arrow or the room before it. `--in` is where its
+   content starts. */
 @utility table-row {
   position: relative;
   isolation: isolate;
+  &:has(:is(.row-name > :not(.row-arrow), .row-cell):hover) {
+    --lit: var(--color-point);
+  }
+  &:has(.row-link:focus-visible) {
+    --ringed: var(--color-focus);
+  }
 }
-@utility row-link {
+/* It lies over the cells and starts under the name, which stays in view and brings the start of that piece along. */
+@utility row-rest {
   position: absolute;
   z-index: var(--z-index-above);
   inset: 0 calc(var(--spacing-side) - var(--spacing-2)) 0 0;
+  border: var(--spacing-thick) solid var(--ringed, transparent);
   border-radius: var(--radius-2);
-  &:focus-visible {
-    outline: none;
-    box-shadow: inset 0 0 0 var(--spacing-thick) var(--color-focus);
-  }
-  &:focus-visible ~ .row-name .row-lit {
-    border-color: var(--color-focus);
-  }
+  background: var(--lit, transparent) border-box;
+}
+/* The rows never say how wide a column is, or it would move with those that are drawn. */
+@utility row-cell {
+  width: 0;
+  min-width: 100%;
 }
 @utility row-name {
   position: sticky;
+  width: 0;
+  min-width: 100%;
   z-index: var(--z-index-beside);
   left: 0;
-  grid-area: 1 / 1;
   display: flex;
   align-items: baseline;
   gap: var(--spacing-2);
   padding-left: var(--in);
   background: var(--color-page);
 }
-@utility row-lit {
+/* The longest name, in the heading of its column. */
+@utility name-room {
+  display: flex;
+  gap: var(--spacing-2);
+  min-width: var(--spacing-name-least);
+  max-width: var(--spacing-name-most);
+  padding-left: calc(var(--in) - var(--spacing-side));
+}
+@utility row-link {
   position: absolute;
   z-index: var(--z-index-above);
   inset: 0 0 0 calc(var(--in) - var(--spacing-2));
-  border: var(--spacing-thick) solid transparent;
+  border: var(--spacing-thick) solid var(--ringed, transparent);
   border-right: 0;
   border-radius: var(--radius-2) 0 0 var(--radius-2);
+  background: var(--lit, transparent) border-box;
+  &:focus-visible {
+    outline: none;
+  }
 }
 @utility row-arrow {
-  position: sticky;
-  z-index: var(--z-index-over);
-  left: 0;
-  grid-area: 1 / 1;
-  place-self: center start;
-  padding-left: calc(var(--in) - var(--spacing-5) - var(--spacing-1));
+  position: absolute;
+  top: 50%;
+  left: calc(var(--in) - var(--spacing-5) - var(--spacing-1));
+  translate: 0 -50%;
 }
 @utility row-heading {
   position: sticky;
   left: 0;
   justify-self: start;
   grid-column: 1 / -1;
+  width: max-content;
   padding-left: calc(var(--in) - var(--spacing-1));
 }
 /* An event in a log: a line with a dot on it, and what happened beside them. */
@@ -683,6 +704,38 @@
     max-width: none;
     background: var(--color-raised);
   }
+}
+@utility board-room {
+  container-type: inline-size;
+  scrollbar-color: var(--color-scroll) transparent;
+  & > div {
+    height: 100%;
+    min-height: var(--spacing-board-least);
+  }
+}
+@utility board-columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-columns: minmax(var(--spacing-column-least), 1fr);
+  gap: var(--spacing-5);
+  height: 100%;
+  @container (max-width: 880px) {
+    grid-auto-columns: minmax(var(--spacing-column-tight), 1fr);
+    gap: var(--spacing-4);
+  }
+  @container (max-width: 560px) {
+    grid-auto-columns: minmax(var(--spacing-column-alone), 1fr);
+  }
+}
+/* Its scroll bar stands in the room beside the column. */
+@utility column-room {
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scroll) transparent;
+  scrollbar-gutter: stable;
+  margin-right: calc(-1 * var(--spacing-3));
+  padding-right: var(--spacing-1);
 }
 /* A row that goes on fades out at that end. */
 @utility fades {

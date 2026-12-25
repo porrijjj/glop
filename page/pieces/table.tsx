@@ -14,12 +14,16 @@ export interface Column {
   sorted?: 'ascending' | 'descending';
   /** Left out for one nobody sorts by. */
   onSort?: () => void;
+  /** What takes the most room in it, which for the name is a `NameRoom`. It decides how wide the column is, so nothing moves whichever rows are drawn. */
+  widest?: ReactNode;
 }
 
 interface TableProps {
   label: string;
   /** The first is the name. */
   columns: readonly Column[];
+  /** How many rows it has besides its headings, also those that aren't drawn. */
+  count: number;
   /** The rows, in any boxes around them. */
   children: ReactNode;
 }
@@ -29,43 +33,50 @@ const widthOf = ({ reads }: Column, i: number) => {
   return reads === true ? 'var(--column-text)' : 'var(--column)';
 };
 
-export const Table = ({ label, columns, children }: TableProps) => (
+/** All rows stand in the columns of the table, whatever boxes are between them and it. */
+export const Table = ({ label, columns, count, children }: TableProps) => (
   <div
     role="table"
     aria-label={label}
+    aria-rowcount={count + 1}
     style={{ gridTemplateColumns: columns.map(widthOf).join(' ') }}
     className="table-columns text-2"
   >
     <div role="rowgroup" className="sticky top-0 z-over border-b border-line bg-page">
-      <div role="row" className="items-center">
+      <div role="row" aria-rowindex={1} className="items-center">
         {columns.map((column, i) => (
           <Head key={column.id} column={column} isFirst={i === 0} />
         ))}
       </div>
     </div>
-    {children}
+    <div role="rowgroup">{children}</div>
   </div>
 );
 
-function Head({ column: { name, sorted, onSort }, isFirst }: { column: Column; isFirst: boolean }) {
+function Head({ column: { name, sorted, onSort, widest }, isFirst }: { column: Column; isFirst: boolean }) {
   return (
     <div
       role="columnheader"
       aria-sort={sorted}
-      className={`flex min-h-row items-center pr-4 font-2 whitespace-nowrap last:pr-side ${isFirst ? 'sticky left-0 z-beside bg-page pl-side' : ''}`}
+      className={`flex min-h-row flex-col justify-center pr-4 font-2 whitespace-nowrap last:pr-side ${isFirst ? 'sticky left-0 z-beside bg-page pl-side' : ''}`}
     >
       {onSort ? (
         <button
           type="button"
           title={sorted ? undefined : `Sort by ${name}`}
           onClick={onSort}
-          className={`-mx-2 flex min-h-control-2 cursor-pointer items-center gap-1 rounded-2 px-2 hover:bg-sunk hover:text-ink ${sorted ? 'text-ink' : 'text-soft'}`}
+          className={`-mx-2 flex min-h-control-2 cursor-pointer items-center gap-1 self-start rounded-2 px-2 hover:bg-sunk hover:text-ink ${sorted ? 'text-ink' : 'text-soft'}`}
         >
           {name}
-          {sorted && <Icon name={sorted} size={1} />}
+          {sorted && <Icon name={sorted === 'descending' ? 'down' : 'up'} size={1} />}
         </button>
       ) : (
         name
+      )}
+      {widest !== undefined && (
+        <span inert className="invisible h-0 font-1">
+          {widest}
+        </span>
       )}
     </div>
   );
@@ -76,13 +87,33 @@ const inOf = (depth: number, hasArrow: boolean): CSSProperties & Record<'--in', 
   '--in': `calc(var(--spacing-side) + ${depth} * var(--spacing-5)${hasArrow ? ' + var(--spacing-5)' : ''})`,
 });
 
+interface NameRoomProps {
+  name: string;
+  depth: number;
+  hasArrow: boolean;
+  picture: ComponentProps<typeof RowPicture>;
+}
+
+/** What the name of a row takes, for the heading of its column. */
+export const NameRoom = ({ name, depth, hasArrow, picture }: NameRoomProps) => (
+  <span style={inOf(depth, hasArrow)} className="name-room font-2">
+    <RowPicture {...picture} />
+    <span className="truncate">{name}</span>
+  </span>
+);
+
 type Arrow = Omit<ComponentProps<typeof Fold>, 'name' | 'children'>;
 
-interface RowProps {
-  name: string;
-  href: string;
+interface Placed {
+  /** Which row of the table it is, from 0. */
+  at: number;
   /** How many it stands under. */
   depth: number;
+}
+
+interface RowProps extends Placed {
+  name: string;
+  href: string;
   /** Its arrow, or none when nothing is under it. Left out in a table where nothing ever is. */
   fold?: Arrow | null;
   picture: ComponentProps<typeof RowPicture>;
@@ -93,52 +124,68 @@ interface RowProps {
   cells: readonly { id: string; reads?: boolean; value: ReactNode }[];
 }
 
-/** A click anywhere on it opens its record. The name stays in view, so the row is lit in two pieces that look like one. */
-export function TableRow({ name, href, depth, fold, picture, marks, count = 0, cells }: RowProps) {
+const TO_ROW = 2; // from 1, and the first are the headings
+
+/**
+ * A click anywhere on it opens its record. The name stays in view, so the row is lit in two pieces that look like one: its
+ * link, and one for the mouse alone that lies over the other cells.
+ */
+export function TableRow({ name, href, at, depth, fold, picture, marks, count = 0, cells }: RowProps) {
   return (
-    <div role="row" style={inOf(depth, fold !== undefined)} className="table-row border-b border-line">
-      {fold && (
-        <span className="row-arrow">
-          <Fold {...fold} name={name} />
-        </span>
-      )}
-      <div className="group contents">
-        <a href={href} className="row-link group-hover:bg-point">
+    <div
+      role="row"
+      aria-rowindex={at + TO_ROW}
+      style={inOf(depth, fold !== undefined)}
+      className="table-row border-b border-line"
+    >
+      <div role="rowheader" className="row-name py-2 pr-4 font-2">
+        {fold && (
+          <span className="row-arrow">
+            <Fold {...fold} name={name} />
+          </span>
+        )}
+        <a href={href} className="row-link">
           <span className="sr-only">{name}</span>
         </a>
-        <div role="rowheader" className="row-name py-2 pr-4 font-2">
-          <a href={href} aria-hidden tabIndex={-1} className="row-lit group-hover:bg-point" />
+        {picture.widest && (
           <span className="-my-1 self-center">
             <RowPicture {...picture} />
           </span>
-          <span className="flex items-baseline">
-            <span className="truncate">{name}</span>
-            <Marks {...marks} />
+        )}
+        <span className="flex items-baseline">
+          <span aria-hidden className="truncate">
+            {name}
           </span>
-          {count > 0 && <span className="text-1 font-1 text-soft">{count}</span>}
-        </div>
-        {cells.map(({ id, reads = false, value }) => (
-          <div
-            key={id}
-            role="cell"
-            className={`lets-through py-2 pr-4 text-firm tabular-nums last:pr-side ${reads ? 'max-w-column' : 'whitespace-nowrap'}`}
-          >
-            {value}
-          </div>
-        ))}
+          <Marks {...marks} />
+        </span>
+        {count > 0 && <span className="text-1 font-1 text-soft">{count}</span>}
       </div>
+      {cells.map(({ id, reads = false, value }, i) => (
+        <div
+          key={id}
+          role="cell"
+          className={`row-cell py-2 text-firm tabular-nums ${reads ? 'pr-4 last:pr-side' : 'pr-1 whitespace-nowrap'}`}
+        >
+          {i === 0 && <a href={href} aria-hidden tabIndex={-1} className="row-rest" />}
+          <span className="lets-through">{value}</span>
+        </div>
+      ))}
     </div>
   );
 }
 
-interface HeadingProps extends ComponentProps<typeof Fold> {
-  depth: number;
+interface HeadingProps extends Placed, ComponentProps<typeof Fold> {
   count: number;
 }
 
 /** A row for a value that is no record, so all of it is the button that opens and closes what is under it. */
-export const TableHeading = ({ depth, count, children, ...fold }: HeadingProps) => (
-  <div role="row" style={inOf(depth, false)} className="table-row border-b border-line font-2">
+export const TableHeading = ({ at, depth, count, children, ...fold }: HeadingProps) => (
+  <div
+    role="row"
+    aria-rowindex={at + TO_ROW}
+    style={inOf(depth, false)}
+    className="table-row border-b border-line font-2"
+  >
     <div role="rowheader" className="row-heading">
       <Fold {...fold}>
         {children}
