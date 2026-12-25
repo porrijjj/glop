@@ -1,0 +1,60 @@
+/** The commands that no other way in has. They open one, which is nothing glop does for somebody. */
+import { z } from 'zod';
+import type { hereWith } from '#backend/calls/around.ts';
+import { type AnyCall, call, inProject } from '#calls/call.ts';
+import { keepServing } from '#ways/keep-serving.ts';
+import { addressFor } from '#ways/open.ts';
+import { builtPage } from '#ways/page.ts';
+import type { Terminal } from './asked.ts';
+
+interface Typed {
+  readonly terminal: Terminal;
+  readonly installed: Parameters<typeof hereWith>[1];
+  /** The folder of the project, for those that are about one. */
+  readonly project: string | undefined;
+  readonly takes: object;
+}
+interface Own {
+  readonly call: AnyCall;
+  readonly does: (typed: Typed) => Promise<string>;
+}
+
+const open = call({
+  kind: 'ask',
+  help: 'Open the page of this project in your browser',
+  takes: z.strictObject({
+    ...inProject,
+    address: z.boolean().optional().describe('Only say its address, for another browser. It works once'),
+  }),
+  gives: z.null(),
+});
+const serve = call({
+  kind: 'ask',
+  help: 'Answer the page, until it has been closed for ten minutes. glop open starts this by itself',
+  takes: z.strictObject({}),
+  gives: z.null(),
+});
+
+const own: Readonly<Record<string, Own>> = {
+  open: {
+    call: open,
+    does: async ({ terminal: { home, programs }, project = '', takes }) => {
+      const address = await addressFor(home, project, programs.start);
+      if ('address' in takes && takes.address === true) return address;
+      return (await programs.browse(address)) ? 'The page is open in your browser' : `Open ${address}`;
+    },
+  },
+  serve: {
+    call: serve,
+    does: async ({ terminal: { home, programs }, installed }) => {
+      const glop = await keepServing({ home, installed, page: builtPage(programs.page) });
+      if (!glop) return 'Another glop answers the page already';
+      await glop.over;
+      return 'Nobody needs the page any more';
+    },
+  },
+};
+export const ownCalls = Object.fromEntries(Object.entries(own).map(([name, one]) => [name, one.call]));
+
+/** The one somebody typed. */
+export const ownNamed = (typed: string): Own | undefined => (Object.hasOwn(own, typed) ? own[typed] : undefined);

@@ -1,0 +1,70 @@
+/** Opens the page of a project, and starts a glop that answers it when there is none. */
+import { spawn } from 'node:child_process';
+import { closeSync, openSync } from 'node:fs';
+import { join } from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
+import { isNewerThan, servingOn } from '#backend/calls/at-home.ts';
+import { Refused } from '#backend/calls/refusal.ts';
+import { type Answered, tell } from './tell.ts';
+
+const LOG = '.glop/serve.log';
+/** For how long somebody waits until it has started. */
+const PATIENCE = 15_000;
+const PAUSE = 100;
+
+/** Asks again until it has started. It can have gone to another port. */
+async function onceStarted(home: string, folder: string): Promise<Answered> {
+  const end = performance.now() + PATIENCE;
+  while (performance.now() < end) {
+    const answer = await tell(servingOn(home), 'open', { folder });
+    if (answer) return answer;
+    await pause(PAUSE);
+  }
+  throw new Refused(`The page can't be opened, because glop didn't start. ${join(home, LOG)} says more`);
+}
+
+/** An address that lets one browser in, once. `start` starts a glop that goes on by itself. */
+export async function addressFor(home: string, folder: string, start: () => void): Promise<string> {
+  const serving = servingOn(home);
+  const known = await tell(serving, 'open', { folder });
+  const isOld = known !== undefined && isNewerThan(known.version);
+  if (isOld) await tell(serving, 'end');
+  if (!known || isOld) start();
+  const { address, refused } = known && !isOld ? known : await onceStarted(home, folder);
+  if (address === undefined) throw new Refused(refused ?? "The page can't be opened");
+  return address;
+}
+
+/** Starts `glop serve` apart from this one. What goes wrong there is in a file, from its last start on. */
+export function startServing(home: string): void {
+  const log = openSync(join(home, LOG), 'w');
+  const [node, script = ''] = process.argv;
+  // From the home folder, or nobody could move or delete the one somebody is in
+  spawn(node ?? process.execPath, [...process.execArgv, script, 'serve'], {
+    cwd: home,
+    detached: true,
+    stdio: ['ignore', log, log],
+    windowsHide: true,
+  }).unref();
+  closeSync(log);
+}
+
+/** What opens an address in the browser somebody uses, on each system. */
+const OPENS: Readonly<Record<string, readonly [string, ...string[]]>> = {
+  win32: ['rundll32', 'url.dll,FileProtocolHandler'],
+  darwin: ['open'],
+};
+
+/** Gives whether there was a browser. */
+export function browse(address: string): Promise<boolean> {
+  const [program, ...before] = OPENS[process.platform] ?? ['xdg-open'];
+  const { promise, resolve } = Promise.withResolvers<boolean>();
+  spawn(program, [...before, address], { stdio: 'ignore' })
+    .on('error', () => {
+      resolve(false);
+    })
+    .on('exit', (code) => {
+      resolve(code === 0);
+    });
+  return promise;
+}

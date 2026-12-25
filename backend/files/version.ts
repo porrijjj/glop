@@ -12,6 +12,10 @@ const isOlder = (one: string, other: string) => one.localeCompare(other, 'en', {
 /** Only this field, since a newer glop can have changed every other one. */
 const NEEDS = z.looseObject({ glop: version });
 
+/** This one. */
+export const VERSION = own.version;
+export const isNewerThan = (other: string): boolean => isOlder(other, VERSION);
+
 type Text = () => string;
 
 /** What a project.json asks for. None when nobody can read it, which is said where it is read as a whole. */
@@ -27,8 +31,8 @@ function needed(text: Text): string | undefined {
 /** Why this glop can't use a project, by the text of its project.json. */
 export function whyTooOld(text: Text): string | undefined {
   const needs = needed(text);
-  return needs !== undefined && isOlder(own.version, needs)
-    ? `This project needs glop ${needs} or newer, and this is ${own.version}. Update glop first`
+  return needs !== undefined && isOlder(VERSION, needs)
+    ? `This project needs glop ${needs} or newer, and this is ${VERSION}. Update glop first`
     : undefined;
 }
 

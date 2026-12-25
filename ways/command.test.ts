@@ -15,8 +15,9 @@ afterAll(() => {
   rmSync(elsewhere, { recursive: true, force: true });
 });
 
-const run = (...argv: string[]) =>
-  command(argv, { folder: join(root, 'art'), home: root, env: { GLOP_BY: 'Ann' }, input: () => '' }, INSTALLED);
+const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
+const typed = { home: root, env: { GLOP_BY: 'Ann' }, input: () => '', programs };
+const run = (...argv: string[]) => command(argv, { ...typed, folder: join(root, 'art') }, INSTALLED);
 
 test('somebody works on a task from its first day to its last', async () => {
   const added = await run('add', 'task', 'Bake bread', '--requested-by', 'Ann', '--description', 'With seeds.');
@@ -64,7 +65,7 @@ test('a folder becomes a project once, and what is in it stays', async () => {
   const folder = `${root}-new`;
   mkdirSync(folder);
   writeFileSync(join(folder, 'AGENTS.md'), 'Be kind.\r\n');
-  const inside = { folder, home: root, env: { GLOP_BY: 'Ann' }, input: () => '' };
+  const inside = { ...typed, folder };
   const init = () => command(['init', 'Harbor'], inside, INSTALLED);
   expect((await init()).text).toContain('Harbor is a project now');
   expect((await init()).text).toContain('There is a project in');
@@ -78,7 +79,7 @@ test('a folder becomes a project once, and what is in it stays', async () => {
 });
 
 test('somebody says who they are outside of any project, and glop never signs for them by itself', async () => {
-  const nowhere = { folder: tmpdir(), home: root, env: {}, input: () => '' };
+  const nowhere = { ...typed, folder: tmpdir(), env: {} };
   expect((await command(['you'], nowhere, INSTALLED)).text).toContain('so give a name');
   expect((await command(['you', 'Theo'], nowhere, INSTALLED)).text).toContain('You are Theo');
   const { text } = await command(['comment', 'eggs', 'Six'], { ...nowhere, folder: root }, INSTALLED);

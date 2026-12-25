@@ -8,6 +8,16 @@ import { withPaths } from './paths.ts';
 import { signed } from './signed.ts';
 import { takesFrom } from './typed.ts';
 
+/** What a command can start beside itself. */
+interface Programs {
+  /** The folder with the built page. */
+  readonly page: string;
+  /** Starts a glop that answers the page and goes on by itself. */
+  readonly start: () => void;
+  /** Opens an address in the browser somebody uses. Gives whether there was one. */
+  readonly browse: (address: string) => Promise<boolean>;
+}
+
 /** Where somebody typed it. */
 export interface Terminal {
   readonly folder: string;
@@ -15,6 +25,7 @@ export interface Terminal {
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Reads the text that comes in. */
   readonly input: () => string;
+  readonly programs: Programs;
 }
 
 const ANY = {

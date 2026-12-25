@@ -1,23 +1,20 @@
 /** The way in for the page. It listens only on this computer. */
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { applyWSSHandler } from '@trpc/server/adapters/ws';
-import { WebSocketServer } from 'ws';
 import type { Here } from '#backend/calls/here.ts';
+import { answerCalls } from './calls.ts';
 import { sendFile } from './files.ts';
 import { sendPreview, takePreview } from './previews.ts';
 import { Guard, newKey } from './guard.ts';
-import { routerOf } from './router.ts';
+import type { Page } from './page.ts';
+import { answerCommand, type Does } from './told.ts';
 
-/** More than anybody writes in a comment. */
-const MOST = 4_000_000;
 const PREVIEWS = '/previews/';
 
-/** Sends what the page itself is made of. */
-type SendPage = (request: IncomingMessage, response: ServerResponse) => void;
-
 interface Options {
-  readonly page: SendPage;
+  readonly page: Page;
+  /** What a command can ask for. */
+  readonly does?: Does;
   /** Without it, any that is free. */
   readonly port?: number | undefined;
   /** Without it, a browser has to be let in again after each start. */
@@ -45,36 +42,8 @@ function isWelcome(guard: Guard, { pathname, searchParams }: URL, request: Incom
   return false;
 }
 
-/** Answers the calls of the page, all over one WebSocket. Gives how to stop. */
-function answerCalls(server: Server, here: Here, guard: Guard) {
-  const sockets = new WebSocketServer({ noServer: true, maxPayload: MOST });
-  server.on('upgrade', (request, socket, head) => {
-    if (request.url !== '/calls') return;
-    // Nobody else hears of what goes wrong in here, and then all of glop would stop
-    socket.on('error', () => socket.destroy());
-    try {
-      if (guard.isFor(request) && request.headers.origin !== undefined && guard.isIn(request))
-        sockets.handleUpgrade(request, socket, head, (opened) => sockets.emit('connection', opened, request));
-      else socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
-    } catch (error) {
-      console.error(error);
-      socket.destroy();
-    }
-  });
-  applyWSSHandler({
-    wss: sockets,
-    router: routerOf(here),
-    onError: ({ error, path }) => {
-      if (error.code === 'INTERNAL_SERVER_ERROR') console.error(path, error.cause ?? error);
-    },
-  });
-  return () => {
-    for (const client of sockets.clients) client.terminate();
-  };
-}
-
 /** Answers until somebody calls `end`. `open` gives an address that lets one browser in. */
-export async function serve(here: Here, { page, port: wanted = 0, secret = newKey() }: Options) {
+export async function serve(here: Here, { page, does = {}, port: wanted = 0, secret = newKey() }: Options) {
   const server = createServer();
   const { promise, resolve, reject } = Promise.withResolvers<void>();
   server.once('error', reject).listen(wanted, '127.0.0.1', resolve);
@@ -86,12 +55,17 @@ export async function serve(here: Here, { page, port: wanted = 0, secret = newKe
   server.on('request', (request, response) => {
     const answer = async () => {
       const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`);
+      const what = url.pathname.slice(1);
+      if (request.method === 'POST' && Object.hasOwn(does, what) && guard.isCommand(request)) {
+        await answerCommand(does[what], running, request, response);
+        return;
+      }
       if (!isWelcome(guard, url, request, response)) return;
       const isPreview = url.pathname.startsWith(PREVIEWS);
       if (request.method === 'PUT') {
         if (await takePreview(here, url, request)) response.writeHead(204).end();
         else refuse(response, 400, 'This is no small picture of a file here.');
-      } else if (!isPreview && !url.pathname.startsWith('/files/')) page(request, response);
+      } else if (!isPreview && !url.pathname.startsWith('/files/')) await page.send(request, response);
       else if (!(await (isPreview ? sendPreview : sendFile)(here, url, request, response)))
         refuse(response, 404, 'There is no such file.');
     };
@@ -104,9 +78,10 @@ export async function serve(here: Here, { page, port: wanted = 0, secret = newKe
     });
   });
 
-  const hangUp = answerCalls(server, here, guard);
-  return {
+  const { isWatched, hangUp } = answerCalls(server, here, guard, page);
+  const running = {
     server,
+    isWatched,
     port,
     open: (to = '/') => guard.open(to),
     end: () => {
@@ -115,4 +90,5 @@ export async function serve(here: Here, { page, port: wanted = 0, secret = newKe
       server.close();
     },
   };
+  return running;
 }

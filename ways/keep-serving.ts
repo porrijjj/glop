@@ -1,0 +1,86 @@
+/** Keeps the one server of this computer running for every project that somebody opens. */
+import { isProject, know, knownOn, type Serving, servingElsewhere, servingOn } from '#backend/calls/at-home.ts';
+import { Here } from '#backend/calls/here.ts';
+import type { Page } from './page.ts';
+import { serve } from './server.ts';
+import { tell } from './tell.ts';
+import type { Does } from './told.ts';
+
+const MINUTE = 60_000;
+/** For how long it goes on after the last page was closed. */
+const REST = 10 * MINUTE;
+/** Until the answer to who ended it is on its way. */
+const SOON = 100;
+
+interface Options {
+  /** The folder of whoever uses this computer. */
+  readonly home: string;
+  readonly installed: ConstructorParameters<typeof Here>[1];
+  readonly page: Page;
+  /** Another time to go on after the last page was closed. */
+  readonly rest?: number;
+}
+
+/** Whether another program has the port, or the system keeps it for itself. */
+const isTaken = (error: unknown) =>
+  error instanceof Error && 'code' in error && ['EADDRINUSE', 'EACCES'].includes(String(error.code));
+
+/** Resolves once no page was open for that long. */
+function abandoned(isWatched: () => boolean, rest: number): Promise<void> {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  let last = performance.now();
+  const often = setInterval(
+    () => {
+      if (isWatched()) last = performance.now();
+      else if (performance.now() - last >= rest) {
+        clearInterval(often);
+        resolve();
+      }
+    },
+    Math.min(rest, MINUTE) / 10,
+  ).unref();
+  return promise;
+}
+
+/** Starts it where a page would look for it, or somewhere else when another program is there. None when a glop is. */
+async function started(here: Here, home: string, options: Omit<Parameters<typeof serve>[1], keyof Serving>) {
+  for (let at = servingOn(home); ;)
+    try {
+      return await serve(here, { ...options, ...at });
+    } catch (error) {
+      if (!isTaken(error)) throw error;
+      if (await tell(at, 'open')) return null;
+      at = servingElsewhere(home, at);
+    }
+}
+
+/** Gives none when another one runs already. `over` resolves once it has ended. */
+export async function keepServing({ home, installed, page, rest = REST }: Options) {
+  const here = new Here(knownOn(home), installed, home);
+  const { promise: ended, resolve: end } = Promise.withResolvers<void>();
+  const does: Does = {
+    open: ({ folder }, glop) => {
+      if (folder === undefined) return {}; // only whether there is one
+      if (!isProject(folder)) return { refused: `There is no project in ${folder}` };
+      const project = know(home, folder);
+      here.add(project);
+      return { address: glop.open(`/?project=${encodeURIComponent(project.id)}`) };
+    },
+    end: (_, { server }) => {
+      server.close(); // so that whoever comes next can have the port at once
+      setTimeout(end, SOON);
+      return {};
+    },
+  };
+  const glop = await started(here, home, { page, does });
+  if (!glop) {
+    here.close();
+    return null;
+  }
+  const stop = async () => {
+    await Promise.race([ended, abandoned(glop.isWatched, rest)]);
+    glop.end();
+    here.close();
+  };
+  return { ...glop, over: stop() };
+}

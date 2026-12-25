@@ -1,0 +1,5 @@
+/** What a way in needs to know of this computer before it opens a project. */
+export { know, knownOn } from '#backend/files/known.ts';
+export { isProject } from '#backend/files/look.ts';
+export { type Serving, servingElsewhere, servingOn } from '#backend/files/serving.ts';
+export { isNewerThan, VERSION } from '#backend/files/version.ts';

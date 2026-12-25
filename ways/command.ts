@@ -1,27 +1,43 @@
 /** The way in for a terminal, such as `glop find lantern --status "In review"`. It is made from the list of calls and decides nothing. */
 import { hereWith, needed, projectFrom } from '#backend/calls/around.ts';
 import { refusalIn } from '#backend/calls/refusal.ts';
+import type { AnyCall } from '#calls/call.ts';
 import { helpFor, helpForAll } from './command/help.ts';
 import { Mistyped } from './command/mistyped.ts';
 import { answered } from './answered.ts';
 import { callNamed, commands } from './named.ts';
 import { asked, type Terminal } from './command/asked.ts';
+import { ownCalls, ownNamed } from './command/own.ts';
 
 type Installed = Parameters<typeof hereWith>[1];
 
 const HELP = new Set(['help', '--help', '-h']);
 
-async function answerFor(argv: readonly string[], terminal: Terminal, installed: Installed): Promise<string> {
-  const [first = 'help', ...rest] = argv;
-  if (HELP.has(first)) return rest[0] === undefined ? helpForAll(commands) : helpFor(...callNamed(rest[0]));
-  const [name, call] = callNamed(first);
-  if (rest.some((one) => one !== 'help' && HELP.has(one))) return helpFor(name, call);
-  const { folder, isJson, takes } = asked(name, call, rest, terminal);
+function helpOn(name: string | undefined): string {
+  if (name === undefined) return helpForAll({ ...commands, ...ownCalls });
+  const own = ownNamed(name);
+  return own ? helpFor(name, own.call) : helpFor(...callNamed(name));
+}
+
+/** All that somebody said, with the project it is about. `around` is the one they are in, which can matter to any. */
+function given(name: string, call: AnyCall, argv: readonly string[], terminal: Terminal) {
+  const { folder, isJson, takes } = asked(name, call, argv, terminal);
   const around = call.begins ? (folder ?? terminal.folder) : projectFrom(terminal.folder, folder);
   const project = 'project' in call.takes.shape ? needed(around) : undefined;
+  return { around, project, isJson, takes: takes(project) };
+}
+
+async function answerFor(argv: readonly string[], terminal: Terminal, installed: Installed): Promise<string> {
+  const [first = 'help', ...rest] = argv;
+  if (HELP.has(first)) return helpOn(rest[0]);
+  if (rest.some((one) => one !== 'help' && HELP.has(one))) return helpOn(first);
+  const own = ownNamed(first);
+  if (own) return own.does({ ...given(first, own.call, rest, terminal), terminal, installed });
+  const [name, call] = callNamed(first);
+  const { around, ...asks } = given(name, call, rest, terminal);
   const here = hereWith(around, installed, terminal.home);
   try {
-    return await answered(here, name, { project, takes: takes(project), isJson });
+    return await answered(here, name, asks);
   } finally {
     here.close();
   }
