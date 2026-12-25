@@ -3,7 +3,7 @@ import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Change } from '#backend/files/change.ts';
 import type { TaskEvent } from '#backend/files/events.ts';
-import { commented } from '#backend/files/listed.ts';
+import { commented, showsSame } from '#backend/files/listed.ts';
 import { changeable, type Named } from './changeable.ts';
 import { shownComment } from './shown-comment.ts';
 import { signedBy } from './signed.ts';
@@ -22,11 +22,20 @@ export interface Said {
 }
 
 /** The ID of what is saved already, because somebody sent it twice. */
-function sentBefore({ saved }: Named, { id, text }: Said, { answers, resolved }: Answering): string | undefined {
+function sentBefore(
+  { saved }: Named,
+  { id, text, files }: Said,
+  { answers, resolved }: Answering,
+  all: Change,
+): string | undefined {
   const before = saved.events.find((event) => event.id === id);
   if (!before) return undefined;
   const isSame =
-    before.what === 'commented' && before.text === text && before.answers === answers && before.resolved === resolved;
+    before.what === 'commented' &&
+    before.text === text &&
+    before.answers === answers &&
+    before.resolved === resolved &&
+    showsSame(saved, before, files, all);
   if (!isSame) throw new Refused(`Something else already has the ID ${id}`);
   return id;
 }
@@ -41,6 +50,6 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
     const said = { what: 'commented', who, ...(text !== undefined && { text }), ...about(one), ...answering } as const;
     return commented(saved, { ...said, ...(files && { files }), ...(takes.id !== undefined && { id: takes.id }) }, all);
   };
-  const id = sentBefore(one, takes, answering) ?? save();
+  const id = sentBefore(one, takes, answering, all) ?? save();
   return shownComment(record.id, answering.answers ?? id);
 }

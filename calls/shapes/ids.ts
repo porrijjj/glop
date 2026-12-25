@@ -60,7 +60,8 @@ export const anyPath = path.or(
   z
     .string()
     .regex(/^(?:[a-z]:)?\/[^\\:\p{Cc}]+$/iu, 'use a path inside the project or a full one, with /')
-    .brand<'Path'>(),
+    .brand<'Path'>()
+    .meta({ isPath: true, isFull: true }),
 );
 /** Where the page gets something, mostly from the same server. */
 export const url = z.string().brand<'Address'>();

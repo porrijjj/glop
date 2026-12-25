@@ -35,9 +35,9 @@ const helpOf = ({ help, isMany, oneOf, isNeeded }: Option) =>
   ].join('. ');
 
 /** What to type after its name. */
-function valueOf({ pairs, isByPath }: Option): string {
+function valueOf({ pairs, under }: Option): string {
   if (!pairs) return 'VALUE';
-  return `${isByPath ? 'FILE' : 'NAME'}=${pairs.isJson ? 'JSON' : 'VALUE'}`;
+  return `${under?.isPath === true ? 'FILE' : 'NAME'}=${pairs.isJson ? 'JSON' : 'VALUE'}`;
 }
 
 function lineOf(option: Option): [string, string] {

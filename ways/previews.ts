@@ -5,13 +5,14 @@ import type { Here } from '#backend/calls/here.ts';
 import { keepPreview, previewAt } from '#backend/calls/previews.ts';
 import { mark as fingerprint } from '#calls/shapes/ids.ts';
 import { bodyOf } from './body.ts';
+import { namesIn } from './names.ts';
 import { FOREVER, send } from './send.ts';
 
 /** Ten times what one mostly has. */
 const MOST = 1_000_000;
 
-function named(here: Here, { pathname }: URL) {
-  const [project = '', name = '', ...more] = pathname.split('/').slice(2).map(decodeURIComponent);
+function named(here: Here, url: URL) {
+  const [project = '', name = '', ...more] = namesIn(url);
   const mark = name.replace(/\.webp$/u, '');
   const isRight = more.length === 0 && mark !== name && fingerprint.safeParse(mark).success;
   return isRight && here.ids.includes(project) ? { project, mark } : undefined;

@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
+import { z } from 'zod';
 import { bakery, INSTALLED } from '#backend/calls/sample.ts';
 import { command } from './command.ts';
 import { commandFor } from './command/options.ts';
@@ -59,6 +60,30 @@ test('a file is handed in and judged from the folder somebody is in', async () =
   );
   expect(judged.text).toContain('base, bake: Needs changes');
   expect(readFileSync(join(root, 'art/lantern-0/evidence/photo.png'), 'utf8')).toBe('Dark');
+});
+
+test('from a worktree, a path is the file there and never the one with that path in the project', async () => {
+  const oven = `${root}-oven`;
+  const git = join(root, '.git/worktrees/oven');
+  for (const folder of [git, join(oven, 'glop'), join(oven, 'art/lantern-0')]) mkdirSync(folder, { recursive: true });
+  writeFileSync(join(git, 'commondir'), '../..\n');
+  writeFileSync(join(oven, '.git'), `gitdir: ${git}\n`);
+  writeFileSync(join(oven, 'glop/project.json'), '{}');
+  writeFileSync(join(oven, 'art/lantern-0/base.txt'), 'Burnt');
+  const there = async (...argv: string[]) =>
+    (await command(argv, { ...typed, folder: join(oven, 'art') }, INSTALLED)).text;
+  const main = `${root.replaceAll('\\', '/')}/art/lantern-0`;
+  const shown = await there('comment', 'eggs', '--files', 'lantern-0/base.txt', '--json');
+  const { comment } = z
+    .object({ comment: z.object({ files: z.tuple([z.object({ path: z.string() })]) }) })
+    .parse(JSON.parse(shown));
+  expect(readFileSync(join(root, comment.files[0].path), 'utf8')).toBe('Burnt');
+  const handIn = ['hand-in', 'lantern lantern-0', '--part', 'base'];
+  expect(await there(...handIn, 'lantern-0/base.txt')).toContain(`is not in ${main}, so put it there first`);
+  expect(await there(...handIn, 'base.txt')).toContain('There is no file');
+  expect(await there(...handIn, `${main}/base.txt`)).toContain('handed in');
+  expect(await there('file', 'lantern-0/base.txt')).toContain(`so use ${main}/base.txt`);
+  rmSync(oven, { recursive: true, force: true });
 });
 
 test('a folder becomes a project once, and what is in it stays', async () => {

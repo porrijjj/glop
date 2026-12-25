@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { Here } from '#backend/calls/here.ts';
 import { served } from '#backend/calls/served.ts';
 import { path as inside } from '#calls/shapes/ids.ts';
+import { namesIn } from './names.ts';
 import { FOREVER, send } from './send.ts';
 
 /** One that somebody asks for by its fingerprint never becomes another, so a browser keeps it. It asks for any other each time. */
@@ -21,11 +22,11 @@ const kept = (wanted: string | null, mark: string | undefined): OutgoingHttpHead
  */
 export async function sendFile(
   here: Here,
-  { pathname, searchParams }: URL,
+  url: URL,
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<boolean> {
-  const [project = '', ...names] = pathname.split('/').slice(2).map(decodeURIComponent);
+  const [project = '', ...names] = namesIn(url);
   const place = names.join('/');
   if (!inside.safeParse(place).success || place.includes('://') || !here.ids.includes(project)) return false;
   const file = await open(join(here.folder(project), place)).catch(() => null);
@@ -33,7 +34,7 @@ export async function sendFile(
   try {
     const { size, mtimeMs } = await file.stat();
     const known = await served(here, project, place, ({ bytes, changed }) => bytes === size && changed === mtimeMs);
-    const wanted = searchParams.get('v');
+    const wanted = url.searchParams.get('v');
     if (!known || (wanted !== null && wanted !== known.mark)) return false;
     const headers = kept(wanted, known.mark);
     if (known.mark !== undefined && request.headers['if-none-match'] === headers['etag'])

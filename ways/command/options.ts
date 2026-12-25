@@ -10,6 +10,8 @@ export interface Form {
   readonly isNumber: boolean;
   /** Names a file, so it can be typed from the folder somebody is in. */
   readonly isPath: boolean;
+  /** Names one that somebody has, wherever it is, and not one that glop knows already. */
+  readonly isFromAnywhere: boolean;
   /** Has fields of its own, so it is typed as JSON. */
   readonly isJson: boolean;
   /** Whether it can be taken away. */
@@ -25,8 +27,8 @@ export interface Option extends Form {
   readonly isNeeded: boolean;
   /** It is typed as NAME=VALUE, and this is what each value can be. */
   readonly pairs?: Form;
-  /** Whether each NAME is a file. */
-  readonly isByPath: boolean;
+  /** What each NAME can be. */
+  readonly under?: Form;
 }
 
 export interface Options {
@@ -48,15 +50,14 @@ const shapesIn = (shape: Shape): Shape[] =>
 
 function formOf(shapes: readonly Shape[]): Form {
   const is = (...types: readonly unknown[]) => shapes.some(({ type }) => types.includes(type));
+  const all = shapes.flatMap(({ items }) => (isShape(items) ? shapesIn(items) : [])).concat(shapes);
   const oneOf = shapes.flatMap((one) => one.enum ?? []).map(String);
   return {
     isFlag: is('boolean'),
     isMany: is('array'),
     isNumber: is('number', 'integer'),
-    isPath: shapes
-      .flatMap(({ items }) => (isShape(items) ? shapesIn(items) : []))
-      .concat(shapes)
-      .some((one) => one['isPath'] === true),
+    isPath: all.some((one) => one['isPath'] === true),
+    isFromAnywhere: all.some((one) => one['isFull'] === true),
     isJson: shapes.some(({ properties }) => properties !== undefined),
     isNothing: is('null'),
     ...(oneOf.length > 0 && { oneOf }),
@@ -66,13 +67,14 @@ function formOf(shapes: readonly Shape[]): Form {
 function optionOf(field: string, shape: Shape, isNeeded: boolean): Option {
   const shapes = shapesIn(shape);
   const pairs = shapes.map((one) => one.additionalProperties).find(isShape);
+  const names = shapes.map((one) => one.propertyNames).find(isShape);
   return {
     field,
     help: shape.description ?? '',
     isNeeded,
     ...formOf(shapes),
-    isByPath: shapes.some(({ propertyNames }) => isShape(propertyNames) && propertyNames['isPath'] === true),
     ...(pairs && { pairs: formOf(shapesIn(pairs)) }),
+    ...(names && { under: formOf(shapesIn(names)) }),
   };
 }
 

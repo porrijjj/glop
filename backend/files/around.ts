@@ -1,20 +1,32 @@
-import { dirname } from 'node:path';
+import { dirname, relative } from 'node:path';
 import { inMainCopy, outsideSubmodules } from './git.ts';
 import { isProject } from './look.ts';
+
+/** The folder of the project that somebody is in, in whatever checkout that is. */
+function nearest(folder: string): string | undefined {
+  if (isProject(folder)) return folder;
+  const above = dirname(folder);
+  return above === folder ? undefined : nearest(above);
+}
+
+/** The same project in the main copy. None when it is in that already. */
+function inMain(project: string): string | undefined {
+  const main = inMainCopy(project);
+  return main !== undefined && isProject(main) ? main : undefined;
+}
 
 /**
  * The project that a folder is in. From a worktree it is the same project in the main copy, so whatever somebody does there
  * shows at once for everybody.
  */
 export function projectAround(folder: string): string | undefined {
-  const from = outsideSubmodules(folder);
-  const search = (here: string): string | undefined => {
-    if (isProject(here)) {
-      const main = inMainCopy(here);
-      return main !== undefined && isProject(main) ? main : here;
-    }
-    const above = dirname(here);
-    return above === here ? undefined : search(above);
-  };
-  return search(from);
+  const here = nearest(outsideSubmodules(folder));
+  return here === undefined ? undefined : (inMain(here) ?? here);
+}
+
+/** The folder of this project in the worktree that a folder is in. None when it is in no worktree of it. */
+export function worktreeAround(folder: string, project: string): string | undefined {
+  const here = nearest(outsideSubmodules(folder));
+  const main = here === undefined ? undefined : inMain(here);
+  return main !== undefined && relative(main, project) === '' ? here : undefined;
 }

@@ -60,7 +60,8 @@ test('a comment sent twice is saved once, and nobody can use its ID for somethin
   const sent = { name: EGGS, id: newId(), text: 'Brown ones', files: ['notes/oven.txt'], ...byAnn };
   const first = await asking.comment(sent);
   expect(await asking.comment(sent)).toMatchObject({ comment: first.comment });
-  await expect(asking.comment({ ...sent, text: 'White ones' })).rejects.toThrow('already has the ID');
+  const others = [{ text: 'White ones' }, { files: ['notes/oven.txt', 'https://a.example/b'] }, { files: undefined }];
+  for (const other of others) await expect(asking.comment({ ...sent, ...other })).rejects.toThrow('already has the ID');
 });
 
 test('a task keeps a copy of what is shown with a comment', async () => {
