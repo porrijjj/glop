@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { z } from 'zod';
-import { bakery, INSTALLED } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, INSTALLED } from '#backend/calls/sample.ts';
 import { command } from './command.ts';
 import { commandFor } from './command/options.ts';
 import { commands } from './named.ts';
@@ -89,6 +89,18 @@ test('whoever starts a step reads once and in full what the approval right befor
   expect((await run('show', cake)).text).toMatch(
     /\n\nApprovals of the steps before\n {2}base, bake \(before lid, bake; top, bake\)\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n\n/u,
   );
+});
+
+test('what a choice is for is there before any record has it', async () => {
+  const folder = `${root}-empty`;
+  mkdirSync(folder);
+  const inside = { ...typed, folder };
+  await command(['init', 'Pier'], inside, INSTALLED);
+  const uses = { id: EXTENSION.id, version: EXTENSION.version, from: 'https://example.com/cakes.zip' };
+  writeFileSync(join(folder, 'glop/project.json'), JSON.stringify({ glop: '0.0.0', name: 'Pier', extensions: [uses] }));
+  const { text } = await command(['choices', 'asset-type'], inside, INSTALLED);
+  rmSync(folder, { recursive: true, force: true });
+  expect(text).toMatch(/^Asset type\n {2}Cake: \S/u);
 });
 
 test('from a worktree, a path is the file there and never the one with that path in the project', async () => {

@@ -24,12 +24,36 @@ export function projectText(project: Project): string[] {
   ];
 }
 
-export function choicesText({ filters, groups, sorts, choices, names }: Choices, { project }: Around): string[] {
+/** The choices of a property, each with when to choose it if somebody has written that down. */
+function choiceLines(id: string, some: readonly unknown[], words: Words): string[] {
+  const { name = id, about, choices = [] } = words.property(id) ?? {};
+  const lines = some.map((one) => {
+    const known = choices.find((choice) => choice.id === one);
+    const fits = known?.types
+      ? ` (only for ${known.types.map((type) => words.choice('asset-type', type)).join(', ')})`
+      : '';
+    return { said: `${words.choice(id, one)}${fits}`, about: known?.about };
+  });
+  if (about === undefined && lines.every((line) => line.about === undefined))
+    return [`${name}: ${lines.map(({ said }) => said).join(', ')}`];
+  return [
+    `${name}${about === undefined ? '' : `: ${about}`}`,
+    ...lines.map((line) => `  ${line.said}${line.about === undefined ? '' : `: ${line.about}`}`),
+  ];
+}
+
+/** Without a list that somebody asks about, all choices of a property, also those that no record has yet. */
+export function choicesText(
+  { filters, groups, sorts, choices, all: declared, names }: Choices,
+  { project }: Around,
+  { tab, words: searched, filters: picked }: Taken<typeof calls.choices>,
+): string[] {
   const words = new Words(project, names);
+  const isList = [tab, searched, picked].some((one) => one !== undefined);
   const own = Object.entries(choices);
-  const all = (ids: readonly string[]) => ids.map((id) => words.property(id)?.name ?? id).join(', ');
   if (own.length > 0)
-    return own.map(([id, some]) => `${all([id])}: ${some.map((one) => words.choice(id, one)).join(', ')}`);
+    return own.flatMap(([id, some]) => choiceLines(id, isList ? some : (declared[id] ?? some), words));
+  const all = (ids: readonly string[]) => ids.map((id) => words.property(id)?.name ?? id).join(', ');
   return [`Filter by: ${all(filters)}`, `Group by: ${all(groups)}`, `Sort by: ${all(sorts)}`];
 }
 

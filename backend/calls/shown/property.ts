@@ -7,13 +7,14 @@ import type { IconName } from '#calls/shapes/icons.ts';
 
 type Shown = Given<(typeof definition)['gives']>['properties'][number];
 
-const choiceOf = ({ id, name, about, tone, hollow, category }: Choice) => ({
+const choiceOf = ({ id, name, about, tone, hollow, category, types }: Choice) => ({
   id,
   name,
   ...(about !== undefined && { about }),
   ...(tone && { tone }),
   ...(hollow === true && { hollow }),
   ...(category && { category }),
+  ...(types && { types: [...types] }),
 });
 
 /** A property whose choices are all records of one type has the icon of that type. */

@@ -157,6 +157,7 @@ function choices(world: World, asked: Question<'choices'>): Omit<Output<'choices
     groups: all.filter((id) => differ.has(id)),
     sorts: setup.properties.filter((one) => one.id !== 'status-category' && has(world, rows, one)).map(({ id }) => id),
     choices: Object.fromEntries(offered),
+    all: {}, // only the command says those
     names: namesOf(world, [], Object.fromEntries(offered)),
   };
 }
