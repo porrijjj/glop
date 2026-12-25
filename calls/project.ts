@@ -44,11 +44,28 @@ const tab = z.object({
   id: z.string(),
   name: z.string(),
   icon: iconName.exactOptional(),
-  /** Those it offers, always in the same order, and the one it starts with. */
+  /** The IDs of the views it offers, always in the same order, and the one it starts with. */
   views: z.array(z.string()),
   first: z.string(),
+  /** What the project says to the views of extensions here. Only they know what it means. */
+  options: z.record(z.string(), z.unknown()).exactOptional(),
   /** It is only about some records, so when it is empty there can still be others. */
   filtered: z.boolean(),
+});
+
+/** What draws something: the ID of the extension that brings it, and the addresses of its code and its style. */
+const drawn = z.object({ by: z.string(), code: z.string(), style: z.string().exactOptional() });
+
+const view = z.object({
+  id: z.string(),
+  name: z.string(),
+  icon: iconName,
+  /** How the records stand in it: in groups one after another, in columns side by side, or in days, which are for what happened. */
+  lines: z.enum(['groups', 'columns', 'days']),
+  /** Where a click opens a record. */
+  opens: z.enum(['beside', 'over']),
+  /** Left out for one of glop, and for one that can't be used. */
+  drawn: drawn.exactOptional(),
 });
 
 const type = z.object({
@@ -91,14 +108,16 @@ export const project = call({
     properties: z.array(property),
     /** How far a step can be. */
     workflow: z.array(z.object({ id: workflowId, name: z.string(), tone, weak: z.boolean().exactOptional() })),
+    /** All that a tab can have, in the order it offers them. */
+    views: z.array(view),
     /** What files can be. One that none of them knows is any other file. */
     fileTypes: z.array(
       z.object({
         id: fileTypeId,
         name: z.string(),
         icon: iconName,
-        /** What draws one: the ID of the extension that brings it, and the addresses of its code and its style. Left out when the page can't show it. */
-        drawn: z.object({ by: z.string(), code: z.string(), style: z.string().exactOptional() }).exactOptional(),
+        /** Left out when the page can't show it. */
+        drawn: drawn.exactOptional(),
       }),
     ),
     /** What somebody should correct, one sentence each. */

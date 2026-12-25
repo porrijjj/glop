@@ -9,8 +9,6 @@ import { useProject } from './project.ts';
 import type { Gives, Takes } from './router.ts';
 
 type Question = Omit<Takes<'find'>, 'project' | 'take' | 'under' | 'from' | 'stretches' | 'headings'>;
-/** An extension can add a view of its own, which `find` doesn't know. */
-type Shown = Omit<Question, 'view'> & { view?: string };
 type Asked = Question & Pick<Takes<'find'>, 'project'>;
 type Answer = Gives<'find'>;
 export type Group = Answer['groups'][number];
@@ -97,10 +95,10 @@ function within<S extends { take: number }>(stretches: readonly S[]) {
  * `place` is where the list is, so each of its views comes back at the row it was left at. A view stays until the answer for
  * the next one is here, so `asked` of what is found says which one to draw.
  */
-export function useList({ view, ...question }: Shown, place: string) {
+export function useList(question: Question, place: string) {
   const { client, queries } = useConnection();
   const { id: project } = useProject();
-  const asked: Asked = { ...question, view: find.takes.shape.view.safeParse(view).data, project };
+  const asked: Asked = { ...question, project };
   const queryKey = ['list', asked];
   const [screens] = useState(() => new Map<string, Screen>());
   const onScreen = () => {
@@ -137,6 +135,8 @@ function screenOf({ under, line }: Left, from: Screen['from']): Screen {
 }
 
 export type List = ReturnType<typeof useList>;
+/** One that somebody can draw, since its first answer is here. */
+export type Listed = List & { found: Found };
 
 /** All records one after another, with nothing under anything. */
 const PLAIN: Pick<Question, 'folds' | 'group' | 'view'> = { folds: [], group: 'none', view: 'grid' };

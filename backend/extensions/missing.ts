@@ -19,21 +19,31 @@ const lostWith =
   (what: string, paths: readonly string[]): string[] =>
     [...new Set(paths)].filter((path) => !has(path)).map((path) => `${what}: missing ${path}`);
 
-const lostOf = (has: Has, { id, backend, page, style }: InstalledExtension['fileTypes'][number]): string[] =>
-  lostWith(has)(
-    `File type ${id}`,
-    [backend, page, style].filter((path) => path !== undefined),
-  );
+type FileType = InstalledExtension['fileTypes'][number];
+type View = InstalledExtension['views'][number];
 
-/** The files of one type of file. */
-export const missingOf = (folder: string, type: InstalledExtension['fileTypes'][number]): string[] =>
-  lostOf(onDisk(folder), type);
+const lostOf = (has: Has, what: string, all: readonly (string | undefined)[]): string[] =>
+  lostWith(has)(
+    what,
+    all.filter((path) => path !== undefined),
+  );
+const lostOfType = (has: Has, { id, backend, page, style }: FileType) =>
+  lostOf(has, `File type ${id}`, [backend, page, style]);
+const lostOfView = (has: Has, { id, page, style }: View) => lostOf(has, `View ${id}`, [page, style]);
+
+/** The files of one type of file, and those of a view. */
+export const missingOf = (folder: string, type: FileType): string[] => lostOfType(onDisk(folder), type);
+export const missingOfView = (folder: string, view: View): string[] => lostOfView(onDisk(folder), view);
 
 /**
  * Each in one sentence, with what names it. What a tool starts can be something that only its preparation makes, so that
  * counts once it `isReady`.
  */
-function allLost(has: Has, isReady: boolean, { guide, prepare, forAssets, fileTypes }: InstalledExtension): string[] {
+function allLost(
+  has: Has,
+  isReady: boolean,
+  { guide, prepare, forAssets, fileTypes, views }: InstalledExtension,
+): string[] {
   const { validations = [], tools = [] } = forAssets ?? {};
   const lost = lostWith(has);
   const listed = ({ files = [] }: (typeof validations)[number] | (typeof tools)[number]) =>
@@ -45,7 +55,8 @@ function allLost(has: Has, isReady: boolean, { guide, prepare, forAssets, fileTy
     ...tools.flatMap((one) =>
       lost(`Tool ${one.id}`, [...(isReady ? one.run.filter((word) => OWN_FILE.test(word)) : []), ...listed(one)]),
     ),
-    ...fileTypes.flatMap((one) => lostOf(has, one)),
+    ...fileTypes.flatMap((one) => lostOfType(has, one)),
+    ...views.flatMap((one) => lostOfView(has, one)),
   ];
 }
 

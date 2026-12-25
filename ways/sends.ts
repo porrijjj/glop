@@ -7,5 +7,5 @@ export const SENDS = new Map([
   ['files', sendListed],
   ['extensions', sendInstalled],
   ['previews', sendPreview],
-  ['types', sendDrawn],
+  ['drawn', sendDrawn],
 ]);

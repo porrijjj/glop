@@ -12,7 +12,8 @@ export function TabView({ page, tab }: { page: string; tab: Setup['pages'][numbe
   if (!found || !offers) return error ? <Says>{error.message}</Says> : null;
   return (
     <View
-      {...{ place, tab, list, found, offers }}
+      {...{ place, tab, offers }}
+      list={{ ...list, found }}
       keeps={place}
       beside={(record, back) => <RecordBeside record={record} back={back} />}
     />

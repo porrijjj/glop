@@ -1,5 +1,5 @@
 /** What the IDs in an answer are called, and how that looks. */
-import { useMemo } from 'react';
+import { createContext, use, useMemo } from 'react';
 import type { RecordId, TypeId } from '#calls/shapes/ids.ts';
 import type { Face, Row } from '#calls/shapes/records.ts';
 import { toAddress, usePlace, withLink } from '#page/data/address.ts';
@@ -60,10 +60,16 @@ export function namedIn(byId: ById, names: Names, property: Property, id: string
   return record ? { id, name: record.name, sign: signOf(byId, record) } : { id, name: id };
 }
 
-/** Where a record opens over the page. */
+/** Whether this is a view that opens its records beside it. */
+export const OpensBesideContext = createContext(false);
+
+/** Where records open: one that something names, and one that a view is about. */
 export function useLinks() {
   const place = usePlace();
-  return (record: RecordId) => toAddress(withLink(place, { kind: 'record', record }));
+  const isBeside = use(OpensBesideContext);
+  const linkTo = (record: RecordId) => toAddress(withLink(place, { kind: 'record', record }));
+  const beside = (on: RecordId) => toAddress({ ...place, on, step: undefined, sub: undefined });
+  return { linkTo, hrefOf: isBeside ? beside : linkTo };
 }
 
 /** What follows the name of a record: that it is a fork, and what is wrong with its data. */

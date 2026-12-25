@@ -59,13 +59,13 @@ export async function inInstalled(here: Here, [id = '', ...names]: readonly stri
   return undefined;
 }
 
-/** The full path of what a type of the extension `id` draws with, at `place` in its folder. None when a link leads out of there. */
-export function inType(here: Here, id: string, place: string): string | undefined {
-  const type = here.types.find(
+/** The full path of what the extension `id` draws something with, at `place` in its folder. None when a link leads out of there. */
+export function forDrawing(here: Here, id: string, place: string): string | undefined {
+  const drawing = here.drawings.find(
     ({ extension, page }) => extension === id && page !== undefined && place.startsWith(`${folderOf(page)}/`),
   );
-  if (!type) return undefined;
-  const [folders, at] = [new Folders('', [{ id, folder: type.folder() }]), `${placeOfExtension(id)}/${place}`];
+  if (!drawing) return undefined;
+  const [folders, at] = [new Folders('', [{ id, folder: drawing.folder() }]), `${placeOfExtension(id)}/${place}`];
   return folders.mark(at, () => false) && folders.file(at);
 }
 

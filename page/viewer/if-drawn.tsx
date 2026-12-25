@@ -17,7 +17,11 @@ interface Props {
 export function IfDrawn({ type, before, instead, children }: Props) {
   const drawn = useDrawn(type);
   return (
-    <Guarded of={drawn?.code} instead={instead} onFail={(error) => drawn && tellFailure(type, drawn, error)}>
+    <Guarded
+      of={drawn?.code}
+      instead={instead}
+      onFail={(error) => drawn && tellFailure(`file type ${type}`, drawn, error)}
+    >
       <Suspense fallback={before}>{children}</Suspense>
     </Guarded>
   );

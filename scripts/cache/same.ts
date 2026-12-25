@@ -153,7 +153,7 @@ function* eventsOf(answers: readonly Answer[], db: Database): Generator<{ was: s
 /** What both versions say of a project. Each project has a test file of its own, so both run at the same time. */
 export function bothOf(name: string) {
   const root = open(name);
-  const installed = { extensions: installedOf(name), types: finding(root, ownOnes)().types };
+  const installed = { ...finding(root, ownOnes)(), extensions: installedOf(name) };
   const db = new Database(join(folderFor(root), 'cache.db')); // where whoever asks about the project finds it
   const version = takeIn(db, root, installed);
   const answers = answersOf(name);

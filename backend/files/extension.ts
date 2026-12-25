@@ -4,9 +4,8 @@
  */
 import { z } from 'zod';
 import { extensionProblems, rowProblems } from '#backend/rules/extension.ts';
-import { duplicates } from '#backend/rules/lists.ts';
-import { fileType } from './file-type.ts';
 import { broughtForAssets, forAssets, type ForAssets } from './for-assets.ts';
+import { type ForPage, forPage, pageProblems } from './for-page.ts';
 import { parsed, Unreadable } from './json.ts';
 import { address, hash, path, text, version, word } from './pieces.ts';
 import { Problems } from './problems.ts';
@@ -50,7 +49,7 @@ const extension = z
     /** What to read first. It can lead to others beside it. */
     guide: path.exactOptional(),
     ...forAssets,
-    file_types: z.array(fileType).exactOptional(),
+    ...forPage,
     /** What has to run once, in its folder, before its tools can, and again when the file changes that says what it gets. */
     prepare: z.array(z.strictObject({ run: command, lock: path })).exactOptional(),
     programs: z.record(word, program).exactOptional(),
@@ -70,7 +69,7 @@ const extension = z
 export type SavedExtension = z.infer<typeof extension>;
 
 /** An extension on this computer. */
-export interface InstalledExtension {
+export interface InstalledExtension extends ForPage {
   readonly id: string;
   /** Where it is, as a whole path. */
   readonly folder: string;
@@ -81,7 +80,6 @@ export interface InstalledExtension {
   readonly guide: string | undefined;
   /** What it brings to make assets with. None when it has no asset types, or when nobody can use it. */
   readonly forAssets: ForAssets | undefined;
-  readonly fileTypes: NonNullable<SavedExtension['file_types']>;
   readonly prepare: NonNullable<SavedExtension['prepare']>;
   readonly programs: NonNullable<SavedExtension['programs']>;
   /** Why nobody can use it, in one sentence. */
@@ -100,6 +98,7 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   guide: undefined,
   forAssets: undefined,
   fileTypes: [],
+  views: [],
   prepare: [],
   programs: {},
   why: undefined,
@@ -122,14 +121,6 @@ function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | unde
 export const idIn = (content: string): string | undefined =>
   z.looseObject({ id: about.id }).safeParse(parsed(content)).data?.id;
 
-const typeProblems = (types: InstalledExtension['fileTypes']) => [
-  ...duplicates(types, 'file type'),
-  ...duplicates(
-    types.flatMap(({ endings }) => Object.keys(endings).map((id) => ({ id }))),
-    'file ending',
-  ),
-];
-
 /** `content` is what the file of the extension `id` says, which is in `folder`. */
 export function extensionIn(id: string, folder: string, content: string): InstalledExtension {
   const none = nothingIn(id, folder);
@@ -147,7 +138,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   if (!said) return { ...none, why: `Cannot read extension ${id}. Fix ${place}: ${all.join('\n')}` };
   if (said.id !== id) return { ...none, why: `${folder} now contains extension ${said.id} instead of ${id}` };
   const { name, version: its, about: when, guide, prepare = [], programs = {} } = said;
-  const { file_types: fileTypes = [] } = said;
+  const { file_types: fileTypes = [], views = [] } = said;
   const brings = broughtForAssets(said);
   return {
     ...none,
@@ -157,9 +148,10 @@ export function extensionIn(id: string, folder: string, content: string): Instal
     guide,
     forAssets: brings.asset_types.length > 0 ? brings : undefined,
     fileTypes,
+    views,
     prepare,
     programs,
-    problems: [...all, ...typeProblems(fileTypes), ...extensionProblems(brings)],
+    problems: [...all, ...pageProblems({ fileTypes, views }), ...extensionProblems(brings)],
   };
 }
 

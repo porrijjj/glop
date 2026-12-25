@@ -3,7 +3,7 @@ import type { ForAssets } from '#backend/files/for-assets.ts';
 import { type AssetTypes, assetTypesOf } from '#backend/rules/asset-type.ts';
 import { besideExtension, type ProjectTags } from '#backend/rules/tags.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
-import type { WantedHere } from './wanted.ts';
+import { type InstalledExtension, type Wanted, type WantedHere, wantedOf } from './wanted.ts';
 
 /** An extension with the tags that the project adds to it. */
 export interface ExtensionHere {
@@ -36,7 +36,7 @@ const NO_TYPES: AssetTypes = new Map();
 const NO_TAGS: ProjectTags = { tags: [], tag_groups: [], leftOut: [] };
 
 /** One that the project needs, with what it leaves out of the project's tags. None when it brings no asset types. */
-export function extensionOfWanted(
+function extensionOfWanted(
   { id, found, why }: WantedHere,
   tags: Parameters<typeof besideExtension>[1],
 ): { readonly here: ExtensionHere; readonly notices: readonly string[] } | undefined {
@@ -61,6 +61,28 @@ export function extensionOfWanted(
       problems: problems.map(whyFixed(forAssets)),
     },
     notices,
+  };
+}
+
+/** All that a project needs, each with its address if it has one, and what somebody has to correct about it first. */
+export function neededBy(
+  needs: readonly Wanted[],
+  installed: readonly InstalledExtension[],
+  tags: Parameters<typeof extensionOfWanted>[1],
+) {
+  const wanted = wantedOf(needs, installed);
+  const all = wanted.map((one) => {
+    const { here, notices = [] } = extensionOfWanted(one, tags) ?? {};
+    const { found, why, ...needed } = one;
+    const problems = here?.problems ?? (why === undefined ? (found?.problems ?? []) : [why]);
+    return { here, notices, extension: Object.assign(needed, { name: found?.name ?? one.id, problems }) };
+  });
+  return {
+    extensions: all.map(({ extension }) => extension),
+    withAssets: new Map(all.flatMap(({ here }) => (here ? [[here.extension.id, here] as const] : []))),
+    uses: new Set(wanted.flatMap(({ id, why }) => (why === undefined ? id : []))),
+    without: new Map(wanted.flatMap(({ id, why }) => (why === undefined ? [] : [[id, why] as const]))),
+    notices: all.flatMap(({ notices }) => notices),
   };
 }
 

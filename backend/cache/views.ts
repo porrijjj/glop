@@ -1,0 +1,56 @@
+/** Which views a tab offers. */
+import type { View } from '#backend/files/view.ts';
+import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
+import type { Collection } from './collections.ts';
+import { meant } from './scope.ts';
+import type { Tab } from './tabs.ts';
+
+/** Every view a tab can have in a project, in the order it offers them. */
+interface Known {
+  readonly views: readonly View[];
+}
+
+/**
+ * The views a tab offers, and the one it starts with. It has those of an extension only when it names them, and one that
+ * nobody here has is left out. Assets start in the list, to work through them one by one.
+ */
+export function viewsOf(
+  { views = [], filter }: Tab,
+  { types }: Collection,
+  { views: known }: Known,
+): { readonly all: readonly View[]; readonly first: View } {
+  const [named] = views.flatMap((id) => known.find((one) => one.id === id) ?? []);
+  if (named) return { all: known.filter(({ id }) => views.includes(id)), first: named };
+  const isActivity = types.includes('event');
+  const all = known.filter(({ id, lines }) => !isWhole(id) && (lines === 'days') === isActivity);
+  const isForAssets = meant('type', filter.get('type') ?? types).every((type) => type === 'asset');
+  const usual = isForAssets ? 'list' : 'grid';
+  const first = all.find(({ id }) => id === usual) ?? all[0];
+  if (!first) throw new Error('glop has no view of its own for this');
+  return { all, first };
+}
+
+interface Around extends Known {
+  /** The extensions of the project that can be used here. */
+  readonly uses: ReadonlySet<string>;
+  /** And those that can't. Which ones is said already, so nothing of theirs is missing as well. */
+  readonly without: Pick<ReadonlySet<string>, 'has'>;
+}
+
+/** What an extension lacks to show its views, for each that a tab names. */
+export const lackingViews = (tabs: readonly Tab[], { views }: Known): string[] =>
+  views
+    .filter(({ id }) => tabs.some((tab) => tab.views?.includes(id) === true))
+    .flatMap(({ extension, name, missing }) =>
+      missing.map((why) => `The extension ${extension} can't show view ${name}. ${why}`),
+    );
+
+/** What is wrong with the views that a tab names, one sentence each. */
+export const unknownViews = (named: readonly string[], { uses, without, views }: Around): string[] =>
+  named
+    .filter((id) => !without.has(extensionOf(id)) && !views.some((one) => one.id === id))
+    .map((id) =>
+      isWhole(id) && !uses.has(extensionOf(id))
+        ? `uses view ${id}, which is not available here. Fix the name or install its extension`
+        : `uses unknown view ${id}. Use ${views.map((one) => one.id).join(', ')}`,
+    );

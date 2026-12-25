@@ -13,7 +13,10 @@ export interface Tab {
   readonly icon?: IconName;
   /** The name of a collection. Empty when an extension's own view knows by itself what to show. */
   readonly data: string;
+  /** Those the project names, also ones that nobody here has. */
   readonly views?: readonly string[];
+  /** What only the views of extensions read. */
+  readonly options?: SavedTab['options'];
   /** Which records it is about. Nobody can take that away. */
   readonly filter: ReadonlyMap<string, readonly string[]>;
   /** What the filters start with. */
@@ -32,7 +35,7 @@ export interface Tab {
 const RECORDS = 'records';
 
 /** A tab as a layout has it, with the IDs its properties and choices have in the project. */
-export function tabFrom(saved: Omit<SavedTab, 'options'> | Section, owner: string, ids: Ids): Tab {
+export function tabFrom(saved: SavedTab | Section, owner: string, ids: Ids): Tab {
   const { id, name, data = '', nest = [], group, sort, views, filter = {} } = saved;
   const property = (own: string) => ids.property(owner, own);
   const mapped = (all: Readonly<Record<string, unknown>>) =>
@@ -43,6 +46,7 @@ export function tabFrom(saved: Omit<SavedTab, 'options'> | Section, owner: strin
       ]),
     );
   const columns = 'columns' in saved ? saved.columns : undefined;
+  const options = 'options' in saved ? saved.options : undefined;
   const icon = 'icon' in saved ? iconName.safeParse(saved.icon).data : undefined;
   return {
     id,
@@ -56,6 +60,7 @@ export function tabFrom(saved: Omit<SavedTab, 'options'> | Section, owner: strin
       typeof columns === 'object' ? columns.map((one) => ids.choice(owner, group ?? '', one)) : (columns ?? 'used'),
     ...(icon !== undefined && { icon }),
     ...(views && { views }),
+    ...(options && { options }),
     ...(group !== undefined && { group: property(group) }),
     ...(sort !== undefined && { sort: { by: property(sort.replace(/^-/u, '')), down: sort.startsWith('-') } }),
   };

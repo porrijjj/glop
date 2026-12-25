@@ -12,7 +12,12 @@ import { hasWords } from './words.ts';
 
 /** What somebody chose. Anything left out is as the tab starts. */
 export interface Chosen {
-  readonly view: string;
+  /** What the view it is for says of itself. */
+  readonly view: {
+    readonly lines: 'groups' | 'columns' | 'days';
+    readonly nests?: boolean | undefined;
+    readonly widest?: boolean | undefined;
+  };
   readonly words?: string | undefined;
   readonly filters?: Filters | undefined;
   readonly group?: string | undefined;
@@ -67,7 +72,7 @@ function placesIn(column: Column, choices: readonly { readonly id: string }[]): 
 
 export class List {
   readonly #gathered: Gathered;
-  readonly #view: string;
+  readonly #view: Chosen['view'];
   /** What the tab starts with in this view. */
   readonly starts: Arrangement;
   /** What this list is made with. */
@@ -81,7 +86,7 @@ export class List {
     this.#gathered = gathered;
     this.#view = view;
     const { tab, collection } = gathered;
-    if (view === 'timeline' && collection.order.kind !== 'date-time')
+    if (view.lines === 'days' && collection.order.kind !== 'date-time')
       throw new Refused(`${tab.name} holds records, and only what happened to them can stand on a timeline`);
     const usual = this.#sort(tab.sort?.by ?? 'at', tab.sort?.down);
     this.starts = { filters: gathered.startingFilters(), group: this.#group(), ...usual };
@@ -107,9 +112,9 @@ export class List {
     return this.#columns;
   }
 
-  /** For each column of a table the item whose value needs the most room. None in any other view. */
+  /** For each column the item whose value needs the most room. None in a view that has no use for it. */
   get widest(): ReadonlyMap<string, number> | undefined {
-    if (this.#view === 'table') this.#widest ??= widestOf(this.items, this.columns, this.#gathered);
+    if (this.#view.widest === true) this.#widest ??= widestOf(this.items, this.columns, this.#gathered);
     return this.#widest;
   }
 
@@ -134,12 +139,12 @@ export class List {
     return { sort: collection.order.id, down: !isUp(collection.order) };
   }
 
-  /** What splits the items first. A board always has columns, so there it is never nothing while anything can. */
+  /** What splits the items first. Columns need something, so for them it is never nothing while anything can. */
   #group(chosen?: string): string {
     const { tab, collection } = this.#gathered;
     const own = this.#gathered.choosable(chosen) ?? this.#gathered.choosable(tab.group);
     if (own && chosen !== NONE) return own.id;
-    if (this.#view !== 'board') return NONE;
+    if (this.#view.lines !== 'columns') return NONE;
     // Several types of record with statuses of their own have only the status category in common
     const isMixed = collection.kinds.length > 1 && meant('type', tab.filter.get('type') ?? []).length !== 1;
     const usual = tab.splits[0] ?? tab.group ?? (isMixed ? CATEGORY : 'status');
@@ -184,33 +189,28 @@ export class List {
 
   /** What splits the items in this view, from the top. */
   #splits(): Split[] {
-    if (this.#view === 'timeline') return [this.#days()];
+    if (this.#view.lines === 'days') return [this.#days()];
     const levels = [...new Set([this.uses.group, ...this.#gathered.tab.splits])]
       .map((id) => this.#gathered.choosable(id))
       .filter((property) => property !== undefined);
-    return (this.#hasRoom() ? levels : levels.slice(0, 1)).map((property) => this.#split(property));
-  }
-
-  /** Only a list and a table have room for one under another. */
-  #hasRoom(): boolean {
-    return this.#view === 'list' || this.#view === 'table';
+    return (this.#view.nests === true ? levels : levels.slice(0, 1)).map((property) => this.#split(property));
   }
 
   /** Whether records can stand under each other here, as the tab says. */
   get nests(): boolean {
-    return this.#gathered.tab.nests && this.#hasRoom();
+    return this.#gathered.tab.nests && this.#view.nests === true;
   }
 
   #split(property: Property): Split {
     const { tab } = this.#gathered;
     const choices = this.#gathered.options(property).filter((option) => this.#isAskedFor(property, option));
-    const isBoardOfTab = this.#view === 'board' && property.id === tab.group;
-    const always = isBoardOfTab && tab.columns === 'all' ? choices.map(({ id }) => id) : tab.columns;
+    const hasOwnColumns = this.#view.lines === 'columns' && property.id === tab.group;
+    const always = hasOwnColumns && tab.columns === 'all' ? choices.map(({ id }) => id) : tab.columns;
     const column = this.#gathered.column(property.id);
     return {
       property: property.id,
       choices,
-      always: new Set(isBoardOfTab && typeof always === 'object' ? always : []),
+      always: new Set(hasOwnColumns && typeof always === 'object' ? always : []),
       of: placesIn(column, choices),
     };
   }

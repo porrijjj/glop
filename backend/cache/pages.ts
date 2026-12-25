@@ -1,10 +1,8 @@
 /** The pages of a project with their tabs: those of glop, one for each extension with asset types, and the project's own. */
 import type { ForAssets } from '#backend/files/for-assets.ts';
 import { iconName, type IconName } from '#calls/shapes/icons.ts';
-import type { Collection } from './collections.ts';
-import { pageProblems, VIEWS } from './setting-problems.ts';
+import { pageProblems } from './setting-problems.ts';
 import type { ExtensionHere, WholeSetup } from './setup.ts';
-import { meant } from './scope.ts';
 import { type SavedTab, type Tab, tabFrom } from './tabs.ts';
 
 interface SavedPage {
@@ -88,20 +86,9 @@ const ofExtension = ({ id, name }: ForAssets): SavedPage => ({
   ],
 });
 
-const placeOf = (view: string) => (VIEWS.includes(view) ? VIEWS.indexOf(view) : VIEWS.length);
-
-/** The views a tab offers, and the one it starts with. Assets start in the list, to work through them one by one. */
-export function viewsOf({ views, filter }: Tab, { types }: Collection): { all: readonly string[]; first: string } {
-  const [first] = views ?? [];
-  if (views && first !== undefined) return { all: views.toSorted((a, b) => placeOf(a) - placeOf(b)), first };
-  if (types.includes('event')) return { all: ['timeline'], first: 'timeline' };
-  const own = meant('type', filter.get('type') ?? types);
-  return { all: VIEWS, first: own.every((type) => type === 'asset') ? 'list' : 'grid' };
-}
-
 /** `isFull` says whether a tab has any records. The notices are what somebody has to correct. */
 export function pagesOf(
-  { withAssets, without, collections, tasks, team, pages: saved }: WholeSetup,
+  { withAssets, without, uses, collections, tasks, team, pages: saved, views }: WholeSetup,
   isFull: (tab: Tab) => boolean,
 ): { readonly pages: readonly Page[]; readonly notices: readonly string[] } {
   /** The extension whose records a tab shows is also the one whose words it uses. */
@@ -145,7 +132,7 @@ export function pagesOf(
       ? inPage.map((tab) => ({ page: name, tab: tabOf({ id: tab.id, name: tab.name, data: tab.data ?? '', filter }) }))
       : [],
   );
-  const notices = pageProblems(saved, { tabs, filters }, { collections, known, without });
+  const notices = pageProblems(saved, { tabs, filters }, { collections, known, uses, without, views });
   const isKnown = ({ data }: Tab) => data === '' || collections.all.has(data);
   return { pages: all.map((page) => Object.assign({}, page, { tabs: page.tabs.filter(isKnown) })), notices };
 }

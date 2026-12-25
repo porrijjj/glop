@@ -1,8 +1,12 @@
 /** What a view says in place of its records. */
+import { use, type ReactNode } from 'react';
 import type { Found } from '#page/data/lines.ts';
 import type { Setup } from '#page/data/project.ts';
+import type { View } from '#page/data/views.ts';
+import { InSectionContext, Room } from '#page/pieces/room.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { lower } from '#page/pieces/words.ts';
+import { isSplit } from './rows.ts';
 import { useThings } from './words.ts';
 
 type Tab = Setup['sections'][number];
@@ -10,6 +14,21 @@ type Tab = Setup['sections'][number];
 export function Empty({ found, tab }: { found: Found; tab: Tab }) {
   const { many } = useThings(found);
   return <Says>{wordsFor(found, tab, many)}</Says>;
+}
+
+/** Whether a view has nothing to draw. What a board always has is there without any records. */
+export const isEmpty = ({ count, groups }: Found) => count === 0 && !isSplit(groups);
+
+/** The room of a view while there is nothing to draw in it. */
+export function InPlaceOf({ view, children }: { view: View; children: ReactNode }) {
+  const isInSection = use(InSectionContext);
+  if (view.opens === 'beside') return <Room kind="list">{children}</Room>;
+  if (view.lines === 'days') return <Room kind="read">{children}</Room>;
+  return (
+    <Room kind="cards">
+      <div className={isInSection ? '' : 'pt-4'}>{children}</div>
+    </Room>
+  );
 }
 
 /** A tab with a filter can be empty while there are others, so it says which: by its own name when that says what they are. */

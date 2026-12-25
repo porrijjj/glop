@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { know } from '#backend/calls/at-home.ts';
 import { findExtensions } from '#backend/calls/installed.ts';
 import { Here } from '#backend/calls/here.ts';
-import { bakery, EXTENSION, newProject, put, remove, zipOf } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, INSTALLED, newProject, put, remove, zipOf } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 
 const REPO = 'https://github.com/bakers/pies';
@@ -30,7 +30,7 @@ const get = (address: string) => {
   const file = web.get(address);
   return file ? Promise.resolve(file) : Promise.reject(new Error(`Nobody expected ${address}`));
 };
-const finds = () => ({ extensions: findExtensions(home)(), types: [] });
+const finds = () => ({ ...INSTALLED(), extensions: findExtensions(home)(), types: [] });
 const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
 /** What happens while a program runs. */
 let begin: () => Promise<unknown> = () => Promise.resolve();

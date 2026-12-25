@@ -1,11 +1,11 @@
 /** The heading of a group, in every view. */
 import type { ReactNode } from 'react';
-import type { Group, Names } from '#page/data/lines.ts';
+import type { Group } from '#page/data/lines.ts';
 import { GroupHeading } from '#page/pieces/heading.tsx';
 import { Pill } from '#page/pieces/pill.tsx';
 import { Status } from '#page/pieces/status.tsx';
 import type { Shown } from './facts.tsx';
-import type { OnFold } from './folds.ts';
+import { useFolds } from './folds.ts';
 import { namedIn, signOf } from './named.ts';
 
 /** What the records of a group have in common, in words and as it looks. A name is only its words. */
@@ -23,26 +23,28 @@ export function valueOfGroup({ byId, names }: Shown, { value, row }: Group): { n
 }
 
 interface Props {
-  shown: (names: Names) => Shown;
-  names: Names;
+  shown: Shown;
   group: Group;
-  isFirst: boolean;
-  onFold: OnFold;
+  /** Which row of all it is, from 0. */
+  at: number;
+  /** Where the page remembers what is folded. */
+  place: string;
 }
 
 /** What a heading above cards says. One that is a record opens it. */
 export function headingOf(shown: Shown, group: Group) {
   const { row, count } = group;
   const { name, look: children } = valueOfGroup(shown, group);
-  const { byId, linkTo } = shown;
-  return { name, count, children, ...(row && { record: { href: linkTo(row.id), sign: signOf(byId, row) } }) };
+  const { byId, hrefOf } = shown;
+  return { name, count, children, ...(row && { record: { href: hrefOf(row.id), sign: signOf(byId, row) } }) };
 }
 
 /** Above the cards of a group. */
-export function CardsHeading({ shown, names, group, isFirst, onFold }: Props) {
-  const { children, ...heading } = headingOf(shown(names), group);
+export function CardsHeading({ shown, group, at, place }: Props) {
+  const onFold = useFolds(place);
+  const { children, ...heading } = headingOf(shown, group);
   return (
-    <GroupHeading {...heading} open={group.open} onFold={onFold(group.key)} first={isFirst}>
+    <GroupHeading {...heading} open={group.open} onFold={onFold(group.key)} first={at === 0}>
       {children}
     </GroupHeading>
   );

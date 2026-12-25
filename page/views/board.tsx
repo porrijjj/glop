@@ -1,42 +1,39 @@
 /** The groups of a tab side by side, as columns that each scroll by themselves. */
 import { use, useCallback, useState } from 'react';
-import { recordOf, type Found, type Group, type List } from '#page/data/lines.ts';
+import { recordOf, type Group, type Listed } from '#page/data/lines.ts';
 import { ColumnHeading } from '#page/pieces/heading.tsx';
 import { Room, RoomContext } from '#page/pieces/room.tsx';
 import { headingOf } from './group.tsx';
 import { Kept } from './kept.tsx';
 import { Lines, type Side } from './lines.tsx';
 import { RecordCard, useShown } from './record.tsx';
+import type { GivenView } from './view-code.ts';
 import { useThings } from './words.ts';
-
-interface Props {
-  list: List;
-  found: Found;
-  place: string;
-}
 
 const heights = { heading: 0, row: 260 };
 
-export const Board = ({ place, ...props }: Props) => (
+export const Board = ({ list, place }: GivenView) => (
   <Room kind="board">
     <Kept place={`${place}/board`} />
     <div className="board-columns">
-      {props.found.groups.map((group) => (
-        <Column key={group.key} {...props} group={group} />
+      {list.found.groups.map((group) => (
+        <Column key={group.key} list={list} group={group} />
       ))}
     </div>
   </Room>
 );
 
-function Column({ list, found, group }: Omit<Props, 'place'> & { group: Group }) {
+function card({ lines: [line], shown, isLast }: Side) {
+  const record = recordOf(line);
+  return <div className={isLast ? 'pb-1' : 'pb-4'}>{record && <RecordCard shown={shown} row={record} />}</div>;
+}
+
+function Column({ list, group }: { list: Listed; group: Group }) {
+  const { found } = list;
   const shown = useShown();
   const { many } = useThings(found);
   const [isNear, ref] = useNear();
   const { children, ...heading } = headingOf(shown(found.names), group);
-  const card = ({ lines: [line], names, isLast }: Side) => {
-    const record = recordOf(line);
-    return <div className={isLast ? 'pb-1' : 'pb-4'}>{record && <RecordCard shown={shown(names)} row={record} />}</div>;
-  };
   return (
     <section ref={ref} aria-label={heading.name} className="flex min-h-0 flex-col gap-3">
       <ColumnHeading {...heading}>{children}</ColumnHeading>

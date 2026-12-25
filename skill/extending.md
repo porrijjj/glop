@@ -1,6 +1,6 @@
 # Writing an extension
 
-An extension is a folder with an `extension.json` file. It can add asset types with their stages, tags, validations, and tools. It can also add file types and a guide, with or without asset types. Here a made-up `flags` extension grows step by step.
+An extension is a folder with an `extension.json` file. It can add asset types with their stages, tags, validations, and tools. It can also add file types, views and a guide, with or without asset types. Here a made-up `flags` extension grows step by step.
 
 ## The smallest one
 
@@ -167,6 +167,76 @@ export default {
 - Put `page` and `style` in the same subfolder of their own, since the browser can read everything inside it. A style cannot reference a separate image file, such as `url(dot.png)`, so embed images as `data:` addresses instead. Your page code can import `react` and `glop/page` for glop widgets such as `Icon`, `Loading`, and `TimeBar`.
 - An open dashboard updates on its own when you save any of those three files, without losing your place. If you edit another file they import, raise `version`.
 - If something goes wrong, only files of that file type lose their preview. The top of the dashboard explains why, and `glop extensions` does too (except for errors that happen while drawing in the browser). Errors from `measure` on a single file go to `.glop/serve.log` in your home folder.
+
+## Views
+
+A view is a way to show the records of a tab, such as the list or the board. This example shows them as pennants. Add this to `extension.json`:
+
+```json
+"views": [{
+  "id": "pennants", "name": "Pennants", "icon": "flag", "after": "grid",
+  "lines": "groups", "opens": "over",
+  "page": "page/pennants.js", "style": "page/pennants.css"
+}]
+```
+
+`page` draws the view with React. Save it as `flags/page/pennants.js`:
+
+```js
+import { createElement as draw } from 'react';
+import { CardsHeading, Lines, RecordLink, Room, recordOf } from 'glop/page';
+
+const WIDE = 220; // about as wide as each one gets
+const heights = { heading: 60, row: 72 };
+
+/** The records of a tab as small flags on a line. */
+export default function Pennants({ list, place, width }) {
+  const across = Math.max(1, Math.floor(width / WIDE));
+  const heading = (group, at, shown) => draw(CardsHeading, { shown, group, at, place });
+  const row = ({ lines, shown }) => {
+    const records = lines.map(recordOf).filter(Boolean); // those further down are still on their way
+    const pennants = records.map((record) => draw('li', { key: record.id }, draw(RecordLink, { shown, row: record })));
+    return draw('ul', { className: 'pennants', style: { '--across': across } }, ...pennants);
+  };
+  return draw(Room, { kind: 'cards' }, draw(Lines, { list, across, heights, heading, row }));
+}
+```
+
+`style` applies only to what this view draws. Save it as `flags/page/pennants.css`:
+
+```css
+.pennants {
+  display: grid;
+  grid-template-columns: repeat(var(--across), 1fr);
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-4);
+  border-top: 2px solid var(--color-line-strong); /* the line they hang on */
+}
+.pennants li {
+  position: relative;
+  isolation: isolate; /* what lies behind its name stays in front of everything around */
+  min-height: 56px;
+  padding: var(--spacing-2) var(--spacing-5) var(--spacing-2) var(--spacing-3);
+}
+.pennants li::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-blue-wash);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%);
+}
+```
+
+A tab shows the view only when the project names it. In `glop/pages.json`, add `"flags/pennants"` to the `views` of a tab, as in `"views": ["list", "grid", "flags/pennants"]`. The first one is the view the tab starts with.
+
+- `after` or `before` names the view that yours stands beside. Without it, yours comes last.
+- `lines` sets how records are arranged: in `groups` stacked top to bottom, or in `columns` side by side. Use `days` for an activity view, such as on an Activity tab.
+- `opens` says where a click opens a record: `beside` the view or `over` it.
+- Add `"nests": true` if your view shows records under the ones they belong to, and `"widest": true` if it has a column for each property.
+- Your view gets `list`, `place`, `name`, `width`, `open` and `options`. Give `list` to `Lines`, which loads only the records near the screen. `open` is the record that is open beside the view.
+- To let a project set options for your view, read them from `options`. A tab sets them, as in `"options": { "size": "large" }`. glop passes `options` through as written.
+- If something goes wrong, only this view fails. The other views of the tab still work.
 
 ## What glop refuses
 

@@ -34,12 +34,12 @@ interface RecordProps extends Props, ReturnType<typeof standingOf> {
 
 /** A click on it opens the record over the page. */
 function Record({ shown, found, facts, row, ...standing }: RecordProps) {
-  const { byId, names, linkTo } = shown;
+  const { byId, names, hrefOf } = shown;
   return (
     <TableRow
       {...standing}
       name={row.name}
-      href={linkTo(row.id)}
+      href={hrefOf(row.id)}
       picture={{ widest: found.picture, ...pictureOf(shown, row) }}
       marks={marksOf(byId, names, row)}
       cells={facts.map((fact) =>

@@ -88,6 +88,21 @@ const users = PEOPLE.map(({ id, name, ...face }) => ({
   userType: face.userType === 'Agent' ? ('agent' as const) : ('person' as const),
   face,
 }));
+const view = (name: string, icon: IconName, more: Partial<Setup['views'][number]> = {}): Setup['views'][number] => ({
+  ...choice(name),
+  icon,
+  lines: 'groups',
+  opens: 'over',
+  ...more,
+});
+const views = [
+  view('List', 'list', { opens: 'beside' }),
+  view('Grid', 'grid'),
+  view('Table', 'table'),
+  view('Board', 'board', { lines: 'columns' }),
+  view('Timeline', 'clock', { lines: 'days' }),
+];
+
 const setup: Setup = {
   name: 'Saltport',
   you: users[0] ?? null,
@@ -137,6 +152,7 @@ const setup: Setup = {
     { id: 'waiting', name: 'Waiting', tone: 'plain', weak: true },
     { id: 'done', name: 'Done', tone: 'green' },
   ],
+  views,
   fileTypes: [{ id: 'image', name: 'Image', icon: 'image' }],
   notices: [],
   extensions: [],

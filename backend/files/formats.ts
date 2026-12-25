@@ -59,7 +59,7 @@ export const statuses = z.strictObject({
 });
 export const properties = z.strictObject({ properties: z.array(property) });
 
-const view = z.string().regex(/^(?:[a-z0-9-]+\.)?[a-z0-9-]+$/u, 'use NAME or AREA.NAME');
+const data = z.string().regex(/^(?:[a-z0-9-]+\.)?[a-z0-9-]+$/u, 'use NAME or AREA.NAME');
 const choice = z.union([z.string(), z.number()]);
 /** Only the records that match it, by the ID of each property. */
 const filter = z.record(anyWord, z.union([choice, z.array(choice)]));
@@ -67,8 +67,9 @@ const tab = z.strictObject({
   id: word,
   name: text,
   icon: word.exactOptional(),
-  views: z.array(view).min(1).exactOptional(),
-  data: view.exactOptional(),
+  /** Those it offers, starting with the first. */
+  views: z.array(anyWord).min(1).exactOptional(),
+  data: data.exactOptional(),
   /** What comes under each group, from the top. */
   nest: z.array(anyWord).min(1).exactOptional(),
   /** What the tab is about, which nobody can take away. */
@@ -84,7 +85,7 @@ const tab = z.strictObject({
     .exactOptional(),
   group: anyWord.exactOptional(),
   columns: z.union([z.enum(['all', 'used']), z.array(z.string()).min(1)]).exactOptional(),
-  /** Read only by an extension's own view. */
+  /** Only the views of extensions read it. */
   options: anything.exactOptional(),
 });
 const page = z.strictObject({

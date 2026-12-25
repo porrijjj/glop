@@ -2,9 +2,17 @@
 import { useState, type ReactNode } from 'react';
 import { memory, useMemory } from '#page/data/memory.ts';
 import { Edge } from '#page/pieces/edge.tsx';
-import { Room } from '#page/pieces/room.tsx';
+import { useWidth } from './lay-out.ts';
 
-export function ListSide({ name, isAlone, children }: { name: string; isAlone: boolean; children: ReactNode }) {
+interface Props {
+  name: string;
+  isAlone: boolean;
+  /** Draws what is in it, which has this much room. */
+  children: (width: number) => ReactNode;
+}
+
+export function ListSide({ name, isAlone, children }: Props) {
+  const [room, ref] = useWidth();
   const [kept, keep] = useMemory(memory.listWidth);
   const [size, setSize] = useState<number>();
   const width = size ?? kept;
@@ -18,7 +26,9 @@ export function ListSide({ name, isAlone, children }: { name: string; isAlone: b
       className={`list-box flex ${isAlone ? 'flex-1' : 'list-beside border-r border-line bg-quiet'}`}
       style={isAlone || width === undefined ? {} : { ['--list' as string]: `${width}px` }}
     >
-      <Room kind="list">{children}</Room>
+      <div ref={ref} className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {room !== null && children(room)}
+      </div>
       {!isAlone && <Edge label="Resize list" side="right" onSize={setSize} onKeep={onKeep} />}
     </nav>
   );

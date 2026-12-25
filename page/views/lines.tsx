@@ -10,14 +10,15 @@ import {
   type Line,
   type LineAt,
   type List,
-  type Names,
   type About,
   type Screen,
   type Stretch,
 } from '#page/data/lines.ts';
 import { untilLeft } from '#page/data/memory.ts';
 import { RoomContext } from '#page/pieces/room.tsx';
-import { follow, layRows, nameRows, stretches, type Row, type Rows } from './rows.ts';
+import type { Shown } from './facts.tsx';
+import { useShown } from './record.tsx';
+import { follow, isSplit, layRows, nameRows, stretches, type Row, type Rows } from './rows.ts';
 
 /** A browser draws nothing taller than about 33.5 million pixels of the screen. */
 const TALLEST = 30_000_000;
@@ -27,7 +28,8 @@ export interface Side {
   group: Group;
   /** One that isn't here yet is undefined. */
   lines: readonly (Line | undefined)[];
-  names: Names;
+  /** What the pieces for records need. */
+  shown: Shown;
   /** What stands beside events. */
   about: About;
   /** Which row of all it is, from 0. */
@@ -48,8 +50,8 @@ interface Props {
   under?: Group['key'];
   /** How many lines stand side by side. */
   across?: number;
-  /** Draws a heading. Without it there are none. */
-  heading?: ((group: Group, at: number) => ReactNode) | undefined;
+  /** Draws a heading. Without it there are none, as in a tab that nothing splits. */
+  heading?: (group: Group, at: number, shown: Shown) => ReactNode;
   row: (side: Side) => ReactNode;
   /** About how high a heading and a row are, until they have been drawn. */
   heights: { heading: number; row: number };
@@ -59,8 +61,8 @@ interface Props {
 
 export function Lines({ list, under, across = 1, heading, row: draw, heights, spot = null }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const headings = Boolean(heading);
   const all = list.found?.groups;
+  const headings = Boolean(heading) && isSplit(all ?? []);
   const rows = useMemo(() => {
     const groups = all?.filter(({ key }) => under === undefined || key === under) ?? [];
     return layRows(groups, across, headings);
@@ -69,6 +71,7 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights, sp
   const part = Math.ceil(AT_ONCE / across);
   const { near, setNear } = useNear(rows, count, part);
   const { lineAt, names, about } = useLines(list.found, near);
+  const shown = useShown()(names);
   const { virtual, above } = useRows({ list, under, rows, count, across, heights, lineAt, box });
   useGoTo(spot, rows, virtual);
 
@@ -95,8 +98,8 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights, sp
           return (
             <div key={here[0]?.key ?? key} ref={virtual.measureElement} data-index={index} style={room}>
               {lines
-                ? draw({ group, lines: here, names, about, at: index, isLast: lines.to === group.lines })
-                : heading?.(group, index)}
+                ? draw({ group, lines: here, shown, about, at: index, isLast: lines.to === group.lines })
+                : heading?.(group, index, shown)}
             </div>
           );
         })}

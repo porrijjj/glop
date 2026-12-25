@@ -12,7 +12,10 @@ import { namedIn, signOf, type Property, type useSetupById } from './named.ts';
 export interface Shown {
   byId: ReturnType<typeof useSetupById>;
   names: Names;
+  /** Where a record that something names opens, which is over the page. */
   linkTo: (record: RecordId) => string;
+  /** Where one opens that the view is about. */
+  hrefOf: (record: RecordId) => string;
 }
 
 /** A user or any other record that an answer names, and where it leads. Of one that is in no answer only its ID is known. */
