@@ -21,6 +21,8 @@ export interface Pane {
   readonly state: 'there' | 'damaged' | { readonly loaded?: number };
   /** What only the page found out, since nobody measures a file on another website. File info shows it. */
   readonly measured?: Pick<File, 'width' | 'height' | 'seconds'>;
+  /** The size it is drawn at, as far as there is room, while all of it shows. Two that are seen as one are no wider. */
+  readonly rest?: readonly [width: number, height: number];
 }
 
 interface Loading {
@@ -41,6 +43,11 @@ export interface Given {
   readonly files: readonly [File] | readonly [File, File];
   /** Puts each file into its place: alone, or two side by side, split or laid over each other. */
   readonly frame: (panes: readonly Pane[]) => ReactNode;
+  /**
+   * How the files stand. With another one they have other room, so what shows all of a file fits it again. A side bar that
+   * only takes some of the room changes nothing here.
+   */
+  readonly stands: 'alone' | 'beside' | 'over';
   readonly pins: readonly Pin[];
   /** The chosen comment. The file goes to its spot. */
   readonly chosen: string | undefined;

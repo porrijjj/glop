@@ -9,14 +9,30 @@ export interface Kept {
   /** Whether files of a type start over at their end, by its ID, for those where somebody chose. */
   readonly repeats: Readonly<Record<string, boolean>> | undefined;
   readonly keepRepeats: (repeats: Readonly<Record<string, boolean>>) => void;
-  /** What somebody saw of the file when they left it. Only its type knows the form. */
-  readonly before: unknown;
-  /** Asks for that once they leave. Gives back how to stop. */
-  readonly whenLeft: (seen: () => unknown) => () => void;
+  /** The record whose file it is compared with. */
+  readonly against: string | undefined;
+  readonly compareWith: (record?: string) => void;
+  readonly comparison: Comparison | undefined;
+  readonly keepComparison: (comparison: Comparison) => void;
+  /** What somebody saw of the file alone, of two that are seen as one, and of each of two that can't be. */
+  readonly sights: Readonly<Record<'alone' | 'both' | 'first' | 'second', Sight>>;
 }
 
 /** In pixels. Without one it has the usual room. */
 export interface Room {
   readonly width?: number | undefined;
   readonly height?: number | undefined;
+}
+
+/** How two files are compared, and how far across the change from one to the other is, from 0 to 100. */
+interface Comparison {
+  readonly way?: string | undefined;
+  readonly cut?: number | undefined;
+}
+
+export interface Sight {
+  /** What somebody saw when they left it. Only its type knows the form. */
+  readonly before: unknown;
+  /** Asks for that once they leave. Gives back how to stop. */
+  readonly whenLeft: (seen: () => unknown) => () => void;
 }

@@ -5,12 +5,13 @@ import { lookOf } from './types.ts';
 
 interface Props extends Omit<ComponentProps<typeof Drawn>, 'look' | 'type'> {
   type: FileTypeId;
-  /** When nobody can show this type here. */
+  /** When nobody can show this type here, or not two of it as one. */
   otherwise: ReactNode;
 }
 
-/** Finds the type of a file, and lets it draw the file. */
+/** Finds the type of the files, and lets it draw them. */
 export function OpenFile({ type, otherwise, ...props }: Props) {
   const look = use(lookOf(type));
-  return look ? <Drawn look={look} type={type} {...props} /> : otherwise;
+  if (!look || (props.files.length === 2 && look.compares !== true)) return otherwise;
+  return <Drawn look={look} type={type} {...props} />;
 }

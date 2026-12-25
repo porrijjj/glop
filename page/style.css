@@ -1019,6 +1019,7 @@
 }
 @utility popup-buttons {
   display: flex;
+  flex-wrap: wrap;
   margin-left: auto;
   align-items: center;
   justify-content: flex-end;
@@ -1043,7 +1044,83 @@
 }
 /* A file and the bar beside it, or below it when there is little room. */
 @utility file-room {
-  container-type: inline-size;
+  container: file-room / inline-size;
+}
+/* Two files that are compared. Over each other, they are no wider than what they show. */
+@utility twin-room {
+  container-type: size;
+}
+@utility twin {
+  position: relative;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--spacing-hair);
+  height: 100%;
+  background: var(--color-between);
+}
+@utility twin-beside {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  & > .twin-second {
+    grid-area: 1 / 2;
+  }
+  @container file-room (max-width: 675px) {
+    grid-template-columns: minmax(0, 1fr);
+    & > .twin-second {
+      grid-area: 2 / 1;
+    }
+  }
+}
+@utility twin-over {
+  grid-template-columns: minmax(0, 1fr);
+}
+@utility twin-at-rest {
+  width: min(100%, var(--wide) * 1px, 100cqh * var(--wide) / var(--high));
+  margin-inline: auto;
+}
+@utility twin-first {
+  grid-area: 1 / 1;
+}
+@utility twin-second {
+  grid-area: 1 / 1;
+}
+/* Its file fills it. */
+@utility twin-pane {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+/* The name of a file lies over its corner, and isn't cut or faded with it. */
+@utility twin-corner {
+  z-index: 3;
+  place-self: start;
+  max-width: calc(100% - 2 * var(--spacing-2));
+  margin: var(--spacing-2);
+}
+@utility ring-name {
+  box-shadow: 0 0 0 var(--spacing-hair) var(--color-edge-name);
+}
+/* Where one of the two ends and the other begins. */
+@utility divider {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  width: var(--spacing-4);
+  margin-left: calc(var(--spacing-4) / -2);
+  cursor: ew-resize;
+  touch-action: none;
+  background: linear-gradient(var(--color-over) 0 0) center / var(--spacing-thick) 100% no-repeat;
+  &::after {
+    content: '↔';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    padding: var(--spacing-1);
+    border-radius: var(--radius-full);
+    background: var(--color-over);
+    color: var(--color-over-ink);
+    line-height: var(--leading-1);
+    box-shadow: var(--shadow-3);
+  }
 }
 @utility file-and-side {
   grid-template-columns: minmax(0, 1fr) clamp(240px, var(--side-width, 300px), 60%);

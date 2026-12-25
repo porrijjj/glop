@@ -15,7 +15,7 @@ export function Moving({ file, load, there }: AliveProps) {
   const [stage] = useState(() => new Stage(1));
   const isThere = useModel({ stage, n: 0, file, load, near: true }) === 'there';
   const tell = useEffectEvent(there);
-  useEffect(() => stage.set({ wheel: false, repeats: true }), [stage]);
+  useEffect(() => stage.set({ stands: 'alone', wheel: false, repeats: true }), [stage]);
   useEffect(() => {
     if (!isThere) return;
     tell();
@@ -30,7 +30,7 @@ export function Inline({ file, load }: ComponentProps<FileType['Inline']>) {
   const near = useNear(box);
   const [stage] = useState(() => new Stage(1));
   const state = useModel({ stage, n: 0, file, load, near });
-  useEffect(() => stage.set({ wheel: false, repeats: true }), [stage]);
+  useEffect(() => stage.set({ stands: 'alone', wheel: false, repeats: true }), [stage]);
   return (
     <div
       ref={box}

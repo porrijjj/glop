@@ -33,7 +33,8 @@ const playerOf = (stage: Stage, { seconds, playing, clips }: Now, clip: string, 
 });
 
 export function useFull(given: Given): Full {
-  const { files, frame, chosen, choose, point: tell, before, choices: kept, keepChoices, wheel, near, load } = given;
+  const { files, frame, stands, chosen, choose, point: tell, choices: kept, keepChoices, wheel, repeats } = given;
+  const { before, near, load } = given;
   const [first, second] = files;
   const [back] = useState(() => seen.safeParse(before).data);
   const [stage] = useState(() => new Stage(files.length, back));
@@ -49,7 +50,7 @@ export function useFull(given: Given): Full {
   const { surface, light, grid } = choices;
   useEffect(() => stage.dress({ surface, light, grid }), [stage, surface, light, grid]);
   useEffect(() => stage.hide(new Set(hiddenOf(hidden, now.objects))), [stage, hidden, now.objects]);
-  useEffect(() => stage.set({ wheel, repeats: given.repeats }), [stage, wheel, given.repeats]);
+  useEffect(() => stage.set({ wheel, repeats, stands }), [stage, wheel, repeats, stands]);
   useEffect(() => {
     addEventListener('resize', stage.newRoom);
     return () => removeEventListener('resize', stage.newRoom);

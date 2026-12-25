@@ -1,21 +1,21 @@
-/** One file with everything around it, the same for every type of file. */
-import { useCallback, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+/** One file with everything around it, the same for every type of file, or two that are compared. */
+import { useState, useSyncExternalStore, type ComponentProps, type KeyboardEvent } from 'react';
 import type { File } from '#calls/shapes/files.ts';
-import type { Load, Pane } from '#page/pieces/file-type.ts';
 import { useAim } from './aim.ts';
 import { besideOf, type Beside } from './beside.tsx';
-import { FileName } from './file-name.tsx';
-import type { Kept } from './kept.ts';
+import { CompareWith } from './compare.tsx';
+import { FileTitle } from './file-title.tsx';
+import { useClips, useMeasured } from './learned.ts';
 import { ShownFile } from './shown-file.tsx';
 import { SideBar } from './side-bar.tsx';
-import type { Talk } from './talk.ts';
+import { filesOf, type Alike } from './sides.ts';
 
-interface Props extends Pick<Beside, 'draw' | 'linkTo'> {
+interface Props extends Pick<Beside, 'draw' | 'linkTo'>, Pick<ComponentProps<typeof ShownFile>, 'kept' | 'load'> {
   file: File;
-  kept: Kept;
-  load: Load;
   /** Its comments. Left out where nobody can comment on it. */
-  talk?: Talk | undefined;
+  talk?: Beside['talk'];
+  /** What it can be compared with. */
+  alike: Alike | undefined;
   /** Where its buttons go, in whatever is above it. */
   above: Element | null;
 }
@@ -23,13 +23,16 @@ interface Props extends Pick<Beside, 'draw' | 'linkTo'> {
 /** Another file in its place is opened anew. Another save of the same one is not. */
 export const Viewer = (props: Props) => <Opened key={`${props.file.type} ${props.file.path}`} {...props} />;
 
-function Opened({ file, kept, load, talk, above, draw, linkTo }: Props) {
+function Opened({ file, alike, kept, load, talk: said, above, draw, linkTo }: Props) {
+  const files = filesOf(file, alike, kept.against);
+  const talk = files.length === 1 ? said : undefined; // two that are compared have no comments
   const [box, setBox] = useState<HTMLElement | null>(null);
   const [own, setOwn] = useState<HTMLElement | null>(null);
-  const [measured, learn] = useState<Pane['measured']>();
+  const [measured, learn] = useMeasured();
   const [clips, learnClips] = useClips();
   const hasScreen = useHasScreen(box);
   const aim = useAim(talk, kept);
+  const at = hasScreen ? own : above;
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape lets go of what is chosen in it
     <section
@@ -41,20 +44,21 @@ function Opened({ file, kept, load, talk, above, draw, linkTo }: Props) {
     >
       {hasScreen && (
         <header className="flex screen-title flex-none flex-wrap items-center gap-1 border-b border-line bg-raised py-1 pr-2 pl-3">
-          <FileName file={file} kept={kept} />
+          <FileTitle files={files} kept={kept} />
           <span ref={setOwn} className="ml-auto flex flex-wrap items-center gap-1" />
         </header>
       )}
-      <SideBar open={besideOf({ file, measured, draw, linkTo, side: kept.side, clips, talk, aim })} kept={kept}>
+      {alike && <CompareWith alike={alike} kept={kept} at={at} />}
+      <SideBar open={besideOf({ files, measured, draw, linkTo, side: kept.side, clips, talk, aim })} kept={kept}>
         <ShownFile
-          file={file}
+          files={files}
           kept={kept}
           load={load}
           learn={learn}
           learnClips={learnClips}
           talk={talk}
           aim={aim}
-          buttons={{ box, hasScreen, at: hasScreen ? own : above }}
+          buttons={{ box, hasScreen, at }}
         />
       </SideBar>
     </section>
@@ -67,16 +71,6 @@ function escape(event: KeyboardEvent, letGo: (() => void) | undefined) {
   if (document.querySelector(':popover-open')) return;
   event.preventDefault();
   letGo();
-}
-
-/** What only its type found out: the names of the movements in it. The same ones again are no change. */
-function useClips() {
-  const [clips, set] = useState<readonly string[]>([]);
-  const learn = useCallback(
-    (names: readonly string[] = []) => set((was) => (String(was) === String(names) ? was : names)),
-    [],
-  );
-  return [clips, learn] as const;
 }
 
 const listen = (changed: () => void) => {

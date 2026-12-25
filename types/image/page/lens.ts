@@ -133,7 +133,8 @@ export class Lens {
     const was = this.#room;
     const frame = [...this.#frames.keys()].find((one) => one.clientWidth > 0);
     if (!frame || !this.#size) return;
-    this.#room = [frame.clientWidth, frame.clientHeight];
+    const { width, height } = frame.getBoundingClientRect(); // half a pixel counts, where two stand side by side
+    this.#room = [width, height];
     const from = this.#back ? { view: this.#back, room: this.#back.room } : { view: this.#view, room: was };
     if (from.view)
       this.#view = {

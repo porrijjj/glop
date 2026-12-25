@@ -182,6 +182,7 @@ export default defineConfig({
         'page/pieces/table.tsx',
         'page/pieces/time-bar.tsx',
         'page/viewer/side-bar.tsx',
+        'page/viewer/twin.tsx',
       ],
       rules: { 'react/forbid-dom-props': ['error', { forbid: ['style'] }] },
     },

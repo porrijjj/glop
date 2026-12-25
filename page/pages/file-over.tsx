@@ -3,8 +3,7 @@ import { useState } from 'react';
 import { placeOver, type Link } from '#page/data/address.ts';
 import { useFile } from '#page/data/file.ts';
 import { Says } from '#page/pieces/says.tsx';
-import { FileName } from '#page/viewer/file-name.tsx';
-import { FileIn } from './file-in.tsx';
+import { FileIn, TitleIn } from './file-in.tsx';
 import { useKept } from './file-kept.ts';
 import { PopupTitle } from './popup-title.tsx';
 
@@ -23,7 +22,7 @@ export function FileOver({ link, before, title }: Props) {
     <>
       <PopupTitle id={title} before={before} buttons={<span ref={setAbove} className="popup-buttons" />}>
         {data ? (
-          <FileName file={data.file} kept={kept} />
+          <TitleIn known={data} kept={kept} />
         ) : (
           <span className="text-2 font-2">{link.path.split('/').at(-1)}</span>
         )}

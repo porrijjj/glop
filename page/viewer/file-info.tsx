@@ -13,6 +13,8 @@ type Origin = Info['sources'][number];
 
 export interface FileInfoProps {
   file: File;
+  /** Its name stands first, where it is one of two. */
+  named?: boolean;
   /** What only the page found out, for a file nobody else measured. */
   measured: Pane['measured'];
   draw: (fact: Fact) => ReactNode;
@@ -34,7 +36,7 @@ const Quiet = ({ children }: { children: ReactNode }) => <p className="text-soft
 const said = (facts: readonly (readonly [id: string, name: string, value: ReactNode])[]) =>
   facts.flatMap(([id, name, value]) => (value === undefined ? [] : [{ id, name, value }]));
 
-export function FileInfo({ file, measured, draw, linkTo }: FileInfoProps) {
+export function FileInfo({ file, named = false, measured, draw, linkTo }: FileInfoProps) {
   const { note, facts, sources, tools, unrecorded = [] } = file.info;
   const { width, height, seconds } = { ...measured, ...file };
   const own = facts.map((fact) => ({ id: fact.id, name: fact.name, value: draw(fact) }));
@@ -46,6 +48,7 @@ export function FileInfo({ file, measured, draw, linkTo }: FileInfoProps) {
   const nothing = unrecorded.length === 2 && sources.length + tools.length === 0;
   return (
     <div className="grid gap-3 px-4 pt-3 pb-4 wrap-anywhere">
+      {named && <h4 className="font-3">{file.name}</h4>}
       {note !== undefined && <p>{note}</p>}
       <Pairs facts={own.toSpliced(at < 0 ? own.length : at + 1, 0, ...size)} />
       {nothing ? (
