@@ -23,14 +23,18 @@ const DEFS = '#/$defs/';
 const refsIn = (node: unknown) =>
   saidIn(node).flatMap(([key, value]) => (key === '$ref' && typeof value === 'string' ? value : []));
 
+/** A pattern can take forever for one text. The others lead somewhere that nobody sees by reading a `$ref`. */
+const WITHOUT = new Set(['pattern', '$anchor', '$dynamicAnchor', '$dynamicRef', '$recursiveRef']);
+
 /** What would let the data of an asset keep glop busy forever. */
 function endless(schema: Schema): string | undefined {
-  const pattern = saidIn(schema).find(
-    ([key, value]) => (key === 'pattern' && typeof value === 'string') || key === 'patternProperties',
+  const { $id: _, ...rest } = schema;
+  const word = saidIn(rest).find(
+    ([key, value]) => key === 'patternProperties' || (typeof value === 'string' && (WITHOUT.has(key) || key === '$id')),
   );
-  if (pattern) return `glop has no ${pattern[0]}, so remove it`;
+  if (word) return `glop has no ${word[0]} ${word[0] === '$id' ? 'inside a schema' : 'in a schema'}, so remove it`;
   const own = new Map(Object.entries(schema['$defs'] ?? {}).map(([name, one]) => [`${DEFS}${name}`, refsIn(one)]));
-  const other = refsIn(schema).find((ref) => !own.has(ref));
+  const other = refsIn(schema).find((ref) => !own.has(ref) || /[%~]/u.test(ref));
   if (other !== undefined) return `there is no ${other}, so use ${DEFS} and a name from $defs`;
   const [loop] = walk(own).loops;
   return loop && leadsBack(loop);

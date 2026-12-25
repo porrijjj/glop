@@ -2,8 +2,10 @@
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt } from '#backend/cache/stored.ts';
 import { typeOf } from '#backend/files/file-type.ts';
-import { inExtension } from '#backend/files/folders.ts';
+import { inExtension, placeOfExtension } from '#backend/files/folders.ts';
 import { placeBeside } from '#backend/files/needed.ts';
+import { addressOf, asFile, isAddress } from '#backend/rules/files.ts';
+import type { ListedFile } from '#backend/rules/shapes.ts';
 
 export const inAddress = (...names: readonly string[]) => names.map(encodeURIComponent).join('/');
 /**
@@ -36,3 +38,10 @@ export const needed = ({ db, id }: Now, path: string, names: readonly string[]):
 /** The full path of a file that an extension brings. None for one of a project, whose place is enough. */
 export const fullOf = ({ folders }: Now, place: string): string | undefined =>
   inExtension(place) === undefined ? undefined : folders.file(place)?.replaceAll('\\', '/');
+
+/** Where somebody finds the files that the validation or tool of an area lists: their full paths, and the addresses of links. */
+export const whereIn = (now: Now, area: string, files: readonly (string | ListedFile)[] = []): string[] =>
+  files.map((file) => {
+    const own = addressOf(asFile(file));
+    return isAddress(own) ? own : (fullOf(now, `${placeOfExtension(area)}/${own}`) ?? own);
+  });

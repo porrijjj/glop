@@ -12,12 +12,12 @@ const address = z.strictObject({
   address: some
     .optional()
     .describe(
-      'Its folder, a ZIP, or a repo such as https://github.com/OWNER/NAME, with /tree/ and a tag or a commit for that one. An ID gets one that this project needs, and nothing all of those',
+      'Its folder, a ZIP, or a repo such as https://github.com/OWNER/NAME, with /tree/ and a tag or a commit for that one. An ID stands for one that this project needs or that is installed, and nothing for all that it needs',
     ),
   replace: z
     .boolean()
     .optional()
-    .describe('Take one from somewhere else, or an older one, for all projects on this computer'),
+    .describe('Take one from somewhere else, an older one, or the same one anew, for all projects on this computer'),
 });
 const id = z.strictObject({ id: some.describe('Its ID, which glop extensions shows') });
 

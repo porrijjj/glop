@@ -2,6 +2,7 @@
 import { existsSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { commentProblems } from '#backend/rules/comments.ts';
+import { keyOf } from '#backend/rules/plan.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { leftOutOfAsset, leftOutOfLayout, leftOutOfTasks } from './left-out.ts';
 import { about, type Moments, momentsOf, timesOf } from './moments.ts';
@@ -57,6 +58,16 @@ const commentsIn = (folder: string): OldComment[] =>
 /** A record before the whole project is known, which tells when something without a date could have happened. */
 type Undated<Of extends Moments> = Omit<Of, keyof Moments> & { readonly times: readonly string[] };
 
+interface Judged {
+  readonly step: string;
+  readonly report?: OldStep['report'] | undefined;
+}
+/** A fork also has the last review of each step that it was given, from before there was a fork. */
+function isFromOrigin({ fork }: OldAsset, [first]: readonly Line[], { step, report }: Judged): boolean {
+  const at = report?.review?.at;
+  return at !== undefined && step in (fork?.inherited ?? {}) && (!first || Date.parse(at) < Date.parse(first.at));
+}
+
 function assetsIn(root: string, files: readonly string[]): Map<string, Undated<OldRecordOfAsset>> {
   const assets = new Map<string, Undated<OldRecordOfAsset>>();
   for (const file of files.filter((one) => basename(one) === 'asset.json')) {
@@ -69,8 +80,9 @@ function assetsIn(root: string, files: readonly string[]): Map<string, Undated<O
     if (other) throw new Wrong(`${place} and ${other.place} have the same ID, so give one of them another`);
     const [comments, log] = [commentsIn(join(folder, 'comments')), logIn(folder)];
     const { reviews } = (jsonIf(join(folder, 'reviews.json')) as Formats['reviews'] | undefined) ?? { reviews: [] };
-    const judged = [...reviews, ...said.steps].map((one) => one.report?.review ?? {});
-    const times = timesOf([...comments, ...log, ...judged, said.canceled ?? {}]);
+    const judged = [...reviews, ...said.steps.map((step) => ({ step: keyOf(step), report: step.report }))];
+    const own = judged.filter((one) => !isFromOrigin(said, log, one)).map(({ report }) => report?.review ?? {});
+    const times = timesOf([...comments, ...log, ...own, said.canceled ?? {}]);
     assets.set(id, { place, text, said, comments, log, reviews, times });
   }
   return assets;

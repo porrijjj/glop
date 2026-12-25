@@ -19,6 +19,7 @@ beforeEach(() => {
   [home, folder] = [newProject(), newProject()];
   told = [];
   web = new Map();
+  begin = () => Promise.resolve();
 });
 afterEach(() => {
   project.end();
@@ -31,9 +32,12 @@ const get = (address: string) => {
 };
 const finds = () => ({ extensions: findExtensions(home)(), types: [] });
 const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
-const starts = (program: string) => {
+/** What happens while a program runs. */
+let begin: () => Promise<unknown> = () => Promise.resolve();
+const starts = async (program: string) => {
   told.push(`Started ${program}`);
-  return Promise.resolve(0);
+  await begin();
+  return 0;
 };
 const terminal = {
   env: {},
@@ -74,7 +78,16 @@ test('an extension in a folder counts from its first day on, and so does each ch
   expect(await run('project')).toContain('Pies 1.1.0 is too old for this project, which needs 1.2.0');
   expect(await run('uninstall', 'pies')).toContain('stays as it is');
   expect(await run('uninstall', 'pies')).toContain("isn't installed");
-  expect(await run('install')).toContain("The extension pies isn't installed. This project has no address for it");
+  web.set('https://example.com/cakes.zip', zipOf({ 'extension.json': JSON.stringify(EXTENSION) }));
+  const from = 'https://example.com/cakes.zip';
+  const needs = [
+    { id: 'pies', version: '1.2.0' },
+    { id: 'cakes', version: '1.0.0', from },
+  ];
+  put(project.root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Bakery', extensions: needs }));
+  const some = await run('install');
+  expect(some).toContain("The extension pies isn't installed. This project has no address for it");
+  expect(some).toContain('(cakes) is installed'); // though the first one could not be
 });
 
 test('everybody gets the version of a repo that the project was given', async () => {
@@ -92,6 +105,12 @@ test('everybody gets the version of a repo that the project was given', async ()
   );
   expect(told).toEqual([`Getting ${REPO}/tree/${NEW}`, expect.stringContaining('can do whatever you can do')]);
   expect(await run('extensions')).toBe(`Pies 1.10.0 (pies) from ${REPO}/tree/${NEW}`);
+  web.clear();
+  const other = bakery();
+  const there = await command(['install', 'pies'], { ...terminal, folder: other.root, home }, finds);
+  expect(there.text).toContain(`This project needs Pies 1.10.0 (pies) from now on, from ${REPO}/tree/${NEW}`);
+  other.end();
+  web.set(`${REPO}/archive/${NEW}.zip`, zipOf(packed));
   await run('uninstall', 'pies');
   expect(own()).toEqual([]);
   expect(await run('project')).toContain(
@@ -163,6 +182,33 @@ test('one from somewhere else, or an older one, takes the place of another only 
   expect(await run('install', folder)).toContain('--replace');
   expect(await run('extensions')).toContain('Pies 1.3.0');
   other.end();
+});
+
+test('one that is installed while somebody takes the version before it off is there', async () => {
+  const at = join(folder, 'pies.zip');
+  const zip = (other: object) => {
+    writeFileSync(at, zipOf({ 'extension.json': saying(other), oven: '', '__MACOSX/._oven': '' }));
+  };
+  zip({});
+  await run('install', at);
+  zip({ version: '1.3.0', prepare: [{ run: ['./oven'], lock: 'oven' }] });
+  begin = () => run('uninstall', 'pies');
+  expect(await run('install', at)).toContain('Pies 1.3.0 (pies) is installed');
+  expect(await run('extensions')).toBe(`Pies 1.3.0 (pies) from ${at}`);
+});
+
+test.each([
+  ['www.github.com/bakers/pies/tree/v2#readme', `${REPO}/tree/${NEW}`],
+  ['HTTPS://github.com/bakers/pies/tree/ready%2Fv2?tab=readme', `${REPO}/tree/${OLD}`],
+  ['github.com/bakers/pies/tree/ready/v2', 'type each / in it as %2F: ready%2Fv2'],
+  ['https://github.com/bakers/pies/tree/%zz', 'has a % that stands for nothing'],
+])('an address can be written in any way that people do: %s', async (address, said) => {
+  web.set(
+    `${REPO}.git/info/refs?service=git-upload-pack`,
+    Buffer.from(`003d${NEW} refs/tags/v2\n003d${OLD} refs/tags/ready/v2\n0000`),
+  );
+  for (const one of [OLD, NEW]) web.set(`${REPO}/archive/${one}.zip`, zipOf({ 'extension.json': saying({}) }));
+  expect(await run('install', address)).toContain(said);
 });
 
 test('an extension that nobody can read hides no other and can be taken off', async () => {

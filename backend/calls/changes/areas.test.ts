@@ -54,6 +54,7 @@ const cake = { type: 'object', properties: { above: { $ref: '#/$defs/cake' } } }
 test.each([
   [{ type: 'round' }, 'schema is invalid'],
   [{ $ref: '#' }, 'there is no #'],
+  [{ $dynamicRef: '#' }, 'glop has no $dynamicRef'],
   [{ ...cake, $defs: { cake } }, '#/$defs/cake leads back to itself'],
   [{ properties: { note: { type: 'string', pattern: '^(a+)+$' } } }, 'glop has no pattern'],
 ])('an area whose fields nobody could check is named before it has an asset: %j', async (asset, why) => {

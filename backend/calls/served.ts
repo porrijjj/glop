@@ -1,6 +1,7 @@
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt, listing } from '#backend/cache/stored.ts';
 import { inExtension, placeOfExtension } from '#backend/files/folders.ts';
+import { isProject } from '#backend/files/look.ts';
 import type { Here } from './here.ts';
 import { isSent } from './shown/address.ts';
 
@@ -35,10 +36,10 @@ export async function inProject(here: Here, [project = '', ...names]: readonly s
   return { project, place, file };
 }
 
-/** Where a file of an extension is. Any project that is open can list it. */
+/** Where a file of an extension is. Any project that is open can list it, unless its folder is gone since. */
 export async function inInstalled(here: Here, [id = '', ...names]: readonly string[]): Promise<Wanted | undefined> {
   const place = `${placeOfExtension(id)}/${names.join('/')}`;
-  for (const project of here.open) {
+  for (const project of here.open.filter((one) => isProject(here.folder(one)))) {
     const file = await here.ask(project, ({ db, folders }) =>
       listing(db, place).length > 0 ? folders.file(place) : undefined,
     );

@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { format } from 'oxfmt';
+import { parse } from 'yaml';
 import STYLE from '#.oxfmtrc.json' with { type: 'json' };
 import type { SavedArea } from '#backend/files/area.ts';
 import { EXTENSION, extensionIn, type InstalledExtension } from '#backend/files/extension.ts';
@@ -23,7 +24,9 @@ function iconOf(file: string): string {
 /** When to use it, which its SKILL.md says at the top. */
 function aboutIn(file: string): string | undefined {
   const skill = join(dirname(file), 'SKILL.md');
-  return existsSync(skill) ? /^description: (.+)$/mu.exec(readFileSync(skill, 'utf8'))?.[1]?.trim() : undefined;
+  const [, header = ''] = existsSync(skill) ? readFileSync(skill, 'utf8').split(/^---\r?$/mu) : [];
+  const said = parse(header) as { readonly description?: unknown } | null;
+  return typeof said?.description === 'string' ? said.description.trim() : undefined;
 }
 
 function read(file: string): InstalledExtension & { readonly text: string } {

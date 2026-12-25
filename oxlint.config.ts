@@ -82,6 +82,7 @@ const mayImport = {
     'oxfmt',
     'vite',
     'vitest',
+    'yaml',
   ],
 };
 

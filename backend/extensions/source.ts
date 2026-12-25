@@ -38,7 +38,9 @@ function refuseOther(address: string, content: Buffer, sha256: string): void {
     throw new NotSaved(`${address} gives another file than it did before, so nothing of it is used`);
 }
 
-const REPO = /^https:\/\/github\.com\/([\w-]+)\/([\w.-]+?)(?:\.git)?(?:\/tree\/([^/?#]+))?\/?$/u;
+const GITHUB = /^(?:www\.)?github\.com$/u;
+/** The path of a repo there, which can name one of its versions. */
+const REPO = /^\/([\w-]+)\/([\w.-]+?)(?:\.git)?(?:\/tree\/(.+?))?\/?$/u;
 const COMMIT = /^[0-9a-f]{40}$/u;
 /** A tag that stands for a commit by way of a text of its own has a second line with that commit. */
 const TAG = /([0-9a-f]{40}) refs\/tags\/([^\s^]+)(?:\^\{\})?\n/gu;
@@ -53,7 +55,7 @@ async function commitOf(repo: string, named: string | undefined, { get }: World)
   const said = (await get(`${repo}.git/info/refs?service=git-upload-pack`, NAMES)).toString();
   const tags = new Map(Array.from(said.matchAll(TAG), ([, commit = '', tag = '']) => [tag, commit]));
   if (named !== undefined) {
-    const found = tags.get(decodeURIComponent(named));
+    const found = tags.get(named);
     if (found === undefined) throw new NotSaved(`${repo} has no tag ${named}. Name a tag or a whole commit`);
     return found;
   }
@@ -68,17 +70,34 @@ async function commitOf(repo: string, named: string | undefined, { get }: World)
   return commit;
 }
 
+/** The tag or the commit at the end of an address. */
+function namedIn(address: string, said: string): string {
+  if (said.includes('/'))
+    throw new NotSaved(
+      `${address} doesn't end with a tag or a commit. If its tag is ${said}, type each / in it as %2F: ${said.replaceAll('/', '%2F')}`,
+    );
+  try {
+    return decodeURIComponent(said);
+  } catch {
+    throw new NotSaved(`${address} has a % that stands for nothing. Type a % in a tag as %25`);
+  }
+}
+
 async function fromElsewhere(address: string, world: World): Promise<Got> {
   const { get, tell } = world;
-  const [, owner, name, named] = REPO.exec(address) ?? [];
+  const url = new URL(address);
+  const [, owner, name, said] = GITHUB.test(url.hostname) ? (REPO.exec(url.pathname) ?? []) : [];
   if (owner !== undefined && name !== undefined) {
+    const named = said === undefined ? said : namedIn(address, said);
     const repo = `https://github.com/${owner}/${name}`;
     const from = `${repo}/tree/${await commitOf(repo, named, world)}`;
     tell(`Getting ${from}`);
     return { zip: await get(`${from.replace('/tree/', '/archive/')}.zip`, LARGEST), from, isElsewhere: true };
   }
-  const [file = '', sha256] = address.split('#sha256=');
-  if (!new URL(file).pathname.toLowerCase().endsWith('.zip'))
+  const [, sha256] = url.hash.split('#sha256=');
+  url.hash = '';
+  const file = url.href;
+  if (!url.pathname.toLowerCase().endsWith('.zip'))
     throw new NotSaved(`${address} is neither a ZIP nor a repo such as https://github.com/OWNER/NAME`);
   tell(`Getting ${file}`);
   const zip = await get(file, LARGEST);
@@ -88,12 +107,14 @@ async function fromElsewhere(address: string, world: World): Promise<Got> {
 
 /** What somebody named, from the folder they are in. A folder is used where it is, so it has nothing to get. */
 export function sourceOf(said: string, folder: string, world: World): Promise<Got> | Got | { readonly folder: string } {
-  if (said.startsWith('https:') && URL.canParse(said)) return fromElsewhere(said, world);
+  if (/^https:/iu.test(said) && URL.canParse(said)) return fromElsewhere(said, world);
   if (/^[a-z]{2,}:/iu.test(said))
     throw new NotSaved(`${said} is no address that glop can use. It starts with https://`);
   const file = resolve(folder, said);
   const found = statSync(file, { throwIfNoEntry: false });
   if (found?.isDirectory() === true) return { folder: file };
+  const [host = ''] = said.split('/');
+  if (!found && GITHUB.test(host.toLowerCase())) return fromElsewhere(`https://${said}`, world);
   if (found?.isFile() !== true) throw new NotSaved(`There is no folder or ZIP ${file}`);
   return { zip: readFileSync(file), from: file, isElsewhere: false };
 }

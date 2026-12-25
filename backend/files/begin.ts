@@ -12,7 +12,7 @@ import { inWords, NotSaved, settle, writeAll } from './write.ts';
 
 /** Where agents look first, whoever made them. */
 const AGENTS = 'AGENTS.md';
-const LINE = `This project uses glop for its tasks and assets, so start with \`glop help\`. If \`glop\` is missing, run \`npm install -g ${own.name}\` and then \`glop install\`.`;
+const LINE = `This project uses glop for its tasks and assets, so start with \`glop guide\`. If \`glop\` is missing, run \`npm install -g ${own.name}\` and then \`glop install\`.`;
 
 /** What a task goes through. A project can change these like any other of its lists. */
 const STATUSES: formats.Statuses['statuses'] = [
