@@ -60,5 +60,7 @@ export function addAsset(
   files.set(`${dirname(old.place)}/${places.MARKER}`, writtenApart(marker, { asset: assetId(id) }));
   addEvents('assets', place, converted.events, files);
   if (converted.left > 0)
-    notices.push(`${old.place}: left out earlier hand-ins whose files nobody knows any more: ${converted.left}`);
+    notices.push(
+      `${old.place}: left out earlier hand-ins whose files or maker nobody knows any more: ${converted.left}`,
+    );
 }

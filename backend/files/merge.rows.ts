@@ -1,124 +1,35 @@
 /** What two people do at the same time, and what has to be there afterwards. */
-import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, renameSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import type { Change } from './change.ts';
-import * as formats from './formats.ts';
 import { History } from './history.ts';
+import {
+  both,
+  handIn,
+  again,
+  renamed,
+  openTaste,
+  review,
+  approveNow,
+  passAgain,
+  comment,
+  move,
+  assign,
+  say,
+  tag,
+  newTag,
+  newTask,
+  newPart,
+  newUser,
+  newGroup,
+  renameTo,
+  newFile,
+  type Work,
+} from './merge.work.ts';
 import { assetNow, commentsOf, taskNow } from './now.ts';
 import * as places from './places.ts';
 import * as samples from './sample.ts';
-import { change } from './save.ts';
 
 type Sample = samples.Sample;
-type Work = (sample: Sample) => void;
-
-const who = { user: samples.ANN };
-
-// ---------- what somebody can do ----------
-
-const saving =
-  (work: (all: Change, sample: Sample) => void): Work =>
-  (sample) => {
-    change(sample.root, (all) => {
-      work(all, sample);
-    });
-  };
-const both =
-  (...all: readonly Work[]): Work =>
-  (sample) => {
-    for (const work of all) work(sample);
-  };
-
-/** What a hand-in of a step follows. The sample has one for its first part. */
-const following = (step: string, { handIn: id }: Sample) => (step === 'base.bake' ? { follows: [id] } : {});
-const handIn = (step: string, name: string, text: string) =>
-  both(
-    (sample) => {
-      samples.put(sample.root, `art/${sample.name}/${name}.txt`, text);
-    },
-    saving((all, sample) => {
-      const files = [{ path: `${name}.txt`, sha256: createHash('sha256').update(text).digest('hex') }];
-      const event = { what: 'handed in', who, step, ...following(step, sample), files } as const;
-      all.happened('assets', sample.lantern.place, event);
-    }),
-  );
-const again = handIn('base.bake', 'base', 'base, once more\n');
-const renamed = saving((all, { lantern, handIn: id }) => {
-  const files = [{ path: 'bottom.txt', sha256: samples.HASH }];
-  all.happened('assets', lantern.place, { what: 'handed in', who, step: 'base.bake', follows: [id], files });
-});
-const openTaste = saving((all, { lantern, handIn: id, taste }) => {
-  const about = { step: 'base.bake', hand_in: id, follows: [taste] };
-  const found = { validation: 'taste', outcome: 'open', finding: 'Too salty? Somebody has to decide.' } as const;
-  all.happened('assets', lantern.place, { what: 'validated', ...about, ...found });
-});
-const review = (verdict: 'approved' | 'needs changes') =>
-  saving((all, { lantern, handIn: id, taste }) => {
-    const about = { step: 'base.bake', hand_in: id, results: [taste] };
-    all.happened('assets', lantern.place, {
-      what: 'reviewed',
-      who,
-      ...about,
-      type: 'person',
-      verdict,
-      finding: 'Seen.',
-    });
-  });
-/** Records the first result again, and approves with only that. */
-const passAgain = saving((all, { lantern, handIn: id, taste }) => {
-  const about = { step: 'base.bake', hand_in: id } as const;
-  const found = { validation: 'taste', outcome: 'pass', finding: 'Better than before.' } as const;
-  const result = all.happened('assets', lantern.place, { what: 'validated', ...about, follows: [taste], ...found });
-  const said = { type: 'person', verdict: 'approved', finding: 'Seen.' } as const;
-  all.happened('assets', lantern.place, { what: 'reviewed', who, ...about, ...said, results: [result] });
-});
-const comment = saving((all, { lantern }) => {
-  all.happened('assets', lantern.place, { what: 'commented', who, text: 'Nice.' });
-});
-const move = (task: 'eggs' | 'milk', to: string) =>
-  saving((all, sample) => {
-    all.happened('tasks', sample[task].place, { what: 'moved', to });
-  });
-const assign = saving((all, { eggs }) => {
-  all.happened('tasks', eggs.place, { what: 'assigned', to: who });
-});
-const say = (words: Partial<formats.Task>) =>
-  saving((all, { eggs }) => {
-    all.edit(formats.task, places.textOf('tasks', eggs.place), (now) => ({ ...now, ...words }));
-  });
-const tag = (id: string) =>
-  saving((all, { lantern }) => {
-    all.edit(formats.asset, places.textOf('assets', lantern.place), (now) => ({ ...now, tags: [...now.tags, id] }));
-  });
-const newTag = (id: string) =>
-  saving((all, { name }) => {
-    const row = { id, name: id, about: 'For it.' };
-    all.edit(formats.tagGroup, places.tagGroupAt(name), (now) => ({ ...now, tags: [...now.tags, row] }));
-  });
-const newTask = saving((all, { name }) => {
-  all.record('tasks', samples.taskNamed(`Fix the door ${name}`), { what: 'created', to: 'to-do' });
-});
-const newPart = (id: string) =>
-  saving((all, { lantern }) => {
-    samples.addPart(all, lantern.place, id);
-  });
-const newUser = saving((all, { name }) => {
-  samples.addUser(all, `Bo ${name}`);
-});
-const newGroup = saving((all, { name }) => {
-  samples.addTags(all, `${name}-size`);
-});
-const renameTo =
-  (to: string): Work =>
-  ({ root, name }) => {
-    renameSync(join(root, 'art', name), join(root, `art/${name}-${to}`));
-  };
-const newFile: Work = ({ root, name }) => {
-  samples.put(root, `art/${name}/new.txt`, 'new\n');
-};
-// ---------- what is there afterwards ----------
-
 /** A sample in the project that Git put together, which is looked at once for all of them. */
 type Merged = Sample & { readonly merged: samples.Project };
 const read = (sample: Merged) => samples.read(sample, sample.merged);
@@ -216,6 +127,13 @@ export const ROWS: readonly Row[] = [
     other: again,
     after: (sample) => [verdict(sample), new History(read(sample).asset?.events).problems('base.bake').length],
     is: [undefined, 1],
+  },
+  {
+    name: 'exactly the same files are handed in twice, and one of them is approved',
+    one: both(again, approveNow),
+    other: again,
+    after: (sample) => [verdict(sample), new History(read(sample).asset?.events).problems('base.bake')],
+    is: ['approved', []],
   },
   {
     name: 'a review, and a comment',

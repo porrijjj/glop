@@ -47,6 +47,9 @@ export interface Outline {
 /** The folders of other tools. */
 const SKIP = new Set(['.git', places.MADE, 'dist', '.venv', 'venv', 'node_modules', '__pycache__']);
 
+/** What a system puts into any folder by itself. */
+const FROM_SYSTEMS = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
+
 /** None for a folder nobody may open, or that was just deleted. */
 function rowsIn(folder: string): readonly Dirent[] {
   try {
@@ -88,7 +91,8 @@ export function look(root: string): ReadonlyMap<string, Mark> {
     if (folder !== '' && !isOurs && isOthers(root, folder, rows)) continue;
     for (const row of rows) {
       if (row.isDirectory() && (isOurs || !SKIP.has(row.name))) open.push(inside + row.name);
-      else if (row.isFile() && (isOurs || row.name === places.MARKER)) found.push(inside + row.name);
+      else if (row.isFile() && (isOurs ? !FROM_SYSTEMS.has(row.name) : row.name === places.MARKER))
+        found.push(inside + row.name);
     }
   }
   return new Map(

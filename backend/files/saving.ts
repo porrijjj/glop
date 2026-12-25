@@ -19,10 +19,27 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 import { z } from 'zod';
 import { fingerprint } from './ids.ts';
 import { MADE } from './places.ts';
+
+/** What SQLite calls it when somebody else has the lock. */
+const BUSY = 5;
+
+/** A file as people know it: its place in the project, or its name when it is somewhere else. */
+export function placeOf(root: string, file: string): string {
+  const place = relative(root, file).replaceAll('\\', '/');
+  return place.startsWith('..') || isAbsolute(place) ? basename(file) : place;
+}
+
+/** Why the system refused something, in words for people. None for a mistake in glop itself. */
+export function whyRefused(root: string, error: unknown): string | undefined {
+  if (!(error instanceof Error)) return undefined;
+  if ('errcode' in error) return error.errcode === BUSY ? 'another program is changing the project' : error.message;
+  if (!('syscall' in error)) return undefined;
+  return whyNot('path' in error ? placeOf(root, String(error.path)) : 'a file', error);
+}
 
 const codeOf = (error: unknown) => (error instanceof Error && 'code' in error ? String(error.code) : undefined);
 
@@ -32,8 +49,9 @@ export function whyNot(place: string, error: unknown): string {
   if (code === 'ENOSPC') return 'the disk is full';
   if (code === 'EEXIST') return `${place} is there already`;
   if (code !== undefined && ['EPERM', 'EACCES', 'EBUSY'].includes(code))
-    return `${place} can't be changed, probably because another program has it open`;
-  return `${place} can't be written (${code ?? String(error)})`;
+    return `${place} can't be opened or changed, probably because another program has it open`;
+  if (code === 'EISDIR') return `${place} is a folder and not a file`;
+  return `${place} can't be read or written (${code ?? String(error)})`;
 }
 
 /** Gives a finished file another name, which nobody may have yet. */

@@ -1,4 +1,5 @@
 /** What stands after branches were put together that didn't know of each other. */
+import { isDeepStrictEqual } from 'node:util';
 import { addressOf } from '#backend/rules/files.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 
@@ -6,7 +7,13 @@ interface Following {
   readonly id: string;
   readonly follows?: readonly string[];
   readonly files: readonly ListedFile[];
+  readonly attachments?: readonly ListedFile[];
+  readonly note?: string;
 }
+
+/** Whether two list exactly the same files, with the same said about them. */
+export const isAlike = (one: Following, other: Following): boolean =>
+  isDeepStrictEqual([one.files, one.attachments, one.note], [other.files, other.attachments, other.note]);
 
 const NAMED = 3;
 
@@ -43,8 +50,9 @@ export class Last<Of extends Following> {
     return this.#all;
   }
 
-  /** What two branches did, or nothing. */
+  /** What two branches did, or nothing. Two that did exactly the same leave nothing to say. */
   get apart(): string | undefined {
-    return this.withFiles.length > 1 ? `on two branches, ${apart(this.withFiles)}` : undefined;
+    const all = this.withFiles.filter((one, n, rows) => rows.findIndex((other) => isAlike(one, other)) === n);
+    return all.length > 1 ? `on two branches, ${apart(all)}` : undefined;
   }
 }

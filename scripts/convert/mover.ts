@@ -1,22 +1,54 @@
-import { existsSync } from 'node:fs';
-import { basename, dirname, extname, join } from 'node:path';
+import { readFileSync, statSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
+import { Unreadable } from '#backend/files/json.ts';
 import type { Move } from './tasks.ts';
 
-/** Gives each file that a task shows a name of its own among those of the task. `copies` gets where each comes from. */
-export function mover(root: string, task: string, copies: Map<string, string>, notices: string[]): Move {
+const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFile() === true;
+
+/** The pictures a document shows, by their places from the folder of its task. */
+const picturesIn = (document: string, text: string) =>
+  Array.from(text.matchAll(/!\[[^\]]*\]\(<?([^)>\s]+)/gu), ([, path = '']) => path)
+    .filter((path) => !path.includes(':'))
+    .map((path) => posix.join(posix.dirname(document), path));
+
+/** How many folders all of these are in together. */
+function sharedBy(paths: readonly string[]): number {
+  const [first = [], ...others] = paths.map((path) => path.split('/').slice(0, -1));
+  const differs = first.findIndex((name, n) => others.some((folders) => folders[n] !== name));
+  return differs < 0 ? first.length : differs;
+}
+
+interface Task {
+  readonly root: string;
+  /** Its file. */
+  readonly place: string;
+  /** All that it names. */
+  readonly paths: readonly string[];
+}
+
+/**
+ * Gives every file that a task shows its place among those of the task. They stay in the same folders beside each other, so
+ * a document still finds its pictures. `copies` gets where each comes from.
+ */
+export function mover({ root, place, paths: named }: Task, copies: Map<string, string>, notices: string[]): Move {
+  const paths = [...new Set(named.map((path) => posix.normalize(path)))];
+  const shared = sharedBy(paths);
+  const move = (path: string) => `files/${posix.normalize(path).split('/').slice(shared).join('/')}`;
+  const at = (path: string) => join(root, dirname(place), path);
   const taken = new Map<string, string>();
-  return (path) => {
-    const known = taken.get(path);
-    if (known !== undefined) return known;
-    const ending = extname(path);
-    const name = basename(path, ending);
-    const names = new Set(Array.from(taken.values(), (one) => one.toLowerCase()));
-    let own = `files/${name}${ending}`;
-    for (let n = 2; names.has(own.toLowerCase()); n += 1) own = `files/${name}-${n}${ending}`;
-    taken.set(path, own);
-    const source = join(root, dirname(task), path);
-    if (existsSync(source)) copies.set(basename(own), source);
-    else notices.push(`${task}: ${path} isn't there, so only its name stays`);
-    return own;
-  };
+  for (const path of paths) {
+    const other = taken.get(path.toLowerCase());
+    if (other !== undefined) throw new Unreadable(`it names ${other} and ${path}, so write both the same way`);
+    taken.set(path.toLowerCase(), path);
+    if (!isFile(at(path))) {
+      notices.push(`${place}: there is no file ${path}, so only its name stays`);
+      continue;
+    }
+    copies.set(move(path), at(path));
+    const shown = /\.md$/iu.test(path) ? picturesIn(path, readFileSync(at(path), 'utf8')) : [];
+    for (const one of new Set(shown))
+      if (!paths.includes(one) && isFile(at(one)))
+        notices.push(`${place}: ${path} shows ${one}, which stays behind because the task doesn't list it`);
+  }
+  return move;
 }

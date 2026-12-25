@@ -35,8 +35,12 @@ type Saw = ReadonlySet<string>;
 const isSeen = ({ ids }: Found, saw: Saw) => !ids.isDisjointFrom(saw);
 
 /** What somebody saw in its place, or nothing when that was not there yet. */
-const asSeen = (found: Found, saw: Saw): Found[] =>
-  isSeen(found, saw) ? [found] : [...found.follows].flatMap((one) => asSeen(one, saw));
+function asSeen(found: Found, saw: Saw): Found[] {
+  const all = new Set([found]);
+  // It also goes on with what is added here, each only once, however often branches were put together
+  for (const one of all) if (!isSeen(one, saw)) for (const before of one.follows) all.add(before);
+  return [...all].filter((one) => isSeen(one, saw));
+}
 
 /**
  * Whether a review has ended because another result took the place of one that its reviewer saw, no matter which of the two

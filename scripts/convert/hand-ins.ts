@@ -30,17 +30,40 @@ function printOf({ files, attachments = [] }: Files): string {
   return createHash('sha256').update(all).digest('hex').slice(0, 12);
 }
 
-const filesOf = ({ files, attachments }: Pick<EarlierReview, 'files' | 'attachments'>): Files | undefined =>
+const filesOf = ({ files, attachments }: Reported): Files | undefined =>
   files && ({ files, ...(attachments && { attachments }) } as Files);
 
-/** Each time the log saw a step with other files than before. */
+/** Each time the log saw a step with other files than before. Only a line about In review names who handed in. */
 function seenIn(log: readonly Line[], key: string): Draft[] {
-  const all = log.flatMap(({ at, of, files, who }) => {
+  const all = log.flatMap(({ at, of, to, files, who }) => {
     const print = of === undefined && typeof files === 'object' ? files[key] : of === key ? files : undefined;
-    return typeof print === 'string' ? [{ id: '', at: Date.parse(at), print, who, handed: undefined }] : [];
+    const maker = to === 'in review' ? who : undefined;
+    return typeof print === 'string'
+      ? [{ id: '', at: Date.parse(at), print, who: maker, handed: undefined } satisfies Draft]
+      : [];
   });
   return all.filter((one, n) => one.print !== all[n - 1]?.print);
 }
+
+type Reported = Pick<EarlierReview, 'files' | 'attachments'> & { readonly report?: EarlierReview['report'] };
+
+/**
+ * The reviews after which somebody handed in the same files once more, whether the log saw that or not. Only handing in
+ * takes results away from a report.
+ */
+function endedIn(reviews: readonly EarlierReview[], step: OldStep | undefined): ReadonlySet<EarlierReview> {
+  const all: readonly Reported[] = [...reviews, ...(step ? [step] : [])];
+  return new Set(
+    reviews.filter((one, n) => {
+      const next = all.slice(n + 1).find((other) => isDeepStrictEqual(filesOf(other), filesOf(one)));
+      if (!next?.report) return next !== undefined;
+      const left = new Set(next.report.results.map(placeOf));
+      return next.report.revision === one.report.revision && one.report.results.some((row) => !left.has(placeOf(row)));
+    }),
+  );
+}
+const placeOf = ({ validation, file, where }: EarlierReview['report']['results'][number]) =>
+  JSON.stringify([validation, file, where]);
 
 export const timeOf = ({ report }: { readonly report?: EarlierReview['report'] }): number =>
   Date.parse(report?.review?.at ?? '');
@@ -65,17 +88,21 @@ export class HandIns {
   constructor(record: string, key: string, { step, reviews, log, last }: Known) {
     this.#key = key;
     const seen = seenIn(log, key);
-    const now = step && this.#nowOf(step, seen, last);
+    const inOrder = reviews.toSorted((a, b) => timeOf(a) - timeOf(b));
+    const ended = endedIn(inOrder, step);
+    const before = [...ended].findLast((one) => step !== undefined && isDeepStrictEqual(filesOf(one), filesOf(step)));
+    const now = step && this.#nowOf(step, seen, last, before ? timeOf(before) : -Infinity);
     const all = new Set(seen);
+    const over = new Set<Draft>();
     const reviewed = new Map<EarlierReview, Draft>();
-    for (const review of reviews.toSorted((a, b) => timeOf(a) - timeOf(b))) {
+    for (const review of inOrder) {
       const files = filesOf(review);
       if (!files) continue;
-      // Handing in took the last report away, so without one everything said is about what was there before
       const others = [...all]
-        .filter((one) => one !== now || step?.report !== undefined)
+        .filter((one) => !over.has(one) && (one !== now || !before || timeOf(review) > timeOf(before)))
         .toSorted((a, b) => a.at - b.at);
       const own = about(others, files, timeOf(review));
+      if (ended.has(review)) over.add(own);
       own.handed ??= files;
       own.at = Math.min(own.at, timeOf(review) - 1); // the log can have noticed it later, or began later
       all.add(own);
@@ -83,9 +110,9 @@ export class HandIns {
     }
     if (now) {
       const [own, others] = [true, false].map((is) => reviews.filter((one) => (reviewed.get(one) === now) === is));
-      const before = Math.max(...[...all].map(({ at }) => at), ...(others ?? []).map(timeOf));
+      const earliest = Math.max(...[...all].map(({ at }) => at), ...(others ?? []).map(timeOf));
       const after = [...(own ?? []), ...(step.report?.review ? [step] : [])].map((one) => timeOf(one) - 1);
-      now.at = Math.min(before, ...after);
+      now.at = Math.min(earliest, ...after);
     }
     this.now = now;
     this.#reviewed = reviewed;
@@ -94,12 +121,13 @@ export class HandIns {
       .map((one, n) => Object.assign(one, { id: eventId(record, key, 'hand-in', String(n)) }));
   }
 
-  /** What a step has now, which is the last that the log saw or something newer. */
-  #nowOf(step: OldStep, seen: Draft[], last: number): Draft | undefined {
+  /** What a step has now, which is the last that the log saw or something newer. What it saw `before` this is older. */
+  #nowOf(step: OldStep, seen: Draft[], last: number, before: number): Draft | undefined {
     const files = filesOf(step);
     if (!files) return undefined;
     const print = printOf(files);
-    if (seen.at(-1)?.print !== print) seen.push({ id: '', at: last, print, who: undefined, handed: undefined });
+    const isSeen = seen.at(-1)?.print === print && (seen.at(-1)?.at ?? 0) > before;
+    if (!isSeen) seen.push({ id: '', at: last, print, who: undefined, handed: undefined });
     const now = seen.at(-1);
     return now && Object.assign(now, { who: step.maker, handed: { ...files, ...noteOf(step) } });
   }
