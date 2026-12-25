@@ -920,7 +920,7 @@ def skill_of(board, item):
 
 
 class Work:
-    """One step of an asset that someone hands in or judges, by the stage and the part they name, or the only one it can be."""
+    """One step of an asset that someone hands in or judges, by the stage and the part they name. Without a part it is always the whole asset, and only the stage can be worked out, when just one fits."""
 
     def __init__(self, board, text, options, judging):
         self.board, self.item = board, board.lookup(text, "asset")
@@ -939,12 +939,29 @@ class Work:
             if not self.step:
                 raise Invalid(say("no-step", name=self.name, step=f"{options['part']}, {options['stage']}" if part else options["stage"], names="; ".join(self.called[k] for k in planned)))
         else:
-            open = [s for k, s in planned.items() if not idle(stands[k]) and ("files" in s or not judging) and (not part or s.get("part") == part)]
-            if len(open) != 1:
-                raise Invalid(say("which-step", name=self.name, n=len(open), steps="; ".join(self.called[key(s)] for s in open)) if open else say("nothing-to-judge" if judging else "nothing-now", name=self.name))
-            self.step = open[0]
+            can = [s for s in planned.values() if "files" in s or not judging]
+            own, open = [s for s in can if s.get("part") == part], [s for s in can if not idle(stands[key(s)])]
+            found = [s for s in own if s in open]
+            if not found and part and any(finished(stands[key(s)]) for s in own):  # who names a finished part means to change it
+                found = own
+            if not found:
+                raise Invalid("\n".join(self.nothing(judging, part, [self.called[key(s)] for s in open if "part" in s])))
+            if len(found) > 1:
+                raise Invalid(say("which-step", name=self.name, n=len(found), steps="; ".join(self.called[key(s)] for s in found)))
+            self.step = found[0]
         self.key = key(self.step)
         self.called.setdefault(self.key, next(s["name"] for s in self.area["stages"] if s["id"] == self.step["stage"]))
+
+    def nothing(self, judging, part, parts):
+        """That the whole asset, or the part someone named, can't be handed in or judged now. For the whole it also says which parts can."""
+        name = self.name
+        if part:
+            name = say("part-of", part=next(p["name"] for p in self.asset["parts"] if p["id"] == part), name=name)
+        elif parts:
+            name = say("as-a-whole", name=name)
+        yield say("nothing-to-judge" if judging else "nothing-now", name=name)
+        if parts and not part:
+            yield say("parts-can", names="; ".join(parts))
 
     @property
     def title(self):
@@ -1146,7 +1163,7 @@ def place_for(name, options):
     if not project.is_dir():
         raise Invalid(say("no-folder", folder=project))
     if name != "sync" and not find.shows_project(project):  # so a wrong folder never gets a dashboard
-        raise Invalid(say("no-project"))
+        raise Invalid(say("no-dashboard", folder=project))
     return project
 
 
