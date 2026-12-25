@@ -7,7 +7,7 @@ import { Mentioned } from '#backend/calls/shown/names.ts';
 import type { Change } from '#backend/files/change.ts';
 import type { TaskEvent } from '#backend/files/events.ts';
 import { listed } from '#backend/files/listed.ts';
-import { type Commentable, commentable } from './commentable.ts';
+import { changeable, type Named } from './changeable.ts';
 import { signedBy } from './signed.ts';
 
 type Commented = Extract<TaskEvent, { what: 'commented' }>;
@@ -24,7 +24,7 @@ export interface Said {
 }
 
 /** The ID of what is saved already, because somebody sent it twice. */
-function sentBefore({ saved }: Commentable, { id, text }: Said, { answers, resolved }: Answering): string | undefined {
+function sentBefore({ saved }: Named, { id, text }: Said, { answers, resolved }: Answering): string | undefined {
   const before = saved.events.find((event) => event.id === id);
   if (!before) return undefined;
   const isSame =
@@ -42,8 +42,8 @@ const shown = (record: string, id: string) => (after: Now) => {
 };
 
 /** `about` says which file it is about, and refuses what can't be said. */
-export function say(now: Now, takes: Said, all: Change, answering: Answering, about: (one: Commentable) => About) {
-  const one = commentable(now, takes.name);
+export function say(now: Now, takes: Said, all: Change, answering: Answering, about: (one: Named) => About) {
+  const one = changeable(now, takes.name);
   const { record, saved } = one;
   const { text, files } = takes;
   const who = signedBy(now, takes);

@@ -5,6 +5,11 @@ import type { AnyCall, Given, Kind, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Here } from './here.ts';
 
+type All = typeof calls;
+
+/** What a call takes, apart from its project. */
+export type TakesOf<Name extends keyof All> = Omit<Taken<All[Name]>, 'project'>;
+
 /** Answers from one version of a project. */
 export type Answers<Of extends AnyCall> = (now: Now, takes: Omit<Taken<Of>, 'project'>) => Given<Of['gives']>;
 
@@ -18,7 +23,6 @@ export type Changes<Of extends AnyCall> = (
   all: Change,
 ) => (after: Now) => Given<Of['gives']>;
 
-type All = typeof calls;
 type Answer<Of extends AnyCall> = Of['kind'] extends 'watch'
   ? AsyncIterable<Given<Of['gives']>>
   : Promise<Given<Of['gives']>>;

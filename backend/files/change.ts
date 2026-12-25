@@ -32,10 +32,14 @@ export class Change {
   }
 
   /** Makes a record with its first event, and returns its ID and folder. */
-  record(kind: 'tasks', text: formats.Task, first: TaskEvent): { id: string; place: string };
-  record(kind: 'assets', text: formats.Asset, first: AssetEvent): { id: string; place: string };
-  record(kind: places.Kind, text: formats.Task | formats.Asset, first: TaskEvent | AssetEvent) {
-    const id = newId();
+  record(kind: 'tasks', text: formats.Task, first: TaskEvent, id?: string): { id: string; place: string };
+  record(kind: 'assets', text: formats.Asset, first: AssetEvent, id?: string): { id: string; place: string };
+  record(
+    kind: places.Kind,
+    text: formats.Task | formats.Asset,
+    first: TaskEvent | AssetEvent,
+    id = newId(),
+  ): { id: string; place: string } {
     const place = kind === 'tasks' ? places.newTask(text.name, id, new Date()) : places.newAsset(text.name, id);
     const format: Format<formats.Task | formats.Asset> = kind === 'tasks' ? formats.task : formats.asset;
     this.add(format, places.textOf(kind, place), text);

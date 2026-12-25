@@ -35,6 +35,11 @@ export class Asking {
   show = this.#asks(calls.show, does.show);
   file = this.#asks(calls.file, does.file);
   you = this.#asks(calls.you, does.you);
+  add = this.#asks(calls.add, does.add);
+  set = this.#asks(calls.set, does.set);
+  move = this.#asks(calls.move, does.move);
+  resume = this.#asks(calls.resume, does.resume);
+  assign = this.#asks(calls.assign, does.assign);
   comment = this.#asks(calls.comment, does.comment);
   reply = this.#asks(calls.reply, does.reply);
   resolve = this.#asks(calls.resolve, does.resolve);
