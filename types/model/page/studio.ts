@@ -26,6 +26,8 @@ export interface Shot {
   readonly model: Object3D;
   readonly bounds: Box3;
   readonly camera: PerspectiveCamera;
+  /** Set just before it is drawn, as the pictures of one camera can differ in it. */
+  readonly aspect: number;
   /** In pixels of the screen. */
   readonly width: number;
   readonly height: number;
@@ -78,6 +80,7 @@ export class Studio {
   readonly #sun = new DirectionalLight(undefined, 2.2);
   readonly #floor = new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ opacity: 0.2 }));
   readonly #lines = new GridHelper(1, 20);
+  #last: Promise<unknown> = Promise.resolve();
 
   constructor() {
     this.renderer = new WebGLRenderer({ canvas: this.#canvas, antialias: true, alpha: true });
@@ -110,7 +113,9 @@ export class Studio {
     ]);
   }
 
-  draw({ model, bounds, camera, width, height, light, shadow, grid }: Shot): void {
+  draw({ model, bounds, camera, aspect, width, height, light, shadow, grid }: Shot): void {
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
     this.#place(bounds);
     this.#floor.visible = shadow;
     this.#lines.visible = grid !== undefined;
@@ -123,16 +128,25 @@ export class Studio {
     this.#scene.remove(model);
   }
 
-  /** The picture that was drawn last. */
-  take(): ImageBitmap {
-    return this.#canvas.transferToImageBitmap();
+  /**
+   * A picture of it, once those asked for before are taken. The page stands still when it takes one the graphics card is
+   * still drawing, so one that can take long `waits` until it is done.
+   */
+  picture(shot: Shot, waits: boolean): Promise<ImageBitmap> {
+    const picture = this.#last.then(async () => {
+      this.draw(shot);
+      if (waits) await this.finished();
+      return this.#canvas.transferToImageBitmap();
+    });
+    this.#last = picture.catch(() => {});
+    return picture;
   }
 
   save(quality: number): Promise<Blob> {
     return this.#canvas.convertToBlob({ type: 'image/webp', quality });
   }
 
-  /** The page stands still when it shows a picture the graphics card is still drawing, so this waits until it is done. */
+  /** Until the graphics card is done with what it was given. */
   async finished(): Promise<void> {
     const gl = this.renderer.getContext();
     if (!(gl instanceof WebGL2RenderingContext)) return;

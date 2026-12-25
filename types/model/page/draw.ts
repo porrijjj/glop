@@ -19,6 +19,7 @@ async function draw({ content, beside }: Brought): Promise<Blob> {
     model: scene,
     bounds,
     camera,
+    aspect: WIDTH / HEIGHT,
     width: WIDTH,
     height: HEIGHT,
     light: 1,
