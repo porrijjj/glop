@@ -1,16 +1,18 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { madeUp } from '#page/made-up/answers.ts';
+import { soon } from '#page/made-up/soon.ts';
 import { start } from '#page/made-up/start.ts';
 import { openPage } from './open.tsx';
 
 const ends: (() => void)[] = [];
 let calls = '';
+let stop = () => {};
 let records = madeUp(0);
 beforeEach(async () => {
   records = madeUp(1000);
   const server = await start(records.answers);
-  ({ calls } = server);
+  ({ calls, end: stop } = server);
   ends.push(server.end);
 });
 afterEach(() => {
@@ -35,7 +37,7 @@ function open(address: string) {
 const main = () => document.querySelector('main .keeps-place');
 const layer = () =>
   [...document.querySelectorAll<HTMLElement>('dialog > div')].find((one) => one.style.display !== 'none');
-const popup = (name: string) => vi.waitFor(() => expect(layer()?.querySelector('h2')?.textContent).toBe(name));
+const popup = (name: string) => soon(() => expect(layer()?.querySelector('h2')?.textContent).toBe(name));
 
 test('the way back and forward leads through the popups, and each is as it was left', async () => {
   open('#/tasks/all?over=record/task-0');
@@ -65,7 +67,7 @@ test('the page asks once who you are, before anything else', async () => {
   ends.push(server.end);
   ({ calls } = server);
   const close = open('#/tasks/all?over=record/task-0');
-  await vi.waitFor(() => expect(people()).toHaveLength(2));
+  await soon(() => expect(people()).toHaveLength(2));
   expect(document.querySelector('header')).toBe(null);
   people()[1]?.click();
   [...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Continue')?.click();
@@ -74,6 +76,17 @@ test('the page asks once who you are, before anything else', async () => {
   close();
   open('#/tasks/all?over=record/task-1');
   await popup('Check the harbor 2');
+});
+
+test('a user who was set up in another window is that one here too', async () => {
+  const { answers } = madeUp(10, false);
+  const server = await start(answers);
+  ends.push(server.end);
+  ({ calls } = server);
+  open('#/tasks/all?over=record/task-0');
+  await soon(() => expect(people()).toHaveLength(2));
+  await answers.you({ as: 'theo' });
+  await popup('Draw the harbor 1');
 });
 
 /** How high a row of the list is. */
@@ -102,9 +115,9 @@ const scroll = (top: number) => {
 const drawn = () =>
   [...document.querySelectorAll('main [data-index]')].map((row) => row.querySelector('a')?.textContent ?? '');
 
-const shows = (name: string) => vi.waitFor(() => expect(drawn()).toContain(name));
+const shows = (name: string) => soon(() => expect(drawn()).toContain(name));
 
-const scrolled = (top: number) => vi.waitFor(() => expect(main()?.scrollTop).toBe(top));
+const scrolled = (top: number) => soon(() => expect(main()?.scrollTop).toBe(top));
 
 test('a place is found again as it was left, also after the page is loaded again', async () => {
   layOut();
@@ -121,7 +134,7 @@ test('a place is found again as it was left, also after the page is loaded again
   close();
   readAgain();
   open('#/tasks/all');
-  await vi.waitFor(() => expect(main()?.scrollTop).toBe(500 * TALL + 10));
+  await soon(() => expect(main()?.scrollTop).toBe(500 * TALL + 10));
 });
 
 const cards = () =>
@@ -138,11 +151,11 @@ const search = () => layer()?.querySelector<HTMLInputElement>('input[type="searc
 test('a record holds what belongs to it, and what you look for there is still there on the way back', async () => {
   layOut();
   open('#/tasks/all?over=record/task-0');
-  await vi.waitFor(() => expect(cards()).toContain('Old barrel'));
+  await soon(() => expect(cards()).toContain('Old barrel'));
   const field = search();
   field?.focus();
   type(field, 'tall');
-  await vi.waitFor(() => expect(cards()).not.toContain('Old barrel'));
+  await soon(() => expect(cards()).not.toContain('Old barrel'));
 
   location.hash = '#/tasks/all?over=record/task-0&over=record/tall-lantern';
   await popup('Harbor lantern, tall');
@@ -159,17 +172,17 @@ const link = (name: string) =>
 test('an asset opens at its furthest stage, and a part leads back to where it was opened', async () => {
   open('#/overview/assets?over=record/lantern');
   await popup('Harbor lantern');
-  await vi.waitFor(() => expect(link('Main')).toBeDefined());
+  await soon(() => expect(link('Main')).toBeDefined());
   expect(link('Shape')?.getAttribute('aria-current')).toBe('step');
   expect(link('Refinement')?.hasAttribute('href')).toBe(false); // nothing was made for it yet
 
   link('Validations')?.click();
-  await vi.waitFor(() => expect(layer()?.textContent).toContain('A quarter wider than the drawing.'));
+  await soon(() => expect(layer()?.textContent).toContain('A quarter wider than the drawing.'));
   expect(layer()?.textContent).toContain('Choose a tag for Location');
   link('Parts')?.click();
-  await vi.waitFor(() => expect(layer()?.textContent).toContain('Nothing handed in yet'));
+  await soon(() => expect(layer()?.textContent).toContain('Nothing handed in yet'));
   link('Glass')?.click();
-  await vi.waitFor(() => expect(layer()?.querySelector('h2')?.textContent).toContain('Glass'));
+  await soon(() => expect(layer()?.querySelector('h2')?.textContent).toContain('Glass'));
   history.back();
   await popup('Harbor lantern');
   expect(link('Parts')?.getAttribute('aria-current')).toBe('page');
@@ -181,23 +194,23 @@ test('what you write stays until it is sent, and then is in the log of its recor
   layOut();
   open('#/tasks/all');
   location.hash = '#/tasks/all?over=record/tall-lantern';
-  await vi.waitFor(() => expect(box()).toBeInstanceOf(HTMLTextAreaElement));
+  await soon(() => expect(box()).toBeInstanceOf(HTMLTextAreaElement));
   type(box(), 'Hang it higher.');
   history.back();
-  await vi.waitFor(() => expect(layer()).toBeUndefined());
+  await soon(() => expect(layer()).toBeUndefined());
   history.forward();
-  await vi.waitFor(() => expect(box()?.value).toBe('Hang it higher.'));
+  await soon(() => expect(box()?.value).toBe('Hang it higher.'));
 
   box()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  await vi.waitFor(() => expect(box()?.value).toBe(''));
-  await vi.waitFor(() => expect(layer()?.textContent).toContain('Hang it higher.'));
+  await soon(() => expect(box()?.value).toBe(''));
+  await soon(() => expect(layer()?.textContent).toContain('Hang it higher.'));
 });
 
 test('what is gone or damaged never breaks the page', async () => {
   sessionStorage.setItem('glop:saltport:scroll:tasks/statuses', '{"left":');
   sessionStorage.setItem('glop:saltport:filters:tasks/statuses', '[1]');
   open('#/old/tab?over=record/deleted');
-  await vi.waitFor(() => expect(layer()?.textContent).toBe('This record is no longer available.'));
+  await soon(() => expect(layer()?.textContent).toBe('This record is no longer available.'));
   expect(main()).not.toBeNull();
 });
 
@@ -223,7 +236,7 @@ test('a change keeps the rows on the screen, their focus and the place, also whi
   for (let i = 0; i < 20; i += 1) records.add(`New ${i}`);
   scroll(497 * TALL);
   resolve();
-  await vi.waitFor(() => expect(main()?.scrollTop).toBe(517 * TALL));
+  await soon(() => expect(main()?.scrollTop).toBe(517 * TALL));
   watching.disconnect();
   expect(drawn()).toContain('Measure the map 500');
   expect([...seen]).toEqual([0]);
@@ -234,7 +247,7 @@ async function* once() {
   yield await Promise.resolve({ project: 'saltport', version: '1' });
   throw new Error('The folder can’t be read');
 }
-const says = (words: string) => vi.waitFor(() => expect(document.body.textContent).toContain(words), 4000);
+const says = (words: string) => soon(() => expect(document.body.textContent).toContain(words));
 
 test('what may be old is said, and glop is asked again by itself', async () => {
   const { watch, find } = records.answers;
@@ -242,7 +255,7 @@ test('what may be old is said, and glop is asked again by itself', async () => {
   open('#/tasks/all');
   await says('What you see may be old. The folder can’t be read');
   records.answers.watch = watch;
-  await vi.waitFor(() => expect(document.body.textContent).not.toContain('may be old'), 4000);
+  await soon(() => expect(document.body.textContent).not.toContain('may be old'));
 
   records.answers.find = () => {
     throw new Error('This list can’t be read');
@@ -251,5 +264,20 @@ test('what may be old is said, and glop is asked again by itself', async () => {
   await says('What you see may be old. This list can’t be read');
   records.answers.find = find;
   records.add('Newer');
-  await vi.waitFor(() => expect(document.body.textContent).not.toContain('may be old'));
+  await soon(() => expect(document.body.textContent).not.toContain('may be old'));
+});
+
+test('a record that is opened while glop isn’t running says so, and comes once it is back', async () => {
+  layOut();
+  const port = Number(new URL(calls).port);
+  open('#/tasks/all');
+  await shows('Draw the harbor 1');
+  stop();
+  await says('glop isn’t running');
+  location.hash = '#/tasks/all?over=record/task-1';
+  await soon(() => expect(layer()?.textContent).toContain('glop isn’t running'));
+  expect(document.querySelector('dialog')?.className).not.toContain('opacity-none');
+  const { end } = await start(records.answers, port);
+  ends.push(end);
+  await popup('Check the harbor 2');
 });

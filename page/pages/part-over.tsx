@@ -2,11 +2,11 @@
 import { placeOver, type Link } from '#page/data/address.ts';
 import { useRecord, type Known } from '#page/data/record.ts';
 import { Room } from '#page/pieces/room.tsx';
-import { Says } from '#page/pieces/says.tsx';
 import { Ahead } from '#page/views/ahead.tsx';
 import { Kept } from '#page/views/kept.tsx';
 import { useShown } from '#page/views/record.tsx';
 import { StepStatus } from '#page/views/step-status.tsx';
+import { NoAnswer } from './no-answer.tsx';
 import { PopupTitle, useNamed } from './popup-title.tsx';
 import { StepHolds } from './step-holds.tsx';
 
@@ -25,10 +25,10 @@ export function PartOver({ link, before, title }: Props) {
       <PopupTitle id={title} before={before} beside={step && <StepStatus workflow={step.workflow} />}>
         <span className="text-4 leading-1 font-2 tracking-snug">{name}</span>
       </PopupTitle>
-      {gone ? (
-        <Says>This part is no longer available.</Says>
+      {!gone && data && step ? (
+        <Files known={data} step={step} place={placeOver(link)} />
       ) : (
-        data && step && <Files known={data} step={step} place={placeOver(link)} />
+        <NoAnswer gone={gone && 'part'} />
       )}
     </>
   );

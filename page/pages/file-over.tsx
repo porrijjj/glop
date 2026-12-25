@@ -2,11 +2,11 @@
 import { useState } from 'react';
 import { placeOver, type Link } from '#page/data/address.ts';
 import { useFile } from '#page/data/file.ts';
-import { Says } from '#page/pieces/says.tsx';
 import { FileIn } from './file-in.tsx';
 import { useKept } from './file-kept.ts';
 import { useOfStep } from './file-of-step.tsx';
 import { TitleIn } from './file-title-in.tsx';
+import { NoAnswer } from './no-answer.tsx';
 import { PopupTitle } from './popup-title.tsx';
 
 interface Props {
@@ -35,10 +35,10 @@ export function FileOver({ link, before, title }: Props) {
           <span className="text-2 font-2">{link.path.split('/').at(-1)}</span>
         )}
       </PopupTitle>
-      {error ? (
-        <Says>This file is no longer available.</Says>
+      {data && !error ? (
+        <FileIn place={place} known={data} {...{ kept, above, tools }} />
       ) : (
-        data && <FileIn place={place} known={data} {...{ kept, above, tools }} />
+        <NoAnswer gone={error !== null && 'file'} />
       )}
       {under && <div className="max-h-2/5 flex-none overflow-auto px-side py-3">{under}</div>}
     </>

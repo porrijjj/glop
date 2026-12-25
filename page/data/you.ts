@@ -14,7 +14,8 @@ export function useBeing() {
   const { ask, queries } = useConnection();
   const { mutate, isPending, error } = useMutation(
     ask.you.mutationOptions({
-      onSuccess: ({ you }) => {
+      onSuccess: async ({ you }) => {
+        await queries.cancelQueries({ queryKey: ask.projects.queryKey() }); // an answer from before
         queries.setQueryData(ask.projects.queryKey({}), (known) => known && { ...known, you });
         void queries.invalidateQueries({ queryKey: ask.project.queryKey() });
       },
