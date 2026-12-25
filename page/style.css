@@ -919,7 +919,7 @@
 }
 /* Its edge sets it off from any picture. */
 @utility pin {
-  border: var(--spacing-thick) solid;
+  border: var(--spacing-thick) solid var(--color-over);
 }
 /* Its middle is on the spot. */
 @utility pin-place {

@@ -31,7 +31,7 @@ export const numbered = (comments: readonly Comment[]) =>
     .map((comment, i) => ({ comment, number: String(i + 1) }));
 
 /** A resolved comment leaves the file, and is back in it while somebody has chosen it. */
-export function pinsOf({ comments, spot }: Talk, chosen: string | undefined): Pin[] {
+export function pinsOf(comments: readonly Comment[] = [], spot?: Spot, chosen?: string): Pin[] {
   const pins = numbered(comments).flatMap(({ comment: { id, file, resolved, text = '' }, number }) =>
     file?.spot && (!resolved || id === chosen) ? [{ id, number, text, spot: file.spot, resolved }] : [],
   );

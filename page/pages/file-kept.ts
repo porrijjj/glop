@@ -7,6 +7,7 @@ export function useKept(place: string): Kept {
   const [side, turnTo] = useMemory(memory.side, place);
   const [room, keepRoom] = useMemory(memory.sideRoom, place);
   const [before, keep] = useMemory(memory.camera, place);
+  const [repeats, keepRepeats] = useMemory(memory.repeat);
   const whenLeft = useCallback(
     (seen: () => unknown) =>
       untilLeft(
@@ -15,5 +16,5 @@ export function useKept(place: string): Kept {
       ),
     [keep],
   );
-  return { side, turnTo, room, keepRoom, before, whenLeft };
+  return { side, turnTo, room, keepRoom, repeats, keepRepeats, before, whenLeft };
 }

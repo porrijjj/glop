@@ -9,10 +9,12 @@ export interface Beside extends FileInfoProps {
   side: string | undefined;
   talk: Talk | undefined;
   aim: Aim;
+  /** The names of the movements of a model. */
+  clips: readonly string[];
 }
 
-export function besideOf({ side, talk, aim, ...info }: Beside): { name: string; shows: ReactNode } | undefined {
+export function besideOf({ side, talk, aim, clips, ...info }: Beside): { name: string; shows: ReactNode } | undefined {
   if (side === 'info') return { name: 'File info', shows: <FileInfo {...info} /> };
   if (side !== 'comments' || !talk) return undefined;
-  return { name: 'Comments', shows: <Comments type={info.file.type} talk={talk} aim={aim} /> };
+  return { name: 'Comments', shows: <Comments type={info.file.type} talk={talk} aim={aim} clips={clips} /> };
 }

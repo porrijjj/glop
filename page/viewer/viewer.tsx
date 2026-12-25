@@ -1,5 +1,5 @@
 /** One file with everything around it, the same for every type of file. */
-import { useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+import { useCallback, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import type { File } from '#calls/shapes/files.ts';
 import type { Load, Pane } from '#page/pieces/file-type.ts';
 import { useAim } from './aim.ts';
@@ -27,6 +27,7 @@ function Opened({ file, kept, load, talk, above, draw, linkTo }: Props) {
   const [box, setBox] = useState<HTMLElement | null>(null);
   const [own, setOwn] = useState<HTMLElement | null>(null);
   const [measured, learn] = useState<Pane['measured']>();
+  const [clips, learnClips] = useClips();
   const hasScreen = useHasScreen(box);
   const aim = useAim(talk, kept);
   return (
@@ -44,12 +45,13 @@ function Opened({ file, kept, load, talk, above, draw, linkTo }: Props) {
           <span ref={setOwn} className="ml-auto flex flex-wrap items-center gap-1" />
         </header>
       )}
-      <SideBar open={besideOf({ file, measured, draw, linkTo, side: kept.side, talk, aim })} kept={kept}>
+      <SideBar open={besideOf({ file, measured, draw, linkTo, side: kept.side, clips, talk, aim })} kept={kept}>
         <ShownFile
           file={file}
           kept={kept}
           load={load}
           learn={learn}
+          learnClips={learnClips}
           talk={talk}
           aim={aim}
           buttons={{ box, hasScreen, at: hasScreen ? own : above }}
@@ -65,6 +67,16 @@ function escape(event: KeyboardEvent, letGo: (() => void) | undefined) {
   if (document.querySelector(':popover-open')) return;
   event.preventDefault();
   letGo();
+}
+
+/** What only its type found out: the names of the movements in it. The same ones again are no change. */
+function useClips() {
+  const [clips, set] = useState<readonly string[]>([]);
+  const learn = useCallback(
+    (names: readonly string[] = []) => set((was) => (String(was) === String(names) ? was : names)),
+    [],
+  );
+  return [clips, learn] as const;
 }
 
 const listen = (changed: () => void) => {

@@ -13,9 +13,10 @@ interface Props {
   type: FileTypeId | null;
   talk: Talk;
   aim: Aim;
+  clips: readonly string[];
 }
 
-export function NewComment({ type, talk: { text, write, spot, hold, add, failed }, aim }: Props) {
+export function NewComment({ type, talk: { text, write, spot, hold, add, failed }, aim, clips }: Props) {
   const box = useRef<HTMLTextAreaElement>(null);
   const isHeld = aim.chosen === DRAFT;
   useEffect(() => {
@@ -44,7 +45,7 @@ export function NewComment({ type, talk: { text, write, spot, hold, add, failed 
       <div className="flex items-center gap-2">
         {type !== null && (
           <Suspense>
-            <PointAt type={type} held={saySpot(spot)} letGo={letGo} aim={aim} />
+            <PointAt type={type} held={saySpot(spot, clips)} letGo={letGo} aim={aim} />
           </Suspense>
         )}
         <span className="ml-auto flex-none">
