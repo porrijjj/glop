@@ -1015,6 +1015,15 @@
 @utility popup-text {
   width: min(calc(var(--spacing-column) + 2 * var(--spacing-side) + var(--spacing-4)), 96%);
 }
+/* A file with words is as high as any other, and one that is only heard needs less. */
+@utility popup-column {
+  @apply popup-text;
+  height: 90%;
+}
+@utility popup-low {
+  width: min(1240px, 96%);
+  height: min(90%, 460px);
+}
 /* The title of a record, in a row as high as one line of it needs. Several lines have the same room around them. */
 @utility title-lines {
   padding-block: calc((var(--spacing-title) - 1lh) / 2 - var(--spacing-1));

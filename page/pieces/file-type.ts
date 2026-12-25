@@ -144,6 +144,8 @@ export interface FileType {
   readonly useFull: (given: Given) => Full;
   /** Two of them can be seen as one, split or laid over each other, and not only side by side. */
   readonly compares?: boolean;
+  /** What it needs of a popup, when that isn't all the room there is: the width of a text, or not much height. */
+  readonly popup?: 'text' | 'low';
   /** It can have the whole screen. */
   readonly fullScreen?: boolean;
   /** How to point at a spot, and what to say after a click beside everything. */

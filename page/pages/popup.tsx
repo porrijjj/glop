@@ -2,7 +2,7 @@
  * What is open over the page. There is one popup, and it shows the last link of the address. Those under it stay as they
  * are, only hidden, so going back shows each as it was left.
  */
-import { Activity, useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { Activity, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { closeLink, nameLink, placeOver, type Link } from '#page/data/address.ts';
 import { memory } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
@@ -23,12 +23,16 @@ export function Popup({ links }: { links: readonly Link[] }) {
     }
     open.current = now;
   }, [id, links]);
-  return links.length > 0 && <Dialog links={links} />;
+  const last = links.at(-1);
+  return last && <Dialog links={links} last={last} />;
 }
 
-function Dialog({ links }: { links: readonly Link[] }) {
+function Dialog({ links, last }: { links: readonly Link[]; last: Link }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const size = useSize(links.at(-1));
+  const size = useSize(last);
+  // Until the size of the next one is known, it keeps the one it has
+  const [kept, keep] = useState(size);
+  if (size !== null && size !== kept) keep(size);
   useLayoutEffect(() => {
     const { current } = dialog;
     const closed = () => current?.open === false && closeLink(); // by the browser itself
@@ -52,7 +56,7 @@ function Dialog({ links }: { links: readonly Link[] }) {
         closeLink();
       }}
       onClick={({ target, currentTarget }) => target === currentTarget && closeLink()}
-      className={`over-page flex-col overflow-hidden rounded-3 bg-page text-ink shadow-2 backdrop:bg-veil open:flex ${size}`}
+      className={`over-page flex-col overflow-hidden rounded-3 bg-page text-ink shadow-2 backdrop:bg-veil open:flex ${size ?? kept ?? 'popup opacity-none'}`}
     >
       {links.map((link, i) => (
         <Activity key={nameLink(link)} mode={i === links.length - 1 ? 'visible' : 'hidden'}>

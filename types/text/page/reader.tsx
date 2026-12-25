@@ -24,12 +24,13 @@ type Words = ComponentType<WordsProps>;
 const FIRST = 4800;
 const OPENING = 1200;
 
-type Reader = Required<Pick<FileType, 'Small' | 'Inline'>> & Pick<FileType, 'useFull'>;
+type Reader = Required<Pick<FileType, 'Small' | 'Inline'>> & Pick<FileType, 'useFull' | 'popup'>;
 
 export const readerOf = (Shown: Words): Reader => ({
   Small: (props) => <Opening {...props} Shown={Shown} />,
   Inline: (props) => <Part {...props} Shown={Shown} />,
   useFull: (given) => useReading(given, Shown),
+  popup: 'text',
 });
 
 /** Its first lines, which fade away. */
