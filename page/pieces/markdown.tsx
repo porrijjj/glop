@@ -25,6 +25,8 @@ interface Props {
 interface How extends Omit<Props, 'text' | 'wide'> {
   /** It stands in a quote, which is quieter. */
   quoted?: boolean;
+  /** It stands in a list with numbers. */
+  numbered?: boolean;
   /** It stands among words, where there is no place for a picture. */
   inWords?: boolean;
   /** How many things it is in. */
@@ -96,7 +98,7 @@ const draws: Draws = {
     return createElement(
       ordered ? 'ol' : 'ul',
       { className: look, ...(start !== '' && { start }) },
-      ...items.map((item) => drawItem(item, loose ? APART : '', how)),
+      ...items.map((item) => drawItem(item, loose ? APART : '', { ...how, numbered: ordered })),
     );
   },
   list_item: ({ tokens }, how) => draw(tokens, how),
@@ -146,7 +148,7 @@ const draws: Draws = {
     if (WEB.test(path)) return <WebLink href={path}>{words === '' ? path : words}</WebLink>;
     return (isPath(path) ? file?.(path, words) : undefined) ?? raw;
   },
-  checkbox: ({ checked }) => (checked ? '☑ ' : '☐ '),
+  checkbox: ({ checked }, { numbered }) => numbered === true && (checked ? '☑\uFE0E ' : '☐\uFE0E '),
   text: (token, how) => ('tokens' in token ? draw(token.tokens, how) : asWritten(token.text)),
   escape: ({ text }) => text,
   html: ({ raw }) => raw,
@@ -196,7 +198,11 @@ function drawBlock(tokens: Token[], how: How) {
   return how.file && tokens.every(isPicture) ? inside : <p className={APART}>{inside}</p>;
 }
 
-const drawItem = ({ tokens }: Tokens.ListItem, look: string, how: How) => <li className={look}>{draw(tokens, how)}</li>;
+/** The box of an item stands in the place of its bullet, but after its number. */
+function drawItem({ tokens, task, checked }: Tokens.ListItem, look: string, how: How) {
+  const box = checked === true ? 'list-checked' : 'list-unchecked';
+  return <li className={`${look} ${task && how.numbered !== true ? box : ''}`}>{draw(tokens, how)}</li>;
+}
 
 const drawRow = (cells: readonly Tokens.TableCell[], tag: 'th' | 'td', how: How) =>
   createElement('tr', null, ...cells.map(({ tokens }) => drawCell(tokens, tag, how)));

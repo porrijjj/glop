@@ -106,6 +106,9 @@
   --opacity-off: 40%; /* A button that does nothing now */
   --opacity-behind: 30%; /* A pin on the far side of a model */
   --opacity-none: 0%; /* What fades away or isn't there yet */
+  /* Lists: what stands in the place of a bullet. The sign after a box keeps it from being drawn as a colored emoji. */
+  --list-style-type-checked: '☑\fe0e  '; /* An item that is done */
+  --list-style-type-unchecked: '☐\fe0e  '; /* An item that isn't */
   /* Movement: how long it takes. */
   --transition-duration-fade: 170ms; /* What was in the way fades from what has come */
   --animate-turn: turn 0.9s linear infinite; /* The ring while something loads */
