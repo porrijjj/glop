@@ -51,7 +51,7 @@ function ask(url: URL, addresses: readonly Address[], { accept, signal }: How): 
   const { request } = protocol === 'https:' ? safe : plain;
   // A name and a password in the address stay here
   const options = { protocol, hostname: hostname.replaceAll(/[[\]]/gu, ''), port, path: pathname + search };
-  const headers = { accept, 'accept-encoding': 'identity', 'user-agent': 'Mozilla/5.0 (compatible; glop)' };
+  const headers = { accept, 'accept-encoding': 'identity', 'user-agent': 'Mozilla/5.0 (compatible; link preview)' };
   request({ ...options, headers, lookup: found, signal, agent: false }, resolve)
     .on('error', reject)
     .end();

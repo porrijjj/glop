@@ -6,9 +6,9 @@ const lamp = { path: 'https://lamps.example/harbor', site: 'lamps.example', prev
 
 export default [
   {
-    name: 'Pages on other websites',
+    name: 'Links to web pages',
     about:
-      'In the place of a link that only opens on its own website: the picture that has for it, or else its icon and its name. Nothing is known about the last one.',
+      'A link to a web page shows its preview picture, or its site icon and website name. Nothing is known about the last one.',
     shown: (
       <div className="stack">
         <div className="three-across">

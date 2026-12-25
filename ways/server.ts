@@ -66,7 +66,7 @@ export async function serve(here: Here, { page, does = {}, port: wanted = 0, sec
       const send = isWithPage ? undefined : SENDS.get(first);
       if (request.method === 'PUT') {
         if (await takes.take(url, request)) response.writeHead(204).end();
-        else refuse(response, 400, 'Nothing here needs this.');
+        else refuse(response, 400, 'No record needs this.');
       } else if (!send) await page.send(request, response);
       else if (!(await send(here, url, request, response))) refuse(response, 404, 'There is no such file.');
     };
