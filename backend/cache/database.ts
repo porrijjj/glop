@@ -120,7 +120,8 @@ export class Database {
   }
 
   #prepare(): void {
-    this.#file.exec('pragma journal_mode = wal; pragma synchronous = off');
+    // In this order, because changing the journal waits for the disk until it is told not to
+    this.#file.exec('pragma synchronous = off; pragma journal_mode = wal');
     this.#together('begin immediate', () => {
       if (this.#isOurs()) return;
       for (const [table] of this.all<[string]>("select name from sqlite_schema where type = 'table'"))
