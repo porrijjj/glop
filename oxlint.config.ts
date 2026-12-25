@@ -85,10 +85,14 @@ const mayImport = {
   ],
 };
 
-const only = (folder: string, allowed: string[]): NonNullable<OxlintOverride['rules']> => ({
+/** What people run gets it from one file only. */
+const PROGRAMS = { name: 'node:child_process', message: 'Take it from backend/files/starting.ts, which says why.' };
+
+const only = (folder: string, allowed: string[], startsPrograms = false): NonNullable<OxlintOverride['rules']> => ({
   'no-restricted-imports': [
     'error',
     {
+      paths: startsPrograms ? [] : [PROGRAMS],
       patterns: [
         {
           group: ['*', ...['./**', `#${folder}/**`, ...allowed].map((one) => `!${one}`), '**/../**'],
@@ -159,8 +163,8 @@ export default defineConfig({
   overrides: [
     { files: ['*.config.ts'], rules: { 'no-restricted-imports': 'off' } },
     ...Object.entries(mayImport).flatMap(([folder, allowed]) => [
-      { files: [filesOf(folder)], rules: only(folder, allowed) },
-      { files: [`${folder}/**/*.test.*`], rules: only(folder, [...allowed, ...inTests(folder)]) },
+      { files: [filesOf(folder)], rules: only(folder, allowed, folder === 'scripts') },
+      { files: [`${folder}/**/*.test.*`], rules: only(folder, [...allowed, ...inTests(folder)], true) },
     ]),
     {
       files: ['page/**/*.tsx', 'types/**/*.tsx'],
@@ -171,6 +175,7 @@ export default defineConfig({
         'better-tailwindcss/no-restricted-classes': ['error', { restrict: [UNNAMED] }],
       },
     },
+    { files: ['backend/files/starting.ts'], rules: only('backend/files', mayImport['backend/files'], true) },
     // How far down or in a row is, how much of a bar is filled and where a spot is can't have a name
     {
       files: ['page/**/*.tsx', 'types/**/*.tsx'],

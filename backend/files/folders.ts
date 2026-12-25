@@ -1,7 +1,7 @@
 /** Finds files by their place, those of a project and those that extensions bring. */
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
-import { isInside } from './file-at.ts';
+import { isInside } from './inside.ts';
 import type { Mark } from './look.ts';
 
 const EXTENSIONS = '.glop/extensions/';

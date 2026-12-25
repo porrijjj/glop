@@ -1,5 +1,5 @@
 /** Lets only one program at a time change a project. */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { MADE } from './places.ts';
@@ -10,10 +10,20 @@ const PATIENCE = 30_000; // no change takes longer than a moment, so somebody el
 /** For whoever can do something else meanwhile and then tries again. */
 export const BRIEFLY = 10;
 
-/** Where glop puts what it can make again, which Git leaves out. */
+function refuseLink(place: string): void {
+  if (lstatSync(place, { throwIfNoEntry: false })?.isSymbolicLink() !== true) return;
+  throw new NotSaved(`${place} is a link, and glop only works in a folder of its own. Delete the link and try again`);
+}
+
+/**
+ * Where glop puts what it can make again, which Git leaves out. A project from somebody else can bring one too, and through a
+ * link there glop would write and delete wherever that leads.
+ */
 export function folderFor(root: string): string {
   const made = join(root, MADE);
+  refuseLink(made);
   mkdirSync(made, { recursive: true });
+  for (const name of readdirSync(made)) refuseLink(join(made, name));
   const ignored = join(made, '.gitignore');
   if (!existsSync(ignored)) writeFileSync(ignored, '*\n');
   return made;

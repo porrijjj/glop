@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import { folderFor } from '#backend/files/lock.ts';
 import { Columns } from './columns.ts';
-import { Database, deleteCache, isDamaged, type Steps } from './database.ts';
+import { Database, deleteCache, isDamaged, isOfNoUse, type Steps } from './database.ts';
 import type { Finds, Seen } from './from.ts';
 import { forget, measuring } from './measuring.ts';
 import { isEmpty, versionOf } from './notes.ts';
@@ -30,7 +30,9 @@ function emptied(place: string): Cache {
   try {
     deleteCache(place);
   } catch {
-    throw new Refused('What glop remembers of this project is damaged, so close every glop and start it again');
+    throw new Refused(
+      'What glop remembers of this project has to be made again, so close every glop and start it again',
+    );
   }
   return opened(place);
 }
@@ -52,7 +54,7 @@ export class Project {
     try {
       this.#cache = opened(this.#place);
     } catch (error) {
-      if (!isDamaged(error)) throw error;
+      if (!isOfNoUse(error)) throw error;
       this.#cache = emptied(this.#place);
     }
   }
