@@ -77,6 +77,11 @@ export class Judgement {
     if (this.#review) this.#review = { ...this.#review, verdict: names.inEvidence(this.#review.verdict) };
   }
 
+  /** What somebody saw who saw these. */
+  seen(saw: Saw): Result[] {
+    return this.#found.flatMap((one) => asSeen(one, saw)?.result ?? []);
+  }
+
   get report(): Report {
     return this.#report(this.#found);
   }

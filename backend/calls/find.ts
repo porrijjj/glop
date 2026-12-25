@@ -1,0 +1,51 @@
+import type { Gathered } from '#backend/cache/gathered.ts';
+import type { Arrangement } from '#backend/cache/list.ts';
+import type { Given } from '#calls/call.ts';
+import type { find as definition } from '#calls/find.ts';
+import { shownFor } from './asked.ts';
+import type { Answers } from './does.ts';
+import { portion } from './portion.ts';
+import { eventsIn, recordsIn } from './shown/lines.ts';
+import { Mentioned } from './shown/names.ts';
+
+type Shown = Given<(typeof definition)['gives']>;
+
+const arrangementOf = ({ filters, ...rest }: Arrangement): Shown['uses'] => ({
+  ...rest,
+  filters: Object.fromEntries(Array.from(filters, ([property, choices]) => [property, [...choices]])),
+});
+
+/** The types of what a tab has, in the order of its collection. */
+function typesOf(tab: Gathered): string[] {
+  const { types } = tab.collection;
+  if (tab.items.length === 0) return [];
+  const own = tab.property('type');
+  if (types.length === 1 || !own) return [...types];
+  const all = tab.used(own);
+  return types.filter((type) => all.has(type));
+}
+
+export const find: Answers<typeof definition> = (now, asked) => {
+  const { gathered, list, headings: all } = shownFor(now, asked);
+  const headings = asked.headings ? all : [];
+  const mentioned = new Mentioned(now);
+  const { lines, moved } = portion(all, asked, gathered.columns.id);
+  const owner = asked.tab?.slice(0, asked.tab.lastIndexOf('/'));
+  const shown = gathered.collection.types.includes('event')
+    ? eventsIn(now, headings, lines, mentioned, owner)
+    : recordsIn(now, headings, lines, mentioned);
+  for (const choices of list.uses.filters.values()) for (const choice of choices) mentioned.add(choice);
+  return {
+    version: now.version,
+    count: list.items.length,
+    of: gathered.items.length,
+    types: typesOf(gathered),
+    uses: arrangementOf(list.uses),
+    starts: arrangementOf(list.starts),
+    columns: [...list.columns],
+    picture: null,
+    ...shown,
+    moved,
+    names: mentioned.all(),
+  };
+};

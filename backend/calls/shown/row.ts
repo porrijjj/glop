@@ -1,0 +1,62 @@
+/** A record the way cards, list rows and table rows show it. */
+import type { Fact } from '#backend/cache/database.ts';
+import type { Now } from '#backend/cache/now.ts';
+import type { Property } from '#backend/cache/properties.ts';
+import type { StoredRecord } from '#backend/cache/stored.ts';
+import type { Given } from '#calls/call.ts';
+import type { row } from '#calls/shapes/records.ts';
+import type { Mentioned } from './names.ts';
+import { plain, short } from './plain.ts';
+
+type Row = Given<typeof row>;
+type Value = Row['properties'][string];
+
+/** A row has these in places of their own. The status category says nothing more than the status. */
+const ELSEWHERE = new Set(['type', 'status', 'status-category']);
+
+const dateOf = (at: Fact) => new Date(Number(at)).toISOString();
+
+function valueOf({ id, kind }: Property, facts: readonly Fact[], { row: { links } }: StoredRecord): Value | undefined {
+  const [first] = facts;
+  if (first === undefined) return undefined;
+  if (kind === 'choice') return facts.map(String);
+  if (kind === 'date-time') return dateOf(first);
+  const link = links?.[id];
+  return kind === 'link' && link !== undefined ? { name: String(first), link } : first;
+}
+
+export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {
+  const found = now.items.record(item);
+  const facts = now.items.facts(item);
+  const { id, type, name, row: own, refused } = found;
+  const { collections } = now.setup;
+  const properties = collections.properties.flatMap((property): [string, Value][] => {
+    if (ELSEWHERE.has(property.id)) return [];
+    const all = facts.get(property.id) ?? [];
+    if (property.kind === 'choice') for (const choice of all) mentioned.add(String(choice));
+    const value = valueOf(property, all, found);
+    return value === undefined ? [] : [[property.id, value]];
+  });
+  const [status] = facts.get('status') ?? [];
+  const [origin] = facts.get('origin') ?? [];
+  const works = (facts.get('works') ?? []).map(String);
+  const problems = [...refused, ...(own.problems ?? [])];
+  const isWhole = [...collections.all.values()].some(
+    (one) => one.column !== undefined && one.types.includes(type ?? ''),
+  );
+  return {
+    id,
+    ...(type !== undefined && { type }),
+    name,
+    ...(own.face && { face: own.face }),
+    ...(status !== undefined && { status: String(status) }),
+    ...(own.about !== undefined && { about: isWhole ? plain(own.about) : short(own.about) }),
+    properties: Object.fromEntries(properties),
+    ...(own.stages && { stages: [...own.stages] }),
+    ...(own.fork && { fork: { ...own.fork, ...(origin !== undefined && { origin: mentioned.add(String(origin)) }) } }),
+    ...(works.length > 0 && {
+      works: { records: works.map(mentioned.add), more: Number(facts.get('open-work')?.[0] ?? 0) - works.length },
+    }),
+    ...(problems[0] !== undefined && { problems: { first: problems[0], count: problems.length } }),
+  };
+}

@@ -1,0 +1,60 @@
+/** What the cache keeps of users, and of the validations and tools of an area. */
+import type { Item, Kind } from '#backend/cache/item.ts';
+import { sortKey } from '#backend/cache/order.ts';
+import type { Setup } from '#backend/cache/setup.ts';
+import type { Area, Tool, Validation } from '#backend/rules/shapes.ts';
+import { tagsByGroup } from '#backend/rules/tags.ts';
+import { faceOf, type User } from '#backend/rules/team.ts';
+
+const itemOf = (id: string, name: string, about: string) => ({
+  id,
+  record: id,
+  name,
+  order: sortKey(name),
+  words: [name, about],
+});
+
+const userItem = (user: User): Item =>
+  Object.assign(itemOf(user.id, user.name, user.about), {
+    kind: 'team' as const,
+    area: '',
+    type: 'user',
+    facts: { 'user-type': user.type },
+    row: { about: user.about, face: { ...faceOf(user), shape: user.type === 'agent' ? 'square' : 'circle' } },
+    own: { name: user.name, row: {}, names: user.manager === undefined ? {} : { manager: user.manager } },
+  });
+
+function helpItem(
+  kind: Kind & ('validations' | 'tools'),
+  area: Area,
+  one: Validation | Tool,
+  { ids }: Setup['collections'],
+): Item {
+  const choices = (property: string, own: readonly string[]) => own.map((id) => ids.choice(area.id, property, id));
+  const groups = Object.entries(tagsByGroup(area, { tags: one.tags ?? [] })).map(
+    ([group, own]) => [ids.property(area.id, group), choices(group, own)] as const,
+  );
+  const about = 'proves' in one ? one.proves : one.use;
+  return Object.assign(itemOf(`${area.id}.${kind}/${one.id}`, one.name, about), {
+    kind,
+    area: area.id,
+    type: kind === 'validations' ? 'validation' : 'tool',
+    facts: {
+      'asset-type': choices('asset-type', one.types),
+      ...Object.fromEntries(groups),
+      stage: choices('stage', one.stages),
+      type: kind === 'validations' ? 'validation' : 'tool',
+      ...('required' in one && { needed: one.required ? 'yes' : 'no', on: one.on }),
+    },
+    row: { about },
+  });
+}
+
+/** Everything that only the shared files say. */
+export const sharedItems = ({ team, areas, collections }: Setup): Item[] => [
+  ...team.map(userItem),
+  ...Array.from(areas.values(), ({ area }) => [
+    area.validations.map((one) => helpItem('validations', area, one, collections)),
+    area.tools.map((one) => helpItem('tools', area, one, collections)),
+  ]).flat(2),
+];

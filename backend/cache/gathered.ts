@@ -1,0 +1,189 @@
+/** All that a tab gathers, before anybody searches or filters, and what one can filter, group and sort it by. */
+import type { Collection } from './collections.ts';
+import type { Column } from './column.ts';
+import type { Columns } from './columns.ts';
+import type { Fact } from './database.ts';
+import { ordered, ranked } from './order.ts';
+import type { Choice, Property } from './properties.ts';
+import { every, has, meant, type Test } from './scope.ts';
+import type { Tab } from './tabs.ts';
+
+export type Filters = ReadonlyMap<string, readonly string[]>;
+
+/** Which statuses are over and which are open. It says less than the status, so it is only a heading over them. */
+export const CATEGORY = 'status-category';
+const TYPE = 'asset-type';
+
+const isStatus = ({ id }: Property) => id === 'status';
+
+/** A choice, with the item it is when it stands for a record. */
+export type Option = Choice & { readonly item?: number };
+
+export class Gathered {
+  readonly columns: Columns;
+  readonly tab: Tab;
+  readonly collection: Collection;
+  #items: readonly number[] | undefined;
+  readonly #isOne: Test;
+  readonly #options = new Map<string, readonly Option[]>();
+  readonly #used = new Map<string, ReadonlyMap<Fact, number>>();
+
+  /** `belongs` leaves only some of them, such as those that a record has under it. */
+  constructor(columns: Columns, collection: Collection, tab: Tab, belongs: readonly Test[] = []) {
+    this.columns = columns;
+    this.tab = tab;
+    this.collection = collection;
+    this.#isOne = every([
+      ...Array.from(tab.filter, ([property, choices]) => this.has(property, meant(property, choices))),
+      ...belongs,
+    ]);
+  }
+
+  /** All of them, in order. */
+  get items(): readonly number[] {
+    this.#items ??= this.#all().filter(this.#isOne);
+    return this.#items;
+  }
+
+  get isEmpty(): boolean {
+    return !this.#all().some(this.#isOne);
+  }
+
+  /** Everything in the collection. */
+  #all(): readonly number[] {
+    const { kinds, area } = this.collection;
+    const all = this.columns.inOrder(kinds);
+    return area === undefined ? all : all.filter((item) => this.columns.area(item) === area);
+  }
+
+  column = (property: string): Column => this.columns.column(property, this.collection.kinds);
+  has = (property: string, choices: readonly string[]): Test => has(this.column(property), choices);
+
+  property(id: string | undefined): Property | undefined {
+    const { order, properties } = this.collection;
+    return id === order.id ? order : properties.find((property) => property.id === id);
+  }
+
+  /** One with a list of choices. Only those can split records, or filter them. */
+  choosable(id: string | undefined): Property | undefined {
+    const property = this.property(id);
+    return property?.kind === 'choice' ? property : undefined;
+  }
+
+  /** How many items have each choice. An empty one is for having none. */
+  used({ id }: Property): ReadonlyMap<Fact, number> {
+    const known = this.#used.get(id);
+    if (known) return known;
+    const column = this.column(id);
+    const counts = column.values.map(() => 0);
+    let none = 0;
+    for (const item of this.items) {
+      const own = column.of(item);
+      if (own === undefined) none += 1;
+      else for (const number of typeof own === 'number' ? [own] : own) counts[number] = (counts[number] ?? 0) + 1;
+    }
+    const all = [...column.values.map((value, i) => [value, counts[i] ?? 0] as const), ['', none] as const];
+    const used = new Map(all.filter(([, count]) => count > 0));
+    this.#used.set(id, used);
+    return used;
+  }
+
+  /** Every choice of a property, in order, whether an item of the tab has it or not. */
+  options(property: Property): readonly Option[] {
+    const known = this.#options.get(property.id) ?? this.#choicesOf(property);
+    this.#options.set(property.id, known);
+    return known;
+  }
+
+  #choicesOf({ id, choices, from }: Property): readonly Option[] {
+    const { db } = this.columns;
+    if (choices) return choices.filter((choice) => !choice.onlyUsed || this.#all().some(this.has(id, [choice.id])));
+    if (from !== undefined)
+      return db
+        .all<[string, string, number]>('select id, name, n from items where type = ? order by sort, id', from)
+        .map(([record, name, item]) => ({ id: record, name, item }));
+    // Whatever the items of the collection say, which can be a record too. A tab may gather none that says it
+    const column = this.column(id);
+    const used = column.used();
+    const rows = db.all<[string, string, number]>(
+      'select id, name, n from items where id in (select value from json_each(?))',
+      JSON.stringify(used.map(([, value]) => value)),
+    );
+    const records = new Map(rows.map(([record, name, item]) => [record, { id: record, name, item }]));
+    const named = used.map(([, value]): Option => {
+      const said = String(value);
+      return records.get(said) ?? { id: said, name: said };
+    });
+    const isRecords = named.some(({ item }) => item !== undefined);
+    const places = isRecords
+      ? ranked(named.map(({ name }) => name))
+      : used.map(([number]) => column.ranks[number] ?? 0);
+    return ordered(Array.from(named.keys()), (i) => places[i], false).flatMap((i) => named[i] ?? []);
+  }
+
+  /** The choices one can filter by, which are those that some item has. An empty one is for having none. */
+  filterable(property: Property): string[] {
+    const used = this.used(property);
+    const only = this.tab.filter.get(property.id);
+    const allowed = only && new Set(meant(property.id, only));
+    const own = this.options(property).filter(({ id }) => used.has(id) && (allowed?.has(id) ?? true));
+    return [...own.map(({ id }) => id), ...(used.has('') ? [''] : [])];
+  }
+
+  /** Whether a choice of asset type leaves this one. A choice that goes with some types says so. */
+  fits(property: Property, choice: string, types: readonly string[]): boolean {
+    const own = property.choices?.find(({ id }) => id === choice)?.types;
+    if (property.id === TYPE || types.length === 0 || !own) return true;
+    const isOne = every([this.has(property.id, [choice]), this.has(TYPE, types)]);
+    return own.some((type) => types.includes(type)) && this.items.some(isOne);
+  }
+
+  /** The filters that mean something here. A choice nobody knows any more is let go, and so is one that no longer fits. */
+  fitting(filters: Filters): Filters {
+    const types = filters.get(TYPE) ?? [];
+    const kept = Array.from(filters, ([id, choices]): [string, string[]] => {
+      const property = this.choosable(id);
+      if (!property) return [id, []];
+      const known = new Set(this.options(property).map((option) => option.id));
+      if (this.used(property).has('')) known.add('');
+      const own = meant(id, choices).filter((choice) => known.has(choice) && this.fits(property, choice, types));
+      return [id, own];
+    });
+    return new Map(kept.filter(([, choices]) => choices.length > 0));
+  }
+
+  /** The filters a tab starts with. One can name a status category, which picks the statuses that some item has. */
+  startingFilters(): Filters {
+    const { picked } = this.tab;
+    const status = this.choosable('status');
+    const categories = new Set(meant(CATEGORY, picked.get(CATEGORY) ?? []));
+    if (!status || categories.size === 0) return this.fitting(picked);
+    const own = this.options(status).filter(({ category }) => category !== undefined && categories.has(category));
+    const used = own.filter(({ id }) => this.filterable(status).includes(id));
+    const statuses = (used.length > 0 ? used : own).map(({ id }) => id);
+    return this.fitting(new Map([['status', statuses], ...[...picked].filter(([id]) => id !== CATEGORY)]));
+  }
+
+  /** The properties to filter and group by: those with choices, unless all items say the same. `on` stays in any case. */
+  offers(on: readonly string[] = []): Property[] {
+    return this.collection.properties.filter((property) => {
+      if (property.kind !== 'choice') return false;
+      return on.includes(property.id) || [...this.used(property).values()].some((count) => count < this.items.length);
+    });
+  }
+
+  /** Whether some item has a value to sort by. */
+  isSortable({ id }: Property): boolean {
+    if (id === this.collection.order.id) return true;
+    const column = this.column(id);
+    return this.items.some((item) => column.of(item) !== undefined);
+  }
+
+  /** In the order they are offered: what the items are in order of by themselves, where they stand, then the rest. */
+  sortable(): Property[] {
+    const { order, properties } = this.collection;
+    const own = properties.filter(({ id }) => id !== CATEGORY && id !== order.id);
+    const all = [order, ...own.filter(isStatus), ...own.filter((property) => !isStatus(property))];
+    return all.filter((property) => this.isSortable(property));
+  }
+}

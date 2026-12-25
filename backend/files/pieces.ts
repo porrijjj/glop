@@ -6,9 +6,12 @@ export const text = z.string().regex(/\S/u, 'this is empty, so write something')
 export const word = z.string().regex(/^[a-z0-9][a-z0-9-]*$/u, 'use small letters, digits and hyphens');
 export const id = z.string().regex(ID, 'this is no ID');
 export const hash = z.string().regex(/^[0-9a-f]{64}$/u, 'this is no fingerprint');
+/** Git keeps passwords in its own folder. Windows also finds it with dots or spaces after its name, or as GIT~1. */
+const OF_GIT = /(?:^|\/)(?:\.git|git~\d+)[ .]*(?:\/|$)/iu;
 export const path = z
   .string()
-  .regex(/^(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:]+$/u, 'use a path inside the folder, with /');
+  .regex(/^(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:]+$/u, 'use a path inside the folder, with /')
+  .refine((one) => !OF_GIT.test(one), 'this belongs to Git, so nobody can list it');
 export const address = z
   .string()
   .regex(/^https?:\/\/[^\s/?#\\@:]+(?::\d+)?(?:[/?#][^\s\\]*)?$/u, 'use an address of a website');
@@ -18,9 +21,15 @@ export const values = z.record(word, z.union([z.string(), z.number()]));
 
 /** A user by their ID, or the plain name of anyone who isn't on the team. */
 const named = <Shape extends z.ZodRawShape>(shape: Shape) =>
-  z.union([z.strictObject({ user: id, ...shape }), z.strictObject({ name: text, ...shape })], {
-    error: 'name either a user by their ID or somebody else by their name',
-  });
+  z.union(
+    [
+      z.strictObject({ user: id, ...shape }),
+      z.strictObject({ name: text.refine((name) => !ID.test(name), 'this is an ID, so write it as user'), ...shape }),
+    ],
+    {
+      error: 'name either a user by their ID or somebody else by their name',
+    },
+  );
 export const somebody = named({});
 /** Who did something, with what else is known about it. */
 export const who = named({ info: z.record(word, text).exactOptional() });

@@ -97,8 +97,12 @@ function linksUnder(way: string, rows: Rows, under: ReadonlyMap<string, Parents>
   return new Map(Array.from(byParent, ([parent, all]) => [parent, all.map((link) => link.child)]));
 }
 
-/** The calculated properties of every record, by its link. `under` is what nesting.ts gives. */
-export function calculate(rows: Rows, under: ReadonlyMap<string, Parents>): Map<string, Record<string, Value>> {
+/** The calculated properties of every record, or only of these, by its link. `under` is what nesting.ts gives. */
+export function calculate(
+  rows: Rows,
+  under: ReadonlyMap<string, Parents>,
+  links: Iterable<string> = rows.keys(),
+): Map<string, Record<string, Value>> {
   const below = new Map(definitions.parents.map(({ id }) => [id, linksUnder(id, rows, under)]));
   const valuesOf = (link: string, row: Row) =>
     definitions.calculated.flatMap((property) => {
@@ -116,7 +120,12 @@ export function calculate(rows: Rows, under: ReadonlyMap<string, Parents>): Map<
       });
       return value === undefined ? [] : [[property.id, value] as const];
     });
-  return new Map([...rows].map(([link, row]) => [link, Object.fromEntries(valuesOf(link, row))]));
+  return new Map(
+    [...links].flatMap((link) => {
+      const row = rows.get(link);
+      return row ? [[link, Object.fromEntries(valuesOf(link, row))] as const] : [];
+    }),
+  );
 }
 
 /** What each user still has to do, by link, the newest first. */
@@ -127,7 +136,7 @@ export function openWork(rows: Rows, under: ReadonlyMap<string, Parents>): Map<s
       user,
       links
         .filter((link) => !isDone(rows.get(link)?.status?.category))
-        .toSorted((a, b) => byCharacter(changed(b), changed(a))),
+        .toSorted((a, b) => byCharacter(changed(b), changed(a)) || byCharacter(a, b)),
     ]),
   );
 }

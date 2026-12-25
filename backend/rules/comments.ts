@@ -4,14 +4,14 @@ import { byCharacter } from './lists.ts';
 /** All that the rules ask of a comment. */
 type Comment = Pick<Formats['comment'], 'at' | 'answers' | 'resolved'> & { readonly id: string };
 
-interface Thread {
-  readonly comment: Comment;
-  readonly replies: readonly Comment[];
+interface Thread<Of> {
+  readonly comment: Of;
+  readonly replies: readonly Of[];
   readonly resolved: boolean;
 }
 
 /** Oldest first. Two of the same moment are in the order of their IDs. */
-export const inOrder = (comments: readonly Comment[]): Comment[] =>
+export const inOrder = <Of extends Comment>(comments: readonly Of[]): Of[] =>
   comments.toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at) || byCharacter(a.id, b.id));
 
 /** A reply answers the first comment of a thread, and never another reply. */
@@ -27,7 +27,7 @@ export function commentProblems(comments: readonly Comment[]): string[] {
 }
 
 /** Each comment with its replies. The last answer that says so decides whether it is resolved. */
-export function threadsOf(comments: readonly Comment[]): Thread[] {
+export function threadsOf<Of extends Comment>(comments: readonly Of[]): Thread<Of>[] {
   const byAnswered = Map.groupBy(inOrder(comments), (one) => one.answers ?? '');
   return (byAnswered.get('') ?? []).map((comment) => {
     const replies = byAnswered.get(comment.id) ?? [];

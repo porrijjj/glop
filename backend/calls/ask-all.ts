@@ -1,0 +1,71 @@
+/** Asks everything there is to ask about a project, for tests. */
+import type { AnyGives, AnyTakes, Call, Read, Taken } from '#calls/call.ts';
+import { calls } from '#calls/list.ts';
+import type { Here } from './here.ts';
+import { does } from './list.ts';
+
+/** Asks about one project, and keeps each answer beside what somebody reads who gets it as JSON and follows its definition. */
+export class Asking {
+  readonly #here: Here;
+  readonly #project: string;
+  readonly answers: unknown[] = [];
+  readonly read: unknown[] = [];
+
+  constructor(here: Here, project: string) {
+    this.#here = here;
+    this.#project = project;
+  }
+
+  #asks<Takes extends AnyTakes, Gives extends AnyGives>(
+    call: Call<'ask', Takes, Gives>,
+    answers: (here: Here, asked: Taken<Call<'ask', Takes, Gives>>) => Promise<unknown>,
+  ): (asked?: object) => Promise<Read<Call<'ask', Takes, Gives>>> {
+    return async (asked = {}) => {
+      const answer = await answers(this.#here, call.takes.parse({ project: this.#project, ...asked }));
+      const read = call.gives.parse(JSON.parse(JSON.stringify(answer)));
+      this.answers.push(answer);
+      this.read.push(read);
+      return read;
+    };
+  }
+
+  project = this.#asks(calls.project, does.project);
+  find = this.#asks(calls.find, does.find);
+  choices = this.#asks(calls.choices, does.choices);
+  show = this.#asks(calls.show, does.show);
+  file = this.#asks(calls.file, does.file);
+
+  /** What there is to filter and to see in a tab. Gives the records in it. */
+  async tab(tab: string, views: readonly string[]): Promise<string[]> {
+    const { filters } = await this.choices({ tab });
+    await Promise.all(filters.map((property) => this.choices({ tab, property })));
+    const lists = await Promise.all(views.map((view) => this.find({ tab, view, take: 200 })));
+    return lists.flatMap(({ lines }) => lines.flatMap((line) => ('row' in line ? line.row.id : line.event.record)));
+  }
+
+  /** A record with its lists and its files. Gives the files that aren't those of the step they came from. */
+  async record(name: string): Promise<string[]> {
+    const { sections, asset, files = [] } = await this.show({ name });
+    await Promise.all(sections.map(({ id }) => this.find({ tab: `${name}/${id}` })));
+    for (const { path } of files) await this.file({ path, name });
+    const wrong: string[] = [];
+    for (const { id: step, ...own } of asset?.steps ?? [])
+      for (const { path } of [...own.files, ...own.attachments, ...own.live]) {
+        const { of } = await this.file({ path, name, step });
+        if (of?.step !== step || of.record !== name) wrong.push(path);
+      }
+    return wrong;
+  }
+
+  /** Gives how many records there were, and the files that are wrong. */
+  async everything(): Promise<{ records: number; wrong: string[] }> {
+    const { pages, users } = await this.project();
+    const found = new Set<string>(users.map(({ id }) => id));
+    for (const page of pages)
+      for (const { id, views } of page.tabs)
+        for (const record of await this.tab(`${page.id}/${id}`, views)) found.add(record);
+    const wrong: string[] = [];
+    for (const record of found) wrong.push(...(await this.record(record)));
+    return { records: found.size, wrong };
+  }
+}

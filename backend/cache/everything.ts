@@ -1,0 +1,87 @@
+/** Every page, tab and section of a project with the records in it, as long as nothing changes. */
+import type { Collection } from './collections.ts';
+import type { Columns } from './columns.ts';
+import { Gathered } from './gathered.ts';
+import { Lately } from './lately.ts';
+import { type Page, pagesOf } from './pages.ts';
+import { Refused } from './refused.ts';
+import type { Test } from './scope.ts';
+import { belongsTo, type Section, sectionsOf } from './sections.ts';
+import type { Setup } from './setup.ts';
+import { type Tab, tabFrom } from './tabs.ts';
+
+/** As many as a page has on screen at once, and some more to go back to. */
+export const MOST = 20;
+
+/** What somebody looks through when they name no tab. */
+const EVERYTHING = { id: 'all', name: 'All', data: 'work', nest: ['records'], sort: '-at' };
+
+/** A tab, or a section of a record, before anybody filters it. */
+export interface Asked {
+  /** As PAGE/TAB, or as ID/SECTION. */
+  readonly tab?: string | undefined;
+  /** Only these records. */
+  readonly records?: readonly string[] | undefined;
+}
+
+export class Everything {
+  readonly columns: Columns;
+  readonly setup: Setup;
+  readonly pages: readonly Page[];
+  readonly sections: readonly Section[];
+  /** What somebody has to correct in the pages. */
+  readonly notices: readonly string[];
+  readonly #gathered = new Lately<Gathered>(MOST);
+
+  constructor(columns: Columns, setup: Setup) {
+    this.columns = columns;
+    this.setup = setup;
+    this.sections = sectionsOf(setup.collections.ids);
+    const { pages, notices } = pagesOf(setup, (tab) => !this.#gather(tab).isEmpty);
+    this.pages = pages;
+    this.notices = notices;
+  }
+
+  #collection({ name, data }: Tab): Collection {
+    const found = this.setup.collections.all.get(data);
+    if (!found) throw new Refused(`${name} has no records, so there is nothing to find in it`);
+    return found;
+  }
+
+  #gather(tab: Tab, belongs: readonly Test[] = []): Gathered {
+    return new Gathered(this.columns, this.#collection(tab), tab, belongs);
+  }
+
+  /** What belongs to a record in a section of Details. */
+  section(record: string, section: Section): Gathered {
+    return this.#gathered.get(`${record}/${section.tab.id}`, () =>
+      this.#gather(section.tab, [belongsTo(record, section, this.#collection(section.tab), this.columns)]),
+    );
+  }
+
+  #inPlace(place: string): Gathered {
+    const cut = place.lastIndexOf('/');
+    const [owner, id] = [place.slice(0, cut), place.slice(cut + 1)];
+    const page = this.pages.find((one) => one.id === owner);
+    if (page) {
+      const tab = page.tabs.find((one) => one.id === id);
+      if (tab) return this.#gathered.get(place, () => this.#gather(tab));
+      throw new Refused(`${page.name} has no tab ${id}. Use ${page.tabs.map((one) => one.id).join(' or ')}`);
+    }
+    const section = this.sections.find(({ tab }) => tab.id === id);
+    if (section) return this.section(owner, section);
+    throw new Refused(`There is no page ${owner}. Use ${this.pages.map((one) => one.id).join(' or ')}`);
+  }
+
+  gathered({ tab, records }: Asked): Gathered {
+    if (tab !== undefined && !records) return this.#inPlace(tab);
+    const all = tab === undefined ? undefined : this.#inPlace(tab);
+    return this.#gathered.get(JSON.stringify([tab, records]), () => {
+      if (!records) return this.#gather(tabFrom(EVERYTHING, '', this.setup.collections.ids));
+      const own = all ?? this.gathered({});
+      const wanted = new Set(records);
+      const here = new Set(own.items.filter((item) => wanted.has(this.columns.id(item))));
+      return this.#gather(own.tab, [(item) => here.has(item)]);
+    });
+  }
+}
