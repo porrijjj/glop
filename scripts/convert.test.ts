@@ -72,6 +72,9 @@ test('what is wrong keeps everything from being converted', () => {
   expect(converting('art/a3/asset.json', twice)).toMatch(/a3\/asset.json: .* so keep only the one that counts/u);
   const none = withResults('art/a2/asset.json', () => []);
   expect(converting('art/a2/asset.json', none)).toMatch(/a2\/asset.json: .* says nothing, so remove/u);
+  const said = readFileSync(join(root, 'art/a3/asset.json'), 'utf8');
+  const number = said.replace(/("sha256": "[0-9a-f]+")/u, '$1, "properties": { "size": 1.0 }');
+  expect(converting('art/a3/asset.json', number)).toMatch(/a3\/asset.json: its files have 1.0 .* is written 1 /u);
   const team = readFileSync(join(root, 'team.json'), 'utf8').replaceAll('"bo"', '"a-nn"');
   expect(converting('team.json', team)).toContain('asset.json: Ann could be ann or a-nn, so use one of these IDs');
   expect(look(root).size).toBe(0);

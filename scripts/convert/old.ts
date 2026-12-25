@@ -33,7 +33,14 @@ export interface OldProject {
   /** By their ID. */
   readonly tasks: ReadonlyMap<string, OldRecord<OldTask>>;
   /** By `area.asset`. */
-  readonly assets: ReadonlyMap<string, OldRecord<OldAsset> & { readonly reviews: readonly EarlierReview[] }>;
+  readonly assets: ReadonlyMap<
+    string,
+    OldRecord<OldAsset> & {
+      readonly reviews: readonly EarlierReview[];
+      /** What its file says, letter by letter. */
+      readonly text: string;
+    }
+  >;
 }
 
 const SKIP = new Set([
@@ -76,10 +83,11 @@ function parsed(text: string, place: string): unknown {
 /** Other programs have files called tasks.json too, but only ours say their format. */
 const isOurs = (value: unknown): value is object => typeof value === 'object' && value !== null && 'format' in value;
 
-const anyJson = (file: string) => parsed(readFileSync(file, 'utf8').replace(/^\u{FEFF}/u, ''), file);
+const textOf = (file: string) => readFileSync(file, 'utf8').replace(/^\u{FEFF}/u, '');
+const anyJson = (file: string) => parsed(textOf(file), file);
 
-function json(file: string): object {
-  const value = anyJson(file);
+function json(file: string, text = textOf(file)): object {
+  const value = parsed(text, file);
   if (!isOurs(value))
     throw new Wrong(`${file} has no format, so it is not a file of glop. Move it somewhere else first`);
   return value;
@@ -104,9 +112,10 @@ const commentsIn = (folder: string): OldComment[] =>
     : [];
 
 function assetsIn(root: string, files: readonly string[]): OldProject['assets'] {
-  const assets = new Map<string, OldRecord<OldAsset> & { reviews: readonly EarlierReview[] }>();
+  const assets = new Map<string, OldProject['assets'] extends ReadonlyMap<string, infer Of> ? Of : never>();
   for (const file of files.filter((one) => basename(one) === 'asset.json')) {
-    const said = json(file) as OldAsset;
+    const text = textOf(file);
+    const said = json(file, text) as OldAsset;
     const folder = dirname(file);
     const id = `${said.area}.${said.id}`;
     const place = relative(root, file).replaceAll('\\', '/');
@@ -114,6 +123,7 @@ function assetsIn(root: string, files: readonly string[]): OldProject['assets'] 
     if (other) throw new Wrong(`${place} and ${other.place} have the same ID, so give one of them another`);
     assets.set(id, {
       place,
+      text,
       said,
       changed: statSync(file).mtime,
       comments: commentsIn(join(folder, 'comments')),
