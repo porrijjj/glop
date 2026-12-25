@@ -5,6 +5,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
 import { definitions } from '#backend/rules/definitions.ts';
+import { isWork } from '#backend/rules/work.ts';
 import { savedRecord } from '#backend/calls/shown/saved.ts';
 import { extensionFor } from './checked.ts';
 
@@ -30,9 +31,7 @@ function typeOf({ type }: StoredRecord): string {
 /** An epic, a task or an asset. Nothing else has files of its own that these calls change. */
 export function changeable(now: Now, name: string): Named {
   const record = now.items.record(recordNamed(now.db, name));
-  const isOne =
-    record.type === undefined || definitions.types.some((one) => one.id === record.type && one.comments === true);
-  if (!isOne)
+  if (record.type !== undefined && !isWork(record.type))
     throw new Refused(`${record.name} is ${typeOf(record)}, and this is only for an epic, a task or an asset`);
   return savedIn(now, record);
 }

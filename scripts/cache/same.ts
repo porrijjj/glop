@@ -64,6 +64,12 @@ const between = (status: string | null, stages: Answer['stages'] = {}) =>
     ? { status: 'in progress', 'status-category': 'in-progress' }
     : { ...(status !== null && { status }) };
 
+/** Working or Free was a status like that of a task. */
+const calledNow = (id: string, type: string | undefined) => {
+  if (id === 'status' && type === 'user') return 'user-status';
+  return id === 'stages' ? 'stage' : id;
+};
+
 /** What the old version answered, in the words of today. */
 function before(answers: readonly Answer[]) {
   const team = new Set(answers.filter(({ type }) => type === 'user').map(({ record }) => record.slice('team/'.length)));
@@ -80,7 +86,7 @@ function before(answers: readonly Answer[]) {
       const facts = Object.entries({ ...properties, ...between(status, stages) }).flatMap(([id, value]) => {
         const values = [value].flat<(Value | readonly Value[])[]>().map((own) => now[id]?.(own) ?? own);
         const isNothing = values.length === 0 || (COUNTS.has(id) && values[0] === 0);
-        return isNothing ? [] : [[id === 'stages' ? 'stage' : id, values] as const];
+        return isNothing ? [] : [[calledNow(id, type), values] as const];
       });
       return [
         idNow(record),

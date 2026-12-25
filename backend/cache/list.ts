@@ -4,7 +4,7 @@ import { arrange, type Fold, type Heading, type Split } from './arrange.ts';
 import { CATEGORY, type Filters, type Gathered, type Option } from './gathered.ts';
 import { ordered } from './order.ts';
 import { Column } from './column.ts';
-import type { Property } from './properties.ts';
+import { isStatus, type Property } from './properties.ts';
 import { Refused } from './refused.ts';
 import { every, meant } from './scope.ts';
 import { widestOf } from './widest.ts';
@@ -120,9 +120,9 @@ export class List {
 
   #saying(): readonly string[] {
     const { collection, column, columns } = this.#gathered;
-    const own = collection.properties.filter(({ id }) => collection.shows.includes(id)).map(({ id }) => id);
-    const status = own.filter((id) => id === 'status');
-    return [...status, ...own.filter((id) => id !== 'status')].filter((id) => {
+    const own = collection.properties.filter(({ id }) => collection.shows.includes(id));
+    const inOrder = [...own.filter(isStatus), ...own.filter((one) => !isStatus(one))].map(({ id }) => id);
+    return inOrder.filter((id) => {
       const { of, values } = column(id);
       return this.items.some((item) => {
         const said = of(item);
@@ -147,8 +147,9 @@ export class List {
     if (this.#view.lines !== 'columns') return NONE;
     // Several types of record with statuses of their own have only the status category in common
     const isMixed = collection.kinds.length > 1 && meant('type', tab.filter.get('type') ?? []).length !== 1;
-    const usual = tab.splits[0] ?? tab.group ?? (isMixed ? CATEGORY : 'status');
-    const needed = this.#gathered.choosable(usual) ?? this.#gathered.choosable('status');
+    const status = collection.properties.find(isStatus);
+    const usual = tab.splits[0] ?? tab.group ?? (isMixed ? CATEGORY : status?.id);
+    const needed = this.#gathered.choosable(usual) ?? status;
     return (
       (needed ?? this.#gathered.offers()[0] ?? collection.properties.find(({ kind }) => kind === 'choice'))?.id ?? NONE
     );

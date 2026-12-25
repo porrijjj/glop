@@ -11,6 +11,10 @@ import { noneOf } from './words.ts';
 
 export type Property = Setup['properties'][number];
 
+/** Whether it says where a record stands, as a dot and a name. What a status counts as is only words. */
+export const isStatus = ({ names, choices = [] }: Property) =>
+  names !== true && choices.some(({ tone }) => tone !== undefined);
+
 /** One choice of a property. A status has its color, and a record its sign. */
 export interface Named extends Tone {
   id: string;

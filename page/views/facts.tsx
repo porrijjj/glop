@@ -7,7 +7,7 @@ import { Share, Stages } from '#page/pieces/progress.tsx';
 import { Value, type Shown as Drawn } from '#page/pieces/value.tsx';
 import { Cover } from './cover.tsx';
 import { DrawnValue } from './drawn-value.tsx';
-import { namedIn, signOf, type Property, type useSetupById } from './named.ts';
+import { isStatus, namedIn, signOf, type Property, type useSetupById } from './named.ts';
 
 /** What is needed to draw any record of an answer. */
 export interface Shown {
@@ -35,12 +35,22 @@ export const pictureOf = ({ byId }: Shown, { cover, ...record }: Pick<Row, 'type
   ...(cover && { cover: <Cover file={cover} place="row" /> }),
 });
 
-/** Where a record stands, for one that stands anywhere. */
-export function statusOf({ byId, names }: Shown, status: Row['status']) {
-  const property = byId.properties.get('status');
-  if (status === undefined || !property) return {};
-  const { name, tone, hollow = false } = namedIn(byId, names, property, String(status));
-  return { status: { name, hollow, ...(tone && { tone }) } };
+type Stands = Partial<Pick<Row, 'status' | 'properties'>>;
+
+function standsIn({ byId, names }: Shown, { status, properties }: Stands, property: Property) {
+  const value = properties?.[property.id];
+  const [own] = String(property.id) === 'status' ? [status] : Array.isArray(value) ? value : [];
+  if (own === undefined) return null;
+  const { name, tone, hollow = false } = namedIn(byId, names, property, String(own));
+  return { name, hollow, ...(tone && { tone }) };
+}
+
+/** Where a record stands, for one that stands anywhere. Work has a status, and a user one of another kind. */
+export function statusOf(shown: Shown, row: Stands) {
+  const [status] = shown.byId.setup.properties
+    .filter(isStatus)
+    .flatMap((property) => standsIn(shown, row, property) ?? []);
+  return status ? { status } : {};
 }
 
 /** The choices a record has, without itself, which leads others and goes without saying. */
@@ -78,8 +88,8 @@ export function valueOf(shown: Shown, row: Said, property: Property): Drawn | nu
 /** The same without the kinds of extensions. */
 function plainOf(shown: Shown, row: Said, property: Property): Drawn | null {
   const { id, name, kind, color } = property;
-  if (String(id) === 'status') {
-    const { status } = statusOf(shown, row.status);
+  if (isStatus(property)) {
+    const status = standsIn(shown, row, property);
     return status ? { kind: 'status', status } : null;
   }
   const value = row.properties[id];
@@ -117,7 +127,7 @@ export function progressOf(shown: Shown, { stages = [], properties }: Row) {
 }
 
 /** What stands elsewhere on a card than among its facts. A stage does only beside the status it is about. */
-const ELSEWHERE = new Set(['status', 'progress', 'at', 'created']);
+const ELSEWHERE = new Set(['progress', 'at', 'created']);
 
 /** What the card of a record says at its foot. */
 export function footOf(shown: Shown, row: Row): FootProps {
@@ -125,14 +135,14 @@ export function footOf(shown: Shown, row: Row): FootProps {
   const type = byId.typeOf(row);
   const { shows = [] } = type ?? {};
   const all = shows.flatMap((id) => byId.properties.get(id) ?? []);
-  const hasStatus = !type || shows.some((id) => String(id) === 'status'); // all that is known while its file can't be read
+  const hasStatus = !type || all.some(isStatus); // all that is known while its file can't be read
   const stage = hasStatus ? all.find(({ id }) => String(id) === 'stage') : undefined;
   const changed = all.find(({ id }) => String(id) === 'at');
   const [now] = stage ? choicesIn(row, stage) : [];
   const at = changed && row.properties[changed.id];
-  const others = all.filter((one) => one !== stage && !ELSEWHERE.has(one.id));
+  const others = all.filter((one) => one !== stage && !isStatus(one) && !ELSEWHERE.has(one.id));
   return {
-    ...(hasStatus && statusOf(shown, row.status)),
+    ...(hasStatus && statusOf(shown, row)),
     ...(stage && now !== undefined && { about: namedIn(byId, names, stage, now).name }),
     pills: others.filter(({ color }) => color !== undefined).flatMap((one) => pillsOf(shown, row, one)),
     facts: others.filter(({ color }) => color === undefined).flatMap((one) => factOf(shown, row, one)),

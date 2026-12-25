@@ -42,19 +42,19 @@ const from = (id: string, name: string, more: Partial<Property> = {}): Property 
 export const addedTo = ({ properties }: Declared, ...types: readonly string[]): readonly Added[] =>
   properties.filter((one) => types.some((type) => one.types.includes(type)));
 
-export const ofTasks = (declared: Declared): Property[] => [
+export const ofStatuses = ({ statuses }: Declared): Property =>
   statusOf([
-    ...declared.statuses.map(({ id, name, category, hollow }) =>
-      statusLike(id, name, category, { ...(hollow && { hollow }) }),
-    ),
+    ...statuses.map(({ id, name, category, hollow }) => statusLike(id, name, category, { ...(hollow && { hollow }) })),
     INVALID,
-  ]),
+  ]);
+
+/** What only epics and tasks have. */
+export const ofTasks = (declared: Declared): Property[] => [
   from('assignee', 'Assignee', { from: 'user' }),
   from('requested-by', 'Requested by', { who: true, none: 'No requester' }),
   ...addedTo(declared, 'epic', 'task'),
   from('branch', 'Branch'),
   { id: 'pull-request', name: 'Pull request', kind: 'link' },
-  ...DATES,
 ];
 
 export const ofTeam: readonly Property[] = [

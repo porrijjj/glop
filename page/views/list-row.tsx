@@ -39,7 +39,7 @@ export function RecordRow({ shown, found: { picture, uses }, open, row, ...line 
       open={row.id === open}
       picture={{ widest: picture, ...pictureOf(shown, row) }}
       marks={marksOf(byId, names, row)}
-      {...statusOf(shown, row.status)}
+      {...statusOf(shown, row)}
       {...(value && { value: <Value value={value} /> })}
     />
   );

@@ -36,7 +36,7 @@ export function drawList(
   { tab, count, lost, ofOne, isLog, isWritten }: Listed,
   { shown, row, ...how }: Drawn & { shown: Shown; row: Row },
 ) {
-  const { status } = isLog ? statusOf(shown, row.status) : {};
+  const { status } = isLog ? statusOf(shown, row) : {};
   const List = ofOne ? OwnLog : SectionTab;
   return {
     id: tab.id,

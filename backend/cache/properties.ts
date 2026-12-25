@@ -44,6 +44,10 @@ export interface Property {
   readonly drawing?: Drawing;
 }
 
+/** Whether it says where a record stands, as a dot and a name. What a status counts as is only words. */
+export const isStatus = ({ names, choices = [] }: Property): boolean =>
+  names !== true && choices.some(({ tone }) => tone !== undefined);
+
 /** Whoever declares a property: an extension by its ID, or glop and the project with an empty name. */
 type Owner = string;
 
@@ -146,7 +150,7 @@ function joined(one: Property, second: Property): Property {
 }
 
 /** Its name, what a record is and where it stands come first. Its dates come last. */
-const PLACES: Readonly<Record<string, number>> = { name: 0, type: 0, status: 1, at: 5, created: 5 };
+const PLACES: Readonly<Record<string, number>> = { name: 0, type: 0, status: 1, 'user-status': 1, at: 5, created: 5 };
 const COUNTED: ReadonlySet<string> = new Set(['progress', 'open-work', 'comments']);
 const placeOf = ({ id }: Property) => PLACES[id] ?? 3;
 /** One that names another stands beside that. */
@@ -168,7 +172,7 @@ export const countedLast = (all: readonly Property[]) => {
   return inOrder(all, place);
 };
 
-const FIRST = ['type', 'status', 'status-category', 'epic'];
+const FIRST = ['type', 'status', 'user-status', 'status-category', 'epic'];
 
 type Calculated = (typeof definitions.calculated)[number];
 

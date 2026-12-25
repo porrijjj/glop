@@ -46,7 +46,7 @@ export const RecordLink = ({ shown: { byId, hrefOf }, row }: { shown: Shown; row
 function OpenWork({ shown, works: { records, more } }: { shown: Shown; works: NonNullable<Row['works']> }) {
   const all = records.flatMap((id) => {
     const { name, record } = nameOf(shown, id);
-    const { status } = statusOf(shown, shown.names[id]?.status);
+    const { status } = statusOf(shown, shown.names[id] ?? {});
     return record && status ? [{ id, name, record, status }] : [];
   });
   return <Works records={all} more={more} />;
