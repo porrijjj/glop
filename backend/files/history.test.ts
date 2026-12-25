@@ -1,6 +1,6 @@
-/** What was said about files has to stay with them when they get other names, and with nothing else. */
+/** What a step comes to after what happened to it. */
 import { expect, test } from 'vitest';
-import type { AssetEvent } from './events.ts';
+import { type AssetEvent, assetEvent } from './events.ts';
 import { History } from './history.ts';
 
 const [ANN, BO] = [{ by: 'ann' }, { by: 'bo' }];
@@ -48,4 +48,12 @@ test('two files that swap their names have to be looked at again', () => {
     handIn('bake', BO, file('left.txt', 'b'), file('right.txt', 'a')),
   );
   expect(history.step('bake')).toEqual({ maker: BO, files: [file('left.txt', 'b'), file('right.txt', 'a')] });
+});
+
+test('a link is live until it is handed in, like a file', () => {
+  const [board, song] = [{ link: 'https://example.org/board' }, { path: 'song.txt' }];
+  const live = assetEvent.parse({ what: 'live', step: 'ideas', files: [board, song] });
+  expect(after(live).step('ideas').live).toEqual([board, song]);
+  const handedIn: AssetEvent = { what: 'handed in', who: ANN, step: 'ideas', files: [board] };
+  expect(after(live, handedIn).step('ideas')).toEqual({ maker: ANN, files: [board], live: [song] });
 });

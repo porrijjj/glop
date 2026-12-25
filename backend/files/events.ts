@@ -68,8 +68,8 @@ export const assetEvent = z.discriminatedUnion('what', [
   event('created', {}),
   signed('canceled', { why: text }),
   event('restored', {}),
-  /** The files someone is still changing. They take the place of those named before. */
-  event('live', { step, files: z.array(file).readonly() }),
+  /** The files someone is still changing, and links to what they work on elsewhere. They take the place of those named before. */
+  event('live', { step, files: z.array(z.union([link, file])).readonly() }),
   /** The files of a step, in place of all it had. */
   signed('handed in', {
     step,

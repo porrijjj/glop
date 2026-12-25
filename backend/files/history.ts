@@ -1,4 +1,5 @@
 /** Works out how a record stands from what happened to it, in the shapes the rules take. */
+import { addressOf } from '#backend/rules/files.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import type { AssetEvent } from './events.ts';
 import { isSameWork, Names } from './renamed.ts';
@@ -147,9 +148,8 @@ export class History {
     }
     this.#works.set(event.id, now.work);
     if (!now.live) return;
-    const all = [...event.files, ...(event.attachments ?? [])];
-    const handedIn = new Set(all.map((file) => ('path' in file ? file.path : '')));
-    now.live = { ...now.live, files: now.live.files.filter((file) => !handedIn.has(file.path)) };
+    const all = new Set([...event.files, ...(event.attachments ?? [])].map(addressOf));
+    now.live = { ...now.live, files: now.live.files.filter((file) => !all.has(addressOf(file))) };
   }
 
   /** Lets the reports of a work follow the names. Only its own results name its files, but evidence can name those of other steps. */
