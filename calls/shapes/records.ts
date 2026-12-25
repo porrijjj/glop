@@ -15,7 +15,7 @@ export const name = z.object({
   status: choiceId.exactOptional(),
 });
 
-/** Every record an answer mentions, by its ID. */
+/** Every record an answer mentions anywhere, by its ID. In a list also those its filters name. */
 export const names = z.record(z.string(), name);
 
 /** By the kind of its property: text and a date as text, a number or a share as a number, and choices always as a list. */

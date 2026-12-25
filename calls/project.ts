@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { call, inProject, version } from './call.ts';
+import { call, inProject, record, version } from './call.ts';
 import { choiceId, fileTypeId, propertyId, recordId, typeId, url, workflowId } from './shapes/ids.ts';
 import { face } from './shapes/records.ts';
 
@@ -50,6 +50,8 @@ const type = z.object({
   icon: z.string(),
   /** What stands for one: its cover, or the face of a user. */
   picture: z.enum(['cover', 'face']),
+  /** What its description is called where that is a column of a table. Left out when it is none. */
+  column: z.string().exactOptional(),
   /** What its card shows, in order. */
   shows: z.array(propertyId),
   /** Whether people can write comments on it. */
@@ -65,7 +67,7 @@ export const project = call({
   gives: z.object({
     version,
     name: z.string(),
-    /** Who uses this computer. None until someone has said so. */
+    /** The user who uses this computer. None until `you` has been told. */
     you: recordId.nullable(),
     users: z.array(z.object({ id: recordId, name: z.string(), face })),
     pages: z.array(
@@ -84,4 +86,11 @@ export const project = call({
     /** `page` is what one adds to the page. */
     extensions: z.array(z.object({ id: z.string(), name: z.string(), page: url.exactOptional() })),
   }),
+});
+
+export const you = call({
+  kind: 'change',
+  help: 'Say which user you are in this project, for this computer',
+  takes: z.strictObject({ ...inProject, name: record }),
+  gives: z.object({ version, you: recordId }),
 });
