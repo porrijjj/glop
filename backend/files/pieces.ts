@@ -8,7 +8,7 @@ export const id = z.string().regex(ID, 'this is no ID');
 export const hash = z.string().regex(/^[0-9a-f]{64}$/u, 'this is no fingerprint');
 export const path = z
   .string()
-  .regex(/^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[^\\:]+$/u, 'use a path inside the folder, with /');
+  .regex(/^(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:]+$/u, 'use a path inside the folder, with /');
 export const address = z
   .string()
   .regex(/^https?:\/\/[^\s/?#\\@:]+(?::\d+)?(?:[/?#][^\s\\]*)?$/u, 'use an address of a website');
