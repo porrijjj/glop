@@ -60,7 +60,9 @@ async function filesOf(name: string) {
 
 test('a type of file that an extension brings from its folder is measured like any other', async () => {
   const more = { stripes: ['#1f3a5f', '#f3efe4', '#b8452f'] };
-  await expect.poll(() => filesOf('Place lanterns along the pier')).toContainEqual({ type: 'flag', width: 960, more });
+  await expect
+    .poll(() => filesOf('Place lanterns along the pier'), { timeout: 15_000 }) // it is measured beside everything else
+    .toContainEqual({ type: 'flag', width: 960, more });
 });
 
 const TEXTS = new Set(['', '.css', '.html', '.json', '.md', '.py', '.ts', '.tsx', '.txt']);

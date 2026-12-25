@@ -6,12 +6,11 @@ import { broughtBy } from './brought.ts';
 import { findExtensions, type Known, list } from './installed.ts';
 import { projectsWith } from './needing.ts';
 
-/** The same for every version from there. */
-const sourceIn = (from: string) => {
-  if (!from.startsWith('https:')) return from;
-  const source = from.replace(/(?:\/tree\/|#sha256=).*$/u, '');
-  return source.startsWith('https://github.com/') ? source.toLowerCase() : source;
-};
+/** The same for every version from there. Only a repo on GitHub has its version behind `/tree/`. */
+const sourceIn = (from: string) =>
+  from.startsWith('https://github.com/')
+    ? from.replace(/(?:\/tree\/|#sha256=).*$/u, '').toLowerCase()
+    : from.replace(/#sha256=[0-9a-f]{64}$/u, '');
 
 const isFrom = (place: string, { from, folder }: Known) =>
   from === undefined ? place === folder : sourceIn(place) === sourceIn(from);
@@ -22,12 +21,19 @@ export function refuseOwn(own: readonly InstalledExtension[], id: string | undef
   if (found) throw new NotSaved(`${found.name} (${found.id}) comes with glop and cannot be replaced or uninstalled`);
 }
 
-/** Refuses one that wants what another has, so that nobody wonders which of them shows a file. */
+/**
+ * Refuses one that wants what another has, so that nobody wonders which of them shows a file. What it has already, no other
+ * has, so a new version of it keeps that.
+ */
 export function refuseTaken(home: string, own: readonly InstalledExtension[], extension: InstalledExtension): void {
-  const beside = findExtensions(home)().filter(({ id }) => id !== extension.id);
-  const leftOut = broughtBy([...own, ...beside, extension]).at(-1)?.leftOut ?? [];
+  const beside = broughtBy([...own, ...findExtensions(home)()]).flatMap(({ extension: one, used }) =>
+    one.id === extension.id ? [] : Object.assign({}, one, { fileTypes: used }),
+  );
+  const leftOut = broughtBy([...beside, extension]).at(-1)?.leftOut ?? [];
   if (leftOut.length === 0) return;
-  const inWay = [...new Set(leftOut.map(({ by }) => by))].filter((by) => beside.includes(by));
+  const inWay = [...new Set(leftOut.map(({ by }) => by))].filter(
+    (by) => ![...own, extension].some(({ id }) => id === by.id),
+  );
   throw new NotSaved(
     [
       `${extension.name} ${extension.version ?? ''} cannot be installed alongside your current extensions`,

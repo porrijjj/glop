@@ -1,5 +1,13 @@
 /** Keeps the one server of this computer running for every project that somebody opens. */
-import { isProject, know, knownOn, type Serving, servingElsewhere, servingOn } from '#backend/calls/at-home.ts';
+import {
+  isProject,
+  keepLog,
+  know,
+  knownOn,
+  type Serving,
+  servingElsewhere,
+  servingOn,
+} from '#backend/calls/at-home.ts';
 import { Here } from '#backend/calls/here.ts';
 import type { Page } from './page.ts';
 import { serve } from './server.ts';
@@ -56,6 +64,7 @@ async function started(here: Here, home: string, options: Omit<Parameters<typeof
 
 /** Gives none when another one runs already. `over` resolves once it has ended. */
 export async function keepServing({ home, finds, page, rest = REST }: Options) {
+  keepLog();
   const here = new Here(knownOn(home), finds, home, { isThorough: true });
   const { promise: ended, resolve: end } = Promise.withResolvers<void>();
   const does: Does = {

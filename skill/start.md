@@ -13,8 +13,8 @@ Edit only the project's settings files directly: its name in `project.json`, plu
 
 ## Then read only what you need
 
-- **Make or change an asset:** [making](making.md)
-- **Review an asset:** [reviewing](reviewing.md)
+- **Make or change an asset:** `glop guide making`
+- **Review an asset:** `glop guide reviewing`
 - **Work on a specific asset type:** its extension's guide. The list below names the ones on this computer.
 
 A task about anything else needs no other guide.

@@ -65,5 +65,8 @@ export function typeCodeIn(given: unknown): TypeCode {
 export function measureWith({ measure }: TypeCode, file: Content): Measured | undefined {
   if (file.size === 0) return undefined;
   const found = measure ? measure(file) : {};
-  return found && measured.parse(found);
+  if (!found) return undefined;
+  const { data, error } = measured.safeParse(found, { error: inWords });
+  if (error) throw new Unreadable(`what it measured can't be used. ${reasons(error)}`);
+  return data;
 }

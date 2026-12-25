@@ -2,6 +2,7 @@
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import type { Code } from '#backend/files/file-type.ts';
+import { toLog } from '#backend/files/stumbled.ts';
 import { typeCodeIn } from '#backend/files/type-code.ts';
 
 /** By its file. */
@@ -12,8 +13,9 @@ function used(file: string, read: () => unknown): Code {
   try {
     return typeCodeIn(read());
   } catch (error) {
-    console.error(file, error);
-    return { broken: error instanceof Error ? error.message : String(error) };
+    toLog(file, error);
+    const [why = ''] = (error instanceof Error ? error.message : String(error)).split('\nRequire stack:');
+    return { broken: why };
   }
 }
 

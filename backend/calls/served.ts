@@ -1,7 +1,7 @@
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt, listing } from '#backend/cache/stored.ts';
 import { mediaTypeOf } from '#backend/files/file-type.ts';
-import { inExtension, placeOfExtension } from '#backend/files/folders.ts';
+import { Folders, inExtension, placeOfExtension } from '#backend/files/folders.ts';
 import { isProject } from '#backend/files/look.ts';
 import { folderOf } from '#backend/files/places.ts';
 import type { Here } from './here.ts';
@@ -59,11 +59,15 @@ export async function inInstalled(here: Here, [id = '', ...names]: readonly stri
   return undefined;
 }
 
-/** The folder of the extension `id`, when a type of files has what it draws with there, at `place`. */
-export const inType = (here: Here, id: string, place: string): string | undefined =>
-  here.types
-    .find(({ extension, page }) => extension === id && page !== undefined && place.startsWith(`${folderOf(page)}/`))
-    ?.folder();
+/** The full path of what a type of the extension `id` draws with, at `place` in its folder. None when a link leads out of there. */
+export function inType(here: Here, id: string, place: string): string | undefined {
+  const type = here.types.find(
+    ({ extension, page }) => extension === id && page !== undefined && place.startsWith(`${folderOf(page)}/`),
+  );
+  if (!type) return undefined;
+  const [folders, at] = [new Folders('', [{ id, folder: type.folder() }]), `${placeOfExtension(id)}/${place}`];
+  return folders.mark(at, () => false) && folders.file(at);
+}
 
 /** What is known about a file that is on its way to the page. When it isn't as `isSame` finds it, glop looks once more. */
 export async function served(
