@@ -40,6 +40,13 @@ test('a part is handed in, validated and approved, and a new result takes the ap
   expect((await workflow())?.workflow).toBe('in review');
 });
 
+test('a large file counts like any other once it is handed in', async () => {
+  await baked('Flour '.repeat(3 << 20));
+  const { asset, problems } = await asking.show({ name: CAKE });
+  expect(asset?.steps.find(({ id }) => id === 'base.bake')?.workflow).toBe('in review');
+  expect(problems).toEqual([]);
+});
+
 test('nothing behind a link that leads out of the project is handed in or shown', async () => {
   const revision = await baked('Flour');
   const outside = linkOut(root, `${FOLDER}/out`);

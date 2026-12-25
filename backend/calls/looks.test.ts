@@ -42,7 +42,7 @@ test('a change knows what another program saved right before it, and what it sav
     expect(looks.save(project, root, names).answer).toContain('Whisk');
     await looks.aside(project, root);
     const saved = looks.save(project, root, (_, all) => add('Flour')(all));
-    expect(looks.follow(project, root, saved)).toBe(project.version());
+    expect(await looks.follow(project, root, saved)).toBe(project.version());
     expect(project.ask(names)).toContain('Flour');
   } finally {
     project.close();

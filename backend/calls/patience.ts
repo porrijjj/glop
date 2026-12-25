@@ -1,4 +1,5 @@
 /** Waits for other programs and for large files without keeping everybody else waiting. */
+import { Contents } from '#backend/cache/contents.ts';
 import type { Steps } from '#backend/cache/database.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { Fingerprints } from '#backend/files/fingerprints.ts';
@@ -80,6 +81,19 @@ export async function onceRead<Of>(save: (fingerprints: Fingerprints) => Promise
       await fingerprints.read();
     }
   throw new NotSaved('Nothing was saved, because a large file keeps changing. Try again once it is finished');
+}
+
+/** Looks at a project, and first reads the large files that records list. Until then everybody gets answers from what was known. */
+export async function besideLarge<Of>(folder: string, look: (contents: Contents) => Of, goOn: () => void): Promise<Of> {
+  const contents = new Contents(folder, { isAside: true });
+  while (true) {
+    try {
+      return look(contents);
+    } catch (error) {
+      if (!contents.isUnread) throw error;
+    }
+    await inTurns(contents.read(), goOn);
+  }
 }
 
 /** Looks at the files of a project once Git is done with them. */

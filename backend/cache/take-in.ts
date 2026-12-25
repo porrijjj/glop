@@ -28,7 +28,7 @@ function* allOf(db: Database, root: string, installed: Installed, seen: Seen | u
   if (seen?.events) yield* compared(db, root, seen.events);
   const texts = new Texts(root, db, seen?.files);
   texts.refuseTooNew();
-  const media = new Media(root, db);
+  const media = new Media(root, db, seen?.contents);
   const before = sourcesIn(db);
   const known = hashOf(JSON.stringify(installed));
   const isNew = note(db, 'installed') !== known;
@@ -42,6 +42,7 @@ function* allOf(db: Database, root: string, installed: Installed, seen: Seen | u
   const isOther = note(db, 'shared') !== shared;
   if (isOther) records.shared();
   const wrong = yield* records.take(shared);
+  media.contents.refuseUnread();
   const changed = records.finish();
   texts.save();
   const isNews = media.save(db) || texts.isNews();
