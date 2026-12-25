@@ -5,6 +5,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import { find } from '#calls/find.ts';
+import { recordId } from '#calls/shapes/ids.ts';
 import { useProject } from './project.ts';
 
 const { filters, folds, group, sort, under } = find.takes.shape;
@@ -79,6 +80,8 @@ export const memory = {
   scroll: visit('scroll', z.object({ left: z.number(), top: z.number() })),
   /** The row at the top of a list, and how much of it is above the edge. A heading has no line. */
   row: visit('row', z.object({ under: key, line: z.object({ key, at: z.number() }).optional(), above: z.number() })),
+  /** The open record that a list was scrolled to last, so it goes to each only once. */
+  shown: visit('shown', recordId),
   /** Which side bar of a file is open. */
   side: visit('side', z.string()),
   /** What someone looks at in a file. Each type of file has its own. */

@@ -5,9 +5,10 @@ import { projectId } from '#calls/shapes/ids.ts';
 import { madeUp } from '#page/made-up/answers.ts';
 import { start as serveAt } from '#page/made-up/start.ts';
 import { connect } from './connection.ts';
-import { askList, movedBetween, type Group } from './lines.ts';
+import { askList, movedBetween, type Found, type Group } from './lines.ts';
 
 type Key = Group['key'];
+type Line = Found['lines'][number];
 const project = projectId.parse('saltport');
 const question = { project, tab: 'tasks/all' };
 const ends: (() => unknown)[] = [];
@@ -21,6 +22,8 @@ async function start(records = madeUp(1000), wanted = 0) {
   return { records, ...server };
 }
 
+const recordOf = (line?: Line) => (line && 'row' in line ? String(line.row.id) : undefined);
+
 /** A page with the first lines on screen. */
 function open(port: number) {
   const connection = connect(`ws://127.0.0.1:${port}/calls`);
@@ -32,7 +35,7 @@ function open(port: number) {
     () => queries.clear(),
     () => connection.close(),
   );
-  return { ...connection, first: () => String(shown.getCurrentResult().data?.lines[0]?.key) };
+  return { ...connection, first: () => recordOf(shown.getCurrentResult().data?.lines[0]) };
 }
 
 test('what is on screen follows a change, and glop going away and coming back', async () => {
@@ -95,7 +98,7 @@ test('one question brings all that is on the screen, wherever it is after a chan
   for (let i = 0; i < 20; i += 1) records.add(`New ${i}`);
   const now = await askList(client, asked, [{ from: first, drawn, top }]);
   expect(find).toHaveBeenCalledTimes(1);
-  const at = (key: string) => now.lines.find((line) => String(line.key) === key)?.at;
+  const at = (id: string) => now.lines.find((line) => recordOf(line) === id)?.at;
   expect(movedBetween(first, now, todo)).toBe(20);
   expect([at('task-964'), at('task-1')]).toEqual([261, 0]);
   expect(now.lines).toHaveLength(23);

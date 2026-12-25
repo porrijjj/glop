@@ -1,5 +1,5 @@
 /** The card of a record, beside any name that leads to it. It only shows, and a click on the name opens the record. */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 const WAIT = 400;
 
@@ -48,26 +48,32 @@ function useLooking() {
 /** It stands once on the page, and `draw` gives the card of any record. */
 export function Glance({ draw }: { draw: (record: string) => ReactNode }) {
   const [looking, setLooking] = useLooking();
+  return (
+    looking && (
+      <Beside on={looking.on} onClose={() => setLooking(undefined)}>
+        {draw(looking.id)}
+      </Beside>
+    )
+  );
+}
+
+function Beside({ on, onClose, children }: { on: HTMLElement; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const card = box.current;
-    if (looking) card?.showPopover({ source: looking.on });
-    // It goes before anything else that Escape closes
-    const close = (event: KeyboardEvent) => {
-      if (!looking || event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      setLooking(undefined);
-    };
+  useLayoutEffect(() => box.current?.showPopover({ source: on }), [on]);
+  // It goes before anything else that Escape closes
+  const close = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+  });
+  useEffect(() => {
     addEventListener('keydown', close, { capture: true });
-    return () => {
-      removeEventListener('keydown', close, { capture: true });
-      card?.hidePopover();
-    };
-  }, [looking, setLooking]);
+    return () => removeEventListener('keydown', close, { capture: true });
+  }, []);
   return (
     <div ref={box} popover="manual" role="tooltip" inert className="glance">
-      {looking && draw(looking.id)}
+      {children}
     </div>
   );
 }

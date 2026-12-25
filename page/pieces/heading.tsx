@@ -1,14 +1,14 @@
 /** What stands above records that have something in common. */
 import type { ComponentProps, ReactNode } from 'react';
 import { Fold } from './fold.tsx';
-import { RowPicture } from './row.tsx';
+import { TypeIcon, type Sign } from './record-name.tsx';
 
 interface NameProps {
   name: string;
   /** How a value looks that is no record, such as a status or a pill. */
   children?: ReactNode;
   /** It is a record, which opens. */
-  record?: { href: string; picture: ComponentProps<typeof RowPicture> };
+  record?: { href: string; sign: Sign };
   count: number;
 }
 
@@ -23,11 +23,11 @@ function Name({ name, children, record, count }: NameProps) {
       </span>
     );
   return (
-    <span className="relative isolate -my-1 flex items-center gap-2 self-center rounded-2 py-1 pr-2 pl-1 hover:bg-point">
-      <RowPicture {...record.picture} />
+    <span className="relative isolate flex items-center rounded-2 pr-2 pl-1 hover:bg-point">
       <span className="flex items-baseline gap-2">
-        <a href={record.href} className="covers truncate">
-          {name}
+        <a href={record.href} className="covers flex items-baseline gap-1">
+          <TypeIcon {...record.sign} />
+          <span className="truncate">{name}</span>
         </a>
         <Count count={count} />
       </span>
@@ -50,7 +50,9 @@ export function GroupHeading({ first, open, onFold, ...named }: NameProps & Fold
           </>
         ) : (
           <Fold {...fold}>
-            <Name {...named} />
+            <span className="-ml-1">
+              <Name {...named} />
+            </span>
           </Fold>
         )}
       </h3>

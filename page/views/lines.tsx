@@ -10,6 +10,7 @@ import {
   type Line,
   type LineAt,
   type List,
+  type Names,
   type Screen,
   type Stretch,
 } from '#page/data/lines.ts';
@@ -20,6 +21,22 @@ import { follow, layRows, nameRows, stretches, type Row, type Rows } from './row
 /** A browser draws nothing taller than about 33.5 million pixels of the screen. */
 const TALLEST = 30_000_000;
 
+/** The lines side by side in a row. */
+export interface Side {
+  group: Group;
+  /** One that isn't here yet is undefined. */
+  lines: readonly (Line | undefined)[];
+  names: Names;
+  /** Whether nothing of its group comes after it. */
+  isLast: boolean;
+}
+
+/** Where something is in a list: a line under a heading, or without one the heading itself. */
+export interface Spot {
+  under: string;
+  at?: number;
+}
+
 interface Props {
   list: List;
   /** Only what is under this heading, such as in a column. */
@@ -27,14 +44,15 @@ interface Props {
   /** How many lines stand side by side. */
   across?: number;
   /** Draws a heading. Without it there are none. */
-  heading?: (group: Group) => ReactNode;
-  /** Draws the lines of a row. One that isn't here yet is undefined. */
-  row: (lines: readonly (Line | undefined)[]) => ReactNode;
+  heading?: ((group: Group, isFirst: boolean) => ReactNode) | undefined;
+  row: (side: Side) => ReactNode;
   /** About how high a heading and a row are, until they have been drawn. */
   heights: { heading: number; row: number };
+  /** What has to be seen. Another one scrolls there, unless it is on the screen already. */
+  spot?: Spot | null;
 }
 
-export function Lines({ list, under, across = 1, heading, row: draw, heights }: Props) {
+export function Lines({ list, under, across = 1, heading, row: draw, heights, spot = null }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const headings = Boolean(heading);
   const all = list.found?.groups;
@@ -45,8 +63,9 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights }: 
   const count = Math.min(rows.count, Math.floor(TALLEST / devicePixelRatio / heights.row));
   const part = Math.ceil(AT_ONCE / across);
   const { near, setNear } = useNear(rows, count, part);
-  const lineAt = useLines(list.found, near);
+  const { lineAt, names } = useLines(list.found, near);
   const { virtual, above } = useRows({ list, rows, count, across, heights, lineAt, box });
+  useGoTo(spot, rows, virtual);
 
   const drawn = virtual.getVirtualItems();
   const [first, last] = [drawn[0], drawn.at(-1)];
@@ -66,9 +85,13 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights }: 
         {drawn.map(({ key, index }) => {
           const { group, lines } = rows.row(index);
           const here = linesOf({ group, lines }, lineAt);
+          // What isn't here yet keeps about the room it will need, so the rows on the screen hardly move when it comes
+          const room = here.includes(undefined) ? { minHeight: heights.row } : {};
           return (
-            <div key={here[0]?.key ?? key} ref={virtual.measureElement} data-index={index}>
-              {lines ? draw(here) : heading?.(group)}
+            <div key={here[0]?.key ?? key} ref={virtual.measureElement} data-index={index} style={room}>
+              {lines
+                ? draw({ group, lines: here, names, isLast: lines.to === group.lines })
+                : heading?.(group, index === 0)}
             </div>
           );
         })}
@@ -164,7 +187,7 @@ type Virtual = Virtualizer<HTMLElement, Element>;
 
 /** Comes back to the row that was at the top when the list was left, wherever that is now. */
 function useLeft({
-  list: { row, screens, found },
+  list: { row, found },
   rows,
   lineAt,
   box,
@@ -187,7 +210,6 @@ function useLeft({
       const same = here?.lines.find((one) => one.key === line?.key && one.under === under);
       const index = all.indexOf(under, same?.at ?? line?.at);
       if (index !== null) room.scrollTo({ top: topOf(room, current) + start(index) - start(0) + left.above });
-      screens.delete('left');
     };
     const leave = () => {
       if (!room || !current) return;
@@ -202,7 +224,24 @@ function useLeft({
       } else if (all.indexOf(row.recall()?.under ?? '', 0) !== null) row.forget();
     };
     return untilLeft(come, leave);
-  }, [room, box, virtual, row, screens]);
+  }, [room, box, virtual, row]);
+}
+
+/** Brings a row that somebody has to see to the middle of the screen, once for each. */
+function useGoTo(spot: Spot | null, rows: Rows, virtual: Virtual) {
+  const room = use(RoomContext);
+  const seen = useRef<Spot>(null);
+  useLayoutEffect(() => {
+    const index = room && spot && spot !== seen.current ? rows.indexOf(spot.under, spot.at) : null;
+    if (index === null) return;
+    seen.current = spot;
+    const { start, end } = virtual.measurementsCache[index] ?? { start: 0, end: 0 };
+    const top = virtual.scrollOffset ?? 0;
+    const middle = (start + end) / 2;
+    if (middle < top || middle > top + (virtual.scrollRect?.height ?? 0)) {
+      virtual.scrollToIndex(index, { align: 'center' });
+    }
+  }, [room, spot, rows, virtual]);
 }
 
 /** The names of the rows, which follow the line at the top. They change only with a new answer, never while lines arrive. */
