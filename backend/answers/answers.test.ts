@@ -74,12 +74,14 @@ function answerOf(ask: (asked: never) => unknown, asked: unknown) {
   }
 }
 
-for (const [rule, ask] of Object.entries(ASK)) {
+// The sheet of a project asks nothing about what the project doesn't have
+const rules = Object.entries(ASK).flatMap(([rule, ask]) => {
   const entries = entriesOf(rule);
-  // The sheet of a project asks nothing about what the project doesn't have
-  describe.skipIf(entries.length === 0)(rule, () => {
-    test.each(entries)('line $line', ({ asked, answer }) => {
-      expect(answerOf(ask, asked)).toEqual(answer);
-    });
+  return entries.length > 0 ? [{ rule, ask, entries }] : [];
+});
+
+describe.each(rules)('$rule', ({ ask, entries }) => {
+  test.each(entries)('line $line', ({ asked, answer }) => {
+    expect(answerOf(ask, asked)).toEqual(answer);
   });
-}
+});

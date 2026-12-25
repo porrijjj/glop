@@ -1,0 +1,55 @@
+/** IDs, each with a type of its own, so nothing takes one for another. */
+import { z } from 'zod';
+
+declare const what: unique symbol;
+interface Closed<What> {
+  readonly [what]: What;
+}
+
+/**
+ * An ID whose meaning only the backend knows. It is text, but not for TypeScript, which so refuses to compare it with a
+ * word, as in `status === 'done'`. Two of them can be compared, and `String` makes text of one.
+ */
+const closed = <What extends string>(): z.ZodType<Closed<What>, string | Closed<What>> =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- hiding that it is text is all this does
+  z.string() as unknown as z.ZodType<Closed<What>, string | Closed<What>>;
+
+/** A project is a folder on this computer. Two checkouts of one hold the same records, so every call names it. */
+export const projectId = z.string().brand<'Project'>();
+export const recordId = z.string().brand<'Record'>();
+/** What a record is, such as an epic. */
+export const typeId = closed<'Type'>();
+export const propertyId = z.string().brand<'Property'>();
+/**
+ * One value of a property with a fixed list of them. It is in the `choices` of that property, or a record in `names`.
+ * Any other is a name itself, such as that of a branch. An empty one stands for having no value.
+ */
+export const choiceId = closed<'Choice'>();
+export const stepId = z.string().brand<'Step'>();
+/** The workflow progress of a step. Never the status of a record. */
+export const workflowId = closed<'Workflow progress'>();
+export const validationId = z.string().brand<'Validation'>();
+export const fileTypeId = z.string().brand<'File type'>();
+export const commentId = z.string().brand<'Comment'>();
+
+/** From the project's folder, with `/`. Of something on another website it is the address. */
+export const path = z.string().brand<'Path'>();
+/** Where the page gets something, from the same server. */
+export const url = z.string().brand<'Address'>();
+/** The fingerprint of what is in a file. */
+export const mark = z.string().brand<'Fingerprint'>();
+/** A moment, in the form of ISO 8601 and in UTC. */
+export const moment = z.string();
+/** From 0 to 1. */
+export const share = z.number().min(0).max(1);
+
+export type ProjectId = z.infer<typeof projectId>;
+export type RecordId = z.infer<typeof recordId>;
+export type TypeId = z.infer<typeof typeId>;
+export type PropertyId = z.infer<typeof propertyId>;
+export type ChoiceId = z.infer<typeof choiceId>;
+export type StepId = z.infer<typeof stepId>;
+export type WorkflowId = z.infer<typeof workflowId>;
+export type FileTypeId = z.infer<typeof fileTypeId>;
+export type CommentId = z.infer<typeof commentId>;
+export type Path = z.infer<typeof path>;

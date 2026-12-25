@@ -1,0 +1,86 @@
+/** A file, or something on another website that is listed beside files. */
+import { z } from 'zod';
+import { fileTypeId, mark, moment, path, workflowId, url } from './ids.ts';
+
+const fact = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.enum(['text', 'number', 'share', 'date', 'date-time', 'choice', 'bytes', 'file-type', 'user', 'link']),
+  value: z.union([z.string(), z.number()]),
+  icon: z.string().exactOptional(),
+});
+
+/** A source or a tool. */
+const origin = z.object({
+  name: z.string(),
+  link: z.string().exactOptional(),
+  file: path.exactOptional(),
+  author: z.string().exactOptional(),
+  version: z.string().exactOptional(),
+  changed: z.boolean().exactOptional(),
+  via: z.string().exactOptional(),
+  note: z.string().exactOptional(),
+  license: z
+    .object({
+      name: z.string(),
+      link: z.string().exactOptional(),
+      copy: path.exactOptional(),
+      credit: z.string().exactOptional(),
+    })
+    .exactOptional(),
+  /** The names of the files it came along with. Left out when this file names it itself. */
+  from: z.array(z.string()).exactOptional(),
+  /** What nobody wrote down about it. */
+  unrecorded: z.array(z.string()).exactOptional(),
+});
+
+/** Whatever shows a file small: a card, a tile or a row. */
+export const cover = z.object({
+  path,
+  name: z.string(),
+  /** None for a file of a type that nobody can show. */
+  type: fileTypeId.nullable(),
+  url: url.exactOptional(),
+  mark: mark.exactOptional(),
+  /** The small picture. None until the page has drawn it. */
+  preview: url.nullable(),
+  /** Whether it comes alive when you point at it. */
+  moves: z.boolean().exactOptional(),
+  /** Something on another website, and the name of that. */
+  link: z.string().exactOptional(),
+  site: z.string().exactOptional(),
+  /** It isn't there, or is no longer what somebody saw. */
+  state: z.enum(['missing', 'changed']).exactOptional(),
+});
+
+const shown = cover.extend({
+  bytes: z.number().exactOptional(),
+  at: moment.exactOptional(),
+  /** What its type measured, so its room is right before it is loaded. */
+  width: z.number().exactOptional(),
+  height: z.number().exactOptional(),
+  seconds: z.number().exactOptional(),
+  /** How far the step is, as far as this file goes. */
+  workflow: workflowId.exactOptional(),
+  /** The worst that a validation found about it. */
+  outcome: z.enum(['pass', 'fail', 'open']).exactOptional(),
+  /** How many open ones are about it. */
+  comments: z.number().exactOptional(),
+  info: z.object({
+    note: z.string().exactOptional(),
+    facts: z.array(fact),
+    sources: z.array(origin),
+    tools: z.array(origin),
+    unrecorded: z.array(z.enum(['sources', 'tools'])).exactOptional(),
+  }),
+});
+
+export const file = shown.extend({
+  /** For a Markdown document: the files it shows, by the path written there. */
+  shows: z.record(z.string(), shown).exactOptional(),
+  /** The same for the files its links lead to. */
+  leads: z.record(z.string(), path).exactOptional(),
+});
+
+export type Cover = z.infer<typeof cover>;
+export type File = z.infer<typeof file>;
