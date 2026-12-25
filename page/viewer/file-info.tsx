@@ -109,11 +109,7 @@ function OneOrigin({ origin, linkTo }: OneProps) {
         <Named origin={origin} linkTo={linkTo} />
       </h5>
       {from && <Quiet>From {from.join(', ')}</Quiet>}
-      {facts.length > 0 && (
-        <div className="mt-3">
-          <Pairs facts={facts} />
-        </div>
-      )}
+      {facts.length > 0 && <Pairs facts={facts} />}
     </section>
   );
 }
