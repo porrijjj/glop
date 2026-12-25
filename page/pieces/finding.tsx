@@ -64,7 +64,9 @@ export function Finding({ name, look = name, of, says, fold, instead = false, ch
         )}
       </h4>
       {!(open && instead) && (
-        <div className={`${open ? '' : 'text-soft'} ${fold && !open ? 'line-clamp-closed' : ''}`}>{says}</div>
+        <div className={`${open ? '' : 'text-soft'} ${fold && !open ? 'line-clamp-closed self-start' : ''}`}>
+          {says}
+        </div>
       )}
       {open && <div className="finding-more pt-1 pb-2 text-2">{children}</div>}
     </article>
