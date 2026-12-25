@@ -18,7 +18,7 @@ def leads_away(entry):
 
 
 def walk(root, checkouts=None):
-    """Every file below root, skipping tools' own folders, dashboards and other checkouts. Those are added to `checkouts`."""
+    """Every file below root, skipping tools' own folders, dashboards, what the new version of glop saves and other checkouts. Those are added to `checkouts`."""
     stack = [Path(root)]
     while stack:
         here = stack.pop()
@@ -32,6 +32,8 @@ def walk(root, checkouts=None):
                 checkouts.append(here)
             continue
         if here != Path(root) and {"version.js", "feeds"} <= names:
+            continue
+        if here != Path(root) and here.name == "glop" and "project.json" in names:  # its assets and tasks are in another format
             continue
         stack += [Path(e.path) for e in reversed(rows) if e.is_dir() and e.name not in SKIP]
         for e in rows:
