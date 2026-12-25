@@ -57,7 +57,7 @@ glop.narrow = (ctx, shown, nests) => {
   const said = r => { if (!texts.has(r)) texts.set(r, [r.name, r.about, ...glop.tells(collection).filter(p => !p.kind.startsWith('date')).map(p => p.kind === 'choice' ? glop.chosen(p, r).map(c => c.name) : p.kind === 'link' ? glop.value(r, p.id)?.name : glop.value(r, p.id))].join(' ').toLowerCase()); return texts.get(r); };
   /* What is picked now: your own choice, or what the tab starts with until you make one. A value that is no choice any more picks nothing. Having none of a property is a choice too, once some of the records don't have it. */
   const lacks = (r, p) => ![glop.value(r, p.id) ?? []].flat().length, every = glop.tells(collection).filter(p => p.kind === 'choice'), real = all => Object.fromEntries(every.filter(p => all[p.id]).map(p => [p.id, all[p.id].filter(id => id ? p.choices.some(c => c.id === id) : rows.some(r => lacks(r, p)))]));
-  const some = p => glop.once(`options:${key}/${p.id}`, () => [...used(key, rows, p).filter(c => !tab.filter?.[p.id] || glop.meant(p, tab.filter[p.id]).includes(c.id)), ...rows.some(r => lacks(r, p)) ? [{ id: '', name: `No ${glop.lower(p.name)}` }] : []]);
+  const some = p => glop.once(`options:${key}/${p.id}`, () => [...used(key, rows, p).filter(c => !tab.filter?.[p.id] || glop.meant(p, tab.filter[p.id]).includes(c.id)), ...rows.some(r => lacks(r, p)) ? [{ id: '', name: glop.none(p) }] : []]);
   const kinds = collection.properties.find(p => p.id === 'status-category'), sorts = glop.meant(kinds, tab.picked?.['status-category']), of = all => all.filter(c => sorts.includes(c.category)).map(c => c.id), stands = every.find(p => p.id === 'status');
   /* A layout can name a status category, which picks the statuses some record here has, or all of them when none has any. */
   const start = sorts.length ? { status: of(some(stands)).length ? of(some(stands)) : of(stands.choices), ...tab.picked } : tab.picked;
@@ -79,7 +79,7 @@ glop.narrow = (ctx, shown, nests) => {
   const asked = filters.map(p => {
     const fit = fits(p, picks['asset-type'] || []), named = glop.lower(p.name), tone = c => p.id === 'status' ? c : { ...c, tone: null };
     if (!picked(p).length && !fit.length) return null;
-    const how = { every: p.all || `All ${/[^su]s$/.test(named) ? named : many(named)}`, options: headed(p, [...p.choices, some(p).find(c => !c.id)].filter(c => c && (fit.some(o => o.id === c.id) || picked(p).includes(c.id)))).map(tone), picked: picked(p), set: change => pick(p, change) };
+    const how = { every: glop.all(p), options: headed(p, [...p.choices, some(p).find(c => !c.id)].filter(c => c && (fit.some(o => o.id === c.id) || picked(p).includes(c.id)))).map(tone), picked: picked(p), set: change => pick(p, change) };
     return { p, id: p.id, name: p.name, named, says: glop.ticked(how), rows: () => glop.ticks(how), clear: () => { pick(p, () => []); document.querySelector(`[popovertarget="${CSS.escape('filter:' + key)}"]`)?.focus(); } };
   }).filter(Boolean), on = asked.filter(f => f.says);
   const differs = every.some(p => { const a = picked(p), b = usual[p.id] || []; return a.length !== b.length || a.some(id => !b.includes(id)); });

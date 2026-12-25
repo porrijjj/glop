@@ -42,9 +42,9 @@ def choices(rows):
     return [{k: r[k] for k in ("id", "name", "about", "tone", "hollow", "category", "types", "record") if k in r} for r in rows]
 
 
-def prop(name, kind="text", of=None, id=None, all=None, names=False, icon=None):
+def prop(name, kind="text", of=None, id=None, all=None, none=None, names=False, icon=None):
     """`names` is for choices that are names of things, such as users, and not labels. The rest are pills, each with the `icon` of its property."""
-    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"names": True} if names else {}), **({"icon": icon} if icon else {}), **({"all": all} if all else {}), **({"choices": choices(of)} if of is not None else {})}
+    return {"id": id or name.lower().replace(" ", "-"), "name": name, "kind": kind, **({"names": True} if names else {}), **({"icon": icon} if icon else {}), **({"all": all} if all else {}), **({"none": none} if none else {}), **({"choices": choices(of)} if of is not None else {})}
 
 
 def labels(declared):
@@ -612,5 +612,5 @@ def project_collections(project, found, shelf, team=(), assets=()):
     shown = ["status", "assignee", *(p["id"] for p in props if p["kind"] in ("date", "choice", "share")), "progress", "open-work", "comments", "at"]
     return {"tasks": {"name": "Tasks", "shows": shown, "records": rows, "properties": [
         stands(own, rows), prop("Assignee", "choice", users(team), names=True),
-        said("Requested by", "requested-by", people, all="All requesters"), *props, said("Branch", "branch", {}), prop("Pull request", "link"), *DATES]},
+        said("Requested by", "requested-by", people, all="All requesters", none="No requester"), *props, said("Branch", "branch", {}), prop("Pull request", "link"), *DATES]},
         "tasks.activity": log_of("Tasks", logs), "team": team_collection(team, under, refused)}, under, notices

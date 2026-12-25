@@ -19,6 +19,7 @@
           "kind": {"description": "A date is a day, and a date-time a moment. A link has { link, name } as its value. A share is a number from 0 to 1, shown as a bar.", "enum": ["text", "number", "date", "date-time", "choice", "share", "link"]},
           "icon": {"$ref": "properties.schema.json#/$defs/icon"},
           "all": {"description": "What its filter says when nothing is chosen, when \"All\" and its name would read badly.", "type": "string", "minLength": 1},
+          "none": {"description": "What the choice for having none of it says, and the group of records without it, when \"No\" and its name would read badly.", "type": "string", "minLength": 1},
           "choices": {"type": "array"},
           "names": {"description": "Its choices are names of things, such as users, and not labels, so they are shown as plain text. One can have \"about\", a line that shows when you point at it, and \"record\", the record it is the name of, as collection/record, which a click opens.", "const": true},
           "groups": {

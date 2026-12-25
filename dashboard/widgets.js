@@ -44,6 +44,10 @@ glop.lower = name => name.replace(/\S+/g, w => /[A-Z]{2}/.test(w) ? w : w.toLowe
 glop.one = w => glop.lower(w).replace(/ies$/, 'y').replace(/(x|ch|sh|ss)es$/, '$1').replace(/([^s])s$/, '$1');
 glop.many = w => w.endsWith('y') ? w.slice(0, -1) + 'ies' : /(s|x|ch|sh)$/.test(w) ? w + 'es' : w + 's';
 
+/* The choices for everything and for nothing of a property, in Filter and above a group. It can say its own words for each where its name would read badly in them. */
+glop.all = p => { const name = glop.lower(p.name); return p.all || `All ${/[^su]s$/.test(name) ? name : glop.many(name)}`; };
+glop.none = p => p.none || `No ${glop.lower(p.name)}`;
+
 /* The edge of an area that can be dragged to give it more or less room. Its size is kept for the next visit and every place it is used. With `where`, the key of a memory, it belongs to that place alone and lasts until the page is loaded again. It lies in that area, at its `right` or `left` side or along its top, `above`. The styles of what holds the area say how far it can go, and take the size from `--` and its name.
    What you drag is the line and what is right after it. A scroll bar is at the right or lower end of what it moves, so it ends before the line and is never under it. */
 const sized = (name, at) => at ? glop.memory(at).passing?.[name] : glop.lasting.get('size:' + name, null), resize = (name, at, to) => at ? glop.remember(at, { passing: { ...glop.memory(at).passing, [name]: to } }) : glop.lasting.set('size:' + name, to);

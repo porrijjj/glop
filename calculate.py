@@ -117,6 +117,6 @@ def calculate(feeds):
                     own[id] = len(left)
                 elif counted := [i for i in items if category(i) != "canceled"]:
                     own[id] = (len(counted) - len(left)) / len(counted)
-            new = {k: p[k] for k in ("id", "name", "kind", "groups") if k in p} | ({"choices": choices} if p["kind"] == "choice" else {}) | ({"names": True} if p.get("names") else {})
+            new = {k: p[k] for k in ("id", "name", "kind", "groups", "all", "none") if k in p} | ({"choices": choices} if p["kind"] == "choice" else {}) | ({"names": True} if p.get("names") else {})
             rest = [o for o in c["properties"] if o["id"] not in (id, *LAST)]
             c["properties"] = sorted([*rest, new], key=lambda o: FIRST.index(o["id"]) if o["id"] in FIRST else len(FIRST)) + [o for o in c["properties"] if o["id"] in LAST]
