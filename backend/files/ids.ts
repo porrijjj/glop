@@ -34,10 +34,11 @@ export function called(name: string, id: string): string {
   return words ? `${words}-${id}` : id;
 }
 
-/** The ID at the end of such a name. */
+/** The ID at the end of such a name, also when it is that of the last folder in a place. */
 export function idIn(place: string): string | undefined {
-  const id = place.slice(-LENGTH);
-  const before = place.at(-LENGTH - 1);
+  const name = place.slice(place.lastIndexOf('/') + 1);
+  const id = name.slice(-LENGTH);
+  const before = name.at(-LENGTH - 1);
   return ID.test(id) && (before === undefined || before === '-') ? id : undefined;
 }
 

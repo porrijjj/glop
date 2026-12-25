@@ -81,6 +81,9 @@ export class Texts implements Files {
       .join('\n');
   }
 
+  /** Whether any of them says something else. One that nobody can read is opened each time, and mostly still says the same. */
+  isNews = (): boolean => [...this.changed].some((place) => !this.#failed.has(place));
+
   /** Remembers which files there were, also those that nobody read. */
   save(): void {
     for (const place of this.changed) {

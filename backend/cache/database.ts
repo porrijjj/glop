@@ -1,4 +1,5 @@
 /** The only file that knows SQLite. Its cache can be deleted at any time, and is then made again. */
+import { rmSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
@@ -68,6 +69,20 @@ export type Fact = string | number;
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unnecessary-type-parameters -- only our own code wrote it, in this form
 export const unpacked = <Of>(text: string): Of => JSON.parse(text) as Of;
 
+/** SQLite's numbers for a file whose content is wrong, and for one that is no database at all. */
+const DAMAGED = new Set([11, 26]);
+/** Its last two digits, in the base SQLite counts in, are the kind of error. */
+const kindOf = (code: unknown) => Number(code) % 256;
+
+/** Whether a cache can only be made again, such as after somebody cut its file short. */
+export const isDamaged = (error: unknown): boolean =>
+  error instanceof Error && 'errcode' in error && DAMAGED.has(kindOf(error.errcode));
+
+/** Deletes a cache with the files SQLite keeps beside it. */
+export function deleteCache(place: string): void {
+  for (const end of ['', '-wal', '-shm']) rmSync(place + end, { force: true });
+}
+
 export class Database {
   readonly #file: DatabaseSync;
   readonly #statements = new Map<string, StatementSync>();
@@ -75,6 +90,15 @@ export class Database {
   /** Opens a cache. Without a place it is only kept in memory. */
   constructor(place = ':memory:') {
     this.#file = new DatabaseSync(place, { timeout: 10_000 });
+    try {
+      this.#prepare();
+    } catch (error) {
+      this.close();
+      throw error;
+    }
+  }
+
+  #prepare(): void {
     this.#file.exec('pragma journal_mode = wal; pragma synchronous = off');
     this.change(() => {
       if (this.one('pragma user_version') === FORM) return;
@@ -120,7 +144,7 @@ export class Database {
       this.#file.exec('commit');
       return done;
     } catch (error) {
-      this.#file.exec('rollback');
+      if (this.#file.isTransaction) this.#file.exec('rollback');
       throw error;
     }
   }
