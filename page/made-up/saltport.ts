@@ -84,7 +84,12 @@ const PEOPLE = [
 const setup: Setup = {
   name: 'Saltport',
   you: 'iris',
-  users: PEOPLE.map(({ id, name, ...face }) => ({ id, name, face })),
+  users: PEOPLE.map(({ id, name, ...face }) => ({
+    id,
+    name,
+    userType: face.userType === 'Agent' ? 'agent' : 'person',
+    face,
+  })),
   pages: [
     {
       id: 'overview',

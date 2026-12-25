@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
 import { anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
-import { names, row } from './shapes/records.ts';
+import { names, row, userType } from './shapes/records.ts';
 
 const onStep = {
   ...inProject,
@@ -86,8 +86,7 @@ export const review = call({
   takes: z.strictObject({
     ...judging,
     verdict: z.enum(['approved', 'needs changes']).describe('What the reviewer decided. Nobody reviews their own work'),
-    userType: z
-      .enum(['person', 'agent'])
+    userType: userType
       .optional()
       .describe('Whether it is a person or an agent, for a reviewer who is not on the team'),
   }),
