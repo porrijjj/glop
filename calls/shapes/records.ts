@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { cover } from './files.ts';
 import { choiceId, workflowId, propertyId, recordId, typeId } from './ids.ts';
 
+/** What a user is. */
+export const userType = z.enum(['person', 'agent']);
+
 /** The picture of a user: two letters on a color. */
 export const face = z.object({
   letters: z.string(),

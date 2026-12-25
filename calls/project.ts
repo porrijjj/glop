@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { call, inProject, version } from './call.ts';
 import { choiceId, fileTypeId, propertyId, recordId, typeId, url, words, workflowId } from './shapes/ids.ts';
-import { face } from './shapes/records.ts';
+import { face, userType } from './shapes/records.ts';
 
 /** `plain` is gray. */
 const tone = z.enum(['plain', 'blue', 'green', 'red']);
@@ -73,7 +73,7 @@ export const project = call({
     name: z.string(),
     /** The user who uses this computer. None until `you` has been told. */
     you: recordId.nullable(),
-    users: z.array(z.object({ id: recordId, name: z.string(), face })),
+    users: z.array(z.object({ id: recordId, name: z.string(), userType, face })),
     pages: z.array(
       z.object({ id: z.string(), name: z.string(), icon: z.string().exactOptional(), tabs: z.array(tab) }),
     ),

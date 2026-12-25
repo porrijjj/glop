@@ -99,6 +99,15 @@ test('the page asks, changes and watches', async () => {
   expect(watched).toMatchObject({ result: { type: 'started' } });
 });
 
+test.each(['result', 'review'])(
+  'only a command takes a file from anywhere on this computer, not a %s from here',
+  async (path) => {
+    const input = { project: 'bakery', name: LANTERN, evidence: ['C:/a.png', '/a.png'] };
+    const refused = JSON.stringify(await ask({ method: 'mutation', params: { path, input } }));
+    expect(refused.split('use a path inside the project')).toHaveLength(3);
+  },
+);
+
 test('what glop refuses says why, and nothing about its code', async () => {
   const refused = await ask({
     method: 'query',

@@ -51,9 +51,9 @@ export const projectFor =
           home,
           setup.team.map(({ id }) => id),
         ) ?? null,
-      users: setup.team.flatMap(({ id, name }) => {
+      users: setup.team.flatMap(({ id, name, type: userType }) => {
         const face = items.named(id)?.row.face;
-        return face ? [{ id, name, face }] : [];
+        return face ? [{ id, name, userType, face }] : [];
       }),
       pages: all.pages.map(({ id, name, icon, tabs }) =>
         Object.assign({ id, name, tabs: tabs.map((tab) => tabOf(tab, all)) }, icon !== undefined && { icon }),

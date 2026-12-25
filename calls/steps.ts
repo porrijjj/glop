@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
 import { anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
-import { names, row } from './shapes/records.ts';
+import { names, row, userType } from './shapes/records.ts';
 
 const onStep = {
   ...inProject,
@@ -14,7 +14,8 @@ const onStep = {
   ...signed,
 };
 
-const judging = {
+/** `file` is what can be named as evidence. */
+const judging = (file: typeof path | typeof anyPath) => ({
   ...onStep,
   revision: z
     .string()
@@ -22,11 +23,11 @@ const judging = {
     .describe('The revision that was looked at, as show gives it, or its first 8 letters'),
   finding: words.describe('What was seen or measured, in Markdown'),
   evidence: z
-    .array(anyPath)
+    .array(file)
     .min(1, 'this names no file, so leave it out')
     .optional()
     .describe('Files that show it. One from outside the folder of the asset is copied into evidence/ there'),
-};
+});
 
 const gives = z.object({
   version,
@@ -62,34 +63,39 @@ export const handIn = call({
   }),
 });
 
-export const result = call({
-  kind: 'change',
-  help: 'Record what a validation found',
-  words: ['name', 'validation', 'outcome', 'finding'],
-  takes: z.strictObject({
-    ...judging,
+const validating = (file: typeof path | typeof anyPath) =>
+  z.strictObject({
+    ...judging(file),
     validation: words.describe('The validation: its ID or name'),
     outcome: z.enum(['pass', 'fail', 'open']).describe('How it went'),
-    against: anyPath
+    against: file
       .optional()
       .describe('What the evidence is compared with: a file handed in here or before, or another file of the evidence'),
     file: path.optional().describe('The file it is about, if not all of them, or only its name when no other has it'),
     where: words.optional().describe('The place it is about. A result takes the place of the last one about the same'),
-  }),
+  });
+
+export const result = call({
+  kind: 'change',
+  help: 'Record what a validation found',
+  words: ['name', 'validation', 'outcome', 'finding'],
+  takes: validating(path),
+  fromTerminal: validating(anyPath),
   gives,
 });
+
+const reviewing = (file: typeof path | typeof anyPath) =>
+  z.strictObject({
+    ...judging(file),
+    verdict: z.enum(['approved', 'needs changes']).describe('What the reviewer decided. Nobody reviews their own work'),
+    userType: userType.optional().describe('Whether it is a person or an agent, for a reviewer who is not on the team'),
+  });
 
 export const review = call({
   kind: 'change',
   help: 'Approve what is handed in, or ask for changes',
   words: ['name', 'verdict', 'finding'],
-  takes: z.strictObject({
-    ...judging,
-    verdict: z.enum(['approved', 'needs changes']).describe('What the reviewer decided. Nobody reviews their own work'),
-    userType: z
-      .enum(['person', 'agent'])
-      .optional()
-      .describe('Whether it is a person or an agent, for a reviewer who is not on the team'),
-  }),
+  takes: reviewing(path),
+  fromTerminal: reviewing(anyPath),
   gives,
 });

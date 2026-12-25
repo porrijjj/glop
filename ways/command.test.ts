@@ -1,3 +1,4 @@
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { bakery, INSTALLED } from '#backend/calls/sample.ts';
@@ -6,7 +7,12 @@ import { commandFor } from './command/options.ts';
 import { commands } from './named.ts';
 
 const { root, end } = bakery();
-afterAll(end);
+/** A folder that is in no project. */
+const elsewhere = `${root}-elsewhere`;
+afterAll(() => {
+  end();
+  rmSync(elsewhere, { recursive: true, force: true });
+});
 
 const run = (...argv: string[]) =>
   command(argv, { folder: join(root, 'art'), home: root, env: { GLOP_BY: 'Ann' }, input: () => '' }, INSTALLED);
@@ -32,6 +38,8 @@ test('a file is handed in and judged from the folder somebody is in', async () =
     /^Lantern lantern-0, base, bake: handed in, revision \w{8}\nbase, bake: In review\n {2}Needs Taste$/u,
   );
   const revision = ['--revision', text.replace(/^.*revision (\w+)[^]*$/u, '$1')];
+  mkdirSync(elsewhere);
+  writeFileSync(join(elsewhere, 'photo.png'), 'Dark');
   const judged = await run(
     'review',
     ...base,
@@ -42,8 +50,11 @@ test('a file is handed in and judged from the folder somebody is in', async () =
     'Theo',
     '--user-type',
     'person',
+    '--evidence',
+    join(elsewhere, 'photo.png'),
   );
   expect(judged.text).toContain('base, bake: Needs changes');
+  expect(readFileSync(join(root, 'art/lantern-0/evidence/photo.png'), 'utf8')).toBe('Dark');
 });
 
 test.each([

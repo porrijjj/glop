@@ -2,21 +2,16 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { bakery } from '#backend/calls/sample.ts';
 import { newId } from '#backend/files/ids.ts';
 import { look } from '#backend/files/look.ts';
-import { put, remove } from '#backend/files/sample.ts';
+import { put } from '#backend/files/sample.ts';
 
 const { root, asking, end } = bakery();
-/** A folder that is in no project. */
-const elsewhere = `${root}-elsewhere`;
 const CAKE = 'Lantern lantern-0';
 const FOLDER = 'art/lantern-0';
 
 beforeAll(() => {
-  put(elsewhere, 'photo.png', 'Brown');
+  put(root, 'notes/photo.png', 'Brown');
 });
-afterAll(() => {
-  end();
-  remove(elsewhere);
-});
+afterAll(end);
 
 const saved = () => [...look(root).keys()];
 const base = { name: CAKE, part: 'base' };
@@ -34,8 +29,7 @@ const workflow = async () => {
 test('a part is handed in, validated and approved, and a new result takes the approval back', async () => {
   const revision = await baked('Flour');
   const judged = { ...base, revision };
-  const photo = `${elsewhere}/photo.png`.replaceAll('\\', '/');
-  const tasted = { ...judged, validation: 'Taste', outcome: 'pass', finding: 'Sweet', evidence: [photo] };
+  const tasted = { ...judged, validation: 'Taste', outcome: 'pass', finding: 'Sweet', evidence: ['notes/photo.png'] };
   await asking.result(tasted);
   const approved = { ...judged, verdict: 'approved', finding: 'Good', by: 'Theo', userType: 'person' };
   await asking.review(approved);
