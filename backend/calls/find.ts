@@ -36,7 +36,7 @@ export const find: Answers<typeof definition> = (now, { tab, ...rest }) => {
   const { called } = gathered.collection;
   const isActivity = gathered.collection.types.includes('event');
   const shown = isActivity
-    ? eventsIn(now, headings, lines, mentioned, owner)
+    ? eventsIn(now, headings, lines, mentioned, { owner, hasAreas: gathered.property('area') !== undefined })
     : recordsIn(now, headings, lines, mentioned);
   for (const choices of list.uses.filters.values()) for (const choice of choices) mentioned.add(choice);
   return {

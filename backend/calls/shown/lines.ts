@@ -43,14 +43,19 @@ export function recordsIn(
   };
 }
 
-/** The picture and the area of each record that something happened to. */
-function aboutOf(now: Now, records: readonly string[], mentioned: Mentioned): NonNullable<Shown['about']> {
+/** The picture of each record that something happened to, and its area where several come together. */
+function aboutOf(
+  now: Now,
+  records: readonly string[],
+  mentioned: Mentioned,
+  hasAreas: boolean,
+): NonNullable<Shown['about']> {
   const found = now.items.numbers(records);
   now.items.fetch(found.values());
   return Object.fromEntries(
     Array.from(found, ([id, item]) => {
       const { cover } = now.items.record(item).row;
-      const [area] = now.items.facts(item).get('area') ?? [];
+      const [area] = hasAreas ? (now.items.facts(item).get('area') ?? []) : [];
       return [
         id,
         {
@@ -62,13 +67,20 @@ function aboutOf(now: Now, records: readonly string[], mentioned: Mentioned): No
   );
 }
 
-/** What happened, under the days it happened on. `owner` is the record that all of it is about, if it is one. */
+interface AllAbout {
+  /** The record that all of it is about, if it is one. */
+  readonly owner: string | undefined;
+  /** Whether it can be from several areas. */
+  readonly hasAreas: boolean;
+}
+
+/** What happened, under the days it happened on. */
 export function eventsIn(
   now: Now,
   headings: readonly Heading[],
   lines: readonly Placed[],
   mentioned: Mentioned,
-  owner: string | undefined,
+  { owner, hasAreas }: AllAbout,
 ): Pick<Shown, 'groups' | 'lines' | 'about'> {
   const events = lines.map((one) => ({ one, event: eventOf(now, one.line.item, mentioned, owner) }));
   return {
@@ -78,6 +90,7 @@ export function eventsIn(
       now,
       events.map(({ event }) => event.record),
       mentioned,
+      hasAreas,
     ),
   };
 }
