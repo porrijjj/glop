@@ -9,7 +9,7 @@ interface Shows {
   readonly about?: string;
   /** The folder of its saved files. Left out for what isn't saved in one of its own. */
   readonly place?: string;
-  /** Where the files are that it lists. Left out while nobody knows. */
+  /** Where the files are that it lists, which for a task is its own folder. Left out while nobody knows. */
   readonly folder?: string;
   readonly stages?: readonly {
     readonly id: string;

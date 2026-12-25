@@ -42,7 +42,7 @@ export function recordItem(saved: SavedTask | SavedAsset, said: Said): Item {
     facts: { ...facts, ...filled({ created, at }), status: choice },
     row: {
       place: saved.place,
-      ...filled({ about: about ?? undefined, folder: 'folder' in saved ? saved.folder : '' }),
+      ...filled({ about: about ?? undefined, folder: 'folder' in saved ? saved.folder : saved.place }),
       ...row,
       problems: [...problems, ...commentProblems(comments)],
     },

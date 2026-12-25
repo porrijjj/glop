@@ -74,6 +74,6 @@ export function listedFile(now: Now, record: StoredRecord, path: string): File {
 export function ownFiles(now: Now, found: StoredRecord): File[] {
   const saved = savedRecord(now, found);
   const listed = saved && 'files' in saved.text ? saved.text.files.map(asFile) : [];
-  const files = new Files(now, '', listed);
+  const files = new Files(now, found.row.folder, listed);
   return listed.map((file) => files.show(file));
 }
