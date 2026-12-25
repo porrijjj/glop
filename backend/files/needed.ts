@@ -2,7 +2,8 @@
 import { closeSync, fstatSync, openSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { contentOf } from './content.ts';
-import { type FileType, typeOf, workingCode } from './file-type.ts';
+import { type FileType, typeOf, workingCode, wrongWith } from './file-type.ts';
+import { stumbled } from './stumbled.ts';
 import { measureWith } from './type-code.ts';
 
 /** Such a path is written like an address, but one can have a percent sign that stands for itself. */
@@ -20,12 +21,15 @@ export const placeBeside = (file: string, name: string): string => posix.join(po
 function namedIn(types: readonly FileType[], root: string, place: string): readonly string[] {
   const type = typeOf(types, place);
   const code = type && workingCode(type);
-  if (!code) return [];
+  if (!code) {
+    if (type) for (const why of wrongWith(type)) stumbled(type, place, why);
+    return [];
+  }
   const file = openSync(join(root, place), 'r');
   try {
     return measureWith(code, contentOf(file, fstatSync(file).size))?.names ?? [];
   } catch (error) {
-    console.error(place, error); // nobody is kept from handing in by a type that stumbles
+    stumbled(type, place, error); // nobody is kept from handing in by that
     return [];
   } finally {
     closeSync(file);

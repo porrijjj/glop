@@ -1,7 +1,6 @@
 /** What extensions draw files with on the page, at `/types/EXTENSION/MARK/PATH`. */
 import { open } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { join } from 'node:path';
 import type { Here } from '#backend/calls/here.ts';
 import { inType } from '#backend/calls/served.ts';
 import { path as inside } from '#calls/shapes/ids.ts';
@@ -21,8 +20,8 @@ export async function sendDrawn(
 ): Promise<boolean> {
   const [extension = '', , ...names] = namesIn(url);
   const { data: place } = inside.safeParse(names.join('/'));
-  const folder = place === undefined ? undefined : inType(here, extension, place);
-  const file = place === undefined || folder === undefined ? null : await open(join(folder, place)).catch(() => null);
+  const path = place === undefined ? undefined : inType(here, extension, place);
+  const file = path === undefined ? null : await open(path).catch(() => null);
   if (!file || place === undefined) return false;
   try {
     const { size, mtimeMs } = await file.stat();

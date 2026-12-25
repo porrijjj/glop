@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { isAddress } from '#backend/rules/files.ts';
 import { iconName } from '#calls/shapes/icons.ts';
 import { path, text, word } from './pieces.ts';
+import { folderOf } from './places.ts';
 import type { Elsewhere, TypeCode } from './type-code.ts';
 
 /** Of one that is coming, somebody can ask again. `broken` says why nobody can use it. */
@@ -52,7 +53,11 @@ export const fileType = z
     /** How it looks there. */
     style: inFolder.exactOptional(),
   })
-  .refine(({ page, style }) => page !== undefined || style === undefined, { error: 'a style needs a page' });
+  .refine(({ page, style }) => page !== undefined || style === undefined, { error: 'a style needs a page' })
+  .refine(({ page, style }) => page === undefined || style === undefined || style.startsWith(`${folderOf(page)}/`), {
+    path: ['style'],
+    error: 'put this in the same folder as page, since the browser cannot read files outside it',
+  });
 
 export interface FileType extends z.output<typeof fileType> {
   /** The ID of the extension that brings it. */

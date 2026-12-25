@@ -5,6 +5,7 @@ import { EXTENSION, extensionIn, idIn, type InstalledExtension } from '#backend/
 import { newId } from '#backend/files/ids.ts';
 import { inWords, NotSaved } from '#backend/files/write.ts';
 import { allIn, contentIn, homeOf, type Known, list } from './installed.ts';
+import { missingAmong } from './missing.ts';
 import { prepared } from './preparing.ts';
 import type { Got, World } from './source.ts';
 import { extensionFiles, unpack } from './unpacked.ts';
@@ -26,7 +27,8 @@ function count(home: string, now: Known): void {
   list.change(home, (all = []) => {
     const before = all.find(({ id }) => id === now.id);
     if (before && isOwn(before) && before.folder !== now.folder) leave(before.folder);
-    return [...all.filter(({ id }) => id !== now.id), now];
+    // It keeps its place, since the first one that brings a type of file has it
+    return before ? all.map((one) => (one === before ? now : one)) : [...all, now];
   });
 }
 
@@ -103,8 +105,9 @@ export async function installFrom(
 }
 
 /**
- * Puts it into a folder of glop first. Nobody works on it there, so one with problems is refused. One whose tools can't be
- * prepared doesn't take the place of another, but it is better than none, since its assets can be shown.
+ * Puts it into a folder of glop first. Nobody works on it there, so one with problems, or without a file it names, is refused.
+ * One whose tools can't be prepared doesn't take the place of another, but it is better than none, since its assets can be
+ * shown.
  */
 export async function installZip(
   home: string,
@@ -120,7 +123,9 @@ export async function installZip(
   const { id } = usable(from, content, from);
   const folder = join(homeOf(home, id), newId());
   const extension = usable(folder, content, from);
-  const { name, version = '', problems } = extension;
+  const { name, version = '' } = extension;
+  const paths = files.map(({ path }) => path);
+  const problems = [...extension.problems, ...missingAmong(paths, extension)];
   if (problems.length > 0)
     throw new NotSaved([`${name} ${version} from ${from} has problems and was not installed`, ...problems].join('\n'));
   check(extension, folder);

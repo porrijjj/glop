@@ -37,8 +37,7 @@ test('the built command works by itself, with its guides and the types of files'
   const { stdout } = glop('find', '--tab', 'bake bread/activity', '--json');
   expect(stdout).toContain('This one rose.');
   expect(stdout).toContain('"type": "markdown"');
-  const guide = glop('guide');
-  expect(guide.stdout).toContain(`The other files it names are in ${outDir}`);
+  expect(glop('guide', 'making').stdout).toContain('# Making an asset');
   expect(readdirSync(outDir).toSorted()).toEqual(['glop.mjs', ...readdirSync(guides)].toSorted());
   for (const shows of ['--help', '--version', 'choices', 'extensions']) expect(glop(shows).status).toBe(0);
   expect(glop('show', 'bake bread').stdout).toContain('Bake bread');

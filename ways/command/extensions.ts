@@ -98,7 +98,9 @@ export const extensions: Readonly<Record<string, Own>> = {
       takes: z.strictObject({
         id: some
           .optional()
-          .describe('An extension ID, or extending to learn how to write one. Leave out for the main glop guide'),
+          .describe(
+            'An extension ID, making or reviewing for assets, or extending to write an extension. Leave out for the main guide',
+          ),
       }),
       gives: z.null(),
     }),

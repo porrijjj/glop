@@ -147,7 +147,7 @@ export default {
 };
 ```
 
-`style` sets how it looks and applies only to this file type. Save it as `flags/page/flag.css`:
+`style` sets how it looks and applies only to what this extension draws. Save it as `flags/page/flag.css`:
 
 ```css
 .flag {
@@ -162,7 +162,7 @@ export default {
 - **A `backend` that never finishes holds up glop** for every project, so read only as much of a file as you need.
 - The longest file ending wins, so `.flag.json` matches before `.json`. An extension cannot be installed if another one already uses the same file ending or file type.
 - `measure` can return `width` and `height` together, `seconds`, `names` for companion files it needs, and `more` for any extra data your page reads. Return nothing if a file is still being written.
-- Put `page` and `style` in their own subfolder, since the browser can read everything inside it. Your page code can import `react` and `glop/page` for glop widgets such as `Icon`, `Loading`, and `TimeBar`.
+- Put `page` and `style` in the same subfolder of their own, since the browser can read everything inside it. A style cannot reference a separate image file, such as `url(dot.png)`, so embed images as `data:` addresses instead. Your page code can import `react` and `glop/page` for glop widgets such as `Icon`, `Loading`, and `TimeBar`.
 - An open dashboard updates on its own when you save any of those three files, without losing your place. If you edit another file they import, raise `version`.
 - If something goes wrong, only files of that file type lose their preview. The top of the dashboard explains why, and `glop extensions` does too (except for errors that happen while drawing in the browser). Errors from `measure` on a single file go to `.glop/serve.log` in your home folder.
 

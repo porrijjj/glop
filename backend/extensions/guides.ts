@@ -7,8 +7,7 @@ import { NotSaved } from '#backend/files/write.ts';
 
 function guideIn(folder: string, place: string): string {
   if (!hasFile(folder, place)) throw new NotSaved(`There is no guide ${place} in ${folder}`);
-  const file = join(folder, place);
-  return `${readFileSync(file, 'utf8').trim()}\n\nThe other files it names are in ${dirname(file)}`;
+  return readFileSync(join(folder, place), 'utf8').trim();
 }
 
 /** What to type for a guide. */
@@ -34,5 +33,5 @@ export function firstGuide(folder: string, all: readonly InstalledExtension[]): 
 export function guideOf({ id, name, folder, guide, why }: InstalledExtension): string {
   if (why !== undefined) throw new NotSaved(why);
   if (guide === undefined) throw new NotSaved(`${name} (${id}) has no guide`);
-  return guideIn(folder, guide);
+  return `${guideIn(folder, guide)}\n\nThe other files it names are in ${dirname(join(folder, guide))}`;
 }
