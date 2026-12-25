@@ -3,7 +3,22 @@
  * has nothing to say about.
  */
 import { z } from 'zod';
-import { address, anything, evidence, file, hash, id, kept, link, path, step, text, who, word } from './pieces.ts';
+import {
+  address,
+  anything,
+  evidence,
+  file,
+  hash,
+  id,
+  kept,
+  link,
+  path,
+  somebody,
+  step,
+  text,
+  who,
+  word,
+} from './pieces.ts';
 
 const event = <What extends string, Shape extends z.ZodRawShape>(what: What, shape: Shape) =>
   z.strictObject({ what: z.literal(what), who: who.exactOptional(), ...shape });
@@ -39,7 +54,7 @@ const commented = event('commented', {
 export const taskEvent = z.discriminatedUnion('what', [
   event('created', { to: word }),
   event('moved', { to: word }),
-  event('assigned', { to: id.nullable() }),
+  event('assigned', { to: somebody.nullable() }),
   commented,
 ]);
 
@@ -49,8 +64,17 @@ export const taskEvent = z.discriminatedUnion('what', [
  */
 const follows = z.array(id).min(1).readonly().exactOptional();
 
-/** A result and a review name the hand-in they are about, so one that arrives late never counts for newer files. */
-const judged = { step, hand_in: id, revision: hash, finding: text, data: anything.exactOptional() };
+/**
+ * A result and a review name the hand-in they are about, and that of every step it was built on then. So one that arrives
+ * late never counts for newer files. Whether two hand-ins are the same is worked out from what they hold.
+ */
+const judged = {
+  step,
+  hand_in: id,
+  built_on: z.record(step, id).exactOptional(),
+  finding: text,
+  data: anything.exactOptional(),
+};
 
 export const assetEvent = z.discriminatedUnion('what', [
   event('created', {}),
@@ -71,6 +95,7 @@ export const assetEvent = z.discriminatedUnion('what', [
   }),
   event('validated', {
     ...judged,
+    follows,
     validation: word,
     outcome: z.enum(['pass', 'fail', 'open']),
     file: z.union([address, path]).exactOptional(),

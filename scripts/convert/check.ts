@@ -1,9 +1,14 @@
 /** Compares what a converted record says now with what the old files said. */
 import { isDeepStrictEqual } from 'node:util';
-import { assetNow, History, taskNow } from '#backend/files/history.ts';
+import { oldContentOf, oldRevisions } from '#backend/answers/old-revisions.ts';
+import { currentAsset } from '#backend/files/current.ts';
+import { taskNow } from '#backend/files/now.ts';
 import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
+import { keyOf as stepKey } from '#backend/rules/plan.ts';
+import { contentOf } from '#backend/rules/revision.ts';
+import type { Area } from '#backend/rules/shapes.ts';
 import { assetId, type People, taskId } from './names.ts';
-import type { EarlierReview, OldAsset, OldStep, OldTask } from './old.ts';
+import type { OldAsset, OldRecordOfAsset, OldStep, OldTask } from './old.ts';
 
 type Row = Readonly<Record<string, unknown>>;
 
@@ -34,30 +39,56 @@ const named = (people: People, value: unknown): unknown => {
   );
 };
 
-const reportOf = (report: OldStep['report']) =>
-  report && {
-    ...report,
-    results: byText(report.results, (one) => [one.validation, one.file, one.where]),
-    review: report.review && { ...report.review, validations: report.review.validations.toSorted() },
-  };
+type Report = NonNullable<OldStep['report']>;
 
-const asset = (one: OldAsset) =>
+const saidIn = ({ results, review }: Pick<Report, 'results' | 'review'>) => ({
+  results: byText(results, (one) => [one.validation, one.file, one.where]),
+  review: review && { ...review, validations: review.validations.toSorted() },
+});
+
+/** Both versions work out a fingerprint in their own way, so what is compared is whether it is that of today. */
+interface Print {
+  readonly revisions: ReadonlyMap<string, string>;
+  readonly holds: (step: OldStep) => string;
+}
+
+const asset = (one: OldAsset, { revisions, holds }: Print) =>
   bare({
     ...one,
     parts: byText(one.parts, (part) => part.id),
+    fork: one.fork && {
+      ...one.fork,
+      inherited: Object.entries(one.fork.inherited).map(([key, content]) => {
+        const step = one.steps.find((other) => stepKey(other) === key);
+        return [key, step !== undefined && holds(step) === content];
+      }),
+    },
     steps: byText(
       one.steps.map((step) => ({
         ...step,
         live: step.live?.map((file) => (typeof file === 'string' ? { path: file } : file)),
-        report: reportOf(step.report),
+        report: step.report && {
+          ...saidIn(step.report),
+          isNow: step.report.revision === revisions.get(stepKey(step)),
+        },
       })),
       (step) => [step.part ?? null, step.stage],
     ),
   });
 
-const reviews = (rows: readonly { readonly step: string; readonly report: EarlierReview['report'] }[]) =>
-  byText(rows, (row) => [row.step, row.report.review?.finding, row.report.revision]).map(({ step, report }) =>
-    bare({ step, report: reportOf(report) }),
+/** Without the results that their reviewer didn't see, which the old version kept beside them. */
+const reviews = (rows: readonly { readonly step: string; readonly report: Pick<Report, 'results' | 'review'> }[]) =>
+  byText(
+    rows.map(({ step, report: { results, review } }) =>
+      bare({
+        step,
+        ...saidIn({
+          results: review ? results.filter((one) => review.validations.includes(one.validation)) : [],
+          ...(review && { review }),
+        }),
+      }),
+    ),
+    (row) => row,
   );
 
 const keyOf = ({ part, stage }: Row) => (typeof part === 'string' ? `${part}.${String(stage)}` : String(stage));
@@ -89,21 +120,26 @@ const unforeseen = (fields: readonly string[]): string[] =>
 const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 export function assetDiffers(
-  before: OldAsset,
-  earlier: readonly EarlierReview[],
+  { said: before, reviews: earlier }: OldRecordOfAsset,
+  area: Area,
   saved: SavedAsset,
   people: People,
 ): string[] {
-  const history = new History(saved.events);
+  const { asset: found, today, history } = currentAsset(area, saved);
   const { fork } = before;
   const expected = {
     ...before,
     id: saved.id,
     ...(fork && { fork: { ...fork, origin: { ...fork.origin, id: assetId(`${before.area}.${fork.origin.id}`) } } }),
   };
-  const found = differing(plain(named(people, asset(expected))), plain(asset(assetNow(saved, history))));
-  const kept = isDeepStrictEqual(plain(named(people, reviews(earlier))), plain(reviews(history.earlierReviews())));
-  return unforeseen(kept ? found : [...found, 'reviews']);
+  const old = asset(expected, { revisions: oldRevisions(area, before), holds: oldContentOf });
+  const now = asset(found, { revisions: today?.revisions ?? new Map(), holds: contentOf });
+  const fields = differing(plain(named(people, old)), plain(now));
+  const kept = isDeepStrictEqual(
+    plain(reviews(named(people, earlier) as typeof earlier)),
+    plain(reviews(history.earlierReviews(today))),
+  );
+  return unforeseen(kept ? fields : [...fields, 'reviews']);
 }
 
 /** Its files have moved, so only how many there are is compared. */

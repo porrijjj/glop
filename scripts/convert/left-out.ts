@@ -2,6 +2,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Formats } from '#backend/rules/formats.ts';
+import { keyOf } from '#backend/rules/plan.ts';
 import type { EarlierReview, Line, OldAsset, OldTask } from './old.ts';
 
 /** Windows finds a file by its name in any case. */
@@ -35,7 +36,7 @@ export function leftOutOfTasks(folder: string, tasks: ReadonlyMap<string, OldTas
 }
 
 export function leftOutOfAsset({ steps }: OldAsset, reviews: readonly EarlierReview[], log: readonly Line[]): string[] {
-  const keys = new Set(steps.map(({ part, stage }) => (part === undefined ? stage : `${part}.${stage}`)));
+  const keys = new Set([...steps.map(keyOf), ...reviews.map(({ step }) => step)]);
   const removed = others(log, (name) => keys.has(name) || name === '/canceled');
   const compared = reviews.filter((one) => one.references !== undefined).length;
   return [

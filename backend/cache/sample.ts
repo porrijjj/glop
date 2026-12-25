@@ -5,6 +5,7 @@ import * as formats from '#backend/files/formats.ts';
 import { newId } from '#backend/files/ids.ts';
 import * as places from '#backend/files/places.ts';
 import { ANN, addSample, addUser, fill, newProject, put, type Sample } from '#backend/files/sample.ts';
+import { OLDEST } from '#backend/files/version.ts';
 import { Random } from './random.ts';
 import { AREA, STATUSES, statusesWith } from './sample-area.ts';
 import { fileIn, following, judge } from './sample-hand-in.ts';
@@ -23,7 +24,7 @@ export class RandomProject {
   /** The same number makes the same changes, so a mistake comes back. */
   constructor(seed: number) {
     this.#random = new Random(seed);
-    this.#write(places.PROJECT, { format: formats.FORMAT, name: 'Bakery', extensions: [AREA.id] });
+    this.#write(places.PROJECT, { format: formats.FORMAT, glop: OLDEST, name: 'Bakery', extensions: [AREA.id] });
     this.#write(places.STATUSES, statusesWith('Doing'));
     fill(this.root, (all) => {
       addUser(all, 'Ann', ANN);
@@ -94,7 +95,7 @@ export class RandomProject {
   };
 
   readonly #assign = (): void => {
-    const to = this.#random.one([ANN, null, newId()]);
+    const to = this.#random.one([WHO, null, { user: newId() }, { name: 'Di' }]);
     fill(this.root, (all) => all.happened('tasks', this.#task(), { what: 'assigned', to }));
   };
 

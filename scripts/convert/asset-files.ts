@@ -3,11 +3,12 @@ import { dirname } from 'node:path';
 import { asset, marker, part } from '#backend/files/formats.ts';
 import { writtenApart } from '#backend/files/json.ts';
 import * as places from '#backend/files/places.ts';
-import { convertAsset, type OldRecordOfAsset } from './assets.ts';
+import type { Area } from '#backend/rules/shapes.ts';
+import { convertAsset } from './assets.ts';
 import { addEvents } from './event-files.ts';
 import type { New } from './lists.ts';
 import { assetId, type People, taskId } from './names.ts';
-import type { EarlierReview, OldAsset, OldProject } from './old.ts';
+import type { EarlierReview, OldAsset, OldProject, OldRecordOfAsset } from './old.ts';
 
 /** What no command ever writes, and the new files have no place for. */
 function neverWritten({ steps }: OldAsset, reviews: readonly EarlierReview[]): string[] {
@@ -34,12 +35,17 @@ function neverWritten({ steps }: OldAsset, reviews: readonly EarlierReview[]): s
   });
 }
 
+interface Around {
+  readonly project: OldProject;
+  readonly people: People;
+  readonly made: New;
+}
+
 export function addAsset(
   id: string,
   old: OldRecordOfAsset,
-  { tasks }: OldProject,
-  people: People,
-  { files, problems, notices }: New,
+  area: Area,
+  { project: { tasks }, people, made: { files, problems, notices } }: Around,
 ): void {
   const never = neverWritten(old.said, old.reviews);
   if (never.length > 0) {
@@ -47,7 +53,7 @@ export function addAsset(
     return;
   }
   const epics = [...tasks].filter(([, task]) => task.said.assets?.includes(id) ?? false).map(([epic]) => taskId(epic));
-  const converted = convertAsset(id, old, epics, people);
+  const converted = convertAsset(id, old, area, { epics, people });
   const place = places.newAsset(old.said.name, assetId(id));
   files.set(places.textOf('assets', place), writtenApart(asset, converted.text));
   for (const [name, said] of converted.parts) files.set(places.partAt(place, name), writtenApart(part, said));

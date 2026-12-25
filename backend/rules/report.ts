@@ -4,30 +4,22 @@ import { keyOf } from './plan.ts';
 import type { Area, Report, Step } from './shapes.ts';
 import { isSame, unclear, type User, userNamed } from './team.ts';
 
-function resultProblems(area: Area, step: Step, report: Report, key: string, reach: ReadonlySet<string>): string[] {
+function resultProblems(step: Step, report: Report, key: string, reach: ReadonlySet<string>): string[] {
   const files = new Set(handedIn(step).map(addressOf));
-  const seen = new Set<string>();
-  return report.results.flatMap(({ validation, file, where, evidence = [] }) => {
-    const place = JSON.stringify([validation, file, where]);
-    const isTwice = seen.has(place);
-    seen.add(place);
-    const name = area.validations.find((one) => one.id === validation)?.name ?? validation;
-    return [
-      ...(file === undefined || files.has(file)
-        ? []
-        : [`${key}: validation result references ${file}, which is not a file of this step`]),
-      ...evidence
-        .filter(({ path, against }) => {
-          if (against === undefined) return false;
-          return against === path || !(reach.has(against) || evidence.some((other) => other.path === against));
-        })
-        .map(
-          ({ path, against }) =>
-            `${key}: evidence ${path} compares against ${against}, which is not a file of this step, a step it is built on, or another evidence file of the same result`,
-        ),
-      ...(isTwice ? [`${key}: ${name} reported twice for the same location`] : []),
-    ];
-  });
+  return report.results.flatMap(({ file, evidence = [] }) => [
+    ...(file === undefined || files.has(file)
+      ? []
+      : [`${key}: validation result references ${file}, which is not a file of this step`]),
+    ...evidence
+      .filter(({ path, against }) => {
+        if (against === undefined) return false;
+        return against === path || !(reach.has(against) || evidence.some((other) => other.path === against));
+      })
+      .map(
+        ({ path, against }) =>
+          `${key}: evidence ${path} compares against ${against}, which is not a file of this step, a step it is built on, or another evidence file of the same result`,
+      ),
+  ]);
 }
 
 /**
@@ -56,5 +48,5 @@ export function reportProblems(area: Area, step: Step, reach: ReadonlySet<string
   const { report } = step;
   if (!report) return [];
   const key = keyOf(step);
-  return [...resultProblems(area, step, report, key, reach), ...reviewProblems(area, step, report, key, team)];
+  return [...resultProblems(step, report, key, reach), ...reviewProblems(area, step, report, key, team)];
 }

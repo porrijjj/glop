@@ -3,7 +3,7 @@ import type { Item } from '#backend/cache/item.ts';
 import { placesOf } from '#backend/cache/made/shown.ts';
 import type { Media } from '#backend/cache/media.ts';
 import type { AreaHere } from '#backend/cache/setup.ts';
-import { whoFrom } from '#backend/files/history.ts';
+import { whoFrom } from '#backend/files/who.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { Asset } from '#backend/rules/shapes.ts';

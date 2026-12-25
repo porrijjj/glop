@@ -1,5 +1,5 @@
 /** What is wrong with what a task says of its files, its own and those in its comments. */
-import { commentsOf } from '#backend/files/history.ts';
+import { commentsOf } from '#backend/files/now.ts';
 import type { SavedTask } from '#backend/files/read.ts';
 import { asFile } from '#backend/rules/files.ts';
 import { infoProblems } from '#backend/rules/info.ts';

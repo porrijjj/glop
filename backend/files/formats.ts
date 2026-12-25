@@ -3,7 +3,7 @@
  * when there is nothing, so two people who change different ones never touch the same lines.
  */
 import { z } from 'zod';
-import { address, anything, file, hash, id, link, somebody, step, text, values, word } from './pieces.ts';
+import { address, anything, file, id, link, somebody, step, text, values, version, word } from './pieces.ts';
 
 const icon = z.enum([
   'type',
@@ -32,7 +32,13 @@ const property = z.discriminatedUnion('kind', [
 
 /** One format number for everything in a project. */
 export const FORMAT = 1;
-export const project = z.strictObject({ format: z.literal(FORMAT), name: text, extensions: z.array(word) });
+export const project = z.strictObject({
+  format: z.literal(FORMAT),
+  /** The oldest version of glop that can read it. */
+  glop: version,
+  name: text,
+  extensions: z.array(word),
+});
 
 /** Lists whose order means something. */
 export const statuses = z.strictObject({
@@ -129,8 +135,9 @@ export const asset = z.strictObject({
   project_tags: z.array(word),
   steps: plan,
   data: anything.nullable(),
+  /** `inherited` names the own hand-in of each step that has to stay as the origin had it, or `null` for one without files. */
   fork: z
-    .strictObject({ origin: z.strictObject({ id, name: text }), stage: word, inherited: z.record(step, hash) })
+    .strictObject({ origin: z.strictObject({ id, name: text }), stage: word, inherited: z.record(step, id.nullable()) })
     .nullable(),
 });
 

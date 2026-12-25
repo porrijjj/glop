@@ -1,6 +1,6 @@
 /** What was found out about the steps of an asset, and what their reviewers said. */
 import { filesBeside, rowsIn } from '#backend/cache/activity/beside.ts';
-import { whoFrom } from '#backend/files/history.ts';
+import { whoFrom } from '#backend/files/who.ts';
 import { handedIn } from '#backend/rules/files.ts';
 import type { ListedFile, Report, Result as Saved } from '#backend/rules/shapes.ts';
 import type { Given } from '#calls/call.ts';
@@ -27,7 +27,11 @@ export class Reports {
     whoIn(this.#around.now, whoFrom(saved), this.#around.mentioned);
 
   /** `about` are the files of the step then. */
-  results(report: Report, results: readonly Saved[], about: readonly ListedFile[]): Result[] {
+  results(
+    report: Pick<Report, 'results' | 'review'>,
+    results: readonly Saved[],
+    about: readonly ListedFile[],
+  ): Result[] {
     const beside = [...filesBeside(rowsIn({ ...report, results: [...results] }), [...this.#all, ...about]), ...about];
     return results.map((one) => resultOf(one, beside, this.#around));
   }
@@ -45,11 +49,9 @@ export class Reports {
   /** The last review of a step that isn't about the files it has now, with the results its reviewer saw. */
   earlier(key: string): { review: Review; results: Result[] } | undefined {
     const last = this.#own.earlier.findLast(({ step }) => step === key);
-    const { review: saved } = last?.report ?? {};
-    if (!last || !saved) return undefined;
+    if (!last) return undefined;
     const { report, handIn } = last;
-    const seen = report.results.filter(({ validation }) => saved.validations.includes(validation));
     const about = handIn ? [...handIn.files, ...(handIn.attachments ?? [])] : [];
-    return { review: this.review(saved), results: this.results(report, seen, about) };
+    return { review: this.review(report.review), results: this.results(report, report.results, about) };
   }
 }

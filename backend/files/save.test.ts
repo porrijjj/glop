@@ -6,7 +6,7 @@ import * as formats from './formats.ts';
 import { onDisk, outline } from './look.ts';
 import * as places from './places.ts';
 import { readShared, readTask } from './read.ts';
-import { ANN, addSample, addUser, HASH, newProject, put, read, remove, type Sample } from './sample.ts';
+import { ANN, addSample, addUser, newProject, put, read, remove, type Sample } from './sample.ts';
 import { change } from './save.ts';
 
 const root = newProject();
@@ -39,7 +39,7 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY])(
     const save = () => {
       change(root, (all) => {
         all.edit(formats.task, eggs(), about('Ten.'));
-        const judged = { step: 'base.bake', hand_in: sample.handIn, revision: HASH, finding: 'Good.', data: { value } };
+        const judged = { step: 'base.bake', hand_in: sample.handIn, finding: 'Good.', data: { value } };
         all.happened('assets', sample.lantern.place, {
           what: 'validated',
           ...judged,
@@ -52,6 +52,19 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY])(
     expect(everything()).toEqual(before);
   },
 );
+
+test('a glop that is too old for a project neither changes nor shows it', () => {
+  const [before, says] = [everything(), (version: string) => JSON.stringify({ format: 9, glop: version, new: true })];
+  put(root, places.PROJECT, says('99.10.0'));
+  const why = 'This project needs glop 99.10.0 or newer, and this is';
+  expect(() => {
+    change(root, (all) => {
+      all.edit(formats.task, eggs(), about('Ten.'));
+    });
+  }).toThrow(why);
+  rmSync(join(root, places.PROJECT));
+  expect(everything()).toEqual(before);
+});
 
 test('a change that fails halfway is undone', () => {
   put(root, 'glop/tags/blocked', 'a file where a folder has to be');

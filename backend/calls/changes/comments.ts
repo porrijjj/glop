@@ -4,7 +4,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { Changes } from '#backend/calls/does.ts';
 import { commentedFile } from '#backend/calls/shown/commented.ts';
 import type { Change } from '#backend/files/change.ts';
-import { commentsOf } from '#backend/files/history.ts';
+import { commentsOf } from '#backend/files/now.ts';
 import { threadsOf } from '#backend/rules/comments.ts';
 import type { calls } from '#calls/list.ts';
 import { type Said, say } from './say.ts';

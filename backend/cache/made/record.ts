@@ -1,7 +1,7 @@
 /** What the cache keeps of tasks and assets alike. */
 import { type Facts, filled, type Item, type Own } from '#backend/cache/item.ts';
 import { sortKey } from '#backend/cache/order.ts';
-import { commentsOf } from '#backend/files/history.ts';
+import { commentsOf } from '#backend/files/now.ts';
 import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
 import { commentProblems, threadsOf } from '#backend/rules/comments.ts';
 

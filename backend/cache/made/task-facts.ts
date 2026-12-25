@@ -2,7 +2,7 @@
 import type { Facts } from '#backend/cache/item.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import type { Task } from '#backend/files/formats.ts';
-import { calledOf } from '#backend/files/history.ts';
+import { calledOf } from '#backend/files/who.ts';
 
 /** A pull request goes by its number. */
 const numberOf = (address: string) => `#${address.slice(address.lastIndexOf('/') + 1)}`;

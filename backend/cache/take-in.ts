@@ -14,6 +14,7 @@ import { isShared, Texts } from './texts.ts';
 export function takeIn(db: Database, root: string, installed: readonly Area[]): string {
   return db.change(() => {
     const texts = new Texts(root, db);
+    texts.refuseTooNew();
     const media = new Media(root, db);
     const before = sourcesIn(db);
     const areas = hashOf(JSON.stringify(installed));

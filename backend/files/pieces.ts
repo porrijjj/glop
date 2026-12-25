@@ -5,6 +5,7 @@ import { ID } from './ids.ts';
 export const text = z.string().regex(/\S/u, 'this is empty, so write something');
 export const word = z.string().regex(/^[a-z0-9][a-z0-9-]*$/u, 'use small letters, digits and hyphens');
 export const id = z.string().regex(ID, 'this is no ID');
+export const version = z.string().regex(/^\d+\.\d+\.\d+$/u, 'use a version such as 1.2.0');
 export const hash = z.string().regex(/^[0-9a-f]{64}$/u, 'this is no fingerprint');
 /** Git keeps passwords in its own folder. Windows also finds it with dots or spaces after its name, or as GIT~1. */
 const OF_GIT = /(?:^|\/)(?:\.git|git~\d+)[ .]*(?:\/|$)/iu;

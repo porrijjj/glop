@@ -29,12 +29,11 @@ export function following(root: string, id: string, what: 'handed in' | 'live', 
 /** What a result or a review of the last hand-in of an asset has to name, and the results there are of it. */
 function lastHandIn(root: string, id: string) {
   const saved = savedIn(root, id);
+  const history = new History(saved.events);
   const last = saved.events.findLast((event) => event.what === 'handed in');
-  if (!last) throw new Error(`${id} has nothing handed in`);
-  const revision = currentAsset(AREA, saved).revisions.get(last.step);
-  if (revision === undefined) throw new Error(`${last.step} is not in the plan`);
-  const results = saved.events.flatMap((one) => (one.what === 'validated' && one.hand_in === last.id ? [one.id] : []));
-  return { judged: { step: last.step, hand_in: last.id, revision }, results };
+  const judged = last && history.judged(last.step, currentAsset(AREA, saved, history).today);
+  if (!judged) throw new Error(`${id} has nothing handed in`);
+  return { names: judged.names, results: judged.results.map((one) => one.id) };
 }
 
 /** Says something about what was handed in last. Not every reviewer saw all results. */
@@ -43,17 +42,20 @@ export function judge(
   { id, place }: { readonly id: string; readonly place: string },
   random: Random,
 ): void {
-  const { judged, results } = lastHandIn(root, id);
+  const { names, results: seen } = lastHandIn(root, id);
+  let results = seen;
   const happened = (event: AssetEvent) => fill(root, (all) => all.happened('assets', place, event));
   const who = { name: 'Cy' }; // nobody reviews their own work
   const validate = () => {
     const outcome = random.one(['pass', 'fail', 'open'] as const);
-    const result = happened({ what: 'validated', who, ...judged, validation: 'taste', outcome, finding: 'Tried.' });
-    if (random.below(4) > 0) results.push(result);
+    const follows = results.length > 0 && random.below(4) > 0 ? { follows: results } : {}; // or from another branch
+    const said = { validation: 'taste', outcome, finding: 'Tried.' } as const;
+    const result = happened({ what: 'validated', who, ...names, ...follows, ...said });
+    if (random.below(4) > 0) results = 'follows' in follows ? [result] : [...results, result];
   };
   const review = () => {
     const verdict = random.one(['approved', 'approved', 'needs changes'] as const);
-    happened({ what: 'reviewed', who, ...judged, verdict, finding: 'Seen.', type: 'person', results });
+    happened({ what: 'reviewed', who, ...names, verdict, finding: 'Seen.', type: 'person', results });
   };
   for (const act of random.one([[], [validate], [validate, review], [validate, review], [review, validate]])) act();
 }

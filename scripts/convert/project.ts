@@ -6,7 +6,7 @@ import { differences, inMemory } from './compared.ts';
 import { addLists, type New } from './lists.ts';
 import { People } from './names.ts';
 import type { OldProject } from './old.ts';
-import { withRevisions } from './revisions.ts';
+import { areaOf } from './revisions.ts';
 import { addTask } from './task-files.ts';
 
 export function convert(project: OldProject, areas: readonly Area[]): New {
@@ -17,14 +17,10 @@ export function convert(project: OldProject, areas: readonly Area[]): New {
     careful(old.place, made.problems, () => {
       addTask(id, old, project, people, made);
     });
-  const assets = new Map(project.assets);
   for (const [id, old] of project.assets)
     careful(old.place, made.problems, () => {
-      const renewed = withRevisions(old, areas);
-      assets.set(id, renewed);
-      addAsset(id, renewed, project, people, made);
+      addAsset(id, old, areaOf(old, areas), { project, people, made });
     });
-  if (made.problems.length === 0)
-    made.problems.push(...differences(inMemory(made.files), { ...project, assets }, people));
+  if (made.problems.length === 0) made.problems.push(...differences(inMemory(made.files), project, { areas, people }));
   return made;
 }

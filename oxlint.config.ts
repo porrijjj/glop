@@ -9,7 +9,7 @@ const mayImport = {
   calls: ['zod'],
   'backend/rules': ['#types.json', '#schema/**', 'node:crypto', 'node:zlib'], // both only count, and open nothing
   'backend/answers': ['#backend/rules/**', 'node:*'],
-  'backend/files': ['#backend/rules/**', 'node:*', 'zod'],
+  'backend/files': ['#package.json', '#backend/rules/**', 'node:*', 'zod'],
   'backend/cache': ['#backend/files/**', '#backend/rules/**', 'node:*'],
   'backend/extensions': ['#backend/files/**', '#backend/rules/**', 'node:*'],
   'backend/calls': [

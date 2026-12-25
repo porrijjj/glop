@@ -47,7 +47,8 @@ export function addTask(now: Now, takes: Takes, all: Change): string {
   const who = signedIfKnown(now, takes);
   const text = taskWith(now, empty, takes);
   const { id, place } = all.record('tasks', text, { what: 'created', to: first.id, ...who }, takes.id);
-  if (assignee !== undefined) all.happened('tasks', place, { what: 'assigned', to: userIn(now, assignee), ...who });
+  if (assignee !== undefined)
+    all.happened('tasks', place, { what: 'assigned', to: { user: userIn(now, assignee) }, ...who });
   gather(now, assets ?? [], id, all);
   return id;
 }

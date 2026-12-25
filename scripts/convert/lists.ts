@@ -3,6 +3,7 @@ import { ATTRIBUTES, keepingLineEndings } from '#backend/files/attributes.ts';
 import * as formats from '#backend/files/formats.ts';
 import { writtenApart } from '#backend/files/json.ts';
 import * as places from '#backend/files/places.ts';
+import { OLDEST } from '#backend/files/version.ts';
 import { careful } from './careful.ts';
 import { type People, taskId, userId } from './names.ts';
 import type { OldProject } from './old.ts';
@@ -73,7 +74,10 @@ export function addLists({ name, team, tags, shared, pages, assets }: OldProject
     files.set(places.PROPERTIES, writtenApart(formats.properties, { properties }));
   });
   careful('dashboard.json', problems, () => {
-    files.set(places.PROJECT, writtenApart(formats.project, { format: formats.FORMAT, name, extensions }));
+    files.set(
+      places.PROJECT,
+      writtenApart(formats.project, { format: formats.FORMAT, glop: OLDEST, name, extensions }),
+    );
     files.set(places.PAGES, writtenApart(formats.pages, { pages: pagesFrom(pages, people) }));
   });
   careful('team.json', problems, () => {

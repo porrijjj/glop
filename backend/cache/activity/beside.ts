@@ -6,7 +6,10 @@ import type { ListedFile, Report, Result } from '#backend/rules/shapes.ts';
 type Judged = Pick<Result, 'file' | 'evidence'>;
 
 /** Every result and review in it. */
-export const rowsIn = ({ results, review }: Report): Judged[] => [...results, ...(review ? [review] : [])];
+export const rowsIn = ({ results, review }: Pick<Report, 'results' | 'review'>): Judged[] => [
+  ...results,
+  ...(review ? [review] : []),
+];
 
 /** `all` are the files that the asset had handed in then. */
 export function filesBeside(rows: readonly Judged[], all: readonly ListedFile[]): ListedFile[] {

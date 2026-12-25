@@ -1,12 +1,11 @@
-/** Gives an asset the revisions of today, in which a file has no name, so what was approved stays approved. */
-import { renewed } from '#backend/answers/old-revisions.ts';
+/** Refuses an asset whose old revisions come out in another way here, so nobody could tell what was said about which files. */
+import { oldContentOf, oldRevisions } from '#backend/answers/old-revisions.ts';
 import { Unreadable } from '#backend/files/json.ts';
 import { handedIn } from '#backend/rules/files.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
-import { keyOf, planOf } from '#backend/rules/plan.ts';
-import { contentOf, revisionsOf } from '#backend/rules/revision.ts';
+import { keyOf } from '#backend/rules/plan.ts';
 import type { Area, Asset } from '#backend/rules/shapes.ts';
-import type { OldRecordOfAsset } from './assets.ts';
+import type { OldAsset, OldRecordOfAsset } from './old.ts';
 
 /** A number that the old version wrote in another way, such as 1.0 for 1, so its revisions were others too. */
 class OtherNumber {
@@ -26,30 +25,29 @@ function otherNumbers(text: string): string[] {
 }
 
 /** The steps whose report or origin is about other files than they have now. */
-function changedSteps(area: Area, asset: Asset): string[] {
-  const revisions = revisionsOf(planOf(area, asset));
+function changedSteps(area: Area, asset: OldAsset): string[] {
+  const revisions = oldRevisions(area, asset);
   const inherited = asset.fork?.inherited ?? {};
   return asset.steps
     .filter((step) => {
-      const [revision, content] = [revisions.get(keyOf(step)), contentOf(step)];
+      const [revision, content] = [revisions.get(keyOf(step)), oldContentOf(step)];
       return (step.report?.revision ?? revision) !== revision || (inherited[keyOf(step)] ?? content) !== content;
     })
     .map(keyOf);
 }
 
-export function withRevisions(old: OldRecordOfAsset, areas: readonly Area[]): OldRecordOfAsset {
-  const { text, reviews } = old;
-  const area = areas.find((one) => one.id === old.said.area);
-  if (!area) throw new Unreadable(`it belongs to the area ${old.said.area}, so name the area.json of that area too`);
+/** The area of an asset whose revisions the old version would work out in the same way. */
+export function areaOf({ said, text }: OldRecordOfAsset, areas: readonly Area[]): Area {
+  const area = areas.find((one) => one.id === said.area);
+  if (!area) throw new Unreadable(`it belongs to the area ${said.area}, so name the area.json of that area too`);
   try {
-    const said = renewed(old.said, area, old.said);
+    const changed = changedSteps(area, said);
     const numbers = otherNumbers(text);
-    const changed = numbers.length > 0 ? changedSteps(area, said) : [];
-    if (changed.length > 0)
+    if (numbers.length > 0 && changed.length > 0)
       throw new Unreadable(
         `its files have ${numbers.join(' and ')} among their properties, which is written ${numbers.map(Number).join(' and ')} from now on, so what was said about ${changed.join(' and ')} would count no longer. Write it like that yourself and have it looked at again`,
       );
-    return { ...old, said, reviews: renewed(reviews, area, old.said) };
+    return area;
   } catch (error) {
     throw error instanceof Invalid ? new Unreadable(error.message) : error;
   }

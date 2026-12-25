@@ -53,16 +53,23 @@ export function revisionsOf({ steps, waits, order }: Plan): ReadonlyMap<string, 
   return revisions;
 }
 
-/** The files each step can be compared with: its own, and those of every step it is built on. */
-export function reachOf({ steps, waits, order }: Plan): ReadonlyMap<string, ReadonlySet<string>> {
-  const reach = new Map<string, ReadonlySet<string>>();
+/** Every step that each one is built on, also through others. */
+export function belowOf({ waits, order }: Plan): ReadonlyMap<string, readonly string[]> {
+  const below = new Map<string, readonly string[]>();
   for (const key of order) {
-    const step = steps.get(key);
-    const own = step ? withoutLinks(handedIn(step)).map((file) => file.path) : [];
-    const before = (waits.get(key) ?? []).flatMap((other) => Array.from(reach.get(other) ?? []));
-    reach.set(key, new Set([...own, ...before]));
+    const next = waits.get(key) ?? [];
+    below.set(key, [...new Set([...next, ...next.flatMap((other) => below.get(other) ?? [])])]);
   }
-  return reach;
+  return below;
+}
+
+/** The files each step can be compared with: its own, and those of every step it is built on. */
+export function reachOf(plan: Plan): ReadonlyMap<string, ReadonlySet<string>> {
+  const filesOf = (key: string) => {
+    const step = plan.steps.get(key);
+    return step ? withoutLinks(handedIn(step)).map(({ path }) => path) : [];
+  };
+  return new Map(Array.from(belowOf(plan), ([key, below]) => [key, new Set([key, ...below].flatMap(filesOf))]));
 }
 
 /** What was said about a step, as long as it is about its files as they are now. */

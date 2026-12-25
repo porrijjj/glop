@@ -82,6 +82,17 @@ function answerOf(ask: (asked: never) => unknown, asked: unknown) {
   }
 }
 
+/** Two results in one place come from two branches now, and both count. */
+const ALLOWED = / reported twice for the same location$/u;
+const ANYTHING: unknown = expect.anything();
+
+/** What the old version answered, without what is allowed today. */
+function expected({ refused = [], ...answer }: Omit<Entry, 'in'>) {
+  const problems = refused.filter((one) => !ALLOWED.test(one));
+  if (problems.length > 0) return { refused: problems };
+  return refused.length > 0 ? { out: ANYTHING } : answer;
+}
+
 // The sheet of a project asks nothing about what the project doesn't have
 const rules = Object.entries(ASK).flatMap(([rule, ask]) => {
   const entries = entriesOf(rule);
@@ -90,6 +101,6 @@ const rules = Object.entries(ASK).flatMap(([rule, ask]) => {
 
 describe.each(rules)('$rule', ({ ask, entries }) => {
   test.each(entries)('line $line', ({ asked, answer }) => {
-    expect(answerOf(ask, asked)).toEqual(answer);
+    expect(answerOf(ask, asked)).toEqual(expected(answer));
   });
 });
