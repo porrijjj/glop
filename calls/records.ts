@@ -1,9 +1,9 @@
-/** Everything somebody can do with an epic, a task or an asset itself. What is made for an asset comes with its steps. */
+/** Everything somebody can do with an epic, a task or an asset itself, and how somebody joins the team. What is made for an asset comes with its steps. */
 import { z } from 'zod';
 import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
 import { newRecordId, path, stepId, words } from './shapes/ids.ts';
-import { names, row } from './shapes/records.ts';
+import { names, row, userType } from './shapes/records.ts';
 
 /** The record as it is afterwards. */
 const gives = z.object({ version, row, names });
@@ -14,7 +14,10 @@ const value = z.union([words, z.number()]);
 
 /** What a record says about itself. */
 const said = {
-  description: words.nullable().optional().describe('What is wanted, or what an asset is for, in Markdown'),
+  description: words
+    .nullable()
+    .optional()
+    .describe('What is wanted, what an asset is for, or what a user does, in Markdown'),
   epics: z.array(record).optional().describe('The epics it belongs to. A task has only one'),
   mentions: z.array(record).optional().describe('The assets that a task or an epic is about'),
   branch: words.nullable().optional().describe('The Git branch with the changes of a task or an epic'),
@@ -27,12 +30,12 @@ const said = {
 
 export const add = call({
   kind: 'change',
-  help: 'Add an epic, a task or an asset',
+  help: 'Add an epic, a task or an asset, or a user to the team',
   words: ['type', 'name'],
   others: 'properties',
   takes: z.strictObject({
     ...inProject,
-    type: z.enum(['epic', 'task', 'asset']).describe('What to add'),
+    type: z.enum(['epic', 'task', 'asset', 'user']).describe('What to add'),
     name: words.describe('What it is called'),
     ...said,
     requestedBy: someone.optional().describe('Who asked for a task or an epic, which needs somebody'),
@@ -41,6 +44,7 @@ export const add = call({
     assets: z.array(record).optional().describe('The assets that belong to an epic'),
     assetType: words.optional().describe('The asset type, which an asset needs'),
     area: words.optional().describe('The area of an asset, when more than one has that asset type'),
+    userType: userType.optional().describe('Whether a user is a person or an agent, which each of them needs'),
     folder: path
       .optional()
       .describe("The folder for the files of an asset, from the project's folder. It can be there already"),
