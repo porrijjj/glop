@@ -6,7 +6,7 @@ import { Refused } from './refused.ts';
 export { isDamaged } from '#backend/files/sqlite.ts';
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
-const FORM = 6;
+const FORM = 7;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
@@ -22,7 +22,7 @@ const FORM = 6;
  * and date of events when somebody last made sure that they still say the same. `media` is what is
  * known about the files that records list, so none is read again before it changes. `measured` has what the type of a file
  * found out about it, by its fingerprint, and so once for the same file in two places. `sources` says what each record was made
- * from, and with `made` whether its items came out the same. Items without a record there are made from the shared files.
+ * from, and with `made` whether its items came out the same. Users aren't there, since only the shared files say something about them.
  * `listed` says which files and links each record or its history lists, by their place or their address.
  */
 const TABLES = `

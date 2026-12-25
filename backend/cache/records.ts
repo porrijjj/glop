@@ -6,7 +6,7 @@ import type { Database, Steps } from './database.ts';
 import type { From } from './from.ts';
 import type { Item } from './item.ts';
 import { Keep } from './keep.ts';
-import { sharedItems } from './made/others.ts';
+import { helpIn, helpItem, userItems } from './made/others.ts';
 import { told } from './made/unreadable.ts';
 import { taskItems } from './tasks.ts';
 
@@ -45,27 +45,37 @@ export class Records {
 
   /** Makes a record again if a file of it is another one, or anything all records share. */
   *#record<Of extends Found>(found: Of, shared: string, itemsOf: (found: Of, from: From) => Item[]): Steps<void> {
-    const { texts, media } = this.#from;
-    const { contents } = media;
+    const { texts } = this.#from;
     const { id, files } = found;
     const from = 'folder' in found ? [...files, String(found.folder)] : files;
-    const before = this.#before.get(id);
     const mark = hashOf(`${shared}\n${texts.markOf(from)}`);
+    yield* this.#made(
+      id,
+      mark,
+      () => itemsOf(found, this.#from),
+      () => (texts.markOf(files) === '' ? '' : mark), // read again the next time
+    );
+  }
+
+  /** `mark` says what it is made from besides the files it lists, and `known` the same once it is made. */
+  *#made(id: string, mark: string, itemsOf: () => Item[], known = () => mark): Steps<void> {
+    const { media } = this.#from;
+    const { contents } = media;
+    const before = this.#before.get(id);
     if (before?.mark === mark && !before.listed.some(media.isChanged)) return;
     if (!contents.isAside) contents.rested();
-    let items = itemsOf(found, this.#from);
+    let items = itemsOf();
     if (contents.isUnread && contents.isAside) return; // all of it is thrown away, but the others say what else to read
     while (contents.isUnread) {
       yield* contents.read();
-      items = itemsOf(found, this.#from);
+      items = itemsOf();
     }
     const made = hashOf(JSON.stringify(items));
     if (made !== before?.made) {
       for (const item of items) this.#keep.put(item);
       this.#keep.only(id, new Set(items.map((item) => item.id)));
     }
-    const now = texts.markOf(files) === '' ? '' : mark; // read again the next time
-    this.#db.run('insert or replace into sources values (?, ?, ?)', id, now, made);
+    this.#db.run('insert or replace into sources values (?, ?, ?)', id, known(), made);
     this.#list(id, before?.listed ?? [], media.asked());
   }
 
@@ -77,14 +87,12 @@ export class Records {
     for (const place of own.difference(old)) this.#db.run('insert into listed values (?, ?)', id, place);
   }
 
-  /** What only the shared files say, when they changed. */
-  shared(): void {
-    const items = sharedItems(this.#from.setup);
+  /** Everyone on the team, when the shared files changed. */
+  users(): void {
+    const items = userItems(this.#from.setup);
     for (const item of items) this.#keep.put(item);
     const ids = new Set(items.map(({ id }) => id));
-    const before = this.#db.all<[string]>(
-      "select id from items where kind in ('team', 'left', 'validations', 'tools')",
-    );
+    const before = this.#db.all<[string]>("select id from items where kind in ('team', 'left')");
     for (const [id] of before) if (!ids.has(id)) this.#keep.only(id, new Set());
   }
 
@@ -101,8 +109,12 @@ export class Records {
       yield* this.#record(found, shared, assetItems);
       yield share();
     }
+    const help = helpIn(this.#from.setup);
+    for (const one of help)
+      yield* this.#made(one.id, hashOf(shared), () => [helpItem(one, this.#from.setup.collections, this.#from)]);
+    const others = new Set(help.map(({ id }) => id));
     for (const id of this.#before.keys())
-      if (!tasks.has(id) && !assets.has(id)) {
+      if (!tasks.has(id) && !assets.has(id) && !others.has(id)) {
         this.#keep.only(id, new Set());
         this.#db.run('delete from sources where record = ?', id);
         this.#db.run('delete from listed where record = ?', id);

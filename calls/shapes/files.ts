@@ -71,6 +71,8 @@ export const cover = z.object({
 });
 
 const shown = cover.extend({
+  /** Its full path on this computer. Only of what an extension brings, since that isn't in the folder of the project. */
+  full: z.string().exactOptional(),
   at: moment.exactOptional(),
   /** How far the step is, as far as this file goes. */
   workflow: workflowId.exactOptional(),

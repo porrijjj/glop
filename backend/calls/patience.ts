@@ -84,8 +84,8 @@ export async function onceRead<Of>(save: (fingerprints: Fingerprints) => Promise
 }
 
 /** Looks at a project, and first reads the large files that records list. Until then everybody gets answers from what was known. */
-export async function besideLarge<Of>(folder: string, look: (contents: Contents) => Of, goOn: () => void): Promise<Of> {
-  const contents = new Contents(folder, { isAside: true });
+export async function besideLarge<Of>(look: (contents: Contents) => Of, goOn: () => void): Promise<Of> {
+  const contents = new Contents({ isAside: true });
   while (true) {
     try {
       return look(contents);

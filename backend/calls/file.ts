@@ -1,4 +1,3 @@
-import { familyOf } from '#backend/cache/family.ts';
 import { recordNamed } from '#backend/cache/named.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
@@ -6,20 +5,13 @@ import { commentsAbout, listing, type StoredRecord } from '#backend/cache/stored
 import type { file as definition } from '#calls/file.ts';
 import type { Answers } from './does.ts';
 import { commentOf } from './shown/event.ts';
-import { listedFile, StepFile } from './shown/listed.ts';
+import { StepFile } from './shown/listed.ts';
 import { Mentioned } from './shown/names.ts';
+import { listedFile } from './shown/own-files.ts';
 
 /** The only record somebody asks about, or each that lists the file. */
 const recordsFor = ({ db, items }: Now, all: readonly string[], name: string | undefined): StoredRecord[] =>
   name === undefined ? all.flatMap((id) => items.named(id) ?? []) : [items.record(recordNamed(db, name))];
-
-/** The same file in the other forks, as far as they have it. */
-const alikeIn = (now: Now, own: StepFile, mentioned: Mentioned) =>
-  familyOf(now.db, own.record.id).flatMap((id) => {
-    const found = now.items.named(id);
-    const file = found && own.alikeIn(now, found, mentioned);
-    return file ? { record: mentioned.add(id), file } : [];
-  });
 
 export const file: Answers<typeof definition> = (now, { path, name, step }) => {
   const mentioned = new Mentioned(now);
@@ -37,7 +29,7 @@ export const file: Answers<typeof definition> = (now, { path, name, step }) => {
     file: shown,
     ...(own && { of: { record: mentioned.add(own.record.id), step: own.step } }),
     comments: comments.flatMap((comment) => commentOf(now, comment, mentioned) ?? []),
-    alike: own ? alikeIn(now, own, mentioned) : [],
+    alike: own ? own.alike(now, mentioned) : [],
     names: mentioned.all(),
   };
 };

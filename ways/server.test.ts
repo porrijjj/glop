@@ -1,13 +1,19 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { WebSocket } from 'ws';
-import { bakery } from '#backend/calls/sample.ts';
+import { bakery, extensionAt, INSTALLED } from '#backend/calls/sample.ts';
 import { askAt, cookieFrom } from './sample.ts';
 import { serve } from './server.ts';
 
 const EGGS = 'Buy eggs lantern-0';
 const LANTERN = 'Lantern lantern-0';
 const SECRET = 'a'.repeat(43);
-const { here, asking, end } = bakery();
+/** Where the extension is on this computer. */
+const cakes = mkdtempSync(join(tmpdir(), 'cakes-'));
+const listed = ['files/good.txt', 'files/gone.txt', 'files/page.html', 'files/run.js'];
+const { here, asking, end } = bakery(() => ({ ...INSTALLED(), extensions: [extensionAt(cakes, listed)] }));
 const glop = await serve(here, { page: { send: (_, response) => response.end('The page') }, secret: SECRET });
 const HOST = `127.0.0.1:${glop.port}`;
 const own: { cookie?: string } = {};
@@ -39,6 +45,8 @@ async function ask(question: object, headers: object = {}): Promise<unknown> {
 
 const key = new URL(glop.open('/?project=bakery'));
 beforeAll(async () => {
+  mkdirSync(join(cakes, 'files'));
+  for (const name of ['good.txt', 'page.html', 'run.js', 'other.txt']) writeFileSync(join(cakes, 'files', name), name);
   own.cookie = await cookieFrom(key.href);
   const { comment } = await asking.comment({ name: LANTERN, by: 'Ann', files: ['art/lantern-0/top.txt'] });
   file = comment.files?.[0]?.url ?? '';
@@ -46,6 +54,7 @@ beforeAll(async () => {
 afterAll(() => {
   glop.end();
   end();
+  rmSync(cakes, { recursive: true, force: true });
 });
 
 test('a key lets in one browser, once', async () => {
@@ -128,6 +137,24 @@ test.each([
   ['that has changed since', `/files/bakery/art/lantern-0/top.txt?v=${'1'.repeat(64)}`],
 ])('there is no file %s', async (_, path) => {
   expect(await get(path)).toMatchObject({ code: 404 });
+});
+
+const taste = () => asking.show({ name: 'cakes.validations/taste' });
+test('what a validation of an extension lists can be seen, and never runs in the page', async () => {
+  const { row, files: [good, gone, ...others] = [] } = await taste();
+  expect(row.cover?.url).toBe(good?.url);
+  expect(good).toMatchObject({ full: `${cakes.replaceAll('\\', '/')}/files/good.txt`, type: 'recipe' });
+  expect(gone).toMatchObject({ state: 'missing' });
+  expect(others.map(({ url }) => url)).toEqual([undefined, undefined]);
+  expect(await get(String(good?.url))).toMatchObject({ code: 200, text: 'good.txt' });
+  for (const name of ['page.html', 'run.js', 'other.txt', '..%2Fextension.json'])
+    expect(await get(`/extensions/cakes/files/${name}`)).toMatchObject({ code: 404 });
+  expect(await get('/files/bakery/.glop/extensions/cakes/files/good.txt')).toMatchObject({ code: 404 });
+
+  writeFileSync(join(cakes, 'files/good.txt'), 'better');
+  expect(await get(String(good?.url))).toMatchObject({ code: 404 }); // nothing newer passes for it
+  const { files: [better] = [] } = await taste();
+  expect(await get(String(better?.url))).toMatchObject({ code: 200, text: 'better' });
 });
 
 test('a small picture that the page drew stays, but only one of a file that is listed', async () => {

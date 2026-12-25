@@ -1,6 +1,5 @@
 /** Reads the files that records list, without keeping everybody else waiting for the large ones. */
 import { statSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Mark } from '#backend/files/look.ts';
 import type { Found } from '#backend/rules/disk.ts';
 import { contentOf, reading } from './content.ts';
@@ -15,25 +14,23 @@ type Read = { readonly mark: Mark; readonly found: Found } | { readonly error: u
 export class Contents {
   /** Whether somebody reads the large ones while nothing is taken in, and then starts again. */
   readonly isAside: boolean;
-  readonly #root: string;
   readonly #read = new Map<string, Read>();
   readonly #unread = new Set<string>();
   #left = MOMENT;
 
-  constructor(root: string, { isAside = false } = {}) {
-    this.#root = root;
+  constructor({ isAside = false } = {}) {
     this.isAside = isAside;
   }
 
   /** What is in a file, or none while it has to be read first. Then `isUnread` says so. */
-  of(place: string, mark: Mark): Read | undefined {
-    const known = this.#read.get(place);
+  of(file: string, mark: Mark): Read | undefined {
+    const known = this.#read.get(file);
     if (known) return known;
     if (mark.size <= this.#left) {
       this.#left -= mark.size;
-      return { mark, found: contentOf(join(this.#root, place)) };
+      return { mark, found: contentOf(file) };
     }
-    this.#unread.add(place);
+    this.#unread.add(file);
     return undefined;
   }
 
@@ -48,15 +45,13 @@ export class Contents {
 
   /** Reads what has to be read first. It can rest after each piece. */
   *read(): Steps<void> {
-    for (const place of this.#unread) {
-      const file = join(this.#root, place);
+    for (const file of this.#unread)
       try {
         const { size, mtimeMs: changed } = statSync(file);
-        this.#read.set(place, { mark: { size, changed }, found: yield* reading(file) });
+        this.#read.set(file, { mark: { size, changed }, found: yield* reading(file) });
       } catch (error) {
-        this.#read.set(place, { error });
+        this.#read.set(file, { error });
       }
-    }
     this.#unread.clear();
     this.rested();
   }

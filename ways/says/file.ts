@@ -46,10 +46,10 @@ const originLine =
 
 export function fileText({ file, of, comments, alike, names }: Shown, { project }: Around): string[] {
   const words = new Words(project, names);
-  const { path, name, state, info } = file;
+  const { path, full = path, name, state, info } = file;
   const { note, facts, sources, tools, unrecorded = [] } = info;
   return [
-    `${path}${name === path ? '' : ` (${name})`}${state === undefined ? '' : `, ${state}`}`,
+    `${full}${name === path ? '' : ` (${name})`}${state === undefined ? '' : `, ${state}`}`,
     ...(of ? [`In ${of.step} of ${of.record} ${words.record(of.record)}`] : []),
     ...facts.map((fact) => factLine(fact, words)),
     ...sources.map(originLine('Source')),

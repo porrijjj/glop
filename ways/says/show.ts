@@ -62,7 +62,9 @@ export async function showText(shown: Shown, around: Around): Promise<string[]> 
   const { problems: _, ...own } = row;
   const lists: string[][] = [];
   for (const section of sections) if (section.id !== ACTIVITY) lists.push(await sectionLines(row.id, section, around));
-  const listed = files.map((file) => `  ${file.path}${file.state === undefined ? '' : ` (${file.state})`}`);
+  const listed = files.map(
+    (file) => `  ${file.full ?? file.path}${file.state === undefined ? '' : ` (${file.state})`}`,
+  );
   const blocks = [
     [rowLine(own, words), ...facts(shown, words), ...(path === undefined ? [] : [`Saved in: ${path}`])],
     problems.map((problem) => `Problem: ${problem}`),
