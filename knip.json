@@ -11,5 +11,5 @@
     "types/*/page/*.eval.ts"
   ],
   "project": ["**/*.{ts,tsx}", "page/**/*.css"],
-  "vite": { "config": ["page/vite.config.ts"] }
+  "vite": { "config": ["page/vite.config.ts", "scripts/vite.config.ts"] }
 }

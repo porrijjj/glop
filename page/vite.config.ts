@@ -17,5 +17,5 @@ const madeUp: Plugin = {
 export default defineConfig({
   root: import.meta.dirname,
   plugins: [react(), tailwindcss(), madeUp],
-  build: { target: 'esnext', outDir: '../dist', assetsDir: 'page', emptyOutDir: true },
+  build: { target: 'esnext', outDir: '../dist/page', assetsDir: 'page', emptyOutDir: true },
 });
