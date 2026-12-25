@@ -2,7 +2,7 @@
 import { type Graph, leadsBack, turns, walk } from './graph.ts';
 import { refuse } from './invalid.ts';
 import { asFile } from './files.ts';
-import { byCharacter, duplicates, idsOf, joined } from './lists.ts';
+import { byCharacter, duplicates, idsOf } from './lists.ts';
 import { neededIn } from './asset-type.ts';
 import type { Asset, AssetType, Stage, Step } from './shapes.ts';
 
@@ -52,10 +52,11 @@ function placeProblems(key: string, { part, stage }: Step, asset: Asset, { own, 
     part === undefined || (asset.parts ?? []).some((one) => one.id === part)
       ? []
       : [`Step ${key}: unknown part ${part}`];
+  // Every step began in a stage that was there, so when it isn't, the extension changed
   if (!stages.some((one) => one.id === stage))
     return [
       ...unknown,
-      `Step ${key}: stage ${stage} is not in type ${own}, so remove it or use ${joined(idsOf(stages))}`,
+      `Step ${key}: stage ${stage} is not in type ${own}, so install a version of its extension that has it`,
     ];
   if (!isPlanned(asset, stage))
     return [

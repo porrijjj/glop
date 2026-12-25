@@ -1,6 +1,5 @@
 /** Gathers what an asset type is made of, so that no rule has to look for what fits it. */
 import { Invalid } from './invalid.ts';
-import { joined } from './lists.ts';
 import type { AssetType, Extension, Stage } from './shapes.ts';
 import { choicesOf } from './tags.ts';
 import { wholeId } from './whole-ids.ts';
@@ -34,10 +33,10 @@ function gathered(extension: Extension, type: Extension['asset_types'][number]):
 export const assetTypesOf = (extension: Extension): AssetTypes =>
   new Map(extension.asset_types.map((type) => [wholeId(extension.id, type.id), gathered(extension, type)]));
 
-/** The type with this ID. Refuses one that isn't there. */
+/** The type with this ID. Every asset began with one that was there, so when it isn't, its extension changed. */
 export function typeWith(types: AssetTypes, id: string): AssetType {
   const found = types.get(id);
-  if (!found) throw new Invalid([`Unknown asset type ${id}, so use ${joined([...types.keys()])}`]);
+  if (!found) throw new Invalid([`Unknown asset type ${id}, so install a version of its extension that has it`]);
   return found;
 }
 

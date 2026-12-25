@@ -53,6 +53,30 @@ test.each([
   await expect(asking.add(TART)).rejects.toThrow(why);
 });
 
+test.each([
+  [
+    'type',
+    { asset_types: [{ ...EXTENSION.asset_types[0], id: 'pie' }], tags: [], tools: [], validations: [] },
+    'Unknown asset type cakes/cake',
+  ],
+  [
+    'stage',
+    {
+      asset_types: [{ ...EXTENSION.asset_types[0], stages: ['fry', 'pack'] }],
+      stages: [{ ...EXTENSION.stages[0], id: 'fry' }, EXTENSION.stages[1]],
+      tools: [],
+      validations: [],
+    },
+    'stage bake is not in type cake',
+  ],
+])('the files of an asset stay in sight when its extension calls its %s something else', async (_, other, why) => {
+  const { asking } = bakeryWith(other);
+  const { row, files, problems } = await asking.show({ name: CAKE });
+  expect(row).toMatchObject({ status: 'invalid' });
+  expect(problems.join('\n')).toContain(why);
+  expect(files?.length).toBeGreaterThan(0);
+});
+
 test('an asset needs the fields that its extension requires', async () => {
   const asset = { type: 'object', properties: { guests: { type: 'integer' } }, required: ['guests'] };
   const { asking } = bakeryWith({ data: { asset } });

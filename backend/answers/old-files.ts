@@ -14,6 +14,12 @@ const NOW: readonly (readonly [string, string])[] = [
   [': area does not allow', ': extension does not allow'],
 ];
 
+/** It asked people to change an asset whose stage is gone. */
+const STAGE_GONE = /(?<=is not in type \S+, so )remove it or use [^"\\]*/gu;
+
 /** With the names of today. */
 export const readAnswers = (file: string): string =>
-  NOW.reduce((text, [before, after]) => text.replaceAll(before, after), readFileSync(file, 'utf8'));
+  NOW.reduce((text, [before, after]) => text.replaceAll(before, after), readFileSync(file, 'utf8')).replaceAll(
+    STAGE_GONE,
+    'install a version of its extension that has it',
+  );

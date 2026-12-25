@@ -50,10 +50,8 @@ const filesOf = ({ steps }: Standing['asset']): ListedFile[] => [
   ...steps.flatMap(evidenceOf),
 ];
 
-/** The same while nobody can use its extension, so that nobody knows what its steps are. None for any other asset. */
-export function filesWithoutExtension({ setup }: Now, saved: SavedAsset): readonly ListedFile[] {
-  const { unknown } = setup.extensionOf(saved.text.type);
-  if (unknown === undefined) return [];
+/** The same while nobody can say where it stands, such as after its extension changed. Its events still name them. */
+export function filesWithoutPlan(saved: SavedAsset): readonly ListedFile[] {
   // One file can be the evidence of several results
   const all = filesOf(currentAsset(undefined, saved).asset);
   return [...new Map(all.map((file) => [addressOf(file), file])).values()];
