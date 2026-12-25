@@ -1,16 +1,20 @@
 /** What the cache keeps of an epic or a task. */
 import type { Item } from '#backend/cache/item.ts';
-import type { Setup } from '#backend/cache/setup.ts';
 import { taskNow } from '#backend/files/now.ts';
 import type { Found } from '#backend/files/look.ts';
 import type { Read, SavedTask } from '#backend/files/read.ts';
 import { filesProblems } from './comment-files.ts';
 import { recordItem } from './record.ts';
-import { factsOf, wordsOf } from './task-facts.ts';
+import { type AroundTask, factsOf, shownOf, wordsOf } from './task-facts.ts';
 import { taskProblems } from '#backend/rules/tasks.ts';
 import { isLost, told, unreadable } from './unreadable.ts';
 
-export function taskItem(found: Found, { value: saved, problems }: Read<SavedTask | undefined>, setup: Setup): Item {
+export function taskItem(
+  found: Found,
+  { value: saved, problems }: Read<SavedTask | undefined>,
+  around: AroundTask,
+): Item {
+  const { setup } = around;
   const { tasks, collections } = setup;
   const task = saved && taskNow(saved);
   const wrong = task ? taskProblems(tasks, task) : [];
@@ -18,7 +22,7 @@ export function taskItem(found: Found, { value: saved, problems }: Read<SavedTas
     return unreadable(found, { name: saved?.text.name, kind: 'tasks', problems: [...told(problems), ...wrong] });
 
   const { text } = saved;
-  const { epic, pull_request: pull } = text;
+  const { epic } = text;
   const category = tasks.statuses.find((one) => one.id === task.status)?.category ?? 'to-do';
   return recordItem(saved, {
     area: '',
@@ -27,7 +31,7 @@ export function taskItem(found: Found, { value: saved, problems }: Read<SavedTas
     choice: collections.ids.choice('', 'status', task.status),
     facts: factsOf(text, setup),
     words: wordsOf(text, setup),
-    row: { ...(pull !== null && { links: { 'pull-request': pull } }) },
+    row: shownOf(saved, around),
     names: { ...(epic !== null && { epic }), ...(task.assignee !== undefined && { assignee: task.assignee }) },
     problems: [...told(problems), ...filesProblems(saved)],
   });

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Database } from '#backend/cache/database.ts';
 import { takeIn } from '#backend/cache/take-in.ts';
+import { findFileTypes, OWN } from '#backend/extensions/file-types.ts';
 import { folderFor } from '#backend/files/lock.ts';
 import { assetId, taskId, userId } from '#scripts/convert/names.ts';
 import { areasOf } from '#scripts/convert/sample.ts';
@@ -148,16 +149,18 @@ function* eventsOf(answers: readonly Answer[], db: Database): Generator<{ was: s
   }
 }
 
+const types = await findFileTypes(OWN);
+
 /** What both versions say of a project. Each project has a test file of its own, so both run at the same time. */
 export function bothOf(name: string) {
   const root = open(name);
-  const areas = areasOf(name);
+  const installed = { areas: areasOf(name), types };
   const db = new Database(join(folderFor(root), 'cache.db')); // where whoever asks about the project finds it
-  const version = takeIn(db, root, areas);
+  const version = takeIn(db, root, installed);
   const answers = answersOf(name);
   const events = [...eventsOf(answers, db)];
   const old = { records: before(answers), events: events.map(({ was }) => was), version };
-  const again = takeIn(db, root, areas); // nothing changed
+  const again = takeIn(db, root, installed); // nothing changed
   const now = { records: after(db), events: events.map((event) => event.now), version: again };
   db.close();
   return { old, now };

@@ -5,7 +5,7 @@ import { eventAt } from '#backend/files/places.ts';
 import { fill, HASH, newProject, put, remove, taskNamed } from '#backend/files/sample.ts';
 import type { Now } from './now.ts';
 import { Project } from './project.ts';
-import { AREA } from './sample-area.ts';
+import { INSTALLED } from './sample-area.ts';
 import { RandomProject } from './sample.ts';
 import { fileAt, listing } from './stored.ts';
 
@@ -13,7 +13,7 @@ let root: string;
 let open: Project;
 beforeEach(() => {
   ({ root } = new RandomProject(1));
-  open = new Project('bakery', root, [AREA]);
+  open = new Project('bakery', root, INSTALLED);
   open.look();
 });
 afterEach(() => {

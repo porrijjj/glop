@@ -5,6 +5,7 @@ import type { Property } from '#backend/cache/properties.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import type { Given } from '#calls/call.ts';
 import type { row } from '#calls/shapes/records.ts';
+import { shownSmall } from './cover.ts';
 import type { Mentioned } from './names.ts';
 import { plain, short } from './plain.ts';
 
@@ -56,6 +57,7 @@ export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {
     ...(own.face && { face: own.face }),
     ...(status !== undefined && { status: String(status) }),
     ...(own.about !== undefined && { about: isWhole ? plain(own.about) : short(own.about) }),
+    ...(own.cover && { cover: shownSmall(now, own.cover) }),
     properties: Object.fromEntries(properties),
     ...(own.stages && { stages: [...own.stages] }),
     ...(own.fork && { fork: { ...own.fork, ...(origin !== undefined && { origin: mentioned.add(String(origin)) }) } }),

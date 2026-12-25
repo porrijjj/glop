@@ -1,15 +1,15 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { AREA } from '#backend/cache/sample-area.ts';
+import { INSTALLED } from '#backend/cache/sample-area.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import * as formats from '#backend/files/formats.ts';
-import { put, remove, taskNamed } from '#backend/files/sample.ts';
+import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
 import { Asking } from './ask-all.ts';
 import { Here } from './here.ts';
 import { does } from './list.ts';
 
 const made = new RandomProject(1);
 const { root } = made;
-const here = new Here([{ id: 'bakery', folder: root }], [AREA], root);
+const here = new Here([{ id: 'bakery', folder: root }], INSTALLED, root);
 beforeAll(() => {
   put(root, '.env', 'KEY=1');
   put(root, '.git/config', 'url = 1');
@@ -72,4 +72,18 @@ test('whoever watches hears of a change', async () => {
   await all.return?.();
   expect(second.value).toEqual({ project: 'bakery', version: now });
   expect(first.value).not.toEqual(second.value);
+});
+
+test('a list says at once which file stands for a record, and after a while what its type measured', async () => {
+  const files = [{ path: 'files/plan.pdf' }, { path: 'files/gone.txt' }, { path: 'files/dough.txt', name: 'Dough' }];
+  const { place } = fill(root, (all) =>
+    all.record('tasks', { ...taskNamed('Knead'), files }, { what: 'created', to: 'to-do' }),
+  );
+  put(root, `${place}/files/plan.pdf`, 'plan');
+  put(root, `${place}/files/dough.txt`, 'flour');
+  await here.look('bakery');
+  const asking = new Asking(here, 'bakery');
+  const cover = async () => (await asking.show({ name: 'Knead' })).row.cover;
+  expect(await cover()).toMatchObject({ name: 'Dough', type: 'recipe', preview: null });
+  await expect.poll(cover).toMatchObject({ seconds: 'flour'.length });
 });

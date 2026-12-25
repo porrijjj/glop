@@ -2,13 +2,13 @@
 import type { Now } from '#backend/cache/now.ts';
 import { Project } from '#backend/cache/project.ts';
 import { Refused } from '#backend/cache/refused.ts';
+import type { Installed } from '#backend/cache/from.ts';
 import type { Change } from '#backend/files/change.ts';
-import { isGitAtWork, PATIENCE } from '#backend/files/git.ts';
 import { isProject } from '#backend/files/look.ts';
 import { nameIn } from '#backend/files/read.ts';
 import { change } from '#backend/files/save.ts';
-import type { Area } from '#backend/rules/shapes.ts';
-import { isBusy, patiently, pause, StillReading } from './patience.ts';
+import { Measures } from './measures.ts';
+import { besideGit, isBusy, patiently, StillReading } from './patience.ts';
 
 interface Folder {
   /** What the project is called in addresses. */
@@ -27,7 +27,6 @@ interface Failed {
 }
 type State = 'ready' | 'reading' | 'missing';
 
-const PAUSE = 50;
 /** Nobody waits longer than this for what an editor or Git changed, unless looking takes long itself. */
 const REST = 2000;
 /** How much longer it rests than it looked, so that a large project doesn't keep the computer busy. */
@@ -35,14 +34,14 @@ const CALM = 10;
 
 export class Here {
   readonly #folders: ReadonlyMap<string, string>;
-  readonly #installed: readonly Area[];
+  readonly #installed: Installed;
   readonly #open = new Map<string, Open>();
   readonly #failed = new Map<string, Failed>();
+  readonly #measures = new Measures();
   /** The folder of whoever uses this computer. */
   readonly home: string;
 
-  /** `installed` are the areas there are on this computer. */
-  constructor(folders: readonly Folder[], installed: readonly Area[], home: string) {
+  constructor(folders: readonly Folder[], installed: Installed, home: string) {
     this.home = home;
     this.#folders = new Map(folders.map(({ id, folder }) => [id, folder]));
     this.#installed = installed;
@@ -72,16 +71,9 @@ export class Here {
   }
 
   /** Takes in what changed in the files of a project, once Git is done with them. */
-  async look(id: string): Promise<string> {
+  look(id: string): Promise<string> {
     const folder = this.folder(id);
-    const end = performance.now() + PATIENCE;
-    const isGitBusy = () => isGitAtWork(folder) && performance.now() < end;
-    let version: string;
-    do {
-      while (isGitBusy()) await pause(PAUSE);
-      version = await this.#lookPatiently(id, folder);
-    } while (isGitBusy()); // it began meanwhile, so half of this can be from before
-    return version;
+    return besideGit(folder, () => this.#lookPatiently(id, folder));
   }
 
   /** One that is open already answers with what it knew when another program keeps it busy. */
@@ -108,6 +100,7 @@ export class Here {
       const version = project.look();
       this.#open.set(id, { project, due: due() });
       this.#failed.delete(id);
+      this.#measures.start(project, version);
       return version;
     } catch (error) {
       if (!known) project?.close();
@@ -154,6 +147,7 @@ export class Here {
   }
 
   close(): void {
+    this.#measures.close();
     for (const { project } of this.#open.values()) project.close();
     this.#open.clear();
   }

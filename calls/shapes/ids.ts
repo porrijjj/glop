@@ -52,7 +52,7 @@ export const path = z
   )
   .refine((one) => !one.includes('://') || URL.canParse(one), 'this is no address of a website')
   .brand<'Path'>();
-/** Where the page gets something, from the same server. */
+/** Where the page gets something, mostly from the same server. */
 export const url = z.string().brand<'Address'>();
 /** The fingerprint of what is in a file. */
 export const mark = z

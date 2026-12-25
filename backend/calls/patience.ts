@@ -1,6 +1,7 @@
 /** Waits for other programs without keeping everybody else waiting. */
 import { isBusy } from '#backend/cache/database.ts';
 import { Refused } from '#backend/cache/refused.ts';
+import { isGitAtWork, PATIENCE as GIT_PATIENCE } from '#backend/files/git.ts';
 
 export { isBusy };
 
@@ -8,6 +9,9 @@ export { isBusy };
 const PATIENCE = 10_000;
 /** Between two tries while another program writes. Each try keeps everything else here waiting for a moment. */
 const LONGER_PAUSE = 200;
+
+/** Between two looks whether Git is done. */
+const PAUSE = 50;
 
 /** Another program takes in the same project, mostly for the first time. */
 export class StillReading extends Refused {
@@ -32,5 +36,16 @@ export async function patiently<Of>(work: () => Of): Promise<Of> {
     }
     if (performance.now() >= end) throw new StillReading();
     await pause(LONGER_PAUSE);
+  }
+}
+
+/** Looks at the files of a project once Git is done with them. */
+export async function besideGit<Of>(folder: string, look: () => Promise<Of>): Promise<Of> {
+  const end = performance.now() + GIT_PATIENCE;
+  const isBusyThere = () => isGitAtWork(folder) && performance.now() < end;
+  while (true) {
+    while (isBusyThere()) await pause(PAUSE);
+    const seen = await look();
+    if (!isBusyThere()) return seen; // or it began meanwhile, so half of this can be from before
   }
 }

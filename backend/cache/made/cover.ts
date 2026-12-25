@@ -1,0 +1,51 @@
+/** Which file stands for a record: the first one there with something to see or hear, as its type says. */
+import type { Media } from '#backend/cache/media.ts';
+import { commentsOf } from '#backend/files/now.ts';
+import { type FileType, typeOf } from '#backend/files/file-type.ts';
+import type { SavedTask } from '#backend/files/read.ts';
+import { addressOf, asFile, isAddress } from '#backend/rules/files.ts';
+import type { ListedFile } from '#backend/rules/shapes.ts';
+import { placeIn } from './on-disk.ts';
+import type { Standing } from './standing.ts';
+
+/** From the folder of the project, or the address of a link. */
+export interface CoverFile {
+  readonly path: string;
+  readonly name?: string;
+}
+
+/** What tells which file can be one. */
+export interface Choosing {
+  readonly media: Media;
+  readonly types: readonly FileType[];
+}
+
+function coverAmong(files: readonly ListedFile[], folder: string, { media, types }: Choosing): CoverFile | undefined {
+  for (const file of files) {
+    const called = addressOf(file);
+    const path = isAddress(called) ? called : placeIn(folder, called);
+    if (typeOf(types, path)?.cover !== true) continue;
+    // An empty one is still being written
+    if (isAddress(path) || (media.mark(path)?.size ?? 0) > 0)
+      return { path, ...(file.name !== undefined && { name: file.name }) };
+  }
+  return undefined;
+}
+
+/** Of its furthest stage, the whole asset before its parts, and what somebody works on before what was handed in. */
+export function coverOfAsset({ now }: Standing, folder: string | undefined, by: Choosing): CoverFile | undefined {
+  if (!now || folder === undefined) return undefined;
+  const order = now.whole.stages.map(({ id }) => id);
+  const steps = Array.from(now.steps.values(), ({ step }) => step).toSorted(
+    (a, b) =>
+      order.indexOf(b.stage) - order.indexOf(a.stage) || Number(a.part !== undefined) - Number(b.part !== undefined),
+  );
+  const files = steps.flatMap(({ live = [], files: handedIn = [] }) => live.map(asFile).concat(handedIn));
+  return coverAmong(files, folder, by);
+}
+
+/** The newest that somebody showed in a comment, before those of the task itself. */
+export function coverOfTask(saved: SavedTask, by: Choosing): CoverFile | undefined {
+  const shown = commentsOf(saved).flatMap(({ files = [] }) => files);
+  return coverAmong([...shown.map(asFile).toReversed(), ...saved.text.files.map(asFile)], saved.place, by);
+}

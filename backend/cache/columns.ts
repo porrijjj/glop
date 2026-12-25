@@ -20,9 +20,9 @@ interface Known {
   readonly order: string;
 }
 
-type Row = [item: number, id: string, kind: Kind, area: string, order: string, length: number];
+type Row = [item: number, id: string, kind: Kind, area: string, order: string, length: number, hasCover: number];
 
-const ROW = 'n, id, kind, area, sort, length(name)';
+const ROW = "n, id, kind, area, sort, length(name), row->'$.cover' is not null";
 
 const marks = (values: readonly unknown[]) => values.map(() => '?').join(', ');
 
@@ -33,6 +33,7 @@ export class Columns {
   #items = new Map<string, number>();
   /** How long the name of each item is. */
   #lengths = new Numbers();
+  readonly #covers = new Set<number>();
   /** By the kinds in them, with a space between. */
   #columns = new Map<string, Map<string, Column>>();
   #inOrder = new Map<string, readonly number[]>();
@@ -53,10 +54,13 @@ export class Columns {
   /** Which of some items has the longest name. */
   longestName = (items: Int32Array): number | undefined => this.#lengths.widest(items, (length) => length);
 
-  #know([item, id, kind, area, order, length]: Row): void {
+  hasCover = (item: number): boolean => this.#covers.has(item);
+
+  #know([item, id, kind, area, order, length, hasCover]: Row): void {
     this.#known[item] = { id, kind, area, order };
     this.#lengths.set(item, length);
     this.#items.set(id, item);
+    if (hasCover === 1) this.#covers.add(item);
   }
 
   /** All items of some kinds, in order of their names, or of when they happened. */
@@ -114,6 +118,7 @@ export class Columns {
     this.#known = [];
     this.#items = new Map();
     this.#lengths = new Numbers();
+    this.#covers.clear();
     this.#columns = new Map();
     this.#inOrder = new Map();
   }
@@ -123,6 +128,7 @@ export class Columns {
     const before = this.#known[item];
     if (before && this.item(before.id) === item) this.#items.delete(before.id);
     this.#known[item] = undefined;
+    this.#covers.delete(item);
     const [row] = this.db.all<Row>(`select ${ROW} from items where n = ?`, item);
     if (row) this.#know(row);
     const facts = this.db.all<[string, Fact]>('select property, value from facts where n = ? order by place', item);

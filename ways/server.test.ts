@@ -20,11 +20,12 @@ interface Answered {
   readonly text: string;
 }
 /** Not `fetch`, since that lets nobody say that they are someone else. */
-async function get(path: string, headers: object = {}): Promise<Answered> {
+async function get(path: string, headers: object = {}, content?: Buffer): Promise<Answered> {
   const { promise, resolve, reject } = Promise.withResolvers<IncomingMessage>();
-  request(`http://${HOST}${path}`, { headers: { ...own, ...headers } }, resolve)
+  const method = content ? 'PUT' : 'GET';
+  request(`http://${HOST}${path}`, { method, headers: { ...own, ...headers } }, resolve)
     .on('error', reject)
-    .end();
+    .end(content);
   const response = await promise;
   return { code: response.statusCode, headers: response.headers, text: await text(response) };
 }
@@ -128,4 +129,20 @@ test.each([
   ['that has changed since', `/files/bakery/art/lantern-0/top.txt?v=${'1'.repeat(64)}`],
 ])('there is no file %s', async (_, path) => {
   expect(await get(path)).toMatchObject({ code: 404 });
+});
+
+test('a small picture that the page drew stays, but only one of a file that is listed', async () => {
+  const mark = file.replace(/.*v=/u, '');
+  const path = `/previews/bakery/${mark}.webp`;
+  const picture = Buffer.from('RIFF\u0004\0\0\0WEBP');
+  const origin = { origin: `http://${HOST}` };
+  expect(await get(path)).toMatchObject({ code: 404 });
+  expect(await get(path, {}, picture)).toMatchObject({ code: 405 });
+  expect(await get(path, { ...origin, cookie: '' }, picture)).toMatchObject({ code: 403 });
+  expect(await get(path, origin, Buffer.from('<svg/>'))).toMatchObject({ code: 400 });
+  expect(await get(path.replace(mark, '1'.repeat(64)), origin, picture)).toMatchObject({ code: 400 });
+  expect(await get(path, origin, picture)).toMatchObject({ code: 204 });
+  expect(await get(path)).toMatchObject({ code: 200, text: picture.toString() });
+  const { file: shown } = await asking.file({ path: 'art/lantern-0/top.txt' });
+  expect(shown.preview).toBe(path);
 });

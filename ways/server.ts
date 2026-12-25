@@ -5,11 +5,13 @@ import { applyWSSHandler } from '@trpc/server/adapters/ws';
 import { WebSocketServer } from 'ws';
 import type { Here } from '#backend/calls/here.ts';
 import { sendFile } from './files.ts';
+import { sendPreview, takePreview } from './previews.ts';
 import { Guard, newKey } from './guard.ts';
 import { routerOf } from './router.ts';
 
 /** More than anybody writes in a comment. */
 const MOST = 4_000_000;
+const PREVIEWS = '/previews/';
 
 /** Sends what the page itself is made of. */
 type SendPage = (request: IncomingMessage, response: ServerResponse) => void;
@@ -26,10 +28,16 @@ const refuse = (response: ServerResponse, code: number, why: string) => {
   response.writeHead(code, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end(why);
 };
 
+/** Everything is only read here, except that the page brings the small pictures it drew. */
+const isAllowed = ({ method, headers }: IncomingMessage, pathname: string): boolean =>
+  method === 'GET' ||
+  method === 'HEAD' ||
+  (method === 'PUT' && pathname.startsWith(PREVIEWS) && headers.origin !== undefined);
+
 /** Answers whoever may not ask, or has a key with them. Gives whether somebody else has to answer. */
 function isWelcome(guard: Guard, { pathname, searchParams }: URL, request: IncomingMessage, response: ServerResponse) {
   if (!guard.isFor(request)) refuse(response, 403, 'This is not for you.');
-  else if (request.method !== 'GET' && request.method !== 'HEAD') refuse(response, 405, 'Nothing to do here.');
+  else if (!isAllowed(request, pathname)) refuse(response, 405, 'Nothing to do here.');
   else if (pathname !== '/open' || !guard.letIn(searchParams.get('key') ?? '', response)) {
     if (guard.isIn(request)) return true;
     refuse(response, 403, 'An address of glop works only once, so open it again.');
@@ -79,8 +87,13 @@ export async function serve(here: Here, { page, port: wanted = 0, secret = newKe
     const answer = async () => {
       const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`);
       if (!isWelcome(guard, url, request, response)) return;
-      if (!url.pathname.startsWith('/files/')) page(request, response);
-      else if (!(await sendFile(here, url, request, response))) refuse(response, 404, 'There is no such file.');
+      const isPreview = url.pathname.startsWith(PREVIEWS);
+      if (request.method === 'PUT') {
+        if (await takePreview(here, url, request)) response.writeHead(204).end();
+        else refuse(response, 400, 'This is no small picture of a file here.');
+      } else if (!isPreview && !url.pathname.startsWith('/files/')) page(request, response);
+      else if (!(await (isPreview ? sendPreview : sendFile)(here, url, request, response)))
+        refuse(response, 404, 'There is no such file.');
     };
     answer().catch((error: unknown) => {
       if (response.headersSent) response.destroy(); // mostly somebody who left before the end of a file

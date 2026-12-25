@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { call, inProject, version } from './call.ts';
 import { event } from './shapes/activity.ts';
+import { cover } from './shapes/files.ts';
 import { choiceId, propertyId, recordId, typeId } from './shapes/ids.ts';
 import { names, row, value } from './shapes/records.ts';
 
@@ -143,6 +144,10 @@ export const find = call({
     /** By how many lines a heading's stretches moved with what they follow. Empty without any. */
     moved: z.record(key, z.number()),
     lines: z.array(z.union([z.object({ ...place, row }), z.object({ ...place, event })])),
+    /** Only on a timeline: what stands beside each event of the records it is about. */
+    about: z
+      .record(recordId, z.object({ cover: cover.exactOptional(), area: choiceId.exactOptional() }))
+      .exactOptional(),
     names,
   }),
 });

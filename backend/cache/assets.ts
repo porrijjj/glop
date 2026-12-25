@@ -11,7 +11,7 @@ import { standingOf } from './made/standing.ts';
 import { told, unreadable } from './made/unreadable.ts';
 
 /** None for an asset of an area that nobody has here. The notices say so. */
-export function assetItems(found: FoundAsset, { texts, media, setup }: From): Item[] {
+export function assetItems(found: FoundAsset, { texts, media, setup, types }: From): Item[] {
   const { value: saved, problems } = readAsset(texts, found);
   texts.doubt(problems);
   if (!saved) return [unreadable(found, { name: undefined, kind: 'assets', problems: told(problems) })];
@@ -20,7 +20,7 @@ export function assetItems(found: FoundAsset, { texts, media, setup }: From): It
   if (saved.folder !== undefined) media.know(shownIn(saved.folder, saved.events));
   const standing = standingOf(saved, { ...here, team: setup.team }, media);
   return [
-    assetItem({ value: saved, problems }, standing, { here, setup }),
+    assetItem({ value: saved, problems }, standing, { here, setup, media, types }),
     ...assetEvents(saved, here, setup),
     ...liveEvents(saved, standing.asset, here, media),
   ];

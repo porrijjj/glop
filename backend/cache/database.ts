@@ -4,7 +4,7 @@ import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlit
 import { Refused } from './refused.ts';
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
-const FORM = 1;
+const FORM = 2;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
@@ -17,7 +17,8 @@ const FORM = 1;
  * `names` says which record names which others in its file.
  *
  * `texts` has the saved files of the project, without a text for one that nothing is made from, and `media` what is
- * known about the files that assets list, so none is read again before it changes. `sources` says what each record was made
+ * known about the files that records list, so none is read again before it changes. `measured` has what the type of a file
+ * found out about it, by its fingerprint, and so once for the same file in two places. `sources` says what each record was made
  * from, and with `made` whether its items came out the same. Items without a record there are made from the shared files.
  * `listed` says which files and links each record or its history lists, by their place or their address.
  */
@@ -55,6 +56,14 @@ const TABLES = `
   create index names_of_named on names (named, id);
   create table texts (place text primary key, size integer not null, changed real not null, text text) strict;
   create table media (place text primary key, size integer, changed real, found text) strict;
+  create index media_by_mark on media (found->>'$.sha256');
+  create table measured (
+    mark text not null,
+    type text not null,
+    version integer not null,
+    said text not null,
+    primary key (mark, type)
+  ) strict, without rowid;
   create table sources (record text primary key, mark text not null, made text not null) strict;
   create table listed (record text not null, place text not null, primary key (record, place)) strict, without rowid;
   create index listed_by_place on listed (place, record);

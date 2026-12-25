@@ -4,12 +4,13 @@ import type { AreaHere, Setup } from '#backend/cache/setup.ts';
 import type { Read, SavedAsset } from '#backend/files/read.ts';
 import { statusOfAsset } from '#backend/rules/statuses.ts';
 import { factsOf, stagesOf } from './asset-facts.ts';
+import { type Choosing, coverOfAsset } from './cover.ts';
 import { recordItem } from './record.ts';
 import type { Standing } from './standing.ts';
 import { isLost, told } from './unreadable.ts';
 
 /** What it needs to know besides the asset. */
-export interface Around {
+export interface Around extends Choosing {
   readonly here: AreaHere;
   readonly setup: Setup;
 }
@@ -18,7 +19,7 @@ export interface Around {
 export function assetItem(
   { value: saved, problems }: Read<SavedAsset>,
   found: Standing,
-  { here, setup }: Around,
+  { here, setup, ...by }: Around,
 ): Item {
   const { text } = saved;
   const { epics, fork } = text;
@@ -27,6 +28,7 @@ export function assetItem(
   const { ids } = setup.collections;
   const { id, category } = statusOfAsset(standing.asset, now?.whole);
   const area = here.area.id;
+  const cover = coverOfAsset(standing, saved.folder, by);
   const stages = stagesOf(standing, area, setup);
   return recordItem(saved, {
     area,
@@ -36,6 +38,7 @@ export function assetItem(
     facts: factsOf(standing, here, setup),
     row: {
       ...(stages && { stages }),
+      ...(cover && { cover }),
       ...(fork && now && { fork: { name: fork.origin.name, stage: ids.choice(area, 'stage', fork.stage) } }),
     },
     names: { epics },

@@ -1,7 +1,8 @@
-/** The area and the statuses of a made-up project, for tests. */
+/** What a made-up project is about, for tests. */
 import type { Statuses } from '#backend/files/formats.ts';
 import { OLDEST } from '#backend/files/version.ts';
 import type { Area } from '#backend/rules/shapes.ts';
+import type { Installed } from './from.ts';
 import { setupOf } from './setup.ts';
 
 export const AREA: Area = {
@@ -23,6 +24,22 @@ export const AREA: Area = {
       on: ['part'],
       required: true,
       evidence: false,
+    },
+  ],
+};
+
+/** With a type of files that takes a second to read a byte. */
+export const INSTALLED: Installed = {
+  areas: [AREA],
+  types: [
+    {
+      id: 'recipe',
+      name: 'Recipe',
+      icon: 'text',
+      endings: { '.txt': {} },
+      cover: true,
+      version: 1,
+      measure: ({ size }) => ({ seconds: size }),
     },
   ],
 };

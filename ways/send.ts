@@ -34,6 +34,10 @@ const TYPES: Readonly<Record<string, string>> = {
   '.woff2': 'font/woff2',
 };
 
+const YEAR = 31_536_000;
+/** For what never becomes another, so a browser doesn't ask for it again. */
+export const FOREVER: OutgoingHttpHeaders = { 'cache-control': `private, max-age=${YEAR}, immutable` };
+
 interface Piece {
   readonly start: number;
   /** The last byte of it. */
