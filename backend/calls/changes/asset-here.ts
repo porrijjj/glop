@@ -19,6 +19,8 @@ export interface AssetHere extends CurrentAsset {
   readonly look: Looks;
   /** Where its steps stand. None while it breaks a rule. */
   readonly stands: NonNullable<Standing['now']>['steps'] | undefined;
+  /** What is wrong with it. */
+  readonly problems: readonly string[];
 }
 
 /** The asset with this name, unless somebody canceled it. */
@@ -36,13 +38,21 @@ export function assetGoingOn(now: Now, name: string): Pick<AssetHere, 'saved' | 
 }
 
 /** The asset with this name, unless nobody can go on with its steps now. */
-export function assetHere(now: Now, name: string): AssetHere {
-  const { saved, here, current } = assetGoingOn(now, name);
+export const assetHere = (now: Now, name: string): AssetHere => withSteps(now, assetGoingOn(now, name));
+
+/** The same for one that somebody only takes something from, so it can also be canceled. */
+export function assetThere(now: Now, name: string): AssetHere {
+  const saved = assetCalled(now, name);
+  const here = areaOf(now, saved.text.area);
+  return withSteps(now, { saved, here, current: currentAsset(here.area, saved) });
+}
+
+function withSteps(now: Now, { saved, here, current }: ReturnType<typeof assetGoingOn>): AssetHere {
   const look = (file: string) => fileAt(now.db, file)?.found;
   const { now: standing, problems } = standingOf(saved, { ...here, team: now.setup.team }, { look });
   if (!current.today)
     throw new Refused(`${saved.text.name} has no plan, so correct this first: ${problems.join('\n')}`);
-  return { ...current, saved, here, look, stands: standing?.steps };
+  return { ...current, saved, here, look, stands: standing?.steps, problems };
 }
 
 /** Its steps by their keys, also those without a line of their own yet. */

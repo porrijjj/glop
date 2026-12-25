@@ -32,7 +32,7 @@ export class Change {
   /** Adds a text that isn't there yet, or takes the place of a deleted one, such as a part with the same ID. */
   add<Of extends object>(format: Format<Of>, place: string, value: Of): void {
     if (this.#isDeleted(format, place)) this.edit(format, place, () => value);
-    else this.#new(place, writtenApart(format, value));
+    else this.make(place, writtenApart(format, value));
   }
 
   #isDeleted<Of extends object>(format: Format<Of>, place: string): boolean {
@@ -67,12 +67,18 @@ export class Change {
     this.keep(folder, asset);
   }
 
+  /** Says that a folder which was copied from that of an asset has the files of another one. */
+  disown(folder: string, asset: string, formerly: string): void {
+    this.edit(formats.marker, `${folder}/${places.MARKER}`, () => ({ asset }));
+    this.keep(folder, asset, formerly);
+  }
+
   /** Keeps Git from changing the files of a folder. */
-  keep(folder: string, whose: string): void {
+  keep(folder: string, whose: string, formerly = whose): void {
     const place = `${folder}/${ATTRIBUTES}`;
     const file = join(this.root, place);
     const before = existsSync(file) ? readFileSync(file) : undefined;
-    const content = keepingLineEndings(whose, before?.toString());
+    const content = keepingLineEndings(whose, before?.toString().replaceAll(formerly, whose));
     if (content !== before?.toString()) this.#writes.set(place, { place, content, before });
   }
 
@@ -101,15 +107,15 @@ export class Change {
 
   /**
    * Adds an event to a record. Its name is never earlier than the last one, so a wrong clock can't put an answer before its
-   * question. When that makes it wrong, the event says itself when it happened.
+   * question. When that makes it wrong, the event says itself when it happened. One that happened to another record before does so too.
    */
   happened(kind: places.Kind, record: string, event: TaskEvent | AssetEvent, id = newId()): string {
     const now = Date.now();
     const at = Math.max(now, (this.#last.get(record) ?? this.#lastOf(record)) + 1);
     this.#last.set(record, at);
     const format: Format<TaskEvent | AssetEvent> = kind === 'tasks' ? taskEvent : assetEvent;
-    const said = at - now < NOTICED ? event : { ...event, happened_at: new Date(now).toISOString() };
-    this.#new(places.eventAt(record, new Date(at), id), written(format, said));
+    const said = at - now < NOTICED ? event : { happened_at: new Date(now).toISOString(), ...event };
+    this.make(places.eventAt(record, new Date(at), id), written(format, said));
     return id;
   }
 
@@ -122,14 +128,20 @@ export class Change {
       const pending = this.copies.find((one) => one.place.toLowerCase() === place.toLowerCase());
       const there = pending?.source ?? join(this.root, place);
       if (!existsSync(there)) {
-        this.copies.push({ place, source });
+        this.copies.push({ place, source, sha256: made });
         return place;
       }
       if (fingerprint(there) === made) return pending?.place ?? place;
     }
   }
 
-  #new(place: string, content: string): void {
+  /** Copies a file of one folder to the same place in another one, where nothing is yet. It has to be as it was. */
+  bring(from: string, to: string, { path, sha256 }: { readonly path: string; readonly sha256: string }): void {
+    this.copies.push({ place: `${to}/${path}`, source: join(this.root, from, path), sha256 });
+  }
+
+  /** Adds a file with this in it. */
+  make(place: string, content: string): void {
     if (this.#writes.has(place) || existsSync(join(this.root, place))) throw new NotSaved(`${place} is there already`);
     this.#writes.set(place, { place, content, before: undefined });
   }

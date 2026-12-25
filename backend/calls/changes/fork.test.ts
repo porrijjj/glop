@@ -1,0 +1,64 @@
+import { afterAll, expect, test } from 'vitest';
+import { bakery } from '#backend/calls/sample.ts';
+import { look } from '#backend/files/look.ts';
+import { copyFolder, put } from '#backend/files/sample.ts';
+
+const { root, here, asking, end } = bakery();
+afterAll(end);
+
+const CAKE = 'Lantern lantern-0';
+const stepsOf = async (name: string) =>
+  (await asking.show({ name })).asset?.steps.map(({ id, workflow }) => `${id}: ${String(workflow)}`).toSorted();
+
+/** Hands in a file for a step and has it approved. */
+async function finish(step: { readonly part?: string }, file: string): Promise<void> {
+  const own = { name: CAKE, stage: 'bake', ...step };
+  const { asset, step: id } = await asking.handIn({ ...own, files: [file], note: 'Warm', by: 'ann' });
+  const judged = { ...own, revision: asset?.steps.find((one) => one.id === id)?.revision };
+  if (step.part !== undefined)
+    await asking.result({ ...judged, validation: 'taste', outcome: 'pass', finding: 'Sweet', evidence: ['photo.png'] });
+  await asking.review({ ...judged, verdict: 'approved', finding: 'Good', by: 'Theo', userType: 'person' });
+}
+
+const fork = { name: CAKE, stage: 'pack', folder: 'art/round' };
+
+test('a fork keeps what is done, and nothing in it changes the original', async () => {
+  put(root, 'photo.png', 'Brown');
+  await finish({ part: 'base' }, 'base.txt');
+  await expect(asking.fork(fork)).rejects.toThrow('top, bake is to do, so finish it before you fork after it');
+  await finish({ part: 'top' }, 'top.txt');
+  await finish({}, 'idea.txt');
+  const before = await stepsOf(CAKE);
+  await asking.fork({ ...fork, by: 'ann' });
+  const done = ['bake: done', 'base.bake: done', 'pack: to do', 'top.bake: done'];
+  expect(await stepsOf('round')).toEqual(done);
+  const { problems, row } = await asking.show({ name: 'round' });
+  expect(problems).toEqual([]);
+  expect((await asking.find({ tab: `${row.id}/activity` })).count).toBe(1);
+  put(root, 'art/round/base.txt', 'Burnt');
+  await here.look('bakery');
+  expect(await stepsOf('round')).not.toEqual(done);
+  expect(await stepsOf(CAKE)).toEqual(before);
+});
+
+test.each([
+  ['into a folder that is there', { folder: 'art' }, 'is there already'],
+  ['into the original', { folder: 'art/lantern-0/round' }, 'is in the folder of the original'],
+])('nobody forks %s', async (_, takes, why) => {
+  const before = [...look(root).keys()];
+  await expect(asking.fork({ ...fork, ...takes })).rejects.toThrow(why);
+  expect([...look(root).keys()]).toEqual(before);
+});
+
+test('a copied folder becomes an asset of its own, with everything that happened', async () => {
+  const before = await stepsOf(CAKE);
+  await expect(asking.newId({ folder: 'art/lantern-0' })).rejects.toThrow('nobody copied it');
+  copyFolder(root, 'art/lantern-0', 'art/copy');
+  await here.look('bakery');
+  expect((await asking.show({ name: CAKE })).problems.join('\n')).toContain('glop new-id');
+  await asking.newId({ folder: 'art/copy' });
+  await asking.live({ name: 'copy', stage: 'pack', files: ['idea.txt'] });
+  expect(await stepsOf('copy')).toEqual(before?.map((step) => step.replace('pack: to do', 'pack: in progress')));
+  expect(await stepsOf(CAKE)).toEqual(before);
+  expect((await asking.show({ name: CAKE })).problems).toEqual([]);
+});

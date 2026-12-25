@@ -42,6 +42,8 @@ export class Asking {
   move = this.#asks(calls.move, does.move);
   resume = this.#asks(calls.resume, does.resume);
   assign = this.#asks(calls.assign, does.assign);
+  fork = this.#asks(calls.fork, does.fork);
+  newId = this.#asks(calls.newId, does.newId);
   addPart = this.#asks(calls.addPart, does.addPart);
   setPart = this.#asks(calls.setPart, does.setPart);
   removePart = this.#asks(calls.removePart, does.removePart);

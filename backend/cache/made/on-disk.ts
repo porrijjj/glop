@@ -67,7 +67,8 @@ export const missingProblems = (
   found: OnDisk,
 ): string[] => fileProblems(withMissing(area, asset), revisions, found);
 
-const NO_FOLDER = 'Nobody knows where its files are, so put its glop.json back into their folder, once';
+const NO_FOLDER =
+  'Nobody knows where its files are, so put its glop.json into their folder and no other, or run glop new-id for a folder that somebody copied';
 
 /** For an asset without a folder. */
 export const lostProblems = ({ steps }: Asset): string[] =>

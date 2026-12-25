@@ -35,6 +35,8 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   move: recordText,
   resume: recordText,
   assign: assignText,
+  fork: recordText,
+  newId: recordText,
   addPart: addPartText,
   setPart: setPartText,
   removePart: removePartText,

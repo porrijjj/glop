@@ -1,5 +1,5 @@
 /** Small records for tests. Everything of one sample has its name in its place, so many can be in one project. */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Change } from './change.ts';
@@ -53,6 +53,9 @@ export function fill<Of>(root: string, work: (all: Change) => Of): Of {
 export const put = (root: string, place: string, text: string): void => {
   mkdirSync(dirname(join(root, place)), { recursive: true });
   writeFileSync(join(root, place), text);
+};
+export const copyFolder = (root: string, from: string, to: string): void => {
+  cpSync(join(root, from), join(root, to), { recursive: true });
 };
 /** Says what the project is, without which nothing can be saved. `areas` are those of its assets. */
 export const addProject = (root: string, ...areas: readonly string[]): void => {
