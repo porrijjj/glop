@@ -27,7 +27,7 @@ const PIES = {
   programs: { knife: { version: '2.0.0', ...Object.fromEntries(systems.map((system) => [system, packed])) } },
 };
 
-let project = bakery();
+let project: ReturnType<typeof bakery>;
 let [home, folder] = ['', ''];
 /** What was started, each with the folder it ran in. */
 let started: { words: string[]; folder: string }[] = [];

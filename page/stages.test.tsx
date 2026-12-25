@@ -13,6 +13,10 @@ const goTo = (stage: string) => {
 };
 
 test('a stage says where its files stand, what was found, which tag it needs and what it waits for', async () => {
+  onTestFinished(() => {
+    sessionStorage.clear();
+    dispatchEvent(new StorageEvent('storage')); // so the page lets go of what it held of it
+  });
   const { calls, end } = await start(madeUp(10).answers);
   onTestFinished(end);
   goTo('reference');

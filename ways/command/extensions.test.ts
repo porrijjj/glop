@@ -10,7 +10,7 @@ import { command } from '#ways/command.ts';
 const REPO = 'https://github.com/bakers/pies';
 const [OLD, NEW] = ['a'.repeat(40), 'b'.repeat(40)];
 
-let project = bakery();
+let project: ReturnType<typeof bakery>;
 let [home, folder] = ['', ''];
 let told: string[] = [];
 let web = new Map<string, Buffer>();

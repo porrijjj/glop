@@ -2,12 +2,14 @@
 import { createElement, type ComponentProps } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { Markdown } from './markdown.tsx';
 
 function shown(props: ComponentProps<typeof Markdown>) {
   const place = document.createElement('div');
-  flushSync(() => createRoot(place).render(createElement(Markdown, props)));
+  const own = createRoot(place);
+  flushSync(() => own.render(createElement(Markdown, props)));
+  onTestFinished(() => own.unmount());
   return place;
 }
 
@@ -58,10 +60,11 @@ test('a link inside a text goes to its heading, and none changes what is open', 
   const text = '[a](#open-questions-1) [b](#gone) [c](#/x/y)\n\n# Open questions?\n\n> ## Open *questions*';
   const place = shown({ text });
   const goes = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
+  onTestFinished(() => goes.mockRestore());
   location.hash = '#/tasks/all';
   const links = [...place.querySelectorAll('a')];
   expect(links.map((one) => one.textContent)).toEqual(['a']);
-  document.body.append(place);
+  document.body.replaceChildren(place);
   links[0]?.click();
   expect(goes.mock.contexts).toEqual([place.querySelector('blockquote h4')]);
   expect(location.hash).toBe('#/tasks/all');

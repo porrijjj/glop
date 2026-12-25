@@ -1,23 +1,13 @@
-import { readFileSync, truncateSync, writeFileSync } from 'node:fs';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import fs, { readFileSync, truncateSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import * as formats from '#backend/files/formats.ts';
 import { textOf } from '#backend/files/places.ts';
 import { fill, lookAt, put, remove, taskNamed } from '#backend/files/sample.ts';
-import type * as Content from './content.ts';
 import type { Now } from './now.ts';
 import { Project } from './project.ts';
 import { INSTALLED } from './sample-extension.ts';
 import { RandomProject } from './sample.ts';
-
-const { closed } = vi.hoisted(() => ({ closed: new Set<string>() }));
-vi.mock('./content.ts', async (original) => {
-  const all = await original<typeof Content>();
-  const contentOf = (file: string) => {
-    if ([...closed].some((end) => file.endsWith(end))) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
-    return all.contentOf(file);
-  };
-  return { ...all, contentOf };
-});
 
 let root: string;
 let open: Project;
@@ -28,7 +18,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   open.close();
-  closed.clear();
   remove(root);
 });
 
@@ -42,12 +31,28 @@ test('a record with a name in any script is there', () => {
   expect(open.ask(namesIn)).toContain('東京');
 });
 
+/** Refuses to open these files, as Windows does while another program writes them. Gives back how to stop. */
+function keepClosed(end: string): () => void {
+  const { openSync } = fs;
+  const opens = vi.spyOn(fs, 'openSync').mockImplementation((file, ...how) => {
+    if (String(file).endsWith(end)) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+    return openSync(file, ...how);
+  });
+  syncBuiltinESMExports(); // for everything that imported it by name
+  const stop = () => {
+    opens.mockRestore();
+    syncBuiltinESMExports();
+  };
+  onTestFinished(stop);
+  return stop;
+}
+
 test('a file that another program keeps closed is a problem of its asset, until it is open again', () => {
-  closed.add('base.txt');
+  const stop = keepClosed('base.txt');
   put(root, 'art/lantern-0/base.txt', 'other');
   open.look();
   expect(open.ask(problems)).toContain("base.txt can't be opened (EBUSY)");
-  closed.clear();
+  stop();
   open.look();
   expect(open.ask(problems)).not.toContain("can't be opened");
 });
