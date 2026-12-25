@@ -74,8 +74,12 @@ function answerOf(ask: (asked: never) => unknown, asked: unknown) {
   }
 }
 
-describe.each(Object.entries(ASK))('%s', (rule, ask) => {
-  test.each(entriesOf(rule))('line $line', ({ asked, answer }) => {
-    expect(answerOf(ask, asked)).toEqual(answer);
+for (const [rule, ask] of Object.entries(ASK)) {
+  const entries = entriesOf(rule);
+  // The sheet of a project asks nothing about what the project doesn't have
+  describe.skipIf(entries.length === 0)(rule, () => {
+    test.each(entries)('line $line', ({ asked, answer }) => {
+      expect(answerOf(ask, asked)).toEqual(answer);
+    });
   });
-});
+}
