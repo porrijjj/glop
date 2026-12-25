@@ -53,3 +53,16 @@ test('only paths in the project are asked for', () => {
   expect(file).toHaveBeenCalledWith('../art/x.png', 'p');
   expect(linkTo).toHaveBeenCalledWith('notes.md');
 });
+
+test('a link inside a text goes to its heading, and none changes what is open', () => {
+  const text = '[a](#open-questions-1) [b](#gone) [c](#/x/y)\n\n# Open questions?\n\n> ## Open *questions*';
+  const place = shown({ text });
+  const goes = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
+  location.hash = '#/tasks/all';
+  const links = [...place.querySelectorAll('a')];
+  expect(links.map((one) => one.textContent)).toEqual(['a']);
+  document.body.append(place);
+  links[0]?.click();
+  expect(goes.mock.contexts).toEqual([place.querySelector('blockquote h4')]);
+  expect(location.hash).toBe('#/tasks/all');
+});
