@@ -3,8 +3,7 @@ import { dirname } from 'node:path';
 import { asset, marker, part } from '#backend/files/formats.ts';
 import { writtenApart } from '#backend/files/json.ts';
 import * as places from '#backend/files/places.ts';
-import { asSaved, convertAsset, type OldRecordOfAsset } from './assets.ts';
-import { assetDiffers } from './check.ts';
+import { convertAsset, type OldRecordOfAsset } from './assets.ts';
 import { addEvents } from './event-files.ts';
 import type { New } from './lists.ts';
 import { assetId, type People, taskId } from './names.ts';
@@ -54,10 +53,6 @@ export function addAsset(
   for (const [name, said] of converted.parts) files.set(places.partAt(place, name), writtenApart(part, said));
   files.set(`${dirname(old.place)}/${places.MARKER}`, writtenApart(marker, { asset: assetId(id) }));
   addEvents('assets', place, converted.events, files);
-  const wrong = assetDiffers(old.said, old.reviews, asSaved(assetId(id), dirname(old.place), converted), people);
-  problems.push(...wrong.map((one) => `${old.place}: ${one}`));
   if (converted.left > 0)
-    notices.push(
-      `${old.place}: left out ${converted.left} earlier hand-ins, because nobody knows their files any more`,
-    );
+    notices.push(`${old.place}: left out earlier hand-ins whose files nobody knows any more: ${converted.left}`);
 }

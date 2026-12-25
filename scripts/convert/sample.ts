@@ -1,11 +1,11 @@
 /** The made-up projects of the answer sheet, as the old version saved them, and what it answered about them. */
-import { mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { newProject } from '#backend/files/sample.ts';
 import type { Area } from '#backend/rules/shapes.ts';
 import { assetId, eventId, taskId, userId } from './names.ts';
 
-type Input = Readonly<Record<string, { readonly text: string; readonly at?: number }>>;
+type Input = Readonly<Record<string, { readonly text: string }>>;
 const SHEET = join(import.meta.dirname, '../../backend/answers/sheet/records');
 const HOME = 'project/';
 
@@ -21,11 +21,10 @@ export const areasOf = (name: string): Area[] =>
 export function open(name: string, which = /\.jsonl?$/u): string {
   const root = newProject();
   const wanted = Object.entries(inputOf(name)).filter(([place]) => place.startsWith(HOME) && which.test(place));
-  for (const [place, { text, at }] of wanted) {
+  for (const [place, { text }] of wanted) {
     const file = join(root, place.slice(HOME.length));
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
-    if (at !== undefined) utimesSync(file, at, at);
   }
   return root;
 }

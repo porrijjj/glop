@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import type { AssetEvent } from '#backend/files/events.ts';
 import type * as formats from '#backend/files/formats.ts';
-import type { Happened, SavedAsset } from '#backend/files/read.ts';
+import type { Happened } from '#backend/files/read.ts';
 import { assetId, eventId, type People } from './names.ts';
 import type { EarlierReview, Line, OldAsset, OldComment, OldProject, OldStep } from './old.ts';
 import { commentFrom, toldOf } from './tasks.ts';
@@ -77,9 +77,8 @@ class AssetEvents {
   }
 
   whole(): void {
-    const { said, changed, comments, log } = this.#old;
-    const [first] = log;
-    this.add(first ? Date.parse(first.at) : changed.getTime(), { what: 'created' }, 'created');
+    const { said, first, comments, log } = this.#old;
+    this.add(first.getTime(), { what: 'created' }, 'created');
     this.#canceled(said, log);
     for (const step of said.steps) this.#step(step);
     for (const comment of comments) this.#comment(comment);
@@ -111,14 +110,14 @@ class AssetEvents {
         'canceled',
         'now',
       );
-    else if (isKnown) this.add(this.#old.changed.getTime(), { what: 'restored' }, 'canceled', 'now');
+    else if (isKnown) this.add(this.#old.last.getTime(), { what: 'restored' }, 'canceled', 'now');
   }
 
   #step(step: OldStep): void {
     const key = stepOf(step);
-    const { log, changed } = this.#old;
+    const { log } = this.#old;
     const latest = Math.max(...toldOf(log, key).map((one) => one.at), ...printsOf(log, key).map((one) => one.at));
-    const last = Number.isFinite(latest) ? latest : changed.getTime();
+    const last = Number.isFinite(latest) ? latest : this.#old.last.getTime();
     const reviews = this.#old.reviews.filter((one) => one.step === key);
     const handIns = this.#handIns(key, step, reviews);
     const said: Told = new Map();
@@ -154,7 +153,7 @@ class AssetEvents {
     const prints: Print[] = printsOf(this.#old.log, key);
     const now = own && printOf(own);
     if (now !== undefined && prints.at(-1)?.print !== now)
-      prints.push({ at: this.#old.changed.getTime(), print: now, who: step.maker });
+      prints.push({ at: this.#old.last.getTime(), print: now, who: step.maker });
     const rows = prints.flatMap(({ at, print, who }, n) => {
       const files = known.get(print);
       const isNow = print === now && n === prints.length - 1;
@@ -277,12 +276,3 @@ export function convertAsset(id: string, old: OldRecordOfAsset, epics: readonly 
     left: all.left,
   };
 }
-
-export const asSaved = (id: string, folder: string, { text, parts, events }: Converted): SavedAsset => ({
-  id,
-  place: '',
-  text,
-  parts,
-  events,
-  folder,
-});

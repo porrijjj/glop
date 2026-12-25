@@ -50,7 +50,7 @@ const TRIES = 20;
 const PAUSE = 50;
 
 /** Moves something to a place, and takes that of a file which is there. */
-function moveTo(from: string, to: string): void {
+export function moveTo(from: string, to: string): void {
   for (let attempt = 1; ; attempt += 1)
     try {
       renameSync(from, to);

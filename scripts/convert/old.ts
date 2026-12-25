@@ -1,9 +1,11 @@
 /** Reads a project as glop saved it before. */
-import { type Dirent, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { type Dirent, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
-import { HOME } from '#backend/files/places.ts';
+import { HOME, MADE } from '#backend/files/places.ts';
 import type { Area } from '#backend/rules/shapes.ts';
 import type { Formats } from '#backend/rules/formats.ts';
+import { leftOutOfAsset, leftOutOfLayout, leftOutOfTasks } from './left-out.ts';
+import { about, type Moments, momentsOf, timesOf } from './moments.ts';
 
 export type OldAsset = Formats['asset'];
 export type OldStep = OldAsset['steps'][number];
@@ -13,18 +15,18 @@ export type Line = Formats['activity'];
 export type EarlierReview = Formats['reviews']['reviews'][number];
 export type OldUser = Formats['team']['team'][number];
 
-export interface OldRecord<Of> {
+export interface OldRecord<Of> extends Moments {
   /** Its file, from the project's folder. */
   readonly place: string;
   readonly said: Of;
-  /** When its file last changed, for what no log says. */
-  readonly changed: Date;
   readonly comments: readonly OldComment[];
   readonly log: readonly Line[];
 }
 
 export interface OldProject {
   readonly root: string;
+  /** What the new files have no place for. */
+  readonly leftOut: readonly string[];
   readonly name: string;
   readonly team: readonly OldUser[];
   readonly tags: Formats['tags'] | undefined;
@@ -45,6 +47,7 @@ export interface OldProject {
 
 const SKIP = new Set([
   '.git',
+  MADE,
   'dist',
   '.venv',
   'venv',
@@ -95,12 +98,12 @@ function json(file: string, text = textOf(file)): object {
 
 const jsonIf = (file: string): unknown => (existsSync(file) ? json(file) : undefined);
 
-/** A last line without an end was never finished. */
 const logIn = (folder: string): Line[] => {
   const file = join(folder, 'activity.jsonl');
   if (!existsSync(file)) return [];
   const lines = readFileSync(file, 'utf8').split('\n');
-  return lines.slice(0, -1).map((line, n) => parsed(line, `Line ${n + 1} of ${file}`) as Line);
+  if (lines.at(-1) === '') lines.pop();
+  return lines.map((line, n) => parsed(line, `Line ${n + 1} of ${file}`) as Line);
 };
 
 const commentsIn = (folder: string): OldComment[] =>
@@ -111,8 +114,13 @@ const commentsIn = (folder: string): OldComment[] =>
         .map((file) => Object.assign(json(join(folder, file)) as Formats['comment'], { id: basename(file, '.json') }))
     : [];
 
-function assetsIn(root: string, files: readonly string[]): OldProject['assets'] {
-  const assets = new Map<string, OldProject['assets'] extends ReadonlyMap<string, infer Of> ? Of : never>();
+type Assets = OldProject['assets'];
+type OldAssetRecord = Assets extends ReadonlyMap<string, infer Of> ? Of : never;
+/** A record before the whole project is known, which tells when something without a date could have happened. */
+type Undated<Of extends Moments> = Omit<Of, keyof Moments> & { readonly times: readonly string[] };
+
+function assetsIn(root: string, files: readonly string[]): Map<string, Undated<OldAssetRecord>> {
+  const assets = new Map<string, Undated<OldAssetRecord>>();
   for (const file of files.filter((one) => basename(one) === 'asset.json')) {
     const text = textOf(file);
     const said = json(file, text) as OldAsset;
@@ -121,21 +129,16 @@ function assetsIn(root: string, files: readonly string[]): OldProject['assets'] 
     const place = relative(root, file).replaceAll('\\', '/');
     const other = assets.get(id);
     if (other) throw new Wrong(`${place} and ${other.place} have the same ID, so give one of them another`);
-    assets.set(id, {
-      place,
-      text,
-      said,
-      changed: statSync(file).mtime,
-      comments: commentsIn(join(folder, 'comments')),
-      log: logIn(folder),
-      reviews: (jsonIf(join(folder, 'reviews.json')) as Formats['reviews'] | undefined)?.reviews ?? [],
-    });
+    const [comments, log] = [commentsIn(join(folder, 'comments')), logIn(folder)];
+    const { reviews } = (jsonIf(join(folder, 'reviews.json')) as Formats['reviews'] | undefined) ?? { reviews: [] };
+    const judged = [...reviews, ...said.steps].map((one) => one.report?.review ?? {});
+    const times = timesOf([...comments, ...log, ...judged, said.canceled ?? {}]);
+    assets.set(id, { place, text, said, comments, log, reviews, times });
   }
   return assets;
 }
 
-function tasksIn(root: string, folder: string): OldProject['tasks'] {
-  const log = logIn(folder);
+function tasksIn(root: string, folder: string, log: readonly Line[]): Map<string, Undated<OldRecord<OldTask>>> {
   const files = readdirSync(folder).filter((file) => file.endsWith('.json'));
   return new Map(
     files
@@ -143,18 +146,34 @@ function tasksIn(root: string, folder: string): OldProject['tasks'] {
       .toSorted()
       .map((file) => {
         const id = basename(file, '.json');
-        return [
-          id,
-          {
-            place: relative(root, join(folder, file)).replaceAll('\\', '/'),
-            said: json(join(folder, file)) as OldTask,
-            changed: statSync(join(folder, file)).mtime,
-            comments: commentsIn(join(folder, 'comments', id)),
-            log,
-          },
-        ];
+        const place = relative(root, join(folder, file)).replaceAll('\\', '/');
+        const said = json(join(folder, file)) as OldTask;
+        const [comments, own] = [commentsIn(join(folder, 'comments', id)), about(log, id)];
+        return [id, { place, said, comments, log: own, times: timesOf([...comments, ...own]) }];
       }),
   );
+}
+
+/** Gives each record its first and last moment. One that nothing is known about gets the first of the project. */
+function dated(root: string, folder: string, files: readonly string[]) {
+  const log = logIn(folder);
+  const [tasks, assets] = [tasksIn(root, folder, log), assetsIn(root, files)];
+  const { first: start } = momentsOf([...tasks.values(), ...assets.values()].flatMap((one) => one.times)) ?? {
+    first: new Date(0),
+  };
+  const withDates = <Of extends { readonly times: readonly string[] }>(rows: ReadonlyMap<string, Of>) =>
+    new Map(
+      Array.from(rows, ([id, one]) => [id, { ...one, ...(momentsOf(one.times) ?? { first: start, last: start }) }]),
+    );
+  const place = relative(root, folder).replaceAll('\\', '/');
+  const said = new Map(Array.from(tasks, ([id, one]) => [id, one.said]));
+  const leftOut = [
+    ...leftOutOfTasks(folder, said, log).map((one) => (place === '' ? one : `${place}/${one}`)),
+    ...Array.from(assets.values(), (one) =>
+      leftOutOfAsset(one.said, one.reviews, one.log).map((why) => `${dirname(one.place)}/${why}`),
+    ).flat(),
+  ];
+  return { tasks: withDates(tasks), assets: withDates(assets), leftOut };
 }
 
 export function readArea(file: string): Area {
@@ -175,6 +194,7 @@ export function readOld(root: string): OldProject {
       `A project has one folder of tasks, and this has ${shared.length}: ${shared.join(', ')}. Move the others out first`,
     );
   const own = jsonIf(join(root, 'dashboard.json')) as Formats['layout'] | undefined;
+  const records = dated(root, dirname(tasks), files);
   return {
     root,
     name: own?.name ?? basename(root),
@@ -182,7 +202,8 @@ export function readOld(root: string): OldProject {
     tags: jsonIf(join(root, 'tags.json')) as Formats['tags'] | undefined,
     shared: json(tasks) as Formats['tasks'],
     pages: own?.pages ?? [],
-    tasks: tasksIn(root, dirname(tasks)),
-    assets: assetsIn(root, files),
+    tasks: records.tasks,
+    assets: records.assets,
+    leftOut: [...(own ? leftOutOfLayout(own) : []), ...records.leftOut],
   };
 }
