@@ -94,13 +94,15 @@ function recordsOf(kind: places.Kind, files: Files, problems: Problems): Map<str
   const home = `${places.recordsIn(kind)}/`;
   const folders = Map.groupBy(
     [...files.places.keys()].filter((place) => place.startsWith(home)),
-    (place) => home + place.slice(home.length).split('/', 1).join(''),
+    (place) => places.recordOf(place) ?? '',
   );
+  for (const place of folders.get('') ?? [])
+    problems.add(place, 'it is in no folder with an ID at the end of its name, so move it somewhere else');
   const named = new Map<string, string[]>();
   for (const place of folders.keys()) {
     const id = idIn(place);
-    if (id === undefined) problems.add(place, 'its name does not end in an ID, so move it somewhere else');
-    else if (files.places.has(places.textOf(kind, place))) named.set(id, [...(named.get(id) ?? []), place]);
+    if (id === undefined) continue;
+    if (files.places.has(places.textOf(kind, place))) named.set(id, [...(named.get(id) ?? []), place]);
     else problems.add(place, 'what it was about is deleted, so delete this too or bring the rest back with Git');
   }
   return new Map(

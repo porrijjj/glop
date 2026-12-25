@@ -3,7 +3,7 @@
  *
  * All places are written from the project's folder, with `/`.
  */
-import { called } from './ids.ts';
+import { called, idIn } from './ids.ts';
 
 export const HOME = 'glop';
 const EVENTS = 'activity';
@@ -23,7 +23,16 @@ export const MARKER = 'glop.json';
 export const MADE = '.glop';
 
 export const recordsIn = (kind: Kind): string => `${HOME}/${kind}`;
-export const newRecord = (kind: Kind, name: string, id: string): string => `${recordsIn(kind)}/${called(name, id)}`;
+/** Those made in one month share a folder, so no folder gets too large. A record can also lie in any other. */
+export const newTask = (name: string, id: string, made: Date): string =>
+  `${recordsIn('tasks')}/${made.toISOString().slice(0, 'YYYY-MM'.length)}/${called(name, id)}`;
+export const newAsset = (name: string, id: string): string => `${recordsIn('assets')}/${called(name, id)}`;
+/** The folder of the record that a file belongs to, which is the first whose name ends in an ID. */
+export function recordOf(place: string): string | undefined {
+  const [, kind, ...folders] = place.split('/').slice(0, -1);
+  const last = folders.findIndex((folder) => idIn(folder) !== undefined);
+  return last < 0 ? undefined : [HOME, kind, ...folders.slice(0, last + 1)].join('/');
+}
 export const newUser = (name: string, id: string): string => `${TEAM}/${called(name, id)}.json`;
 export const tagGroupAt = (id: string): string => `${TAGS}/${id}.json`;
 
@@ -46,7 +55,7 @@ export function eventAt(record: string, at: Date, id: string): string {
 export const folderOf = (place: string | undefined): string | undefined =>
   place?.slice(0, Math.max(0, place.lastIndexOf('/')));
 
-const EVENT_FOLDER = new RegExp(`^${HOME}/[^/]+/[^/]+/${EVENTS}/`, 'u');
+const EVENT_FOLDER = new RegExp(`^${HOME}/(?:[^/]+/)+${EVENTS}/`, 'u');
 /** Whether a file is among the events of a record. */
 export const isEvent = (place: string): boolean => EVENT_FOLDER.test(place);
 

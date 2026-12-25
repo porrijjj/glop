@@ -59,7 +59,7 @@ export const knownSpot = z
   });
 
 /** The file of an asset a comment is about, as it was then. */
-const about = z.object({ step: stepId, path, mark, spot: spot.exactOptional() });
+const commented = z.object({ step: stepId, path, mark, spot: spot.exactOptional() });
 
 const reply = z.object({
   id: commentId,
@@ -72,7 +72,7 @@ const reply = z.object({
 });
 
 export const comment = reply.extend({
-  about: about.exactOptional(),
+  file: commented.exactOptional(),
   /** The file has changed since. */
   earlier: z.boolean().exactOptional(),
   resolved: z.boolean(),

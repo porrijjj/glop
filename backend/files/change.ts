@@ -31,7 +31,7 @@ export class Change {
   record(kind: 'assets', text: formats.Asset, first: AssetEvent): { id: string; place: string };
   record(kind: places.Kind, text: formats.Task | formats.Asset, first: TaskEvent | AssetEvent) {
     const id = newId();
-    const place = places.newRecord(kind, text.name, id);
+    const place = kind === 'tasks' ? places.newTask(text.name, id, new Date()) : places.newAsset(text.name, id);
     const format: z.ZodType<formats.Task | formats.Asset> = kind === 'tasks' ? formats.task : formats.asset;
     this.add(format, places.textOf(kind, place), text);
     this.happened(kind, place, first);

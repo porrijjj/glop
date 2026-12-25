@@ -80,6 +80,8 @@ export interface Sample {
   readonly lantern: Place;
   /** What is handed in for the first part. */
   readonly handIn: string;
+  /** What was found about it. */
+  readonly taste: string;
 }
 
 /** Two tasks, a tag group, and an asset with two parts whose files are in art/NAME. */
@@ -98,7 +100,16 @@ export function addSample(root: string, all: Change, name: string): Sample {
     step: 'base.bake',
     files: [{ path: 'base.txt', sha256: HASH }],
   });
-  return { root, name, eggs, milk, lantern, handIn };
+  const taste = all.happened('assets', lantern.place, {
+    what: 'validated',
+    step: 'base.bake',
+    hand_in: handIn,
+    revision: HASH,
+    validation: 'taste',
+    outcome: 'pass',
+    finding: 'Tastes right.',
+  });
+  return { root, name, eggs, milk, lantern, handIn, taste };
 }
 
 export interface Project {

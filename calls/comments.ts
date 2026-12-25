@@ -37,7 +37,7 @@ export const comment = call({
       ...inProject,
       name: record,
       ...said,
-      about: z
+      file: z
         .strictObject({
           path: path.describe('The file of the asset, or only its name when no other file has it'),
           step: stepId.optional().describe('The step it is a file of. Without it, the first that lists the file'),

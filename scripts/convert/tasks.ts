@@ -62,7 +62,7 @@ export function commentFrom(record: string, comment: OldComment, people: People,
     ...(who && { who: people.who(who) }),
     ...rest,
     ...(files && { files: files.map((file) => fileFrom(file, move)) }),
-    ...(about && { about: aboutFrom(about) }),
+    ...(about && { file: aboutFrom(about) }),
     ...(answers !== undefined && { answers: eventId(record, 'comment', answers) }),
   };
 }
