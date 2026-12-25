@@ -15,17 +15,41 @@ export function folderFor(root: string): string {
   return made;
 }
 
+/** Nobody needs the count once every program has ended, so it doesn't have to outlive the computer losing its power. */
+function opened(root: string): DatabaseSync {
+  const database = new DatabaseSync(join(folderFor(root), 'lock.db'), { timeout: PATIENCE });
+  database.exec('PRAGMA synchronous = OFF');
+  return database;
+}
+
+const countIn = (database: DatabaseSync) => Number(database.prepare('PRAGMA user_version').get()?.['user_version']);
+
+/** How often a glop was done with changing a project. While it stays the same, none has changed anything. */
+export function changesOf(root: string): number {
+  const database = opened(root);
+  try {
+    return countIn(database);
+  } finally {
+    database.close();
+  }
+}
+
 /**
  * Does something while nobody else can change the project. The system lets go by itself when a program ends, also when it
- * is stopped in the middle.
+ * is stopped in the middle. `work` gets how often others were done before.
  *
  * It is not for waiting inside, so whatever takes long, such as looking at a large file, comes before.
  */
-export function locked<Of>(root: string, work: () => Of): Of {
-  const database = new DatabaseSync(join(folderFor(root), 'lock.db'), { timeout: PATIENCE });
+export function locked<Of>(root: string, work: (changes: number) => Of): Of {
+  const database = opened(root);
   try {
     database.exec('BEGIN IMMEDIATE');
-    return work();
+    const changes = countIn(database);
+    try {
+      return work(changes);
+    } finally {
+      database.exec(`PRAGMA user_version = ${changes + 1}; COMMIT`);
+    }
   } finally {
     database.close();
   }

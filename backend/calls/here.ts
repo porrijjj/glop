@@ -4,9 +4,9 @@ import { Project } from '#backend/cache/project.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Installed } from '#backend/cache/from.ts';
 import type { Change } from '#backend/files/change.ts';
-import { isProject, lookAside } from '#backend/files/look.ts';
+import { isProject } from '#backend/files/look.ts';
 import { nameIn } from '#backend/files/read.ts';
-import { change } from '#backend/files/save.ts';
+import { Looks } from './looks.ts';
 import { Measures } from './measures.ts';
 import { besideGit, isBusy, patiently, StillReading } from './patience.ts';
 
@@ -31,9 +31,6 @@ type State = 'ready' | 'reading' | 'missing';
 const REST = 2000;
 /** How much longer it rests than it looked, so that a large project doesn't keep the computer busy. */
 const CALM = 10;
-/** How often it looks again because somebody took in something newer meanwhile. */
-const TRIES = 3;
-
 export class Here {
   readonly #folders: ReadonlyMap<string, string>;
   readonly #installed: Installed;
@@ -41,8 +38,8 @@ export class Here {
   readonly #failed = new Map<string, Failed>();
   /** The looks that are going on. */
   readonly #looks = new Map<string, Promise<string>>();
+  readonly #seen = new Looks();
   readonly #measures = new Measures();
-  #isClosed = false;
   /** The folder of whoever uses this computer. */
   readonly home: string;
 
@@ -108,7 +105,7 @@ export class Here {
     try {
       if (!isProject(folder)) throw new Refused(`There is no project in ${folder} any more`);
       project ??= new Project(id, folder, this.#installed);
-      const version = await this.#lookAside(project, folder);
+      const version = await this.#seen.aside(project, folder);
       this.#open.set(id, { project, due: due() });
       this.#failed.delete(id);
       this.#measures.start(project, version);
@@ -118,19 +115,6 @@ export class Here {
       if (error instanceof Error && !isBusy(error)) this.#failed.set(id, { error, due: due() });
       throw error;
     }
-  }
-
-  /** Everything else goes on while it looks. */
-  async #lookAside(project: Project, folder: string): Promise<string> {
-    for (let tries = 0; tries < TRIES; tries += 1) {
-      const since = project.version();
-      const files = await lookAside(folder);
-      if (this.#isClosed) throw new Refused('glop is about to end');
-      const version = project.look({ files, since });
-      if (version !== undefined) return version;
-    }
-    project.look();
-    return project.version();
   }
 
   /** The version there is now. What glop changes shows at once, and what others change after a while. */
@@ -152,15 +136,10 @@ export class Here {
   async change<Of>(id: string, work: (now: Now, all: Change) => (after: Now) => Of): Promise<Of> {
     await this.look(id);
     const project = this.#project(id);
-    const folder = this.folder(id);
     // When another program keeps it busy, that shows before anything is saved
-    const answer = await patiently(() =>
-      change(folder, (all) => {
-        project.look();
-        return project.askOnce((now) => work(now, all));
-      }),
-    );
-    await this.look(id);
+    const { answer, version } = await patiently(() => this.#seen.change(project, this.folder(id), work));
+    if (version === undefined) await this.look(id);
+    else this.#measures.start(project, version);
     return project.ask(answer);
   }
 
@@ -171,7 +150,7 @@ export class Here {
   }
 
   close(): void {
-    this.#isClosed = true;
+    this.#seen.close();
     this.#measures.close();
     for (const { project } of this.#open.values()) project.close();
     this.#open.clear();

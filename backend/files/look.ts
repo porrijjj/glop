@@ -80,6 +80,9 @@ export function isLookedInto(root: string, folder: string): boolean {
   );
 }
 
+const inOrder = (marks: Iterable<readonly [string, Mark]>): ReadonlyMap<string, Mark> =>
+  new Map(Array.from(marks).toSorted(([a], [b]) => (a < b ? -1 : 1)));
+
 /** Goes through the folders of a project, all at one depth at a time. A link, another project and another checkout are left out. */
 class Walk {
   readonly #root: string;
@@ -125,7 +128,7 @@ class Walk {
       return file ? [[place, { size: file.size, changed: file.mtimeMs }]] : [];
     });
     const events = this.#events.map((place): [string, Mark] => [place, NEVER_CHANGES]);
-    return new Map([...others, ...events].toSorted(([a], [b]) => (a < b ? -1 : 1)));
+    return inOrder([...others, ...events]);
   }
 }
 
@@ -144,6 +147,21 @@ export async function lookAside(root: string): Promise<ReadonlyMap<string, Mark>
       await Promise.all(folders.map((folder) => promises.readdir(folder, { withFileTypes: true }).catch(() => []))),
     );
   return walk.marks(await Promise.all(walk.files.map((file) => promises.stat(file, { throwIfNoEntry: false }))));
+}
+
+/** What somebody saw, with these files as they are now. */
+export function lookAgain(
+  root: string,
+  seen: ReadonlyMap<string, Mark>,
+  changed: readonly string[],
+): ReadonlyMap<string, Mark> {
+  const marks = new Map(seen);
+  const ours = changed.filter((place) => place.startsWith(`${places.HOME}/`) || place.endsWith(`/${places.MARKER}`));
+  for (const place of ours) {
+    const file = places.isEvent(place) ? undefined : statSync(join(root, place));
+    marks.set(place, file ? { size: file.size, changed: file.mtimeMs } : NEVER_CHANGES);
+  }
+  return inOrder(marks);
 }
 
 export const isProject = (folder: string) =>
