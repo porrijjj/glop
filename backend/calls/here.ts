@@ -38,6 +38,8 @@ export class Here {
   readonly #failed = new Map<string, Failed>();
   /** The looks that are going on. */
   readonly #looks = new Map<string, Promise<string>>();
+  /** How much of each project is read, while that is the first time. */
+  readonly #read = new Map<string, number>();
   readonly #seen = new Looks();
   readonly #measures = new Measures();
   /** The folder of whoever uses this computer. */
@@ -105,7 +107,7 @@ export class Here {
     try {
       if (!isProject(folder)) throw new Refused(`There is no project in ${folder} any more`);
       project ??= new Project(id, folder, this.#installed);
-      const version = await this.#seen.aside(project, folder);
+      const version = await this.#seen.aside(project, folder, known ? undefined : (share) => this.#read.set(id, share));
       this.#open.set(id, { project, due: due() });
       this.#failed.delete(id);
       this.#measures.start(project, version);
@@ -114,8 +116,13 @@ export class Here {
       if (!known) project?.close();
       if (error instanceof Error && !isBusy(error)) this.#failed.set(id, { error, due: due() });
       throw error;
+    } finally {
+      this.#read.delete(id);
     }
   }
+
+  /** How much of it is read, while that is the first time. */
+  read = (id: string): number | undefined => this.#read.get(id);
 
   /** The version there is now. What glop changes shows at once, and what others change after a while. */
   version(id: string): Promise<string> {
