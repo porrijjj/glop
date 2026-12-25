@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { findExtensions } from '#backend/calls/extensions.ts';
+import { findExtensions } from '#backend/calls/installed.ts';
 import { Here } from '#backend/calls/here.ts';
 import { bakery, EXTENSION, newProject, remove, zipOf } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
@@ -31,7 +31,15 @@ const get = (address: string) => {
 const finds = () => ({ extensions: findExtensions(home)(), types: [] });
 const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
 const starts = () => Promise.reject(new Error('Nothing here starts a program'));
-const terminal = { env: {}, input: () => '', tell: (line: string) => told.push(line), get, run: starts, programs };
+const terminal = {
+  env: {},
+  input: () => '',
+  tell: (line: string) => told.push(line),
+  get,
+  run: starts,
+  programs,
+  guides: '',
+};
 const run = async (...argv: string[]) => (await command(argv, { ...terminal, folder: project.root, home }, finds)).text;
 /** What the extension says. */
 const saying = (other: object) => JSON.stringify({ ...EXTENSION, id: 'pies', name: 'Pies', ...other });

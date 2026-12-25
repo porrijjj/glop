@@ -35,6 +35,7 @@ const { isFine, code, text } = await command(
     get,
     run,
     programs,
+    guides: join(import.meta.dirname, '../skill'),
   },
   await finds(),
 );

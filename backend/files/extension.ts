@@ -31,7 +31,7 @@ const about = {
   name: text,
   version,
   /** When to use it, for an agent that looks for something to help. */
-  about: text,
+  about: text.max(1000, 'use at most 1000 characters, since agents read no more'),
   /** The oldest version of glop that knows all it says. */
   needs: z.tuple([
     z.strictObject({ id: z.literal(GLOP, 'an extension can only need glop, and no other extension yet'), version }),
@@ -68,6 +68,9 @@ export interface InstalledExtension {
   readonly folder: string;
   readonly name: string;
   readonly version: string | undefined;
+  readonly about: string | undefined;
+  /** What an agent reads first, from its folder. */
+  readonly guide: string | undefined;
   /** None when it brings none, or when nobody can use it. */
   readonly area: SavedArea | undefined;
   readonly prepare: NonNullable<SavedExtension['prepare']>;
@@ -84,6 +87,8 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   folder,
   name: id,
   version: undefined,
+  about: undefined,
+  guide: undefined,
   area: undefined,
   prepare: [],
   programs: {},
@@ -123,12 +128,14 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   const all = problems.all.map(({ why }) => why);
   if (!said) return { ...none, why: `Nobody can read the extension ${id}. Correct ${place}: ${all.join('\n')}` };
   if (said.id !== id) return { ...none, why: `${folder} has the extension ${said.id} now, and not ${id} any more` };
-  const { name, area: own, prepare = [], programs = {} } = said;
+  const { name, version: its, about: when, guide, area: own, prepare = [], programs = {} } = said;
   const brings = own && { id, name, ...own };
   return {
     ...none,
     name,
-    version: said.version,
+    version: its,
+    about: when,
+    guide,
     area: brings,
     prepare,
     programs,

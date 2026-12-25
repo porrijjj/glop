@@ -1,7 +1,8 @@
 /** The commands for what adds to glop. Only a terminal has them, so no page or project can ever install something. */
 import { z } from 'zod';
 import { hereWith } from '#backend/calls/around.ts';
-import { findExtensions, install, placesOn, remove, runTool } from '#backend/calls/extensions.ts';
+import { install } from '#backend/calls/extensions.ts';
+import { findExtensions, guide, placesOn, remove, runTool, writeSkills } from '#backend/calls/installed.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { call } from '#calls/call.ts';
 import type { Own } from './own.ts';
@@ -47,6 +48,7 @@ export const extensions: Readonly<Record<string, Own>> = {
       try {
         const { installed, known, missing } = await install(here, around, address.parse(takes).address, terminal);
         const done = installed.flatMap(installedNow).concat(known.map((one) => `${one} is here already`));
+        if (installed.length > 0) done.push(...writeSkills(terminal.home));
         if (missing.length > 0) throw new Refused([...done, ...missing].join('\n'));
         return done.join('\n');
       } finally {
@@ -65,8 +67,22 @@ export const extensions: Readonly<Record<string, Own>> = {
     does: ({ terminal, takes }) => {
       const { extension, kept } = remove(terminal.home, id.parse(takes).id);
       const rest = kept === undefined ? '' : `. ${kept} stays as it is`;
-      return Promise.resolve(`${called(extension)} isn't installed any more${rest}`);
+      const lines = [`${called(extension)} isn't installed any more${rest}`, ...writeSkills(terminal.home)];
+      return Promise.resolve(lines.join('\n'));
     },
+  },
+  guide: {
+    call: call({
+      kind: 'ask',
+      help: 'Read how to work with glop, or the guide of an extension. Agents start here',
+      words: ['id'],
+      takes: z.strictObject({
+        id: some.optional().describe('The ID of an extension. Without it, the guide is about glop'),
+      }),
+      gives: z.null(),
+    }),
+    does: ({ terminal: { home, guides }, takes }) =>
+      Promise.resolve(guide(home, guides, 'id' in takes ? String(takes.id) : undefined)),
   },
   tool: {
     call: call({
