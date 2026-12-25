@@ -13,6 +13,8 @@ import { isOlder, VERSION } from './version.ts';
 
 export const EXTENSION = 'extension.json';
 const GLOP = 'glop';
+/** The guides that glop brings, which people read by these names. */
+export const OWN_GUIDES: readonly string[] = ['start', 'making', 'reviewing', 'extending'];
 
 /** A program that glop gets when a tool needs it. `file` is the one to start in the ZIP at that address. */
 const packed = z.strictObject({ get: address, sha256: hash, file: path }).exactOptional();
@@ -27,7 +29,7 @@ const program = z.strictObject({
 });
 
 const about = {
-  id: word.refine((id) => id !== GLOP, 'this is glop itself, so use another'),
+  id: word.refine((id) => id !== GLOP && !OWN_GUIDES.includes(id), 'glop uses this name itself, so use another'),
   name: text,
   version,
   /** When to use it, for an agent that looks for something to help. */
