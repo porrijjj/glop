@@ -66,6 +66,7 @@ test.each([
   [['add', 'cake', 'Pie'], 'TYPE: use epic, task, asset. See glop help add'],
   [['comment', 'eggs', ' '], 'TEXT: this is empty'],
   [['paint', 'eggs'], 'There is no command paint'],
+  [['tools', 'saw'], 'saw is not a tool. Use Mixer'],
   [['show', 'eggs', '--project', '../gone'], 'There is no project in '],
 ])('glop %j is refused', async (argv, why) => {
   const { isFine, text } = await run(...argv);

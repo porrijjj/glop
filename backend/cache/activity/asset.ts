@@ -116,7 +116,11 @@ class Told {
 export function assetEvents(saved: SavedAsset, here: AreaHere, setup: Setup): Item[] {
   const told = new Told(saved, here, setup);
   const owner = { id: saved.id, area: here.area.id, type: 'asset' };
-  return Array.from(replay(saved, here, setup), (moment) => [told.itself(moment) ?? [], told.consequences(moment)])
+  // What a fork has from its origin happened there, before there was a fork
+  const begun = saved.events.find(({ what }) => what === 'created')?.at ?? 0;
+  return Array.from(replay(saved, here, setup), (moment) =>
+    moment.event.at < begun ? [] : [told.itself(moment) ?? [], told.consequences(moment)],
+  )
     .flat(2)
     .map((one) => eventItem(owner, one));
 }

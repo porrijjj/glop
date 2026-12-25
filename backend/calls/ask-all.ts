@@ -32,6 +32,8 @@ export class Asking {
   project = this.#asks(calls.project, does.project);
   find = this.#asks(calls.find, does.find);
   choices = this.#asks(calls.choices, does.choices);
+  tools = this.#asks(calls.tools, does.tools);
+  validation = this.#asks(calls.validation, does.validation);
   show = this.#asks(calls.show, does.show);
   file = this.#asks(calls.file, does.file);
   you = this.#asks(calls.you, does.you);
@@ -40,6 +42,8 @@ export class Asking {
   move = this.#asks(calls.move, does.move);
   resume = this.#asks(calls.resume, does.resume);
   assign = this.#asks(calls.assign, does.assign);
+  fork = this.#asks(calls.fork, does.fork);
+  newId = this.#asks(calls.newId, does.newId);
   addPart = this.#asks(calls.addPart, does.addPart);
   setPart = this.#asks(calls.setPart, does.setPart);
   removePart = this.#asks(calls.removePart, does.removePart);
@@ -79,6 +83,7 @@ export class Asking {
   /** Gives how many records there were, and the files that are wrong. */
   async everything(): Promise<{ records: number; wrong: string[] }> {
     const { pages, users } = await this.project();
+    await Promise.all([this.tools(), this.validation()]);
     const found = new Set<string>(users.map(({ id }) => id));
     for (const page of pages)
       for (const { id, views } of page.tabs)

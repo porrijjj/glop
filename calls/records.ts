@@ -50,6 +50,41 @@ export const add = call({
   gives,
 });
 
+/** An asset that begins with what another one has. */
+const second = {
+  called: words.optional().describe('What it is called. Without it, like its folder'),
+  id: newRecordId.optional().describe('A new ID for it. With one it happens only once, even when it is sent twice'),
+};
+
+export const fork = call({
+  kind: 'change',
+  help: 'Try something different from one stage on, in an asset of its own. The original stays as it is',
+  words: ['name', 'stage', 'folder'],
+  takes: z.strictObject({
+    ...inProject,
+    name: record,
+    stage: words.describe(
+      'The first stage to do differently: its ID or name. Everything before it has to be done, and stays fixed in the fork',
+    ),
+    folder: path.describe("A new folder for the files of the fork, from the project's folder"),
+    ...second,
+    ...signed,
+  }),
+  gives,
+});
+
+export const newId = call({
+  kind: 'change',
+  help: 'Make an asset of its own out of the copied folder of another one',
+  words: ['folder'],
+  takes: z.strictObject({
+    ...inProject,
+    folder: path.describe("The copy, from the project's folder. The asset in it has all that the first one has"),
+    ...second,
+  }),
+  gives,
+});
+
 export const set = call({
   kind: 'change',
   help: 'Change what an epic, a task or an asset says about itself',

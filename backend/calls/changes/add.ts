@@ -7,7 +7,7 @@ import { addTask } from './add-task.ts';
 import { shownRecord } from './shown.ts';
 
 /** The ID of what is there already, because somebody sent it twice. */
-function addedBefore({ items }: Now, id: string | undefined, type: string, name: string): string | undefined {
+export function addedBefore({ items }: Now, id: string | undefined, type: string, name: string): string | undefined {
   const before = id === undefined ? undefined : items.named(id);
   if (before && (before.type !== type || before.name !== name))
     throw new Refused(`${before.name} already has the ID ${id}`);

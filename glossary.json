@@ -11,6 +11,7 @@
   "object": "One named thing inside a 3D file that can be hidden, shown or soloed in the viewer. Different from a part, which is a section of an asset made and reviewed separately.",
   "stage": "One stretch of work in an asset type's order, such as Reference or Shape. Each stage holds either one main file or several.",
   "step": "The whole asset, or one of its parts, at one stage.",
+  "plan": "The steps an asset goes through, and which of them wait for others.",
   "attachment": "A supporting file handed in alongside a step's main file, such as a working source file. Attachments are part of the step's revision and appear on Details.",
   "hand-in": "The files, attachments and note somebody gave for a step at one time. The next hand-in of the step takes its place.",
   "document": "A text or Markdown file shown as media alongside pictures and other files. Its card previews the opening lines, and clicking it opens readable text in one narrower column.",

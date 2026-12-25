@@ -13,7 +13,17 @@ export const AREA: Area = {
   stages: ['bake', 'pack'].map((id) => ({ id, name: id, goal: 'Do it.', done: 'It is done.', holds: 'several' })),
   types: [{ id: 'cake', name: 'Cake', about: 'Round.', stages: ['bake', 'pack'], optional: ['pack'] }],
   tags: [{ id: 'small', name: 'Small', about: 'For one.', types: ['cake'] }],
-  tools: [],
+  tools: [
+    {
+      id: 'mixer',
+      name: 'Mixer',
+      use: 'Mix the dough.',
+      script: 'mixer.py',
+      args: 'IN OUT',
+      types: ['cake'],
+      stages: ['bake'],
+    },
+  ],
   validations: [
     {
       id: 'taste',

@@ -2,7 +2,7 @@
 import type { All, Does } from '#backend/calls/does.ts';
 import { add } from './add.ts';
 import { assign } from './assign.ts';
-import { resume } from './cancel.ts';
+import { ofAssets } from './assets.ts';
 import { changing } from './changing.ts';
 import { comment, reopen, reply, resolve } from './comments.ts';
 import { move } from './move.ts';
@@ -15,8 +15,8 @@ export const changes: Does<'change'> = {
   add: changing<All['add']>(add),
   set: changing<All['set']>(set),
   move: changing<All['move']>(move),
-  resume: changing<All['resume']>(resume),
   assign: changing<All['assign']>(assign),
+  ...ofAssets,
   ...ofSteps,
   comment: changing<All['comment']>(comment),
   reply: changing<All['reply']>(reply),

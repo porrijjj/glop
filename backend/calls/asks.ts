@@ -8,6 +8,7 @@ import { find } from './find.ts';
 import type { Here } from './here.ts';
 import { projectFor } from './project.ts';
 import { show } from './show.ts';
+import { tools, validation } from './tools.ts';
 
 type All = typeof calls;
 
@@ -21,6 +22,8 @@ export const asks: Does<'ask'> = {
   project: (here, takes) => here.ask(takes.project, (now) => projectFor(here.home)(now, takes)),
   find: about<All['find']>(find),
   choices: about<All['choices']>(choices),
+  tools: about<All['tools']>(tools),
+  validation: about<All['validation']>(validation),
   show: about<All['show']>(show),
   file: about<All['file']>(file),
 };

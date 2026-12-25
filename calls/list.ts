@@ -4,9 +4,9 @@ import { comment, reopen, reply, resolve } from './comments.ts';
 import { file } from './file.ts';
 import { find } from './find.ts';
 import { addPart, plan, removePart, setPart, unplan } from './parts.ts';
-import { project, you } from './project.ts';
+import { project, tools, validation, you } from './project.ts';
 import { projects, watch } from './projects.ts';
-import { add, assign, move, resume, set } from './records.ts';
+import { add, assign, fork, move, newId, resume, set } from './records.ts';
 import { show } from './show.ts';
 import { handIn, live, result, review } from './steps.ts';
 
@@ -14,6 +14,8 @@ export const calls = {
   projects,
   project,
   you,
+  tools,
+  validation,
   find,
   choices,
   show,
@@ -23,6 +25,8 @@ export const calls = {
   move,
   resume,
   assign,
+  fork,
+  newId,
   addPart,
   setPart,
   removePart,

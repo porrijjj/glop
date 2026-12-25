@@ -32,3 +32,44 @@ export function choicesText({ filters, groups, sorts, choices, names }: Choices,
     return own.map(([id, some]) => `${all([id])}: ${some.map((one) => words.choice(id, one)).join(', ')}`);
   return [`Filter by: ${all(filters)}`, `Group by: ${all(groups)}`, `Sort by: ${all(sorts)}`];
 }
+
+type Tools = Given<(typeof calls.tools)['gives']>;
+type Validations = Given<(typeof calls.validation)['gives']>;
+interface Asked {
+  readonly name?: string | undefined;
+}
+
+/** What it fits, such as its stages. */
+const fitLines = ({ properties }: Tools['tools'][number] | Validations['validations'][number], words: Words) =>
+  Object.entries(properties).map(([id, value]) => `${words.property(id)?.name ?? id}: ${words.value(id, value)}`);
+
+/** Each in a line, or all there is to know about the one somebody asked for. */
+export function toolsText({ tools, names }: Tools, { project }: Around, { name: asked }: Asked): string[] {
+  if (tools.length === 0) return ['No area here brings a tool'];
+  if (asked === undefined) return tools.map(({ id, use }) => `${id}: ${use}`);
+  return tools.flatMap((tool) => [
+    `${tool.id}: ${tool.name}`,
+    ...(tool.args === undefined ? [] : [`Takes: ${tool.args}`]),
+    ...fitLines(tool, new Words(project, names)),
+    '',
+    tool.use,
+  ]);
+}
+
+export function validationText(
+  { validations, names }: Validations,
+  { project }: Around,
+  { name: asked }: Asked,
+): string[] {
+  if (validations.length === 0) return ['No area here brings a validation'];
+  const needs = ({ required, evidence }: Validations['validations'][number]) =>
+    `${required ? 'required' : 'optional'}${evidence ? ', with evidence' : ''}`;
+  if (asked === undefined) return validations.map((one) => `${one.id}, ${needs(one)}: ${one.proves}`);
+  return validations.flatMap((one) => [
+    `${one.id}: ${one.name}`,
+    ...(one.evidence ? ['A result needs a file that shows it'] : []),
+    ...fitLines(one, new Words(project, names)),
+    '',
+    one.proves,
+  ]);
+}

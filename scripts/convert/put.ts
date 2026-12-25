@@ -46,6 +46,8 @@ export function put(root: string, { files, copies }: Made): void {
   for (const [place, text] of files)
     if (basename(place) === MARKER) all.keep(dirname(place), (JSON.parse(text) as { readonly asset: string }).asset);
   const texts = [...files].filter(isMissing).map(([place, content]) => ({ place, content, before: undefined }));
-  const pictures = [...copies].filter(isMissing).map(([place, source]) => ({ place, source }));
+  const pictures = [...copies]
+    .filter(isMissing)
+    .map(([place, source]) => ({ place, source, sha256: fingerprint(source) }));
   writeAll(root, pictures, [...all.writes, ...texts]);
 }

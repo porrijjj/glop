@@ -1,6 +1,7 @@
 /** Writes several files as one: all of them, or none. */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fingerprint } from './ids.ts';
 import { copied, placeOf, type Row, Saving, whyNot, whyRefused, writtenOut } from './saving.ts';
 
 /** Why nothing was saved, or what was if that could not be undone. */
@@ -27,6 +28,8 @@ export interface Write {
 export interface Copy {
   readonly place: string;
   readonly source: string;
+  /** Of what is copied. */
+  readonly sha256: string;
 }
 
 /** Undoes what a program left halfway when it was stopped, unless it was finished. Says whether there was any. Only while the project is locked. */
@@ -69,8 +72,12 @@ function everything(root: string, copies: readonly Copy[], writes: readonly Writ
 
 /** Only while the project is locked. */
 export function writeAll(root: string, copies: readonly Copy[], writes: readonly Write[]): void {
-  const changed = writes.find((one) => !isAsBefore(root, one));
-  if (changed) throw new NotSaved(`Nothing was saved, because ${changed.place} changed at the same time. Try again`);
+  const [changed] = [
+    ...writes.filter((one) => !isAsBefore(root, one)).map(({ place }) => place),
+    ...copies.filter(({ source, sha256 }) => fingerprint(source) !== sha256).map(({ source }) => placeOf(root, source)),
+  ];
+  if (changed !== undefined)
+    throw new NotSaved(`Nothing was saved, because ${changed} changed at the same time. Try again`);
   const saving = new Saving(root);
   const rows: Row[] = [];
   let now = '';
