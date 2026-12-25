@@ -24,23 +24,20 @@ const madeOf = ({ step, revision }: StepWorkflow, reports: Reports) => {
 };
 
 /** What a review would be refused for. Nothing that was found about earlier files counts for that. */
-function needsOf({ here: { area }, asset, recorded }: AssetHere, found: StepWorkflow): string[] {
+export function needsOf({ here: { area }, asset, recorded }: AssetHere, found: StepWorkflow): string[] {
   const { report: _, ...step } = found.step;
   const [now, then] = [asset, recorded].map(({ steps }) => steps.find((one) => keyOf(one) === keyOf(step)));
   const isOther = now?.files !== undefined && then !== undefined && contentOf(now) !== contentOf(then);
   const isCurrent = currentReport(found.step, found.revision) !== undefined;
-  return [
-    ...(isOther ? ['hand in the current files first'] : []),
-    ...approvalProblems(area, asset, isCurrent ? found : { ...found, step }),
-  ];
+  const needs = approvalProblems(area, asset, isCurrent ? found : { ...found, step });
+  return [...(isOther ? ['hand in the current files first'] : []), ...needs].map(sentence);
 }
 
-/** `stage` is its stage by the ID that has in the project, and `before` the steps whose approvals matter to it. */
+/** `stage` is its stage by the ID that has in the project, `before` the steps whose approvals matter to it, and `needs` what a review would be refused for. */
 export function stepOf(
   own: AssetHere,
   [key, found]: readonly [string, StepWorkflow],
-  stage: string,
-  before: readonly string[],
+  { stage, before, needs }: { readonly stage: string; readonly before: readonly string[]; readonly needs: string[] },
   files: Pick<Step, 'live' | 'files' | 'attachments'>,
   reports: Reports,
 ): Step {
@@ -54,7 +51,7 @@ export function stepOf(
     before: [...before],
     waiting: [...waiting],
     open: !asset.canceled && workflow !== 'waiting' && workflow !== 'done',
-    needs: needsOf(own, found).map(sentence),
+    needs,
     inherited: asset.fork?.inherited[key] !== undefined,
     ...files,
     ...madeOf(found, reports),

@@ -94,6 +94,7 @@ test('whoever makes or reviews a step sees the files before it and what was said
   const { text: fresh } = await run(...step, 'lid', '--fresh');
   expect(fresh).toContain('art/lantern-0/base.txt');
   expect(fresh).not.toMatch(/Sweet|Good|Glaze/u);
+  expect((await run(...step, 'base', '--fresh')).text).not.toContain('Needs'); // its result is there, so nobody has to add it
   expect((await run('hand-in', cake, 'lantern-0/base.txt')).text).toMatch(/\nbake waits for .*lid, bake/u);
   writeFileSync(join(root, 'art/lantern-0/base.txt'), 'Glazed');
   expect((await run(...step, 'base')).text).toContain('  Needs ');
