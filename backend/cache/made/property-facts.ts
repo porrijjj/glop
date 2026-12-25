@@ -34,15 +34,20 @@ export const addedWords = (values: Values, type: string, { properties }: Pick<Se
     kind === 'choice' || kind === 'date' ? [] : String(value),
   );
 
-/** What somebody has to correct before glop can use them. That of a task then can't be read. */
-export const wrongValues = (values: Values, type: string, { all, whyWithout }: AddedProperties): string[] =>
+const wrongValues = (values: Values, type: string, { all, whyWithout }: AddedProperties): string[] =>
   valueProblems(values, { type, properties: all, isHere: (extension) => whyWithout(extension) === undefined });
 
 /** Values of extensions that the project doesn't need stay as they are, and this is all that says so. */
-export const strangeValues = (values: Values, { whyWithout, isStrange }: AddedProperties): string[] =>
+const strangeValues = (values: Values, { whyWithout, isStrange }: AddedProperties): string[] =>
   [...new Set(Object.keys(values).map(extensionOf))].flatMap((extension) =>
     extension !== '' && isStrange(extension) ? (whyWithout(extension) ?? []) : [],
   );
+
+/** What somebody has to correct. Until then such a value stays saved, isn't shown, and stops nothing else. */
+export const valuesProblems = (values: Values, type: string, added: AddedProperties): string[] => [
+  ...wrongValues(values, type, added),
+  ...strangeValues(values, added),
+];
 
 /** What is wrong with what an asset says about its tags and other properties. Without its extension nobody knows its tags. */
 export const saidProblems = (
@@ -51,6 +56,5 @@ export const saidProblems = (
   added: AddedProperties,
 ): string[] => [
   ...(unknown === undefined ? projectTagProblems(tags, { project_tags }) : []),
-  ...wrongValues(properties, 'asset', added),
-  ...strangeValues(properties, added),
+  ...valuesProblems(properties, 'asset', added),
 ];

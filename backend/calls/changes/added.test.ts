@@ -4,7 +4,9 @@ import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import { extensionIn } from '#backend/files/extension.ts';
-import { put } from '#backend/files/sample.ts';
+import * as formats from '#backend/files/formats.ts';
+import { look } from '#backend/files/look.ts';
+import { fill, put } from '#backend/files/sample.ts';
 import { OLDEST } from '#backend/files/version.ts';
 
 const EGGS = 'Buy eggs lantern-0';
@@ -42,6 +44,7 @@ beforeAll(() => {
 });
 afterAll(end);
 
+const textOfTask = (id: string) => [...look(root).keys()].find((place) => place.endsWith(`-${id}/task.json`)) ?? '';
 const valuesOf = async (name: string) => (await asking.show({ name })).row.properties;
 const values = { 'flags/colors': 'red gold', paint: 'white' };
 
@@ -89,4 +92,29 @@ test('a value is named when the project does not need its extension, or when tha
   extensions = [...INSTALLED().extensions, { ...flags, properties: [] }];
   await here.look('bakery');
   expect(await problems()).toContain('The extension flags has no property colors');
+});
+
+test('a value that a record cannot have stays until somebody removes it, and stops nothing else', async () => {
+  extensions = [...INSTALLED().extensions, flags];
+  const { id } = (await asking.show({ name: EGGS })).row;
+  const wrong = { mood: 'good', 'flags/winds': 3, priority: 'high' };
+  fill(root, (all) =>
+    all.edit(formats.task, textOfTask(id), (task) => ({ ...task, properties: { ...task.properties, ...wrong } })),
+  );
+  await here.look('bakery');
+  const problems = async () => (await asking.show({ name: EGGS })).problems;
+  const all = [
+    'Priority: "high" is not a valid number value',
+    'Property Winds is not for tasks, so remove it',
+    'properties.json has no property with ID mood',
+  ];
+  expect((await problems()).toSorted()).toEqual(all);
+  expect(await valuesOf(EGGS)).not.toHaveProperty('priority');
+
+  await asking.set({ name: EGGS, description: 'Twelve.', properties: { 'flags/colors': 'white' } });
+  await asking.move({ name: EGGS, status: 'Done' });
+  expect((await problems()).toSorted()).toEqual(all);
+  await asking.set({ name: EGGS, properties: { mood: null, winds: null, priority: 3 } });
+  expect(await problems()).toEqual([]);
+  expect(await valuesOf(EGGS)).toMatchObject({ 'flags/colors': 'white', priority: 3 });
 });

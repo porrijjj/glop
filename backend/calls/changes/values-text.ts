@@ -29,6 +29,19 @@ function propertyCalled({ all, whyWithout }: Setup['properties'], called: string
   throw new Refused(`${called} is not a property of ${article} ${name.toLowerCase()}${instead}`, 'properties');
 }
 
+/** A value that the record can't have here, so that somebody can only remove it. */
+function strayCalled(
+  { all, whyWithout }: Setup['properties'],
+  called: string,
+  values: Task['properties'],
+  type: string,
+) {
+  const { id, types = [] } = all.find((one) => one.id === called || isCalled(called, one)) ?? { id: called };
+  const extension = extensionOf(id);
+  const isKnown = types.includes(type) || (extension !== '' && whyWithout(extension) !== undefined);
+  return Object.hasOwn(values, id) && !isKnown ? id : undefined;
+}
+
 /** The values of a record with those that somebody gives it now. */
 export function valuesWith(
   { properties }: Pick<Setup, 'properties'>,
@@ -38,6 +51,11 @@ export function valuesWith(
 ): Task['properties'] {
   const all = new Map(Object.entries(before));
   for (const [called, value] of said) {
+    const stray = value === null ? strayCalled(properties, called, before, record.type) : undefined;
+    if (stray !== undefined) {
+      all.delete(stray);
+      continue;
+    }
     const property = propertyCalled(properties, called, record);
     const [own] = given(value, property, false);
     if (own === undefined) all.delete(property.id);

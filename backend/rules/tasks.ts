@@ -21,16 +21,11 @@ export const tasksProblems = ({ statuses, properties }: Formats['tasks']): strin
 export const oldValueProblems = ({ properties }: Formats['tasks'], { type, properties: values }: Formats['task']) =>
   valueProblems(values ?? {}, { type, properties: forTasks(properties), isHere: () => true });
 
-/** `ofValues` is what is wrong with its properties. */
-export const taskProblems = (
-  { statuses }: Pick<Formats['tasks'], 'statuses'>,
-  task: Formats['task'],
-  ofValues: readonly string[],
-): string[] => [
+/** What nobody can use a task with. */
+export const taskProblems = ({ statuses }: Pick<Formats['tasks'], 'statuses'>, task: Formats['task']): string[] => [
   ...(statuses.some((status) => status.id === task.status)
     ? []
     : [`statuses.json has no status with ID ${task.status}`]),
-  ...ofValues,
   ...infoProblems(
     (task.files ?? []).map((file) => ({ place: task.name, file: asFile(file) })),
     { kind: 'task', definedBy: 'a task', properties: [] },

@@ -24,7 +24,8 @@ export function askTasks({ tasks_file: tasks }: { tasks_file: Formats['tasks'] }
 }
 
 export function askTask({ tasks_file: tasks, task }: { tasks_file: Formats['tasks']; task: Formats['task'] }) {
-  refuse(taskProblems(tasks, task, oldValueProblems(tasks, task)));
+  // A wrong value is only a problem of the task now, and the old version refused the whole task for it
+  refuse([...taskProblems(tasks, task), ...oldValueProblems(tasks, task)]);
   return {};
 }
 
