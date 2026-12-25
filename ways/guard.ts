@@ -2,16 +2,8 @@
  * Decides who may ask. Any website that is open in a browser can send something to this computer, so a request counts only
  * when it is for this address, not from another page, and has the cookie that this browser got for a key.
  */
-import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-
-export const newKey = (): string => randomBytes(32).toString('base64url');
-
-function isSame(one: string, other: string): boolean {
-  const [first, second] = [Buffer.from(one), Buffer.from(other)];
-  // Two texts of one length can have a different number of bytes, and comparing those would throw
-  return first.length === second.length && timingSafeEqual(first, second);
-}
+import { fresh, isSame, proofOf } from './proof.ts';
 
 const cookieIn = ({ headers }: IncomingMessage, name: string) =>
   (headers.cookie ?? '')
@@ -25,22 +17,23 @@ const OURS = [undefined, 'same-origin', 'none'];
 
 export class Guard {
   readonly #host: string;
-  readonly #secret: string;
+  /** What a browser keeps. It doesn't let anybody pass for a command. */
+  readonly #kept: string;
   /** All ports of a computer share their cookies, so each has a name of its own. */
   readonly #cookie: string;
   /** Each key works once. It leads to an address of the page. */
   readonly #keys = new Map<string, string>();
 
-  /** A browser that knows the `secret` may ask. With the same one it still may after a new start. */
+  /** With the same secret, a browser that was let in still is after a new start. */
   constructor(port: number, secret: string) {
     this.#host = `127.0.0.1:${port}`;
     this.#cookie = `glop-${port}`;
-    this.#secret = secret;
+    this.#kept = proofOf(secret, 'browser');
   }
 
   /** An address that lets one browser in and opens `to`. */
   open(to: string): string {
-    const key = newKey();
+    const key = fresh();
     this.#keys.set(key, to);
     return `http://${this.#host}/open?key=${key}`;
   }
@@ -53,14 +46,13 @@ export class Guard {
 
   isIn(request: IncomingMessage): boolean {
     const site = request.headers['sec-fetch-site'];
-    return OURS.some((one) => one === site) && isSame(cookieIn(request, this.#cookie) ?? '', this.#secret);
+    return OURS.some((one) => one === site) && isSame(cookieIn(request, this.#cookie) ?? '', this.#kept);
   }
 
-  /** Whether it is the command of the same user, which knows the secret itself. A browser always says from which page it asks. */
-  isCommand(request: IncomingMessage): boolean {
-    const { authorization = '', origin } = request.headers;
-    const isPage = origin !== undefined || request.headers['sec-fetch-site'] !== undefined;
-    return !isPage && this.isFor(request) && isSame(authorization, `Bearer ${this.#secret}`);
+  /** Whether it can be a command. A browser always says from which page it asks. */
+  isNoPage(request: IncomingMessage): boolean {
+    const { origin, 'sec-fetch-site': site } = request.headers;
+    return this.isFor(request) && origin === undefined && site === undefined;
   }
 
   /** Lets a browser in that has a key. Gives whether it had one. */
@@ -69,7 +61,7 @@ export class Guard {
     if (to === undefined) return false;
     this.#keys.delete(key);
     response.writeHead(200, {
-      'set-cookie': `${this.#cookie}=${this.#secret}; HttpOnly; SameSite=Strict; Path=/`,
+      'set-cookie': `${this.#cookie}=${this.#kept}; HttpOnly; SameSite=Strict; Path=/`,
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'no-store',
       'referrer-policy': 'no-referrer',

@@ -5,9 +5,10 @@ import type { Here } from '#backend/calls/here.ts';
 import { answerCalls } from './calls.ts';
 import { sendFile } from './files.ts';
 import { sendPreview, takePreview } from './previews.ts';
-import { Guard, newKey } from './guard.ts';
+import { Guard } from './guard.ts';
 import type { Page } from './page.ts';
-import { answerCommand, type Does } from './told.ts';
+import { fresh } from './proof.ts';
+import { type Does, Told } from './told.ts';
 
 const PREVIEWS = '/previews/';
 
@@ -43,7 +44,7 @@ function isWelcome(guard: Guard, { pathname, searchParams }: URL, request: Incom
 }
 
 /** Answers until somebody calls `end`. `open` gives an address that lets one browser in. */
-export async function serve(here: Here, { page, does = {}, port: wanted = 0, secret = newKey() }: Options) {
+export async function serve(here: Here, { page, does = {}, port: wanted = 0, secret = fresh() }: Options) {
   const server = createServer();
   const { promise, resolve, reject } = Promise.withResolvers<void>();
   server.once('error', reject).listen(wanted, '127.0.0.1', resolve);
@@ -51,15 +52,13 @@ export async function serve(here: Here, { page, does = {}, port: wanted = 0, sec
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it listens at a port, so this is never only a name
   const { port } = server.address() as AddressInfo;
   const guard = new Guard(port, secret);
+  const told = new Told(does, secret);
 
   server.on('request', (request, response) => {
     const answer = async () => {
       const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`);
-      const what = url.pathname.slice(1);
-      if (request.method === 'POST' && Object.hasOwn(does, what) && guard.isCommand(request)) {
-        await answerCommand(does[what], running, request, response);
-        return;
-      }
+      const isCommand = request.method === 'POST' && guard.isNoPage(request);
+      if (isCommand && (await told.answer(url.pathname.slice(1), running, request, response))) return;
       if (!isWelcome(guard, url, request, response)) return;
       const isPreview = url.pathname.startsWith(PREVIEWS);
       if (request.method === 'PUT') {

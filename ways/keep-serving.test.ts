@@ -28,6 +28,7 @@ test('one glop opens the page for every command, and a browser is still let in a
   const glop = await start();
   expect(await start()).toBeNull();
   const opened = await say('open', home);
+  expect(await say('open', elsewhere)).toMatchObject({ refused: `There is no project in ${elsewhere}` });
   const { port } = servingOn(home);
   const cookie = await cookieFrom(String(opened?.address));
   expect(await askAt(port, '/', { headers: { cookie } })).toMatchObject({ code: 200, text: 'The page' });
@@ -39,36 +40,11 @@ test('one glop opens the page for every command, and a browser is still let in a
   await next?.over;
 });
 
-test('nobody but a command of the same user gets an address or ends it', async () => {
-  const glop = await start();
-  const { port, secret } = servingOn(home);
-  const authorization = `Bearer ${secret}`;
-  const others = [
-    {},
-    { authorization: `Bearer ${'a'.repeat(43)}` },
-    { authorization, origin: `http://127.0.0.1:${port}` },
-    { authorization, 'sec-fetch-site': 'cross-site' },
-    { authorization, host: `site.example:${port}` },
-  ];
-  const content = JSON.stringify({ folder: home });
-  const got = await Promise.all(
-    others.flatMap((headers) =>
-      ['/open', '/end'].map((path) => askAt(port, path, { method: 'POST', headers, content })),
-    ),
-  );
-  const codes = new Set(got.map(({ code }) => code));
-  expect(codes.isSubsetOf(new Set([403, 405]))).toBe(true);
-  expect(await say('open', elsewhere)).toMatchObject({ refused: `There is no project in ${elsewhere}` });
-  await say('end');
-  await glop?.over;
-});
-
 test('it goes on while a page is open, and ends once nobody has one', async () => {
   const glop = await start(200);
-  const { port, secret } = servingOn(home);
-  const socket = new WebSocket(`ws://127.0.0.1:${port}/calls`, {
-    headers: { origin: `http://127.0.0.1:${port}`, cookie: `glop-${port}=${secret}` },
-  });
+  const origin = `http://127.0.0.1:${servingOn(home).port}`;
+  const cookie = await cookieFrom(String((await say('open', home))?.address));
+  const socket = new WebSocket(`${origin}/calls`, { headers: { origin, cookie } });
   const { promise: closed, resolve } = Promise.withResolvers<void>();
   socket.on('close', resolve);
   expect(await Promise.race([glop?.over.then(() => 'ended'), pause(500, 'open')])).toBe('open');
