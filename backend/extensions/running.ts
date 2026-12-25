@@ -1,6 +1,7 @@
 /** Runs the tools of extensions. Only one that somebody names ever runs. */
 import { join } from 'node:path';
 import { EXTENSION, type InstalledExtension, toolProblems } from '#backend/files/extension.ts';
+import { refusePointers } from '#backend/files/pointer.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { isCalled } from '#backend/rules/names.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
@@ -38,6 +39,7 @@ export async function runTool(
     const place = join(extension.folder, EXTENSION);
     throw new NotSaved([`${tool.name} cannot run until this is fixed in ${place}`, ...wrong].join('\n'));
   }
+  refusePointers(typed, folder);
   await prepared(home, extension, world);
   const place = placesOn(home).get(extension.id) ?? extension.folder;
   const again = `If something that ${tool.name} needs is gone, prepare it again with ${replacing(place)}`;

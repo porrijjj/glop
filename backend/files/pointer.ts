@@ -1,5 +1,7 @@
 /** What lies in place of a file that Git LFS hasn't downloaded: a few lines that say which file belongs there. */
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { NotSaved } from './write.ts';
 
 export interface Pointer {
   /** The fingerprint of the file itself, which is the same that glop saves. */
@@ -26,6 +28,13 @@ export function pointerIn(content: Buffer): Pointer | undefined {
 
 /** None for any other file, and when there is none. */
 export function pointerAt(file: string): Pointer | undefined {
-  const { size = Infinity } = statSync(file, { throwIfNoEntry: false }) ?? {};
-  return size > MOST ? undefined : pointerIn(readFileSync(file));
+  const found = statSync(file, { throwIfNoEntry: false });
+  return found?.isFile() === true && found.size <= MOST ? pointerIn(readFileSync(file)) : undefined;
+}
+
+/** For a tool, which can make nothing of a pointer. Whatever else somebody typed is only for the tool to understand. */
+export function refusePointers(typed: readonly string[], folder: string): void {
+  const files = typed.map((one) => ({ one, file: resolve(folder, one) }));
+  const waiting = files.find(({ file }) => existsSync(file) && pointerAt(file) !== undefined);
+  if (waiting) throw new NotSaved(notDownloaded(waiting.one));
 }
