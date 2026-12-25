@@ -53,8 +53,9 @@ const mayImport = {
     'react',
   ],
   'page/made-up': ['#calls/**', '@trpc/server', '@trpc/server/adapters/ws', 'node:*', 'ws', 'zod'],
-  types: [],
-  'types/*/page.tsx': ['#calls/shapes/*', '#page/pieces/*', 'react'],
+  types: ['#backend/files/file-type.ts', 'zod'], // glop hands a type the bytes of its file, so it opens nothing
+  'types/*/page.tsx': ['#calls/shapes/*', '#page/pieces/*', 'react', 'zod'],
+  'types/*/page': ['#calls/shapes/*', '#page/pieces/*', 'react', 'zod'],
   scripts: ['#.oxfmtrc.json', '#backend/**', '#calls/**', 'node:*', 'oxfmt'],
 };
 
