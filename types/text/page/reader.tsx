@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react';
 import { z } from 'zod';
 import { useFailed } from '#page/pieces/again.ts';
-import type { FileType, Full, Given } from '#page/pieces/file-type.ts';
+import type { File } from '#calls/shapes/files.ts';
+import type { FileType, Full, Given, Names } from '#page/pieces/file-type.ts';
 import { Loading } from '#page/pieces/loading.tsx';
 import type { Markdown } from '#page/pieces/markdown.tsx';
 import { useNear } from '#page/pieces/near.ts';
@@ -59,9 +60,30 @@ function Part({ file, load, broken, Shown }: ComponentProps<Reader['Inline']> & 
   );
 }
 
+/** Draws the files that this one names. */
+const withinOf = (file: File, { show, shelf, linkTo }: Names): Within => ({
+  file: (path, words) => show(file, path, words),
+  files: (all) => shelf(file, all),
+  linkTo: (path) => linkTo(file, path),
+});
+
+type WrittenProps = ComponentProps<NonNullable<FileType['Document']>> & { Shown: Words };
+
+/** All of it, with the files it names. */
+export function Written({ file, load, broken, Shown, ...names }: WrittenProps) {
+  const { text, state } = useText(file, load, {});
+  useFailed(state === 'damaged', broken);
+  return (
+    <div className="relative">
+      {text !== undefined && <Shown text={text} within={withinOf(file, names)} />}
+      <Loading loading={state !== 'there'} icon="text" small />
+    </div>
+  );
+}
+
 const place = z.object({ top: z.number() });
 
-function useReading({ files, frame, before, load, show, shelf, linkTo }: Given, Shown: Words): Full {
+function useReading({ files, frame, before, load, ...names }: Given, Shown: Words): Full {
   const [file] = files;
   const { text, state } = useText(file, load, {});
   const [box, setBox] = useState<HTMLElement | null>(null);
@@ -76,14 +98,9 @@ function useReading({ files, frame, before, load, show, shelf, linkTo }: Given, 
     box.addEventListener('scroll', keep, { passive: true });
     return () => box.removeEventListener('scroll', keep);
   }, [box, hasWords]);
-  const within: Within = {
-    file: (path, words) => show(file, path, words),
-    files: (all) => shelf(file, all),
-    linkTo: (path) => linkTo(file, path),
-  };
   const shows = (
     <div ref={setBox} className="below-name size-full overflow-y-auto overscroll-contain bg-raised px-side pb-5 text-4">
-      <div className="mx-auto max-w-column">{hasWords && <Shown text={text} within={within} />}</div>
+      <div className="mx-auto max-w-column">{hasWords && <Shown text={text} within={withinOf(file, names)} />}</div>
     </div>
   );
   return { view: frame([{ state, shows }]), seen: () => ({ top: top.current }) };

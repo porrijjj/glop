@@ -3,7 +3,7 @@ import { use, type ComponentProps, type ReactNode } from 'react';
 import type { File } from '#calls/shapes/files.ts';
 import { Absent } from '#page/pieces/absent.tsx';
 import { useAgain } from '#page/pieces/again.ts';
-import type { Load } from '#page/pieces/file-type.ts';
+import type { Load, Names } from '#page/pieces/file-type.ts';
 import { sayBroken } from '#page/pieces/words.ts';
 import { lookOf } from './types.ts';
 
@@ -22,14 +22,18 @@ interface Props {
   href: string;
   /** When nobody can show this type here. */
   otherwise: ReactNode;
+  /** It is what explains a record, so a text is written out in full. */
+  document?: Names;
 }
 
-export function Part({ file, type, otherwise, ...around }: Props) {
+export function Part({ file, type, otherwise, document, ...around }: Props) {
   const look = use(lookOf(type));
   const { again, isDamaged, fail } = useAgain(file);
   if (!look) return otherwise;
   const refused = look.refuses?.(file);
   if (refused !== undefined) return <Gone says={refused} name={file.name} />;
   if (isDamaged) return <Gone {...sayBroken(file)} name={file.name} />;
+  if (document && look.Document)
+    return <look.Document key={again} file={file} load={around.load} broken={fail} {...document} />;
   return <look.Inline key={again} file={file} broken={fail} {...around} />;
 }

@@ -1,7 +1,7 @@
 /** Another file as a part of one, such as a picture between the words of a text. */
 import { Suspense, type ReactNode } from 'react';
 import type { File } from '#calls/shapes/files.ts';
-import type { Given } from '#page/pieces/file-type.ts';
+import type { Given, Names } from '#page/pieces/file-type.ts';
 import { Guarded } from '#page/pieces/guarded.ts';
 import { sayAbsent } from '#page/pieces/words.ts';
 import type { FileInfoProps } from './file-info.tsx';
@@ -15,7 +15,7 @@ export interface Around extends Pick<Given, 'load'>, Pick<FileInfoProps, 'linkTo
 const sayUnlisted = (path: string) => `${path} is not listed with this document, so it is not shown.`;
 
 /** What a type needs to draw the files that one names. */
-export const inText = ({ load, linkTo, shelf }: Around): Pick<Given, 'show' | 'shelf' | 'linkTo'> => ({
+export const inText = ({ load, linkTo, shelf }: Around): Names => ({
   show: ({ shows }, path, words) => {
     const file = shows?.[path];
     return (

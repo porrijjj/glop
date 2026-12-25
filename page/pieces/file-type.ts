@@ -39,8 +39,18 @@ interface Loading {
 /** Brings the bytes of a file, for a type that reads them itself. No type loads anything another way. */
 export type Load = (url: string, how: Loading) => Promise<Blob>;
 
+/** What draws the files that one names. */
+export interface Names {
+  /** Draws another file at its place in one, such as a picture in a text, from the path written there and the words beside it. */
+  readonly show: (within: File, path: string, words: string) => ReactNode;
+  /** Draws several of them together. */
+  readonly shelf: (within: File, files: readonly { path: string; words: string }[]) => ReactNode;
+  /** Where a link to another file leads, or nothing when nobody lists that one. */
+  readonly linkTo: (within: File, path: string) => string | undefined;
+}
+
 /** Everything the viewer tells an open file. */
-export interface Given {
+export interface Given extends Names {
   /** One, or two of the same type that are compared. The first is the one the comments are about. */
   readonly files: readonly [File] | readonly [File, File];
   /** Puts each file into its place: alone, or two side by side, split or laid over each other. */
@@ -65,12 +75,6 @@ export interface Given {
   /** Whether the wheel zooms here, or scrolls the page as it does over a comparison in a review. */
   readonly wheel: boolean;
   readonly load: Load;
-  /** Draws another file at its place in one, such as a picture in a text, from the path written there and the words beside it. */
-  readonly show: (within: File, path: string, words: string) => ReactNode;
-  /** Draws several of them together. */
-  readonly shelf: (within: File, files: readonly { path: string; words: string }[]) => ReactNode;
-  /** Where a link to another file leads, or nothing when nobody lists that one. */
-  readonly linkTo: (within: File, path: string) => string | undefined;
   /** Whether it is on or near the screen. Far from it, it gives back what takes much memory. */
   readonly near: boolean;
 }
@@ -142,6 +146,8 @@ export interface FileType {
   readonly badge?: (file: Cover) => ReactNode;
   /** As a part of a text. `href` opens it in the viewer. */
   readonly Inline: ComponentType<{ file: File; load: Load; href: string; broken: () => void }>;
+  /** Written out in full with the files it names, where it is what explains a record. Only for a type that people write in. */
+  readonly Document?: ComponentType<Pick<Given, 'load' | keyof Names> & { file: File; broken: () => void }>;
   /** A hook, so everything about an open file is in one place while the viewer decides where it stands. */
   readonly useFull: (given: Given) => Full;
   /** What it says in the place of one that it doesn't show, such as one that is too large. */
