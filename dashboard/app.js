@@ -21,7 +21,7 @@ glop.frame = () => {
   return [
     el('header', { class: 'top' },
       el('span', { class: 'project' }, home ? el('a', { href: glop.memory(left).at || glop.address({ page: home.id }) }, own?.name) : own?.name),
-      pages.length > 1 ? el('details', { class: 'menu', key: 'menu', ...leave }, el('summary', {}, icon(page.icon || 'grid'), page.name, icon('down')),
+      pages.length > 1 ? el('details', { class: 'menu', key: 'menu', ...leave }, el('summary', { 'aria-label': `${page.name}, choose another page` }, icon(page.icon || 'grid'), page.name, icon('down')),
         el('nav', { 'aria-label': 'Pages' }, pages.map(p => el('a', { href: glop.address({ page: p.id }), 'aria-current': p === page ? 'page' : null, onclick: shut }, icon(p.icon || 'grid'), p.name))))
         : page ? el('span', { class: 'only' }, icon(page.icon || 'grid'), page.name) : null,
       el('span', { class: 'push' }),

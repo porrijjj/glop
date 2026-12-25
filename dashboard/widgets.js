@@ -191,7 +191,7 @@ const fade = (node, to) => node.animate([{ opacity: 1 - to }, { opacity: to }], 
 glop.loading = (icon, { small, clear } = {}) => {
   const done = el('span', { 'aria-hidden': 'true' }), says = el('span', { class: 'unseen', role: 'status' }), ring = small ? null : el('div', { class: 'turning' }, el('i'), done);
   let sign = icon ? el('div', { class: 'sign' }, glop.icon(icon)) : null, coming = [], since = null, long = false, counts = false;
-  const node = el('div', { class: 'loading' + (small ? ' small' : '') + (clear ? ' clear' : '') }, ring, sign, small ? null : says), parts = [ring, sign].filter(Boolean);
+  const node = el('div', { class: 'loading' + (small ? ' small' : '') + (clear ? ' clear' : ''), 'aria-busy': 'true' }, ring, sign, small ? null : says), parts = [ring, sign].filter(Boolean);
   const count = () => { const to = long && !!done.textContent; if (to === counts) return; counts = to; fade(done, +to); if (sign) fade(sign, +!to); };
   for (const n of [...parts, done]) n.style.opacity = 0;
   let timer = setTimeout(() => {

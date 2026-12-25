@@ -97,7 +97,7 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
     return held ? glop.joined(button, el('button', { type: 'button', title: 'Clear spot', 'aria-label': 'Clear spot', onclick: () => { set({ ...rest, spot: null }); reveal('draft'); } }, icon('close'))) : button;
   };
   const line = c => el('li', { key: c.id, class: 'comment' + (focus === c.id ? ' on' : '') },
-    el('button', { type: 'button', class: 'pin' + (focus === c.id ? ' on' : '') + (c.resolved ? ' done' : ''), 'aria-label': `Show comment ${c.n}`, onclick: () => choose(c.id) }, String(c.n)), glop.comment(notes, c, m, clips));
+    el('button', { type: 'button', class: 'pin' + (focus === c.id ? ' on' : '') + (c.resolved ? ' done' : ''), 'aria-label': `Show comment ${c.n}`, 'aria-current': focus === c.id ? 'true' : null, onclick: () => choose(c.id) }, String(c.n)), glop.comment(notes, c, m, clips));
 
   const open = rows.filter(c => !c.resolved), done = rows.filter(c => c.resolved);
   return {

@@ -181,7 +181,7 @@ glop.detail = (found, at, list) => {
 /* One section of Details: a heading that stays at the top while you are in it, and what it holds. The line above it and its heading reach both edges of whatever it is in. One that holds nothing isn't there. `beside` goes on with the heading. */
 glop.section = (title, beside, ...inside) => {
   const own = inside.flat(9).filter(Boolean);
-  return own.length ? el('section', { key: 'section:' + title, class: 'section' }, el('header', {}, el('h3', {}, title), beside), el('div', { class: 'within' }, own)) : null;
+  return own.length ? el('section', { key: 'section:' + title, class: 'section', 'aria-label': title }, el('header', {}, el('h3', {}, title), beside), el('div', { class: 'within' }, own)) : null;
 };
 /* Everything known about a record, each fact under its name, with the dates last. Where it stands comes here only when `stands` says that it isn't beside Activity. A fork says where it began. */
 glop.facts = ({ name, collection, record: r }, at, stands) => {
