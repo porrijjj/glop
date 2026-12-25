@@ -78,7 +78,19 @@ test('the page asks once who you are, before anything else', async () => {
   await popup('Check the harbor 2');
 });
 
+/** Waits until this is so, with a clock that runs faster meanwhile. */
+const later = (isSo: () => void) =>
+  soon(() => {
+    vi.advanceTimersByTime(100);
+    isSo();
+  });
+const fastClock = () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+  ends.push(() => vi.useRealTimers());
+};
+
 test('a user who was set up in another window is that one here too', async () => {
+  fastClock();
   const { answers } = madeUp(10, false);
   const server = await start(answers);
   ends.push(server.end);
@@ -86,7 +98,7 @@ test('a user who was set up in another window is that one here too', async () =>
   open('#/tasks/all?over=record/task-0');
   await soon(() => expect(people()).toHaveLength(2));
   await answers.you({ as: 'theo' });
-  await popup('Draw the harbor 1');
+  await later(() => expect(layer()?.querySelector('h2')?.textContent).toBe('Draw the harbor 1'));
 });
 
 /** How high a row of the list is. */
@@ -250,12 +262,13 @@ async function* once() {
 const says = (words: string) => soon(() => expect(document.body.textContent).toContain(words));
 
 test('what may be old is said, and glop is asked again by itself', async () => {
+  fastClock();
   const { watch, find } = records.answers;
   records.answers.watch = once;
   open('#/tasks/all');
   await says('What you see may be old. The folder can’t be read');
   records.answers.watch = watch;
-  await soon(() => expect(document.body.textContent).not.toContain('may be old'));
+  await later(() => expect(document.body.textContent).not.toContain('may be old'));
 
   records.answers.find = () => {
     throw new Error('This list can’t be read');

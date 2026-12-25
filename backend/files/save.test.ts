@@ -176,7 +176,15 @@ test('what a stopped program left halfway is undone by the next change', async (
 /** Runs a program of its own on the project, and gives its exit code. */
 const running = (program: string, ...words: readonly string[]) =>
   new Promise<number | null>((resolve) => {
-    const start = ['--input-type=module-typescript', '-e', program, root, ...words];
+    const start = [
+      '--import',
+      import.meta.resolve('./no-disk-waits.ts'),
+      '--input-type=module-typescript',
+      '-e',
+      program,
+      root,
+      ...words,
+    ];
     spawn(process.execPath, start).on('close', resolve);
   });
 
