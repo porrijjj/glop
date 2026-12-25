@@ -1,16 +1,16 @@
 {
   "format": 1,
   "types": [
-    {"id": "epic", "name": "Epic", "icon": "layers", "picture": "cover", "link": "tasks/ID", "comments": true},
-    {"id": "task", "name": "Task", "icon": "task", "picture": "cover", "link": "tasks/ID", "comments": true},
-    {"id": "asset", "name": "Asset", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list", "comments": true, "opens": "stages"},
-    {"id": "user", "name": "User", "icon": "person", "picture": "face", "link": "team/ID", "types": [
+    {"id": "epic", "name": "Epic", "article": "an", "icon": "layers", "picture": "cover", "link": "tasks/ID", "comments": true},
+    {"id": "task", "name": "Task", "article": "a", "icon": "task", "picture": "cover", "link": "tasks/ID", "comments": true},
+    {"id": "asset", "name": "Asset", "article": "an", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list", "comments": true, "opens": "stages"},
+    {"id": "user", "name": "User", "article": "a", "icon": "person", "picture": "face", "link": "team/ID", "types": [
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}
     ]},
-    {"id": "validation", "name": "Validation", "icon": "check", "picture": "cover", "document": true},
-    {"id": "tool", "name": "Tool", "icon": "wrench", "picture": "cover", "document": true},
-    {"id": "event", "name": "Event", "icon": "clock", "picture": "cover", "about": "mentions"}
+    {"id": "validation", "name": "Validation", "article": "a", "icon": "check", "picture": "cover", "document": true},
+    {"id": "tool", "name": "Tool", "article": "a", "icon": "wrench", "picture": "cover", "document": true},
+    {"id": "event", "name": "Event", "article": "an", "icon": "clock", "picture": "cover", "about": "mentions"}
   ],
   "parents": [
     {"id": "epic", "parent": "epic", "children": [

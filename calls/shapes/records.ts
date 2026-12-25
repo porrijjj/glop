@@ -1,0 +1,62 @@
+/** A record as a card, a list row and a table row show it. */
+import { z } from 'zod';
+import { cover } from './files.ts';
+import { choiceId, workflowId, propertyId, recordId, typeId } from './ids.ts';
+
+/** The picture of a user: two letters on a color. */
+export const face = z.object({ letters: z.string(), color: z.string(), shape: z.enum(['circle', 'square']) });
+
+/** What to show of a record that something only names. */
+export const name = z.object({
+  /** Left out while its file can't be read. */
+  type: typeId.exactOptional(),
+  name: z.string(),
+  face: face.exactOptional(),
+  status: choiceId.exactOptional(),
+});
+
+/** Every record an answer mentions anywhere, by its ID. In a list also those its filters name. */
+export const names = z.record(z.string(), name);
+
+/** By the kind of its property: text and a date as text, a number or a share as a number, and choices always as a list. */
+export const value = z.union([
+  z.string(),
+  z.number(),
+  z.array(choiceId),
+  z.object({ name: z.string(), link: z.string() }),
+]);
+
+/** A stage of an asset. One without `workflow` is optional and not planned. */
+export const stage = z.object({
+  id: choiceId,
+  workflow: workflowId.exactOptional(),
+  planned: z.number(),
+  finished: z.number(),
+});
+
+export const fork = z.object({
+  /** Left out when the origin isn't in this project. */
+  origin: recordId.exactOptional(),
+  name: z.string(),
+  stage: choiceId,
+});
+
+export const row = name.extend({
+  id: recordId,
+  /** Short and without Markdown. Where it is a column of its own it is all there. */
+  about: z.string().exactOptional(),
+  /** All it has besides its name and status, not only what its card shows. */
+  properties: z.record(propertyId, value),
+  cover: cover.exactOptional(),
+  stages: z.array(stage).exactOptional(),
+  fork: fork.exactOptional(),
+  /** The open work of a user: the first few, and how many more there are. */
+  works: z.object({ records: z.array(recordId), more: z.number() }).exactOptional(),
+  problems: z.object({ first: z.string(), count: z.number() }).exactOptional(),
+});
+
+export type Face = z.infer<typeof face>;
+export type Name = z.infer<typeof name>;
+export type Value = z.infer<typeof value>;
+export type Stage = z.infer<typeof stage>;
+export type Row = z.infer<typeof row>;

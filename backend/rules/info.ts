@@ -1,0 +1,74 @@
+/** What is written with a file about where it came from: its sources, tools and properties. */
+import { addressOf, withoutLinks } from './files.ts';
+import { walk } from './graph.ts';
+import { listed } from './lists.ts';
+import { fits, quoted } from './properties.ts';
+import type { Listed, Property } from './shapes.ts';
+
+/** Its sources can also be "none", which says that somebody looked and there are none. */
+const originsOf = ({ sources = [], tools = [] }: Listed) => [...(sources === 'none' ? [] : sources), ...tools];
+
+const pathsIn = (file: Listed) => originsOf(file).flatMap((origin) => origin.path ?? []);
+
+/** The saved copies of licenses a file needs. */
+export const licenseCopies = (file: Listed): string[] =>
+  originsOf(file).flatMap((origin) => origin.license?.copy ?? []);
+
+/** Whose files these are, and which properties they can have. */
+interface Owner {
+  readonly kind: 'area' | 'asset' | 'task';
+  readonly definedBy: string;
+  readonly properties: readonly Property[];
+}
+
+/** `place` says where a file is listed, for whoever has to correct it. */
+interface Place {
+  readonly place: string;
+  readonly file: Listed;
+}
+
+function originProblems({ place, file }: Place, known: ReadonlySet<string>, kind: string): string[] {
+  const own = addressOf(file);
+  return pathsIn(file).flatMap((path) => {
+    if (path === own) return `${place}: ${own} cannot list itself as a source or tool, so remove that path`;
+    if (known.has(path)) return [];
+    return `${place}: ${own} references ${path}, which is not a file of this ${kind}, so name a file of this ${kind} or use link for something outside`;
+  });
+}
+
+function valueProblems({ place, file }: Place, { definedBy, properties }: Owner): string[] {
+  const at = `${place}: ${addressOf(file)} has`;
+  return Object.entries(file.properties ?? {}).flatMap(([id, value]) => {
+    if (properties.length === 0) return `${at} file property ${id}, which ${definedBy} does not define, so remove it`;
+    const property = properties.find((one) => one.id === id);
+    if (!property)
+      return `${at} unknown file property ${id}, so use ${listed(properties.map((one) => one.id))} or remove it`;
+    return fits(property, value)
+      ? []
+      : `${at} ${property.name} ${quoted(value)}, which is not a valid ${property.kind} value`;
+  });
+}
+
+/** A file listed twice, such as evidence that was also handed in, needs its sources and tools only once. */
+function pathsByFile(places: readonly Place[]): Map<string, string[]> {
+  const known = new Map<string, Pick<Listed, 'sources' | 'tools'>>();
+  for (const { file } of places) if (!('link' in file)) known.set(file.path, { ...file, ...known.get(file.path) });
+  return new Map([...known].map(([path, file]) => [path, pathsIn({ path, ...file }).filter((to) => to !== path)]));
+}
+
+function loopProblems(places: readonly Place[]): string[] {
+  const [loop] = walk(pathsByFile(places)).loops;
+  const first = places.find(({ file }) => addressOf(file) === loop?.[0]);
+  if (!loop || !first) return [];
+  const [own, ...others] = loop;
+  return [
+    `${first.place}: ${own} references itself through ${others.join(' -> ')}, so remove the loop in its sources or tools`,
+  ];
+}
+
+/** What is wrong with the sources, tools and properties of files that are listed together. Nothing here judges a license. */
+export function infoProblems(places: readonly Place[], owner: Owner): string[] {
+  const known = new Set(withoutLinks(places.map(({ file }) => file)).map((file) => file.path));
+  const each = places.flatMap((place) => [...originProblems(place, known, owner.kind), ...valueProblems(place, owner)]);
+  return [...new Set([...each, ...loopProblems(places)])];
+}

@@ -856,6 +856,7 @@ export interface Formats {
     types: readonly Readonly<{
       id: string;
       name: string;
+      article: 'a' | 'an';
       icon: string;
       picture: 'face' | 'cover';
       link?: string;

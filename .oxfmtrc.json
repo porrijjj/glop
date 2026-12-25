@@ -1,5 +1,14 @@
 {
   "printWidth": 120,
   "singleQuote": true,
-  "ignorePatterns": ["**/*.md", "**/*.py", "dashboard/", "schema/", "glossary.json", "types.json", "package-lock.json"]
+  "ignorePatterns": [
+    "**/*.md",
+    "**/*.py",
+    "dashboard/",
+    "schema/",
+    "glossary.json",
+    "types.json",
+    "package-lock.json",
+    "backend/answers/sheet/"
+  ]
 }

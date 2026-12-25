@@ -1,0 +1,64 @@
+/** What a review is about. A change to anything in a revision makes every review of an earlier one count no longer. */
+import { createHash } from 'node:crypto';
+import { handedIn, withoutLinks } from './files.ts';
+import { byCharacter } from './lists.ts';
+import type { Plan } from './plan.ts';
+import type { Listed, Step } from './shapes.ts';
+
+const fingerprint = (lines: readonly string[]) => createHash('sha256').update(lines.join('\n')).digest('hex');
+
+/** JSON with a space after each comma and colon, and with keys in order, so the same words always come out the same. */
+function written(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(written).join(', ')}]`;
+  if (typeof value !== 'object' || value === null) return JSON.stringify(value);
+  const rows = Object.entries(value).toSorted(([a], [b]) => byCharacter(a, b));
+  return `{${rows.map(([key, row]) => `${JSON.stringify(key)}: ${written(row)}`).join(', ')}}`;
+}
+
+/** What a file is, with what is recorded about where it came from. A link has its address and name instead of its contents. */
+function lineOf(file: Listed & { readonly sha256?: string }): string {
+  const { name, sources, tools, properties } = file;
+  const isLink = 'link' in file;
+  const said = Object.entries({ ...(isLink && { name }), sources, tools, properties }).filter(
+    ([, value]) => value !== undefined,
+  );
+  const what = isLink ? file.link : `${file.path} ${file.sha256 ?? ''}`;
+  return said.length > 0 ? `${what} ${written(Object.fromEntries(said))}` : what;
+}
+
+/** One line for each file a step hands in. A main file that becomes an attachment changes its line. The step's note is a line too. */
+const linesOf = ({ files = [], attachments = [], note }: Step) => [
+  ...files.map(lineOf).toSorted(byCharacter),
+  ...attachments.map((file) => `attachment ${lineOf(file)}`).toSorted(byCharacter),
+  ...(note === undefined ? [] : [`note ${JSON.stringify(note)}`]),
+];
+
+/** What a step hands in, without the steps before it. */
+export const contentOf = (step: Step): string => fingerprint(linesOf(step));
+
+/** The revision of every step. It covers everything the step waits for too, so a change there reopens it. */
+export function revisionsOf({ steps, waits, order }: Plan): ReadonlyMap<string, string> {
+  const revisions = new Map<string, string>();
+  for (const key of order) {
+    const step = steps.get(key);
+    const before = (waits.get(key) ?? []).map((other) => `${other} ${revisions.get(other) ?? ''}`);
+    if (step) revisions.set(key, fingerprint([...linesOf(step), ...before]));
+  }
+  return revisions;
+}
+
+/** The files each step can be compared with: its own, and those of every step it is built on. */
+export function reachOf({ steps, waits, order }: Plan): ReadonlyMap<string, ReadonlySet<string>> {
+  const reach = new Map<string, ReadonlySet<string>>();
+  for (const key of order) {
+    const step = steps.get(key);
+    const own = step ? withoutLinks(handedIn(step)).map((file) => file.path) : [];
+    const before = (waits.get(key) ?? []).flatMap((other) => Array.from(reach.get(other) ?? []));
+    reach.set(key, new Set([...own, ...before]));
+  }
+  return reach;
+}
+
+/** What was said about a step, as long as it is about its files as they are now. */
+export const currentReport = ({ report }: Step, revision: string) =>
+  report?.revision === revision ? report : undefined;
