@@ -8,19 +8,32 @@ import { newId } from './ids.ts';
 import { filesOf } from './places.ts';
 import type { SavedAsset, SavedTask } from './read.ts';
 
+/** How many folders all of these places are in together. */
+function sharedBy(all: readonly string[]): number {
+  const [first = [], ...others] = all.map((place) => place.split('/').slice(0, -1));
+  const apart = first.findIndex((name, at) => others.some((one) => one[at] !== name));
+  return apart < 0 ? first.length : apart;
+}
+
 /**
- * Files that somebody shows with a task. It gets a copy of its own of each, in the folder of the event with this ID, or of a
- * new one for the task itself. `place` is from the folder of the project, or an address.
+ * Files that somebody shows with a task. It gets a copy of its own of each, in the folder of the event with this ID. There
+ * they lie to each other as they did, so a document still finds the pictures it shows. A place is from the folder of the
+ * project, or an address.
  */
-const listedWithTask = (
+function listedWithTask(
   { place: record }: SavedTask,
-  place: string,
+  all: readonly string[],
   id: string,
-  all: Change,
-): { link: string } | { path: string } =>
-  isAddress(place)
-    ? { link: place }
-    : { path: all.copy(fileAt(all.root, place), filesOf(record, id)).slice(record.length + 1) };
+  change: Change,
+): ({ link: string } | { path: string })[] {
+  const shared = sharedBy(all.filter((place) => !isAddress(place)));
+  return all.map((place) => {
+    if (isAddress(place)) return { link: place };
+    const own = place.split('/').slice(shared, -1);
+    const folder = [filesOf(record, id), ...own].join('/');
+    return { path: change.copy(fileAt(change.root, place), folder).slice(record.length + 1) };
+  });
+}
 
 type Said = Omit<Extract<TaskEvent, { what: 'commented' }>, 'files'>;
 
@@ -34,6 +47,6 @@ export function commented(
     const files = places?.map((place) => listedWithAsset(saved, place, all.root));
     return all.happened('assets', saved.place, { ...said, ...(files && { files }) }, id);
   }
-  const files = places?.map((place) => listedWithTask(saved, place, id, all));
+  const files = places && listedWithTask(saved, places, id, all);
   return all.happened('tasks', saved.place, { ...said, ...(files && { files }) }, id);
 }

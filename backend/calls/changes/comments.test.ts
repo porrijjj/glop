@@ -51,6 +51,18 @@ test('a task keeps a copy of what is shown with a comment', async () => {
   expect(comment.files?.[0]?.path).toMatch(/^glop\/tasks\/.+\/files\/\w+\/oven\.txt$/u);
 });
 
+/** Where the copies of these files are, in the folder of their comment. */
+const shown = async (...files: string[]) => {
+  const { comment } = await asking.comment({ name: EGGS, files, ...byAnn });
+  return comment.files?.map(({ path }) => path?.replace(/^.*\/files\/\w+\//u, ''));
+};
+
+test('files shown together lie to each other as they did, so a document finds its pictures', async () => {
+  for (const place of ['notes/pictures/cake.png', 'art/lamp.png']) put(root, place, place);
+  expect(await shown('notes/oven.txt', 'notes/pictures/cake.png')).toEqual(['oven.txt', 'pictures/cake.png']);
+  expect(await shown('notes/oven.txt', 'art/lamp.png')).toEqual(['notes/oven.txt', 'art/lamp.png']);
+});
+
 test('a comment on a file knows its step and what was in it, and says when that has changed', async () => {
   const { comment } = await asking.comment({ name: LANTERN, text: 'Dark', on: { path: 'base.txt' }, ...byAnn });
   put(root, 'art/lantern-0/base.txt', 'other');
