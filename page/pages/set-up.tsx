@@ -16,7 +16,7 @@ const anyColor = (): Color => colors[Math.floor(Math.random() * colors.length)] 
 
 /** With people in the projects here, it starts with them, so nobody is on a team twice by mistake. */
 const ways = [
-  { id: 'known', name: 'On a team already' },
+  { id: 'known', name: 'Already on a team' },
   { id: 'new', name: 'New here' },
 ];
 

@@ -49,7 +49,7 @@ function stepNamed(now: Now, own: AssetHere, stage: string, part: string | undef
 
 /** What somebody wants to do with a step, and what to say when it can't be done with any. */
 const CANT = {
-  judge: (about: string) => `Nothing on ${about} is ready to review`,
+  judge: (about: string) => `Nothing on ${about} is handed in to review`,
   'hand in': (about: string) => `Nothing can be handed in for ${about} now`,
   live: (about: string) => `Nobody can name live files for ${about} now`,
   assign: (about: string) => `Nobody can be assigned to ${about} now`,

@@ -6,5 +6,5 @@ import { Says } from '#page/pieces/says.tsx';
 export function NoAnswer({ gone = false }: { gone?: 'record' | 'part' | 'file' | false }) {
   const lost = useLost();
   if (gone !== false) return <Says>This {gone} is no longer available.</Says>;
-  return lost ? <Says>glop isn’t running. This page goes on by itself once it is.</Says> : null;
+  return lost ? <Says>glop isn’t running. This page will update on its own once glop starts.</Says> : null;
 }

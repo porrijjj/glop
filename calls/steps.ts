@@ -20,7 +20,7 @@ const judging = (file: typeof path | typeof anyPath) => ({
   revision: z
     .string()
     .regex(/^[0-9a-f]{8,64}$/iu, 'use the revision that show gives, or its first 8 letters')
-    .describe('The revision that was looked at, as show gives it, or its first 8 letters'),
+    .describe('Revision inspected, as glop show prints it, or its first 8 characters'),
   finding: words.describe('What was seen or measured, in Markdown'),
   evidence: z
     .array(file)
@@ -46,14 +46,12 @@ const naming = (file: typeof path | typeof anyPath) =>
     ...onStep,
     files: z
       .array(file)
-      .describe(
-        'All files somebody still changes, in place of those named before, or none. Nobody reviews them before they are handed in',
-      ),
+      .describe('Live files you are still changing, replacing previous ones, or none. Not reviewed until handed in'),
   });
 
 export const live = call({
   kind: 'change',
-  help: 'Name the files that somebody still changes for a stage or a part',
+  help: 'Set live files for a stage or part',
   words: ['name', 'files...'],
   takes: naming(path),
   fromTerminal: naming(anyPath),
@@ -66,14 +64,12 @@ const handingIn = (file: typeof path | typeof anyPath) =>
     files: z
       .array(file)
       .min(1, 'name a file')
-      .describe(
-        'All files of the step, in place of those it had. Where a stage allows it, also the address of a website',
-      ),
+      .describe('All files for this step, replacing previous ones. May include web links when the stage allows them'),
     attachments: z
       .array(file)
       .optional()
-      .describe('Files that belong with them, such as the working file they were made from'),
-    note: words.optional().describe('What a reviewer has to know'),
+      .describe('Supporting files, such as the working file they were exported from'),
+    note: words.optional().describe('Note for the reviewer'),
     fileInfo: z
       .record(file, fileInfo)
       .optional()
@@ -98,12 +94,12 @@ const validating = (file: typeof path | typeof anyPath) =>
   z.strictObject({
     ...judging(file),
     validation: words.describe('The validation: its ID or name'),
-    outcome: z.enum(['pass', 'fail', 'open']).describe('How it went'),
+    outcome: z.enum(['pass', 'fail', 'open']).describe('Result outcome'),
     against: file
       .optional()
       .describe('What the evidence is compared with: a file handed in here or before, or another file of the evidence'),
     file: path.optional().describe('The file it is about, if not all of them, or only its name when no other has it'),
-    where: words.optional().describe('The place it is about. A result takes the place of the last one about the same'),
+    where: words.optional().describe('Location it is about. Replaces any previous result for the same place'),
   });
 
 export const result = call({
@@ -118,7 +114,7 @@ export const result = call({
 const reviewing = (file: typeof path | typeof anyPath) =>
   z.strictObject({
     ...judging(file),
-    verdict: z.enum(['approved', 'needs changes']).describe('What the reviewer decided. Nobody reviews their own work'),
+    verdict: z.enum(['approved', 'needs changes']).describe('Review verdict. Nobody reviews their own work'),
     userType: userType.optional().describe('Whether it is a person or an agent, for a reviewer who is not on the team'),
   });
 

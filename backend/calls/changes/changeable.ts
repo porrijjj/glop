@@ -18,7 +18,7 @@ function savedIn(now: Now, record: StoredRecord): Named {
   const saved = savedRecord(now, record);
   if (saved && 'parts' in saved) areaOf(now, saved.text.area);
   if (saved) return { record, saved };
-  throw new Refused(`Nobody can read ${record.name}, so correct this first: ${record.row.problems?.[0]}`);
+  throw new Refused(`${record.name} cannot be read. Fix this first: ${record.row.problems?.[0]}`);
 }
 
 /** The type of a record in words, such as an epic. */

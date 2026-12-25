@@ -6,17 +6,17 @@ import { anyPath, commentId, mark, path, stepId, words } from './shapes/ids.ts';
 
 /** `file` is what can be named to show with it. */
 const said = (file: typeof path | typeof anyPath) => ({
-  text: words.optional().describe('What to say, in Markdown. Only files can do without it'),
+  text: words.optional().describe('Comment text, in Markdown. Optional when you pass files'),
   files: z
     .array(file)
     .min(1, 'this names no file, so leave it out')
     .optional()
     .describe("Files to show with it, each from the project's folder, or the address of something on a website"),
 });
-const saysNothing = { error: 'this says nothing, so write a text or name a file' };
+const saysNothing = { error: 'write a comment or name a file' };
 
 const fileOfAsset = z.strictObject({
-  path: path.describe('The file of the asset, or only its name when no other file has it'),
+  path: path.describe('The asset file, or just its name when no other file shares it'),
   step: stepId.optional().describe('The step it is a file of. Without it, the first that lists the file'),
   mark: mark.optional().describe('The fingerprint of what you saw. Without it, that of the file as it is now'),
   spot: knownSpot.optional().describe('Where in the file'),
@@ -46,7 +46,7 @@ const commenting = (file: typeof path | typeof anyPath) =>
       on: fileOfAsset
         .or(fileOfAsset.shape.path.transform((one): z.output<typeof fileOfAsset> => ({ path: one })))
         .optional()
-        .describe('The file of the asset it is about, or only its name when no other file has it'),
+        .describe('The asset file it is about, or just its name when no other file shares it'),
       id: newId,
       ...signed,
     })

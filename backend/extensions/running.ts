@@ -20,7 +20,7 @@ function toolCalled(all: readonly InstalledExtension[], called: string) {
   const names = tools.map(({ tool }) => tool.id).join(', ');
   const why = all.flatMap((one) => one.why ?? []);
   throw new NotSaved(
-    [`${called} is not a tool. ${names === '' ? 'None is installed' : `Use ${names}`}`, ...why].join('\n'),
+    [`${called} is not a tool. ${names === '' ? 'No tools are installed' : `Use ${names}`}`, ...why].join('\n'),
   );
 }
 
@@ -35,7 +35,7 @@ export async function runTool(
   const wrong = toolProblems(extension, tool);
   if (wrong.length > 0) {
     const place = join(extension.folder, EXTENSION);
-    throw new NotSaved([`${tool.name} doesn't run before this is corrected in ${place}`, ...wrong].join('\n'));
+    throw new NotSaved([`${tool.name} cannot run until this is fixed in ${place}`, ...wrong].join('\n'));
   }
   await prepared(home, extension, world);
   const place = placesOn(home).get(extension.id) ?? extension.folder;

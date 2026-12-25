@@ -26,7 +26,7 @@ test.each([
   'the assets of an area with a mistake are shown, but nobody changes them before it is corrected: %j',
   async (other, wrong) => {
     const { asking } = bakeryWith(other);
-    const why = `Nobody can change an asset of Cakes until this is corrected: ${wrong}`;
+    const why = `Cannot change assets of Cakes until this is fixed: ${wrong}`;
     const { pages, notices } = await asking.project();
     expect(notices.join('\n')).toContain(why);
     expect(pages.map(({ id }) => id)).toContain('cakes');
@@ -37,9 +37,9 @@ test.each([
 );
 
 test.each([
-  [{ area: { stages: 'bake' } }, 'Nobody can read the extension cakes. Correct /made-up/cakes/extension.json: area.'],
+  [{ area: { stages: 'bake' } }, 'Cannot read extension cakes. Fix /made-up/cakes/extension.json: area.'],
   [{ needs: [{ id: 'glop', version: '900.0.0' }], area: 'new' }, 'Cakes needs glop 900.0.0 or newer, and this is '],
-  [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: an extension can only need glop'],
+  [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: an extension can only list glop under needs'],
 ])('without an extension that works, its assets stay, and nobody changes them: %j', async (besides, why) => {
   const { asking } = bakeryWith({}, besides);
   const { notices, extensions } = await asking.project();
@@ -87,11 +87,11 @@ test('an icon that glop does not have is named, and what asked for it is still s
 const mine = (tab: object) => [{ id: 'mine', name: 'Mine', tabs: [{ id: 'all', name: 'All', data: 'tasks', ...tab }] }];
 test.each([
   ['pages', mine({ icon: 'ladle' }), 'Tab All: there is no icon ladle'],
-  ['pages', mine({ views: ['shelf'] }), 'Tab All has the view shelf'],
+  ['pages', mine({ views: ['shelf'] }), 'Tab All uses unknown view shelf'],
   ['pages', mine({ group: 'taste' }), 'Tab All names taste'],
   ['pages', mine({ filter: { status: 'eaten' } }), 'Tab All names eaten'],
   ['pages', mine({ filter: { status: true } }), 'pages.0.tabs.0.filter.status: use text in quotes, a number or a list'],
-  ['pages', ['menu'], 'There is no page menu'],
+  ['pages', ['menu'], 'Unknown page menu'],
   ['statuses', [{ id: 'raw', name: 'Raw', category: 'cold' }], 'statuses.0.category: use to-do, in-progress, done or'],
   ['properties', [{ id: 'by', name: 'Baker', kind: 'text' }], 'Property Baker needs another name'],
 ])('a mistake that somebody made in %s by hand is named with its file: %j', async (file, saved, why) => {

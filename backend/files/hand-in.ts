@@ -27,7 +27,7 @@ const knownIn = (before: Step) =>
 export function liveOf(saved: SavedAsset, before: Step, places: readonly string[], root: string): Live {
   const known = knownIn(before);
   const link = places.find(isAddress);
-  if (link !== undefined) throw new NotSaved(`${link} is no file that somebody changes here, so leave it out`);
+  if (link !== undefined) throw new NotSaved(`${link} is a web link, not a live file, so leave it out`);
   return [...new Set(places.map((place) => pathIn(saved, place, root)))].map((path) => {
     const { name, note, sources, tools, properties } = known.get(path) ?? {};
     const said = Object.entries({ name, note, sources, tools, properties }).filter(([, one]) => one !== undefined);
@@ -45,7 +45,8 @@ export function madeOf(saved: SavedAsset, before: Step, { files, attachments = [
     return Array.from(listed, ([called, one]) => ({ ...known.get(called), ...one }));
   };
   const link = attachments.find(isAddress);
-  if (link !== undefined) throw new NotSaved(`${link} is no file, so hand it in with the others or leave it out`);
+  if (link !== undefined)
+    throw new NotSaved(`${link} is a web link, not an attachment, so hand it in as a main file or leave it out`);
   const main = rows(files);
   const others = withoutLinks(rows(attachments));
   return { files: main, ...(others.length > 0 && { attachments: others }), ...(note !== undefined && { note }) };

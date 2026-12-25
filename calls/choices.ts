@@ -6,7 +6,7 @@ import { names } from './shapes/records.ts';
 
 export const choices = call({
   kind: 'ask',
-  help: 'Say what a list can be filtered, grouped and sorted by, or which choices a property has and when to choose each',
+  help: 'Show available filters, groups, and sorts, or the choices of a property and when to use each',
   words: ['properties...'],
   others: 'filters',
   takes: z.strictObject({

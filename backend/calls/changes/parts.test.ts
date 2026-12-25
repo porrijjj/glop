@@ -46,7 +46,7 @@ test('nothing is taken out that a step waits for, and an optional stage comes an
   await asking.plan({ ...waits, after: [] });
   await asking.removePart({ ...CAKE, part: 'Candles' });
 
-  await expect(asking.unplan({ ...CAKE, stage: 'bake' })).rejects.toThrow('goes through bake, so it stays');
+  await expect(asking.unplan({ ...CAKE, stage: 'bake' })).rejects.toThrow('bake is required for every Cake');
   await asking.unplan(pack);
   expect(await stepsOf()).not.toContain('pack');
   await asking.plan(pack);

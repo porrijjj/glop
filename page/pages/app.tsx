@@ -28,7 +28,7 @@ export function App() {
 
   const project = choose(data.projects);
   if (!project) {
-    return <Says>{wanted === null ? 'No projects yet.' : `glop doesn’t know a project ${wanted}.`}</Says>;
+    return <Says>{wanted === null ? 'No projects yet.' : `Project ${wanted} was not found.`}</Says>;
   }
   return project.state === 'missing' ? (
     <Says>The folder of {project.name} isn’t there any more.</Says>

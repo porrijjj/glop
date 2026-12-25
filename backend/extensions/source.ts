@@ -35,7 +35,7 @@ export const hashOf = (content: Buffer) => createHash('sha256').update(content).
 
 function refuseOther(address: string, content: Buffer, sha256: string): void {
   if (hashOf(content) !== sha256)
-    throw new NotSaved(`${address} gives another file than it did before, so nothing of it is used`);
+    throw new NotSaved(`${address} returned a different file than expected, so it was not used`);
 }
 
 const GITHUB = /^(?:www\.)?github\.com$/u;
@@ -56,7 +56,7 @@ async function commitOf(repo: string, named: string | undefined, { get }: World)
   const tags = new Map(Array.from(said.matchAll(TAG), ([, commit = '', tag = '']) => [tag, commit]));
   if (named !== undefined) {
     const found = tags.get(named);
-    if (found === undefined) throw new NotSaved(`${repo} has no tag ${named}. Name a tag or a whole commit`);
+    if (found === undefined) throw new NotSaved(`${repo} has no tag ${named}. Give an existing tag or a full commit`);
     return found;
   }
   const [newest = ''] = [...tags.keys()]
@@ -65,7 +65,7 @@ async function commitOf(repo: string, named: string | undefined, { get }: World)
   const commit = tags.get(newest);
   if (commit === undefined)
     throw new NotSaved(
-      `${repo} has no version yet, which is a tag such as v1.2.0. Add /tree/ and a commit to use that`,
+      `${repo} has no version tags yet (such as v1.2.0). Add /tree/COMMIT to install a specific commit`,
     );
   return commit;
 }
@@ -79,7 +79,7 @@ function namedIn(address: string, said: string): string {
   try {
     return decodeURIComponent(said);
   } catch {
-    throw new NotSaved(`${address} has a % that stands for nothing. Type a % in a tag as %25`);
+    throw new NotSaved(`${address} has a broken % code. Write a % in a tag as %25`);
   }
 }
 
@@ -109,7 +109,7 @@ async function fromElsewhere(address: string, world: World): Promise<Got> {
 export function sourceOf(said: string, folder: string, world: World): Promise<Got> | Got | { readonly folder: string } {
   if (/^https:/iu.test(said) && URL.canParse(said)) return fromElsewhere(said, world);
   if (/^[a-z]{2,}:/iu.test(said))
-    throw new NotSaved(`${said} is no address that glop can use. It starts with https://`);
+    throw new NotSaved(`${said} is not a supported address. Use an address starting with https://`);
   const file = resolve(folder, said);
   const found = statSync(file, { throwIfNoEntry: false });
   if (found?.isDirectory() === true) return { folder: file };

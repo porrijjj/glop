@@ -95,7 +95,7 @@ const saved = () => [...look(root).keys()];
 test.each([
   ['nobody who says it', { by: undefined }, 'Say who does this'],
   ['an ID that nobody has', { by: 'zzzzzzzzzz' }, 'Nobody on the team'],
-  ['info that nothing has', { info: { account: 'a' } }, 'Nothing has the info account'],
+  ['info that nothing has', { info: { account: 'a' } }, 'Unknown info field account'],
   ['a user', { name: ANN }, 'Ann is a user'],
   ['a file that is not there', { files: ['notes/gone.txt'] }, 'There is no file notes/gone.txt'],
   ['a file of Git', { files: ['.git/config'] }, 'belongs to Git'],

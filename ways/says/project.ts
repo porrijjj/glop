@@ -11,7 +11,7 @@ const namesOf = (all: readonly { readonly name: string }[]) => all.map(({ name }
 export const wrongExtensions = ({ extensions }: Project): string[] =>
   extensions
     .filter(({ problems }) => problems.length > 0)
-    .map(({ name }) => `Notice: Something about the extension ${name} has to be corrected, and glop project says what`);
+    .map(({ name }) => `Notice: Extension ${name} has problems. Run glop project for details`);
 
 /** How it is set up, with the names to use in other commands. */
 export function projectText(project: Project): string[] {
@@ -22,7 +22,7 @@ export function projectText(project: Project): string[] {
     ...(you === null ? [] : [`You are ${you.name}`]),
     ...(users.length > 0 ? [`Users: ${namesOf(users)}`] : []),
     ...(extensions.length > 0 ? [`Extensions: ${namesOf(extensions)}`] : []),
-    'Tabs, as in glop find --tab',
+    'Tabs (for glop find --tab)',
     ...tabs,
     'Properties',
     ...properties.map((one) => `  --${one.id}: ${one.name}${one.choices ? ` (${namesOf(one.choices)})` : ''}`),
@@ -78,7 +78,7 @@ const fileLines = ({ files }: Tools['tools'][number] | Validations['validations'
 
 /** Each in a line, or all there is to know about the one somebody asked for. */
 export function toolsText({ tools, names }: Tools, { project }: Around, { name: asked }: Asked): string[] {
-  if (tools.length === 0) return ['No area here brings a tool'];
+  if (tools.length === 0) return ['No tools in this project'];
   if (asked === undefined) return tools.map(({ id, use }) => `${id}: ${use}`);
   return tools.flatMap((tool) => [
     `${tool.id}: ${tool.name}`,
@@ -95,13 +95,13 @@ export function validationText(
   { project }: Around,
   { name: asked }: Asked,
 ): string[] {
-  if (validations.length === 0) return ['No area here brings a validation'];
+  if (validations.length === 0) return ['No validations in this project'];
   const needs = ({ required, evidence }: Validations['validations'][number]) =>
     `${required ? 'required' : 'optional'}${evidence ? ', with evidence' : ''}`;
   if (asked === undefined) return validations.map((one) => `${one.id}, ${needs(one)}: ${one.proves}`);
   return validations.flatMap((one) => [
     `${one.id}: ${one.name}`,
-    ...(one.evidence ? ['A result needs a file that shows it'] : []),
+    ...(one.evidence ? ['Requires an evidence file'] : []),
     ...fitLines(one, new Words(project, names)),
     '',
     one.proves,
@@ -120,6 +120,6 @@ export const youText = (
   `You are ${you.name}`,
   ...(name === undefined && color === undefined
     ? []
-    : ['Projects whose team you are on already keep the name and color they have for you.']),
+    : ['Projects where you are already on the team keep your existing name and color.']),
   ...skills,
 ];

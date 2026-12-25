@@ -30,7 +30,7 @@ export function addTask(now: Before, takes: Takes, all: Change): string {
   if (assets && type === 'task') throw new Refused('Only an epic has assets in it. A task mentions them');
   const { statuses } = now.setup.tasks;
   const first = status === undefined ? statuses[0] : choose(statuses, status, 'a status');
-  if (!first) throw new Refused('This project has no status yet, so nothing can stand anywhere');
+  if (!first) throw new Refused('This project has no statuses yet');
   const empty: formats.Task = {
     type,
     name,

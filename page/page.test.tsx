@@ -271,17 +271,17 @@ test('what may be old is said, and glop is asked again by itself', async () => {
   open('#/tasks/all');
   await says('This project needs a newer glop');
   resolve();
-  await says('What you see may be old. The folder can’t be read');
+  await says('What you see may be out of date. The folder can’t be read');
   records.answers.watch = watch;
-  await later(() => expect(document.body.textContent).not.toContain('may be old'));
+  await later(() => expect(document.body.textContent).not.toContain('may be out of date'));
   records.answers.find = () => {
     throw new Error('This list can’t be read');
   };
   records.add('New');
-  await says('What you see may be old. This list can’t be read');
+  await says('What you see may be out of date. This list can’t be read');
   records.answers.find = find;
   records.add('Newer');
-  await soon(() => expect(document.body.textContent).not.toContain('may be old'));
+  await soon(() => expect(document.body.textContent).not.toContain('may be out of date'));
 });
 
 test('a record that is opened while glop isn’t running says so, and comes once it is back', async () => {

@@ -31,14 +31,14 @@ export const init = call({
   begins: true,
   takes: z.strictObject({
     ...inProject,
-    name: words.optional().describe('What it is called. Without it, like its folder'),
+    name: words.optional().describe('Project name. Uses the folder name if left out'),
   }),
   gives: z.object({ version, name: z.string() }),
 });
 
 export const people = call({
   kind: 'ask',
-  help: 'List the people on the teams of these projects, for somebody who was one of them before',
+  help: 'List people already on a project team here',
   takes: z.strictObject({}),
   gives: z.object({
     /** Each only once, also when they are on several teams. */
@@ -61,9 +61,11 @@ export const you = call({
   takes: z.strictObject({
     name: words
       .optional()
-      .describe('What you are called. It is saved in each project you write in, where whoever has that can read it'),
+      .describe('Your name. Saved in each project you edit, where others in that project can read it'),
     color: userColor.optional().describe('The color of your picture. Without it, glop picks one'),
-    as: words.optional().describe('Go on as this person of a project, such as on a second computer: their ID or name'),
+    as: words
+      .optional()
+      .describe('Continue as an existing person from a project (for example, on a second computer): their ID or name'),
   }),
   gives: z.object({
     you: user,

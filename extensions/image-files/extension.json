@@ -2,7 +2,7 @@
   "id": "image-files",
   "name": "Image files",
   "version": "0.0.0",
-  "about": "Shows pictures, and says how large they are.",
+  "about": "Shows images and their size.",
   "needs": [
     {
       "id": "glop",

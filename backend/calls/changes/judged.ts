@@ -33,7 +33,7 @@ export function judgedStep(now: Now, takes: TakesOf<'result'> | TakesOf<'review'
   const revision = today?.revisions.get(key) ?? '';
   if (!revision.startsWith(takes.revision.toLowerCase()))
     throw new Refused(
-      `${title}: revision ${takes.revision} is not the one handed in now, which is ${revision.slice(0, SHORT)}, so look at its files first`,
+      `${title}: revision ${takes.revision} is out of date (current revision is ${revision.slice(0, SHORT)}). Inspect the new files first`,
     );
   return { ...own, ...judged };
 }
@@ -52,7 +52,7 @@ export function shownBy(
   const own = new Map(evidence.map((place) => [place, evidenceWith(saved, place, all)]));
   const rows = [...new Map(Array.from(own.values(), (row) => [row.path, row])).values()];
   if (against === undefined) return rows;
-  if (rows.length === 0) throw new Refused('Only evidence is compared with something, so name a file that shows it');
+  if (rows.length === 0) throw new Refused('Only evidence can be compared against a file, so include an evidence file');
   const other = own.get(against)?.path ?? pathIn(saved, against, all.root);
   return rows.map((row) => Object.assign(row, row.path !== other && { against: other }));
 }

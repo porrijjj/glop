@@ -88,7 +88,7 @@ test('whoever makes or reviews a step sees the files before it and what was said
   expect((await run('show', cake)).text).not.toContain('Approvals');
   await run('review', ...base, 'approved', 'Good.\nGlaze the edge later.', ...revision, ...theo);
   expect((await run('show', cake)).text).toMatch(
-    /\n\nApproved steps before\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass: Sweet\n\n/u,
+    /\n\nEarlier approved steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass: Sweet\n\n/u,
   );
   const step = ['show', cake, '--stage', 'bake', '--part'];
   expect((await run(...step, 'base')).text).toMatch(/\n {2}Files\n {4}art\/lantern-0\/base\.txt\n[^]*Sweet[^]*Good\./u);
@@ -100,7 +100,7 @@ test('whoever makes or reviews a step sees the files before it and what was said
   expect((await run(...step, 'base')).text).toContain('  Needs ');
   await run('hand-in', ...base, 'lantern-0/base.txt');
   const earlier =
-    /Earlier hand-ins\n {4}Revision \w{8} by Ann, .*\n {6}Files\n {8}art\/lantern-0\/base\.txt, which has changed since\n/u;
+    /Earlier hand-ins\n {4}Revision \w{8} by Ann, .*\n {6}Files\n {8}art\/lantern-0\/base\.txt, which has changed\n/u;
   expect((await run(...step, 'base')).text).toMatch(new RegExp(`${earlier.source}[^]*Good`, 'u'));
   const { text: again } = await run(...step, 'base', '--fresh');
   expect(again).toMatch(earlier);
@@ -150,7 +150,7 @@ test('a folder becomes a project once, and what is in it stays', async () => {
   const init = () => command(['init', 'Harbor'], inside, INSTALLED);
   const latin = Buffer.from('Sei nett, Jürgen.', 'latin1');
   writeFileSync(join(folder, 'AGENTS.md'), latin);
-  expect((await init()).text).toContain('AGENTS.md is not a text in UTF-8');
+  expect((await init()).text).toContain('AGENTS.md is not UTF-8 text');
   expect(readFileSync(join(folder, 'AGENTS.md'))).toEqual(latin);
   writeFileSync(join(folder, 'AGENTS.md'), 'Be kind.\r\n');
   expect((await init()).text).toContain('Harbor is a project now');
@@ -166,7 +166,7 @@ test('a folder becomes a project once, and what is in it stays', async () => {
 
 test('somebody says who they are outside of any project, and glop never signs for them by itself', async () => {
   const nowhere = { ...typed, folder: tmpdir(), env: {} };
-  expect((await command(['you'], nowhere, INSTALLED)).text).toContain('so give a name');
+  expect((await command(['you'], nowhere, INSTALLED)).text).toContain('so give your name');
   expect((await command(['you', 'Theo'], nowhere, INSTALLED)).text).toContain('You are Theo');
   const { text } = await command(['comment', 'eggs', 'Six'], { ...nowhere, folder: root }, INSTALLED);
   expect(text).toBe('Say who does this, with --by or GLOP_BY');

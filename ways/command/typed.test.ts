@@ -44,9 +44,9 @@ test.each([
 });
 
 test.each([
-  [() => typed('move', 'eggs'), 'It needs STATUS'],
-  [() => typed('show', 'old', 'eggs'), 'It takes NAME, so put quotes around spaces'],
-  [() => typed('show', 'eggs', '--all'), 'It has no --all'],
+  [() => typed('move', 'eggs'), 'Missing STATUS'],
+  [() => typed('show', 'old', 'eggs'), 'This command takes NAME; put quotes around spaces'],
+  [() => typed('show', 'eggs', '--all'), 'Unknown option: --all'],
   [() => typed('set', 'eggs', '--branch', '--size'), '--branch needs a value'],
   [() => typed('set', 'eggs', '--branch', 'a', '--branch', 'b'), '--branch takes one value'],
 ])('a mistake says what to do', (type, why) => {

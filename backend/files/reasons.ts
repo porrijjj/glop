@@ -37,7 +37,7 @@ export const inWords: z.core.$ZodErrorMap = (issue) => {
   if (issue.code === 'invalid_value') return `use ${either(issue.values)}`;
   if (issue.code === 'too_small') return smallest(issue);
   if (issue.code === 'too_big') return largest(issue);
-  if (issue.code === 'unrecognized_keys') return `glop knows no ${either(issue.keys)} here, so take it out`;
+  if (issue.code === 'unrecognized_keys') return `unknown field ${either(issue.keys)}, so remove it`;
   return issue.code === 'invalid_union' ? UNWORDED : undefined;
 };
 

@@ -48,7 +48,6 @@ export function portion(
 ): { readonly lines: readonly Placed[]; readonly moved: Record<string, number> } {
   const { stretches, under, from } = asked;
   if (!stretches) return { lines: firsts(headings, asked, idOf), moved: {} };
-  if ((under ?? from) !== undefined)
-    throw new Refused('Stretches say by themselves where to go on, so leave out under and from');
+  if ((under ?? from) !== undefined) throw new Refused('Leave out under and from when using stretches');
   return stretched(headings, stretches, idOf);
 }

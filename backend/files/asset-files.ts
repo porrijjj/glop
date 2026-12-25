@@ -13,7 +13,7 @@ const OWN = new Set([MARKER, ATTRIBUTES]);
 
 /** Where the files of an asset are, with the last `/`. */
 function folderOf({ folder, text }: SavedAsset): string {
-  if (folder === undefined) throw new NotSaved(`Nobody knows where the files of ${text.name} are`);
+  if (folder === undefined) throw new NotSaved(`Cannot find the asset folder for ${text.name}`);
   return folder === '' ? '' : `${folder}/`;
 }
 

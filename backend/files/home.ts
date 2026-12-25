@@ -40,7 +40,7 @@ function refuseNested(root: string, folder: string, isDeleted: (asset: string) =
 /** Its place the way all are written. It can be there already, but only with files that no other asset has. */
 export function homeFor(root: string, called: string, isDeleted: (asset: string) => boolean): string {
   const folder = posix.normalize(called).replace(/\/$/u, '');
-  if (folder === '.') throw new NotSaved('Use a folder inside the project, not the one of the whole project');
+  if (folder === '.') throw new NotSaved('Use a folder inside the project, not the project folder itself');
   const why = listable.safeParse(folder).error?.issues[0]?.message;
   if (why !== undefined) throw new NotSaved(`${folder}: ${why}`);
   const names = folder.split('/');
@@ -61,8 +61,8 @@ export const nameFor = (folder: string): string => posix.basename(posix.normaliz
 export function homeBeside(root: string, called: string, other: string | undefined): string {
   const folder = homeFor(root, called, () => false);
   if (statSync(join(root, folder), { throwIfNoEntry: false }))
-    throw new NotSaved(`${folder} is there already, so use a new folder`);
-  if (other === undefined) throw new NotSaved('Nobody knows where the files of the original are');
+    throw new NotSaved(`${folder} already exists, so use a new folder`);
+  if (other === undefined) throw new NotSaved('Cannot find the folder of the original asset');
   return folder;
 }
 
@@ -74,7 +74,7 @@ export function whoseCopy(root: string, called: string): { folder: string; asset
   const asset = own === undefined ? undefined : assetIn(root, own);
   if (own === undefined || asset === undefined) throw new NotSaved(`${folder} is not the folder of an asset`);
   if (!markers.some((place) => place !== own && assetIn(root, place) === asset))
-    throw new NotSaved(`No other folder has the same asset as ${folder}, so nobody copied it`);
+    throw new NotSaved(`No other folder holds the same asset as ${folder}, so it does not look like a copy`);
   refuseNested(root, posix.dirname(own), () => false);
   return { folder: posix.dirname(own), asset };
 }

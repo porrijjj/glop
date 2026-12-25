@@ -90,7 +90,7 @@ test('nothing is saved through a link that leads out of it', () => {
       addTags(all, 'size');
     });
   };
-  expect(save).toThrow('no place in the project');
+  expect(save).toThrow('is outside the project');
   expect(readdirSync(behind)).toEqual(['secret.txt']);
   remove(behind);
 });

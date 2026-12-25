@@ -62,7 +62,7 @@ function count(database: DatabaseSync, changes: number): void {
     database.exec(`PRAGMA busy_timeout = ${PATIENCE}; PRAGMA user_version = ${changes}; COMMIT`);
   } catch (error) {
     throw new NotSaved(
-      'Something keeps glop from finishing. Close every glop, and look whether the change is there before you repeat it',
+      'Something kept glop from finishing. Close every glop and see if your change was saved before trying again',
       { cause: String(error) },
     );
   }

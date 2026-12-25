@@ -8,13 +8,13 @@ const RESERVED = String.raw`(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[1-9Â
 const KEPT_BY_WINDOWS = 'Windows keeps this name for itself, so use another';
 export const word = z
   .string()
-  .regex(/^[a-z0-9][a-z0-9-]*$/u, 'use small letters, digits and hyphens')
+  .regex(/^[a-z0-9][a-z0-9-]*$/u, 'use lowercase letters, digits, and hyphens')
   .regex(new RegExp(`^(?!${RESERVED}$)`, 'u'), KEPT_BY_WINDOWS);
-export const id = z.string().regex(ID, 'this is no ID');
+export const id = z.string().regex(ID, 'not an ID');
 export const version = z.string().regex(/^\d+\.\d+\.\d+$/u, 'use a version such as 1.2.0');
 /** The real moment of an event whose name had to say a later one, because a clock was wrong before it. */
 export const moment = z.iso.datetime({ precision: 3, error: 'use a time such as 2026-01-02T03:04:05.678Z' });
-export const hash = z.string().regex(/^[0-9a-f]{64}$/u, 'this is no fingerprint');
+export const hash = z.string().regex(/^[0-9a-f]{64}$/u, 'not a fingerprint');
 /** Windows also finds a folder such as .git with dots or spaces after its name, or as GIT~1. */
 const without = (folder: string) =>
   new RegExp(String.raw`^(?![\s\S]*(?:^|/)(?:\.${folder}|${folder}~\d+)[ .]*(?:/|$))`, 'iu');
@@ -25,7 +25,7 @@ export const reachable = z
   .regex(without('glop'), 'this belongs to glop, so nobody can list it');
 export const path = reachable
   .regex(/^(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:\p{Cc}]+$/u, 'use a path inside the folder, with /')
-  .regex(/^(?!\.?\/)(?!.*\/\.?(?:\/|$))(?!\.$)/su, 'write this path without . and empty names in it')
+  .regex(/^(?!\.?\/)(?!.*\/\.?(?:\/|$))(?!\.$)/su, 'write this path without . or empty folder names')
   .regex(new RegExp(`^(?!(?:.*/)?${RESERVED} *(?:[./]|$))`, 'isu'), KEPT_BY_WINDOWS)
   .regex(/^(?!.*[<>"|?*])(?!.*[ .](?:\/|$))/su, 'Windows has no such name, so use another');
 export const address = z

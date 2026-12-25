@@ -22,7 +22,7 @@ export const fileType = z
     icon: iconName,
     /** In small letters, such as `.png` or `.level.json`. */
     endings: z.record(
-      z.string().regex(/^(?:\.[a-z0-9]+)+$/u, 'use an ending such as .png, in small letters'),
+      z.string().regex(/^(?:\.[a-z0-9]+)+$/u, 'use a file ending such as .png, in lowercase'),
       z.strictObject({
         /** Those have a name of their own, such as "Animated GIF". */
         name: text.exactOptional(),
@@ -79,7 +79,7 @@ export function workingCode(type: FileType): TypeCode | undefined {
 export function wrongWith(type: FileType): string[] {
   const code = type.code();
   return code !== 'coming' && 'broken' in code
-    ? [...type.missing, `File type ${type.id}: ${type.backend ?? ''} can't be used: ${code.broken}`]
+    ? [...type.missing, `File type ${type.id}: could not load ${type.backend ?? ''}: ${code.broken}`]
     : [...type.missing];
 }
 

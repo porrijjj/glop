@@ -41,7 +41,7 @@ export const unplan: Changes<typeof calls.unplan> = (now, { name, stage: called 
   const title = titleOf({ here, asset: current.asset }, { stage });
   const type = here.area.types.find(({ id }) => id === saved.text.type);
   if (type?.optional?.includes(stage) !== true)
-    throw new Refused(`Every ${type?.name ?? saved.text.type} goes through ${title}, so it stays`);
+    throw new Refused(`${title} is required for every ${type?.name ?? saved.text.type} and cannot be removed`);
   const part = [...saved.parts.values()].find(({ steps }) => steps.some((one) => one.stage === stage));
   if (part) throw new Refused(`${part.name} goes through ${title}, so take it out of that part first`);
   const kept = takenOut(own, (step) => step === stage);

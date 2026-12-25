@@ -20,7 +20,8 @@ function checked<Of>(format: z.ZodType<Of>, value: unknown): Of {
 
 /** What a file says in any form. */
 export function parsed(content: string): unknown {
-  if (CONFLICT.test(content)) throw new Unreadable('Git left a conflict in it, so keep one of both sides');
+  if (CONFLICT.test(content))
+    throw new Unreadable('Git left a conflict in it, so resolve the conflict and keep one side');
   try {
     return JSON.parse(content.replace(/^\u{FEFF}/u, ''));
   } catch {

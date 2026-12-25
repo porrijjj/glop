@@ -132,7 +132,7 @@ export function besideArea(area: Area, project: Declared): { own: ProjectTags; n
   const shown = new Set([TAGS.id, ...idsOf(tag_groups)]);
   const tags = project.tags.filter((tag) => !tagIsTaken(tag) && shown.has(tag.group ?? TAGS.id));
   const notice = (what: string, name: string) =>
-    `${area.name}: left out ${what} ${name} from tags.json. ${area.name} already has one with that ID or name, so change its ID and name.`;
+    `${area.name}: left out ${what} ${name} from glop/tags. ${area.name} already has one with that ID or name, so change its ID and name.`;
   return {
     own: { tag_groups, tags, leftOut: idsOf(project.tags.filter((tag) => !tags.includes(tag))) },
     notices: [

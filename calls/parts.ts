@@ -33,7 +33,7 @@ export const addPart = call({
     ...inProject,
     name: record,
     part: words.describe(
-      'What the part is called. One that was removed comes back under its name, with all that was handed in for it, so a different part needs a different name',
+      'Part name. Reusing a removed part name restores it and its hand-ins, so use a new name for a different part',
     ),
     stages: stages.describe('The stages it goes through, each by its ID or name'),
     inside: words.optional().describe(inside),
@@ -51,7 +51,7 @@ export const setPart = call({
     part,
     rename: words.optional().describe('Its new name'),
     inside: words.nullable().optional().describe(`${inside}, or none`),
-    stages: stages.optional().describe('All stages it goes through, in place of those it had'),
+    stages: stages.optional().describe('All stages for this part, replacing its current stages'),
   }),
   gives: ofPart.extend(kept),
 });
@@ -77,7 +77,7 @@ export const plan = call({
       .array(words)
       .optional()
       .describe(
-        'The steps that have to be done first, in place of those named before, or none. Each is STAGE or PART.STAGE. Those that always come first need no words',
+        'Steps that must finish first (STAGE or PART.STAGE), replacing previous ones, or none. Built-in stage order is already included',
       ),
   }),
   gives: gives.extend({ step: stepId }),
@@ -85,7 +85,7 @@ export const plan = call({
 
 export const unplan = call({
   kind: 'change',
-  help: 'Take an optional stage out of an asset again. What was handed in for it stays saved',
+  help: 'Remove an optional stage from an asset. Its hand-ins stay saved',
   words: ['name', 'stage'],
   takes: z.strictObject({ ...inProject, name: record, stage: words.describe('The stage: its ID or name') }),
   gives: gives.extend(kept),

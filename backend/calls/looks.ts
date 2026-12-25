@@ -102,7 +102,7 @@ export class Looks {
     );
 
   #goOn(): void {
-    if (this.#isClosed) throw new Refused('glop is about to end');
+    if (this.#isClosed) throw new Refused('glop is shutting down');
   }
 
   close(): void {

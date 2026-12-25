@@ -62,7 +62,7 @@ export function useFull(given: Given): Full {
         <Sheet
           stage={stage}
           n={n}
-          says={`${file.name}, 3D model. Drag to turn${wheel ? ', scroll to zoom' : ''}`}
+          says={`${file.name}, 3D model. Drag to rotate${wheel ? ', scroll to zoom' : ''}`}
           does={n === 0 && tell ? 'points' : 'turns'}
           point={n === 0 ? tell : undefined}
           className="model-behind model-sheet"

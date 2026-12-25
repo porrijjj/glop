@@ -46,10 +46,10 @@ const codeOf = (error: unknown) => (error instanceof Error && 'code' in error ? 
 export function whyNot(place: string, error: unknown): string {
   const code = codeOf(error);
   if (code === 'ENOSPC') return 'the disk is full';
-  if (code === 'EEXIST') return `${place} is there already`;
+  if (code === 'EEXIST') return `${place} already exists`;
   if (code !== undefined && ['EPERM', 'EACCES', 'EBUSY'].includes(code))
     return `${place} can't be opened or changed, probably because another program has it open`;
-  if (code === 'EISDIR') return `${place} is a folder and not a file`;
+  if (code === 'EISDIR') return `${place} is a folder, not a file`;
   return `${place} can't be read or written (${code ?? String(error)})`;
 }
 

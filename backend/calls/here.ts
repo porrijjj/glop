@@ -33,7 +33,7 @@ const REST = 2000;
 const CALM = 10;
 /** For how long a change waits for those of others. */
 const LONGEST = 30_000;
-const SAVED = "This is saved, so don't send it again. It can't be shown now";
+const SAVED = "Your change was saved, so don't send it again, but it can't be shown right now";
 
 export class Here {
   readonly #folders: Map<string, string>;
@@ -129,7 +129,7 @@ export class Here {
     const known = this.#open.get(id)?.project;
     let project = known;
     try {
-      if (!isProject(folder)) throw new Refused(`There is no project in ${folder} any more`);
+      if (!isProject(folder)) throw new Refused(`There is no longer a project in ${folder}`);
       project ??= new Project(id, folder, this.#finds);
       const version = await this.#seen.aside(project, folder, known ? undefined : (share) => this.#read.set(id, share));
       this.#open.set(id, { project, due: due() });

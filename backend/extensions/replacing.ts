@@ -19,7 +19,7 @@ const isFrom = (place: string, { from, folder }: Known) =>
 /** Those that come with glop are always there, as they are. */
 export function refuseOwn(own: readonly InstalledExtension[], id: string | undefined): void {
   const found = own.find((one) => one.id === id);
-  if (found) throw new NotSaved(`${found.name} (${found.id}) comes with glop, so it stays as it is`);
+  if (found) throw new NotSaved(`${found.name} (${found.id}) comes with glop and cannot be replaced or uninstalled`);
 }
 
 /** Refuses one that wants what another has, so that nobody wonders which of them shows a file. */
@@ -30,9 +30,9 @@ export function refuseTaken(home: string, own: readonly InstalledExtension[], ex
   const inWay = [...new Set(leftOut.map(({ by }) => by))].filter((by) => beside.includes(by));
   throw new NotSaved(
     [
-      `${extension.name} ${extension.version ?? ''} can't be installed beside what is here already`,
-      ...leftOut.map(({ by, has }) => `${by.name} (${by.id}) already has ${has}`),
-      ...inWay.map(({ id, name }) => `To take ${name} off this computer, use glop uninstall ${id}`),
+      `${extension.name} ${extension.version ?? ''} cannot be installed alongside your current extensions`,
+      ...leftOut.map(({ by, has }) => `${by.name} (${by.id}) already handles ${has}`),
+      ...inWay.map(({ id, name }) => `To uninstall ${name} from this computer, run glop uninstall ${id}`),
     ].join('\n'),
   );
 }

@@ -2,7 +2,6 @@
  * Compares the rules with an answer sheet: one file for each rule, with a question and its answer on each line. GLOP_ANSWERS
  * can name the folder of another sheet.
  */
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { areaProblems } from '#backend/rules/area.ts';
@@ -10,11 +9,12 @@ import { Invalid, refuse } from '#backend/rules/invalid.ts';
 import { byCharacter } from '#backend/rules/lists.ts';
 import type { Area } from '#backend/rules/shapes.ts';
 import { askAsset } from './asset.ts';
+import { readAnswers } from './old-files.ts';
 import { askComments, askFiles, askTags, askTask, askTasks, askTeam } from './project.ts';
 import { askCalculated, askUnder } from './records.ts';
 
 const FOLDER = process.env['GLOP_ANSWERS'] ?? join(import.meta.dirname, 'sheet');
-const read = (file: string) => readFileSync(join(FOLDER, file), 'utf8');
+const read = (file: string) => readAnswers(join(FOLDER, file));
 
 const ASK = {
   area({ area }: { area: Area }) {

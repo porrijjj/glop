@@ -24,7 +24,7 @@ export class AtHome<Of> {
       return read(this.#format, readFileSync(file, 'utf8'), () => {});
     } catch (error) {
       const why = error instanceof Unreadable ? error.message.replaceAll('\n', ', ') : String(error);
-      throw new Unreadable(`${file} can't be used: ${why}. Correct it, or delete it to start again`, { cause: error });
+      throw new Unreadable(`${file} can't be read: ${why}. Fix it, or delete it to start fresh`, { cause: error });
     }
   }
 

@@ -1,10 +1,10 @@
 # Writing an extension
 
-An extension is a folder with an `extension.json`. It can bring an area, which is one kind of asset work with its own asset types, stages, tags, validations and tools. It can also bring a guide, with or without an area. Here a made-up one for flags grows step by step.
+An extension is a folder with an `extension.json` file. It can add an area, which is one kind of asset work with its own asset types, stages, tags, validations, and tools. It can also add a guide, with or without an area. Here a made-up `flags` extension grows step by step.
 
 ## The smallest one
 
-Make a folder `flags` outside of any project, and put this into `flags/extension.json`:
+Make a folder `flags` outside any project, and put this in `flags/extension.json`:
 
 ```json
 {
@@ -24,11 +24,13 @@ Make a folder `flags` outside of any project, and put this into `flags/extension
 }
 ```
 
-`about` says when to use it, and agents read only that before they decide. `needs` names the oldest glop that can use it, and `glop --version` says which one you have. `approval` says who may approve a step. With `block`, nobody can while a result is open.
+- `about` tells agents when to use this extension. It is all they read before deciding.
+- `needs` names the oldest glop version that can use it. Run `glop --version` to see yours.
+- `approval` sets who may approve a step. With `block`, nobody can approve while a result is open.
 
 ## Try it
 
-Make a folder `harbor` beside `flags`, not inside it, and type this there:
+Make a folder `harbor` beside `flags`, not inside it, and run these commands there:
 
 ```
 glop init
@@ -37,11 +39,13 @@ glop add asset "Harbor banner" --asset-type banner --folder assets/harbor-banner
 glop show "Harbor banner"
 ```
 
-glop uses `flags` where it is, so each change you save there counts at once. `glop extensions` lists what you have to correct, and `glop open` shows the project in your browser.
+glop uses `flags` right where it is, so each change you save counts at once. Run `glop extensions` to list anything you have to fix, and `glop open` to see the project in your browser.
 
 ## Asset types, stages, tags and validations
 
-An asset goes through the stages of its asset type, in that order. A stage `holds` `one` main file or `several`. Tags say how assets of one type differ, and those that answer one question share a tag group. In `area`, put these in place of the empty `tags` and `validations`:
+An asset moves through the stages of its asset type in order. A stage `holds` either `one` main file or `several`. Tags say how assets of one type differ, and tags that answer one question share a tag group.
+
+In `area`, replace the empty `tags` and `validations` with this:
 
 ```json
 "tag_groups": [{ "id": "size", "name": "Size", "about": "How large it is in the game." }],
@@ -54,18 +58,18 @@ An asset goes through the stages of its asset type, in that order. A stage `hold
 }]
 ```
 
-- A validation says what has to be true, so clearly that two people find the same. `evidence` asks for a file that shows it.
-- With `"tags": ["small"]`, a validation or a tool is only for assets with that tag. With `files`, it names pictures or texts that explain it.
-- With `"requires": ["size"]` in a stage, nobody can approve it before the asset has a tag of that group. With `"optional": ["sketch"]` in an asset type, its assets only have that stage when somebody plans it.
-- Keep each `id` once an asset uses it. A `name` can change.
+- A validation says what has to be true, clearly enough that two people reach the same result. Set `evidence` to ask for a file that shows it.
+- With `"tags": ["small"]`, a validation or tool applies only to assets with that tag. With `files`, it names pictures or texts that explain it.
+- With `"requires": ["size"]` in a stage, nobody can approve it until the asset has a tag from that group. With `"optional": ["sketch"]` in an asset type, its assets only have that stage when somebody plans it.
+- Keep each `id` once an asset uses it. You can change a `name` anytime.
 
 ## A guide
 
-A guide says how to do the work well: in which order, what often goes wrong, and what helps. Write `flags/guides/start.md`, and put `"guide": "guides/start.md"` beside `area`. `glop guide flags` prints it. After you type `glop install ../flags` again, agents find it by themselves. Keep it short, and put what only some need into other files beside it.
+A guide says how to do the work well: in which order, what often goes wrong, and what helps. Write `flags/guides/start.md`, and put `"guide": "guides/start.md"` beside `area`. Run `glop guide flags` to read it. Run `glop install ../flags` again so agents find it on their own. Keep it short, and put what only some people need into other files beside it.
 
 ## Tools
 
-`glop tool ID` runs a tool. It has to work on every computer, so the extension names all it needs. This one is written in Python, for which `uv` gets Python and its packages. Save it as `flags/tools/stripes.py`:
+`glop tool ID` runs a tool. A tool has to work on every computer, so the extension names everything it needs. This one is written in Python, and `uv` gets Python and its packages. Save it as `flags/tools/stripes.py`:
 
 ```python
 import sys
@@ -76,9 +80,9 @@ flag.putdata([ImageColor.getrgb(color) for color in colors])
 flag.resize((960, 640), Image.Resampling.NEAREST).save(file)
 ```
 
-Get uv for yourself with `pip install uv`. Then type `uv init --bare --name flags-tools tools` and `uv add --project tools pillow` in `flags`. That writes `tools/uv.lock`, which has the exact version of each package.
+Install `uv` on your computer with `pip install uv`. Then run `uv init --bare --name flags-tools tools` and `uv add --project tools pillow` in `flags`. That writes `tools/uv.lock` with the exact version of each package.
 
-In `area`, put this in place of the empty `tools`:
+In `area`, replace the empty `tools` with this:
 
 ```json
 "tools": [{
@@ -88,7 +92,7 @@ In `area`, put this in place of the empty `tools`:
 }]
 ```
 
-Beside `area`, put this:
+Beside `area`, add this:
 
 ```json
 "prepare": [{ "run": ["uv", "sync", "--project", "./tools", "--locked"], "lock": "tools/uv.lock" }],
@@ -100,13 +104,14 @@ Beside `area`, put this:
 } }
 ```
 
-- Now `glop tool stripes navy white flag.png` in `harbor` draws a flag.
-- A tool runs in the folder somebody is in. In `run`, a word that starts with `./` is a file of the extension, and any other stays as it is.
-- `prepare` runs once, and again when its `lock` changes. `programs` are ZIPs that glop downloads. Those of uv are at https://pypi.org/project/uv/#files, each with its SHA256, also for `windows-arm64` and `linux-arm64`.
+- Now run `glop tool stripes navy white flag.png` in `harbor` to draw a flag.
+- A tool runs in the folder you are in. In `run`, a word starting with `./` is a file of the extension, and any other word stays as written.
+- `prepare` runs once, and again whenever its `lock` changes.
+- `programs` are ZIP files that glop downloads. Find the `uv` files and their SHA256 values at https://pypi.org/project/uv/#files, including `windows-arm64` and `linux-arm64`.
 
 ## File types
 
-An extension can show files that glop doesn't know yet. This one shows a `.flag.json`, such as `{ "stripes": ["navy", "white"] }`, as a flag. Beside `area`, put this:
+An extension can show file types that glop does not know yet. This example shows a `.flag.json` file, such as `{ "stripes": ["navy", "white"] }`, as a flag. Beside `area`, add this:
 
 ```json
 "file_types": [{
@@ -148,7 +153,7 @@ export default {
 };
 ```
 
-`style` is how that looks, and counts nowhere else. Save it as `flags/page/flag.css`:
+`style` sets how it looks and applies only to this file type. Save it as `flags/page/flag.css`:
 
 ```css
 .flag {
@@ -160,22 +165,22 @@ export default {
 ```
 
 - **The code can do whatever glop can**, with every file you can open. Only install extensions from people you trust.
-- **A `backend` that never ends holds up glop** for every project, so read no more of a file than you need.
-- The longest ending wins, so `.flag.json` comes before `.json`. An extension can't be installed while another one has the same ending or file type.
-- `measure` can give `width` and `height` together, `seconds`, `names` for the files it needs beside it, and `more` for whatever your page reads. It gives nothing back for a file that is still being written.
-- `page` and `style` go into a folder of their own, since the page can read everything in it. The page can import `react`, and `glop/page` for pieces of glop such as `Icon`, `Loading` and `TimeBar`.
-- An open page follows when you save one of the three files. After a change in any other file they import, raise `version`.
-- When something is wrong, only the files of that type have no preview. The page says why at its top and `glop extensions` does too, except for what fails while the page draws. What `measure` says about a single file is in `.glop/serve.log` in your home folder.
+- **A `backend` that never finishes holds up glop** for every project, so read only as much of a file as you need.
+- The longest file ending wins, so `.flag.json` matches before `.json`. An extension cannot be installed if another one already uses the same file ending or file type.
+- `measure` can return `width` and `height` together, `seconds`, `names` for companion files it needs, and `more` for any extra data your page reads. Return nothing if a file is still being written.
+- Put `page` and `style` in their own subfolder, since the browser can read everything inside it. Your page code can import `react` and `glop/page` for glop widgets such as `Icon`, `Loading`, and `TimeBar`.
+- An open dashboard updates on its own when you save any of those three files, without losing your place. If you edit another file they import, raise `version`.
+- If something goes wrong, only files of that file type lose their preview. The top of the dashboard explains why, and `glop extensions` does too (except for errors that happen while drawing in the browser). Errors from `measure` on a single file go to `.glop/serve.log` in your home folder.
 
 ## What glop refuses
 
-- **A program without a name in `programs`**, such as plain `python`. Others may not have it, or another version.
-- **A path that leads out of the folder**, starts with `/` or has a `\`.
-- **Another extension with the same `id`**, unless somebody adds `--replace`.
+- **A program not listed in `programs`,** such as plain `python`. Other computers might not have it, or might have another version.
+- **A path that leads out of the folder,** starts with `/`, or contains `\`.
+- **Another extension with the same `id`,** unless somebody adds `--replace`.
 
-While you work on it in a folder, glop still shows its assets, but nobody can change one before you correct what is wrong. If it can't read the file at all, they are Invalid until then. A ZIP or a repo with something wrong isn't installed at all.
+While you work on an extension in a folder, glop still shows its assets, but nobody can change them until you fix what is wrong. If glop cannot read `extension.json` at all, those assets show as Invalid until then. A ZIP or repo with something wrong is not installed at all.
 
 ## Give it to others
 
-- **As a repo:** put `flags` on GitHub. For each version, raise `version` and push a tag such as `v0.1.0`. Others type `glop install https://github.com/OWNER/flags` in their project and get the newest tag. The project remembers that address, so whoever joins it only types `glop install`.
-- **As a ZIP:** `git archive --output flags.zip v0.1.0` makes one. It can be installed from a disk, or from an address that ends with `.zip`, and a project remembers only the address. When you try it yourself, it takes the place of your folder, so add `--replace`. With `glop install ../flags --replace` you go back.
+- **As a repo:** Put `flags` on GitHub. For each new version, raise `version` and push a tag such as `v0.1.0`. Others run `glop install https://github.com/OWNER/flags` in their project and get the newest tag. The project remembers that address, so everyone else on the team only runs `glop install`.
+- **As a ZIP:** Run `git archive --output flags.zip v0.1.0` to make one. People can install it from disk, or from an address that ends with `.zip`. A project remembers only the web address. When you try the ZIP yourself, add `--replace` so it takes the place of your folder. Run `glop install ../flags --replace` to switch back.

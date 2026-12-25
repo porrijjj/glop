@@ -161,7 +161,7 @@ function stepsBefore(open: readonly Step[], about: About): string[] {
       )
       .flatMap((line) => inside(line));
   });
-  return lines.length > 0 ? ['Approved steps before', ...lines] : [];
+  return lines.length > 0 ? ['Earlier approved steps', ...lines] : [];
 }
 
 /** Those it can't be approved without, once for all of its stages. */
@@ -216,7 +216,7 @@ export function assetBlocks(about: About, asked: string | undefined): string[][]
   const { canceled, steps } = asset;
   if (canceled && asked === undefined) {
     const { who, at, why } = canceled;
-    return [[`Canceled by ${words.who(who)}, ${dayOf(at)}: ${why}`, `Go on with it: glop resume ${id}`]];
+    return [[`Canceled by ${words.who(who)}, ${dayOf(at)}: ${why}`, `Resume it with: glop resume ${id}`]];
   }
   const shown = steps.filter((step) => (asked === undefined ? step.open : step.id === asked));
   const others = Object.entries(

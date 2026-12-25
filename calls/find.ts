@@ -26,7 +26,7 @@ export const ignored = z.array(z.string()).exactOptional();
 /** What picks records. `choices` takes the same. */
 export const wanted = {
   ...inProject,
-  words: z.string().optional().describe('Words that all have to be in it'),
+  words: z.string().optional().describe('Words that must all match'),
   tab: z
     .string()
     .optional()
@@ -94,7 +94,7 @@ export const find = call({
     view: z
       .enum(['list', 'grid', 'table', 'board', 'timeline'])
       .optional()
-      .describe('For which view. It only decides the headings and what stands under what'),
+      .describe('View to format for; only changes headings and nesting'),
     group: grouping.optional().describe('A heading for each choice of this property, or none'),
     sort: propertyId.optional().describe('Order them by this property'),
     down: z.boolean().optional().describe('The highest or newest first'),
@@ -105,13 +105,11 @@ export const find = call({
         'What to fold or open, one after another. All means everything under it too, and an empty key is the whole list',
       ),
     take: z.int().min(1).max(200).default(50).describe('How many under each heading, and never more than 200 in all'),
-    under: key.optional().describe('Go on under this heading only'),
+    under: key.optional().describe('Continue listing under this heading only'),
     from: z
       .union([z.int().min(0), key, recordId])
       .optional()
-      .describe(
-        'Go on from this place, from the line with this key, or from this record. If it is gone or folded away, all headings come without lines',
-      ),
+      .describe('Continue from this position, line key, or record. Returns headings only if it is gone or folded'),
     stretches: z
       .array(stretch)
       .max(500)

@@ -73,6 +73,6 @@ export class Words {
 /** What to say after a file that isn't what it was. */
 export const GONE = {
   missing: ', which is missing',
-  changed: ', which has changed since',
-  replaced: ', which was replaced since',
+  changed: ', which has changed',
+  replaced: ', which was replaced',
 };

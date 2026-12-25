@@ -2,7 +2,7 @@
   "id": "video-files",
   "name": "Video files",
   "version": "0.0.0",
-  "about": "Plays videos, and says how large and long they are.",
+  "about": "Plays videos and shows their size and length.",
   "needs": [
     {
       "id": "glop",

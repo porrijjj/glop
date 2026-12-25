@@ -31,7 +31,7 @@ export async function start(
     return await world.run(program, [...rest.map(whole), ...typed], { folder, isAside });
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error);
-    throw new NotSaved(`${program} can't be started: ${why}`, { cause: error });
+    throw new NotSaved(`Could not start ${program}: ${why}`, { cause: error });
   }
 }
 
@@ -42,7 +42,7 @@ function markOf(extension: InstalledExtension): string | undefined {
   const steps = prepare.map(({ run, lock }) => {
     const file = join(folder, lock);
     if (statSync(file, { throwIfNoEntry: false })?.isFile() !== true)
-      throw new NotSaved(`${name} can't be prepared, since it has no file ${lock}`);
+      throw new NotSaved(`Cannot prepare ${name}: missing ${lock}`);
     const [first = ''] = run;
     const program = OWN_FILE.test(first) ? first : programIn(extension, first).sha256;
     return [run, program, hashOf(readFileSync(file))];
@@ -70,7 +70,7 @@ async function runSteps(home: string, extension: InstalledExtension, world: Worl
   for (const { run } of extension.prepare) {
     world.tell(`Running ${run.join(' ')} in ${folder}`);
     const code = await start(home, extension, run, { folder, isAside: true, world });
-    if (code !== 0) throw new NotSaved(`${name} can't be prepared, since ${run.join(' ')} ended with ${code}`);
+    if (code !== 0) throw new NotSaved(`Cannot prepare ${name}: ${run.join(' ')} ended with code ${code}`);
   }
 }
 
@@ -89,7 +89,7 @@ export function prepared(
   if (isDone()) return Promise.resolve(knownMark(home, folder));
   return alone(home, `prepare-${id}`, {
     waits: () => {
-      world.tell(`Another glop prepares ${name} right now, so this one waits for it`);
+      world.tell(`Another glop is preparing ${name} right now; waiting for it to finish`);
     },
     work: async () => {
       const mark = markOf(extension);

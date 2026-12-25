@@ -38,7 +38,10 @@ class Versions {
     } catch (error) {
       if (error instanceof StillReading) return;
       const why = refusalIn(error);
-      this.#known.set(id, { version: null, why: why ?? 'glop made a mistake. Where it runs, it says more' });
+      this.#known.set(id, {
+        version: null,
+        why: why ?? 'glop ran into an unexpected error. Look where glop is running for details',
+      });
       if (why !== undefined || this.#mistakes.get(id) === String(error)) return;
       this.#mistakes.set(id, String(error));
       console.error(id, error);

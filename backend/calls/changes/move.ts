@@ -24,7 +24,7 @@ export const move: Changes<typeof calls.move> = (now, takes, all) => {
   const { id: to, category } = choose(now.setup.tasks.statuses, takes.status, 'a status');
   const isOver = category === 'canceled';
   if (!isOver && takes.why !== undefined)
-    throw new Refused('Only canceled takes a reason, so write a comment for anything else');
+    throw new Refused('Only canceling takes a reason; write a comment for other status changes');
   const comment = isOver
     ? ({ what: 'commented', who: signedBy(now, takes), text: reason(takes.why) } as const)
     : undefined;

@@ -2,7 +2,7 @@
   "id": "web-links",
   "name": "Web links",
   "version": "0.0.0",
-  "about": "Knows what can only be seen on its own website.",
+  "about": "Links to web pages and videos hosted on other websites.",
   "needs": [
     {
       "id": "glop",

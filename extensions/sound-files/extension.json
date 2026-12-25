@@ -2,7 +2,7 @@
   "id": "sound-files",
   "name": "Sound files",
   "version": "0.0.0",
-  "about": "Plays sounds, and draws how loud they are all along.",
+  "about": "Plays sounds and shows their waveform.",
   "needs": [
     {
       "id": "glop",

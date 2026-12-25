@@ -25,7 +25,7 @@ function refuseTwo({ setup: { name, team } }: Before, { id, name: own }: You, ca
   if (!other) return;
   const ids = [...(team.some((one) => one.id === id) ? [`${id} for yourself`] : []), `${other.id} for them`];
   throw new Refused(
-    `${called} is you, and also another user of ${name}. Use ${ids.join(' or ')}, or choose another name for yourself`,
+    `${called} matches both you and another user in ${name}. Use ${ids.join(' or ')}, or choose another name`,
   );
 }
 
@@ -72,7 +72,7 @@ export const signedIfKnown = (now: Before, takes: Signed): { who?: Who } =>
 export function signedBy(now: Before, { by, info }: Signed): Who {
   if (by === undefined) throw new Refused('Say who does this', 'by');
   const other = Object.keys(info ?? {}).find((id) => !KNOWN.includes(id));
-  if (other !== undefined) throw new Refused(`Nothing has the info ${other}. Use ${KNOWN.join(', ')}`);
+  if (other !== undefined) throw new Refused(`Unknown info field ${other}. Use ${KNOWN.join(', ')}`);
   return { ...someone(now, by), ...(info && { info }) };
 }
 
@@ -80,7 +80,7 @@ export function signedBy(now: Before, { by, info }: Signed): Who {
 export function userTypeOf({ setup }: Now, who: Who, said: User['type'] | undefined): User['type'] {
   const user = 'user' in who ? setup.team.find(({ id }) => id === who.user) : undefined;
   if (user && said !== undefined && said !== user.type)
-    throw new Refused(`${user.name} is on the team as ${user.type}, so leave out what they are`);
+    throw new Refused(`${user.name} is already on the team as ${user.type}, so leave out user type`);
   const type = user?.type ?? said;
   if (type === undefined)
     throw new Refused(`Say whether ${'name' in who ? who.name : who.user} is a person or an agent`, 'userType');

@@ -87,16 +87,16 @@ test('somebody takes a step, until it has files', async () => {
   expect(asset?.steps.find(({ id }) => id === step)?.maker).toMatchObject({ name: 'Rosa' });
   await asking.assign({ ...bake, user: null });
   await baked('Barley');
-  await expect(asking.assign({ ...base, user: 'Rosa' })).rejects.toThrow('has files of Ann already');
+  await expect(asking.assign({ ...base, user: 'Rosa' })).rejects.toThrow('already has files from Ann');
   await expect(asking.assign({ name: 'Buy eggs lantern-0', stage: 'bake', user: 'ann' })).rejects.toThrow(
-    'is no asset',
+    'is not an asset',
   );
 });
 
 test('a file is live until it is handed in', async () => {
   put(root, `${FOLDER}/dough.txt`, 'Wet');
   const files = [`${FOLDER}/dough.txt`, 'base.txt'];
-  await expect(asking.live({ ...base, files: ['https://site.example/a'] })).rejects.toThrow('is no file');
+  await expect(asking.live({ ...base, files: ['https://site.example/a'] })).rejects.toThrow('is a web link');
   expect((await asking.live({ ...base, files, by: 'ann' })).isNew).toBe(true);
   expect((await asking.live({ ...base, files })).isNew).toBe(false);
   await baked('Spelt');
@@ -120,11 +120,11 @@ const finding = 'Fine';
 const taste = { validation: 'taste', outcome: 'pass', finding };
 const approval = { verdict: 'approved', finding, by: 'Theo', userType: 'person' };
 test.each([
-  ['a result about other files', 'result', { ...taste, revision: '12345678' }, 'is not the one handed in now'],
+  ['a result about other files', 'result', { ...taste, revision: '12345678' }, 'is out of date'],
   ['a validation of something else', 'result', { ...taste, validation: 'smell' }, 'Use Taste'],
   ['a file that is not handed in', 'result', { ...taste, file: 'top.txt' }, 'has no file top.txt. Use base.txt'],
-  ['something to compare nothing with', 'result', { ...taste, against: 'base.txt' }, 'Only evidence is compared'],
-  ['an approval that lacks a result', 'review', approval, 'would not count: needs Taste'],
+  ['something to compare nothing with', 'result', { ...taste, against: 'base.txt' }, 'Only evidence can be compared'],
+  ['an approval that lacks a result', 'review', approval, 'Approval not saved: needs Taste'],
   ['an approval of their own work', 'review', { ...approval, by: 'ann', userType: undefined }, 'their own work'],
   ['a reviewer nobody knows', 'review', { ...approval, userType: undefined }, 'is a person or an agent'],
   ['a reviewer who may not', 'review', { ...approval, userType: 'agent' }, 'must be by person'],

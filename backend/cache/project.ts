@@ -31,7 +31,7 @@ function emptied(place: string): Cache {
     deleteCache(place);
   } catch {
     throw new Refused(
-      'What glop remembers of this project has to be made again, so close every glop and start it again',
+      'glop needs to rebuild its temporary copy of this project. Your files are safe. Close every glop and try again',
     );
   }
   return opened(place);
@@ -107,7 +107,9 @@ export class Project {
     } catch (error) {
       if (!isDamaged(error)) throw error;
       this.#again();
-      throw new Refused('What glop remembers of this project was damaged. It is made again now, so try once more');
+      throw new Refused(
+        "glop's temporary copy of this project was damaged and has been rebuilt from your files. Nothing was lost; try again",
+      );
     }
   }
 
