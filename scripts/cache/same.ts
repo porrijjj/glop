@@ -111,7 +111,7 @@ interface Row {
 }
 
 /** What only the cache needs to know, and when something changed, which the old version took from the files. */
-const MORE = new Set(['at', 'created', 'mentions', 'origin', 'works']);
+const MORE = new Set(['at', 'created', 'mentions', 'origin', 'works', 'step-assignee']);
 
 /** What the cache says. */
 function after(db: Database) {
@@ -163,6 +163,16 @@ function* eventsOf(answers: readonly Answer[], db: Database): Generator<{ was: s
   }
 }
 
+/** Steps count for whoever works on them, which the old version left out. What it said of anyone without one is the same. */
+function withoutSteps<Of extends { facts: object }>(records: Readonly<Record<string, Of>>, db: Database) {
+  const some = db.all<[string]>("select distinct value from facts where property = 'step-assignee'").flat();
+  const changed = some.map((id) => {
+    const facts = { ...records[id]?.facts, 'user-status': 'with steps', 'open-work': 'with steps' };
+    return [id, { ...records[id], facts }] as const;
+  });
+  return { ...records, ...Object.fromEntries(changed) };
+}
+
 /** What both versions say of a project. Each project has a test file of its own, so both run at the same time. */
 export function bothOf(name: string) {
   const root = open(name);
@@ -171,9 +181,9 @@ export function bothOf(name: string) {
   const version = takeIn(db, root, installed);
   const answers = answersOf(name);
   const events = [...eventsOf(answers, db)];
-  const old = { records: before(answers), events: events.map(({ was }) => was), version };
+  const old = { records: withoutSteps(before(answers), db), events: events.map(({ was }) => was), version };
   const again = takeIn(db, root, installed); // nothing changed
-  const now = { records: after(db), events: events.map((event) => event.now), version: again };
+  const now = { records: withoutSteps(after(db), db), events: events.map((event) => event.now), version: again };
   db.close();
   return { old, now };
 }

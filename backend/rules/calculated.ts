@@ -6,6 +6,7 @@ import { type Category, isOver } from './category.ts';
 import { definitions } from './definitions.ts';
 import { byCharacter } from './lists.ts';
 import type { Parents } from './nesting.ts';
+import { categoryOfStep } from './statuses.ts';
 
 /** Where a record stands. A record of an extension can be without one, and then there is nothing to do or finish. */
 interface Status {
@@ -17,6 +18,8 @@ interface Status {
 interface Held {
   readonly workflow?: string;
   readonly resolved?: boolean;
+  /** The user who works on it. */
+  readonly by?: string;
 }
 
 /** A record as far as this asks about it. The type is missing while its file can't be read. */
@@ -42,8 +45,8 @@ interface About {
   readonly rows: Rows;
   /** The links of what it sits under in that way. */
   readonly above: readonly string[];
-  /** The records that sit under it in that way. */
-  readonly below: readonly Row[];
+  /** What each record that sits under it in that way counts as there. */
+  readonly below: readonly (Category | undefined)[];
   /** What it holds itself. */
   readonly held: readonly Held[];
 }
@@ -65,10 +68,10 @@ function parents({ row, where, rows, above }: About): string[] | undefined {
 
 /** How much is done of all that isn't canceled. */
 function done({ held, below }: About): number | undefined {
-  const counted = below.filter((row) => row.status?.category !== 'canceled');
+  const counted = below.filter((category) => category !== 'canceled');
   const all = held.length + counted.length;
   if (all === 0) return undefined;
-  const finished = counted.filter((row) => isDone(row.status?.category));
+  const finished = counted.filter(isDone);
   return (held.filter((one) => one.workflow === 'done').length + finished.length) / all;
 }
 
@@ -81,9 +84,9 @@ const HOW: Readonly<Record<How, (about: About) => Value | undefined>> = {
   parents,
   'status-category': ({ row }) => row.status?.category,
   unresolved: ({ held }) => held.filter((one) => one.resolved !== true).length,
-  open: ({ below }) => below.filter((row) => !isDone(row.status?.category)).length,
+  open: ({ below }) => below.filter((category) => !isDone(category)).length,
   done,
-  busy: ({ below }) => (below.some((row) => row.status?.category === 'in-progress') ? 'working' : 'free'),
+  busy: ({ below }) => (below.includes('in-progress') ? 'working' : 'free'),
   who: () => {},
   info: () => {},
 };
@@ -95,6 +98,19 @@ function linksUnder(way: string, rows: Rows, under: ReadonlyMap<string, Parents>
     .flatMap(([child, ways]) => (ways[way] ?? []).map((parent) => ({ child, parent })));
   const byParent = Map.groupBy(links, (link) => link.parent);
   return new Map(Array.from(byParent, ([parent, all]) => [parent, all.map((link) => link.child)]));
+}
+
+/**
+ * What a record counts as for one it sits under. Where each of its steps says who that is, only theirs count, and as one:
+ * somebody can have several steps of an asset. Once the record is over, nothing in it is left to do.
+ */
+function categoryUnder(way: string, { type, status, detail }: Row, parent: string | undefined): Category | undefined {
+  const { category } = status ?? {};
+  const children = definitions.parents.find(({ id }) => id === way)?.children ?? [];
+  const { each } = children.find((child) => child.type === type) ?? {};
+  if (each === undefined || isDone(category)) return category;
+  const own = (detail?.[each] ?? []).filter(({ by }) => by === parent).map((one) => categoryOfStep(one.workflow ?? ''));
+  return own.find((one) => one === 'in-progress') ?? own.find((one) => !isOver(one)) ?? own[0];
 }
 
 /** The calculated properties of every record, or only of these, by its link. `under` is what nesting.ts gives. */
@@ -115,7 +131,9 @@ export function calculate(
         where: where ?? '',
         rows,
         above: under.get(link)?.[where ?? ''] ?? [],
-        below: (below.get(where ?? '')?.get(link) ?? []).flatMap((child) => rows.get(child) ?? []),
+        below: (below.get(where ?? '')?.get(link) ?? [])
+          .flatMap((child) => rows.get(child) ?? [])
+          .map((child) => categoryUnder(where ?? '', child, row.id)),
         held: row.detail?.[where ?? ''] ?? [],
       });
       return value === undefined ? [] : [[property.id, value] as const];
@@ -131,11 +149,15 @@ export function calculate(
 /** What each user still has to do, by link, the newest first. */
 export function openWork(rows: Rows, under: ReadonlyMap<string, Parents>): Map<string, string[]> {
   const changed = (link: string) => rows.get(link)?.at ?? '';
+  const isLeft = (link: string, user: string) => {
+    const row = rows.get(link);
+    return !row || !isDone(categoryUnder('assignee', row, rows.get(user)?.id));
+  };
   return new Map(
     [...linksUnder('assignee', rows, under)].map(([user, links]) => [
       user,
       links
-        .filter((link) => !isDone(rows.get(link)?.status?.category))
+        .filter((link) => isLeft(link, user))
         .toSorted((a, b) => byCharacter(changed(b), changed(a)) || byCharacter(a, b)),
     ]),
   );

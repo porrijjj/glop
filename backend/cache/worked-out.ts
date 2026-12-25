@@ -49,10 +49,18 @@ function originsOf(records: ReadonlyMap<string, Told>, refuse: (id: string, why:
   return origins;
 }
 
-function parentsIn(parents: Parents | undefined): Facts {
-  const { assignee, manager } = parents ?? {};
-  return { ...(assignee && { assignee }), ...(manager && { manager }) };
-}
+/** The ways to sit under a record that nothing calculates a property from. */
+const PLAIN = definitions.parents.filter(({ id }) => !definitions.calculated.some((property) => property.id === id));
+
+/** What a record sits under, by the field that says so. */
+const parentsIn = (type: string | undefined, parents: Parents = {}): Facts =>
+  Object.fromEntries(
+    PLAIN.flatMap(({ id, children }) => {
+      const field = children.find((child) => child.type === type)?.as;
+      const own = parents[id];
+      return field !== undefined && own ? [[field, own] as const] : [];
+    }),
+  );
 
 /** Of the records that are wanted. The others have to be all that these name, and all that name them. */
 export function workedOut(records: ReadonlyMap<string, Told>, wanted: ReadonlySet<string>): Map<string, Worked> {
@@ -77,7 +85,7 @@ export function workedOut(records: ReadonlyMap<string, Told>, wanted: ReadonlySe
       const origin = origins.get(id);
       const facts = {
         ...said(own),
-        ...parentsIn(under.get(id)),
+        ...parentsIn(records.get(id)?.type, under.get(id)),
         works: works.get(id)?.slice(0, FEW) ?? [],
         ...(origin !== undefined && { origin }),
       };

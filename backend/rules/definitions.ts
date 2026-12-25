@@ -3,18 +3,33 @@ import type { IconName } from '#calls/shapes/icons.ts';
 import type { Formats } from './formats.ts';
 
 type Said = Formats['types'];
-interface Definitions extends Omit<Said, 'types'> {
+type Way = Said['parents'][number];
+type Child = Way['children'][number] & {
+  /** The list of the child that says who it is, each for itself, such as the steps of an asset. */
+  readonly each?: string;
+};
+interface Definitions extends Omit<Said, 'types' | 'parents'> {
   readonly types: readonly (Said['types'][number] & { readonly icon: IconName })[];
+  readonly parents: readonly (Omit<Way, 'children'> & { readonly children: readonly Child[] })[];
 }
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript reads each word in a JSON file as any text
 const said = types as Said & Pick<Definitions, 'types'>;
 
+/** An asset has nobody who works on all of it. It sits under whoever has something to do in one of its steps. */
+const BY_STEP: Child = { type: 'asset', saved: 'child', as: 'step-assignee', each: 'steps' };
+
 /**
  * What types.json says every record can be, and what is worked out for it. The old version reads the same file, so what only
- * this one knows is added here: Working and Free are no status of work.
+ * this one knows is added here: who has a step to do, and that Working and Free are no status of work.
  */
 export const definitions: Definitions = {
   ...said,
+  parents: said.parents.map((way) =>
+    way.id === 'assignee' ? Object.assign({}, way, { children: [...way.children, BY_STEP] }) : way,
+  ),
   calculated: said.calculated.map((one) => (one.how === 'busy' ? Object.assign({}, one, { id: 'user-status' }) : one)),
+  sections: said.sections.map((one) =>
+    'by' in one && one.by.includes('assignee') ? Object.assign({}, one, { by: [...one.by, BY_STEP.as] }) : one,
+  ),
 };

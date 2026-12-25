@@ -16,7 +16,8 @@ interface Said extends Pick<Item, 'row'>, Pick<Own, 'names' | 'origin'> {
   readonly facts: Facts;
   /** What somebody could look for besides its name and description. */
   readonly words?: readonly string[];
-  readonly steps?: readonly { readonly workflow: string }[];
+  /** How far each step is, with the user who works on it. */
+  readonly steps?: readonly { readonly workflow: string; readonly by?: string }[];
   readonly problems: readonly string[];
 }
 
