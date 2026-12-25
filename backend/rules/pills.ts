@@ -26,6 +26,13 @@ function colorsFor(name: string): string[] {
   return [...COLORS.slice(first), ...COLORS.slice(0, first)];
 }
 
+/** For a property that no card shows. One of the same name looks the same, and any other has nothing to differ from. */
+export function lookBeside({ name, icon }: Omit<Group, 'id'>, others: readonly Group[]): Partial<Look> {
+  const same = others.find((other) => other.name.toLowerCase() === name.toLowerCase());
+  const own = icon ?? same?.icon;
+  return { ...(own !== undefined && { icon: own }), color: same?.color ?? colorsFor(name)[0] ?? OWN.tags };
+}
+
 const byName = (one: Group, other: Group) => (one.name.toLowerCase() < other.name.toLowerCase() ? -1 : 1);
 
 /**

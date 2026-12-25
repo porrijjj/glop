@@ -17,12 +17,14 @@ class Told {
   readonly #nameOf: (step: string) => string;
   /** The ID that a status of assets has in the project. */
   readonly #statusId: (own: string) => string;
+  readonly #validations: ReadonlyMap<string, string>;
   readonly #comments: ReadonlyMap<string, Commented>;
 
   constructor(saved: SavedAsset, here: AreaHere, { collections }: Setup) {
     this.#saved = saved;
     this.#nameOf = stepNames(here, saved);
     this.#statusId = (own) => collections.ids.choice(here.area.id, 'status', own);
+    this.#validations = new Map(here.area.validations.map(({ id, name }) => [id, name]));
     this.#comments = new Map(saved.events.flatMap((one) => (one.what === 'commented' ? [[one.id, one]] : [])));
   }
 
@@ -82,8 +84,14 @@ class Told {
     const workflow = after.steps.get(step);
     const name = this.#nameOf(step);
     if (workflow !== undefined && workflow !== before.steps.get(step))
-      return { ...own, kind: 'moved', says: `${name}: ${saidOf(workflow)}`, workflow };
+      return { ...own, kind: 'moved', says: `${name}: ${this.#reason(event) ?? saidOf(workflow)}`, workflow };
     return what === 'validated' ? undefined : { ...own, kind: 'updated', says: `${name}: files updated` };
+  }
+
+  /** A reviewer can ask for changes too, so a validation that does says which one it was. */
+  #reason(event: Event<'handed in' | 'validated'>): string | undefined {
+    if (event.what !== 'validated' || event.outcome !== 'fail') return undefined;
+    return `${this.#validations.get(event.validation) ?? event.validation} failed`;
   }
 
   /** The steps that stand somewhere else because of what happened to another one. Nobody did that, so it names nobody. */

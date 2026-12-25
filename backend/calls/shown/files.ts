@@ -2,25 +2,12 @@
 import { placeIn } from '#backend/cache/made/on-disk.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt, type SeenFile } from '#backend/cache/stored.ts';
-import { typeNameOf, typeOf } from '#backend/files/file-type.ts';
-import { addressOf, isAddress, withoutLinks } from '#backend/rules/files.ts';
+import { typeOf } from '#backend/files/file-type.ts';
+import { addressOf, withoutLinks } from '#backend/rules/files.ts';
 import type { ListedFile, Property } from '#backend/rules/shapes.ts';
-import type { Given } from '#calls/call.ts';
-import type { file } from '#calls/shapes/files.ts';
 import { shownSmall } from './cover.ts';
+import { type Fact, type File, recordedFacts, typeFact, updated } from './facts.ts';
 import { baseOf, ORIGINS, Origins, type Recorded } from './origins.ts';
-
-export type File = Given<typeof file>;
-export type Fact = File['info']['facts'][number];
-
-export const dateFact = (id: string, name: string, at: number): Fact => ({
-  id,
-  name,
-  kind: 'date-time',
-  value: new Date(at).toISOString(),
-});
-
-export const updated = (seen?: SeenFile): Fact[] => (seen ? [dateFact('updated', 'Updated', seen.changed)] : []);
 
 /** How to show one. */
 interface How {
@@ -51,7 +38,7 @@ export class Files {
     for (const { path, note: _, ...said } of withoutLinks(listed))
       this.#known.set(path, { ...said, ...this.#known.get(path) });
     this.#properties = new Map(properties.map((property) => [property.id, property]));
-    this.#origins = new Origins(this.#known, this.placeOf);
+    this.#origins = new Origins(this.#known, this.placeOf, (path) => this.seen(path) !== undefined);
   }
 
   /** From the folder of the project. */
@@ -61,16 +48,6 @@ export class Files {
   seen = (path: string): SeenFile | undefined =>
     this.#folder === undefined ? undefined : fileAt(this.#now.db, this.placeOf(path));
 
-  #said({ properties = {} }: Recorded): Fact[] {
-    return Object.entries(properties).flatMap(([id, value]) => {
-      const property = this.#properties.get(id);
-      if (!property) return [];
-      const choice = property.choices?.find((one) => one.id === value);
-      const { name, kind, icon } = property;
-      return [{ id: `property:${id}`, name, kind, value: choice?.name ?? value, ...(icon && { icon }) }];
-    });
-  }
-
   #info(listed: ListedFile, name: string, known: Recorded, facts: readonly Fact[]): File['info'] {
     const lacking = ORIGINS.filter((kind) => known[kind] === undefined);
     return {
@@ -78,23 +55,17 @@ export class Files {
       facts: [
         { id: 'file', name: 'link' in listed ? 'Link' : 'File name', kind: 'text', value: name },
         ...facts,
-        ...this.#said(known),
+        ...recordedFacts(this.#now, known, this.#properties),
       ],
       ...this.#origins.of(known),
       ...(lacking.length > 0 && { unrecorded: lacking }),
     };
   }
 
-  /** Nothing for a link that no type knows. */
-  #type(path: string): Fact[] {
-    const name = typeNameOf(this.#now.types, path) ?? (isAddress(path) ? undefined : 'Other file');
-    return name === undefined ? [] : [{ id: 'type', name: 'File type', kind: 'file-type', value: name }];
-  }
-
   #link(listed: Extract<ListedFile, { link: string }>, { facts }: How): File {
     const { link } = listed;
     const shown = shownSmall(this.#now, { path: link, ...(listed.name !== undefined && { name: listed.name }) });
-    return { ...shown, info: this.#info(listed, link, listed, [...this.#type(link), ...(facts?.() ?? [])]) };
+    return { ...shown, info: this.#info(listed, link, listed, [...typeFact(this.#now, link), ...(facts?.() ?? [])]) };
   }
 
   show(listed: ListedFile & { readonly sha256?: string }, how: How = {}): File {
@@ -116,7 +87,7 @@ export class Files {
     return {
       ...shownSmall(this.#now, { path: place, name }, seen),
       at: new Date(seen.changed).toISOString(),
-      info: this.#info(listed, path, known, [...this.#type(place), size, ...facts]),
+      info: this.#info(listed, path, known, [...typeFact(this.#now, place), size, ...facts]),
     };
   }
 

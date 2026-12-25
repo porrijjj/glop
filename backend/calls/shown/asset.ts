@@ -29,7 +29,7 @@ export function assetOf(now: Now, own: AssetHere, record: StoredRecord, mentione
   const { ids } = now.setup.collections;
   const area = here.area.id;
   const stageId = (stage: string) => ids.choice(area, 'stage', stage);
-  const all = new AssetFiles(now, own, mentioned);
+  const all = new AssetFiles(now, own, mentioned.add);
   const files = new Map(Array.from(steps, ([key, found]) => [key, all.of(key, found)]));
   const reports = new Reports(own, { now, files: all.all, validations: here.area.validations, mentioned });
   const opens = furthest(own, files);
