@@ -31,7 +31,8 @@ export interface Moment {
   readonly history: History;
 }
 
-export function* replay(saved: SavedAsset, { area }: AreaHere): Generator<Moment> {
+export function* replay(saved: SavedAsset, { types }: AreaHere): Generator<Moment> {
+  const type = types.get(saved.text.type);
   const history = new History();
   let before = NOTHING;
   for (const event of saved.events) {
@@ -43,12 +44,13 @@ export function* replay(saved: SavedAsset, { area }: AreaHere): Generator<Moment
 
   /** With the files as they were handed in. Nowhere when its plan can't be followed. */
   function standing(): Then {
+    if (!type) return NOTHING;
     try {
-      const { asset } = currentAsset(area, saved, history);
-      const steps = workflowThen(area, asset);
+      const { asset } = currentAsset(type, saved, history);
+      const steps = workflowThen(type, asset);
       const own = Array.from(steps);
       return {
-        status: assetStatus(area, asset, steps).status,
+        status: assetStatus(type, asset, steps).status,
         steps: new Map(own.map(([key, { workflow }]) => [key, workflow])),
         handedIn: new Set(own.filter(([, { step }]) => step.files).map(([key]) => key)),
       };

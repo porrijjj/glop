@@ -6,7 +6,7 @@ import { taskNow } from '#backend/files/now.ts';
 import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
 import { keyOf as stepKey } from '#backend/rules/plan.ts';
 import { contentOf } from '#backend/rules/revision.ts';
-import type { Area } from '#backend/rules/shapes.ts';
+import type { AssetType } from '#backend/rules/shapes.ts';
 import { assetId, type People, taskId } from './names.ts';
 import type { OldAsset, OldRecordOfAsset, OldStep, OldTask } from './old.ts';
 
@@ -121,18 +121,18 @@ const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 export function assetDiffers(
   { said: before, reviews: earlier }: OldRecordOfAsset,
-  area: Area,
+  type: AssetType,
   saved: SavedAsset,
   people: People,
 ): string[] {
-  const { asset: found, today, history } = currentAsset(area, saved);
+  const { asset: found, today, history } = currentAsset(type, saved);
   const { fork } = before;
   const expected = {
     ...before,
     id: saved.id,
     ...(fork && { fork: { ...fork, origin: { ...fork.origin, id: assetId(`${before.area}.${fork.origin.id}`) } } }),
   };
-  const old = asset(expected, { revisions: oldRevisions(area, before), holds: oldContentOf });
+  const old = asset(expected, { revisions: oldRevisions(type, before), holds: oldContentOf });
   const now = asset(found, { revisions: today?.revisions ?? new Map(), holds: contentOf });
   const fields = differing(plain(named(people, old)), plain(now));
   const kept = isDeepStrictEqual(

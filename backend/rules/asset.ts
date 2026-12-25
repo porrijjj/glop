@@ -1,9 +1,7 @@
 /** What the steps of an asset come to: where each stage stands, and the asset as a whole. */
-import { stagesOf } from './area.ts';
 import { definitions } from './definitions.ts';
 import type { WorkflowProgress, StepWorkflow } from './steps.ts';
-import type { Area, Asset } from './shapes.ts';
-import type { GroupWithTags } from './tags.ts';
+import type { Asset, AssetType, GroupWithTags } from './shapes.ts';
 
 const ORDER = definitions.workflow.map((row) => row.id);
 
@@ -43,9 +41,9 @@ export interface AssetStatus {
 }
 
 /** Where an asset stands. Only somebody can say that one is canceled, so that isn't worked out here. */
-export function assetStatus(area: Area, asset: Asset, steps: ReadonlyMap<string, StepWorkflow>): AssetStatus {
+export function assetStatus(type: AssetType, asset: Asset, steps: ReadonlyMap<string, StepWorkflow>): AssetStatus {
   const rows = [...steps.values()];
-  const stages = stagesOf(area, asset.type).map(({ id }) =>
+  const stages = type.stages.map(({ id }) =>
     stageWorkflow(
       id,
       rows.filter(({ step }) => step.stage === id),

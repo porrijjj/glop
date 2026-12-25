@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { oldRevisions } from '#backend/answers/old-revisions.ts';
 import { keyOf, planOf } from '#backend/rules/plan.ts';
 import { belowOf, contentOf, revisionsOf } from '#backend/rules/revision.ts';
-import type { Area, Step } from '#backend/rules/shapes.ts';
+import type { AssetType, Step } from '#backend/rules/shapes.ts';
 import type { HandIn, HandIns } from './hand-ins.ts';
 import { eventId } from './names.ts';
 import type { OldAsset } from './old.ts';
@@ -19,7 +19,7 @@ interface About {
 
 export class Grounds {
   readonly #record: string;
-  readonly #area: Area;
+  readonly #type: AssetType;
   readonly #said: OldAsset;
   readonly #handIns: ReadonlyMap<string, HandIns>;
   readonly #below: ReadonlyMap<string, readonly string[]>;
@@ -29,15 +29,15 @@ export class Grounds {
   /** What was found out for each revision, by the hand-in it is about. */
   readonly #known = new Map<string, Map<string, BuiltOn>>();
 
-  constructor(record: string, area: Area, said: OldAsset, handIns: ReadonlyMap<string, HandIns>) {
+  constructor(record: string, type: AssetType, said: OldAsset, handIns: ReadonlyMap<string, HandIns>) {
     this.#record = record;
-    this.#area = area;
+    this.#type = type;
     this.#said = said;
     this.#handIns = handIns;
-    const plan = planOf(area, said);
+    const plan = planOf(type, said);
     this.#below = belowOf(plan);
     this.#next = revisionsOf(plan);
-    this.#today = oldRevisions(area, said);
+    this.#today = oldRevisions(type, said);
   }
 
   /** The name of a revision from now on. An earlier one keeps the name it had, since nobody knows all that was in it. */
@@ -88,7 +88,7 @@ export class Grounds {
       const { files: _files, attachments: _attachments, note: _note, ...rest } = step;
       return { ...rest, ...handIns.get(keyOf(step))?.handed };
     });
-    return oldRevisions(this.#area, { ...this.#said, steps }).get(key);
+    return oldRevisions(this.#type, { ...this.#said, steps }).get(key);
   }
 }
 

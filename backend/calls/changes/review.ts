@@ -9,9 +9,9 @@ import type { StepHere } from './step-called.ts';
 import { addEvent, sentBefore } from './step-event.ts';
 
 /** An approval that leaves the step where it is only looks like one. */
-function refuseIdle({ here: { area }, key }: StepHere, { now, asset, problems }: ReturnType<typeof addEvent>): void {
+function refuseIdle({ type, key }: StepHere, { now, asset, problems }: ReturnType<typeof addEvent>): void {
   const found = now?.steps.get(key);
-  const why = found?.step.report?.review ? approvalProblems(area, asset, found) : problems;
+  const why = found?.step.report?.review ? approvalProblems(type, asset, found) : problems;
   if (why.length > 0) throw new Refused(`Approval not saved: ${why.join(', ')}`);
 }
 

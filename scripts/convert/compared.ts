@@ -1,11 +1,10 @@
 /** Reads what the new files say and compares every record with its old files. */
 import { type Files, outline } from '#backend/files/look.ts';
 import { readAsset, readShared, readTask } from '#backend/files/read.ts';
-import type { Area } from '#backend/rules/shapes.ts';
 import { assetDiffers, taskDiffers } from './check.ts';
 import { assetId, type People, taskId } from './names.ts';
 import type { OldProject } from './old.ts';
-import { areaOf } from './revisions.ts';
+import { type TypesOfAreas, typeOf } from './revisions.ts';
 
 /** New files that are not written yet. */
 export const inMemory = (files: ReadonlyMap<string, string>): Files => ({
@@ -17,7 +16,7 @@ export const inMemory = (files: ReadonlyMap<string, string>): Files => ({
 export function differences(
   files: Files,
   { tasks, assets }: OldProject,
-  { areas, people }: { readonly areas: readonly Area[]; readonly people: People },
+  { types, people }: { readonly types: TypesOfAreas; readonly people: People },
 ): string[] {
   const found = outline(files);
   const problems = [...found.problems, ...readShared(files).problems];
@@ -30,11 +29,11 @@ export function differences(
     wrong.push(...why.map((one) => `${place}: ${one}`));
   }
   for (const [id, old] of assets) {
-    const area = areaOf(old, areas);
+    const type = typeOf(old, types);
     const asset = found.assets.get(assetId(id));
     const read = asset && readAsset(files, asset);
     problems.push(...(read?.problems ?? []));
-    const why = read?.value ? assetDiffers(old, area, read.value, people) : ['it has no new files'];
+    const why = read?.value ? assetDiffers(old, type, read.value, people) : ['it has no new files'];
     wrong.push(...why.map((one) => `${old.place}: ${one}`));
   }
   if (found.tasks.size + found.assets.size > tasks.size + assets.size)

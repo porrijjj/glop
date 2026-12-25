@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { assetTypesOf } from './asset-type.ts';
 import { beforeOf } from './before.ts';
 import type { Area } from './shapes.ts';
 
@@ -13,7 +14,9 @@ const AREA: Area = {
   tools: [],
   validations: [],
 };
-const before = beforeOf(AREA, {
+const [CAKE] = assetTypesOf(AREA).values();
+if (!CAKE) throw new Error('the area has a type');
+const before = beforeOf(CAKE, {
   format: 6,
   id: 'cake',
   name: 'Cake',

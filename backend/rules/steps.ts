@@ -1,11 +1,10 @@
 /** Where the steps of an asset stand. */
 import { assetProblems, type Planned } from './check.ts';
-import { Invalid, refuse } from './invalid.ts';
-import { idsOf } from './lists.ts';
+import { refuse } from './invalid.ts';
 import { contentProblems, planOf, withMissing } from './plan.ts';
 import { currentReport, revisionsOf } from './revision.ts';
-import type { Area, Asset, Review, Step, Validation } from './shapes.ts';
-import { type GroupWithTags, tagGroupsFor, typeProblems } from './tags.ts';
+import type { Asset, AssetType, GroupWithTags, Review, Step, Validation } from './shapes.ts';
+import { tagProblems } from './tags.ts';
 import type { User } from './team.ts';
 import { resultsFor, unsettled, validationsFor, withoutResult, worst } from './validations.ts';
 
@@ -33,9 +32,9 @@ export interface StepWorkflow {
  * The tag groups the stage of this step requires and the asset has no tag of yet, each with the tags to choose from. One
  * choice is for the whole asset, also for its parts. A type that no tag of a group fits has nothing to choose there.
  */
-function tagGroupsLeft(area: Area, { type, tags = [] }: Asset, { stage }: Step): GroupWithTags[] {
-  const required = area.stages.find((one) => one.id === stage)?.requires ?? [];
-  return tagGroupsFor(area, type).filter(
+function tagGroupsLeft(type: AssetType, { tags = [] }: Asset, { stage }: Step): GroupWithTags[] {
+  const required = type.stages.find((one) => one.id === stage)?.requires ?? [];
+  return type.choices.filter(
     ({ group, tags: fit }) => required.includes(group.id) && !fit.some((tag) => tags.includes(tag.id)),
   );
 }
@@ -48,7 +47,7 @@ const only = (workflow: WorkflowProgress): Judged => ({ workflow, reopened: [] }
  * What the files and the report of a step come to when it waits for nothing. An approval counts only while it is earned by
  * the rules of today. Nothing in the asset is wrong when it is not, so it is never refused.
  */
-function judge(area: Area, validations: readonly Validation[], step: Step, revision: string): Judged {
+function judge(type: AssetType, validations: readonly Validation[], step: Step, revision: string): Judged {
   if (!step.files) return only(step.live && step.live.length > 0 ? 'in progress' : 'to do');
   if (!step.report) return only('in review');
   const report = currentReport(step, revision);
@@ -57,7 +56,7 @@ function judge(area: Area, validations: readonly Validation[], step: Step, revis
   const results = resultsFor(validations, step);
   if (review?.verdict === 'needs changes' || worst(results) === 'fail') return only('needs changes');
   if (!review) return only('in review');
-  const open = unsettled(area, validations, step);
+  const open = unsettled(type, validations, step);
   const lacking = new Set([...withoutResult(validations, step), ...open]);
   const reopened = validations.filter(
     (validation) => validation.required && (lacking.has(validation) || !review.validations.includes(validation.id)),
@@ -71,49 +70,45 @@ const NEEDS_TAG: ReadonlySet<WorkflowProgress> = new Set(['to do', 'in progress'
 const WAITING = { workflow: 'waiting', reopened: [], unchosen: [] } as const;
 
 /** Where a step stands that waits for no other. */
-export function standing(area: Area, asset: Asset, step: Step, revision: string) {
-  const { workflow, reopened } = judge(area, validationsFor(area, asset, step), step, revision);
-  const unchosen = tagGroupsLeft(area, asset, step);
+export function standing(type: AssetType, asset: Asset, step: Step, revision: string) {
+  const { workflow, reopened } = judge(type, validationsFor(type, asset, step), step, revision);
+  const unchosen = tagGroupsLeft(type, asset, step);
   const needsTag = unchosen.length > 0 && NEEDS_TAG.has(workflow);
   return { workflow: needsTag ? 'in review' : workflow, reopened, unchosen } as const;
 }
-
-type Typeless = Asset | Omit<Asset, 'type'>;
 
 /**
  * Refuses an asset that breaks a rule, or says where each of its steps stands, also those it still has to go through.
  * `earlier` are the files it ever had.
  */
 export function workflowOf(
-  area: Area,
-  asset: Typeless,
+  type: AssetType,
+  asset: Asset,
   team: readonly User[],
   earlier: ReadonlySet<string> = new Set(),
 ): ReadonlyMap<string, StepWorkflow> {
-  const planned = plannedAs(area, asset, contentProblems);
-  refuse(assetProblems(area, planned, team, earlier));
-  return standingIn(area, planned);
+  const planned = plannedAs(type, asset, contentProblems);
+  refuse(assetProblems(type, planned, team, earlier));
+  return standingIn(type, planned);
 }
 
 /**
  * The same for an asset as it was at some earlier moment, which nobody can correct any more. So only a plan that can't be
  * followed is refused, and a mistake in one step says nothing about where the others stood.
  */
-export const workflowThen = (area: Area, asset: Asset): ReadonlyMap<string, StepWorkflow> =>
-  standingIn(area, plannedAs(area, asset));
+export const workflowThen = (type: AssetType, asset: Asset): ReadonlyMap<string, StepWorkflow> =>
+  standingIn(type, plannedAs(type, asset));
 
-function plannedAs(area: Area, asset: Typeless, problemsOf: typeof contentProblems = () => []): Planned {
-  if (!('type' in asset)) throw new Invalid([`Asset has no type, so set type to ${idsOf(area.types).join(' or ')}`]);
-  if (asset.area !== area.id) throw new Invalid([`Asset belongs to ${asset.area}, expected ${area.name}`]);
-  refuse(typeProblems(area, asset));
-  const plan = planOf(area, asset, problemsOf(area, asset));
+function plannedAs(type: AssetType, asset: Asset, problemsOf: typeof contentProblems = () => []): Planned {
+  refuse(tagProblems(type, asset));
+  const plan = planOf(type, asset, problemsOf(type, asset));
   return { asset, plan, revisions: revisionsOf(plan) };
 }
 
-function standingIn(area: Area, { asset, plan, revisions }: Planned): ReadonlyMap<string, StepWorkflow> {
+function standingIn(type: AssetType, { asset, plan, revisions }: Planned): ReadonlyMap<string, StepWorkflow> {
   // A stage that turns out to be missing never undoes work on a later one: it is in no revision, and only steps with
   // nothing handed in wait for it.
-  const whole = planOf(area, withMissing(area, asset));
+  const whole = planOf(type, withMissing(type, asset));
   const allRevisions = new Map([...revisionsOf(whole), ...revisions]);
   const found = new Map<string, StepWorkflow>();
   for (const key of whole.order) {
@@ -126,7 +121,7 @@ function standingIn(area: Area, { asset, plan, revisions }: Planned): ReadonlyMa
       step,
       revision,
       waiting,
-      ...(waiting.length > 0 ? WAITING : standing(area, asset, step, revision)),
+      ...(waiting.length > 0 ? WAITING : standing(type, asset, step, revision)),
     });
   }
   return new Map(

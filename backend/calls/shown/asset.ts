@@ -22,12 +22,12 @@ function withoutOpinions(own: AssetHere): AssetHere {
 /** `isFresh` is for somebody who should look at the files before they read what others think. */
 export function assetOf(now: Now, all: AssetHere, record: StoredRecord, mentioned: Mentioned, isFresh = false): Asset {
   const own = isFresh ? withoutOpinions(all) : all;
-  const { here, asset, steps } = own;
+  const { here, type, asset, steps } = own;
   const { ids } = now.setup.collections;
   const stageId = (stage: string) => ids.choice(here.area.id, 'stage', stage);
   const files = new AssetFiles(now, own, mentioned.add);
   const reports = new Reports(own, { now, files: files.all, validations: here.area.validations, mentioned });
-  const before = approvedBefore(here.area, asset, steps);
+  const before = approvedBefore(type, asset, steps);
   const shown = Array.from(steps, (one) => {
     const [key, { step }] = one;
     const about = { stage: stageId(step.stage), before: before.get(key) ?? [], isFresh };

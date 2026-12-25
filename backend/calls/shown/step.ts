@@ -27,14 +27,14 @@ const madeOf = ({ step, revision }: StepWorkflow, reports: Reports) => {
  * What a review would be refused for. Nothing that was found about earlier files counts for that. With `isFresh` it says
  * nothing about validations, since that would give away what others found.
  */
-function needsOf({ here: { area }, asset, recorded }: AssetHere, found: StepWorkflow, isFresh: boolean): string[] {
+function needsOf({ type, asset, recorded }: AssetHere, found: StepWorkflow, isFresh: boolean): string[] {
   const { report: _, ...step } = found.step;
   const [now, then] = [asset, recorded].map(({ steps }) => steps.find((one) => keyOf(one) === keyOf(step)));
   const isOther = now?.files !== undefined && then !== undefined && contentOf(now) !== contentOf(then);
   const isCurrent = currentReport(found.step, found.revision) !== undefined;
   const needs = isFresh
-    ? tagsNeeded(standing(area, asset, step, found.revision))
-    : approvalProblems(area, asset, isCurrent ? found : { ...found, step });
+    ? tagsNeeded(standing(type, asset, step, found.revision))
+    : approvalProblems(type, asset, isCurrent ? found : { ...found, step });
   return [...(isOther ? ['hand in the current files first'] : []), ...needs].map(sentence);
 }
 
@@ -46,7 +46,7 @@ export function stepOf(
   files: Pick<Step, 'live' | 'files' | 'attachments'>,
   reports: Reports,
 ): Step {
-  const { asset, here } = own;
+  const { asset, type } = own;
   const { step, workflow, waiting } = found;
   return {
     id: key,
@@ -60,7 +60,7 @@ export function stepOf(
     inherited: asset.fork?.inherited[key] !== undefined,
     ...files,
     ...madeOf(found, reports),
-    tools: toolsFor(here.area, asset, step).map(({ id, name, use, args }) =>
+    tools: toolsFor(type, asset, step).map(({ id, name, use, args }) =>
       Object.assign({ id, name, use }, args !== undefined && { args }),
     ),
     ...foundOf(own, found, reports),

@@ -1,18 +1,12 @@
 /** The tags of areas and projects. Those of a project are only for its assets: no stage, validation or status depends on one. */
 import { duplicates, idsOf, joined } from './lists.ts';
 import { assetProperties } from './properties.ts';
-import type { Area, Asset, Tag, TagGroup } from './shapes.ts';
+import type { Area, Asset, AssetType, GroupWithTags, Tag, TagGroup } from './shapes.ts';
 
 /** What an area or a project declares. */
 interface Declared<T extends Tag = Tag> {
   readonly tags: readonly T[];
   readonly tag_groups?: readonly TagGroup[];
-}
-
-/** A tag group with the tags in it, or those of them that can be chosen. */
-export interface GroupWithTags<T extends Tag = Tag> {
-  readonly group: TagGroup;
-  readonly tags: readonly T[];
 }
 
 /** Every tag that names no group is in this one, whoever declares it. */
@@ -27,11 +21,9 @@ const TAGS: TagGroup = {
 const byGroup = <T extends Tag>({ tags, tag_groups = [] }: Declared<T>): GroupWithTags<T>[] =>
   [TAGS, ...tag_groups].map((group) => ({ group, tags: tags.filter((tag) => (tag.group ?? TAGS.id) === group.id) }));
 
-/** The tag groups an asset can have a tag of, each with the tags that fit its type. */
-export const tagGroupsFor = (area: Area, type: string) =>
-  byGroup(area)
-    .map(({ group, tags }) => ({ group, tags: tags.filter((tag) => tag.types.includes(type)) }))
-    .filter(({ tags }) => tags.length > 0);
+/** The tag groups there is something to choose in. */
+export const choicesOf = (declared: Declared): GroupWithTags[] =>
+  byGroup(declared).filter(({ tags }) => tags.length > 0);
 
 export function unknownGroup(id: string, { tag_groups = [] }: Declared, owner: 'area' | 'project'): string {
   const instead =
@@ -98,15 +90,13 @@ function chosenProblems(
   ];
 }
 
-/** Its type and tags have to be ones the area has. */
-export function typeProblems(area: Area, { type, tags = [] }: Asset): string[] {
-  if (!idsOf(area.types).includes(type))
-    return [`Unknown asset type ${type} for ${area.id}, so use ${joined(idsOf(area.types))}`];
+/** Its tags have to fit its type. */
+export function tagProblems(type: AssetType, { tags = [] }: Asset): string[] {
   return [
-    ...chosenProblems(area.id, area.tags, tagGroupsFor(area, type), tags),
-    ...area.tags
-      .filter((tag) => tags.includes(tag.id) && !tag.types.includes(type))
-      .map((tag) => `Tag ${tag.id} does not support type ${type} (only ${joined(tag.types)}), so remove it`),
+    ...chosenProblems(type.extension.id, type.tags, type.choices, tags),
+    ...type.tags
+      .filter((tag) => tags.includes(tag.id) && !tag.types.includes(type.id))
+      .map((tag) => `Tag ${tag.id} does not support type ${type.id} (only ${joined(tag.types)}), so remove it`),
   ];
 }
 
@@ -151,16 +141,16 @@ export const projectTagProblems = (own: ProjectTags, { project_tags = [] }: Pick
     project_tags.filter((id) => !own.leftOut.includes(id)),
   );
 
-/** What an asset has of each tag group, of its area and of its project. */
+/** What an asset has of each tag group, of its extension and of its project. */
 export function tagsByGroup(
-  area: Area,
+  declared: Declared,
   { tags = [], project_tags = [] }: Pick<Asset, 'tags' | 'project_tags'>,
   own?: ProjectTags,
 ): Record<string, string[]> {
   const chosen = [...new Set([...tags, ...project_tags.filter((id) => idsOf(own?.tags ?? []).includes(id))])];
   const together: Declared = {
-    tags: [...area.tags, ...(own?.tags ?? [])],
-    tag_groups: [...(area.tag_groups ?? []), ...(own?.tag_groups ?? [])],
+    tags: [...declared.tags, ...(own?.tags ?? [])],
+    tag_groups: [...(declared.tag_groups ?? []), ...(own?.tag_groups ?? [])],
   };
   return Object.fromEntries(
     byGroup(together).map(({ group, tags: all }) => [group.id, chosen.filter((id) => idsOf(all).includes(id))]),

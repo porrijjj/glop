@@ -1,7 +1,7 @@
 /** The fields an area adds to its assets, steps, results and reviews. It says with a JSON Schema what they have to be. */
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { leadsBack, walk } from './graph.ts';
-import type { Area } from './shapes.ts';
+import type { Area, AssetType } from './shapes.ts';
 
 type Schemas = NonNullable<Area['data']>;
 type Schema = NonNullable<Schemas[keyof Schemas]>;
@@ -68,7 +68,7 @@ export const schemaProblems = ({ data = {} }: Area): string[] =>
 
 /** What is wrong with these fields of an asset, a step, a result or a review. Having none is the same as an empty object. */
 export function dataProblems(
-  { data: schemas = {} }: Area,
+  { data: schemas }: AssetType,
   kind: (typeof KINDS)[number],
   { data }: { readonly data?: unknown },
   place: string,

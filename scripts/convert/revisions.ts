@@ -4,7 +4,8 @@ import { Unreadable } from '#backend/files/json.ts';
 import { handedIn } from '#backend/rules/files.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { keyOf } from '#backend/rules/plan.ts';
-import type { Area, Asset } from '#backend/rules/shapes.ts';
+import { type AssetTypes, assetTypesOf, typeWith } from '#backend/rules/asset-type.ts';
+import type { Area, Asset, AssetType } from '#backend/rules/shapes.ts';
 import type { OldAsset, OldRecordOfAsset } from './old.ts';
 
 /** A number that the old version wrote in another way, such as 1.0 for 1, so its revisions were others too. */
@@ -25,8 +26,8 @@ function otherNumbers(text: string): string[] {
 }
 
 /** The steps whose report or origin is about other files than they have now. */
-function changedSteps(area: Area, asset: OldAsset): string[] {
-  const revisions = oldRevisions(area, asset);
+function changedSteps(type: AssetType, asset: OldAsset): string[] {
+  const revisions = oldRevisions(type, asset);
   const inherited = asset.fork?.inherited ?? {};
   return asset.steps
     .filter((step) => {
@@ -36,18 +37,24 @@ function changedSteps(area: Area, asset: OldAsset): string[] {
     .map(keyOf);
 }
 
-/** The area of an asset whose revisions the old version would work out in the same way. */
-export function areaOf({ said, text }: OldRecordOfAsset, areas: readonly Area[]): Area {
-  const area = areas.find((one) => one.id === said.area);
-  if (!area) throw new Unreadable(`it belongs to the area ${said.area}, so name the area.json of that area too`);
+/** By the ID of each area. */
+export type TypesOfAreas = ReadonlyMap<string, AssetTypes>;
+export const typesOf = (areas: readonly Area[]): TypesOfAreas =>
+  new Map(areas.map((area) => [area.id, assetTypesOf(area)]));
+
+/** The type of an asset whose revisions the old version would work out in the same way. */
+export function typeOf({ said, text }: OldRecordOfAsset, areas: TypesOfAreas): AssetType {
+  const types = areas.get(said.area);
+  if (!types) throw new Unreadable(`it belongs to the area ${said.area}, so name the area.json of that area too`);
   try {
-    const changed = changedSteps(area, said);
+    const type = typeWith(types, said.type, said.area);
+    const changed = changedSteps(type, said);
     const numbers = otherNumbers(text);
     if (numbers.length > 0 && changed.length > 0)
       throw new Unreadable(
         `its files have ${numbers.join(' and ')} among their properties, which is written ${numbers.map(Number).join(' and ')} from now on, so what was said about ${changed.join(' and ')} would count no longer. Write it like that yourself and have it looked at again`,
       );
-    return area;
+    return type;
   } catch (error) {
     throw error instanceof Invalid ? new Unreadable(error.message) : error;
   }

@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { asset, marker, part } from '#backend/files/formats.ts';
 import { writtenApart } from '#backend/files/json.ts';
 import * as places from '#backend/files/places.ts';
-import type { Area } from '#backend/rules/shapes.ts';
+import type { AssetType } from '#backend/rules/shapes.ts';
 import { convertAsset } from './assets.ts';
 import { addEvents } from './event-files.ts';
 import type { New } from './lists.ts';
@@ -44,7 +44,7 @@ interface Around {
 export function addAsset(
   id: string,
   old: OldRecordOfAsset,
-  area: Area,
+  type: AssetType,
   { project: { tasks }, people, made: { files, problems, notices } }: Around,
 ): void {
   const never = neverWritten(old.said, old.reviews);
@@ -53,7 +53,7 @@ export function addAsset(
     return;
   }
   const epics = [...tasks].filter(([, task]) => task.said.assets?.includes(id) ?? false).map(([epic]) => taskId(epic));
-  const converted = convertAsset(id, old, area, { epics, people });
+  const converted = convertAsset(id, old, type, { epics, people });
   const place = places.newAsset(old.said.name, assetId(id));
   files.set(places.textOf('assets', place), writtenApart(asset, converted.text));
   for (const [name, said] of converted.parts) files.set(places.partAt(place, name), writtenApart(part, said));

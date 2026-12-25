@@ -2,7 +2,7 @@
 import { Invalid } from '#backend/rules/invalid.ts';
 import { keyOf, planOf } from '#backend/rules/plan.ts';
 import { belowOf, revisionsOf } from '#backend/rules/revision.ts';
-import type { Area, Asset } from '#backend/rules/shapes.ts';
+import type { Asset, AssetType } from '#backend/rules/shapes.ts';
 import { Ever } from './ever.ts';
 import { type EarlierReview, History, type Today } from './history.ts';
 import { assetNow } from './now.ts';
@@ -16,15 +16,19 @@ export interface CurrentAsset {
   readonly ever: Ever;
 }
 
-/** `history` is what happened to it up to the moment somebody asks about. */
-export function currentAsset(area: Area, saved: SavedAsset, history = new History(saved.events)): CurrentAsset {
-  const today = todayIn(area, assetNow(saved, history));
+/** `history` is what happened to it up to the moment somebody asks about. Without its type nobody knows its plan. */
+export function currentAsset(
+  type: AssetType | undefined,
+  saved: SavedAsset,
+  history = new History(saved.events),
+): CurrentAsset {
+  const today = type && todayIn(type, assetNow(saved, history));
   return { asset: assetNow(saved, history, today), today, history, ever: new Ever(saved) };
 }
 
 /** Every review that isn't the one of its step, oldest first. */
-export function earlierReviews(area: Area, saved: SavedAsset): readonly EarlierReview[] {
-  const { history, today } = currentAsset(area, saved);
+export function earlierReviews(type: AssetType, saved: SavedAsset): readonly EarlierReview[] {
+  const { history, today } = currentAsset(type, saved);
   return history.earlierReviews(today);
 }
 
@@ -32,9 +36,9 @@ export function earlierReviews(area: Area, saved: SavedAsset): readonly EarlierR
 export const branchProblems = ({ steps }: Asset, history: History): string[] =>
   steps.flatMap((step) => history.problems(keyOf(step)));
 
-function todayIn(area: Area, asset: Asset): Today | undefined {
+function todayIn(type: AssetType, asset: Asset): Today | undefined {
   try {
-    const plan = planOf(area, asset);
+    const plan = planOf(type, asset);
     return { revisions: revisionsOf(plan), below: belowOf(plan) };
   } catch (error) {
     if (error instanceof Invalid) return undefined;

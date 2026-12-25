@@ -4,16 +4,10 @@ import { infoProblems } from './info.ts';
 import { byCharacter, duplicates, idsOf, joined } from './lists.ts';
 import { schemaProblems } from './own-data.ts';
 import { propertyProblems } from './properties.ts';
-import type { Area, AssetType, Stage, Tool, Validation } from './shapes.ts';
+import type { Area, Stage, Tool, Validation } from './shapes.ts';
 import { declaredProblems, unknownGroup } from './tags.ts';
 
-/** The stages an asset of this type goes through, in the order the type gives them. */
-export const stagesOf = (area: Area, type: string): Stage[] =>
-  (area.types.find((one) => one.id === type)?.stages ?? []).flatMap(
-    (id) => area.stages.find((stage) => stage.id === id) ?? [],
-  );
-
-function typeProblems(area: Area, { id, stages, optional = [] }: AssetType): string[] {
+function typeProblems(area: Area, { id, stages, optional = [] }: Area['types'][number]): string[] {
   const known = idsOf(area.stages);
   return [
     ...stages

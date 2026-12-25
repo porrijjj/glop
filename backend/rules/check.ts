@@ -6,19 +6,19 @@ import { dataProblems } from './own-data.ts';
 import { keyOf, type Plan } from './plan.ts';
 import { reportProblems } from './report.ts';
 import { reachOf, withoutOldReports } from './revision.ts';
-import type { Area, Asset, Step } from './shapes.ts';
+import type { Asset, AssetType, Step } from './shapes.ts';
 import type { User } from './team.ts';
 
-/** What an area adds to an asset has to be what the area says. */
-const ownDataProblems = (area: Area, asset: Asset): string[] => [
-  ...dataProblems(area, 'asset', asset, 'asset'),
+/** What an extension adds to an asset has to be what it says. */
+const ownDataProblems = (type: AssetType, asset: Asset): string[] => [
+  ...dataProblems(type, 'asset', asset, 'asset'),
   ...asset.steps.flatMap((step) => {
     const key = keyOf(step);
     const { results = [], review } = step.report ?? {};
     return [
-      ...dataProblems(area, 'step', step, key),
-      ...results.flatMap((result) => dataProblems(area, 'result', result, `${key}.${result.validation}`)),
-      ...(review ? dataProblems(area, 'review', review, `${key}.review`) : []),
+      ...dataProblems(type, 'step', step, key),
+      ...results.flatMap((result) => dataProblems(type, 'result', result, `${key}.${result.validation}`)),
+      ...(review ? dataProblems(type, 'review', review, `${key}.review`) : []),
     ];
   }),
 ];
@@ -31,10 +31,10 @@ function listsOf({ steps }: Asset): Place[][] {
 }
 
 /** A file can come from one that something else has taken the place of since. So only files listed together can go in a loop. */
-function filesProblems(area: Area, asset: Asset, earlier: ReadonlySet<string>): string[] {
+function filesProblems(type: AssetType, asset: Asset, earlier: ReadonlySet<string>): string[] {
   const lists = listsOf(asset);
   const known = pathsOf(lists.flat()).union(earlier);
-  const owner = { kind: 'asset', definedBy: area.name, properties: area.file_properties ?? [] } as const;
+  const owner = { kind: 'asset', definedBy: type.extension.name, properties: type.file_properties } as const;
   return [...new Set(lists.flatMap((list) => infoProblems(list, owner, known)))];
 }
 
@@ -47,7 +47,7 @@ export interface Planned {
 
 /** `earlier` are the files it ever had. */
 export function assetProblems(
-  area: Area,
+  type: AssetType,
   { asset, plan, revisions }: Planned,
   team: readonly User[],
   earlier: ReadonlySet<string>,
@@ -55,9 +55,9 @@ export function assetProblems(
   const now = withoutOldReports(asset, revisions);
   const reach = reachOf(plan);
   return [
-    ...ownDataProblems(area, now),
-    ...filesProblems(area, now, earlier),
-    ...now.steps.flatMap((step) => reportProblems(area, step, reach.get(keyOf(step)) ?? new Set(), team)),
-    ...forkProblems(area, asset, plan.steps),
+    ...ownDataProblems(type, now),
+    ...filesProblems(type, now, earlier),
+    ...now.steps.flatMap((step) => reportProblems(type, step, reach.get(keyOf(step)) ?? new Set(), team)),
+    ...forkProblems(type, asset, plan.steps),
   ];
 }

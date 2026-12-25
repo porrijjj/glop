@@ -1,5 +1,5 @@
 import { joined } from './lists.ts';
-import type { Area, Asset } from './shapes.ts';
+import type { Asset, AssetType } from './shapes.ts';
 import { standing, type StepWorkflow } from './steps.ts';
 import { resultsFor, unsettled, validationsFor, withoutResult } from './validations.ts';
 
@@ -9,15 +9,15 @@ export const tagsNeeded = ({ unchosen }: Pick<StepWorkflow, 'unchosen'>): string
 
 /** What a maker or reviewer should know about a step besides its workflow progress. */
 export function notesOn(
-  area: Area,
+  type: AssetType,
   asset: Asset,
   { step, workflow, waiting, reopened, unchosen }: StepWorkflow,
 ): string[] {
   const start = [...(waiting.length > 0 ? [`for ${joined(waiting)}`] : []), ...tagsNeeded({ unchosen })];
   if (!step.files || workflow === 'changed') return start; // nothing recorded so far is about these files
-  const validations = validationsFor(area, asset, step);
+  const validations = validationsFor(type, asset, step);
   const lacking = withoutResult(validations, step);
-  const open = workflow === 'in review' ? unsettled(area, validations, step) : [];
+  const open = workflow === 'in review' ? unsettled(type, validations, step) : [];
   const counted = resultsFor(validations, step);
   const unused = (step.report?.results ?? []).filter((result) => !counted.includes(result));
   return [
@@ -35,13 +35,13 @@ export function notesOn(
 }
 
 /** Why an approval of this step would not count, whether it can start already or not. Nothing when it would. */
-export function approvalProblems(area: Area, asset: Asset, found: StepWorkflow): string[] {
+export function approvalProblems(type: AssetType, asset: Asset, found: StepWorkflow): string[] {
   const { step, revision } = found;
-  const validations = validationsFor(area, asset, step);
+  const validations = validationsFor(type, asset, step);
   const results = resultsFor(validations, step);
   const failed = [...new Set(results.filter((one) => one.outcome === 'fail').map((one) => one.validation))];
   if (failed.length > 0)
     return failed.map((id) => `${validations.find((validation) => validation.id === id)?.name ?? id} failed`);
-  const now = standing(area, asset, step, revision);
-  return now.workflow === 'done' ? [] : notesOn(area, asset, { ...found, ...now, workflow: 'in review', waiting: [] });
+  const now = standing(type, asset, step, revision);
+  return now.workflow === 'done' ? [] : notesOn(type, asset, { ...found, ...now, workflow: 'in review', waiting: [] });
 }

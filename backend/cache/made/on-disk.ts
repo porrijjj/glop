@@ -4,7 +4,7 @@ import { fileProblems, type Found } from '#backend/rules/disk.ts';
 import { evidenceOf, handedIn, withoutLinks } from '#backend/rules/files.ts';
 import { licenseCopies } from '#backend/rules/info.ts';
 import { withMissing } from '#backend/rules/plan.ts';
-import type { Area, Asset } from '#backend/rules/shapes.ts';
+import type { Asset, AssetType } from '#backend/rules/shapes.ts';
 
 /** What is known about each file, by its path in the folder of the asset. */
 export type OnDisk = ReadonlyMap<string, Found>;
@@ -61,11 +61,11 @@ export const turnedProblems = (recorded: Asset, found: OnDisk): string[] =>
 
 /** `revisions` are those of the asset with its files as they are now. */
 export const missingProblems = (
-  area: Area,
+  type: AssetType,
   asset: Asset,
   revisions: ReadonlyMap<string, string>,
   found: OnDisk,
-): string[] => fileProblems(withMissing(area, asset), revisions, found);
+): string[] => fileProblems(withMissing(type, asset), revisions, found);
 
 const NO_FOLDER =
   'Nobody knows where its files are, so put its glop.json into their folder and no other, or run glop new-id for a folder that somebody copied';

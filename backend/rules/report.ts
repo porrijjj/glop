@@ -1,7 +1,7 @@
 /** What somebody has to correct in the report of a step. A changed type, tag or validation is never the reason. */
 import { addressOf, handedIn } from './files.ts';
 import { keyOf } from './plan.ts';
-import type { Area, Report, Step } from './shapes.ts';
+import type { AssetType, Report, Step } from './shapes.ts';
 import { isSame, unclear, type User } from './team.ts';
 
 function resultProblems(step: Step, report: Report, key: string, reach: ReadonlySet<string>): string[] {
@@ -23,12 +23,18 @@ function resultProblems(step: Step, report: Report, key: string, reach: Readonly
 }
 
 /**
- * Who may review: anyone the area allows, except the maker. The review says whether it was a person or an agent, whatever
+ * Who may review: anyone the asset type allows, except the maker. The review says whether it was a person or an agent, whatever
  * the team says now.
  */
-function reviewProblems(area: Area, { maker }: Step, { review, results }: Report, key: string, team: readonly User[]) {
+function reviewProblems(
+  type: AssetType,
+  { maker }: Step,
+  { review, results }: Report,
+  key: string,
+  team: readonly User[],
+) {
   if (!review) return [];
-  const allowed = area.approval.by;
+  const allowed = type.approval.by;
   const by = [review.who.by, ...(maker ? [maker.by] : [])];
   const [problem] = by.flatMap((name) => unclear(team, name));
   const isOwn = maker !== undefined && isSame(team, review.who.by, maker.by);
@@ -43,9 +49,14 @@ function reviewProblems(area: Area, { maker }: Step, { review, results }: Report
 }
 
 /** `reach` has the files the step can be compared with. */
-export function reportProblems(area: Area, step: Step, reach: ReadonlySet<string>, team: readonly User[]): string[] {
+export function reportProblems(
+  type: AssetType,
+  step: Step,
+  reach: ReadonlySet<string>,
+  team: readonly User[],
+): string[] {
   const { report } = step;
   if (!report) return [];
   const key = keyOf(step);
-  return [...resultProblems(step, report, key, reach), ...reviewProblems(area, step, report, key, team)];
+  return [...resultProblems(step, report, key, reach), ...reviewProblems(type, step, report, key, team)];
 }

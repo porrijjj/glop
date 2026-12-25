@@ -4,10 +4,10 @@ import { currentAsset } from '#backend/files/current.ts';
 import { fill } from '#backend/files/sample.ts';
 import { History } from '#backend/files/history.ts';
 import { onDisk, outline } from '#backend/files/look.ts';
-import { readAsset } from '#backend/files/read.ts';
+import { readAsset, type SavedAsset } from '#backend/files/read.ts';
 import { contentOf } from './content.ts';
 import type { Random } from './random.ts';
-import { AREA } from './sample-area.ts';
+import { SETUP } from './sample-area.ts';
 
 /** A file as somebody hands it in. */
 export const fileIn = (folder: string, path: string) => ({ path, sha256: contentOf(join(folder, path)).sha256 });
@@ -26,12 +26,14 @@ export function following(root: string, id: string, what: 'handed in' | 'live', 
   return follows.length > 0 ? { follows } : {};
 }
 
+const typeOf = ({ text }: SavedAsset) => SETUP.areaOf(text.area).types.get(text.type);
+
 /** What a result or a review of the last hand-in of an asset has to name, and the results there are of it. */
 function lastHandIn(root: string, id: string) {
   const saved = savedIn(root, id);
   const history = new History(saved.events);
   const last = saved.events.findLast((event) => event.what === 'handed in');
-  const judged = last && history.judged(last.step, currentAsset(AREA, saved, history).today);
+  const judged = last && history.judged(last.step, currentAsset(typeOf(saved), saved, history).today);
   if (!judged) throw new Error(`${id} has nothing handed in`);
   return { ...judged, results: judged.results.map((one) => one.id) };
 }

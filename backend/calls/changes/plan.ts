@@ -36,11 +36,10 @@ export const plan: Changes<typeof calls.plan> = (now, takes, all) => {
 
 export const unplan: Changes<typeof calls.unplan> = (now, { name, stage: called }, all) => {
   const own = assetGoingOn(now, name);
-  const { saved, here, current } = own;
+  const { saved, here, type, current } = own;
   const stage = stageCalled(now, own, called);
   const title = titleOf({ here, asset: current.asset }, { stage });
-  const type = here.area.types.find(({ id }) => id === saved.text.type);
-  if (type?.optional?.includes(stage) !== true)
+  if (type?.optional.includes(stage) !== true)
     throw new Refused(`${title} is required for every ${type?.name ?? saved.text.type} and cannot be removed`);
   const part = [...saved.parts.values()].find(({ steps }) => steps.some((one) => one.stage === stage));
   if (part) throw new Refused(`${part.name} goes through ${title}, so take it out of that part first`);
