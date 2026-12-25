@@ -31,6 +31,12 @@ export const tool = z.object({
   args: z.string().exactOptional(),
 });
 
+/**
+ * Why there is no file: it waits for other steps, only parts have some, a tag has to be chosen first, or nobody has handed
+ * in anything.
+ */
+export const empty = z.enum(['waiting', 'in parts', 'needs a tag', 'nothing']);
+
 const step = z.object({
   id: stepId,
   stage: choiceId,
@@ -48,6 +54,8 @@ const step = z.object({
   live: z.array(file),
   files: z.array(file),
   attachments: z.array(file),
+  /** Left out when it has a file. */
+  empty: empty.exactOptional(),
   /** The fingerprint of its files as they are, also while it waits. A result and a review name it. None without files. */
   revision: mark.exactOptional(),
   /** Whoever handed them in, or works on the first ones. */
@@ -56,12 +64,19 @@ const step = z.object({
   tools: z.array(tool),
   validations: z.array(applied),
   review: review.exactOptional(),
-  /** Whether the review and the results are about the files as they are. */
-  current: z.boolean(),
+  /** What the review found about the files as they are, in the same words as a validation. None while there is no such review. */
+  outcome: z.enum(['pass', 'fail']).exactOptional(),
+  /** Something was found, but about earlier files, so it needs to be reviewed again. */
+  outdated: z.boolean(),
   /** While it has no review: the last one of earlier files, with the results its reviewer saw. */
   earlier: z.object({ review, results: z.array(result) }).exactOptional(),
-  /** The validations somebody has to look at again. */
-  reopened: z.array(validationId),
+  /**
+   * Why its approval no longer counts: these validations are required now. Those without a result come first, and only when
+   * all have one it is those whose result the reviewer hasn't seen.
+   */
+  reopened: z
+    .object({ why: z.enum(['no result', 'not seen']), validations: z.array(validationId).min(1) })
+    .exactOptional(),
   data: z.json().exactOptional(),
 });
 
@@ -75,6 +90,10 @@ export const asset = z.object({
     stage.extend({
       /** Something has been made for it. */
       started: z.boolean(),
+      /** Something is said about it besides its files: a note, a tag to choose or a validation. */
+      reviewable: z.boolean(),
+      /** Why the whole asset has no file here. Left out when it has one. */
+      empty: empty.exactOptional(),
       /** It holds more than one main file. Left out when it holds only one. */
       several: z.literal(true).exactOptional(),
       /** The tag groups it needs a tag of before it can be approved, each with the tags that fit the asset. */

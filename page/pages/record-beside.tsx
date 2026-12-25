@@ -2,12 +2,13 @@
 import { useState } from 'react';
 import type { RecordId } from '#calls/shapes/ids.ts';
 import { toAddress, usePlace, withInside, type Place } from '#page/data/address.ts';
+import { useLost } from '#page/data/connection.ts';
 import { useRecord, type Known } from '#page/data/record.ts';
 import { Icon } from '#page/pieces/icon.tsx';
-import { Says } from '#page/pieces/says.tsx';
 import { RecordTitle } from '#page/views/record-title.tsx';
 import { AssetOpen } from './asset.tsx';
 import { Details } from './details.tsx';
+import { NoAnswer } from './no-answer.tsx';
 
 interface Props {
   record: RecordId;
@@ -16,9 +17,10 @@ interface Props {
 }
 
 export function RecordBeside({ record, back }: Props) {
-  const { data, error } = useRecord(record);
-  // The record before stays until the next one is here, so nothing blinks
-  const known = error ? undefined : data;
+  const { data, error, isPlaceholderData } = useRecord(record);
+  const lost = useLost();
+  // The record before stays until the next one is here, so nothing blinks. While glop isn't running it doesn't come
+  const known = error || (isPlaceholderData && lost) ? undefined : data;
   return (
     <>
       <header className="flex min-h-title flex-none items-center gap-4 px-side py-1">
@@ -33,8 +35,7 @@ export function RecordBeside({ record, back }: Props) {
         )}
         <h2>{known && <RecordTitle row={known.row} names={known.names} />}</h2>
       </header>
-      {error && <Says>This record is no longer available.</Says>}
-      {known && <Beside key={known.row.id} known={known} />}
+      {known ? <Beside key={known.row.id} known={known} /> : <NoAnswer gone={error !== null && 'record'} />}
     </>
   );
 }

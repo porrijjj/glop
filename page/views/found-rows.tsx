@@ -7,7 +7,7 @@ import type { Shown } from './facts.tsx';
 import { Files } from './files.tsx';
 import type { Opened } from './folds.ts';
 import { filesOf, outcomes } from './results.tsx';
-import { outcomeOf, waitedFor, madeFor, type Step } from './steps.ts';
+import { waitedFor, madeFor, type Step } from './steps.ts';
 import { ByReviewer } from './who.tsx';
 
 /** A step, and what it is called where there are several. */
@@ -71,8 +71,8 @@ export const ran = (shown: Shown, steps: readonly Named[], opened: Opened): Row[
       );
       return [{ group: outcome, row }];
     });
-    const group = outcomeOf(step);
-    if (group === null || !step.review) return found;
+    const { outcome: group } = step;
+    if (!group || !step.review) return found;
     const { finding, evidence, ...by } = step.review;
     const row = (
       <Finding key={`${step.id} review`} name="Review" {...about} says={says(finding)} fold={foldAt(group, 'review')}>
@@ -125,7 +125,7 @@ export function notYet(shown: Shown, steps: readonly Named[], opened: Opened): R
     return rowOf(id, name, own, behind, proves);
   });
   const unseen = steps.filter(
-    ({ step }) => outcomeOf(step) === null && (step.validations.length > 0 || step.review !== undefined),
+    ({ step }) => step.outcome === undefined && (step.validations.length > 0 || step.review !== undefined),
   );
   return [
     ...validations,

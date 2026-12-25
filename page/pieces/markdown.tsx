@@ -1,8 +1,9 @@
 /** Text with formatting, as people and agents write it. All of it is drawn as text, so nothing in it can run. */
 import { lexer, type MarkedToken, type Token, type Tokens } from 'marked';
-import { createElement, Fragment, useMemo, type ReactNode } from 'react';
+import { createElement, Fragment, useMemo, type MouseEvent, type ReactNode } from 'react';
 import { asWritten } from './entities.ts';
 import { Guarded } from './guarded.ts';
+import { headingAt, headingsIn } from './headings.ts';
 import { WebLink } from './web-link.tsx';
 
 interface Props {
@@ -28,6 +29,8 @@ interface How extends Omit<Props, 'text' | 'wide'> {
   inWords?: boolean;
   /** How many things it is in. */
   depth?: number;
+  /** All of the text, which a link in it can lead to. */
+  headings?: ReturnType<typeof headingsIn>;
 }
 
 /** A browser can't draw things that are in each other hundreds of times, so what is deeper than this shows as it is written. */
@@ -47,13 +50,14 @@ export function Markdown({ text, wide = false, ...how }: Props) {
 const Plain = ({ text }: { text: string }) => <p className="whitespace-pre-wrap">{text}</p>;
 
 function Formatted({ text, ...how }: Omit<Props, 'wide'>) {
-  const tokens = useMemo(() => read(text), [text]);
-  return tokens ? draw(tokens, how) : <Plain text={text} />;
+  const known = useMemo(() => read(text), [text]);
+  return known ? draw(known.tokens, { ...how, headings: known.headings }) : <Plain text={text} />;
 }
 
 function read(text: string) {
   try {
-    return lexer(text);
+    const tokens = lexer(text);
+    return { tokens, headings: headingsIn(tokens) };
   } catch {
     return null;
   }
@@ -80,7 +84,11 @@ const drawIn = (tokens: readonly Token[], how: How) => draw(tokens, { ...how, in
 const APART = 'mt-2 first:mt-0';
 
 const draws: Draws = {
-  heading: ({ tokens }, how) => <h4 className="mt-4 font-3 first:mt-0">{drawIn(tokens, how)}</h4>,
+  heading: (heading, how) => (
+    <h4 ref={how.headings?.get(heading)?.place} className="mt-4 font-3 first:mt-0">
+      {drawIn(heading.tokens, how)}
+    </h4>
+  ),
   paragraph: ({ tokens }, how) => all(blocksOf(tokens, how).map((block) => drawBlock(block, how))),
   list: (list, how) => {
     const { ordered, start, items, loose } = list;
@@ -123,8 +131,8 @@ const draws: Draws = {
     const words = drawIn(tokens, how);
     const to = asWritten(href);
     if (WEB.test(to)) return <WebLink href={to}>{words}</WebLink>;
-    // One that starts with # leads to a place on this page
-    const address = to.startsWith('#') ? to : isPath(to) ? how.linkTo?.(to) : undefined;
+    if (to.startsWith('#')) return drawToHeading(to, words, how);
+    const address = isPath(to) ? how.linkTo?.(to) : undefined;
     if (address === undefined) return words;
     return (
       <a href={address} className="text-blue underline">
@@ -143,6 +151,21 @@ const draws: Draws = {
   escape: ({ text }) => text,
   html: ({ raw }) => raw,
 };
+
+/** It only goes there, since the address after a # says what is open. One about anything else is only its words. */
+function drawToHeading(to: string, words: ReactNode, { headings = new Map() }: How) {
+  const heading = headingAt(headings, to);
+  if (!heading) return words;
+  const go = (event: MouseEvent) => {
+    event.preventDefault();
+    heading.place.current?.scrollIntoView();
+  };
+  return (
+    <a href={location.hash} onClick={go} className="text-blue underline">
+      {words}
+    </a>
+  );
+}
 
 const WEB = /^(?:https?:\/\/|mailto:)/iu;
 /** Anything else that names where it is from by itself, such as `javascript:`, `C:` or `//`, is no path in a project. */

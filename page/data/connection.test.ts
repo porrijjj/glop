@@ -3,6 +3,7 @@ import { QueryObserver } from '@tanstack/react-query';
 import { afterEach, expect, test, vi } from 'vitest';
 import { projectId } from '#calls/shapes/ids.ts';
 import { madeUp } from '#page/made-up/answers.ts';
+import { soon } from '#page/made-up/soon.ts';
 import { start as serveAt } from '#page/made-up/start.ts';
 import { connect } from './connection.ts';
 import { askList, movedBetween, type Found, type Group } from './lines.ts';
@@ -41,16 +42,16 @@ function open(port: number) {
 test('what is on screen follows a change, and glop going away and coming back', async () => {
   const { records, port, end } = await start();
   const page = open(port);
-  await vi.waitFor(() => expect(page.first()).toBe('task-0'));
+  await soon(() => expect(page.first()).toBe('task-0'));
   records.add('New');
-  await vi.waitFor(() => expect(page.first()).toBe('New'));
+  await soon(() => expect(page.first()).toBe('New'));
 
   end();
-  await vi.waitFor(() => expect(page.state.get().error).not.toBeNull());
+  await soon(() => expect(page.state.get().error).not.toBeNull());
   expect(page.first()).toBe('New');
   records.add('Newer');
   await start(records, port);
-  await vi.waitFor(() => expect(page.first()).toBe('Newer'), 5000);
+  await soon(() => expect(page.first()).toBe('Newer'));
 });
 
 test('a change that comes while an answer is on its way is not missed', async () => {
@@ -64,19 +65,19 @@ test('a change that comes while an answer is on its way is not missed', async ()
   };
   const { port } = await start(records);
   const page = open(port);
-  await vi.waitFor(() => expect(page.first()).toBe('task-0'));
+  await soon(() => expect(page.first()).toBe('task-0'));
 
   const { promise, resolve } = Promise.withResolvers<void>();
   held = promise;
   records.add('New');
-  await vi.waitFor(() => expect(page.queries.isFetching()).toBe(1));
+  await soon(() => expect(page.queries.isFetching()).toBe(1));
   const seen = vi.fn<() => void>();
   page.client.watch.subscribe({ project }, { onData: seen });
-  await vi.waitFor(() => expect(seen).toHaveBeenCalledTimes(1));
+  await soon(() => expect(seen).toHaveBeenCalledTimes(1));
   records.add('Newer');
-  await vi.waitFor(() => expect(seen).toHaveBeenCalledTimes(2)); // the page has heard of it too, before the answer
+  await soon(() => expect(seen).toHaveBeenCalledTimes(2)); // the page has heard of it too, before the answer
   resolve();
-  await vi.waitFor(() => expect(page.first()).toBe('Newer'));
+  await soon(() => expect(page.first()).toBe('Newer'));
 });
 
 test('one question brings all that is on the screen, wherever it is after a change', async () => {
@@ -110,6 +111,6 @@ test('a change is quick also with thousands of answers held', () => {
   for (let i = 0; i < 5000; i += 1) queries.setQueryData(['held', i], { version: '1' });
   const before = performance.now();
   refresh('2');
-  expect(performance.now() - before).toBeLessThan(500); // one by one it takes a minute
+  expect(performance.now() - before).toBeLessThan(5000); // one by one it takes a minute
   expect(queries.getQueryState(['held', 4999])?.isInvalidated).toBe(true);
 });

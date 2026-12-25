@@ -23,8 +23,7 @@ const step = (id: string, stage: string, more: Partial<Step> = {}): Step => ({
   attachments: [],
   tools: [],
   validations: [],
-  current: false,
-  reopened: [],
+  outdated: false,
   ...more,
 });
 const file = (name: string, workflow?: string) => {
@@ -62,7 +61,7 @@ const steps: Step[] = [
     workflow: 'done',
     files: [file('pier-at-dusk.png', 'done'), file('old-lamp.png', 'done'), file('handle.png', 'in review')],
     review: { verdict: 'approved', finding: 'Clear from every side.', who: IRIS, at, evidence: [] },
-    current: true,
+    outcome: 'pass',
   }),
   step('shape', 'shape', {
     workflow: 'in review',
@@ -77,7 +76,6 @@ const steps: Step[] = [
       validation('grip', 'Grip', 'A gloved hand fits.', 'pass', 'Two fingers of room on each side.'),
       validation('budget', 'Mesh budget', 'It stays under 4,000 triangles.'),
     ],
-    current: true,
   }),
   step('shape/glass', 'shape', {
     part: 'glass',
@@ -85,14 +83,14 @@ const steps: Step[] = [
     files: [file('glass.png', 'needs changes')],
     validations: [validation('outline', 'Outline', OUTLINE, 'pass', 'Matches.')],
     review: { verdict: 'needs changes', finding: 'It clips into the middle ring.', who: THEO, at, evidence: [] },
-    current: true,
+    outcome: 'fail',
   }),
-  step('shape/ring', 'shape', { part: 'ring', waiting: ['shape/glass'] }),
-  step('refinement', 'refinement', { waiting: ['shape'] }),
+  step('shape/ring', 'shape', { part: 'ring', waiting: ['shape/glass'], empty: 'waiting' }),
+  step('refinement', 'refinement', { waiting: ['shape'], empty: 'waiting' }),
 ];
 
 const stage = (id: string, workflow: string, started: boolean) => {
-  return { id, planned: 1, finished: Number(workflow === 'done'), workflow, started };
+  return { id, planned: 1, finished: Number(workflow === 'done'), workflow, started, reviewable: started };
 };
 export const lantern: Asset = {
   opens: 'shape',
