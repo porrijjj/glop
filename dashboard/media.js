@@ -817,11 +817,10 @@ const TYPES = { image: 'Image', gif: 'Animated GIF', video: 'Video', sound: 'Sou
 const NOT = 'Not recorded', LACKING = { author: 'Author', license: 'License', sources: 'Sources', tools: 'Made with' };
 const away = (link, words) => /^https?:/.test(link) ? el('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, words) : words;
 const host = link => { try { return new URL(link).host; } catch { return link; } }, site = link => host(link).replace(/^www\./, '');
-const pairs = rows => el('dl', {}, rows.filter(([, v]) => v != null && v !== '').map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v))));
 const FACTS = { 'file-type': f => glop.pill(TYPES[f.value] || f.value, f.name, f.icon), choice: f => glop.pill(f.value, f.name, f.icon), bytes: f => glop.size(f.value), time: f => glop.time(f.value, 'full'), user: f => glop.user(f.value), date: f => glop.time(f.value + 'T00:00', 'date'), number: f => f.value.toLocaleString() };
 const origin = e => {
   const terms = e.license, copy = terms?.copy;
-  return el('section', {}, el('h5', {}, e.link ? away(e.link, e.name) : e.name), e.from ? el('p', { class: 'soft' }, `From ${e.from.join(', ')}`) : null, pairs([
+  return el('section', {}, el('h5', {}, e.link ? away(e.link, e.name) : e.name), e.from ? el('p', { class: 'soft' }, `From ${e.from.join(', ')}`) : null, glop.pairs([
     ['Author', e.author], ['Version', e.version], ['Edited', e.changed == null ? null : e.changed ? 'Yes' : 'No'], ['Downloaded from', e.via && away(e.via, site(e.via))],
     ['License', terms && [terms.link ? away(terms.link, terms.name) : terms.name, copy ? [' ', copy.kind === 'missing' ? el('span', { class: 'soft' }, 'Saved copy missing') : el('button', { type: 'button', class: 'link', onclick: () => glop.open(glop.fileLink(copy)) }, 'Saved copy')] : null]],
     ['Credit', terms?.credit], ['Note', e.note], ...(e.unrecorded || []).map(k => [LACKING[k], el('span', { class: 'soft' }, NOT)])]));
@@ -833,7 +832,7 @@ function known(m, named) {
   /* What came along with another file says nothing about this one, which may not have its own recorded. */
   const part = (name, id, rows) => el('section', {}, el('h4', {}, name), !rows ? soft(NOT) : !rows.length ? soft('Nothing from outside included') : rows.map(origin), rows?.length && unrecorded.includes(id) ? soft(`${NOT} for this file itself`) : null);
   return el('div', { class: 'facts' }, named ? el('h4', {}, m.name) : null,
-    note ? el('p', {}, note) : null, pairs(own), !sources && !tools ? soft('No sources or tools recorded.') : [part('Sources', 'sources', sources), part('Made with', 'tools', tools)]);
+    note ? el('p', {}, note) : null, glop.pairs(own), !sources && !tools ? soft('No sources or tools recorded.') : [part('Sources', 'sources', sources), part('Made with', 'tools', tools)]);
 }
 const header = p => el('header', { class: 'bar' }, p.title, el('span', { class: 'push' }), el('div', { class: 'tools' }, p.tools));
 /* The name of a file over its corner, in the same place for every kind of file. */

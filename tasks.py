@@ -7,7 +7,7 @@ from nesting import DEFINED, arrange, link
 from status import Invalid, entry, fits, info_problems, property_problems, read_json, shape, unique
 
 OWN = ("status", "assignee", "epic", "requested-by", "branch", "pull-request", "at", "created", *(c["id"] for c in DEFINED["calculated"] if c["how"] != "who"))  # what every epic and task says besides the properties of its project
-WHO = [c["id"] for c in DEFINED["calculated"] if c["how"] == "who"]  # what an entry of activity says, each an option of the glop command
+WHO = [c["id"] for c in DEFINED["calculated"] if c["how"] == "who"]  # what an event says, each an option of the glop command
 
 
 def read_team(project):

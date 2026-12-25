@@ -322,7 +322,7 @@ def step_name(area, asset, k):
 
 
 def event(owner, n, at, name, kind, who=None, about=None, files=None, tone="plain", status=None, whom=None, results=None):
-    """`status` is where its asset or task stood then, as the entry itself says. Its color wins over `tone`. `whom` is the user its name ends with, by link, and `results` is what a reviewer saw."""
+    """`status` is where its asset or task stood then, as the event itself says. Its color wins over `tone`. `whom` is the user its name ends with, by link, and `results` is what a reviewer saw."""
     return {"id": f"{owner}#{n}", "type": "event", "name": name, "at": utc(at), "tone": status["tone"] if status else tone, **({"status": status} if status else {}), "properties": {"kind": kind, **(who or {})},
             **({"about": about} if about else {}), **({"files": files} if files else {}), **({"whom": whom} if whom else {}), **({"results": results} if results else {})}
 
@@ -372,7 +372,7 @@ def asset_events(area, asset, row, log, judged):
     out, begun, instead, count = [], log[0]["at"] if log else "", {}, {}
 
     def then(s):
-        """The status of a step as an entry has it. The log says approved where the step is done."""
+        """The status of a step as an event has it. The log says approved where the step is done."""
         s = "done" if s == "approved" else s
         return stood(WORKFLOW.values(), s) if s in WORKFLOW else None
     if log:

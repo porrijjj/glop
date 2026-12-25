@@ -201,7 +201,7 @@ Every place that records who did something uses the same `who`: comments, review
 ~~~
 
 - `by` is the `id` of a user in `team.json`, or the plain name of someone who isn't on the team.
-- `app`, `ai` and `effort` are only for an agent: the app it ran in, the AI it ran with and how hard that was set to think, as the app calls it. They belong to that one entry. The user stays the same whatever they run in. The dashboard names the user, and pointing at the name says the rest.
+- `app`, `ai` and `effort` are only for an agent: the app it ran in, the AI it ran with and how hard that was set to think, as the app calls it. They belong to that one event. The user stays the same whatever they run in. The dashboard names the user, and Event info, the button at the end of the line, says the rest.
 - An agent sets them once for its session, in `GLOP_BY`, `GLOP_APP`, `GLOP_AI` and `GLOP_EFFORT`. `--by`, `--app`, `--ai` and `--effort` win over them. For a few apps, `glop` can tell by itself which one it runs in.
 - What nobody said and `glop` can't find out is left out, never guessed, and nothing is refused for it. An account, a session or the name of a computer is never saved.
 

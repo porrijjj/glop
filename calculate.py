@@ -64,7 +64,7 @@ def calculate(feeds):
             if not rows:
                 continue
             choices = [{"id": t["id"], "name": t["name"]} for t in TYPES.values()] if how == "type" else p.get("choices", [])
-            if how == "who":  # an entry says it itself
+            if how == "who":  # an event says it itself
                 found = {}
                 for own in (r["properties"] for r in rows):
                     if id in own:
