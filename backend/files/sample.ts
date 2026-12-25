@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { Change } from './change.ts';
+import { Change } from './change.ts';
 import * as formats from './formats.ts';
 import { newId } from './ids.ts';
 import { type Files, onDisk, type Outline, outline } from './look.ts';
@@ -41,6 +41,13 @@ export const newProject = (): string => mkdtempSync(join(tmpdir(), 'glop-'));
 export const remove = (root: string): void => {
   rmSync(root, { recursive: true, force: true, maxRetries: 5 });
 };
+/** Makes many files at once. Nobody else knows the project yet, so nothing has to be safe. */
+export function fill<Of>(root: string, work: (all: Change) => Of): Of {
+  const all = new Change(root);
+  const result = work(all);
+  for (const { place, content } of all.writes) put(root, place, content);
+  return result;
+}
 export const put = (root: string, place: string, text: string): void => {
   mkdirSync(dirname(join(root, place)), { recursive: true });
   writeFileSync(join(root, place), text);

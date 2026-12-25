@@ -69,7 +69,7 @@ export function commentFrom(record: string, comment: OldComment, people: People,
 
 export function convertTask(
   id: string,
-  { said, changed, comments, log }: OldRecord<OldTask>,
+  { said, first, last, comments, log }: OldRecord<OldTask>,
   people: People,
   move: Move,
 ): { text: formats.Task; events: Happened<TaskEvent>[] } {
@@ -77,10 +77,10 @@ export function convertTask(
   const add = (kind: string, one: Told, n: number, event: TaskEvent) => {
     events.add(eventId(id, kind, String(n)), one.at, { ...event, ...(one.who && { who: people.who(one.who) }) });
   };
-  const now = (to: string | null): Told => ({ at: changed.getTime(), to, who: undefined });
+  const now = (to: string | null, at = last): Told => ({ at: at.getTime(), to, who: undefined });
 
   const moves = toldOf(log, id).filter((one) => one.to !== null);
-  if (moves.at(-1)?.to !== said.status) moves.push(now(said.status));
+  if (moves.at(-1)?.to !== said.status) moves.push(now(said.status, moves.length === 0 ? first : last));
   for (const [n, one] of moves.entries())
     if (one.to !== null && one.to !== moves[n - 1]?.to)
       add('move', one, n, { what: n === 0 ? 'created' : 'moved', to: one.to });

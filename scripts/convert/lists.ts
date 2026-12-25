@@ -1,4 +1,5 @@
 /** Converts what all records of a project share. */
+import { ATTRIBUTES, keepingLineEndings } from '#backend/files/attributes.ts';
 import * as formats from '#backend/files/formats.ts';
 import { writtenApart } from '#backend/files/json.ts';
 import * as places from '#backend/files/places.ts';
@@ -66,6 +67,7 @@ export function addLists({ name, team, tags, shared, pages, assets }: OldProject
   const { files, problems } = made;
   const extensions = [...new Set(Array.from(assets.values(), ({ said }) => said.area))].toSorted();
   const properties = (shared.properties ?? []) as formats.Properties['properties'];
+  files.set(`${places.HOME}/${ATTRIBUTES}`, keepingLineEndings('the project'));
   careful('tasks.json', problems, () => {
     files.set(places.STATUSES, writtenApart(formats.statuses, { statuses: [...shared.statuses] }));
     files.set(places.PROPERTIES, writtenApart(formats.properties, { properties }));

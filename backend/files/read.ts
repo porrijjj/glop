@@ -1,5 +1,6 @@
 /** Reads what the saved files of a project say. */
 import type { z } from 'zod';
+import { tooEarly } from './clock.ts';
 import { assetEvent, taskEvent, type AssetEvent, type TaskEvent } from './events.ts';
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
@@ -81,13 +82,24 @@ class Reader {
     return new Map(this.many(format, all, named).map(([id, , value]) => [id, value]));
   }
 
-  events<Event extends object>(format: z.ZodType<Event>, { place, files }: Found): Happened<Event>[] {
-    return this.many(format, inFolder(files, places.eventsOf(place)), (file) => places.eventNamed(file)?.id).flatMap(
-      ([id, file, event]) => {
-        const at = places.eventNamed(file)?.at;
-        return at ? [Object.assign({ id, at }, event)] : [];
-      },
-    );
+  events<Event extends { readonly what: string }>(
+    format: z.ZodType<Event>,
+    { place, files }: Found,
+  ): Happened<Event>[] {
+    const all = this.many(
+      format,
+      inFolder(files, places.eventsOf(place)),
+      (file) => places.eventNamed(file)?.id,
+    ).flatMap(([id, file, event]) => {
+      const at = places.eventNamed(file)?.at;
+      if (!at) return [];
+      const why = tooEarly(at);
+      if (why !== undefined) this.problems.add(file, why);
+      return [Object.assign({ id, at }, event)];
+    });
+    if (!all.some((event) => event.what === 'created'))
+      this.problems.add(place, 'the event that made it is missing, so bring that back with Git or delete the folder');
+    return all;
   }
 
   read<Of>(value: Of): Read<Of> {

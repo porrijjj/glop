@@ -6,7 +6,6 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { ROWS } from './merge.rows.ts';
 import { HOME } from './places.ts';
 import * as samples from './sample.ts';
-import { change } from './save.ts';
 
 const root = samples.newProject();
 const person = { NAME: 'Ann', EMAIL: 'ann@example.com' };
@@ -38,7 +37,7 @@ function commit(branch: string, from = ''): void {
   git(['reset', '-q']);
 }
 
-const all = change(root, (made) => {
+const all = samples.fill(root, (made) => {
   made.keep(HOME, 'the project');
   return ROWS.map((row, n) => ({ row, sample: samples.addSample(root, made, `row${n}x`) }));
 });

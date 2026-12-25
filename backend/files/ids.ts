@@ -1,5 +1,6 @@
-/** IDs that never change, and the names of files and folders that end in one. */
+/** IDs that never change, the names of files and folders that end in one, and the fingerprint of what is in a file. */
 import { createHash, randomInt } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 const LETTERS = '23456789bcdfghjkmnpqrstvwxz'; // nothing that looks like something else, and no vowels, so no ID is a word
 const LENGTH = 10;
@@ -39,3 +40,6 @@ export function idIn(place: string): string | undefined {
   const before = place.at(-LENGTH - 1);
   return ID.test(id) && (before === undefined || before === '-') ? id : undefined;
 }
+
+/** The same as long as nobody changes the file. */
+export const fingerprint = (file: string): string => createHash('sha256').update(readFileSync(file)).digest('hex');

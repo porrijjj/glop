@@ -4,61 +4,44 @@
  *     node scripts/convert.ts PROJECT [AREA.json ...]
  *
  * The new files are written beside the old ones, which stay as they are, except that Git no longer changes the line endings
- * of an asset's files. Everything is converted or nothing, and running it again gives the same files.
+ * of an asset's files. Everything is converted or nothing, and running it again gives the same files. When the old ones have
+ * changed since, it refuses until somebody deletes what it made before.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { existsSync, rmSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { ATTRIBUTES, keepingLineEndings } from '#backend/files/attributes.ts';
-import { MARKER, PROJECT } from '#backend/files/places.ts';
+import { locked } from '#backend/files/lock.ts';
 import type { Area } from '#backend/rules/shapes.ts';
 import { readArea, readOld, Wrong } from './convert/old.ts';
 import { convert } from './convert/project.ts';
+import { build, isConverted, put } from './convert/put.ts';
 
-/** Keeps Git from changing the files of every folder whose fingerprints somebody approved, and glop's own. */
-function keepLineEndings(root: string, files: ReadonlyMap<string, string>): void {
-  for (const [place, said] of files) {
-    if (basename(place) !== MARKER && place !== PROJECT) continue;
-    const file = join(root, dirname(place), ATTRIBUTES);
-    const { asset: whose = 'the project' } = JSON.parse(said) as { readonly asset?: string };
-    const now = existsSync(file) ? readFileSync(file, 'utf8') : '';
-    const text = keepingLineEndings(whose, now);
-    if (text !== now) writeFileSync(file, text);
-  }
-}
-
-/** Returns what nobody knows any more, or throws what somebody has to correct first. `meanwhile` is for a test. */
-export function convertProject(
+/** Returns what the new files don't say any more, or throws what somebody has to correct first. `meanwhile` is for a test. */
+export const convertProject = (
   root: string,
   areas: readonly Area[],
   meanwhile = (): void => undefined,
-): readonly string[] {
-  const old = readOld(root);
-  const { files, copies, problems, notices } = convert(old, areas);
-  const isThere = (place: string) => existsSync(join(root, place));
-  const other = [...files].filter(
-    ([place, text]) => isThere(place) && readFileSync(join(root, place), 'utf8') !== text,
-  );
-  problems.push(...other.map(([place]) => `${place} is there already and says something else, so move it away first`));
-  if (problems.length > 0) throw new Wrong(problems.join('\n'));
-
-  const texts = [...files].filter(([place]) => !isThere(place));
-  const media = [...copies].filter(([place]) => !isThere(place));
-  for (const [place] of [...texts, ...media]) mkdirSync(dirname(join(root, place)), { recursive: true });
-  for (const [place, source] of media) copyFileSync(source, join(root, place));
-  for (const [place, text] of texts) writeFileSync(join(root, place), text);
-  meanwhile();
-  if (!isDeepStrictEqual(readOld(root), old)) {
-    for (const [place] of [...texts, ...media]) rmSync(join(root, place), { force: true });
-    throw new Wrong('Somebody changed the project at the same time. Run it again when nobody works on it');
-  }
-  keepLineEndings(root, files);
-  return notices;
-}
+): readonly string[] =>
+  locked(root, () => {
+    const old = readOld(root);
+    const { problems, notices, ...made } = convert(old, areas);
+    if (problems.length > 0) throw new Wrong(problems.join('\n'));
+    const folder = isConverted(root, made) ? undefined : build(root, made);
+    try {
+      meanwhile();
+      if (!isDeepStrictEqual(readOld(root), old))
+        throw new Wrong('Somebody changed the project at the same time. Run this again when nobody works on it');
+      put(root, folder, made);
+    } finally {
+      if (folder !== undefined) rmSync(folder, { recursive: true, force: true });
+    }
+    return notices;
+  });
 
 function main([project, ...areas]: readonly string[]): string {
   if (project === undefined)
     throw new Wrong('Name one project and the areas of its assets: node scripts/convert.ts PROJECT [AREA.json ...]');
+  if (!existsSync(project)) throw new Wrong(`There is no folder ${project}`);
   return [...convertProject(resolve(project), areas.map(readArea)), 'Converted. The old files are still there.'].join(
     '\n',
   );

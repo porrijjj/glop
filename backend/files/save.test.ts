@@ -87,16 +87,78 @@ test('a file with a name that is taken gets a number, and the same file is not c
   expect([copy(), copy()]).toEqual(['art/lantern/base-2.txt', 'art/lantern/base-2.txt']);
 });
 
-test('an event comes after the last one, whatever the clock says', () => {
-  const later = places.eventAt(sample.milk.place, new Date('2100-01-01T00:00:00Z'), ANN);
-  put(root, later, '{ "what": "moved", "to": "done" }');
-  change(root, (all) => all.happened('tasks', sample.milk.place, { what: 'moved', to: 'to-do' }));
+/** Puts a move into the project as if another computer had saved it this much later than now. */
+function movedLater(hours: number, id: string): string {
+  const place = places.eventAt(sample.milk.place, new Date(Date.now() + hours * 3_600_000), id);
+  put(root, place, '{ "what": "moved", "to": "done" }');
+  return place;
+}
+const milk = () => {
   const files = onDisk(root);
-  const times = Array.from(outline(files).tasks.values(), (found) => readTask(files, found).value)
-    .filter((task) => task?.id === sample.milk.id)
-    .flatMap((task) => task?.events.map((one) => one.at.toISOString()));
-  expect(times.slice(1)).toEqual(['2100-01-01T00:00:00.000Z', '2100-01-01T00:00:00.001Z']);
+  const found = outline(files).tasks.get(sample.milk.id);
+  if (!found) throw new Error('The sample is gone');
+  return readTask(files, found);
+};
+const moveMilk = () => change(root, (all) => all.happened('tasks', sample.milk.place, { what: 'moved', to: 'to-do' }));
+
+test('an event comes after the last one, but nothing comes after one from the future', () => {
+  movedLater(1, 'wwwwwwwwww');
+  const id = moveMilk();
+  expect(milk().value?.events.map((one) => one.id)).toEqual([expect.any(String), 'wwwwwwwwww', id]);
+  const late = movedLater(24 * 365, 'xxxxxxxxxx');
+  expect(moveMilk).toThrow(/^Nothing was saved, because of .* the clock of this computer is wrong/u);
+  expect(milk().problems.map((one) => one.place)).toEqual([late]);
+  rmSync(join(root, late));
 });
+
+test('two changes that Git put together can break a rule, and glop can correct it', () => {
+  const place = places.textOf('tasks', sample.milk.place);
+  const before = readFileSync(join(root, place), 'utf8');
+  put(root, place, before.replace('"pull_request": null', '"pull_request": "https://example.org/pull/3"'));
+  const { value, problems } = milk();
+  expect([value?.text.name, problems.map((one) => one.why)]).toEqual([
+    'Buy milk lantern',
+    ['a pull request needs its branch too'],
+  ]);
+  const edit = (words: Partial<formats.Task>) => () => {
+    change(root, (all) => {
+      all.edit(formats.task, place, (now) => ({ ...now, ...words }));
+    });
+  };
+  expect(edit({ about: 'Two.' })).toThrow('needs its branch');
+  edit({ pull_request: null })();
+  expect(readFileSync(join(root, place), 'utf8')).toBe(before);
+});
+
+test('what a stopped program left halfway is undone by the next change', async () => {
+  const before = everything();
+  const program = `
+    import fs from 'node:fs';
+    import { syncBuiltinESMExports } from 'node:module';
+    const { renameSync } = fs;
+    fs.renameSync = (from, to) => {
+      renameSync(from, to);
+      if (to.endsWith('task.json')) process.kill(process.pid, 'SIGKILL');
+    };
+    syncBuiltinESMExports();
+    const formats = await import('#backend/files/formats.ts');
+    const { change } = await import('#backend/files/save.ts');
+    change(process.argv[1], (all) => {
+      all.edit(formats.task, process.argv[2], (now) => ({ ...now, about: 'Ten.' }));
+      all.happened('tasks', process.argv[3], { what: 'moved', to: 'done' });
+    });`;
+  await running(program, eggs(), sample.eggs.place);
+  expect(everything()).not.toEqual(before);
+  change(root, () => {});
+  expect(everything()).toEqual(before);
+});
+
+/** Runs a program of its own on the project, and gives its exit code. */
+const running = (program: string, ...words: readonly string[]) =>
+  new Promise<number | null>((resolve) => {
+    const start = ['--input-type=module-typescript', '-e', program, root, ...words];
+    spawn(process.execPath, start).on('close', resolve);
+  });
 
 test('programs that save at the same moment lose nothing', async () => {
   const program = `
@@ -109,10 +171,7 @@ test('programs that save at the same moment lose nothing', async () => {
         }));
       });`;
   put(root, places.PROPERTIES, '{ "properties": [] }');
-  const run = () =>
-    new Promise<number | null>((resolve) => {
-      spawn(process.execPath, ['--input-type=module-typescript', '-e', program, root]).on('close', resolve);
-    });
+  const run = () => running(program);
   expect(await Promise.all([run(), run(), run(), run()])).toEqual([0, 0, 0, 0]);
   expect(readShared(onDisk(root)).value.properties?.properties).toHaveLength(40);
 }, 30_000);
@@ -123,8 +182,10 @@ test('what is wrong is named, and hides nothing else', () => {
   put(root, `glop/tasks/copy-${sample.milk.id}/task.json`, readFileSync(join(root, eggs()), 'utf8'));
   put(root, 'glop/tasks/gone-zzzzzzzzzz/activity/20260102-100000-000-zzzzzzzzzz.json', '{}');
   put(root, 'art/copy/glop.json', readFileSync(join(root, 'art/lantern/glop.json'), 'utf8'));
+  put(root, 'glop/tasks/half-xxxxxxxxxx/task.json', readFileSync(join(root, eggs()), 'utf8'));
   const files = onDisk(root);
   const { tasks, problems } = outline(files);
+  const half = [tasks.get('xxxxxxxxxx')].filter((found) => found !== undefined);
   const shared = readShared(files);
   expect(problems.map((one) => one.place).toSorted()).toEqual(
     [
@@ -135,7 +196,10 @@ test('what is wrong is named, and hides nothing else', () => {
       'art/lantern/glop.json',
     ].toSorted(),
   );
-  expect([...tasks.keys()]).toEqual([sample.eggs.id]);
+  expect([...tasks.keys()].toSorted()).toEqual([sample.eggs.id, 'xxxxxxxxxx'].toSorted());
+  expect(half.flatMap((found) => readTask(files, found).problems).map((one) => one.place)).toEqual([
+    'glop/tasks/half-xxxxxxxxxx',
+  ]);
   expect(read(sample).asset?.folder).toBeUndefined();
   expect(shared.problems.filter((one) => one.why.includes('conflict')).map((one) => one.place)).toEqual([
     'glop/team/bo-zzzzzzzzzz.json',

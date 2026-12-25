@@ -1,0 +1,166 @@
+/**
+ * A change on its way into the saved files. Everything is finished in a folder of its own first, so a full disk is noticed
+ * before anything changes. A note there says what goes where. With it, whoever comes next can undo what a program left
+ * halfway when it was stopped.
+ */
+import {
+  chmodSync,
+  closeSync,
+  constants,
+  copyFileSync,
+  existsSync,
+  fsyncSync,
+  linkSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
+import { z } from 'zod';
+import { fingerprint } from './ids.ts';
+import { MADE } from './places.ts';
+
+const codeOf = (error: unknown) => (error instanceof Error && 'code' in error ? String(error.code) : undefined);
+
+/** Why a file could not be written, in words that help. */
+export function whyNot(place: string, error: unknown): string {
+  const code = codeOf(error);
+  if (code === 'ENOSPC') return 'the disk is full';
+  if (code === 'EEXIST') return `${place} is there already`;
+  if (code !== undefined && ['EPERM', 'EACCES', 'EBUSY'].includes(code))
+    return `${place} can't be changed, probably because another program has it open`;
+  return `${place} can't be written (${code ?? String(error)})`;
+}
+
+/** Gives a finished file another name, which nobody may have yet. */
+function alsoAs(file: string, name: string): void {
+  try {
+    linkSync(file, name);
+  } catch (error) {
+    if (codeOf(error) === 'EEXIST') throw error;
+    copyFileSync(file, name, constants.COPYFILE_EXCL); // some disks can't give one file two names
+  }
+}
+
+const TRIES = 20;
+const PAUSE = 50;
+
+/** Moves something to a place, and takes that of a file which is there. */
+export function moveTo(from: string, to: string): void {
+  for (let attempt = 1; ; attempt += 1)
+    try {
+      renameSync(from, to);
+      return;
+    } catch (error) {
+      if (attempt === TRIES) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, PAUSE); // Windows refuses while someone is reading it
+    }
+}
+
+/** Copies a file and waits until it is on the disk, so that it is whole even when the power goes out. */
+export function copied(source: string, file: string): void {
+  copyFileSync(source, file);
+  chmodSync(file, statSync(file).mode | constants.S_IWUSR);
+  const open = openSync(file, 'r+');
+  try {
+    fsyncSync(open);
+  } finally {
+    closeSync(open);
+  }
+}
+
+/** Writes a file and waits until it is on the disk. */
+export const writtenOut = (file: string, content: string) => {
+  writeFileSync(file, content, { flush: true });
+};
+
+const SAVING = `${MADE}/saving`;
+const NOTE = 'note.json';
+
+/** One file of a change. */
+const row = z.object({
+  place: z.string(),
+  /** Finished, in the folder of the change. */
+  draft: z.string(),
+  /** What was there before, in the same folder. None for a new file. */
+  old: z.string().exactOptional(),
+  sha256: z.string(),
+});
+export type Row = z.infer<typeof row>;
+
+export class Saving {
+  readonly #root: string;
+  readonly #folder: string;
+
+  constructor(root: string) {
+    this.#root = root;
+    this.#folder = join(root, SAVING);
+  }
+
+  #in(name: string): string {
+    return join(this.#folder, name);
+  }
+
+  #at(place: string): string {
+    return join(this.#root, place);
+  }
+
+  start(): void {
+    mkdirSync(this.#folder, { recursive: true });
+  }
+
+  /** Finishes a file before anything changes, and keeps the one whose place it takes. */
+  prepare(n: number, place: string, fill: (draft: string) => void, isNew: boolean): Row {
+    const [draft, old] = [`${n}.new`, `${n}.old`];
+    fill(this.#in(draft));
+    if (!isNew) alsoAs(this.#at(place), this.#in(old));
+    return { place, draft, ...(!isNew && { old }), sha256: fingerprint(this.#in(draft)) };
+  }
+
+  note(rows: readonly Row[]): void {
+    writtenOut(this.#in('note.tmp'), JSON.stringify(rows));
+    renameSync(this.#in('note.tmp'), this.#in(NOTE));
+  }
+
+  put({ place, draft, old }: Row): void {
+    mkdirSync(dirname(this.#at(place)), { recursive: true });
+    (old === undefined ? alsoAs : moveTo)(this.#in(draft), this.#at(place));
+  }
+
+  /** What a program that was stopped wanted to do, if it had begun. */
+  noted(): readonly Row[] {
+    return existsSync(this.#in(NOTE)) ? z.array(row).parse(JSON.parse(readFileSync(this.#in(NOTE), 'utf8'))) : [];
+  }
+
+  isPut({ place, old }: Row): boolean {
+    if (!existsSync(this.#at(place))) return false;
+    return (
+      old === undefined || (existsSync(this.#in(old)) && fingerprint(this.#in(old)) !== fingerprint(this.#at(place)))
+    );
+  }
+
+  /** Undoes these, and returns why some could not be. What somebody has changed since stays as it is. */
+  undo(rows: readonly Row[]): string[] {
+    return rows.toReversed().flatMap(({ place, old, sha256 }) => {
+      const file = this.#at(place);
+      try {
+        if (!existsSync(file) || fingerprint(file) !== sha256) return [];
+        if (old === undefined) rmSync(file);
+        else moveTo(this.#in(old), file);
+        return [];
+      } catch (error) {
+        return [whyNot(place, error)];
+      }
+    });
+  }
+
+  /** Forgets the note first, since without it the rest means nothing. */
+  end(): void {
+    rmSync(this.#in(NOTE), { force: true });
+    rmSync(this.#folder, { recursive: true, force: true });
+  }
+}

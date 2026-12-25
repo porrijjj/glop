@@ -5,12 +5,14 @@
  */
 import { Change } from './change.ts';
 import { locked } from './lock.ts';
+import { settle, writeAll } from './write.ts';
 
 /** Saves what `work` adds to the change, or nothing when it refuses. */
 export const change = <Of>(root: string, work: (change: Change) => Of): Of =>
   locked(root, () => {
+    settle(root);
     const all = new Change(root);
     const result = work(all);
-    all.save();
+    writeAll(root, all.copies, all.writes);
     return result;
   });

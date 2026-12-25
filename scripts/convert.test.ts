@@ -1,10 +1,10 @@
 /** What the conversion writes, and when it writes nothing. */
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { ATTRIBUTES } from '#backend/files/attributes.ts';
 import { look } from '#backend/files/look.ts';
-import { remove } from '#backend/files/sample.ts';
+import { put, remove } from '#backend/files/sample.ts';
 import { convertProject } from './convert.ts';
 import { readOld } from './convert/old.ts';
 import { convert } from './convert/project.ts';
@@ -31,8 +31,49 @@ test('a project is converted beside its old files, and again without a change', 
   for (const [place, text] of files) expect(readFileSync(join(root, place), 'utf8')).toBe(text);
   expect(readFileSync(join(root, 'art/a2', ATTRIBUTES), 'utf8')).toContain('* -text');
   const places = look(root);
+  for (const place of ['tasks/tasks.json', 'art/a2/asset.json']) utimesSync(join(root, place), 9, 9); // as in a new clone
   convertProject(root, AREAS);
   expect(look(root)).toEqual(places);
+});
+
+const LOST = '{"at":"2026-05-01T00:00:00Z","of":"lost","to":"done","who":{"by":"ann"}}';
+const NOT_LOST = '{ "format": 2, "at": "2026-01-02T00:00:00Z", "text": "Nobody lost this" }';
+const shown = (...files: string[]) =>
+  JSON.stringify({ format: 5, type: 'task', name: 'New', status: 'next', requested_by: 'ann', files });
+
+test('a task has any name but tasks.json, also that of a file of the project', () => {
+  for (const id of ['dashboard', 'team', 'tags']) put(root, `tasks/${id}.json`, shown());
+  put(root, 'tasks/comments/dashboard/one.json', NOT_LOST);
+  const texts = [...convert(readOld(root), AREAS).files.values()];
+  expect(texts.filter((text) => text.includes('"name": "New"'))).toHaveLength(3);
+  expect(texts.filter((text) => text.includes('Nobody lost this'))).toHaveLength(1);
+});
+
+test('what the new files have no place for is named', () => {
+  put(root, 'tasks/new.json', shown('gone.png'));
+  put(root, 'tasks/comments/lost/one.json', NOT_LOST);
+  put(root, 'tasks/comments/two.json', NOT_LOST);
+  put(root, 'tasks/activity.jsonl', LOST); // without an end
+  put(root, 'dashboard.json', '{ "format": 1, "use": ["tools/own"] }');
+  expect(convertProject(root, AREAS)).toEqual([
+    expect.stringMatching(/^dashboard.json: left out .* tools\/own$/u),
+    expect.stringMatching(/^tasks\/comments\/two.json: left out/u),
+    expect.stringMatching(/^tasks\/comments\/lost: left out/u),
+    expect.stringMatching(/^tasks\/activity.jsonl: left out .* gone: lost$/u),
+    "tasks/new.json: gone.png isn't there, so only its name stays",
+  ]);
+});
+
+test('an earlier conversion that says something else is refused, down to a picture that was cut', () => {
+  put(root, 'tasks/shot.png', 'a picture');
+  put(root, 'tasks/new.json', shown('shot.png'));
+  convertProject(root, AREAS);
+  const picture = String([...look(root).keys()].find((place) => place.endsWith('shot.png')));
+  put(root, picture, 'a pic');
+  expect(() => convertProject(root, AREAS)).toThrow(`for example in ${picture}. Delete glop/ if`);
+  put(root, picture, 'a picture');
+  put(root, 'tasks/new.json', shown());
+  expect(() => convertProject(root, AREAS)).toThrow('Delete glop/ if');
 });
 
 /** What the converter says while a file has this text. */
