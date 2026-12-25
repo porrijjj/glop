@@ -333,7 +333,7 @@ function adder(from) {
     map.set(name(n), { ...how, run, from });
   };
   return Object.freeze({
-    /* Every view says what you do in it, and with { nests: true } that its rows can stand under each other. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one centered column.
+    /* Every view says what you do in it, and with { nests: true } that its rows can stand under each other. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one column, which is centered in a tab and starts at the left in a section.
        { fills: true } also gives a view the height of the window. It scrolls inside. { name, icon } is how the switch shows it in a tab with several. */
     view: put(views, 'view'), widget: put(widgets, 'widget'),
     /* Show a widget in one of core's slots, on records this extension added. */
