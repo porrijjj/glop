@@ -7,7 +7,7 @@ import { FileTitle } from './file-title.tsx';
 import { useLearned } from './learned.ts';
 import { ShownFile } from './shown-file.tsx';
 import { SideBar } from './side-bar.tsx';
-import type { Alike, Files } from './sides.ts';
+import { sayFiles, type Alike, type Files } from './sides.ts';
 
 type ForFile = Pick<ComponentProps<typeof ShownFile>, 'iconOf' | 'kept' | 'load' | 'linkTo' | 'shelf' | 'gone'>;
 
@@ -50,7 +50,7 @@ function Opened(props: Props) {
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape lets go of what is chosen in it
     <section
       ref={setBox}
-      aria-label={file.name}
+      aria-label={sayFiles(files)}
       tabIndex={-1} // so a click on the file leaves the keyboard in here
       onKeyDown={(event) => escape(event, aim.letGo)}
       className={`file-room flex min-h-0 flex-1 flex-col bg-sunk outline-none ${framed && !hasScreen ? 'file-framed' : ''}`}

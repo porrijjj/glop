@@ -67,7 +67,9 @@ export class Guard {
       'referrer-policy': 'no-referrer',
     });
     // Sent on by the page itself, because a browser leaves out the cookie when a link from somewhere else led here
-    response.end(`<!doctype html><title>glop</title><meta http-equiv="refresh" content="0;url=${encodeURI(to)}">`);
+    response.end(
+      `<!doctype html><title>glop</title><meta http-equiv="refresh" content="0;url=${new URL(to, `http://${this.#host}`).href}">`,
+    );
     return true;
   }
 }
