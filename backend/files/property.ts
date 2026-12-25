@@ -33,9 +33,9 @@ interface Said {
   readonly choices?: unknown;
 }
 const hasChoices = (one: Said) => (one.kind === 'choice') === (one.choices !== undefined);
-const needsChoices = { path: ['choices'], error: 'use this for the kind choice, and only for that' };
+const needsChoices = { path: ['choices'], error: 'required when kind is choice, and not allowed otherwise' };
 const hasPills = (one: Said) => one.icon === undefined || one.kind === 'choice';
-const needsPills = { path: ['icon'], error: 'only a choice has an icon' };
+const needsPills = { path: ['icon'], error: 'only choice properties can have an icon' };
 
 export const property = z.strictObject(said).refine(hasChoices, needsChoices).refine(hasPills, needsPills);
 

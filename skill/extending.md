@@ -302,7 +302,7 @@ An extension can add properties to epics, tasks, and assets. This example adds t
 }]
 ```
 
-A property is a `text`, a `number`, a `share` from 0 to 1, a `date`, or a `choice` with a list of `choices`. It can also have a kind from an extension, which draws the value its own way. Save this one as `flags/page/stripes.js`:
+A property's `kind` can be `text`, `number`, `share` (from 0 to 1), `date`, or `choice` (with a list of `choices`). It can also be a property kind from an extension, which draws the value its own way. Save this one as `flags/page/stripes.js`:
 
 ```js
 import { createElement as draw } from 'react';
@@ -329,9 +329,9 @@ And this as `flags/page/stripes.css`:
 }
 ```
 
-- Everything outside your extension uses the whole ID: `glop set TASK --flags/colors "crimson gold"`.
+- Outside your extension, use the full ID: `glop set TASK --flags/colors "crimson gold"`.
 - `types` says which records can have the property: `epic`, `task`, or `asset`.
-- `as` says how glop saves, sorts, and searches the values of a kind: as `text`, `number`, or `date`. Your code receives the `value` and the `name` of the property.
+- `as` sets how glop saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
 - `after` or `before` names the property yours stands next to. Without either, yours comes after the others.
 - **A project defines its own properties the same way in `glop/properties.json`,** without `after` and `before`. They can have a kind from your extension too: `"kind": "flags/stripes"`.
 - If your code fails, the plain value is shown.

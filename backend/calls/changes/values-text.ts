@@ -25,7 +25,7 @@ function propertyCalled({ all, whyWithout }: Setup['properties'], called: string
   if (found) return found;
   const { article = 'a', name = 'record' } = definitions.types.find(({ id }) => id === type) ?? {};
   const names = joined([...others, ...known.map((one) => one.name)]);
-  const instead = names === '' ? ', and there is none' : `. Use ${names}`;
+  const instead = names === '' ? ', and none are defined' : `. Use ${names}`;
   throw new Refused(`${called} is not a property of ${article} ${name.toLowerCase()}${instead}`, 'properties');
 }
 

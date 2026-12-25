@@ -67,9 +67,7 @@ export const addedProblems = (properties: readonly (Named & Pick<RecordProperty,
   ...propertyProblems(properties),
   ...properties.flatMap(({ id, name, types }) => {
     const has = types.filter((type) => (type === 'asset' ? assetProperties : taskProperties).has(id));
-    return has.length === 0
-      ? []
-      : `Property ${name}: reserved name (every ${has.includes('asset') ? 'asset' : 'task'} already has ${id})`;
+    return has.length === 0 ? [] : `Property ${name}: reserved name (every ${has.at(-1)} already has ${id})`;
   }),
   ...properties
     .filter(({ id }) => WHO.has(id))
