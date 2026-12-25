@@ -46,14 +46,17 @@ export function Thumb({ behind = '', absent, badge, place = 'card', instead, chi
     >
       {absent ? <Gone {...absent} place={place} /> : (instead ?? <Picture {...picture} place={place} />)}
       {!absent && children}
-      {badge !== undefined && place !== 'row' && !absent && (
-        <span className="pointer-events-none absolute right-2 bottom-2 z-beside rounded-1 bg-label px-1 text-1 text-over">
-          {badge}
-        </span>
-      )}
+      {badge !== undefined && place !== 'row' && !absent && <Badge>{badge}</Badge>}
     </span>
   );
 }
+
+/** A word or a sign in the corner of a file. */
+export const Badge = ({ children }: { children: ReactNode }) => (
+  <span className="pointer-events-none absolute right-2 bottom-2 z-beside rounded-1 bg-label px-1 text-1 text-over">
+    {children}
+  </span>
+);
 
 type Place = Required<Pick<Props, 'place'>>;
 

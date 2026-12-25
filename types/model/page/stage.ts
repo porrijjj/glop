@@ -285,7 +285,7 @@ export class Stage {
 
   #box(): Box3 {
     const all = new Box3();
-    for (const { model } of this.#sides) if (model) all.union(model.bounds);
+    for (const { bounds } of this.#sides) all.union(bounds);
     return all;
   }
 }

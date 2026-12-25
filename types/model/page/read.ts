@@ -1,6 +1,5 @@
 /** Reads a model, and knows what it is made of. */
 import {
-  Box3,
   LoadingManager,
   Texture,
   type AnimationClip,
@@ -25,7 +24,6 @@ interface ModelObject {
 
 export interface Model {
   readonly scene: Object3D;
-  readonly bounds: Box3;
   readonly clips: readonly AnimationClip[];
   readonly objects: readonly ModelObject[];
   /** The material each piece has in the file, and which object of the file it belongs to. */
@@ -101,7 +99,6 @@ async function modelOf(gltf: GLTF): Promise<Model> {
   });
   return {
     scene,
-    bounds: new Box3().setFromObject(scene),
     clips: animations,
     objects: await objectsOf(gltf),
     own,

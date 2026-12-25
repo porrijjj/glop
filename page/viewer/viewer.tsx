@@ -32,7 +32,8 @@ export const Viewer = (props: Props) => <Opened key={`${props.file.type} ${props
 function Opened(props: Props) {
   const { file, iconOf, alike, kept, load, talk: said, above, tools, corner = false, draw, linkTo, shelf } = props;
   const files = filesOf(file, alike, kept.against);
-  const talk = files.length === 1 ? said : undefined; // two that are compared have no comments
+  // Two that are compared have no comments, and neither does a link, since what is behind it can change at any time
+  const talk = files.length === 1 && file.link === undefined ? said : undefined;
   const [box, setBox] = useState<HTMLElement | null>(null);
   const [own, setOwn] = useState<HTMLElement | null>(null);
   const [optionsAt, setOptionsAt] = useState<HTMLElement | null>(null);
