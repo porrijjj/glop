@@ -2,7 +2,7 @@
 import { isCalled } from '#backend/rules/names.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import type { AreaHere } from '#backend/cache/setup.ts';
+import type { ExtensionHere } from '#backend/cache/setup.ts';
 import type { Asset } from '#backend/files/formats.ts';
 import { idsOf, joined } from '#backend/rules/lists.ts';
 import type { GroupWithTags } from '#backend/rules/shapes.ts';
@@ -11,7 +11,7 @@ import { choose, type Given, given } from './choose.ts';
 import { idsIn, type Said } from './task-text.ts';
 
 /** The tag groups of the type and of the project, each with the tags that fit. */
-const groupsFor = ({ types, tags }: AreaHere, type: string): GroupWithTags[] => {
+const groupsFor = ({ types, tags }: ExtensionHere, type: string): GroupWithTags[] => {
   const own = types.get(type);
   if (!own) return [];
   const fit = own.choices.flatMap((group) => group.tags);
@@ -19,10 +19,15 @@ const groupsFor = ({ types, tags }: AreaHere, type: string): GroupWithTags[] => 
 };
 
 /** Also by the ID that the whole project has for it, which is what the page knows. */
-function groupCalled({ setup }: Now, area: string, groups: readonly GroupWithTags[], called: string): GroupWithTags {
+function groupCalled(
+  { setup }: Now,
+  extension: string,
+  groups: readonly GroupWithTags[],
+  called: string,
+): GroupWithTags {
   const { ids } = setup.collections;
   const found = groups.find(
-    ({ group }) => ids.property(area, group.id) === called || group.id === called || isCalled(called, group),
+    ({ group }) => ids.property(extension, group.id) === called || group.id === called || isCalled(called, group),
   );
   if (found) return found;
   throw new Refused(
@@ -32,15 +37,15 @@ function groupCalled({ setup }: Now, area: string, groups: readonly GroupWithTag
 }
 
 /** Its tags with those somebody chose for some groups, each in the list of whoever declares it. */
-function tagsOf(now: Now, here: AreaHere, text: Asset, said: Readonly<Record<string, Given>>) {
+function tagsOf(now: Now, here: ExtensionHere, text: Asset, said: Readonly<Record<string, Given>>) {
   const { ids } = now.setup.collections;
-  const { id: area } = here.area;
+  const { id: extension } = here.extension;
   const groups = groupsFor(here, text.type);
   let all = [...text.tags, ...text.project_tags];
   for (const [called, value] of Object.entries(said)) {
-    const { group, tags } = groupCalled(now, area, groups, called);
+    const { group, tags } = groupCalled(now, extension, groups, called);
     const chosen = given(value, group, group.several === true).map((one) => {
-      const known = tags.find(({ id }) => ids.choice(area, group.id, id) === one);
+      const known = tags.find(({ id }) => ids.choice(extension, group.id, id) === one);
       return (known ?? choose(tags, String(one), `a tag of ${group.name}`)).id;
     });
     all = [...all.filter((tag) => !idsOf(tags).includes(tag)), ...new Set(chosen)];
@@ -60,7 +65,7 @@ const unfit = ({ requestedBy, mentions, branch, pullRequest }: Said) =>
   ].find(([value]) => value !== undefined)?.[1];
 
 /** The same with what somebody says about it now. */
-export function assetWith(now: Now, here: AreaHere, text: Asset, said: Said): Asset {
+export function assetWith(now: Now, here: ExtensionHere, text: Asset, said: Said): Asset {
   const what = unfit(said);
   if (what !== undefined) throw new Refused(`${text.name} is an asset, and only an epic or a task has ${String(what)}`);
   const { rename, description, epics, properties } = said;

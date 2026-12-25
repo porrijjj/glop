@@ -1,7 +1,5 @@
 {
-  "area": "props",
-
-  "type": "moving",
+  "type": "props/moving",
 
   "name": "Tide octopus",
 

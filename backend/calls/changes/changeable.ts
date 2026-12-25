@@ -6,17 +6,17 @@ import type { StoredRecord } from '#backend/cache/stored.ts';
 import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import { savedRecord } from '#backend/calls/shown/saved.ts';
-import { areaOf } from './checked.ts';
+import { extensionFor } from './checked.ts';
 
 export interface Named {
   readonly record: StoredRecord;
   readonly saved: SavedTask | SavedAsset;
 }
 
-/** None of it can be changed while nobody can read it, and nothing of an asset while something is wrong with its area. */
+/** None of it can be changed while nobody can read it, and nothing of an asset while something is wrong with its extension. */
 function savedIn(now: Now, record: StoredRecord): Named {
   const saved = savedRecord(now, record);
-  if (saved && 'parts' in saved) areaOf(now, saved.text.area);
+  if (saved && 'parts' in saved) extensionFor(now, saved);
   if (saved) return { record, saved };
   throw new Refused(`${record.name} cannot be read. Fix this first: ${record.row.problems?.[0]}`);
 }

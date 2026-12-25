@@ -1,9 +1,9 @@
-/** The tags of areas and projects. Those of a project are only for its assets: no stage, validation or status depends on one. */
+/** The tags of extensions and projects. Those of a project are only for its assets: no stage, validation or status depends on one. */
 import { duplicates, idsOf, joined } from './lists.ts';
 import { assetProperties } from './properties.ts';
-import type { Area, Asset, AssetType, GroupWithTags, Tag, TagGroup } from './shapes.ts';
+import type { Asset, AssetType, Extension, GroupWithTags, Tag, TagGroup } from './shapes.ts';
 
-/** What an area or a project declares. */
+/** What an extension or a project declares. */
 interface Declared<T extends Tag = Tag> {
   readonly tags: readonly T[];
   readonly tag_groups?: readonly TagGroup[];
@@ -25,7 +25,7 @@ const byGroup = <T extends Tag>({ tags, tag_groups = [] }: Declared<T>): GroupWi
 export const choicesOf = (declared: Declared): GroupWithTags[] =>
   byGroup(declared).filter(({ tags }) => tags.length > 0);
 
-export function unknownGroup(id: string, { tag_groups = [] }: Declared, owner: 'area' | 'project'): string {
+export function unknownGroup(id: string, { tag_groups = [] }: Declared, owner: 'extension' | 'project'): string {
   const instead =
     tag_groups.length > 0 ? `, so use ${joined(idsOf(tag_groups))}` : `; this ${owner} has no tag groups, so remove it`;
   return `unknown tag group ${id}${instead}`;
@@ -37,8 +37,8 @@ const wordsFor = ({ id, name }: { readonly id: string; readonly name: string }) 
   name.toLowerCase().replaceAll(' ', '-'),
 ];
 
-/** What is wrong with the tags and tag groups an area or a project declares. */
-export function declaredProblems(declared: Declared, owner: 'area' | 'project'): string[] {
+/** What is wrong with the tags and tag groups an extension or a project declares. */
+export function declaredProblems(declared: Declared, owner: 'extension' | 'project'): string[] {
   const { tags, tag_groups = [] } = declared;
   const known = new Set(idsOf(tag_groups));
   return [
@@ -95,8 +95,8 @@ export function tagProblems(type: AssetType, { tags = [] }: Asset): string[] {
   return [
     ...chosenProblems(type.extension.id, type.tags, type.choices, tags),
     ...type.tags
-      .filter((tag) => tags.includes(tag.id) && !tag.types.includes(type.id))
-      .map((tag) => `Tag ${tag.id} does not support type ${type.id} (only ${joined(tag.types)}), so remove it`),
+      .filter((tag) => tags.includes(tag.id) && !tag.types.includes(type.own))
+      .map((tag) => `Tag ${tag.id} does not support type ${type.own} (only ${joined(tag.types)}), so remove it`),
   ];
 }
 
@@ -105,24 +105,24 @@ const isTakenBy = (rows: readonly Tag[]) => {
   return (row: Tag) => wordsFor(row).some((word) => taken.has(word));
 };
 
-/** The tags of a project as one area can show them beside its own. */
+/** The tags of a project as one extension can show them beside its own. */
 export interface ProjectTags extends Required<Declared> {
   readonly leftOut: readonly string[];
 }
 
 /**
- * What the area already has a tag or tag group for stays the area's, so one word never means two things. A tag group that
+ * What the extension already has a tag or tag group for stays its own, so one word never means two things. A tag group that
  * is left out takes its tags along.
  */
-export function besideArea(area: Area, project: Declared): { own: ProjectTags; notices: string[] } {
-  const tagIsTaken = isTakenBy(area.tags);
-  const groupIsTaken = isTakenBy(area.tag_groups ?? []);
+export function besideExtension(extension: Extension, project: Declared): { own: ProjectTags; notices: string[] } {
+  const tagIsTaken = isTakenBy(extension.tags);
+  const groupIsTaken = isTakenBy(extension.tag_groups ?? []);
   const groups = project.tag_groups ?? [];
   const tag_groups = groups.filter((group) => !groupIsTaken(group));
   const shown = new Set([TAGS.id, ...idsOf(tag_groups)]);
   const tags = project.tags.filter((tag) => !tagIsTaken(tag) && shown.has(tag.group ?? TAGS.id));
   const notice = (what: string, name: string) =>
-    `${area.name}: left out ${what} ${name} from glop/tags. ${area.name} already has one with that ID or name, so change its ID and name.`;
+    `${extension.name}: left out ${what} ${name} from glop/tags. ${extension.name} already has one with that ID or name, so change its ID and name.`;
   return {
     own: { tag_groups, tags, leftOut: idsOf(project.tags.filter((tag) => !tags.includes(tag))) },
     notices: [

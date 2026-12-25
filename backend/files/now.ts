@@ -23,7 +23,6 @@ export function assetNow({ id, text, parts, events }: SavedAsset, history = new 
     );
   return {
     format: 6,
-    area: text.area,
     type: text.type,
     tags: text.tags,
     project_tags: text.project_tags,

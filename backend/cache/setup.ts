@@ -2,7 +2,7 @@
 import { readShared, type Shared } from '#backend/files/read.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import type { User } from '#backend/rules/team.ts';
-import { type AreaHere, areaOfWanted, strange } from './area-here.ts';
+import { type ExtensionHere, extensionIn, extensionOfWanted } from './extension-here.ts';
 import { type Collections, collectionsOf } from './collections.ts';
 import type { Database } from './database.ts';
 import { Kept } from './kept.ts';
@@ -10,7 +10,7 @@ import { sortKey } from './order.ts';
 import { listProblems } from './setting-problems.ts';
 import { type InstalledExtension, type Wanted, wantedOf } from './wanted.ts';
 
-export type { AreaHere };
+export type { ExtensionHere };
 
 /** Everything of it that records are made from. */
 export interface Setup {
@@ -18,10 +18,10 @@ export interface Setup {
   /** Those who were on the team. Nobody can choose them any more. */
   readonly left: readonly User[];
   readonly tasks: Formats['tasks'];
-  /** Those that its extensions bring, also while nobody can use one of them. */
-  readonly areas: ReadonlyMap<string, AreaHere>;
-  /** The area of an asset, whatever it says. */
-  readonly areaOf: (id: string) => AreaHere;
+  /** Its extensions with asset types, by their ID, also while nobody can use one of them. */
+  readonly withAssets: ReadonlyMap<string, ExtensionHere>;
+  /** The extension of an asset type, whatever an asset says there. */
+  readonly extensionOf: (type: string) => ExtensionHere;
   readonly collections: Collections;
   /** The extensions of the project that nobody here can use, by their ID, with the reason. */
   readonly without: ReadonlyMap<string, string>;
@@ -44,7 +44,7 @@ const byName = <Of extends { readonly name: string }>(all: ReadonlyMap<string, O
     return first < second ? -1 : 1;
   });
 
-/** The project's own icon and name of a tag group, in the shape an area gives them. */
+/** The project's own icon and name of a tag group, in the shape an extension gives them. */
 const groupOf = ({
   id,
   name,
@@ -86,13 +86,13 @@ export function setupOf(shared: Shared, installed: readonly InstalledExtension[]
   const tags = tagsOf(shared.tags);
   const wanted = wantedOf(shared.project?.extensions ?? [], installed);
   const beside = wanted.map((one) => {
-    const { here, notices = [] } = areaOfWanted(one, tags) ?? {};
+    const { here, notices = [] } = extensionOfWanted(one, tags) ?? {};
     const { found, why, ...needed } = one;
     const problems = here?.problems ?? (why === undefined ? (found?.problems ?? []) : [why]);
     return { here, notices, extension: Object.assign(needed, { name: found?.name ?? one.id, problems }) };
   });
   const extensions = beside.map(({ extension }) => extension);
-  const areas = new Map(beside.flatMap(({ here }) => (here ? [[here.area.id, here] as const] : [])));
+  const withAssets = new Map(beside.flatMap(({ here }) => (here ? [[here.extension.id, here] as const] : [])));
   const without = new Map(wanted.flatMap(({ id, why }) => (why === undefined ? [] : [[id, why] as const])));
   return {
     name: shared.project?.name ?? '',
@@ -100,13 +100,13 @@ export function setupOf(shared: Shared, installed: readonly InstalledExtension[]
     team: usersOf(shared.users, true),
     left: usersOf(shared.users, false),
     tasks,
-    areas,
-    areaOf: (id) => areas.get(id) ?? strange(id),
+    withAssets,
+    extensionOf: extensionIn(withAssets),
     collections: collectionsOf({
       statuses: tasks.statuses,
       properties,
       ...tags,
-      areas: Array.from(areas.values(), ({ area }) => area),
+      extensions: Array.from(withAssets.values(), ({ extension }) => extension),
     }),
     without,
     pages: shared.pages?.pages ?? [],

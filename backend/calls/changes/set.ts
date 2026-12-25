@@ -5,7 +5,7 @@ import { textOf } from '#backend/files/places.ts';
 import type { calls } from '#calls/list.ts';
 import { assetWith } from './asset-text.ts';
 import { changeable } from './changeable.ts';
-import { areaOf, checkAsset } from './checked.ts';
+import { checkAsset, extensionFor } from './checked.ts';
 import { shownRecord } from './shown.ts';
 import { taskWith } from './task-text.ts';
 
@@ -13,7 +13,7 @@ export const set: Changes<typeof calls.set> = (now, { name, ...said }, all) => {
   if (Object.values(said).every((one) => one === undefined)) throw new Refused('Say what to change');
   const { saved } = changeable(now, name);
   if ('parts' in saved) {
-    const here = areaOf(now, saved.text.area);
+    const here = extensionFor(now, saved);
     all.edit(formats.asset, textOf('assets', saved.place), (before) => {
       const text = assetWith(now, here, before, said);
       checkAsset(now, here, { ...saved, text }, saved);

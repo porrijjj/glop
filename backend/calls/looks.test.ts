@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'vitest';
 import type { Now } from '#backend/cache/now.ts';
 import { Project } from '#backend/cache/project.ts';
-import { INSTALLED } from '#backend/cache/sample-area.ts';
+import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import type { Change } from '#backend/files/change.ts';
 import { put, putHalf, remove, taskNamed } from '#backend/files/sample.ts';

@@ -13,20 +13,16 @@ const PIES = {
   ...EXTENSION,
   id: 'pies',
   name: 'Pies',
-  area: {
-    ...EXTENSION.area,
-    tools: [
-      {
-        id: 'slice',
-        name: 'Slice',
-        use: 'Cuts a pie.',
-        types: ['cake'],
-        stages: ['bake'],
-        args: 'PIE',
-        run: ['knife', 'cut', '--on', './board.txt'],
-      },
-    ],
-  },
+  tools: [
+    {
+      id: 'slice',
+      name: 'Slice',
+      use: 'Cuts a pie.',
+      stages: ['bake'],
+      args: 'PIE',
+      run: ['knife', 'cut', '--on', './board.txt'],
+    },
+  ],
   prepare: [{ run: ['knife', 'sharpen'], lock: 'knife.lock' }],
   programs: { knife: { version: '2.0.0', ...Object.fromEntries(systems.map((system) => [system, packed])) } },
 };
@@ -93,7 +89,7 @@ test('a tool runs where somebody is, with all they typed as it is, and is prepar
   code = 0;
   writeFileSync(join(folder, 'knife.lock'), 'two');
   started = [];
-  await Promise.all([run('tool', 'pies.slice'), run('tool', 'slice')]);
+  await Promise.all([run('tool', 'pies/slice'), run('tool', 'slice')]);
   expect(commands()).toEqual(['sharpen', 'cut', 'cut']);
   const { prepare: _, ...without } = PIES;
   writeFileSync(join(folder, 'extension.json'), JSON.stringify(without));
@@ -104,11 +100,10 @@ test('a tool runs where somebody is, with all they typed as it is, and is prepar
 });
 
 test('while somebody works on an extension, only a tool that is wrong does not run', async () => {
-  const [slice] = PIES.area.tools;
+  const [slice] = PIES.tools;
   const steal = { ...slice, id: 'steal', name: 'Steal', run: ['./../oven/steal'] };
   const { prepare: _, ...without } = PIES;
-  const area = { ...PIES.area, tools: [slice, steal] };
-  writeFileSync(join(folder, 'extension.json'), JSON.stringify({ ...without, area }));
+  writeFileSync(join(folder, 'extension.json'), JSON.stringify({ ...without, tools: [slice, steal] }));
   expect((await run('install', folder)).text).toContain('use a path inside the folder');
   expect((await run('tool', 'steal')).text).toMatch(/^Steal cannot run until this is fixed in .*\n\.\/\.\./u);
   expect(started).toEqual([]);

@@ -3,9 +3,9 @@
  * the files of a project it leaves out what isn't there. Every path in it starts at that folder.
  */
 import { z } from 'zod';
-import { areaProblems, rowProblems } from '#backend/rules/area.ts';
-import { area, type SavedArea } from './area.ts';
+import { extensionProblems, rowProblems } from '#backend/rules/extension.ts';
 import { fileType } from './file-type.ts';
+import { broughtForAssets, forAssets, type ForAssets } from './for-assets.ts';
 import { parsed, Unreadable } from './json.ts';
 import { address, hash, path, text, version, word } from './pieces.ts';
 import { Problems } from './problems.ts';
@@ -48,14 +48,14 @@ const extension = z
     ...about,
     /** What to read first. It can lead to others beside it. */
     guide: path.exactOptional(),
-    area: area.exactOptional(),
+    ...forAssets,
     file_types: z.array(fileType).exactOptional(),
     /** What has to run once, in its folder, before its tools can, and again when the file changes that says what it gets. */
     prepare: z.array(z.strictObject({ run: command, lock: path })).exactOptional(),
     programs: z.record(word, program).exactOptional(),
   })
-  .check(({ value: { area: own, prepare = [], programs = {} }, issues }) => {
-    const all = [...prepare, ...(own?.tools ?? [])];
+  .check(({ value: { tools = [], prepare = [], programs = {} }, issues }) => {
+    const all = [...prepare, ...tools];
     const starts = new Set(all.map(({ run: [first = ''] }) => first));
     for (const one of starts)
       if (!OWN_FILE.test(one) && !Object.hasOwn(programs, one))
@@ -78,14 +78,14 @@ export interface InstalledExtension {
   readonly about: string | undefined;
   /** What an agent reads first, from its folder. */
   readonly guide: string | undefined;
-  /** None when it brings none, or when nobody can use it. */
-  readonly area: SavedArea | undefined;
+  /** What it brings to make assets with. None when it has no asset types, or when nobody can use it. */
+  readonly forAssets: ForAssets | undefined;
   readonly fileTypes: NonNullable<SavedExtension['file_types']>;
   readonly prepare: NonNullable<SavedExtension['prepare']>;
   readonly programs: NonNullable<SavedExtension['programs']>;
   /** Why nobody can use it, in one sentence. */
   readonly why: string | undefined;
-  /** What has to be corrected before anybody changes an asset of its area. */
+  /** What has to be corrected before anybody changes an asset of its asset types. */
   readonly problems: readonly string[];
 }
 
@@ -97,7 +97,7 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   version: undefined,
   about: undefined,
   guide: undefined,
-  area: undefined,
+  forAssets: undefined,
   fileTypes: [],
   prepare: [],
   programs: {},
@@ -137,25 +137,28 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   const all = problems.all.map(({ why }) => why);
   if (!said) return { ...none, why: `Cannot read extension ${id}. Fix ${place}: ${all.join('\n')}` };
   if (said.id !== id) return { ...none, why: `${folder} now contains extension ${said.id} instead of ${id}` };
-  const { name, version: its, about: when, guide, area: own, prepare = [], programs = {} } = said;
+  const { name, version: its, about: when, guide, prepare = [], programs = {} } = said;
   const { file_types: fileTypes = [] } = said;
-  const brings = own && { id, name, ...own };
+  const brings = broughtForAssets(said);
   return {
     ...none,
     name,
     version: its,
     about: when,
     guide,
-    area: brings,
+    forAssets: brings.asset_types.length > 0 ? brings : undefined,
     fileTypes,
     prepare,
     programs,
-    problems: [...all, ...(brings ? areaProblems(brings) : [])],
+    problems: [...all, ...extensionProblems(brings)],
   };
 }
 
 /** Why a tool can't run. Somebody who works on an extension can use the rest of it while one of its tools is wrong. */
-export function toolProblems({ area: own, prepare }: InstalledExtension, tool: SavedArea['tools'][number]): string[] {
+export function toolProblems(
+  { forAssets: own, prepare }: InstalledExtension,
+  tool: ForAssets['tools'][number],
+): string[] {
   const runs = [...prepare, tool].flatMap(({ run }) =>
     (command.safeParse(run).error?.issues ?? []).map(({ message }) => `${run.join(' ')}: ${message}`),
   );

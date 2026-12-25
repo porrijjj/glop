@@ -22,7 +22,6 @@ export function addAsset(now: Before, takes: Takes, all: Change): string {
     now,
     kind.here,
     {
-      area: kind.here.area.id,
       type: kind.type.id,
       name,
       about: null,

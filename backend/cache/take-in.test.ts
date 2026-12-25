@@ -5,7 +5,7 @@ import { Database } from './database.ts';
 import { Gathered } from './gathered.ts';
 import { List } from './list.ts';
 import { RandomProject } from './sample.ts';
-import { INSTALLED, collections } from './sample-area.ts';
+import { INSTALLED, collections } from './sample-extension.ts';
 import { tabFrom } from './tabs.ts';
 import { takeIn } from './take-in.ts';
 

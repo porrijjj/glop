@@ -108,7 +108,7 @@ export const project = call({
   }),
 });
 
-/** One that an area brings, with what it fits, such as a stage. */
+/** One that an extension brings, with what it fits, such as a stage. */
 const fitting = {
   area: choiceId,
   properties: row.shape.properties,
@@ -124,7 +124,7 @@ export const tools = call({
   takes: z.strictObject({ ...inProject, name: words.optional().describe('The tool to explain: its ID or name') }),
   gives: z.object({
     version,
-    /** In the order of their areas. When two areas have the same ID, the area stands before it, as in AREA.ID. */
+    /** In the order of their extensions. When two of them have the same ID, the extension stands before it, as in EXTENSION/ID. */
     tools: z.array(tool.extend(fitting)),
     names,
   }),

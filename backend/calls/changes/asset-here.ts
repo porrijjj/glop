@@ -6,7 +6,7 @@ import { type CurrentAsset, currentAsset } from '#backend/files/current.ts';
 import { keyOf, withMissing } from '#backend/rules/plan.ts';
 import type { AssetType } from '#backend/rules/shapes.ts';
 import { assetCalled } from './changeable.ts';
-import { type AreaHere, areaOf } from './checked.ts';
+import { type ExtensionHere, extensionFor } from './checked.ts';
 import { nameOf } from './signed.ts';
 
 type SavedAsset = ReturnType<typeof assetCalled>;
@@ -16,7 +16,7 @@ type Looks = Parameters<typeof standingOf>[2]['look'];
 /** An asset that somebody goes on with. */
 export interface AssetHere extends CurrentAsset {
   readonly saved: SavedAsset;
-  readonly here: AreaHere;
+  readonly here: ExtensionHere;
   readonly type: AssetType;
   /** What is known about a file of the project. */
   readonly look: Looks;
@@ -34,7 +34,7 @@ interface Current extends Pick<AssetHere, 'saved' | 'here'> {
 
 function currentIn(now: Now, name: string): Current {
   const saved = assetCalled(now, name);
-  const here = areaOf(now, saved.text.area);
+  const here = extensionFor(now, saved);
   const type = here.types.get(saved.text.type);
   return { saved, here, type, current: currentAsset(type, saved) };
 }
@@ -72,6 +72,6 @@ export const planned = ({ type, asset }: AssetHere): Map<string, Step> =>
 
 /** What people call a step, such as "Base, Bake". */
 export function titleOf({ here, asset }: Pick<AssetHere, 'here' | 'asset'>, { stage, part }: Step): string {
-  const names = [asset.parts?.find(({ id }) => id === part), here.area.stages.find(({ id }) => id === stage)];
+  const names = [asset.parts?.find(({ id }) => id === part), here.extension.stages.find(({ id }) => id === stage)];
   return names.flatMap((one) => one?.name ?? []).join(', ');
 }

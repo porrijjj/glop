@@ -1,6 +1,6 @@
 /** What the cache keeps of an asset. */
 import type { Item } from '#backend/cache/item.ts';
-import type { AreaHere, Setup } from '#backend/cache/setup.ts';
+import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
 import type { Read, SavedAsset } from '#backend/files/read.ts';
 import { statusOfAsset } from '#backend/rules/statuses.ts';
 import { factsOf, stagesOf } from './asset-facts.ts';
@@ -11,7 +11,7 @@ import { isLost, told } from './unreadable.ts';
 
 /** What it needs to know besides the asset. */
 export interface Around extends Choosing {
-  readonly here: AreaHere;
+  readonly here: ExtensionHere;
   readonly setup: Setup;
 }
 
@@ -27,7 +27,7 @@ export function assetItem(
   const { now } = standing;
   const { ids } = setup.collections;
   const { id, category } = statusOfAsset(standing.asset, now?.whole);
-  const area = here.area.id;
+  const area = here.extension.id;
   const cover = coverOfAsset(standing, saved.folder, by);
   const stages = stagesOf(standing, area, setup);
   return recordItem(saved, {

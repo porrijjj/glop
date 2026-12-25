@@ -1,18 +1,28 @@
 /** What a made-up project is about, for tests. */
-import type { SavedArea } from '#backend/files/area.ts';
 import { extensionIn, type InstalledExtension, type SavedExtension } from '#backend/files/extension.ts';
 import type { Statuses } from '#backend/files/formats.ts';
 import { OLDEST } from '#backend/files/version.ts';
 import type { Installed } from './from.ts';
 import { setupOf } from './setup.ts';
 
-export const AREA: SavedArea = {
+/** What the extension that brings its asset types says. */
+export const EXTENSION = {
   id: 'cakes',
   name: 'Cakes',
-  icon: 'star',
-  approval: { by: ['person'], open_results: 'block' },
+  version: '1.2.0',
+  about: 'Bake cakes.',
+  needs: [{ id: 'glop', version: OLDEST }],
   stages: ['bake', 'pack'].map((id) => ({ id, name: id, goal: 'Do it.', done: 'It is done.', holds: 'several' })),
-  types: [{ id: 'cake', name: 'Cake', about: 'Round.', stages: ['bake', 'pack'], optional: ['pack'] }],
+  asset_types: [
+    {
+      id: 'cake',
+      name: 'Cake',
+      about: 'Round.',
+      stages: ['bake', 'pack'],
+      optional: ['pack'],
+      approval: { by: ['person'], open_results: 'block' },
+    },
+  ],
   tags: [{ id: 'small', name: 'Small', about: 'For one.', types: ['cake'] }],
   tools: [
     {
@@ -37,21 +47,10 @@ export const AREA: SavedArea = {
       evidence: false,
     },
   ],
-};
-
-const { id, name, ...area } = AREA;
-/** What the extension that brings it says. */
-export const EXTENSION: SavedExtension = {
-  id,
-  name,
-  version: '1.2.0',
-  about: 'Bake cakes.',
-  needs: [{ id: 'glop', version: OLDEST }],
-  area,
-};
+} satisfies SavedExtension;
 /** That extension on somebody's computer. `other` is what it says besides or instead. */
 export const installed = (other: object = {}): InstalledExtension =>
-  extensionIn(id, '/made-up/cakes', JSON.stringify({ ...EXTENSION, ...other }));
+  extensionIn(EXTENSION.id, '/made-up/cakes', JSON.stringify({ ...EXTENSION, ...other }));
 
 const all: Installed = {
   extensions: [installed()],
@@ -62,7 +61,7 @@ const all: Installed = {
       icon: 'text',
       endings: { '.txt': { media_type: 'text/plain; charset=utf-8' } },
       cover: true,
-      extension: id,
+      extension: EXTENSION.id,
       version: '1',
       drawing: '',
       missing: [],
@@ -89,7 +88,7 @@ const nothing = { project: undefined, properties: undefined, pages: undefined, u
 export const SETUP = setupOf(
   {
     ...nothing,
-    project: { glop: OLDEST, name: 'Bakery', extensions: [{ id: AREA.id, version: OLDEST }] },
+    project: { glop: OLDEST, name: 'Bakery', extensions: [{ id: EXTENSION.id, version: OLDEST }] },
     statuses: statusesWith('Doing'),
   },
   all.extensions,

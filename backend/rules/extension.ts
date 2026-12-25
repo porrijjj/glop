@@ -1,14 +1,14 @@
-/** What can be wrong with an area. Everything it names has to be there, and has to fit together. */
+/** What can be wrong with what an extension brings for assets. Everything it names has to be there, and has to fit together. */
 import { asFile } from './files.ts';
 import { infoProblems } from './info.ts';
 import { byCharacter, duplicates, idsOf, joined } from './lists.ts';
 import { schemaProblems } from './own-data.ts';
 import { propertyProblems } from './properties.ts';
-import type { Area, Stage, Tool, Validation } from './shapes.ts';
+import type { Extension, Stage, Tool, Validation } from './shapes.ts';
 import { declaredProblems, unknownGroup } from './tags.ts';
 
-function typeProblems(area: Area, { id, stages, optional = [] }: Area['types'][number]): string[] {
-  const known = idsOf(area.stages);
+function typeProblems(extension: Extension, { id, stages, optional = [] }: Extension['asset_types'][number]): string[] {
+  const known = idsOf(extension.stages);
   return [
     ...stages
       .filter((stage) => !known.includes(stage))
@@ -25,17 +25,18 @@ function typeProblems(area: Area, { id, stages, optional = [] }: Area['types'][n
   ];
 }
 
-function stageProblems(area: Area, stage: Stage): string[] {
+function stageProblems(extension: Extension, stage: Stage): string[] {
   const { id, holds, links = false, requires = [] } = stage;
-  const types = idsOf(area.types.filter((type) => type.stages.includes(id)));
+  const types = idsOf(extension.asset_types.filter((type) => type.stages.includes(id)));
   return [
     ...(types.length === 0 ? [`Stage ${id} is not used by any type, so add it to a type or remove it`] : []),
     ...(links && holds !== 'several'
       ? [`Stage ${id}: links need a stage with several files, so set holds to several or remove links`]
       : []),
     ...requires.flatMap((group) => {
-      if (!idsOf(area.tag_groups ?? []).includes(group)) return `Stage ${id}: ${unknownGroup(group, area, 'area')}`;
-      const tags = area.tags.filter((tag) => tag.group === group);
+      if (!idsOf(extension.tag_groups ?? []).includes(group))
+        return `Stage ${id}: ${unknownGroup(group, extension, 'extension')}`;
+      const tags = extension.tags.filter((tag) => tag.group === group);
       if (types.length === 0 || tags.length === 0) return []; // said above and with the tag groups
       if (tags.some((tag) => tag.types.some((type) => types.includes(type)))) return [];
       return `Stage ${id}: no tag in ${group} supports any of its types (${joined(types)}), so remove ${group} from requires or add a tag that does`;
@@ -44,9 +45,10 @@ function stageProblems(area: Area, stage: Stage): string[] {
 }
 
 /** Whether a validation or tool names only what there is. */
-function unknownIn(area: Area, { name, types, stages, tags = [] }: Validation | Tool): string[] {
-  const known = { types: idsOf(area.types), stages: idsOf(area.stages), tags: idsOf(area.tags) };
-  const noTag = known.tags.length > 0 ? `, so use ${joined(known.tags)}` : `: ${area.id} has no tags, so remove it`;
+function unknownIn(extension: Extension, { name, types, stages, tags = [] }: Validation | Tool): string[] {
+  const known = { types: idsOf(extension.asset_types), stages: idsOf(extension.stages), tags: idsOf(extension.tags) };
+  const noTag =
+    known.tags.length > 0 ? `, so use ${joined(known.tags)}` : `: ${extension.id} has no tags, so remove it`;
   return [
     ...types
       .filter((type) => !known.types.includes(type))
@@ -62,8 +64,11 @@ function unknownIn(area: Area, { name, types, stages, tags = [] }: Validation | 
 }
 
 /** Whether the types, stages and tags of a validation or tool can meet in one asset. */
-function unusableIn(area: Area, { name, types, stages, tags = [] }: Validation | Tool): string[] {
-  const own = area.types.filter((type) => types.includes(type.id));
+function unusableIn(extension: Extension, { name, types, stages, tags = [] }: Validation | Tool): string[] {
+  // One that names no types is for all with one of its stages
+  if (types.length === 0)
+    return [`${name}: no asset type has stages ${joined(stages)}, so add one of them to an asset type`];
+  const own = extension.asset_types.filter((type) => types.includes(type.id));
   return [
     ...own
       .filter((type) => !type.stages.some((stage) => stages.includes(stage)))
@@ -72,12 +77,12 @@ function unusableIn(area: Area, { name, types, stages, tags = [] }: Validation |
           `${name}: type ${id} has none of stages ${joined(stages)}, so remove ${id} or add one of its stages`,
       ),
     ...stages
-      .filter((stage) => idsOf(area.stages).includes(stage) && !own.some((type) => type.stages.includes(stage)))
+      .filter((stage) => idsOf(extension.stages).includes(stage) && !own.some((type) => type.stages.includes(stage)))
       .map(
         (stage) =>
           `${name}: stage ${stage} is not in any of its types (${joined(types)}), so remove ${stage} or add a type that uses it`,
       ),
-    ...area.tags
+    ...extension.tags
       .filter((tag) => tags.includes(tag.id) && !tag.types.some((type) => types.includes(type)))
       .map(
         ({ id }) =>
@@ -87,33 +92,33 @@ function unusableIn(area: Area, { name, types, stages, tags = [] }: Validation |
 }
 
 /** What is wrong with a validation or tool by itself. */
-export const rowProblems = (area: Area, row: Validation | Tool): string[] => [
-  ...unknownIn(area, row),
-  ...unusableIn(area, row),
+export const rowProblems = (extension: Extension, row: Validation | Tool): string[] => [
+  ...unknownIn(extension, row),
+  ...unusableIn(extension, row),
 ];
 
-export function areaProblems(area: Area): string[] {
-  const { types, stages, tags, validations, tools, file_properties: properties = [] } = area;
+export function extensionProblems(extension: Extension): string[] {
+  const { asset_types: types, stages, tags, validations, tools, file_properties: properties = [] } = extension;
   const rows = [...validations, ...tools];
   return [
     ...duplicates(types, 'type'),
     ...duplicates(stages, 'stage'),
     ...duplicates(validations, 'validation'),
     ...duplicates(tools, 'tool'),
-    ...declaredProblems(area, 'area'),
-    ...types.flatMap((type) => typeProblems(area, type)),
-    ...stages.flatMap((stage) => stageProblems(area, stage)),
+    ...declaredProblems(extension, 'extension'),
+    ...types.flatMap((type) => typeProblems(extension, type)),
+    ...stages.flatMap((stage) => stageProblems(extension, stage)),
     ...tags.flatMap((tag) =>
       tag.types
         .filter((type) => !idsOf(types).includes(type))
         .map((type) => `Tag ${tag.id}: unknown type ${type}, so use ${joined(idsOf(types))}`),
     ),
-    ...rows.flatMap((row) => rowProblems(area, row)),
+    ...rows.flatMap((row) => rowProblems(extension, row)),
     ...propertyProblems(properties),
     ...infoProblems(
       rows.flatMap(({ name, files = [] }) => files.map((file) => ({ place: name, file: asFile(file) }))),
-      { kind: 'area', definedBy: area.name, properties },
+      { kind: 'extension', definedBy: extension.name, properties },
     ),
-    ...schemaProblems(area),
+    ...schemaProblems(extension),
   ];
 }

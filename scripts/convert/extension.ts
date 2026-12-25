@@ -9,14 +9,9 @@ const folderOf = (script: string) => (script.includes('/') ? `./${posix.dirname(
 
 const run = (script: string) => ['uv', 'run', '--project', folderOf(script), '--frozen', '--no-sync', `./${script}`];
 
-interface Besides {
-  readonly icon: string;
-  readonly about?: string | undefined;
-}
-
-/** What the extension says. Every tool was a Python script, beside a list of the packages it needs. */
-export function extensionFrom(text: string, { icon, about }: Besides): object {
-  const { format: _, id, name, tools, ...area } = parsed(text) as Formats['area'];
+/** What the extension says. Whoever could approve in an area can for each of its asset types. Every tool was a Python script, beside a list of the packages it needs. */
+export function extensionFrom(text: string, about?: string): object {
+  const { format: _, id, name, types, approval, tools, ...lists } = parsed(text) as Formats['area'];
   const folders = [...new Set(tools.map(({ script }) => folderOf(script)))];
   return {
     id,
@@ -24,7 +19,9 @@ export function extensionFrom(text: string, { icon, about }: Besides): object {
     version: OLDEST,
     about: about ?? `Make, change or review what belongs to ${name}.`,
     needs: [{ id: 'glop', version: OLDEST }],
-    area: { icon, ...area, tools: tools.map(({ script, ...tool }) => ({ ...tool, run: run(script) })) },
+    asset_types: types.map((type) => Object.assign({}, type, { approval })),
+    ...lists,
+    tools: tools.map(({ script, ...tool }) => ({ ...tool, run: run(script) })),
     ...(tools.length > 0 && {
       prepare: folders.map((folder) => ({
         run: ['uv', 'sync', '--project', folder, '--locked'],

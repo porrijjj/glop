@@ -1,6 +1,6 @@
 # Writing an extension
 
-An extension is a folder with an `extension.json` file. It can add an area, which is one kind of asset work with its own asset types, stages, tags, validations, and tools. It can also add a guide, with or without an area. Here a made-up `flags` extension grows step by step.
+An extension is a folder with an `extension.json` file. It can add asset types with their stages, tags, validations, and tools. It can also add file types and a guide, with or without asset types. Here a made-up `flags` extension grows step by step.
 
 ## The smallest one
 
@@ -11,22 +11,20 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
   "id": "flags", "name": "Flags", "version": "0.1.0",
   "about": "Make, change or review flags. Use it for every banner in a game.",
   "needs": [{ "id": "glop", "version": "0.0.0" }],
-  "area": {
-    "icon": "flag",
-    "types": [{ "id": "banner", "name": "Banner", "about": "Hangs from a pole.", "stages": ["sketch", "cloth"] }],
-    "stages": [
-      { "id": "sketch", "name": "Sketch", "goal": "Settle the colors.", "done": "Every color is chosen.", "holds": "one" },
-      { "id": "cloth", "name": "Cloth", "goal": "Make the final picture.", "done": "It can go into the game.", "holds": "one" }
-    ],
-    "tags": [], "validations": [], "tools": [],
+  "asset_types": [{
+    "id": "banner", "name": "Banner", "about": "Hangs from a pole.", "stages": ["sketch", "cloth"],
     "approval": { "by": ["person", "agent"], "open_results": "block" }
-  }
+  }],
+  "stages": [
+    { "id": "sketch", "name": "Sketch", "goal": "Settle the colors.", "done": "Every color is chosen.", "holds": "one" },
+    { "id": "cloth", "name": "Cloth", "goal": "Make the final picture.", "done": "It can go into the game.", "holds": "one" }
+  ]
 }
 ```
 
 - `about` tells agents when to use this extension. It is all they read before deciding.
 - `needs` names the oldest glop version that can use it. Run `glop --version` to see yours.
-- `approval` sets who may approve a step. With `block`, nobody can approve while a result is open.
+- `approval` sets who may approve a step of an asset of that type. With `block`, nobody can approve while a result is open.
 
 ## Try it
 
@@ -39,33 +37,34 @@ glop add asset "Harbor banner" --asset-type banner --folder assets/harbor-banner
 glop show "Harbor banner"
 ```
 
-glop uses `flags` right where it is, so each change you save counts at once. Run `glop extensions` to list anything you have to fix, and `glop open` to see the project in your browser.
+glop uses `flags` right where it is, so each change you save counts at once. Outside your extension, the asset type is called `flags/banner`, so another extension can have a `banner` too. Run `glop extensions` to list anything you have to fix, and `glop open` to see the project in your browser.
 
 ## Asset types, stages, tags and validations
 
 An asset moves through the stages of its asset type in order. A stage `holds` either `one` main file or `several`. Tags say how assets of one type differ, and tags that answer one question share a tag group.
 
-In `area`, replace the empty `tags` and `validations` with this:
+Add this to `extension.json`. The order of its lists does not matter:
 
 ```json
 "tag_groups": [{ "id": "size", "name": "Size", "about": "How large it is in the game." }],
-"tags": [{ "id": "small", "name": "Small", "about": "On a boat.", "types": ["banner"], "group": "size" },
-         { "id": "large", "name": "Large", "about": "On a tower.", "types": ["banner"], "group": "size" }],
+"tags": [{ "id": "small", "name": "Small", "about": "On a boat.", "group": "size" },
+         { "id": "large", "name": "Large", "about": "On a tower.", "group": "size" }],
 "validations": [{
   "id": "far-away", "name": "Clear from far away",
   "proves": "Its colors can be told apart when it is 32 pixels wide.",
-  "types": ["banner"], "stages": ["cloth"], "on": ["whole", "part"], "required": true, "evidence": true
+  "stages": ["cloth"], "on": ["whole", "part"], "required": true, "evidence": true
 }]
 ```
 
 - A validation says what has to be true, clearly enough that two people reach the same result. Set `evidence` to ask for a file that shows it.
+- A tag, validation or tool is for every asset type that it can fit. With `"types": ["banner"]`, it is only for the ones you name.
 - With `"tags": ["small"]`, a validation or tool applies only to assets with that tag. With `files`, it names pictures or texts that explain it.
 - With `"requires": ["size"]` in a stage, nobody can approve it until the asset has a tag from that group. With `"optional": ["sketch"]` in an asset type, its assets only have that stage when somebody plans it.
 - Keep each `id` once an asset uses it. You can change a `name` anytime.
 
 ## A guide
 
-A guide says how to do the work well: in which order, what often goes wrong, and what helps. Write `flags/guides/start.md`, and put `"guide": "guides/start.md"` beside `area`. Run `glop guide flags` to read it. Run `glop install ../flags` again so agents find it on their own. Keep it short, and put what only some people need into other files beside it.
+A guide says how to do the work well: in which order, what often goes wrong, and what helps. Write `flags/guides/start.md`, and add `"guide": "guides/start.md"` to `extension.json`. Run `glop guide flags` to read it. Run `glop install ../flags` again so agents find it on their own. Keep it short, and put what only some people need into other files beside it.
 
 ## Tools
 
@@ -82,19 +81,14 @@ flag.resize((960, 640), Image.Resampling.NEAREST).save(file)
 
 Install `uv` on your computer with `pip install uv`. Then run `uv init --bare --name flags-tools tools` and `uv add --project tools pillow` in `flags`. That writes `tools/uv.lock` with the exact version of each package.
 
-In `area`, replace the empty `tools` with this:
+Add this to `extension.json`:
 
 ```json
 "tools": [{
   "id": "stripes", "name": "Stripes", "use": "Draws a flag with a stripe for each color, from top to bottom.",
-  "types": ["banner"], "stages": ["sketch", "cloth"], "args": "COLOR ... FILE.png",
+  "stages": ["sketch", "cloth"], "args": "COLOR ... FILE.png",
   "run": ["uv", "run", "--project", "./tools", "--frozen", "--no-sync", "./tools/stripes.py"]
-}]
-```
-
-Beside `area`, add this:
-
-```json
+}],
 "prepare": [{ "run": ["uv", "sync", "--project", "./tools", "--locked"], "lock": "tools/uv.lock" }],
 "programs": { "uv": { "version": "0.14.0",
   "windows-x64": { "get": "https://files.pythonhosted.org/packages/bf/58/06a44d31faa6c149eb8ff52b5f8788a1a7ab49a99600d648c49c96d0f53d/uv-0.14.0-py3-none-win_amd64.whl", "sha256": "bf2aa77b0798ddc74520593c4a89f37deca603761eec08a792587a934f42ecb3", "file": "uv-0.14.0.data/scripts/uv.exe" },
@@ -111,7 +105,7 @@ Beside `area`, add this:
 
 ## File types
 
-An extension can show file types that glop does not know yet. This example shows a `.flag.json` file, such as `{ "stripes": ["navy", "white"] }`, as a flag. Beside `area`, add this:
+An extension can show file types that glop does not know yet. This example shows a `.flag.json` file, such as `{ "stripes": ["navy", "white"] }`, as a flag. Add this to `extension.json`:
 
 ```json
 "file_types": [{

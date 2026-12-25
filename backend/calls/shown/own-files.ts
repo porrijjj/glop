@@ -8,19 +8,21 @@ import type { ListedFile } from '#backend/rules/shapes.ts';
 import { fullOf } from './address.ts';
 import type { File } from './facts.ts';
 import { Files } from './files.ts';
-import { type AssetHere, filesWithoutArea, savedAsset, savedRecord } from './saved.ts';
+import { type AssetHere, filesWithoutExtension, savedAsset, savedRecord } from './saved.ts';
 
 /** The files that a record itself lists. Those of an asset belong to its steps, as long as somebody knows these. */
 function listOf(now: Now, record: StoredRecord, saved = savedRecord(now, record)): readonly ListedFile[] {
   if (record.row.files) return record.row.files.map(asFile);
-  if (saved && 'parts' in saved) return filesWithoutArea(now, saved);
+  if (saved && 'parts' in saved) return filesWithoutExtension(now, saved);
   return saved ? saved.text.files.map(asFile) : [];
 }
 
 /** What is known about files of a record, besides those of a step. An extension has properties of its own for its files. */
 function filesOf(now: Now, { row: { folder } }: StoredRecord, listed: readonly ListedFile[], asset?: AssetHere): Files {
-  const from = asset?.here ?? [...now.setup.areas.values()].find(({ area }) => placeOfExtension(area.id) === folder);
-  return new Files(now, folder, listed, { properties: from?.area.file_properties, past: () => asset });
+  const from =
+    asset?.here ??
+    [...now.setup.withAssets.values()].find(({ extension }) => placeOfExtension(extension.id) === folder);
+  return new Files(now, folder, listed, { properties: from?.extension.file_properties, past: () => asset });
 }
 
 /** What an extension brings isn't in the project, so whoever wants to open it has to know where else. */

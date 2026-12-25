@@ -1,8 +1,8 @@
-/** What the areas of a project bring to make its assets with and to check them. */
+/** What the extensions of a project bring to make its assets with and to check them. */
 import { isCalled } from '#backend/rules/names.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import type { Area } from '#backend/rules/shapes.ts';
+import { wholeId } from '#backend/rules/whole-ids.ts';
 import type { calls } from '#calls/list.ts';
 import { choose } from './changes/choose.ts';
 import type { Answers } from './does.ts';
@@ -10,18 +10,21 @@ import { whereIn } from './shown/address.ts';
 import { Mentioned } from './shown/names.ts';
 import { rowOf, type Value } from './shown/row.ts';
 
+type Extension = ReturnType<Now['setup']['extensionOf']>['extension'];
 interface Thing {
   readonly id: string;
   readonly name: string;
 }
 
-/** Those of all areas, each with an ID that no other has. */
-function everyOne<Of extends Thing>({ setup }: Now, of: (area: Area) => readonly Of[]) {
-  const all = Array.from(setup.areas.values()).flatMap(({ area }) => of(area).map((own) => ({ area: area.id, own })));
+/** Those of all extensions, each with an ID that no other has. */
+function everyOne<Of extends Thing>({ setup }: Now, of: (extension: Extension) => readonly Of[]) {
+  const all = Array.from(setup.withAssets.values()).flatMap(({ extension }) =>
+    of(extension).map((own) => ({ area: extension.id, own })),
+  );
   const isTwice = (id: string) => all.filter(({ own }) => own.id === id).length > 1;
   return all.map(({ area, own }) => {
     const { id, name } = own;
-    return { id: isTwice(id) ? `${area}.${id}` : id, name, area, own };
+    return { id: isTwice(id) ? wholeId(area, id) : id, name, area, own };
   });
 }
 
@@ -43,7 +46,7 @@ function fits(now: Now, record: string, mentioned: Mentioned): Record<string, Va
 export const tools: Answers<typeof calls.tools> = (now, takes) => {
   const mentioned = new Mentioned(now);
   const all = called(
-    everyOne(now, (area) => area.tools),
+    everyOne(now, (extension) => extension.tools),
     takes.name,
     'a tool',
   );
@@ -63,7 +66,7 @@ export const tools: Answers<typeof calls.tools> = (now, takes) => {
 export const validation: Answers<typeof calls.validation> = (now, takes) => {
   const mentioned = new Mentioned(now);
   const all = called(
-    everyOne(now, (area) => area.validations),
+    everyOne(now, (extension) => extension.validations),
     takes.name,
     'a validation',
   );

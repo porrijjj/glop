@@ -3,15 +3,16 @@ import { join } from 'node:path';
 import { EXTENSION, type InstalledExtension, toolProblems } from '#backend/files/extension.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { isCalled } from '#backend/rules/names.ts';
+import { wholeId } from '#backend/rules/whole-ids.ts';
 import { findExtensions, placesOn } from './installed.ts';
 import { prepared, start } from './preparing.ts';
 import { replacing } from './replacing.ts';
 import type { World } from './source.ts';
 
-/** The one tool that somebody calls like this, as `ID` or as `EXTENSION.ID` when several extensions have one. */
+/** The one tool that somebody calls like this, as `ID` or as `EXTENSION/ID` when several extensions have one. */
 function toolCalled(all: readonly InstalledExtension[], called: string) {
-  const tools = all.flatMap((extension) => (extension.area?.tools ?? []).map((tool) => ({ extension, tool })));
-  const whole = ({ extension, tool }: (typeof tools)[number]) => `${extension.id}.${tool.id}`;
+  const tools = all.flatMap((extension) => (extension.forAssets?.tools ?? []).map((tool) => ({ extension, tool })));
+  const whole = ({ extension, tool }: (typeof tools)[number]) => wholeId(extension.id, tool.id);
   const exact = tools.filter((one) => whole(one) === called);
   const found = exact.length > 0 ? exact : tools.filter(({ tool }) => isCalled(called, tool));
   const [first] = found;

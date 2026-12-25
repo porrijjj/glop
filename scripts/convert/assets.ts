@@ -4,7 +4,7 @@ import type * as formats from '#backend/files/formats.ts';
 import type { Happened } from '#backend/files/read.ts';
 import { oldContentOf } from '#backend/answers/old-revisions.ts';
 import { keyOf } from '#backend/rules/plan.ts';
-import type { AssetType } from '#backend/rules/shapes.ts';
+import { wholeId } from '#backend/rules/whole-ids.ts';
 import { AssetEvents } from './asset-events.ts';
 import type { HandIns } from './hand-ins.ts';
 import { assetId, eventId, type People } from './names.ts';
@@ -38,7 +38,7 @@ const inheritedFrom = (id: string, { fork, steps }: OldAsset, handIns: ReadonlyM
 export function convertAsset(
   id: string,
   old: OldRecordOfAsset,
-  type: AssetType,
+  type: Parameters<AssetEvents['whole']>[0],
   { epics, people }: { readonly epics: readonly string[]; readonly people: People },
 ): Converted {
   const { said } = old;
@@ -47,8 +47,7 @@ export function convertAsset(
   const { fork } = said;
   return {
     text: {
-      area: said.area,
-      type: said.type,
+      type: wholeId(said.area, said.type),
       name: said.name,
       about: said.about ?? null,
       epics: [...epics],

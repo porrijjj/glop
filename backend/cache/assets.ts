@@ -15,7 +15,7 @@ export function assetItems(found: FoundAsset, { texts, media, setup, types }: Fr
   texts.doubt(problems);
   if (!saved) return [unreadable(found, { name: undefined, kind: 'assets', problems: told(problems) })];
   if (isDeleted(saved)) return [deletedItem(saved, 'asset')];
-  const here = setup.areaOf(saved.text.area);
+  const here = setup.extensionOf(saved.text.type);
   if (saved.folder !== undefined) media.know(shownIn(saved.folder, saved.events));
   const standing = standingOf(saved, { ...here, team: setup.team }, media);
   return [

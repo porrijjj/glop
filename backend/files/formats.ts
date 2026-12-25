@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import { chosenIcon } from '#calls/shapes/icons.ts';
-import { address, anything, file, id, link, somebody, step, text, values, version, word } from './pieces.ts';
+import { address, anything, file, id, link, somebody, step, text, values, version, whole, word } from './pieces.ts';
 
 export const property = z.discriminatedUnion('kind', [
   z.strictObject({ id: word, name: text, kind: z.enum(['text', 'number', 'share', 'date']) }),
@@ -113,14 +113,14 @@ export const task = z
   })
   .refine((one) => one.pull_request === null || one.branch !== null, { error: 'a pull request needs its branch too' });
 
-/** What is planned: which stages, and what has to be done first beyond what the area says. */
+/** What is planned: which stages, and what has to be done first beyond what its extension says. */
 const plan = z.array(
   z.strictObject({ stage: word, after: z.array(step).exactOptional(), data: anything.exactOptional() }),
 );
 
 export const asset = z.strictObject({
-  area: word,
-  type: word,
+  /** Its asset type, after the extension that brings it. */
+  type: whole,
   name: text,
   about: text.nullable(),
   epics: z.array(id),

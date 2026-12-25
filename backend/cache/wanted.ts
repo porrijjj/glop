@@ -4,8 +4,6 @@ import type { Project } from '#backend/files/formats.ts';
 import { isOlder } from '#backend/files/version.ts';
 
 export type { InstalledExtension };
-/** What an extension says about its area. */
-export type BroughtArea = NonNullable<InstalledExtension['area']>;
 export type Wanted = Project['extensions'][number];
 
 /** What to type. Only an address that belongs to the project is the same for everybody. */

@@ -1,6 +1,6 @@
 /** Everything that happened to an asset. */
 import type { Item } from '#backend/cache/item.ts';
-import type { AreaHere, Setup } from '#backend/cache/setup.ts';
+import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
 import { Ever } from '#backend/files/ever.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { reviewedAs, saidOf, type WorkflowProgress } from '#backend/rules/steps.ts';
@@ -23,12 +23,12 @@ class Told {
   readonly #comments: ReadonlyMap<string, Commented>;
   readonly #names: ReadonlyMap<string, string>;
 
-  constructor(saved: SavedAsset, here: AreaHere, { collections }: Setup) {
+  constructor(saved: SavedAsset, here: ExtensionHere, { collections }: Setup) {
     this.#saved = saved;
     this.#ever = new Ever(saved);
     this.#nameOf = stepNames(here, saved);
-    this.#statusId = (own) => collections.ids.choice(here.area.id, 'status', own);
-    this.#validations = new Map(here.area.validations.map(({ id, name }) => [id, name]));
+    this.#statusId = (own) => collections.ids.choice(here.extension.id, 'status', own);
+    this.#validations = new Map(here.extension.validations.map(({ id, name }) => [id, name]));
     this.#comments = new Map(saved.events.flatMap((one) => (one.what === 'commented' ? [[one.id, one]] : [])));
     this.#names = fileNames(saved);
   }
@@ -124,9 +124,9 @@ class Told {
   }
 }
 
-export function assetEvents(saved: SavedAsset, here: AreaHere, setup: Setup): Item[] {
+export function assetEvents(saved: SavedAsset, here: ExtensionHere, setup: Setup): Item[] {
   const told = new Told(saved, here, setup);
-  const owner = { id: saved.id, area: here.area.id, type: 'asset' };
+  const owner = { id: saved.id, area: here.extension.id, type: 'asset' };
   // What a fork has from its origin happened there, before there was a fork
   const begun = saved.events.find(({ what }) => what === 'created')?.at ?? 0;
   return Array.from(replay(saved, here), (moment) =>

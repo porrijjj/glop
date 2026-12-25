@@ -39,9 +39,9 @@ export const needed = ({ db, id }: Now, path: string, names: readonly string[]):
 export const fullOf = ({ folders }: Now, place: string): string | undefined =>
   inExtension(place) === undefined ? undefined : folders.file(place)?.replaceAll('\\', '/');
 
-/** Where somebody finds the files that the validation or tool of an area lists: their full paths, and the addresses of links. */
-export const whereIn = (now: Now, area: string, files: readonly (string | ListedFile)[] = []): string[] =>
+/** Where somebody finds the files that the validation or tool of an extension lists: their full paths, and the addresses of links. */
+export const whereIn = (now: Now, extension: string, files: readonly (string | ListedFile)[] = []): string[] =>
   files.map((file) => {
     const own = addressOf(asFile(file));
-    return isAddress(own) ? own : (fullOf(now, `${placeOfExtension(area)}/${own}`) ?? own);
+    return isAddress(own) ? own : (fullOf(now, `${placeOfExtension(extension)}/${own}`) ?? own);
   });

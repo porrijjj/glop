@@ -14,7 +14,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { locked } from '#backend/files/lock.ts';
 import { inWords, settle } from '#backend/files/write.ts';
 import { Wrong } from './convert/old-files.ts';
-import { convertArea, rightArea } from './convert/area.ts';
+import { convertArea, rightArea } from './convert/old-area.ts';
 import { readOld } from './convert/old.ts';
 import { convert } from './convert/project.ts';
 import { isConverted, put } from './convert/put.ts';

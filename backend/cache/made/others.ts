@@ -3,12 +3,14 @@ import type { Item, Kind } from '#backend/cache/item.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { placeOfExtension } from '#backend/files/folders.ts';
-import type { Area, Tool, Validation } from '#backend/rules/shapes.ts';
+import type { Extension, Tool, Validation } from '#backend/rules/shapes.ts';
 import { tagsByGroup } from '#backend/rules/tags.ts';
-import type { User } from '#backend/rules/team.ts';
+import { wholeId } from '#backend/rules/whole-ids.ts';
 import { type Choosing, coverAmong } from './cover.ts';
 import { pictureOf } from './picture.ts';
 import { shownIn } from './shown.ts';
+
+type User = Setup['team'][number];
 
 const itemOf = (id: string, name: string, about: string | undefined) => ({
   id,
@@ -38,35 +40,35 @@ interface Help {
   /** Which record it is. */
   readonly id: string;
   readonly kind: Kind & ('validations' | 'tools');
-  readonly area: Area;
+  readonly extension: Extension;
   readonly one: Validation | Tool;
 }
 
 /** Every validation and tool there is. */
-export const helpIn = ({ areas }: Setup): Help[] =>
-  Array.from(areas.values(), ({ area }) =>
+export const helpIn = ({ withAssets }: Setup): Help[] =>
+  Array.from(withAssets.values(), ({ extension }) =>
     (['validations', 'tools'] as const).flatMap((kind) =>
-      area[kind].map((one) => ({ id: `${area.id}.${kind}/${one.id}`, kind, area, one })),
+      extension[kind].map((one) => ({ id: `${extension.id}.${kind}/${one.id}`, kind, extension, one })),
     ),
   ).flat();
 
-export function helpItem({ id, kind, area, one }: Help, { ids }: Setup['collections'], by: Choosing): Item {
+export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['collections'], by: Choosing): Item {
   const choices = (property: string, own: readonly string[]) =>
-    own.map((choice) => ids.choice(area.id, property, choice));
-  const groups = Object.entries(tagsByGroup(area, { tags: one.tags ?? [] })).map(
-    ([group, own]) => [ids.property(area.id, group), choices(group, own)] as const,
+    own.map((choice) => ids.choice(extension.id, property, choice));
+  const groups = Object.entries(tagsByGroup(extension, { tags: one.tags ?? [] })).map(
+    ([group, own]) => [ids.property(extension.id, group), choices(group, own)] as const,
   );
   const about = 'proves' in one ? one.proves : one.use;
-  const folder = placeOfExtension(area.id);
+  const folder = placeOfExtension(extension.id);
   const { files = [] } = one;
   by.media.know(shownIn(folder, [], files));
   const cover = coverAmong(files, folder, by);
   return Object.assign(itemOf(id, one.name, about), {
     kind,
-    area: area.id,
+    area: extension.id,
     type: kind === 'validations' ? 'validation' : 'tool',
     facts: {
-      'asset-type': choices('asset-type', one.types),
+      'asset-type': one.types.map((type) => wholeId(extension.id, type)),
       ...Object.fromEntries(groups),
       stage: choices('stage', one.stages),
       type: kind === 'validations' ? 'validation' : 'tool',

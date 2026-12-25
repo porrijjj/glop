@@ -89,8 +89,8 @@ function before(answers: readonly Answer[]) {
   );
 }
 
-/** Two areas can call different things the same, and then the project has the name of the area in front. */
-const own = (id: string) => id.replace(/^(?:cakes|pies|bakes)\./u, '');
+/** An asset type has its extension in front, and so has whatever two extensions call the same while it is not. */
+const own = (id: string) => id.replace(/^(?:cakes|pies|bakes)\//u, '');
 
 interface Row {
   readonly problems?: readonly string[];
