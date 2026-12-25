@@ -1,23 +1,63 @@
 import type { Given, Taken } from '#calls/call.ts';
 import type { watch as definition } from '#calls/watch.ts';
-import { type Here, pause } from './here.ts';
+import type { Here } from './here.ts';
+import { pause, StillReading } from './patience.ts';
+import { refusalIn } from './refusal.ts';
 
 /** At most five changes a second, so a page that asks again after each one keeps up. */
 const PAUSE = 200;
 
-/** None while nobody can look at the project, such as when it is gone. It may come back, and the others go on meanwhile. */
-const versionOf = (here: Here, id: string): Promise<string | null> => here.version(id).catch(() => null);
+type Version = string | null;
+
+/** What there is to know about some projects now. One that takes long never keeps the others waiting. */
+class Versions {
+  readonly #here: Here;
+  readonly #known = new Map<string, Version>();
+  readonly #asking = new Map<string, Promise<void>>();
+  /** The last mistake of glop itself in each project, so that it is written down only once. */
+  readonly #mistakes = new Map<string, string>();
+
+  constructor(here: Here) {
+    this.#here = here;
+  }
+
+  get = (id: string): Version | undefined => this.#known.get(id);
+
+  /** Asks for the version of a project, unless that is still going on. */
+  ask(id: string): Promise<void> {
+    const asking = this.#asking.get(id) ?? this.#find(id).finally(() => this.#asking.delete(id));
+    this.#asking.set(id, asking);
+    return asking;
+  }
+
+  /** None while nobody can look at it, such as when it is gone. It may come back. */
+  async #find(id: string): Promise<void> {
+    try {
+      this.#known.set(id, await this.#here.version(id));
+      this.#mistakes.delete(id);
+    } catch (error) {
+      if (error instanceof StillReading) return;
+      this.#known.set(id, null);
+      if (refusalIn(error) !== undefined || this.#mistakes.get(id) === String(error)) return;
+      this.#mistakes.set(id, String(error));
+      console.error(id, error);
+    }
+  }
+}
 
 export async function* watch(
   here: Here,
   { project: only }: Taken<typeof definition>,
 ): AsyncGenerator<Given<(typeof definition)['gives']>> {
-  const known = new Map<string, string | null>();
+  const versions = new Versions(here);
+  const told = new Map<string, Version>();
   while (true) {
-    for (const project of only === undefined ? here.ids : [only]) {
-      const version = await versionOf(here, project);
-      if (known.get(project) === version) continue;
-      known.set(project, version);
+    const ids = only === undefined ? here.ids : [only];
+    await Promise.race([Promise.all(ids.map((id) => versions.ask(id))), pause(PAUSE)]);
+    for (const project of ids) {
+      const version = versions.get(project);
+      if (version === undefined || told.get(project) === version) continue;
+      told.set(project, version);
       yield { project, version };
     }
     await pause(PAUSE);

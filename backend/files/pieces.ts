@@ -8,13 +8,13 @@ export const id = z.string().regex(ID, 'this is no ID');
 export const version = z.string().regex(/^\d+\.\d+\.\d+$/u, 'use a version such as 1.2.0');
 export const hash = z.string().regex(/^[0-9a-f]{64}$/u, 'this is no fingerprint');
 /** Git keeps passwords in its own folder. Windows also finds it with dots or spaces after its name, or as GIT~1. */
-const OF_GIT = /(?:^|\/)(?:\.git|git~\d+)[ .]*(?:\/|$)/iu;
+const NOT_GIT = /^(?![\s\S]*(?:^|\/)(?:\.git|git~\d+)[ .]*(?:\/|$))/iu;
 export const path = z
   .string()
-  .regex(/^(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:]+$/u, 'use a path inside the folder, with /')
-  .refine((one) => !OF_GIT.test(one), 'this belongs to Git, so nobody can list it');
+  .regex(/^(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:\p{Cc}]+$/u, 'use a path inside the folder, with /')
+  .regex(NOT_GIT, 'this belongs to Git, so nobody can list it');
 export const address = z
-  .string()
+  .url('use an address of a website')
   .regex(/^https?:\/\/[^\s/?#\\@:]+(?::\d+)?(?:[/?#][^\s\\]*)?$/u, 'use an address of a website');
 export const step = z.string().regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u, 'use STAGE or PART.STAGE');
 export const anything = z.record(z.string(), z.json());

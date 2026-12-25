@@ -5,7 +5,7 @@ import { History } from '#backend/files/history.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { assetStatus } from '#backend/rules/asset.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
-import { workflowOf } from '#backend/rules/steps.ts';
+import { workflowOf, type WorkflowProgress } from '#backend/rules/steps.ts';
 
 type Event = SavedAsset['events'][number];
 
@@ -13,7 +13,7 @@ type Event = SavedAsset['events'][number];
 interface Then {
   /** Its status, unless somebody canceled it. */
   readonly status: string | undefined;
-  readonly steps: ReadonlyMap<string, string>;
+  readonly steps: ReadonlyMap<string, WorkflowProgress>;
   /** Those with files handed in. Only about them a new status is news. */
   readonly handedIn: ReadonlySet<string>;
 }

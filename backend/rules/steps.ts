@@ -4,13 +4,18 @@ import { Invalid, refuse } from './invalid.ts';
 import { idsOf } from './lists.ts';
 import { planOf, withMissing } from './plan.ts';
 import { currentReport, revisionsOf } from './revision.ts';
-import type { Area, Asset, Step, Validation } from './shapes.ts';
+import type { Area, Asset, Review, Step, Validation } from './shapes.ts';
 import { type GroupWithTags, tagGroupsFor } from './tags.ts';
 import type { User } from './team.ts';
 import { resultsFor, unsettled, validationsFor, withoutResult, worst } from './validations.ts';
 
 /** How far a step, a part or a stage is. types.json has their names and order under `workflow`. */
 export type WorkflowProgress = 'needs changes' | 'changed' | 'in review' | 'in progress' | 'to do' | 'waiting' | 'done';
+
+/** What is said about a step that got this far. It is done because somebody approved it. */
+export const saidOf = (workflow: WorkflowProgress): string => (workflow === 'done' ? 'approved' : workflow);
+/** How far a review brings a step. */
+export const reviewedAs = (verdict: Review['verdict']): WorkflowProgress => (verdict === 'approved' ? 'done' : verdict);
 
 export interface StepWorkflow {
   readonly step: Step;

@@ -1,9 +1,10 @@
 /** The files that assets list, which people and tools change without telling glop. Each is only read again when it changed. */
-import { statSync } from 'node:fs';
-import { join } from 'node:path';
+import { realpathSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { Mark } from '#backend/files/look.ts';
 import type { Found } from '#backend/rules/disk.ts';
+import { path } from '#backend/files/pieces.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { contentOf } from './content.ts';
@@ -43,13 +44,20 @@ export class Media {
     );
   }
 
+  /** A link in the project can lead out of it, or to what nobody can list. Then it is as if the file weren't there. */
+  #isInside(place: string): boolean {
+    const real = relative(realpathSync(this.#root), realpathSync(join(this.#root, place)));
+    return path.safeParse(real.replaceAll('\\', '/')).success;
+  }
+
   #seen(place: string): Seen {
     if (isAddress(place)) return ELSEWHERE;
     const known = this.#now.get(place);
     if (known) return known;
     const file = statSync(join(this.#root, place), { throwIfNoEntry: false });
-    const mark = file?.isFile() === true ? { size: file.size, changed: file.mtimeMs } : undefined;
+    const there = file?.isFile() === true ? { size: file.size, changed: file.mtimeMs } : undefined;
     const before = this.#before.get(place);
+    const mark = there && (isSame(before?.mark, there) || this.#isInside(place)) ? there : undefined;
     const seen = before && isSame(before.mark, mark) ? before : { mark };
     this.#now.set(place, seen);
     return seen;
@@ -97,7 +105,7 @@ export class Media {
     return asked;
   }
 
-  /** Says whether any of them is another file now. */
+  /** Says whether any of them is another file now. Forgets those that no record lists any more. */
   save(db: Database): boolean {
     const others = Array.from(this.#now).filter(([place, seen]) => !isDeepStrictEqual(seen, this.#before.get(place)));
     for (const [place, seen] of others)
@@ -108,6 +116,7 @@ export class Media {
         seen.mark?.changed ?? null,
         seen.found ? JSON.stringify(seen.found) : null,
       );
+    db.run('delete from media where place not in (select place from listed)');
     return others.length > 0;
   }
 }

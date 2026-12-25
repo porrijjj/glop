@@ -1,0 +1,45 @@
+import { symlinkSync } from 'node:fs';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { newId } from '#backend/files/ids.ts';
+import { eventAt } from '#backend/files/places.ts';
+import { fill, HASH, newProject, put, remove, taskNamed } from '#backend/files/sample.ts';
+import type { Now } from './now.ts';
+import { Project } from './project.ts';
+import { AREA } from './sample-area.ts';
+import { RandomProject } from './sample.ts';
+import { fileAt, listing } from './stored.ts';
+
+let root: string;
+let open: Project;
+beforeEach(() => {
+  ({ root } = new RandomProject(1));
+  open = new Project('bakery', root, [AREA]);
+  open.look();
+});
+afterEach(() => {
+  open.close();
+  remove(root);
+});
+
+const assets = ({ db }: Now) => db.all<[string]>("select row from items where type = 'asset'").join();
+const folders = ({ db }: Now) => db.all<[string]>("select row->>'place' from items where type = 'asset'").flat();
+
+test('a comment names no file outside the project', () => {
+  const [place = ''] = open.ask(folders);
+  const file = { step: 'pack', path: '../secret/a.txt', sha256: HASH };
+  put(root, eventAt(place, new Date(), newId()), JSON.stringify({ what: 'commented', text: 'Look', file }));
+  open.look();
+  expect(open.ask(assets)).toContain('file.path');
+});
+
+test('a link that leads out of the project shows nothing of what is there', () => {
+  const outside = newProject();
+  put(outside, 'a.txt', 'secret');
+  const text = { ...taskNamed('Whisk'), files: [{ path: 'files/a.txt' }] };
+  const { place } = fill(root, (all) => all.record('tasks', text, { what: 'created', to: 'to-do' }));
+  symlinkSync(outside, `${root}/${place}/files`, 'junction');
+  open.look();
+  const path = `${place}/files/a.txt`;
+  expect(open.ask(({ db }) => [listing(db, path).length, fileAt(db, path)])).toEqual([1, undefined]);
+  remove(outside);
+});

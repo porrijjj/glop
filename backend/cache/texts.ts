@@ -1,6 +1,7 @@
 /** The saved files of a project, each only opened when it changed. */
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { tooEarly } from '#backend/files/clock.ts';
 import { type Files, look, type Mark } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import type { Problem } from '#backend/files/problems.ts';
@@ -15,8 +16,15 @@ const RECORDS = [places.recordsIn('tasks'), places.recordsIn('assets')];
 export const isShared = (place: string): boolean =>
   place.startsWith(`${places.HOME}/`) && !RECORDS.some((home) => place.startsWith(`${home}/`));
 
+/** What tells whether an event was corrected. One from the future is another one once its time has come. */
+function markOf(root: string, place: string): Mark | undefined {
+  const file = statSync(join(root, place), { throwIfNoEntry: false });
+  const at = places.eventNamed(place)?.at;
+  return file && { size: at && tooEarly(at) !== undefined ? 0 : file.size, changed: file.mtimeMs };
+}
+
 export class Texts implements Files {
-  readonly places: ReadonlyMap<string, Mark>;
+  readonly places: Map<string, Mark>;
   /** Those that are new, gone or other files than the last time. */
   readonly changed: ReadonlySet<string>;
   readonly #root: string;
@@ -27,12 +35,17 @@ export class Texts implements Files {
   constructor(root: string, db: Database) {
     this.#root = root;
     this.#db = db;
-    this.places = look(root);
+    this.places = new Map(look(root));
     const before = new Map(
       db
         .all<[string, number, number]>('select place, size, changed from texts')
         .map(([place, size, changed]) => [place, { size, changed }]),
     );
+    for (const [place, mark] of before) {
+      const now = this.places.get(place);
+      if (!now || !places.isEvent(place) || isSame(mark, now)) continue;
+      this.places.set(place, markOf(root, place) ?? now); // it had a problem, see `doubt`
+    }
     this.changed = new Set(
       [...before.keys(), ...this.places.keys()].filter((place) => !isSame(before.get(place), this.places.get(place))),
     );
@@ -62,10 +75,20 @@ export class Texts implements Files {
     }
   };
 
-  /** Opens these again the next time, since an event looks the same after somebody corrected it or Git finished writing it. */
+  /** From now on asks events with a problem for their size and date, since somebody can correct them, or Git finish them. */
   doubt(problems: readonly Problem[]): void {
-    for (const { place } of problems) {
-      this.#failed.add(place);
+    for (const { place } of problems)
+      if (places.isEvent(place) && this.places.has(place) && !this.#failed.has(place)) this.#ask(place);
+  }
+
+  #ask(place: string): void {
+    const text = this.text(place);
+    const mark = markOf(this.#root, place);
+    if (mark && readFileSync(join(this.#root, place), 'utf8') === text) {
+      this.places.set(place, mark);
+      this.#db.run('update texts set size = ?, changed = ? where place = ?', mark.size, mark.changed, place);
+    } else {
+      this.#failed.add(place); // it became another one just now
       this.#db.run('delete from texts where place = ?', place);
     }
   }

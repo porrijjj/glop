@@ -1,13 +1,13 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
 import { looksOf } from '#backend/rules/pills.ts';
 import type { Area } from '#backend/rules/shapes.ts';
+import { OF_ASSETS } from '#backend/rules/statuses.ts';
 import { besideArea } from '#backend/rules/tags.ts';
 import {
   AT,
   DATES,
   type Declared,
   NAME,
-  OF_ASSETS,
   ofActivity,
   ofTags,
   ofTasks,

@@ -59,9 +59,19 @@ const headingKey = (above: string, property: string, choice: string) =>
 
 /** Whether something is open. Everything is, unless it was folded. */
 function openIn(folds: readonly Fold[]): (key: string) => boolean {
-  const isAbout = (fold: Fold, key: string) =>
-    fold.key === key || (fold.all === true && (fold.key === '' || key.startsWith(`${fold.key}/`)));
-  return (key) => folds.findLast((fold) => isAbout(fold, key))?.open ?? true;
+  const numbered = folds.map((fold, place) => ({ ...fold, place }));
+  const own = new Map(numbered.map((fold) => [fold.key, fold]));
+  const all = new Map(numbered.filter((fold) => fold.all === true).map((fold) => [fold.key, fold]));
+  return (key) => {
+    let last = own.get(key);
+    const ask = (above: string) => {
+      const fold = all.get(above);
+      if (fold && fold.place > (last?.place ?? -1)) last = fold;
+    };
+    if (all.size > 0) for (let end = key.length; end > 0; end = key.lastIndexOf('/', end - 1)) ask(key.slice(0, end));
+    ask('');
+    return last?.open ?? true;
+  };
 }
 
 /** Everything a record sits under, however far up. */

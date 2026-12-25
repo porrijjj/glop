@@ -10,6 +10,7 @@ export type Tool = Area['tools'][number];
 export type Asset = Formats['asset'];
 export type Step = Asset['steps'][number];
 export type Report = NonNullable<Step['report']>;
+export type Review = NonNullable<Report['review']>;
 export type Result = Report['results'][number];
 export type Outcome = Result['outcome'];
 

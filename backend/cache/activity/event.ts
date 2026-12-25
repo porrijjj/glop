@@ -52,10 +52,10 @@ export function eventItem(owner: Owner, happening: Happening): Item {
     order: at.toISOString(),
     words: [says, text ?? ''],
     facts: {
+      ...who?.info, // it can say anything, but not what the event itself is
       kind,
       type: owner.type, // an event goes by what it is about
       ...(owner.area !== '' && { area: owner.area }),
-      ...who?.info,
       ...(who && { by: calledOf(who) }),
     },
     row: filled<unknown>({ who, text, ...more }),

@@ -14,6 +14,10 @@ export type Filters = ReadonlyMap<string, readonly string[]>;
 export const CATEGORY = 'status-category';
 const TYPE = 'asset-type';
 
+/** What people mostly sort by. */
+const LEADS = ['progress', 'at', 'created', 'name'];
+const leadOf = ({ id }: Property) => (LEADS.includes(id) ? LEADS.indexOf(id) : LEADS.length);
+
 const isStatus = ({ id }: Property) => id === 'status';
 
 /** A choice, with the item it is when it stands for a record. */
@@ -121,6 +125,13 @@ export class Gathered {
     return ordered(Array.from(named.keys()), (i) => places[i], false).flatMap((i) => named[i] ?? []);
   }
 
+  /** The choices in the order a menu has them. Statuses stand under the status category they belong to. */
+  inMenu(property: Property): readonly Option[] {
+    const options = this.options(property);
+    const above = isStatus(property) ? this.choosable(CATEGORY)?.choices : undefined;
+    return above ? above.flatMap(({ id }) => options.filter(({ category }) => category === id)) : options;
+  }
+
   /** The choices one can filter by, which are those that some item has. An empty one is for having none. */
   filterable(property: Property): string[] {
     const used = this.used(property);
@@ -179,11 +190,11 @@ export class Gathered {
     return this.items.some((item) => column.of(item) !== undefined);
   }
 
-  /** In the order they are offered: what the items are in order of by themselves, where they stand, then the rest. */
+  /** In the order they are offered: those people mostly want, where a record stands, then the rest. */
   sortable(): Property[] {
     const { order, properties } = this.collection;
     const own = properties.filter(({ id }) => id !== CATEGORY && id !== order.id);
     const all = [order, ...own.filter(isStatus), ...own.filter((property) => !isStatus(property))];
-    return all.filter((property) => this.isSortable(property));
+    return all.filter((property) => this.isSortable(property)).toSorted((a, b) => leadOf(a) - leadOf(b));
   }
 }

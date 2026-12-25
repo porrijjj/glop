@@ -1,5 +1,8 @@
 /** The files that somebody needs to understand a report: what it is about, what that is compared with, and what all of it was made from. */
-import { withoutLinks } from '#backend/rules/files.ts';
+import type { History } from '#backend/files/history.ts';
+import { assetNow } from '#backend/files/now.ts';
+import type { SavedAsset } from '#backend/files/read.ts';
+import { handedIn, withoutLinks } from '#backend/rules/files.ts';
 import { pathsIn } from '#backend/rules/info.ts';
 import type { ListedFile, Report, Result } from '#backend/rules/shapes.ts';
 
@@ -10,6 +13,10 @@ export const rowsIn = ({ results, review }: Pick<Report, 'results' | 'review'>):
   ...results,
   ...(review ? [review] : []),
 ];
+
+/** Those beside what a reviewer saw, as the asset was then. */
+export const filesThen = (saved: SavedAsset, history: History, rows: readonly Judged[]): ListedFile[] =>
+  filesBeside(rows, assetNow(saved, history).steps.flatMap(handedIn));
 
 /** `all` are the files that the asset had handed in then. */
 export function filesBeside(rows: readonly Judged[], all: readonly ListedFile[]): ListedFile[] {
