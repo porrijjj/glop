@@ -10,6 +10,7 @@
     "listen": "tgbkhx79fq"
   },
   "finding": "Keep the impact layers. Move the rattle back to 0.16 s from the first mix.",
+  "revision": "ba9b2ef5ce76563067ba3070c3ee15ce1b5271d91ed6e17e13f83d8b12580488",
   "verdict": "needs changes",
   "user_type": "person",
   "results": [

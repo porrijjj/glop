@@ -9,6 +9,7 @@
     }
   },
   "step": "carve",
+  "revision": "bf8d288c962fddfea5df01e374f9ef7de79ce893312503411551d82ba147d845",
   "files": [
     {
       "path": "carve/octopus.glb",

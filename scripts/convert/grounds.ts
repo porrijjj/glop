@@ -2,7 +2,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { oldRevisions } from '#backend/answers/old-revisions.ts';
 import { keyOf, planOf } from '#backend/rules/plan.ts';
-import { belowOf, contentOf } from '#backend/rules/revision.ts';
+import { belowOf, contentOf, revisionsOf } from '#backend/rules/revision.ts';
 import type { Area, Step } from '#backend/rules/shapes.ts';
 import type { HandIn, HandIns } from './hand-ins.ts';
 import { eventId } from './names.ts';
@@ -24,6 +24,8 @@ export class Grounds {
   readonly #handIns: ReadonlyMap<string, HandIns>;
   readonly #below: ReadonlyMap<string, readonly string[]>;
   readonly #today: ReadonlyMap<string, string>;
+  /** The same in the new version. */
+  readonly #next: ReadonlyMap<string, string>;
   /** What was found out for each revision, by the hand-in it is about. */
   readonly #known = new Map<string, Map<string, BuiltOn>>();
 
@@ -32,9 +34,15 @@ export class Grounds {
     this.#area = area;
     this.#said = said;
     this.#handIns = handIns;
-    this.#below = belowOf(planOf(area, said));
+    const plan = planOf(area, said);
+    this.#below = belowOf(plan);
+    this.#next = revisionsOf(plan);
     this.#today = oldRevisions(area, said);
   }
+
+  /** The name of a revision from now on. An earlier one keeps the name it had, since nobody knows all that was in it. */
+  nameOf = (key: string, revision: string): string =>
+    (this.#today.get(key) === revision ? this.#next.get(key) : undefined) ?? revision;
 
   /** What a report from this moment has to name under `built_on`. */
   of(key: string, own: HandIn | undefined, revision: string, at: number): { built_on?: BuiltOn } {

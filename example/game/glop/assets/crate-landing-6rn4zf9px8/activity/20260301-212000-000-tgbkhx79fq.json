@@ -8,6 +8,7 @@
     }
   },
   "step": "listen",
+  "revision": "ee3021016057ac5323c04dde4b32d67dcb39ba6624d48f1d719c72f7091f65ee",
   "files": [
     {
       "path": "listen/note.md",

@@ -9,6 +9,7 @@
     }
   },
   "step": "paint",
+  "revision": "c4a8f24bbd7e389deebcb0f6a62bb13d0f040bba2d8fcf68d7408c9b6acc49c4",
   "files": [
     {
       "path": "paint/glowcap.glb",

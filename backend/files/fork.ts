@@ -32,11 +32,12 @@ export class Inherited {
     const key = keyOf(step);
     const judged = this.#current.history.judged(key, this.#current.today);
     if (!judged || !step.maker) throw new Error(`${key} is not finished`);
-    const { at, files, attachments, note } = this.#said('handed in', [judged.names.hand_in]);
+    const { at, revision, files, attachments, note } = this.#said('handed in', [judged.names.hand_in]);
     const made = { files, ...(attachments && { attachments }), ...(note !== undefined && { note }) };
     // The second asset never had the earlier names of its files
     const named = withOrigins(made, this.#current.history.names.now);
-    const handIn = this.#tell(at, { what: 'handed in', who: whoFrom(step.maker), step: key, ...named });
+    const own = { step: key, ...(revision !== undefined && { revision }), ...named };
+    const handIn = this.#tell(at, { what: 'handed in', who: whoFrom(step.maker), ...own });
     const { built_on: before } = judged.names;
     const below = Object.keys(before ?? {}).map((one): [string, string] => [one, this.handIns[one] ?? '']);
     this.handIns[key] = handIn;

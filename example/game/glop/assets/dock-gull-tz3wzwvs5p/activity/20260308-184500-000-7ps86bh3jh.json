@@ -9,6 +9,7 @@
     }
   },
   "step": "paint",
+  "revision": "8c34826491d7dc0e9095e8acbe43de3b35a6b629a316e5c019c26386071bbfc4",
   "files": [
     {
       "path": "paint/gull.glb",

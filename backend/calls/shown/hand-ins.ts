@@ -1,6 +1,5 @@
 /** What was handed in for a step before the files it has now, for whoever compares them. */
 import type { Now } from '#backend/cache/now.ts';
-import { type EarlierHandIn, earlierHandIns } from '#backend/files/current.ts';
 import type { Given } from '#calls/call.ts';
 import type { handIn as shape } from '#calls/shapes/asset.ts';
 import { Files } from './files.ts';
@@ -9,20 +8,26 @@ import type { AssetHere } from './saved.ts';
 import { whoIn } from './who.ts';
 
 type HandIn = Given<typeof shape>;
-type Listed = EarlierHandIn['handIn']['files'];
+type Saved = NonNullable<ReturnType<AssetHere['history']['handIn']>>;
 
-/** The newest first. `isFresh` leaves out what the maker said about them. */
+/** The newest first. The same files with other names are no other hand-in. */
+function earlierIn({ saved, history }: AssetHere, step: string): Saved[] {
+  const own = saved.events.filter((event) => event.what === 'handed in' && event.step === step);
+  const all = new Set(own.toReversed().flatMap(({ id }) => history.handIn(id) ?? []));
+  const now = history.judged(step)?.names.hand_in;
+  return [...all].filter(({ id }) => id !== now);
+}
+
+/** `isFresh` leaves out what the maker said about them. */
 export function handInsOf(now: Now, own: AssetHere, step: string, mentioned: Mentioned, isFresh: boolean) {
-  const { saved, here } = own;
-  const files = new Files(now, saved.folder, [], { past: () => own });
-  const shown = (all: Listed = []) =>
+  const files = new Files(now, own.saved.folder, [], { past: () => own });
+  const shown = (all: Saved['files'] = []) =>
     all.map((file) => {
       if ('link' in file) return { path: file.link };
       const state = files.since(file.path, file.sha256);
       return Object.assign({ path: files.placeOf(file.path) }, state && { state });
     });
-  return earlierHandIns(here.area, saved, step).map(({ handIn, revision }): HandIn => {
-    const { id, at, who, note, files: main, attachments } = handIn;
+  return earlierIn(own, step).map(({ id, at, who, revision, note, files: main, attachments }): HandIn => {
     const made = { id, at: at.toISOString(), who: whoIn(now, who, mentioned) };
     return Object.assign(
       made,

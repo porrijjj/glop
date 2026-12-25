@@ -9,6 +9,7 @@
     }
   },
   "step": "body.carve",
+  "revision": "333ecfda2c3eb263ca0f41992bd72160cf7c84467d6ec20f4325b81437fd4041",
   "files": [
     {
       "path": "carve/body.glb",

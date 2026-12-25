@@ -9,6 +9,7 @@
     }
   },
   "step": "handle.carve",
+  "revision": "efbd603f22f638e4d1bb96aeb068fd0017de05bfbf85d305e097b730144e6c7a",
   "files": [
     {
       "path": "carve/handle.glb",

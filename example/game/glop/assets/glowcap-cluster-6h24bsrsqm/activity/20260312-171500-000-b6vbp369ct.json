@@ -9,6 +9,7 @@
     }
   },
   "step": "cap.carve",
+  "revision": "b4b324eae9f850607f68378f1d61a06c845c73d80a95b98f29f8bf19ebbae2f8",
   "files": [
     {
       "path": "carve/caps.glb",

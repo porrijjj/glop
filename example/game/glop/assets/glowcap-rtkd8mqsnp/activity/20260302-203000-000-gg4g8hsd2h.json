@@ -9,6 +9,7 @@
     }
   },
   "step": "build",
+  "revision": "368c41e440b24c7f46b8c41b108d7089c5ff18523b806c7f8707a9e60f3bfa94",
   "files": [
     {
       "path": "build/glowcap.glb",

@@ -9,6 +9,7 @@
     }
   },
   "step": "hull.carve",
+  "revision": "dc880aaebc5c2704ccdd60402391d97baf9b9fddd00eb3c35c59065e2c852271",
   "files": [
     {
       "path": "carve/hull.glb",

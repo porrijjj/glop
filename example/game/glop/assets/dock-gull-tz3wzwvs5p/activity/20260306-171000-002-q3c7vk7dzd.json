@@ -14,6 +14,7 @@
     "sketch": "smsp5ch8j8"
   },
   "finding": "No self-intersection at peak wing raise.",
+  "revision": "b071a5ec2e4313b5a0a769c6f0560df8a7448fa6249007dc231def9cbd70b613",
   "verdict": "approved",
   "user_type": "agent",
   "results": [

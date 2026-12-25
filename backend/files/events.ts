@@ -83,6 +83,12 @@ export const taskEvent = z.discriminatedUnion('what', [
 const follows = z.array(id).min(1).readonly().exactOptional();
 
 /**
+ * The revision a step had then, as the answer of the command gave it. Nothing can work it out later, since plans and other
+ * steps go on. None when nobody knows it, such as in a project from an older version.
+ */
+const named = { revision: hash.exactOptional() };
+
+/**
  * A result and a review name the hand-in they are about, and that of every step it was built on then. So one that arrives
  * late never counts for newer files. Whether two hand-ins are the same is worked out from what they hold.
  */
@@ -105,6 +111,7 @@ export const assetEvent = z.discriminatedUnion('what', [
   /** The files of a step, in place of all it had. */
   signed('handed in', {
     step,
+    ...named,
     follows,
     files: z
       .array(z.union([link, kept]))
@@ -124,6 +131,7 @@ export const assetEvent = z.discriminatedUnion('what', [
   }),
   signed('reviewed', {
     ...judged,
+    ...named,
     /** The reviews it takes the place of. */
     follows,
     verdict: z.enum(['approved', 'needs changes']),

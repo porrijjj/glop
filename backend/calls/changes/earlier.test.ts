@@ -9,17 +9,21 @@ const CAKE = { name: 'Lantern lantern-0', stage: 'bake' };
 const wholeNow = async () => {
   const { asset, handIns } = await asking.show(CAKE);
   const whole = asset?.steps.find(({ id }) => id === 'bake');
-  return { handIns, whole, revision: whole?.revision ?? '' };
+  return { handIns, whole };
 };
-async function handIn(file: string, of: { readonly part?: string } = {}): Promise<void> {
+/** Gives the revision that its answer says. */
+async function handIn(file: string, of: { readonly part?: string } = {}) {
   put(root, `art/lantern-0/${file}`, file);
-  await asking.handIn({ ...CAKE, ...of, files: [file], by: 'ann' });
+  const { asset, step } = await asking.handIn({ ...CAKE, ...of, files: [file], by: 'ann' });
+  return asset?.steps.find(({ id }) => id === step)?.revision ?? '';
 }
 
-test('what is over keeps the revision it had, whatever happened to its parts', async () => {
+test('what is over keeps the revision it had, whatever happened to its parts and its plan', async () => {
   await handIn('base.txt', { part: 'base' });
-  await handIn('whole.txt');
-  const { revision } = await wholeNow();
+  put(root, 'art/lantern-0/base.txt', 'changed, but not handed in');
+  const edited = await handIn('first/whole.txt');
+  put(root, 'art/lantern-0/base.txt', 'base.txt');
+  const revision = await handIn('whole.txt');
   const said = { verdict: 'needs changes', finding: 'Too flat', by: 'Theo', userType: 'person' } as const;
   await asking.review({ ...CAKE, ...said, revision });
   await handIn('new/base.txt', { part: 'base' });
@@ -28,7 +32,11 @@ test('what is over keeps the revision it had, whatever happened to its parts', a
   expect(whole?.review?.revision).toBe(revision);
 
   await handIn('new/whole.txt');
+  await asking.addPart({ name: CAKE.name, part: 'Wick', stages: ['bake'] });
   const { handIns, whole: next } = await wholeNow();
-  expect(handIns).toMatchObject([{ revision, files: [{ path: 'art/lantern-0/whole.txt', state: 'replaced' }] }]);
+  expect(handIns).toMatchObject([
+    { revision, files: [{ path: 'art/lantern-0/whole.txt', state: 'replaced' }] },
+    { revision: edited },
+  ]);
   expect(next?.earlier).toMatchObject([{ review: { revision } }]);
 });

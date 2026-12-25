@@ -9,6 +9,7 @@
     }
   },
   "step": "build",
+  "revision": "481634552fe4f8e8c62ff3f59592db0333763c0820c05164f7e6100bf47016e9",
   "files": [
     {
       "path": "build/gull.glb",

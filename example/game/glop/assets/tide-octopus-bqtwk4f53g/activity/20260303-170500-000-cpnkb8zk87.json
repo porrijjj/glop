@@ -9,6 +9,7 @@
     }
   },
   "step": "build",
+  "revision": "c2050b84ca72d4c45f7f5927144081494785c2e37bb54585325099b1faf196ca",
   "files": [
     {
       "path": "build/octopus.glb",

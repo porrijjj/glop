@@ -1,6 +1,5 @@
 /** What was found out about the steps of an asset, and what their reviewers said. */
 import { filesBeside, rowsIn } from '#backend/cache/activity/beside.ts';
-import { revisionOf } from '#backend/files/current.ts';
 import { whoFrom } from '#backend/files/who.ts';
 import { handedIn } from '#backend/rules/files.ts';
 import type { ListedFile, Report, Result as Saved } from '#backend/rules/shapes.ts';
@@ -39,10 +38,8 @@ export class Reports {
 
   /** What a review of a step was about. */
   #revisionOf(key: string, at: string): string | undefined {
-    const { saved, here } = this.#own;
-    for (const event of saved.events)
-      if (event.what === 'reviewed' && event.step === key && event.at.toISOString() === at)
-        return revisionOf(here.area, saved, event);
+    for (const event of this.#own.saved.events)
+      if (event.what === 'reviewed' && event.step === key && event.at.toISOString() === at) return event.revision;
     return undefined;
   }
 
