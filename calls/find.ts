@@ -73,7 +73,7 @@ export const find = call({
     sort: propertyId.optional().describe('Order them by this property'),
     down: z.boolean().optional().describe('The highest or newest first'),
     folds: z
-      .array(z.object({ key, open: z.boolean(), all: z.boolean().optional() }))
+      .array(z.strictObject({ key, open: z.boolean(), all: z.boolean().optional() }))
       .optional()
       .describe(
         'What to fold or open, one after another. All means everything under it too, and an empty key is the whole list',

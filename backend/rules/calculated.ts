@@ -15,7 +15,7 @@ interface Status {
 
 /** Something a record holds itself, such as a step or a comment. */
 interface Held {
-  readonly status?: string;
+  readonly workflow?: string;
   readonly resolved?: boolean;
 }
 
@@ -69,7 +69,7 @@ function done({ held, below }: About): number | undefined {
   const all = held.length + counted.length;
   if (all === 0) return undefined;
   const finished = counted.filter((row) => isDone(row.status?.category));
-  return (held.filter((one) => one.status === 'done').length + finished.length) / all;
+  return (held.filter((one) => one.workflow === 'done').length + finished.length) / all;
 }
 
 type Value = string | number | readonly string[];

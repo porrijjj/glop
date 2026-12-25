@@ -24,3 +24,27 @@ test('no code can ask for a status by its name', () => {
   expectTypeOf<string>().not.toExtend<NonNullable<Row['status']>>();
   expectTypeOf<NonNullable<Row['status']>>().not.toExtend<string>();
 });
+
+const signedBy = { project: 'p', name: 'lantern', by: 'ada' };
+const about = (more: object) => ({ ...signedBy, text: 'Too dark', about: { path: 'final/lantern.png', ...more } });
+
+test.each([
+  ['a file by its name', about({ path: 'lantern.png' })],
+  ['a moment', about({ spot: { time: 2, until: 3 } })],
+  ['only files', { ...signedBy, files: ['notes/a.png', 'https://example.com/a'] }],
+])('a comment can have %s', (_, takes) => {
+  expect(calls.comment.takes.safeParse(takes).success).toBe(true);
+});
+
+test.each([
+  ['nothing to say', signedBy],
+  ['an empty text', { ...signedBy, text: ' ' }],
+  ['an empty spot', about({ spot: {} })],
+  ['an end without a start', about({ spot: { until: 3 } })],
+  ['a field nobody knows', about({ page: 3 })],
+  ['a file outside of the project', { ...signedBy, files: ['a/../../b.png'] }],
+  ['one outside behind another line', { ...signedBy, files: ['a\n/../b.png'] }],
+  ['one from the top of a disk', { ...signedBy, files: ['C:/a.png'] }],
+])('a comment is refused with %s', (_, takes) => {
+  expect(calls.comment.takes.safeParse(takes).success).toBe(false);
+});

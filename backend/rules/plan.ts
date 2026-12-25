@@ -2,7 +2,7 @@
 import { type Graph, leadsBack, turns, walk } from './graph.ts';
 import { refuse } from './invalid.ts';
 import { asFile } from './files.ts';
-import { byCharacter, duplicates, idsOf, listed } from './lists.ts';
+import { byCharacter, duplicates, idsOf, joined } from './lists.ts';
 import { stagesOf } from './area.ts';
 import type { Area, Asset, Stage, Step } from './shapes.ts';
 
@@ -56,7 +56,7 @@ function placeProblems(key: string, { part, stage }: Step, asset: Asset, stages:
   if (!stages.some((one) => one.id === stage))
     return [
       ...unknown,
-      `Step ${key}: stage ${stage} is not in type ${asset.type}, so remove it or use ${listed(idsOf(stages))}`,
+      `Step ${key}: stage ${stage} is not in type ${asset.type}, so remove it or use ${joined(idsOf(stages))}`,
     ];
   if (!isPlanned(asset, stage))
     return [
@@ -98,9 +98,8 @@ function contentProblems(key: string, step: Step, asset: Asset, stages: readonly
   ];
 }
 
-function stepProblems(step: Step, asset: Asset, stages: readonly Stage[]): string[] {
+function stepProblems(step: Step, asset: Asset, stages: readonly Stage[], known: ReadonlyMap<string, Step>): string[] {
   const key = keyOf(step);
-  const known = new Set(asset.steps.map(keyOf));
   const unknown = (step.after ?? []).filter((other) => !known.has(other));
   return [
     ...placeProblems(key, step, asset, stages),
@@ -142,10 +141,12 @@ export function planOf(area: Area, asset: Asset): Plan {
   const steps = new Map(asset.steps.map((step) => [keyOf(step), step]));
   refuse([
     ...(steps.size === asset.steps.length ? [] : ['Duplicate step in asset plan']),
-    ...[...steps.values()].flatMap((step) => stepProblems(step, asset, stages)),
+    ...[...steps.values()].flatMap((step) => stepProblems(step, asset, stages, steps)),
   ]);
   const waits = waitsOf(steps, asset, idsOf(stages));
   const { order, loops } = walk(waits);
-  refuse(loops.slice(0, 1).map((loop) => `Circular step dependency: ${loop.join(' -> ')}`));
+  // In the order they would be done, so the first one comes again at the end
+  const [loop] = loops.map((names) => [...names, ...names.slice(0, 1)].toReversed());
+  refuse(loop ? [`Circular step dependency: ${loop.join(' -> ')}`] : []);
   return { steps, waits, order };
 }

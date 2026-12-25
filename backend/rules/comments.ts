@@ -27,11 +27,9 @@ export function commentProblems(comments: readonly Comment[]): string[] {
 
 /** Each comment with its replies. The last answer that says so decides whether it is resolved. */
 export function threadsOf(comments: readonly Comment[]): Thread[] {
-  const all = inOrder(comments);
-  return all
-    .filter((comment) => comment.answers === undefined)
-    .map((comment) => {
-      const replies = all.filter((one) => one.answers === comment.id);
-      return { comment, replies, resolved: replies.findLast((one) => one.resolved !== undefined)?.resolved ?? false };
-    });
+  const byAnswered = Map.groupBy(inOrder(comments), (one) => one.answers ?? '');
+  return (byAnswered.get('') ?? []).map((comment) => {
+    const replies = byAnswered.get(comment.id) ?? [];
+    return { comment, replies, resolved: replies.findLast((one) => one.resolved !== undefined)?.resolved ?? false };
+  });
 }

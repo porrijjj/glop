@@ -1,16 +1,16 @@
-import type { Listed, Step } from './shapes.ts';
+import type { ListedFile, Step } from './shapes.ts';
 
 /** A file as an object, also where a list has only its path. */
-export const asFile = (file: string | Listed): Listed => (typeof file === 'string' ? { path: file } : file);
+export const asFile = (file: string | ListedFile): ListedFile => (typeof file === 'string' ? { path: file } : file);
 
 /** What everything else calls it: its path, or the address of a link. */
-export const addressOf = (file: Listed): string => ('link' in file ? file.link : file.path);
+export const addressOf = (file: ListedFile): string => ('link' in file ? file.link : file.path);
 
 /** Everything a step's revision is about: its main files, with the links among them, and their attachments. */
 export const handedIn = (step: Step) => [...(step.files ?? []), ...(step.attachments ?? [])];
 
 /** Those that are files here. Nobody can check what is behind a link. */
-export const withoutLinks = <T extends Listed>(files: readonly T[]): Exclude<T, { link: string }>[] =>
+export const withoutLinks = <T extends ListedFile>(files: readonly T[]): Exclude<T, { link: string }>[] =>
   files.filter((file): file is Exclude<T, { link: string }> => !('link' in file));
 
 /** The files that show what a report says. */

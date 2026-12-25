@@ -19,14 +19,33 @@ export function askUnder({ known, files }: UnderQuestion) {
   return { under: Object.fromEntries(under), refused: Object.fromEntries(sorted) };
 }
 
+/** The sheet says `status` for the workflow progress of a step. */
+type Held = { readonly status?: string; readonly resolved?: boolean };
+
 interface CalculatedQuestion {
-  readonly rows: Readonly<Record<string, Omit<Row, 'id'>>>;
+  readonly rows: Readonly<
+    Record<string, Omit<Row, 'id' | 'detail'> & { readonly detail?: Readonly<Record<string, readonly Held[]>> }>
+  >;
   readonly under: Readonly<Record<string, Parents>>;
 }
 
+const detailOf = (detail: Readonly<Record<string, readonly Held[]>>) =>
+  Object.fromEntries(
+    Object.entries(detail).map(([what, held]) => [
+      what,
+      held.map(({ status, resolved }) => ({
+        ...(status !== undefined && { workflow: status }),
+        ...(resolved !== undefined && { resolved }),
+      })),
+    ]),
+  );
+
 export function askCalculated({ rows, under }: CalculatedQuestion) {
   const all = new Map(
-    Object.entries(rows).map(([link, row]) => [link, Object.assign({ id: link.replace(/^.*\//u, '') }, row)]),
+    Object.entries(rows).map(([link, row]) => [
+      link,
+      Object.assign({ id: link.replace(/^.*\//u, '') }, row, { detail: detailOf(row.detail ?? {}) }),
+    ]),
   );
   const above = new Map(Object.entries(under));
   const works = openWork(all, above);

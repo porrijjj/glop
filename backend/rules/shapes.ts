@@ -14,7 +14,7 @@ export type Result = Report['results'][number];
 export type Outcome = Result['outcome'];
 
 /** A file, or a link to another website, with what is known about it. */
-export type Listed = Exclude<Formats['files'][number], string>;
+export type ListedFile = Exclude<Formats['files'][number], string>;
 
 /** What an area or a project declares its tags with. */
 export type TagGroup = NonNullable<Area['tag_groups']>[number];
