@@ -100,7 +100,8 @@ glop.narrow = (ctx, shown, nests) => {
       arrange.length ? glop.resets(glop.menu(`arrange:${key}`, 'Arrange', { title: 'Arrange: group and sort' }, [icon('arrange'), word('Arrange')], arrange), 'grouping and sort', rearrange) : null,
       views.length > 1 ? glop.either('View', views, shown, change) : null];
   });
-  const none = found.length ? null : el('p', { class: 'empty' }, !rows.length ? log ? 'No activity yet.' : `No ${things} yet.`
+  /* A tab with a filter can be empty while there are others, so it says which: by its own name when that says what its records are, such as Open work. */
+  const named = (tab.name || '').toLowerCase(), none = found.length ? null : el('p', { class: 'empty' }, !rows.length ? log ? 'No activity yet.' : !tab.filter ? `No ${things} yet.` : `No ${named.endsWith(things) ? named : things + ' here'}.`
     : log ? 'No matching activity.' : type && picked(type).length === 1 && filters.every(p => p === type || !picked(p).length) && !words.length ? `No ${things} of this type.` : `No matching ${things}.`);
   return { bar, none, sort, picks, columns, nests, things, levels: group.levels, rows: sort ? glop.last('sorted:' + key, says + sort.says, () => sort.rows(found)) : found };
 };

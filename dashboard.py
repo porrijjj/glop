@@ -397,7 +397,7 @@ def project_feed(layout, project, shelf, tasks, lost, named, notices):
     notices = [*notices, *(f"{NOBODY} {area}, so {len(names)} {'asset is' if len(names) == 1 else 'assets are'} not shown." for area, names in lost.items())]
 
     shelf.look(project / "team.json")
-    team = []
+    team = None  # while its file cannot be read
     try:
         team = read_team(project)
     except Invalid as e:

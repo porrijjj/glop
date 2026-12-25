@@ -472,7 +472,7 @@ def users(team):
 def project_collections(project, found, shelf, team=(), assets=()):
     """Every epic and task, and the team. Where an epic or task stands is the status someone gave it.
 
-    `found` is every tasks.json, and a project has one. `assets` maps the link of every asset in the project to its name. Returns the collections, what sits under what, and notices.
+    `found` is every tasks.json, and a project has one. `team` is None while its file cannot be read, and then nobody a task names is wrong. `assets` maps the link of every asset in the project to its name. Returns the collections, what sits under what, and notices.
     """
     who = "{}/assignee".format  # how the log names who has a task. No task can be called that, since it is a file name
     rows, log, notices, shared, tasks, folder, marks = [], [], [], {"statuses": []}, {}, None, []
@@ -493,9 +493,10 @@ def project_collections(project, found, shelf, team=(), assets=()):
                 notices.append(f"Comments without a task: {', '.join(lost)}. If a task file was renamed, rename its folder in comments too.")
 
     link, good = nesting.link, {k: t for k, t in tasks.items() if not isinstance(t, Invalid)}
-    saved = [*((link(t["type"], k), t["type"], t["name"], t) for k, t in good.items()), *((link("user", m["id"]), "user", m["name"], m) for m in team)]
-    known = {at: ("asset", name) for at, name in dict(assets).items()} | {link("task", k): (None, k) for k in tasks if k not in good} | {at: (type, name) for at, type, name, _ in saved}
+    saved = [*((link(t["type"], k), t["type"], t["name"], t) for k, t in good.items()), *((link("user", m["id"]), "user", m["name"], m) for m in team or ())]
+    known = {at: ("asset", name) for at, name in dict(assets).items()} | {link("task", k): (None, k) for k in tasks if k not in good} | {link("user", t["assignee"]): (None, t["assignee"]) for t in good.values() if team is None and "assignee" in t} | {at: (type, name) for at, type, name, _ in saved}
     under, refused = nesting.arrange(saved, known)
+    team = team or ()
     people, named = {m["id"]: m["name"] for m in team}, {m["name"].casefold(): link("user", m["id"]) for m in team}
 
     own, props = [status_of(**s) for s in shared["statuses"]], shared.get("properties", [])
