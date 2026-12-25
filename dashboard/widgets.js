@@ -102,7 +102,10 @@ const list = (id, label, rows) => {
   const menu = el('div', { id, class: 'picks', popover: 'auto', role: 'menu', 'aria-label': label, onkeydown: walk, ontoggle: e => {
     const n = e.currentTarget, field = finder(n);
     if (e.newState === 'open') (field || n.querySelector(':scope > [aria-checked=true]') || n.querySelector('button')).focus();
-    else if (field) { field.value = ''; narrow(n); }
+    else {
+      if (field) { field.value = ''; narrow(n); }
+      if (n.parentNode.closest('.picks') && (n.contains(document.activeElement) || document.activeElement === document.body)) n.parentNode.firstChild.focus();  // a browser gives the focus back only for the first menu
+    }
   } }, rows);
   if (among(menu).filter(n => !leading(n)).length <= MANY) return menu;
   menu.prepend(el('div', { key: 'finder', class: 'finder' }, el('label', { class: 'search' }, glop.icon('search'), el('input', { type: 'search', placeholder: 'Find', 'aria-label': 'Find', oninput: e => narrow(e.target.closest('.picks')) }))));
@@ -315,7 +318,7 @@ glop.time = (at, how) => {
   if (how === 'date') return el('time', { datetime: at, title: d.toLocaleString() }, d.toLocaleDateString(undefined, date));
   return el('time', { datetime: at, title: d.toLocaleString() }, d.toLocaleString(undefined, { ...date, hour: 'numeric', minute: '2-digit', ...full }));
 };
-glop.clock = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+glop.clock = s => { const all = Math.round(s * 10); return `${Math.floor(all / 600)}:${(all % 600 / 10).toFixed(1).padStart(4, '0')}`; };
 glop.size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 
 /* A record can hold one choice or several. */
@@ -435,7 +438,7 @@ glop.text = (source, show, shelf, leads) => {
   }
   return el('div', { class: 'text' }, out);
 };
-glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\r?\n?/gm, '').replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row) => row.split('|').map(c => c.trim()).join(', ')).replace(/^\s*[-*] /gm, '· ').replace(/[`*#>]/g, '').replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
+glop.plain = source => String(source || '').replace(/^[ \t]*\|[ \t|:-]+\|[ \t]*\r?\n?/gm, '').replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row) => row.split('|').map(c => c.trim()).join(', ')).replace(/^(```.*\n?|#{1,4} |> ?)/gm, '').replace(/^\s*[-*] /gm, '· ').replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/`([^`]+)`|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*/g, '$1$2$3').trim();
 
 /* The stages of an asset, each with its status in words and that status's color. An optional one nobody has started has neither. */
 glop.stages = record => {

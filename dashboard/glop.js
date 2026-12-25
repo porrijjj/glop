@@ -431,11 +431,12 @@ glop.check = async () => {
     for (const id of Object.keys(feeds)) if (!(id in now.feeds)) { delete feeds[id]; delete seen.feeds[id]; joined = {}; moved = true; }
     await Promise.all(Object.entries(now.feeds).map(async ([id, hash]) => {
       if (seen.feeds[id] === hash) return;
-      await script(`feeds/${id}.js?${hash}`);
+      try { await script(`feeds/${id}.js?${hash}`); } catch { return; }  // being written right now, so the next look finds it and the others don't wait for it
       seen.feeds[id] = hash; moved = true;
     }));
     version = now;
     if (moved) glop.draw();
+    return true;
   } catch (e) { if (!version) throw e; /* being written right now, the next look will find it */ } finally { checking = false; }
 };
 
