@@ -1,0 +1,42 @@
+import type { Now } from '#backend/cache/now.ts';
+import type { Choice, Property } from '#backend/cache/properties.ts';
+import { definitions } from '#backend/rules/definitions.ts';
+import type { Given } from '#calls/call.ts';
+import type { project as definition } from '#calls/project.ts';
+
+type Shown = Given<(typeof definition)['gives']>['properties'][number];
+
+const choiceOf = ({ id, name, about, tone, hollow, category }: Choice) => ({
+  id,
+  name,
+  ...(about !== undefined && { about }),
+  ...(tone && { tone }),
+  ...(hollow === true && { hollow }),
+  ...(category && { category }),
+});
+
+/** A property whose choices are all records of one type has the icon of that type. */
+function iconOf({ id, icon, from, who }: Property, { items, setup }: Now): string | undefined {
+  if (icon !== undefined) return icon;
+  const lists = [...setup.collections.all.values()].filter(({ properties }) => properties.some((one) => one.id === id));
+  const kinds = [...new Set(lists.flatMap((list) => list.kinds))];
+  const type = who && items.areUsers(id, kinds) ? 'user' : from;
+  return definitions.types.find((one) => one.id === type)?.icon;
+}
+
+/** A property the way whoever shows it has to know it. */
+export function propertyOf(property: Property, now: Now): Shown {
+  const icon = iconOf(property, now);
+  const { id, name, kind, color, names, all, none, choices } = property;
+  return {
+    id,
+    name,
+    kind,
+    ...(icon !== undefined && { icon }),
+    ...(color !== undefined && { color }),
+    ...(names === true && { names }),
+    ...(all !== undefined && { all }),
+    ...(none !== undefined && { none }),
+    ...(choices && { choices: choices.map(choiceOf) }),
+  };
+}

@@ -35,9 +35,10 @@ export const workflowId = closed<'Workflow progress'>();
 export const validationId = z.string().brand<'Validation'>();
 export const toolId = z.string().brand<'Tool'>();
 export const fileTypeId = z.string().brand<'File type'>();
+/** Digits and letters that look like nothing else, and no vowels, so none is a word. */
 export const commentId = z
   .string()
-  .regex(/^[a-z0-9][a-z0-9-]*$/u, 'use small letters, digits and hyphens')
+  .regex(/^[2-9bcdfghjkmnpqrstvwxz]{10}$/u, 'use 10 of 23456789bcdfghjkmnpqrstvwxz')
   .brand<'Comment'>();
 
 const ADDRESS = /https?:\/\/[^\s/?#\\@:]+(?::\d+)?(?:[/?#][^\s\\]*)?/u;

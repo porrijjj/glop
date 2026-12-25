@@ -9,7 +9,7 @@ interface Shows {
   readonly about?: string;
   /** The folder of its saved files. Left out for what isn't saved in one of its own. */
   readonly place?: string;
-  /** Where the files are that it lists. Left out while nobody knows. */
+  /** Where the files are that it lists, which for a task is its own folder. Left out while nobody knows. */
   readonly folder?: string;
   readonly stages?: readonly {
     readonly id: string;
@@ -70,6 +70,12 @@ export function eventAt(db: Database, item: number): StoredEvent {
   const [row] = db.all<RecordRow>(`select ${RECORD_COLUMNS} from items where n = ?`, item);
   if (!row) throw new Error('a list has an event that is gone');
   return eventFrom(row);
+}
+
+/** What happened to a record, by the ID it is saved under. */
+export function eventNamed(db: Database, record: string, id: string): StoredEvent | undefined {
+  const [row] = db.all<RecordRow>(`select ${RECORD_COLUMNS} from items where id = ?`, `${record}/${id}`);
+  return row && eventFrom(row);
 }
 
 /** A file as it was last seen. */

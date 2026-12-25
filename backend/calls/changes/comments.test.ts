@@ -1,0 +1,85 @@
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { AREA } from '#backend/cache/sample-area.ts';
+import { RandomProject } from '#backend/cache/sample.ts';
+import { newId } from '#backend/files/ids.ts';
+import { look } from '#backend/files/look.ts';
+import { ANN, put, remove } from '#backend/files/sample.ts';
+import { Asking } from '#backend/calls/ask-all.ts';
+import { Here } from '#backend/calls/here.ts';
+
+const { root } = new RandomProject(1);
+const here = new Here([{ id: 'bakery', folder: root }], [AREA], root);
+const asking = new Asking(here, 'bakery');
+beforeAll(() => {
+  put(root, 'notes/oven.txt', 'Hot');
+  put(root, '.git/config', 'url = 1');
+});
+afterAll(() => {
+  here.close();
+  remove(root);
+});
+
+const LANTERN = 'Lantern lantern-0';
+const EGGS = 'Buy eggs lantern-0';
+const byAnn = { by: 'ann', info: { app: 'Oven' } };
+
+test('a comment is saved, answered, resolved and opened again', async () => {
+  const { comment } = await asking.comment({ name: EGGS, text: 'How many?', ...byAnn });
+  const one = { name: EGGS, comment: comment.id };
+  await asking.reply({ ...one, text: 'Six', by: 'Theo' });
+  const resolved = await asking.resolve({ ...one, ...byAnn });
+  await expect(asking.resolve({ ...one, ...byAnn })).rejects.toThrow('already resolved');
+  const { comment: now } = await asking.reopen({ ...one, text: 'Or ten?', ...byAnn });
+  expect(comment).toMatchObject({ text: 'How many?', who: { user: ANN, info: { app: 'Oven' } }, resolved: false });
+  expect(resolved.comment.resolved).toBe(true);
+  expect(now).toMatchObject({
+    resolved: false,
+    replies: [{ text: 'Six', who: { name: 'Theo' } }, { resolved: true }, { resolved: false, text: 'Or ten?' }],
+  });
+});
+
+test('a comment sent twice is saved once, and nobody can use its ID for something else', async () => {
+  const sent = { name: EGGS, id: newId(), text: 'Brown ones', files: ['notes/oven.txt'], ...byAnn };
+  const first = await asking.comment(sent);
+  expect(await asking.comment(sent)).toEqual(first);
+  await expect(asking.comment({ ...sent, text: 'White ones' })).rejects.toThrow('already has the ID');
+});
+
+test('a task keeps a copy of what is shown with a comment', async () => {
+  const { comment } = await asking.comment({ name: EGGS, files: ['notes/oven.txt', 'https://a.example/b'], ...byAnn });
+  expect(comment.files).toMatchObject([{ name: 'oven.txt', bytes: 3 }, { link: 'https://a.example/b' }]);
+  expect(comment.files?.[0]?.path).toMatch(/^glop\/tasks\/.+\/files\/oven\.txt$/u);
+});
+
+test('a comment on a file knows its step and what was in it, and says when that has changed', async () => {
+  const { comment } = await asking.comment({ name: LANTERN, text: 'Dark', file: { path: 'base.txt' }, ...byAnn });
+  put(root, 'art/lantern-0/base.txt', 'other');
+  const later = await asking.reply({ name: LANTERN, comment: comment.id, text: 'Now?', ...byAnn });
+  expect(comment.file).toMatchObject({ step: 'base.bake', path: 'art/lantern-0/base.txt' });
+  expect(comment.earlier).toBeUndefined();
+  expect(later.comment.earlier).toBe(true);
+});
+
+const saved = () => [...look(root).keys()];
+test.each([
+  ['nobody who says it', { by: undefined }, 'Say who does this'],
+  ['an ID that nobody has', { by: 'zzzzzzzzzz' }, 'Nobody on the team'],
+  ['info that nothing has', { info: { account: 'a' } }, 'Nothing has the info account'],
+  ['a user', { name: ANN }, 'Ann is a user'],
+  ['a file that is not there', { files: ['notes/gone.txt'] }, 'There is no file notes/gone.txt'],
+  ['a file of Git', { files: ['.git/config'] }, 'belongs to Git'],
+  ['a file beside those of the asset', { name: LANTERN, files: ['notes/oven.txt'] }, 'is not in art/lantern-0'],
+  ['a file nobody handed in', { name: LANTERN, file: { path: 'idea.txt' } }, 'has no file idea.txt'],
+])('a comment is refused with %s, and nothing is saved', async (_, wrong, why) => {
+  const before = saved();
+  await expect(asking.comment({ name: EGGS, text: 'So', ...byAnn, ...wrong })).rejects.toThrow(why);
+  expect(saved()).toEqual(before);
+});
+
+test('glop remembers who you are, and the project does not', async () => {
+  const before = await asking.project();
+  await asking.you({ name: 'ann' });
+  const after = await asking.project();
+  expect([before.you, after.you]).toEqual([null, ANN]);
+  expect(after.version).toBe(before.version);
+});

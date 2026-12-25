@@ -25,6 +25,8 @@ export interface Collection {
   readonly kinds: readonly Kind[];
   /** The types its records can have. */
   readonly types: readonly string[];
+  /** What records of all these types are called together, when there is such a name. */
+  readonly called?: string;
   /** Only what is of this area. An empty one is for what belongs to none. */
   readonly area?: string;
   readonly properties: readonly Property[];
@@ -102,6 +104,7 @@ function tasksOf(declared: Declared, named: Naming): Collection {
     name: 'tasks',
     kinds: ['tasks'],
     types: ['epic', 'task'],
+    called: 'Tasks',
     properties: named(withCalculated(ofTasks(declared), ['epic', 'task'])),
     order: NAME,
     shows: ['status', 'assignee', ...idsOf(onCards), 'progress', 'open-work', 'comments', 'at'],
