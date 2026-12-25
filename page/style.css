@@ -374,8 +374,18 @@
 @utility joined {
   display: inline-flex;
   max-width: 100%;
+  anchor-name: --joined;
+  anchor-scope: --joined;
   & > button {
     border-color: var(--color-line);
+  }
+  /* Its ring lies over the button beside it */
+  & > button:focus-visible {
+    z-index: var(--z-index-above);
+  }
+  /* A menu hangs on all of it, and not on its own button */
+  & > [popover] {
+    position-anchor: --joined;
   }
   & > button:not(:first-of-type) {
     margin-left: calc(-1 * var(--spacing-hair));
@@ -605,24 +615,25 @@
 }
 /* The card beside a name, below it when there is room. */
 @utility glance {
+  --wide: min(var(--spacing-glance), 100vw - 2 * var(--spacing-2));
+  position-anchor: auto;
   inset: auto;
-  width: min(var(--spacing-glance), 100vw - 2 * var(--spacing-2));
+  top: anchor(bottom);
+  left: clamp(var(--spacing-2), anchor(left), 100vw - var(--wide) - var(--spacing-2));
+  width: var(--wide);
   overflow: visible;
-  position-area: bottom span-right;
-  position-try-fallbacks:
-    flip-inline,
-    flip-block,
-    flip-block flip-inline,
-    --right-of-it;
-  margin: var(--spacing-1) 0;
+  position-try-fallbacks: flip-block, --right-of-it;
+  margin: var(--spacing-1) 0 var(--spacing-2);
   background: none;
-  & > * {
+  & > :first-child {
     box-shadow: var(--shadow-2);
   }
 }
 @position-try --right-of-it {
-  position-area: right span-bottom;
-  margin: 0 var(--spacing-1);
+  top: auto;
+  bottom: var(--spacing-2);
+  left: clamp(var(--spacing-2), anchor(right) + var(--spacing-1), 100vw - var(--wide) - var(--spacing-2));
+  margin: 0;
 }
 /* What scrolls has the same room with a scroll bar as without. */
 @utility keeps-width {
