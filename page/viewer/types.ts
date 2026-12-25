@@ -11,7 +11,10 @@ const load = async (id: string) => {
 
 /** The same promise each time, so `use` can wait for it. Nothing for a type that only glop's backend knows. */
 export function lookOf(id: string): Promise<FileType | undefined> {
-  const look = loading.get(id) ?? load(id);
+  const known = loading.get(id);
+  if (known) return known;
+  const look = load(id);
   loading.set(id, look);
+  look.catch(() => loading.delete(id)); // the next file of this type tries again
   return look;
 }

@@ -25,7 +25,6 @@ function usePicture(file: File | undefined) {
     if (url === undefined) return () => {};
     const image = new Image();
     let left = false;
-    image.referrerPolicy = 'no-referrer'; // another site never learns which page asks for its picture
     image.src = url;
     image.decode().then(
       () => left || setShown({ url, size: [image.naturalWidth, image.naturalHeight] }),
@@ -63,14 +62,7 @@ function useLens({ before, chosen, point, wheel }: Given, spots: readonly { pin:
 
 const HAND = 'cursor-grab active:cursor-grabbing';
 const Sheet = ({ url, says }: { url: string; says: string }) => (
-  <img
-    src={url}
-    alt={says}
-    draggable={false}
-    decoding="sync"
-    referrerPolicy="no-referrer"
-    className="size-full object-contain"
-  />
+  <img src={url} alt={says} draggable={false} decoding="sync" className="size-full object-contain" />
 );
 
 function useFull(given: Given): Full {
@@ -142,14 +134,7 @@ export default {
   ),
   Inline: ({ file: { url, name, width, height }, href }) => (
     <a href={href} aria-label={`Open ${name}`} className="block w-fit cursor-zoom-in">
-      <img
-        src={url}
-        alt=""
-        width={width}
-        height={height}
-        referrerPolicy="no-referrer"
-        className="h-auto max-w-full rounded-2"
-      />
+      <img src={url} alt="" width={width} height={height} className="h-auto max-w-full rounded-2" />
     </a>
   ),
   useFull,
