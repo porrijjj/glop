@@ -1,45 +1,48 @@
-/** An open file as its type draws it, with everything the viewer adds to that. */
+/** An open file as its type draws it, or two that are seen as one, with everything the viewer adds to that. */
 import { useEffect, useEffectEvent, useMemo, type ComponentProps } from 'react';
-import type { File } from '#calls/shapes/files.ts';
-import type { FileType, Given, Load, Pane } from '#page/pieces/file-type.ts';
+import type { FileType, Full, Given, Load } from '#page/pieces/file-type.ts';
 import type { Aim } from './aim.ts';
 import { Buttons } from './buttons.tsx';
-import { FilePane } from './file-place.tsx';
-import type { Kept } from './kept.ts';
+import { Frames, type Learn } from './frames.tsx';
+import type { Kept, Sight } from './kept.ts';
 import { PlayerRow } from './player-row.tsx';
+import { wayOf, type Files } from './sides.ts';
 import { pinsOf, type Talk } from './talk.ts';
 
 interface Props {
   look: FileType;
   type: string;
-  file: File;
+  files: Files;
   kept: Kept;
+  /** What the page remembers of what somebody saw here. */
+  sight: Sight;
   load: Load;
-  /** Hears what the type found out about the file. */
-  learn: (measured: Pane['measured']) => void;
+  /** Hears what the type found out about each file. */
+  learn: Learn;
   /** Hears which movements a model has. */
   learnClips: (names: readonly string[] | undefined) => void;
   talk: Talk | undefined;
   aim: Aim;
-  buttons: Omit<ComponentProps<typeof Buttons>, 'file' | 'kept' | 'talk' | 'own' | 'canFill'>;
+  buttons: Omit<ComponentProps<typeof Buttons>, 'file' | 'kept' | 'talk' | 'own' | 'canFill' | 'asOne'>;
 }
 
 const NONE: Readonly<Record<string, boolean>> = {};
 const nothing = (): undefined => {};
 
-export function Drawn({ look, type, file, kept, load, learn, learnClips, talk, aim, buttons }: Props) {
+export function Drawn({ look, type, files, kept, sight, load, learn, learnClips, talk, aim, buttons }: Props) {
   const { repeats = NONE, keepRepeats } = kept;
   const isRepeating = repeats[type] ?? look.repeats ?? false;
   const { comments, spot } = talk ?? {};
   const pins = useMemo(() => pinsOf(comments, spot, aim.chosen), [comments, spot, aim.chosen]);
   const given: Given = {
-    files: [file],
-    frame: ([pane]) => pane && <FilePane pane={pane} file={file} learn={learn} />,
+    files,
+    frame: (panes) => <Frames panes={panes} files={files} learn={learn} kept={kept} />,
+    stands: files.length === 1 ? 'alone' : wayOf(kept.comparison?.way) === 'beside' ? 'beside' : 'over',
     pins,
     chosen: aim.chosen,
     choose: aim.choose,
     point: aim.pointing ? aim.point : undefined,
-    before: kept.before,
+    before: sight.before,
     choices: undefined,
     keepChoices: nothing,
     repeats: isRepeating,
@@ -52,11 +55,11 @@ export function Drawn({ look, type, file, kept, load, learn, learnClips, talk, a
   };
   // oxlint-disable-next-line react/hooks -- another type is opened anew, so it is always the same one here
   const { view, buttons: own, player, seen } = look.useFull(given);
-  const { whenLeft } = kept;
-  const ask = useEffectEvent(() => seen?.());
-  useEffect(() => whenLeft(() => ask()), [whenLeft]);
+  useWhenLeft(sight, seen);
   const names = player?.clips?.names;
   useEffect(() => learnClips(names), [learnClips, names]);
+  const asOne = files.length === 2;
+  const canFill = look.fullScreen === true;
   return (
     <div className="relative flex min-h-0 flex-col">
       <div className="min-h-0 flex-1">{view}</div>
@@ -70,7 +73,12 @@ export function Drawn({ look, type, file, kept, load, learn, learnClips, talk, a
           turnRepeat={() => keepRepeats({ ...repeats, [type]: !isRepeating })}
         />
       )}
-      <Buttons file={file} kept={kept} talk={talk} {...buttons} own={own} canFill={look.fullScreen === true} />
+      <Buttons file={files[0]} kept={kept} talk={talk} {...buttons} own={own} canFill={canFill} asOne={asOne} />
     </div>
   );
+}
+
+function useWhenLeft({ whenLeft }: Sight, seen: Full['seen']) {
+  const ask = useEffectEvent(() => seen?.());
+  useEffect(() => whenLeft(() => ask()), [whenLeft]);
 }

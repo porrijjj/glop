@@ -2,6 +2,7 @@
 import { Box3, Vector2 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { Spot } from '#calls/shapes/activity.ts';
+import type { Given } from '#page/pieces/file-type.ts';
 import { Eye, short, type Point3, type View } from './eye.ts';
 import { Movement } from './movement.ts';
 import { Places } from './places.ts';
@@ -52,7 +53,7 @@ export class Stage {
   #hidden: ReadonlySet<string> = new Set();
   #places: ReadonlyMap<string, Place> = new Map();
   #back: Seen | undefined;
-  #wheel = true;
+  #given: Pick<Given, 'wheel' | 'stands'> = { wheel: true, stands: 'alone' };
 
   constructor(count: 1 | 2, before?: Seen) {
     this.#sides = Array.from({ length: count }, () => new Side());
@@ -90,7 +91,7 @@ export class Stage {
     if (!side) return () => {};
     const controls = new OrbitControls(this.#eye.camera, canvas);
     controls.target = this.#eye.target;
-    controls.enableZoom = this.#wheel;
+    controls.enableZoom = this.#given.wheel;
     canvas.style.touchAction = ''; // its class says what a finger does
     controls.addEventListener('change', () => {
       this.#eye.isAway = true;
@@ -113,7 +114,7 @@ export class Stage {
     this.#pins.place();
     // The wheel does the same over a pin
     const pass = (event: WheelEvent) => {
-      if (this.#wheel) event.preventDefault();
+      if (this.#given.wheel) event.preventDefault();
       this.#sides[0]?.canvas?.dispatchEvent(new WheelEvent('wheel', event));
     };
     layer.addEventListener('wheel', pass, { passive: false });
@@ -123,10 +124,11 @@ export class Stage {
     };
   }
 
-  /** Whether the wheel zooms, and whether a movement starts over at its end. */
-  set({ wheel, repeats }: { wheel: boolean; repeats: boolean }): void {
-    this.#wheel = wheel;
-    for (const { controls } of this.#sides) if (controls) controls.enableZoom = wheel;
+  /** How the models stand, whether the wheel zooms, and whether a movement starts over at its end. */
+  set({ repeats, ...given }: Pick<Given, 'wheel' | 'repeats' | 'stands'>): void {
+    if (given.stands !== this.#given.stands) this.newRoom();
+    this.#given = given;
+    for (const { controls } of this.#sides) if (controls) controls.enableZoom = given.wheel;
     this.movement.repeats = repeats;
   }
 
@@ -238,7 +240,7 @@ export class Stage {
     return this.#back ?? { ...(isAway && { view }), clip: this.#now.clip, time: this.movement.now };
   }
 
-  /** The window has another size, so all of it is fitted again. When only a side bar takes some of the room, it keeps its size. */
+  /** The files stand another way, or the window has another size, so all of it is fitted again. When only a side bar takes some of the room, it keeps its size. */
   readonly newRoom = (): void => {
     this.#eye.isNewRoom = true;
   };

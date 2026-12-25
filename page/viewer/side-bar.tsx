@@ -3,10 +3,11 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '#page/pieces/button.tsx';
 import { Edge } from '#page/pieces/edge.tsx';
 import { lower } from '#page/pieces/words.ts';
+import type { Open } from './beside.tsx';
 import type { Kept, Room } from './kept.ts';
 
 interface Props {
-  open: { name: string; shows: ReactNode } | undefined;
+  open: Open | undefined;
   kept: Pick<Kept, 'turnTo' | 'room' | 'keepRoom'>;
   /** The file. */
   children: ReactNode;
@@ -29,7 +30,7 @@ export function SideBar({ open, kept: { turnTo, room, keepRoom }, children }: Pr
     >
       {children}
       {open && (
-        <aside aria-label={open.name} className="side-bar flex flex-col bg-raised text-2">
+        <aside aria-label={open.label ?? open.name} className="side-bar flex flex-col bg-raised text-2">
           <Edge
             label={`Resize ${says}`}
             side="left"

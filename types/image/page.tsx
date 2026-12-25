@@ -73,7 +73,8 @@ function useFull(given: Given): Full {
     const { data } = place.safeParse(pin.spot);
     return data ? [{ pin, box: data.box }] : [];
   });
-  const lens = useLens(given, spots, larger(pictures[0].size, pictures[1].size)); // two are drawn at the same size
+  const both = larger(pictures[0].size, pictures[1].size); // two are drawn at the same size
+  const lens = useLens(given, spots, both);
   const { away, whole } = useSyncExternalStore(lens.follow, lens.now);
   const open = useCallback(
     (glass: HTMLElement | null) => {
@@ -85,6 +86,7 @@ function useFull(given: Given): Full {
   const paneOf = (file: File, { url, size, state }: ReturnType<typeof usePicture>, on: boolean): Pane => ({
     state,
     ...(size && { measured: { width: size[0], height: size[1] } }),
+    ...(both && !away && { rest: both }),
     shows: (
       <div ref={open} className={`lens ${wheel || away ? HAND : ''} ${away ? 'touch-none' : 'touch-pan'}`}>
         <div className="absolute">

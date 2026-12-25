@@ -2,31 +2,61 @@
 import type { ComponentProps } from 'react';
 import type { useFile } from '#page/data/file.ts';
 import { load } from '#page/data/load.ts';
+import { FileTitle } from '#page/viewer/file-title.tsx';
+import { filesOf, type Alike } from '#page/viewer/sides.ts';
 import { Viewer } from '#page/viewer/viewer.tsx';
+import { nameOf, type Shown } from '#page/views/facts.tsx';
 import { useShown } from '#page/views/record.tsx';
 import { useFileFacts } from './file-facts.tsx';
 import { useTalk } from './file-talk.tsx';
 
 type Known = NonNullable<ReturnType<typeof useFile>['data']>;
 
+/** The same file in the other forks, each under the name of its record. */
+const alikeOf = ({ of, alike }: Known, shown: Shown): Alike | undefined =>
+  of && alike.length > 0
+    ? {
+        own: nameOf(shown, of.record).name,
+        others: alike.map(({ record: id, file }) => ({ id, name: nameOf(shown, id).name, file })),
+      }
+    : undefined;
+
 interface Props extends Pick<ComponentProps<typeof Viewer>, 'kept' | 'above' | 'talk'> {
   place: string;
   known: Known;
 }
 
+/** Its name, for whatever is above it. */
+export function TitleIn({ known, kept }: Pick<Props, 'known' | 'kept'>) {
+  const alike = alikeOf(known, useShown()(known.names));
+  return <FileTitle files={filesOf(known.file, alike, kept.against)} kept={kept} />;
+}
+
 /** Only a file of a step has comments of its own. */
 export function FileIn(props: Props) {
   const { of } = props.known;
-  return of ? <Commented {...props} of={of} /> : <Shown {...props} />;
+  return of ? <Commented {...props} of={of} /> : <Plain {...props} />;
 }
 
 function Commented({ of, ...props }: Props & { of: NonNullable<Known['of']> }) {
   const { known, place } = props;
   const shown = useShown()(known.names);
-  return <Shown {...props} talk={useTalk(place, { ...known, shown, of })} />;
+  return <Plain {...props} talk={useTalk(place, { ...known, shown, of })} />;
 }
 
-function Shown({ known, kept, above, talk }: Props) {
-  const { draw, linkTo } = useFileFacts(useShown()(known.names));
-  return <Viewer file={known.file} kept={kept} load={load} above={above} draw={draw} linkTo={linkTo} talk={talk} />;
+function Plain({ known, kept, above, talk }: Props) {
+  const shown = useShown()(known.names);
+  const { draw, linkTo } = useFileFacts(shown);
+  return (
+    <Viewer
+      file={known.file}
+      alike={alikeOf(known, shown)}
+      kept={kept}
+      load={load}
+      above={above}
+      draw={draw}
+      linkTo={linkTo}
+      talk={talk}
+    />
+  );
 }
