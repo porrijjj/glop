@@ -1,5 +1,5 @@
 /** Takes in what changed in the files of a project since the last time. */
-import { readShared } from '#backend/files/read.ts';
+import { readShared, type Shared } from '#backend/files/read.ts';
 import { hashOf } from './content.ts';
 import type { Database } from './database.ts';
 import type { Installed, Seen } from './from.ts';
@@ -8,7 +8,11 @@ import { Media } from './media.ts';
 import { newVersion, note, setNote, versionOf } from './notes.ts';
 import { Records, type Source, sourcesIn } from './records.ts';
 import { setupOf } from './setup.ts';
-import { isShared, Texts } from './texts.ts';
+import { Texts } from './texts.ts';
+
+/** The same as long as the `Setup` that comes of it is, given the same areas on this computer. */
+const markOf = ({ project, statuses, properties, team, tags }: Shared): string =>
+  hashOf(JSON.stringify([project?.extensions, statuses, properties, [...team], [...tags]]));
 
 /**
  * Gives the version of what is there now. None when somebody took in something since the files were seen, so that nothing
@@ -30,13 +34,15 @@ function allOf(db: Database, root: string, installed: Installed, seen: Seen | un
   const { value, problems } = readShared(texts);
   const setup = setupOf(value, installed.areas);
   const records = new Records(db, { texts, media, setup, types: installed.types }, before);
-  const isOther = isNew || [...texts.changed].some(isShared);
+  const shared = `${known} ${markOf(value)}`;
+  const isOther = note(db, 'shared') !== shared;
   if (isOther) records.shared();
-  const wrong = records.take(hashOf(`${known}\n${texts.markOf([...texts.places.keys()].filter(isShared))}`));
+  const wrong = records.take(shared);
   const changed = records.finish();
   texts.save();
   const isNews = media.save(db) || texts.isNews();
   setNote(db, 'installed', known);
+  setNote(db, 'shared', shared);
   const notices = JSON.stringify([...told(problems), ...setup.notices, ...wrong]);
   if (isOther || isNews || changed.size > 0 || note(db, 'notices') !== notices) newVersion(db, changed);
   setNote(db, 'notices', notices);

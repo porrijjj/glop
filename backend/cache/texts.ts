@@ -10,12 +10,6 @@ import type { Database } from './database.ts';
 import { isSame } from './media.ts';
 import { Refused } from './refused.ts';
 
-const RECORDS = [places.recordsIn('tasks'), places.recordsIn('assets')];
-
-/** Whether a file is about the whole project and not about one record. */
-export const isShared = (place: string): boolean =>
-  place.startsWith(`${places.HOME}/`) && !RECORDS.some((home) => place.startsWith(`${home}/`));
-
 /** What tells whether an event was corrected. One from the future is another one once its time has come. */
 function markOf(root: string, place: string): Mark | undefined {
   const file = statSync(join(root, place), { throwIfNoEntry: false });

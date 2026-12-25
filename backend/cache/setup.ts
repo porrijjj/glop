@@ -16,12 +16,15 @@ export interface AreaHere {
   readonly tags: ProjectTags;
 }
 
+/** Everything of it that records are made from. */
 export interface Setup {
-  readonly name: string;
   readonly team: readonly User[];
   readonly tasks: Formats['tasks'];
   readonly areas: ReadonlyMap<string, AreaHere>;
   readonly collections: Collections;
+}
+export interface WholeSetup extends Setup {
+  readonly name: string;
   readonly pages: NonNullable<Shared['pages']>['pages'];
   /** What somebody has to correct, one sentence each. */
   readonly notices: readonly string[];
@@ -62,7 +65,7 @@ const teamOf = (team: Shared['team']): User[] =>
   );
 
 /** `installed` are the areas there are on this computer. */
-export function setupOf(shared: Shared, installed: readonly Area[]): Setup {
+export function setupOf(shared: Shared, installed: readonly Area[]): WholeSetup {
   const properties = shared.properties?.properties ?? [];
   const tasks: Formats['tasks'] = { format: 2, statuses: shared.statuses?.statuses ?? [], properties };
   const tags = tagsOf(shared.tags);
@@ -87,5 +90,5 @@ export function setupOf(shared: Shared, installed: readonly Area[]): Setup {
 }
 
 /** The same from what the cache has of the shared files. */
-export const setupIn = (db: Database, installed: readonly Area[]): Setup =>
+export const setupIn = (db: Database, installed: readonly Area[]): WholeSetup =>
   setupOf(readShared(Kept.shared(db)).value, installed);
