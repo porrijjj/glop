@@ -1,6 +1,5 @@
 /** The files of the steps of an asset, by their place. */
 import { familyOf } from '#backend/cache/family.ts';
-import { placesOf } from '#backend/cache/made/shown.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import { AssetFiles, type StepFiles } from './asset-files.ts';
@@ -64,10 +63,19 @@ export class StepFile {
       return file ? { record: mentioned.add(id), file } : [];
     });
 
-  /** The one that another asset has in its place, if it is there. */
+  get #isBeside(): boolean {
+    return this.#list === 'attachments';
+  }
+
+  /**
+   * The one that another asset has in its place, if it is there: with the same path, or for what the step is about any of the
+   * same type. What somebody still changes comes before what was handed in.
+   */
   #alikeIn(now: Now, other: StoredRecord, mentioned: Mentioned): File | undefined {
-    const [path = ''] = placesOf(other.row.folder ?? '', [this.path]);
-    const own = StepFile.find(now, other, { path, step: this.step }, mentioned);
-    return own && own.#list === this.#list && own.file.state !== 'missing' ? own.file : undefined;
+    const all = [...StepFile.all(now, other, this.step, mentioned)]
+      .filter((one) => one.#isBeside === this.#isBeside && one.file.type === this.file.type)
+      .filter(({ file }) => file.state !== 'missing')
+      .toSorted((one, two) => Number(two.#list === 'live') - Number(one.#list === 'live'));
+    return (all.find(({ path }) => path === this.path) ?? (this.#isBeside ? undefined : all[0]))?.file;
   }
 }
