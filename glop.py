@@ -91,8 +91,8 @@ def need(name, options, *wanted):
             raise Invalid(say("needs", command=NAMES[name], option=NAMES[f"--{option}"]))
 
 
-WHO = ("by", "app", "ai")  # the options that say who did something
-# What an app sets for the programs it starts. The AI in it is never among that.
+WHO = ("by", "app", "ai", "effort")  # the options that say who did something
+# What an app sets for the programs it starts. The AI in it and its effort are never among that.
 APPS = {"CLAUDECODE": "Claude Code", "CODEX_SANDBOX_NETWORK_DISABLED": "Codex", "GEMINI_CLI": "Gemini CLI"}
 
 
@@ -113,8 +113,8 @@ def who_did(board, name, options, type=None, needed=False):
         raise Invalid(say("person-runs", name=board.team.get(by, by)))
     if type == "agent":
         app = os.environ.get("GLOP_APP") or (found[0] if len(found := [app for sign, app in APPS.items() if os.environ.get(sign)]) == 1 else None)  # one started by another says both
-        given = {k: v for k, v in (("app", app), ("ai", os.environ.get("GLOP_AI"))) if v} | given
-    return {"by": by, **{k: given[k] for k in ("app", "ai") if k in given}}
+        given = {k: v for k, v in (("app", app), ("ai", os.environ.get("GLOP_AI")), ("effort", os.environ.get("GLOP_EFFORT"))) if v} | given
+    return {"by": by, **{k: given[k] for k in WHO[1:] if k in given}}
 
 
 def text_of(value):
@@ -699,7 +699,7 @@ def add_task(board, kind, name, options):
     file = tasks_file(board)
     shared, id = shared_by(file), id_for(name, options)
     own = file.with_name(f"{id}.json")
-    apart = ("requested-by", "status", "assignee", "epic", "mentions", "asset", "id", "by", "app", "ai")
+    apart = ("requested-by", "status", "assignee", "epic", "mentions", "asset", "id", *WHO)
     who = who_did(board, "add", options)
     assets = {k: [board.lookup(x, "asset").id for x in options.get(option, [])] for k, option in (("mentions", "mentions"), ("assets", "asset"))}
     if extra := [o for o in ("type", "in", "tag", "area") if o in options]:

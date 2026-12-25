@@ -197,15 +197,15 @@ Each comment and each reply is a file of its own, `comments/TASK/ID.json` in the
 Every place that records who did something uses the same `who`: comments, reviews, results, a step's `maker`, a canceled asset and the activity log. See [who.schema.json](schema/who.schema.json).
 
 ~~~json
-{"by": "level-builder", "app": "Claude Code", "ai": "Claude Opus 5.6"}
+{"by": "level-builder", "app": "Claude Code", "ai": "Claude Opus 5.6", "effort": "High"}
 ~~~
 
 - `by` is the `id` of a user in `team.json`, or the plain name of someone who isn't on the team.
-- `app` and `ai` are only for an agent: the app it ran in and the AI it ran with. The user stays the same whatever they run in. The dashboard names the user, and pointing at the name says the rest.
-- An agent sets all three once for its session, in `GLOP_BY`, `GLOP_APP` and `GLOP_AI`. `--by`, `--app` and `--ai` win over them. For a few apps, `glop` can tell by itself which one it runs in.
+- `app`, `ai` and `effort` are only for an agent: the app it ran in, the AI it ran with and how hard that was set to think, as the app calls it. They belong to that one entry. The user stays the same whatever they run in. The dashboard names the user, and pointing at the name says the rest.
+- An agent sets them once for its session, in `GLOP_BY`, `GLOP_APP`, `GLOP_AI` and `GLOP_EFFORT`. `--by`, `--app`, `--ai` and `--effort` win over them. For a few apps, `glop` can tell by itself which one it runs in.
 - What nobody said and `glop` can't find out is left out, never guessed, and nothing is refused for it. An account, a session or the name of a computer is never saved.
 
-A user's Details show everything they did in Activity, and the app and AI from their newest event that records one. Nothing about that is written in `team.json`.
+A user's Details show everything they did in Activity, which can be filtered by App, AI and Effort like any other. The user has none of these, and nothing about them is written in `team.json`.
 
 ## Tasks
 
@@ -279,7 +279,7 @@ Some properties are worked out automatically, never written by hand. `calculated
 | Open work | User, epic | How many records under it are open, whatever their type: the epics and tasks assigned to a user, and the tasks and assets of an epic |
 | Comments | Epic, task, asset | How many comments it has. A resolved one no longer counts |
 | By | Activity | Who did it |
-| App, AI | Activity, user | What an agent ran in and with. For a user, the latest known from their activity |
+| App, AI, Effort | Activity | What an agent ran in and with then, and how hard that was set to think |
 
 **Type** is what a record is, such as Epic, Task, Asset or User. **Asset type** (`asset-type` in a layout) is the sort of asset from its area's list, and **User type** (`user-type`) is Person or Agent.
 

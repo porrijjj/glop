@@ -51,8 +51,9 @@
     {"id": "open-work", "name": "Open work", "kind": "number", "how": "open", "for": {"user": "assignee", "epic": "epic"}},
     {"id": "comments", "name": "Comments", "kind": "number", "how": "unresolved", "for": {"epic": "comments", "task": "comments", "asset": "comments"}},
     {"id": "by", "name": "By", "kind": "choice", "names": true, "all": "Everyone", "none": "Unknown", "how": "who", "for": {"event": "by"}},
-    {"id": "app", "name": "App", "kind": "choice", "names": true, "how": "who", "for": {"event": "app", "user": "app"}},
-    {"id": "ai", "name": "AI", "kind": "choice", "names": true, "how": "who", "for": {"event": "ai", "user": "ai"}}
+    {"id": "app", "name": "App", "kind": "choice", "names": true, "how": "who", "for": {"event": "app"}},
+    {"id": "ai", "name": "AI", "kind": "choice", "names": true, "how": "who", "for": {"event": "ai"}},
+    {"id": "effort", "name": "Effort", "kind": "choice", "names": true, "how": "who", "for": {"event": "effort"}}
   ],
   "sections": [
     {"id": "open-work", "name": "Open work", "data": "work", "by": ["assignee"], "filter": {"status-category": "open"}, "group": "status-category", "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},

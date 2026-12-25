@@ -360,8 +360,8 @@ glop.look = (def, choice) => def.id === 'status' ? glop.status(choice.name, choi
 /* The name of a record wherever a line names it, always with its sign in front: the picture of a user, or the icon of its type. It opens the record, at `to` when that isn't its usual address, and pointing at it shows its card. Only where its picture or icon stands already, such as at the start of its row, its name goes without. */
 glop.record = (link, name, to, ran) => { const r = glop.find(link)?.record; return r ? el('a', { class: 'fact named-record', href: to || glop.linkTo(link), 'data-look': link, 'data-ran': ran }, glop.typeIcon(r), el('span', {}, r.name)) : el('span', { class: 'fact' }, name); };
 /* Who did something, as who.schema.json has it: a user of the team by ID, and anyone else by a name that is only text. Pointing at it also says what an agent ran in then. */
-glop.user = ({ by, app, ai }) => {
-  const link = 'team/' + by, ran = app || ai ? ['Ran', app && `in ${app}`, ai && `with ${ai}`].filter(Boolean).join(' ') : null;
+glop.user = ({ by, app, ai, effort }) => {
+  const link = 'team/' + by, ran = app || ai || effort ? ['Ran', app && `in ${app}`, ai && `with ${ai}`, effort && `at ${glop.lower(effort)} effort`].filter(Boolean).join(' ') : null;
   return glop.find(link) ? glop.record(link, null, null, ran) : ran ? el('span', { title: ran }, by) : by;
 };
 /* The picture of a user: two letters on their own color. Its shape says what they are, and a screen reader hears that and no letters. */
