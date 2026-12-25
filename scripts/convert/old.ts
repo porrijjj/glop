@@ -45,6 +45,8 @@ export interface OldProject {
   >;
 }
 
+export type OldRecordOfAsset = OldProject['assets'] extends ReadonlyMap<string, infer Of> ? Of : never;
+
 const SKIP = new Set([
   '.git',
   MADE,
@@ -118,13 +120,11 @@ const allIn = (folder: string): [id: string, file: string][] =>
 const commentsIn = (folder: string): OldComment[] =>
   allIn(folder).map(([id, file]) => Object.assign(json(file) as Formats['comment'], { id }));
 
-type Assets = OldProject['assets'];
-type OldAssetRecord = Assets extends ReadonlyMap<string, infer Of> ? Of : never;
 /** A record before the whole project is known, which tells when something without a date could have happened. */
 type Undated<Of extends Moments> = Omit<Of, keyof Moments> & { readonly times: readonly string[] };
 
-function assetsIn(root: string, files: readonly string[]): Map<string, Undated<OldAssetRecord>> {
-  const assets = new Map<string, Undated<OldAssetRecord>>();
+function assetsIn(root: string, files: readonly string[]): Map<string, Undated<OldRecordOfAsset>> {
+  const assets = new Map<string, Undated<OldRecordOfAsset>>();
   for (const file of files.filter((one) => basename(one) === 'asset.json')) {
     const text = textOf(file);
     const said = json(file, text) as OldAsset;

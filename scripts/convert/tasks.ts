@@ -89,7 +89,7 @@ export function convertTask(
   const assignee = said.assignee ?? null;
   if ((users.at(-1)?.to ?? null) !== assignee) users.push(now(assignee));
   for (const [n, one] of users.entries())
-    add('assign', one, n, { what: 'assigned', to: one.to === null ? null : people.called(one.to) });
+    add('assign', one, n, { what: 'assigned', to: one.to === null ? null : people.named(one.to) });
 
   for (const comment of comments)
     events.add(eventId(id, 'comment', comment.id), Date.parse(comment.at), commentFrom(id, comment, people, move));

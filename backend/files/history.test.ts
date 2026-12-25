@@ -1,7 +1,8 @@
 /** What a step comes to after what happened to it. */
 import { expect, test } from 'vitest';
 import { type AssetEvent, assetEvent } from './events.ts';
-import { commentsOf, History } from './history.ts';
+import { History } from './history.ts';
+import { commentsOf } from './now.ts';
 
 const [ANN, BO, CY] = [{ name: 'Ann' }, { name: 'Bo' }, { name: 'Cy' }];
 const file = (path: string, letter: string) => ({ path, sha256: letter.repeat(64) });
@@ -22,7 +23,6 @@ const found = (step: string, number: number, about: { file?: string; against?: s
   what: 'validated',
   step,
   hand_in: String(number),
-  revision: '',
   validation: 'taste',
   outcome: 'pass',
   finding: 'Good.',
@@ -30,17 +30,16 @@ const found = (step: string, number: number, about: { file?: string; against?: s
   ...(about.against !== undefined && { evidence: [{ ...file('photo.jpg', 'c'), against: about.against }] }),
 });
 
-const reviewed = (...results: string[]): AssetEvent => ({
+const review = {
   what: 'reviewed',
   who: CY,
   step: 'bake',
   hand_in: '0',
-  revision: '',
   finding: 'Good.',
   type: 'person',
   verdict: 'approved',
-  results,
-});
+} as const;
+const reviewed = (...results: string[]): AssetEvent => ({ ...review, results });
 /** The validations a review of two files covers after these events. */
 const covers = (...events: readonly AssetEvent[]) => {
   const history = after(handIn('bake', ANN, file('left.txt', 'a'), file('right.txt', 'b')), ...events);
@@ -93,6 +92,22 @@ test('a review covers only what its reviewer saw, and nothing that is missing', 
   expect(covers(left, right, reviewed('1'))).toEqual([]);
   expect(covers(left, reviewed('1'), right)).toEqual([]);
   expect(covers(reviewed('9'))).toEqual([]);
+});
+
+/** A review of the ice on the hand-in with this number. */
+const iceOn = (bake: string) => ({ ...review, results: [], step: 'ice', hand_in: '1', built_on: { bake } });
+
+test('a review counts as long as its step is built on the same', () => {
+  const [base, other] = [handIn('bake', ANN, file('base.txt', 'a')), handIn('bake', ANN, file('base.txt', 'b'))];
+  const today = { revisions: new Map([['ice', 'now']]), below: new Map([['ice', ['bake']]]) };
+  /** The revision its report is about. The rules only take the one of today. */
+  const about = (...more: readonly AssetEvent[]) =>
+    after(base, handIn('ice', ANN, file('ice.txt', 'c')), iceOn('0'), ...more).step('ice', today).report?.revision;
+  expect(about()).toBe('now');
+  expect(about(following(handIn('bake', BO, file('bottom.txt', 'a')), 0))).toBe('now');
+  expect(about(following(other, 0))).toBe('');
+  expect(about(following(other, 0), following(base, 3))).toBe('now');
+  expect(about(following(other, 0), following(other, 9))).toBe(''); // nobody has the one it names
 });
 
 test('a comment keeps a spot that only the type of its file understands', () => {

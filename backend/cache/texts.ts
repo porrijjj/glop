@@ -4,8 +4,10 @@ import { join } from 'node:path';
 import { type Files, look, type Mark } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import type { Problem } from '#backend/files/problems.ts';
+import { whyTooOld } from '#backend/files/version.ts';
 import type { Database } from './database.ts';
 import { isSame } from './media.ts';
+import { Refused } from './refused.ts';
 
 const RECORDS = [places.recordsIn('tasks'), places.recordsIn('assets')];
 
@@ -34,6 +36,12 @@ export class Texts implements Files {
     this.changed = new Set(
       [...before.keys(), ...this.places.keys()].filter((place) => !isSame(before.get(place), this.places.get(place))),
     );
+  }
+
+  /** This glop could misread what a newer one has written. */
+  refuseTooNew(): void {
+    const why = whyTooOld(() => this.text(places.PROJECT));
+    if (why !== undefined) throw new Refused(why);
   }
 
   text = (place: string): string => {

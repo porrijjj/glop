@@ -1,7 +1,7 @@
 /** Everything that happened to an asset. */
 import type { Item } from '#backend/cache/item.ts';
 import type { AreaHere, Setup } from '#backend/cache/setup.ts';
-import { assetNow } from '#backend/files/history.ts';
+import { assetNow } from '#backend/files/now.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { handedIn } from '#backend/rules/files.ts';
 import { filesBeside } from './beside.ts';

@@ -111,7 +111,6 @@ export function addSample(root: string, all: Change, name: string): Sample {
     what: 'validated',
     step: 'base.bake',
     hand_in: handIn,
-    revision: HASH,
     validation: 'taste',
     outcome: 'pass',
     finding: 'Tastes right.',

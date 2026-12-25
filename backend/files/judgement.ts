@@ -1,43 +1,49 @@
-/** Everything found about one revision of a hand-in, and the review that counts for it. */
+/** Everything found about one hand-in together with what it was built on, and the review that counts for it. */
 import type { Report, Result } from '#backend/rules/shapes.ts';
+import type { AssetEvent } from './events.ts';
+import type { Happened } from './read.ts';
 import type { Names } from './renamed.ts';
+import { whoOf } from './who.ts';
+
+type Event<What extends AssetEvent['what']> = Happened<Extract<AssetEvent, { what: What }>>;
 
 type Review = NonNullable<Report['review']>;
 /** Which validations it covers follows from the results its reviewer saw. */
-export type Verdict = Omit<Review, 'validations'>;
+type Verdict = Omit<Review, 'validations'>;
+/** What a report says, without what it is about. */
+export type Said = Pick<Report, 'results' | 'review'>;
 
 interface Found {
   /** The events that say this, in the same words. */
-  readonly ids: readonly string[];
-  readonly result: Result;
+  readonly ids: Set<string>;
+  result: Result;
   /** What it took the place of. */
-  readonly before: Found | undefined;
+  readonly follows: Set<Found>;
 }
 
-/** What a result is about. A report holds one for each. */
+/** What a result is about. */
 const placeOf = ({ validation, file, where }: Result) => JSON.stringify([validation, file, where]);
 
 /** Found again in the same words is no news. */
-const isNews = (before: Result, now: Result) =>
-  JSON.stringify([before.outcome, before.finding, before.evidence, before.data]) !==
-  JSON.stringify([now.outcome, now.finding, now.evidence, now.data]);
+const isSame = (one: Result, other: Result) => {
+  const wordsOf = ({ outcome, finding, evidence, data }: Result) =>
+    JSON.stringify([placeOf(one), outcome, finding, evidence, data]);
+  return placeOf(one) === placeOf(other) && wordsOf(one) === wordsOf(other);
+};
 
 type Saw = ReadonlySet<string>;
-const isSeen = ({ ids }: Found, saw: Saw) => ids.some((id) => saw.has(id));
+const isSeen = ({ ids }: Found, saw: Saw) => !ids.isDisjointFrom(saw);
 
 /** What somebody saw in its place, or nothing when that was not there yet. */
-const asSeen = (found: Found, saw: Saw): Found | undefined => {
-  let one: Found | undefined = found;
-  while (one && !isSeen(one, saw)) one = one.before;
-  return one;
-};
+const asSeen = (found: Found, saw: Saw): Found[] =>
+  isSeen(found, saw) ? [found] : [...found.follows].flatMap((one) => asSeen(one, saw));
 
 /**
  * Whether a review has ended because another result took the place of one that its reviewer saw, no matter which of the two
  * came first. Nothing else decides this, and every event stays, so another answer here needs no other files.
  */
-const hasEnded = (all: readonly Found[], saw: Saw) =>
-  all.some((found) => !isSeen(found, saw) && asSeen(found, saw) !== undefined);
+const hasEnded = (last: readonly Found[], saw: Saw) =>
+  last.some((found) => !isSeen(found, saw) && asSeen(found, saw).length > 0);
 
 /** The validations whose every result the reviewer saw. A result that is missing covers nothing. */
 function covered(all: readonly Found[], saw: Saw): string[] {
@@ -45,60 +51,105 @@ function covered(all: readonly Found[], saw: Saw): string[] {
   return [...new Set(all.map(({ result }) => result.validation))].filter((id) => !unseen.has(id));
 }
 
+export function resultFrom({
+  validation,
+  file,
+  where,
+  outcome,
+  finding,
+  who,
+  evidence,
+  data,
+}: Event<'validated'>): Result {
+  return {
+    validation,
+    ...(file !== undefined && { file }),
+    ...(where !== undefined && { where }),
+    outcome,
+    finding,
+    ...(who && { who: whoOf(who) }),
+    ...(evidence && { evidence }),
+    ...(data && { data }),
+  };
+}
+
+export function verdictFrom({ at, who, type, verdict, finding, evidence, data }: Event<'reviewed'>): Verdict {
+  return {
+    at: at.toISOString(),
+    who: whoOf(who),
+    kind: type,
+    verdict,
+    finding,
+    ...(evidence && { evidence }),
+    ...(data && { data }),
+  };
+}
+
 export class Judgement {
-  readonly #revision: string;
-  #found: readonly Found[] = [];
-  #review: { readonly verdict: Verdict; readonly saw: Saw } | undefined;
-  /** Every review that no longer counts, with the results its reviewer saw. */
-  readonly ended: Report[] = [];
+  readonly #known = new Map<string, Found>();
+  /** Those that no other follows. Two about the same thing came from two branches, and both count. */
+  #last: readonly Found[] = [];
+  /** The last one counts, unless it has ended. */
+  #reviews: readonly { readonly verdict: Verdict; readonly saw: Saw }[] = [];
 
-  constructor(revision: string) {
-    this.#revision = revision;
-  }
-
-  validated(id: string, result: Result): void {
-    const before = this.#found.find((one) => placeOf(one.result) === placeOf(result));
-    if (before && !isNews(before.result, result)) this.#replace(before, { ...before, ids: [...before.ids, id] });
-    else if (before) {
-      if (this.#review && isSeen(before, this.#review.saw)) this.#end();
-      this.#replace(before, { ids: [id], result, before });
-    } else this.#found = [...this.#found, { ids: [id], result, before }];
+  /** `follows` are the results it takes the place of. One about something else stays. */
+  validated(id: string, result: Result, follows: readonly string[]): void {
+    const before = new Set(
+      follows.flatMap((one) => this.#known.get(one) ?? []).filter((one) => placeOf(one.result) === placeOf(result)),
+    );
+    const others = this.#last.filter((one) => !before.has(one));
+    const same = this.#last.find((one) => isSame(one.result, result));
+    const isNews = !same || this.#last.some((one) => one !== same && before.has(one));
+    const found = isNews ? { ids: new Set<string>(), result, follows: before } : same;
+    found.ids.add(id);
+    this.#known.set(id, found);
+    if (isNews) this.#last = [...others, found];
   }
 
   reviewed(verdict: Verdict, saw: Saw): void {
-    this.#end();
-    this.#review = { verdict, saw };
-    if (hasEnded(this.#found, saw)) this.#end();
+    this.#reviews = [...this.#reviews, { verdict, saw }];
   }
 
   /** Lets it follow the names of the files. `isNow` says that it is about those the step has now. */
   rename(names: Names, isNow: boolean): void {
-    this.#found = this.#found.map((one) => ({ ...one, result: names.inResult(one.result, isNow) }));
-    if (this.#review) this.#review = { ...this.#review, verdict: names.inEvidence(this.#review.verdict) };
+    for (const found of new Set(this.#known.values())) found.result = names.inResult(found.result, isNow);
+    this.#reviews = this.#reviews.map((one) => ({ ...one, verdict: names.inEvidence(one.verdict) }));
   }
 
   /** What somebody saw who saw these. */
   seen(saw: Saw): Result[] {
-    return this.#found.flatMap((one) => asSeen(one, saw)?.result ?? []);
+    return this.#seen(saw).map(({ result }) => result);
   }
 
-  get report(): Report {
-    return this.#report(this.#found);
+  #seen(saw: Saw): Found[] {
+    return [...new Set(this.#last.flatMap((one) => asSeen(one, saw)))];
   }
 
-  #replace(before: Found, now: Found): void {
-    this.#found = this.#found.map((one) => (one === before ? now : one));
+  /** The results that count, each with the ID a next one there has to follow. */
+  get last(): { readonly id: string; readonly result: Result }[] {
+    return this.#last.flatMap(({ ids, result }) => [...ids].slice(-1).map((id) => ({ id, result })));
   }
 
-  #end(): void {
-    if (!this.#review) return;
-    const { saw } = this.#review;
-    this.ended.push(this.#report(this.#found.map((one) => asSeen(one, saw) ?? one)));
-    this.#review = undefined;
+  /** The results that count, and the review that does. */
+  get said(): Said {
+    const review = this.#reviews.at(-1);
+    return {
+      results: this.#last.map(({ result }) => result),
+      ...(review &&
+        !hasEnded(this.#last, review.saw) && {
+          review: { ...review.verdict, validations: covered(this.#last, review.saw) },
+        }),
+    };
   }
 
-  #report(all: readonly Found[]): Report {
-    const review = this.#review && { ...this.#review.verdict, validations: covered(all, this.#review.saw) };
-    return { revision: this.#revision, results: all.map((one) => one.result), ...(review && { review }) };
+  /** Every review, oldest first, with the results its reviewer saw. */
+  get reviews(): Required<Said>[] {
+    return this.#reviews.map(({ verdict, saw }) => {
+      const seen = this.#seen(saw);
+      return {
+        results: seen.map(({ result }) => result),
+        review: { ...verdict, validations: covered(seen, saw) },
+      };
+    });
   }
 }

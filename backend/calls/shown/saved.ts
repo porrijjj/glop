@@ -4,7 +4,7 @@ import { type Standing, standingOf } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { AreaHere } from '#backend/cache/setup.ts';
 import { fileAt, type StoredRecord } from '#backend/cache/stored.ts';
-import { currentAsset } from '#backend/files/current.ts';
+import { earlierReviews } from '#backend/files/current.ts';
 import type { EarlierReview } from '#backend/files/history.ts';
 import { readAsset, readTask, userOf, type SavedAsset, type SavedTask } from '#backend/files/read.ts';
 
@@ -45,8 +45,8 @@ export function savedAsset(now: Now, record: StoredRecord): AssetHere | undefine
   const here = now.setup.areas.get(saved.text.area);
   if (!here) return undefined;
   const look = (file: string) => fileAt(now.db, file)?.found;
-  const { asset, now: standing } = standingOf(saved, { ...here, team: now.setup.team }, { look });
+  const { asset, recorded, now: standing } = standingOf(saved, { ...here, team: now.setup.team }, { look });
   if (!standing) return undefined;
-  const { asset: recorded, earlier } = currentAsset(here.area, saved);
+  const earlier = earlierReviews(here.area, saved);
   return { saved, here, asset, recorded, steps: standing.steps, stages: standing.whole.stages, earlier };
 }

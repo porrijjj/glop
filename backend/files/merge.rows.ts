@@ -4,7 +4,8 @@ import { readdirSync, readFileSync, renameSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { Change } from './change.ts';
 import * as formats from './formats.ts';
-import { assetNow, commentsOf, History, taskNow } from './history.ts';
+import { History } from './history.ts';
+import { assetNow, commentsOf, taskNow } from './now.ts';
 import * as places from './places.ts';
 import * as samples from './sample.ts';
 import { change } from './save.ts';
@@ -47,14 +48,14 @@ const renamed = saving((all, { lantern, handIn: id }) => {
   const files = [{ path: 'bottom.txt', sha256: samples.HASH }];
   all.happened('assets', lantern.place, { what: 'handed in', who, step: 'base.bake', follows: [id], files });
 });
-const openTaste = saving((all, { lantern, handIn: id }) => {
-  const about = { step: 'base.bake', hand_in: id, revision: samples.HASH };
+const openTaste = saving((all, { lantern, handIn: id, taste }) => {
+  const about = { step: 'base.bake', hand_in: id, follows: [taste] };
   const found = { validation: 'taste', outcome: 'open', finding: 'Too salty? Somebody has to decide.' } as const;
   all.happened('assets', lantern.place, { what: 'validated', ...about, ...found });
 });
 const review = (verdict: 'approved' | 'needs changes') =>
   saving((all, { lantern, handIn: id, taste }) => {
-    const about = { step: 'base.bake', hand_in: id, revision: samples.HASH, results: [taste] };
+    const about = { step: 'base.bake', hand_in: id, results: [taste] };
     all.happened('assets', lantern.place, {
       what: 'reviewed',
       who,
@@ -64,6 +65,14 @@ const review = (verdict: 'approved' | 'needs changes') =>
       finding: 'Seen.',
     });
   });
+/** Records the first result again, and approves with only that. */
+const passAgain = saving((all, { lantern, handIn: id, taste }) => {
+  const about = { step: 'base.bake', hand_in: id } as const;
+  const found = { validation: 'taste', outcome: 'pass', finding: 'Better than before.' } as const;
+  const result = all.happened('assets', lantern.place, { what: 'validated', ...about, follows: [taste], ...found });
+  const said = { type: 'person', verdict: 'approved', finding: 'Seen.' } as const;
+  all.happened('assets', lantern.place, { what: 'reviewed', who, ...about, ...said, results: [result] });
+});
 const comment = saving((all, { lantern }) => {
   all.happened('assets', lantern.place, { what: 'commented', who, text: 'Nice.' });
 });
@@ -72,7 +81,7 @@ const move = (task: 'eggs' | 'milk', to: string) =>
     all.happened('tasks', sample[task].place, { what: 'moved', to });
   });
 const assign = saving((all, { eggs }) => {
-  all.happened('tasks', eggs.place, { what: 'assigned', to: samples.ANN });
+  all.happened('tasks', eggs.place, { what: 'assigned', to: who });
 });
 const say = (words: Partial<formats.Task>) =>
   saving((all, { eggs }) => {
@@ -190,6 +199,16 @@ export const ROWS: readonly Row[] = [
     other: review('approved'),
     after: (sample) => [verdict(sample), earlier(sample)],
     is: [undefined, 1],
+  },
+  {
+    name: 'a result that a reviewer on the other branch never saw still counts',
+    one: openTaste,
+    other: passAgain,
+    after: (sample) => {
+      const { results, review: last } = stepOf(sample)?.report ?? {};
+      return [results?.map((one) => one.outcome), last?.validations];
+    },
+    is: [['open', 'pass'], []],
   },
   {
     name: 'nothing is approved while two hand-ins follow the same one',

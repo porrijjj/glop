@@ -1,0 +1,86 @@
+/** Finds the hand-ins that a report was built on. The old files only have one fingerprint for all of them together. */
+import { isDeepStrictEqual } from 'node:util';
+import { oldRevisions } from '#backend/answers/old-revisions.ts';
+import { keyOf, planOf } from '#backend/rules/plan.ts';
+import { belowOf } from '#backend/rules/revision.ts';
+import type { Area, Step } from '#backend/rules/shapes.ts';
+import type { HandIn, HandIns } from './hand-ins.ts';
+import { eventId } from './names.ts';
+import type { OldAsset } from './old.ts';
+
+type BuiltOn = Readonly<Record<string, string>>;
+
+interface About {
+  readonly key: string;
+  readonly own: HandIn | undefined;
+  readonly revision: string;
+  readonly at: number;
+}
+
+export class Grounds {
+  readonly #record: string;
+  readonly #area: Area;
+  readonly #said: OldAsset;
+  readonly #handIns: ReadonlyMap<string, HandIns>;
+  readonly #below: ReadonlyMap<string, readonly string[]>;
+  readonly #today: ReadonlyMap<string, string>;
+  /** What was found out for each revision, by the hand-in it is about. */
+  readonly #known = new Map<string, Map<string, BuiltOn>>();
+
+  constructor(record: string, area: Area, said: OldAsset, handIns: ReadonlyMap<string, HandIns>) {
+    this.#record = record;
+    this.#area = area;
+    this.#said = said;
+    this.#handIns = handIns;
+    this.#below = belowOf(planOf(area, said));
+    this.#today = oldRevisions(area, said);
+  }
+
+  /** What a report from this moment has to name under `built_on`. */
+  of(key: string, own: HandIn | undefined, revision: string, at: number): { built_on?: BuiltOn } {
+    const about = own?.id ?? key;
+    const known = this.#known.get(about) ?? new Map<string, BuiltOn>();
+    this.#known.set(about, known);
+    const found = known.get(revision) ?? this.#find({ key, own, revision, at }, [...known.values()]);
+    known.set(revision, found);
+    return Object.keys(found).length > 0 ? { built_on: found } : {};
+  }
+
+  /** `others` are those of its other revisions, which were never about the same hand-ins. */
+  #find({ key, own, revision, at }: About, others: readonly BuiltOn[]): BuiltOn {
+    const below = this.#below.get(key) ?? [];
+    const now = own !== undefined && own === this.#handIns.get(key)?.now;
+    const isToday = this.#today.get(key) === revision;
+    if (now && isToday && this.#reportOf(key)?.revision === revision)
+      return idsOf(below, (step) => this.#handIns.get(step)?.now);
+    const then = new Map([[key, own], ...below.map((step) => [step, this.#handIns.get(step)?.at(at)] as const)]);
+    const known = idsOf(below, (step) => then.get(step));
+    // One whose files nobody knows is like no other
+    const isLost = below.some((step) => then.get(step) !== undefined && then.get(step)?.handed === undefined);
+    const isNew = !others.some((one) => isDeepStrictEqual(one, known));
+    // An earlier review of what is there now again counted no more once there was another report
+    const isProven = !(now && isToday) && this.#revisionWith(key, then) === revision;
+    if (isProven || (isLost && isNew)) return known;
+    return { ...known, [below.at(-1) ?? key]: eventId(this.#record, key, 'unknown', revision) };
+  }
+
+  #reportOf = (key: string) => this.#said.steps.find((step) => keyOf(step) === key)?.report;
+
+  /** The revision a step had with these hand-ins. */
+  #revisionWith(key: string, handIns: ReadonlyMap<string, HandIn | undefined>): string | undefined {
+    const steps = this.#said.steps.map((step): Step => {
+      if (!handIns.has(keyOf(step))) return step;
+      const { files: _files, attachments: _attachments, note: _note, ...rest } = step;
+      return { ...rest, ...handIns.get(keyOf(step))?.handed };
+    });
+    return oldRevisions(this.#area, { ...this.#said, steps }).get(key);
+  }
+}
+
+const idsOf = (steps: readonly string[], of: (step: string) => HandIn | undefined): BuiltOn =>
+  Object.fromEntries(
+    steps.flatMap((step) => {
+      const id = of(step)?.id;
+      return id === undefined ? [] : [[step, id]];
+    }),
+  );

@@ -1,6 +1,7 @@
 /** Goes through everything that happened to an asset, and says after each event where its steps stood. */
 import type { AreaHere, Setup } from '#backend/cache/setup.ts';
-import { assetNow, History } from '#backend/files/history.ts';
+import { currentAsset } from '#backend/files/current.ts';
+import { History } from '#backend/files/history.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { assetStatus } from '#backend/rules/asset.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
@@ -43,7 +44,7 @@ export function* replay(saved: SavedAsset, { area }: AreaHere, { team }: Setup):
   /** With the files as they were handed in. As before while it broke a rule, since nobody knew it then. */
   function standing(): Then {
     try {
-      const asset = assetNow(saved, history);
+      const { asset } = currentAsset(area, saved, history);
       const steps = workflowOf(area, asset, team);
       const own = Array.from(steps);
       return {

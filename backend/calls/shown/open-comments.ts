@@ -1,4 +1,4 @@
-import { commentsOf } from '#backend/files/history.ts';
+import { commentsOf } from '#backend/files/now.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { threadsOf } from '#backend/rules/comments.ts';
 

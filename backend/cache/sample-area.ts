@@ -1,5 +1,6 @@
 /** The area and the statuses of a made-up project, for tests. */
 import type { Statuses } from '#backend/files/formats.ts';
+import { OLDEST } from '#backend/files/version.ts';
 import type { Area } from '#backend/rules/shapes.ts';
 import { setupOf } from './setup.ts';
 
@@ -39,6 +40,10 @@ export const statusesWith = (doing: string): Statuses => ({
 const nothing = { project: undefined, properties: undefined, pages: undefined, team: new Map(), tags: new Map() };
 /** What its lists can hold. */
 export const { collections } = setupOf(
-  { ...nothing, project: { format: 1, name: 'Bakery', extensions: [AREA.id] }, statuses: statusesWith('Doing') },
+  {
+    ...nothing,
+    project: { format: 1, glop: OLDEST, name: 'Bakery', extensions: [AREA.id] },
+    statuses: statusesWith('Doing'),
+  },
   [AREA],
 );
