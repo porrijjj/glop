@@ -2,6 +2,7 @@
 import type { Item, Kind } from '#backend/cache/item.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import type { Setup } from '#backend/cache/setup.ts';
+import { definitions } from '#backend/rules/definitions.ts';
 import type { Area, Tool, Validation } from '#backend/rules/shapes.ts';
 import { tagsByGroup } from '#backend/rules/tags.ts';
 import { faceOf, type User } from '#backend/rules/team.ts';
@@ -14,13 +15,20 @@ const itemOf = (id: string, name: string, about: string) => ({
   words: [name, about],
 });
 
+const userTypes = definitions.types.flatMap(({ types = [] }) => types);
+
+function pictureOf(user: User) {
+  const { shape, name: userType } = userTypes.find(({ id }) => id === user.type) ?? {};
+  return { ...faceOf(user), shape, userType };
+}
+
 const userItem = (user: User): Item =>
   Object.assign(itemOf(user.id, user.name, user.about), {
     kind: 'team' as const,
     area: '',
     type: 'user',
     facts: { 'user-type': user.type },
-    row: { about: user.about, face: { ...faceOf(user), shape: user.type === 'agent' ? 'square' : 'circle' } },
+    row: { about: user.about, face: pictureOf(user) },
     own: { name: user.name, row: {}, names: user.manager === undefined ? {} : { manager: user.manager } },
   });
 

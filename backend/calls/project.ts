@@ -28,12 +28,13 @@ const choiceOf = ({ id, name, about, tone, hollow, category }: Choice) => ({
 });
 
 function propertyOf(property: Property): Shown['properties'][number] {
-  const { id, name, kind, icon, names, all, none, choices } = property;
+  const { id, name, kind, icon, color, names, all, none, choices } = property;
   return {
     id,
     name,
     kind,
     ...(icon !== undefined && { icon }),
+    ...(color !== undefined && { color }),
     ...(names === true && { names }),
     ...(all !== undefined && { all }),
     ...(none !== undefined && { none }),

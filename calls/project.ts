@@ -21,7 +21,9 @@ const property = z.object({
   id: propertyId,
   name: z.string(),
   kind: z.enum(['text', 'number', 'share', 'date', 'date-time', 'choice', 'link']),
+  /** The icon and the color of its pills. Left out when it isn't shown as pills, such as a status or a name. */
   icon: z.string().exactOptional(),
+  color: z.string().exactOptional(),
   /** Its choices are the names of things, such as users, and not labels. */
   names: z.boolean().exactOptional(),
   /** What a filter calls all of them, and having none. */

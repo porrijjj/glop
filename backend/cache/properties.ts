@@ -20,7 +20,9 @@ export interface Property {
   readonly id: string;
   readonly name: string;
   readonly kind: 'text' | 'number' | 'share' | 'date' | 'date-time' | 'choice' | 'link';
+  /** What all of its pills have. In the whole project each group of pills has both, see `pills.ts`. */
   readonly icon?: string;
+  readonly color?: string;
   readonly names?: boolean;
   readonly all?: string;
   readonly none?: string;
@@ -89,7 +91,9 @@ function placeFor(choice: Choice, before: string | undefined, among: readonly Ch
   return last < 0 ? among.length : last + 1;
 }
 
-function joined(first: Property, second: Property): Property {
+function joined(one: Property, second: Property): Property {
+  const [icon, color] = [one.icon ?? second.icon, one.color ?? second.color];
+  const first = { ...one, ...(icon !== undefined && { icon }), ...(color !== undefined && { color }) };
   if (!first.choices || !second.choices) return first;
   const choices = [...first.choices];
   let before: string | undefined;

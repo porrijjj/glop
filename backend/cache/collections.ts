@@ -1,4 +1,5 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
+import { looksOf } from '#backend/rules/pills.ts';
 import type { Area } from '#backend/rules/shapes.ts';
 import { besideArea } from '#backend/rules/tags.ts';
 import {
@@ -116,6 +117,16 @@ const teamOf = (named: Naming): Collection => ({
   shows: ['status', 'user-type', 'manager', 'open-work'],
 });
 
+/** Each choice of these is a label from a fixed list. A status is not, and neither is a name. */
+const isPills = ({ id, kind, names }: Property) => kind === 'choice' && id !== 'status' && names !== true;
+
+/** The same properties, those shown as pills with a color and an icon. */
+function withLooks(properties: readonly Property[], collections: readonly Collection[]): Property[] {
+  const cards = collections.map((one) => idsOf(one.properties.filter(isPills)));
+  const looks = looksOf(properties.filter(isPills), cards);
+  return properties.map((property) => ({ ...property, ...looks.get(property.id) }));
+}
+
 /** Every collection of a project, by its name. */
 export interface Collections {
   readonly all: ReadonlyMap<string, Collection>;
@@ -152,11 +163,9 @@ export function collectionsOf(declared: Declared): Collections {
     order: NAME,
     shows: [...new Set([...assets, tasks].flatMap((one) => one.shows))],
   };
+  const lists = [tasks, team, ...assets, ...help];
   const all = [
-    tasks,
-    team,
-    ...assets,
-    ...help,
+    ...lists,
     work,
     { ...activity, properties: together([[area], activity.properties]) },
     { ...activity, name: 'tasks.activity', area: '' },
@@ -165,6 +174,6 @@ export function collectionsOf(declared: Declared): Collections {
   return {
     all: new Map(all.map((one) => [one.name, one])),
     ids,
-    properties: together([[area], ...all.map((one) => one.properties)]),
+    properties: withLooks(together([[area], ...all.map((one) => one.properties)]), lists),
   };
 }
