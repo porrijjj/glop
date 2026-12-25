@@ -1,6 +1,7 @@
 /** Finds and reads the old files, one at a time. */
 import { type Dirent, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, parse } from 'node:path';
+import { isProject } from '#backend/files/look.ts';
 import { HOME, MADE } from '#backend/files/places.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 
@@ -22,11 +23,15 @@ const SKIP = new Set([
   '.pytest_cache',
 ]);
 
-/** Every file that may be ours. A link, another checkout, an exported dashboard and what an earlier run made are not looked into. */
+/**
+ * Every file that may be ours. A link, another checkout, a project that is converted already, an exported dashboard
+ * and what an earlier run made are not looked into.
+ */
 export function* walk(root: string, folder = root): Generator<string> {
   const rows: Dirent[] = readdirSync(folder, { withFileTypes: true });
   const names = new Set(rows.map((row) => row.name));
-  if (folder !== root && (names.has('.git') || (names.has('version.js') && names.has('feeds')))) return;
+  const isOthers = names.has('.git') || isProject(folder) || (names.has('version.js') && names.has('feeds'));
+  if (folder !== root && isOthers) return;
   for (const row of rows) {
     const place = join(folder, row.name);
     if (row.isFile()) yield place;
