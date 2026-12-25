@@ -1,11 +1,13 @@
 /** Reads a project as glop saved it before. */
-import { type Dirent, existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, dirname, join, parse, relative } from 'node:path';
-import { HOME, MADE } from '#backend/files/places.ts';
+import { existsSync } from 'node:fs';
+import { basename, dirname, join, relative } from 'node:path';
+import { commentProblems } from '#backend/rules/comments.ts';
 import type { Area } from '#backend/rules/shapes.ts';
 import type { Formats } from '#backend/rules/formats.ts';
-import { isJson, leftOutOfAsset, leftOutOfLayout, leftOutOfTasks } from './left-out.ts';
+import { leftOutOfAsset, leftOutOfLayout, leftOutOfTasks } from './left-out.ts';
 import { about, type Moments, momentsOf, timesOf } from './moments.ts';
+import { allIn, json, jsonIf, logIn, textOf, walk, Wrong } from './old-files.ts';
+import { confirm, confirmOld } from './old-formats.ts';
 
 export type OldAsset = Formats['asset'];
 export type OldStep = OldAsset['steps'][number];
@@ -14,6 +16,9 @@ export type OldComment = Formats['comment'] & { readonly id: string };
 export type Line = Formats['activity'];
 export type EarlierReview = Formats['reviews']['reviews'][number];
 export type OldUser = Formats['team']['team'][number];
+
+/** Other programs have files called tasks.json too, but only ours say their format. */
+const isOurs = (value: unknown) => typeof value === 'object' && value !== null && 'format' in value;
 
 export interface OldRecord<Of> extends Moments {
   /** Its file, from the project's folder. */
@@ -47,76 +52,6 @@ export interface OldProject {
 
 export type OldRecordOfAsset = OldProject['assets'] extends ReadonlyMap<string, infer Of> ? Of : never;
 
-const SKIP = new Set([
-  '.git',
-  MADE,
-  'dist',
-  '.venv',
-  'venv',
-  'node_modules',
-  '__pycache__',
-  '.cache',
-  '.ruff_cache',
-  '.pytest_cache',
-]);
-
-/** Every file that may be ours. A link, another checkout, an exported dashboard and what an earlier run made are not looked into. */
-function* walk(root: string, folder = root): Generator<string> {
-  const rows: Dirent[] = readdirSync(folder, { withFileTypes: true });
-  const names = new Set(rows.map((row) => row.name));
-  if (folder !== root && (names.has('.git') || (names.has('version.js') && names.has('feeds')))) return;
-  for (const row of rows) {
-    const place = join(folder, row.name);
-    if (row.isFile()) yield place;
-    else if (row.isDirectory() && !SKIP.has(row.name) && place !== join(root, HOME)) yield* walk(root, place);
-  }
-}
-
-/** Somebody has to correct something first. The message says what. */
-export class Wrong extends Error {
-  override name = 'Wrong';
-}
-
-function parsed(text: string, place: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new Wrong(`${place} can't be read, so correct it first`);
-  }
-}
-
-/** Other programs have files called tasks.json too, but only ours say their format. */
-const isOurs = (value: unknown): value is object => typeof value === 'object' && value !== null && 'format' in value;
-
-const textOf = (file: string) => readFileSync(file, 'utf8').replace(/^\u{FEFF}/u, '');
-const anyJson = (file: string) => parsed(textOf(file), file);
-
-function json(file: string, text = textOf(file)): object {
-  const value = parsed(text, file);
-  if (!isOurs(value))
-    throw new Wrong(`${file} has no format, so it is not a file of glop. Move it somewhere else first`);
-  return value;
-}
-
-const jsonIf = (file: string): unknown => (existsSync(file) ? json(file) : undefined);
-
-const logIn = (folder: string): Line[] => {
-  const file = join(folder, 'activity.jsonl');
-  if (!existsSync(file)) return [];
-  const lines = readFileSync(file, 'utf8').split('\n');
-  if (lines.at(-1) === '') lines.pop();
-  return lines.map((line, n) => parsed(line, `Line ${n + 1} of ${file}`) as Line);
-};
-
-/** Each file of glop in a folder, by its name. */
-const allIn = (folder: string): [id: string, file: string][] =>
-  existsSync(folder)
-    ? readdirSync(folder)
-        .filter(isJson)
-        .toSorted()
-        .map((file) => [parse(file).name, join(folder, file)])
-    : [];
-
 const commentsIn = (folder: string): OldComment[] =>
   allIn(folder).map(([id, file]) => Object.assign(json(file) as Formats['comment'], { id }));
 
@@ -127,7 +62,7 @@ function assetsIn(root: string, files: readonly string[]): Map<string, Undated<O
   const assets = new Map<string, Undated<OldRecordOfAsset>>();
   for (const file of files.filter((one) => basename(one) === 'asset.json')) {
     const text = textOf(file);
-    const said = json(file, text) as OldAsset;
+    const said = json(file) as OldAsset;
     const folder = dirname(file);
     const id = `${said.area}.${said.id}`;
     const place = relative(root, file).replaceAll('\\', '/');
@@ -171,29 +106,44 @@ function dated(root: string, folder: string, files: readonly string[]) {
   const leftOut = [
     ...leftOutOfTasks(folder, said, log).map((one) => (place === '' ? one : `${place}/${one}`)),
     ...Array.from(assets.values(), (one) =>
-      leftOutOfAsset(one.said, one.reviews, one.log).map((why) => `${dirname(one.place)}/${why}`),
+      leftOutOfAsset(join(root, dirname(one.place)), one.said, one.reviews, one.log).map(
+        (why) => `${dirname(one.place)}/${why}`,
+      ),
     ).flat(),
+    ...[...tasks.values(), ...assets.values()].flatMap(({ place: file, comments }) =>
+      commentProblems(comments).map((why) => `${file}: ${why}. It is kept, and glop names it as a problem`),
+    ),
   ];
   return { tasks: withDates(tasks), assets: withDates(assets), leftOut };
 }
 
 export function readArea(file: string): Area {
   if (!existsSync(file) || basename(file) !== 'area.json') throw new Wrong(`${file} is not the area.json of an area`);
+  confirm('area', file);
   return json(file) as Area;
 }
 
 export function readOld(root: string): OldProject {
   if (!existsSync(root)) throw new Wrong(`There is no folder ${root}`);
   const files = [...walk(root)];
-  const shared = files.filter(
-    (file) => basename(file) === 'tasks.json' && !/(?:^|[\\/])\./u.test(relative(root, file)) && isOurs(anyJson(file)),
+  const called = files.filter(
+    (file) => basename(file) === 'tasks.json' && !/(?:^|[\\/])\./u.test(relative(root, file)),
   );
+  const shared = called.filter((file) => isOurs(json(file)));
   const [tasks, second] = shared;
-  if (tasks === undefined) throw new Wrong(`${root} is not a project with tasks, because it has no tasks.json`);
+  if (tasks === undefined) {
+    const why = called.length === 0 ? 'it has no tasks.json' : `${called.join(' and ')} can't be read or has no format`;
+    throw new Wrong(`${root} is not a project with tasks, because ${why}`);
+  }
   if (second !== undefined)
     throw new Wrong(
       `A project has one folder of tasks, and this has ${shared.length}: ${shared.join(', ')}. Move the others out first`,
     );
+  confirmOld(
+    root,
+    dirname(tasks),
+    files.filter((file) => basename(file) === 'asset.json'),
+  );
   const own = jsonIf(join(root, 'dashboard.json')) as Formats['layout'] | undefined;
   const records = dated(root, dirname(tasks), files);
   return {

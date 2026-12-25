@@ -62,7 +62,17 @@ const mayImport = {
   types: ['#backend/files/file-type.ts', 'zod'], // glop hands a type the bytes of its file, so it opens nothing
   'types/*/page.tsx': ['#calls/shapes/*', '#page/pieces/*', 'react', 'zod'],
   'types/*/page': ['#calls/shapes/*', '#page/pieces/*', 'react', 'zod'],
-  scripts: ['#.oxfmtrc.json', '#backend/**', '#calls/**', '#ways/**', 'node:*', 'oxfmt', 'vite', 'vitest'],
+  scripts: [
+    '#.oxfmtrc.json',
+    '#backend/**',
+    '#calls/**',
+    'ajv/dist/2020.js',
+    '#ways/**',
+    'node:*',
+    'oxfmt',
+    'vite',
+    'vitest',
+  ],
 };
 
 const only = (folder: string, allowed: string[]): NonNullable<OxlintOverride['rules']> => ({

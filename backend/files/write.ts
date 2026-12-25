@@ -1,11 +1,21 @@
 /** Writes several files as one: all of them, or none. */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { copied, type Row, Saving, whyNot, writtenOut } from './saving.ts';
+import { copied, placeOf, type Row, Saving, whyNot, whyRefused, writtenOut } from './saving.ts';
 
 /** Why nothing was saved, or what was if that could not be undone. */
 export class NotSaved extends Error {
   override name = 'NotSaved';
+}
+
+/** Does something that changes a project. What the system refuses is said in words. */
+export function inWords<Of>(root: string, work: () => Of): Of {
+  try {
+    return work();
+  } catch (error) {
+    const why = whyRefused(root, error);
+    throw why === undefined ? error : new NotSaved(`Nothing was saved, because ${why}`, { cause: error });
+  }
 }
 
 export interface Write {
@@ -34,14 +44,12 @@ function isAsBefore(root: string, { place, before }: Write): boolean {
   return before?.equals(readFileSync(file)) ?? false;
 }
 
-/** Only while the project is locked. */
-export function writeAll(root: string, copies: readonly Copy[], writes: readonly Write[]): void {
-  const changed = writes.find((one) => !isAsBefore(root, one));
-  if (changed) throw new NotSaved(`Nothing was saved, because ${changed.place} changed at the same time. Try again`);
-  const saving = new Saving(root);
-  const all = [
+/** What is written, each with the file to name when that fails. */
+function everything(root: string, copies: readonly Copy[], writes: readonly Write[]) {
+  return [
     ...copies.map(({ place, source }) => ({
       place,
+      from: placeOf(root, source),
       isNew: true,
       fill: (draft: string) => {
         copied(source, draft);
@@ -49,18 +57,26 @@ export function writeAll(root: string, copies: readonly Copy[], writes: readonly
     })),
     ...writes.map(({ place, content, before }) => ({
       place,
+      from: place,
       isNew: before === undefined,
       fill: (draft: string) => {
         writtenOut(draft, content);
       },
     })),
   ];
+}
+
+/** Only while the project is locked. */
+export function writeAll(root: string, copies: readonly Copy[], writes: readonly Write[]): void {
+  const changed = writes.find((one) => !isAsBefore(root, one));
+  if (changed) throw new NotSaved(`Nothing was saved, because ${changed.place} changed at the same time. Try again`);
+  const saving = new Saving(root);
   const rows: Row[] = [];
   let now = '';
   try {
     saving.start();
-    for (const [n, { place, fill, isNew }] of all.entries()) {
-      now = place;
+    for (const [n, { place, from, fill, isNew }] of everything(root, copies, writes).entries()) {
+      now = from;
       rows.push(saving.prepare(n, place, fill, isNew));
     }
     saving.note(rows);

@@ -143,14 +143,17 @@ export class AssetEvents {
   #step({ step, reports, end }: SaidOfStep): void {
     const told: Told = new Map();
     for (const [n, one] of reports.entries()) this.#report(one, String(n), told);
-    if (step?.live)
+    // One without files can still say who works on it
+    if (step && (step.live || (step.maker && !step.files)))
       this.add(
         end,
         {
           what: 'live',
           ...(!step.files && step.maker && { who: this.#people.who(step.maker) }),
           step: keyOf(step),
-          files: step.live.map((file) => (typeof file === 'string' ? { path: file } : file)) as Event<'live'>['files'],
+          files: (step.live ?? []).map((file) =>
+            typeof file === 'string' ? { path: file } : file,
+          ) as Event<'live'>['files'],
         },
         keyOf(step),
         'live',

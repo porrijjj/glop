@@ -2,7 +2,7 @@
 import { addressOf } from '#backend/rules/files.ts';
 import { byCharacter } from '#backend/rules/lists.ts';
 import { contentOf } from '#backend/rules/revision.ts';
-import { Last } from './branches.ts';
+import { isAlike, Last } from './branches.ts';
 import type { AssetEvent } from './events.ts';
 import { Judgement, resultFrom, type Said, verdictFrom } from './judgement.ts';
 import { isSameWork, Names } from './renamed.ts';
@@ -103,9 +103,11 @@ export class History {
     const now = this.#step(event.step);
     const followed = (event.follows ?? []).map((id) => this.#handIns.get(id));
     // While one is missing, nobody can say what became of the others
-    const before = followed.includes(undefined)
+    const was = followed.includes(undefined)
       ? undefined
       : followed.find((one) => one !== undefined && isSameWork(one, event));
+    const twin = now.handIns.all.find((one) => !(event.follows ?? []).includes(one.id) && isAlike(one, event));
+    const before = was ?? twin; // somebody on another branch handed in the same
     const same = before && this.#works.get(before.id);
     now.work = same ?? { step: event.step, handIn: event, maker: event.who, judgements: new Map() };
     now.work.handIn = event;

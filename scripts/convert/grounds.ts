@@ -2,7 +2,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { oldRevisions } from '#backend/answers/old-revisions.ts';
 import { keyOf, planOf } from '#backend/rules/plan.ts';
-import { belowOf } from '#backend/rules/revision.ts';
+import { belowOf, contentOf } from '#backend/rules/revision.ts';
 import type { Area, Step } from '#backend/rules/shapes.ts';
 import type { HandIn, HandIns } from './hand-ins.ts';
 import { eventId } from './names.ts';
@@ -53,16 +53,23 @@ export class Grounds {
     const isToday = this.#today.get(key) === revision;
     if (now && isToday && this.#reportOf(key)?.revision === revision)
       return idsOf(below, (step) => this.#handIns.get(step)?.now);
+    const today = now ? [idsOf(below, (step) => this.#handIns.get(step)?.now)] : [];
     const then = new Map([[key, own], ...below.map((step) => [step, this.#handIns.get(step)?.at(at)] as const)]);
     const known = idsOf(below, (step) => then.get(step));
     // One whose files nobody knows is like no other
     const isLost = below.some((step) => then.get(step) !== undefined && then.get(step)?.handed === undefined);
-    const isNew = !others.some((one) => isDeepStrictEqual(one, known));
-    // An earlier review of what is there now again counted no more once there was another report
-    const isProven = !(now && isToday) && this.#revisionWith(key, then) === revision;
-    if (isProven || (isLost && isNew)) return known;
+    // The same files under other names were others to the old version. So were those that came back after another report
+    const isNew = ![...others, ...today].some((one) => isDeepStrictEqual(this.#held(one), this.#held(known)));
+    if (isNew && (isLost || this.#revisionWith(key, then) === revision)) return known;
     return { ...known, [below.at(-1) ?? key]: eventId(this.#record, key, 'unknown', revision) };
   }
+
+  /** What these hand-ins hold, the way glop compares them from now on. */
+  #held = (builtOn: BuiltOn) =>
+    Object.entries(builtOn).map(([step, id]) => {
+      const handed = this.#handIns.get(step)?.all.find((one) => one.id === id)?.handed;
+      return [step, handed ? contentOf(handed) : id];
+    });
 
   #reportOf = (key: string) => this.#said.steps.find((step) => keyOf(step) === key)?.report;
 

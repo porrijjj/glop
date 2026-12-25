@@ -53,15 +53,26 @@ test('what the new files have no place for is named', () => {
   put(root, 'tasks/new.json', shown('gone.png'));
   put(root, 'tasks/comments/lost/one.json', NOT_LOST);
   put(root, 'tasks/comments/two.json', NOT_LOST);
-  put(root, 'tasks/activity.jsonl', LOST); // without an end
+  put(root, 'tasks/comments/new/old/three.json', NOT_LOST);
+  put(root, 'tasks/activity.jsonl', `\n${LOST}\n{"at":"2026-05`); // half a line that a stopped program left
   put(root, 'dashboard.json', '{ "format": 1, "use": ["tools/own"] }');
   expect(convertProject(root, AREAS)).toEqual([
     expect.stringMatching(/^dashboard.json: left out .* tools\/own$/u),
+    expect.stringMatching(/^tasks\/comments\/new\/old\/three.json: left out/u),
     expect.stringMatching(/^tasks\/comments\/two.json: left out/u),
     expect.stringMatching(/^tasks\/comments\/lost: left out/u),
     expect.stringMatching(/^tasks\/activity.jsonl: left out .* gone: lost$/u),
-    "tasks/new.json: gone.png isn't there, so only its name stays",
+    'tasks/new.json: there is no file gone.png, so only its name stays',
   ]);
+});
+
+test('a document of a task still finds its pictures', () => {
+  put(root, 'tasks/files/plan/plan.md', '![A shot](pics/shot.png)');
+  put(root, 'tasks/files/plan/pics/shot.png', 'a picture');
+  put(root, 'tasks/new.json', shown('files/plan/plan.md', 'files/plan/pics/shot.png'));
+  convertProject(root, AREAS);
+  const kept = [...look(root).keys()].filter((place) => place.includes('/files/'));
+  expect(kept.map((place) => place.replace(/^.*\/files\//u, ''))).toEqual(['pics/shot.png', 'plan.md']);
 });
 
 test('an earlier conversion that says something else is refused, down to a picture that was cut', () => {
@@ -80,7 +91,7 @@ test('an earlier conversion that says something else is refused, down to a pictu
 const converting = (place: string, text: string) => {
   const file = join(root, place);
   const old = existsSync(file) ? readFileSync(file) : undefined;
-  writeFileSync(file, text);
+  put(root, place, text);
   let said = 'Converted';
   try {
     convertProject(root, AREAS);
@@ -105,9 +116,11 @@ function withResults(place: string, change: (results: readonly unknown[]) => rea
 
 test('what is wrong keeps everything from being converted', () => {
   expect(converting('art/a2/asset.json', '{')).toContain("can't be read");
-  expect(converting('tasks/activity.jsonl', '{}\n{\n')).toContain('Line 2 of');
+  expect(converting('tasks/activity.jsonl', '{}\n{\n')).toContain('activity.jsonl, line 2: it can');
   expect(converting('tasks/launch.json', '{ "version": 1 }')).toContain('is not a file of glop');
-  expect(converting('tasks/half.json', '{ "format": 5 }')).toContain('half.json: it does not have the form');
+  expect(converting('tasks/half.json', '{ "format": 5 }')).toContain(
+    "half.json: it must have required property 'name'",
+  );
   expect(converting('tasks/big.json', TOO_BIG)).toContain('big.json: properties.size');
   const twice = withResults('art/a3/asset.json', (results) => [...results, ...results]);
   expect(converting('art/a3/asset.json', twice)).toMatch(/a3\/asset.json: .* so keep only the one that counts/u);
@@ -116,6 +129,10 @@ test('what is wrong keeps everything from being converted', () => {
   const said = readFileSync(join(root, 'art/a3/asset.json'), 'utf8');
   const number = said.replace(/("sha256": "[0-9a-f]+")/u, '$1, "properties": { "size": 1.0 }');
   expect(converting('art/a3/asset.json', number)).toMatch(/a3\/asset.json: its files have 1.0 .* is written 1 /u);
+  expect(converting('dashboard.json', '{ "format": 1, "port": 3 }')).toContain('properties: port');
+  const tag = '{ "format": 1, "tags": [{ "id": "red", "name": "Red", "about": "Warm", "group": "color" }] }';
+  expect(converting('tags.json', tag)).toContain('tags.json: Tag red: unknown tag group color');
+  expect(converting('glop/notes.md', 'mine')).toContain('a folder glop of its own, with glop/notes.md in it');
   const team = readFileSync(join(root, 'team.json'), 'utf8').replaceAll('"bo"', '"a-nn"');
   expect(converting('team.json', team)).toContain('asset.json: Ann could be ann or a-nn, so use one of these IDs');
   expect(look(root).size).toBe(0);

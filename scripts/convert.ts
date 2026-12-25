@@ -7,14 +7,16 @@
  * of an asset's files. Everything is converted or nothing, and running it again gives the same files. When the old ones have
  * changed since, it refuses until somebody deletes what it made before.
  */
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { locked } from '#backend/files/lock.ts';
+import { inWords, settle } from '#backend/files/write.ts';
 import type { Area } from '#backend/rules/shapes.ts';
-import { readArea, readOld, Wrong } from './convert/old.ts';
+import { Wrong } from './convert/old-files.ts';
+import { readArea, readOld } from './convert/old.ts';
 import { convert } from './convert/project.ts';
-import { build, isConverted, put } from './convert/put.ts';
+import { isConverted, put } from './convert/put.ts';
 
 /** Returns what the new files don't say any more, or throws what somebody has to correct first. `meanwhile` is for a test. */
 export const convertProject = (
@@ -22,21 +24,21 @@ export const convertProject = (
   areas: readonly Area[],
   meanwhile = (): void => undefined,
 ): readonly string[] =>
-  locked(root, () => {
-    const old = readOld(root);
-    const { problems, notices, ...made } = convert(old, areas);
-    if (problems.length > 0) throw new Wrong(problems.join('\n'));
-    const folder = isConverted(root, made) ? undefined : build(root, made);
-    try {
+  inWords(root, () =>
+    locked(root, () => {
+      settle(root); // one that was stopped halfway
+      const old = readOld(root);
+      const { problems, notices, ...made } = convert(old, areas);
+      if (problems.length > 0) throw new Wrong(problems.join('\n'));
+      isConverted(root, made); // or it is refused before anything is written
       meanwhile();
       if (!isDeepStrictEqual(readOld(root), old))
         throw new Wrong('Somebody changed the project at the same time. Run this again when nobody works on it');
-      put(root, folder, made);
-    } finally {
-      if (folder !== undefined) rmSync(folder, { recursive: true, force: true });
-    }
-    return notices;
-  });
+      put(root, made);
+      if (!isConverted(root, made)) throw new Wrong('Not everything reached the disk. Run this again');
+      return notices;
+    }),
+  );
 
 function main([project, ...areas]: readonly string[]): string {
   if (project === undefined)
