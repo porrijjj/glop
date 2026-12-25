@@ -67,7 +67,9 @@ const About = ({ name, record, picture }: NonNullable<Props['about']>) => {
   const inside = (
     <>
       <span className="event-picture">
-        <RowPicture {...picture} />
+        <span inert className="contents">
+          <RowPicture {...picture} />
+        </span>
       </span>
       {name}
     </>

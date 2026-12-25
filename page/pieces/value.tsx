@@ -20,7 +20,7 @@ export type Shown =
   | { kind: 'pills'; pills: readonly Named<ComponentProps<typeof Pill>>[] }
   | { kind: 'records'; records: readonly Named<ComponentProps<typeof RecordName>>[] };
 
-/** Pills and names go on in another line when there is no room, unless it is `oneLine`, as in a table. */
+/** Pills and names go on in another line when there is no room, unless it is `oneLine`, as in a table or a quiet line. */
 export function Value({ value, oneLine = false }: { value: Shown; oneLine?: boolean }) {
   const row = `inline-flex max-w-full gap-1 ${oneLine ? '' : 'flex-wrap'}`;
   switch (value.kind) {
@@ -46,7 +46,7 @@ export function Value({ value, oneLine = false }: { value: Shown; oneLine?: bool
       );
     case 'records':
       return (
-        <span className={row}>
+        <span className={oneLine ? 'space-x-1' : row}>
           {value.records.map(({ id, ...record }) => (
             <RecordName key={id} {...record} />
           ))}

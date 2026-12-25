@@ -55,7 +55,7 @@ export function RowsHeading({ group, onFold, ...props }: Props & { group: Group;
   const { name, look } = valueOfGroup(props.shown, group);
   return (
     <HeadingRow name={name} depth={depth} count={count} {...fold}>
-      {look ?? name}
+      {look}
     </HeadingRow>
   );
 }

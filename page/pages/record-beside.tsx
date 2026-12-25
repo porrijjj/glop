@@ -12,8 +12,8 @@ import { NoAnswer } from './no-answer.tsx';
 
 interface Props {
   record: RecordId;
-  /** The way back to the list, where there is only room for one of them. */
-  back: string | null;
+  /** The way back to the list and its name, where there is only room for one of them. */
+  back: { href: string; name: string } | null;
 }
 
 export function RecordBeside({ record, back }: Props) {
@@ -26,11 +26,11 @@ export function RecordBeside({ record, back }: Props) {
       <header className="flex min-h-title flex-none items-center gap-4 px-side py-1">
         {back !== null && (
           <a
-            href={back}
-            title="Back to the list"
+            href={back.href}
+            title={`Back to ${back.name}`}
             className="title-back flex min-h-control-2 items-center rounded-2 px-2 hover:bg-sunk"
           >
-            <Icon name="left" label="Back to the list" />
+            <Icon name="left" label={`Back to ${back.name}`} />
           </a>
         )}
         <h2>{known && <RecordTitle row={known.row} names={known.names} />}</h2>

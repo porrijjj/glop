@@ -59,7 +59,7 @@ export function LinesHeading({ group, onFold, ...props }: OfGroup) {
   const { name, look } = valueOfGroup(props.shown, group);
   return (
     <TableHeading name={name} at={props.at} depth={depth} count={count} {...fold}>
-      {look ?? name}
+      {look}
     </TableHeading>
   );
 }

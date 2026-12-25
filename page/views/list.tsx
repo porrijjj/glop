@@ -22,7 +22,7 @@ interface Props {
 export function List({ list, place, name, isNarrow, beside, empty }: Props) {
   const { on } = usePlace();
   const first = useFirst(isNarrow ? undefined : list.found);
-  const open = on ?? first;
+  const open = on ?? (isNarrow ? undefined : first);
   if (isNarrow && on !== undefined) return beside(on);
   return (
     <div className="flex min-h-0 flex-1">

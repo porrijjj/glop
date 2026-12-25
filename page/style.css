@@ -445,6 +445,7 @@
 /* A table. Every box inside it that holds rows hands on its columns, which are as wide as their headings say. */
 @utility table-columns {
   --column-name: minmax(max-content, 34%);
+  --column-name-beside-text: minmax(max-content, 21%);
   --column: minmax(max-content, auto);
   --column-text: minmax(var(--spacing-text-least), var(--spacing-column));
   display: grid;
@@ -572,6 +573,12 @@
   padding-left: calc(var(--spacing-thumb) + var(--spacing-2));
 }
 @utility event-picture {
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: var(--z-index-above);
+    inset: 0;
+  }
   position: absolute;
   top: calc(1lh - var(--icon-4) / 2);
   left: 0;
@@ -900,6 +907,31 @@
   &:active {
     scale: 0.96;
   }
+  & svg {
+    fill: currentColor;
+  }
+}
+/* The same over a picture as small as the one of a row, where all of it is the button. The disc only shows that. */
+@utility play-fills {
+  position: absolute;
+  z-index: var(--z-index-beside);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-1);
+  cursor: pointer;
+  &:hover > .play-disc {
+    scale: 1.1;
+  }
+}
+@utility play-disc {
+  display: grid;
+  place-items: center;
+  width: var(--icon-3);
+  height: var(--icon-3);
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-page);
   & svg {
     fill: currentColor;
   }

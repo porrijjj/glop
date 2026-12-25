@@ -4,6 +4,7 @@ import type { Face as Shown } from '#calls/shapes/records.ts';
 import { Face } from './face.tsx';
 import { Fold } from './fold.tsx';
 import { Icon } from './icon.tsx';
+import { Words } from './heading.tsx';
 import type { IconName } from './icons.ts';
 import { Marks } from './record-name.tsx';
 import { Status } from './status.tsx';
@@ -100,8 +101,8 @@ export const HeadingRow = ({ depth, count, children, ...fold }: HeadingProps) =>
   <div role="listitem" aria-level={depth + 1}>
     <h3 className="mb-1 flex min-h-row text-2 font-2" style={{ paddingLeft: `calc(${depth} * var(--spacing-arrow))` }}>
       <Fold {...fold}>
-        {children}
-        <span className="text-1 font-1 text-soft">{count}</span>
+        <Words name={fold.name} look={children} />
+        <span className="ml-1 text-1 font-1 text-soft">{count}</span>
       </Fold>
     </h3>
   </div>

@@ -27,33 +27,38 @@ interface LineProps {
   end?: ReactNode;
 }
 
-/** Quiet text, with a dot between any two. */
+/** Quiet text, with a dot between any two. What follows a sentence goes on in the next line as one when there is no room beside it. */
 export function QuietLine({ facts, at, end }: LineProps) {
   const all: readonly Fact[] = at === undefined ? facts : [...facts, { id: 'at', value: <Time at={at} /> }];
+  const after = all.findLastIndex(({ goesOn }) => goesOn === true) + 1;
+  const drawn = all.map((fact, i) => (
+    <OneFact key={fact.id} {...fact} after={i < all.length - 1 ? <Between /> : end} />
+  ));
   // No paragraph, since what ends it can open facts of its own
   return (
     <div className="wrap-anywhere text-soft">
-      {all.map(({ id, name, value, goesOn }, i) => {
-        const after = i < all.length - 1 ? <Between /> : end;
-        const words = (
-          <>
-            {name !== undefined && `${name} `}
-            {value}
-          </>
-        );
-        return goesOn === true ? (
-          <span key={id}>
-            {words}
-            {after}
-          </span>
-        ) : (
-          <span key={id} className="inline-flex max-w-full items-baseline">
-            <span className="cut-short">{words}</span>
-            <span className="flex-none">{after}</span>
-          </span>
-        );
-      })}
+      {drawn.slice(0, after)}
+      {after === 0 ? drawn : <span className="inline-block max-w-full">{drawn.slice(after)}</span>}
     </div>
+  );
+}
+
+function OneFact({ name, value, goesOn, after }: Fact & { after: ReactNode }) {
+  if (goesOn === true)
+    return (
+      <span>
+        {value}
+        {after}
+      </span>
+    );
+  return (
+    <span className="inline-flex max-w-full items-baseline">
+      <span className="cut-short">
+        {name !== undefined && `${name} `}
+        {value}
+      </span>
+      <span className="flex-none">{after}</span>
+    </span>
   );
 }
 
