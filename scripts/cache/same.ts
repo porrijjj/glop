@@ -6,7 +6,7 @@ import { takeIn } from '#backend/cache/take-in.ts';
 import { findFileTypes, OWN } from '#backend/extensions/file-types.ts';
 import { folderFor } from '#backend/files/lock.ts';
 import { assetId, taskId, userId } from '#scripts/convert/names.ts';
-import { areasOf } from '#scripts/convert/sample.ts';
+import { installedOf } from '#scripts/convert/sample.ts';
 import { open } from './open.ts';
 
 type Value = string | number | { readonly name: string };
@@ -154,7 +154,7 @@ const types = await findFileTypes(OWN);
 /** What both versions say of a project. Each project has a test file of its own, so both run at the same time. */
 export function bothOf(name: string) {
   const root = open(name);
-  const installed = { areas: areasOf(name), types };
+  const installed = { areas: installedOf(name), types };
   const db = new Database(join(folderFor(root), 'cache.db')); // where whoever asks about the project finds it
   const version = takeIn(db, root, installed);
   const answers = answersOf(name);

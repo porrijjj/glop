@@ -32,9 +32,15 @@ export function checkAsset(
   return stands;
 }
 
+/** Nobody knows what its assets have to be while something is wrong with an area. */
+export function usable(here: AreaHere): AreaHere {
+  if (here.problems.length > 0) throw new Refused(here.problems.join('\n'));
+  return here;
+}
+
 /** The area of an asset. While it isn't installed, nobody knows the rules of its assets. */
 export function areaOf({ setup }: Now, area: string): AreaHere {
   const here = setup.areas.get(area);
   if (!here) throw new Refused(`Nobody here knows the area ${area}, so install its extension first`);
-  return here;
+  return usable(here);
 }

@@ -2,12 +2,11 @@
 import { existsSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { commentProblems } from '#backend/rules/comments.ts';
-import type { Area } from '#backend/rules/shapes.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { leftOutOfAsset, leftOutOfLayout, leftOutOfTasks } from './left-out.ts';
 import { about, type Moments, momentsOf, timesOf } from './moments.ts';
 import { allIn, json, jsonIf, logIn, textOf, walk, Wrong } from './old-files.ts';
-import { confirm, confirmOld } from './old-formats.ts';
+import { confirmOld } from './old-formats.ts';
 
 export type OldAsset = Formats['asset'];
 export type OldStep = OldAsset['steps'][number];
@@ -115,12 +114,6 @@ function dated(root: string, folder: string, files: readonly string[]) {
     ),
   ];
   return { tasks: withDates(tasks), assets: withDates(assets), leftOut };
-}
-
-export function readArea(file: string): Area {
-  if (!existsSync(file) || basename(file) !== 'area.json') throw new Wrong(`${file} is not the area.json of an area`);
-  confirm('area', file);
-  return json(file) as Area;
 }
 
 export function readOld(root: string): OldProject {

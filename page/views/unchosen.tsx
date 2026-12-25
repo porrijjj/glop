@@ -2,7 +2,6 @@
 import { Finding } from '#page/pieces/finding.tsx';
 import { Markdown } from '#page/pieces/markdown.tsx';
 import { Notice } from '#page/pieces/notice.tsx';
-import { iconOf } from '#page/pieces/icons.ts';
 import { Pill } from '#page/pieces/pill.tsx';
 import { Told } from './ahead.tsx';
 import type { Shown } from './facts.tsx';
@@ -33,7 +32,7 @@ export const Unchosen = ({ shown: { byId }, stage }: { shown: Shown; stage: Stag
               <Finding
                 key={String(id)}
                 name={tag}
-                look={<Pill name={tag} group={{ name, icon: iconOf(icon), color }} />}
+                look={<Pill name={tag} group={{ name, icon, color }} />}
                 says={about !== undefined && <Markdown text={about} wide />}
               />
             ))}

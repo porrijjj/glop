@@ -3,7 +3,6 @@ import type { PropertyId } from '#calls/shapes/ids.ts';
 import type { Offers } from '#page/data/choices.ts';
 import type { Found } from '#page/data/lines.ts';
 import { saysOf, several, type Choice, type MenuRow } from '#page/pieces/choices.ts';
-import { iconOf } from '#page/pieces/icons.ts';
 import { namedIn, type Named, type Property, type useSetupById } from './named.ts';
 
 type Filters = Found['uses']['filters'];
@@ -72,7 +71,7 @@ export const filterRows = (filters: readonly Filter[]): MenuRow[] =>
     name,
     says,
     opens: rows,
-    ...(icon !== undefined && { icon: iconOf(icon) }),
+    ...(icon !== undefined && { icon }),
   }));
 
 type Listed = Readonly<Record<string, readonly unknown[]>>;

@@ -5,29 +5,16 @@
  * No file has a number for its form yet. When a form changes, its files say the new number under `format`.
  */
 import { z } from 'zod';
+import { chosenIcon } from '#calls/shapes/icons.ts';
 import { address, anything, file, id, link, somebody, step, text, values, version, word } from './pieces.ts';
 
-const icon = z.enum([
-  'type',
-  'stage',
-  'requirement',
-  'scope',
-  'tag',
-  'file-type',
-  'flag',
-  'pin',
-  'ruler',
-  'code',
-  'star',
-  'bolt',
-]);
-const property = z.discriminatedUnion('kind', [
+export const property = z.discriminatedUnion('kind', [
   z.strictObject({ id: word, name: text, kind: z.enum(['text', 'number', 'share', 'date']) }),
   z.strictObject({
     id: word,
     name: text,
     kind: z.literal('choice'),
-    icon: icon.exactOptional(),
+    icon: chosenIcon.exactOptional(),
     choices: z.array(z.strictObject({ id: word, name: text })).min(1),
   }),
 ]);
@@ -102,7 +89,7 @@ export const user = z.strictObject({
 export const tagGroup = z.strictObject({
   name: text,
   about: text.nullable(),
-  icon: icon.nullable(),
+  icon: chosenIcon.nullable(),
   several: z.boolean(),
   tags: z.array(z.strictObject({ id: word, name: text, about: text })),
   deleted,

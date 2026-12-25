@@ -226,6 +226,19 @@ function recordsIn(
   return { tasks: found(tasks), assets: found(assets) };
 }
 
+/** Each folder of an asset that is in the one of another, with the IDs of both. */
+export function nested(assets: ReadonlyMap<string, FoundAsset>) {
+  const all = new Map(Array.from(assets.values(), ({ id, folder }) => [folder, id]));
+  return [...all].flatMap(([folder = '', id]) => {
+    const names = folder.split('/');
+    const above = folder === '' ? [] : names.map((_, at) => names.slice(0, at).join('/'));
+    return above.flatMap((around) => {
+      const other = all.get(around);
+      return other === undefined ? [] : [{ folder, around, ids: [id, other] }];
+    });
+  });
+}
+
 export function outline(files: Files): Outline {
   const problems = new Problems();
   const { tasks, assets } = recordsIn(

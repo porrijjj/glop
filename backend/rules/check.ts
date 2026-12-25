@@ -2,42 +2,26 @@
 import { asFile, evidenceOf, handedIn } from './files.ts';
 import { forkProblems } from './fork.ts';
 import { infoProblems } from './info.ts';
-import { idsOf, joined } from './lists.ts';
+import { dataProblems } from './own-data.ts';
 import { keyOf, type Plan } from './plan.ts';
 import { reportProblems } from './report.ts';
 import { reachOf, withoutOldReports } from './revision.ts';
 import type { Area, Asset, Step } from './shapes.ts';
-import { tagGroupsFor, chosenProblems } from './tags.ts';
 import type { User } from './team.ts';
 
-/** Its type and tags have to be ones the area has. */
-export function typeProblems(area: Area, { type, tags = [] }: Asset): string[] {
-  if (!idsOf(area.types).includes(type))
-    return [`Unknown asset type ${type} for ${area.id}, so use ${joined(idsOf(area.types))}`];
-  return [
-    ...chosenProblems(area.id, area.tags, tagGroupsFor(area, type), tags),
-    ...area.tags
-      .filter((tag) => tags.includes(tag.id) && !tag.types.includes(type))
-      .map((tag) => `Tag ${tag.id} does not support type ${type} (only ${joined(tag.types)}), so remove it`),
-  ];
-}
-
-/** An area says which data of its own there can be. Whether that has the right form is checked when a file is read. */
-function dataProblems(area: Area, asset: Asset): string[] {
-  const problem = (kind: keyof NonNullable<Area['data']>, row: { readonly data?: unknown }, place: string) =>
-    row.data === undefined || area.data?.[kind] ? [] : [`${place}: area does not allow ${kind} data`];
-  return [
-    ...problem('asset', asset, 'asset'),
-    ...asset.steps.flatMap((step) => {
-      const key = keyOf(step);
-      return [
-        ...problem('step', step, key),
-        ...(step.report?.results ?? []).flatMap((result) => problem('result', result, `${key}.${result.validation}`)),
-        ...(step.report?.review ? problem('review', step.report.review, `${key}.review`) : []),
-      ];
-    }),
-  ];
-}
+/** What an area adds to an asset has to be what the area says. */
+const ownDataProblems = (area: Area, asset: Asset): string[] => [
+  ...dataProblems(area, 'asset', asset, 'asset'),
+  ...asset.steps.flatMap((step) => {
+    const key = keyOf(step);
+    const { results = [], review } = step.report ?? {};
+    return [
+      ...dataProblems(area, 'step', step, key),
+      ...results.flatMap((result) => dataProblems(area, 'result', result, `${key}.${result.validation}`)),
+      ...(review ? dataProblems(area, 'review', review, `${key}.review`) : []),
+    ];
+  }),
+];
 
 /** Every file an asset lists. What was handed in comes first, so a mistake is said where it was made. */
 function filesOf({ steps }: Asset) {
@@ -56,7 +40,7 @@ export function assetProblems(
   const now = withoutOldReports(asset, revisions);
   const reach = reachOf(plan);
   return [
-    ...dataProblems(area, now),
+    ...ownDataProblems(area, now),
     ...infoProblems(filesOf(now), { kind: 'asset', definedBy: area.name, properties: area.file_properties ?? [] }),
     ...now.steps.flatMap((step) => reportProblems(area, step, reach.get(keyOf(step)) ?? new Set(), team)),
     ...forkProblems(area, asset, plan.steps),

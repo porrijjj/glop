@@ -3,6 +3,7 @@ import type { Choice, Property } from '#backend/cache/properties.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import type { Given } from '#calls/call.ts';
 import type { project as definition } from '#calls/project.ts';
+import type { IconName } from '#calls/shapes/icons.ts';
 
 type Shown = Given<(typeof definition)['gives']>['properties'][number];
 
@@ -16,7 +17,7 @@ const choiceOf = ({ id, name, about, tone, hollow, category }: Choice) => ({
 });
 
 /** A property whose choices are all records of one type has the icon of that type. */
-function iconOf({ id, icon, from, who }: Property, { items, setup }: Now): string | undefined {
+function iconOf({ id, icon, from, who }: Property, { items, setup }: Now): IconName | undefined {
   if (icon !== undefined) return icon;
   const lists = [...setup.collections.all.values()].filter(({ properties }) => properties.some((one) => one.id === id));
   const kinds = [...new Set(lists.flatMap((list) => list.kinds))];

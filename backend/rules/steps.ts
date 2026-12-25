@@ -1,11 +1,11 @@
 /** Where the steps of an asset stand. */
-import { assetProblems, typeProblems } from './check.ts';
+import { assetProblems } from './check.ts';
 import { Invalid, refuse } from './invalid.ts';
 import { idsOf } from './lists.ts';
 import { planOf, withMissing } from './plan.ts';
 import { currentReport, revisionsOf } from './revision.ts';
 import type { Area, Asset, Review, Step, Validation } from './shapes.ts';
-import { type GroupWithTags, tagGroupsFor } from './tags.ts';
+import { type GroupWithTags, tagGroupsFor, typeProblems } from './tags.ts';
 import type { User } from './team.ts';
 import { resultsFor, unsettled, validationsFor, withoutResult, worst } from './validations.ts';
 

@@ -1,6 +1,6 @@
+import type { InstalledArea } from '#backend/files/area.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import type { Mark } from '#backend/files/look.ts';
-import type { Area } from '#backend/rules/shapes.ts';
 import type { Contents } from './contents.ts';
 import type { Media } from './media.ts';
 import type { Setup } from './setup.ts';
@@ -8,7 +8,7 @@ import type { Texts } from './texts.ts';
 
 /** What there is on this computer for every project. */
 export interface Installed {
-  readonly areas: readonly Area[];
+  readonly areas: readonly InstalledArea[];
   readonly types: readonly FileType[];
 }
 

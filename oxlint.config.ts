@@ -5,12 +5,13 @@ import { defineConfig, type OxlintOverride } from 'oxlint';
  * `#backend/rules/category.ts`. A new package has to be added here too, so it is always a decision. A folder that isn't
  * here may import nothing.
  */
+const ICONS = '#calls/shapes/icons.ts';
 const mayImport = {
   calls: ['zod'],
-  'backend/rules': ['#types.json', '#schema/**', 'node:crypto', 'node:zlib'], // both only count, and open nothing
+  'backend/rules': [ICONS, '#types.json', '#schema/**', 'ajv/dist/2020.js', 'node:crypto', 'node:zlib'], // the last two only count, and open nothing
   'backend/answers': ['#backend/rules/**', 'node:*'],
-  'backend/files': ['#package.json', '#backend/rules/**', 'node:*', 'zod'],
-  'backend/cache': ['#backend/files/**', '#backend/rules/**', 'node:*'],
+  'backend/files': ['#package.json', ICONS, '#backend/rules/**', 'node:*', 'zod'],
+  'backend/cache': [ICONS, '#backend/files/**', '#backend/rules/**', 'node:*'],
   'backend/extensions': ['#backend/files/**', '#backend/rules/**', 'node:*'],
   'backend/calls': [
     '#backend/cache/**',

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { call, inProject, version } from './call.ts';
 import { tool, validation as provable } from './shapes/asset.ts';
+import { iconName } from './shapes/icons.ts';
 import { choiceId, fileTypeId, propertyId, typeId, url, words, workflowId } from './shapes/ids.ts';
 import { names, row, user } from './shapes/records.ts';
 
@@ -25,7 +26,7 @@ const property = z.object({
   /** What a tag group is for. */
   about: z.string().exactOptional(),
   /** That of its pills, or of the one type that all records it names are of. */
-  icon: z.string().exactOptional(),
+  icon: iconName.exactOptional(),
   /** The color of its pills. Left out when it isn't shown as pills, such as a status or a name. */
   color: z.string().exactOptional(),
   /** Its choices are the names of things, such as users, and not labels. */
@@ -40,7 +41,7 @@ const property = z.object({
 const tab = z.object({
   id: z.string(),
   name: z.string(),
-  icon: z.string().exactOptional(),
+  icon: iconName.exactOptional(),
   /** Those it offers, always in the same order, and the one it starts with. */
   views: z.array(z.string()),
   first: z.string(),
@@ -54,7 +55,7 @@ const type = z.object({
   article: z.enum(['a', 'an']),
   /** What several are called, as in the middle of a sentence. */
   many: z.string(),
-  icon: z.string(),
+  icon: iconName,
   /** What stands for one: its cover, or the face of a user. */
   picture: z.enum(['cover', 'face']),
   /** What its description is called where that is a column of a table. Left out when it is none. */
@@ -80,9 +81,7 @@ export const project = call({
      */
     you: user.nullable(),
     users: z.array(user),
-    pages: z.array(
-      z.object({ id: z.string(), name: z.string(), icon: z.string().exactOptional(), tabs: z.array(tab) }),
-    ),
+    pages: z.array(z.object({ id: z.string(), name: z.string(), icon: iconName.exactOptional(), tabs: z.array(tab) })),
     /** Those that Details can have, for every type of record. */
     sections: z.array(tab),
     types: z.array(type),
@@ -91,7 +90,7 @@ export const project = call({
     /** How far a step can be. */
     workflow: z.array(z.object({ id: workflowId, name: z.string(), tone, weak: z.boolean().exactOptional() })),
     /** What files can be. One that none of them knows is any other file. */
-    fileTypes: z.array(z.object({ id: fileTypeId, name: z.string(), icon: z.string() })),
+    fileTypes: z.array(z.object({ id: fileTypeId, name: z.string(), icon: iconName })),
     /** What somebody should correct, one sentence each. */
     notices: z.array(z.string()),
     /** `page` is what one adds to the page. */

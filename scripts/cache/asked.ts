@@ -1,13 +1,13 @@
 import { Asking } from '#backend/calls/ask-all.ts';
 import { findFileTypes, OWN } from '#backend/extensions/file-types.ts';
 import { Here } from '#backend/calls/here.ts';
-import { areasOf } from '#scripts/convert/sample.ts';
+import { installedOf } from '#scripts/convert/sample.ts';
 import { open } from './open.ts';
 
 /** Asks about everything in the converted project, which has something of every kind. */
 export async function askedAbout(name: string) {
   const folder = open(name);
-  const here = new Here([{ id: name, folder }], { areas: areasOf(name), types: await findFileTypes(OWN) }, folder);
+  const here = new Here([{ id: name, folder }], { areas: installedOf(name), types: await findFileTypes(OWN) }, folder);
   const asking = new Asking(here, name);
   const { wrong } = await asking.everything();
   here.close();

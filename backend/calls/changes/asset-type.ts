@@ -6,6 +6,7 @@ import type { AreaHere } from '#backend/cache/setup.ts';
 import type { Asset } from '#backend/files/formats.ts';
 import { joined } from '#backend/rules/lists.ts';
 import { withMissing } from '#backend/rules/plan.ts';
+import { usable } from './checked.ts';
 
 /** An area with one of its asset types. */
 export interface AssetType {
@@ -21,12 +22,14 @@ export function assetTypeCalled(now: Now, called: string, area: string | undefin
   const [found, ...others] = kinds.filter(({ type }) => isCalled(called, type));
   if (!found) {
     const names = new Set(kinds.map(({ type }) => type.name));
-    throw new Refused(`${called} is not an asset type here${names.size > 0 ? `. Use ${joined(names)}` : ''}`);
+    const why = [`${called} is not an asset type here${names.size > 0 ? `. Use ${joined(names)}` : ''}`];
+    throw new Refused([...why, ...now.setup.unreadable].join('\n'));
   }
   if (others.length > 0) {
     const names = [found, ...others].map(({ here }) => here.area.name);
     throw new Refused(`Several areas have the asset type ${called}, so say which area: ${joined(names)}`);
   }
+  usable(found.here);
   return found;
 }
 

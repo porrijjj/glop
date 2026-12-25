@@ -3,7 +3,6 @@ import type { Offers } from '#page/data/choices.ts';
 import type { Found } from '#page/data/lines.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
 import { Chip } from '#page/pieces/chip.tsx';
-import { iconOf } from '#page/pieces/icons.ts';
 import { Resettable } from '#page/pieces/joined.tsx';
 import { Menu } from '#page/pieces/menu.tsx';
 import { filterRows, filtersOf, sameFilters, type Filter } from './filters.ts';
@@ -72,7 +71,7 @@ export function OnChip({
   };
   return (
     <span className="flex-none">
-      <Chip name={name} {...(icon !== undefined && { icon: iconOf(icon) })} says={says} rows={rows} onRemove={remove} />
+      <Chip name={name} {...(icon !== undefined && { icon })} says={says} rows={rows} onRemove={remove} />
     </span>
   );
 }

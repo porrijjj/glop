@@ -1,5 +1,5 @@
 /** Makes the items of every record whose files changed, and takes out those of records that are gone. */
-import { type Found, outline } from '#backend/files/look.ts';
+import { type Found, type FoundAsset, nested, outline } from '#backend/files/look.ts';
 import { assetItems } from './assets.ts';
 import { hashOf } from './content.ts';
 import type { Database, Steps } from './database.ts';
@@ -107,7 +107,19 @@ export class Records {
         this.#db.run('delete from sources where record = ?', id);
         this.#db.run('delete from listed where record = ?', id);
       }
-    return told(problems);
+    return [...told(problems), ...this.#nested(assets)];
+  }
+
+  /** Folders that somebody moved into the one of another asset. Those of a deleted one are nobody's. */
+  #nested(assets: ReadonlyMap<string, FoundAsset>): string[] {
+    const isDeleted = (id: string) =>
+      this.#db.one("select id from items where id = ? and kind = 'deleted'", id) !== undefined;
+    return nested(assets)
+      .filter(({ ids }) => !ids.some(isDeleted))
+      .map(({ folder, around }) => {
+        const place = around === '' ? 'the folder of the whole project' : around;
+        return `${folder}: it is in ${place}, where another asset has its files, so move one of the two out`;
+      });
   }
 
   /** What follows for other records. Gives every item that is another one now. */
