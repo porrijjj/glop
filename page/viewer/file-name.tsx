@@ -23,7 +23,10 @@ export function FileName({ file: { name, bytes }, kept: { side, turnTo } }: Prop
           on={open}
           onClick={() => turnTo(open ? undefined : 'info')}
         >
-          <span className="cut-short">{name}</span>
+          <span aria-hidden className="cut-short">
+            {name}
+          </span>
+          <span className="sr-only">{name}, file info</span>
           <Icon name="info" />
         </Button>
       </span>

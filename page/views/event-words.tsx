@@ -3,19 +3,18 @@ import type { ComponentProps } from 'react';
 import type { Event } from '#calls/shapes/activity.ts';
 import { Markdown } from '#page/pieces/markdown.tsx';
 import { RecordName } from '#page/pieces/record-name.tsx';
-import { statusOf, type Shown } from './facts.tsx';
+import { nameOf, statusOf, type Shown } from './facts.tsx';
 import { Files } from './files.tsx';
-import { signOf } from './named.ts';
 import { Results } from './results.tsx';
 
 /** What happened. Whoever something was given to is named at its end. */
-export function What({ shown: { byId, names, linkTo }, event: { says, whom } }: { shown: Shown; event: Event }) {
-  const user = whom === undefined ? undefined : names[whom];
-  if (whom === undefined || !user || !says.endsWith(user.name)) return says;
+export function What({ shown, event: { says, whom } }: { shown: Shown; event: Event }) {
+  const { name, record } = nameOf(shown, whom ?? '');
+  if (!record || !says.endsWith(name)) return says;
   return (
     <>
-      {says.slice(0, -user.name.length)}
-      <RecordName name={user.name} record={{ id: whom, href: linkTo(whom), sign: signOf(byId, user) }} />
+      {says.slice(0, -name.length)}
+      <RecordName name={name} record={record} />
     </>
   );
 }

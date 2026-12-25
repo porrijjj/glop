@@ -3,7 +3,7 @@ import type { Row } from '#calls/shapes/records.ts';
 import type { Names } from '#page/data/lines.ts';
 import { Card, Works } from '#page/pieces/card.tsx';
 import { Cover } from './cover.tsx';
-import { footOf, progressOf, statusOf, type Shown } from './facts.tsx';
+import { footOf, nameOf, progressOf, statusOf, type Shown } from './facts.tsx';
 import { marksOf, signOf, useLinks, useSetupById } from './named.ts';
 
 /** What every view needs to draw the records of an answer. */
@@ -38,13 +38,10 @@ export function RecordCard({ shown, row }: { shown: Shown; row: Row }) {
 }
 
 function OpenWork({ shown, works: { records, more } }: { shown: Shown; works: NonNullable<Row['works']> }) {
-  const { byId, names, linkTo } = shown;
   const all = records.flatMap((id) => {
-    const record = names[id];
-    const { status } = statusOf(shown, record?.status);
-    return record && status
-      ? [{ id, name: record.name, record: { id, href: linkTo(id), sign: signOf(byId, record) }, status }]
-      : [];
+    const { name, record } = nameOf(shown, id);
+    const { status } = statusOf(shown, shown.names[id]?.status);
+    return record && status ? [{ id, name, record, status }] : [];
   });
   return <Works records={all} more={more} />;
 }
