@@ -2,6 +2,7 @@
 import { type Dirent, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { HOME } from '#backend/files/places.ts';
+import type { Area } from '#backend/rules/shapes.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 
 export type OldAsset = Formats['asset'];
@@ -144,6 +145,11 @@ function tasksIn(root: string, folder: string): OldProject['tasks'] {
         ];
       }),
   );
+}
+
+export function readArea(file: string): Area {
+  if (!existsSync(file) || basename(file) !== 'area.json') throw new Wrong(`${file} is not the area.json of an area`);
+  return json(file) as Area;
 }
 
 export function readOld(root: string): OldProject {

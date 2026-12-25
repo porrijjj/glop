@@ -1,4 +1,5 @@
 /** What two people do at the same time, and what has to be there afterwards. */
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Change } from './change.ts';
@@ -34,11 +35,15 @@ const handIn = (step: string, name: string, text: string) =>
       samples.put(sample.root, `art/${sample.name}/${name}.txt`, text);
     },
     saving((all, { lantern }) => {
-      const files = [{ path: `${name}.txt`, sha256: samples.HASH }];
+      const files = [{ path: `${name}.txt`, sha256: createHash('sha256').update(text).digest('hex') }];
       all.happened('assets', lantern.place, { what: 'handed in', who, step, files });
     }),
   );
 const again = handIn('base.bake', 'base', 'base, once more\n');
+const renamed = saving((all, { lantern }) => {
+  const files = [{ path: 'bottom.txt', sha256: samples.HASH }];
+  all.happened('assets', lantern.place, { what: 'handed in', who, step: 'base.bake', files });
+});
 const review = (verdict: 'approved' | 'needs changes') =>
   saving((all, { lantern, handIn: id }) => {
     const about = { step: 'base.bake', hand_in: id, revision: samples.HASH, validations: [] };
@@ -150,6 +155,13 @@ export const ROWS: readonly Row[] = [
     other: review('approved'),
     after: (sample) => [verdict(sample), earlier(sample)],
     is: [undefined, 1],
+  },
+  {
+    name: 'but one of files that are only renamed does',
+    one: renamed,
+    other: review('approved'),
+    after: (sample) => [verdict(sample), earlier(sample)],
+    is: ['approved', 0],
   },
   {
     name: 'the last of two reviews counts, and both stay',

@@ -1,0 +1,51 @@
+/** What was said about files has to stay with them when they get other names, and with nothing else. */
+import { expect, test } from 'vitest';
+import type { AssetEvent } from './events.ts';
+import { History } from './history.ts';
+
+const [ANN, BO] = [{ by: 'ann' }, { by: 'bo' }];
+const file = (path: string, letter: string) => ({ path, sha256: letter.repeat(64) });
+
+const after = (...events: readonly AssetEvent[]) =>
+  new History(events.map((event, n) => Object.assign({ id: String(n), at: new Date(n) }, event)));
+const handIn = (step: string, who: typeof ANN, ...files: ReturnType<typeof file>[]): AssetEvent => ({
+  what: 'handed in',
+  who,
+  step,
+  files,
+});
+/** About the hand-in with this number. */
+const found = (step: string, number: number, about: { file?: string; against?: string }): AssetEvent => ({
+  what: 'validated',
+  step,
+  hand_in: String(number),
+  revision: '',
+  validation: 'taste',
+  outcome: 'pass',
+  finding: 'Good.',
+  ...(about.file !== undefined && { file: about.file }),
+  ...(about.against !== undefined && { evidence: [{ ...file('photo.jpg', 'c'), against: about.against }] }),
+});
+
+test('what was found about a file follows its name, and its maker stays', () => {
+  const history = after(
+    handIn('bake', ANN, file('left.txt', 'a'), file('right.txt', 'b')),
+    handIn('ice', ANN, file('ice.txt', 'd')),
+    found('bake', 0, { file: 'left.txt' }),
+    found('ice', 1, { against: 'left.txt' }),
+    handIn('bake', BO, file('west.txt', 'a'), file('right.txt', 'b')),
+    found('bake', 0, { file: 'left.txt' }), // from a branch that didn't know the new name yet
+  );
+  const { maker, report } = history.step('bake');
+  expect([maker, report?.results.map((one) => one.file)]).toEqual([ANN, ['west.txt']]);
+  expect(history.step('ice').report?.results[0]?.evidence?.[0]?.against).toBe('west.txt');
+});
+
+test('two files that swap their names have to be looked at again', () => {
+  const history = after(
+    handIn('bake', ANN, file('left.txt', 'a'), file('right.txt', 'b')),
+    found('bake', 0, { file: 'left.txt' }),
+    handIn('bake', BO, file('left.txt', 'b'), file('right.txt', 'a')),
+  );
+  expect(history.step('bake')).toEqual({ maker: BO, files: [file('left.txt', 'b'), file('right.txt', 'a')] });
+});

@@ -8,7 +8,7 @@ import { remove } from '#backend/files/sample.ts';
 import { convertProject } from './convert.ts';
 import { readOld } from './convert/old.ts';
 import { convert } from './convert/project.ts';
-import { open } from './convert/sample.ts';
+import { areasOf, open } from './convert/sample.ts';
 
 const TOO_BIG =
   '{ "format": 5, "type": "task", "name": "Big", "status": "next", "requested_by": "ann", "properties": { "size": 1e999 } }';
@@ -16,6 +16,7 @@ const TOO_BIG =
 /** Two assets without a task, which is enough to see what is written. */
 const FEW = /\/(?:tasks|tasks\/activity|team|tags|art\/a[23]\/.*)\.jsonl?$/u;
 
+const AREAS = areasOf('first');
 let root = '';
 beforeEach(() => {
   root = open('first', FEW);
@@ -25,12 +26,12 @@ afterEach(() => {
 });
 
 test('a project is converted beside its old files, and again without a change', () => {
-  convertProject(root);
-  const { files } = convert(readOld(root));
+  convertProject(root, AREAS);
+  const { files } = convert(readOld(root), AREAS);
   for (const [place, text] of files) expect(readFileSync(join(root, place), 'utf8')).toBe(text);
   expect(readFileSync(join(root, 'art/a2', ATTRIBUTES), 'utf8')).toContain('* -text');
   const places = look(root);
-  convertProject(root);
+  convertProject(root, AREAS);
   expect(look(root)).toEqual(places);
 });
 
@@ -41,7 +42,7 @@ const converting = (place: string, text: string) => {
   writeFileSync(file, text);
   let said = 'Converted';
   try {
-    convertProject(root);
+    convertProject(root, AREAS);
   } catch (error) {
     said = String(error);
   }
@@ -77,6 +78,6 @@ test('what is wrong keeps everything from being converted', () => {
   const somebody = () => {
     rmSync(join(root, 'art/a3/asset.json'));
   };
-  expect(() => convertProject(root, somebody)).toThrow('at the same time');
+  expect(() => convertProject(root, AREAS, somebody)).toThrow('at the same time');
   expect(look(root).size).toBe(0);
 });

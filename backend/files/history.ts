@@ -1,26 +1,27 @@
 /** Works out how a record stands from what happened to it, in the shapes the rules take. */
 import type { Formats } from '#backend/rules/formats.ts';
 import type { AssetEvent } from './events.ts';
+import { isSameWork, Names } from './renamed.ts';
+import type { Asset, Report, Result, Step } from '#backend/rules/shapes.ts';
 import type { Happened, SavedAsset, SavedTask } from './read.ts';
 
 type Event<What extends AssetEvent['what']> = Happened<Extract<AssetEvent, { what: What }>>;
 type HandIn = Event<'handed in'>;
 
-type Asset = Formats['asset'];
-type Step = Asset['steps'][number];
-type Report = NonNullable<Step['report']>;
-type Result = Report['results'][number];
 type Review = NonNullable<Report['review']>;
 type Comment = Formats['comment'] & { readonly id: string };
 
-/** Everything said about one hand-in. */
-interface Judged {
+/** What somebody made for a step, with everything said about it. Handing it in again with renamed files doesn't make it another one. */
+interface Work {
   readonly step: string;
+  /** With the names the files have now. None when it is missing. */
+  handIn: HandIn | undefined;
+  readonly maker: HandIn['who'] | undefined;
   /** By the revision each is about. The one of the last event is the last. */
   readonly reports: Map<string, Report>;
 }
 
-interface EarlierReview {
+export interface EarlierReview {
   readonly step: string;
   /** What was reviewed. None when its hand-in is missing. */
   readonly handIn: HandIn | undefined;
@@ -29,7 +30,7 @@ interface EarlierReview {
 }
 
 interface StepNow {
-  handIn: HandIn | undefined;
+  work: Work | undefined;
   live: Event<'live'> | undefined;
 }
 
@@ -88,17 +89,19 @@ function withResult(report: Report, result: Result): Report {
 
 export class History {
   readonly #steps = new Map<string, StepNow>();
-  readonly #handIns = new Map<string, HandIn>();
-  readonly #judged = new Map<string, Judged>();
+  /** By the ID of each hand-in. */
+  readonly #works = new Map<string, Work>();
+  readonly #names = new Names();
   /** Reviews that something newer about the same files took the place of. */
   readonly #replaced: EarlierReview[] = [];
   canceled: Event<'canceled'> | undefined;
 
-  constructor(events: readonly Happened<AssetEvent>[]) {
-    for (const event of events) this.#add(event);
+  constructor(events: readonly Happened<AssetEvent>[] = []) {
+    for (const event of events) this.add(event);
   }
 
-  #add(event: Happened<AssetEvent>): void {
+  /** Goes on with what happened next. */
+  add(event: Happened<AssetEvent>): void {
     switch (event.what) {
       case 'canceled':
         this.canceled = event;
@@ -113,10 +116,10 @@ export class History {
         this.#handIn(event);
         break;
       case 'validated':
-        this.#judge(event, (report) => withResult(report, resultFrom(event)));
+        this.#judge(event, (report, isNow) => withResult(report, this.#names.inResult(resultFrom(event), isNow)));
         break;
       case 'reviewed':
-        this.#judge(event, (report) => ({ ...report, review: reviewFrom(event) }));
+        this.#judge(event, (report) => ({ ...report, review: this.#names.inEvidence(reviewFrom(event)) }));
         break;
       case 'created':
       case 'commented':
@@ -125,44 +128,68 @@ export class History {
   }
 
   #step(key: string): StepNow {
-    const now = this.#steps.get(key) ?? { handIn: undefined, live: undefined };
+    const now = this.#steps.get(key) ?? { work: undefined, live: undefined };
     this.#steps.set(key, now);
     return now;
   }
 
   #handIn(event: HandIn): void {
     const now = this.#step(event.step);
-    now.handIn = event;
-    this.#handIns.set(event.id, event);
+    const before = now.work?.handIn;
+    if (now.work && before && isSameWork(before, event)) {
+      now.work.handIn = event;
+      this.#names.renamed(before, event);
+      this.#names.here(event.step, event);
+      for (const work of this.#works.values()) this.#rename(work, work === now.work);
+    } else {
+      now.work = { step: event.step, handIn: event, maker: event.who, reports: new Map() };
+      this.#names.here(event.step, event);
+    }
+    this.#works.set(event.id, now.work);
     if (!now.live) return;
     const all = [...event.files, ...(event.attachments ?? [])];
     const handedIn = new Set(all.map((file) => ('path' in file ? file.path : '')));
     now.live = { ...now.live, files: now.live.files.filter((file) => !handedIn.has(file.path)) };
   }
 
-  /** Changes the report of the hand-in this is about, also when a newer one has already taken its place. */
-  #judge({ step, hand_in: id, revision }: Event<'validated' | 'reviewed'>, change: (report: Report) => Report): void {
-    const { reports } = this.#judged.get(id) ?? { reports: new Map<string, Report>() };
-    this.#judged.set(id, { step, reports });
+  /** Lets the reports of a work follow the names. Only its own results name its files, but evidence can name those of other steps. */
+  #rename({ reports }: Work, isNow: boolean): void {
+    for (const [revision, report] of reports) reports.set(revision, this.#names.inReport(report, isNow));
+  }
+
+  /** Changes the report of the work this is about, also when a newer one has already taken its place, so that it isn't the one of now. */
+  #judge(
+    { step, hand_in: id, revision }: Event<'validated' | 'reviewed'>,
+    change: (report: Report, isNow: boolean) => Report,
+  ): void {
+    const work = this.#works.get(id) ?? {
+      step,
+      handIn: undefined,
+      maker: undefined,
+      reports: new Map<string, Report>(),
+    };
+    this.#works.set(id, work);
+    const { reports } = work;
     const before = reports.get(revision) ?? { revision, results: [] };
-    const after = change(before);
+    const after = change(before, work === this.#steps.get(step)?.work);
     if (before.review && after.review !== before.review)
-      this.#replaced.push({ step, handIn: this.#handIns.get(id), report: before });
+      this.#replaced.push({ step, handIn: work.handIn, report: before });
     reports.delete(revision); // so that it becomes the last one
     reports.set(revision, after);
   }
 
   /** Of several reports about the files a step has now it is the one about `revision`, or else the last. */
   #report(key: string, revision: string | undefined): Report | undefined {
-    const reports = this.#judged.get(this.#steps.get(key)?.handIn?.id ?? '')?.reports;
+    const reports = this.#steps.get(key)?.work?.reports;
     return reports?.get(revision ?? '') ?? [...(reports?.values() ?? [])].at(-1);
   }
 
   /** What a step has besides its plan. */
   step(key: string, revision?: string): Omit<Step, 'stage'> {
-    const { handIn, live } = this.#steps.get(key) ?? {};
+    const { work, live } = this.#steps.get(key) ?? {};
+    const handIn = work?.handIn;
     const report = this.#report(key, revision);
-    const maker = handIn?.who ?? live?.who;
+    const maker = work?.maker ?? live?.who;
     return {
       ...(maker && { maker }),
       ...(handIn?.note !== undefined && { note: handIn.note }),
@@ -175,8 +202,8 @@ export class History {
 
   /** Every review that isn't the one of its step, oldest first. */
   earlierReviews(revisions: ReadonlyMap<string, string> = new Map()): EarlierReview[] {
-    const others = Array.from(this.#judged, ([id, { step, reports }]) =>
-      Array.from(reports.values(), (report) => ({ step, handIn: this.#handIns.get(id), report })).filter(
+    const others = Array.from(new Set(this.#works.values()), ({ step, handIn, reports }) =>
+      Array.from(reports.values(), (report) => ({ step, handIn, report })).filter(
         ({ report }) => report.review !== undefined && report !== this.#report(step, revisions.get(step)),
       ),
     ).flat();

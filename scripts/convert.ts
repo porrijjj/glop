@@ -1,7 +1,7 @@
 /**
  * Converts the saved files of a project to those of the new version. It goes away once all of ours are converted.
  *
- *     node scripts/convert.ts PROJECT
+ *     node scripts/convert.ts PROJECT [AREA.json ...]
  *
  * The new files are written beside the old ones, which stay as they are, except that Git no longer changes the line endings
  * of an asset's files. Everything is converted or nothing, and running it again gives the same files.
@@ -11,7 +11,8 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { ATTRIBUTES, keepingLineEndings } from '#backend/files/attributes.ts';
 import { MARKER, PROJECT } from '#backend/files/places.ts';
-import { readOld, Wrong } from './convert/old.ts';
+import type { Area } from '#backend/rules/shapes.ts';
+import { readArea, readOld, Wrong } from './convert/old.ts';
 import { convert } from './convert/project.ts';
 
 /** Keeps Git from changing the files of every folder whose fingerprints somebody approved, and glop's own. */
@@ -27,9 +28,13 @@ function keepLineEndings(root: string, files: ReadonlyMap<string, string>): void
 }
 
 /** Returns what nobody knows any more, or throws what somebody has to correct first. `meanwhile` is for a test. */
-export function convertProject(root: string, meanwhile = (): void => undefined): readonly string[] {
+export function convertProject(
+  root: string,
+  areas: readonly Area[],
+  meanwhile = (): void => undefined,
+): readonly string[] {
   const old = readOld(root);
-  const { files, copies, problems, notices } = convert(old);
+  const { files, copies, problems, notices } = convert(old, areas);
   const isThere = (place: string) => existsSync(join(root, place));
   const other = [...files].filter(
     ([place, text]) => isThere(place) && readFileSync(join(root, place), 'utf8') !== text,
@@ -51,9 +56,12 @@ export function convertProject(root: string, meanwhile = (): void => undefined):
   return notices;
 }
 
-function main([project, ...others]: readonly string[]): string {
-  if (project === undefined || others.length > 0) throw new Wrong('Name one project: node scripts/convert.ts PROJECT');
-  return [...convertProject(resolve(project)), 'Converted. The old files are still there.'].join('\n');
+function main([project, ...areas]: readonly string[]): string {
+  if (project === undefined)
+    throw new Wrong('Name one project and the areas of its assets: node scripts/convert.ts PROJECT [AREA.json ...]');
+  return [...convertProject(resolve(project), areas.map(readArea)), 'Converted. The old files are still there.'].join(
+    '\n',
+  );
 }
 
 if (import.meta.main)
