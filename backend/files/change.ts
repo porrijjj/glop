@@ -1,0 +1,106 @@
+/** Collects a change to the saved files, so whatever refuses it leaves every file as it was. */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, parse } from 'node:path';
+import type { z } from 'zod';
+import { ATTRIBUTES, keepingLineEndings } from './attributes.ts';
+import { assetEvent, taskEvent, type AssetEvent, type TaskEvent } from './events.ts';
+import * as formats from './formats.ts';
+import { newId } from './ids.ts';
+import { read, written, writtenApart } from './json.ts';
+import * as places from './places.ts';
+import { type Copy, fingerprint, NotSaved, type Write, writeAll } from './write.ts';
+
+export class Change {
+  readonly #root: string;
+  readonly #copies: Copy[] = [];
+  readonly #writes = new Map<string, Write>();
+  /** The last moment of each record that has one. */
+  readonly #last = new Map<string, number>();
+
+  constructor(root: string) {
+    this.#root = root;
+  }
+
+  /** Adds a text that isn't there yet. */
+  add<Of extends object>(format: z.ZodType<Of>, place: string, value: Of): void {
+    this.#new(place, writtenApart(format, value));
+  }
+
+  /** Makes a record with its first event, and returns its ID and folder. */
+  record(kind: 'tasks', text: formats.Task, first: TaskEvent): { id: string; place: string };
+  record(kind: 'assets', text: formats.Asset, first: AssetEvent): { id: string; place: string };
+  record(kind: places.Kind, text: formats.Task | formats.Asset, first: TaskEvent | AssetEvent) {
+    const id = newId();
+    const place = places.newRecord(kind, text.name, id);
+    const format: z.ZodType<formats.Task | formats.Asset> = kind === 'tasks' ? formats.task : formats.asset;
+    this.add(format, places.textOf(kind, place), text);
+    this.happened(kind, place, first);
+    return { id, place };
+  }
+
+  /** Says that a folder has the files of an asset. */
+  own(folder: string, asset: string): void {
+    this.add(formats.marker, `${folder}/${places.MARKER}`, { asset });
+    this.keep(folder, asset);
+  }
+
+  /** Keeps Git from changing the files of a folder. */
+  keep(folder: string, whose: string): void {
+    const place = `${folder}/${ATTRIBUTES}`;
+    const file = join(this.#root, place);
+    const before = existsSync(file) ? readFileSync(file) : undefined;
+    const content = keepingLineEndings(whose, before?.toString());
+    if (content !== before?.toString()) this.#writes.set(place, { place, content, before });
+  }
+
+  /** Changes a text, beginning with what it says now. */
+  edit<Of extends object>(format: z.ZodType<Of>, place: string, change: (now: Of) => Of): void {
+    const pending = this.#writes.get(place);
+    const before = pending ? pending.before : readFileSync(join(this.#root, place));
+    const now = pending ? pending.content : String(before);
+    const content = writtenApart(format, change(read(format, now)));
+    if (content !== now) this.#writes.set(place, { place, content, before });
+  }
+
+  /** Adds an event to a record. It is never earlier than the last one, so a wrong clock can't put an answer before its question. */
+  happened(kind: places.Kind, record: string, event: TaskEvent | AssetEvent): string {
+    const folder = join(this.#root, places.eventsOf(record));
+    const last =
+      this.#last.get(record) ??
+      Math.max(
+        0,
+        ...(existsSync(folder) ? readdirSync(folder) : []).map((file) => Number(places.eventNamed(file)?.at ?? 0)),
+      );
+    const at = Math.max(Date.now(), last + 1);
+    this.#last.set(record, at);
+    const id = newId();
+    const format: z.ZodType<TaskEvent | AssetEvent> = kind === 'tasks' ? taskEvent : assetEvent;
+    this.#new(places.eventAt(record, new Date(at), id), written(format, event));
+    return id;
+  }
+
+  /** Copies a file into a folder of the project and returns its place. A different file with that name keeps it, and this one gets a number. */
+  copy(source: string, folder: string): string {
+    const { name, ext } = parse(source);
+    const made = fingerprint(source);
+    for (let n = 1; ; n += 1) {
+      const place = `${folder}/${n > 1 ? `${name}-${n}` : name}${ext}`;
+      const pending = this.#copies.find((one) => one.place.toLowerCase() === place.toLowerCase());
+      const there = pending?.source ?? join(this.#root, place);
+      if (!existsSync(there)) {
+        this.#copies.push({ place, source });
+        return place;
+      }
+      if (fingerprint(there) === made) return pending?.place ?? place;
+    }
+  }
+
+  #new(place: string, content: string): void {
+    if (this.#writes.has(place) || existsSync(join(this.#root, place))) throw new NotSaved(`${place} is there already`);
+    this.#writes.set(place, { place, content, before: undefined });
+  }
+
+  save(): void {
+    writeAll(this.#root, this.#copies, [...this.#writes.values()]);
+  }
+}

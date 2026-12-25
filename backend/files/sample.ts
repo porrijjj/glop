@@ -1,0 +1,110 @@
+/** Small records for tests. Everything of one sample has its name in its place, so many can be in one project. */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import type { Change } from './change.ts';
+import * as formats from './formats.ts';
+import { newId } from './ids.ts';
+import { onDisk, outline } from './look.ts';
+import * as places from './places.ts';
+import { readAsset, readTask, type SavedAsset, type SavedTask } from './read.ts';
+
+export const ANN = newId();
+export const HASH = '1'.repeat(64);
+
+export const taskNamed = (name: string): formats.Task => ({
+  type: 'task',
+  name,
+  about: 'Six of them.',
+  requested_by: ANN,
+  epic: null,
+  branch: null,
+  pull_request: null,
+  mentions: [],
+  files: [],
+  properties: {},
+});
+const assetNamed = (name: string): formats.Asset => ({
+  area: 'cakes',
+  type: 'cake',
+  name,
+  about: 'A cake that glows.',
+  epics: [],
+  tags: ['small'],
+  project_tags: [],
+  steps: [{ stage: 'pack' }],
+  data: null,
+  fork: null,
+});
+
+export const newProject = (): string => mkdtempSync(join(tmpdir(), 'glop-'));
+export const remove = (root: string): void => {
+  rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+};
+export const put = (root: string, place: string, text: string): void => {
+  mkdirSync(dirname(join(root, place)), { recursive: true });
+  writeFileSync(join(root, place), text);
+};
+
+export const addUser = (all: Change, name: string, id = newId()): void => {
+  all.add(formats.user, places.newUser(name, id), {
+    name,
+    type: 'person',
+    about: 'Bakes.',
+    manager: null,
+    color: null,
+  });
+};
+export const addTags = (all: Change, id: string): void => {
+  all.add(formats.tagGroup, places.tagGroupAt(id), {
+    name: id,
+    about: 'Choose one.',
+    icon: null,
+    several: false,
+    tags: [],
+  });
+};
+export const addPart = (all: Change, record: string, id: string): void => {
+  all.add(formats.part, places.partAt(record, id), { name: id, parent: null, steps: [{ stage: 'bake' }] });
+};
+
+interface Place {
+  readonly id: string;
+  readonly place: string;
+}
+export interface Sample {
+  readonly root: string;
+  readonly name: string;
+  readonly eggs: Place;
+  readonly milk: Place;
+  readonly lantern: Place;
+  /** What is handed in for the first part. */
+  readonly handIn: string;
+}
+
+/** Two tasks, a tag group, and an asset with two parts whose files are in art/NAME. */
+export function addSample(root: string, all: Change, name: string): Sample {
+  for (const file of ['base', 'top', 'idea']) put(root, `art/${name}/${file}.txt`, `${file} of ${name}\n`.repeat(9));
+  addTags(all, name);
+  const to = { what: 'created', to: 'to-do' } as const;
+  const eggs = all.record('tasks', taskNamed(`Buy eggs ${name}`), to);
+  const milk = all.record('tasks', taskNamed(`Buy milk ${name}`), to);
+  const lantern = all.record('assets', assetNamed(`Lantern ${name}`), { what: 'created' });
+  all.own(`art/${name}`, lantern.id);
+  for (const part of ['base', 'top']) addPart(all, lantern.place, part);
+  const handIn = all.happened('assets', lantern.place, {
+    what: 'handed in',
+    who: { by: ANN },
+    step: 'base.bake',
+    files: [{ path: 'base.txt', sha256: HASH }],
+  });
+  return { root, name, eggs, milk, lantern, handIn };
+}
+
+/** What the files of a sample say. */
+export function read({ root, lantern, eggs }: Sample): { asset: SavedAsset | undefined; task: SavedTask | undefined } {
+  const files = onDisk(root);
+  const { tasks, assets } = outline(files);
+  const [asset, task] = [assets.get(lantern.id), tasks.get(eggs.id)];
+  return { asset: asset && readAsset(files, asset).value, task: task && readTask(files, task).value };
+}

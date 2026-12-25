@@ -1,0 +1,252 @@
+/** Works out how a record stands from what happened to it, in the shapes the rules take. */
+import type { Formats } from '#backend/rules/formats.ts';
+import type { AssetEvent } from './events.ts';
+import type { Happened, SavedAsset, SavedTask } from './read.ts';
+
+type Event<What extends AssetEvent['what']> = Happened<Extract<AssetEvent, { what: What }>>;
+type HandIn = Event<'handed in'>;
+
+type Asset = Formats['asset'];
+type Step = Asset['steps'][number];
+type Report = NonNullable<Step['report']>;
+type Result = Report['results'][number];
+type Review = NonNullable<Report['review']>;
+type Comment = Formats['comment'] & { readonly id: string };
+
+/** Everything said about one hand-in. */
+interface Judged {
+  readonly step: string;
+  /** By the revision each is about. The one of the last event is the last. */
+  readonly reports: Map<string, Report>;
+}
+
+interface EarlierReview {
+  readonly step: string;
+  /** What was reviewed. None when its hand-in is missing. */
+  readonly handIn: HandIn | undefined;
+  /** With the results its reviewer saw. */
+  readonly report: Report;
+}
+
+interface StepNow {
+  handIn: HandIn | undefined;
+  live: Event<'live'> | undefined;
+}
+
+/** What a result is about. A report holds one for each. */
+const aboutOf = ({ validation, file, where }: Result) => JSON.stringify([validation, file, where]);
+
+/** Found again in the same words is no news. */
+const isNews = (before: Result, now: Result) =>
+  JSON.stringify([before.outcome, before.finding, before.evidence, before.data]) !==
+  JSON.stringify([now.outcome, now.finding, now.evidence, now.data]);
+
+/**
+ * Whether a review ends when somebody records a result again. Its reviewer didn't see the new one, so somebody has to
+ * review again. Nothing else decides this, and every event stays, so another answer here needs no other files.
+ */
+const endsReview = (review: Review, replaced: Result) => review.validations.includes(replaced.validation);
+
+function resultFrom({ validation, file, where, outcome, finding, who, evidence, data }: Event<'validated'>): Result {
+  return {
+    validation,
+    ...(file !== undefined && { file }),
+    ...(where !== undefined && { where }),
+    outcome,
+    finding,
+    ...(who && { who }),
+    ...(evidence && { evidence }),
+    ...(data && { data }),
+  };
+}
+
+function reviewFrom({ at, who, kind, verdict, finding, validations, evidence, data }: Event<'reviewed'>): Review {
+  return {
+    at: at.toISOString(),
+    who,
+    kind,
+    verdict,
+    finding,
+    validations,
+    ...(evidence && { evidence }),
+    ...(data && { data }),
+  };
+}
+
+/** The report after one more result. */
+function withResult(report: Report, result: Result): Report {
+  const { revision, results, review } = report;
+  const replaced = results.find((one) => aboutOf(one) === aboutOf(result));
+  if (!replaced) return { ...report, results: [...results, result] };
+  if (!isNews(replaced, result)) return report;
+  return {
+    revision,
+    results: results.map((one) => (one === replaced ? result : one)),
+    ...(review && !endsReview(review, replaced) && { review }),
+  };
+}
+
+export class History {
+  readonly #steps = new Map<string, StepNow>();
+  readonly #handIns = new Map<string, HandIn>();
+  readonly #judged = new Map<string, Judged>();
+  /** Reviews that something newer about the same files took the place of. */
+  readonly #replaced: EarlierReview[] = [];
+  canceled: Event<'canceled'> | undefined;
+
+  constructor(events: readonly Happened<AssetEvent>[]) {
+    for (const event of events) this.#add(event);
+  }
+
+  #add(event: Happened<AssetEvent>): void {
+    switch (event.what) {
+      case 'canceled':
+        this.canceled = event;
+        break;
+      case 'restored':
+        this.canceled = undefined;
+        break;
+      case 'live':
+        this.#step(event.step).live = event;
+        break;
+      case 'handed in':
+        this.#handIn(event);
+        break;
+      case 'validated':
+        this.#judge(event, (report) => withResult(report, resultFrom(event)));
+        break;
+      case 'reviewed':
+        this.#judge(event, (report) => ({ ...report, review: reviewFrom(event) }));
+        break;
+      case 'created':
+      case 'commented':
+        break; // these change nothing about a step
+    }
+  }
+
+  #step(key: string): StepNow {
+    const now = this.#steps.get(key) ?? { handIn: undefined, live: undefined };
+    this.#steps.set(key, now);
+    return now;
+  }
+
+  #handIn(event: HandIn): void {
+    const now = this.#step(event.step);
+    now.handIn = event;
+    this.#handIns.set(event.id, event);
+    if (!now.live) return;
+    const all = [...event.files, ...(event.attachments ?? [])];
+    const handedIn = new Set(all.map((file) => ('path' in file ? file.path : '')));
+    now.live = { ...now.live, files: now.live.files.filter((file) => !handedIn.has(file.path)) };
+  }
+
+  /** Changes the report of the hand-in this is about, also when a newer one has already taken its place. */
+  #judge({ step, hand_in: id, revision }: Event<'validated' | 'reviewed'>, change: (report: Report) => Report): void {
+    const { reports } = this.#judged.get(id) ?? { reports: new Map<string, Report>() };
+    this.#judged.set(id, { step, reports });
+    const before = reports.get(revision) ?? { revision, results: [] };
+    const after = change(before);
+    if (before.review && after.review !== before.review)
+      this.#replaced.push({ step, handIn: this.#handIns.get(id), report: before });
+    reports.delete(revision); // so that it becomes the last one
+    reports.set(revision, after);
+  }
+
+  /** Of several reports about the files a step has now it is the one about `revision`, or else the last. */
+  #report(key: string, revision: string | undefined): Report | undefined {
+    const reports = this.#judged.get(this.#steps.get(key)?.handIn?.id ?? '')?.reports;
+    return reports?.get(revision ?? '') ?? [...(reports?.values() ?? [])].at(-1);
+  }
+
+  /** What a step has besides its plan. */
+  step(key: string, revision?: string): Omit<Step, 'stage'> {
+    const { handIn, live } = this.#steps.get(key) ?? {};
+    const report = this.#report(key, revision);
+    const maker = handIn?.who ?? live?.who;
+    return {
+      ...(maker && { maker }),
+      ...(handIn?.note !== undefined && { note: handIn.note }),
+      ...(live && live.files.length > 0 && { live: live.files }),
+      ...(handIn && { files: handIn.files }),
+      ...(handIn?.attachments && { attachments: handIn.attachments }),
+      ...(report && { report }),
+    };
+  }
+
+  /** Every review that isn't the one of its step, oldest first. */
+  earlierReviews(revisions: ReadonlyMap<string, string> = new Map()): EarlierReview[] {
+    const others = Array.from(this.#judged, ([id, { step, reports }]) =>
+      Array.from(reports.values(), (report) => ({ step, handIn: this.#handIns.get(id), report })).filter(
+        ({ report }) => report.review !== undefined && report !== this.#report(step, revisions.get(step)),
+      ),
+    ).flat();
+    const timeOf = ({ report }: EarlierReview) => report.review?.at ?? '';
+    return [...this.#replaced, ...others].toSorted((a, b) => (timeOf(a) < timeOf(b) ? -1 : 1));
+  }
+}
+
+const keyOf = (part: string | undefined, stage: string) => (part === undefined ? stage : `${part}.${stage}`);
+
+/** `revisions` says which revision each step has now, once it is known. It takes only the plan and the files, never a report. */
+export function assetNow(
+  { id, text, parts, events }: SavedAsset,
+  history = new History(events),
+  revisions: ReadonlyMap<string, string> = new Map(),
+): Asset {
+  const { canceled } = history;
+  const steps = (plan: typeof text.steps, part?: string) =>
+    plan.map((one) =>
+      Object.assign(
+        part === undefined ? {} : { part },
+        one,
+        history.step(keyOf(part, one.stage), revisions.get(keyOf(part, one.stage))),
+      ),
+    );
+  return {
+    format: 6,
+    area: text.area,
+    type: text.type,
+    tags: text.tags,
+    project_tags: text.project_tags,
+    id,
+    name: text.name,
+    ...(text.about !== null && { about: text.about }),
+    ...(canceled && { canceled: { who: canceled.who, at: canceled.at.toISOString(), why: canceled.why } }),
+    ...(text.fork && { fork: text.fork }),
+    ...(parts.size > 0 && {
+      parts: Array.from(parts, ([part, { name, parent }]) => ({ id: part, name, ...(parent !== null && { parent }) })),
+    }),
+    steps: [...steps(text.steps), ...Array.from(parts, ([part, { steps: plan }]) => steps(plan, part)).flat()],
+    ...(text.data && { data: text.data }),
+  };
+}
+
+/** None for a task whose first event is missing, since nothing then says where it stands. */
+export function taskNow({ text, events }: SavedTask): Formats['task'] | undefined {
+  const status = events.findLast((event) => event.what === 'moved' || event.what === 'created')?.to;
+  const assignee = events.findLast((event) => event.what === 'assigned')?.to;
+  if (status === undefined) return undefined;
+  const { type, name, about, requested_by, epic, branch, pull_request, mentions, files, properties } = text;
+  return {
+    format: 5,
+    type,
+    name,
+    ...(about !== null && { about }),
+    status,
+    requested_by,
+    ...(assignee !== undefined && assignee !== null && { assignee }),
+    ...(branch !== null && { branch }),
+    ...(pull_request !== null && { pull_request }),
+    properties,
+    ...(epic !== null && { epic }),
+    mentions,
+    files,
+  };
+}
+
+export const commentsOf = ({ events }: Pick<SavedAsset | SavedTask, 'events'>): Comment[] =>
+  events.flatMap((event) => {
+    if (event.what !== 'commented') return [];
+    const { what: _, at, ...said } = event;
+    return [{ format: 2, at: at.toISOString(), ...said }];
+  });
