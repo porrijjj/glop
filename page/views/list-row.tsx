@@ -5,10 +5,10 @@ import { toAddress, usePlace } from '#page/data/address.ts';
 import type { Found, Group } from '#page/data/lines.ts';
 import { HeadingRow, ListRow } from '#page/pieces/row.tsx';
 import { Value } from '#page/pieces/value.tsx';
-import { statusOf, valueOf, type Shown } from './facts.tsx';
+import { pictureOf, statusOf, valueOf, type Shown } from './facts.tsx';
 import type { OnFold } from './folds.ts';
 import { valueOfGroup } from './group.tsx';
-import { marksOf, signOf } from './named.ts';
+import { marksOf } from './named.ts';
 
 /** The kinds of values that are short enough to stand beside a name. */
 const BRIEF = new Set(['share', 'number', 'date', 'date-time']);
@@ -39,7 +39,7 @@ export function RecordRow({ shown, found: { picture, uses }, open, row, ...line 
       name={row.name}
       href={toAddress({ ...place, on: row.id, step: undefined, sub: undefined })}
       open={row.id === open}
-      picture={{ widest: picture, ...signOf(byId, row) }}
+      picture={{ widest: picture, ...pictureOf(shown, row) }}
       marks={marksOf(byId, names, row)}
       {...statusOf(shown, row.status)}
       {...(value && { value: <Value value={value} /> })}

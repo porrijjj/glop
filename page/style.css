@@ -99,7 +99,7 @@
   --shadow-3: 0 1px 5px #0006; /* A pin or a grip on a picture */
   /* Layers and limits: what lies over the rest of its box, and what is held back. */
   --z-index-above: 1; /* What stays in reach on a card or a row whose link lies over all of it */
-  --z-index-beside: 2; /* What stays at the side while the rest of its row scrolls away under it */
+  --z-index-beside: 2; /* A model to turn on a card, over that link, and what stays at the side while the rest of its row scrolls away under it */
   --z-index-over: 3; /* The arrow of such a row, and what stays at the top over all of them */
   --aspect-card: 2.05; /* The picture on a card */
   --aspect-tile: 1.5; /* A file beside others */
@@ -904,6 +904,9 @@
 @utility behind-model {
   --tone: 76%;
   background-image: radial-gradient(ellipse at 50% 38%, hsl(207 8% calc(var(--tone) + 10%)), hsl(207 8% var(--tone)));
+  & > [aria-busy] {
+    color: var(--color-stage-ink);
+  }
 }
 /* The size of the small picture of a model, so the model stays in its place when it begins to move. */
 @utility small-model {

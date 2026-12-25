@@ -6,7 +6,8 @@ import type { FootProps } from '#page/pieces/facts.tsx';
 import { iconOf } from '#page/pieces/icons.ts';
 import { Share, Stages } from '#page/pieces/progress.tsx';
 import { Value, type Shown as Drawn } from '#page/pieces/value.tsx';
-import { namedIn, type Property, type useSetupById } from './named.ts';
+import { Cover } from './cover.tsx';
+import { namedIn, signOf, type Property, type useSetupById } from './named.ts';
 
 /** What is needed to draw any record of an answer. */
 export interface Shown {
@@ -17,6 +18,12 @@ export interface Shown {
 
 /** What a record says about itself. */
 export type Said = Pick<Row, 'id' | 'status' | 'properties'>;
+
+/** What stands at the start of the row of a record. */
+export const pictureOf = ({ byId }: Shown, { cover, ...record }: Pick<Row, 'type' | 'face' | 'cover'>) => ({
+  ...signOf(byId, record),
+  ...(cover && { cover: <Cover file={cover} place="row" /> }),
+});
 
 /** Where a record stands, for one that stands anywhere. */
 export function statusOf({ byId, names }: Shown, status: Row['status']) {

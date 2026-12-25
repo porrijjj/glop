@@ -46,6 +46,8 @@ interface Props {
   icon: IconName;
   /** Only the icon, where there is little room. */
   small?: boolean;
+  /** How large the icon is. */
+  size?: 2 | 3;
   /** Leaves what is under it in sight. */
   clear?: boolean;
   /** How much is here, from 0 to 1. It shows only when it goes on for long. */
@@ -55,7 +57,7 @@ interface Props {
 }
 
 /** It lies over the place of what is coming, in the color of that place, and fades away from it. */
-export function Loading({ loading, icon, small = false, clear = false, share, children }: Props) {
+export function Loading({ loading, icon, small = false, size = 3, clear = false, share, children }: Props) {
   const phase = usePhase(loading, small);
   if (phase === 'gone') return null;
   const isSeen = phase === 'seen' || phase === 'long';
@@ -68,8 +70,8 @@ export function Loading({ loading, icon, small = false, clear = false, share, ch
       {children}
       {!small && <Ring isSeen={isSeen}>{share !== undefined && <Percent share={share} isSeen={counts} />}</Ring>}
       {children === undefined && (
-        <span className={`flex icon-3 ${fades(isSeen && !counts)}`}>
-          <Icon name={icon} size={3} />
+        <span className={`flex ${size === 2 ? 'icon-2' : 'icon-3'} ${fades(isSeen && !counts)}`}>
+          <Icon name={icon} size={size} />
         </span>
       )}
       <output className="sr-only">{isSeen && !small && 'Loading'}</output>

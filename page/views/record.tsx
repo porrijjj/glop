@@ -2,6 +2,7 @@
 import type { Row } from '#calls/shapes/records.ts';
 import type { Names } from '#page/data/lines.ts';
 import { Card, Works } from '#page/pieces/card.tsx';
+import { Cover } from './cover.tsx';
 import { footOf, progressOf, statusOf, type Shown } from './facts.tsx';
 import { marksOf, signOf, useLinks, useSetupById } from './named.ts';
 
@@ -23,7 +24,13 @@ export function RecordCard({ shown, row }: { shown: Shown; row: Row }) {
       {...(fork !== undefined && { fork })}
       {...(row.about !== undefined && { about: row.about })}
       {...(row.problems && problem !== undefined && { problem: { first: row.problems.first, says: problem } })}
-      {...(row.works && { middle: <OpenWork shown={shown} works={row.works} /> })}
+      middle={
+        row.cover ? (
+          <Cover file={row.cover} place="card" href={linkTo(row.id)} />
+        ) : (
+          row.works && <OpenWork shown={shown} works={row.works} />
+        )
+      }
       progress={progressOf(shown, row)}
       foot={footOf(shown, row)}
     />
