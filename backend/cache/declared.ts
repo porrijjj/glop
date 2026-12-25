@@ -72,7 +72,7 @@ export const ofTasks = ({ statuses, properties }: Declared): Property[] => [
     INVALID,
   ]),
   from('assignee', 'Assignee', { from: 'user' }),
-  from('requested-by', 'Requested by', { all: 'All requesters', none: 'No requester' }),
+  from('requested-by', 'Requested by', { who: true, all: 'All requesters', none: 'No requester' }),
   ...properties,
   from('branch', 'Branch'),
   { id: 'pull-request', name: 'Pull request', kind: 'link' },

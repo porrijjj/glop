@@ -30,6 +30,8 @@ export interface Property {
   readonly choices?: readonly Choice[];
   /** The type of record that each of its choices is. */
   readonly from?: string;
+  /** Each of its choices is a user, or a name of somebody else. */
+  readonly who?: true;
 }
 
 /** Whoever declares a property: an area by its ID, or glop and the project with an empty name. */
@@ -144,6 +146,7 @@ function calculated(property: Calculated): Property {
     ...(none !== undefined && { none }),
     ...(choices && { choices }),
     ...(parent !== undefined && { from: parent }),
+    ...(how === 'who' && { who: true }),
   };
 }
 
