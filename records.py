@@ -300,7 +300,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled, added):
     row["properties"] |= {"asset-type": asset["type"], **labeled(together(area, added), every_tag(added, asset)), "stage": about["id"]}
     if not canceled:
         row["status"] = stood(STATUSES, WORKFLOW[now_at]["asset"])
-    row["at"] = max([*([utc(canceled["at"])] if canceled else []), *(f["at"] for s in started for f in s["live"] + s["files"] + s["attachments"] if "at" in f)], default=None) or when(file.stat().st_mtime)
+    row["at"] = max([*([utc(canceled["at"])] if canceled else []), *(f["at"] for s in started for f in s["live"] + s["files"] + s["attachments"] if "at" in f)], default=None) or when((shelf.look(file) or [0])[0] / 1e9)
     if picture:
         row["cover"] = picture
     if "about" in asset:

@@ -277,8 +277,10 @@ def sources(out):
 
     An extension is `used` when the core that runs the page brings it. A listed skill with its own core is not, which is why `listed` is kept apart.
     """
-    file = out / "sources.json"
-    return json.loads(file.read_text("utf-8")) if file.is_file() else {"page": None, "extensions": {}, "missing": []}
+    try:
+        return json.loads((out / "sources.json").read_text("utf-8"))
+    except (FileNotFoundError, ValueError):  # a damaged one is written again
+        return {"page": None, "extensions": {}, "missing": []}
 
 
 def own_core(folder):
@@ -386,8 +388,16 @@ def sync_all(project, out, uses):
 
 def read_feeds(out, but=()):
     """Every feed on a dashboard that this core can read, by who it is from, `but` those it is about to replace. The page says what to update for any other."""
-    rows = [json.loads(f"[{file.read_text('utf-8').strip().removeprefix('glop.feed(').removesuffix(')')}]") for file in sorted((out / "feeds").glob("*.js")) if file.stem not in but]
-    return {id: feed for id, feed in rows if feed.get("format") == FEED}
+    found = {}
+    for file in sorted((out / "feeds").glob("*.js")):
+        if file.stem not in but:
+            try:
+                id, feed = json.loads(f"[{file.read_text('utf-8').strip().removeprefix('glop.feed(').removesuffix(')')}]")
+            except ValueError:  # a damaged one is written again when its own skill syncs
+                continue
+            if feed.get("format") == FEED:
+                found[id] = feed
+    return found
 
 
 def write_feeds(out, feeds):

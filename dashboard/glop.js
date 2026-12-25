@@ -265,12 +265,13 @@ function joinWork() {
     const types = properties.find(p => p.id === 'asset-type')?.choices || [];
     for (const p of properties) {
       const to = same(p) || all[all.push({ ...p, id: all.some(o => o.id === p.id) ? `${p.id}-${all.length}` : p.id, ...p.choices ? { choices: [] } : {}, ...p.groups ? { groups: [] } : {} }) - 1];
+      let before = null;
       for (const c of p.choices || []) {
         const id = goes(p, c), had = to.choices.find(o => o.id === id), fits = c.types && types.filter(t => c.types.includes(t.id)).map(t => low(t.name));
-        if (had) { had.types = had.types && fits && [...new Set([...had.types, ...fits])]; continue; }
-        /* A status only some have stands after those that look like it. */
-        const like = p.id === 'status' ? to.choices.findLastIndex(o => o.tone === c.tone && o.category === c.category) : -1;
-        to.choices.splice(like < 0 ? to.choices.length : like + 1, 0, { ...c, id, types: fits });
+        if (had) { had.types = had.types && fits && [...new Set([...had.types, ...fits])]; before = id; continue; }
+        /* A status only some have stands after those that look like it. A red one says that something is wrong, whatever its status category, so it stands after the one before it in its own list, and Invalid is last here too. */
+        const at = p.id === 'status' ? to.choices.findLastIndex(o => c.tone === 'red' ? o.id === before : o.tone === c.tone && o.category === c.category) + 1 || to.choices.length : to.choices.length;
+        to.choices.splice(at, 0, { ...c, id, types: fits }); before = id;
       }
       for (const g of p.groups || []) {
         const choices = p.choices.filter(c => g.choices.includes(c.id)).map(c => goes(p, c)), had = to.groups.find(o => o.id === g.id);
@@ -433,11 +434,12 @@ glop.check = async () => {
     for (const id of Object.keys(feeds)) if (!(id in now.feeds)) { delete feeds[id]; delete seen.feeds[id]; joined = {}; moved = true; }
     await Promise.all(Object.entries(now.feeds).map(async ([id, hash]) => {
       if (seen.feeds[id] === hash) return;
-      await script(`feeds/${id}.js?${hash}`);
+      try { await script(`feeds/${id}.js?${hash}`); } catch { return; }  // being written right now, so the next look finds it and the others don't wait for it
       seen.feeds[id] = hash; moved = true;
     }));
     version = now;
     if (moved) glop.draw();
+    return true;
   } catch (e) { if (!version) throw e; /* being written right now, the next look will find it */ } finally { checking = false; }
 };
 

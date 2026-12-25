@@ -152,7 +152,7 @@ def confirm_area(area):
         at, own = row["name"], row["types"]
         found += [f"{at}: unknown type {t}, so use {names(types)}" for t in own if t not in types]
         found += [f"{at}: unknown stage {s}, so use {names(sorted(stages))}" for s in row["stages"] if s not in stages]
-        found += [f"{at}: unknown tag {t}{f', so use {names(tags)}' if tags else '; this area defines no tags, so remove it'}" for t in row.get("tags", []) if t not in tags]
+        found += [f"{at}: unknown tag {t}" + (f", so use {names(tags)}" if tags else f": {area['id']} has no tags, so remove it") for t in row.get("tags", []) if t not in tags]
         # The rest only says something once every name is known.
         found += [f"{at}: type {t} has none of stages {names(row['stages'])}, so remove {t} or add one of its stages" for t in own if t in types and not set(types[t]) & set(row["stages"])]
         found += [f"{at}: stage {s} is not in any of its types ({names(own)}), so remove {s} or add a type that uses it" for s in row["stages"] if s in stages and not any(s in types.get(t, []) for t in own)]
