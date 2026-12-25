@@ -46,14 +46,15 @@ const inside = z.object({
 
 /** What only some files are packed with is loaded with the first of those. */
 async function unpacking(loader: GLTFLoader, renderer: WebGLRenderer, uses: ReadonlySet<string>): Promise<() => void> {
-  const [ktx, draco, meshopt] = await Promise.all([
-    uses.has('KHR_texture_basisu') ? import('three/addons/loaders/KTX2Loader.js') : undefined,
+  const [textures, draco, meshopt] = await Promise.all([
+    uses.has('KHR_texture_basisu')
+      ? import('./textures.ts').then(({ unpackTextures }) => unpackTextures(renderer))
+      : undefined,
     uses.has('KHR_draco_mesh_compression') ? import('three/addons/loaders/DRACOLoader.js') : undefined,
     uses.has('EXT_meshopt_compression') || uses.has('KHR_meshopt_compression')
       ? import('three/addons/libs/meshopt_decoder.module.js')
       : undefined,
   ]);
-  const textures = ktx && new ktx.KTX2Loader().detectSupport(renderer);
   const meshes = draco && new draco.DRACOLoader();
   if (textures) loader.setKTX2Loader(textures);
   if (meshes) loader.setDRACOLoader(meshes);
