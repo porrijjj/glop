@@ -1,0 +1,13 @@
+{
+  "name": "Level builder",
+
+  "type": "agent",
+
+  "about": "Places finished assets in the levels.",
+
+  "manager": "n2jvrdrb7r",
+
+  "color": "teal",
+
+  "deleted": false
+}

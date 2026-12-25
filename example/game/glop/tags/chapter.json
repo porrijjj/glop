@@ -1,0 +1,29 @@
+{
+  "name": "Chapter",
+
+  "about": "The chapter it first appears in.",
+
+  "icon": null,
+
+  "several": false,
+
+  "tags": [
+    {
+      "id": "arrival",
+      "name": "Arrival",
+      "about": "The first steps ashore."
+    },
+    {
+      "id": "night-market",
+      "name": "Night market",
+      "about": "The harbor after dark."
+    },
+    {
+      "id": "storm",
+      "name": "The storm",
+      "about": "The last night, once the tide turns."
+    }
+  ],
+
+  "deleted": false
+}

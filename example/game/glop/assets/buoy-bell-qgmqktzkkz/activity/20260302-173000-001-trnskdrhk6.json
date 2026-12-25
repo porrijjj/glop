@@ -1,0 +1,15 @@
+{
+  "what": "validated",
+  "step": "mix",
+  "hand_in": "jh9psmhrhz",
+  "built_on": {
+    "record": "8bw4gqvt5g"
+  },
+  "finding": "First strike exceeds the -2 dB signal limit.",
+  "data": {
+    "decibels": -0.4,
+    "limit": -2
+  },
+  "validation": "loudest",
+  "outcome": "fail"
+}

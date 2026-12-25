@@ -1,0 +1,16 @@
+{
+  "what": "validated",
+  "step": "mix",
+  "hand_in": "sd5qwzgh3s",
+  "built_on": {
+    "record": "6sdf9ckfhg",
+    "listen": "tgbkhx79fq"
+  },
+  "finding": "Within the -1 dB peak limit.",
+  "data": {
+    "decibels": -1.3,
+    "limit": -1
+  },
+  "validation": "loudest",
+  "outcome": "pass"
+}

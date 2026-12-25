@@ -1,0 +1,32 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "text": "Grip looks bare. Add a leather wrap around the center.",
+  "file": {
+    "step": "handle.carve",
+    "path": "carve/handle.glb",
+    "sha256": "023c1d362b63f5d1eadd96ec335612f1bb6c2ebd70c53319428771fbea5d4db0",
+    "spot": {
+      "position": [
+        0.04,
+        0.65217,
+        0.011699
+      ],
+      "object": "Handle",
+      "camera": {
+        "position": [
+          0.044407,
+          0.9558,
+          0.22068
+        ],
+        "target": [
+          0.00027138,
+          0.51444,
+          0
+        ]
+      }
+    }
+  }
+}

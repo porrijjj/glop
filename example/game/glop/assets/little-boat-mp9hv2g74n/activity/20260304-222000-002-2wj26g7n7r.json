@@ -1,0 +1,19 @@
+{
+  "what": "reviewed",
+  "who": {
+    "user": "n2jvrdrb7r"
+  },
+  "step": "sails.carve",
+  "hand_in": "c65t5pq24k",
+  "built_on": {
+    "build": "2k8s6q5vw8",
+    "sketch": "nj5wzrkhbk"
+  },
+  "finding": "Wind billow and thin ropes match the sketch.",
+  "verdict": "approved",
+  "user_type": "person",
+  "results": [
+    "7qzwhwt9dn",
+    "f6vr4p9z57"
+  ]
+}

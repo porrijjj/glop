@@ -1,0 +1,18 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "step": "sails.carve",
+  "files": [
+    {
+      "path": "carve/sails.glb",
+      "sha256": "560487077a4592446676e13f6a6cb4391e46c77ae7339eb0836ed2b517fa892b"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "what": "reviewed",
+  "who": {
+    "user": "8mnn4v2jsp",
+    "info": {
+      "app": "Quayside",
+      "effort": "Extra high"
+    }
+  },
+  "step": "build",
+  "hand_in": "cpnkb8zk87",
+  "built_on": {
+    "sketch": "hfrspr3kbs"
+  },
+  "finding": "Each arm reads separately.",
+  "verdict": "approved",
+  "user_type": "agent",
+  "results": [
+    "w9hn7f272n"
+  ]
+}

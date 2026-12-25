@@ -1,0 +1,9 @@
+{
+  "what": "live",
+  "step": "mix",
+  "files": [
+    {
+      "path": "live/crate.wav"
+    }
+  ]
+}

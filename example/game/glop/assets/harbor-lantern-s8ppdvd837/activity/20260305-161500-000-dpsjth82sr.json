@@ -1,0 +1,14 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "text": "Kept as one object. Knob rotation is too small to read from the player camera.",
+  "answers": "6r3r5zvtqn",
+  "resolved": true
+}

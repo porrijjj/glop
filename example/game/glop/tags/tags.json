@@ -1,0 +1,24 @@
+{
+  "name": "Tags",
+
+  "about": null,
+
+  "icon": null,
+
+  "several": true,
+
+  "tags": [
+    {
+      "id": "reusable",
+      "name": "Reusable",
+      "about": "Made to be used in more than one level."
+    },
+    {
+      "id": "trailer",
+      "name": "Trailer",
+      "about": "Used in the trailer, so finish it first."
+    }
+  ],
+
+  "deleted": false
+}

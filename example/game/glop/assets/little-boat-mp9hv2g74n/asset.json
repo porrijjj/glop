@@ -1,0 +1,43 @@
+{
+  "area": "props",
+
+  "type": "still",
+
+  "name": "Little boat",
+
+  "about": "Moored at the end of the pier. The player sails it in the final chapter.",
+
+  "epics": [
+    "kgwv82q2q8"
+  ],
+
+  "tags": [
+    "hero",
+    "mid-range"
+  ],
+
+  "project_tags": [
+    "arrival",
+    "calm",
+    "reusable"
+  ],
+
+  "steps": [
+    {
+      "stage": "sketch"
+    },
+    {
+      "stage": "build"
+    },
+    {
+      "stage": "carve"
+    },
+    {
+      "stage": "paint"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

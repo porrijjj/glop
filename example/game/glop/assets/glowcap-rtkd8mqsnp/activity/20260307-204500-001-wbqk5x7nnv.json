@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "gills.carve",
+  "hand_in": "7wn87vw5nk",
+  "built_on": {
+    "build": "gg4g8hsd2h",
+    "sketch": "kbbx396jmf"
+  },
+  "finding": "Gills hold up from below at player camera angle.",
+  "validation": "turn",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/glowcap-under.png",
+      "sha256": "c40907ce13a2f9357acb2f35e651a911803883c804243e1b366311ba17326d68"
+    }
+  ]
+}

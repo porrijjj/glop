@@ -1,0 +1,17 @@
+{
+  "what": "validated",
+  "step": "build",
+  "hand_in": "ncb3xwxwzb",
+  "built_on": {
+    "sketch": "jkgrmdx4zc"
+  },
+  "finding": "Two rear caps overlap slightly from behind; acceptable.",
+  "validation": "turn",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/cluster-turn.png",
+      "sha256": "1d81d20e23c49b5a6fa1a0cbb311da7318afb0be412c06d001331fab7a7c7199"
+    }
+  ]
+}

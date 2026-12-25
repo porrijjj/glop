@@ -1,0 +1,32 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "text": "Sink the cap spots slightly into the surface so they do not float.",
+  "file": {
+    "step": "paint",
+    "path": "paint/glowcap.glb",
+    "sha256": "aafb43d728e9ac02777c9f38caa60af7b73a65de92ad00fca75c485cfcd4ffaf",
+    "spot": {
+      "position": [
+        0.065231,
+        0.39359,
+        0.14367
+      ],
+      "object": "Spots",
+      "camera": {
+        "position": [
+          0.32037,
+          1.0807,
+          0.56964
+        ],
+        "target": [
+          -0.0083792,
+          0.20398,
+          0.02172
+        ]
+      }
+    }
+  }
+}

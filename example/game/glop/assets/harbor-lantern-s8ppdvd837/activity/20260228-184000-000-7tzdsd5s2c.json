@@ -1,0 +1,17 @@
+{
+  "what": "validated",
+  "step": "build",
+  "hand_in": "sf3xzzsmkg",
+  "built_on": {
+    "sketch": "ck3n7fgj76"
+  },
+  "finding": "Primary silhouette matches the drawing; cage bars are deferred to Carve.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/lantern-outline.png",
+      "sha256": "653c15f0b52df01a7900a0fb2262e4a2d17e254bf3b1337dd730aeacd7af4430"
+    }
+  ]
+}

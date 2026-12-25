@@ -1,0 +1,21 @@
+{
+  "what": "validated",
+  "step": "paint",
+  "hand_in": "8ss94m2cp3",
+  "built_on": {
+    "carve": "9mg4wqqjpq",
+    "build": "gg4g8hsd2h",
+    "cap.carve": "m9ts2cfgxb",
+    "gills.carve": "7wn87vw5nk",
+    "sketch": "kbbx396jmf"
+  },
+  "finding": "Consistent coloration from every angle.",
+  "validation": "turn",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/glowcap-under.png",
+      "sha256": "c40907ce13a2f9357acb2f35e651a911803883c804243e1b366311ba17326d68"
+    }
+  ]
+}

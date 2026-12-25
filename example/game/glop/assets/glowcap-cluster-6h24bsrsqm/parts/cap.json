@@ -1,0 +1,13 @@
+{
+  "name": "Cap",
+
+  "parent": null,
+
+  "steps": [
+    {
+      "stage": "carve"
+    }
+  ],
+
+  "deleted": false
+}

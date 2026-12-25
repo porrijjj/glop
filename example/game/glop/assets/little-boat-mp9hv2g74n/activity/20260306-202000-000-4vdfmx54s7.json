@@ -1,0 +1,32 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "n2jvrdrb7r"
+  },
+  "text": "Try adding a matching stripe to the jib sail.",
+  "file": {
+    "step": "paint",
+    "path": "paint/boat.glb",
+    "sha256": "e332441bd7875251a9b700cc6bd732d149a90df7bcd3306a62ded8abb3cc2f34",
+    "spot": {
+      "position": [
+        0,
+        1.08,
+        0.11
+      ],
+      "object": "Sail",
+      "camera": {
+        "position": [
+          2.4123,
+          1.0625,
+          0.24182
+        ],
+        "target": [
+          -0.000076143,
+          0.58,
+          0.00057389
+        ]
+      }
+    }
+  }
+}

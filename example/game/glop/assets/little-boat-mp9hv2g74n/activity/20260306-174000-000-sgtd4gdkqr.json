@@ -1,0 +1,52 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "step": "paint",
+  "files": [
+    {
+      "path": "paint/boat.glb",
+      "sha256": "e332441bd7875251a9b700cc6bd732d149a90df7bcd3306a62ded8abb3cc2f34",
+      "name": "Boat",
+      "sources": [
+        {
+          "path": "carve/boat.glb"
+        }
+      ],
+      "tools": [
+        {
+          "name": "Tidebrush",
+          "link": "https://example.com/tidebrush",
+          "author": "Fennel Tools",
+          "version": "2.1",
+          "note": "Hand-painted, with the built-in salt and scratch brushes.",
+          "license": {
+            "name": "Apache-2.0",
+            "link": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "properties": {
+        "origin": "made"
+      }
+    }
+  ],
+  "attachments": [
+    {
+      "path": "paint/turn.webm",
+      "sha256": "a9a9204f327c177a239544d38b8f980cc73ab5e6b3ee3225017ff170b8e4d0c1",
+      "name": "Turntable"
+    },
+    {
+      "path": "paint/colors.png",
+      "sha256": "9286074e2a141b19074b3b9326f7507bf515e116023e9c6ecbdc568a5d3d1e54",
+      "name": "Harbor colors"
+    }
+  ]
+}

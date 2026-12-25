@@ -1,0 +1,38 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "app": "Lighthouse",
+      "ai": "Plover 3"
+    }
+  },
+  "step": "mix",
+  "follows": [
+    "j85bj3hrvt"
+  ],
+  "files": [
+    {
+      "path": "mix/water.wav",
+      "sha256": "db4aeee263146fc0ab2beeff70529f6e51e8d68c4036523547ea24f0e47a396d",
+      "sources": [
+        {
+          "path": "record/swell.wav"
+        },
+        {
+          "path": "record/lapping.wav"
+        },
+        {
+          "path": "record/drips.wav"
+        }
+      ],
+      "tools": [
+        {
+          "name": "Layer mixer",
+          "note": "Ours, under Tools."
+        }
+      ]
+    }
+  ],
+  "note": "The drips are quieter than before on purpose, so nobody starts counting them."
+}

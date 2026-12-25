@@ -1,0 +1,34 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "app": "Lighthouse",
+      "ai": "Plover 3"
+    }
+  },
+  "step": "mix",
+  "files": [
+    {
+      "path": "mix/water.wav",
+      "sha256": "a474df6d3f747fe4b96281c379a80129b87f32f6daa723be485f3ff7fbaf51cd",
+      "sources": [
+        {
+          "path": "record/swell.wav"
+        },
+        {
+          "path": "record/lapping.wav"
+        },
+        {
+          "path": "record/drips.wav"
+        }
+      ],
+      "tools": [
+        {
+          "name": "Layer mixer",
+          "note": "Ours, under Tools."
+        }
+      ]
+    }
+  ]
+}

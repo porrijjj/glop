@@ -1,0 +1,27 @@
+{
+  "type": "epic",
+
+  "name": "Dress the harbor",
+
+  "about": "Fill the pier and the market so the harbor looks lived in from the first step ashore.",
+
+  "requested_by": {
+    "user": "n2jvrdrb7r"
+  },
+
+  "epic": null,
+
+  "branch": null,
+
+  "pull_request": null,
+
+  "mentions": [],
+
+  "files": [],
+
+  "properties": {
+    "milestone": "level-2",
+    "priority": "must",
+    "due": "2026-03-18"
+  }
+}

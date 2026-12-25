@@ -1,0 +1,26 @@
+{
+  "type": "task",
+
+  "name": "Choose the game title",
+
+  "about": "Pick a short title that fits cleanly on store capsules and menu buttons.",
+
+  "requested_by": {
+    "user": "mnq2whrbbs"
+  },
+
+  "epic": "vtxshzpgkt",
+
+  "branch": null,
+
+  "pull_request": null,
+
+  "mentions": [],
+
+  "files": [],
+
+  "properties": {
+    "milestone": "release",
+    "size": "hour"
+  }
+}

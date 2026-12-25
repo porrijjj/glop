@@ -1,0 +1,32 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "n2jvrdrb7r"
+  },
+  "text": "Can the pupils rotate to track the player?",
+  "file": {
+    "step": "carve",
+    "path": "carve/octopus.glb",
+    "sha256": "e7f037ab13b050f4564c3bb285d8740e4a6074f99f14b83afc3614c1c0f6d085",
+    "spot": {
+      "position": [
+        0.15262,
+        0.389,
+        0.20522
+      ],
+      "object": "Pupils",
+      "camera": {
+        "position": [
+          0.90497,
+          0.9091,
+          2.5179
+        ],
+        "target": [
+          0.022488,
+          0.40483,
+          -0.003433
+        ]
+      }
+    }
+  }
+}

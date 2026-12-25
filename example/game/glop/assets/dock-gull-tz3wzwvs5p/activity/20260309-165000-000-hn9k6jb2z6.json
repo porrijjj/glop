@@ -1,0 +1,19 @@
+{
+  "what": "validated",
+  "step": "paint",
+  "hand_in": "7ps86bh3jh",
+  "built_on": {
+    "carve": "hqqnkkjqgc",
+    "build": "2ftjczb7rf",
+    "sketch": "smsp5ch8j8"
+  },
+  "finding": "Black wingtips read against every sky.",
+  "validation": "light",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/gull-lights.jpg",
+      "sha256": "71e6102d96684510ef65495d8043473d70eff321cf943979f08b0be23aa830dd"
+    }
+  ]
+}

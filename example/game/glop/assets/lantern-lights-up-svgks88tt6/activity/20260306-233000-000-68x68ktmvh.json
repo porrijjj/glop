@@ -1,0 +1,15 @@
+{
+  "what": "validated",
+  "step": "record",
+  "hand_in": "wm9xdhfn5c",
+  "built_on": {
+    "listen": "f8bhppsr65"
+  },
+  "finding": "All layers stay below -1 dB.",
+  "data": {
+    "decibels": -3.1,
+    "limit": -1
+  },
+  "validation": "loudest",
+  "outcome": "pass"
+}

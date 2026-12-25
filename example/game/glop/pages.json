@@ -1,0 +1,57 @@
+{
+  "pages": [
+    "overview",
+    "props",
+    "noises",
+    {
+      "id": "tasks",
+      "name": "Tasks",
+      "icon": "board",
+      "tabs": [
+        {
+          "id": "level-2",
+          "name": "Level 2 props",
+          "icon": "board",
+          "views": [
+            "board",
+            "list",
+            "grid",
+            "table"
+          ],
+          "data": "tasks",
+          "filter": {
+            "milestone": "level-2"
+          },
+          "group": "status",
+          "columns": "all"
+        },
+        {
+          "id": "release",
+          "name": "Release",
+          "icon": "board",
+          "views": [
+            "board",
+            "list",
+            "grid",
+            "table"
+          ],
+          "data": "tasks",
+          "filter": {
+            "milestone": "release"
+          },
+          "group": "status",
+          "columns": "all"
+        },
+        {
+          "id": "activity",
+          "name": "Activity",
+          "icon": "clock",
+          "views": [
+            "timeline"
+          ],
+          "data": "tasks.activity"
+        }
+      ]
+    }
+  ]
+}

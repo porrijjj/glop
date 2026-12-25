@@ -1,0 +1,12 @@
+{
+  "what": "validated",
+  "step": "mix",
+  "hand_in": "pdqrckph83",
+  "finding": "Below the -3 dB limit for a loop that plays alone.",
+  "data": {
+    "decibels": -3.1,
+    "limit": -3
+  },
+  "validation": "loudest",
+  "outcome": "pass"
+}

@@ -1,0 +1,17 @@
+{
+  "what": "validated",
+  "step": "build",
+  "hand_in": "8bc4n32mkc",
+  "built_on": {
+    "sketch": "35gcdtfckn"
+  },
+  "finding": "Follows the brief with a stronger lean on the stem.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/tall-outline.png",
+      "sha256": "618286f9ab4a9cb387b1d420f64bddc0e36c319d5d34eb692940230cf35a801a"
+    }
+  ]
+}

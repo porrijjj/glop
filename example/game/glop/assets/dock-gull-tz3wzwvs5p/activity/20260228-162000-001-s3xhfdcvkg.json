@@ -1,0 +1,17 @@
+{
+  "what": "live",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Quayside",
+      "ai": "Heron 2",
+      "effort": "High"
+    }
+  },
+  "step": "rehearse",
+  "files": [
+    {
+      "path": "live/gull.glb"
+    }
+  ]
+}

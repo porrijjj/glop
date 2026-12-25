@@ -1,0 +1,16 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "n2jvrdrb7r"
+  },
+  "text": "Extend the warm chord decay slightly.",
+  "file": {
+    "step": "mix",
+    "path": "mix/light.wav",
+    "sha256": "aca5dfa72e2d60ee22d75a713e615b3207c2585e17801ea57bbdc6e664f5b926",
+    "spot": {
+      "time": 1.6,
+      "until": 2.6
+    }
+  }
+}

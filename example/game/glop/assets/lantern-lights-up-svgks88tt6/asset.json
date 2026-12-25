@@ -1,0 +1,58 @@
+{
+  "area": "noises",
+
+  "type": "single",
+
+  "name": "Lantern lights up",
+
+  "about": "Match strike, flame breath and warm chord paired with the harbor lantern.",
+
+  "epics": [],
+
+  "tags": [
+    "signal"
+  ],
+
+  "project_tags": [],
+
+  "steps": [
+    {
+      "stage": "listen"
+    },
+    {
+      "stage": "record"
+    },
+    {
+      "stage": "mix",
+      "data": {
+        "layers": [
+          {
+            "name": "Strike",
+            "file": "record/strike.wav",
+            "start": 0,
+            "seconds": 0.25,
+            "loud": 0.8
+          },
+          {
+            "name": "Whoosh",
+            "file": "record/whoosh.wav",
+            "start": 0.12,
+            "seconds": 1.1,
+            "loud": 0.8
+          },
+          {
+            "name": "Warmth",
+            "file": "record/warmth.wav",
+            "start": 0.45,
+            "seconds": 2.2,
+            "loud": 0.22
+          }
+        ]
+      }
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

@@ -1,0 +1,20 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "text": "Shift the eyes slightly forward for a sharper profile.",
+  "file": {
+    "step": "sketch",
+    "path": "sketch/gull.png",
+    "sha256": "5f73ea6167555e4bb57908a65aa0e7c58dd4dbaf272bcef840502e59a1723dc4",
+    "spot": {
+      "box": [
+        0.16,
+        0.62,
+        0,
+        0
+      ]
+    }
+  }
+}

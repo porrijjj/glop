@@ -1,0 +1,58 @@
+{
+  "area": "noises",
+
+  "type": "loop",
+
+  "name": "Harbor water",
+
+  "about": "Continuous ambient bed under the pier with no noticeable loop boundary.",
+
+  "epics": [
+    "8vp2wkcqdn"
+  ],
+
+  "tags": [],
+
+  "project_tags": [],
+
+  "steps": [
+    {
+      "stage": "listen"
+    },
+    {
+      "stage": "record"
+    },
+    {
+      "stage": "mix",
+      "data": {
+        "layers": [
+          {
+            "name": "Swell",
+            "file": "record/swell.wav",
+            "start": 0,
+            "seconds": 4,
+            "loud": 1
+          },
+          {
+            "name": "Lapping",
+            "file": "record/lapping.wav",
+            "start": 0,
+            "seconds": 4,
+            "loud": 0.5
+          },
+          {
+            "name": "Drips",
+            "file": "record/drips.wav",
+            "start": 0,
+            "seconds": 4,
+            "loud": 0.12
+          }
+        ]
+      }
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

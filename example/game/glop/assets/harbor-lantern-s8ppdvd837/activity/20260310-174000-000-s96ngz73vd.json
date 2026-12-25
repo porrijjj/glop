@@ -1,0 +1,32 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "n2jvrdrb7r"
+  },
+  "text": "Glass clips into the middle ring here.",
+  "file": {
+    "step": "glass.carve",
+    "path": "carve/glass.glb",
+    "sha256": "30be946e1508e78c94da13dccf705cc913d31e3856f863ed532958920a340714",
+    "spot": {
+      "position": [
+        0.10883,
+        0.26,
+        0.12284
+      ],
+      "object": "Glass",
+      "camera": {
+        "position": [
+          0.44813,
+          0.29902,
+          0.44813
+        ],
+        "target": [
+          0,
+          0.235,
+          0
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "n2jvrdrb7r"
+  },
+  "text": "Should the burner knob be a separate object so it can turn when lit?",
+  "file": {
+    "step": "body.carve",
+    "path": "carve/body.glb",
+    "sha256": "5de20021b39dfbd0c708d60e76151e45c42c973f9a54df3df80cfa5d706fb531",
+    "spot": {
+      "position": [
+        0.16887,
+        0.13702,
+        0.0074949
+      ],
+      "object": "Burner",
+      "camera": {
+        "position": [
+          0.74883,
+          0.46415,
+          0.29953
+        ],
+        "target": [
+          0,
+          0.2395,
+          0
+        ]
+      }
+    }
+  }
+}

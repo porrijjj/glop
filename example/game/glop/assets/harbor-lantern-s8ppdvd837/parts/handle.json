@@ -1,0 +1,13 @@
+{
+  "name": "Handle",
+
+  "parent": "cap",
+
+  "steps": [
+    {
+      "stage": "carve"
+    }
+  ],
+
+  "deleted": false
+}

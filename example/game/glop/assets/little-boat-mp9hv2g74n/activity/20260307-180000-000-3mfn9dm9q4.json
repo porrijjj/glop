@@ -1,0 +1,21 @@
+{
+  "what": "validated",
+  "step": "paint",
+  "hand_in": "sgtd4gdkqr",
+  "built_on": {
+    "carve": "g8275p263g",
+    "build": "2k8s6q5vw8",
+    "hull.carve": "f9b3m5mb9d",
+    "sails.carve": "c65t5pq24k",
+    "sketch": "nj5wzrkhbk"
+  },
+  "finding": "Sail stripe reads in all three lights. Red hull darkens at dusk while holding its edge.",
+  "validation": "light",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/boat-lights.jpg",
+      "sha256": "efe94c7d65234aed4aad31ca47bdcf8a158b45355e9f4a5216a30d6276eab29c"
+    }
+  ]
+}

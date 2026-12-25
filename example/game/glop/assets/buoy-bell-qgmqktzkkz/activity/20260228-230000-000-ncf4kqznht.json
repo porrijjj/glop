@@ -1,0 +1,12 @@
+{
+  "what": "validated",
+  "step": "record",
+  "hand_in": "8bw4gqvt5g",
+  "finding": "Headroom below the -2 dB limit.",
+  "data": {
+    "decibels": -3.1,
+    "limit": -2
+  },
+  "validation": "loudest",
+  "outcome": "pass"
+}

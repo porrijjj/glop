@@ -1,0 +1,29 @@
+{
+  "name": "Mood",
+
+  "about": "How the player should feel around it. Pick as many as fit.",
+
+  "icon": "bolt",
+
+  "several": true,
+
+  "tags": [
+    {
+      "id": "calm",
+      "name": "Calm",
+      "about": "Slow, soft and never in the way."
+    },
+    {
+      "id": "cozy",
+      "name": "Cozy",
+      "about": "Warm light and small spaces."
+    },
+    {
+      "id": "eerie",
+      "name": "Eerie",
+      "about": "Something is not quite right."
+    }
+  ],
+
+  "deleted": false
+}

@@ -1,0 +1,14 @@
+{
+  "what": "validated",
+  "step": "carve",
+  "hand_in": "g8275p263g",
+  "built_on": {
+    "build": "2k8s6q5vw8",
+    "hull.carve": "f9b3m5mb9d",
+    "sails.carve": "c65t5pq24k",
+    "sketch": "nj5wzrkhbk"
+  },
+  "finding": "2,986 triangles, no holes.",
+  "validation": "budget",
+  "outcome": "pass"
+}

@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "body.carve",
+  "hand_in": "jvpznm9x7z",
+  "built_on": {
+    "build": "sf3xzzsmkg",
+    "sketch": "ck3n7fgj76"
+  },
+  "finding": "**2,690 triangles** and no holes. Budget is 3,000.",
+  "validation": "budget",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/lantern-body-wires.png",
+      "sha256": "df503f1fcb6583aafd2f5970e8d18148435962c90252d1096d2fccbd6fe4db86"
+    }
+  ]
+}

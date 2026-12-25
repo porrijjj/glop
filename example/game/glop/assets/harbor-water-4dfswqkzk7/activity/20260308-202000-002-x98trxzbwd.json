@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "mix",
+  "hand_in": "j85bj3hrvt",
+  "built_on": {
+    "record": "x8mj653b6k",
+    "listen": "wcf4fx3k5z"
+  },
+  "finding": "Loop end amplitude is three times the start.",
+  "validation": "seam",
+  "outcome": "fail",
+  "evidence": [
+    {
+      "path": "evidence/water-joined-1.png",
+      "sha256": "f13404735a5a20a2ea927baf2c5f831c0beabb5b5fd004c8d6502d1d8e187b63"
+    }
+  ]
+}

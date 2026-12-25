@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "hull.carve",
+  "hand_in": "f9b3m5mb9d",
+  "built_on": {
+    "build": "2k8s6q5vw8",
+    "sketch": "nj5wzrkhbk"
+  },
+  "finding": "**2,324 triangles**, no holes.",
+  "validation": "budget",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/boat-wires.png",
+      "sha256": "8a960b92be7d247dd9420e3355dec256827b6f12ece336947e13694da3feb821"
+    }
+  ]
+}

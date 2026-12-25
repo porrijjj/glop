@@ -1,0 +1,18 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "step": "build",
+  "files": [
+    {
+      "path": "build/lantern.glb",
+      "sha256": "a15465c10f01bb93f6f33c0b001bcac55a23e6376062e780003502b20a7b7333"
+    }
+  ]
+}

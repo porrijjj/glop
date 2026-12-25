@@ -1,0 +1,32 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "text": "Should the base moss stay on this asset or come from the pier props?",
+  "file": {
+    "step": "paint",
+    "path": "paint/glowcap.glb",
+    "sha256": "aafb43d728e9ac02777c9f38caa60af7b73a65de92ad00fca75c485cfcd4ffaf",
+    "spot": {
+      "position": [
+        0.19702,
+        0,
+        0.19702
+      ],
+      "object": "Moss",
+      "camera": {
+        "position": [
+          0.8683,
+          0.53273,
+          0.56964
+        ],
+        "target": [
+          -0.0083792,
+          0.20398,
+          0.02172
+        ]
+      }
+    }
+  }
+}

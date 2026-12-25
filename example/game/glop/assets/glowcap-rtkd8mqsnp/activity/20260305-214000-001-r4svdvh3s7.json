@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "cap.carve",
+  "hand_in": "m9ts2cfgxb",
+  "built_on": {
+    "build": "gg4g8hsd2h",
+    "sketch": "kbbx396jmf"
+  },
+  "finding": "2,300 triangles, no holes.",
+  "validation": "budget",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/glowcap-wires.png",
+      "sha256": "8378a673670fd738143c147e9341087784cc9f8af015584f3f3cbbff40b1890c"
+    }
+  ]
+}

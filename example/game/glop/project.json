@@ -1,0 +1,16 @@
+{
+  "glop": "0.0.0",
+
+  "name": "Saltport",
+
+  "extensions": [
+    {
+      "id": "noises",
+      "version": "0.0.0"
+    },
+    {
+      "id": "props",
+      "version": "0.0.0"
+    }
+  ]
+}

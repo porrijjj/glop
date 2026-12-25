@@ -1,0 +1,28 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "app": "Lighthouse",
+      "ai": "Plover 3"
+    }
+  },
+  "step": "record",
+  "files": [
+    {
+      "path": "record/thump.wav",
+      "sha256": "af3d0641b2f2dfb9de430f18e7f49cdacc6fbeae41be89280ab64cfa05653ab0",
+      "name": "Thump"
+    },
+    {
+      "path": "record/crack.wav",
+      "sha256": "bf81dbd37f3058fabdfd95a3e0a2511ca65c0bbf69e48fa68311b3e73a5f5815",
+      "name": "Crack"
+    },
+    {
+      "path": "record/rattle.wav",
+      "sha256": "f1fefef661846a4846ba22cb808654a718fa5aa69e5c23d3aa32c799562aba21",
+      "name": "Rattle"
+    }
+  ]
+}

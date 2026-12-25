@@ -1,0 +1,20 @@
+{
+  "what": "validated",
+  "step": "carve",
+  "hand_in": "9mg4wqqjpq",
+  "built_on": {
+    "build": "gg4g8hsd2h",
+    "cap.carve": "m9ts2cfgxb",
+    "gills.carve": "7wn87vw5nk",
+    "sketch": "kbbx396jmf"
+  },
+  "finding": "Cap and stem meet inside the skirt.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/glowcap-outline.png",
+      "sha256": "d6de944efe71b2a2533b4ebad4ef89013783230f0ef847c1a53b2c063a7d63f6"
+    }
+  ]
+}

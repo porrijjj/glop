@@ -1,0 +1,27 @@
+{
+  "type": "task",
+
+  "name": "Write store page copy",
+
+  "about": "Draft three summary sentences and select five screenshots.",
+
+  "requested_by": {
+    "user": "n2jvrdrb7r"
+  },
+
+  "epic": "vtxshzpgkt",
+
+  "branch": null,
+
+  "pull_request": null,
+
+  "mentions": [],
+
+  "files": [],
+
+  "properties": {
+    "milestone": "release",
+    "due": "2026-03-26",
+    "size": "day"
+  }
+}

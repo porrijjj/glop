@@ -1,0 +1,30 @@
+{
+  "area": "noises",
+
+  "type": "single",
+
+  "name": "Pier footstep 1",
+
+  "about": "A boot on a loose pier plank.",
+
+  "epics": [],
+
+  "tags": [
+    "footstep"
+  ],
+
+  "project_tags": [],
+
+  "steps": [
+    {
+      "stage": "mix"
+    },
+    {
+      "stage": "perform"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

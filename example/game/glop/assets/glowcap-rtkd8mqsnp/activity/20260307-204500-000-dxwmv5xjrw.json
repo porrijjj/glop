@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "gills.carve",
+  "hand_in": "7wn87vw5nk",
+  "built_on": {
+    "build": "gg4g8hsd2h",
+    "sketch": "kbbx396jmf"
+  },
+  "finding": "Skirt forms a small collar on the stem as drawn.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/glowcap-outline.png",
+      "sha256": "d6de944efe71b2a2533b4ebad4ef89013783230f0ef847c1a53b2c063a7d63f6"
+    }
+  ]
+}

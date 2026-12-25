@@ -1,0 +1,30 @@
+{
+  "area": "props",
+
+  "type": "still",
+
+  "name": "Rain barrel",
+
+  "about": "Stands under the gutter of the harbor office and fills up when it rains.",
+
+  "epics": [],
+
+  "tags": [
+    "mid-range"
+  ],
+
+  "project_tags": [],
+
+  "steps": [
+    {
+      "stage": "sketch"
+    },
+    {
+      "stage": "build"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

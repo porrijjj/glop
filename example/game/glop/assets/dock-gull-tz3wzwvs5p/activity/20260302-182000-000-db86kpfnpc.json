@@ -1,0 +1,17 @@
+{
+  "what": "validated",
+  "step": "build",
+  "hand_in": "2ftjczb7rf",
+  "built_on": {
+    "sketch": "smsp5ch8j8"
+  },
+  "finding": "Within 1% of the drawing from above.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/gull-outline.png",
+      "sha256": "154c80bf7fc901ddc4b09d167812238fba0eb3c8ec385cce8b59ea29a148d788"
+    }
+  ]
+}

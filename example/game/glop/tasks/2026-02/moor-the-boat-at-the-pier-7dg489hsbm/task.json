@@ -1,0 +1,31 @@
+{
+  "type": "task",
+
+  "name": "Moor the boat at the pier",
+
+  "about": "Rig the boat to rock with the swell and pull lightly against its mooring line.",
+
+  "requested_by": {
+    "user": "n2jvrdrb7r"
+  },
+
+  "epic": "kgwv82q2q8",
+
+  "branch": "moored-boat",
+
+  "pull_request": "https://example.com/saltport/pull/14",
+
+  "mentions": [
+    "mp9hv2g74n"
+  ],
+
+  "files": [],
+
+  "properties": {
+    "milestone": "level-2",
+    "priority": "must",
+    "place": "pier",
+    "due": "2026-03-08",
+    "copies": 1
+  }
+}

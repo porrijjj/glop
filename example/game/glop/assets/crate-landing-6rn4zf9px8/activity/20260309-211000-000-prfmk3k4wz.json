@@ -1,0 +1,15 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "text": "Confirm whether this final knock is intentional; keep it if so.",
+  "file": {
+    "step": "mix",
+    "path": "mix/crate.wav",
+    "sha256": "d7b8201e05e692a66e541887c4cab484070bb33f00ddfa0851df21cdaae8f088",
+    "spot": {
+      "time": 1.26
+    }
+  }
+}

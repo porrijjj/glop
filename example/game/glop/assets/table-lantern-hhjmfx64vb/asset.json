@@ -1,0 +1,34 @@
+{
+  "area": "props",
+
+  "type": "still",
+
+  "name": "Table lantern",
+
+  "about": "Lights the tables at the market.",
+
+  "epics": [],
+
+  "tags": [],
+
+  "project_tags": [],
+
+  "steps": [
+    {
+      "stage": "sketch"
+    },
+    {
+      "stage": "build"
+    },
+    {
+      "stage": "carve"
+    },
+    {
+      "stage": "paint"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

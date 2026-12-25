@@ -1,0 +1,22 @@
+{
+  "what": "reviewed",
+  "who": {
+    "user": "8mnn4v2jsp",
+    "info": {
+      "app": "Quayside",
+      "effort": "Extra high"
+    }
+  },
+  "step": "build",
+  "hand_in": "ncb3xwxwzb",
+  "built_on": {
+    "sketch": "jkgrmdx4zc"
+  },
+  "finding": "Reads as a clear cluster from all sides.",
+  "verdict": "approved",
+  "user_type": "agent",
+  "results": [
+    "gmcwp4nc32",
+    "fqwrvkbq5w"
+  ]
+}

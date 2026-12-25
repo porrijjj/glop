@@ -1,0 +1,19 @@
+{
+  "what": "validated",
+  "step": "glass.carve",
+  "hand_in": "rsxfs95jr4",
+  "built_on": {
+    "build": "sf3xzzsmkg",
+    "sketch": "ck3n7fgj76"
+  },
+  "finding": "Still a quarter wider than the drawing. Sides touch the middle ring of the cage.",
+  "validation": "outline",
+  "outcome": "fail",
+  "where": "From the front",
+  "evidence": [
+    {
+      "path": "evidence/lantern-glass-outline.png",
+      "sha256": "7e668a56c6fc075751b9cb2ed6d621b7579003566267f3f095c4743c52d805e6"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "area": "noises",
+
+  "type": "loop",
+
+  "name": "Low swell",
+
+  "about": "Slow water under the far end of the pier, where nothing else plays.",
+
+  "epics": [],
+
+  "tags": [],
+
+  "project_tags": [
+    "calm"
+  ],
+
+  "steps": [
+    {
+      "stage": "mix"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

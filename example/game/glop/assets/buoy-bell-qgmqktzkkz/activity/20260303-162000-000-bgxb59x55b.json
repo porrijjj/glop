@@ -1,0 +1,20 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "app": "Lighthouse",
+      "ai": "Plover 3"
+    }
+  },
+  "step": "mix",
+  "follows": [
+    "jh9psmhrhz"
+  ],
+  "files": [
+    {
+      "path": "mix/bell.wav",
+      "sha256": "063d8fb9d390ca9e618f10ab11f6744e34e40f21ae8b36dabf7629f858358d59"
+    }
+  ]
+}

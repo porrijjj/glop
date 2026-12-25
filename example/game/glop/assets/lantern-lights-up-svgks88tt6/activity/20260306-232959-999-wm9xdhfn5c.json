@@ -1,0 +1,28 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "app": "Lighthouse",
+      "ai": "Plover 3"
+    }
+  },
+  "step": "record",
+  "files": [
+    {
+      "path": "record/strike.wav",
+      "sha256": "7ee38b315cea809e230ef52d24f6d6566d9d5e38d12fd22739ca96d770009776",
+      "name": "Strike"
+    },
+    {
+      "path": "record/whoosh.wav",
+      "sha256": "2257295eb256d85e9354e5b19bef97020386388721008f0547cc2c0496fc779d",
+      "name": "Whoosh"
+    },
+    {
+      "path": "record/warmth.wav",
+      "sha256": "88c846a2612b07756198ff8d4c2d8a8266e17098c9a69d5596a533bad927c07e",
+      "name": "Warmth"
+    }
+  ]
+}

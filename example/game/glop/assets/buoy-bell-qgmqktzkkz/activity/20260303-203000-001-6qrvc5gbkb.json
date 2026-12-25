@@ -1,0 +1,15 @@
+{
+  "what": "validated",
+  "step": "mix",
+  "hand_in": "bgxb59x55b",
+  "built_on": {
+    "record": "8bw4gqvt5g"
+  },
+  "finding": "Headroom below the -2 dB limit.",
+  "data": {
+    "decibels": -2.9,
+    "limit": -2
+  },
+  "validation": "loudest",
+  "outcome": "pass"
+}

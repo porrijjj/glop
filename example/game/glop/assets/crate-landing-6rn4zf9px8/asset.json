@@ -1,0 +1,61 @@
+{
+  "area": "noises",
+
+  "type": "single",
+
+  "name": "Crate landing",
+
+  "about": "Loaded wooden crate dropped on the pier. Plays frequently during gameplay.",
+
+  "epics": [],
+
+  "tags": [
+    "impact"
+  ],
+
+  "project_tags": [],
+
+  "steps": [
+    {
+      "stage": "listen"
+    },
+    {
+      "stage": "record"
+    },
+    {
+      "stage": "mix",
+      "data": {
+        "layers": [
+          {
+            "name": "Thump",
+            "file": "record/thump.wav",
+            "start": 0,
+            "seconds": 0.45,
+            "loud": 1
+          },
+          {
+            "name": "Crack",
+            "file": "record/crack.wav",
+            "start": 0.012,
+            "seconds": 0.32,
+            "loud": 0.75
+          },
+          {
+            "name": "Rattle",
+            "file": "record/rattle.wav",
+            "start": 0.38,
+            "seconds": 0.9000000000000001,
+            "loud": 0.42
+          }
+        ]
+      }
+    },
+    {
+      "stage": "perform"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

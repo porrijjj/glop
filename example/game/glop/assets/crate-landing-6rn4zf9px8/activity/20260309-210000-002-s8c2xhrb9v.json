@@ -1,0 +1,19 @@
+{
+  "what": "validated",
+  "step": "mix",
+  "hand_in": "sd5qwzgh3s",
+  "built_on": {
+    "record": "6sdf9ckfhg",
+    "listen": "tgbkhx79fq"
+  },
+  "finding": "Noticeable gap between the crack and the rattle.",
+  "validation": "pitches",
+  "outcome": "fail",
+  "where": "0.2 to 0.4 s",
+  "evidence": [
+    {
+      "path": "evidence/crate-spectrum.png",
+      "sha256": "753380c6618423fca42e8a8c073597f860cd2f1eca310e5c1096bb3087600eb6"
+    }
+  ]
+}

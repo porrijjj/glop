@@ -1,0 +1,18 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "step": "sketch",
+  "files": [
+    {
+      "path": "sketch/boat-sketch.png",
+      "sha256": "55d97021b44a7e94075191365541197fbb4a24bd0e1061c933dc8533d745ca12"
+    }
+  ]
+}

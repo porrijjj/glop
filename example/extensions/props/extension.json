@@ -1,0 +1,314 @@
+{
+  "id": "props",
+  "name": "Props",
+  "version": "0.0.0",
+  "about": "Make, change or review what belongs to Props.",
+  "needs": [
+    {
+      "id": "glop",
+      "version": "0.0.0"
+    }
+  ],
+  "area": {
+    "icon": "shapes",
+    "types": [
+      {
+        "id": "still",
+        "name": "Still prop",
+        "about": "One solid thing that never bends, such as a lantern or a boat.",
+        "stages": ["sketch", "build", "carve", "paint"]
+      },
+      {
+        "id": "moving",
+        "name": "Moving prop",
+        "about": "Something that bends and moves by itself, such as a gull.",
+        "stages": ["sketch", "build", "carve", "paint", "rehearse"]
+      }
+    ],
+    "stages": [
+      {
+        "id": "sketch",
+        "name": "Sketch",
+        "goal": "Gather what shows how the asset looks and how it reads across the harbor.",
+        "done": "The drawing, pictures and notes agree on the silhouette, main materials and scale next to a person.",
+        "holds": "several"
+      },
+      {
+        "id": "build",
+        "name": "Build",
+        "goal": "Match the silhouette and primary volumes in plain clay.",
+        "done": "Front, side and top silhouettes match the sketch.",
+        "holds": "one",
+        "requires": ["camera-distance"]
+      },
+      {
+        "id": "carve",
+        "name": "Carve",
+        "goal": "Add secondary forms that catch light while staying within the triangle budget.",
+        "done": "Every secondary form from the sketch is there, and no two pieces cut into each other.",
+        "holds": "one"
+      },
+      {
+        "id": "paint",
+        "name": "Paint",
+        "goal": "Assign surface color and roughness across materials.",
+        "done": "Materials read clearly in morning, noon and dusk lighting.",
+        "holds": "one"
+      },
+      {
+        "id": "rehearse",
+        "name": "Rehearse",
+        "goal": "Animate moving parts to match gameplay timing.",
+        "done": "Each clip loops cleanly and reads clearly from the player camera.",
+        "holds": "one"
+      }
+    ],
+    "tag_groups": [
+      {
+        "id": "camera-distance",
+        "name": "Camera distance",
+        "about": "How close the camera gets to it, in play or in a cutscene. This sets how much detail is worth making."
+      }
+    ],
+    "tags": [
+      {
+        "id": "glows",
+        "name": "Glows",
+        "about": "Gives off light, so it has to read in the dark.",
+        "types": ["still", "moving"]
+      },
+      {
+        "id": "handheld",
+        "name": "Handheld",
+        "about": "The player carries it.",
+        "types": ["still"]
+      },
+      {
+        "id": "close-up",
+        "name": "Close-up",
+        "about": "Fills much of the screen, so small details show.",
+        "types": ["still"],
+        "group": "camera-distance"
+      },
+      {
+        "id": "mid-range",
+        "name": "Mid-range",
+        "about": "A few steps from the camera, so shape and main materials count.",
+        "types": ["still"],
+        "group": "camera-distance"
+      },
+      {
+        "id": "far-away",
+        "name": "Far away",
+        "about": "Always small on screen, so only the outline counts.",
+        "types": ["still"],
+        "group": "camera-distance"
+      },
+      {
+        "id": "hero",
+        "name": "Hero",
+        "about": "The center of a scene, with a larger triangle budget.",
+        "types": ["still", "moving"]
+      }
+    ],
+    "validations": [
+      {
+        "id": "clear",
+        "name": "Clear sketch",
+        "proves": "Shows something the maker can build from, and agrees with the rest.",
+        "types": ["still", "moving"],
+        "stages": ["sketch"],
+        "on": ["whole"],
+        "required": false,
+        "evidence": false
+      },
+      {
+        "id": "outline",
+        "name": "Outline",
+        "proves": "Solid silhouette matches the sketch.",
+        "types": ["still", "moving"],
+        "stages": ["build", "carve"],
+        "on": ["whole", "part"],
+        "required": true,
+        "evidence": true,
+        "files": ["files/outline.md", "files/outline-good.png", "files/outline-bad.png", "files/outline-compare.png"]
+      },
+      {
+        "id": "turn",
+        "name": "All sides",
+        "proves": "Proportions hold up from front, side and rear views.",
+        "types": ["still", "moving"],
+        "stages": ["build", "carve", "paint"],
+        "on": ["whole", "part"],
+        "required": false,
+        "evidence": true
+      },
+      {
+        "id": "budget",
+        "name": "Triangle budget",
+        "proves": "Stays within its number of triangles and has no holes.",
+        "types": ["still", "moving"],
+        "stages": ["carve"],
+        "on": ["whole", "part"],
+        "required": true,
+        "evidence": false,
+        "files": ["files/budget-good.glb"]
+      },
+      {
+        "id": "joins",
+        "name": "Joins",
+        "proves": "The part meets its neighbors with no gap and no overlap.",
+        "types": ["still"],
+        "stages": ["carve"],
+        "on": ["part"],
+        "required": false,
+        "evidence": true
+      },
+      {
+        "id": "grip",
+        "name": "Grip",
+        "proves": "A gloved hand fits around it.",
+        "types": ["still"],
+        "stages": ["build"],
+        "tags": ["handheld"],
+        "on": ["whole"],
+        "required": false,
+        "evidence": false
+      },
+      {
+        "id": "light",
+        "name": "Three lights",
+        "proves": "Colors hold up in morning, noon and dusk lighting.",
+        "types": ["still", "moving"],
+        "stages": ["paint"],
+        "on": ["whole"],
+        "required": true,
+        "evidence": true
+      },
+      {
+        "id": "loop",
+        "name": "Clean loop",
+        "proves": "The end of a clip transitions smoothly back to the start.",
+        "types": ["moving"],
+        "stages": ["rehearse"],
+        "on": ["whole"],
+        "required": true,
+        "evidence": true,
+        "files": ["files/loop-good.gif"]
+      },
+      {
+        "id": "glow",
+        "name": "Glow at dusk",
+        "proves": "The lit parts read from the far end of the pier without washing out the shape.",
+        "types": ["still", "moving"],
+        "stages": ["paint"],
+        "tags": ["glows"],
+        "on": ["whole"],
+        "required": true,
+        "evidence": true
+      }
+    ],
+    "file_properties": [
+      {
+        "id": "origin",
+        "name": "Origin",
+        "kind": "choice",
+        "choices": [
+          {
+            "id": "drawn",
+            "name": "Drawn by hand"
+          },
+          {
+            "id": "made",
+            "name": "Made by hand"
+          },
+          {
+            "id": "generated",
+            "name": "Generated"
+          }
+        ]
+      }
+    ],
+    "approval": {
+      "by": ["person", "agent"],
+      "open_results": "block"
+    },
+    "tools": [
+      {
+        "id": "outline-compare",
+        "name": "Outline compare",
+        "use": "Lays the outline of the prop over the sketch and highlights differences.",
+        "types": ["still", "moving"],
+        "stages": ["build", "carve"],
+        "args": "PROP SKETCH",
+        "files": ["files/outline-compare.png"],
+        "run": ["uv", "run", "--no-project", "./tools/made_up.py"]
+      },
+      {
+        "id": "triangle-report",
+        "name": "Triangle report",
+        "use": "Counts triangles per object and flags holes or loose vertices.",
+        "types": ["still", "moving"],
+        "stages": ["carve"],
+        "args": "PROP",
+        "files": ["files/triangle-report.png"],
+        "run": ["uv", "run", "--no-project", "./tools/made_up.py"]
+      },
+      {
+        "id": "light-sheet",
+        "name": "Light sheet",
+        "use": "Shows the prop in morning, noon and dusk lighting.",
+        "types": ["still", "moving"],
+        "stages": ["paint"],
+        "args": "PROP",
+        "files": ["files/light-sheet.jpg"],
+        "run": ["uv", "run", "--no-project", "./tools/made_up.py"]
+      },
+      {
+        "id": "moment-strip",
+        "name": "Frame strip",
+        "use": "Lays out eight frames of an animation side by side.",
+        "types": ["moving"],
+        "stages": ["rehearse"],
+        "args": "PROP CLIP",
+        "files": ["files/frame-strip.png"],
+        "run": ["uv", "run", "--no-project", "./tools/made_up.py"]
+      }
+    ]
+  },
+  "programs": {
+    "uv": {
+      "version": "0.14.0",
+      "windows-x64": {
+        "get": "https://files.pythonhosted.org/packages/bf/58/06a44d31faa6c149eb8ff52b5f8788a1a7ab49a99600d648c49c96d0f53d/uv-0.14.0-py3-none-win_amd64.whl",
+        "sha256": "bf2aa77b0798ddc74520593c4a89f37deca603761eec08a792587a934f42ecb3",
+        "file": "uv-0.14.0.data/scripts/uv.exe"
+      },
+      "windows-arm64": {
+        "get": "https://files.pythonhosted.org/packages/e6/65/a1ecdbc0a69e69aaa5774e78c91db1574936e6a0c28de130b3e23f28ca23/uv-0.14.0-py3-none-win_arm64.whl",
+        "sha256": "f16a8c333b11056609b5827f2ea7fe863fd73b6110cc8626bcb4ff1e848f34c5",
+        "file": "uv-0.14.0.data/scripts/uv.exe"
+      },
+      "mac-x64": {
+        "get": "https://files.pythonhosted.org/packages/cc/44/25800c67dc2bfc113b878c51d46efb9de2db785315106197530caa393fdf/uv-0.14.0-py3-none-macosx_10_12_x86_64.whl",
+        "sha256": "278b26679b8213678e50c675d44fe374086ae4451c10503021fba1745af1317f",
+        "file": "uv-0.14.0.data/scripts/uv"
+      },
+      "mac-arm64": {
+        "get": "https://files.pythonhosted.org/packages/4f/b6/53273f03693939d28b735d44d37dadd578187efefab8f91e1b3fdfb5dbfe/uv-0.14.0-py3-none-macosx_11_0_arm64.whl",
+        "sha256": "facb765f1064d5831935155ff350e181a691aeb57671edac3df03e4fc19c43ee",
+        "file": "uv-0.14.0.data/scripts/uv"
+      },
+      "linux-x64": {
+        "get": "https://files.pythonhosted.org/packages/82/2e/71128f4d8235d7d82560f0c9ab305f26880a2122e4402f464dff7aae14f1/uv-0.14.0-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "sha256": "db600d1278ae358b79cad74f956e1e147a9d234303dbf67c2749bb9f0446bb66",
+        "file": "uv-0.14.0.data/scripts/uv"
+      },
+      "linux-arm64": {
+        "get": "https://files.pythonhosted.org/packages/c3/9c/539451da25a0501c0512317f41678d73a97601e29693ea0737a4b3967c24/uv-0.14.0-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.musllinux_1_1_aarch64.whl",
+        "sha256": "8e0f49f43a6b8dffa1101e53543e751f8ef2b89e2554b820dfd556bc4a4ae3c3",
+        "file": "uv-0.14.0.data/scripts/uv"
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "step": "sketch",
+  "files": [
+    {
+      "path": "sketch/lantern.png",
+      "sha256": "0f40a453c8c0ae3d7ce1ec43a5f0821068bf790d336a155dcc57223c2d084f23",
+      "name": "Drawing",
+      "note": "Every later stage is measured against this drawing.",
+      "sources": "none",
+      "tools": [
+        {
+          "name": "Inkfish Sketch",
+          "link": "https://example.com/inkfish",
+          "author": "Fennel Tools",
+          "version": "3.2",
+          "license": {
+            "name": "MIT",
+            "link": "https://opensource.org/license/mit"
+          }
+        }
+      ],
+      "properties": {
+        "origin": "drawn"
+      }
+    },
+    {
+      "path": "sketch/colours.png",
+      "sha256": "94b6e2db0f8c0e3d1f6a20f6fe0a47ccc8c7f717e6ba380d4602bf97681deb3b",
+      "name": "Colors"
+    },
+    {
+      "path": "sketch/notes.md",
+      "sha256": "f7ab35675031f6d187b40decee3c7f3363a51587e518d9e4c55d7271ff867185",
+      "name": "Notes"
+    }
+  ]
+}

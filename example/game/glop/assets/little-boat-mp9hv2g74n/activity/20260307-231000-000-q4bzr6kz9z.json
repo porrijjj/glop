@@ -1,0 +1,16 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "text": "Use this half of the turn for the trailer.",
+  "file": {
+    "step": "paint",
+    "path": "paint/turn.webm",
+    "sha256": "a9a9204f327c177a239544d38b8f980cc73ab5e6b3ee3225017ff170b8e4d0c1",
+    "spot": {
+      "time": 1.6,
+      "until": 2.6
+    }
+  }
+}

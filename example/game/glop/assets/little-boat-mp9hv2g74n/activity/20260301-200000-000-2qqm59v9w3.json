@@ -1,0 +1,17 @@
+{
+  "what": "validated",
+  "step": "build",
+  "hand_in": "2k8s6q5vw8",
+  "built_on": {
+    "sketch": "nj5wzrkhbk"
+  },
+  "finding": "Hull and sails match. Flag, rail and rudder are deferred to Carve.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/boat-outline.png",
+      "sha256": "59eca2ce7e672abf09a1a79541897acebf4f88f16bca8db7866c628ba6d37d56"
+    }
+  ]
+}

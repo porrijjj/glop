@@ -1,0 +1,17 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "app": "Lighthouse",
+      "ai": "Plover 3"
+    }
+  },
+  "step": "mix",
+  "files": [
+    {
+      "path": "mix/footstep-1.wav",
+      "sha256": "f77fd474b0ca3a8770c1cd6a5804a5ebb4bbab0747fe9d95d306cb7cb0332196"
+    }
+  ]
+}

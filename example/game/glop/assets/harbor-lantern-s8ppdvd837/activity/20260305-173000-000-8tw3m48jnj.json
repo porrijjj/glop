@@ -1,0 +1,18 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "step": "glass.carve",
+  "files": [
+    {
+      "path": "carve/glass.glb",
+      "sha256": "a3ac41ecd3ccb630ea77faedb42ffb7814ff562f36f472d7387bee3f033c502e"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "what": "validated",
+  "step": "mix",
+  "hand_in": "bgxb59x55b",
+  "built_on": {
+    "record": "8bw4gqvt5g"
+  },
+  "finding": "Each strike stays clear of the previous decay.",
+  "validation": "pitches",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/bell-spectrum.png",
+      "sha256": "09e39ede7845c132563ee7cd286d73196369aa321a75bcbce7a1f4c71f75fde9"
+    }
+  ]
+}

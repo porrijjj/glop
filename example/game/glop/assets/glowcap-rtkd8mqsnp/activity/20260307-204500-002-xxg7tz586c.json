@@ -1,0 +1,12 @@
+{
+  "what": "validated",
+  "step": "gills.carve",
+  "hand_in": "7wn87vw5nk",
+  "built_on": {
+    "build": "gg4g8hsd2h",
+    "sketch": "kbbx396jmf"
+  },
+  "finding": "1,944 triangles, no holes.",
+  "validation": "budget",
+  "outcome": "pass"
+}

@@ -1,0 +1,30 @@
+{
+  "statuses": [
+    {
+      "id": "to-do",
+      "name": "To do",
+      "category": "to-do"
+    },
+    {
+      "id": "in-progress",
+      "name": "In progress",
+      "category": "in-progress"
+    },
+    {
+      "id": "in-review",
+      "name": "In review",
+      "category": "in-progress",
+      "hollow": true
+    },
+    {
+      "id": "done",
+      "name": "Done",
+      "category": "done"
+    },
+    {
+      "id": "canceled",
+      "name": "Canceled",
+      "category": "canceled"
+    }
+  ]
+}

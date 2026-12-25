@@ -1,0 +1,18 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "step": "sketch",
+  "files": [
+    {
+      "path": "sketch/barrel-turn.png",
+      "sha256": "d5574d8d1df999b0597da5a21c0b6f381d5cbbb2deeba11eddfecff7b5588c48"
+    }
+  ]
+}

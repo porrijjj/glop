@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "hull.carve",
+  "hand_in": "f9b3m5mb9d",
+  "built_on": {
+    "build": "2k8s6q5vw8",
+    "sketch": "nj5wzrkhbk"
+  },
+  "finding": "Rail and rudder match the outline.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/boat-outline.png",
+      "sha256": "59eca2ce7e672abf09a1a79541897acebf4f88f16bca8db7866c628ba6d37d56"
+    }
+  ]
+}
