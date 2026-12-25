@@ -1,0 +1,129 @@
+import { type IncomingHttpHeaders, type IncomingMessage, request } from 'node:http';
+import { text } from 'node:stream/consumers';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { WebSocket } from 'ws';
+import { bakery } from '#backend/calls/sample.ts';
+import { serve } from './server.ts';
+
+const EGGS = 'Buy eggs lantern-0';
+const LANTERN = 'Lantern lantern-0';
+const { here, asking, end } = bakery();
+const glop = await serve(here, { page: (_, response) => response.end('The page') });
+const HOST = `127.0.0.1:${glop.port}`;
+const own: { cookie?: string } = {};
+let file = '';
+
+interface Answered {
+  readonly code: number | undefined;
+  readonly headers: IncomingHttpHeaders;
+  readonly text: string;
+}
+/** Not `fetch`, since that lets nobody say that they are someone else. */
+async function get(path: string, headers: object = {}): Promise<Answered> {
+  const { promise, resolve, reject } = Promise.withResolvers<IncomingMessage>();
+  request(`http://${HOST}${path}`, { headers: { ...own, ...headers } }, resolve)
+    .on('error', reject)
+    .end();
+  const response = await promise;
+  return { code: response.statusCode, headers: response.headers, text: await text(response) };
+}
+
+/** Asks something the way the page does, and gives what comes back first. */
+async function ask(question: object, headers: object = {}): Promise<unknown> {
+  const socket = new WebSocket(`ws://${HOST}/calls`, {
+    headers: { origin: `http://${HOST}`, ...own, ...headers },
+  });
+  const { promise, resolve, reject } = Promise.withResolvers<string>();
+  socket
+    .on('open', () => {
+      socket.send(JSON.stringify({ id: 1, ...question }));
+    })
+    .on('message', (data: Buffer) => {
+      resolve(data.toString());
+    })
+    .on('error', reject);
+  try {
+    return JSON.parse(await promise);
+  } finally {
+    socket.terminate();
+  }
+}
+
+const key = new URL(glop.open('/?project=bakery'));
+beforeAll(async () => {
+  const { headers } = await get(key.pathname + key.search);
+  own.cookie = String(headers['set-cookie']).replace(/;.*$/u, '');
+  const { comment } = await asking.comment({ name: LANTERN, by: 'Ann', files: ['art/lantern-0/top.txt'] });
+  file = comment.files?.[0]?.url ?? '';
+});
+afterAll(() => {
+  glop.end();
+  end();
+});
+
+test('a key lets in one browser, once', async () => {
+  expect(await get('/')).toMatchObject({ code: 200, text: 'The page' });
+  expect(await get(key.pathname + key.search, { cookie: '' })).toMatchObject({ code: 403 });
+});
+
+test.each([
+  ['nobody who has no key', { cookie: '' }],
+  ['no website under a name of its own', { host: `site.example:${glop.port}` }],
+  ['no website that sends something here', { origin: 'https://site.example' }],
+  ['no page of another program on this computer', { 'sec-fetch-site': 'same-site' }],
+])('%s gets anything', async (_, headers) => {
+  expect(await get('/', headers)).toMatchObject({ code: 403 });
+  expect(await get(file, headers)).toMatchObject({ code: 403 });
+  await expect(ask({ method: 'query', params: { path: 'projects', input: {} } }, headers)).rejects.toThrow('403');
+});
+
+test('a WebSocket has to say from which page it is', async () => {
+  await expect(ask({ method: 'query', params: { path: 'projects', input: {} } }, { origin: [] })).rejects.toThrow(
+    '403',
+  );
+});
+
+test('the page asks, changes and watches', async () => {
+  const input = { project: 'bakery', name: EGGS };
+  const shown = await ask({ method: 'query', params: { path: 'show', input } });
+  const said = await ask({
+    method: 'mutation',
+    params: { path: 'comment', input: { ...input, by: 'Ann', text: 'Ten' } },
+  });
+  const watched = await ask({ method: 'subscription', params: { path: 'watch', input: {} } });
+  expect(shown).toMatchObject({ result: { data: { row: { name: EGGS } } } });
+  expect(said).toMatchObject({ result: { data: { comment: { text: 'Ten' } } } });
+  expect(watched).toMatchObject({ result: { type: 'started' } });
+});
+
+test('what glop refuses says why, and nothing about its code', async () => {
+  const refused = await ask({
+    method: 'query',
+    params: { path: 'show', input: { project: 'bakery', name: 'milkshake' } },
+  });
+  const data = { code: 'BAD_REQUEST', httpStatus: 400, path: 'show' };
+  expect(refused).toMatchObject({ error: { message: 'Nothing is called milkshake', data } });
+  expect(JSON.stringify(refused)).not.toContain('.ts');
+});
+
+test('a file comes whole or in pieces, and a browser can keep it', async () => {
+  const whole = await get(file);
+  const { headers } = whole;
+  expect(headers).toMatchObject({ 'content-security-policy': 'sandbox', 'content-type': 'text/plain; charset=utf-8' });
+  expect(headers['cache-control']).toContain('immutable');
+  const piece = (range: string) => get(file, { range });
+  expect(await piece('bytes=4-6')).toMatchObject({ code: 206, text: whole.text.slice(4, 7) });
+  expect(await piece('bytes=-5')).toMatchObject({ code: 206, text: whole.text.slice(-5) });
+  expect(await piece('bytes=9999-')).toMatchObject({ code: 416 });
+  expect(await get(file, { 'if-none-match': headers.etag })).toMatchObject({ code: 304, text: '' });
+});
+
+test.each([
+  ['nobody lists', '/files/bakery/glop/project.json'],
+  ['of the cache', '/files/bakery/.glop/cache.db'],
+  ['outside of the project', '/files/bakery/..%2F..%2Fa.txt'],
+  ['of a project nobody opened', '/files/other/art/lantern-0/top.txt'],
+  ['that has changed since', `/files/bakery/art/lantern-0/top.txt?v=${'1'.repeat(64)}`],
+])('there is no file %s', async (_, path) => {
+  expect(await get(path)).toMatchObject({ code: 404 });
+});

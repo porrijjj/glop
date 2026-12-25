@@ -52,7 +52,8 @@ export class Here {
     return [...this.#folders.keys()];
   }
 
-  #folder(id: string): string {
+  /** Where a project is on this computer. */
+  folder(id: string): string {
     const folder = this.#folders.get(id);
     if (folder === undefined) throw new Refused(`There is no project ${id}. Use ${this.ids.join(' or ')}`);
     return folder;
@@ -72,7 +73,7 @@ export class Here {
 
   /** Takes in what changed in the files of a project, once Git is done with them. */
   async look(id: string): Promise<string> {
-    const folder = this.#folder(id);
+    const folder = this.folder(id);
     for (let waited = 0; isGitAtWork(folder) && waited < PATIENCE; waited += PAUSE) await pause(PAUSE);
     if (!isProject(folder)) throw new Refused(`There is no project in ${folder} any more`);
     const open = this.#open.get(id) ?? { project: new Project(id, folder, this.#installed), due: 0 };
@@ -101,7 +102,7 @@ export class Here {
   async change<Of>(id: string, work: (now: Now, all: Change) => (after: Now) => Of): Promise<Of> {
     await this.look(id);
     const project = this.#project(id);
-    const answer = change(this.#folder(id), (all) => {
+    const answer = change(this.folder(id), (all) => {
       project.look();
       return project.ask((now) => work(now, all));
     });
