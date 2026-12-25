@@ -23,3 +23,10 @@ export function ByWhom({ shown: { byId, names, linkTo }, who }: { shown: Shown; 
   if (!user) return <RecordName name={who.user} />;
   return <RecordName name={user.name} record={{ id: who.user, href: linkTo(who.user), sign: signOf(byId, user) }} />;
 }
+
+/** What else is known about who did it, in the order of the properties. */
+export const infoOf = ({ byId }: Shown, { info }: Who) =>
+  byId.setup.properties.flatMap(({ id, name }) => {
+    const value = info[id];
+    return value === undefined ? [] : [{ id, name, value }];
+  });

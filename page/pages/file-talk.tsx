@@ -7,16 +7,18 @@ import { memory, useMemory } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
 import type { Fact } from '#page/pieces/facts.tsx';
 import type { Talk } from '#page/viewer/talk.ts';
+import type { Shown } from '#page/views/facts.tsx';
 import { Said } from './said.tsx';
 
 interface Known {
+  shown: Shown;
   file: File;
   /** The step it is a file of. */
   of: { record: RecordId; step: StepId };
   comments: readonly Comment[];
 }
 
-export function useTalk(place: string, { file, of, comments }: Known): Talk {
+export function useTalk(place: string, { shown, file, of, comments }: Known): Talk {
   const { setup } = useProject();
   const [text = '', write] = useMemory(memory.text, place);
   const [spot, hold] = useMemory(memory.spot, place);
@@ -26,7 +28,9 @@ export function useTalk(place: string, { file, of, comments }: Known): Talk {
   const canAdd = mark !== undefined && setup.you !== null;
   return {
     comments,
-    draw: (comment, where) => <Said record={of.record} comment={comment} facts={factsOf(comment, where)} />,
+    draw: (comment, where) => (
+      <Said shown={shown} record={of.record} comment={comment} facts={factsOf(comment, where)} />
+    ),
     ...(canAdd && { add: (words, at) => add(words, { path, mark, step: of.step, ...(at && { spot: at }) }) }),
     failed,
     sending,

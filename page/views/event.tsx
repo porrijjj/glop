@@ -1,11 +1,11 @@
 /** One thing that happened, in a log about many records. */
 import type { ComponentProps } from 'react';
-import type { Event as Happened, Who } from '#calls/shapes/activity.ts';
+import type { Event as Happened } from '#calls/shapes/activity.ts';
 import type { About } from '#page/data/lines.ts';
 import { Markdown } from '#page/pieces/markdown.tsx';
 import { Event } from '#page/pieces/timeline.tsx';
 import { statusOf, type Shown } from './facts.tsx';
-import { ByWhom, What } from './event-words.tsx';
+import { ByWhom, infoOf, What } from './event-words.tsx';
 import { Files } from './files.tsx';
 import { namedIn, signOf } from './named.ts';
 import { Results } from './results.tsx';
@@ -72,10 +72,3 @@ function areaOf({ byId, names }: Shown, beside: Props['beside']) {
   const property = byId.properties.get('area');
   return property && beside?.area !== undefined ? namedIn(byId, names, property, String(beside.area)).name : undefined;
 }
-
-/** What else is known about who did it, in the order of the properties. */
-const infoOf = ({ byId }: Shown, { info }: Who) =>
-  byId.setup.properties.flatMap(({ id, name }) => {
-    const value = info[id];
-    return value === undefined ? [] : [{ id, name, value }];
-  });

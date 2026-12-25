@@ -29,7 +29,7 @@ const choicesAmong = (values: Found['widest'] = {}) =>
   );
 
 /** Every record these rows name, by its ID. */
-function namesOf(world: World, shown: readonly Row[], filters: Filters) {
+export function namesOf(world: World, shown: readonly Row[], filters: Filters) {
   const { setup } = world;
   const named = setup.properties.filter((one) => one.kind === 'choice' && !one.choices).map(({ id }) => id);
   const ids = new Set([
