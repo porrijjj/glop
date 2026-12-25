@@ -21,9 +21,9 @@ export interface StepWorkflow {
   readonly step: Step;
   readonly workflow: WorkflowProgress;
   readonly revision: string;
-  /** The steps right before it in the plan. */
+  /** The approved steps whose approvals matter to it. */
   readonly before: readonly string[];
-  /** Those of them that are not done yet. */
+  /** The steps that have to be done first. */
   readonly waiting: readonly string[];
   /** The required validations its approval doesn't cover, so it no longer counts. */
   readonly reopened: readonly Validation[];
@@ -97,17 +97,17 @@ export function workflowOf(
   // nothing handed in wait for it.
   const whole = planOf(area, withMissing(area, asset));
   const allRevisions = new Map([...revisionsOf(whole), ...revisions]);
-  const found = new Map<string, StepWorkflow>();
+  const found = new Map<string, Omit<StepWorkflow, 'before'>>();
+  const planFor = (step: Step) => (step.files ? plan : whole);
+  const isDone = (key: string) => found.get(key)?.workflow === 'done';
   for (const key of whole.order) {
     const step = whole.steps.get(key);
     const revision = allRevisions.get(key);
     if (!step || revision === undefined) continue;
-    const before = (step.files ? plan : whole).waits.get(key) ?? [];
-    const waiting = before.filter((other) => found.get(other)?.workflow !== 'done');
+    const waiting = (planFor(step).waits.get(key) ?? []).filter((other) => !isDone(other));
     found.set(key, {
       step,
       revision,
-      before,
       waiting,
       ...(waiting.length > 0 ? WAITING : standing(area, asset, step, revision)),
     });
@@ -115,7 +115,7 @@ export function workflowOf(
   return new Map(
     [...whole.steps.keys()].flatMap((key) => {
       const row = found.get(key);
-      return row ? [[key, row] as const] : [];
+      return row ? [[key, { ...row, before: (planFor(row.step).before.get(key) ?? []).filter(isDone) }] as const] : [];
     }),
   );
 }

@@ -51,13 +51,11 @@ function openStep(step: Step, asset: Asset, words: Words): string[] {
   return [`${nameOf(step, asset, words)}: ${words.workflow(workflow)}`, ...own.flatMap((line) => inside(line))];
 }
 
-/** What the approvals right before these steps said, since they can hold notes for whoever goes on. Each once, however many steps come after it. */
+/** What the approvals that matter to these steps said, since they can hold notes for whoever goes on. Each once, however many steps it matters to. */
 function approvalsBefore(open: readonly Step[], asset: Asset, words: Words): string[] {
   const lines = asset.steps.flatMap((step) => {
-    const next = open
-      .filter(({ before }) => before.includes(step.id))
-      .map((one) => (one.part === step.part ? words.choice('stage', one.stage) : nameOf(one, asset, words)));
-    if (next.length === 0 || step.workflow !== 'done' || !step.review) return [];
+    const next = open.filter(({ before }) => before.includes(step.id)).map((one) => nameOf(one, asset, words));
+    if (next.length === 0 || !step.review) return [];
     return [
       ...inside(`${nameOf(step, asset, words)} (before ${next.join('; ')})`),
       ...reviewLines(step.review, words).flatMap((line) => inside(line, 2)),

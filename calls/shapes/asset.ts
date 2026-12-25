@@ -42,9 +42,9 @@ const step = z.object({
   stage: choiceId,
   part: z.string().exactOptional(),
   workflow: workflowId,
-  /** The steps right before it in the plan. */
+  /** The approved steps whose approvals matter to it: of the stages before, about its part, what that is inside and what is inside it. */
   before: z.array(stepId),
-  /** Those of them that are not done yet. */
+  /** The steps that have to be done first. */
   waiting: z.array(stepId),
   /** Something can be done on it now. */
   open: z.boolean(),

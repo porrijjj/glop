@@ -14,6 +14,8 @@ export interface Plan {
   readonly steps: ReadonlyMap<string, Step>;
   /** The steps each one waits for. */
   readonly waits: Graph;
+  /** The steps whose approvals matter to each one. It doesn't wait for all of them. */
+  readonly before: Graph;
   /** Every step after all that it waits for. */
   readonly order: readonly string[];
 }
@@ -108,24 +110,57 @@ function stepProblems(step: Step, asset: Asset, stages: readonly Stage[], known:
   ];
 }
 
+type Steps = ReadonlyMap<string, Step>;
+
+const planned = (steps: Steps, part: string | undefined, stage: string): string[] => {
+  const key = keyOf(part === undefined ? { stage } : { part, stage });
+  return steps.has(key) ? [key] : [];
+};
+
+/** The step each one goes on from: the same section's previous planned stage. If it has none, the previous one of what it is inside. */
+function previousOf(steps: Steps, asset: Asset, stages: readonly string[]): ReadonlyMap<string, string> {
+  return new Map(
+    [...steps].flatMap(([key, { part, stage }]) => {
+      const earlier = stages.slice(0, stages.indexOf(stage)).toReversed();
+      const [previous] = around(asset, part).flatMap((section) =>
+        earlier.flatMap((one) => planned(steps, section, one)),
+      );
+      return previous === undefined ? [] : [[key, previous] as const];
+    }),
+  );
+}
+
 /** The steps each step waits for, by the rules that need no words in the asset. Each leads to an earlier stage, or to a deeper part in the same stage. */
-function waitsOf(steps: ReadonlyMap<string, Step>, asset: Asset, stages: readonly string[]): Graph {
+function waitsOf(steps: Steps, asset: Asset, previous: ReadonlyMap<string, string>): Graph {
   const waits = new Map([...steps].map(([key, step]) => [key, new Set(step.after)]));
-  const planned = (part: string | undefined, stage: string) => {
-    const key = keyOf(part === undefined ? { stage } : { part, stage });
-    return steps.has(key) ? [key] : [];
-  };
   for (const [key, { part, stage }] of steps) {
-    const sections = around(asset, part);
-    const earlier = stages.slice(0, stages.indexOf(stage)).toReversed();
-    // The same section's previous planned stage. If it has none, the previous one of what it is inside.
-    const [before] = sections.flatMap((section) => earlier.flatMap((one) => planned(section, one)));
+    const before = previous.get(key);
     if (before !== undefined) waits.get(key)?.add(before);
     // In the same stage, the parts inside something come before it, so the whole asset comes last.
-    const [outer] = sections.slice(1).flatMap((section) => planned(section, stage));
+    const [outer] = around(asset, part)
+      .slice(1)
+      .flatMap((section) => planned(steps, section, stage));
     if (outer !== undefined) waits.get(outer)?.add(key);
   }
   return new Map(Array.from(waits, ([key, others]) => [key, Array.from(others).toSorted(byCharacter)]));
+}
+
+/**
+ * The steps whose approvals matter to each step: those it waits for, those of the stage it goes on from that are about the
+ * same section, what it is inside or what is inside it, and those of its own stage that are about what is inside it.
+ */
+function beforeOf(steps: Steps, asset: Asset, previous: ReadonlyMap<string, string>, waits: Graph): Graph {
+  const all = Array.from(steps, ([key, { part, stage }]) => ({ key, part, stage, sections: around(asset, part) }));
+  return new Map(
+    all.map(({ key, part, stage, sections }) => {
+      const from = steps.get(previous.get(key) ?? '')?.stage;
+      const touching = all.filter((other) => {
+        const isInside = other.part !== part && other.sections.includes(part);
+        return other.stage === stage ? isInside : other.stage === from && (isInside || sections.includes(other.part));
+      });
+      return [key, [...new Set([...(waits.get(key) ?? []), ...touching.map((other) => other.key)])]];
+    }),
+  );
 }
 
 /** A part and everything it is inside, from the inside out. Undefined is the whole asset. */
@@ -143,10 +178,11 @@ export function planOf(area: Area, asset: Asset): Plan {
     ...(steps.size === asset.steps.length ? [] : ['Duplicate step in asset plan']),
     ...[...steps.values()].flatMap((step) => stepProblems(step, asset, stages, steps)),
   ]);
-  const waits = waitsOf(steps, asset, idsOf(stages));
+  const previous = previousOf(steps, asset, idsOf(stages));
+  const waits = waitsOf(steps, asset, previous);
   const { order, loops } = walk(waits);
   // In the order they would be done, so the first one comes again at the end
   const [loop] = loops.map((names) => [...names, ...names.slice(0, 1)].toReversed());
   refuse(loop ? [`Circular step dependency: ${loop.join(' -> ')}`] : []);
-  return { steps, waits, order };
+  return { steps, waits, before: beforeOf(steps, asset, previous, waits), order };
 }
