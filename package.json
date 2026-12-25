@@ -26,5 +26,6 @@
   },
   "engines": {
     "node": ">=24.15"
-  }
+  },
+  "//": "We develop on the Node that Electron brings, so update both together"
 }

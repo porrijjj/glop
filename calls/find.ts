@@ -81,9 +81,11 @@ export const find = call({
     take: z.int().min(1).max(200).default(50).describe('How many under each heading, and never more than 200 in all'),
     under: key.optional().describe('Go on under this heading only'),
     from: z
-      .union([z.int().min(0), recordId])
+      .union([z.int().min(0), key, recordId])
       .optional()
-      .describe('Go on from this place, or from this record'),
+      .describe(
+        'Go on from this place, from the line with this key, or from this record. If it is gone or folded away, all headings come without lines',
+      ),
   }),
   gives: z.object({
     version,
