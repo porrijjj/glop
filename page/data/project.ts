@@ -1,7 +1,7 @@
 /** The project the page is about. */
 import { useQuery } from '@tanstack/react-query';
 import { useSubscription } from '@trpc/tanstack-react-query';
-import { createContext, use } from 'react';
+import { createContext, use, useEffect, useState } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useConnection } from './connection.ts';
 import type { Gives } from './router.ts';
@@ -16,12 +16,32 @@ export function useProject() {
   return project;
 }
 
-/** Hears of every change, and of how far glop is with reading it the first time. */
+/** How long until a watch that ended is started again. */
+const AGAIN = 2000;
+
+/**
+ * Hears of every change, and of how far glop is with reading it the first time. `stopped` is there while glop says nothing
+ * of changes although it can be reached, and holds the reason if there is one.
+ */
 export function useSetup(project: ProjectId) {
   const { ask, refresh } = useConnection();
-  const { data: change } = useSubscription(
-    ask.watch.subscriptionOptions({ project }, { onData: ({ version }) => version !== null && refresh(version) }),
+  const [stopped, setStopped] = useState<{ why?: string } | null>(null);
+  const watch = ask.watch.subscriptionOptions(
+    { project },
+    {
+      onData: ({ version }) => {
+        setStopped(null);
+        if (version !== null) refresh(version);
+      },
+      onError: ({ message }) => setStopped({ why: message }),
+      onComplete: () => setStopped({}),
+    },
   );
+  const { data: change, status, reset } = useSubscription(watch);
+  useEffect(() => {
+    const soon = status === 'error' || status === 'idle' ? setTimeout(reset, AGAIN) : undefined;
+    return () => clearTimeout(soon);
+  }, [status, reset]);
   const { data: setup, error } = useQuery(ask.project.queryOptions({ project }, { enabled: Boolean(change?.version) }));
-  return { setup, error, read: change?.read };
+  return { setup, error, stopped, read: change?.read };
 }

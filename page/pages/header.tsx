@@ -1,5 +1,5 @@
 /** The top of every page: the project, which page this is, and the others. */
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Icon } from '#page/pieces/icon.tsx';
 import type { Setup } from '#page/data/project.ts';
 import { toAddress } from '#page/data/address.ts';
@@ -41,10 +41,13 @@ function OnlyPage({ page }: { page: Page }) {
 
 function PageMenu({ pages, page }: { pages: readonly Page[]; page: Page }) {
   const menu = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  const nav = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   return (
     <>
       <button
+        ref={button}
         type="button"
         popoverTarget={menu}
         aria-label={`${page.name}, choose another page`}
@@ -55,6 +58,7 @@ function PageMenu({ pages, page }: { pages: readonly Page[]; page: Page }) {
         <Icon name="down" size={1} className="text-soft" />
       </button>
       <nav
+        ref={nav}
         id={menu}
         popover="auto"
         aria-label="Pages"
@@ -66,7 +70,10 @@ function PageMenu({ pages, page }: { pages: readonly Page[]; page: Page }) {
             key={id}
             href={toAddress({ page: id })}
             aria-current={id === page.id ? 'page' : undefined}
-            onClick={({ currentTarget }) => currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()}
+            onClick={() => nav.current?.hidePopover()}
+            onBlur={({ relatedTarget: next }) => {
+              if (next && next !== button.current && nav.current?.contains(next) === false) nav.current?.hidePopover();
+            }}
             className="flex min-h-control-2 items-center gap-2 rounded-2 px-2 hover:bg-sunk aria-[current]:bg-blue-wash aria-[current]:text-blue"
           >
             <Icon name={icon ?? 'grid'} />

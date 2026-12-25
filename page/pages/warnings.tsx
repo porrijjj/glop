@@ -1,21 +1,33 @@
 /** What somebody should know before anything else on the page. */
-import { useLost } from '#page/data/connection.ts';
+import type { ReactNode } from 'react';
+import { useLost, useRefused } from '#page/data/connection.ts';
 import { Icon } from '#page/pieces/icon.tsx';
 
-export function Warnings({ notices }: { notices: readonly string[] }) {
+interface Props {
+  notices: readonly string[];
+  /** Set while glop says nothing of changes, with the reason if there is one. */
+  stopped: { why?: string } | null;
+}
+
+export function Warnings({ notices, stopped }: Props) {
   const lost = useLost();
+  const refused = useRefused();
+  const why = stopped ? stopped.why : refused?.message;
   return (
     <>
-      {lost && <NotRunning />}
+      {lost && (
+        <Old>glop isn’t running. What you see may be old, and this page goes on by itself once glop is back.</Old>
+      )}
+      {!lost && (stopped ?? refused) && <Old>What you see may be old. {why}</Old>}
       <Notices notices={notices} />
     </>
   );
 }
 
-const NotRunning = () => (
+const Old = ({ children }: { children: ReactNode }) => (
   <output className="mx-side mt-3 block flex-none text-amber">
     <Icon name="warning" className="mr-1" />
-    glop isn’t running. What you see may be old, and this page goes on by itself once glop is back.
+    {children}
   </output>
 );
 

@@ -1,5 +1,5 @@
 /** Which row of the screen holds what. A row is a heading or the lines side by side in it. */
-import type { Group, Line, Top } from '#page/data/lines.ts';
+import type { Group, Stretch } from '#page/data/lines.ts';
 
 export interface Row {
   group: Group;
@@ -14,6 +14,8 @@ export interface Rows {
   row: (index: number) => Row;
   /** Which row holds this line, or the heading. None when that is folded or gone. */
   indexOf: (under: string, line?: number) => number | null;
+  /** How many lines are in the rows above this one. */
+  linesAbove: (index: number) => number;
 }
 
 export function layRows(groups: readonly Group[], across: number, headings: boolean): Rows {
@@ -46,17 +48,22 @@ export function layRows(groups: readonly Group[], across: number, headings: bool
     if (line === undefined) return headings ? start : null;
     return line < group.lines ? start + Number(headings) + Math.floor(line / across) : null;
   };
-  return { groups, across, count, row, indexOf };
+  const linesAbove = (index: number) => {
+    const { group, lines } = index < count ? row(index) : {};
+    const before = groups.slice(0, group ? groups.indexOf(group) : groups.length);
+    return before.reduce((sum, one) => sum + one.lines, lines?.from ?? 0);
+  };
+  return { groups, across, count, row, indexOf, linesAbove };
 }
 
 /** The lines in these rows, joined under each heading. */
 export function stretches(rows: readonly Row[]) {
-  const all: { group: Group; from: number; to: number }[] = [];
+  const all: Stretch[] = [];
   for (const { group, lines } of rows) {
     if (!lines) continue;
     const last = all.at(-1);
-    if (last?.group === group) last.to = lines.to;
-    else all.push({ group, ...lines });
+    if (last?.under === group.key) last.to = lines.to;
+    else all.push({ under: group.key, ...lines });
   }
   return all;
 }
@@ -81,12 +88,14 @@ export const nameRows = (rows: Rows, moved: Names['moved'] = new Map()): Names =
   },
 });
 
-/** The names after a change. They are the same ones while nothing moved, because new ones lay out the whole list again. */
-export function follow(names: Names, rows: Rows, top: Top | undefined, lines: readonly Line[] = []): Names {
-  const now = top && lines.find(({ key, under }) => key === top.key && under === top.under);
-  const by = now ? Math.floor(now.at / rows.across) - Math.floor(top.at / names.rows.across) : 0;
-  if (by === 0 && rows === names.rows) return names;
-  const moved = new Map(names.moved);
-  if (now) moved.set(now.under, by + (moved.get(now.under) ?? 0));
-  return nameRows(rows, moved);
+/**
+ * The names after a change, or in another width, so the row with the line at the top of the screen keeps its name. `at` is
+ * where that line was and `by` how far it has moved since. They are the same names while nothing moved, because new ones
+ * lay out the whole list again.
+ */
+export function follow(names: Names, rows: Rows, top: { under: string; at: number } | null, by = 0): Names {
+  const shift = top ? Math.floor((top.at + by) / rows.across) - Math.floor(top.at / names.rows.across) : 0;
+  if (shift === 0) return rows === names.rows ? names : nameRows(rows, names.moved);
+  const { under = '' } = top ?? {};
+  return nameRows(rows, new Map(names.moved).set(under, shift + (names.moved.get(under) ?? 0)));
 }

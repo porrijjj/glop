@@ -70,9 +70,8 @@ const stretch = z.strictObject({
   take: z.int().min(1).max(200),
   /**
    * What stood there when that number was right: some lines in order, the first of them at `at`. When lines came or went
-   * above them, the stretches of this heading move along, and `moved` says by how many. The first of these lines decides
-   * that kept its order among them, so none that jumped elsewhere. The first `follow` of a heading counts for all its
-   * stretches.
+   * above them, the stretches of this heading move along, by as many as most of these lines did, so none that jumped
+   * elsewhere is followed. `moved` says by how many. The first `follow` of a heading counts for all its stretches.
    */
   follow: z.strictObject({ at: z.int().min(0), lines: z.array(key).min(1).max(200) }).optional(),
 });
