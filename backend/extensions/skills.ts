@@ -27,10 +27,13 @@ ${OURS}
 Run \`${typed}\` and follow what it says.
 `;
 
+/** What the skill of an extension is called. */
+const nameFor = (id: string) => `${GLOP}-${id}`;
+
 /** What each skill says, by its name. */
 function wantedOn(home: string): ReadonlyMap<string, string> {
   const others = withGuide(findExtensions(home)()).map(({ id, about = '' }): [string, string] => {
-    const name = `${GLOP}-${id}`;
+    const name = nameFor(id);
     return [name, textOf(name, about, typedFor(id))];
   });
   return new Map([[GLOP, textOf(GLOP, ABOUT, typedFor())], ...others]);
@@ -99,3 +102,14 @@ export function writeSkills(home: string): string[] {
     ...all.flatMap(({ done }) => done.why),
   ];
 }
+
+/** Takes away the skill of an extension that goes, and writes none. Gives what somebody should know, one sentence each. */
+export const takeSkill = (home: string, id: string): string[] =>
+  PLACES.map((place) => join(home, place)).flatMap((all) => {
+    try {
+      take(join(all, nameFor(id)));
+      return [];
+    } catch (error) {
+      return [`Agents may still find the skill ${nameFor(id)}, because ${whyNot(all, error)}`];
+    }
+  });

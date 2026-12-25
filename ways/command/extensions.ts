@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { hereWith } from '#backend/calls/around.ts';
 import { install } from '#backend/calls/extensions.ts';
-import { findExtensions, guide, placesOn, remove, runTool, writeSkills } from '#backend/calls/installed.ts';
+import { findExtensions, guide, placesOn, remove, runTool, takeSkill, writeSkills } from '#backend/calls/installed.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { call } from '#calls/call.ts';
 import type { Own } from './own.ts';
@@ -72,7 +72,7 @@ export const extensions: Readonly<Record<string, Own>> = {
     does: ({ terminal, takes }) => {
       const { extension, kept } = remove(terminal.home, id.parse(takes).id);
       const rest = kept === undefined ? '' : `. ${kept} stays as it is`;
-      const lines = [`${called(extension)} isn't installed any more${rest}`, ...writeSkills(terminal.home)];
+      const lines = [`${called(extension)} isn't installed any more${rest}`, ...takeSkill(terminal.home, extension.id)];
       return Promise.resolve(lines.join('\n'));
     },
   },

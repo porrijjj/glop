@@ -39,8 +39,10 @@ test('an agent finds the guide of an extension as long as that is installed', as
   expect(await run('guide')).toMatch(/^Start here\.[^]*glop guide cakes/u);
   put(guides, 'extending.md', 'Write it.');
   expect(await run('guide', 'extending')).toMatch(/^Write it\./u);
+  remove(join(home, '.agents/skills/glop'));
   await run('uninstall', 'cakes');
   expect(readdirSync(join(home, '.claude/skills'))).toEqual(['glop']);
+  expect(readdirSync(join(home, '.agents/skills'))).toEqual([]); // what somebody deleted stays away
 });
 
 test('agents get the skill of glop when somebody sets it up, and it stays away once it is deleted', async () => {

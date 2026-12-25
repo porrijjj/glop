@@ -3,11 +3,11 @@ import { firstGuide, guideOf, ownGuide } from '#backend/extensions/guides.ts';
 import { findExtensions, placesOn } from '#backend/extensions/installed.ts';
 import { uninstall } from '#backend/extensions/installing.ts';
 import { runTool } from '#backend/extensions/running.ts';
-import { writeSkills } from '#backend/extensions/skills.ts';
+import { takeSkill, writeSkills } from '#backend/extensions/skills.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { Refused } from './refusal.ts';
 
-export { findExtensions, placesOn, runTool, writeSkills };
+export { findExtensions, placesOn, runTool, takeSkill, writeSkills };
 
 /** An extension on this computer by its ID. */
 function calledOn(home: string, id: string): InstalledExtension {
