@@ -86,6 +86,7 @@
   --spacing-fade: 56px; /* The end of a row of tabs that goes on */
   --spacing-side: 16px; /* The one margin of the page: names, tabs, boxes and pictures all start on that line */
   --spacing-tall: 68vh; /* The tallest a file gets on a page */
+  --spacing-stage: clamp(360px, calc(100svh - 330px), 760px); /* How tall a model is on a page */
   --text-initials: 11px; /* Letters in a user's picture */
   --text-initials-calm: 8.6px; /* The same where the picture stands alone */
   --tracking-initials: -0.4px; /* How close they stand beside a name */
@@ -102,9 +103,11 @@
   --z-index-over: 3; /* The arrow of such a row, and what stays at the top over all of them */
   --aspect-card: 2.05; /* The picture on a card */
   --aspect-tile: 1.5; /* A file beside others */
+  --aspect-model: 1.6; /* A model in a text */
   --line-clamp-about: 4; /* How many lines of a description a card shows */
   --line-clamp-closed: 1; /* And a row that says what was found, until it is open */
   --opacity-off: 40%; /* A button that does nothing now */
+  --opacity-behind: 30%; /* A pin on the far side of a model */
   --opacity-none: 0%; /* What fades away or isn't there yet */
   /* Movement: how long it takes. */
   --transition-duration-fade: 170ms; /* What was in the way fades from what has come */
@@ -837,6 +840,17 @@
     fill: currentColor;
   }
 }
+/* What a row offers only while somebody points at it, or always where nobody can point. */
+@utility shown-by-row {
+  opacity: var(--opacity-none);
+  &:focus-visible,
+  .group:hover & {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
 /* The frame a picture is seen through. It is as high as all of the picture needs, or fills a place with a height. */
 @utility lens {
   position: relative;
@@ -850,6 +864,31 @@
     width: min(100%, var(--wide) * 1px, var(--spacing-tall) * var(--wide) / var(--high));
     aspect-ratio: var(--wide) / var(--high);
   }
+}
+/* Where a model is seen. It has its own height, or fills a place with a height. */
+@utility stage {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  &::before {
+    content: '';
+    display: block;
+    height: var(--spacing-stage);
+  }
+}
+/* What is behind a model. How bright it is, somebody can choose. */
+@utility behind-model {
+  --tone: 76%;
+  background-image: radial-gradient(ellipse at 50% 38%, hsl(207 8% calc(var(--tone) + 10%)), hsl(207 8% var(--tone)));
+}
+/* The size of the small picture of a model, so the model stays in its place when it begins to move. */
+@utility small-model {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  aspect-ratio: 512 / 341;
+  height: 100%;
 }
 /* The frame of a comment shows on any picture. */
 @utility spot-frame {
@@ -868,6 +907,9 @@
 @utility pin-place {
   position: absolute;
   translate: -50% -50%;
+  &[data-behind] {
+    opacity: var(--opacity-behind);
+  }
 }
 /* What opens over the page. */
 @utility popup {

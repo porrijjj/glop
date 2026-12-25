@@ -47,10 +47,10 @@ export function shownSmall(now: Now, { path, name }: CoverFile, seen = fileAt(no
   const own = { path, name: name ?? baseOf(path), type: type?.id ?? null, preview: null };
   if (!seen) return { ...own, state: 'missing' };
   const mark = seen.found?.sha256;
-  if (mark === undefined) return { ...own, url: urlOf(now.id, path, mark) };
+  const there = { ...own, url: urlOf(now.id, path, mark), bytes: seen.bytes };
+  if (mark === undefined) return there;
   return {
-    ...own,
-    url: urlOf(now.id, path, mark),
+    ...there,
     mark,
     preview: now.previews.has(mark) ? `/previews/${inAddress(now.id, mark)}.webp` : null,
     ...(type && measuredOf(now.db, mark, type)),

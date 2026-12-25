@@ -115,7 +115,6 @@ export class Files {
     const size: Fact = { id: 'size', name: 'Size', kind: 'bytes', value: seen.bytes };
     return {
       ...shownSmall(this.#now, { path: place, name }, seen),
-      bytes: seen.bytes,
       at: new Date(seen.changed).toISOString(),
       info: this.#info(listed, path, known, [...this.#type(place), size, ...facts]),
     };
