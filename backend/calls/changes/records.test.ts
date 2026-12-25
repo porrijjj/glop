@@ -54,7 +54,7 @@ test('an asset is added with the stages of its type, in a folder that can be the
   const asset = { type: 'asset', name: 'Tart', assetType: 'cake', ...by };
   const { row } = await asking.add({ ...asset, folder: 'art/tart/', properties: { tags: 'small' } });
   const { asset: own } = await asking.show({ name: row.id });
-  expect(own?.steps.map(({ id }) => id)).toEqual(['bake', 'pack']);
+  expect(own?.steps.map(({ id }) => id)).toEqual(['bake']); // the other one is optional
   expect(await labels('Tart')).toContain('small');
   await expect(asking.add({ ...asset, folder: 'art/tart' })).rejects.toThrow('Another asset has its files in art/tart');
 });

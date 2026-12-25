@@ -10,7 +10,7 @@ type Shown = Given<(typeof calls.result)['gives']>;
 type Step = NonNullable<Shown['asset']>['steps'][number];
 
 /** What was done, and then where the step stands. */
-function told(
+export function told(
   { row, step: id, asset, names }: Pick<Shown, 'row' | 'step' | 'asset' | 'names'>,
   { project }: Around,
   says: (step?: Step) => string,

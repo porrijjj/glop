@@ -21,8 +21,8 @@ export interface AssetHere extends CurrentAsset {
   readonly stands: NonNullable<Standing['now']>['steps'] | undefined;
 }
 
-/** The asset with this name, unless nobody can go on with it now. */
-export function assetHere(now: Now, name: string): AssetHere {
+/** The asset with this name, unless somebody canceled it. */
+export function assetGoingOn(now: Now, name: string): Pick<AssetHere, 'saved' | 'here'> & { current: CurrentAsset } {
   const saved = assetCalled(now, name);
   const here = areaOf(now, saved.text.area);
   const current = currentAsset(here.area, saved);
@@ -32,6 +32,12 @@ export function assetHere(now: Now, name: string): AssetHere {
     const by = now.setup.team.find(({ id }) => id === who.by)?.name ?? who.by;
     throw new Refused(`${saved.text.name} was canceled by ${by}: ${why}\nResume it to go on with it`);
   }
+  return { saved, here, current };
+}
+
+/** The asset with this name, unless nobody can go on with its steps now. */
+export function assetHere(now: Now, name: string): AssetHere {
+  const { saved, here, current } = assetGoingOn(now, name);
   const look = (file: string) => fileAt(now.db, file)?.found;
   const { now: standing, problems } = standingOf(saved, { ...here, team: now.setup.team }, { look });
   if (!current.today)
@@ -44,7 +50,7 @@ export const planned = ({ here, asset }: AssetHere): Map<string, Step> =>
   new Map(withMissing(here.area, asset).steps.map((step) => [keyOf(step), step]));
 
 /** What people call a step, such as "Base, Bake". */
-export function titleOf({ here, asset }: AssetHere, { stage, part }: Step): string {
+export function titleOf({ here, asset }: Pick<AssetHere, 'here' | 'asset'>, { stage, part }: Step): string {
   const names = [asset.parts?.find(({ id }) => id === part), here.area.stages.find(({ id }) => id === stage)];
   return names.flatMap((one) => one?.name ?? []).join(', ');
 }

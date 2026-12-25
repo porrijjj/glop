@@ -22,15 +22,19 @@ export function idFor(...words: readonly string[]): string {
   }).join('');
 }
 
-/** What a file or folder is called: a few words for people, and the ID. The words mean nothing and stay when the name changes. */
-export function called(name: string, id: string): string {
-  const words = name
+/** A name in small letters, digits and hyphens. Nothing is left of one without such letters. */
+export const inWords = (name: string): string =>
+  name
     .normalize('NFKD')
     .toLowerCase()
     .replaceAll(/\p{M}/gu, '')
     .replaceAll(/[^a-z0-9]+/gu, '-')
     .slice(0, LONGEST_NAME)
     .replaceAll(/^-+|-+$/gu, '');
+
+/** What a file or folder is called: a few words for people, and the ID. The words mean nothing and stay when the name changes. */
+export function called(name: string, id: string): string {
+  const words = inWords(name);
   return words ? `${words}-${id}` : id;
 }
 

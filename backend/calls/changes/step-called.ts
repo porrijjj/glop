@@ -20,14 +20,22 @@ export interface StepHere extends AssetHere {
   readonly title: string;
 }
 
+/** Its ID. The whole project can have another one for it, which is what the page knows. */
+export function stageCalled(
+  now: Now,
+  { here: { area }, saved: { text } }: Pick<AssetHere, 'here' | 'saved'>,
+  called: string,
+) {
+  const all = stagesOf(area, text.type);
+  const { ids } = now.setup.collections;
+  const found = all.find((one) => ids.choice(area.id, 'stage', one.id) === called);
+  return (found ?? choose(all, called, `a stage of ${text.name}`)).id;
+}
+
 /** The one that is named. An optional stage begins with its first files. */
 function stepNamed(now: Now, own: AssetHere, stage: string, part: string | undefined): Step {
-  const { here, asset, saved } = own;
-  const all = stagesOf(here.area, asset.type);
-  const { ids } = now.setup.collections;
-  const { id } =
-    all.find((one) => ids.choice(here.area.id, 'stage', one.id) === stage) ??
-    choose(all, stage, `a stage of ${saved.text.name}`);
+  const { saved } = own;
+  const id = stageCalled(now, own, stage);
   const known = planned(own);
   const step = known.get(keyOf(part === undefined ? { stage: id } : { stage: id, part }));
   if (step) return step;

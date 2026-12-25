@@ -9,10 +9,10 @@ import type { result } from '#calls/steps.ts';
 
 type Shown = Given<(typeof result)['gives']>;
 
-/** A step with its asset as they are once a change is saved. */
-export const shownStep =
-  (id: string, step: string, isNew: boolean) =>
-  (after: Now): Shown => {
+/** An asset as it is once a change is saved. */
+export const shownAsset =
+  (id: string) =>
+  (after: Now): Omit<Shown, 'step' | 'isNew'> => {
     const item = recordNamed(after.db, id);
     const record = after.items.record(item);
     const mentioned = new Mentioned(after);
@@ -20,9 +20,12 @@ export const shownStep =
     return {
       version: after.version,
       row: rowOf(after, item, mentioned),
-      step,
-      isNew,
       ...(own && { asset: assetOf(after, own, record, mentioned) }),
       names: mentioned.all(),
     };
   };
+
+/** The same with the step this was about. */
+export const shownStep =
+  (id: string, step: string, isNew: boolean) =>
+  (after: Now): Shown => ({ ...shownAsset(id)(after), step, isNew });
