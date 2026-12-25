@@ -9,17 +9,26 @@ import { findExtensions, list } from './installed.ts';
 import { programFor, programIn } from './programs.ts';
 import { hashOf, type World } from './source.ts';
 
-/** `folder` is where it runs. Gives how it ended, where 0 means that it worked. */
+interface Running {
+  /** Where it runs. */
+  readonly folder: string;
+  readonly isAside: boolean;
+  readonly world: World;
+  /** What somebody typed. It is about the folder they are in, so nothing in it means a file of the extension. */
+  readonly typed?: readonly string[];
+}
+
+/** Gives how it ended, where 0 means that it worked. */
 async function start(
   home: string,
   extension: InstalledExtension,
   [first = '', ...rest]: readonly string[],
-  { folder, isAside, world }: { readonly folder: string; readonly isAside: boolean; readonly world: World },
+  { folder, isAside, world, typed = [] }: Running,
 ): Promise<number> {
   const whole = (word: string) => (OWN_FILE.test(word) ? join(extension.folder, word) : word);
   const program = OWN_FILE.test(first) ? whole(first) : await programFor(home, extension, first, world);
   try {
-    return await world.run(program, rest.map(whole), { folder, isAside });
+    return await world.run(program, [...rest.map(whole), ...typed], { folder, isAside });
   } catch (error) {
     throw new NotSaved(`${program} can't be started`, { cause: error });
   }
@@ -90,5 +99,5 @@ export async function runTool(
         return now === undefined ? others : Object.assign(others, { prepared: now });
       }),
     );
-  return start(home, extension, [...tool.run, ...rest], { folder, isAside: false, world });
+  return start(home, extension, tool.run, { folder, isAside: false, world, typed: rest });
 }

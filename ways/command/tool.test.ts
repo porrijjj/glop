@@ -76,15 +76,15 @@ const programs = () => {
 const packedAs = (version: string, other: object = {}) =>
   zipOf({ 'extension.json': JSON.stringify({ ...PIES, version, ...other }), 'knife.lock': version });
 
-test('a tool runs where somebody is, with all they typed, and is prepared again only when its lock file changes', async () => {
+test('a tool runs where somebody is, with all they typed as it is, and is prepared again only when its lock file changes', async () => {
   await run('install', folder);
   web.clear(); // it is here now
   expect(commands()).toEqual(['sharpen']);
   code = 3;
-  expect(await run('tool', 'slice', 'apple pie', '--help')).toEqual({ isFine: false, code: 3, text: '' });
+  expect(await run('tool', 'slice', './board.txt', '--help')).toEqual({ isFine: false, code: 3, text: '' });
   expect(started).toEqual([
     {
-      words: ['knife', 'cut', '--on', expect.stringMatching(/[\\/]board\.txt$/u), 'apple pie', '--help'],
+      words: ['knife', 'cut', '--on', expect.stringMatching(/[\\/]board\.txt$/u), './board.txt', '--help'],
       folder: project.root,
     },
   ]);
