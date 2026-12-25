@@ -3,8 +3,12 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { MADE } from './places.ts';
+import { isDamaged } from './sqlite.ts';
+import { NotSaved } from './write.ts';
 
 const PATIENCE = 30_000; // no change takes longer than a moment, so somebody else is stuck
+/** For whoever can do something else meanwhile and then tries again. */
+export const BRIEFLY = 50;
 
 /** Where glop puts what it can make again, which Git leaves out. */
 export function folderFor(root: string): string {
@@ -16,21 +20,34 @@ export function folderFor(root: string): string {
 }
 
 /** Nobody needs the count once every program has ended, so it doesn't have to outlive the computer losing its power. */
-function opened(root: string): DatabaseSync {
-  const database = new DatabaseSync(join(folderFor(root), 'lock.db'), { timeout: PATIENCE });
-  database.exec('PRAGMA synchronous = OFF');
-  return database;
+function withLock<Of>(root: string, patience: number, work: (database: DatabaseSync) => Of): Of {
+  const place = join(folderFor(root), 'lock.db');
+  const database = new DatabaseSync(place, { timeout: patience });
+  try {
+    database.exec('PRAGMA synchronous = OFF');
+    return work(database);
+  } catch (error) {
+    if (!isDamaged(error)) throw error;
+    throw new NotSaved(`${place} is damaged. Close every glop, delete this file and try again`, { cause: error });
+  } finally {
+    database.close();
+  }
 }
 
 const countIn = (database: DatabaseSync) => Number(database.prepare('PRAGMA user_version').get()?.['user_version']);
 
 /** How often a glop was done with changing a project. While it stays the same, none has changed anything. */
-export function changesOf(root: string): number {
-  const database = opened(root);
+export const changesOf = (root: string): number => withLock(root, BRIEFLY, countIn);
+
+/** Says that somebody was done with a change, and lets go. By now it can be saved, so this must not look like it was too busy. */
+function count(database: DatabaseSync, changes: number): void {
   try {
-    return countIn(database);
-  } finally {
-    database.close();
+    database.exec(`PRAGMA busy_timeout = ${PATIENCE}; PRAGMA user_version = ${changes}; COMMIT`);
+  } catch (error) {
+    throw new NotSaved(
+      'Something keeps glop from finishing. Close every glop, and look whether the change is there before you repeat it',
+      { cause: String(error) },
+    );
   }
 }
 
@@ -38,19 +55,16 @@ export function changesOf(root: string): number {
  * Does something while nobody else can change the project. The system lets go by itself when a program ends, also when it
  * is stopped in the middle. `work` gets how often others were done before.
  *
- * It is not for waiting inside, so whatever takes long, such as looking at a large file, comes before.
+ * It is not for waiting inside, so whatever takes long, such as looking at a large file, comes before. While somebody else has
+ * it, all of this program stands still for as long as `patience`.
  */
-export function locked<Of>(root: string, work: (changes: number) => Of): Of {
-  const database = opened(root);
-  try {
+export const locked = <Of>(root: string, work: (changes: number) => Of, patience = PATIENCE): Of =>
+  withLock(root, patience, (database) => {
     database.exec('BEGIN IMMEDIATE');
     const changes = countIn(database);
     try {
       return work(changes);
     } finally {
-      database.exec(`PRAGMA user_version = ${changes + 1}; COMMIT`);
+      count(database, changes + 1);
     }
-  } finally {
-    database.close();
-  }
-}
+  });

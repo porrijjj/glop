@@ -23,9 +23,7 @@ import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 import { z } from 'zod';
 import { fingerprint } from './ids.ts';
 import { MADE } from './places.ts';
-
-/** What SQLite calls it when somebody else has the lock. */
-const BUSY = 5;
+import { isBusy } from './sqlite.ts';
 
 /** A file as people know it: its place in the project, or its name when it is somewhere else. */
 export function placeOf(root: string, file: string): string {
@@ -36,7 +34,7 @@ export function placeOf(root: string, file: string): string {
 /** Why the system refused something, in words for people. None for a mistake in glop itself. */
 export function whyRefused(root: string, error: unknown): string | undefined {
   if (!(error instanceof Error)) return undefined;
-  if ('errcode' in error) return error.errcode === BUSY ? 'another program is changing the project' : error.message;
+  if ('errcode' in error) return isBusy(error) ? 'another program is changing the project' : error.message;
   if (!('syscall' in error)) return undefined;
   return whyNot('path' in error ? placeOf(root, String(error.path)) : 'a file', error);
 }
