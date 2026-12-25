@@ -1,13 +1,16 @@
-/** The projects on this computer, and when each changes. */
+/** What is on this computer: its projects and when each changes, and the one user who works in all of them. */
 import { z } from 'zod';
 import { call, version } from './call.ts';
-import { projectId, share } from './shapes/ids.ts';
+import { projectId, share, words } from './shapes/ids.ts';
+import { face, user, userColor } from './shapes/records.ts';
 
 export const projects = call({
   kind: 'ask',
   help: 'List the projects on this computer',
   takes: z.strictObject({}),
   gives: z.object({
+    /** The user of this computer. None until `you` has been told, which can be before there is any project. */
+    you: user.nullable(),
     projects: z.array(
       z.object({
         id: projectId,
@@ -19,6 +22,38 @@ export const projects = call({
       }),
     ),
   }),
+});
+
+export const people = call({
+  kind: 'ask',
+  help: 'List the people on the teams of these projects, for somebody who was one of them before',
+  takes: z.strictObject({}),
+  gives: z.object({
+    /** Each only once, also when they are on several teams. */
+    people: z.array(user.extend({ projects: z.array(z.string()) })),
+  }),
+});
+
+export const faces = call({
+  kind: 'ask',
+  help: 'Show the picture of a person with this name in every color, to choose one',
+  takes: z.strictObject({ name: z.string().describe('It can also be empty, while somebody has typed nothing yet') }),
+  /** In the order of `userColor`. */
+  gives: z.object({ faces: z.array(face) }),
+});
+
+export const you = call({
+  kind: 'change',
+  help: 'Say who you are, once for every project on this computer. There is no account and no password',
+  words: ['name'],
+  takes: z.strictObject({
+    name: words
+      .optional()
+      .describe('What you are called. It is saved in each project you write in, where whoever has that can read it'),
+    color: userColor.optional().describe('The color of your picture. Without it, glop picks one'),
+    as: words.optional().describe('Go on as this person of a project, such as on a second computer: their ID or name'),
+  }),
+  gives: z.object({ you: user }),
 });
 
 export const watch = call({

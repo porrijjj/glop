@@ -3,7 +3,9 @@ import schema from '#schema/team.schema.json' with { type: 'json' };
 import type { Formats } from './formats.ts';
 import { duplicates } from './lists.ts';
 
-export type User = Formats['team']['team'][number];
+type Named = Formats['team']['team'][number];
+/** `about` is left out while nobody has said what they do. */
+export type User = Omit<Named, 'about'> & Partial<Pick<Named, 'about'>>;
 
 const COLORS = schema.properties.team.items.properties.color.enum;
 
@@ -33,6 +35,10 @@ export function userNamed(team: readonly User[], by: string): User | undefined {
   const all = usersNamed(team, by);
   return all.length === 1 ? all[0] : undefined;
 }
+
+/** The other user of the team who is called the same. */
+export const namesake = (team: readonly User[], { id, name }: Pick<User, 'id' | 'name'>): User | undefined =>
+  team.find((one) => one.id !== id && plain(one.name) === plain(name));
 
 /** Whether two names are the same person or agent. A user is only the same with the same ID, and anyone else by spelling. */
 export function isSame(team: readonly User[], one: string, other: string): boolean {
@@ -64,7 +70,11 @@ function capital(letter = ''): string {
 }
 
 /** The picture of a user. Without a color of their own they always get the same one. */
-export const faceOf = ({ id, name, color }: User): { letters: string; color: string | undefined } => ({
+export const faceOf = ({
+  id,
+  name,
+  color,
+}: Pick<User, 'id' | 'name' | 'color'>): { letters: string; color: string | undefined } => ({
   letters: lettersOf(name),
   color: color ?? COLORS[crc32(id) % COLORS.length],
 });

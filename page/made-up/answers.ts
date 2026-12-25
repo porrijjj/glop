@@ -32,10 +32,20 @@ function told({ events, ...world }: World, comment: Comment, record?: string): W
   return { ...world, events: [{ ...comment, id: `said/${comment.id}`, record, says: 'Comment', comment }, ...events] };
 }
 
+const PROJECTS = [{ id: 'saltport', name: 'Saltport', folder: 'games/saltport', state: 'ready' as const }];
+
+const peopleOf = ({ setup: { name, users } }: World) =>
+  users.filter(({ userType }) => userType === 'person').map((user) => Object.assign({}, user, { projects: [name] }));
+
+function personIn(world: World, as: string | undefined) {
+  const person = peopleOf(world).find(({ id }) => id === as);
+  if (!person) throw new Error('Only somebody on the team can be you here.');
+  return person;
+}
+
 /** Answers from any world, and how to put another in its place. Whoever watches hears of every change. */
 function answersOf(first: World) {
-  let world = first;
-  let at = 1;
+  let [world, at] = [first, 1];
   const changes = new EventTarget();
   const version = () => String(at);
   const now = () => ({ project: 'saltport', version: version() });
@@ -43,7 +53,7 @@ function answersOf(first: World) {
   const comments = commentsBy('theo');
   const said = (comment: Comment, of?: string) => ({ comment, version: change((old) => told(old, comment, of)) });
   const answers: Answers = {
-    projects: () => ({ projects: [{ id: 'saltport', name: 'Saltport', folder: 'games/saltport', state: 'ready' }] }),
+    projects: () => ({ you: world.setup.you, projects: PROJECTS }),
     project: () => ({ ...world.setup, version: version() }),
     find: (question) => ({ ...find(question), version: version() }),
     choices: (question) => ({ ...choices(question), version: version() }),
@@ -64,9 +74,11 @@ function answersOf(first: World) {
     reply: (question) => said(comments.answer(question)),
     resolve: (question) => said(comments.answer(question, true)),
     reopen: (question) => said(comments.answer(question, false)),
-    you: ({ name: wanted }) => {
-      world = { ...world, setup: { ...world.setup, you: wanted } };
-      return { you: wanted, version: version() };
+    people: () => ({ people: peopleOf(world) }),
+    you: ({ as }) => {
+      const you = personIn(world, as);
+      world = { ...world, setup: { ...world.setup, you } };
+      return { you };
     },
     async *watch(_, signal) {
       yield now();

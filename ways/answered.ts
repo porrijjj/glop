@@ -7,7 +7,8 @@ import type { Around } from './says/around.ts';
 import { says } from './says/list.ts';
 
 interface Asked {
-  readonly project: string;
+  /** None for what isn't about one. */
+  readonly project: string | undefined;
   readonly takes: object;
   readonly isJson: boolean;
 }
@@ -19,11 +20,14 @@ export async function answered(here: Here, name: Name, { project, takes, isJson 
   const answer = await one(here, takes);
   if ('ignored' in answer && Array.isArray(answer.ignored)) throw new Mistyped(answer.ignored.join('\n'));
   if (isJson) return JSON.stringify(answer, undefined, 2);
-  const around: Around = {
-    project: await does.project(here, calls.project.takes.parse({ project })),
-    find: (list) => does.find(here, calls.find.takes.parse({ project, ...list })),
-  };
+  const around: Around | undefined =
+    project === undefined
+      ? undefined
+      : {
+          project: await does.project(here, calls.project.takes.parse({ project })),
+          find: (list) => does.find(here, calls.find.takes.parse({ project, ...list })),
+        };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the same for `says`
-  const text = says[name] as (answer: object, around: Around, takes: object) => Promise<readonly string[]>;
+  const text = says[name] as (answer: object, around: Around | undefined, takes: object) => Promise<readonly string[]>;
   return (await text(answer, around, takes)).join('\n');
 }

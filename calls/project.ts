@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { call, inProject, version } from './call.ts';
 import { tool, validation as provable } from './shapes/asset.ts';
-import { choiceId, fileTypeId, propertyId, recordId, typeId, url, words, workflowId } from './shapes/ids.ts';
-import { face, names, row, userType } from './shapes/records.ts';
+import { choiceId, fileTypeId, propertyId, typeId, url, words, workflowId } from './shapes/ids.ts';
+import { names, row, user } from './shapes/records.ts';
 
 /** `plain` is gray. */
 const tone = z.enum(['plain', 'blue', 'green', 'red']);
@@ -74,9 +74,12 @@ export const project = call({
   gives: z.object({
     version,
     name: z.string(),
-    /** The user who uses this computer. None until `you` has been told. */
-    you: recordId.nullable(),
-    users: z.array(z.object({ id: recordId, name: z.string(), userType, face })),
+    /**
+     * The user of this computer, the way this project has them. None until `you` has been told. They are on the team, and so
+     * among `users`, from the first thing they write here on.
+     */
+    you: user.nullable(),
+    users: z.array(user),
     pages: z.array(
       z.object({ id: z.string(), name: z.string(), icon: z.string().exactOptional(), tabs: z.array(tab) }),
     ),
@@ -124,12 +127,4 @@ export const validation = call({
     validations: z.array(provable.extend(fitting)),
     names,
   }),
-});
-
-export const you = call({
-  kind: 'change',
-  help: 'Say which user you are in this project, for this computer',
-  words: ['name'],
-  takes: z.strictObject({ ...inProject, name: words.describe('The user: their ID or name') }),
-  gives: z.object({ version, you: recordId }),
 });

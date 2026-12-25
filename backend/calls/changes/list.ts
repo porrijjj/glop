@@ -11,7 +11,7 @@ import { ofSteps } from './steps.ts';
 import { you } from './you.ts';
 
 export const changes: Does<'change'> = {
-  you: (here, { project, name }) => here.ask(project, (now) => you(now, name, here.home)),
+  you: (here, takes) => Promise.try(you, here, takes),
   add: changing<All['add']>(add),
   set: changing<All['set']>(set),
   move: changing<All['move']>(move),

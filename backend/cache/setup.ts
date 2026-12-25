@@ -61,7 +61,12 @@ function tagsOf(groups: Shared['tags']): Pick<Formats['tags'], 'tags'> & Require
 
 const teamOf = (team: Shared['team']): User[] =>
   byName(team).map(({ id, name, type, about, manager, color }) =>
-    Object.assign({ id, name, type, about }, manager === null ? {} : { manager }, color === null ? {} : { color }),
+    Object.assign(
+      { id, name, type },
+      about === null ? {} : { about },
+      manager === null ? {} : { manager },
+      color === null ? {} : { color },
+    ),
   );
 
 /** `installed` are the areas there are on this computer. */

@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { bakery, INSTALLED } from '#backend/calls/sample.ts';
@@ -57,6 +58,14 @@ test('a file is handed in and judged from the folder somebody is in', async () =
   );
   expect(judged.text).toContain('base, bake: Needs changes');
   expect(readFileSync(join(root, 'art/lantern-0/evidence/photo.png'), 'utf8')).toBe('Dark');
+});
+
+test('somebody says who they are outside of any project, and glop never signs for them by itself', async () => {
+  const nowhere = { folder: tmpdir(), home: root, env: {}, input: () => '' };
+  expect((await command(['you'], nowhere, INSTALLED)).text).toContain('so give a name');
+  expect((await command(['you', 'Theo'], nowhere, INSTALLED)).text).toContain('You are Theo');
+  const { text } = await command(['comment', 'eggs', 'Six'], { ...nowhere, folder: root }, INSTALLED);
+  expect(text).toContain('Say who does this');
 });
 
 test.each([

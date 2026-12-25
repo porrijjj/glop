@@ -15,6 +15,11 @@ export const face = z.object({
   userType: z.string(),
 });
 
+/** The colors a user can have. */
+export const userColor = z.enum(['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime']);
+
+export const user = z.object({ id: recordId, name: z.string(), userType, face });
+
 /** What to show of a record that something only names. */
 export const name = z.object({
   /** Left out while its file can't be read. */
@@ -65,6 +70,7 @@ export const row = name.extend({
 });
 
 export type Face = z.infer<typeof face>;
+export type User = z.infer<typeof user>;
 export type Name = z.infer<typeof name>;
 export type Value = z.infer<typeof value>;
 export type Stage = z.infer<typeof stage>;

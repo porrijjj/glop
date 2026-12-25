@@ -1,4 +1,4 @@
-import type { Given } from '#calls/call.ts';
+import type { Given, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around, Project } from './around.ts';
 import { Words } from './words.ts';
@@ -13,7 +13,7 @@ export function projectText(project: Project): string[] {
   const tabs = pages.flatMap((page) => page.tabs.map((tab) => `  ${page.id}/${tab.id}: ${page.name}, ${tab.name}`));
   return [
     name,
-    ...(you === null ? [] : [`You are ${users.find(({ id }) => id === you)?.name ?? you}`]),
+    ...(you === null ? [] : [`You are ${you.name}`]),
     ...(users.length > 0 ? [`Users: ${namesOf(users)}`] : []),
     ...(extensions.length > 0 ? [`Extensions: ${namesOf(extensions)}`] : []),
     'Tabs, as in glop find --tab',
@@ -73,3 +73,13 @@ export function validationText(
     one.proves,
   ]);
 }
+
+type You = typeof calls.you;
+
+/** A new name is only for projects they aren't in yet. */
+export const youText = ({ you }: Given<You['gives']>, _around: undefined, { name, color }: Taken<You>): string[] => [
+  `You are ${you.name}`,
+  ...(name === undefined && color === undefined
+    ? []
+    : ['Projects whose team you are on already keep the name and color they have for you.']),
+];

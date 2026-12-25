@@ -1,18 +1,14 @@
-/** Tells glop which user somebody is on this computer. */
+/** Tells glop who somebody is, once for every project on this computer. */
 import { useMutation } from '@tanstack/react-query';
 import { useConnection } from './connection.ts';
-import { useProject } from './project.ts';
 
-/** Nothing in the project changes with it, so glop tells no page of it, and this one has to remember. */
+/** Nothing in a project changes with it, so glop tells no page of it, and this one asks each project again. */
 export function useBeing() {
-  const { id: project } = useProject();
   const { ask, queries } = useConnection();
   const { mutate, isPending, error } = useMutation(
     ask.you.mutationOptions({
-      onSuccess: ({ you }) => {
-        queries.setQueryData(ask.project.queryKey({ project }), (setup) => setup && { ...setup, you });
-      },
+      onSuccess: () => queries.invalidateQueries({ queryKey: ask.project.queryKey() }),
     }),
   );
-  return { be: (name: string) => mutate({ project, name }), sending: isPending, failed: error?.message };
+  return { be: (as: string) => mutate({ as }), sending: isPending, failed: error?.message };
 }

@@ -91,7 +91,8 @@ export const pages = z.strictObject({
 export const user = z.strictObject({
   name: text,
   type: z.enum(['person', 'agent']),
-  about: text,
+  /** What they do. */
+  about: text.nullable(),
   manager: id.nullable(),
   color: z.enum(['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime']).nullable(),
   deleted,

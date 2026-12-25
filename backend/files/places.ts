@@ -34,6 +34,8 @@ export function recordOf(place: string): string | undefined {
   return last < 0 ? undefined : [HOME, kind, ...folders.slice(0, last + 1)].join('/');
 }
 export const newUser = (name: string, id: string): string => `${TEAM}/${called(name, id)}.json`;
+/** One who added themselves, always at the same place. */
+export const userAt = (id: string): string => `${TEAM}/${id}.json`;
 export const tagGroupAt = (id: string): string => `${TAGS}/${id}.json`;
 
 /** What is said about a record. */

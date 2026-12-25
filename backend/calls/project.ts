@@ -2,11 +2,11 @@ import type { Collection } from '#backend/cache/collections.ts';
 import type { Everything } from '#backend/cache/everything.ts';
 import { viewsOf } from '#backend/cache/pages.ts';
 import type { Tab } from '#backend/cache/tabs.ts';
-import { youAmong } from '#backend/files/you.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import type { Given } from '#calls/call.ts';
 import type { project as definition } from '#calls/project.ts';
 import type { Answers } from './does.ts';
+import { teamAndYou } from './people.ts';
 import { propertyOf } from './shown/property.ts';
 
 type Shown = Given<(typeof definition)['gives']>;
@@ -42,19 +42,11 @@ function typesOf({ setup }: Everything): Shown['types'] {
 export const projectFor =
   (home: string): Answers<typeof definition> =>
   (now) => {
-    const { all, items, notices, setup, types, version } = now;
+    const { all, notices, setup, types, version } = now;
     return {
       version,
       name: setup.name,
-      you:
-        youAmong(
-          home,
-          setup.team.map(({ id }) => id),
-        ) ?? null,
-      users: setup.team.flatMap(({ id, name, type: userType }) => {
-        const face = items.named(id)?.row.face;
-        return face ? [{ id, name, userType, face }] : [];
-      }),
+      ...teamAndYou(setup.team, home),
       pages: all.pages.map(({ id, name, icon, tabs }) =>
         Object.assign({ id, name, tabs: tabs.map((tab) => tabOf(tab, all)) }, icon !== undefined && { icon }),
       ),
