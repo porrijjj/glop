@@ -72,8 +72,8 @@ function optionOf(field: string, shape: Shape, isNeeded: boolean): Option {
 
 const REST = '...';
 
-export function optionsOf({ takes, words = [], others, onlyPage = [] }: AnyCall): Options {
-  const { properties = {}, required = [] } = z.toJSONSchema(takes, { io: 'input' });
+export function optionsOf({ takes, fromTerminal = takes, words = [], others, onlyPage = [] }: AnyCall): Options {
+  const { properties = {}, required = [] } = z.toJSONSchema(fromTerminal, { io: 'input' });
   const all = Object.entries(properties)
     .filter(([field]) => field !== 'project' && !onlyPage.includes(field)) // the project is the one around somebody
     .map(([field, shape]) => optionOf(field, isShape(shape) ? shape : {}, required.includes(field)));

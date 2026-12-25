@@ -5,17 +5,22 @@ import { projectId, propertyId, words } from './shapes/ids.ts';
 export type Kind = 'ask' | 'change' | 'watch';
 
 /** How somebody types it as a command. */
-interface Typed<Field extends string> {
+interface Typed<Field extends string, Takes> {
   /** What it takes in this order, without its name before it. One with dots takes all the rest. */
   readonly words?: readonly (Field | `${Field}...`)[];
   /** What every other option goes into, such as a property of the project. */
   readonly others?: Field;
   /** What only the page has a use for. */
   readonly onlyPage?: readonly Field[];
+  /**
+   * What it takes from somebody who types it, when that is more. Only they can name any file on this computer, since it is
+   * theirs anyway. A page or another program could so take what it may not read.
+   */
+  readonly fromTerminal?: Takes;
 }
 
 /** What the page, a command and every other way in are made from. What it does lies in `backend/calls/`, under the same name. */
-export interface Call<K extends Kind, Takes extends z.ZodObject, Gives extends z.ZodType> extends Typed<string> {
+export interface Call<K extends Kind, Takes extends z.ZodObject, Gives extends z.ZodType> extends Typed<string, Takes> {
   readonly kind: K;
   readonly help: string;
   readonly takes: Takes;
@@ -24,7 +29,7 @@ export interface Call<K extends Kind, Takes extends z.ZodObject, Gives extends z
 
 /** Gives back what it gets. It is only there so that TypeScript knows the exact shape of each. */
 export const call = <const K extends Kind, Takes extends z.ZodObject, Gives extends z.ZodType>(
-  definition: Call<K, Takes, Gives> & Typed<Extract<keyof Takes['shape'], string>>,
+  definition: Call<K, Takes, Gives> & Typed<Extract<keyof Takes['shape'], string>, Takes>,
 ): Call<K, Takes, Gives> => definition;
 
 export type AnyTakes = z.ZodObject;

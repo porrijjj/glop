@@ -21,8 +21,12 @@ function sentenceFor(issue: Issue, { words }: Options): string {
 }
 
 /** What a call takes, once all of it is right. */
-export function checked<Of extends AnyCall>({ takes }: Of, given: object, options: Options): Taken<Of> {
-  const found = takes.safeParse(given);
+export function checked<Of extends AnyCall>(
+  { takes, fromTerminal = takes }: Of,
+  given: object,
+  options: Options,
+): Taken<Of> {
+  const found = fromTerminal.safeParse(given);
   if (found.error) throw new Mistyped(found.error.issues.map((issue) => sentenceFor(issue, options)).join('\n'));
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it was checked with this very definition
   return found.data as Taken<Of>;
