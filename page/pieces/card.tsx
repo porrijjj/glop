@@ -1,5 +1,6 @@
 /** A record as a card, by how much it matters: its name, words, its middle, then the small facts. */
 import type { ComponentProps, ReactNode } from 'react';
+import { Absent } from './absent.tsx';
 import { Foot, type FootProps } from './facts.tsx';
 import { Marks, RecordName, TypeIcon, type Sign } from './record-name.tsx';
 import { Status } from './status.tsx';
@@ -61,6 +62,16 @@ export function Card({ name, href, sign, fork, about, problem, middle, progress,
     </article>
   );
 }
+
+/** In the place of a card, for a record that isn't here. It is as tall as the cards beside it. */
+export const LostCard = ({ name, says }: { name: string; says: string }) => (
+  <article className="flex flex-col self-stretch overflow-hidden rounded-3 border border-line bg-raised text-2 wrap-anywhere shadow-1">
+    <h3 className="p-3 text-4 leading-1 font-2 tracking-snug">{name}</h3>
+    <div className="flex-1">
+      <Absent says={says} />
+    </div>
+  </article>
+);
 
 interface WorksProps {
   records: readonly (ComponentProps<typeof RecordName> & { id: string; status: ComponentProps<typeof Status> })[];

@@ -26,7 +26,7 @@ export function RowPicture({ widest, cover, face, type }: PictureProps) {
   if (!widest) return null;
   return (
     <span className={`flex h-face flex-none items-center justify-center text-soft ${widths[widest]}`}>
-      {cover ?? (face ? <Face face={face} kind={type?.name} alone /> : type && <TypeSign type={type} />)}
+      {cover ?? (face ? <Face face={face} alone /> : type && <TypeSign type={type} />)}
     </span>
   );
 }

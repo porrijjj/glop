@@ -15,24 +15,28 @@ export interface Fact {
   /** Before a value that doesn't say by itself what it is. */
   name?: string | undefined;
   value: ReactNode;
+  /** A sentence, which can go on in another line. */
+  goesOn?: boolean;
 }
 
 interface LineProps {
   facts: readonly Fact[];
   /** When it last changed, at the end. */
   at?: string;
+  /** Right after the last of them. */
+  end?: ReactNode;
 }
 
 /** Quiet text, with a dot between any two. */
-export function QuietLine({ facts, at }: LineProps) {
-  const all = at === undefined ? facts : [...facts, { id: 'at', name: undefined, value: <Time at={at} /> }];
+export function QuietLine({ facts, at, end }: LineProps) {
+  const all: readonly Fact[] = at === undefined ? facts : [...facts, { id: 'at', value: <Time at={at} /> }];
   return (
     <p className="wrap-anywhere text-soft">
-      {all.map(({ id, name, value }, i) => (
-        <span key={id} className="whitespace-nowrap">
+      {all.map(({ id, name, value, goesOn }, i) => (
+        <span key={id} className={goesOn === true ? '' : 'whitespace-nowrap'}>
           {name !== undefined && `${name} `}
           {value}
-          {i < all.length - 1 && <Between />}
+          {i < all.length - 1 ? <Between /> : end}
         </span>
       ))}
     </p>

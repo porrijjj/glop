@@ -1,0 +1,62 @@
+/** Files side by side, each small with its name. */
+import type { ReactNode } from 'react';
+import { Icon } from './icon.tsx';
+
+export const Tiles = ({ children }: { children: ReactNode }) => <div className="tiles">{children}</div>;
+
+interface Props {
+  name: string;
+  /** Where it opens. Left out when there is nothing to open. */
+  href?: string;
+  /** It opens on another website, and this says how, such as "Open link". */
+  away?: string;
+  /** How many open comments there are about it. */
+  comments?: number;
+  /** The small picture. */
+  children: ReactNode;
+}
+
+const out = { target: '_blank', rel: 'noreferrer' };
+
+export const Tile = ({ name, href, away, comments = 0, children }: Props) => (
+  <figure className="relative isolate text-1 wrap-anywhere text-soft">
+    <div className="overflow-hidden rounded-2 border border-line">{children}</div>
+    <figcaption className="mt-1">
+      {href === undefined ? (
+        name
+      ) : (
+        <a href={href} title={away} {...(away !== undefined && out)} className="covers rounded-2">
+          {name}
+        </a>
+      )}
+      {comments > 0 && (
+        <span className="ml-2 inline-flex items-baseline gap-1">
+          <Icon name="comment" size={1} label={`${comments} open ${comments === 1 ? 'comment' : 'comments'}`} />
+          {comments}
+        </span>
+      )}
+    </figcaption>
+  </figure>
+);
+
+interface PlainProps {
+  files: readonly { id: string; name: string; href: string; size?: string }[];
+}
+
+/** Those of a type nobody can show, as a list of their names. */
+export const PlainFiles = ({ files }: PlainProps) => (
+  <ul className="-ml-2 flex flex-wrap gap-x-2 gap-y-1">
+    {files.map(({ id, name, href, size }) => (
+      <li key={id}>
+        <a
+          href={href}
+          className="inline-flex min-h-control-2 max-w-full items-center gap-2 rounded-2 border border-transparent px-2 py-1 text-2 font-2 hover:bg-sunk"
+        >
+          <Icon name="file" />
+          <span>{name}</span>
+          {size !== undefined && <span className="text-soft">{size}</span>}
+        </a>
+      </li>
+    ))}
+  </ul>
+);

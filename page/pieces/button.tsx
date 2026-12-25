@@ -1,14 +1,25 @@
 import type { KeyboardEventHandler, ReactNode } from 'react';
 import { Icon } from './icon.tsx';
 
-/** `main` is the one thing to do here, `plain` has no edge, and `link` stands among words. */
+/** `main` is the one thing to do here, `plain` has no edge, `chip` is part of a filter that is on, and `link` and `inside` stand among words. */
 const looks = {
   usual: 'min-h-control-2 rounded-2 border border-line bg-raised text-2 hover:bg-sunk',
   main: 'min-h-control-2 rounded-2 border border-transparent bg-blue-wash text-2 text-blue hover:bg-point-on',
   plain: 'min-h-control-2 rounded-2 border border-transparent text-2 hover:bg-sunk',
+  chip: 'min-h-control-2 rounded-2 border border-transparent text-2 hover:bg-deep',
+  inside: '-my-1 ml-1 min-h-control-1 rounded-2 text-2 text-ink hover:bg-sunk',
   link: 'min-h-control-1 text-1 text-blue hover:underline',
 };
-const rooms = { usual: 'px-3 py-1', main: 'px-3 py-1', plain: 'px-2 py-1', link: '' };
+const rooms = {
+  usual: 'px-3 py-1',
+  main: 'px-3 py-1',
+  plain: 'px-2 py-1',
+  chip: 'py-1 pr-1 pl-3',
+  inside: '',
+  link: '',
+};
+/** Where there is little room, it has less beside its words, and then the least a button can have. */
+const tighter = { tight: 'px-2 py-1', tightest: 'px-1 py-1' };
 /** One that ends in an arrow has less room after it. */
 const ARROW = 'py-1 pr-2 pl-3';
 /** One that is on is blue, whatever look it has. */
@@ -28,6 +39,8 @@ export interface ButtonProps {
   /** Whether what it turns on and off is on. */
   on?: boolean;
   off?: boolean;
+  /** Where a row has little of it. */
+  room?: keyof typeof tighter;
   onClick?: () => void;
   /** What it opens, and whether that is open now. */
   opens?: { id: string; kind: 'menu' | 'dialog'; open: boolean };
@@ -42,12 +55,14 @@ export function Button({
   arrow = false,
   on,
   off = false,
+  room,
   opens,
   onClick,
   onKeyDown,
 }: ButtonProps) {
   const alone = children === undefined;
-  const room = arrow ? ARROW : rooms[look];
+  const inside = room ? tighter[room] : arrow ? ARROW : rooms[look];
+  const width = room === 'tightest' || look === 'inside' ? 'w-control-1' : 'w-control-2';
   return (
     <button
       type="button"
@@ -59,7 +74,7 @@ export function Button({
       disabled={off}
       onClick={onClick}
       onKeyDown={onKeyDown}
-      className={`inline-flex max-w-full cursor-pointer items-center justify-center gap-2 font-2 disabled:pointer-events-none disabled:opacity-off ${on === true ? ON : looks[look]} ${alone ? 'w-control-2' : room} ${opens?.open === true ? OPEN : ''}`}
+      className={`inline-flex max-w-full cursor-pointer items-center justify-center gap-2 font-2 disabled:pointer-events-none disabled:opacity-off ${on === true ? ON : looks[look]} ${alone ? width : inside} ${opens?.open === true ? OPEN : ''}`}
     >
       {icon !== undefined && <Icon name={icon} />}
       {children}

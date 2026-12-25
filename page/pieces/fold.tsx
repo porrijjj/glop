@@ -14,6 +14,8 @@ interface Props {
   onFold: (open: boolean, which: Folds) => void;
   /** What stands beside the arrow as part of the button, for a heading that has no record to open. */
   children?: ReactNode;
+  /** It is the name of a row that reacts as a whole, so a click anywhere on it opens and closes it. */
+  row?: boolean;
   className?: string;
 }
 
@@ -22,12 +24,14 @@ const whichOf = ({ altKey, shiftKey }: { altKey: boolean; shiftKey: boolean }): 
   return shiftKey ? 'all' : 'under';
 };
 
+const ROW = 'finding-fold covers text-left';
+
 /** Or the words on the way would be selected. */
 const hold = (event: MouseEvent) => {
   if (event.shiftKey) event.preventDefault();
 };
 
-export function Fold({ name, open, onFold, children, className = '' }: Props) {
+export function Fold({ name, open, onFold, children, row = false, className = '' }: Props) {
   const does = open ? 'close' : 'open';
   const press = (event: KeyboardEvent) => {
     if (!event.altKey || (event.key !== 'Enter' && event.code !== 'Space')) return;
@@ -43,9 +47,9 @@ export function Fold({ name, open, onFold, children, className = '' }: Props) {
       onMouseDown={hold}
       onKeyDown={press}
       onClick={(event) => onFold(!open, whichOf(event))}
-      className={`flex flex-none cursor-pointer items-center rounded-2 hover:bg-point ${children === undefined ? '' : 'min-h-control-2 gap-2 pr-2'} ${className}`}
+      className={`cursor-pointer rounded-2 ${row ? ROW : `flex flex-none items-center hover:bg-point ${children === undefined ? '' : 'min-h-control-2 gap-2 pr-2'}`} ${className}`}
     >
-      <span className="flex w-arrow justify-center">
+      <span className={row ? 'finding-arrow' : 'flex w-arrow justify-center'}>
         <Icon name="right" size={1} className={`turns text-soft ${open ? 'turned' : ''}`} />
       </span>
       {children}
