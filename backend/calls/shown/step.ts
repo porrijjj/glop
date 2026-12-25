@@ -1,5 +1,7 @@
 /** A step of an asset with everything somebody needs to work on it or to review it. */
 import { approvalProblems } from '#backend/rules/notes.ts';
+import { keyOf } from '#backend/rules/plan.ts';
+import { contentOf, currentReport } from '#backend/rules/revision.ts';
 import type { StepWorkflow } from '#backend/rules/steps.ts';
 import { toolsFor } from '#backend/rules/validations.ts';
 import type { Reports } from './reports.ts';
@@ -21,18 +23,26 @@ const madeOf = ({ step, revision }: StepWorkflow, reports: Reports) => {
   };
 };
 
-/** `stage` is its stage by the ID that has in the project, and `before` the steps whose approvals matter to it. */
+/** What a review would be refused for. Nothing that was found about earlier files counts for that. */
+export function needsOf({ here: { area }, asset, recorded }: AssetHere, found: StepWorkflow): string[] {
+  const { report: _, ...step } = found.step;
+  const [now, then] = [asset, recorded].map(({ steps }) => steps.find((one) => keyOf(one) === keyOf(step)));
+  const isOther = now?.files !== undefined && then !== undefined && contentOf(now) !== contentOf(then);
+  const isCurrent = currentReport(found.step, found.revision) !== undefined;
+  const needs = approvalProblems(area, asset, isCurrent ? found : { ...found, step });
+  return [...(isOther ? ['hand in the current files first'] : []), ...needs].map(sentence);
+}
+
+/** `stage` is its stage by the ID that has in the project, `before` the steps whose approvals matter to it, and `needs` what a review would be refused for. */
 export function stepOf(
   own: AssetHere,
   [key, found]: readonly [string, StepWorkflow],
-  stage: string,
-  before: readonly string[],
+  { stage, before, needs }: { readonly stage: string; readonly before: readonly string[]; readonly needs: string[] },
   files: Pick<Step, 'live' | 'files' | 'attachments'>,
   reports: Reports,
 ): Step {
   const { asset, here } = own;
   const { step, workflow, waiting } = found;
-  const earlier = step.report?.review ? undefined : reports.earlier(key);
   return {
     id: key,
     stage,
@@ -41,7 +51,7 @@ export function stepOf(
     before: [...before],
     waiting: [...waiting],
     open: !asset.canceled && workflow !== 'waiting' && workflow !== 'done',
-    needs: approvalProblems(here.area, asset, found).map(sentence),
+    needs,
     inherited: asset.fork?.inherited[key] !== undefined,
     ...files,
     ...madeOf(found, reports),
@@ -49,6 +59,6 @@ export function stepOf(
       Object.assign({ id, name, use }, args !== undefined && { args }),
     ),
     ...foundOf(own, found, reports),
-    ...(earlier && { earlier }),
+    earlier: reports.earlier(key),
   };
 }

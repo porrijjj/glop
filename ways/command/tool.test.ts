@@ -80,8 +80,9 @@ test('a tool runs where somebody is, with all they typed as it is, and is prepar
   await run('install', folder);
   web.clear(); // it is here now
   expect(commands()).toEqual(['sharpen']);
-  code = 3;
+  [code, told] = [3, []];
   expect(await run('tool', 'slice', './board.txt', '--help')).toEqual({ isFine: false, code: 3, text: '' });
+  expect(told).toEqual([]); // it said by itself what it found
   expect(started).toEqual([
     {
       words: ['knife', 'cut', '--on', expect.stringMatching(/[\\/]board\.txt$/u), './board.txt', '--help'],

@@ -4,7 +4,7 @@ import type { Around } from './around.ts';
 import { commentLines } from './comment.ts';
 import { listLines } from './find.ts';
 import { rowLine } from './row.ts';
-import { assetBlocks } from './steps.ts';
+import { assetBlocks, commandFor } from './steps.ts';
 import { count, inside, Words } from './words.ts';
 
 type Shown = Given<(typeof calls.show)['gives']>;
@@ -37,15 +37,15 @@ async function sectionLines(id: string, { id: section, name, lost = [] }: Sectio
  * The open comments, the newest first. Of those about the record itself only the newest, since that says where things are,
  * but each one about a file, since somebody still has to do something there.
  */
-async function openComments(id: string, around: Around): Promise<string[]> {
+async function openComments(id: string, around: Around, step: string | undefined): Promise<string[]> {
   const tab = `${id}/${ACTIVITY}`;
   const found = await around.find({ tab, filters: { kind: ['comment'] }, take: MOST });
   const all = found.lines.flatMap((line) => ('event' in line ? (line.event.comment ?? []) : []));
-  const open = all.filter(({ resolved }) => !resolved);
+  const open = all.filter(({ resolved, file }) => !resolved && (step === undefined || !file || file.step === step));
   const newest = open.find(({ file }) => !file);
   const shown = open.filter((one) => one === newest || one.file !== undefined);
   const words = new Words(around.project, found.names);
-  const others = found.count - shown.length;
+  const others = step === undefined ? found.count - shown.length : 0;
   return [
     ...(shown.length > 0 ? ['Open comments'] : []),
     ...shown.flatMap((one) => commentLines(one, words)).flatMap((line) => inside(line)),
@@ -56,12 +56,23 @@ async function openComments(id: string, around: Around): Promise<string[]> {
 const hasComments = ({ row }: Shown, { project }: Around) =>
   project.types.some(({ id, comments }) => comments && id === row.type);
 
-export async function showText(shown: Shown, around: Around): Promise<string[]> {
-  const { row, about, path, sections, problems, files = [], asset, names } = shown;
+/** What to do after looking, for whoever has not read what others think. */
+const afterLooking = (command: string) => [
+  `Left out: what the maker and others say about the files. Once you have looked, read it with ${command}`,
+];
+
+export async function showText(
+  shown: Shown,
+  around: Around,
+  { fresh: isFresh = false }: { readonly fresh?: boolean | undefined },
+): Promise<string[]> {
+  const { row, about, path, sections, problems, files = [], asset, step, names } = shown;
   const words = new Words(around.project, names);
   const { problems: _, ...own } = row;
+  const one = asset?.steps.find(({ id }) => id === step);
   const lists: string[][] = [];
-  for (const section of sections) if (section.id !== ACTIVITY) lists.push(await sectionLines(row.id, section, around));
+  for (const section of step === undefined ? sections : [])
+    if (section.id !== ACTIVITY) lists.push(await sectionLines(row.id, section, around));
   const listed = files.map(
     (file) => `  ${file.full ?? file.path}${file.state === undefined ? '' : ` (${file.state})`}`,
   );
@@ -69,10 +80,11 @@ export async function showText(shown: Shown, around: Around): Promise<string[]> 
     [rowLine(own, words), ...facts(shown, words), ...(path === undefined ? [] : [`Saved in: ${path}`])],
     problems.map((problem) => `Problem: ${problem}`),
     about?.split('\n') ?? [],
-    ...(asset ? assetBlocks(row.id, asset, words) : []),
+    ...(asset ? assetBlocks({ id: row.id, asset, words, isFresh }, step) : []),
     listed.length > 0 ? ['Files', ...listed] : [],
     ...lists,
-    hasComments(shown, around) ? await openComments(row.id, around) : [],
+    hasComments(shown, around) && !isFresh ? await openComments(row.id, around, step) : [],
+    isFresh ? afterLooking(one ? commandFor({ id: row.id, isFresh: false }, one) : `glop show ${row.id}`) : [],
   ];
   // With an empty line between two of them
   const texts = blocks.filter((block) => block.length > 0).map((block) => block.join('\n'));

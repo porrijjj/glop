@@ -24,6 +24,7 @@ const step = (id: string, stage: string, more: Partial<Step> = {}): Step => ({
   attachments: [],
   tools: [],
   validations: [],
+  earlier: [],
   outdated: false,
   ...more,
 });

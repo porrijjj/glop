@@ -42,6 +42,7 @@ const ANY = {
   isMany: false,
   isNumber: false,
   isPath: false,
+  isAlsoText: false,
   isJson: false,
   isFromAnywhere: false,
   isNothing: false,

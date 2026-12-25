@@ -70,8 +70,8 @@ const step = z.object({
   outcome: z.enum(['pass', 'fail']).exactOptional(),
   /** Something was found, but about earlier files, so it needs to be reviewed again. */
   outdated: z.boolean(),
-  /** While it has no review: the last one of earlier files, with the results its reviewer saw. */
-  earlier: z.object({ review, results: z.array(result) }).exactOptional(),
+  /** Every other review it had, the newest first, each with the results its reviewer saw. */
+  earlier: z.array(z.object({ review, results: z.array(result) })),
   /**
    * Why its approval no longer counts: these validations are required now. Those without a result come first, and only when
    * all have one it is those whose result the reviewer hasn't seen.

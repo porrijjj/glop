@@ -114,7 +114,7 @@ function parsed(text: string, name: string): unknown {
 }
 
 function valueOf({ field, under, form, texts }: Said, input: () => string): unknown {
-  const { isFlag, isJson, isMany, isNothing, isNumber, oneOf } = form;
+  const { isFlag, isJson, isAlsoText, isMany, isNothing, isNumber, oneOf } = form;
   if (isFlag) return true;
   const [first = '', ...others] = texts;
   if (others.length === 0 && NOTHING.has(first)) {
@@ -123,7 +123,8 @@ function valueOf({ field, under, form, texts }: Said, input: () => string): unkn
   }
   const values = texts.map((text) => {
     const said = text === INPUT ? input() : text;
-    if (isJson) return parsed(said, `${nameOf(field)} ${under ?? ''}`.trim());
+    if (isJson && !(isAlsoText && !said.trimStart().startsWith('{')))
+      return parsed(said, `${nameOf(field)} ${under ?? ''}`.trim());
     const known = oneOf?.find((one) => isLike(one, said));
     return known ?? (isNumber ? numberIn(said) : said);
   });

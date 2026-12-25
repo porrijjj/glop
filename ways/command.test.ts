@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { z } from 'zod';
-import { bakery, INSTALLED } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, INSTALLED } from '#backend/calls/sample.ts';
 import { command } from './command.ts';
 import { commandFor } from './command/options.ts';
 import { commands } from './named.ts';
@@ -75,7 +75,7 @@ test('a file is handed in and judged from the folder somebody is in', async () =
   expect(readFileSync(join(root, 'art/lantern-0/evidence/photo.png'), 'utf8')).toBe('Dark');
 });
 
-test('whoever starts a step reads once and in full what the approval right before it said', async () => {
+test('whoever makes or reviews a step sees the files before it and what was said about them', async () => {
   const cake = 'lantern lantern-0';
   const base = [cake, '--part', 'base'];
   const { text } = await run('hand-in', ...base, 'lantern-0/base.txt');
@@ -87,8 +87,29 @@ test('whoever starts a step reads once and in full what the approval right befor
   expect((await run('show', cake)).text).not.toContain('Approvals');
   await run('review', ...base, 'approved', 'Good.\nGlaze the edge later.', ...revision, ...theo);
   expect((await run('show', cake)).text).toMatch(
-    /\n\nApprovals of the steps before\n {2}base, bake \(before lid, bake; top, bake\)\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n\n/u,
+    /\n\nApproved steps before\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass: Sweet\n\n/u,
   );
+  const step = ['show', cake, '--stage', 'bake', '--part'];
+  expect((await run(...step, 'base')).text).toMatch(/\n {2}Files\n {4}art\/lantern-0\/base\.txt\n[^]*Sweet[^]*Good\./u);
+  const { text: fresh } = await run(...step, 'lid', '--fresh');
+  expect(fresh).toContain('art/lantern-0/base.txt');
+  expect(fresh).not.toMatch(/Sweet|Good|Glaze/u);
+  expect((await run(...step, 'base', '--fresh')).text).not.toContain('Needs'); // its result is there, so nobody has to add it
+  expect((await run('hand-in', cake, 'lantern-0/base.txt')).text).toMatch(/\nbake waits for .*lid, bake/u);
+  writeFileSync(join(root, 'art/lantern-0/base.txt'), 'Glazed');
+  expect((await run(...step, 'base')).text).toContain('  Needs ');
+});
+
+test('what a choice is for is there before any record has it', async () => {
+  const folder = `${root}-empty`;
+  mkdirSync(folder);
+  const inside = { ...typed, folder };
+  await command(['init', 'Pier'], inside, INSTALLED);
+  const uses = { id: EXTENSION.id, version: EXTENSION.version, from: 'https://example.com/cakes.zip' };
+  writeFileSync(join(folder, 'glop/project.json'), JSON.stringify({ glop: '0.0.0', name: 'Pier', extensions: [uses] }));
+  const { text } = await command(['choices', 'asset-type'], inside, INSTALLED);
+  rmSync(folder, { recursive: true, force: true });
+  expect(text).toMatch(/^Asset type\n {2}Cake: \S/u);
 });
 
 test('from a worktree, a path is the file there and never the one with that path in the project', async () => {

@@ -17,6 +17,8 @@ const choice = z.object({
   hollow: z.boolean().exactOptional(),
   /** The status category of a status, which is a choice of the property `status-category`. */
   category: choiceId.exactOptional(),
+  /** The asset types it goes with. Left out when it goes with any. */
+  types: z.array(choiceId).exactOptional(),
 });
 
 const property = z.object({

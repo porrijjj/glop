@@ -24,11 +24,12 @@ export const choices: Answers<typeof definition> = (now, { properties = [], ...a
   const filters = picked ? gathered.fitting(picked) : gathered.startingFilters();
   const mentioned = new Mentioned(now);
   const all = gathered.collection.properties.filter(({ kind }) => kind === 'choice');
-  const own = properties.map((called): [string, string[]] => {
+  const own = properties.map((called) => {
     const property = calledIn(all, called);
-    if (!property) throw new Refused(`Nothing here can be filtered by ${called}`);
-    return [property.id, choicesOf(gathered, property, filters).map(mentioned.add)];
+    if (!property) throw new Refused(`There are no choices for ${called} here`);
+    return property;
   });
+  const declared = own.filter((property) => property.choices);
   const { group } = gathered.tab;
   return {
     version: now.version,
@@ -39,7 +40,8 @@ export const choices: Answers<typeof definition> = (now, { properties = [], ...a
     ),
     groups: idsOf(gathered.offers(group === undefined ? [] : [group])),
     sorts: idsOf(gathered.sortable()),
-    choices: Object.fromEntries(own),
+    choices: Object.fromEntries(own.map((one) => [one.id, choicesOf(gathered, one, filters).map(mentioned.add)])),
+    all: Object.fromEntries(declared.map((one) => [one.id, gathered.inMenu(one).map(({ id }) => id)])),
     ...(ignored.length > 0 && { ignored }),
     names: mentioned.all(),
   };
