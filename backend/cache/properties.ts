@@ -132,6 +132,12 @@ export function together(lists: readonly (readonly Property[])[]): Property[] {
   return [...all.values()].toSorted((a, b) => placeOf(a) - placeOf(b));
 }
 
+const ENDS: Readonly<Record<string, number>> = { progress: 1, 'open-work': 1, comments: 1, at: 2, created: 2 };
+const endOf = ({ id }: Property) => ENDS[id] ?? 0;
+
+/** What glop counts comes after everything else, whichever list had it first, and then the dates. */
+export const countedLast = (all: readonly Property[]) => all.toSorted((a, b) => endOf(a) - endOf(b));
+
 const FIRST = ['type', 'status', 'status-category', 'epic'];
 const LAST = ['at', 'created'];
 
