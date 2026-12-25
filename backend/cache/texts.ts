@@ -6,7 +6,7 @@ import { type Files, look, type Mark } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import type { Problem } from '#backend/files/problems.ts';
 import { whyTooOld } from '#backend/files/version.ts';
-import type { Database } from './database.ts';
+import type { Database, Steps } from './database.ts';
 import { isSame } from './media.ts';
 import { Refused } from './refused.ts';
 
@@ -15,6 +15,33 @@ function markOf(root: string, place: string): Mark | undefined {
   const file = statSync(join(root, place), { throwIfNoEntry: false });
   const at = places.eventNamed(place)?.at;
   return file && { size: at && tooEarly(at) !== undefined ? 0 : file.size, changed: file.mtimeMs };
+}
+
+/** None when nobody can open it right now. */
+function textAt(file: string): string | undefined {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return undefined;
+  }
+}
+
+/** Forgets the text of each event that says something else now, given the size and date of all. Whoever takes them in next reads it again. */
+export function* compared(db: Database, root: string, events: ReadonlyMap<string, Mark>): Steps<void> {
+  const before = new Map(
+    db
+      .all<[string, number, number]>('select place, size, changed from compared')
+      .map(([place, size, changed]) => [place, { size, changed }]),
+  );
+  for (const place of before.keys()) if (!events.has(place)) db.run('delete from compared where place = ?', place);
+  for (const [place, mark] of events) {
+    if (isSame(before.get(place), mark)) continue;
+    const kept = db.one('select text from texts where place = ?', place);
+    if (typeof kept === 'string' && kept !== textAt(join(root, place)))
+      db.run('update texts set size = -1, text = null where place = ?', place); // no file is like this
+    db.run('insert or replace into compared values (?, ?, ?)', place, mark.size, mark.changed);
+    yield 0;
+  }
 }
 
 export class Texts implements Files {
@@ -39,7 +66,7 @@ export class Texts implements Files {
     for (const [place, mark] of before) {
       const now = this.places.get(place);
       if (!now || !places.isEvent(place) || isSame(mark, now)) continue;
-      this.places.set(place, markOf(root, place) ?? now); // it had a problem, see `doubt`
+      this.places.set(place, markOf(root, place) ?? now); // it had a problem, see `doubt`, or says something else than before
     }
     this.changed = new Set(
       [...before.keys(), ...this.places.keys()].filter((place) => !isSame(before.get(place), this.places.get(place))),

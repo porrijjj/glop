@@ -45,12 +45,19 @@ export class Here {
   readonly #looks = new Map<string, Promise<string>>();
   /** How much of each project is read, while that is the first time. */
   readonly #read = new Map<string, number>();
-  readonly #seen = new Looks();
+  readonly #seen: Looks;
   readonly #measures = new Measures();
   /** The folder of whoever uses this computer. */
   readonly home: string;
 
-  constructor(folders: readonly Folder[], installed: Installed, home: string) {
+  /** `looks` says how it looks at the files. */
+  constructor(
+    folders: readonly Folder[],
+    installed: Installed,
+    home: string,
+    looks?: ConstructorParameters<typeof Looks>[0],
+  ) {
+    this.#seen = new Looks(looks);
     this.home = home;
     this.#folders = new Map(folders.map(({ id, folder }) => [id, folder]));
     this.#installed = installed;

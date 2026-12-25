@@ -56,7 +56,7 @@ async function started(here: Here, home: string, options: Omit<Parameters<typeof
 
 /** Gives none when another one runs already. `over` resolves once it has ended. */
 export async function keepServing({ home, installed, page, rest = REST }: Options) {
-  const here = new Here(knownOn(home), installed, home);
+  const here = new Here(knownOn(home), installed, home, { isThorough: true });
   const { promise: ended, resolve: end } = Promise.withResolvers<void>();
   const does: Does = {
     open: ({ folder }, glop) => {

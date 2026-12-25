@@ -5,7 +5,7 @@ import { Columns } from './columns.ts';
 import { Database, deleteCache, isDamaged, type Steps } from './database.ts';
 import type { Installed, Seen } from './from.ts';
 import { forget, measuring } from './measuring.ts';
-import { versionOf } from './notes.ts';
+import { isEmpty, versionOf } from './notes.ts';
 import { type Now, nowOf } from './now.ts';
 import { Refused } from './refused.ts';
 import { takeIn, takingIn } from './take-in.ts';
@@ -111,6 +111,9 @@ export class Project {
 
   /** The version that was taken in last, by this program or another one. */
   version = (): string => this.#sound(() => this.#cache.db.read(() => versionOf(this.#cache.db)));
+
+  /** Whether nobody has looked at its files yet, since its cache was made. */
+  isNew = (): boolean => this.#sound(() => isEmpty(this.#cache.db));
 
   /** Measures the files that nobody has measured yet, one with each step, and says at the end whether that was all of them. */
   measure = (): Generator<void, boolean> => measuring(this.#cache.db, this.#root, this.#installed.types);

@@ -4,7 +4,7 @@ import { Project } from '#backend/cache/project.ts';
 import { INSTALLED } from '#backend/cache/sample-area.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import type { Change } from '#backend/files/change.ts';
-import { remove, taskNamed } from '#backend/files/sample.ts';
+import { put, putHalf, remove, taskNamed } from '#backend/files/sample.ts';
 import { look } from '#backend/files/look.ts';
 import { change } from '#backend/files/save.ts';
 import { Looks } from './looks.ts';
@@ -14,6 +14,7 @@ afterAll(() => {
   remove(root);
 });
 const add = (name: string) => (all: Change) => all.record('tasks', taskNamed(name), { what: 'created', to: 'to-do' });
+const says = ({ db }: Now) => db.all<[string]>("select said from items where kind = 'activity'").join();
 const names = ({ db }: Now) => db.all<[string]>("select name from items where kind <> 'activity'").flat();
 
 test('a first look says how far it is, and one that is stopped halfway leaves nothing behind', () => {
@@ -43,6 +44,43 @@ test('a change knows what another program saved right before it, and what it sav
     const saved = looks.save(project, root, (_, all) => add('Flour')(all));
     expect(looks.follow(project, root, saved)).toBe(project.version());
     expect(project.ask(names)).toContain('Flour');
+  } finally {
+    project.close();
+  }
+});
+
+test('a change that a program left halfway is undone before anybody sees it', async () => {
+  const project = new Project('bakery', root, INSTALLED);
+  try {
+    const place = 'glop/tasks/half-hhhhhhhhhh/task.json';
+    putHalf(root, place, JSON.stringify(taskNamed('Half')));
+    expect([...look(root).keys()]).toContain(place);
+    await new Looks().aside(project, root);
+    expect(project.ask(names)).not.toContain('Half');
+    expect([...look(root).keys()]).not.toContain(place);
+  } finally {
+    project.close();
+  }
+});
+
+test('an event corrected by hand is found by the first look of the glop that answers the page, and then by all', async () => {
+  const project = new Project('bakery', root, INSTALLED);
+  const first = (looks: Looks) => looks.aside(project, root, () => {});
+  try {
+    const id = change(root, (all) => {
+      const { place } = add('Sugar')(all);
+      return all.happened('tasks', place, { what: 'commented', text: 'Salty' });
+    });
+    await first(new Looks());
+    await first(new Looks({ isThorough: true }));
+    for (const event of [...look(root).keys()].filter((place) => place.includes(id)))
+      put(root, event, JSON.stringify({ what: 'commented', text: 'Sweetened' }));
+    await first(new Looks());
+    expect(project.ask(says)).toContain('salty');
+    await first(new Looks({ isThorough: true }));
+    expect(project.ask(says)).toContain('sweetened');
+    await first(new Looks());
+    expect(project.ask(says)).toContain('sweetened');
   } finally {
     project.close();
   }

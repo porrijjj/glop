@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Change } from './change.ts';
 import * as formats from './formats.ts';
-import { newId } from './ids.ts';
+import { fingerprint, newId } from './ids.ts';
 import { type Files, onDisk, type Outline, outline } from './look.ts';
 import * as places from './places.ts';
 import { OLDEST } from './version.ts';
@@ -53,6 +53,13 @@ export function fill<Of>(root: string, work: (all: Change) => Of): Of {
 export const put = (root: string, place: string, text: string): void => {
   mkdirSync(dirname(join(root, place)), { recursive: true });
   writeFileSync(join(root, place), text);
+};
+/** Leaves a change as a program does that is stopped after the first of its two files. */
+export const putHalf = (root: string, place: string, text: string): void => {
+  put(root, place, text);
+  const sha256 = fingerprint(join(root, place));
+  const rows = [place, `${place}.other`].map((one, n) => ({ place: one, draft: `${n}.new`, sha256 }));
+  put(root, `${places.MADE}/saving/note.json`, JSON.stringify(rows));
 };
 export const copyFolder = (root: string, from: string, to: string): void => {
   cpSync(join(root, from), join(root, to), { recursive: true });

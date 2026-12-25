@@ -8,7 +8,7 @@ import { Media } from './media.ts';
 import { newVersion, note, setNote, versionOf } from './notes.ts';
 import { Records, type Source, sourcesIn } from './records.ts';
 import { setupOf } from './setup.ts';
-import { Texts } from './texts.ts';
+import { compared, Texts } from './texts.ts';
 
 /** The same as long as the `Setup` that comes of it is, given the same areas on this computer. */
 const markOf = ({ project, statuses, properties, users, tags }: Shared): string =>
@@ -25,6 +25,7 @@ export const takingIn = (db: Database, root: string, installed: Installed, seen?
 export const takeIn = (...from: Parameters<typeof takingIn>): string | undefined => atOnce(takingIn(...from));
 
 function* allOf(db: Database, root: string, installed: Installed, seen: Seen | undefined): Steps<string> {
+  if (seen?.events) yield* compared(db, root, seen.events);
   const texts = new Texts(root, db, seen?.files);
   texts.refuseTooNew();
   const media = new Media(root, db);

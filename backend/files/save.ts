@@ -8,11 +8,11 @@ import { join } from 'node:path';
 import { Change } from './change.ts';
 import type { Fingerprints } from './fingerprints.ts';
 import { project } from './formats.ts';
-import { locked } from './lock.ts';
+import { BRIEFLY, locked } from './lock.ts';
 import { PROJECT } from './places.ts';
 import { read, Unreadable } from './json.ts';
 import { isBehind, OLDEST, whyTooOld } from './version.ts';
-import { inWords, NotSaved, settle, writeAll } from './write.ts';
+import { inWords, isUnfinished, NotSaved, settle, writeAll } from './write.ts';
 
 /** Refuses while nobody can say which glop the project needs. */
 function refuseUnknown(says: () => string): void {
@@ -23,6 +23,14 @@ function refuseUnknown(says: () => string): void {
     const reason = error instanceof Unreadable ? error.message.replaceAll('\n', ', ') : 'it is missing';
     throw new NotSaved(`Nothing was saved, because of ${PROJECT}: ${reason}`);
   }
+}
+
+/**
+ * Undoes what a program left halfway when it was stopped, so that nobody ever sees half of a change. While another program is
+ * in the middle of one, the project is busy.
+ */
+export function settleFirst(root: string): void {
+  if (isUnfinished(root)) locked(root, () => inWords(root, () => settle(root)), BRIEFLY);
 }
 
 /** For whoever goes on with something else while it waits, and then tries again. */
