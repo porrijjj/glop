@@ -52,8 +52,13 @@
   --spacing-column: 640px; /* A document */
   --spacing-menu: 190px; /* The narrowest menu */
   --spacing-thumb: 36px; /* A thumbnail at the start of a row */
+  --spacing-face: var(--icon-4); /* A user's picture there */
+  --spacing-sign: var(--icon-2); /* An icon there */
   --spacing-arrow: 20px; /* The place of an arrow before a row, and one step in under it */
   --spacing-dot: 8px; /* The dot of a status */
+  --spacing-share: 64px; /* A bar in a line of text */
+  --spacing-chosen: 160px; /* What a row of a menu says is chosen in its own menu */
+  --spacing-menu-tall: min(70vh, 560px); /* The tallest a menu gets before it scrolls */
   --spacing-fade: 56px; /* The end of a row of tabs that goes on */
   --spacing-side: 16px; /* The one margin of the page: names, tabs, boxes and pictures all start on that line */
   --spacing-tall: 68vh; /* The tallest a file gets on a page */
@@ -67,6 +72,10 @@
   --shadow-1: 0 2px 4px #00000008; /* A card */
   --shadow-2: 0 5px 24px #16263724; /* A menu, a popup or a card beside a name */
   --shadow-3: 0 1px 5px #0006; /* A pin or a grip on a picture */
+  /* Layers and limits: what lies over the rest of its box, and what is held back. */
+  --z-index-above: 1; /* What stays in reach on a card or a row whose link lies over all of it */
+  --line-clamp-about: 4; /* How many lines of a description a card shows */
+  --opacity-off: 40%; /* A button that does nothing now */
   /* Surfaces and lines: what everything stands on. */
   --color-page: light-dark(#fff, #18191a); /* The page */
   --color-raised: light-dark(#fff, #1f2122); /* Cards, buttons and menus */
@@ -211,14 +220,122 @@
   height: var(--drawn);
   vertical-align: round((1cap - var(--drawn)) / 2, var(--pixel));
 }
-/* What opens at a button hangs on it, below when there is room. */
+/* The dot of a status, as large as its place says. */
+@utility dot {
+  --size: var(--spacing-dot);
+}
+@utility hollow {
+  border: var(--spacing-thick) solid;
+}
+/* An arrow turns when what it belongs to opens. */
+@utility turns {
+  transition: rotate 0.12s;
+}
+@utility turned {
+  rotate: 90deg;
+}
+/* The keyboard's ring is around whatever holds the field. */
+@utility field {
+  &:focus-within {
+    outline: var(--spacing-thick) solid var(--color-focus);
+    outline-offset: var(--spacing-thick);
+  }
+}
+/* A user's picture stands on a line without making it higher, and its letters have their middle in its middle. */
+@utility face-on-line {
+  margin-top: calc(-1 * var(--spacing-2));
+}
+@utility letters {
+  font: var(--font-weight-3) var(--text-initials) var(--font-words);
+  letter-spacing: var(--tracking-initials);
+  text-anchor: middle;
+  translate: calc(var(--tracking-initials) / 2) 0.5cap;
+}
+@utility letters-calm {
+  font: var(--font-weight-3) var(--text-initials-calm) var(--font-words);
+  text-anchor: middle;
+  translate: 0 0.5cap;
+}
+/* A bar stands on a line like the small signs do. */
+@utility bar-on-line {
+  vertical-align: round((1cap - var(--spacing-strip)) / 2, var(--pixel));
+}
+/* A link that lies over all of its card or row, so a click anywhere opens it. The ring is around all of that too. What
+   else can be pressed there is `above`, or stands in something that `lets-through`. */
+@utility covers {
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: var(--z-index-above);
+    inset: 0;
+    border-radius: inherit;
+  }
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::before {
+    outline: var(--spacing-thick) solid var(--color-focus);
+    outline-offset: var(--ring-at, var(--spacing-thick));
+  }
+}
+@utility above {
+  position: relative;
+  z-index: var(--z-index-above);
+}
+@utility lets-through {
+  & :is(a, button) {
+    position: relative;
+    z-index: var(--z-index-above);
+  }
+}
+/* Words too long for their place end in dots. Unlike hiding the rest, this leaves them on the line of their neighbors. */
+@utility cut-short {
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Buttons that belong to one thing: one edge around all of them, and a line between any two. */
+@utility joined {
+  display: inline-flex;
+  max-width: 100%;
+  & > button {
+    border-color: var(--color-line);
+  }
+  & > button:not(:first-of-type) {
+    margin-left: calc(-1 * var(--spacing-hair));
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  & > button:not(:last-of-type) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+/* What opens at a button hangs on it, below when there is room, and is at least as wide. */
 @utility hangs {
   inset: auto;
+  min-width: max(anchor-size(width), var(--spacing-menu));
   position-area: bottom span-right;
   position-try-fallbacks:
     flip-inline,
     flip-block,
     flip-block flip-inline;
+  margin: var(--spacing-1) 0;
+}
+/* The menu of a row opens beside it, and under it when neither side has room. */
+@utility hangs-beside {
+  inset: auto;
+  min-width: var(--spacing-menu);
+  position-area: right span-bottom;
+  position-try-fallbacks:
+    flip-inline,
+    flip-block,
+    flip-inline flip-block,
+    --under;
+  margin: calc(-1 * var(--spacing-1) - var(--spacing-hair)) var(--spacing-2);
+}
+@position-try --under {
+  position-area: bottom span-right;
   margin: var(--spacing-1) 0;
 }
 /* A row that goes on fades out at that end. */
@@ -245,7 +362,8 @@
 }
 /* For what is cut at its edge, where a ring around it would not show. */
 @utility ring-inside {
-  outline-offset: calc(-1 * var(--spacing-thick));
+  --ring-at: calc(-1 * var(--spacing-thick));
+  outline-offset: var(--ring-at);
 }
 @utility no-scroll-bar {
   scrollbar-width: none;

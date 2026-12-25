@@ -1,0 +1,184 @@
+/** A button with its menu: a list to choose from, by mouse or with the arrows, letters, Home and End. */
+import { useId, useRef, useState, type RefObject, type ToggleEvent } from 'react';
+import { Button, type ButtonProps } from './button.tsx';
+import { narrow, one, type Choice, type MenuRow, type MenuRows } from './choices.ts';
+import { Icon } from './icon.tsx';
+import { Panel, useOpen } from './panel.tsx';
+import { Search } from './search.tsx';
+import { Dot } from './status.tsx';
+import { giveBack, openBy, start, walk } from './walk.ts';
+
+/** With more rows than this to choose from, a menu starts with a search field, whichever menu it is. */
+const MANY = 10;
+
+interface Props extends Pick<ButtonProps, 'look' | 'icon' | 'children' | 'label' | 'arrow'> {
+  /** What the menu is about. */
+  name: string;
+  rows: MenuRows;
+}
+
+export function Menu({ name, rows, ...button }: Props) {
+  const id = useId();
+  const { open, ...toggles } = useOpen();
+  return (
+    <>
+      <Button {...button} opens={{ id, kind: 'menu', open }} onKeyDown={openBy(id, 'ArrowDown', 'ArrowUp')} />
+      <List id={id} name={name} rows={rows} open={open} {...toggles} />
+    </>
+  );
+}
+
+interface ChooseProps {
+  /** What one of these is, which it says while none is chosen. */
+  name: string;
+  options: readonly Choice[];
+  picked: string | undefined;
+  onPick: (id: string) => void;
+  none?: { name: string; onPick: () => void };
+}
+
+/** One of some, on a button that says which. It is always as wide as the longest it could say. */
+export function Choose({ name, options, picked, onPick, none }: ChooseProps) {
+  const says = options.find(({ id }) => id === picked)?.name ?? name;
+  return (
+    <Menu arrow name={name} rows={one({ options, picked, onPick, ...(none && { none }) })}>
+      <span className="sr-only">{says === name ? '' : `${name}: `}</span>
+      <span className="flex-1 text-left">
+        <span className="block truncate">{says}</span>
+        {[name, ...options.map((option) => option.name)].map((other) => (
+          <span key={other} aria-hidden className="invisible block h-0 overflow-hidden whitespace-nowrap">
+            {other}
+          </span>
+        ))}
+      </span>
+    </Menu>
+  );
+}
+
+interface ListProps extends Omit<Props, 'look' | 'icon' | 'children' | 'label'> {
+  id: string;
+  open: boolean;
+  beside?: boolean;
+  onBeforeToggle: (event: ToggleEvent<HTMLElement>) => void;
+  onToggle: (event: ToggleEvent<HTMLElement>) => void;
+  /** The row that opened it. */
+  from?: RefObject<HTMLButtonElement | null>;
+}
+
+function List({
+  id,
+  name,
+  rows: { kind, first, rows },
+  open,
+  beside = false,
+  onBeforeToggle,
+  onToggle,
+  from,
+}: ListProps) {
+  const [words, setWords] = useState('');
+  const isLong = rows.filter(({ heads }) => heads !== true).length > MANY;
+  const left = narrow(rows, words);
+
+  const toggle = (event: ToggleEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget) return; // it was a menu inside it
+    onToggle(event);
+    if (event.newState === 'open') start(event.currentTarget);
+    else {
+      setWords('');
+      if (from?.current) giveBack(event.currentTarget, from.current);
+    }
+  };
+
+  return (
+    <Panel
+      id={id}
+      label={name}
+      kind="menu"
+      beside={beside}
+      onBeforeToggle={(event) => event.target === event.currentTarget && onBeforeToggle(event)}
+      onToggle={toggle}
+      onKeyDown={walk}
+    >
+      {open && (
+        <>
+          {isLong && <Finder words={words} onChange={setWords} />}
+          {first && <Row row={first} kind={kind} isOut={words.trim() !== ''} />}
+          {first && words.trim() === '' && <hr className="my-1 border-line" />}
+          {rows.map((row) => (
+            <Row key={row.id} row={row} kind={kind} isOut={!left.has(row.id)} />
+          ))}
+          {left.size === 0 && <p className="px-2 py-1 text-soft">No matches</p>}
+        </>
+      )}
+    </Panel>
+  );
+}
+
+const Finder = ({ words, onChange }: { words: string; onChange: (words: string) => void }) => (
+  <div className="sticky -top-1 z-above -mx-1 -mt-1 mb-1 border-b border-line bg-raised p-1">
+    <Search label="Find" value={words} onChange={onChange} />
+  </div>
+);
+
+const roles = { plain: 'menuitem', one: 'menuitemradio', several: 'menuitemcheckbox' };
+
+/** A row that a search leaves out still counts for the width, so typing never changes that. */
+const OUT = 'invisible h-0 overflow-hidden';
+
+interface RowProps {
+  row: MenuRow;
+  kind: MenuRows['kind'];
+  isOut: boolean;
+}
+
+function Row({ row, kind, isOut }: RowProps) {
+  const id = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  const { open, ...toggles } = useOpen();
+  const choose = () => {
+    if (kind === 'one') button.current?.closest<HTMLElement>('[popover]')?.hidePopover();
+    row.onChoose?.();
+  };
+  const { opens } = row;
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        role={roles[kind]}
+        tabIndex={-1}
+        aria-checked={kind === 'plain' ? undefined : (row.on ?? false)}
+        {...(opens
+          ? { 'aria-haspopup': 'menu', popoverTarget: id, onKeyDown: openBy(id, 'ArrowRight') }
+          : { onClick: choose })}
+        className={`flex w-full cursor-pointer items-center gap-2 rounded-2 text-left whitespace-nowrap outline-none hover:bg-sunk focus-visible:bg-sunk ${row.under === true ? 'pr-2 pl-6' : 'px-2'} ${open ? 'bg-sunk' : ''} ${isOut ? OUT : 'min-h-control-2'}`}
+      >
+        {kind === 'several' && <Box on={row.on ?? false} />}
+        {kind === 'one' && (
+          <span className="icon-2 sign flex flex-none text-blue-fill">
+            {row.on === true && <Icon name="check" bold />}
+          </span>
+        )}
+        {row.icon !== undefined && <Icon name={row.icon} className="text-soft" />}
+        <span className={`flex-none ${row.heads === true ? 'font-2' : ''}`}>
+          {row.status && <Dot {...row.status} className="dot mr-2" />}
+          {row.name}
+        </span>
+        {row.says !== undefined && (
+          <span className="w-chosen flex-auto truncate pl-3 text-right text-soft">{row.says}</span>
+        )}
+        {row.sign !== undefined && <Icon name={row.sign} className="text-soft" />}
+        {opens && <Icon name="right" className="text-soft" />}
+      </button>
+      {opens && <List id={id} name={row.name} rows={opens} open={open} beside from={button} {...toggles} />}
+    </>
+  );
+}
+
+const Box = ({ on }: { on: boolean }) => (
+  <span
+    className={`icon-2 sign flex flex-none items-center justify-center rounded-1 ${on ? 'bg-blue-fill text-over' : 'border border-soft'}`}
+  >
+    {on && <Icon name="check" size={1} bold />}
+  </span>
+);
