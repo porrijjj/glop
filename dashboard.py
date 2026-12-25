@@ -27,7 +27,7 @@ from tags import beside, read_tags
 from tasks import read_team
 
 CORE = Path(__file__).resolve().parent
-APP = 40  # Raise this with every change to the page, because the newest copy runs the dashboard.
+APP = 41  # Raise this with every change to the page, because the newest copy runs the dashboard.
 FEED = 7  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "overview", "work", "tasks", "team", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
