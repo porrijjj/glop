@@ -22,6 +22,7 @@ import {
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 import { z } from 'zod';
 import { fingerprint } from './ids.ts';
+import { staysInside } from './inside.ts';
 import { MADE } from './places.ts';
 import { isBusy } from './sqlite.ts';
 
@@ -94,19 +95,30 @@ export const writtenOut = (file: string, content: string) => {
   writeFileSync(file, content, { flush: true });
 };
 
-const SAVING = `${MADE}/saving`;
+export const SAVING = `${MADE}/saving`;
 const NOTE = 'note.json';
 
-/** One file of a change. */
+/** One file of a change. A project from somebody else can bring a note too, so nothing in it may lead out of its folder. */
 const row = z.object({
   place: z.string(),
   /** Finished, in the folder of the change. */
-  draft: z.string(),
+  draft: z.string().regex(/^\d+\.new$/u),
   /** What was there before, in the same folder. None for a new file. */
-  old: z.string().exactOptional(),
+  old: z
+    .string()
+    .regex(/^\d+\.old$/u)
+    .exactOptional(),
   sha256: z.string(),
 });
 export type Row = z.infer<typeof row>;
+
+function noteIn(text: string): readonly Row[] | undefined {
+  try {
+    return z.array(row).parse(JSON.parse(text));
+  } catch {
+    return undefined;
+  }
+}
 
 export class Saving {
   readonly #root: string;
@@ -150,9 +162,11 @@ export class Saving {
   /** Whether a change has begun and not ended. */
   isNoted = (): boolean => existsSync(this.#in(NOTE));
 
-  /** What a program that was stopped wanted to do, if it had begun. */
-  noted(): readonly Row[] {
-    return this.isNoted() ? z.array(row).parse(JSON.parse(readFileSync(this.#in(NOTE), 'utf8'))) : [];
+  /** What a program that was stopped wanted to do, if it had begun. None when glop can't have written that. */
+  noted(): readonly Row[] | undefined {
+    if (!this.isNoted()) return [];
+    const rows = noteIn(readFileSync(this.#in(NOTE), 'utf8'));
+    return rows?.every(({ place }) => staysInside(this.#root, place)) === true ? rows : undefined;
   }
 
   isPut({ place, old }: Row): boolean {

@@ -1,0 +1,75 @@
+/** A project from somebody else can bring anything. Only looking at it must neither start a program nor change what is outside. */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { appendFileSync, copyFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { projectAround } from './around.ts';
+import { fingerprint } from './ids.ts';
+import { MADE, PROJECT } from './places.ts';
+import { addProject, addTags, linkOut, newProject, put, remove } from './sample.ts';
+import { change, settleFirst } from './save.ts';
+
+let root: string;
+let outside: string;
+beforeEach(() => {
+  root = newProject();
+  addProject(root);
+  outside = linkOut(root, 'out');
+});
+afterEach(() => {
+  remove(root);
+  remove(outside);
+});
+
+const { SystemRoot = '' } = process.env;
+const isWindows = process.platform === 'win32'; // no other system looks in the current folder
+test.runIf(isWindows)('no program that it brings is started instead of the real one', () => {
+  copyFileSync(join(SystemRoot, 'System32/hostname.exe'), join(root, 'oven.exe'));
+  const program = `
+    const { spawnSync } = await import(${JSON.stringify(import.meta.resolve('./starting.ts'))});
+    console.log(spawnSync('oven').error?.code);`;
+  const env = { SystemRoot }; // without what the shell of whoever runs this may say about it
+  const words = ['--input-type=module', '-e', program];
+  expect(spawnSync(process.execPath, words, { cwd: root, env, encoding: 'utf8' }).stdout.trim()).toBe('ENOENT');
+});
+
+test('the settings of its repo start no program', () => {
+  const copy = join(root, 'copies/oven');
+  const git = join(root, '.git/worktrees/oven');
+  execFileSync('git', ['init', '-q', root]);
+  execFileSync('git', ['-C', root, 'add', PROJECT]);
+  appendFileSync(join(root, '.git/config'), '[core]\n\tfsmonitor = "echo > started; false"\n');
+  put(git, 'commondir', '../..\n');
+  put(git, 'HEAD', 'ref: refs/heads/oven\n');
+  copyFileSync(join(root, '.git/index'), join(git, 'index'));
+  put(copy, '.git', `gitdir: ${git}\n`);
+  addProject(copy);
+  expect(projectAround(copy)).toBe(root);
+  expect(existsSync(join(copy, 'started'))).toBe(false);
+});
+
+const noted = (row: object) => JSON.stringify([{ ...row, sha256: fingerprint(join(outside, 'secret.txt')) }]);
+test.each([
+  ['leads out of it', () => noted({ place: `../${basename(outside)}/secret.txt`, draft: '0.new' })],
+  ['leads out through a link', () => noted({ place: 'out/secret.txt', draft: '0.new' })],
+  ['moves a file from outside', () => noted({ place: 'copy.txt', draft: '0.new', old: '../../out/secret.txt' })],
+  ['nobody can read', () => 'cut'],
+])('a note about a stopped change that %s is refused', (_, note) => {
+  put(root, 'copy.txt', 'Hidden');
+  put(root, `${MADE}/saving/note.json`, note());
+  expect(() => settleFirst(root)).toThrow('Delete that folder');
+  expect(readdirSync(outside)).toEqual(['secret.txt']);
+});
+
+test('nothing is saved through a link that leads out of it', () => {
+  rmSync(join(root, 'glop/tags'), { recursive: true, force: true });
+  const behind = linkOut(root, 'glop/tags');
+  const save = () => {
+    change(root, (all) => {
+      addTags(all, 'size');
+    });
+  };
+  expect(save).toThrow('no place in the project');
+  expect(readdirSync(behind)).toEqual(['secret.txt']);
+  remove(behind);
+});

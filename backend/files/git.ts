@@ -1,7 +1,7 @@
 /** What Git is doing in a project, and how its checkouts belong together. */
-import { spawnSync } from 'node:child_process';
-import { readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { spawnSync } from './starting.ts';
 
 interface Checkout {
   /** Its top folder. */
@@ -10,6 +10,9 @@ interface Checkout {
   readonly git: string;
 }
 
+/** On Windows. Only looking at a project from somebody else must not reach another computer. */
+const isAcrossNetwork = (place: string) => place.startsWith('\\\\');
+
 /** The checkout that a folder is in. One that isn't the first of its repo has only a file there that says where. */
 function checkoutAround(folder: string): Checkout | undefined {
   const place = join(folder, '.git');
@@ -17,7 +20,8 @@ function checkoutAround(folder: string): Checkout | undefined {
   if (found?.isDirectory() === true) return { root: folder, git: place };
   if (found) {
     const said = readFileSync(place, 'utf8').replace(/^gitdir:/u, '');
-    return { root: folder, git: resolve(folder, said.trim()) };
+    const git = resolve(folder, said.trim());
+    return { root: folder, git: isAcrossNetwork(git) && !isAcrossNetwork(folder) ? place : git };
   }
   const above = dirname(folder);
   return above === folder ? undefined : checkoutAround(above);
@@ -40,17 +44,24 @@ export function outsideSubmodules(folder: string): string {
   return outsideSubmodules(dirname(found.root));
 }
 
+/** What a repo can say itself, and Git would then start a program or reach another computer, only because somebody looks. */
+const QUIET = ['--no-pager', '-c', 'core.fsmonitor=false'];
+
 /** Whether Git leaves a folder out, so that no other checkout has the same one. */
 const isIgnored = (folder: string) =>
-  spawnSync('git', ['-C', folder, 'check-ignore', '-q', '.'], { windowsHide: true }).status === 0;
+  spawnSync('git', [...QUIET, '-C', folder, 'check-ignore', '-q', '.'], {
+    windowsHide: true,
+    env: { ...process.env, GIT_ALLOW_PROTOCOL: 'none', GIT_NO_LAZY_FETCH: '1' },
+  }).status === 0;
 
 /** The same folder in the first checkout of its repo. None when it is in that one already. */
 export function inMainCopy(folder: string): string | undefined {
   const found = checkoutAround(folder);
   if (!found) return undefined;
-  const common = join(found.git, 'commondir'); // only a worktree has it
-  if (!statSync(common, { throwIfNoEntry: false })) return undefined;
-  const main = dirname(resolve(found.git, readFileSync(common, 'utf8').trim()));
+  const worktrees = dirname(found.git);
+  const isWorktree = basename(worktrees) === 'worktrees' && existsSync(join(found.git, 'commondir'));
+  if (!isWorktree) return undefined;
+  const main = dirname(dirname(worktrees));
   const same = join(main, relative(found.root, folder));
   return !statSync(same, { throwIfNoEntry: false }) || isIgnored(folder) ? undefined : same;
 }

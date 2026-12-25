@@ -1,9 +1,8 @@
 /** Opens the page of a project, and starts a glop that answers it when there is none. */
-import { spawn } from 'node:child_process';
 import { closeSync, openSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
-import { isNewerThan, servingOn } from '#backend/calls/at-home.ts';
+import { isNewerThan, servingOn, spawn } from '#backend/calls/at-home.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { type Answered, tell } from './tell.ts';
 

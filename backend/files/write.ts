@@ -1,7 +1,8 @@
 /** Writes several files as one: all of them, or none. */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { copied, placeOf, type Row, Saving, whyNot, whyRefused, writtenOut } from './saving.ts';
+import { staysInside } from './inside.ts';
+import { copied, placeOf, type Row, Saving, SAVING, whyNot, whyRefused, writtenOut } from './saving.ts';
 
 /** Why nothing was saved, or what was if that could not be undone. */
 export class NotSaved extends Error {
@@ -42,6 +43,10 @@ export const isUnfinished = (root: string): boolean => new Saving(root).isNoted(
 export function settle(root: string): boolean {
   const saving = new Saving(root);
   const rows = saving.noted();
+  if (!rows)
+    throw new NotSaved(
+      `A change stopped halfway, but glop can't have written what ${SAVING} says about it. Delete that folder and look at your files`,
+    );
   const [why] = rows.every((row) => saving.isPut(row)) ? [] : saving.undo(rows);
   if (why !== undefined) throw new NotSaved(`A change that stopped halfway has to be undone first, but ${why}`);
   saving.end();
@@ -82,6 +87,8 @@ function everything(root: string, copies: readonly Copy[], writes: readonly Writ
 export function writeAll(root: string, copies: readonly Copy[], writes: readonly Write[]): void {
   const changed = writes.find((one) => !isAsBefore(root, one));
   if (changed) throw meanwhile(changed.place);
+  const outside = [...copies, ...writes].find((one) => !staysInside(root, one.place));
+  if (outside) throw new NotSaved(`Nothing was saved, because ${outside.place} is no place in the project`);
   const saving = new Saving(root);
   const rows: Row[] = [];
   let now = '';

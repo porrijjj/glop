@@ -1,12 +1,13 @@
 /** The only file that knows how the cache is kept. It can be deleted at any time, and is then made again. */
 import { rmSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
-import { Refused } from './refused.ts';
+import { markOf, NotOurs } from './ours.ts';
 
 export { isDamaged } from '#backend/files/sqlite.ts';
+export { isOfNoUse } from './ours.ts';
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
-const FORM = 7;
+const FORM = 8;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
@@ -88,7 +89,7 @@ const PATIENCE = 50;
 
 /** Deletes a cache with the files SQLite keeps beside it. */
 export function deleteCache(place: string): void {
-  for (const end of ['', '-wal', '-shm']) rmSync(place + end, { force: true });
+  for (const end of ['', '-wal', '-shm', '-journal']) rmSync(place + end, { force: true });
 }
 
 /**
@@ -109,25 +110,26 @@ export class Database {
   readonly #statements = new Map<string, StatementSync>();
 
   /** Opens a cache. Without a place it is only kept in memory. */
-  constructor(place = ':memory:') {
-    this.#file = new DatabaseSync(place, { timeout: PATIENCE });
+  constructor(place?: string) {
+    this.#file = new DatabaseSync(place ?? ':memory:', { timeout: PATIENCE });
     try {
-      this.#prepare();
+      this.#prepare(place);
     } catch (error) {
       this.close();
       throw error;
     }
   }
 
-  #prepare(): void {
+  #prepare(place: string | undefined): void {
     // In this order, because changing the journal waits for the disk until it is told not to
     this.#file.exec('pragma synchronous = off; pragma journal_mode = wal');
     this.#together('begin immediate', () => {
-      if (this.#isOurs()) return;
-      for (const [table] of this.all<[string]>("select name from sqlite_schema where type = 'table'"))
-        this.#file.exec(`drop table ${table}`);
-      this.#file.exec(TABLES);
-      this.#file.exec(`pragma user_version = ${FORM}`);
+      const mark = place === undefined ? 0 : markOf(place);
+      if (this.one('select count(*) from sqlite_schema') === 0) {
+        this.#file.exec(TABLES);
+        this.#file.exec(`pragma user_version = ${FORM}; pragma application_id = ${mark}`);
+      } else if (this.one('pragma user_version') !== FORM || this.one('pragma application_id') !== mark)
+        throw new NotOurs();
     });
   }
 
@@ -154,13 +156,13 @@ export class Database {
   }
 
   /** All of it happens or nothing does, and nobody else changes anything meanwhile. */
-  change = <Of>(work: () => Of): Of => this.#together('begin immediate', () => this.#asOurs(work));
+  change = <Of>(work: () => Of): Of => this.#together('begin immediate', work);
 
   /** The same in steps. Nobody may use this connection between them, since whatever they did would be a part of it. */
   *changing<Of>(work: () => Steps<Of>): Steps<Of> {
     this.#file.exec('begin immediate');
     try {
-      const done = yield* this.#asOurs(work);
+      const done = yield* work();
       this.#file.exec('commit');
       return done;
     } finally {
@@ -169,15 +171,7 @@ export class Database {
   }
 
   /** Sees everything as it is at one moment, also while somebody else changes it. */
-  read = <Of>(work: () => Of): Of => this.#together('begin', () => this.#asOurs(work));
-
-  #isOurs = (): boolean => this.one('pragma user_version') === FORM;
-
-  /** Another version of glop can have made the cache again since this program opened it. */
-  #asOurs<Of>(work: () => Of): Of {
-    if (!this.#isOurs()) throw new Refused('Another version of glop has opened this project, so start this one again');
-    return work();
-  }
+  read = <Of>(work: () => Of): Of => this.#together('begin', work);
 
   #together<Of>(begin: string, work: () => Of): Of {
     this.#file.exec(begin);
