@@ -1,12 +1,11 @@
 /** Another file as a part of one, such as a picture between the words of a text. */
-import { Suspense, use, type ComponentProps, type ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import type { File } from '#calls/shapes/files.ts';
-import { Absent } from '#page/pieces/absent.tsx';
 import type { Given } from '#page/pieces/file-type.ts';
 import { Guarded } from '#page/pieces/guarded.ts';
 import { sayAbsent } from '#page/pieces/words.ts';
 import type { FileInfoProps } from './file-info.tsx';
-import { lookOf } from './types.ts';
+import { Gone, Part } from './part.tsx';
 
 export interface Around extends Pick<Given, 'load'>, Pick<FileInfoProps, 'linkTo'> {
   /** Draws several files side by side. */
@@ -22,7 +21,7 @@ export const inText = ({ load, linkTo, shelf }: Around): Pick<Given, 'show' | 's
     return (
       <figure className="my-4 first:mt-0 last:mb-0">
         {file ? (
-          <Part file={file} load={load} linkTo={linkTo} />
+          <Listed file={file} load={load} linkTo={linkTo} />
         ) : (
           <Gone says="File not listed" name={sayUnlisted(path)} />
         )}
@@ -53,31 +52,14 @@ export const inText = ({ load, linkTo, shelf }: Around): Pick<Given, 'show' | 's
   },
 });
 
-const Gone = (props: ComponentProps<typeof Absent>) => (
-  <div className="overflow-hidden rounded-2">
-    <Absent {...props} />
-  </div>
-);
-
-function Part({ file, ...around }: { file: File } & Pick<Around, 'load' | 'linkTo'>) {
+function Listed({ file, load, linkTo }: { file: File } & Pick<Around, 'load' | 'linkTo'>) {
   const none = <Gone says={sayAbsent(file.state)} name={file.name} />;
   if (file.state || file.type === null) return none;
   return (
     <Guarded of={file.type} instead={none}>
       <Suspense>
-        <Drawn {...around} file={file} type={file.type} otherwise={none} />
+        <Part file={file} type={file.type} load={load} href={linkTo(file.path)} otherwise={none} />
       </Suspense>
     </Guarded>
   );
-}
-
-interface DrawnProps extends Pick<Around, 'load' | 'linkTo'> {
-  file: File;
-  type: NonNullable<File['type']>;
-  otherwise: ReactNode;
-}
-
-function Drawn({ file, type, load, linkTo, otherwise }: DrawnProps) {
-  const look = use(lookOf(type));
-  return look ? <look.Inline file={file} load={load} href={linkTo(file.path)} /> : otherwise;
 }

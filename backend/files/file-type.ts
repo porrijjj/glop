@@ -49,7 +49,14 @@ const fileType = z.strictObject({
   /** One of glop's own. */
   icon: z.string(),
   /** In small letters, such as `.png` or `.level.json`. Files with one can have a name of their own. */
-  endings: z.record(z.string().regex(/^(?:\.[a-z0-9]+)+$/u), z.strictObject({ name: z.string().exactOptional() })),
+  endings: z.record(
+    z.string().regex(/^(?:\.[a-z0-9]+)+$/u),
+    z.strictObject({
+      name: z.string().exactOptional(),
+      /** Those move. It is only for one on another website, since `measure` finds it out about any other. */
+      moves: z.boolean().exactOptional(),
+    }),
+  ),
   /** The page can show one straight from another website, so an address with such an ending is one too. */
   linked: z.boolean().exactOptional(),
   /**
@@ -120,6 +127,12 @@ export const elsewhereOf = (types: readonly FileType[], address: string): Elsewh
 
 /** The type of a file or a link, by its path or its address. */
 export const typeOf = (types: readonly FileType[], file: string): FileType | undefined => fitting(types, file)?.type;
+
+/** Whether one on another website moves. */
+export function doesMove(types: readonly FileType[], address: string): boolean {
+  const { type, ending = '' } = fitting(types, address) ?? {};
+  return type?.endings[ending]?.moves === true;
+}
 
 /** What people call one, such as "Animated GIF". */
 export function typeNameOf(types: readonly FileType[], file: string): string | undefined {

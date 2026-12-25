@@ -1,6 +1,6 @@
 /** A video on a card and in a text. */
 import { useEffect, useEffectEvent, useRef, type ComponentProps } from 'react';
-import { Absent } from '#page/pieces/absent.tsx';
+import { useFailed } from '#page/pieces/again.ts';
 import { Coming } from '#page/pieces/coming.tsx';
 import type { FileType } from '#page/pieces/file-type.ts';
 import { useNear } from '#page/pieces/near.ts';
@@ -41,11 +41,12 @@ export function Linked({ file: { url }, there, broken }: ComponentProps<NonNulla
 }
 
 /** With the browser's own buttons, since a text has no room for ours. */
-export function Inline({ file }: ComponentProps<FileType['Inline']>) {
+export function Inline({ file, broken }: ComponentProps<FileType['Inline']>) {
   const { url, name, width, height } = file;
   const box = useRef<HTMLDivElement>(null);
   const near = useNear(box);
   const { film, still, state, hears } = useFilm(url, near, (does) => does());
+  useFailed(state === 'damaged', broken);
   useEffect(() => {
     const { current: player } = film;
     if (!player) return () => {};
@@ -72,13 +73,7 @@ export function Inline({ file }: ComponentProps<FileType['Inline']>) {
         {...hears}
       />
       <canvas ref={still} hidden className="pointer-events-none absolute inset-0 size-full" />
-      {state === 'damaged' ? (
-        <div className="absolute inset-0 bg-inherit">
-          <Absent says="Unreadable file" name={name} bad />
-        </div>
-      ) : (
-        <Coming file={file} icon="play" loading={state !== 'there'} />
-      )}
+      <Coming file={file} icon="play" loading={state !== 'there'} />
     </div>
   );
 }

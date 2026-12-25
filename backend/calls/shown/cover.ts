@@ -3,7 +3,7 @@ import type { CoverFile } from '#backend/cache/made/cover.ts';
 import { measuredOf } from '#backend/cache/measured.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt } from '#backend/cache/stored.ts';
-import { elsewhereOf, type FileType, type Measured, typeOf } from '#backend/files/file-type.ts';
+import { doesMove, elsewhereOf, type FileType, type Measured, typeOf } from '#backend/files/file-type.ts';
 import { placeBeside } from '#backend/files/needed.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import type { Given } from '#calls/call.ts';
@@ -38,6 +38,7 @@ function linked(types: readonly FileType[], link: string, name: string | undefin
     name: name ?? (type && !elsewhere ? nameBehind(link) : withoutScheme(link)),
     type: type?.id ?? null,
     ...(type && !elsewhere && { url: link.replace(/#.*$/u, '') }),
+    ...(doesMove(types, link) && { moves: true }),
     preview: null,
     link: to,
     site: new URL(to).hostname.replace(/^www\./u, ''),

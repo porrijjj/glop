@@ -1,6 +1,6 @@
 /** A model on a card and in a text. */
 import { useEffect, useEffectEvent, useRef, useState, type ComponentProps } from 'react';
-import { Absent } from '#page/pieces/absent.tsx';
+import { useFailed } from '#page/pieces/again.ts';
 import { Coming } from '#page/pieces/coming.tsx';
 import type { FileType } from '#page/pieces/file-type.ts';
 import { useNear } from '#page/pieces/near.ts';
@@ -25,11 +25,12 @@ export function Moving({ file, load, there }: AliveProps) {
 }
 
 /** It moves while somebody points at it, and leaves the wheel to the text. */
-export function Inline({ file, load }: ComponentProps<FileType['Inline']>) {
+export function Inline({ file, load, broken }: ComponentProps<FileType['Inline']>) {
   const box = useRef<HTMLDivElement>(null);
   const near = useNear(box);
   const [stage] = useState(() => new Stage(1));
   const state = useModel({ stage, n: 0, file, load, near });
+  useFailed(state === 'damaged', broken);
   useEffect(() => stage.set({ stands: 'alone', wheel: false, repeats: true }), [stage]);
   return (
     <div
@@ -44,19 +45,13 @@ export function Inline({ file, load }: ComponentProps<FileType['Inline']>) {
         says={`${file.name}, 3D model. Drag to turn`}
         className="behind-model absolute inset-0 size-full touch-pan-y"
       />
-      {state === 'damaged' ? (
-        <div className="absolute inset-0">
-          <Absent says="Unreadable file" name={file.name} bad />
-        </div>
-      ) : (
-        <Coming
-          file={file}
-          icon="shapes"
-          behind="behind-model"
-          loading={state !== 'there'}
-          share={state === 'there' ? undefined : state.loaded}
-        />
-      )}
+      <Coming
+        file={file}
+        icon="shapes"
+        behind="behind-model"
+        loading={state !== 'there'}
+        share={typeof state === 'object' ? state.loaded : undefined}
+      />
     </div>
   );
 }

@@ -8,7 +8,7 @@ import type { Kept, Sight } from './kept.ts';
 import type { Hears } from './learned.ts';
 import { wayOf } from './sides.ts';
 
-export interface About extends Around, Pick<ComponentProps<typeof Frames>, 'files' | 'iconOf'> {
+export interface About extends Around, Pick<ComponentProps<typeof Frames>, 'files' | 'iconOf' | 'tries'> {
   look: FileType;
   /** The ID of its type. */
   type: string;
@@ -20,12 +20,12 @@ export interface About extends Around, Pick<ComponentProps<typeof Frames>, 'file
 }
 
 export const givenTo = (
-  { look, type, files, iconOf, hears, kept, sight, aim, ...around }: About,
+  { look, type, files, iconOf, tries, hears, kept, sight, aim, ...around }: About,
   pins: readonly Pin[],
   repeats: boolean,
 ): Given => ({
   files,
-  frame: (panes) => <Frames {...{ panes, files, iconOf, kept }} behind={look.behind} learn={hears.measured} />,
+  frame: (panes) => <Frames {...{ panes, files, iconOf, tries, kept }} behind={look.behind} learn={hears.measured} />,
   stands: files.length === 1 ? 'alone' : wayOf(kept.comparison?.way) === 'beside' ? 'beside' : 'over',
   pins,
   chosen: aim.chosen,
