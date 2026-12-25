@@ -3,7 +3,7 @@ import { assetStatus } from '#backend/rules/asset.ts';
 import { addressOf, handedIn } from '#backend/rules/files.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { idsOf } from '#backend/rules/lists.ts';
-import { notesOn } from '#backend/rules/notes.ts';
+import { approvalProblems, notesOn } from '#backend/rules/notes.ts';
 import { fileOutcome, fileStatus, reviewOutcome, validationOutcome } from '#backend/rules/outcomes.ts';
 import type { Area, Asset } from '#backend/rules/shapes.ts';
 import { statusesOf, type StepStatus } from '#backend/rules/steps.ts';
@@ -36,6 +36,7 @@ function stepAnswer(area: Area, asset: Asset, found: StepStatus) {
       ]),
     ),
     notes: notesOn(area, asset, found),
+    ...(step.report && { undercuts: approvalProblems(area, asset, found) }),
   };
 }
 

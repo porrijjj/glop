@@ -1,6 +1,6 @@
 import { listed } from './lists.ts';
 import type { Area, Asset } from './shapes.ts';
-import type { StepStatus } from './steps.ts';
+import { standing, type StepStatus } from './steps.ts';
 import { resultsFor, unsettled, validationsFor, withoutResult } from './validations.ts';
 
 /** What a maker or reviewer should know about a step besides its status. */
@@ -27,4 +27,16 @@ export function notesOn(area: Area, asset: Asset, { step, status, waiting, reope
       return `ignores ${id} (${applies ? 'missing evidence' : 'does not apply here'})`;
     }),
   ];
+}
+
+/** Why an approval of this step would not count, whether it can start already or not. Nothing when it would. */
+export function approvalProblems(area: Area, asset: Asset, found: StepStatus): string[] {
+  const { step, revision } = found;
+  const validations = validationsFor(area, asset, step);
+  const results = resultsFor(validations, step);
+  const failed = [...new Set(results.filter((one) => one.outcome === 'fail').map((one) => one.validation))];
+  if (failed.length > 0)
+    return failed.map((id) => `${validations.find((validation) => validation.id === id)?.name ?? id} failed`);
+  const now = standing(area, asset, step, revision);
+  return now.status === 'done' ? [] : notesOn(area, asset, { ...found, ...now, status: 'in review', waiting: [] });
 }

@@ -66,7 +66,7 @@ const NEEDS_TAG: ReadonlySet<Progress> = new Set(['to do', 'in progress', 'done'
 const WAITING = { status: 'waiting', reopened: [], unchosen: [] } as const;
 
 /** Where a step stands that waits for no other. */
-function standing(area: Area, asset: Asset, step: Step, revision: string) {
+export function standing(area: Area, asset: Asset, step: Step, revision: string) {
   const { status, reopened } = judge(area, validationsFor(area, asset, step), step, revision);
   const unchosen = choicesLeft(area, asset, step);
   const needsTag = unchosen.length > 0 && NEEDS_TAG.has(status);
