@@ -11,7 +11,7 @@ import { eventItem, madeFor } from './event.ts';
 import { stepNames } from './step-names.ts';
 
 export function liveEvents(saved: SavedAsset, { steps }: Asset, here: ExtensionHere, media: Media): Item[] {
-  const { id, folder } = saved;
+  const { id, folder, text } = saved;
   if (folder === undefined) return [];
   const nameOf = stepNames(here, saved);
   return steps.flatMap((step) => {
@@ -20,7 +20,7 @@ export function liveEvents(saved: SavedAsset, { steps }: Asset, here: ExtensionH
     const key = keyOf(step);
     const at = new Date(Math.max(...dates));
     return eventItem(
-      { id, area: here.extension.id, type: 'asset' },
+      { id, area: here.extension.id, type: 'asset', assetType: text.type },
       {
         id: `${key}.live`,
         at,

@@ -1,8 +1,88 @@
 {
   "pages": [
     "overview",
-    "props",
-    "noises",
+    {
+      "id": "props",
+      "name": "Props",
+      "icon": "shapes",
+      "filter": {
+        "asset-type": [
+          "props/still",
+          "props/moving"
+        ]
+      },
+      "tabs": [
+        {
+          "id": "assets",
+          "name": "Assets",
+          "icon": "shapes",
+          "data": "assets",
+          "sort": "-at"
+        },
+        {
+          "id": "activity",
+          "name": "Activity",
+          "icon": "clock",
+          "views": [
+            "timeline"
+          ],
+          "data": "activity"
+        },
+        {
+          "id": "validations",
+          "name": "Validations",
+          "icon": "check",
+          "data": "validations"
+        },
+        {
+          "id": "tools",
+          "name": "Tools",
+          "icon": "wrench",
+          "data": "tools"
+        }
+      ]
+    },
+    {
+      "id": "noises",
+      "name": "Noises",
+      "icon": "shapes",
+      "filter": {
+        "asset-type": [
+          "noises/single",
+          "noises/loop"
+        ]
+      },
+      "tabs": [
+        {
+          "id": "assets",
+          "name": "Assets",
+          "icon": "shapes",
+          "data": "assets",
+          "sort": "-at"
+        },
+        {
+          "id": "activity",
+          "name": "Activity",
+          "icon": "clock",
+          "views": [
+            "timeline"
+          ],
+          "data": "activity"
+        },
+        {
+          "id": "validations",
+          "name": "Validations",
+          "icon": "check",
+          "data": "validations"
+        },
+        {
+          "id": "tools",
+          "name": "Tools",
+          "icon": "wrench",
+          "data": "tools"
+        }
+      ]
+    },
     {
       "id": "tasks",
       "name": "Tasks",

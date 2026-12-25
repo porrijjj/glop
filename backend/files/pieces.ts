@@ -14,6 +14,10 @@ export const word = z
 export const whole = z
   .string()
   .regex(/^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/u, 'use EXTENSION/ID, such as flags/banner');
+/** One of glop or of the project, or one that an extension brings. */
+export const anyWord = z
+  .string()
+  .regex(/^(?:[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/u, 'use ID, or EXTENSION/ID for one of an extension');
 export const id = z.string().regex(ID, 'not an ID');
 export const version = z.string().regex(/^\d+\.\d+\.\d+$/u, 'use a version such as 1.2.0');
 /** The real moment of an event whose name had to say a later one, because a clock was wrong before it. */

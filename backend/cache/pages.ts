@@ -11,9 +11,11 @@ interface SavedPage {
   readonly id: string;
   readonly name: string;
   readonly icon?: string;
+  /** What all of its tabs are about. */
+  readonly filter?: SavedTab['filter'];
   readonly tabs: readonly SavedTab[];
 }
-export interface Page extends Omit<SavedPage, 'tabs' | 'icon'> {
+export interface Page extends Omit<SavedPage, 'tabs' | 'icon' | 'filter'> {
   readonly icon?: IconName;
   /** None on a page that nobody brings any more. */
   readonly tabs: readonly Tab[];
@@ -107,9 +109,13 @@ export function pagesOf(
     const [owner = ''] = (tab.data ?? '').split('.');
     return tabFrom(tab, withAssets.has(owner) ? owner : '', collections.ids);
   };
-  const made = ({ tabs, icon: named, ...page }: SavedPage): Page => {
+  const made = ({ tabs, icon: named, filter, ...page }: SavedPage): Page => {
     const icon = iconName.safeParse(named).data;
-    return { ...page, ...(icon !== undefined && { icon }), tabs: tabs.map(tabOf) };
+    return {
+      ...page,
+      ...(icon !== undefined && { icon }),
+      tabs: tabs.map((tab) => tabOf({ ...tab, filter: { ...filter, ...tab.filter } })),
+    };
   };
   const own = (page: SavedPage): Page => {
     const { tabs, ...rest } = made(page);
@@ -131,8 +137,15 @@ export function pagesOf(
   const named = (id: string) => offered.find((page) => page.id === id) ?? { id, name: id, tabs: [] };
   const all = saved.length === 0 ? offered : saved.map((page) => (typeof page === 'string' ? named(page) : made(page)));
   const known = new Set([OVERVIEW.id, TASKS.id, ...withAssets.keys(), ...without.keys()]);
-  const tabs = saved.flatMap((page) => (typeof page === 'string' ? [] : made(page).tabs));
-  const notices = pageProblems(saved, tabs, { collections, known });
+  const written = saved.filter((page) => typeof page !== 'string');
+  const tabs = written.flatMap((page) => page.tabs.map(tabOf));
+  // The filter of a page with the name of the page, to say what is wrong with it once
+  const filters = written.flatMap(({ name, filter, tabs: inPage }) =>
+    filter
+      ? inPage.map((tab) => ({ page: name, tab: tabOf({ id: tab.id, name: tab.name, data: tab.data ?? '', filter }) }))
+      : [],
+  );
+  const notices = pageProblems(saved, { tabs, filters }, { collections, known, without });
   const isKnown = ({ data }: Tab) => data === '' || collections.all.has(data);
   return { pages: all.map((page) => Object.assign({}, page, { tabs: page.tabs.filter(isKnown) })), notices };
 }

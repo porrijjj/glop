@@ -84,6 +84,20 @@ test('an icon that glop does not have is named, and what asked for it is still s
   expect(pages).toMatchObject([{ name: 'Mine', tabs: [{ name: 'All' }] }]);
 });
 
+test.each([[{}], [{ needs: [{ id: 'glop', version: '900.0.0' }] }]])(
+  'a page of the project for some asset types has all of their assets, also while nobody can use their extension: %j',
+  async (other) => {
+    const { root, asking } = bakeryWith(other);
+    const tabs = ['assets', 'activity'].map((data) => ({ id: data, name: data, data }));
+    const page = { id: 'mine', name: 'Mine', filter: { 'asset-type': ['cakes/cake'] }, tabs };
+    put(root, 'glop/pages.json', JSON.stringify({ pages: ['cakes', page] }));
+    expect((await asking.project()).notices.filter((one) => one.includes('pages.json'))).toEqual([]);
+    const { count } = await asking.find({ tab: 'cakes/assets' });
+    expect((await asking.find({ tab: 'mine/assets' })).count).toBe(count);
+    expect((await asking.find({ tab: 'mine/activity' })).count).toBeGreaterThan(count);
+  },
+);
+
 const mine = (tab: object) => [{ id: 'mine', name: 'Mine', tabs: [{ id: 'all', name: 'All', data: 'tasks', ...tab }] }];
 test.each([
   ['pages', mine({ icon: 'ladle' }), 'Tab All: there is no icon ladle'],
@@ -91,6 +105,11 @@ test.each([
   ['pages', mine({ group: 'taste' }), 'Tab All names taste'],
   ['pages', mine({ filter: { status: 'eaten' } }), 'Tab All names eaten'],
   ['pages', mine({ filter: { status: true } }), 'pages.0.tabs.0.filter.status: use text in quotes, a number or a list'],
+  [
+    'pages',
+    mine({ data: 'assets' }).map((page) => Object.assign(page, { filter: { 'asset-type': 'cakes/pie' } })),
+    'Page Mine names cakes/pie',
+  ],
   ['pages', ['menu'], 'Unknown page menu'],
   ['statuses', [{ id: 'raw', name: 'Raw', category: 'cold' }], 'statuses.0.category: use to-do, in-progress, done or'],
   ['properties', [{ id: 'by', name: 'Baker', kind: 'text' }], 'Property Baker needs another name'],

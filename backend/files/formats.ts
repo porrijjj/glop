@@ -6,7 +6,21 @@
  */
 import { z } from 'zod';
 import { chosenIcon } from '#calls/shapes/icons.ts';
-import { address, anything, file, id, link, somebody, step, text, values, version, whole, word } from './pieces.ts';
+import {
+  address,
+  anything,
+  anyWord,
+  file,
+  id,
+  link,
+  somebody,
+  step,
+  text,
+  values,
+  version,
+  whole,
+  word,
+} from './pieces.ts';
 
 export const property = z.discriminatedUnion('kind', [
   z.strictObject({ id: word, name: text, kind: z.enum(['text', 'number', 'share', 'date']) }),
@@ -47,6 +61,8 @@ export const properties = z.strictObject({ properties: z.array(property) });
 
 const view = z.string().regex(/^(?:[a-z0-9-]+\.)?[a-z0-9-]+$/u, 'use NAME or AREA.NAME');
 const choice = z.union([z.string(), z.number()]);
+/** Only the records that match it, by the ID of each property. */
+const filter = z.record(anyWord, z.union([choice, z.array(choice)]));
 const tab = z.strictObject({
   id: word,
   name: text,
@@ -54,26 +70,33 @@ const tab = z.strictObject({
   views: z.array(view).min(1).exactOptional(),
   data: view.exactOptional(),
   /** What comes under each group, from the top. */
-  nest: z.array(word).min(1).exactOptional(),
+  nest: z.array(anyWord).min(1).exactOptional(),
   /** What the tab is about, which nobody can take away. */
-  filter: z.record(word, z.union([choice, z.array(choice)])).exactOptional(),
+  filter: filter.exactOptional(),
   /** What the viewer's own filters start with. */
-  picked: z.record(word, z.array(z.string()).min(1)).exactOptional(),
+  picked: z.record(anyWord, z.array(z.string()).min(1)).exactOptional(),
   sort: z
     .string()
-    .regex(/^-?[a-z0-9][a-z0-9-]*$/u, 'use a property, with - in front for the other way round')
+    .regex(
+      /^-?(?:[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/u,
+      'use a property, with - in front for the other way round',
+    )
     .exactOptional(),
-  group: word.exactOptional(),
+  group: anyWord.exactOptional(),
   columns: z.union([z.enum(['all', 'used']), z.array(z.string()).min(1)]).exactOptional(),
   /** Read only by an extension's own view. */
   options: anything.exactOptional(),
 });
-/** A page by its ID is one that glop or an extension brings. */
-export const pages = z.strictObject({
-  pages: z.array(
-    z.union([word, z.strictObject({ id: word, name: text, icon: word.exactOptional(), tabs: z.array(tab).min(1) })]),
-  ),
+const page = z.strictObject({
+  id: word,
+  name: text,
+  icon: word.exactOptional(),
+  /** What all of its tabs are about. A tab that says something else about the same property counts for itself. */
+  filter: filter.exactOptional(),
+  tabs: z.array(tab).min(1),
 });
+/** A page by its ID is one that glop or an extension brings. */
+export const pages = z.strictObject({ pages: z.array(z.union([word, page])) });
 
 export const user = z.strictObject({
   name: text,

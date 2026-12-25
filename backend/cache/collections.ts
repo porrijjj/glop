@@ -102,6 +102,21 @@ function helpOf(extension: Extension, named: Naming): Collection[] {
   ];
 }
 
+/** Those of every extension as one. */
+function every(name: string, [first, ...others]: readonly Collection[]): Collection[] {
+  if (!first) return [];
+  const all = [first, ...others];
+  const { area: _, ...rest } = first;
+  return [
+    {
+      ...rest,
+      name,
+      properties: together(all.map((one) => one.properties)),
+      shows: [...new Set(all.flatMap((one) => one.shows))],
+    },
+  ];
+}
+
 function tasksOf(declared: Declared, named: Naming): Collection {
   const onCards = declared.properties.filter(({ kind }) => ['date', 'choice', 'share'].includes(kind));
   return {
@@ -161,6 +176,8 @@ export function collectionsOf(declared: Declared): Collections {
   const team = teamOf(own);
   const assets = declared.extensions.map((one) => assetsOf(one, declared, naming(one.id)));
   const help = declared.extensions.flatMap((one) => helpOf(one, naming(one.id)));
+  const ofKind = (kind: Kind) => help.filter(({ kinds }) => kinds.includes(kind));
+  const types = assets.map((one) => one.properties.filter(({ id }) => id === 'asset-type'));
   const activity = activityOf(own, 'activity');
   const work: Collection = {
     name: 'work',
@@ -174,7 +191,10 @@ export function collectionsOf(declared: Declared): Collections {
   const all = [
     ...lists,
     work,
-    { ...activity, properties: together([[area], activity.properties]) },
+    ...every('assets', assets),
+    ...every('validations', ofKind('validations')),
+    ...every('tools', ofKind('tools')),
+    { ...activity, properties: together([[area], ...types, activity.properties]) },
     { ...activity, name: 'tasks.activity', area: '' },
     ...declared.extensions.map(({ id }) => ({ ...activity, name: `${id}.activity`, area: id })),
   ];

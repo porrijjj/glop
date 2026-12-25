@@ -7,7 +7,7 @@ import { OLDEST } from '#backend/files/version.ts';
 import { careful } from './careful.ts';
 import { faceOf } from '#backend/rules/team.ts';
 import { userColor } from '#calls/shapes/records.ts';
-import { type People, taskId, userId } from './names.ts';
+import { type People, userId } from './names.ts';
 import type { OldProject } from './old.ts';
 
 export interface New {
@@ -22,37 +22,6 @@ export interface New {
 }
 
 const NO_GROUP = 'tags';
-/** The properties whose values are records, so a tab names them by their ID. */
-const RECORDS: Readonly<Record<string, (id: string, people: People) => string>> = {
-  epic: taskId,
-  assignee: (id, people) => people.called(id),
-  manager: (id, people) => people.called(id),
-  'requested-by': (id, people) => people.called(id),
-};
-
-type Tab = Extract<OldProject['pages'][number], object>['tabs'][number];
-
-function chosen(filter: Readonly<Record<string, unknown>>, people: People) {
-  return Object.fromEntries(
-    Object.entries(filter).map(([property, value]) => {
-      const rename = RECORDS[property];
-      const one = (id: unknown) => (typeof id === 'string' && rename ? rename(id, people) : id);
-      return [property, Array.isArray(value) ? value.map(one) : one(value)];
-    }),
-  );
-}
-
-const pagesFrom = (pages: OldProject['pages'], people: People) => {
-  const tabFrom = (tab: Tab) => ({
-    ...tab,
-    ...(tab.filter && { filter: chosen(tab.filter, people) }),
-    ...(tab.picked && { picked: chosen(tab.picked, people) }),
-  });
-  return pages.map((page) =>
-    typeof page === 'string' ? page : { ...page, tabs: page.tabs.map(tabFrom) },
-  ) as formats.Pages['pages'];
-};
-
 function addTags(tags: NonNullable<OldProject['tags']>, { files, problems }: New): void {
   const { tags: all, tag_groups: groups = [] } = tags;
   if (groups.some((group) => group.id === NO_GROUP))
@@ -67,7 +36,7 @@ function addTags(tags: NonNullable<OldProject['tags']>, { files, problems }: New
     add(id, { name, about, icon, several, tags: rows(id), deleted: false });
 }
 
-export function addLists({ name, team, tags, shared, pages, assets }: OldProject, people: People, made: New): void {
+export function addLists({ name, team, tags, shared, assets }: OldProject, people: People, made: New): void {
   const { files, problems } = made;
   const areas = [...new Set(Array.from(assets.values(), ({ said }) => said.area))].toSorted();
   const extensions = areas.map((id) => ({ id, version: OLDEST }));
@@ -79,7 +48,6 @@ export function addLists({ name, team, tags, shared, pages, assets }: OldProject
   });
   careful('dashboard.json', problems, () => {
     files.set(places.PROJECT, writtenApart(formats.project, { glop: OLDEST, name, extensions }));
-    files.set(places.PAGES, writtenApart(formats.pages, { pages: pagesFrom(pages, people) }));
   });
   careful('team.json', problems, () => {
     for (const one of team) {
