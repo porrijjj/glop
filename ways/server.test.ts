@@ -7,8 +7,9 @@ import { serve } from './server.ts';
 
 const EGGS = 'Buy eggs lantern-0';
 const LANTERN = 'Lantern lantern-0';
+const SECRET = 'a'.repeat(43);
 const { here, asking, end } = bakery();
-const glop = await serve(here, { page: (_, response) => response.end('The page') });
+const glop = await serve(here, { page: (_, response) => response.end('The page'), secret: SECRET });
 const HOST = `127.0.0.1:${glop.port}`;
 const own: { cookie?: string } = {};
 let file = '';
@@ -68,6 +69,7 @@ test('a key lets in one browser, once', async () => {
 
 test.each([
   ['nobody who has no key', { cookie: '' }],
+  ['no cookie that is as long but not the same', { cookie: `glop-${glop.port}=${SECRET.slice(1)}é` }],
   ['no website under a name of its own', { host: `site.example:${glop.port}` }],
   ['no website that sends something here', { origin: 'https://site.example' }],
   ['no page of another program on this computer', { 'sec-fetch-site': 'same-site' }],

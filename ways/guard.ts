@@ -7,8 +7,11 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 export const newKey = (): string => randomBytes(32).toString('base64url');
 
-const isSame = (one: string, other: string) =>
-  one.length === other.length && timingSafeEqual(Buffer.from(one), Buffer.from(other));
+function isSame(one: string, other: string): boolean {
+  const [first, second] = [Buffer.from(one), Buffer.from(other)];
+  // Two texts of one length can have a different number of bytes, and comparing those would throw
+  return first.length === second.length && timingSafeEqual(first, second);
+}
 
 const cookieIn = ({ headers }: IncomingMessage, name: string) =>
   (headers.cookie ?? '')

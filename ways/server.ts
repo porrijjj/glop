@@ -1,5 +1,5 @@
 /** The way in for the page. It listens only on this computer. */
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { applyWSSHandler } from '@trpc/server/adapters/ws';
 import { WebSocketServer } from 'ws';
@@ -37,6 +37,34 @@ function isWelcome(guard: Guard, { pathname, searchParams }: URL, request: Incom
   return false;
 }
 
+/** Answers the calls of the page, all over one WebSocket. Gives how to stop. */
+function answerCalls(server: Server, here: Here, guard: Guard) {
+  const sockets = new WebSocketServer({ noServer: true, maxPayload: MOST });
+  server.on('upgrade', (request, socket, head) => {
+    if (request.url !== '/calls') return;
+    // Nobody else hears of what goes wrong in here, and then all of glop would stop
+    socket.on('error', () => socket.destroy());
+    try {
+      if (guard.isFor(request) && request.headers.origin !== undefined && guard.isIn(request))
+        sockets.handleUpgrade(request, socket, head, (opened) => sockets.emit('connection', opened, request));
+      else socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    } catch (error) {
+      console.error(error);
+      socket.destroy();
+    }
+  });
+  applyWSSHandler({
+    wss: sockets,
+    router: routerOf(here),
+    onError: ({ error, path }) => {
+      if (error.code === 'INTERNAL_SERVER_ERROR') console.error(path, error.cause ?? error);
+    },
+  });
+  return () => {
+    for (const client of sockets.clients) client.terminate();
+  };
+}
+
 /** Answers until somebody calls `end`. `open` gives an address that lets one browser in. */
 export async function serve(here: Here, { page, port: wanted = 0, secret = newKey() }: Options) {
   const server = createServer();
@@ -56,31 +84,20 @@ export async function serve(here: Here, { page, port: wanted = 0, secret = newKe
     };
     answer().catch((error: unknown) => {
       if (response.headersSent) response.destroy(); // mostly somebody who left before the end of a file
-      else refuse(response, 500, String(error));
+      else {
+        console.error(request.url, error);
+        refuse(response, 500, 'glop made a mistake. Where it runs, it says more.');
+      }
     });
   });
 
-  const sockets = new WebSocketServer({ noServer: true, maxPayload: MOST });
-  server.on('upgrade', (request, socket, head) => {
-    if (request.url !== '/calls') return;
-    if (guard.isFor(request) && request.headers.origin !== undefined && guard.isIn(request))
-      sockets.handleUpgrade(request, socket, head, (opened) => sockets.emit('connection', opened, request));
-    else socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
-  });
-  applyWSSHandler({
-    wss: sockets,
-    router: routerOf(here),
-    onError: ({ error, path }) => {
-      if (error.code === 'INTERNAL_SERVER_ERROR') console.error(path, error.cause ?? error);
-    },
-  });
-
+  const hangUp = answerCalls(server, here, guard);
   return {
     server,
     port,
     open: (to = '/') => guard.open(to),
     end: () => {
-      for (const client of sockets.clients) client.terminate();
+      hangUp();
       server.closeAllConnections();
       server.close();
     },
