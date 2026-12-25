@@ -2,7 +2,7 @@
 import { assetProblems } from './check.ts';
 import { Invalid, refuse } from './invalid.ts';
 import { idsOf } from './lists.ts';
-import { planOf, withMissing } from './plan.ts';
+import { contentProblems, type Plan, planOf, withMissing } from './plan.ts';
 import { currentReport, revisionsOf } from './revision.ts';
 import type { Area, Asset, Review, Step, Validation } from './shapes.ts';
 import { type GroupWithTags, tagGroupsFor, typeProblems } from './tags.ts';
@@ -78,19 +78,37 @@ export function standing(area: Area, asset: Asset, step: Step, revision: string)
   return { workflow: needsTag ? 'in review' : workflow, reopened, unchosen } as const;
 }
 
+type Typeless = Asset | Omit<Asset, 'type'>;
+
 /** Refuses an asset that breaks a rule, or says where each of its steps stands, also those it still has to go through. */
-export function workflowOf(
-  area: Area,
-  asset: Asset | Omit<Asset, 'type'>,
-  team: readonly User[],
-): ReadonlyMap<string, StepWorkflow> {
+export function workflowOf(area: Area, asset: Typeless, team: readonly User[]): ReadonlyMap<string, StepWorkflow> {
+  const planned = plannedAs(area, asset, contentProblems);
+  refuse(assetProblems(area, planned.asset, planned.plan, planned.revisions, team));
+  return standingIn(area, planned);
+}
+
+/**
+ * The same for an asset as it was at some earlier moment, which nobody can correct any more. So only a plan that can't be
+ * followed is refused, and a mistake in one step says nothing about where the others stood.
+ */
+export const workflowThen = (area: Area, asset: Asset): ReadonlyMap<string, StepWorkflow> =>
+  standingIn(area, plannedAs(area, asset));
+
+interface Planned {
+  readonly asset: Asset;
+  readonly plan: Plan;
+  readonly revisions: ReadonlyMap<string, string>;
+}
+
+function plannedAs(area: Area, asset: Typeless, problemsOf: typeof contentProblems = () => []): Planned {
   if (!('type' in asset)) throw new Invalid([`Asset has no type, so set type to ${idsOf(area.types).join(' or ')}`]);
   if (asset.area !== area.id) throw new Invalid([`Asset belongs to ${asset.area}, expected ${area.name}`]);
   refuse(typeProblems(area, asset));
-  const plan = planOf(area, asset);
-  const revisions = revisionsOf(plan);
-  refuse(assetProblems(area, asset, plan, revisions, team));
+  const plan = planOf(area, asset, problemsOf(area, asset));
+  return { asset, plan, revisions: revisionsOf(plan) };
+}
 
+function standingIn(area: Area, { asset, plan, revisions }: Planned): ReadonlyMap<string, StepWorkflow> {
   // A stage that turns out to be missing never undoes work on a later one: it is in no revision, and only steps with
   // nothing handed in wait for it.
   const whole = planOf(area, withMissing(area, asset));

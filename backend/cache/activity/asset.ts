@@ -84,16 +84,17 @@ class Told {
     };
   }
 
+  /** The first files of a step are news wherever it stands, also while it waits. */
   #moved(own: Common, event: Event<'handed in' | 'validated'>, { before, after }: Moment): Happening | undefined {
     const { step } = event;
     const made = event.what === 'handed in' && madeFor(step, [...event.files, ...(event.attachments ?? [])]);
     const workflow = after.steps.get(step);
     const name = this.#nameOf(step);
-    if (workflow !== undefined && workflow !== before.steps.get(step))
+    const isFirst = after.handedIn.has(step) && !before.handedIn.has(step);
+    if (workflow !== undefined && (isFirst || workflow !== before.steps.get(step)))
       return { ...own, kind: 'moved', says: `${name}: ${this.#reason(event) ?? saidOf(workflow)}`, workflow, ...made };
-    return event.what === 'handed in'
-      ? { ...own, kind: 'updated', says: `${name}: files updated`, ...made }
-      : undefined;
+    if (event.what === 'validated') return undefined;
+    return { ...own, kind: 'updated', says: `${name}: files updated`, ...(workflow && { workflow }), ...made };
   }
 
   /** A reviewer can ask for changes too, so a validation that does says which one it was. */
@@ -125,7 +126,7 @@ export function assetEvents(saved: SavedAsset, here: AreaHere, setup: Setup): It
   const owner = { id: saved.id, area: here.area.id, type: 'asset' };
   // What a fork has from its origin happened there, before there was a fork
   const begun = saved.events.find(({ what }) => what === 'created')?.at ?? 0;
-  return Array.from(replay(saved, here, setup), (moment) =>
+  return Array.from(replay(saved, here), (moment) =>
     moment.event.at < begun ? [] : [told.itself(moment) ?? [], told.consequences(moment)],
   )
     .flat(2)

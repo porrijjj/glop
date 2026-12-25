@@ -1,11 +1,11 @@
 /** Goes through everything that happened to an asset, and says after each event where its steps stood. */
-import type { AreaHere, Setup } from '#backend/cache/setup.ts';
+import type { AreaHere } from '#backend/cache/setup.ts';
 import { currentAsset } from '#backend/files/current.ts';
 import { History } from '#backend/files/history.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { assetStatus } from '#backend/rules/asset.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
-import { workflowOf, type WorkflowProgress } from '#backend/rules/steps.ts';
+import { workflowThen, type WorkflowProgress } from '#backend/rules/steps.ts';
 
 type Event = SavedAsset['events'][number];
 
@@ -31,7 +31,7 @@ export interface Moment {
   readonly history: History;
 }
 
-export function* replay(saved: SavedAsset, { area }: AreaHere, { team }: Setup): Generator<Moment> {
+export function* replay(saved: SavedAsset, { area }: AreaHere): Generator<Moment> {
   const history = new History();
   let before = NOTHING;
   for (const event of saved.events) {
@@ -41,11 +41,11 @@ export function* replay(saved: SavedAsset, { area }: AreaHere, { team }: Setup):
     before = after;
   }
 
-  /** With the files as they were handed in. As before while it broke a rule, since nobody knew it then. */
+  /** With the files as they were handed in. Nowhere when its plan can't be followed. */
   function standing(): Then {
     try {
       const { asset } = currentAsset(area, saved, history);
-      const steps = workflowOf(area, asset, team);
+      const steps = workflowThen(area, asset);
       const own = Array.from(steps);
       return {
         status: assetStatus(area, asset, steps).status,
@@ -53,7 +53,7 @@ export function* replay(saved: SavedAsset, { area }: AreaHere, { team }: Setup):
         handedIn: new Set(own.filter(([, { step }]) => step.files).map(([key]) => key)),
       };
     } catch (error) {
-      if (error instanceof Invalid) return before;
+      if (error instanceof Invalid) return NOTHING;
       throw error;
     }
   }

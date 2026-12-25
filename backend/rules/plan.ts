@@ -68,8 +68,8 @@ function placeProblems(key: string, { part, stage }: Step, asset: Asset, stages:
   return unknown;
 }
 
-/** Whether the stage of a step can hold what the step has. */
-function contentProblems(key: string, step: Step, asset: Asset, stages: readonly Stage[]): string[] {
+function stepContentProblems(step: Step, asset: Asset, stages: readonly Stage[]): string[] {
+  const key = keyOf(step);
   const { stage, files = [], live = [], attachments = [] } = step;
   const own = stages.find((one) => one.id === stage);
   const onlyOne = own?.holds === 'one' && isPlanned(asset, stage);
@@ -100,12 +100,17 @@ function contentProblems(key: string, step: Step, asset: Asset, stages: readonly
   ];
 }
 
+/** What the stages of its steps can't hold. That changes with every file, and no plan depends on it. */
+export function contentProblems(area: Area, asset: Asset): string[] {
+  const stages = stagesOf(area, asset.type);
+  return asset.steps.flatMap((step) => stepContentProblems(step, asset, stages));
+}
+
 function stepProblems(step: Step, asset: Asset, stages: readonly Stage[], known: ReadonlyMap<string, Step>): string[] {
   const key = keyOf(step);
   const unknown = (step.after ?? []).filter((other) => !known.has(other));
   return [
     ...placeProblems(key, step, asset, stages),
-    ...contentProblems(key, step, asset, stages),
     ...unknown.map((other) => `Step ${key}: waits for unknown step ${other}`),
   ];
 }
@@ -150,14 +155,15 @@ export function around(asset: Asset, part: string | undefined): (string | undefi
   return [part, ...around(asset, asset.parts?.find((one) => one.id === part)?.parent)];
 }
 
-/** Refuses an asset whose parts or steps can't be planned like this. */
-export function planOf(area: Area, asset: Asset): Plan {
+/** Refuses an asset whose parts or steps can't be planned like this, and names what is wrong with those steps besides. */
+export function planOf(area: Area, asset: Asset, besides: readonly string[] = []): Plan {
   refuse(partProblems(asset));
   const stages = stagesOf(area, asset.type);
   const steps = new Map(asset.steps.map((step) => [keyOf(step), step]));
   refuse([
     ...(steps.size === asset.steps.length ? [] : ['Duplicate step in asset plan']),
     ...[...steps.values()].flatMap((step) => stepProblems(step, asset, stages, steps)),
+    ...besides,
   ]);
   const previous = previousOf(steps, asset, idsOf(stages));
   const waits = waitsOf(steps, asset, previous);

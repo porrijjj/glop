@@ -11,7 +11,9 @@ type Event = SavedTask['events'][number];
 export function taskEvents({ id, text, events }: SavedTask, setup: Setup): Item[] {
   const { tasks, collections } = setup;
   const nameOf = (status: string) => tasks.statuses.find((one) => one.id === status)?.name ?? status;
-  let status = '';
+  const idOf = (own: string) => collections.ids.choice('', 'status', own);
+  // With a wrong clock somebody can say something before it was there
+  let status = events.flatMap((event) => (event.what === 'created' ? idOf(event.to) : []))[0] ?? '';
 
   function happening(event: Exclude<Event, { what: 'deleted' }>): Happening {
     if (event.what === 'commented') return commentHappening(event, undefined, { status });
@@ -23,7 +25,7 @@ export function taskEvents({ id, text, events }: SavedTask, setup: Setup): Item[
       const user = 'user' in to ? userWith(setup, to.user) : undefined;
       return { ...own, kind: 'assigned', says: `Assigned to ${user?.name ?? called}`, ...(user && { whom: user.id }) };
     }
-    status = collections.ids.choice('', 'status', to);
+    status = idOf(to);
     const isNew = what === 'created';
     return { ...own, kind: isNew ? 'plan' : 'moved', says: `${isNew ? 'Added' : 'Moved'} to ${nameOf(to)}`, status };
   }
