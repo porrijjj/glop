@@ -37,6 +37,7 @@ let [home, folder] = ['', ''];
 let started: { words: string[]; folder: string }[] = [];
 let web = new Map<string, Buffer>();
 let code = 0;
+let told: string[] = [];
 beforeEach(() => {
   project = bakery();
   [home, folder] = [newProject(), newProject()];
@@ -54,7 +55,7 @@ afterEach(() => {
 const terminal = {
   env: {},
   input: () => '',
-  tell: () => {},
+  tell: (line: string) => told.push(line),
   get: (address: string) => {
     const file = web.get(address);
     return file ? Promise.resolve(file) : Promise.reject(new Error(`${address} doesn't answer`));
@@ -63,6 +64,7 @@ const terminal = {
     started.push({ words: [basename(program), ...args], folder: options.folder });
     return Promise.resolve(code);
   },
+  guides: '',
   programs: { page: '', start: () => {}, browse: () => Promise.resolve(false) },
 };
 const run = (...argv: string[]) => command(argv, { ...terminal, folder: project.root, home }, INSTALLED);
@@ -92,6 +94,12 @@ test('a tool runs where somebody is, with all they typed, and is prepared again 
   await run('tool', 'pies.slice');
   await run('tool', 'slice');
   expect(commands()).toEqual(['sharpen', 'cut', 'cut']);
+  const { prepare: _, ...without } = PIES;
+  writeFileSync(join(folder, 'extension.json'), JSON.stringify(without));
+  told = [];
+  await run('tool', 'slice');
+  await run('tool', 'slice');
+  expect([commands(), told]).toEqual([['cut', 'cut'], []]);
 });
 
 test('nothing of a program is used when it is another one than the extension says', async () => {

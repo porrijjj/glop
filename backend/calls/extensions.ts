@@ -1,7 +1,5 @@
-/** Installs what adds to glop on this computer, and says what there is. Nothing else ever installs or starts anything of it. */
-import { findExtensions, placesOn } from '#backend/extensions/installed.ts';
-import { installFrom, installZip, uninstall } from '#backend/extensions/installing.ts';
-import { runTool } from '#backend/extensions/running.ts';
+/** Installs what adds to glop on this computer. Nothing else ever does. */
+import { installFrom, installZip } from '#backend/extensions/installing.ts';
 import { sourceOf, type World } from '#backend/extensions/source.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import * as formats from '#backend/files/formats.ts';
@@ -9,8 +7,6 @@ import { PROJECT } from '#backend/files/places.ts';
 import { isOlder } from '#backend/files/version.ts';
 import type { Here } from './here.ts';
 import { Refused } from './refusal.ts';
-
-export { findExtensions, placesOn, runTool };
 
 interface Installing {
   readonly extension: InstalledExtension;
@@ -106,16 +102,4 @@ export async function install(here: Here, project: string | undefined, said: str
   const installing = await get(here.home, said, world);
   const isNew = project !== undefined && (await need(here, project, installing));
   return { installed: [{ ...installing, isNew }], known: [], missing: [] };
-}
-
-/** The projects that need it go on needing it, since it is still installed on the computers of others. */
-export function remove(home: string, id: string) {
-  const all = findExtensions(home)();
-  const extension = all.find((one) => one.id === id);
-  const gone = extension && uninstall(home, id);
-  if (!gone) {
-    const names = all.map((one) => one.id).join(', ');
-    throw new Refused(`${id} isn't installed${names === '' ? '' : `. Use ${names}`}`);
-  }
-  return { extension, kept: gone.kept };
 }

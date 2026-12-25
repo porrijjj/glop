@@ -1,0 +1,49 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { EXTENSION, INSTALLED, newProject, put, remove } from '#backend/calls/sample.ts';
+import { command } from '#ways/command.ts';
+
+let [home, folder, guides] = ['', '', ''];
+beforeEach(() => {
+  [home, folder, guides] = [newProject(), newProject(), newProject()];
+  put(guides, 'start.md', 'Start here.');
+  put(
+    folder,
+    'extension.json',
+    JSON.stringify({ ...EXTENSION, about: 'Bake "round" cakes: all.', guide: 'guides/a.md' }),
+  );
+  put(folder, 'guides/a.md', 'Bake it.');
+});
+afterEach(() => {
+  [home, folder, guides].forEach(remove);
+});
+
+const nothing = () => Promise.reject(new Error('Nothing here needs that'));
+const run = async (...argv: string[]) => {
+  const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
+  const terminal = { home, folder: home, env: {}, input: () => '', tell: () => {}, get: nothing, run: nothing };
+  return (await command(argv, { ...terminal, programs, guides }, INSTALLED)).text;
+};
+/** What the skill of the extension is called. */
+const NAME = `glop-${EXTENSION.id}`;
+const skill = (place: string) => join(home, place, 'skills', NAME);
+
+test('an agent finds the guide of an extension as long as that is installed', async () => {
+  await run('install', folder);
+  const said = readFileSync(join(skill('.claude'), 'SKILL.md'), 'utf8');
+  expect(said).toContain(`---\nname: ${NAME}\ndescription: "Bake \\"round\\" cakes: all."\n---\n`);
+  expect(readFileSync(join(skill('.agents'), 'SKILL.md'), 'utf8')).toBe(said);
+  expect(await run('guide', 'cakes')).toMatch(/^Bake it\.\n\nThe other files it names are in .*guides$/u);
+  expect(await run('guide')).toMatch(/^Start here\.[^]*glop guide cakes/u);
+  await run('uninstall', 'cakes');
+  expect(readdirSync(join(home, '.claude/skills'))).toEqual(['glop']);
+});
+
+test('a skill of the same name that glop did not write stays as it is', async () => {
+  put(skill('.claude'), 'SKILL.md', 'Mine');
+  expect(await run('install', folder)).toContain(`${NAME} is not from glop, so it stays`);
+  await run('uninstall', 'cakes');
+  expect(readFileSync(join(skill('.claude'), 'SKILL.md'), 'utf8')).toBe('Mine');
+  expect(existsSync(skill('.agents'))).toBe(false);
+});

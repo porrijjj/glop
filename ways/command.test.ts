@@ -25,6 +25,7 @@ const typed = {
   get: () => Promise.reject(new Error('Nothing here needs the internet')),
   run: () => Promise.reject(new Error('Nothing here starts a program')),
   programs,
+  guides: '',
 };
 const run = (...argv: string[]) => command(argv, { ...typed, folder: join(root, 'art') }, INSTALLED);
 

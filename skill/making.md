@@ -1,0 +1,34 @@
+# Making an asset
+
+## Before you begin
+
+1. `glop show ASSET` says where each stage stands, what it needs next, and which tools and validations fit.
+2. The guide of its extension says what each stage is for and when it is done.
+3. Read the open comments and the last review. They say what to change first.
+4. `glop assign ASSET NAME` says that you work on it.
+
+## While you work
+
+- Keep the files in the folder of the asset.
+- `glop live ASSET FILES` shows files that you still change on the page. Nobody reviews those.
+- `glop tools ID` explains a tool, and `glop tool ID` runs it.
+- To try something different without losing what is done, use `glop fork`. It makes an asset of its own.
+
+## Hand in
+
+`glop hand-in ASSET FILES` hands in a step.
+
+- Name all files of the step each time, since they take the place of those it had.
+- Add working files, such as the one a model was exported from, with `--attachments`.
+- Say what a reviewer has to know with `--note`.
+- Say with `--file-info` where a file is from, and with which license. Never leave out that something is from somebody else.
+
+## Record the results
+
+`glop validation ID` explains what a validation proves. Record what you find with `glop result ASSET VALIDATION OUTCOME FINDING --revision REVISION`. `glop show` gives the revision.
+
+- The outcome is what you saw, also when that is `fail`. Use `open` when a reviewer has to settle it.
+- Write what you saw or measured, and add the file that shows it with `--evidence`.
+- After you hand in again, the revision is another one, so check again.
+
+Nobody reviews their own work. Say that it is ready, and leave the review to somebody else.

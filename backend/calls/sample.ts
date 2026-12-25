@@ -10,7 +10,7 @@ import { Here } from './here.ts';
 /** What there is on the computer of whoever uses it. */
 export { EXTENSION, INSTALLED } from '#backend/cache/sample-area.ts';
 export { zipOf } from '#backend/extensions/sample.ts';
-export { newProject, remove } from '#backend/files/sample.ts';
+export { newProject, put, remove } from '#backend/files/sample.ts';
 
 /** The one that brings the area, in a folder of its own and with files that its validation shows. */
 export const extensionAt = (folder: string, files: string[]): InstalledExtension => {

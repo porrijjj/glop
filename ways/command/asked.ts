@@ -33,6 +33,8 @@ export interface Terminal {
   readonly get: (address: string, most: number) => Promise<Buffer>;
   readonly run: typeof run;
   readonly programs: Programs;
+  /** The folder of the guides that glop brings. */
+  readonly guides: string;
 }
 
 const ANY = {

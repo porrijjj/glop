@@ -46,7 +46,7 @@ export async function prepared(
   before?: string,
 ): Promise<string | undefined> {
   const mark = markOf(extension);
-  if (mark === before) return mark;
+  if (mark === before || mark === undefined) return mark;
   const { folder, name, prepare } = extension;
   world.tell(`Preparing ${name}`);
   for (const { run } of prepare) {
@@ -84,9 +84,11 @@ export async function runTool(
   const now = await prepared(home, extension, world, before);
   if (now !== before)
     list.change(home, (all = []) =>
-      all.map((one) =>
-        one.folder === extension.folder && now !== undefined ? Object.assign({}, one, { prepared: now }) : one,
-      ),
+      all.map((one) => {
+        if (one.folder !== extension.folder) return one;
+        const { prepared: _, ...others } = one;
+        return now === undefined ? others : Object.assign(others, { prepared: now });
+      }),
     );
   return start(home, extension, [...tool.run, ...rest], { folder, isAside: false, world });
 }
