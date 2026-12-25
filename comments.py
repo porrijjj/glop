@@ -9,7 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from disk import when, write
-from status import Invalid, no_number, read_json, shape
+from status import JSON, Invalid, read_json, shape
 
 ANSWERS = {"reply": {}, "resolve": {"resolved": True}, "reopen": {"resolved": False}}  # what each says besides its words
 ID, OPENING = re.compile("[a-z0-9][a-z0-9-]*"), re.compile("{")
@@ -104,11 +104,13 @@ def pasted(text):
 
     The dashboard copies {"on": "ID", "comments": [...]} for each, with the ID that `glop show` takes.
     """
-    out, at, reader = [], 0, json.JSONDecoder(parse_constant=no_number)
+    out, at = [], 0
     while start := OPENING.search(text, at):
         at = start.end()
         try:
-            found, stop = reader.raw_decode(text, start.start())
+            found, stop = JSON.raw_decode(text, start.start())
+        except Invalid as e:
+            raise Invalid(f"Nothing is saved: {e}") from None
         except ValueError:
             continue
         rows = found.get("comments")

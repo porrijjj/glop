@@ -121,20 +121,17 @@ def back(step, now):
 
 
 def asset_by(asset, steps, rows):
-    """Who caused each status, as far as the asset says it: the reviewer for a verdict given since the log last named the step, the maker for files it doesn't know yet, and whoever recorded what failed, if that was one user. Anything else can be the work of anybody, so nobody is named."""
+    """Who caused each status, as far as the asset says it: the reviewer for a verdict given since the log last named the step, and the maker for files it doesn't know yet. Anything else can be the work of anybody, so nobody is named. A result doesn't say when it was recorded, so the command that records one says itself who moved the step."""
     known, last, own, out = {}, {}, asset_files(asset), {}
     for r in rows:
         replay(known, r)
         last.update(dict.fromkeys([r["of"]] if "of" in r else r["to"], r["at"]))
     for s in asset["steps"]:
         k, review, stands = key(s), s.get("report", {}).get("review"), steps[key(s)]["status"]
-        failed = [r.get("who") for r in s.get("report", {}).get("results", []) if r["outcome"] == "fail"]
         if review and stands == {"approved": "done"}.get(review["verdict"], review["verdict"]):
             out[k] = review["who"] if utc(review["at"]) >= last.get(k, "") else None
         elif stands == "in review" and k in own and own[k] != known.get(k, (None, None))[1]:
             out[k] = s["maker"]
-        elif stands == "needs changes" and failed and all(w == failed[0] for w in failed):
-            out[k] = failed[0]
     return out
 
 
