@@ -4,11 +4,9 @@ import type { File } from '#calls/shapes/files.ts';
 import type { RecordId, StepId } from '#calls/shapes/ids.ts';
 import { useNewComment } from '#page/data/comments.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
-import { useProject } from '#page/data/project.ts';
 import type { Talk } from '#page/viewer/talk.ts';
 import type { Shown } from '#page/views/facts.tsx';
 import { aboutFile, Said } from '#page/views/said.tsx';
-import { WhoAreYou } from '#page/views/who-are-you.tsx';
 
 interface Known {
   shown: Shown;
@@ -19,23 +17,19 @@ interface Known {
 }
 
 export function useTalk(place: string, { shown, file, of, comments }: Known): Talk {
-  const { setup } = useProject();
   const [text = '', write] = useMemory(memory.text, place);
   const [spot, hold] = useMemory(memory.spot, place);
   const [chosen, choose] = useMemory(memory.chosen, place);
   const { failed, sending, add } = useNewComment(of.record);
   const { path, mark } = file;
-  const isKnown = setup.you !== null;
   return {
     comments,
     draw: (comment, where) => (
       <Said shown={shown} record={of.record} comment={comment} facts={aboutFile(comment, where)} />
     ),
-    ...(!isKnown && { asks: <WhoAreYou /> }),
-    ...(isKnown &&
-      mark !== undefined && {
-        add: (words, at) => add(words, { path, mark, step: of.step, ...(at && { spot: at }) }),
-      }),
+    ...(mark !== undefined && {
+      add: (words, at) => add(words, { path, mark, step: of.step, ...(at && { spot: at }) }),
+    }),
     failed,
     sending,
     text,

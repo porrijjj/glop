@@ -9,8 +9,6 @@ export interface Talk {
   readonly draw: (comment: Comment, spot?: string) => ReactNode;
   /** Gives back whether it was sent. Left out where nobody can write. */
   readonly add?: (text: string, spot?: Spot) => Promise<boolean>;
-  /** What stands in the place of the box until somebody can write. */
-  readonly asks?: ReactNode;
   /** It is on its way. */
   readonly sending: boolean;
   /** Why the last one was not. */

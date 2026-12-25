@@ -3,12 +3,20 @@ import { useQuery } from '@tanstack/react-query';
 import { useSubscription } from '@trpc/tanstack-react-query';
 import { createContext, use, useEffect, useState } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
+import type { User } from '#calls/shapes/records.ts';
 import { useConnection } from './connection.ts';
 import type { Gives } from './router.ts';
 
 export type Setup = Gives<'project'>;
 
-export const ProjectContext = createContext<{ id: ProjectId; setup: Setup } | null>(null);
+interface Project {
+  id: ProjectId;
+  setup: Setup;
+  /** The user of this computer, the same in every project. */
+  you: User;
+}
+
+export const ProjectContext = createContext<Project | null>(null);
 
 export function useProject() {
   const project = use(ProjectContext);

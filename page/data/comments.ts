@@ -13,10 +13,10 @@ const newId = () =>
     Array.from(crypto.getRandomValues(new Uint32Array(10)), (one) => LETTERS[one % LETTERS.length]).join(''),
   );
 
-/** Everything that is said is signed, so somebody can only write once glop knows who they are. */
+/** Everything that is said is signed. */
 function useSigned(record: RecordId) {
-  const { id: project, setup } = useProject();
-  return { project, name: record, ...(setup.you !== null && { by: setup.you.id }) };
+  const { id: project, you } = useProject();
+  return { project, name: record, by: you.id };
 }
 
 /**

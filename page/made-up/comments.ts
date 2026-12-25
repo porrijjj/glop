@@ -2,6 +2,9 @@
 import type { Comment, Reply } from '#calls/shapes/activity.ts';
 import { commentId, mark, path as anyPath, propertyId, recordId, stepId } from '#calls/shapes/ids.ts';
 import type { Question } from './server.ts';
+import type { World } from './world.ts';
+
+export type Told = Comment;
 
 export const MARK = mark.parse('a'.repeat(64));
 const step = stepId.parse('reference');
@@ -73,4 +76,12 @@ export function commentsBy(user: string) {
     return answered;
   };
   return { of: { record: recordId.parse('lantern'), step }, all: () => all.filter(({ file }) => file), add, answer };
+}
+
+/** A comment on a record is in its log, and is there as it is now. */
+export function told({ events, ...world }: World, comment: Comment, record?: string): World {
+  const isIt = (event: World['events'][number]) => event.comment?.id === comment.id;
+  if (events.some(isIt)) return { ...world, events: events.map((one) => (isIt(one) ? { ...one, comment } : one)) };
+  if (record === undefined) return { ...world, events };
+  return { ...world, events: [{ ...comment, id: `said/${comment.id}`, record, says: 'Comment', comment }, ...events] };
 }
