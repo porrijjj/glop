@@ -4,11 +4,15 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { z } from 'zod';
+import { AtHome } from '#backend/files/at-home.ts';
 import { whyNot } from '#backend/files/saving.ts';
 import { typedFor, withGuide } from './guides.ts';
 import { findExtensions } from './installed.ts';
 
 const PLACES = ['.agents/skills', '.claude/skills'];
+/** Where glop wrote its first skills. Whoever deletes them after that doesn't want them, so they don't come back by themselves. */
+const first = new AtHome('skills.json', z.array(z.string()));
 const GLOP = 'glop';
 const FILE = 'SKILL.md';
 /** Whoever wrote a skill without this line keeps it. */
@@ -98,4 +102,20 @@ export function writeSkills(home: string): string[] {
     ),
     ...all.flatMap(({ done }) => done.why),
   ];
+}
+
+/** So that agents find glop before any extension is installed. Gives what somebody should know, and nothing after the first time. */
+export function writeFirstSkills(home: string): string[] {
+  const lines: string[] = [];
+  try {
+    if (first.read(home)) return [];
+    first.change(home, (before) => {
+      if (before) return before; // another glop was faster
+      lines.push(...writeSkills(home));
+      return PLACES.filter((place) => isOurs(join(home, place, GLOP)));
+    });
+  } catch {
+    // An agent may be kept out of this folder, and has found glop anyway. The next start tries again
+  }
+  return lines;
 }
