@@ -21,14 +21,14 @@ const named = (files: Iterable<string>, folder: string) =>
 const shared: InlineConfig = { configFile: false, logLevel: 'error' };
 
 /** What draws its files, with everything it needs but what the page shares with it. */
-const pages = (folder: string, outDir: string, files: ReadonlySet<string>): InlineConfig => {
+const pages = (folder: string, outDir: string, files: ReadonlySet<string>, more: readonly Plugin[]): InlineConfig => {
   const beside = { chunkFileNames: 'page/[name]-[hash].js', assetFileNames: 'page/[name]-[hash][extname]' };
   return {
     ...shared,
     root: folder,
     base: './',
     publicDir: false,
-    plugins: [promised],
+    plugins: [promised, ...more],
     build: {
       target: 'esnext',
       outDir,
@@ -49,9 +49,10 @@ const pages = (folder: string, outDir: string, files: ReadonlySet<string>): Inli
 };
 
 /** What glop itself runs of it, each in one file, since glop only notices that this one changed. */
-const backend = (folder: string, outDir: string, file: string): InlineConfig => ({
+const backend = (folder: string, outDir: string, file: string, more: readonly Plugin[]): InlineConfig => ({
   ...shared,
   root: folder,
+  plugins: [...more],
   publicDir: false,
   ssr: { noExternal: true },
   build: {
@@ -66,7 +67,7 @@ const backend = (folder: string, outDir: string, file: string): InlineConfig => 
   },
 });
 
-async function buildOne(folder: string, outDir: string): Promise<void> {
+async function buildOne(folder: string, outDir: string, more: readonly Plugin[]): Promise<void> {
   const says = JSON.parse(readFileSync(join(folder, 'extension.json'), 'utf8')) as SavedExtension;
   const { file_types: types = [], views = [] } = says;
   const all = (key: 'backend' | 'page' | 'style') =>
@@ -74,8 +75,8 @@ async function buildOne(folder: string, outDir: string): Promise<void> {
   mkdirSync(outDir, { recursive: true });
   const drawn = all('page');
   await Promise.all([
-    ...(drawn.size === 0 ? [] : [build(pages(folder, outDir, drawn))]),
-    ...[...all('backend')].map((file) => build(backend(folder, outDir, file))),
+    ...(drawn.size === 0 ? [] : [build(pages(folder, outDir, drawn, more))]),
+    ...[...all('backend')].map((file) => build(backend(folder, outDir, file, more))),
   ]);
   for (const file of all('style')) copyFileSync(join(folder, file), join(outDir, file));
   const names: Readonly<Record<string, string>> = { backend: '.mjs', page: '.js' };
@@ -84,8 +85,9 @@ async function buildOne(folder: string, outDir: string): Promise<void> {
   writeFileSync(join(outDir, 'extension.json'), `${JSON.stringify(says, built, 2)}\n`);
 }
 
-export async function buildOwn(outDir: string): Promise<void> {
+/** `more` sees each of these builds. */
+export async function buildOwn(outDir: string, more: readonly Plugin[] = []): Promise<void> {
   rmSync(outDir, { recursive: true, force: true });
   const folders = readdirSync(OWN, { withFileTypes: true }).filter((one) => one.isDirectory());
-  await Promise.all(folders.map(({ name }) => buildOne(join(OWN, name), join(outDir, name))));
+  await Promise.all(folders.map(({ name }) => buildOne(join(OWN, name), join(outDir, name), more)));
 }
