@@ -70,6 +70,45 @@ test('two files that swap their names have to be looked at again', () => {
   expect(history.step('bake')).toEqual({ maker: { by: 'Bo' }, files: [file('left.txt', 'b'), file('right.txt', 'a')] });
 });
 
+const judged = (number: string, verdict: 'approved' | 'needs changes'): AssetEvent => ({
+  ...review,
+  hand_in: number,
+  results: [],
+  verdict,
+});
+
+test('files are only what a reviewer saw when every name goes with what it had then', () => {
+  const [left, right] = [file('left.txt', 'a'), file('right.txt', 'b')];
+  const swapped = [file('left.txt', 'b'), file('right.txt', 'a')];
+  const [west, east] = [file('west.txt', 'a'), file('east.txt', 'b')];
+  const verdictAfter = (...events: readonly AssetEvent[]) =>
+    after(handIn('bake', ANN, left, right), ...events).step('bake').report?.review?.verdict;
+  const renamed = following(handIn('bake', ANN, west, east), 0);
+  expect(verdictAfter(judged('0', 'approved'), renamed)).toBe('approved');
+  expect(verdictAfter(judged('0', 'approved'), renamed, following(handIn('bake', ANN, ...swapped), 2))).toBeUndefined();
+  const again = [
+    judged('0', 'needs changes'),
+    following(handIn('bake', ANN, ...swapped), 0),
+    judged('2', 'approved'),
+    following(handIn('bake', ANN, west, east), 2),
+    following(handIn('bake', ANN, left, right), 4),
+  ];
+  expect(verdictAfter(...again.slice(0, 4))).toBe('approved');
+  expect(verdictAfter(...again)).toBe('needs changes');
+});
+
+test('what comes after a missing hand-in stands beside the last one that is there', () => {
+  const [base, other] = [file('base.txt', 'a'), file('other.txt', 'b')];
+  const events = [handIn('bake', ANN, base), following(handIn('bake', ANN, other), 0)];
+  expect(after(...events, following(handIn('bake', ANN, base), 7)).problems('bake')).toHaveLength(1);
+});
+
+test('whoever took over a step last works on it', () => {
+  const live: AssetEvent = { what: 'live', who: ANN, step: 'bake', files: [{ path: 'base.txt' }] };
+  const given: AssetEvent = { what: 'assigned', who: CY, step: 'bake', to: BO };
+  expect([after(live, given), after(given, live)].map((one) => one.step('bake').maker?.by)).toEqual(['Bo', 'Ann']);
+});
+
 test('two hand-ins that follow the same one are named until somebody hands in again', () => {
   const [base, better] = [file('base.txt', 'a'), file('better.txt', 'b')];
   const renamed = file('bottom.txt', 'a');
@@ -156,5 +195,7 @@ test('a name that some system has no file for is refused', () => {
 test('a comment keeps a spot that only the type of its file understands', () => {
   const seen = { step: 'ideas', path: 'level.json', sha256: 'a'.repeat(64), spot: { tile: [3, 4] } };
   const event = assetEvent.parse({ what: 'commented', text: 'Too steep.', file: seen });
-  expect(commentsOf({ events: [Object.assign({ id: '1', at: new Date(0) }, event)] })[0]?.file).toEqual(seen);
+  expect(
+    commentsOf({ events: [Object.assign({ id: '1', at: new Date(0), order: new Date(0) }, event)] })[0]?.file,
+  ).toEqual(seen);
 });

@@ -33,7 +33,10 @@ interface Shows {
 export type EventRow = Pick<
   Happening,
   'who' | 'whom' | 'status' | 'workflow' | 'text' | 'files' | 'results' | 'beside' | 'comment'
->;
+> & {
+  /** When it happened, if its place among the others says something else. */
+  readonly at?: string;
+};
 
 interface Stored {
   readonly id: string;
@@ -41,7 +44,7 @@ interface Stored {
   /** The record an event happened to. */
   readonly record: string;
   readonly name: string;
-  /** When an event happened. */
+  /** When an event happened, as far as its place among the others says. */
   readonly order: string;
   readonly refused: readonly string[];
 }

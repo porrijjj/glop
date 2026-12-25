@@ -20,15 +20,11 @@ interface Said extends Pick<Item, 'area' | 'row'>, Pick<Own, 'names' | 'origin'>
   readonly problems: readonly string[];
 }
 
-/** The first and the last of some moments. */
-const spanOf = (moments: readonly number[]): readonly [number | undefined, number | undefined] =>
-  moments.length === 0 ? [undefined, undefined] : [Math.min(...moments), Math.max(...moments)];
-
 export function recordItem(saved: SavedTask | SavedAsset, said: Said): Item {
   const { id, events } = saved;
   const { name, about } = saved.text;
   const { area, type, status, choice, facts, words = [], row, names, origin, steps, problems } = said;
-  const [created, at] = spanOf(events.map((event) => event.at.getTime()));
+  const [created, at] = [events.at(0), events.at(-1)].map((event) => event?.at.getTime());
   const comments = commentsOf(saved);
   return {
     id,

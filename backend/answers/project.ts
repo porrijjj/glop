@@ -1,5 +1,5 @@
 /** Asks about the files of a project, and says the answers in the words of the answer sheet. */
-import { commentProblems, inOrder, threadsOf } from '#backend/rules/comments.ts';
+import { commentProblems, threadsOf } from '#backend/rules/comments.ts';
 import { fileProblems } from '#backend/rules/disk.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { refuse } from '#backend/rules/invalid.ts';
@@ -9,6 +9,8 @@ import type { Area, Asset } from '#backend/rules/shapes.ts';
 import { besideArea, declaredProblems } from '#backend/rules/tags.ts';
 import { taskProblems, tasksProblems } from '#backend/rules/tasks.ts';
 import { faceOf, teamProblems } from '#backend/rules/team.ts';
+
+type OldComment = Formats['comment'] & { readonly id: string };
 
 export function askTags({ area, tags }: { area: Area; tags: Formats['tags'] }) {
   refuse(declaredProblems(tags, 'project'));
@@ -31,15 +33,22 @@ export function askTeam({ team }: { team: Formats['team'] }) {
   return { faces: Object.fromEntries(team.team.map((user) => [user.id, faceOf(user)])) };
 }
 
-export const askComments = ({ comments_of: comments }: { comments_of: Parameters<typeof inOrder>[0] }) => ({
-  order: idsOf(inOrder(comments)),
-  threads: threadsOf(comments).map(({ comment, resolved, replies }) => ({
-    id: comment.id,
-    resolved,
-    replies: idsOf(replies),
-  })),
-  problems: commentProblems(comments),
-});
+/** Oldest first. Two of the same moment are in the order of their IDs. */
+const inOrder = (comments: readonly OldComment[]) =>
+  comments.toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at) || byCharacter(a.id, b.id));
+
+export function askComments({ comments_of: all }: { comments_of: readonly OldComment[] }) {
+  const comments = inOrder(all);
+  return {
+    order: idsOf(comments),
+    threads: threadsOf(comments).map(({ comment, resolved, replies }) => ({
+      id: comment.id,
+      resolved,
+      replies: idsOf(replies),
+    })),
+    problems: commentProblems(comments),
+  };
+}
 
 type Disk = Readonly<Record<string, { readonly sha256: string; readonly 'line-endings': readonly string[] } | null>>;
 

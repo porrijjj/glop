@@ -75,7 +75,9 @@ export class Records {
     const items = sharedItems(this.#from.setup);
     for (const item of items) this.#keep.put(item);
     const ids = new Set(items.map(({ id }) => id));
-    const before = this.#db.all<[string]>("select id from items where kind in ('team', 'validations', 'tools')");
+    const before = this.#db.all<[string]>(
+      "select id from items where kind in ('team', 'left', 'validations', 'tools')",
+    );
     for (const [id] of before) if (!ids.has(id)) this.#keep.only(id, new Set());
   }
 

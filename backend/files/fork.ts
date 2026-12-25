@@ -4,7 +4,7 @@ import type { Step } from '#backend/rules/shapes.ts';
 import type { CurrentAsset } from './current.ts';
 import type { AssetEvent } from './events.ts';
 import { newId } from './ids.ts';
-import type { Happened, SavedAsset } from './read.ts';
+import type { Placed, SavedAsset } from './read.ts';
 import { whoFrom } from './who.ts';
 
 type Event<What extends AssetEvent['what']> = Extract<AssetEvent, { what: What }>;
@@ -13,7 +13,7 @@ type Judged = NonNullable<ReturnType<CurrentAsset['history']['judged']>>;
 
 /** Tells a second asset what counts now for steps of the first one. The events are its own, with the people and moments of the first. */
 export class Inherited {
-  readonly events: Happened<AssetEvent>[] = [];
+  readonly events: Placed<AssetEvent>[] = [];
   /** The hand-in of each step. */
   readonly handIns: Record<string, string> = {};
   readonly #current: CurrentAsset;
@@ -63,14 +63,14 @@ export class Inherited {
 
   #tell(at: Date, event: AssetEvent): string {
     const id = newId();
-    this.events.push({ ...event, happened_at: at.toISOString(), id, at });
+    this.events.push({ ...event, happened_at: at.toISOString(), id, at, order: new Date() });
     return id;
   }
 
   /** What the first asset says in one of these events. */
-  #said<What extends AssetEvent['what']>(what: What, ids: readonly string[], moment?: string): Happened<Event<What>> {
+  #said<What extends AssetEvent['what']>(what: What, ids: readonly string[], moment?: string): Placed<Event<What>> {
     const found = this.#saved.events.find(
-      (event): event is Happened<Event<What>> =>
+      (event): event is Placed<Event<What>> =>
         event.what === what && ids.includes(event.id) && (moment ?? event.at.toISOString()) === event.at.toISOString(),
     );
     if (!found) throw new Error(`nothing was ${what}`);

@@ -66,6 +66,22 @@ test('what the new files have no place for is named', () => {
   ]);
 });
 
+/** A comment without a word. */
+const only = (path: string) => JSON.stringify({ format: 2, at: '2026-01-02T00:00:00Z', files: [path] });
+
+test('a comment that says nothing without a file that is gone is left out, and one that names a folder is named', () => {
+  put(root, 'art/a2/comments/shot.json', only('gone.png'));
+  expect(convertProject(root, AREAS).filter((one) => one.includes('/comments/'))).toEqual([
+    'art/a2/comments/shot.json: left out gone.png, because there is no such file any more',
+    'art/a2/comments/shot.json: left out, because it says nothing without its files',
+  ]);
+  put(root, 'art/a2/pics/one.png', 'a picture');
+  expect(converting('art/a2/comments/two.json', only('pics'))).toContain(
+    'art/a2/comments/two.json: pics is a folder, so name the files in it',
+  );
+  expect(converting('art/a2/comments/two.json', only('pics/'))).toContain('art/a2/comments/two.json: pics/');
+});
+
 test('a document of a task still finds its pictures', () => {
   put(root, 'tasks/files/plan/plan.md', '![A shot](pics/shot.png)');
   put(root, 'tasks/files/plan/pics/shot.png', 'a picture');
@@ -129,6 +145,8 @@ test('what is wrong keeps everything from being converted', () => {
   const said = readFileSync(join(root, 'art/a3/asset.json'), 'utf8');
   const number = said.replace(/("sha256": "[0-9a-f]+")/u, '$1, "properties": { "size": 1.0 }');
   expect(converting('art/a3/asset.json', number)).toMatch(/a3\/asset.json: its files have 1.0 .* is written 1 /u);
+  const reserved = readFileSync(join(root, 'art/a2/asset.json'), 'utf8').replaceAll(/"p0(?=[".])/gu, '"aux');
+  expect(converting('art/a2/asset.json', reserved)).toContain('a2/asset.json: the ID aux: Windows keeps this name');
   expect(converting('dashboard.json', '{ "format": 1, "port": 3 }')).toContain('properties: port');
   const tag = '{ "format": 1, "tags": [{ "id": "red", "name": "Red", "about": "Warm", "group": "color" }] }';
   expect(converting('tags.json', tag)).toContain('tags.json: Tag red: unknown tag group color');

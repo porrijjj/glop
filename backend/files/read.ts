@@ -5,11 +5,14 @@ import { assetEvent, taskEvent, type AssetEvent, type TaskEvent } from './events
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
 import { type Files, type Found, type FoundAsset, textsIn } from './look.ts';
+import { word } from './pieces.ts';
 import * as places from './places.ts';
 import { type Problem, Problems } from './problems.ts';
 
 /** An event with its ID and the moment it happened. The name of its file says both, unless the event itself knows better when. */
 export type Happened<Event> = Event & { readonly id: string; readonly at: Date };
+/** `order` is the moment in its name. Only that puts it in order, since the clock could have been wrong before it. */
+export type Placed<Event> = Happened<Event> & { readonly order: Date };
 
 /** A task or an asset with everything that happened to it, oldest first. */
 interface Saved<Text, Event> {
@@ -17,7 +20,7 @@ interface Saved<Text, Event> {
   /** Its folder. */
   readonly place: string;
   readonly text: Text;
-  readonly events: readonly Happened<Event>[];
+  readonly events: readonly Placed<Event>[];
 }
 
 /** Whether somebody deleted it. Then it counts as gone everywhere, and only its files stay. */
@@ -41,7 +44,8 @@ export interface Shared {
   readonly statuses: formats.Statuses | undefined;
   readonly properties: formats.Properties | undefined;
   readonly pages: formats.Pages | undefined;
-  readonly team: ReadonlyMap<string, formats.User>;
+  /** Also those that somebody deleted, since what they did still names them. */
+  readonly users: ReadonlyMap<string, formats.User>;
   readonly tags: ReadonlyMap<string, formats.TagGroup>;
 }
 
@@ -90,17 +94,18 @@ class Reader {
   events<Event extends { readonly what: string; readonly happened_at?: string }>(
     format: z.ZodType<Event>,
     { place, files }: Found,
-  ): Happened<Event>[] {
+  ): Placed<Event>[] {
     const all = this.many(
       format,
       inFolder(files, places.eventsOf(place)),
       (file) => places.eventNamed(file)?.id,
     ).flatMap(([id, file, event]) => {
-      const at = places.eventNamed(file)?.at;
-      if (!at) return [];
-      const why = tooEarly(at);
+      const order = places.eventNamed(file)?.at;
+      if (!order) return [];
+      const why = tooEarly(order);
       if (why !== undefined) this.problems.add(file, why);
-      return [Object.assign({ id, at: event.happened_at === undefined ? at : new Date(event.happened_at) }, event)];
+      const at = event.happened_at === undefined ? order : new Date(event.happened_at);
+      return [Object.assign({ id, at, order }, event)];
     });
     if (!all.some((event) => event.what === 'created'))
       this.problems.add(place, 'the event that made it is missing, so bring that back with Git or delete the folder');
@@ -114,6 +119,8 @@ class Reader {
 
 /** The name of a file without its ending. */
 const nameOf = (place: string) => /([^/]+)\.json$/u.exec(place)?.[1];
+/** The ID that a file is called after, unless nothing can have that. */
+const wordOf = (place: string) => word.safeParse(nameOf(place)).data;
 /** What a project is called, without looking at anything else in it. */
 export const nameIn = (root: string): string | undefined =>
   new Problems().read(formats.project, textsIn(root), places.PROJECT)?.name;
@@ -130,8 +137,8 @@ export function readShared(files: Files): Read<Shared> {
     statuses: reader.one(formats.statuses, places.STATUSES),
     properties: reader.one(formats.properties, places.PROPERTIES),
     pages: reader.one(formats.pages, places.PAGES),
-    team: reader.there(formats.user, inFolder(all, places.TEAM), userOf),
-    tags: reader.there(formats.tagGroup, inFolder(all, places.TAGS), nameOf),
+    users: new Map(reader.many(formats.user, inFolder(all, places.TEAM), userOf).map(([id, , one]) => [id, one])),
+    tags: reader.there(formats.tagGroup, inFolder(all, places.TAGS), wordOf),
   });
 }
 
@@ -147,6 +154,6 @@ export function readAsset(files: Files, found: FoundAsset): Read<SavedAsset | un
   const reader = new Reader(files);
   const text = reader.one(formats.asset, places.textOf('assets', place));
   const events = reader.events(assetEvent, found);
-  const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), nameOf);
+  const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), wordOf);
   return reader.read(text && { id, place, text, parts, events, folder });
 }

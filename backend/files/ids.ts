@@ -11,7 +11,7 @@ export const ID = new RegExp(`^[${LETTERS}]{${LENGTH}}$`, 'u');
 export const newId = (): string =>
   Array.from({ length: LENGTH }, () => LETTERS.charAt(randomInt(LETTERS.length))).join('');
 
-/** The ID that these words always give. Only for a conversion, which has to make the same files when it runs again. */
+/** The ID that these words always give, for what has to be the same file whoever makes it. */
 export function idFor(...words: readonly string[]): string {
   let rest = BigInt(`0x${createHash('sha256').update(JSON.stringify(words)).digest('hex')}`);
   const base = BigInt(LETTERS.length);

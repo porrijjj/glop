@@ -1,6 +1,7 @@
-/** What the cache keeps of a record while nobody can say where it stands. */
+/** What the cache keeps of a record that stands nowhere, because nobody can read it or somebody deleted it. */
 import type { Found } from '#backend/files/look.ts';
 import type { Problem } from '#backend/files/problems.ts';
+import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
 import type { Item, Kind } from '#backend/cache/item.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import { INVALID } from '#backend/rules/statuses.ts';
@@ -37,3 +38,18 @@ export function unreadable(found: Found, { name = wordsOf(found) || found.id, ki
     own: { name, row: { status: { id: INVALID.id, category: INVALID.category } }, names: {} },
   };
 }
+
+/** What the cache keeps of a deleted task or asset, so whatever still names it can say what it was. */
+export const deletedItem = ({ id, text: { name } }: SavedTask | SavedAsset, type: string): Item => ({
+  id,
+  kind: 'deleted',
+  area: '',
+  type,
+  record: id,
+  name,
+  order: sortKey(name),
+  words: [],
+  facts: {},
+  row: {},
+  own: { name, row: {}, names: {}, isDeleted: true },
+});

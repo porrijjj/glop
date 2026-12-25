@@ -1,5 +1,5 @@
 /** What a part of an asset says about itself. */
-import { isCalled } from '#backend/cache/named.ts';
+import { isCalled } from '#backend/rules/names.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Part } from '#backend/files/formats.ts';
@@ -9,10 +9,6 @@ import { choose } from './choose.ts';
 import { stageCalled } from './step-called.ts';
 
 export type GoingOn = ReturnType<typeof assetGoingOn>;
-
-/** The ID of the one with this name among all that an asset has or had. One that got another name since is another part. */
-export const idCalled = (every: ReadonlyMap<string, Part>, called: string): string | undefined =>
-  Array.from(every).find(([, { name }]) => isCalled(called, { id: name, name }))?.[0];
 
 /** The part somebody means. */
 export function partCalled({ saved: { parts, text } }: GoingOn, called: string): { id: string; text: Part } {

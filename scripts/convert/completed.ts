@@ -1,32 +1,53 @@
 /** Adds to the old files of the assets what the new ones say themselves, and the old version looked up each time. */
-import { existsSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { withTypes } from '#backend/answers/old-types.ts';
 import { fingerprint } from '#backend/files/ids.ts';
+import { commentProblems } from '#backend/rules/comments.ts';
+import type { New } from './lists.ts';
 import type { OldComment, OldProject } from './old.ts';
 
 type Shown = NonNullable<OldComment['files']>[number];
+type OldAssets = OldProject['assets'];
+type Said = OldAssets extends ReadonlyMap<string, infer Of> ? Of : never;
+
+/** The comments of an asset, each with the fingerprints of its files, and without those that are gone. */
+function commentsOf({ place, comments }: Said, root: string, { problems, notices }: Pick<New, 'problems' | 'notices'>) {
+  const home = dirname(place);
+  const kept = comments.flatMap(({ files, ...comment }) => {
+    const own = `${home}/comments/${comment.id}.json`;
+    const there = (files ?? []).flatMap((file): Shown[] => {
+      const said = typeof file === 'string' ? { path: file } : file;
+      if ('link' in said) return [said];
+      const found = statSync(join(root, home, said.path), { throwIfNoEntry: false });
+      if (found?.isFile() === true) return [Object.assign({ sha256: fingerprint(join(root, home, said.path)) }, said)];
+      if (found) problems.push(`${own}: ${said.path} is a folder, so name the files in it`);
+      else notices.push(`${own}: left out ${said.path}, because there is no such file any more`);
+      return [];
+    });
+    if (there.length > 0) return { ...comment, files: there };
+    if (files === undefined || comment.text !== undefined || comment.resolved !== undefined) return comment;
+    notices.push(`${own}: left out, because it says nothing without its files`);
+    return [];
+  });
+  const before = commentProblems(comments);
+  const lost = commentProblems(kept).filter((why) => !before.includes(why));
+  notices.push(...lost.map((why) => `${place}: ${why}. It is kept, and glop names it as a problem`));
+  return kept;
+}
 
 /** With what each reviewer is, and the fingerprint of each file in a comment. */
-export function completed({ assets, ...project }: OldProject, notices: string[]): OldProject {
-  /** Nothing for one that is gone. */
-  const withPrint = (file: Shown, asset: string): Shown[] => {
-    const said = typeof file === 'string' ? { path: file } : file;
-    if ('link' in said) return [said];
-    const place = join(project.root, dirname(asset), said.path);
-    if (existsSync(place)) return [Object.assign({ sha256: fingerprint(place) }, said)];
-    notices.push(`${asset}: left out ${said.path} from a comment, because there is no such file any more`);
-    return [];
-  };
-  const all = Array.from(assets, ([id, { said, reviews, comments, ...rest }]) => {
-    const steps = withTypes(said.steps, project.team);
-    const shown = comments.map(({ files = [], ...comment }) => {
-      const there = files.flatMap((file) => withPrint(file, rest.place));
-      return { ...comment, ...(there.length > 0 && { files: there }) };
-    });
+export function completed({ assets, ...project }: OldProject, made: Pick<New, 'problems' | 'notices'>): OldProject {
+  const all = Array.from(assets, ([id, asset]) => {
+    const { said, reviews } = asset;
     return [
       id,
-      { ...rest, said: { ...said, steps }, reviews: withTypes(reviews, project.team), comments: shown },
+      {
+        ...asset,
+        said: { ...said, steps: withTypes(said.steps, project.team) },
+        reviews: withTypes(reviews, project.team),
+        comments: commentsOf(asset, project.root, made),
+      },
     ] as const;
   });
   return { ...project, assets: new Map(all) };

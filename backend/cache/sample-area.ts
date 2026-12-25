@@ -64,7 +64,7 @@ export const statusesWith = (doing: string): Statuses => ({
   ],
 });
 
-const nothing = { project: undefined, properties: undefined, pages: undefined, team: new Map(), tags: new Map() };
+const nothing = { project: undefined, properties: undefined, pages: undefined, users: new Map(), tags: new Map() };
 /** What its lists can hold. */
 export const { collections } = setupOf(
   {

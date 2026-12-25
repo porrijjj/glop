@@ -18,7 +18,7 @@ export function addAsset(now: Now, takes: Takes, all: Change): string {
   if (assetType === undefined) throw new Refused(`Say which asset type ${name} is`);
   if (called === undefined) throw new Refused(`Say which folder the files of ${name} are in`);
   const kind = assetTypeCalled(now, assetType, area);
-  const folder = homeFor(all.root, called);
+  const folder = homeFor(all.root, called, (asset) => now.items.deleted(asset) !== undefined);
   const text = assetWith(
     now,
     kind.here,

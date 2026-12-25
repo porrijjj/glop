@@ -102,13 +102,18 @@ export class Gathered {
   #choicesOf({ id, choices, from }: Property): readonly Option[] {
     const { db } = this.columns;
     if (choices) return choices.filter((choice) => !choice.onlyUsed || this.#all().some(this.has(id, [choice.id])));
-    if (from !== undefined)
-      return db
-        .all<[string, string, number]>('select id, name, n from items where type = ? order by sort, id', from)
-        .map(([record, name, item]) => ({ id: record, name, item }));
     // Whatever the items of the collection say, which can be a record too. A tab may gather none that says it
     const column = this.column(id);
     const used = column.used();
+    if (from !== undefined)
+      return db
+        .all<[string, string, number]>(
+          `select id, name, n from items where type = ? and kind <> 'deleted'
+            and (kind <> 'left' or id in (select value from json_each(?))) order by sort, id`,
+          from,
+          JSON.stringify(used.map(([, value]) => value)),
+        )
+        .map(([record, name, item]) => ({ id: record, name, item }));
     const rows = db.all<[string, string, number]>(
       'select id, name, n from items where id in (select value from json_each(?))',
       JSON.stringify(used.map(([, value]) => value)),

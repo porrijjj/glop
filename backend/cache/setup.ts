@@ -19,6 +19,8 @@ export interface AreaHere {
 /** Everything of it that records are made from. */
 export interface Setup {
   readonly team: readonly User[];
+  /** Those who were on the team. Nobody can choose them any more. */
+  readonly left: readonly User[];
   readonly tasks: Formats['tasks'];
   readonly areas: ReadonlyMap<string, AreaHere>;
   readonly collections: Collections;
@@ -59,14 +61,19 @@ function tagsOf(groups: Shared['tags']): Pick<Formats['tags'], 'tags'> & Require
   };
 }
 
-const teamOf = (team: Shared['team']): User[] =>
-  byName(team).map(({ id, name, type, about, manager, color }) =>
-    Object.assign(
-      { id, name, type },
-      about === null ? {} : { about },
-      manager === null ? {} : { manager },
-      color === null ? {} : { color },
-    ),
+/** Anyone who is or was on the team. */
+export const userWith = ({ team, left }: Setup, id: string | undefined): User | undefined =>
+  [...team, ...left].find((user) => user.id === id);
+
+const usersOf = (users: Shared['users'], isThere: boolean): User[] =>
+  byName(new Map(Array.from(users).filter(([, { deleted }]) => deleted !== isThere))).map(
+    ({ id, name, type, about, manager, color }) =>
+      Object.assign(
+        { id, name, type },
+        about === null ? {} : { about },
+        manager === null ? {} : { manager },
+        color === null ? {} : { color },
+      ),
   );
 
 /** `installed` are the areas there are on this computer. */
@@ -81,7 +88,8 @@ export function setupOf(shared: Shared, installed: readonly Area[]): WholeSetup 
   const missing = named.filter((id) => !areas.some((area) => area.id === id));
   return {
     name: shared.project?.name ?? '',
-    team: teamOf(shared.team),
+    team: usersOf(shared.users, true),
+    left: usersOf(shared.users, false),
     tasks,
     areas: new Map(beside.map(({ area, own }) => [area.id, { area, tags: own }])),
     collections: collectionsOf({ statuses: tasks.statuses, properties, ...tags, areas }),

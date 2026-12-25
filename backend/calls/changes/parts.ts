@@ -1,10 +1,10 @@
 /** Adds, changes and removes the parts of an asset. */
 import { Refused } from '#backend/cache/refused.ts';
 import type { Changes } from '#backend/calls/does.ts';
-import { everyPart, newPartId } from '#backend/files/parts.ts';
+import { partIdFor } from '#backend/files/parts.ts';
 import type { calls } from '#calls/list.ts';
 import { assetGoingOn } from './asset-here.ts';
-import { idCalled, partCalled, refuseTwice, stepsWith } from './part-text.ts';
+import { partCalled, refuseTwice, stepsWith } from './part-text.ts';
 import { savePart } from './save-plan.ts';
 import { shownAsset } from './shown-step.ts';
 import { takenOut } from './taken-out.ts';
@@ -13,8 +13,7 @@ export const addPart: Changes<typeof calls.addPart> = (now, { name, part: called
   const own = assetGoingOn(now, name);
   refuseTwice(own, called);
   const parent = inside === undefined ? null : partCalled(own, inside).id;
-  const every = everyPart(all.root, own.saved.place);
-  const id = idCalled(every, called) ?? newPartId(called, every);
+  const id = partIdFor(all.root, own.saved.place, called);
   const text = { name: called, parent, steps: stepsWith(now, own, stages), deleted: false };
   const isNew = savePart(now, own, id, text, all);
   return (after) => ({ ...shownAsset(own.saved.id)(after), part: id, isNew });

@@ -20,7 +20,7 @@ function saidIn(now: Now, { order, row }: StoredEvent, folder: string | undefine
   const { who, text, files = [] } = row;
   const shown = new Files(now, folder, files);
   return {
-    at: order,
+    at: row.at ?? order,
     ...(who && { who: whoIn(now, who, mentioned) }),
     ...(text !== undefined && { text }),
     ...(files.length > 0 && { files: files.map((file) => shown.show(file)) }),
@@ -72,7 +72,7 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
   const around = { now, files: shown, validations, mentioned };
   return {
     id,
-    at: order,
+    at: row.at ?? order,
     ...(who && { who: whoIn(now, who, mentioned) }),
     record: mentioned.add(record),
     says: name,

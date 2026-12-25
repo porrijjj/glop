@@ -1,6 +1,6 @@
 /** Finds what somebody means by the names they filter, group and sort by. The page has their IDs already. */
 import type { Filters, Gathered } from '#backend/cache/gathered.ts';
-import { isCalled } from '#backend/cache/named.ts';
+import { isCalled } from '#backend/rules/names.ts';
 import type { Property } from '#backend/cache/properties.ts';
 import { meant as choicesMeant } from '#backend/cache/scope.ts';
 import { joined } from '#backend/rules/lists.ts';

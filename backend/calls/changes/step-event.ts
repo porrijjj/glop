@@ -40,7 +40,8 @@ export function addEvent(
 ): ReturnType<typeof checkAsset> {
   const { saved, here } = own;
   const text = begun(own, all);
-  const events = [...saved.events, { ...event, id, at: new Date() }];
+  const at = new Date();
+  const events = [...saved.events, { ...event, id, at, order: at }];
   const stands = checkAsset(now, here, { ...saved, text, events }, saved, fresh);
   all.happened('assets', saved.place, event, id);
   return stands;

@@ -9,6 +9,7 @@ type Child = Way['children'][number];
 interface Known {
   readonly type?: string;
   readonly name: string;
+  readonly isDeleted?: boolean;
 }
 
 /** The parents of a record, by the way it sits under them. */
@@ -71,6 +72,8 @@ function read(
   const found = known.get(other);
   if (!found)
     return `${own.name} names ${nameOf(wanted)} ${named}, which does not exist, so fix the name or remove it.`;
+  if (found.isDeleted === true)
+    return `${own.name} names ${nameOf(found.type ?? wanted)} ${found.name}, which was deleted, so name another or remove it.`;
   const here = { at, name: own.name, type: own.type };
   const there = { at: other, name: found.name, type: found.type ?? wanted };
   const [low, high] = isChild ? [here, there] : [there, here];

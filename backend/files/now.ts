@@ -76,6 +76,6 @@ export function taskNow({ text, events }: SavedTask): Formats['task'] | undefine
 export const commentsOf = ({ events }: Pick<SavedAsset | SavedTask, 'events'>): Comment[] =>
   events.flatMap((event) => {
     if (event.what !== 'commented') return [];
-    const { what: _, happened_at: _late, at, who, ...said } = event;
+    const { what: _, happened_at: _late, order: _order, at, who, ...said } = event;
     return [{ format: 2, at: at.toISOString(), ...(who && { who: whoOf(who) }), ...said }];
   });

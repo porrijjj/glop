@@ -3,18 +3,17 @@ import { isDeepStrictEqual } from 'node:util';
 import type { AssetEvent } from '#backend/files/events.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { Area } from '#backend/rules/shapes.ts';
+import { assetComment } from './comment.ts';
 import { Grounds } from './grounds.ts';
 import { HandIns, timeOf } from './hand-ins.ts';
 import { eventId, type People } from './names.ts';
 import type { Line, OldAsset, OldComment, OldRecordOfAsset, OldStep } from './old.ts';
-import { commentFrom, toldOf } from './tasks.ts';
-import { Timeline } from './timeline.ts';
+import { Timeline, toldOf } from './timeline.ts';
 type Report = NonNullable<OldStep['report']>;
 type Result = Report['results'][number];
 type Event<What> = Extract<AssetEvent, { what: What }>;
 type Judged = Pick<Event<'reviewed'>, 'step' | 'hand_in' | 'built_on'>;
 
-const keep = (path: string) => path; // an asset's own files stay where they are
 const aboutOf = ({ validation, file, where }: Result) => JSON.stringify([validation, file, where]);
 
 /** Each result that was said, by what it is about, with the ID of its event. */
@@ -77,8 +76,8 @@ export class AssetEvents {
   }
 
   #comment(comment: OldComment): void {
-    const said = commentFrom(this.#id, comment, this.#people, keep);
-    this.add(Date.parse(comment.at), said as Event<'commented'>, 'comment', comment.id);
+    const said = assetComment(`comments/${comment.id}.json`, this.#id, comment, this.#people);
+    this.add(Date.parse(comment.at), said, 'comment', comment.id);
   }
 
   #canceled({ canceled }: OldAsset, log: readonly Line[]): void {

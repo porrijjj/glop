@@ -29,20 +29,9 @@ export class Change {
     return [...this.#writes.values()];
   }
 
-  /** Adds a text that isn't there yet, or takes the place of a deleted one, such as a part with the same ID. */
+  /** Adds a text that isn't there yet. A deleted one still is, so nothing else ever gets its ID. */
   add<Of extends object>(format: Format<Of>, place: string, value: Of): void {
-    if (this.#isDeleted(format, place)) this.edit(format, place, () => value);
-    else this.make(place, writtenApart(format, value));
-  }
-
-  #isDeleted<Of extends object>(format: Format<Of>, place: string): boolean {
-    if (!this.#writes.has(place) && !existsSync(join(this.root, place))) return false;
-    const now = this.#now(format, place);
-    return 'deleted' in now && now.deleted === true;
-  }
-
-  #now<Of>(format: Format<Of>, place: string): Of {
-    return read(format, this.#writes.get(place)?.content ?? readFileSync(join(this.root, place), 'utf8'), () => {});
+    this.make(place, writtenApart(format, value));
   }
 
   /** Makes a record with its first event, and returns its ID and folder. */
@@ -61,9 +50,11 @@ export class Change {
     return { id, place };
   }
 
-  /** Says that a folder has the files of an asset. */
+  /** Says that a folder has the files of an asset. It can have been that of a deleted one. */
   own(folder: string, asset: string): void {
-    this.add(formats.marker, `${folder}/${places.MARKER}`, { asset });
+    const place = `${folder}/${places.MARKER}`;
+    if (this.#isThere(place)) this.edit(formats.marker, place, () => ({ asset }));
+    else this.add(formats.marker, place, { asset });
     this.keep(folder, asset);
   }
 
@@ -148,6 +139,8 @@ export class Change {
     }
   }
 
+  #isThere = (place: string): boolean => this.#writes.has(place) || existsSync(join(this.root, place));
+
   /** Copies a file of one folder to the same place in another one, where nothing is yet. It has to be as it was. */
   bring(from: string, to: string, { path, sha256 }: { readonly path: string; readonly sha256: string }): void {
     this.copies.push({ place: `${to}/${path}`, source: join(this.root, from, path), sha256 });
@@ -155,7 +148,8 @@ export class Change {
 
   /** Adds a file with this in it. */
   make(place: string, content: string): void {
-    if (this.#writes.has(place) || existsSync(join(this.root, place))) throw new NotSaved(`${place} is there already`);
+    if (this.#isThere(place))
+      throw new NotSaved(`${place} is there already, and nothing else gets its ID, also when it was deleted`);
     this.#writes.set(place, { place, content, before: undefined });
   }
 }

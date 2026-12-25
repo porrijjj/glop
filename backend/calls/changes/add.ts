@@ -8,7 +8,10 @@ import { shownRecord } from './shown.ts';
 
 /** The ID of what is there already, because somebody sent it twice. */
 export function addedBefore({ items }: Now, id: string | undefined, type: string, name: string): string | undefined {
-  const before = id === undefined ? undefined : items.named(id);
+  if (id === undefined) return undefined;
+  const before = items.named(id);
+  const gone = items.deleted(id);
+  if (gone !== undefined) throw new Refused(`${gone} had the ID ${id} and was deleted, so use another`);
   if (before && (before.type !== type || before.name !== name))
     throw new Refused(`${before.name} already has the ID ${id}`);
   return before?.id;

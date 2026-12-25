@@ -18,11 +18,13 @@ export function liveEvents(saved: SavedAsset, { steps }: Asset, here: AreaHere, 
     const dates = placesOf(folder, step.live ?? []).flatMap((place) => media.mark(place)?.changed ?? []);
     if (dates.length === 0) return [];
     const key = keyOf(step);
+    const at = new Date(Math.max(...dates));
     return eventItem(
       { id, area: here.area.id, type: 'asset' },
       {
         id: `${key}.live`,
-        at: new Date(Math.max(...dates)),
+        at,
+        order: at,
         kind: 'updated',
         says: `${nameOf(key)}: file updated`,
         workflow: 'in progress',

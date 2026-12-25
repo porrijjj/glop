@@ -1,6 +1,7 @@
 /** Who makes a change, the way it is saved. */
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
+import { userWith } from '#backend/cache/setup.ts';
 import type { TaskEvent } from '#backend/files/events.ts';
 import { ID } from '#backend/files/ids.ts';
 import { definitions } from '#backend/rules/definitions.ts';
@@ -22,6 +23,9 @@ function userCalled({ setup }: Now, called: string): User | undefined {
   if (why !== undefined) throw new Refused(why);
   return userNamed(setup.team, called);
 }
+
+/** What somebody is called who is saved by their ID or their name, also when they left. */
+export const nameOf = ({ setup }: Now, by: string): string => userWith(setup, by)?.name ?? by;
 
 /** The ID of somebody on the team. */
 export function userIn(now: Now, called: string): string {

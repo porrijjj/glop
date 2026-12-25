@@ -23,9 +23,9 @@ export function pictureOf(user: Pick<User, 'id' | 'name' | 'type' | 'color'>) {
   return { ...faceOf(user), shape, userType };
 }
 
-const userItem = (user: User): Item =>
+const userItem = (user: User, kind: Kind & ('team' | 'left')): Item =>
   Object.assign(itemOf(user.id, user.name, user.about), {
-    kind: 'team' as const,
+    kind,
     area: '',
     type: 'user',
     facts: { 'user-type': user.type },
@@ -60,8 +60,9 @@ function helpItem(
 }
 
 /** Everything that only the shared files say. */
-export const sharedItems = ({ team, areas, collections }: Setup): Item[] => [
-  ...team.map(userItem),
+export const sharedItems = ({ team, left, areas, collections }: Setup): Item[] => [
+  ...team.map((user) => userItem(user, 'team')),
+  ...left.map((user) => userItem(user, 'left')),
   ...Array.from(areas.values(), ({ area }) => [
     area.validations.map((one) => helpItem('validations', area, one, collections)),
     area.tools.map((one) => helpItem('tools', area, one, collections)),

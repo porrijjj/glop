@@ -57,7 +57,10 @@ function parentsIn(parents: Parents | undefined): Facts {
 /** Of the records that are wanted. The others have to be all that these name, and all that name them. */
 export function workedOut(records: ReadonlyMap<string, Told>, wanted: ReadonlySet<string>): Map<string, Worked> {
   const known = new Map(
-    Array.from(records, ([id, { name, type }]) => [id, { name, ...(type !== undefined && { type }) }]),
+    Array.from(records, ([id, { name, type, isDeleted = false }]) => [
+      id,
+      { name, isDeleted, ...(type !== undefined && { type }) },
+    ]),
   );
   const { under, refused } = nest(known, new Map(Array.from(records, ([id, { names }]) => [id, names])), NAMING);
   const rows: Rows = new Map(

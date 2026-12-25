@@ -14,6 +14,8 @@ interface Said extends Pick<Commented, 'answers' | 'resolved' | 'file'> {
 export interface Happening {
   readonly id: string;
   readonly at: Date;
+  /** What puts it in order, whenever it happened. */
+  readonly order: Date;
   readonly kind: 'moved' | 'assigned' | 'updated' | 'plan' | 'review' | 'comment';
   readonly says: string;
   /** Left out when nobody knows. */
@@ -41,7 +43,8 @@ export interface Owner {
 }
 
 export function eventItem(owner: Owner, happening: Happening): Item {
-  const { id, at, kind, says, who, text, ...more } = happening;
+  const { id, at, order, kind, says, who, text, ...more } = happening;
+  const isLate = at.getTime() !== order.getTime();
   return {
     id: `${owner.id}/${id}`,
     kind: 'activity',
@@ -49,7 +52,7 @@ export function eventItem(owner: Owner, happening: Happening): Item {
     type: 'event',
     record: owner.id,
     name: says,
-    order: at.toISOString(),
+    order: order.toISOString(),
     words: [says, text ?? ''],
     facts: {
       ...who?.info, // it can say anything, but not what the event itself is
@@ -57,7 +60,8 @@ export function eventItem(owner: Owner, happening: Happening): Item {
       type: owner.type, // an event goes by what it is about
       ...(owner.area !== '' && { area: owner.area }),
       ...(who && { by: calledOf(who) }),
+      ...(isLate && { at: at.getTime() }),
     },
-    row: filled<unknown>({ who, text, ...more }),
+    row: filled<unknown>({ who, text, ...(isLate && { at: at.toISOString() }), ...more }),
   };
 }

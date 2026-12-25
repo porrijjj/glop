@@ -10,7 +10,7 @@ import { type Moment, replay } from './replay.ts';
 import { stepNames } from './step-names.ts';
 
 type Event<What> = Extract<Moment['event'], { what: What }>;
-type Common = Pick<Happening, 'id' | 'at' | 'who'>;
+type Common = Pick<Happening, 'id' | 'at' | 'order' | 'who'>;
 
 class Told {
   readonly #saved: SavedAsset;
@@ -31,7 +31,7 @@ class Told {
   /** What an event says itself. None when it changed nothing worth telling. */
   itself(moment: Moment): Happening | undefined {
     const { event } = moment;
-    const own = { id: event.id, at: event.at, ...(event.who && { who: event.who }) };
+    const own = { id: event.id, at: event.at, order: event.order, ...(event.who && { who: event.who }) };
     switch (event.what) {
       case 'created': {
         const { fork } = this.#saved.text;
@@ -106,6 +106,7 @@ class Told {
       .map(([step, workflow]) => ({
         id: `${event.id}.${step}`,
         at: event.at,
+        order: event.order,
         kind: 'moved',
         says: `${this.#nameOf(step)}: ${saidOf(workflow)}`,
         workflow,

@@ -1,11 +1,11 @@
 /** What somebody can do to a sample, for the rows of the merge test. */
 import { createHash } from 'node:crypto';
-import { renameSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Change } from './change.ts';
 import * as formats from './formats.ts';
 import { History } from './history.ts';
 import { newId } from './ids.ts';
+import { partIdFor, putPart } from './parts.ts';
 import * as places from './places.ts';
 import * as samples from './sample.ts';
 import { change } from './save.ts';
@@ -78,15 +78,14 @@ export const passAgain = saving((all, { lantern, handIn: id, taste }) => {
   const said = { user_type: 'person', verdict: 'approved', finding: 'Seen.' } as const;
   all.happened('assets', lantern.place, { what: 'reviewed', who, ...about, ...said, results: [result] });
 });
-/** Hands in the same as `again`, and then something better that is approved. */
-export const better = both(
+/** Hands in one file in place of what the step has now. */
+export const instead = (name: string, digit: string) =>
   saving((all, sample) => {
     const follows = new History(samples.read(sample).asset?.events).last('handed in', 'base.bake');
-    const files = [{ path: 'better.txt', sha256: samples.HASH.replaceAll('1', '2') }];
+    const files = [{ path: `${name}.txt`, sha256: samples.HASH.replaceAll('1', digit) }];
     all.happened('assets', sample.lantern.place, { what: 'handed in', who, step: 'base.bake', follows, files });
-  }),
-  approveNow,
-);
+  });
+export const better = both(instead('better', '2'), approveNow);
 /** Shows a picture that has the same name as that of somebody else. */
 export const showPicture = (words: string) =>
   saving((all, { root, name, eggs }) => {
@@ -136,6 +135,11 @@ export const newPart = (id: string) =>
   saving((all, { lantern }) => {
     samples.addPart(all, lantern.place, id);
   });
+export const partCalled = (name: string) =>
+  saving((all, { lantern }) => {
+    const part = { name, parent: null, steps: [{ stage: 'bake' }], deleted: false };
+    putPart(all, lantern.place, partIdFor(all.root, lantern.place, name), part);
+  });
 export const newUser = saving((all, { name }) => {
   samples.addUser(all, `Bo ${name}`);
 });
@@ -145,7 +149,7 @@ export const newGroup = saving((all, { name }) => {
 export const renameTo =
   (to: string): Work =>
   ({ root, name }) => {
-    renameSync(join(root, 'art', name), join(root, `art/${name}-${to}`));
+    samples.rename(root, `art/${name}`, `art/${name}-${to}`);
   };
 export const newFile: Work = ({ root, name }) => {
   samples.put(root, `art/${name}/new.txt`, 'new\n');

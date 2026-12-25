@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { Unreadable } from '#backend/files/json.ts';
-import type { Move } from './tasks.ts';
+import type { Move } from './comment.ts';
 
 const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFile() === true;
 
@@ -22,6 +22,8 @@ interface Task {
   readonly root: string;
   /** Its file. */
   readonly place: string;
+  /** The file that names them. */
+  readonly saidIn: string;
   /** What shows the files, and so has them in a folder of its own. */
   readonly event: string;
   /** All that this names. */
@@ -33,7 +35,7 @@ interface Task {
  * beside each other, so a document still finds its pictures. `copies` gets where each comes from.
  */
 export function mover(
-  { root, place, event, paths: named }: Task,
+  { root, place, saidIn, event, paths: named }: Task,
   copies: Map<string, string>,
   notices: string[],
 ): Move {
@@ -47,14 +49,14 @@ export function mover(
     if (other !== undefined) throw new Unreadable(`it names ${other} and ${path}, so write both the same way`);
     taken.set(path.toLowerCase(), path);
     if (!isFile(at(path))) {
-      notices.push(`${place}: there is no file ${path}, so only its name stays`);
+      notices.push(`${saidIn}: there is no file ${path}, so only its name stays`);
       continue;
     }
     copies.set(move(path), at(path));
     const shown = /\.md$/iu.test(path) ? picturesIn(path, readFileSync(at(path), 'utf8')) : [];
     for (const one of new Set(shown))
       if (!paths.includes(one) && isFile(at(one)))
-        notices.push(`${place}: ${path} shows ${one}, which stays behind because it isn't listed together with it`);
+        notices.push(`${saidIn}: ${path} shows ${one}, which stays behind because it isn't listed together with it`);
   }
   return move;
 }

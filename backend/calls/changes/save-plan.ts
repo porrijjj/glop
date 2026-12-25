@@ -2,7 +2,8 @@
 import type { Now } from '#backend/cache/now.ts';
 import type { Change } from '#backend/files/change.ts';
 import * as formats from '#backend/files/formats.ts';
-import { partAt, textOf } from '#backend/files/places.ts';
+import { putPart } from '#backend/files/parts.ts';
+import { textOf } from '#backend/files/places.ts';
 import { checkAsset } from './checked.ts';
 import type { GoingOn } from './part-text.ts';
 
@@ -16,9 +17,7 @@ export function saveSteps(now: Now, { saved, here }: Own, steps: formats.Asset['
 
 /** Also one that isn't there yet, or no more. */
 export function savePart(now: Now, { saved, here }: Own, id: string, part: formats.Part, all: Change): boolean {
-  const place = partAt(saved.place, id);
-  if (saved.parts.has(id)) all.edit(formats.part, place, () => part);
-  else all.add(formats.part, place, part);
+  putPart(all, saved.place, id, part);
   const parts = new Map(saved.parts).set(id, part);
   if (part.deleted) parts.delete(id);
   checkAsset(now, here, { ...saved, parts }, saved);
