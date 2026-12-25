@@ -51,18 +51,26 @@ const entriesOf = (rule: string) =>
       return { line: index + 1, asked: typeof area === 'number' ? { ...asked, area: areas[area] } : asked, answer };
     });
 
-const LOOPS = [
-  { pattern: /^Circular step dependency: (.*)$/u, says: 'Circular step dependency' },
-  { pattern: /^.*?: (\S+ references itself through .*), so remove the loop/u, says: 'References itself' },
-];
+/** A loop from the first of its names in order, since where a program enters one is chance. */
+function fromFirst(names: readonly string[]): string[] {
+  const at = names.indexOf(names.toSorted(byCharacter)[0] ?? '');
+  return [...names.slice(at), ...names.slice(0, at)];
+}
 
-/** Where a loop starts is chance, so only the names in it count. */
+const CIRCLE = /^(Circular step dependency: )(.*)$/u;
+/** It starts with the place of the file that the loop was entered at. */
+const ITSELF = /^.*?: (\S+)( references itself through )(.*)(, so remove the loop .*)$/u;
+
 function plain(line: string): string {
-  const [found] = LOOPS.flatMap(({ pattern, says }) => {
-    const names = pattern.exec(line)?.[1]?.split(/ -> | references itself through /u) ?? [];
-    return names.length > 0 ? [`${says}: ${[...new Set(names)].toSorted(byCharacter).join(', ')}`] : [];
-  });
-  return found ?? line;
+  const [, says = '', circle = ''] = CIRCLE.exec(line) ?? [];
+  if (circle) {
+    const names = circle.split(' -> ');
+    const around = fromFirst(names.slice(0, -1));
+    return says + [...around, names.at(-1) === names[0] ? around[0] : names.at(-1)].join(' -> ');
+  }
+  const [, own = '', through = '', others = '', end = ''] = ITSELF.exec(line) ?? [];
+  const [first, ...rest] = fromFirst([own, ...others.split(' -> ')]);
+  return own ? `${first}${through}${rest.join(' -> ')}${end}` : line;
 }
 
 function answerOf(ask: (asked: never) => unknown, asked: unknown) {
