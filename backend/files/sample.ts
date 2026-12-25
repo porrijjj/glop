@@ -32,6 +32,7 @@ const assetNamed = (name: string): formats.Asset => ({
   epics: [],
   tags: ['small'],
   project_tags: [],
+  properties: {},
   steps: [{ stage: 'pack' }],
   data: null,
   fork: null,

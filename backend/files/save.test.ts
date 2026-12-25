@@ -195,7 +195,7 @@ test('programs that save at the same moment lose nothing', async () => {
     for (let n = 0; n < 10; n += 1)
       change(process.argv[1], (all) => {
         all.edit(formats.properties, 'glop/properties.json', ({ properties }) => ({
-          properties: [...properties, { id: 'p' + properties.length, name: 'P', kind: 'text' }],
+          properties: [...properties, { id: 'p' + properties.length, name: 'P', types: ['task'], kind: 'text' }],
         }));
       });`;
   put(root, places.PROPERTIES, '{ "properties": [] }');

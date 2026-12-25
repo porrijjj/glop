@@ -4,6 +4,7 @@ import { definitions } from '#backend/rules/definitions.ts';
 import type { Given } from '#calls/call.ts';
 import type { project as definition } from '#calls/project.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
+import { drawnBy } from './drawn.ts';
 
 type Shown = Given<(typeof definition)['gives']>['properties'][number];
 
@@ -29,7 +30,7 @@ function iconOf({ id, icon, from, who }: Property, { items, setup }: Now): IconN
 /** A property the way whoever shows it has to know it. */
 export function propertyOf(property: Property, now: Now): Shown {
   const icon = iconOf(property, now);
-  const { id, name, kind, about, color, names, none, choices } = property;
+  const { id, name, kind, about, color, names, none, choices, drawing } = property;
   return {
     id,
     name,
@@ -40,5 +41,6 @@ export function propertyOf(property: Property, now: Now): Shown {
     ...(names === true && { names }),
     ...(none !== undefined && { none }),
     ...(choices && { choices: choices.map(choiceOf) }),
+    ...(drawing && drawnBy(drawing)),
   };
 }

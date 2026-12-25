@@ -20,9 +20,9 @@ const lostWith =
     [...new Set(paths)].filter((path) => !has(path)).map((path) => `${what}: missing ${path}`);
 
 type FileType = InstalledExtension['fileTypes'][number];
-type Drawn = InstalledExtension['views' | 'sections'][number];
+type Drawn = InstalledExtension['views' | 'sections' | 'propertyKinds'][number];
 /** What it calls whatever draws something other than a file. */
-export type Draws = 'View' | 'Section';
+export type Draws = 'View' | 'Section' | 'Property kind';
 
 const lostOf = (has: Has, what: string, all: readonly (string | undefined)[]): string[] =>
   lostWith(has)(
@@ -33,7 +33,7 @@ const lostOfType = (has: Has, { id, backend, page, style }: FileType) =>
   lostOf(has, `File type ${id}`, [backend, page, style]);
 const lostOfDrawn = (has: Has, what: Draws, { id, page, style }: Drawn) => lostOf(has, `${what} ${id}`, [page, style]);
 
-/** The files of one type of file, and those of a view or a section. */
+/** The files of one type of file, and those of a view, a section or a kind of property. */
 export const missingOf = (folder: string, type: FileType): string[] => lostOfType(onDisk(folder), type);
 export const missingOfDrawn = (folder: string, what: Draws, one: Drawn): string[] =>
   lostOfDrawn(onDisk(folder), what, one);
@@ -45,7 +45,7 @@ export const missingOfDrawn = (folder: string, what: Draws, one: Drawn): string[
 function allLost(
   has: Has,
   isReady: boolean,
-  { guide, prepare, forAssets, fileTypes, views, sections }: InstalledExtension,
+  { guide, prepare, forAssets, fileTypes, views, sections, propertyKinds }: InstalledExtension,
 ): string[] {
   const { validations = [], tools = [] } = forAssets ?? {};
   const lost = lostWith(has);
@@ -61,6 +61,7 @@ function allLost(
     ...fileTypes.flatMap((one) => lostOfType(has, one)),
     ...views.flatMap((one) => lostOfDrawn(has, 'View', one)),
     ...sections.flatMap((one) => lostOfDrawn(has, 'Section', one)),
+    ...propertyKinds.flatMap((one) => lostOfDrawn(has, 'Property kind', one)),
   ];
 }
 

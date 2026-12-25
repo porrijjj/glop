@@ -20,6 +20,10 @@
     "reusable"
   ],
 
+  "properties": {
+    "hull": "white teal"
+  },
+
   "steps": [
     {
       "stage": "sketch"

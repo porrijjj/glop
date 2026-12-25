@@ -21,7 +21,7 @@ export function Project({ id, name, you }: Props) {
   const lost = useLost();
   const project = useMemo(() => setup && { id, setup, you }, [id, setup, you]);
   const drawing = useMemo(
-    () => setup && { types: setup.fileTypes, others: [...setup.views, ...setup.sections], load },
+    () => setup && { types: setup.fileTypes, others: [...setup.views, ...setup.sections, ...setup.properties], load },
     [setup],
   );
   if (project) {

@@ -149,7 +149,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
     ...drawn,
     prepare,
     programs,
-    problems: [...all, ...pageProblems(drawn), ...extensionProblems(brings)],
+    problems: [...all, ...pageProblems(drawn, brings.tag_groups ?? []), ...extensionProblems(brings)],
   };
 }
 

@@ -1,4 +1,6 @@
 /** What records can be filtered, grouped and sorted by. Extensions and the project declare it, and here it comes together. */
+import type { Drawing } from '#backend/files/drawn.ts';
+import { placed } from '#backend/files/entries.ts';
 import type { Category } from '#backend/rules/category.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import { extensionOf, isWhole, ownId, wholeId } from '#backend/rules/whole-ids.ts';
@@ -35,6 +37,11 @@ export interface Property {
   readonly from?: string;
   /** Each of its choices is a user, or a name of somebody else. */
   readonly who?: true;
+  /** The property it wants to stand right after or before, for one that an extension brings. */
+  readonly after?: string;
+  readonly before?: string;
+  /** What draws its values, when an extension does. */
+  readonly drawing?: Drawing;
 }
 
 /** Whoever declares a property: an extension by its ID, or glop and the project with an empty name. */
@@ -61,9 +68,17 @@ export class Ids {
     return id;
   }
 
+  /** One that an extension brings keeps its whole ID, whatever else has the same name. */
+  #idOf(owner: Owner, { id, kind, name }: Property): string {
+    if (!isWhole(id)) return this.#give('', owner, id, `${kind}/${sameName(name)}`);
+    this.#byOwn.set(`${extensionOf(id)}//${ownId(id)}`, id);
+    this.#taken.add(`/${id}`);
+    return id;
+  }
+
   /** The same property with the IDs it has in the project. */
   in(owner: Owner, property: Property): Property {
-    const id = this.#give('', owner, property.id, `${property.kind}/${sameName(property.name)}`);
+    const id = this.#idOf(owner, property);
     const { choices } = property;
     if (!choices) return { ...property, id };
     return {
@@ -134,7 +149,8 @@ function joined(one: Property, second: Property): Property {
 const PLACES: Readonly<Record<string, number>> = { name: 0, type: 0, status: 1, area: 2, at: 5, created: 5 };
 const COUNTED: ReadonlySet<string> = new Set(['progress', 'open-work', 'comments']);
 const placeOf = ({ id }: Property) => PLACES[id] ?? 3;
-const inOrder = (all: readonly Property[]) => all.toSorted((a, b) => placeOf(a) - placeOf(b));
+/** One that names another stands beside that. */
+const inOrder = (all: readonly Property[], place = placeOf) => placed(all.toSorted((a, b) => place(a) - place(b)));
 
 /** Several lists of properties as one. */
 export function together(lists: readonly (readonly Property[])[]): Property[] {
@@ -149,7 +165,7 @@ export function together(lists: readonly (readonly Property[])[]): Property[] {
 /** What glop counts comes after everything else, whichever list had it first, and only the dates after that. */
 export const countedLast = (all: readonly Property[]) => {
   const place = (property: Property) => (COUNTED.has(property.id) ? 4 : placeOf(property));
-  return all.toSorted((a, b) => place(a) - place(b));
+  return inOrder(all, place);
 };
 
 const FIRST = ['type', 'status', 'status-category', 'epic'];
@@ -178,8 +194,8 @@ function calculated(property: Calculated): Property {
 export function withCalculated(own: readonly Property[], types: readonly string[]): Property[] {
   const isFor = (property: Calculated) => !property.for || types.some((type) => type in (property.for ?? {}));
   const all = [...own, ...definitions.calculated.filter(isFor).map(calculated)];
-  return [
+  return placed([
     ...FIRST.flatMap((id) => all.filter((property) => property.id === id)),
     ...inOrder(all.filter(({ id }) => !FIRST.includes(id))),
-  ];
+  ]);
 }

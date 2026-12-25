@@ -17,6 +17,8 @@
     "reusable"
   ],
 
+  "properties": {},
+
   "steps": [
     {
       "stage": "sketch"

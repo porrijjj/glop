@@ -53,6 +53,7 @@ export function convertAsset(
       epics: [...epics],
       tags: [...(said.tags ?? [])],
       project_tags: [...(said.project_tags ?? [])],
+      properties: {},
       steps: planOf(said.steps.filter((step) => step.part === undefined)),
       data: (said.data ?? null) as formats.Asset['data'],
       fork: fork

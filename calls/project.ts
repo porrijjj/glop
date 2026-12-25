@@ -21,6 +21,9 @@ const choice = z.object({
   types: z.array(choiceId).exactOptional(),
 });
 
+/** What draws something: the ID of the extension that brings it, and the addresses of its code and its style. */
+const drawn = z.object({ by: z.string(), code: z.string(), style: z.string().exactOptional() });
+
 const property = z.object({
   id: propertyId,
   name: z.string(),
@@ -37,6 +40,8 @@ const property = z.object({
   none: z.string().exactOptional(),
   /** In order. Left out when they come from the records, such as epics and branches. */
   choices: z.array(choice).exactOptional(),
+  /** What draws its values. Left out when glop does. */
+  drawn: drawn.exactOptional(),
 });
 
 /** A tab of a page, or what a section of Details lists, as it is after all rules. What is in it, `find` knows. */
@@ -52,9 +57,6 @@ const tab = z.object({
   /** It is only about some records, so when it is empty there can still be others. */
   filtered: z.boolean(),
 });
-
-/** What draws something: the ID of the extension that brings it, and the addresses of its code and its style. */
-const drawn = z.object({ by: z.string(), code: z.string(), style: z.string().exactOptional() });
 
 const section = z.object({
   id: z.string(),

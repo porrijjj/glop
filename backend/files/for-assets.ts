@@ -1,8 +1,8 @@
 /** What an extension says about assets, in the lists at the top of its `extension.json`. */
 import { z } from 'zod';
 import { chosenIcon } from '#calls/shapes/icons.ts';
-import { property } from './formats.ts';
 import { anything, file, link, path, text, word } from './pieces.ts';
+import { fileProperty } from './property.ts';
 import { command } from './run.ts';
 
 const isOnce = (all: readonly unknown[]) => new Set(all.map((one) => JSON.stringify(one))).size === all.length;
@@ -69,7 +69,7 @@ export const forAssets = {
   tools: z.array(tool).exactOptional(),
   tags: z.array(tag).exactOptional(),
   tag_groups: z.array(tagGroup).exactOptional(),
-  file_properties: z.array(property).exactOptional(),
+  file_properties: z.array(fileProperty).exactOptional(),
   /** JSON Schemas for fields of its own. */
   data: z
     .strictObject({

@@ -1,6 +1,6 @@
 # Writing an extension
 
-An extension is a folder with an `extension.json` file. It can add asset types with their stages, tags, validations, and tools. It can also add file types, views, sections and a guide, with or without asset types. Here a made-up `flags` extension grows step by step.
+An extension is a folder with an `extension.json` file. It can add asset types with their stages, tags, validations, and tools. It can also add file types, views, sections, properties and a guide, with or without asset types. Here a made-up `flags` extension grows step by step.
 
 ## The smallest one
 
@@ -286,6 +286,56 @@ export default function Signals({ record }) {
 - A section can also list records without any code. Leave out `page`, `style` and `properties`, and say what it lists as in a tab of `glop/pages.json`. `by` names the properties that lead to the record: `"data": "work", "by": ["requested-by"], "types": ["user"]` lists everything that a user asked for.
 - If a project does not have the section's `data` or `properties`, the section is left out without a warning.
 - If something goes wrong, only this section fails.
+
+## Properties
+
+An extension can add properties to epics, tasks, and assets. This example adds the colors of a flag. Add this to `extension.json`:
+
+```json
+"properties": [{
+  "id": "colors", "name": "Flag colors", "types": ["epic", "task", "asset"],
+  "kind": "flags/stripes", "after": "priority"
+}],
+"property_kinds": [{
+  "id": "stripes", "as": "text",
+  "page": "page/stripes.js", "style": "page/stripes.css"
+}]
+```
+
+A property is a `text`, a `number`, a `share` from 0 to 1, a `date`, or a `choice` with a list of `choices`. It can also have a kind from an extension, which draws the value its own way. Save this one as `flags/page/stripes.js`:
+
+```js
+import { createElement as draw } from 'react';
+
+/** The colors of a flag, from left to right. */
+export default function Stripes({ value }) {
+  const colors = value.split(' ');
+  const width = 100 / colors.length;
+  const stripes = colors.map((color, n) => `${color} ${n * width}% ${(n + 1) * width}%`);
+  const background = `linear-gradient(to right, ${stripes})`;
+  return draw('span', { className: 'stripes', role: 'img', 'aria-label': value, title: value, style: { background } });
+}
+```
+
+And this as `flags/page/stripes.css`:
+
+```css
+.stripes {
+  display: inline-block;
+  width: 24px;
+  height: 14px;
+  border: 1px solid var(--color-line-strong);
+  vertical-align: middle;
+}
+```
+
+- Everything outside your extension uses the whole ID: `glop set TASK --flags/colors "crimson gold"`.
+- `types` says which records can have the property: `epic`, `task`, or `asset`.
+- `as` says how glop saves, sorts, and searches the values of a kind: as `text`, `number`, or `date`. Your code receives the `value` and the `name` of the property.
+- `after` or `before` names the property yours stands next to. Without either, yours comes after the others.
+- **A project defines its own properties the same way in `glop/properties.json`,** without `after` and `before`. They can have a kind from your extension too: `"kind": "flags/stripes"`.
+- If your code fails, the plain value is shown.
+- Without your extension, its values stay saved, but nobody can see or change them. A project's own property with one of your kinds shows its values as plain text.
 
 ## What glop refuses
 

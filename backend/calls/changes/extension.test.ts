@@ -158,7 +158,7 @@ test.each([
   ],
   ['pages', ['menu'], 'Unknown page menu'],
   ['statuses', [{ id: 'raw', name: 'Raw', category: 'cold' }], 'statuses.0.category: use to-do, in-progress, done or'],
-  ['properties', [{ id: 'by', name: 'Baker', kind: 'text' }], 'Property Baker needs another name'],
+  ['properties', [{ id: 'by', name: 'Baker', types: ['task'], kind: 'text' }], 'Property Baker needs another name'],
 ])('a mistake that somebody made in %s by hand is named with its file: %j', async (file, saved, why) => {
   const { root, asking } = bakeryWith({});
   put(root, `glop/${file}.json`, JSON.stringify({ [file]: saved }));

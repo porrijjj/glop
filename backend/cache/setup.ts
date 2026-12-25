@@ -1,14 +1,15 @@
 /** What the shared files of a project say, in the shapes the rules take. */
 import { readShared, type Shared } from '#backend/files/read.ts';
-import type { Formats } from '#backend/rules/formats.ts';
-import type { User } from '#backend/rules/team.ts';
 import { type ExtensionHere, extensionIn, neededBy } from './extension-here.ts';
 import { type Collections, collectionsOf } from './collections.ts';
 import type { Database } from './database.ts';
-import { type InstalledHere, lacking, sectionsFor, viewsFor } from './for-page.ts';
+import { type InstalledHere, kindsFor, lacking, sectionsFor, viewsFor } from './for-page.ts';
 import { Kept } from './kept.ts';
-import { sortKey } from './order.ts';
 import { listProblems } from './list-problems.ts';
+import { addedBy, type AddedProperties } from './record-properties.ts';
+import { tagsOf, usersOf } from './shared-lists.ts';
+
+type User = ReturnType<typeof usersOf>[number];
 
 export type { ExtensionHere };
 
@@ -17,7 +18,10 @@ export interface Setup {
   readonly team: readonly User[];
   /** Those who were on the team. Nobody can choose them any more. */
   readonly left: readonly User[];
-  readonly tasks: Formats['tasks'];
+  /** Where an epic or a task can stand. */
+  readonly statuses: NonNullable<Shared['statuses']>['statuses'];
+  /** Those that the project and its extensions add to records. */
+  readonly properties: AddedProperties;
   /** Its extensions with asset types, by their ID, also while nobody can use one of them. */
   readonly withAssets: ReadonlyMap<string, ExtensionHere>;
   /** The extension of an asset type, whatever an asset says there. */
@@ -41,79 +45,44 @@ export interface WholeSetup extends Setup {
   readonly notices: readonly string[];
 }
 
-/** The tag group for every tag without one of its own. */
-const NO_GROUP = 'tags';
-
-const byName = <Of extends { readonly name: string }>(all: ReadonlyMap<string, Of>) =>
-  Array.from(all, ([id, one]) => Object.assign({ id }, one)).toSorted((a, b) => {
-    const [first, second] = [`${sortKey(a.name)} ${a.id}`, `${sortKey(b.name)} ${b.id}`];
-    return first < second ? -1 : 1;
-  });
-
-/** The project's own icon and name of a tag group, in the shape an extension gives them. */
-const groupOf = ({
-  id,
-  name,
-  about,
-  icon,
-  several,
-}: Shared['tags'] extends ReadonlyMap<string, infer Of> ? Of & { readonly id: string } : never) =>
-  Object.assign({ id, name, about: about ?? name }, icon === null ? {} : { icon }, several ? { several } : {});
-
-function tagsOf(groups: Shared['tags']): Pick<Formats['tags'], 'tags'> & Required<Pick<Formats['tags'], 'tag_groups'>> {
-  const all = byName(groups);
-  return {
-    tags: all.flatMap(({ id, tags }) =>
-      tags.map((tag) => Object.assign({}, tag, id === NO_GROUP ? {} : { group: id })),
-    ),
-    tag_groups: all.filter(({ id }) => id !== NO_GROUP).map(groupOf),
-  };
-}
-
 /** Anyone who is or was on the team. */
 export const userWith = ({ team, left }: Setup, id: string | undefined): User | undefined =>
   [...team, ...left].find((user) => user.id === id);
 
-const usersOf = (users: Shared['users'], isThere: boolean): User[] =>
-  byName(new Map(Array.from(users).filter(([, { deleted }]) => deleted !== isThere))).map(
-    ({ id, name, type, about, manager, color }) =>
-      Object.assign(
-        { id, name, type },
-        about === null ? {} : { about },
-        manager === null ? {} : { manager },
-        color === null ? {} : { color },
-      ),
-  );
-
 /** `installed` is what there is on this computer. */
 export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
-  const properties = shared.properties?.properties ?? [];
-  const tasks: Formats['tasks'] = { format: 2, statuses: shared.statuses?.statuses ?? [], properties };
+  const { statuses } = shared.statuses ?? { statuses: [] };
+  const { properties: own } = shared.properties ?? { properties: [] };
   const tags = tagsOf(shared.tags);
   const needs = shared.project?.extensions ?? [];
   const { notices, ...needed } = neededBy(needs, installed.extensions, tags);
   const { extensions, withAssets, uses } = needed;
+  const all = Array.from(withAssets.values(), ({ extension }) => extension);
+  const groups = [...tags.tag_groups, ...all.flatMap(({ tag_groups = [] }) => tag_groups)];
+  const { notices: ofProperties, ...properties } = addedBy(own, installed, { uses, without: needed.without, groups });
   const sections = sectionsFor(installed, uses);
   return {
     name: shared.project?.name ?? '',
     ...needed,
     team: usersOf(shared.users, true),
     left: usersOf(shared.users, false),
-    tasks,
+    statuses,
+    properties,
     extensionOf: extensionIn(withAssets),
     collections: collectionsOf({
-      statuses: tasks.statuses,
-      properties,
+      statuses,
+      properties: properties.all,
       ...tags,
-      extensions: Array.from(withAssets.values(), ({ extension }) => extension),
+      extensions: all,
     }),
     pages: shared.pages?.pages ?? [],
     views: viewsFor(installed, uses),
     sections,
     notices: [
-      ...listProblems(tasks, notices),
+      ...listProblems({ statuses, properties: own }, { ofProperties, ofTags: notices }),
       ...extensions.flatMap(({ problems }) => problems),
       ...lacking('section', sections),
+      ...lacking('property kind', kindsFor(installed, uses)),
     ],
   };
 }

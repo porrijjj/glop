@@ -74,9 +74,9 @@ export class Here {
   }
 
   /** Everything on this computer that can draw something on the page, whether or not a project uses it. */
-  get drawings(): ReturnType<Finds>['types' | 'views' | 'sections'][number][] {
-    const { types, views, sections } = this.#finds();
-    return [...types, ...views, ...sections];
+  get drawings(): ReturnType<Finds>['types' | 'views' | 'sections' | 'propertyKinds'][number][] {
+    const { types, views, sections, propertyKinds } = this.#finds();
+    return [...types, ...views, ...sections, ...propertyKinds];
   }
 
   /** Those that somebody has asked about. */

@@ -24,7 +24,7 @@ export function checkAsset(
     fresh.map(({ path, sha256 }) => [placeIn(after.folder ?? '', path), { sha256, lineEndings: [] }]),
   );
   const look = (file: string) => known.get(file) ?? fileAt(db, file)?.found;
-  const standsAs = (saved: SavedAsset) => standingOf(saved, { ...here, team: setup.team }, { look });
+  const standsAs = (saved: SavedAsset) => standingOf(saved, { ...here, setup }, { look });
   const wrongBefore = before ? standsAs(before).problems : [];
   const stands = standsAs(after);
   const wrong = stands.problems.filter((problem) => !wrongBefore.includes(problem));

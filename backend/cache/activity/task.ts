@@ -9,8 +9,8 @@ import { eventItem, type Happening } from './event.ts';
 type Event = SavedTask['events'][number];
 
 export function taskEvents({ id, text, events }: SavedTask, setup: Setup): Item[] {
-  const { tasks, collections } = setup;
-  const nameOf = (status: string) => tasks.statuses.find((one) => one.id === status)?.name ?? status;
+  const { statuses, collections } = setup;
+  const nameOf = (status: string) => statuses.find((one) => one.id === status)?.name ?? status;
   const idOf = (own: string) => collections.ids.choice('', 'status', own);
   // With a wrong clock somebody can say something before it was there
   let status = events.flatMap((event) => (event.what === 'created' ? idOf(event.to) : []))[0] ?? '';

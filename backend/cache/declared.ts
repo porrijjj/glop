@@ -6,11 +6,12 @@ import type { Extension, Tag, TagGroup } from '#backend/rules/shapes.ts';
 import { INVALID, statusLike } from '#backend/rules/statuses.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
 import type { Choice, Property } from './properties.ts';
+import type { Added } from './record-properties.ts';
 
 /** What the shared files of a project declare. */
 export interface Declared {
   readonly statuses: Formats['tasks']['statuses'];
-  readonly properties: Formats['properties'];
+  readonly properties: readonly Added[];
   readonly tags: readonly Tag[];
   readonly tag_groups: readonly TagGroup[];
   readonly extensions: readonly Extension[];
@@ -37,14 +38,20 @@ const from = (id: string, name: string, more: Partial<Property> = {}): Property 
   ...more,
 });
 
-export const ofTasks = ({ statuses, properties }: Declared): Property[] => [
+/** The properties that records of these types can have besides those of glop. */
+export const addedTo = ({ properties }: Declared, ...types: readonly string[]): readonly Added[] =>
+  properties.filter((one) => types.some((type) => one.types.includes(type)));
+
+export const ofTasks = (declared: Declared): Property[] => [
   statusOf([
-    ...statuses.map(({ id, name, category, hollow }) => statusLike(id, name, category, { ...(hollow && { hollow }) })),
+    ...declared.statuses.map(({ id, name, category, hollow }) =>
+      statusLike(id, name, category, { ...(hollow && { hollow }) }),
+    ),
     INVALID,
   ]),
   from('assignee', 'Assignee', { from: 'user' }),
   from('requested-by', 'Requested by', { who: true, none: 'No requester' }),
-  ...properties,
+  ...addedTo(declared, 'epic', 'task'),
   from('branch', 'Branch'),
   { id: 'pull-request', name: 'Pull request', kind: 'link' },
   ...DATES,

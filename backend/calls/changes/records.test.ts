@@ -11,8 +11,8 @@ const choices = [
 ];
 beforeAll(() => {
   const properties = [
-    { id: 'priority', name: 'Priority', kind: 'choice', choices },
-    { id: 'eggs', name: 'Eggs', kind: 'number' },
+    { id: 'priority', name: 'Priority', types: ['epic', 'task'], kind: 'choice', choices },
+    { id: 'eggs', name: 'Eggs', types: ['task'], kind: 'number' },
   ];
   put(root, 'glop/properties.json', JSON.stringify({ properties }));
   put(root, 'notes/oven.txt', 'Hot');

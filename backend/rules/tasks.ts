@@ -3,39 +3,36 @@ import { asFile } from './files.ts';
 import type { Formats } from './formats.ts';
 import { infoProblems } from './info.ts';
 import { duplicates } from './lists.ts';
-import { fits, propertyProblems, quoted, taskProperties } from './properties.ts';
+import { addedProblems, valueProblems } from './properties.ts';
 
-/** What a file says about who did something. Each is an option of the glop command, as every property of a task is. */
-const WHO = new Set(['by', 'info']);
+type Properties = NonNullable<Formats['tasks']['properties']>;
 
-/** What is wrong with what tasks.json says for all tasks of a project. */
-export const tasksProblems = ({ statuses, properties = [] }: Formats['tasks']): string[] => [
+/** Before, a property was for every epic and task, and nobody had to say so. */
+const forTasks = (properties: Properties = []) =>
+  properties.map((one) => Object.assign({ types: ['epic', 'task'] }, one));
+
+/** What is wrong with what the old tasks.json says for all tasks of a project. */
+export const tasksProblems = ({ statuses, properties }: Formats['tasks']): string[] => [
   ...duplicates(statuses, 'status'),
-  ...propertyProblems(properties),
-  ...properties
-    .filter(({ id }) => taskProperties.has(id))
-    .map(({ id, name }) => `Property ${name}: reserved name (every task already has ${id})`),
-  ...properties
-    .filter(({ id }) => WHO.has(id))
-    .map(
-      ({ id, name }) =>
-        `Property ${name} needs another name, because the glop command already uses ${id} to say who did something`,
-    ),
+  ...addedProblems(forTasks(properties)),
 ];
 
-export function taskProblems({ statuses, properties = [] }: Formats['tasks'], task: Formats['task']): string[] {
-  return [
-    ...(statuses.some((status) => status.id === task.status)
-      ? []
-      : [`statuses.json has no status with ID ${task.status}`]),
-    ...Object.entries(task.properties ?? {}).flatMap(([id, value]) => {
-      const property = properties.find((one) => one.id === id);
-      if (!property) return `properties.json has no property with ID ${id}`;
-      return fits(property, value) ? [] : `${property.name}: ${quoted(value)} is not a valid ${property.kind} value`;
-    }),
-    ...infoProblems(
-      (task.files ?? []).map((file) => ({ place: task.name, file: asFile(file) })),
-      { kind: 'task', definedBy: 'a task', properties: [] },
-    ),
-  ];
-}
+/** The same for the values of a task there. */
+export const oldValueProblems = ({ properties }: Formats['tasks'], { type, properties: values }: Formats['task']) =>
+  valueProblems(values ?? {}, { type, properties: forTasks(properties), isHere: () => true });
+
+/** `ofValues` is what is wrong with its properties. */
+export const taskProblems = (
+  { statuses }: Pick<Formats['tasks'], 'statuses'>,
+  task: Formats['task'],
+  ofValues: readonly string[],
+): string[] => [
+  ...(statuses.some((status) => status.id === task.status)
+    ? []
+    : [`statuses.json has no status with ID ${task.status}`]),
+  ...ofValues,
+  ...infoProblems(
+    (task.files ?? []).map((file) => ({ place: task.name, file: asFile(file) })),
+    { kind: 'task', definedBy: 'a task', properties: [] },
+  ),
+];

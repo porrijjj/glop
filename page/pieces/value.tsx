@@ -1,5 +1,5 @@
 /** What a record has for one property, the same wherever it stands. */
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Pill } from './pill.tsx';
 import { Share } from './progress.tsx';
 import { RecordName } from './record-name.tsx';
@@ -11,6 +11,8 @@ type Named<T> = T & { id: string };
 
 export type Shown =
   | { kind: 'text'; text: string }
+  /** What an extension draws. */
+  | { kind: 'drawn'; drawn: ReactNode }
   | { kind: 'number'; number: number }
   /** A day, or a moment. */
   | { kind: 'time'; at: string }
@@ -26,6 +28,8 @@ export function Value({ value, oneLine = false }: { value: Shown; oneLine?: bool
   switch (value.kind) {
     case 'text':
       return value.text;
+    case 'drawn':
+      return value.drawn;
     case 'number':
       return value.number.toLocaleString();
     case 'time':

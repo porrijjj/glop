@@ -3,7 +3,7 @@ import type { ForAssets } from '#backend/files/for-assets.ts';
 import { type AssetTypes, assetTypesOf } from '#backend/rules/asset-type.ts';
 import { besideExtension, type ProjectTags } from '#backend/rules/tags.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
-import { type InstalledExtension, type Wanted, type WantedHere, wantedOf } from './wanted.ts';
+import { type InstalledExtension, notHere, type Wanted, type WantedHere, wantedOf } from './wanted.ts';
 
 /** An extension with the tags that the project adds to it. */
 export interface ExtensionHere {
@@ -88,7 +88,7 @@ export function neededBy(
 
 /** That of an asset whose extension the project doesn't even need. */
 function strange(id: string): ExtensionHere {
-  const unknown = `This project does not have the extension ${id}. Install it with glop install`;
+  const unknown = notHere(id);
   return { extension: withoutRules(id, id), types: NO_TYPES, tags: NO_TAGS, problems: [unknown], unknown };
 }
 

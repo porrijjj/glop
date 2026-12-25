@@ -5,7 +5,7 @@ import type { Drawing } from '#backend/files/drawn.ts';
 import { entryId } from '#backend/files/entries.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { FileType } from '#backend/files/file-type.ts';
-import { OWN_FOR_PAGE } from '#backend/files/for-page.ts';
+import { type Brought, OWN_FOR_PAGE } from '#backend/files/for-page.ts';
 import { type Draws, missingOf, missingOfDrawn } from './missing.ts';
 import { hashOf } from './source.ts';
 import { codeOf } from './type-code.ts';
@@ -50,8 +50,8 @@ export function typesIn({ id: extension, folder, version, fileTypes }: Brings, i
   });
 }
 
-/** The views or the sections of one, which only the page has code for. */
-const drawnIn = <Of extends InstalledExtension['views' | 'sections'][number]>(
+/** The views, the sections or the kinds of properties of one, which only the page has code for. */
+const drawnIn = <Of extends InstalledExtension['views' | 'sections' | 'propertyKinds'][number]>(
   { id: extension, folder, version }: Brings,
   { what, all, isOwn }: { what: Draws; all: readonly Of[]; isOwn: boolean },
 ): (Of & Drawing)[] =>
@@ -66,13 +66,26 @@ const drawnIn = <Of extends InstalledExtension['views' | 'sections'][number]>(
   );
 
 /** All there is: what glop brings itself, and what each extension does. Those that come with glop are its `own`. */
-export function broughtBy(all: readonly Brings[], own: readonly Brings[]) {
+export function broughtBy(all: readonly Brings[], own: readonly Brings[]): Brought {
   const isOwn = (one: Brings) => own.includes(one);
   const views = all.flatMap((one) => drawnIn(one, { what: 'View', all: one.views, isOwn: isOwn(one) }));
   const sections = all.flatMap((one) => drawnIn(one, { what: 'Section', all: one.sections, isOwn: isOwn(one) }));
+  const propertyKinds = all.flatMap((one) =>
+    drawnIn(one, { what: 'Property kind', all: one.propertyKinds, isOwn: isOwn(one) }),
+  );
+  const properties = all.flatMap((one) =>
+    one.properties.map((property) =>
+      Object.assign({}, property, {
+        id: entryId(one.id, property.id, { isOwn: isOwn(one) }),
+        extension: one.id,
+      }),
+    ),
+  );
   return {
     types: all.flatMap((one) => typesIn(one, isOwn(one))),
     views: [...OWN_FOR_PAGE.views, ...views],
     sections: [...OWN_FOR_PAGE.sections, ...sections],
+    properties,
+    propertyKinds,
   };
 }

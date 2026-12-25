@@ -6,7 +6,7 @@ import { refuse } from '#backend/rules/invalid.ts';
 import { byCharacter, idsOf } from '#backend/rules/lists.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import { besideExtension, declaredProblems } from '#backend/rules/tags.ts';
-import { taskProblems, tasksProblems } from '#backend/rules/tasks.ts';
+import { oldValueProblems, taskProblems, tasksProblems } from '#backend/rules/tasks.ts';
 import { faceOf, teamProblems } from '#backend/rules/team.ts';
 import { extensionOf, type OldArea } from './old-areas.ts';
 
@@ -24,7 +24,7 @@ export function askTasks({ tasks_file: tasks }: { tasks_file: Formats['tasks'] }
 }
 
 export function askTask({ tasks_file: tasks, task }: { tasks_file: Formats['tasks']; task: Formats['task'] }) {
-  refuse(taskProblems(tasks, task));
+  refuse(taskProblems(tasks, task, oldValueProblems(tasks, task)));
   return {};
 }
 

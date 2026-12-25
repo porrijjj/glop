@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { chosenIcon } from '#calls/shapes/icons.ts';
+import { property } from './property.ts';
 import {
   address,
   anything,
@@ -16,22 +17,11 @@ import {
   somebody,
   step,
   text,
-  values,
+  valuesOfRecord,
   version,
   whole,
   word,
 } from './pieces.ts';
-
-export const property = z.discriminatedUnion('kind', [
-  z.strictObject({ id: word, name: text, kind: z.enum(['text', 'number', 'share', 'date']) }),
-  z.strictObject({
-    id: word,
-    name: text,
-    kind: z.literal('choice'),
-    icon: chosenIcon.exactOptional(),
-    choices: z.array(z.strictObject({ id: word, name: text })).min(1),
-  }),
-]);
 
 /** Nobody ever deletes a file of glop. Git could take a new one for it and mix what both say, so it stays and only says that. */
 const deleted = z.boolean();
@@ -133,7 +123,7 @@ export const task = z
     pull_request: address.regex(/\/\d+$/u, 'use the address of a pull request').nullable(),
     mentions: z.array(id),
     files: z.array(z.union([link, file])).readonly(),
-    properties: values,
+    properties: valuesOfRecord,
   })
   .refine((one) => one.pull_request === null || one.branch !== null, { error: 'a pull request needs its branch too' });
 
@@ -150,6 +140,7 @@ export const asset = z.strictObject({
   epics: z.array(id),
   tags: z.array(word),
   project_tags: z.array(word),
+  properties: valuesOfRecord,
   steps: plan,
   data: anything.nullable(),
   /** `inherited` names the own hand-in of each step that has to stay as the origin had it, or `null` for one without files. */

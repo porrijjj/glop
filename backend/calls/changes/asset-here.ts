@@ -60,7 +60,7 @@ export const assetThere = (now: Now, name: string): AssetHere => withSteps(now, 
 
 function withSteps(now: Now, { saved, here, type, current }: Current): AssetHere {
   const look = (file: string) => fileAt(now.db, file)?.found;
-  const { now: standing, problems } = standingOf(saved, { ...here, team: now.setup.team }, { look });
+  const { now: standing, problems } = standingOf(saved, { ...here, setup: now.setup }, { look });
   if (!type || !current.today)
     throw new Refused(`${saved.text.name} has no plan. Fix this first: ${problems.join('\n')}`);
   return { ...current, saved, here, type, look, stands: standing?.steps, problems };
