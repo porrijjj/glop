@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Database } from '#backend/cache/database.ts';
 import { takeIn } from '#backend/cache/take-in.ts';
+import { folderFor } from '#backend/files/lock.ts';
 import { assetId, taskId, userId } from '#scripts/convert/names.ts';
 import { areasOf } from '#scripts/convert/sample.ts';
 import { open } from './open.ts';
@@ -158,7 +159,7 @@ function* eventsOf(answers: readonly Answer[], db: Database): Generator<{ was: s
 export function bothOf(name: string) {
   const root = open(name);
   const areas = areasOf(name);
-  const db = new Database();
+  const db = new Database(join(folderFor(root), 'cache.db')); // where whoever asks about the project finds it
   const version = takeIn(db, root, areas);
   const answers = answersOf(name);
   const events = [...eventsOf(answers, db)];
