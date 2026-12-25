@@ -24,7 +24,7 @@ Make a folder `flags` outside of any project, and put this into `flags/extension
 }
 ```
 
-`about` says when to use it, and agents read only that before they decide. `needs` names the oldest glop that can use it. `approval` says who may approve a step. With `block`, nobody can while a result is open.
+`about` says when to use it, and agents read only that before they decide. `needs` names the oldest glop that can use it, and `glop --version` says which one you have. `approval` says who may approve a step. With `block`, nobody can while a result is open.
 
 ## Try it
 
