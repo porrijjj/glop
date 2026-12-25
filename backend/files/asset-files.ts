@@ -1,10 +1,9 @@
 /** Finds files of an asset. They stay in its folder, and only a fingerprint says how each of them was. */
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { isAddress } from '#backend/rules/files.ts';
 import { ATTRIBUTES } from './attributes.ts';
 import type { Change } from './change.ts';
-import { fileAt, hasFile, isFile } from './file-at.ts';
-import { reachable } from './pieces.ts';
+import { anyFileAt, fileAt, hasFile, placeInside } from './file-at.ts';
 import { MARKER } from './places.ts';
 import type { SavedAsset } from './read.ts';
 import { NotSaved } from './write.ts';
@@ -20,10 +19,15 @@ function folderOf({ folder, text }: SavedAsset): string {
 
 /**
  * A file of an asset by its path in the folder of that. Somebody can also name it from the folder of the project. It has to
- * be there, and one from somewhere else is refused.
+ * be there, and one from somewhere else is refused. A full path is always one from somewhere else, such as a worktree.
  */
 export function pathIn(saved: SavedAsset, place: string, root: string): string {
   const folder = folderOf(saved);
+  if (isAbsolute(place)) {
+    const own = join(root, saved.folder ?? '').replaceAll('\\', '/');
+    anyFileAt(root, place);
+    throw new NotSaved(`${place} is not in ${own}, so put it there first`);
+  }
   const isThere = (one: string) => hasFile(root, one);
   const path = place.startsWith(folder) && isThere(place) ? place.slice(folder.length) : place;
   if (!isThere(folder + path) && isThere(place))
@@ -51,19 +55,15 @@ const EVIDENCE = 'evidence';
 export function evidenceWith(saved: SavedAsset, place: string, all: Change): { path: string; sha256: string } {
   const { root } = all;
   const folder = folderOf(saved);
-  const file = resolve(root, place);
-  const inside = relative(root, file).replaceAll('\\', '/');
-  const isElsewhere = isAbsolute(inside) || inside.startsWith('../');
-  const own = [...(isElsewhere ? [] : [inside]), folder + place].find(
-    (one) => one.startsWith(folder) && hasFile(root, one),
-  );
+  const inside = placeInside(root, place);
+  const own =
+    inside === undefined
+      ? undefined
+      : [inside, folder + place].find((one) => one.startsWith(folder) && hasFile(root, one));
   if (own !== undefined) {
     const path = pathIn(saved, own, root);
     return { path, sha256: all.fingerprint(join(root, folder + path)) };
   }
-  if (!isElsewhere) fileAt(root, inside);
-  if (!isFile(file)) throw new NotSaved(`There is no file ${place}`);
-  const why = reachable.safeParse(file.replaceAll('\\', '/')).error?.issues[0]?.message;
-  if (why !== undefined) throw new NotSaved(`${place}: ${why}`);
+  const file = anyFileAt(root, place);
   return { path: all.copy(file, folder + EVIDENCE).slice(folder.length), sha256: all.fingerprint(file) };
 }

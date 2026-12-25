@@ -84,14 +84,18 @@ test('the page asks, changes and watches', async () => {
   expect(watched).toMatchObject({ result: { type: 'started' } });
 });
 
-test.each(['result', 'review'])(
-  'only a command takes a file from anywhere on this computer, not a %s from here',
-  async (path) => {
-    const input = { project: 'bakery', name: LANTERN, evidence: ['C:/a.png', '/a.png'] };
-    const refused = JSON.stringify(await ask({ method: 'mutation', params: { path, input } }));
-    expect(refused.split('use a path inside the project')).toHaveLength(3);
-  },
-);
+test.each([
+  ['result', 'evidence'],
+  ['review', 'evidence'],
+  ['comment', 'files'],
+  ['reply', 'files'],
+  ['handIn', 'files'],
+  ['live', 'files'],
+])('only a command takes a file from anywhere on this computer, not a %s from here', async (path, field) => {
+  const input = { project: 'bakery', name: LANTERN, [field]: ['C:/a.png', '/a.png'] };
+  const refused = JSON.stringify(await ask({ method: 'mutation', params: { path, input } }));
+  expect(refused.split('use a path inside the project')).toHaveLength(3);
+});
 
 test('what glop refuses says why, and nothing about its code', async () => {
   const refused = await ask({
@@ -119,6 +123,7 @@ test.each([
   ['nobody lists', '/files/bakery/glop/project.json'],
   ['of the cache', '/files/bakery/.glop/cache.db'],
   ['outside of the project', '/files/bakery/..%2F..%2Fa.txt'],
+  ['at an address that nobody can read', '/files/bakery/%zz'],
   ['of a project nobody opened', '/files/other/art/lantern-0/top.txt'],
   ['that has changed since', `/files/bakery/art/lantern-0/top.txt?v=${'1'.repeat(64)}`],
 ])('there is no file %s', async (_, path) => {

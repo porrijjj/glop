@@ -2,16 +2,17 @@
 import { z } from 'zod';
 import { call, inProject, record, signed, version } from './call.ts';
 import { comment as written, knownSpot } from './shapes/activity.ts';
-import { commentId, mark, path, stepId, words } from './shapes/ids.ts';
+import { anyPath, commentId, mark, path, stepId, words } from './shapes/ids.ts';
 
-const said = {
+/** `file` is what can be named to show with it. */
+const said = (file: typeof path | typeof anyPath) => ({
   text: words.optional().describe('What to say, in Markdown. Only files can do without it'),
   files: z
-    .array(path)
+    .array(file)
     .min(1, 'this names no file, so leave it out')
     .optional()
     .describe("Files to show with it, each from the project's folder, or the address of something on a website"),
-};
+});
 const saysNothing = { error: 'this says nothing, so write a text or name a file' };
 
 const fileOfAsset = z.strictObject({
@@ -36,15 +37,12 @@ const answering = {
 /** The comment with all its replies. */
 const gives = z.object({ version, comment: written });
 
-export const comment = call({
-  kind: 'change',
-  help: 'Comment on an epic, a task or an asset',
-  words: ['name', 'text'],
-  takes: z
+const commenting = (file: typeof path | typeof anyPath) =>
+  z
     .strictObject({
       ...inProject,
       name: record,
-      ...said,
+      ...said(file),
       on: fileOfAsset
         .or(fileOfAsset.shape.path.transform((one): z.output<typeof fileOfAsset> => ({ path: one })))
         .optional()
@@ -52,15 +50,26 @@ export const comment = call({
       id: newId,
       ...signed,
     })
-    .refine((one) => (one.text ?? one.files) !== undefined, saysNothing),
+    .refine((one) => (one.text ?? one.files) !== undefined, saysNothing);
+
+export const comment = call({
+  kind: 'change',
+  help: 'Comment on an epic, a task or an asset',
+  words: ['name', 'text'],
+  takes: commenting(path),
+  fromTerminal: commenting(anyPath),
   gives,
 });
+
+const replying = (file: typeof path | typeof anyPath) =>
+  z.strictObject({ ...answering, ...said(file) }).refine((one) => (one.text ?? one.files) !== undefined, saysNothing);
 
 export const reply = call({
   kind: 'change',
   help: 'Reply to a comment',
   words: ['name', 'comment', 'text'],
-  takes: z.strictObject({ ...answering, ...said }).refine((one) => (one.text ?? one.files) !== undefined, saysNothing),
+  takes: replying(path),
+  fromTerminal: replying(anyPath),
   gives,
 });
 

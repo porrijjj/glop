@@ -1,42 +1,63 @@
 import { statSync } from 'node:fs';
-import { isAbsolute, relative, resolve } from 'node:path';
-import type { Options } from './options.ts';
+import { isAbsolute, join, relative, resolve } from 'node:path';
+import { Mistyped } from './mistyped.ts';
+import type { Form, Options } from './options.ts';
+
+/** Where somebody types the path of a file. */
+interface Place {
+  readonly folder: string;
+  /** The folder of the project. */
+  readonly root: string;
+  /** Its folder in the worktree they are in, if they are in one. */
+  readonly worktree: string | undefined;
+}
+
+const withSlashes = (file: string) => file.replaceAll('\\', '/');
+
+/** The path of a file from this folder. None when it lies outside. */
+function inside(folder: string, file: string): string | undefined {
+  const path = relative(folder, file);
+  return isAbsolute(path) || /^\.\.(?:[\\/]|$)/u.test(path) ? undefined : withSlashes(path);
+}
 
 /**
  * A file that is there, seen from the folder somebody is in, by its path from the folder of the project, or by its full one
  * when it lies outside. Anything else stays as they typed it, since a call also knows a file by less.
+ *
+ * What somebody has in a worktree is never the file with the same path in the project, which can say something else.
  */
-function pathOf(typed: string, folder: string, root: string): string {
+function pathOf(typed: string, { isFromAnywhere }: Form, { folder, root, worktree }: Place): string {
+  if (typed.includes('://')) return typed;
   const file = resolve(folder, typed);
-  if (typed.includes('://') || statSync(file, { throwIfNoEntry: false })?.isFile() !== true)
-    return typed.replaceAll('\\', '/');
-  const inside = relative(root, file);
-  const isInside = !isAbsolute(inside) && !/^\.\.(?:[\\/]|$)/u.test(inside);
-  return (isInside ? inside : file).replaceAll('\\', '/');
+  const isThere = statSync(file, { throwIfNoEntry: false })?.isFile() === true;
+  const copy = worktree === undefined ? undefined : inside(worktree, file);
+  if (copy !== undefined && isFromAnywhere) return withSlashes(file);
+  if (copy !== undefined && isThere)
+    throw new Mistyped(
+      `${typed} is in a worktree, and glop only knows files of the main copy, so use ${withSlashes(join(root, copy))}`,
+    );
+  return isThere ? (inside(root, file) ?? withSlashes(file)) : withSlashes(typed);
 }
 
 /** What a call takes, with the path of every file as the call knows it. */
 export function withPaths(
   takes: Readonly<Record<string, unknown>>,
   { words, named }: Options,
-  { folder, root }: { readonly folder: string; readonly root: string },
+  place: Place,
 ): Record<string, unknown> {
-  const all = [...words, ...named];
-  const fieldsOf = (some: typeof all) => new Set(some.map(({ field }) => field));
-  const paths = fieldsOf(all.filter(({ isPath }) => isPath));
-  const byPath = fieldsOf(all.filter(({ isByPath }) => isByPath));
-  const place = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(place);
-    return typeof value === 'string' ? pathOf(value, folder, root) : value;
-  };
+  const options = new Map([...words, ...named].map((option) => [option.field, option]));
   return Object.fromEntries(
     Object.entries(takes).map(([field, value]) => {
-      if (byPath.has(field) && typeof value === 'object' && value !== null)
+      const option = options.get(field);
+      const under = option?.under;
+      if (under?.isPath === true && typeof value === 'object' && value !== null)
         return [
           field,
-          Object.fromEntries(Object.entries(value).map(([name, one]) => [pathOf(name, folder, root), one])),
+          Object.fromEntries(Object.entries(value).map(([name, one]) => [pathOf(name, under, place), one])),
         ];
-      return [field, paths.has(field) ? place(value) : value];
+      if (option?.isPath !== true) return [field, value];
+      const known = (one: unknown): unknown => (typeof one === 'string' ? pathOf(one, option, place) : one);
+      return [field, Array.isArray(value) ? value.map(known) : known(value)];
     }),
   );
 }

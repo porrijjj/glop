@@ -14,7 +14,7 @@ const onStep = {
   ...signed,
 };
 
-/** `file` is what can be named as evidence. */
+/** `file` is what can be named as evidence, and so in all of these. */
 const judging = (file: typeof path | typeof anyPath) => ({
   ...onStep,
   revision: z
@@ -41,41 +41,53 @@ const gives = z.object({
   names,
 });
 
-const files = z.array(path);
+const naming = (file: typeof path | typeof anyPath) =>
+  z.strictObject({
+    ...onStep,
+    files: z
+      .array(file)
+      .describe(
+        'All files somebody still changes, in place of those named before, or none. Nobody reviews them before they are handed in',
+      ),
+  });
 
 export const live = call({
   kind: 'change',
   help: 'Name the files that somebody still changes for a stage or a part',
   words: ['name', 'files...'],
-  takes: z.strictObject({
-    ...onStep,
-    files: files.describe(
-      'All files somebody still changes, in place of those named before, or none. Nobody reviews them before they are handed in',
-    ),
-  }),
+  takes: naming(path),
+  fromTerminal: naming(anyPath),
   gives,
 });
+
+const handingIn = (file: typeof path | typeof anyPath) =>
+  z.strictObject({
+    ...onStep,
+    files: z
+      .array(file)
+      .min(1, 'name a file')
+      .describe(
+        'All files of the step, in place of those it had. Where a stage allows it, also the address of a website',
+      ),
+    attachments: z
+      .array(file)
+      .optional()
+      .describe('Files that belong with them, such as the working file they were made from'),
+    note: words.optional().describe('What a reviewer has to know'),
+    fileInfo: z
+      .record(file, fileInfo)
+      .optional()
+      .describe(
+        'What is known about a file, in place of all that was, such as {"note": "Why it is there", "sources": [{"file": "another file of the asset"}, {"name": "Bell", "author": "Who made it", "link": "https://…", "license": {"name": "CC BY 4.0"}}], "tools": [{"name": "Mixer", "version": "2.1"}]}. Its sources are "none" when nothing in it is from somewhere else',
+      ),
+  });
 
 export const handIn = call({
   kind: 'change',
   help: 'Hand in the files of a stage or a part',
   words: ['name', 'files...'],
-  takes: z.strictObject({
-    ...onStep,
-    files: files
-      .min(1, 'name a file')
-      .describe(
-        'All files of the step, in place of those it had. Where a stage allows it, also the address of a website',
-      ),
-    attachments: files.optional().describe('Files that belong with them, such as the working file they were made from'),
-    note: words.optional().describe('What a reviewer has to know'),
-    fileInfo: z
-      .record(path, fileInfo)
-      .optional()
-      .describe(
-        'What is known about a file, in place of all that was, such as {"note": "Why it is there", "sources": [{"file": "another file of the asset"}, {"name": "Bell", "author": "Who made it", "link": "https://…", "license": {"name": "CC BY 4.0"}}], "tools": [{"name": "Mixer", "version": "2.1"}]}. Its sources are "none" when nothing in it is from somewhere else',
-      ),
-  }),
+  takes: handingIn(path),
+  fromTerminal: handingIn(anyPath),
   gives: gives.extend({
     /** What was handed in before and no longer is. */
     left: z.array(path),

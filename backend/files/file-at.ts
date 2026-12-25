@@ -1,9 +1,9 @@
 import { realpathSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { path as listable } from './pieces.ts';
+import { isAbsolute, join, relative, resolve } from 'node:path';
+import { path as listable, reachable } from './pieces.ts';
 import { NotSaved } from './write.ts';
 
-export const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFile() === true;
+const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFile() === true;
 
 /** Whether what is at a place is in the project. A link can lead out of it, or to what nobody can list. */
 export function isInside(root: string, place: string): boolean {
@@ -20,4 +20,20 @@ export function fileAt(root: string, place: string): string {
   if (why !== undefined) throw new NotSaved(`${place}: ${why}`);
   if (!hasFile(root, place)) throw new NotSaved(`There is no file ${place}`);
   return join(root, place);
+}
+
+/** The place of a file from the folder of the project. None when it lies outside, which only its full path can say. */
+export function placeInside(root: string, file: string): string | undefined {
+  const inside = relative(root, resolve(root, file)).replaceAll('\\', '/');
+  return isAbsolute(inside) || inside.startsWith('../') ? undefined : inside;
+}
+
+/** The same for one that is only copied, so it can also lie outside of the project. */
+export function anyFileAt(root: string, file: string): string {
+  const inside = placeInside(root, file);
+  if (inside !== undefined) return fileAt(root, inside);
+  if (!isFile(file)) throw new NotSaved(`There is no file ${file}`);
+  const why = reachable.safeParse(file.replaceAll('\\', '/')).error?.issues[0]?.message;
+  if (why !== undefined) throw new NotSaved(`${file}: ${why}`);
+  return file;
 }
