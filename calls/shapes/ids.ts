@@ -40,6 +40,8 @@ export const validationId = z.string().brand<'Validation'>();
 export const toolId = z.string().brand<'Tool'>();
 export const fileTypeId = z.string().brand<'File type'>();
 export const commentId = made.brand<'Comment'>();
+/** Of a hand-in, a result or a review. */
+export const eventId = made.brand<'Event'>();
 
 const ADDRESS = /https?:\/\/[^\s/?#\\@:]+(?::\d+)?(?:[/?#][^\s\\]*)?/u;
 const INSIDE = /(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:\p{Cc}]+/u;
@@ -51,7 +53,15 @@ export const path = z
     'use a path inside the project, with /, or the address of a website',
   )
   .refine((one) => !one.includes('://') || URL.canParse(one), 'this is no address of a website')
-  .brand<'Path'>();
+  .brand<'Path'>()
+  .meta({ isPath: true }); // so a terminal can take it from the folder somebody is in
+/** The same, or the full path of a file that lies anywhere else on this computer. */
+export const anyPath = path.or(
+  z
+    .string()
+    .regex(/^(?:[a-z]:)?\/[^\\:\p{Cc}]+$/iu, 'use a path inside the project or a full one, with /')
+    .brand<'Path'>(),
+);
 /** Where the page gets something, mostly from the same server. */
 export const url = z.string().brand<'Address'>();
 /** The fingerprint of what is in a file. */

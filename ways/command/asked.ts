@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 import type { AnyCall } from '#calls/call.ts';
 import { checked } from './checked.ts';
 import { Mistyped } from './mistyped.ts';
-import { type Option, optionsOf } from './options.ts';
+import { commandFor, type Option, optionsOf } from './options.ts';
+import { withPaths } from './paths.ts';
 import { signed } from './signed.ts';
 import { takesFrom } from './typed.ts';
 
@@ -16,7 +17,15 @@ export interface Terminal {
   readonly input: () => string;
 }
 
-const ANY = { isFlag: false, isMany: false, isNumber: false, isNothing: false, isNeeded: false, help: '' };
+const ANY = {
+  isFlag: false,
+  isMany: false,
+  isNumber: false,
+  isPath: false,
+  isNothing: false,
+  isNeeded: false,
+  help: '',
+};
 /** What every command takes and no call knows of. */
 const OWN: readonly Option[] = [
   { ...ANY, field: 'project' },
@@ -30,7 +39,7 @@ export function asked(name: string, call: AnyCall, argv: readonly string[], { fo
     try {
       return read();
     } catch (error) {
-      throw error instanceof Mistyped ? new Mistyped(`${error.message}. See glop help ${name}`) : error;
+      throw error instanceof Mistyped ? new Mistyped(`${error.message}. See glop help ${commandFor(name)}`) : error;
     }
   };
   const { project, json, ...takes } = typed(() =>
@@ -40,6 +49,8 @@ export function asked(name: string, call: AnyCall, argv: readonly string[], { fo
   return {
     folder: typeof project === 'string' ? resolve(folder, project) : undefined,
     isJson: json === true,
-    takes: (id: string) => typed(() => checked(call, { ...takes, ...who, project: id }, options)),
+    /** A project has its folder as its ID here. */
+    takes: (root: string) =>
+      typed(() => checked(call, { ...withPaths(takes, options, { folder, root }), ...who, project: root }, options)),
   };
 }

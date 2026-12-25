@@ -1,0 +1,83 @@
+/** Finds the step of an asset that somebody hands in or judges, by the stage and the part they name. */
+import type { Now } from '#backend/cache/now.ts';
+import { Refused } from '#backend/cache/refused.ts';
+import { stagesOf } from '#backend/rules/area.ts';
+import { keyOf } from '#backend/rules/plan.ts';
+import type { Step } from '#backend/rules/shapes.ts';
+import { type AssetHere, assetHere, planned, titleOf } from './asset-here.ts';
+import { choose } from './choose.ts';
+
+interface Called {
+  readonly name: string;
+  readonly stage?: string | undefined;
+  readonly part?: string | undefined;
+}
+
+export interface StepHere extends AssetHere {
+  readonly key: string;
+  /** With what was handed in for it, as it was then. */
+  readonly step: Step;
+  readonly title: string;
+}
+
+/** The one that is named. An optional stage begins with its first files. */
+function stepNamed(now: Now, own: AssetHere, stage: string, part: string | undefined): Step {
+  const { here, asset, saved } = own;
+  const all = stagesOf(here.area, asset.type);
+  const { ids } = now.setup.collections;
+  const { id } =
+    all.find((one) => ids.choice(here.area.id, 'stage', one.id) === stage) ??
+    choose(all, stage, `a stage of ${saved.text.name}`);
+  const known = planned(own);
+  const step = known.get(keyOf(part === undefined ? { stage: id } : { stage: id, part }));
+  if (step) return step;
+  if (part === undefined) return { stage: id };
+  const names = Array.from(known.values())
+    .filter((one) => one.part === part)
+    .map((one) => titleOf(own, one))
+    .join('; ');
+  throw new Refused(`${saved.text.name} has nothing planned for ${titleOf(own, { stage: id, part })}. Use ${names}`);
+}
+
+/** That nothing can be done on the whole asset or on the part somebody named, and on which parts it can. */
+function nothing(
+  { saved, asset }: AssetHere,
+  part: string | undefined,
+  others: readonly string[],
+  judging: boolean,
+): Refused {
+  const { name } = saved.text;
+  const isWhole = part === undefined && others.length > 0;
+  const of = asset.parts?.find(({ id }) => id === part);
+  const about = `${of ? `${of.name} of ` : ''}${name}${isWhole ? ' as a whole' : ''}`;
+  const says = judging ? `Nothing on ${about} is ready to review` : `Nothing can be handed in for ${about} now`;
+  return new Refused(isWhole ? `${says}\nSay the part for one that can: ${others.join('; ')}` : says);
+}
+
+/** The only one that something can be done on now. Without a part it is always the whole asset, never a part. */
+function stepOpen(own: AssetHere, part: string | undefined, judging: boolean): Step {
+  const steps = [...planned(own)].filter(([, { files }]) => !judging || files !== undefined);
+  const isAt = (key: string, ...those: readonly string[]) => those.includes(own.stands?.get(key)?.workflow ?? '');
+  const open = steps.filter(([key]) => !isAt(key, 'done', 'waiting'));
+  const ofPart = (all: typeof steps) => all.filter(([, step]) => step.part === part);
+  // Whoever names a part that is done means to change it
+  const isMeant = ofPart(open).length === 0 && part !== undefined && ofPart(steps).some(([key]) => isAt(key, 'done'));
+  const found = ofPart(isMeant ? steps : open).map(([, step]) => step);
+  const [first] = found;
+  const titles = (all: readonly Step[]) => all.map((step) => titleOf(own, step));
+  const others = open.map(([, step]) => step).filter((step) => step.part !== undefined);
+  if (!first) throw nothing(own, part, titles(others), judging);
+  if (found.length === 1) return first;
+  throw new Refused(
+    `Matches ${found.length} steps of ${own.saved.text.name}, so say the stage: ${titles(found).join('; ')}`,
+  );
+}
+
+/** `judging` says that it needs something handed in. */
+export function stepCalled(now: Now, { name, stage, part: called }: Called, judging: boolean): StepHere {
+  const own = assetHere(now, name);
+  const part =
+    called === undefined ? undefined : choose(own.asset.parts ?? [], called, `a part of ${own.saved.text.name}`).id;
+  const step = stage === undefined ? stepOpen(own, part, judging) : stepNamed(now, own, stage, part);
+  return { ...own, step, key: keyOf(step), title: titleOf(own, step) };
+}

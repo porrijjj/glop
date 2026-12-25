@@ -7,6 +7,7 @@ import { project, you } from './project.ts';
 import { projects } from './projects.ts';
 import { add, assign, move, resume, set } from './records.ts';
 import { show } from './show.ts';
+import { handIn, result, review } from './steps.ts';
 import { watch } from './watch.ts';
 
 export const calls = {
@@ -22,6 +23,9 @@ export const calls = {
   move,
   resume,
   assign,
+  handIn,
+  result,
+  review,
   comment,
   reply,
   resolve,

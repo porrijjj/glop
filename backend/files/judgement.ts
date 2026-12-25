@@ -22,10 +22,10 @@ interface Found {
 }
 
 /** What a result is about. */
-const placeOf = ({ validation, file, where }: Result) => JSON.stringify([validation, file, where]);
+export const placeOf = ({ validation, file, where }: Result) => JSON.stringify([validation, file, where]);
 
 /** Found again in the same words is no news. */
-const isSame = (one: Result, other: Result) => {
+export const isSame = (one: Result, other: Result) => {
   const wordsOf = ({ outcome, finding, evidence, data }: Result) =>
     JSON.stringify([placeOf(one), outcome, finding, evidence, data]);
   return placeOf(one) === placeOf(other) && wordsOf(one) === wordsOf(other);

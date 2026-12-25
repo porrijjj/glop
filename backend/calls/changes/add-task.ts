@@ -14,8 +14,7 @@ type Takes = Omit<TakesOf<'add'>, 'type'> & { readonly type: 'epic' | 'task' };
 /** Each asset says itself which epics it is in. */
 function gather(now: Now, assets: readonly string[], epic: string, all: Change): void {
   for (const name of assets) {
-    const { saved } = assetCalled(now, name);
-    all.edit(formats.asset, textOf('assets', saved.place), (text) => ({
+    all.edit(formats.asset, textOf('assets', assetCalled(now, name).place), (text) => ({
       ...text,
       epics: [...new Set([...text.epics, epic])],
     }));

@@ -97,6 +97,10 @@ function read(options: Options, argv: readonly string[]): Said[] {
   return reading.said;
 }
 
+/** Without quotes, as in needs-changes. */
+const isLike = (choice: string, said: string) =>
+  [said, said.replaceAll('-', ' ')].some((one) => one.toLowerCase() === choice.toLowerCase());
+
 /** A text such as 007 is no number. */
 const numberIn = (text: string) => (String(Number(text)) === text ? Number(text) : text);
 
@@ -110,7 +114,7 @@ function valueOf({ under, form, texts }: Said, input: () => string): unknown {
   }
   const values = texts.map((text) => {
     const said = text === INPUT ? input() : text;
-    const known = oneOf?.find((one) => one.toLowerCase() === said.toLowerCase());
+    const known = oneOf?.find((one) => isLike(one, said));
     return known ?? (isNumber ? numberIn(said) : said);
   });
   return isMany ? values : values[0];

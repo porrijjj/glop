@@ -40,6 +40,9 @@ export class Asking {
   move = this.#asks(calls.move, does.move);
   resume = this.#asks(calls.resume, does.resume);
   assign = this.#asks(calls.assign, does.assign);
+  handIn = this.#asks(calls.handIn, does.handIn);
+  result = this.#asks(calls.result, does.result);
+  review = this.#asks(calls.review, does.review);
   comment = this.#asks(calls.comment, does.comment);
   reply = this.#asks(calls.reply, does.reply);
   resolve = this.#asks(calls.resolve, does.resolve);
