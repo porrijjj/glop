@@ -22,5 +22,5 @@ export const gone = {
   missing: 'is missing',
   changed: 'has changed',
   replaced: 'was replaced',
-  'not downloaded': "isn't downloaded",
+  'not downloaded': 'is not downloaded',
 };

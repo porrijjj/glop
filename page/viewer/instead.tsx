@@ -14,7 +14,7 @@ interface Props {
 
 export function Instead({ file, refused }: Props) {
   const [broken, setBroken] = useState<string | null>(null);
-  const how = file.state === 'not downloaded' ? { name: 'Run git lfs pull to get it' } : {};
+  const how = file.state === 'not downloaded' ? { name: 'Run git lfs pull to download it' } : {};
   if (!useElsewhere()(file)) return <Absent says={refused ?? sayAbsent(file.state)} {...how} />;
   const isBroken = broken !== null && broken === file.preview;
   return (
