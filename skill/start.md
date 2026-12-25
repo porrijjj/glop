@@ -1,6 +1,8 @@
 # Working with glop
 
-A project with a `glop` folder keeps its epics, tasks and assets there. Use the `glop` command for all of them, and don't change the files in that folder yourself. The command checks each change, and says what to type instead when something is wrong.
+A project with a `glop` folder keeps its epics, tasks and assets there. Use the `glop` command for all of them, and don't change their files yourself. The command checks each change, and says what to type instead when something is wrong.
+
+Only the settings of the project are edited in their files: its name in `project.json`, and its `statuses.json`, `properties.json`, `pages.json` and `tags`. Run `glop project` after that, which names every mistake.
 
 ## Start
 
