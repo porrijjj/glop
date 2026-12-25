@@ -110,7 +110,7 @@ function assetsIn(root: string, files: readonly string[]): OldProject['assets'] 
     const id = `${said.area}.${said.id}`;
     const place = relative(root, file).replaceAll('\\', '/');
     const other = assets.get(id);
-    if (other) throw new Wrong(`${place} and ${other.place} have the same ID, so change one first`);
+    if (other) throw new Wrong(`${place} and ${other.place} have the same ID, so give one of them another`);
     assets.set(id, {
       place,
       said,
@@ -155,7 +155,9 @@ export function readOld(root: string): OldProject {
   const [tasks, second] = shared;
   if (tasks === undefined) throw new Wrong(`${root} is not a project with tasks, because it has no tasks.json`);
   if (second !== undefined)
-    throw new Wrong(`A project has one folder of tasks, and this has ${shared.length}: ${shared.join(', ')}`);
+    throw new Wrong(
+      `A project has one folder of tasks, and this has ${shared.length}: ${shared.join(', ')}. Move the others out first`,
+    );
   const own = jsonIf(join(root, 'dashboard.json')) as Formats['layout'] | undefined;
   return {
     root,

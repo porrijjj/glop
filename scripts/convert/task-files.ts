@@ -24,11 +24,12 @@ export function addTask(
       .filter((one) => !assets.has(one))
       .map((one) => `asset ${one}`),
   ];
-  if (lost.length > 0) problems.push(`${old.place}: ${lost.join(', ')} can't be found`);
+  if (lost.length > 0)
+    problems.push(`${old.place}: there is no ${lost.join(' and no ')}, so correct the ID or remove it`);
   const place = places.newRecord('tasks', said.name, taskId(id));
   const { text, events } = convertTask(id, old, people, mover(root, old.place, place, copies));
   files.set(places.textOf('tasks', place), writtenApart(task, text));
   addEvents('tasks', place, events, files);
   const wrong = taskDiffers(said, { id: taskId(id), place, text, events }, people);
-  if (wrong.length > 0) problems.push(`${old.place}: ${wrong.join(', ')} would say something else`);
+  problems.push(...wrong.map((one) => `${old.place}: ${one}`));
 }

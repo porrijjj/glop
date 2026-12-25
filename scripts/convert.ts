@@ -34,7 +34,7 @@ export function convertProject(root: string, meanwhile = (): void => undefined):
   const other = [...files].filter(
     ([place, text]) => isThere(place) && readFileSync(join(root, place), 'utf8') !== text,
   );
-  problems.push(...other.map(([place]) => `${place} is there already and says something else`));
+  problems.push(...other.map(([place]) => `${place} is there already and says something else, so move it away first`));
   if (problems.length > 0) throw new Wrong(problems.join('\n'));
 
   const texts = [...files].filter(([place]) => !isThere(place));

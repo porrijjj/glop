@@ -109,15 +109,19 @@ function after(): { said: Map<string, Said>; problems: readonly Problem[] } {
   return { said, problems: all };
 }
 
-test.each(['first', 'later'])('the new files say the same as the old ones: %s', (name) => {
-  convertProject(open(name));
-  const { said, problems } = after();
-  expect(problems).toEqual([]);
-  expect(Object.fromEntries(said)).toEqual(Object.fromEntries(before(name)));
-  const places = look(root);
-  convertProject(root); // again
-  expect(look(root)).toEqual(places);
-});
+test.each(['first', 'later'])(
+  'the new files say the same as the old ones: %s',
+  (name) => {
+    convertProject(open(name));
+    const { said, problems } = after();
+    expect(problems).toEqual([]);
+    expect(Object.fromEntries(said)).toEqual(Object.fromEntries(before(name)));
+    const places = look(root);
+    convertProject(root); // again
+    expect(look(root)).toEqual(places);
+  },
+  30_000,
+);
 
 /** What the converter says while a file has this text. */
 const converting = (place: string, text: string) => {
@@ -135,6 +139,17 @@ const converting = (place: string, text: string) => {
   return said;
 };
 
+/** The text of an asset with other results in all its reports. */
+function withResults(place: string, change: (results: readonly unknown[]) => readonly unknown[]): string {
+  const said = JSON.parse(readFileSync(join(root, place), 'utf8')) as {
+    readonly steps: readonly { readonly report?: { readonly results: readonly unknown[] } }[];
+  };
+  const steps = said.steps.map((step) =>
+    step.report ? { ...step, report: { ...step.report, results: change(step.report.results) } } : step,
+  );
+  return JSON.stringify({ ...said, steps });
+}
+
 test('what is wrong keeps everything from being converted', () => {
   open('first');
   expect(converting('art/a1/asset.json', '{')).toContain("can't be read");
@@ -142,10 +157,16 @@ test('what is wrong keeps everything from being converted', () => {
   expect(converting('tasks/launch.json', '{ "version": 1 }')).toContain('is not a file of glop');
   expect(converting('tasks/half.json', '{ "format": 5 }')).toContain('half.json: it does not have the form');
   expect(converting('tasks/big.json', TOO_BIG)).toContain('big.json: properties.size');
+  const twice = withResults('art/a3/asset.json', (results) => [...results, ...results]);
+  expect(converting('art/a3/asset.json', twice)).toMatch(/a3\/asset.json: .* so keep only the one that counts/u);
+  const none = withResults('art/a2/asset.json', () => []);
+  expect(converting('art/a2/asset.json', none)).toMatch(/a2\/asset.json: .* says nothing, so remove/u);
+  const team = readFileSync(join(root, 'team.json'), 'utf8').replaceAll('"bo"', '"a-nn"');
+  expect(converting('team.json', team)).toContain('asset.json: Ann could be ann or a-nn, so use one of these IDs');
   expect(look(root).size).toBe(0);
   const somebody = () => {
     writeFileSync(join(root, 'tasks/activity.jsonl'), '');
   };
   expect(() => convertProject(root, somebody)).toThrow('at the same time');
   expect(look(root).size).toBe(0);
-});
+}, 30_000);

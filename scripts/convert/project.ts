@@ -9,9 +9,7 @@ import { addTask } from './task-files.ts';
 export function convert(project: OldProject): New {
   const made: New = { files: new Map(), copies: new Map(), problems: [], notices: [] };
   const people = new People(project.team);
-  careful('team.json, tags.json, tasks.json or dashboard.json', made.problems, () => {
-    addLists(project, people, made);
-  });
+  addLists(project, people, made);
   for (const [id, old] of project.tasks)
     careful(old.place, made.problems, () => {
       addTask(id, old, project, people, made);

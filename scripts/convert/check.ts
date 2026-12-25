@@ -73,6 +73,14 @@ function stepsDiffering(before: unknown, after: unknown): string[] {
   return [...keys].filter((key) => !isDeepStrictEqual(at(old, key), at(now, key))).map((key) => `step ${key}`);
 }
 
+/** Correcting the file may not help, so it says so. */
+const unforeseen = (fields: readonly string[]): string[] =>
+  fields.length === 0
+    ? []
+    : [
+        `${fields.join(', ')} would say something else, and the conversion doesn't know why. It has to learn this first`,
+      ];
+
 /** `null` and a missing field are the same to JSON. */
 const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
@@ -91,14 +99,14 @@ export function assetDiffers(
   };
   const found = differing(plain(named(people, asset(expected))), plain(asset(assetNow(saved, history))));
   const kept = isDeepStrictEqual(plain(named(people, reviews(earlier))), plain(reviews(history.earlierReviews())));
-  return kept ? found : [...found, 'reviews'];
+  return unforeseen(kept ? found : [...found, 'reviews']);
 }
 
 /** Its files have moved, so only how many there are is compared. */
 export function taskDiffers(before: OldTask, saved: SavedTask, people: People): string[] {
   const { assets: _, epic, assignee, mentions, files, requested_by: asker, ...rest } = before;
   const now = taskNow(saved);
-  return differing(
+  const found = differing(
     plain(
       bare({
         ...rest,
@@ -111,4 +119,5 @@ export function taskDiffers(before: OldTask, saved: SavedTask, people: People): 
     ),
     plain(bare(now && { ...now, files: now.files?.length ?? 0 })),
   );
+  return unforeseen(found);
 }

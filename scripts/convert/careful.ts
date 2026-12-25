@@ -7,7 +7,7 @@ export function careful(place: string, problems: string[], work: () => void): vo
   } catch (error) {
     const isKnown = error instanceof Unreadable;
     problems.push(
-      `${place}: ${isKnown ? error.message.replaceAll('\n', ', ') : 'it does not have the form it should have'}`,
+      `${place}: ${isKnown ? error.message.replaceAll('\n', ', ') : 'it does not have the form it should have, so correct what its dashboard says about it'}`,
     );
   }
 }

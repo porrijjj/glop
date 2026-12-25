@@ -2,6 +2,7 @@
 import * as formats from '#backend/files/formats.ts';
 import { writtenApart } from '#backend/files/json.ts';
 import * as places from '#backend/files/places.ts';
+import { careful } from './careful.ts';
 import { type People, taskId, userId } from './names.ts';
 import type { OldProject } from './old.ts';
 
@@ -51,7 +52,7 @@ const pagesFrom = (pages: OldProject['pages'], people: People) => {
 function addTags(tags: NonNullable<OldProject['tags']>, { files, problems }: New): void {
   const { tags: all, tag_groups: groups = [] } = tags;
   if (groups.some((group) => group.id === NO_GROUP))
-    problems.push(`tags.json: a tag group can't have the ID ${NO_GROUP}`);
+    problems.push(`tags.json: a tag group can't have the ID ${NO_GROUP}, so give it another`);
   const rows = (group?: string) =>
     all.filter((tag) => tag.group === group).map(({ id, name, about }) => ({ id, name, about }));
   const add = (id: string, group: formats.TagGroup) =>
@@ -62,16 +63,24 @@ function addTags(tags: NonNullable<OldProject['tags']>, { files, problems }: New
 }
 
 export function addLists({ name, team, tags, shared, pages, assets }: OldProject, people: People, made: New): void {
-  const { files } = made;
+  const { files, problems } = made;
   const extensions = [...new Set(Array.from(assets.values(), ({ said }) => said.area))].toSorted();
   const properties = (shared.properties ?? []) as formats.Properties['properties'];
-  files.set(places.PROJECT, writtenApart(formats.project, { format: formats.FORMAT, name, extensions }));
-  files.set(places.STATUSES, writtenApart(formats.statuses, { statuses: [...shared.statuses] }));
-  files.set(places.PROPERTIES, writtenApart(formats.properties, { properties }));
-  files.set(places.PAGES, writtenApart(formats.pages, { pages: pagesFrom(pages, people) }));
-  for (const { id, name: called, type, about, manager, color = null } of team) {
-    const user = { name: called, type, about, manager: manager === undefined ? null : people.called(manager), color };
-    files.set(places.newUser(called, userId(id)), writtenApart(formats.user, user));
-  }
-  if (tags) addTags(tags, made);
+  careful('tasks.json', problems, () => {
+    files.set(places.STATUSES, writtenApart(formats.statuses, { statuses: [...shared.statuses] }));
+    files.set(places.PROPERTIES, writtenApart(formats.properties, { properties }));
+  });
+  careful('dashboard.json', problems, () => {
+    files.set(places.PROJECT, writtenApart(formats.project, { format: formats.FORMAT, name, extensions }));
+    files.set(places.PAGES, writtenApart(formats.pages, { pages: pagesFrom(pages, people) }));
+  });
+  careful('team.json', problems, () => {
+    for (const { id, name: called, type, about, manager, color = null } of team) {
+      const user = { name: called, type, about, manager: manager === undefined ? null : people.called(manager), color };
+      files.set(places.newUser(called, userId(id)), writtenApart(formats.user, user));
+    }
+  });
+  careful('tags.json', problems, () => {
+    if (tags) addTags(tags, made);
+  });
 }
