@@ -12,7 +12,7 @@ interface Following {
 }
 
 /** Whether two list exactly the same files, with the same said about them. */
-export const isAlike = (one: Following, other: Following): boolean =>
+const isAlike = (one: Following, other: Following): boolean =>
   isDeepStrictEqual([one.files, one.attachments, one.note], [other.files, other.attachments, other.note]);
 
 const NAMED = 3;
@@ -29,12 +29,42 @@ function apart(rows: readonly Following[]): string {
     .join(' and ');
 }
 
+interface Known<Of> {
+  readonly event: Of;
+  /** With all that say the same and didn't know of each other, so that what follows one of them follows all. */
+  group: ReadonlySet<Known<Of>>;
+  isOver: boolean;
+}
+
 /** Events of one kind that no other follows yet. More than one means that somebody has to say what counts. */
 export class Last<Of extends Following> {
   #all: readonly Of[] = [];
+  readonly #known = new Map<string, Known<Of>>();
 
-  add(event: Of): void {
-    this.#all = [...this.#all.filter(({ id }) => !(event.follows ?? []).includes(id)), event];
+  /** Gives one that says the same without knowing of this one, if there is any. */
+  add(event: Of): Of | undefined {
+    const before = this.#before(event);
+    const twins = [...this.#known.values()].filter((one) => !before.has(one) && isAlike(one.event, event));
+    const own: Known<Of> = { event, group: new Set(), isOver: twins.some((one) => one.isOver) };
+    const group = new Set([...twins.flatMap((one) => [...one.group]), own]);
+    for (const one of group) one.group = group;
+    this.#known.set(event.id, own);
+    for (const id of event.follows ?? []) for (const one of this.#known.get(id)?.group ?? []) one.isOver = true;
+    this.#all = [...this.#all, event].filter(({ id }) => this.#known.get(id)?.isOver === false);
+    return twins.at(-1)?.event;
+  }
+
+  /** Everything that somebody knew of who wrote this. */
+  #before({ follows = [] }: Of): ReadonlySet<Known<Of>> {
+    const found = new Set<Known<Of>>();
+    const next = [...follows];
+    for (let id = next.pop(); id !== undefined; id = next.pop())
+      for (const one of this.#known.get(id)?.group ?? []) {
+        if (found.has(one)) continue;
+        found.add(one);
+        next.push(...(one.event.follows ?? []));
+      }
+    return found;
   }
 
   change(work: (one: Of) => Of): void {
@@ -48,6 +78,11 @@ export class Last<Of extends Following> {
 
   get all(): readonly Of[] {
     return this.#all;
+  }
+
+  /** Every one there ever was, oldest first. */
+  get ever(): readonly Of[] {
+    return Array.from(this.#known.values(), ({ event }) => event);
   }
 
   /** What two branches did, or nothing. Two that did exactly the same leave nothing to say. */

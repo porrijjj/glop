@@ -12,7 +12,7 @@ export function taskEvents({ id, text, events }: SavedTask, { tasks, team, colle
   const nameOf = (status: string) => tasks.statuses.find((one) => one.id === status)?.name ?? status;
   let status = '';
 
-  function happening(event: Event): Happening {
+  function happening(event: Exclude<Event, { what: 'deleted' }>): Happening {
     if (event.what === 'commented') return commentHappening(event, undefined, { status });
     const { who, at, what, to } = event;
     const own = { id: event.id, at, ...(who && { who }) };
@@ -27,5 +27,7 @@ export function taskEvents({ id, text, events }: SavedTask, { tasks, team, colle
     return { ...own, kind: isNew ? 'plan' : 'moved', says: `${isNew ? 'Added' : 'Moved'} to ${nameOf(to)}`, status };
   }
 
-  return events.map((event) => eventItem({ id, area: '', type: text.type }, happening(event)));
+  return events.flatMap((event) =>
+    event.what === 'deleted' ? [] : eventItem({ id, area: '', type: text.type }, happening(event)),
+  );
 }

@@ -12,6 +12,7 @@ import {
   id,
   kept,
   link,
+  moment,
   path,
   somebody,
   step,
@@ -20,44 +21,59 @@ import {
   word,
 } from './pieces.ts';
 
+/** Without it, an event happened when its name says. */
+const later = { happened_at: moment.exactOptional() };
+
 const event = <What extends string, Shape extends z.ZodRawShape>(what: What, shape: Shape) =>
-  z.strictObject({ what: z.literal(what), who: who.exactOptional(), ...shape });
+  z.strictObject({ what: z.literal(what), ...later, who: who.exactOptional(), ...shape });
 
 /** An event that somebody has to answer for. */
 const signed = <What extends string, Shape extends z.ZodRawShape>(what: What, shape: Shape) =>
-  z.strictObject({ what: z.literal(what), who, ...shape });
+  z.strictObject({ what: z.literal(what), ...later, who, ...shape });
 
-const commented = event('commented', {
+const said = {
   text: text.exactOptional(),
-  files: z
-    .array(z.union([link, file]))
-    .readonly()
-    .exactOptional(),
   /**
    * The file of an asset it is about, exactly as it was. Only the type of the file knows what a spot in it says, so any is
    * valid here.
    */
-  file: z
-    .strictObject({ step, path: z.union([address, path]), sha256: hash, spot: anything.exactOptional() })
-    .exactOptional(),
+  file: z.strictObject({ step, path, sha256: hash, spot: anything.exactOptional() }).exactOptional(),
   /** The comment it answers, which answers none itself. */
   answers: id.exactOptional(),
   /** Resolves the comment it answers, or reopens it. */
   resolved: z.boolean().exactOptional(),
-})
-  .refine((one) => (one.text ?? one.files ?? one.resolved) !== undefined, { error: 'this says nothing' })
-  .refine((one) => one.resolved === undefined || one.answers !== undefined, {
-    error: 'only an answer resolves a comment or reopens it',
-  })
-  .refine((one) => one.file === undefined || one.answers === undefined, {
-    error: 'an answer is about what the comment it answers is about',
-  });
+};
+interface Said {
+  readonly [field: string]: unknown;
+}
+const comment = <Format extends z.ZodType<Said>>(format: Format) =>
+  format
+    .refine((one) => (one['text'] ?? one['files'] ?? one['resolved']) !== undefined, { error: 'this says nothing' })
+    .refine((one) => one['resolved'] === undefined || one['answers'] !== undefined, {
+      error: 'only an answer resolves a comment or reopens it',
+    })
+    .refine((one) => one['file'] === undefined || one['answers'] === undefined, {
+      error: 'an answer is about what the comment it answers is about',
+    });
+const listing = <Shown extends z.ZodType>(shown: Shown) =>
+  z
+    .array(z.union([link, shown]))
+    .readonly()
+    .exactOptional();
+/** A task has a copy of its own of each file somebody shows. */
+const commentOnTask = comment(event('commented', { ...said, files: listing(file) }));
+/** Those of an asset stay where they are, so only a fingerprint says what somebody showed. */
+const commentOnAsset = comment(event('commented', { ...said, files: listing(kept) }));
+
+/** The record stays with everything that happened to it, and nobody sees it any more. */
+const deleted = event('deleted', {});
 
 export const taskEvent = z.discriminatedUnion('what', [
   event('created', { to: word }),
   event('moved', { to: word }),
   event('assigned', { to: somebody.nullable() }),
-  commented,
+  commentOnTask,
+  deleted,
 ]);
 
 /**
@@ -81,7 +97,9 @@ const judged = {
 export const assetEvent = z.discriminatedUnion('what', [
   event('created', {}),
   signed('canceled', { why: text }),
-  event('restored', {}),
+  event('resumed', {}),
+  /** Who works on a step, or nobody any more. Whoever hands in its files is their maker. */
+  event('assigned', { step, to: somebody.nullable() }),
   /** The files someone is still changing. They take the place of those named before. */
   event('live', { step, follows, files: z.array(file).readonly() }),
   /** The files of a step, in place of all it had. */
@@ -106,14 +124,17 @@ export const assetEvent = z.discriminatedUnion('what', [
   }),
   signed('reviewed', {
     ...judged,
+    /** The reviews it takes the place of. */
+    follows,
     verdict: z.enum(['approved', 'needs changes']),
-    /** Counts only for someone who isn't on the team. */
-    type: z.enum(['person', 'agent']),
+    /** What the reviewer was then. */
+    user_type: z.enum(['person', 'agent']),
     /** The results the reviewer saw. Any other isn't covered. */
     results: z.array(id),
     evidence: z.array(kept).min(1).readonly().exactOptional(),
   }),
-  commented,
+  commentOnAsset,
+  deleted,
 ]);
 
 export type TaskEvent = z.infer<typeof taskEvent>;

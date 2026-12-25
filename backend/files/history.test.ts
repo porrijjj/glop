@@ -7,9 +7,10 @@ import { commentsOf } from './now.ts';
 const [ANN, BO, CY] = [{ name: 'Ann' }, { name: 'Bo' }, { name: 'Cy' }];
 const file = (path: string, letter: string) => ({ path, sha256: letter.repeat(64) });
 
+type HandIn = Extract<AssetEvent, { what: 'handed in' }>;
 const after = (...events: readonly AssetEvent[]) =>
   new History(events.map((event, n) => Object.assign({ id: String(n), at: new Date(n) }, event)));
-const handIn = (step: string, who: typeof ANN, ...files: ReturnType<typeof file>[]): AssetEvent => ({
+const handIn = (step: string, who: typeof ANN, ...files: HandIn['files']): HandIn => ({
   what: 'handed in',
   who,
   step,
@@ -36,7 +37,7 @@ const review = {
   step: 'bake',
   hand_in: '0',
   finding: 'Good.',
-  type: 'person',
+  user_type: 'person',
   verdict: 'approved',
 } as const;
 const reviewed = (...results: string[]): AssetEvent => ({ ...review, results });
@@ -108,6 +109,48 @@ test('a review counts as long as its step is built on the same', () => {
   expect(about(following(other, 0))).toBe('');
   expect(about(following(other, 0), following(base, 3))).toBe('now');
   expect(about(following(other, 0), following(other, 9))).toBe(''); // nobody has the one it names
+});
+
+test('the same files bring back what was said about them, also when the source they name has another name', () => {
+  const drawing = file('drawing.svg', 'd');
+  const [cake, attachments] = [{ ...file('cake.png', 'a'), sources: [{ path: 'drawing.svg' }] }, [drawing]];
+  const events = [
+    { ...handIn('bake', ANN, cake), attachments },
+    reviewed(),
+    following(handIn('bake', BO, file('cake.png', 'b')), 0),
+  ];
+  expect(after(...events).step('bake').report).toBeUndefined();
+  const renamed = { ...cake, sources: [{ path: 'sketch.svg' }] };
+  const again = { ...handIn('bake', BO, renamed), attachments: [{ ...drawing, path: 'sketch.svg' }] };
+  const { maker, report } = after(...events, following(again, 2)).step('bake');
+  expect([maker, report?.review?.verdict]).toEqual([{ by: 'Ann' }, 'approved']);
+});
+
+test('whoever asked for changes has the last word until a review follows theirs', () => {
+  const asked: AssetEvent = { ...review, results: [], verdict: 'needs changes' };
+  const verdictAfter = (...events: readonly AssetEvent[]) =>
+    after(handIn('bake', ANN, file('base.txt', 'a')), asked, ...events).step('bake').report?.review?.verdict;
+  expect(verdictAfter(reviewed())).toBe('needs changes');
+  expect(verdictAfter({ ...review, results: [], follows: ['1'] })).toBe('approved');
+});
+
+const allowed = (path: string) => assetEvent.safeParse(handIn('bake', ANN, file(path, 'a'))).success;
+
+test('a name that some system has no file for is refused', () => {
+  const names = [
+    'con.txt',
+    'art/Aux',
+    'nul .png',
+    './a.png',
+    'a//b.png',
+    'a/',
+    'a/./b.png',
+    'a?.png',
+    'a.',
+    'b /a.png',
+  ];
+  expect(names.filter(allowed)).toEqual([]);
+  expect(['.hidden/a.png', 'console.png', 'com10.txt', 'a b/c d.png', 'Größe (2).png'].filter(allowed)).toHaveLength(5);
 });
 
 test('a comment keeps a spot that only the type of its file understands', () => {

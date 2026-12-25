@@ -2,6 +2,7 @@
 import type { Area } from '#backend/rules/shapes.ts';
 import { addAsset } from './asset-files.ts';
 import { careful } from './careful.ts';
+import { completed } from './completed.ts';
 import { differences, inMemory } from './compared.ts';
 import { addLists, type New } from './lists.ts';
 import { People } from './names.ts';
@@ -9,17 +10,18 @@ import type { OldProject } from './old.ts';
 import { areaOf } from './revisions.ts';
 import { addTask } from './task-files.ts';
 
-export function convert(project: OldProject, areas: readonly Area[]): New {
-  const made: New = { files: new Map(), copies: new Map(), problems: [], notices: [...project.leftOut] };
+export function convert(old: OldProject, areas: readonly Area[]): New {
+  const made: New = { files: new Map(), copies: new Map(), problems: [], notices: [...old.leftOut] };
+  const project = completed(old, made.notices);
   const people = new People(project.team);
   addLists(project, people, made);
-  for (const [id, old] of project.tasks)
-    careful(old.place, made.problems, () => {
-      addTask(id, old, project, people, made);
+  for (const [id, task] of project.tasks)
+    careful(task.place, made.problems, () => {
+      addTask(id, task, project, people, made);
     });
-  for (const [id, old] of project.assets)
-    careful(old.place, made.problems, () => {
-      addAsset(id, old, areaOf(old, areas), { project, people, made });
+  for (const [id, asset] of project.assets)
+    careful(asset.place, made.problems, () => {
+      addAsset(id, asset, areaOf(asset, areas), { project, people, made });
     });
   if (made.problems.length === 0) made.problems.push(...differences(inMemory(made.files), project, { areas, people }));
   return made;

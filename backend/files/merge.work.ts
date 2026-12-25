@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { Change } from './change.ts';
 import * as formats from './formats.ts';
 import { History } from './history.ts';
+import { newId } from './ids.ts';
 import * as places from './places.ts';
 import * as samples from './sample.ts';
 import { change } from './save.ts';
@@ -57,7 +58,7 @@ export const review = (verdict: 'approved' | 'needs changes') =>
       what: 'reviewed',
       who,
       ...about,
-      type: 'person',
+      user_type: 'person',
       verdict,
       finding: 'Seen.',
     });
@@ -66,7 +67,7 @@ export const review = (verdict: 'approved' | 'needs changes') =>
 export const approveNow = saving((all, sample) => {
   const [id = ''] = new History(samples.read(sample).asset?.events).last('handed in', 'base.bake');
   const about = { step: 'base.bake', hand_in: id, results: [] };
-  const said = { type: 'person', verdict: 'approved', finding: 'Seen.' } as const;
+  const said = { user_type: 'person', verdict: 'approved', finding: 'Seen.' } as const;
   all.happened('assets', sample.lantern.place, { what: 'reviewed', who, ...about, ...said });
 });
 /** Records the first result again, and approves with only that. */
@@ -74,9 +75,37 @@ export const passAgain = saving((all, { lantern, handIn: id, taste }) => {
   const about = { step: 'base.bake', hand_in: id } as const;
   const found = { validation: 'taste', outcome: 'pass', finding: 'Better than before.' } as const;
   const result = all.happened('assets', lantern.place, { what: 'validated', ...about, follows: [taste], ...found });
-  const said = { type: 'person', verdict: 'approved', finding: 'Seen.' } as const;
+  const said = { user_type: 'person', verdict: 'approved', finding: 'Seen.' } as const;
   all.happened('assets', lantern.place, { what: 'reviewed', who, ...about, ...said, results: [result] });
 });
+/** Hands in the same as `again`, and then something better that is approved. */
+export const better = both(
+  saving((all, sample) => {
+    const follows = new History(samples.read(sample).asset?.events).last('handed in', 'base.bake');
+    const files = [{ path: 'better.txt', sha256: samples.HASH.replaceAll('1', '2') }];
+    all.happened('assets', sample.lantern.place, { what: 'handed in', who, step: 'base.bake', follows, files });
+  }),
+  approveNow,
+);
+/** Shows a picture that has the same name as that of somebody else. */
+export const showPicture = (words: string) =>
+  saving((all, { root, name, eggs }) => {
+    const id = newId();
+    const source = `elsewhere/${name}-${id}/shot.png`;
+    samples.put(root, source, words);
+    const path = all.copy(join(root, source), places.filesOf(eggs.place, id)).slice(eggs.place.length + 1);
+    all.happened('tasks', eggs.place, { what: 'commented', who, text: words, files: [{ path }] }, id);
+  });
+export const deleteEggs = saving((all, { eggs }) => {
+  all.happened('tasks', eggs.place, { what: 'deleted' });
+});
+export const deleteTop = saving((all, { lantern }) => {
+  all.edit(formats.part, places.partAt(lantern.place, 'top'), (now) => ({ ...now, deleted: true }));
+});
+export const callTop = (name: string) =>
+  saving((all, { lantern }) => {
+    all.edit(formats.part, places.partAt(lantern.place, 'top'), (now) => ({ ...now, name }));
+  });
 export const comment = saving((all, { lantern }) => {
   all.happened('assets', lantern.place, { what: 'commented', who, text: 'Nice.' });
 });

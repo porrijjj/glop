@@ -59,14 +59,16 @@ function addTags(tags: NonNullable<OldProject['tags']>, { files, problems }: New
     all.filter((tag) => tag.group === group).map(({ id, name, about }) => ({ id, name, about }));
   const add = (id: string, group: formats.TagGroup) =>
     files.set(places.tagGroupAt(id), writtenApart(formats.tagGroup, group));
-  if (rows().length > 0) add(NO_GROUP, { name: 'Tags', about: null, icon: null, several: true, tags: rows() });
+  if (rows().length > 0)
+    add(NO_GROUP, { name: 'Tags', about: null, icon: null, several: true, tags: rows(), deleted: false });
   for (const { id, name, about, icon = null, several = false } of groups)
-    add(id, { name, about, icon, several, tags: rows(id) });
+    add(id, { name, about, icon, several, tags: rows(id), deleted: false });
 }
 
 export function addLists({ name, team, tags, shared, pages, assets }: OldProject, people: People, made: New): void {
   const { files, problems } = made;
-  const extensions = [...new Set(Array.from(assets.values(), ({ said }) => said.area))].toSorted();
+  const areas = [...new Set(Array.from(assets.values(), ({ said }) => said.area))].toSorted();
+  const extensions = areas.map((id) => ({ id, version: OLDEST }));
   const properties = (shared.properties ?? []) as formats.Properties['properties'];
   files.set(`${places.HOME}/${ATTRIBUTES}`, keepingLineEndings('the project'));
   careful('tasks.json', problems, () => {
@@ -74,15 +76,13 @@ export function addLists({ name, team, tags, shared, pages, assets }: OldProject
     files.set(places.PROPERTIES, writtenApart(formats.properties, { properties }));
   });
   careful('dashboard.json', problems, () => {
-    files.set(
-      places.PROJECT,
-      writtenApart(formats.project, { format: formats.FORMAT, glop: OLDEST, name, extensions }),
-    );
+    files.set(places.PROJECT, writtenApart(formats.project, { glop: OLDEST, name, extensions }));
     files.set(places.PAGES, writtenApart(formats.pages, { pages: pagesFrom(pages, people) }));
   });
   careful('team.json', problems, () => {
     for (const { id, name: called, type, about, manager, color = null } of team) {
-      const user = { name: called, type, about, manager: manager === undefined ? null : people.called(manager), color };
+      const reportsTo = manager === undefined ? null : people.called(manager);
+      const user = { name: called, type, about, manager: reportsTo, color, deleted: false };
       files.set(places.newUser(called, userId(id)), writtenApart(formats.user, user));
     }
   });

@@ -6,12 +6,13 @@ import * as formats from './formats.ts';
 import { onDisk, outline } from './look.ts';
 import * as places from './places.ts';
 import { readShared, readTask } from './read.ts';
-import { ANN, addSample, addUser, newProject, put, read, remove, type Sample } from './sample.ts';
+import { ANN, addProject, addSample, addUser, newProject, put, read, remove, type Sample } from './sample.ts';
 import { change } from './save.ts';
 
 const root = newProject();
 let sample: Sample;
 beforeAll(() => {
+  addProject(root);
   sample = change(root, (all) => {
     addUser(all, 'Ann', ANN);
     return addSample(root, all, 'lantern');
@@ -53,16 +54,20 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY])(
   },
 );
 
-test('a glop that is too old for a project neither changes nor shows it', () => {
-  const [before, says] = [everything(), (version: string) => JSON.stringify({ format: 9, glop: version, new: true })];
-  put(root, places.PROJECT, says('99.10.0'));
-  const why = 'This project needs glop 99.10.0 or newer, and this is';
-  expect(() => {
+test('nothing is changed by a glop that is too old, or while nobody can say which one a project needs', () => {
+  const says = readFileSync(join(root, places.PROJECT), 'utf8');
+  const before = everything();
+  const saving = (project: string) => () => {
+    put(root, places.PROJECT, project);
     change(root, (all) => {
       all.edit(formats.task, eggs(), about('Ten.'));
     });
-  }).toThrow(why);
-  rmSync(join(root, places.PROJECT));
+  };
+  const newer = JSON.stringify({ format: 9, glop: '99.10.0', new: true });
+  expect(saving(newer)).toThrow('This project needs glop 99.10.0 or newer, and this is');
+  expect(saving(`<<<<<<< one\n${newer}\n=======\n${says}\n>>>>>>> other\n`)).toThrow('Git left a conflict');
+  expect(saving(says.replace('{', '{"format":2,'))).toThrow('it has format 2, which this glop');
+  put(root, places.PROJECT, says);
   expect(everything()).toEqual(before);
 });
 
@@ -117,7 +122,9 @@ const moveMilk = () => change(root, (all) => all.happened('tasks', sample.milk.p
 test('an event comes after the last one, but nothing comes after one from the future', () => {
   movedLater(1, 'wwwwwwwwww');
   const id = moveMilk();
-  expect(milk().value?.events.map((one) => one.id)).toEqual([expect.any(String), 'wwwwwwwwww', id]);
+  const events = milk().value?.events;
+  expect(events?.map((one) => one.id)).toEqual([expect.any(String), 'wwwwwwwwww', id]);
+  expect(Date.now() - Number(events?.at(-1)?.at)).toBeLessThan(60_000); // it still says when it really happened
   const late = movedLater(24 * 365, 'xxxxxxxxxx');
   expect(moveMilk).toThrow(/^Nothing was saved, because of .* the clock of this computer is wrong/u);
   expect(milk().problems.map((one) => one.place)).toEqual([late]);

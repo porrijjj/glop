@@ -39,7 +39,7 @@ class Told {
       }
       case 'canceled':
         return { ...own, kind: 'moved', says: 'Canceled', text: event.why, status: this.#statusId('canceled') };
-      case 'restored':
+      case 'resumed':
         return { ...own, kind: 'moved', says: 'Resumed' };
       case 'commented':
         return this.#comment(event, moment);
@@ -49,6 +49,8 @@ class Told {
       case 'validated':
         return this.#moved(own, event, moment);
       case 'live': // the files themselves say when somebody last changed them
+      case 'assigned':
+      case 'deleted':
     }
     return undefined;
   }

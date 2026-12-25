@@ -48,7 +48,7 @@ test('a comment sent twice is saved once, and nobody can use its ID for somethin
 test('a task keeps a copy of what is shown with a comment', async () => {
   const { comment } = await asking.comment({ name: EGGS, files: ['notes/oven.txt', 'https://a.example/b'], ...byAnn });
   expect(comment.files).toMatchObject([{ name: 'oven.txt', bytes: 3 }, { link: 'https://a.example/b' }]);
-  expect(comment.files?.[0]?.path).toMatch(/^glop\/tasks\/.+\/files\/oven\.txt$/u);
+  expect(comment.files?.[0]?.path).toMatch(/^glop\/tasks\/.+\/files\/\w+\/oven\.txt$/u);
 });
 
 test('a comment on a file knows its step and what was in it, and says when that has changed', async () => {

@@ -59,7 +59,7 @@ const nothing = { project: undefined, properties: undefined, pages: undefined, t
 export const { collections } = setupOf(
   {
     ...nothing,
-    project: { format: 1, glop: OLDEST, name: 'Bakery', extensions: [AREA.id] },
+    project: { glop: OLDEST, name: 'Bakery', extensions: [{ id: AREA.id, version: OLDEST }] },
     statuses: statusesWith('Doing'),
   },
   [AREA],

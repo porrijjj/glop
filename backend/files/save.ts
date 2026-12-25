@@ -9,8 +9,20 @@ import { Change } from './change.ts';
 import { project } from './formats.ts';
 import { locked } from './lock.ts';
 import { PROJECT } from './places.ts';
+import { read, Unreadable } from './json.ts';
 import { isBehind, OLDEST, whyTooOld } from './version.ts';
 import { inWords, NotSaved, settle, writeAll } from './write.ts';
+
+/** Refuses while nobody can say which glop the project needs. */
+function refuseUnknown(says: () => string): void {
+  try {
+    read(project, says(), () => {});
+  } catch (error) {
+    if (!(error instanceof Unreadable) && !(error instanceof Error && 'code' in error)) throw error;
+    const reason = error instanceof Unreadable ? error.message.replaceAll('\n', ', ') : 'it is missing';
+    throw new NotSaved(`Nothing was saved, because of ${PROJECT}: ${reason}`);
+  }
+}
 
 /** Saves what `work` adds to the change, or nothing when it refuses. */
 export const change = <Of>(root: string, work: (change: Change) => Of): Of =>
@@ -20,6 +32,7 @@ export const change = <Of>(root: string, work: (change: Change) => Of): Of =>
       const why = whyTooOld(says);
       if (why !== undefined) throw new NotSaved(why);
       settle(root);
+      refuseUnknown(says);
       const all = new Change(root);
       const result = work(all);
       if (isBehind(says) && all.writes.length > 0) all.edit(project, PROJECT, (now) => ({ ...now, glop: OLDEST }));

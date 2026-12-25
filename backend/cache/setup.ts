@@ -60,8 +60,8 @@ function tagsOf(groups: Shared['tags']): Pick<Formats['tags'], 'tags'> & Require
 }
 
 const teamOf = (team: Shared['team']): User[] =>
-  byName(team).map(({ manager, color, ...user }) =>
-    Object.assign(user, manager === null ? {} : { manager }, color === null ? {} : { color }),
+  byName(team).map(({ id, name, type, about, manager, color }) =>
+    Object.assign({ id, name, type, about }, manager === null ? {} : { manager }, color === null ? {} : { color }),
   );
 
 /** `installed` are the areas there are on this computer. */
@@ -69,7 +69,7 @@ export function setupOf(shared: Shared, installed: readonly Area[]): WholeSetup 
   const properties = shared.properties?.properties ?? [];
   const tasks: Formats['tasks'] = { format: 2, statuses: shared.statuses?.statuses ?? [], properties };
   const tags = tagsOf(shared.tags);
-  const named = shared.project?.extensions ?? [];
+  const named = (shared.project?.extensions ?? []).map(({ id }) => id);
   // In the order of the project, so that it is the same on every computer
   const areas = named.flatMap((id) => installed.find((area) => area.id === id) ?? []);
   const beside = areas.map((area) => ({ area, ...besideArea(area, tags) }));

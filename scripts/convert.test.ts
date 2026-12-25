@@ -72,7 +72,7 @@ test('a document of a task still finds its pictures', () => {
   put(root, 'tasks/new.json', shown('files/plan/plan.md', 'files/plan/pics/shot.png'));
   convertProject(root, AREAS);
   const kept = [...look(root).keys()].filter((place) => place.includes('/files/'));
-  expect(kept.map((place) => place.replace(/^.*\/files\//u, ''))).toEqual(['pics/shot.png', 'plan.md']);
+  expect(kept.map((place) => place.replace(/^.*\/files\/\w+\//u, ''))).toEqual(['pics/shot.png', 'plan.md']);
 });
 
 test('an earlier conversion that says something else is refused, down to a picture that was cut', () => {

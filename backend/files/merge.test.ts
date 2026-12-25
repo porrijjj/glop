@@ -37,6 +37,7 @@ function commit(branch: string, from = ''): void {
   git(['reset', '-q']);
 }
 
+samples.addProject(root);
 const all = samples.fill(root, (made) => {
   made.keep(HOME, 'the project');
   return ROWS.map((row, n) => ({ row, sample: samples.addSample(root, made, `row${n}x`) }));

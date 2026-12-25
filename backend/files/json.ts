@@ -21,18 +21,29 @@ function checked<Of>(format: z.ZodType<Of>, value: unknown): Of {
   return data;
 }
 
+/** What a file says in any form. */
+export function parsed(content: string): unknown {
+  if (CONFLICT.test(content)) throw new Unreadable('Git left a conflict in it, so keep one of both sides');
+  try {
+    return JSON.parse(content.replace(/^\u{FEFF}/u, ''));
+  } catch {
+    throw new Unreadable('it is not JSON');
+  }
+}
+
+/** Only a newer glop writes this number, whatever else is in the file. */
+function refuseNewer(value: unknown): void {
+  if (typeof value === 'object' && value !== null && 'format' in value)
+    throw new Unreadable(`it has format ${JSON.stringify(value.format)}, which this glop doesn't know, so update glop`);
+}
+
 /**
  * What a file says. A rule between two fields only goes to `broken`, because Git can put two changes that were right into one
  * file that breaks it. Nobody could correct that with glop if the file could not be read.
  */
 export function read<Of>(format: z.ZodType<Of>, content: string, broken: (why: string) => void): Of {
-  if (CONFLICT.test(content)) throw new Unreadable('Git left a conflict in it, so keep one of both sides');
-  let value: unknown;
-  try {
-    value = JSON.parse(content.replace(/^\u{FEFF}/u, ''));
-  } catch {
-    throw new Unreadable('it is not JSON');
-  }
+  const value = parsed(content);
+  refuseNewer(value);
   const { data, error } = format.safeParse(value);
   if (!error) return data;
   if (error.issues.some((one) => one.code !== 'custom')) throw new Unreadable(reasons(error));

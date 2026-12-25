@@ -66,7 +66,7 @@ test('whoever watches hears of a change', async () => {
   const all = does.watch(here, {})[Symbol.asyncIterator]();
   const first = await all.next();
   made.change();
-  put(root, 'glop/project.json', JSON.stringify({ format: 1, glop: '0.0.0', name: 'Other', extensions: [] }));
+  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Other', extensions: [] }));
   const now = await here.look('bakery');
   const second = await all.next();
   await all.return?.();

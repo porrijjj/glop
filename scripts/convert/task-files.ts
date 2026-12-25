@@ -25,13 +25,17 @@ export function addTask(
   ];
   if (lost.length > 0)
     problems.push(`${old.place}: there is no ${lost.join(' and no ')}, so correct the ID or remove it`);
-  const own = new Map<string, string>();
-  const paths: string[] = [];
-  convertTask(id, old, people, (path) => {
-    paths.push(path);
+  const listed = new Map<string, string[]>();
+  convertTask(id, old, people, (event) => (path) => {
+    listed.set(event, [...(listed.get(event) ?? []), path]);
     return path;
   });
-  const { text, events } = convertTask(id, old, people, mover({ root, place: old.place, paths }, own, notices));
+  const own = new Map<string, string>();
+  const missing: string[] = [];
+  const { text, events } = convertTask(id, old, people, (event) =>
+    mover({ root, place: old.place, event, paths: listed.get(event) ?? [] }, own, missing),
+  );
+  notices.push(...new Set(missing));
   const [first] = events;
   if (!first) throw new Error(`${old.place} has no event`);
   const place = places.newTask(said.name, taskId(id), first.at);
