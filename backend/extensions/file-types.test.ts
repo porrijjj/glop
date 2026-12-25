@@ -63,7 +63,7 @@ test('what is wrong with a type of file is said, and leaves out only that', () =
   expect(wrong.get('halves')).toEqual([expect.stringContaining('File type halves: could not load level.mjs: ')]);
   expect(wrong.get('levels')).toEqual(['File type levels: missing page/level.js']);
   expect(wrong.get('maps')).toEqual([
-    'File type maps does not get .level.json files in projects that also have levels (levels), which already handles them',
+    'File type maps will not be used for .level.json files in projects that also use levels (levels), which already handles them',
   ]);
 });
 

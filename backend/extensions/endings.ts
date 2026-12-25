@@ -31,4 +31,4 @@ export const takenFrom = ({ id, fileTypes }: InstalledExtension, owners: Owners)
 
 /** One sentence for each. Both can be on this computer for projects that need only one of them. */
 export const sayTaken = ({ type, ending, by }: Taken): string =>
-  `File type ${type} does not get ${ending} files in projects that also have ${by.name} (${by.id}), which already handles them`;
+  `File type ${type} will not be used for ${ending} files in projects that also use ${by.name} (${by.id}), which already handles them`;
