@@ -22,9 +22,6 @@ export function valueOfGroup({ byId, names }: Shown, { value, row }: Group): { n
   return { name, look: <Pill name={name} group={{ name: property.name, icon, color }} /> };
 }
 
-/** Whether there is anything to head. When nothing splits the records, they are one group without a value. */
-export const isSplit = (groups: readonly Group[]) => groups.some(({ value }) => value !== undefined);
-
 interface Props {
   shown: (names: Names) => Shown;
   names: Names;
@@ -33,22 +30,20 @@ interface Props {
   onFold: OnFold;
 }
 
-/** Above the cards of a group. */
-export function CardsHeading({ shown: toShown, names, group, isFirst, onFold }: Props) {
-  const shown = toShown(names);
-  const { row, open, count, key } = group;
-  const { name, look } = valueOfGroup(shown, group);
+/** What a heading above cards says. One that is a record opens it. */
+export function headingOf(shown: Shown, group: Group) {
+  const { row, count } = group;
+  const { name, look: children } = valueOfGroup(shown, group);
   const { byId, linkTo } = shown;
+  return { name, count, children, ...(row && { record: { href: linkTo(row.id), sign: signOf(byId, row) } }) };
+}
+
+/** Above the cards of a group. */
+export function CardsHeading({ shown, names, group, isFirst, onFold }: Props) {
+  const { children, ...heading } = headingOf(shown(names), group);
   return (
-    <GroupHeading
-      name={name}
-      count={count}
-      open={open}
-      onFold={onFold(key)}
-      first={isFirst}
-      {...(row && { record: { href: linkTo(row.id), sign: signOf(byId, row) } })}
-    >
-      {look}
+    <GroupHeading {...heading} open={group.open} onFold={onFold(group.key)} first={isFirst}>
+      {children}
     </GroupHeading>
   );
 }

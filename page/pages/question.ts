@@ -20,5 +20,7 @@ export function useQuestion(place: string, tab: Tab) {
   const [group] = useMemory(memory.group, place);
   const [order] = useMemory(memory.order, place);
   const view = viewOf(tab, chosen, on !== undefined);
-  return { tab: place, view, words, filters, folds, group, sort: order?.by, down: order?.down };
+  // A column doesn't fold, so what is folded in the other views is all there on a board
+  const folded = view === 'board' ? undefined : folds;
+  return { tab: place, view, words, filters, folds: folded, group, sort: order?.by, down: order?.down };
 }

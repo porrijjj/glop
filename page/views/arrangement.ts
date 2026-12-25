@@ -30,7 +30,7 @@ const ways: Record<Property['kind'], readonly string[]> = {
   'date-time': RECENT,
 };
 /** Letters and lists start from their beginning, and everything else from the top. */
-const startsDown = ({ kind }: Property) => kind !== 'text' && kind !== 'choice';
+export const startsDown = ({ kind }: Property) => kind !== 'text' && kind !== 'choice';
 
 const options = (all: readonly Property[]) =>
   all.map(({ id, name, icon }) => (icon === undefined ? { id, name } : { id, name, icon }));

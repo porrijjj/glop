@@ -70,6 +70,11 @@ function rowsOf({ rows }: World) {
   return known;
 }
 
+const choicesAmong = (values: Found['widest'] = {}) =>
+  Object.fromEntries(
+    Object.entries(values).flatMap(([id, one]) => (Array.isArray(one) ? [[id, one.map(String)]] : [])),
+  );
+
 /** Every record these rows name, by its ID. */
 function namesOf(world: World, shown: readonly Row[], filters: Filters) {
   const { setup } = world;
@@ -97,6 +102,26 @@ const typesOf = (rows: readonly Row[]) => [
   ...new Set(rows.flatMap(({ type }) => (type === undefined ? [] : String(type)))),
 ];
 
+/** What takes the most room in a column, by its letters, and for a date the earliest. */
+function widestIn(world: World, rows: readonly Row[], { id, kind, choices: own }: Property) {
+  const names = new Map(own?.map((one) => [String(one.id), one.name]));
+  const letters = (choice: string) => (names.get(choice) ?? rowsOf(world).get(choice)?.name ?? choice).length + 4;
+  const room = (value: NonNullable<ReturnType<typeof valueOf>>) => {
+    if (Array.isArray(value)) return value.reduce((sum, choice) => sum + letters(choice), 0);
+    if (typeof value === 'string' && kind.startsWith('date')) return -Date.parse(value);
+    if (typeof value === 'object') return value.name.length;
+    return String(value).length;
+  };
+  let most: { value: ReturnType<typeof valueOf>; room: number } | undefined;
+  for (const row of rows) {
+    const value = valueOf(world.setup, row, id);
+    if (value === undefined || value === '') continue;
+    const takes = room(value);
+    if (!most || takes > most.room) most = { value, room: takes };
+  }
+  return most?.value;
+}
+
 const WIDEST = ['cover', 'face'] as const;
 const has = (world: World, rows: readonly Row[], { id }: Property) =>
   rows.some((row) => valueOf(world.setup, row, id) !== undefined);
@@ -104,12 +129,20 @@ const has = (world: World, rows: readonly Row[], { id }: Property) =>
 /** All that is the same whichever lines somebody asks for. */
 function said(world: World, asked: Asked) {
   const { of, rows, ...arranged } = arrange(world, asked);
+  const shown = new Set(world.setup.types.flatMap(({ shows }) => shows));
+  const columns = world.setup.properties.filter((one) => shown.has(one.id) && has(world, rows, one));
+  const widest = () =>
+    [...columns, ...world.setup.properties.filter(({ id }) => id === 'name')].flatMap((one) => {
+      const value = widestIn(world, rows, one);
+      return value === undefined ? [] : [[one.id, value] as const];
+    });
   return {
     ...arranged,
     count: rows.length,
     of: of.length,
     types: of.length > 0 ? typesOf(of) : (gathersOf(world, asked.tab).types ?? []),
-    columns: world.setup.properties.filter((one) => has(world, rows, one)).map(({ id }) => id),
+    columns: columns.map(({ id }) => id),
+    ...(asked.view === 'table' && { widest: Object.fromEntries(widest()) }),
     picture: WIDEST.find((one) => rows.some((row) => row[one])) ?? (rows.length > 0 ? ('icon' as const) : null),
   };
 }
@@ -140,7 +173,7 @@ export function finder(world: () => World) {
       groups: asked.headings ? all.map(({ group }) => group) : [],
       moved,
       lines,
-      names: namesOf(from, shown, about.uses.filters),
+      names: namesOf(from, shown, { ...about.uses.filters, ...choicesAmong(about.widest) }),
     };
   };
   return { find, choices: (asked: Question<'choices'>) => choices(world(), asked) };

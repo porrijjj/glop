@@ -1,10 +1,5 @@
 import { expect, test } from 'vitest';
 import { withFold, type Key } from './with-fold.ts';
-import { lower } from './words.ts';
-
-test('a name is right inside a sentence', () => {
-  expect(['Asset type', 'NPC group', 'Requested by'].map(lower)).toEqual(['asset type', 'NPC group', 'requested by']);
-});
 
 test('what is said about everything forgets all before it, and what is under one stays as it was', () => {
   const [boat, pier] = ['boat' as Key, 'pier' as Key];

@@ -3,7 +3,7 @@
     "calls/**/*.ts",
     "page/main.tsx",
     "backend/extensions/file-types.ts",
-    "page/pieces/{card,comment,event-line,facts,finding,heading,joined,loading,markdown,menu,named-facts,notice,play-button,row,section,shelf,spots,table,text-box,thumb,time-bar,timeline}.tsx",
+    "page/pieces/{card,comment,event-line,facts,finding,joined,loading,markdown,menu,named-facts,notice,play-button,row,section,shelf,spots,text-box,thumb,time-bar,timeline}.tsx",
     "page/pieces/{file-type,one-plays}.ts",
     "page/viewer/types.ts",
     "types/*/backend.ts",

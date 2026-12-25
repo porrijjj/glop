@@ -1,15 +1,12 @@
 /** The words around a view: what its records are called, and what a filter calls all of a property and none of it. */
 import type { Found } from '#page/data/lines.ts';
 import { useProject, type Setup } from '#page/data/project.ts';
+import { lower } from '#page/pieces/words.ts';
 
 type Property = Setup['properties'][number];
 
-/** Inside a sentence. What is written in capitals stays. */
-export const lower = (name: string) =>
-  name.replaceAll(/\S+/gu, (word) => (/[A-Z]{2}/u.test(word) ? word : word.toLowerCase()));
-
 /** Having any choice of a property, and having none, which it can have its own word for. */
-export const allOf = ({ name }: Property) => `Any ${lower(name)}`;
+export const anyOf = ({ name }: Property) => `Any ${lower(name)}`;
 export const noneOf = ({ name, none }: Property) => none ?? `No ${lower(name)}`;
 
 /** What the records of a tab are called. */

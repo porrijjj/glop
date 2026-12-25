@@ -14,6 +14,9 @@ export interface Shown {
   linkTo: (record: RecordId) => string;
 }
 
+/** What a record says about itself. */
+export type Said = Pick<Row, 'id' | 'status' | 'properties'>;
+
 /** Where a record stands, for one that stands anywhere. */
 export function statusOf({ byId, names }: Shown, status: Row['status']) {
   const property = byId.properties.get('status');
@@ -23,12 +26,12 @@ export function statusOf({ byId, names }: Shown, status: Row['status']) {
 }
 
 /** The choices a record has, without itself, which leads others and goes without saying. */
-const choicesIn = ({ id, properties }: Row, property: Property) => {
+const choicesIn = ({ id, properties }: Said, property: Property) => {
   const value = properties[property.id];
   return Array.isArray(value) ? value.map(String).filter((choice) => choice !== String(id)) : [];
 };
 
-const pillsOf = ({ byId, names }: Shown, row: Row, { icon = '', color = '', ...property }: Property) =>
+const pillsOf = ({ byId, names }: Shown, row: Said, { icon = '', color = '', ...property }: Property) =>
   choicesIn(row, property).map((id) => ({
     id: `${property.id} ${id}`,
     name: namedIn(byId, names, property, id).name,
@@ -36,14 +39,14 @@ const pillsOf = ({ byId, names }: Shown, row: Row, { icon = '', color = '', ...p
   }));
 
 /** The names of things, each of which leads to its record when it is one. */
-const recordsOf = ({ byId, names, linkTo }: Shown, row: Row, property: Property) =>
+const recordsOf = ({ byId, names, linkTo }: Shown, row: Said, property: Property) =>
   choicesIn(row, property).map((id) => {
     const { name, sign } = namedIn(byId, names, property, id);
     return sign ? { id, name, record: { id, href: linkTo(recordId.parse(id)), sign } } : { id, name };
   });
 
 /** What a record has for a property. None when there is nothing to say, such as no comments. */
-export function valueOf(shown: Shown, row: Row, property: Property): Drawn | null {
+export function valueOf(shown: Shown, row: Said, property: Property): Drawn | null {
   const { id, name, kind, color } = property;
   if (String(id) === 'status') {
     const { status } = statusOf(shown, row.status);

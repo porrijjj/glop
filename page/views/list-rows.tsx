@@ -4,10 +4,11 @@ import type { RecordId } from '#calls/shapes/ids.ts';
 import { recordOf, useSpot, type Group, type List } from '#page/data/lines.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
 import { useFolds } from './folds.ts';
-import { isSplit } from './group.tsx';
 import { Lines, type Side } from './lines.tsx';
 import { RecordRow, RowsHeading } from './list-row.tsx';
 import { useShown } from './record.tsx';
+import { isSplit } from './rows.ts';
+import { standingOf } from './standing.ts';
 
 const heights = { heading: 40, row: 51 };
 
@@ -21,11 +22,8 @@ export function Rows({ list, place, open }: { list: List; place: string; open: R
   const row = ({ group, lines: [line], names }: Side) => {
     const record = recordOf(line);
     if (!line || !record) return null;
-    const { key, children } = line;
-    const arrow = children > 0 ? { open: line.open, onFold: onFold(key) } : null;
-    const depth = line.depth + (split ? group.depth + 1 : 0);
-    const fold = found.nests ? { fold: arrow } : {};
-    return <RecordRow shown={shown(names)} found={found} open={open} row={record} depth={depth} {...fold} />;
+    const standing = standingOf(found, group, line, onFold);
+    return <RecordRow shown={shown(names)} found={found} open={open} row={record} {...standing} />;
   };
   const heading = (group: Group) => (
     <RowsHeading shown={shown(found.names)} found={found} open={open} group={group} onFold={onFold} />
