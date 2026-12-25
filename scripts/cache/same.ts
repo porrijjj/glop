@@ -18,12 +18,10 @@ interface Answer {
   readonly record: string;
   readonly type?: string;
   readonly name: string;
-  readonly at?: string;
   readonly status: string | null;
   readonly properties: Readonly<Record<string, Value | readonly Value[]>>;
   readonly problems?: readonly string[];
   readonly stages?: Readonly<Record<string, Stage>>;
-  readonly steps?: Readonly<Record<string, { readonly files: object }>>;
   readonly activity?: readonly OldEvent[];
 }
 interface OldEvent {
@@ -83,9 +81,6 @@ function before(answers: readonly Answer[]) {
           stages: Object.entries(stages).map(([id, stage]) => line(id, stage)),
           // One nobody can read had no name of its own
           ...(type !== undefined && { type, name: one.name }),
-          // Without files, an asset had the date of its text, which is no longer kept in one file
-          ...(Object.values(one.steps ?? {}).some(({ files }) => Object.keys(files).length > 0) &&
-            one.at !== undefined && { at: Date.parse(one.at) }),
         },
       ];
     }),
@@ -100,7 +95,7 @@ interface Row {
   readonly stages?: readonly (Stage & { readonly id: string; readonly workflow?: string })[];
 }
 
-/** What only the cache needs to know. */
+/** What only the cache needs to know, and when something changed, which the old version took from the files. */
 const MORE = new Set(['area', 'at', 'created', 'mentions', 'origin', 'works']);
 
 /** What the cache says. */
@@ -118,7 +113,6 @@ function after(db: Database) {
         (facts[own(property)] ??= []).push(typeof value === 'string' ? own(value) : value);
       const { problems = [], stages = [] } = JSON.parse(text) as Row;
       const { refused } = JSON.parse(worked) as { readonly refused: readonly string[] };
-      const [at] = facts['at'] ?? [];
       return [
         id,
         {
@@ -128,7 +122,6 @@ function after(db: Database) {
             line(own(stage.id), { ...stage, ...(workflow !== undefined && { status: workflow }) }),
           ),
           ...(type !== null && { type, name }),
-          ...(at !== undefined && { at: Math.floor(Number(at) / 1000) * 1000 }), // those of old were whole seconds
         },
       ];
     }),

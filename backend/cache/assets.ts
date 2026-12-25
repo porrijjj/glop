@@ -20,7 +20,7 @@ export function assetItems(found: FoundAsset, { texts, media, setup }: From): It
   if (saved.folder !== undefined) media.know(shownIn(saved.folder, saved.events));
   const standing = standingOf(saved, { ...here, team: setup.team }, media);
   return [
-    assetItem({ value: saved, problems }, standing, { here, setup, media }),
+    assetItem({ value: saved, problems }, standing, { here, setup }),
     ...assetEvents(saved, here, setup),
     ...liveEvents(saved, standing.asset, here, media),
   ];

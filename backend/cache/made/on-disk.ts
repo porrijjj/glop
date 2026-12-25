@@ -1,7 +1,7 @@
 /** Compares an asset with its files as they are now. */
 import type { Media } from '#backend/cache/media.ts';
 import { fileProblems, type Found } from '#backend/rules/disk.ts';
-import { asFile, evidenceOf, handedIn, withoutLinks } from '#backend/rules/files.ts';
+import { evidenceOf, handedIn, withoutLinks } from '#backend/rules/files.ts';
 import { licenseCopies } from '#backend/rules/info.ts';
 import { withMissing } from '#backend/rules/plan.ts';
 import type { Area, Asset } from '#backend/rules/shapes.ts';
@@ -72,13 +72,3 @@ const NO_FOLDER = 'Nobody knows where its files are, so put its glop.json back i
 /** For an asset without a folder. */
 export const lostProblems = ({ steps }: Asset): string[] =>
   steps.some((step) => withoutLinks(handedIn(step)).length > 0) ? [NO_FOLDER] : [];
-
-/** When somebody last canceled an asset or changed a file of it. */
-export function changedAt({ steps, canceled }: Asset, folder: string | undefined, media: Media): number | undefined {
-  const paths = steps.flatMap((step) => withoutLinks([...(step.live ?? []).map(asFile), ...handedIn(step)]));
-  const dates = paths.flatMap(({ path }) =>
-    folder === undefined ? [] : (media.mark(placeIn(folder, path))?.changed ?? []),
-  );
-  const all = [...dates, ...(canceled ? [Date.parse(canceled.at)] : [])];
-  return all.length === 0 ? undefined : Math.max(...all);
-}

@@ -5,7 +5,7 @@ import { taskNow } from '#backend/files/history.ts';
 import type { Found } from '#backend/files/look.ts';
 import type { Read, SavedTask } from '#backend/files/read.ts';
 import { filesProblems } from './comment-files.ts';
-import { recordItem, spanOf } from './record.ts';
+import { recordItem } from './record.ts';
 import { factsOf, wordsOf } from './task-facts.ts';
 import { taskProblems } from '#backend/rules/tasks.ts';
 import { isLost, told, unreadable } from './unreadable.ts';
@@ -17,7 +17,7 @@ export function taskItem(found: Found, { value: saved, problems }: Read<SavedTas
   if (!saved || !task || wrong.length > 0 || isLost(problems))
     return unreadable(found, { name: saved?.text.name, kind: 'tasks', problems: [...told(problems), ...wrong] });
 
-  const { text, events } = saved;
+  const { text } = saved;
   const { epic, pull_request: pull } = text;
   const category = tasks.statuses.find((one) => one.id === task.status)?.category ?? 'to-do';
   return recordItem(saved, {
@@ -25,7 +25,6 @@ export function taskItem(found: Found, { value: saved, problems }: Read<SavedTas
     type: text.type,
     status: { id: task.status, category },
     choice: collections.ids.choice('', 'status', task.status),
-    at: spanOf(events.map((event) => event.at.getTime()))[1],
     facts: factsOf(text, setup),
     words: wordsOf(text, setup),
     row: { ...(pull !== null && { links: { 'pull-request': pull } }) },
