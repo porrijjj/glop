@@ -4,7 +4,7 @@ import type { Row } from '#calls/shapes/records.ts';
 import type { Found, Group } from '#page/data/lines.ts';
 import { HeadingRow, ListRow } from '#page/pieces/row.tsx';
 import { Value } from '#page/pieces/value.tsx';
-import { pictureOf, statusOf, valueOf, type Shown } from './facts.tsx';
+import { statusOf, usePicture, valueOf, type Shown } from './facts.tsx';
 import type { OnFold } from './folds.ts';
 import { valueOfGroup } from './group.tsx';
 import { marksOf } from './named.ts';
@@ -29,6 +29,7 @@ interface RecordProps extends Props {
 /** A click on it opens the record beside the list. */
 export function RecordRow({ shown, found: { picture, uses }, open, row, ...line }: RecordProps) {
   const { byId, names, hrefOf } = shown;
+  const own = usePicture(shown, row);
   const by = byId.properties.get(uses.sort);
   const value = by && BRIEF.has(by.kind) ? valueOf(shown, row, by) : null;
   return (
@@ -37,7 +38,7 @@ export function RecordRow({ shown, found: { picture, uses }, open, row, ...line 
       name={row.name}
       href={hrefOf(row.id)}
       open={row.id === open}
-      picture={{ widest: picture, ...pictureOf(shown, row) }}
+      picture={{ widest: picture, ...own }}
       marks={marksOf(byId, names, row)}
       {...statusOf(shown, row)}
       {...(value && { value: <Value value={value} /> })}

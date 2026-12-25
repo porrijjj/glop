@@ -20,21 +20,23 @@ export interface Choosing {
   readonly types: readonly FileType[];
 }
 
-/** The first of them that can be one. `folder` is where their paths start. */
+/** The first of them that can be one, a page on another website only after all others. `folder` is where their paths start. */
 export function coverAmong(
   files: readonly (ListedFile | string)[],
   folder: string,
   { media, types }: Choosing,
 ): CoverFile | undefined {
+  let page: CoverFile | undefined;
   for (const file of files.map(asFile)) {
     const called = addressOf(file);
     const path = isAddress(called) ? called : placeIn(folder, called);
-    if (typeOf(types, path)?.cover !== true) continue;
+    const type = typeOf(types, path);
+    const cover = { path, ...(file.name !== undefined && { name: file.name }) };
+    if (!type && isAddress(path)) page ??= cover;
     // An empty one is still being written
-    if (isAddress(path) || (media.mark(path)?.size ?? 0) > 0)
-      return { path, ...(file.name !== undefined && { name: file.name }) };
+    else if (type?.cover === true && (isAddress(path) || (media.mark(path)?.size ?? 0) > 0)) return cover;
   }
-  return undefined;
+  return page;
 }
 
 /** Of its furthest stage, the whole asset before its parts, and what somebody works on before what was handed in. */

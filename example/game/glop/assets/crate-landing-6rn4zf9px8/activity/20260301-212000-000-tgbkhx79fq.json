@@ -16,11 +16,11 @@
       "name": "Note"
     },
     {
-      "link": "https://www.youtube.com/watch?v=eRsGyueVLvQ",
-      "name": "Sintel, an open movie"
+      "link": "https://films.example/night-shift-at-the-harbor",
+      "name": "Night shift at the harbor, a short film"
     },
     {
-      "link": "https://en.wikipedia.org/wiki/Foley_(filmmaking)",
+      "link": "https://soundcraft.example/how-films-record-footsteps",
       "name": "How films record sounds like this"
     }
   ]

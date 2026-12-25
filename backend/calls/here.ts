@@ -183,6 +183,10 @@ export class Here {
     });
   }
 
+  /** Keeps what websites say, by the links that lead there. */
+  learn = (id: string, all: Parameters<Project['learn']>[0]): Promise<void> =>
+    patiently(() => this.#project(id).learn(all));
+
   /** Changes a project while nobody else can, and answers once that is taken in. `work` finds everything as it is then. */
   change<Of>(id: string, work: Work<(after: Now) => Of>): Promise<Of> {
     return this.#uses.during(id, () => this.#change(id, work));

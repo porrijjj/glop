@@ -49,7 +49,7 @@ test('only one asset in the example is wrong, and it has every status and type o
     wrong: ['Old barrel'],
     statuses: new Set(['to-do', 'in-progress', 'in-review', 'needs changes', 'done', 'canceled', 'invalid']),
     forks: 2,
-    types: new Set(own.flatMap(({ fileTypes }) => fileTypes.map(({ id }) => id))),
+    types: new Set([...own.flatMap(({ fileTypes }) => fileTypes.map(({ id }) => id)), null]), // the last one is a link
   });
 });
 

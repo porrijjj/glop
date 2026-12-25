@@ -4,7 +4,7 @@ import type { Event as Happened } from '#calls/shapes/activity.ts';
 import type { About } from '#page/data/lines.ts';
 import { Event } from '#page/pieces/timeline.tsx';
 import { dotOf, isWritten, What, Written } from './event-words.tsx';
-import { pictureOf, type Shown } from './facts.tsx';
+import { usePicture, type Shown } from './facts.tsx';
 import { namedIn } from './named.ts';
 import { ByWhom, moreAbout } from './who.tsx';
 
@@ -22,6 +22,7 @@ export function RecordEvent({ shown, event, beside, last, fold }: Props) {
   const { names, linkTo } = shown;
   const { at, who, edited, record: id } = event;
   const record = names[id];
+  const own = usePicture(shown, { ...record, ...(beside?.cover && { cover: beside.cover }) });
   const written = isWritten(event);
   const says = <What shown={shown} event={event} />;
   const type = assetTypeOf(shown, beside);
@@ -34,7 +35,7 @@ export function RecordEvent({ shown, event, beside, last, fold }: Props) {
         ...(record && { record: { id, href: linkTo(id) } }),
         picture: {
           widest: 'cover',
-          ...(record && pictureOf(shown, { ...record, ...(beside?.cover && { cover: beside.cover }) })),
+          ...(record && own),
         },
       }}
       {...(written && { says })}

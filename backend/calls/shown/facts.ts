@@ -20,11 +20,10 @@ export const dateFact = (id: string, name: string, at: number): Fact => ({
 
 export const updated = (seen?: SeenFile): Fact[] => (seen ? [dateFact('updated', 'Updated', seen.changed)] : []);
 
-/** Nothing for a link that no type knows. */
 export function typeFact({ types }: Now, path: string): Fact[] {
-  const name = typeNameOf(types, path) ?? (isAddress(path) ? undefined : 'Other file');
+  const name = typeNameOf(types, path) ?? (isAddress(path) ? 'Web page' : 'Other file');
   const look = { icon: 'file-type', color: OWN.fileType } as const;
-  return name === undefined ? [] : [{ id: 'type', name: 'File type', kind: 'file-type', value: name, ...look }];
+  return [{ id: 'type', name: 'File type', kind: 'file-type', value: name, ...look }];
 }
 
 /** What somebody recorded about it. Only what its extension declares means anything. */

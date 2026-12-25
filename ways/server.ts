@@ -4,13 +4,11 @@ import type { AddressInfo } from 'node:net';
 import type { Here } from '#backend/calls/here.ts';
 import { answerCalls } from './calls.ts';
 import { SENDS } from './sends.ts';
-import { takePreview } from './previews.ts';
 import { Guard } from './guard.ts';
 import type { Page } from './page.ts';
 import { fresh } from './proof.ts';
+import { Takes } from './takes.ts';
 import { type Does, Told } from './told.ts';
-
-const PREVIEWS = '/previews/';
 
 interface Options {
   readonly page: Page;
@@ -20,22 +18,24 @@ interface Options {
   readonly port?: number | undefined;
   /** Without it, a browser has to be let in again after each start. */
   readonly secret?: string | undefined;
+  /** Another way to find what a website says about a page. */
+  readonly find?: ConstructorParameters<typeof Takes>[1];
 }
 
 const refuse = (response: ServerResponse, code: number, why: string) => {
   response.writeHead(code, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end(why);
 };
 
-/** Everything is only read here, except that the page brings the small pictures it drew. */
-const isAllowed = ({ method, headers }: IncomingMessage, pathname: string): boolean =>
-  method === 'GET' ||
-  method === 'HEAD' ||
-  (method === 'PUT' && pathname.startsWith(PREVIEWS) && headers.origin !== undefined);
-
 /** Answers whoever may not ask, or has a key with them. Gives whether somebody else has to answer. */
-function isWelcome(guard: Guard, { pathname, searchParams }: URL, request: IncomingMessage, response: ServerResponse) {
+function isWelcome(
+  { guard, takes }: { readonly guard: Guard; readonly takes: Takes },
+  { pathname, searchParams }: URL,
+  request: IncomingMessage,
+  response: ServerResponse,
+) {
+  const isRead = request.method === 'GET' || request.method === 'HEAD';
   if (!guard.isFor(request)) refuse(response, 403, 'This is not for you.');
-  else if (!isAllowed(request, pathname)) refuse(response, 405, 'Nothing to do here.');
+  else if (!isRead && !takes.isAllowed(request, pathname)) refuse(response, 405, 'Nothing to do here.');
   else if (pathname !== '/open' || !guard.letIn(searchParams.get('key') ?? '', response)) {
     if (guard.isIn(request)) return true;
     refuse(response, 403, 'An address of glop works only once, so open it again.');
@@ -44,7 +44,7 @@ function isWelcome(guard: Guard, { pathname, searchParams }: URL, request: Incom
 }
 
 /** Answers until somebody calls `end`. `open` gives an address that lets one browser in. */
-export async function serve(here: Here, { page, does = {}, port: wanted = 0, secret = fresh() }: Options) {
+export async function serve(here: Here, { page, does = {}, port: wanted = 0, secret = fresh(), find }: Options) {
   const server = createServer();
   const { promise, resolve, reject } = Promise.withResolvers<void>();
   server.once('error', reject).listen(wanted, '127.0.0.1', resolve);
@@ -53,19 +53,20 @@ export async function serve(here: Here, { page, does = {}, port: wanted = 0, sec
   const { port } = server.address() as AddressInfo;
   const guard = new Guard(port, secret);
   const told = new Told(does, secret);
+  const takes = new Takes(here, find);
 
   server.on('request', (request, response) => {
     const answer = async () => {
       const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`);
       const isCommand = request.method === 'POST' && guard.isNoPage(request);
       if (isCommand && (await told.answer(url.pathname.slice(1), running, request, response))) return;
-      if (!isWelcome(guard, url, request, response)) return;
+      if (!isWelcome({ guard, takes }, url, request, response)) return;
       const [, first = '', extension = ''] = url.pathname.split('/');
       const isWithPage = first === 'types' && page.draws?.(extension) === true;
       const send = isWithPage ? undefined : SENDS.get(first);
       if (request.method === 'PUT') {
-        if (await takePreview(here, url, request)) response.writeHead(204).end();
-        else refuse(response, 400, 'This is no small picture of a file here.');
+        if (await takes.take(url, request)) response.writeHead(204).end();
+        else refuse(response, 400, 'Nothing here needs this.');
       } else if (!send) await page.send(request, response);
       else if (!(await send(here, url, request, response))) refuse(response, 404, 'There is no such file.');
     };
@@ -86,6 +87,7 @@ export async function serve(here: Here, { page, does = {}, port: wanted = 0, sec
     open: (to = '/') => guard.open(to),
     end: () => {
       hangUp();
+      takes.close();
       server.closeAllConnections();
       server.close();
     },

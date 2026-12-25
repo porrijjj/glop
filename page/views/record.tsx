@@ -2,6 +2,7 @@
 import type { Row } from '#calls/shapes/records.ts';
 import type { Names } from '#page/data/lines.ts';
 import { Card, Works } from '#page/pieces/card.tsx';
+import { useSeen } from '#page/pieces/looks.ts';
 import { RecordName } from '#page/pieces/record-name.tsx';
 import { Cover } from './cover.tsx';
 import { footOf, nameOf, progressOf, statusOf, type Shown } from './facts.tsx';
@@ -17,6 +18,7 @@ export function useShown(): (names: Names) => Shown {
 export function RecordCard({ shown, row }: { shown: Shown; row: Row }) {
   const { byId, names, hrefOf } = shown;
   const { fork, problem } = marksOf(byId, names, row);
+  const cover = useSeen(row.cover);
   return (
     <Card
       name={row.name}
@@ -26,8 +28,8 @@ export function RecordCard({ shown, row }: { shown: Shown; row: Row }) {
       {...(row.about !== undefined && { about: row.about })}
       {...(row.problems && problem !== undefined && { problem: { first: row.problems.first, says: problem } })}
       middle={
-        row.cover ? (
-          <Cover file={row.cover} place="card" href={hrefOf(row.id)} />
+        cover ? (
+          <Cover file={cover} place="card" href={hrefOf(row.id)} />
         ) : (
           row.works && <OpenWork shown={shown} works={row.works} />
         )

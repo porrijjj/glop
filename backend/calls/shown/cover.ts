@@ -11,7 +11,7 @@ import { baseOf } from './origins.ts';
 
 /** `seen` is the file as it is now. */
 export function shownSmall(now: Now, { path, name }: CoverFile, seen = fileAt(now.db, path)): Cover {
-  if (isAddress(path)) return linked(now.types, path, name);
+  if (isAddress(path)) return linked(now, path, name);
   const type = typeOf(now.types, path);
   const own = { path, name: name ?? baseOf(path), type: type?.id ?? null, preview: null };
   if (!seen) return { ...own, state: 'missing' };
@@ -34,4 +34,11 @@ export function shownSmall(now: Now, { path, name }: CoverFile, seen = fileAt(no
     needs: needed(now, path, names),
     ...(now.previews.has(drawn) ? { preview: place } : { previewAt: place }),
   };
+}
+
+/** What stands for a record. A page on another website only does with its picture, or while nobody has looked for one. */
+export function coverOf(now: Now, file: CoverFile): Cover | undefined {
+  const shown = shownSmall(now, file);
+  const isBare = shown.link !== undefined && shown.url === undefined && shown.preview === null;
+  return isBare && shown.unseen !== true ? undefined : shown;
 }

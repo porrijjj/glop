@@ -3,7 +3,7 @@ import type { Row } from '#calls/shapes/records.ts';
 import { recordOf, type Found, type Group, type Line } from '#page/data/lines.ts';
 import { TableHeading, TableRow } from '#page/pieces/table.tsx';
 import { cellOf, type Fact } from './columns.tsx';
-import { pictureOf, type Shown } from './facts.tsx';
+import { usePicture, type Shown } from './facts.tsx';
 import type { OnFold } from './folds.ts';
 import { valueOfGroup } from './group.tsx';
 import { marksOf } from './named.ts';
@@ -35,12 +35,13 @@ interface RecordProps extends Props, ReturnType<typeof standingOf> {
 /** A click on it opens the record over the page. */
 function Record({ shown, found, facts, row, ...standing }: RecordProps) {
   const { byId, names, hrefOf } = shown;
+  const own = usePicture(shown, row);
   return (
     <TableRow
       {...standing}
       name={row.name}
       href={hrefOf(row.id)}
-      picture={{ widest: found.picture, ...pictureOf(shown, row) }}
+      picture={{ widest: found.picture, ...own }}
       marks={marksOf(byId, names, row)}
       cells={facts.map((fact) =>
         fact.kind === 'words'
