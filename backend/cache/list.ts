@@ -177,12 +177,17 @@ export class List {
     const levels = [...new Set([this.uses.group, ...this.#gathered.tab.splits])]
       .map((id) => this.#gathered.choosable(id))
       .filter((property) => property !== undefined);
-    return (this.#nests() ? levels : levels.slice(0, 1)).map((property) => this.#split(property));
+    return (this.#hasRoom() ? levels : levels.slice(0, 1)).map((property) => this.#split(property));
   }
 
   /** Only a list and a table have room for one under another. */
-  #nests(): boolean {
+  #hasRoom(): boolean {
     return this.#view === 'list' || this.#view === 'table';
+  }
+
+  /** Whether records can stand under each other here, as the tab says. */
+  get nests(): boolean {
+    return this.#gathered.tab.nests && this.#hasRoom();
   }
 
   #split(property: Property): Split {
@@ -245,11 +250,11 @@ export class List {
 
   /** Its headings with their lines. */
   headings(folds: readonly Fold[]): Heading[] {
-    const { columns, tab } = this.#gathered;
+    const { columns } = this.#gathered;
     return arrange({
       items: this.items,
       splits: this.#splits(),
-      parentsOf: tab.nests && this.#nests() ? this.#parents() : undefined,
+      parentsOf: this.nests ? this.#parents() : undefined,
       folds,
       idOf: columns.id,
     });

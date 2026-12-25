@@ -7,6 +7,7 @@ import type { Answers } from './does.ts';
 import { portion } from './portion.ts';
 import { eventsIn, recordsIn } from './shown/lines.ts';
 import { Mentioned } from './shown/names.ts';
+import { widest } from './shown/widest.ts';
 
 type Shown = Given<(typeof definition)['gives']>;
 
@@ -15,13 +16,12 @@ const arrangementOf = ({ filters, ...rest }: Arrangement): Shown['uses'] => ({
   filters: Object.fromEntries(Array.from(filters, ([property, choices]) => [property, [...choices]])),
 });
 
-/** The types of what a tab has, in the order of its collection. */
+/** The types of what a tab has, or can have while it is empty, in the order of its collection. */
 function typesOf(tab: Gathered): string[] {
   const { types } = tab.collection;
-  if (tab.items.length === 0) return [];
   const own = tab.property('type');
   if (types.length === 1 || !own) return [...types];
-  const all = tab.used(own);
+  const all = tab.isEmpty ? new Set(tab.tab.filter.get(own.id) ?? types) : tab.used(own);
   return types.filter((type) => all.has(type));
 }
 
@@ -31,7 +31,8 @@ export const find: Answers<typeof definition> = (now, asked) => {
   const mentioned = new Mentioned(now);
   const { lines, moved } = portion(all, asked, gathered.columns.id);
   const owner = asked.tab?.slice(0, asked.tab.lastIndexOf('/'));
-  const shown = gathered.collection.types.includes('event')
+  const isActivity = gathered.collection.types.includes('event');
+  const shown = isActivity
     ? eventsIn(now, headings, lines, mentioned, owner)
     : recordsIn(now, headings, lines, mentioned);
   for (const choices of list.uses.filters.values()) for (const choice of choices) mentioned.add(choice);
@@ -42,8 +43,9 @@ export const find: Answers<typeof definition> = (now, asked) => {
     types: typesOf(gathered),
     uses: arrangementOf(list.uses),
     starts: arrangementOf(list.starts),
+    nests: list.nests,
     columns: [...list.columns],
-    picture: null,
+    picture: isActivity ? null : widest(now, list.items, all),
     ...shown,
     moved,
     names: mentioned.all(),

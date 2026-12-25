@@ -174,6 +174,6 @@ export function collectionsOf(declared: Declared): Collections {
   return {
     all: new Map(all.map((one) => [one.name, one])),
     ids,
-    properties: withLooks(together([[area], ...all.map((one) => one.properties)]), lists),
+    properties: withLooks(together([[NAME, area], ...all.map((one) => one.properties)]), lists),
   };
 }

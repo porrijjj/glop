@@ -92,6 +92,7 @@ function find(tasks: readonly Task[], question: Question<'find'>): Omit<Output<'
     types: ['task'],
     uses: arrangement,
     starts: arrangement,
+    nests: false,
     columns: ['status'],
     picture: 'icon',
     groups: question.headings ? groups : [],

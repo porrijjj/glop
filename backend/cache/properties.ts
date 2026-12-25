@@ -110,8 +110,8 @@ function joined(one: Property, second: Property): Property {
   return { ...first, choices };
 }
 
-/** What a record is and where it stands come first, then its area. Its dates come last. */
-const PLACES: Readonly<Record<string, number>> = { type: 0, status: 1, area: 2, at: 4, created: 4 };
+/** Its name, what a record is and where it stands come first, then its area. Its dates come last. */
+const PLACES: Readonly<Record<string, number>> = { name: 0, type: 0, status: 1, area: 2, at: 4, created: 4 };
 const placeOf = ({ id }: Property) => PLACES[id] ?? 3;
 
 /** Several lists of properties as one. */
