@@ -9,6 +9,7 @@ export interface Alike {
 }
 
 export type Files = readonly [File] | readonly [File, File];
+export const sayFiles = (files: Files) => files.map(({ name }) => name).join(' vs ');
 
 /** Alone, or with the one somebody chose. Two often share a name, so there each goes by that of its record. */
 export function filesOf(file: File, alike: Alike | undefined, against: string | undefined): Files {
