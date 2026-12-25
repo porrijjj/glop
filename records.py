@@ -31,6 +31,7 @@ def status_of(id, category, name=None, wrong=False, hollow=False):
 # Where an asset can stand. Its steps have statuses of their own, the WORKFLOW, from least to most: several of them together have the first that any of them has, and `asset` says what the whole asset then is. A step waits for one that isn't done, so an asset never does. Only somebody can say that an asset is canceled.
 WORKFLOW = {s["id"]: s for s in nesting.DEFINED["workflow"]}
 STATUSES = [status_of("needs changes", "in-progress", wrong=True), status_of("in review", "in-progress", hollow=True), status_of("in progress", "in-progress"), status_of("to do", "to-do"), status_of("done", "done"), status_of("canceled", "canceled")]
+BEGUN = {k for k, w in WORKFLOW.items() if any(s["id"] == w.get("asset") and s["category"] != "to-do" for s in STATUSES)}  # where a step stands once somebody has worked on it
 INVALID = status_of("invalid", "in-progress", wrong=True, hollow=True)  # a record with a problem that hides its status
 # The same as INLINE and glop.text in the page's widgets.js, so both find the same files in a document.
 INLINE = re.compile(r"""(`[^`]+`)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|!\[([^\]]*)\]\(([^)]+)\)|\[([^\[\]]+)\]\(([^)]+?)(?:\s+"[^"]*")?\)""")  # 5 is the path in ![what it shows](picture.png), and 7 where [words](notes.md) lead
@@ -294,6 +295,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled, added):
             "reviewed": reviewed(s, revision), "report": report(proof, s, revision), **({"data": s["data"]} if "data" in s else {})})
     now_at, along = least(detail), [stage_now(g, [s for s in detail if s["stage"] == g["id"]]) for g in stages]
     about = [g for g in along if g.get("status") == now_at][-1 if now_at == "done" else 0]  # the stage its status is about
+    opens = next((g["id"] for g in reversed(along) if g["started"] and any(s["status"] in BEGUN for s in detail if s["stage"] == g["id"])), None)  # the furthest stage with something to see that somebody has worked on
     started = [s for s in detail if s["files"] or s["live"]]
     newest = sorted(started, key=lambda s: (-order.index(s["stage"]), s["part"] is not None))  # the whole asset before its parts
     picture = cover(f for s in newest for f in s["live"] + s["files"])
@@ -305,7 +307,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled, added):
         row["cover"] = picture
     if "about" in asset:
         row["about"] = asset["about"]
-    row["detail"] = {"file": shelf.within(file), "stages": along, "parts": asset.get("parts", []), "steps": detail, "comments": unresolved(written), **ended,
+    row["detail"] = {"file": shelf.within(file), "stages": along, **({"opens": opens} if opens else {}), "parts": asset.get("parts", []), "steps": detail, "comments": unresolved(written), **ended,
                      **({"fork": {**asset["fork"], "stageName": next(s["name"] for s in area["stages"] if s["id"] == asset["fork"]["stage"])}} if "fork" in asset else {}),
                      **({"data": asset["data"]} if "data" in asset else {})}
     return row, asset_events(area, asset, row, log, judged) + comment_events(row["id"], written, show, partial(then_at, STATUSES), partial(step_name, area, asset))

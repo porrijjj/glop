@@ -293,6 +293,7 @@ glop sync --watch              # keep it up to date while work goes on
 
 - It opens from disk with no server, refreshes itself and keeps your place.
 - A stage is dimmed while there is nothing to open in it. It opens once it has a file or a choice to make.
+- An asset opens at its furthest stage that can be opened and where at least one step is past To do and Waiting. Without one, it opens at Details.
 - It finds every `asset.json` in the project, however deep, hidden folders included, and the `tasks.json`. One in a hidden folder or without a `format` belongs to another program, such as an editor, and is left alone. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or tasks.
 - Every file says which `format` it is in. One in another format than this core reads is not shown, and a message says what to update.
 - What moved and when is logged beside each asset and in the folder of the tasks, in `activity.jsonl`. Nobody writes it by hand.

@@ -219,10 +219,8 @@ const stepName = (d, s, from) => {
   const stage = named(d.stages, s.stage)?.name || s.stage, part = s.part && (named(d.parts, s.part)?.name || s.part);
   return !part || from && from.part === s.part ? stage : from?.stage === s.stage ? part : `${part} (${stage})`;
 };
-/* Opens on the furthest stage with something live, then on the furthest stage that has anything. */
-const usualStage = d => d.stages.findLast(g => d.steps.some(s => s.stage === g.id && s.live.some(there))) || d.stages.findLast(g => g.started);
-/* The stage an asset is open at, and whether its Details are. With no stage to open there is nothing else. */
-const openAt = (d, { get }) => { const stage = d.stages.find(g => g.id === get('step') && g.started) || usualStage(d); return { stage, details: !stage || get('sub') === 'details' }; };
+/* The stage an asset is open at, the one in the address or else the one it `opens` at, and whether its Details are. With no stage to open there is nothing else. */
+const openAt = (d, { get }) => { const stage = d.stages.find(g => g.id === get('step') && g.started) || named(d.stages, d.opens); return { stage, details: !stage || get('sub') === 'details' }; };
 /* Parts in the order of the asset, each followed by those inside it. */
 const inOrder = parts => { const out = [], put = p => { out.push(p); parts.filter(c => c.parent === p.id && c !== p).forEach(put); }; parts.filter(p => !named(parts, p.parent)).forEach(put); return out; };
 /* The original and everything forked from it, however far back. */
