@@ -6,7 +6,8 @@ import { defineConfig, type OxlintOverride } from 'oxlint';
  */
 const mayImport = {
   calls: ['zod'],
-  'backend/rules': ['#types.json'],
+  'backend/rules': ['#types.json', '#schema/*', 'node:crypto', 'node:zlib'], // both only count, and open nothing
+  'backend/answers': ['#backend/rules/*', 'node:*'],
   'backend/files': ['#backend/rules/*', 'node:*', 'zod'],
   'backend/cache': ['#backend/files/*', '#backend/rules/*', 'node:*'],
   'backend/extensions': ['#backend/files/*', '#backend/rules/*', 'node:*'],
@@ -51,7 +52,7 @@ export default defineConfig({
     ]),
     // Nothing here reaches the computer without an import either
     { files: ['backend/rules/**'], rules: { 'no-restricted-globals': ['error', 'process', 'fetch', 'globalThis'] } },
-    // They read our own schemas, whose form a test already knows
-    { files: ['scripts/**'], rules: { 'typescript/no-unsafe-type-assertion': 'off' } },
+    // They read our own schemas and answers, whose form is known
+    { files: ['scripts/**', 'backend/answers/**'], rules: { 'typescript/no-unsafe-type-assertion': 'off' } },
   ],
 });
