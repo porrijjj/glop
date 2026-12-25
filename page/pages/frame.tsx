@@ -1,10 +1,10 @@
 /** The frame around every page: which page, which tab, and what somebody should know first. */
-import { usePlace } from '#page/data/address.ts';
+import { openIn, usePlace } from '#page/data/address.ts';
 import { useProject } from '#page/data/project.ts';
 import { Says } from '#page/pieces/says.tsx';
 import { BesideName } from './beside-name.tsx';
 import { Header } from './header.tsx';
-import { openIn, useHome } from './home.ts';
+import { useHome } from './home.ts';
 import { PageTabs } from './page-tabs.tsx';
 import { Popup } from './popup.tsx';
 import { TabView } from './tab-view.tsx';
@@ -14,7 +14,7 @@ export function Frame({ stopped }: { stopped: { why?: string } | null }) {
   const { setup } = useProject();
   const place = usePlace();
   const { pages } = setup;
-  const open = openIn(setup, usePlace());
+  const open = openIn(setup, place);
   const { page, tab } = open;
   const home = useHome(setup, open);
   return (
