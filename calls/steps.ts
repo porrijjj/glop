@@ -1,6 +1,6 @@
 /** Everything somebody can do with a step of an asset: hand in what they made, and judge what is handed in. */
 import { z } from 'zod';
-import { call, inProject, record, signed, version } from './call.ts';
+import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
 import { anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
 import { names, row, userType } from './shapes/records.ts';
@@ -8,8 +8,7 @@ import { names, row, userType } from './shapes/records.ts';
 const onStep = {
   ...inProject,
   name: record,
-  stage: words.optional().describe('The stage: its ID or name. Without it, the only one where this can be done now'),
-  part: words.optional().describe('The part: its ID or name. Without it, it is about the whole asset'),
+  ...atStep,
   id: eventId.optional().describe('A new ID for this. With one it happens only once, even when it is sent twice'),
   ...signed,
 };

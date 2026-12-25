@@ -46,7 +46,7 @@ const step = z.object({
   attachments: z.array(file),
   /** The fingerprint of its files as they are, also while it waits. A result and a review name it. None without files. */
   revision: mark.exactOptional(),
-  /** Whoever handed them in. */
+  /** Whoever handed them in, or works on the first ones. */
   maker: who.exactOptional(),
   /** Those that fit it, in order. */
   tools: z.array(tool),

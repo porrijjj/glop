@@ -40,6 +40,18 @@ test('a part is handed in, validated and approved, and a new result takes the ap
   expect((await workflow())?.workflow).toBe('in review');
 });
 
+test('somebody takes a step, until it has files', async () => {
+  const bake = { name: CAKE, stage: 'bake' };
+  const { asset, step } = await asking.assign({ ...bake, user: 'Rosa', by: 'ann' });
+  expect(asset?.steps.find(({ id }) => id === step)?.maker).toMatchObject({ name: 'Rosa' });
+  await asking.assign({ ...bake, user: null });
+  await baked('Barley');
+  await expect(asking.assign({ ...base, user: 'Rosa' })).rejects.toThrow('has files of Ann already');
+  await expect(asking.assign({ name: 'Buy eggs lantern-0', stage: 'bake', user: 'ann' })).rejects.toThrow(
+    'is no asset',
+  );
+});
+
 test('a file is live until it is handed in', async () => {
   put(root, `${FOLDER}/dough.txt`, 'Wet');
   const files = [`${FOLDER}/dough.txt`, 'base.txt'];

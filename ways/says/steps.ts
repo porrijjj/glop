@@ -32,7 +32,7 @@ const badLines = (results: Step['validations'][number]['results']) =>
   results.filter(({ outcome }) => outcome !== 'pass').map(resultLine);
 
 function handedIn({ revision, maker, files, attachments }: Step, words: Words): string[] {
-  if (revision === undefined) return [];
+  if (revision === undefined) return maker ? [`${words.who(maker)} works on it`] : [];
   const names = [...files, ...attachments].map(({ path }) => path);
   return [`${shortOf(revision)} by ${words.who(maker)}: ${few(names)}`];
 }

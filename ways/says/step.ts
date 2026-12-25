@@ -2,6 +2,7 @@
 import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
+import { recordText } from './changed.ts';
 import { few, nameOf, shortOf, stepLines } from './steps.ts';
 import { Words } from './words.ts';
 
@@ -9,12 +10,25 @@ type Shown = Given<(typeof calls.result)['gives']>;
 type Step = NonNullable<Shown['asset']>['steps'][number];
 
 /** What was done, and then where the step stands. */
-function told({ row, step: id, asset, names }: Shown, { project }: Around, says: (step?: Step) => string): string[] {
+function told(
+  { row, step: id, asset, names }: Pick<Shown, 'row' | 'step' | 'asset' | 'names'>,
+  { project }: Around,
+  says: (step?: Step) => string,
+): string[] {
   const words = new Words(project, names);
   const step = asset?.steps.find((one) => one.id === id);
   if (!asset || !step) return [`${row.name}, ${id}: ${says()}`];
   return [`${row.name}, ${nameOf(step, asset, words)}: ${says(step)}`, ...stepLines(row.id, step, asset, words)];
 }
+
+/** On a task it is one of the facts about it, and on an asset it is about one step. */
+export const assignText = (shown: Given<(typeof calls.assign)['gives']>, around: Around): string[] => {
+  const { step, ...own } = shown;
+  if (step === undefined) return recordText(shown, around);
+  return told({ ...own, step }, around, (one) =>
+    one?.maker ? `${new Words(around.project, own.names).who(one.maker)} works on it` : 'nobody works on it',
+  );
+};
 
 export const liveText = (shown: Shown, around: Around): string[] =>
   told(shown, around, (step) => {

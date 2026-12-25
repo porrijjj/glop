@@ -53,6 +53,12 @@ export const inProject = { project: projectId.describe('The project') };
 
 export const record = words.describe('The record: its ID, its name, or enough of either to match only one');
 
+/** A step of an asset. */
+export const atStep = {
+  stage: words.optional().describe('The stage: its ID or name. Without it, the only one where this can be done now'),
+  part: words.optional().describe('The part: its ID or name. Without it, it is about the whole asset'),
+};
+
 /** Every change says who makes it. */
 export const signed = {
   by: words
