@@ -445,6 +445,7 @@
 /* A table. Every box inside it that holds rows hands on its columns, which are as wide as their headings say. */
 @utility table-columns {
   --column-name: minmax(max-content, 34%);
+  --column-name-beside-text: minmax(max-content, 21%);
   --column: minmax(max-content, auto);
   --column-text: minmax(var(--spacing-text-least), var(--spacing-column));
   display: grid;

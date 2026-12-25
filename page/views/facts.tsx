@@ -127,5 +127,5 @@ export function footOf(shown: Shown, row: Row): FootProps {
 function factOf(shown: Shown, row: Row, property: Property) {
   const value = valueOf(shown, row, property);
   const name = property.kind === 'text' ? undefined : property.name;
-  return value ? [{ id: property.id, name, value: <Value value={value} /> }] : [];
+  return value ? [{ id: property.id, name, value: <Value oneLine value={value} /> }] : [];
 }

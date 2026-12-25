@@ -1,6 +1,7 @@
 /** Records as rows, with a column for each property. The columns belong to the table, and every row stands in them. */
 import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 import { Fold } from './fold.tsx';
+import { Words } from './heading.tsx';
 import { Icon } from './icon.tsx';
 import { Marks } from './record-name.tsx';
 import { RowPicture } from './row.tsx';
@@ -28,8 +29,9 @@ interface TableProps {
   children: ReactNode;
 }
 
-const widthOf = ({ reads }: Column, i: number) => {
-  if (i === 0) return 'var(--column-name)';
+const widthOf = ({ reads }: Column, i: number, all: readonly Column[]) => {
+  if (i === 0)
+    return all.some((column) => column.reads === true) ? 'var(--column-name-beside-text)' : 'var(--column-name)';
   return reads === true ? 'var(--column-text)' : 'var(--column)';
 };
 
@@ -188,8 +190,8 @@ export const TableHeading = ({ at, depth, count, children, ...fold }: HeadingPro
   >
     <div role="rowheader" className="row-heading">
       <Fold {...fold}>
-        {children}
-        <span className="text-1 font-1 text-soft">{count}</span>
+        <Words name={fold.name} look={children} />
+        <span className="ml-1 text-1 font-1 text-soft">{count}</span>
       </Fold>
     </div>
   </div>

@@ -12,6 +12,10 @@ interface NameProps {
   count: number;
 }
 
+/** What a value of a group is called, or how it looks. A status is bold. */
+export const Words = ({ name, look }: { name: string; look: ReactNode }) =>
+  look === undefined ? name : <span className="font-3">{look}</span>;
+
 const Count = ({ count }: { count: number }) => <span className="text-1 font-1 text-soft">{count}</span>;
 
 function Name({ name, children, record, count }: NameProps) {
@@ -39,8 +43,6 @@ type Folding = Pick<ComponentProps<typeof Fold>, 'open' | 'onFold'>;
 
 /** Above a group of cards or tiles. It has the room above and below it, so every group stands alike. */
 export function GroupHeading({ first, open, onFold, children, ...named }: NameProps & Folding & { first: boolean }) {
-  // A status is as strong as the names under it
-  const look = children === undefined ? undefined : <span className="font-3">{children}</span>;
   const fold = { name: named.name, open, onFold };
   return (
     <div className={`pt-4 ${open ? 'pb-3' : 'pb-4'} ${first ? '' : 'border-t border-line'}`}>
@@ -52,7 +54,9 @@ export function GroupHeading({ first, open, onFold, children, ...named }: NamePr
           </>
         ) : (
           <Fold {...fold}>
-            <Name {...named}>{look}</Name>
+            <Name {...named}>
+              <Words name={named.name} look={children} />
+            </Name>
           </Fold>
         )}
       </h3>

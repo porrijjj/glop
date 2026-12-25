@@ -15,7 +15,7 @@ export interface Fact {
   /** Before a value that doesn't say by itself what it is. */
   name?: string | undefined;
   value: ReactNode;
-  /** A sentence, which can go on in another line. */
+  /** A sentence before all others, which can go on in another line. */
   goesOn?: boolean;
 }
 
@@ -27,32 +27,31 @@ interface LineProps {
   end?: ReactNode;
 }
 
-/** Quiet text, with a dot between any two. */
+/** Quiet text, with a dot between any two. What follows a sentence goes on in the next line as one when there is no room beside it. */
 export function QuietLine({ facts, at, end }: LineProps) {
   const all: readonly Fact[] = at === undefined ? facts : [...facts, { id: 'at', value: <Time at={at} /> }];
+  const sentence = all.filter(({ goesOn }) => goesOn === true);
+  const others = all.filter(({ goesOn }) => goesOn !== true);
   // No paragraph, since what ends it can open facts of its own
   return (
     <div className="wrap-anywhere text-soft">
-      {all.map(({ id, name, value, goesOn }, i) => {
-        const after = i < all.length - 1 ? <Between /> : end;
-        const words = (
-          <>
-            {name !== undefined && `${name} `}
-            {value}
-          </>
-        );
-        return goesOn === true ? (
-          <span key={id}>
-            {words}
-            {after}
-          </span>
-        ) : (
+      {sentence.map(({ id, value }, i) => (
+        <span key={id}>
+          {value}
+          {i < all.length - 1 ? <Between /> : end}
+        </span>
+      ))}
+      <span className={sentence.length > 0 ? 'inline-block max-w-full' : ''}>
+        {others.map(({ id, name, value }, i) => (
           <span key={id} className="inline-flex max-w-full items-baseline">
-            <span className="cut-short">{words}</span>
-            <span className="flex-none">{after}</span>
+            <span className="cut-short">
+              {name !== undefined && `${name} `}
+              {value}
+            </span>
+            <span className="flex-none">{i < others.length - 1 ? <Between /> : end}</span>
           </span>
-        );
-      })}
+        ))}
+      </span>
     </div>
   );
 }

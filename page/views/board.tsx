@@ -43,7 +43,7 @@ function Column({ list, found, group }: Omit<Props, 'place'> & { group: Group })
       {isNear && (
         <Room kind="column">
           {group.count === 0 ? (
-            <p className="text-soft">No {many}</p>
+            <p className="text-2 text-soft">No {many}</p>
           ) : (
             <Lines list={list} under={group.key} heights={heights} row={card} />
           )}

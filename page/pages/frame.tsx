@@ -32,7 +32,11 @@ export function Frame({ stopped }: { stopped: { why?: string } | null }) {
         {page && tab ? (
           <TabView key={`${page.id}/${tab.id}`} page={page.id} tab={tab} />
         ) : (
-          <Says>No assets or tasks yet. They appear here once saved.</Says>
+          <Says>
+            {page
+              ? `Page ${page.name} is not available. The extension that provides it may not be installed.`
+              : 'No assets or tasks yet. They appear here once saved.'}
+          </Says>
         )}
       </main>
       <Popup links={place.over ?? []} />
