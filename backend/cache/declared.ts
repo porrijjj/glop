@@ -94,10 +94,12 @@ export const stageOf = ({ stages, types }: Area): Property => ({
   })),
 });
 
-const ofGroup = ({ id, name, icon }: TagGroup, tags: readonly Tag[]): Property => ({
+/** One that nobody described says only its name. */
+const ofGroup = ({ id, name, about, icon }: TagGroup, tags: readonly Tag[]): Property => ({
   id,
   name,
   kind: 'choice',
+  ...(about !== '' && about !== name && { about }),
   ...(icon && { icon }),
   choices: tags,
 });

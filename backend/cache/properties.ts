@@ -20,6 +20,8 @@ export interface Property {
   readonly id: string;
   readonly name: string;
   readonly kind: 'text' | 'number' | 'share' | 'date' | 'date-time' | 'choice' | 'link';
+  /** What a tag group is for. */
+  readonly about?: string;
   /** What all of its pills have. In the whole project each group of pills has both, see `pills.ts`. */
   readonly icon?: string;
   readonly color?: string;
@@ -93,8 +95,13 @@ function placeFor(choice: Choice, before: string | undefined, among: readonly Ch
 }
 
 function joined(one: Property, second: Property): Property {
-  const [icon, color] = [one.icon ?? second.icon, one.color ?? second.color];
-  const first = { ...one, ...(icon !== undefined && { icon }), ...(color !== undefined && { color }) };
+  const [icon, color, about] = [one.icon ?? second.icon, one.color ?? second.color, one.about ?? second.about];
+  const first = {
+    ...one,
+    ...(about !== undefined && { about }),
+    ...(icon !== undefined && { icon }),
+    ...(color !== undefined && { color }),
+  };
   if (!first.choices || !second.choices) return first;
   const choices = [...first.choices];
   let before: string | undefined;
