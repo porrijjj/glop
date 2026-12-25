@@ -124,8 +124,8 @@ export const memory = {
   group: good('group', group.unwrap()),
   order: good('order', z.object({ by: sort.unwrap(), down: z.boolean() })),
   listWidth: good('list-width', z.number()),
-  /** How models are drawn, one choice for all of them. */
-  display: good('display', z.record(z.string(), z.union([z.string(), z.number(), z.boolean()]))),
+  /** How files of a type are drawn, one choice for all of them. Only that type knows the form of its own. */
+  display: good('display', z.record(z.string(), z.unknown())),
   /** Whether files of a type repeat. */
   repeat: good('repeat', z.record(z.string(), z.boolean())),
 };

@@ -2,16 +2,15 @@
 import type { Pane } from '#page/pieces/file-type.ts';
 import { FilePane } from './file-place.tsx';
 import type { Kept } from './kept.ts';
+import type { Hears } from './learned.ts';
 import type { Files } from './sides.ts';
 import { Twin } from './twin.tsx';
-
-/** Hears what a type found out about each file. */
-export type Learn = readonly [(measured: Pane['measured']) => void, (measured: Pane['measured']) => void];
 
 interface Props {
   panes: readonly Pane[];
   files: Files;
-  learn: Learn;
+  /** Hears what the type found out about each file. */
+  learn: Hears['measured'];
   kept: Kept;
 }
 

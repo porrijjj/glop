@@ -1,23 +1,32 @@
 /** What only the type of an open file finds out about it, for what stands beside the file. */
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { Pane } from '#page/pieces/file-type.ts';
 
-/** How large or long each file is. */
-export function useMeasured() {
-  const [first, learnFirst] = useState<Pane['measured']>();
-  const [second, learnSecond] = useState<Pane['measured']>();
-  return [
-    [first, second],
-    [learnFirst, learnSecond],
-  ] as const;
+type Measured = Pane['measured'];
+
+/** Hears what a type found out. */
+export interface Hears {
+  /** How large or long each file is. */
+  readonly measured: readonly [(measured: Measured) => void, (measured: Measured) => void];
+  /** Which movements a model has. */
+  readonly clips: (names: readonly string[] | undefined) => void;
+  /** Whether it has Display options. */
+  readonly options: (has: boolean) => void;
 }
 
-/** The names of the movements in it. The same ones again are no change. */
-export function useClips() {
-  const [clips, set] = useState<readonly string[]>([]);
-  const learn = useCallback(
-    (names: readonly string[] = []) => set((was) => (String(was) === String(names) ? was : names)),
+export function useLearned() {
+  const [first, learnFirst] = useState<Measured>();
+  const [second, learnSecond] = useState<Measured>();
+  const [clips, setClips] = useState<readonly string[]>([]);
+  const [hasOptions, learnOptions] = useState(false);
+  // The same names again are no change
+  const learnClips = useCallback(
+    (names: readonly string[] = []) => setClips((was) => (String(was) === String(names) ? was : names)),
     [],
   );
-  return [clips, learn] as const;
+  const hears = useMemo(
+    (): Hears => ({ measured: [learnFirst, learnSecond], clips: learnClips, options: learnOptions }),
+    [learnClips],
+  );
+  return { measured: [first, second], clips, hasOptions, hears };
 }

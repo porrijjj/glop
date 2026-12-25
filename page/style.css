@@ -1178,6 +1178,13 @@
 @utility has-corner {
   --hint-at: var(--spacing-below-name);
 }
+/* The open part of the Display options scrolls by itself, so the names of all parts stay in sight. */
+@utility option-open {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 120px;
+}
 /* Says how to point at a spot, over the middle of the file. */
 @utility hint {
   position: absolute;

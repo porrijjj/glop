@@ -121,20 +121,20 @@ interface PartProps {
 }
 
 const Part = ({ name, says, open, onOpen, children }: PartProps) => (
-  <section aria-label={name} className="border-b border-line">
-    <h4>
+  <section aria-label={name} className={`border-b border-line pl-3 ${open ? 'option-open' : 'flex-none'}`}>
+    <h4 className="flex-none">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => onOpen(!open)}
-        className="flex min-h-control-3 w-full cursor-pointer items-center gap-2 text-2 font-2"
+        className="flex min-h-control-3 w-full cursor-pointer items-center gap-2 pr-4 text-2 font-2"
       >
         <Icon name="right" size={1} className={`turns text-soft ${open ? 'turned' : ''}`} />
         {name}
         {!open && says !== undefined && <span className="ml-auto truncate font-1 text-soft">{says}</span>}
       </button>
     </h4>
-    {open && <div className="grid content-start pr-2 pb-3">{children}</div>}
+    {open && <div className="grid content-start overflow-auto overscroll-contain pr-2 pb-3">{children}</div>}
   </section>
 );
 
