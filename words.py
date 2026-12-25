@@ -157,8 +157,8 @@ ID is the first word of the comment in `glop {show} NAME {--all}`, and TEXT says
 
   {--by} NAME             Who does it. Required for a comment
   {--info} NAME=VALUE     What else is known about it: {info}. Can be repeated"""),
-    "paste": ("", "Save comments copied from the dashboard", "{paste} < copied.txt", """
-Reads copied text from standard input. It names the tasks, epics and assets itself. Safe to paste twice.
+    "paste": ("[FILE]", "Save comments copied from the dashboard", "{paste} copied.txt", """
+FILE holds the copied text. Without it, reads standard input. The text names the tasks, epics and assets itself. Safe to paste twice.
 
   {--by} NAME             Who wrote them, when you know it"""),
     "sync": ("", "Update the dashboard from the project's files", """{sync}
@@ -319,8 +319,7 @@ SAY = {
     "unknown": "Nothing is called {name}.",
     "nearest": "Nothing is called {name}. Nearest: {ids}",
     "several": "{name} matches {n}:",
-    "no-collection": "Unknown collection {name}. Use {names}.",
-    "no-collections": "No skill on this dashboard adds a collection.",
+    "no-collection": ("Unknown collection {name}. Use {names}.", "No skill on this dashboard adds a collection."),
     "only-shown": "{name} comes from a skill, so glop can only show it.",
     "asset-status": "{name} is an asset, so its status follows from its files and reviews. Only canceled can be set.",
     "why": "Moving to {status} requires WHY (the reason). See glop {help} {move}.",
@@ -328,40 +327,41 @@ SAY = {
     "was-canceled": "{name} was canceled by {by}: {why}",
     "not-canceled": "{name} is not canceled.",
     "not-asset": "{name} is not an asset. Use glop {move} to change its status.",
-    "no-part": "{name} has no part {part}. Use {names}.",
+    "no-part": ("{name} has no part {part}. Use {names}.", "{name} has no parts."),
     "no-step": "{name} has nothing planned for {step}. Use {names}.",
     "which-step": "Matches {n} steps of {name}. Add {--stage} or {--part}: {steps}",
     "nothing-to-judge": "Nothing on {name} is ready to review.",
-    "not-here": "{validation} is not for {step} of {name}. Use {names}.",
+    "not-here": ("{validation} is not for {step} of {name}. Use {names}.", "{step} of {name} has no validations."),
     "no-evidence": "{validation} needs evidence, so add {--evidence} FILE.",
     "alone-against": "{--against} requires {--evidence}.",
     "no-outcome": "{outcome} is not an outcome. Use {names}.",
     "no-verdict": "{verdict} is not a verdict. Use {names}.",
     "types-of-user": "{type} is not a user type. Use {names}.",
-    "failed": "{validation} failed",
     "person-or-agent": "{name} is not on the team. Pass {--type} person or {--type} agent.",
+    "other-type": "{name} is on the team as {type}, so leave out {--type}.",
     "no-info": "{option} takes NAME=VALUE with one of the names {names}, not {given}.",
     "would-not-count": "Not saved; approval would not count: {why}.",
     "asset-only-tasks": "{name} is an asset; {command} is only for tasks and epics.",
     "task-only-assets": "{name} is not an asset; {command} is only for the files of an asset.",
     "wrong-type": "{name} is not {type}.",
     "no-status": "{status} is not a status. Use {names}.",
-    "no-user": "{name} is not on the team. Use {names}.",
-    "no-property": "Unknown property {name}. Use {names}.",
-    "no-properties": "No filterable properties here.",
-    "no-choice": "{value} is not a value of {name}. Use {names}.",
+    "no-user": ("{name} is not on the team. Use {names}.", "{name} is not on the team, and neither is anyone else. See team.json."),
+    "no-property": ("Unknown property {name}. Use {names}.", "No filterable properties here."),
+    "no-choice": ("{value} is not a value of {name}. Use {names}.", "{name} has no values to choose from."),
     "wrong-kind": "{name} needs a {kind}, not {value}.",
     "nothing-to-set": "Say what to change. See glop {help} {set}.",
     "types": "TYPE is task, epic or asset, not {type}.",
     "no-tasks": "No tasks.json in this project yet.",
     "bad-id": "Invalid ID {id}. Use a-z, 0-9 and hyphens with {--id}.",
     "taken": "{id} is already there, so give this one another ID with {--id}.",
-    "no-asset-type": "{type} is not an asset type. Use {names}.",
+    "no-asset-type": ("{type} is not an asset type. Use {names}.", "No skill on this dashboard has asset types for this."),
     "several-areas": "Multiple areas define {type}. Add {--area} with {names}.",
     "outside": "{folder} is outside the project.",
-    "no-tag": "{tag} is not a tag for {type}. Use {names}.",
-    "no-tags": "{type} has no tags.",
-    "no-file": "{name} has no file {file}. Use {names}.",
+    "no-tag": ("{tag} is not a tag for {type}. Use {names}.", "{type} has no tags."),
+    "no-file": ("{name} has no file {file}. Use {names}.", "{name} has no files to choose from here."),
+    "doubled": "{id} is the ID of {n} assets, so give all but one another ID first: {names}.",
+    "not-that": "{value} doesn't fit {option}. {rule}",
+    "no-text": "{file} is not a text file.",
     "not-pasted": "{name}: not saved. {text}",
 }
 FIXED = {"nobody": NOBODY, "none": NONE, "most": "20", "info": ", ".join(INFO), "session": ", ".join(f"{id}=..." for id in INFO)}
@@ -374,7 +374,9 @@ def fill(text, /, **values):
 
 
 def say(id, /, **values):
-    return fill(SAY[id], **values)
+    """A sentence. One that offers `names` to use can have another for when there are none."""
+    text = SAY[id]
+    return fill(text if isinstance(text, str) else text[not values["names"]], **values)
 
 
 def count(id, n):

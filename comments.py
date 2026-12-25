@@ -9,7 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from disk import when, write
-from status import Invalid, read_json, shape
+from status import Invalid, no_number, read_json, shape
 
 ANSWERS = {"reply": {}, "resolve": {"resolved": True}, "reopen": {"resolved": False}}  # what each says besides its words
 ID, OPENING = re.compile("[a-z0-9][a-z0-9-]*"), re.compile("{")
@@ -82,6 +82,8 @@ def add(file, who, text=None, status=None, files=(), **more):
     at = when(exact=True)
     if gone := [f for f in files if "://" not in f and not (Path(file).parent / f).is_file()]:
         raise Invalid(f"File not found in {Path(file).parent.name}: {', '.join(gone)}")
+    if not (text or "").strip() and not files and "resolved" not in more:
+        raise Invalid("Nothing is saved, because a comment needs words or a file")
     said = {"text": text, "status": status, "files": list(files)}
     id, = save(file, [{"id": new_id(at), "at": at, "who": who, **{k: v for k, v in said.items() if v}, **more}])
     return id
@@ -102,7 +104,7 @@ def pasted(text):
 
     The dashboard copies {"on": "ID", "comments": [...]} for each, with the ID that `glop show` takes.
     """
-    out, at, reader = [], 0, json.JSONDecoder()
+    out, at, reader = [], 0, json.JSONDecoder(parse_constant=no_number)
     while start := OPENING.search(text, at):
         at = start.end()
         try:

@@ -13,14 +13,16 @@ from shutil import copy2
 from tempfile import TemporaryDirectory
 
 from disk import write
+from find import project_around
 from status import Invalid, before, copies, fingerprint, key, plan, read_json, recorded, status, with_missing
+from tasks import read_team
 
 PLANNED = ("part", "stage", "after")
 
 
-def split(area, asset, stage, name, new_id):
+def split(area, asset, stage, name, new_id, team=()):
     """The new asset, as data."""
-    now, whole = status(area, asset), with_missing(area, asset)
+    now, whole = status(area, asset, team=team), with_missing(area, asset)
     if stage not in [s["stage"] for s in whole["steps"]]:
         raise Invalid(f"no step is planned at {stage}")
     if new_id == asset["id"]:
@@ -47,8 +49,9 @@ def fork(area, asset_file, stage, folder, name=None):
     new_id = re.sub(r"[^a-z0-9]+", "-", folder.name.lower()).strip("-")
     if not new_id:
         raise Invalid("use letters from a to z or numbers in the folder's name. The fork's id is made from it")
-    new = split(area, read_json(asset_file), stage, name or folder.name, new_id)
-    status(area, new, source)  # refuses missing or edited files before anything is copied
+    team = read_team(project) if (project := project_around(source)) else ()
+    new = split(area, read_json(asset_file), stage, name or folder.name, new_id, team)
+    status(area, new, source, team)  # refuses missing or edited files before anything is copied
     folder.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=folder.parent, prefix=".fork-") as tmp:
         out = Path(tmp) / "asset"
@@ -57,7 +60,7 @@ def fork(area, asset_file, stage, folder, name=None):
             for path in dict.fromkeys(p for f in recorded(s) for p in [*([f["path"]] if "path" in f else []), *copies(f)]):
                 (out / path).parent.mkdir(parents=True, exist_ok=True)
                 copy2(source / path, out / path)
-        status(area, new, out)  # in case one was edited while it was being copied
+        status(area, new, out, team)  # in case one was edited while it was being copied
         write(out / asset_file.name, json.dumps(new, indent=2, ensure_ascii=False) + "\n")  # last, so a dashboard never finds half a fork
         out.rename(folder)
     return new

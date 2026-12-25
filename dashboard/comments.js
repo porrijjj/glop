@@ -121,9 +121,11 @@ glop.talk = (notes, m, key, clips, { shown, show }) => {
 
 /* The page cannot save files, so comments travel as text an agent can hand to `glop paste`: everything that is not sent yet. */
 glop.copy = async () => {
-  const text = ['Save these comments first, by giving this whole text to glop in the skill\'s core folder:\npython core/glop.py paste < copied.txt\nAdd --by with the name of whoever wrote them, if you know it.', ...glop.unsent().map(([link, rows]) => {
-    const { name } = glop.find(link).record, id = link.replace(/^tasks\//, '').replace('.assets/', '.').replace(/~\d+$/, '');
-    return `Comments on ${name}\nAct on each one, then resolve it with what changed:\npython core/glop.py resolve ${id} ID "What changed" --by NAME\n\n\`\`\`json\n${JSON.stringify({ on: id, comments: rows }, null, 1)}\n\`\`\``;
+  const text = ['Save these comments first, by putting this whole text in a file and giving that to glop in the skill\'s core folder:\npython core/glop.py paste copied.txt\nAdd --by with the name of whoever wrote them, if you know it.', ...glop.unsent().map(([link, rows]) => {
+    const { name, detail } = glop.find(link).record, own = link.replace(/~\d+$/, '');
+    const twins = own !== link || glop.find(`${own}~2`)?.record;  // two assets with one ID, so only the folder says which
+    const id = twins ? detail.file.replace(/\/?asset\.json$/, '') || '.' : own.replace(/^tasks\//, '').replace('.assets/', '.');
+    return `Comments on ${name}\nAct on each one, then resolve it with what changed:\npython core/glop.py resolve ${twins ? `"${id}"` : id} ID "What changed" --by NAME\n\n\`\`\`json\n${JSON.stringify({ on: id, comments: rows }, null, 1)}\n\`\`\``;
   })].join('\n\n');
   try { await navigator.clipboard.writeText(text); } catch { const t = el('textarea', { value: text, class: 'away' }); (document.querySelector('dialog[open]') || document.body).append(t); t.select(); document.execCommand('copy'); t.remove(); }
   glop.copied = text; glop.say('Copied for your agent.');

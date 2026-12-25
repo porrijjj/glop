@@ -8,7 +8,7 @@ import os
 import re
 import subprocess
 import sys
-from collections import namedtuple
+from collections import Counter, namedtuple
 from datetime import date, datetime
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -23,9 +23,10 @@ import steps
 from calculate import finished
 from disk import when, write
 from nesting import TYPES, a, link
-from status import INFO, Invalid, choices_of, confirm_area, current, digest, fits, key, listed, listed_as, names, notes, read_json, results_for, stages_of, status, tools_for, validations_for, validator, with_missing
+from status import INFO, Invalid, choices_of, confirm_area, current, digest, fits, key, listed, listed_as, member, names, notes, read_json, stages_of, status, tools_for, undercuts, validations_for, validator, with_missing
+from status import plain as spelled
 from tags import beside, choose, own_problems, read_tags, together
-from tasks import WHO, confirm_shared, save_task
+from tasks import WHO, confirm_shared, read_team, save_task
 from words import COMMANDS, NAMES, NOBODY, NONE, count, help_for, say
 
 MOST = 20  # rows in a list
@@ -48,7 +49,7 @@ def plain(text):
 
 def same(text, *others):
     """Whether these are one name, however it is written: In review, in-review."""
-    return plain(text).replace(" ", "") in [plain(o).replace(" ", "") for o in others]
+    return spelled(str(text)) in [spelled(str(o)) for o in others]
 
 
 def parse(name, argv):
@@ -103,10 +104,10 @@ def told(rows, option):
     return out
 
 
-def who_did(board, name, options, type=None, needed=False):
+def who_did(board, name, options, needed=False):
     """Who does this, as who.schema.json has it: what was typed, then what is set for the session, then what can be found out. Nothing is guessed, so what is left open is left out, and None is nobody known.
 
-    A session is an agent's, so what is known about it says nothing about a person, or about someone who may be one.
+    Someone can have an agent do it for them. It is still theirs, and what is known about the session says that an agent did it.
     """
     info = told(options.get("info", []), NAMES["--info"])
     if by := options.get("by") or os.environ.get("GLOP_BY"):
@@ -115,12 +116,20 @@ def who_did(board, name, options, type=None, needed=False):
         need(name, {}, "by")
     else:
         return None
-    if (type or board.kinds.get(by)) == "agent":
-        signs = {id: {value for sign, value in p.get("signs", {}).items() if os.environ.get(sign)} for id, p in INFO.items()}
-        found = {id: next(iter(values)) for id, values in signs.items() if len(values) == 1}  # a program started by another has the signs of both
-        session = os.environ.get("GLOP_INFO")
-        info = {**found, **told(re.split(r",\s*(?=[^,=]+=)", session) if session else [], "GLOP_INFO"), **info}
+    signs = {id: {value for sign, value in p.get("signs", {}).items() if os.environ.get(sign)} for id, p in INFO.items()}
+    found = {id: next(iter(values)) for id, values in signs.items() if len(values) == 1}  # a program started by another has the signs of both
+    session = os.environ.get("GLOP_INFO")
+    info = {**found, **told(re.split(r",\s*(?=[^,=]+=)", session) if session else [], "GLOP_INFO"), **info}
     return {"by": by, **({"info": info} if info else {})}
+
+
+def text_in(file):
+    """What a text file says. PowerShell writes UTF-16 when it saves what a command prints."""
+    data = Path(file).read_bytes()
+    try:
+        return data.decode("utf-16" if data[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
+    except UnicodeDecodeError:
+        raise Invalid(say("no-text", file=file)) from None
 
 
 def text_of(value):
@@ -159,6 +168,11 @@ def nearest(text, wanted, part=None):
     return Invalid(say("nearest", name=text, ids=", ".join(near)) if near else say("unknown", name=text))
 
 
+def written(item):
+    """The ID a record has in its file. Two copies of an asset have the same, and then each goes by its folder, see `Board`."""
+    return item.id if item.area is None else f"{item.area}." + re.sub(r"~\d+$", "", item.record["id"])
+
+
 def newest(rows):
     """What is not done first, then what changed last."""
     return sorted(rows, key=lambda i: (not finished(i.record), i.record.get("at", "")), reverse=True)
@@ -178,13 +192,16 @@ class Board:
             raise Invalid(say("other-version"))
         own = self.feeds["project"]["collections"]
         self.team = {r["id"]: r["name"] for r in own["team"]["records"]}
-        self.kinds = {r["id"]: r["properties"]["user-type"] for r in own["team"]["records"]}
+        self.members = [{"id": r["id"], "name": r["name"], "type": r["properties"]["user-type"]} for r in own["team"]["records"]]
+        self.hidden = [n for n in self.notices if "asset.json" in n]  # an asset whose file doesn't even say its area
         self.areas = {id: f["name"] for id, f in self.feeds.items() if f.get("area") and "assets" in f["collections"]}
         self.under = {child: ways for f in self.feeds.values() for child, ways in f["under"].items()}
         rows = [Item(f"tasks/{r['id']}", r["id"], None, r, own["tasks"]) for r in own["tasks"]["records"]]
         for area in self.areas:
             c = self.feeds[area]["collections"]["assets"]
             rows += [Item(f"{area}.assets/{r['id']}", f"{area}.{r['id']}", area, r, c) for r in c["records"]]
+        ids = Counter(map(written, rows))
+        rows = [i._replace(id=Path(i.record["detail"]["file"]).parent.as_posix()) if ids[written(i)] > 1 and "file" in i.record.get("detail", {}) else i for i in rows]
         self.items = {i.link: i for i in newest(rows)}
         # What skills add with data.py. A record there goes by its address on the dashboard, since any name can also be that of a task.
         self.added = {f"{id}.{name}": newest(Item(f"{id}.{name}/{r['id']}", f"{id}.{name}/{r['id']}", None, r, c) for r in c["records"])
@@ -195,7 +212,7 @@ class Board:
         """The records of a collection a skill adds."""
         if text not in self.added:
             wrong = [n for id, feed in self.feeds.items() if id != "project" for n in feed["notices"]]  # maybe the reason it isn't there
-            raise Invalid("\n".join([say("no-collection", name=text, names=names(self.added)) if self.added else say("no-collections"), *wrong]))
+            raise Invalid("\n".join([say("no-collection", name=text, names=names(self.added)), *wrong]))
         return self.added[text]
 
     def one_added(self, text):
@@ -216,9 +233,9 @@ class Board:
             if who:
                 self.tell(file, {item.record["id"]: task["status"], activity.assignee(item.record["id"]): task.get("assignee")}, who)
 
-    def tell(self, file, moved, who):
+    def tell(self, file, moved, who, files=None):
         try:
-            activity.tell(file.parent, moved, who)
+            activity.tell(file.parent, moved, who, files=files)
         except (Invalid, OSError):  # the change is saved, and the next sync says what is wrong with the log
             pass
 
@@ -233,7 +250,7 @@ class Board:
         if self.one_added(text):
             raise Invalid(say("only-shown", name=text))
         rows = [i for i in self.items.values() if not types or i.record.get("type") in types]
-        exact = [i for i in rows if text == i.id] or [i for i in rows if same(text, i.record["id"], i.record["name"])]
+        exact = [i for i in rows if text == i.id] or [i for i in rows if text == written(i)] or [i for i in rows if same(text, written(i).rpartition(".")[2], i.record["name"])]
         found = exact or [i for i in rows if plain(text) and all(w in plain(f"{i.id} {i.record['name']}") for w in plain(text).split())]
         if len(found) == 1:
             return found[0]
@@ -241,7 +258,13 @@ class Board:
             raise Invalid("\n".join([say("several", name=text, n=len(found)), *self.rows(found)]))
         if types and any(same(text, i.id, i.record["id"], i.record["name"]) for i in self.items.values()):
             raise Invalid(say("wrong-type", name=text, type=" or ".join(map(a, types))))
-        raise nearest(text, {i.id: [i.id, i.record["id"], i.record["name"]] for i in rows})
+        raise Invalid("\n".join([str(nearest(text, {i.id: [i.id, i.record["id"], i.record["name"]] for i in rows})), *self.hidden]))
+
+    def only(self, item):
+        """Refuse an asset whose ID another one has too, where only the ID can say which is meant."""
+        if len(twins := [i for i in self.items.values() if written(i) == written(item)]) > 1:
+            raise Invalid(say("doubled", id=written(item), n=len(twins), names=names([i.id for i in twins])))
+        return written(item)
 
     def task(self, text, command):
         """The epic or task with this name. Its file has to be readable, or there is nothing to change."""
@@ -257,7 +280,7 @@ class Board:
         for id, name in self.team.items():
             if same(text, id, name):
                 return id
-        raise Invalid(say("no-user", name=text, names=names(self.team) or NOBODY))
+        raise Invalid(say("no-user", name=text, names=names(self.team)))
 
     def called(self, text):
         """What files call whoever this is: a user by ID, and someone who is not on the team by the name as it was written."""
@@ -298,7 +321,7 @@ def narrow(board, rows, options):
         about = [areas] if typed == "area" else [p for c in kinds for p in c["properties"] if p["kind"] == "choice" and same(typed, p["id"], p["name"])]
         if not about and rows:
             ids = names(dict.fromkeys(p["id"] for c in kinds for p in c["properties"] if p["kind"] == "choice"))
-            raise Invalid(say("no-property", name=typed, names=ids) if ids else say("no-properties"))
+            raise Invalid(say("no-property", name=typed, names=ids))
         picked = {c["id"] for text in wanted for p in about for c in p["choices"] if same(text, c["id"], c["name"])}
         picked |= {c for text in wanted for p in about for g in p.get("groups", []) if same(text, g["id"], g["name"]) for c in g["choices"]}
         if not picked and rows:
@@ -320,7 +343,7 @@ def look_for(board, words, options):
         """The same words the search on the dashboard looks in, and the ID."""
         own = [v for p in i.collection["properties"] if not p["kind"].startswith("date") for v in (board.chosen(i, p["id"]) if p["kind"] == "choice" else values(i, p["id"]))]
         return " ".join(map(str, [i.id, i.record["name"], i.record.get("about", ""), i.record.get("status", {}).get("name", ""), *own])).casefold()
-    return board.rows([i for i in rows if all_in(" ".join(words), said(i))], all) or [say("nothing")]
+    return [*(board.rows([i for i in rows if all_in(" ".join(words), said(i))], all) or [say("nothing")]), *board.hidden]
 
 
 def idle(step):
@@ -468,7 +491,11 @@ def show_asset(board, item, all):
     area = board.skills[item.area][1] if item.area in board.skills else None
     if not gone:
         whole = {key(s): s for s in with_missing(area, asset)["steps"]} if area else {}
-        lines, earlier = [], reviews.read(file)
+        lines = []
+        try:
+            earlier = reviews.read(file)
+        except Invalid:  # its problem is said above
+            earlier = []
         for s in own:
             if not idle(s):
                 lines += on_step(board, area, asset, whole[s["id"]], s, called[s["id"]], earlier, all) if area else [say("step", step=called[s["id"]], status=s["status"].capitalize())]
@@ -682,6 +709,9 @@ def put(command, task, shared, options):
         plainly = {"description": "about", "branch": "branch", "pull-request": "pull_request"}.get(typed)
         if plainly:
             value, where, k = text_of(value), task, plainly
+            rule = validator("task").schema["properties"][k].get("description")
+            if value != NONE and rule and any([*e.path] == [k] for e in validator("task").iter_errors({**task, k: value})):
+                raise Invalid(say("not-that", value=value, option=NAMES[f"--{typed}"], rule=rule))
             done.append(typed.replace("-", " "))
         else:
             p = next((p for p in own.values() if same(typed, p["id"], p["name"])), None)
@@ -707,7 +737,7 @@ def add_task(board, kind, name, options):
     own = file.with_name(f"{id}.json")
     apart = ("requested-by", "status", "assignee", "epic", "mentions", "asset", "id", *WHO)
     who = who_did(board, "add", options)
-    assets = {k: [board.lookup(x, "asset").id for x in options.get(option, [])] for k, option in (("mentions", "mentions"), ("assets", "asset"))}
+    assets = {k: [board.only(board.lookup(x, "asset")) for x in options.get(option, [])] for k, option in (("mentions", "mentions"), ("assets", "asset"))}
     if extra := [o for o in ("type", "in", "tag", "area") if o in options]:
         raise Invalid(say("no-option", command=f"{NAMES['add']} {kind}", option=NAMES[f"--{extra[0]}"]))
     task = {"format": validator("task").schema["properties"]["format"]["const"], "type": kind, "name": name,
@@ -744,13 +774,9 @@ def add_asset(board, kind, name, options):
     (area, type), id = fitting[0], id_for(name, options)
     own = own_tags(board, area)
     tags = [t for t in together(area, own)["tags"] if type["id"] in t["types"]]
-    if options.get("tag") and not tags:
-        raise Invalid(say("no-tags", type=type["name"]))
     folder = (board.project / options["in"] / id).resolve()
     if not folder.is_relative_to(board.project):
         raise Invalid(say("outside", folder=options["in"]))
-    if folder.exists() or f"{area['id']}.assets/{id}" in board.items:
-        raise Invalid(say("taken", id=id))
     asset = {"format": validator("asset").schema["properties"]["format"]["const"], "area": area["id"], "type": type["id"], "id": id, "name": name}
     choose(area, own, asset, (), [pick(tags, x, "no-tag", tag=x, type=type["name"]) for x in options.get("tag", [])])
     if found := own_problems(own, asset):
@@ -759,8 +785,20 @@ def add_asset(board, kind, name, options):
              **({"about": text_of(options["description"])} if "description" in options else {}), "steps": []}
     asset["steps"] = with_missing(area, asset)["steps"] or [{"stage": stages_of(area, asset)[0]["id"]}]
     status(area, asset, folder)  # refuses what breaks a rule before anything is written
-    write(folder / "asset.json", json.dumps(asset, indent=2, ensure_ascii=False) + "\n")
+    with dashboard.paused(board.project):  # nobody else can add one now, so what is free stays free
+        if folder.exists() or any(has_id(file, area, id) for file in find.find(board.project)[0]):
+            raise Invalid(say("taken", id=id))
+        write(folder / "asset.json", json.dumps(asset, indent=2, ensure_ascii=False) + "\n")
     return added(board, f"{area['id']}.assets/{id}", asset.get("about", ""))
+
+
+def has_id(file, area, id):
+    """Whether this is the asset with that ID. One nobody can read has that of its folder."""
+    try:
+        there = records.read_asset(file)[0]
+    except Invalid:
+        return file.parent.name == id
+    return there["area"] == area["id"] and there.get("id", file.parent.name) == id
 
 
 def synced(board):
@@ -811,7 +849,7 @@ def cancel(board, item, why, options):
     file, who = board.file(item), who_did(board, "move", options, needed=True)
     if "canceled" in item.record["detail"]:
         return [say("already", name=item.record["name"], status=item.record["status"]["name"])]
-    steps.changing(skill_of(board, item), file, lambda asset, _: asset.update(canceled={"who": who, "at": when(), "why": why}))
+    steps.changing(skill_of(board, item), file, lambda asset, _: asset.update(canceled={"who": who, "at": when(), "why": why}), board.members)
     return [say("canceled-now", name=item.record["name"]), *synced(board)]
 
 
@@ -869,7 +907,7 @@ def set_asset(board, item, options):
                 raise Invalid(say("once", option=f"--{typed}", command=NAMES["set"]))
             choose(area, own, asset, [t["id"] for t in tags], [] if value == [NONE] else [pick(tags, x, "no-choice", value=x, name=group["name"]) for x in value])
             changed.append(group["name"].lower())
-    steps.changing(area, file, change)
+    steps.changing(area, file, change, board.members)
     return [say("changed", name=item.record["name"], what=", ".join(changed)), *nudge(options.get("description", "")), *synced(board)]
 
 
@@ -925,7 +963,7 @@ class Work:
 
 def hand_in(board, words, options):
     who, work = who_did(board, "hand-in", options, needed=True), Work(board, words[0], options, False)
-    changed, left, asset, stands = steps.hand_in(work.area, work.file, work.step, words[1:], who, options.get("attach", []), text_of(options["note"]) if "note" in options else None)
+    changed, left, asset, stands = steps.hand_in(work.area, work.file, work.step, words[1:], who, options.get("attach", []), text_of(options["note"]) if "note" in options else None, board.members)
     revision = stands[work.key]["revision"][:steps.SHORT]
     return [say("handed-in" if changed else "same-files", name=work.name, step=work.title, revision=revision), *([say("left-out", files=", ".join(left))] if changed and left else []), *work.after()]
 
@@ -947,7 +985,11 @@ def result(board, words, options):
         raise Invalid(say("alone-against"))
     who = who_did(board, "result", options)
     row = {"validation": id, **({"file": handed_file(work, options["file"])} if "file" in options else {}), **({"where": options["where"]} if "where" in options else {}), "outcome": outcome, "finding": text_of(words[3]), **({"who": who} if who else {})}
-    places, asset, _ = steps.record(work.area, work.file, work.step, options["revision"], row, evidence, options.get("against"))
+    with dashboard.paused(board.project):
+        places, asset, stands = steps.record(work.area, work.file, work.step, options["revision"], row, evidence, options.get("against"), board.members)
+        if who:  # the asset doesn't say who moved it when that took a review away
+            own = activity.asset_files(asset)
+            board.tell(work.file, {work.key: activity.asset_now(stands, own)[work.key]}, who, {work.key: own[work.key]})
     before, now = work.step.get("report", {}), next(s for s in asset["steps"] if key(s) == work.key)["report"]
     again = [say("review-again", by=board.name(before["review"]["who"]))] if "review" in before and "review" not in now and before["revision"] == now["revision"] else []
     return [say("result", name=work.name, validation=fit[id]["name"], step=work.title, outcome=outcome), *renamed(evidence, places), *again, *work.after()]
@@ -962,28 +1004,26 @@ def one_file(name, own, text):
     wanted = text.replace("\\", "/")
     found = [p for p in own if p == wanted] or [p for p in own if p.endswith(f"/{wanted}")]
     if len(found) != 1:
-        raise Invalid("\n".join([say("several", name=text, n=len(found)), *found]) if found else say("no-file", name=name, file=text, names=names(own) or NONE))
+        raise Invalid("\n".join([say("several", name=text, n=len(found)), *found]) if found else say("no-file", name=name, file=text, names=names(own)))
     return found[0]
 
 
 def review(board, words, options):
     need("review", options, "revision")
-    kind = pick([{"id": x, "name": x} for x in ("person", "agent")], options["type"], "types-of-user", type=options["type"]) if "type" in options else None
-    who, evidence = who_did(board, "review", options, kind, needed=True), options.get("evidence", [])
+    team, kind = read_team(board.project), pick([{"id": x, "name": x} for x in ("person", "agent")], options["type"], "types-of-user", type=options["type"]) if "type" in options else None
+    who, evidence = who_did(board, "review", options, needed=True), options.get("evidence", [])
     work = Work(board, words[0], options, True)
     verdict = pick([{"id": x, "name": x} for x in ("approved", "needs changes")], words[1], "no-verdict", verdict=words[1])
-    kind = kind or board.kinds.get(who["by"])
-    if not kind:
+    if (known := member(team, who["by"])) and kind not in (None, known["type"]):
+        raise Invalid(say("other-type", name=known["name"], type=known["type"]))
+    if not (kind := known["type"] if known else kind):
         raise Invalid(say("person-or-agent", name=who["by"]))
 
-    def sure(asset, row):
-        """An approval that leaves the step where it is only looks like one. A tag that is still to choose doesn't undo it."""
-        step, fit = next(s for s in asset["steps"] if key(s) == work.key), validations_for(work.area, asset, work.step)
-        failed = [say("failed", validation=fit[v]["name"]) for v in dict.fromkeys(r["validation"] for r in results_for(fit, step) if r["outcome"] == "fail")]
-        why = failed or (notes(work.area, asset, step, row) if row["status"] == "in review" and ("reopened" in row or "unchosen" not in row) else [])
-        if verdict == "approved" and why:
+    def sure(asset, step):
+        """An approval that leaves the step where it is only looks like one."""
+        if verdict == "approved" and (why := undercuts(work.area, asset, step, step["report"]["revision"])):
             raise Invalid(say("would-not-count", why=", ".join(why)))
-    places, asset, _ = steps.review(work.area, work.file, work.step, options["revision"], {"who": who, "kind": kind, "verdict": verdict, "finding": text_of(words[2])}, evidence, sure)
+    places, asset, _ = steps.review(work.area, work.file, work.step, options["revision"], {"who": who, "kind": kind, "verdict": verdict, "finding": text_of(words[2])}, evidence, sure, team)
     saw = next(s for s in asset["steps"] if key(s) == work.key)["report"]["review"]["validations"]
     called = {v["id"]: v["name"] for v in work.area["validations"]}
     return [say(verdict, name=work.name, step=work.title, by=board.name(who), covers=say("covers", names=names(called[v] for v in saw)) if saw else ""), *renamed(evidence, places), *work.after()]
@@ -1036,20 +1076,25 @@ def resume(board, text, options):
     if "canceled" not in item.record["detail"]:
         raise Invalid(say("not-canceled", name=item.record["name"]))
     with dashboard.paused(board.project):
-        steps.changing(skill_of(board, item), file, lambda asset, _: asset.pop("canceled") and None)
+        steps.changing(skill_of(board, item), file, lambda asset, _: asset.pop("canceled") and None, board.members)
         if who:
             board.tell(file, {activity.CANCELED: None}, who)
     return [say("reopened", name=item.record["name"]), *(synced(board) or [board.row(board.items[item.link])])]
 
 
 def paste(board, words, options):
-    who, out, wrong = {"who": {"by": board.called(options["by"])}} if "by" in options else {}, [], []  # a person wrote them, so nothing about this session counts
-    for id, rows in comments.pasted(text_of("-")):
-        item = next((i for i in board.items.values() if i.id == id), None)
+    who, out, wrong = {"who": {"by": board.called(options["by"])}} if "by" in options else {}, [], []  # they were written on the page, so nothing about this session counts
+    for id, rows in comments.pasted(text_in(words[0]) if words else text_of("-")):
+        found = [i for i in board.items.values() if id == i.id] or [i for i in board.items.values() if id == written(i)]
+        item = found[0] if found else None
         name = item.record["name"] if item else id
         try:
             if not item:
-                raise Invalid(say("unknown", name=id))
+                raise Invalid("\n".join([say("unknown", name=id), *board.hidden]))
+            if id == written(item):
+                board.only(item)
+            if len(found) > 1:
+                raise Invalid("\n".join([say("several", name=id, n=len(found)), *board.rows(found)]))
             new = comments.save(board.file(item), [{**who, **r} for r in rows])
             out.append(say("pasted", name=name, what=count("new-comments", len(new)) if new else say("nothing-new")))
         except Invalid as e:

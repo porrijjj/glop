@@ -185,7 +185,7 @@ One on an asset can also be about a file of it and point at a spot in that file:
 glop show NAME                                         # open comments, and where each one points
 glop comment NAME "What you see" --by NAME             # --on FILE for a file of an asset, --file PICTURE to show something
 glop resolve NAME ID "What changed" --by NAME          # or reply, or reopen
-glop paste < copied.txt                                # save what was copied in the dashboard, for as many records as it holds
+glop paste copied.txt                                  # save what was copied in the dashboard, for as many records as it holds
 ~~~
 
 The dashboard cannot save files, so it copies what people write there as text for an agent. The text names each record, so every comment goes where it belongs.
@@ -202,7 +202,7 @@ Every place that records who did something uses the same `who`: comments, review
 
 - `by` is the `id` of a user in `team.json`, or the plain name of someone who isn't on the team.
 - `info` is what else is known about that one event, by the ID of a property. Each property that `calculated` in [types.json](types.json) calls `info` can be in it, and nothing else. Today these are the app an agent ran in, its AI, and its effort, which is how hard that AI was set to think, as the app calls it. One more row there is all a new one takes. The dashboard names the user, and Event info, the button at the end of the line, says the rest.
-- `--info NAME=VALUE` says one of them, and can be repeated. An agent sets `GLOP_BY` and `GLOP_INFO` once for its session, as in `GLOP_INFO="app=Claude Code, effort=High"`. `--by` and `--info` win over them, and `GLOP_INFO` only counts for an agent. Some `glop` can find out by itself, from the environment variables a property lists as `signs`.
+- `--info NAME=VALUE` says one of them, and can be repeated. An agent sets `GLOP_BY` and `GLOP_INFO` once for its session, as in `GLOP_INFO="app=Claude Code, effort=High"`. `--by` and `--info` win over them. When an agent does something for a person, `by` is that person and `info` still says that an agent did it. Some `glop` can find out by itself, from the environment variables a property lists as `signs`.
 - What nobody said and `glop` can't find out is left out, never guessed, and nothing is refused for it. An account, a session or the name of a computer is never saved.
 
 A user's Details show everything they did in Activity, which can be filtered by each of these. They belong to the event, so the user stays the same whatever they run in, and `team.json` says nothing about them.
