@@ -59,6 +59,24 @@ const place = {
   open: z.boolean(),
 };
 
+/** The most lines one question can name in its stretches. */
+const MOST = 1000;
+
+/** Some lines under one heading. One past the end, or under a heading that is gone or folded, has none. */
+const stretch = z.strictObject({
+  under: key,
+  /** Which of the lines there is the first, from 0. */
+  from: z.int().min(0),
+  take: z.int().min(1).max(200),
+  /**
+   * What stood there when that number was right: some lines in order, the first of them at `at`. When lines came or went
+   * above them, the stretches of this heading move along, and `moved` says by how many. The first of these lines decides
+   * that kept its order among them, so none that jumped elsewhere. The first `follow` of a heading counts for all its
+   * stretches.
+   */
+  follow: z.strictObject({ at: z.int().min(0), lines: z.array(key).min(1).max(200) }).optional(),
+});
+
 export const find = call({
   kind: 'ask',
   help: 'List epics, tasks and assets, or what happened to them',
@@ -86,6 +104,16 @@ export const find = call({
       .describe(
         'Go on from this place, from the line with this key, or from this record. If it is gone or folded away, all headings come without lines',
       ),
+    stretches: z
+      .array(stretch)
+      .max(500)
+      .refine((all) => all.reduce((sum, { take }) => sum + take, 0) <= MOST, `ask for ${MOST} lines at most`)
+      .optional()
+      .describe('For the page: these lines instead of the first under each heading. Not together with under or from'),
+    headings: z
+      .boolean()
+      .default(true)
+      .describe('For the page: false leaves the headings out, to go on in a list that is here already'),
   }),
   gives: z.object({
     version,
@@ -102,8 +130,10 @@ export const find = call({
     columns: z.array(propertyId),
     /** The widest picture of all records found. */
     picture: z.enum(['cover', 'face', 'icon']).nullable(),
-    /** Every heading, in order. */
+    /** Every heading, in order. Empty only when the headings were to be left out. */
     groups: z.array(group),
+    /** By how many lines a heading's stretches moved with what they follow. Empty without any. */
+    moved: z.record(key, z.number()),
     lines: z.array(z.union([z.object({ ...place, row }), z.object({ ...place, event })])),
     names,
   }),

@@ -70,21 +70,22 @@ export function madeUp(count: number) {
 
 const rowOf = ({ id, name, status }: Task) => ({ id, name, status, type: 'task', properties: {} });
 
-function find(tasks: readonly Task[], { tab, under, from, take }: Question<'find'>): Omit<Output<'find'>, 'version'> {
-  const split = tab !== 'tasks/all';
+interface List {
+  key: string;
+  tasks: Task[];
+}
+
+function find(tasks: readonly Task[], question: Question<'find'>): Omit<Output<'find'>, 'version'> {
+  const split = question.tab !== 'tasks/all';
   const lists = split
     ? STATUSES.map(({ id: key }) => ({ key, tasks: tasks.filter(({ status }) => status === key) }))
-    : [{ key: 'all', tasks }];
-  let left = 200;
-  const lines = lists.flatMap((list) => {
-    if (under !== undefined && list.key !== under) return [];
-    const start = typeof from === 'string' ? list.tasks.findIndex(({ id }) => id === from) : (from ?? 0);
-    const some = start < 0 ? [] : list.tasks.slice(start, start + Math.min(take, left));
-    left -= some.length;
-    const place = { under: list.key, depth: 0, children: 0, open: false };
-    return some.map((task, i) => Object.assign({ key: task.id, at: start + i, row: rowOf(task) }, place));
-  });
+    : [{ key: 'all', tasks: [...tasks] }];
+  const { lines, moved } = question.stretches ? stretched(lists, question.stretches) : firsts(lists, question);
   const arrangement = { filters: {}, group: split ? 'status' : 'none', sort: 'name', down: false };
+  const groups = lists.map(({ key, tasks: { length } }) => {
+    const value = split ? { value: { property: 'status', choice: key } } : {};
+    return Object.assign({ key, depth: 0, count: length, lines: length, open: true }, value);
+  });
   return {
     count: tasks.length,
     of: tasks.length,
@@ -93,13 +94,59 @@ function find(tasks: readonly Task[], { tab, under, from, take }: Question<'find
     starts: arrangement,
     columns: ['status'],
     picture: 'icon',
-    groups: lists.map(({ key, tasks: { length } }) => {
-      const value = split ? { value: { property: 'status', choice: key } } : {};
-      return Object.assign({ key, depth: 0, count: length, lines: length, open: true }, value);
-    }),
+    groups: question.headings ? groups : [],
+    moved,
     lines,
     names: {},
   };
+}
+
+const linesOf = ({ key: under, tasks }: List, from: number, take: number) =>
+  tasks.slice(from, from + take).map((task, i) => {
+    return { key: task.id, under, at: from + i, depth: 0, children: 0, open: false, row: rowOf(task) };
+  });
+
+function firsts(lists: readonly List[], { under, from, take }: Question<'find'>) {
+  let left = 200;
+  const lines = lists.flatMap((list) => {
+    if (under !== undefined && list.key !== under) return [];
+    const start = typeof from === 'string' ? list.tasks.findIndex(({ id }) => id === from) : (from ?? 0);
+    const some = start < 0 ? [] : linesOf(list, start, Math.min(take, left));
+    left -= some.length;
+    return some;
+  });
+  return { lines, moved: {} };
+}
+
+function stretched(lists: readonly List[], stretches: NonNullable<Question<'find'>['stretches']>) {
+  const moved: Record<string, number> = {};
+  for (const { under, follow } of stretches) {
+    const list = lists.find(({ key }) => key === under);
+    if (!list || !follow || under in moved) continue;
+    const places = new Map(list.tasks.map(({ id }, at) => [id, at]));
+    moved[under] = movedBy(
+      follow.lines.map((line) => places.get(line)),
+      follow.at,
+    );
+  }
+  const lines = stretches.flatMap(({ under, from, take }) => {
+    const list = lists.find(({ key }) => key === under);
+    return list ? linesOf(list, Math.max(0, from + (moved[under] ?? 0)), take) : [];
+  });
+  return { lines, moved };
+}
+
+/** By how many lines the first of these moved that kept its order. They stood one after another from `at` on. */
+function movedBy(now: readonly (number | undefined)[], at: number) {
+  // For each line the longest run of rising places that starts with it. The first line with the longest is the one
+  const runs: number[] = [];
+  for (let i = now.length - 1; i >= 0; i -= 1) {
+    const place = now[i];
+    const after = now.slice(i + 1).map((other, j) => (Number(other) > Number(place) ? (runs[i + 1 + j] ?? 0) : 0));
+    runs[i] = place === undefined ? 0 : 1 + Math.max(0, ...after);
+  }
+  const first = runs.indexOf(Math.max(...runs));
+  return (now[first] ?? at + first) - at - first;
 }
 
 const tab = (id: string, name: string, icon: string) => {
