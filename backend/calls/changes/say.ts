@@ -1,13 +1,11 @@
 /** Saves what somebody says about a record, whether it is a comment or answers one. */
-import type { Before, Now } from '#backend/calls/does.ts';
+import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import { eventNamed } from '#backend/cache/stored.ts';
-import { commentOf } from '#backend/calls/shown/event.ts';
-import { Mentioned } from '#backend/calls/shown/names.ts';
 import type { Change } from '#backend/files/change.ts';
 import type { TaskEvent } from '#backend/files/events.ts';
 import { commented } from '#backend/files/listed.ts';
 import { changeable, type Named } from './changeable.ts';
+import { shownComment } from './shown-comment.ts';
 import { signedBy } from './signed.ts';
 
 type Commented = Extract<TaskEvent, { what: 'commented' }>;
@@ -33,14 +31,6 @@ function sentBefore({ saved }: Named, { id, text }: Said, { answers, resolved }:
   return id;
 }
 
-/** The comment with all its replies, once it is saved. */
-const shown = (record: string, id: string) => (after: Now) => {
-  const found = eventNamed(after.db, record, id);
-  const comment = found && commentOf(after, found, new Mentioned(after));
-  if (!comment) throw new Refused('The comment was saved, but somebody removed it right after that');
-  return { version: after.version, comment };
-};
-
 /** `about` says which file it is about, and refuses what can't be said. */
 export function say(now: Before, takes: Said, all: Change, answering: Answering, about: (one: Named) => About) {
   const one = changeable(now, takes.name);
@@ -52,5 +42,5 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
     return commented(saved, { ...said, ...(files && { files }), ...(takes.id !== undefined && { id: takes.id }) }, all);
   };
   const id = sentBefore(one, takes, answering) ?? save();
-  return shown(record.id, answering.answers ?? id);
+  return shownComment(record.id, answering.answers ?? id);
 }

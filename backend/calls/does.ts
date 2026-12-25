@@ -6,7 +6,6 @@ import type { AnyCall, Given, Kind, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Here } from './here.ts';
 
-export type { Now };
 export type All = typeof calls;
 
 /** What a call takes, apart from its project. */
