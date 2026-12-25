@@ -1,5 +1,5 @@
 /** What adds to glop on this computer, once it is installed. */
-import { guideOf, ownGuide } from '#backend/extensions/guides.ts';
+import { firstGuide, guideOf, ownGuide } from '#backend/extensions/guides.ts';
 import { findExtensions, placesOn } from '#backend/extensions/installed.ts';
 import { uninstall } from '#backend/extensions/installing.ts';
 import { runTool } from '#backend/extensions/running.ts';
@@ -18,9 +18,11 @@ function calledOn(home: string, id: string): InstalledExtension {
   throw new Refused(`${id} isn't installed${names === '' ? '' : `. Use ${names}`}`);
 }
 
-/** What an agent has to read. Without an ID it is about glop, whose own guides are in `folder`. */
-export const guide = (home: string, folder: string, id: string | undefined): string =>
-  id === undefined ? ownGuide(folder, findExtensions(home)()) : guideOf(calledOn(home, id));
+/** What an agent has to read. Without a name it is where to start, and the guides of glop itself are in `folder`. */
+export const guide = (home: string, folder: string, name: string | undefined): string =>
+  name === undefined
+    ? firstGuide(folder, findExtensions(home)())
+    : (ownGuide(folder, name) ?? guideOf(calledOn(home, name)));
 
 /** The projects that need it go on needing it, since it is still installed on the computers of others. */
 export function remove(home: string, id: string) {

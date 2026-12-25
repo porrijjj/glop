@@ -28,3 +28,7 @@ A task about something else needs no other guide.
 - Say what changed, what you decided or what you need, in a few sentences. Leave out what `glop show` says already.
 - Add a picture with `--files` when there is something to see.
 - Answer a comment with `glop reply`, and resolve it only when what it asks for is done.
+
+## Add to glop
+
+`glop guide extending` says how to write an extension, which can bring asset types, validations, tools or a guide of your own.

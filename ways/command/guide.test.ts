@@ -37,6 +37,8 @@ test('an agent finds the guide of an extension as long as that is installed', as
   expect(readFileSync(join(skill('.agents'), 'SKILL.md'), 'utf8')).toBe(said);
   expect(await run('guide', 'cakes')).toMatch(/^Bake it\.\n\nThe other files it names are in .*guides$/u);
   expect(await run('guide')).toMatch(/^Start here\.[^]*glop guide cakes/u);
+  put(guides, 'extending.md', 'Write it.');
+  expect(await run('guide', 'extending')).toMatch(/^Write it\./u);
   await run('uninstall', 'cakes');
   expect(readdirSync(join(home, '.claude/skills'))).toEqual(['glop']);
 });

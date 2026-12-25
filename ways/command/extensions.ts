@@ -82,7 +82,9 @@ export const extensions: Readonly<Record<string, Own>> = {
       help: 'Read how to work with glop, or the guide of an extension. Agents start here',
       words: ['id'],
       takes: z.strictObject({
-        id: some.optional().describe('The ID of an extension. Without it, the guide is about glop'),
+        id: some
+          .optional()
+          .describe('The ID of an extension, or extending for how to write one. Without it, the guide is about glop'),
       }),
       gives: z.null(),
     }),
