@@ -1,10 +1,12 @@
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { entriesFor } from '#backend/files/entries.ts';
 import { typeOf, workingCode } from '#backend/files/file-type.ts';
 import { lacking } from '#backend/files/needed.ts';
 import { newProject, put, remove } from '#backend/files/sample.ts';
 import { type Content, measureWith } from '#backend/files/type-code.ts';
 import { extensionsIn, finding, wrongFiles } from './file-types.ts';
+import { list } from './installed.ts';
 
 const OWN = join(import.meta.dirname, '../../extensions');
 
@@ -16,16 +18,15 @@ afterEach(() => {
   remove(folder);
 });
 
-/** An extension with one type of file. `other` is what it says besides or instead of that. */
+/** Installs an extension with one type of file. `other` is what it says besides or instead of that. */
 const bring = (id: string, backend: string, other: object = {}) => {
   const type = { id, name: 'Level', icon: 'grid', endings: { '.level.json': {} }, cover: true, backend: 'level.mjs' };
   const says = { id, name: id, version: '1.0.0', about: 'Levels.', needs: [{ id: 'glop', version: '0.0.0' }] };
   put(folder, `some/${id}/extension.json`, JSON.stringify({ ...says, file_types: [{ ...type, ...other }] }));
   put(folder, `some/${id}/level.mjs`, backend);
+  list.change(folder, (all = []) => [...all.filter((one) => one.id !== id), { id, folder: join(folder, 'some', id) }]);
 };
-/** All of these, for somebody who has installed none. */
-const some = () => extensionsIn(join(folder, 'some'));
-const typesNow = () => finding(folder, [...some(), ...extensionsIn(OWN)])().types;
+const typesNow = () => finding(folder, extensionsIn(OWN))().types;
 
 const contentOf = (text: string): Content => {
   const all = Buffer.from(text);
@@ -56,12 +57,23 @@ test('what is wrong with a type of file is said, and leaves out only that', () =
   bring('maps', 'export default {};');
   const types = typesNow();
   expect(typeOf(types, 'harbor.half')?.code()).toHaveProperty('broken');
-  expect(typeOf(types, 'harbor.level.json')?.id).toBe('levels'); // the first one keeps it
+  expect(typeOf(types, 'harbor.level.json')?.id).toBe('levels/levels'); // the first one keeps it
   expect(typeOf(types, 'harbor.png')?.id).toBe('image');
-  const wrong = wrongFiles(folder, some());
+  const wrong = wrongFiles(folder, extensionsIn(OWN));
   expect(wrong.get('halves')).toEqual([expect.stringContaining('File type halves: could not load level.mjs: ')]);
   expect(wrong.get('levels')).toEqual(['File type levels: missing page/level.js']);
-  expect(wrong.get('maps')).toEqual(['File type maps is not used because levels (levels) already handles .level.json']);
+  expect(wrong.get('maps')).toEqual([
+    'File type maps will not be used for .level.json files in projects that also use levels (levels), which already handles them',
+  ]);
+});
+
+/** The type that such a file has in a project that uses these extensions. */
+const typeWith = (...uses: string[]) => typeOf(entriesFor(typesNow(), new Set(uses)), 'harbor.level.json')?.id;
+
+test('a project has the same types of files on every computer: only those of extensions it uses, whenever they were installed', () => {
+  bring('maps', 'export default {};', { id: 'level' });
+  bring('levels', 'export default {};', { id: 'level' });
+  expect([typeWith(), typeWith('maps'), typeWith('maps', 'levels')]).toEqual(['text', 'maps/level', 'levels/level']);
 });
 
 test('a type of file is another one as soon as its code is, without a new start', async () => {

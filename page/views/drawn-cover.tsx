@@ -33,7 +33,7 @@ function Drawn({ file, look, href, ...kind }: Props & { look: Look }) {
       <Thumb
         {...kind}
         ref={box}
-        preview={at ?? null}
+        preview={(draw && at) ?? null} // the one there can be from a type that the file had before
         coming={draw !== undefined}
         {...(why && { absent: absentOf(kind, file, why) })}
         {...(behind !== undefined && { behind })}

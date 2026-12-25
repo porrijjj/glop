@@ -27,7 +27,7 @@ function count(home: string, now: Known): void {
   list.change(home, (all = []) => {
     const before = all.find(({ id }) => id === now.id);
     if (before && isOwn(before) && before.folder !== now.folder) leave(before.folder);
-    // It keeps its place, since the first one that brings a type of file has it
+    // It keeps its place, since the first one that brings a file ending has it
     return before ? all.map((one) => (one === before ? now : one)) : [...all, now];
   });
 }

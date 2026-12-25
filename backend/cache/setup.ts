@@ -23,6 +23,8 @@ export interface Setup {
   /** The extension of an asset type, whatever an asset says there. */
   readonly extensionOf: (type: string) => ExtensionHere;
   readonly collections: Collections;
+  /** The IDs of the extensions that the project needs and that can be used here. Nothing else on this computer counts in it. */
+  readonly uses: ReadonlySet<string>;
   /** The extensions of the project that nobody here can use, by their ID, with the reason. */
   readonly without: ReadonlyMap<string, string>;
 }
@@ -108,6 +110,7 @@ export function setupOf(shared: Shared, installed: readonly InstalledExtension[]
       ...tags,
       extensions: Array.from(withAssets.values(), ({ extension }) => extension),
     }),
+    uses: new Set(wanted.flatMap(({ id, why }) => (why === undefined ? id : []))),
     without,
     pages: shared.pages?.pages ?? [],
     notices: [

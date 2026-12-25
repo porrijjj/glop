@@ -56,7 +56,7 @@ const all: Installed = {
   extensions: [installed()],
   types: [
     {
-      id: 'recipe',
+      id: 'cakes/recipe',
       name: 'Recipe',
       icon: 'text',
       endings: { '.txt': { media_type: 'text/plain; charset=utf-8' } },

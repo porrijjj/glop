@@ -120,7 +120,9 @@ export class Project {
   isNew = (): boolean => this.#sound(() => isEmpty(this.#cache.db));
 
   /** Measures the files that nobody has measured yet, one with each step, and says at the end whether that was all of them. */
-  measure = (): Generator<void, boolean> => measuring(this.#cache.db, this.#root, this.#finds());
+  *measure(): Generator<void, boolean> {
+    return yield* measuring(this.ask((now) => now));
+  }
 
   /** Forgets what is known about files that no record lists any more. */
   tidy = (): void => {

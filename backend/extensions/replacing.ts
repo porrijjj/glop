@@ -2,7 +2,7 @@
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { isOlder } from '#backend/files/version.ts';
 import { NotSaved } from '#backend/files/write.ts';
-import { broughtBy } from './brought.ts';
+import { ownersOf, takenFrom } from './endings.ts';
 import { findExtensions, type Known, list } from './installed.ts';
 import { projectsWith } from './needing.ts';
 
@@ -26,18 +26,13 @@ export function refuseOwn(own: readonly InstalledExtension[], id: string | undef
  * has, so a new version of it keeps that.
  */
 export function refuseTaken(home: string, own: readonly InstalledExtension[], extension: InstalledExtension): void {
-  const beside = broughtBy([...own, ...findExtensions(home)()]).flatMap(({ extension: one, used }) =>
-    one.id === extension.id ? [] : Object.assign({}, one, { fileTypes: used }),
-  );
-  const leftOut = broughtBy([...beside, extension]).at(-1)?.leftOut ?? [];
-  if (leftOut.length === 0) return;
-  const inWay = [...new Set(leftOut.map(({ by }) => by))].filter(
-    (by) => ![...own, extension].some(({ id }) => id === by.id),
-  );
+  const taken = takenFrom(extension, ownersOf([...own, ...findExtensions(home)()]));
+  if (taken.length === 0) return;
+  const inWay = [...new Set(taken.map(({ by }) => by))].filter((by) => !own.includes(by));
   throw new NotSaved(
     [
       `${extension.name} ${extension.version ?? ''} cannot be installed alongside your current extensions`,
-      ...leftOut.map(({ by, has }) => `${by.name} (${by.id}) already handles ${has}`),
+      ...taken.map(({ by, ending }) => `${by.name} (${by.id}) already handles ${ending}`),
       ...inWay.map(({ id, name }) => `To uninstall ${name} from this computer, run glop uninstall ${id}`),
     ].join('\n'),
   );

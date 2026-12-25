@@ -67,14 +67,15 @@ test('whoever watches hears of a change, and why nobody can look any more', asyn
   const all = does.watch(here, {})[Symbol.asyncIterator]();
   const first = await all.next();
   made.change();
-  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Other', extensions: [] }));
+  const extensions = [{ id: 'cakes', version: '0.0.0' }];
+  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Other', extensions }));
   const now = await here.look('bakery');
   const second = await all.next();
   put(root, 'glop/project.json', JSON.stringify({ glop: '900.0.0' }));
   await expect(here.look('bakery')).rejects.toThrow('needs glop 900.0.0');
   const third = await all.next();
   await all.return?.();
-  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Other', extensions: [] }));
+  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Other', extensions }));
   await here.look('bakery');
   expect(second.value).toEqual({ project: 'bakery', version: now });
   const why = expect.stringContaining('needs glop 900.0.0') as unknown;
@@ -92,8 +93,11 @@ test('a list says at once which file stands for a record, and after a while what
   await here.look('bakery');
   const asking = new Asking(here, 'bakery');
   const cover = async () => (await asking.show({ name: 'Knead' })).row.cover;
-  expect(await cover()).toMatchObject({ name: 'Dough', type: 'recipe', preview: null });
+  expect(await cover()).toMatchObject({ name: 'Dough', type: 'cakes/recipe', preview: null });
   await expect.poll(cover).toMatchObject({ seconds: 'flour'.length });
+  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Bakery', extensions: [] }));
+  await here.look('bakery');
+  expect(await cover()).toBeUndefined(); // since only the extensions that a project uses count
 });
 
 test('files whose type lacks one of its own stay listed, and a notice says why the page shows none of them', async () => {
@@ -109,8 +113,8 @@ test('files whose type lacks one of its own stay listed, and a notice says why t
   const asking = new Asking(other, 'bakery');
   const why = "The extension cakes can't show its files. File type recipe: there is no page/recipe.js";
   await expect.poll(async () => (await asking.project({})).notices).toContain(why);
-  expect((await asking.project({})).fileTypes).toEqual([{ id: 'recipe', name: 'Recipe', icon: 'text' }]);
-  expect((await asking.show({ name: 'Knead' })).row.cover).toMatchObject({ name: 'dough.txt', type: 'recipe' });
+  expect((await asking.project({})).fileTypes).toEqual([{ id: 'cakes/recipe', name: 'Recipe', icon: 'text' }]);
+  expect((await asking.show({ name: 'Knead' })).row.cover).toMatchObject({ name: 'dough.txt', type: 'cakes/recipe' });
   other.close();
   remove(own);
 });

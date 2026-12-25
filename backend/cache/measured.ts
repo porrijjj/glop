@@ -5,9 +5,9 @@ import { type Database, unpacked } from './database.ts';
 import { Previews } from './previews.ts';
 
 /** By the fingerprint of the file. None while nobody has measured it. */
-export function measuredOf(db: Database, mark: string, { id, extension, version }: FileType): Measured | undefined {
-  const sql = 'select said from measured where mark = ? and type = ? and extension = ? and version = ?';
-  const [row] = db.all<[string]>(sql, mark, id, extension, version);
+export function measuredOf(db: Database, mark: string, { id, version }: FileType): Measured | undefined {
+  const sql = 'select said from measured where mark = ? and type = ? and version = ?';
+  const [row] = db.all<[string]>(sql, mark, id, version);
   return row && unpacked<Measured>(row[0]);
 }
 

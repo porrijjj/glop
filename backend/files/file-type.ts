@@ -4,8 +4,10 @@
  */
 import { z } from 'zod';
 import { isAddress } from '#backend/rules/files.ts';
+import { ownId } from '#backend/rules/whole-ids.ts';
 import { iconName } from '#calls/shapes/icons.ts';
 import { path, text, word } from './pieces.ts';
+import type { Entry } from './entries.ts';
 import { folderOf } from './places.ts';
 import type { Elsewhere, TypeCode } from './type-code.ts';
 
@@ -59,9 +61,7 @@ export const fileType = z
     error: 'put this in the same folder as page, since the browser cannot read files outside it',
   });
 
-export interface FileType extends z.output<typeof fileType> {
-  /** The ID of the extension that brings it. */
-  readonly extension: string;
+export interface FileType extends Omit<z.output<typeof fileType>, 'id'>, Entry {
   /** Another one as soon as it could find something else in a file, so that is measured again. */
   readonly version: string;
   /** Another one as soon as it could draw a file another way. */
@@ -84,7 +84,7 @@ export function workingCode(type: FileType): TypeCode | undefined {
 export function wrongWith(type: FileType): string[] {
   const code = type.code();
   return code !== 'coming' && 'broken' in code
-    ? [...type.missing, `File type ${type.id}: could not load ${type.backend ?? ''}: ${code.broken}`]
+    ? [...type.missing, `File type ${ownId(type.id)}: could not load ${type.backend ?? ''}: ${code.broken}`]
     : [...type.missing];
 }
 

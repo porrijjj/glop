@@ -5,16 +5,17 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { extensionsIn, finding, wrongFiles } from '#backend/extensions/file-types.ts';
+import { list } from '#backend/extensions/installed.ts';
 import { newProject, remove } from '#backend/files/sample.ts';
 import { own } from './own.ts';
 
 const folder = join(import.meta.dirname, '../example');
 const extensions = extensionsIn(join(folder, 'extensions'));
 const root = newProject(); // a copy, since glop writes into a project it opens
-const { types } = finding(root, [...own, ...extensions])();
-const here = new Here([{ id: 'game', folder: root }], () => ({ extensions, types }), root);
+const here = new Here([{ id: 'game', folder: root }], finding(root, own), root);
 const asking = new Asking(here, 'game');
 beforeAll(async () => {
+  list.change(root, () => extensions.map(({ id, folder: from }) => ({ id, folder: from })));
   cpSync(join(folder, 'game'), root, { recursive: true });
   await here.look('game');
 });
@@ -42,7 +43,7 @@ async function shownIn() {
 
 test('only one asset in the example is wrong, and it has every status and type of file', async () => {
   expect(extensions.map(({ why, problems }) => ({ why, problems }))).toEqual(extensions.map(() => ({ problems: [] })));
-  expect([...wrongFiles(root, extensions).values()].flat()).toEqual([]);
+  expect([...wrongFiles(root, own).values()].flat()).toEqual([]);
   expect((await asking.everything()).wrong).toEqual([]);
   expect(await shownIn()).toEqual({
     wrong: ['Old barrel'],
@@ -62,7 +63,7 @@ test('a type of file that an extension brings from its folder is measured like a
   const more = { stripes: ['#1f3a5f', '#f3efe4', '#b8452f'] };
   await expect
     .poll(() => filesOf('Place lanterns along the pier'), { timeout: 15_000 }) // it is measured beside everything else
-    .toContainEqual({ type: 'flag', width: 960, more });
+    .toContainEqual({ type: 'flags/flag', width: 960, more });
 });
 
 const TEXTS = new Set(['', '.css', '.html', '.json', '.md', '.py', '.ts', '.tsx', '.txt']);
