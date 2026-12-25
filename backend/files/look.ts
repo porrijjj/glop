@@ -56,6 +56,27 @@ function rowsIn(folder: string): readonly Dirent[] {
   }
 }
 
+/** Whether a folder is another project or another checkout, whose files are not ours. */
+const isOthers = (root: string, folder: string, rows: readonly Dirent[]) =>
+  rows.some((row) => row.name === '.git' || (row.name === places.HOME && isProject(join(root, folder))));
+
+/** Whether glop looks into a folder of a project, also when that isn't there yet. */
+export function isLookedInto(root: string, folder: string): boolean {
+  // Windows finds a folder however its name is written
+  const names = folder.toLowerCase().split('/');
+  const above = names.map((_, at) =>
+    folder
+      .split('/')
+      .slice(0, at + 1)
+      .join('/'),
+  );
+  return (
+    names[0] !== places.HOME &&
+    !names.some((name) => SKIP.has(name)) &&
+    !above.some((one) => isOthers(root, one, rowsIn(join(root, one))))
+  );
+}
+
 /** Every file of glop in a project. A link, another project and another checkout are not looked into. */
 export function look(root: string): ReadonlyMap<string, Mark> {
   const found: string[] = [];
@@ -64,10 +85,7 @@ export function look(root: string): ReadonlyMap<string, Mark> {
     const rows = rowsIn(join(root, folder));
     const inside = folder === '' ? '' : `${folder}/`;
     const isOurs = inside.startsWith(`${places.HOME}/`);
-    const isOther = rows.some(
-      (row) => row.name === '.git' || (row.name === places.HOME && isProject(join(root, inside))),
-    );
-    if (folder !== '' && !isOurs && isOther) continue;
+    if (folder !== '' && !isOurs && isOthers(root, folder, rows)) continue;
     for (const row of rows) {
       if (row.isDirectory() && (isOurs || !SKIP.has(row.name))) open.push(inside + row.name);
       else if (row.isFile() && (isOurs || row.name === places.MARKER)) found.push(inside + row.name);

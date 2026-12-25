@@ -1,0 +1,95 @@
+/** Everything somebody can do with an epic, a task or an asset itself. What is made for an asset comes with its steps. */
+import { z } from 'zod';
+import { call, inProject, record, signed, version } from './call.ts';
+import { newRecordId, path, words } from './shapes/ids.ts';
+import { names, row } from './shapes/records.ts';
+
+/** The record as it is afterwards. */
+const gives = z.object({ version, row, names });
+
+const user = words.describe('The user: their ID or name');
+const someone = words.describe('A user by their ID or name, or the name of anyone who is not on the team');
+const value = z.union([words, z.number()]);
+
+/** What a record says about itself. */
+const said = {
+  description: words.nullable().optional().describe('What is wanted, or what an asset is for, in Markdown'),
+  epics: z.array(record).optional().describe('The epics it belongs to. A task has only one'),
+  mentions: z.array(record).optional().describe('The assets that a task or an epic is about'),
+  branch: words.nullable().optional().describe('The Git branch with the changes of a task or an epic'),
+  pullRequest: words.nullable().optional().describe('The address of the pull request of a task or an epic'),
+  properties: z
+    .record(words, z.union([value, z.array(value), z.null()]))
+    .optional()
+    .describe('Values by their property, such as a priority, or for an asset tags by their tag group'),
+};
+
+export const add = call({
+  kind: 'change',
+  help: 'Add an epic, a task or an asset',
+  takes: z.strictObject({
+    ...inProject,
+    type: z.enum(['epic', 'task', 'asset']).describe('What to add'),
+    name: words.describe('What it is called'),
+    ...said,
+    requestedBy: someone.optional().describe('Who asked for a task or an epic, which needs somebody'),
+    assignee: user.optional().describe('The user who works on a task or an epic'),
+    status: words.optional().describe('Where a task or an epic starts. Without it, at the first status'),
+    assets: z.array(record).optional().describe('The assets that belong to an epic'),
+    assetType: words.optional().describe('The asset type, which an asset needs'),
+    area: words.optional().describe('The area of an asset, when more than one has that asset type'),
+    folder: path
+      .optional()
+      .describe("The folder for the files of an asset, from the project's folder. It can be there already"),
+    id: newRecordId.optional().describe('A new ID for it. With one it happens only once, even when it is sent twice'),
+    ...signed,
+  }),
+  gives,
+});
+
+export const set = call({
+  kind: 'change',
+  help: 'Change what an epic, a task or an asset says about itself',
+  takes: z.strictObject({
+    ...inProject,
+    name: record,
+    rename: words.optional().describe('Its new name'),
+    ...said,
+    requestedBy: someone.optional().describe('Who asked for a task or an epic'),
+  }),
+  gives,
+});
+
+export const move = call({
+  kind: 'change',
+  help: 'Move an epic or a task to another status, or cancel something',
+  takes: z.strictObject({
+    ...inProject,
+    name: record,
+    status: words.describe(
+      'The new status. That of an asset follows from its files and reviews, unless it is canceled',
+    ),
+    why: words.optional().describe('Why it is canceled'),
+    ...signed,
+  }),
+  gives,
+});
+
+export const resume = call({
+  kind: 'change',
+  help: 'Go on with an asset that was canceled',
+  takes: z.strictObject({ ...inProject, name: record, ...signed }),
+  gives,
+});
+
+export const assign = call({
+  kind: 'change',
+  help: 'Say who works on an epic or a task',
+  takes: z.strictObject({
+    ...inProject,
+    name: record,
+    user: user.nullable().describe('The user who works on it now, or nobody'),
+    ...signed,
+  }),
+  gives,
+});

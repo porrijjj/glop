@@ -17,17 +17,34 @@ interface Signed {
 const KNOWN = definitions.calculated.filter(({ how }) => how === 'info').map(({ id }) => id);
 
 /** The user somebody means, or nobody. A name that could be several is refused. */
-export function userCalled({ setup }: Now, called: string): User | undefined {
+function userCalled({ setup }: Now, called: string): User | undefined {
   const [why] = unclear(setup.team, called);
   if (why !== undefined) throw new Refused(why);
   return userNamed(setup.team, called);
 }
 
+/** The ID of somebody on the team. */
+export function userIn(now: Now, called: string): string {
+  const user = userCalled(now, called);
+  if (user) return user.id;
+  const names = now.setup.team.map(({ name }) => name);
+  throw new Refused(`Nobody on the team is called ${called}. Use ${names.join(', ')}`);
+}
+
+/** A user, or the name of anyone who isn't on the team. */
+export function someone(now: Now, called: string): { user: string } | { name: string } {
+  const user = userCalled(now, called);
+  if (!user && ID.test(called)) throw new Refused(`Nobody on the team has the ID ${called}`);
+  return user ? { user: user.id } : { name: called };
+}
+
+/** For what can also be saved while nobody says who does it. */
+export const signedIfKnown = (now: Now, takes: Signed): { who?: Who } =>
+  takes.by === undefined && takes.info === undefined ? {} : { who: signedBy(now, takes) };
+
 export function signedBy(now: Now, { by, info }: Signed): Who {
   if (by === undefined) throw new Refused('Say who does this, with by');
   const other = Object.keys(info ?? {}).find((id) => !KNOWN.includes(id));
   if (other !== undefined) throw new Refused(`Nothing has the info ${other}. Use ${KNOWN.join(', ')}`);
-  const user = userCalled(now, by);
-  if (!user && ID.test(by)) throw new Refused(`Nobody on the team has the ID ${by}`);
-  return { ...(user ? { user: user.id } : { name: by }), ...(info && { info }) };
+  return { ...someone(now, by), ...(info && { info }) };
 }

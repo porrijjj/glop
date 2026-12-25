@@ -17,6 +17,10 @@ const closed = <What extends string>(): z.ZodType<Closed<What>, string | Closed<
 /** A project is a folder on this computer. Two checkouts of one hold the same records, so every call names it. */
 export const projectId = z.string().brand<'Project'>();
 export const recordId = z.string().brand<'Record'>();
+/** Digits and letters that look like nothing else, and no vowels, so none is a word. */
+const made = z.string().regex(/^[2-9bcdfghjkmnpqrstvwxz]{10}$/u, 'use 10 of 23456789bcdfghjkmnpqrstvwxz');
+/** One for a record that isn't there yet. */
+export const newRecordId = made.brand<'Record'>();
 /** What a record is, such as an epic. */
 export const typeId = closed<'Type'>();
 export const propertyId = z.string().brand<'Property'>();
@@ -35,11 +39,7 @@ export const workflowId = closed<'Workflow progress'>();
 export const validationId = z.string().brand<'Validation'>();
 export const toolId = z.string().brand<'Tool'>();
 export const fileTypeId = z.string().brand<'File type'>();
-/** Digits and letters that look like nothing else, and no vowels, so none is a word. */
-export const commentId = z
-  .string()
-  .regex(/^[2-9bcdfghjkmnpqrstvwxz]{10}$/u, 'use 10 of 23456789bcdfghjkmnpqrstvwxz')
-  .brand<'Comment'>();
+export const commentId = made.brand<'Comment'>();
 
 const ADDRESS = /https?:\/\/[^\s/?#\\@:]+(?::\d+)?(?:[/?#][^\s\\]*)?/u;
 const INSIDE = /(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:]+/u;
