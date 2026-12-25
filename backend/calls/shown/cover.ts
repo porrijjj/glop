@@ -60,7 +60,7 @@ export function shownSmall(now: Now, { path, name }: CoverFile, seen = fileAt(no
   const mark = seen.found?.sha256;
   const there = { ...own, url: urlOf(now.id, path, mark), bytes: seen.bytes };
   if (mark === undefined) return there;
-  const { names, ...measured }: Measured = (type && measuredOf(now.db, mark, type)) ?? {};
+  const { names, shows: _, leads: __, ...measured }: Measured = (type && measuredOf(now.db, mark, type)) ?? {};
   return {
     ...there,
     mark,

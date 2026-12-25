@@ -7,6 +7,7 @@ import { addressOf, withoutLinks } from '#backend/rules/files.ts';
 import type { ListedFile, Property } from '#backend/rules/shapes.ts';
 import { shownSmall } from './cover.ts';
 import { type Fact, type File, recordedFacts, typeFact, updated } from './facts.ts';
+import { filesIn } from './in-text.ts';
 import { baseOf, ORIGINS, Origins, type Recorded } from './origins.ts';
 
 /** How to show one. */
@@ -69,6 +70,19 @@ export class Files {
   }
 
   show(listed: ListedFile & { readonly sha256?: string }, how: How = {}): File {
+    const file = this.#one(listed, how);
+    return { ...file, ...filesIn(this.#now, file, this.#at) };
+  }
+
+  /** What is at a place in the same folder, also when it is missing there. */
+  #at = (place: string): File | undefined => {
+    const folder = this.placeOf('');
+    const path = place.slice(folder.length);
+    const isListed = place.startsWith(folder) && (this.#known.has(path) || this.seen(path) !== undefined);
+    return isListed ? this.#one({ path }) : undefined;
+  };
+
+  #one(listed: ListedFile & { readonly sha256?: string }, how: How = {}): File {
     if ('link' in listed) return this.#link(listed, how);
     const { path, sha256 } = listed;
     const known: Recorded = { ...this.#known.get(path), ...listed };

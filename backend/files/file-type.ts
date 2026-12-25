@@ -20,6 +20,10 @@ const measured = z
     moves: z.boolean().exactOptional(),
     /** The other files it needs to be shown, by the paths from its own folder just as they are written in it. */
     names: z.array(z.string()).exactOptional(),
+    /** The files that a text shows between its words, written like those. It can be read without them. */
+    shows: z.array(z.string()).exactOptional(),
+    /** And those its links lead to. */
+    leads: z.array(z.string()).exactOptional(),
     /** Whatever else its own page reads, such as a waveform. */
     more: z.json().exactOptional(),
   })

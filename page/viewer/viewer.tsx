@@ -10,7 +10,9 @@ import { ShownFile } from './shown-file.tsx';
 import { SideBar } from './side-bar.tsx';
 import { filesOf, type Alike } from './sides.ts';
 
-interface Props extends Pick<Beside, 'draw' | 'linkTo'>, Pick<ComponentProps<typeof ShownFile>, 'kept' | 'load'> {
+type ForFile = Pick<ComponentProps<typeof ShownFile>, 'kept' | 'load' | 'linkTo' | 'shelf'>;
+
+interface Props extends ForFile, Pick<Beside, 'draw'> {
   file: File;
   /** Its comments. Left out where nobody can comment on it. */
   talk?: Beside['talk'];
@@ -27,7 +29,8 @@ interface Props extends Pick<Beside, 'draw' | 'linkTo'>, Pick<ComponentProps<typ
 /** Another file in its place is opened anew. Another save of the same one is not. */
 export const Viewer = (props: Props) => <Opened key={`${props.file.type} ${props.file.path}`} {...props} />;
 
-function Opened({ file, alike, kept, load, talk: said, above, tools, corner = false, draw, linkTo }: Props) {
+function Opened(props: Props) {
+  const { file, alike, kept, load, talk: said, above, tools, corner = false, draw, linkTo, shelf } = props;
   const files = filesOf(file, alike, kept.against);
   const talk = files.length === 1 ? said : undefined; // two that are compared have no comments
   const [box, setBox] = useState<HTMLElement | null>(null);
@@ -57,7 +60,10 @@ function Opened({ file, alike, kept, load, talk: said, above, tools, corner = fa
         open={besideOf({ files, ...learned, setOptionsAt, draw, linkTo, side: kept.side, talk, aim })}
         kept={kept}
       >
-        <ShownFile {...{ files, corner, kept, load, hears, talk, aim }} buttons={{ box, hasScreen, at, optionsAt }} />
+        <ShownFile
+          {...{ files, corner, kept, load, linkTo, shelf, hears, talk, aim }}
+          buttons={{ box, hasScreen, at, optionsAt }}
+        />
       </SideBar>
     </section>
   );

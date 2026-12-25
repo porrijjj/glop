@@ -1,23 +1,23 @@
 /** An open file as its type draws it, or two that are seen as one, with everything the viewer adds to that. */
 import { useEffect, useEffectEvent, useMemo, type ComponentProps } from 'react';
-import type { FileType, Full, Given, Load } from '#page/pieces/file-type.ts';
+import type { FileType, Full, Given } from '#page/pieces/file-type.ts';
 import type { Aim } from './aim.ts';
 import { Buttons } from './buttons.tsx';
 import { Frames } from './frames.tsx';
+import { inText, type Around } from './in-text.tsx';
 import type { Kept, Sight } from './kept.ts';
 import type { Hears } from './learned.ts';
 import { PlayerRow } from './player-row.tsx';
 import { wayOf, type Files } from './sides.ts';
 import { pinsOf, type Talk } from './talk.ts';
 
-interface Props {
+interface Props extends Around {
   look: FileType;
   type: string;
   files: Files;
   kept: Kept;
   /** What the page remembers of what somebody saw here. */
   sight: Sight;
-  load: Load;
   hears: Hears;
   talk: Talk | undefined;
   aim: Aim;
@@ -25,9 +25,8 @@ interface Props {
 }
 
 const NONE: Readonly<Record<string, never>> = {};
-const nothing = (): undefined => {};
 
-export function Drawn({ look, type, files, kept, sight, load, hears, talk, aim, buttons }: Props) {
+export function Drawn({ look, type, files, kept, sight, hears, talk, aim, buttons, ...around }: Props) {
   const { repeats = NONE, keepRepeats, choices = NONE, keepChoices } = kept;
   const isRepeating = repeats[type] ?? look.repeats ?? false;
   const { comments, spot } = talk ?? {};
@@ -45,10 +44,8 @@ export function Drawn({ look, type, files, kept, sight, load, hears, talk, aim, 
     keepChoices: (own) => keepChoices({ ...choices, [type]: own }),
     repeats: isRepeating,
     wheel: true,
-    load,
-    show: nothing,
-    shelf: nothing,
-    linkTo: nothing,
+    load: around.load,
+    ...inText(around),
     near: true,
   };
   // oxlint-disable-next-line react/hooks -- another type is opened anew, so it is always the same one here

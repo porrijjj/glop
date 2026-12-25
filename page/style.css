@@ -1123,6 +1123,13 @@
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
+/* Words begin under a name that lies over their corner. */
+@utility below-name {
+  padding-top: var(--spacing-5);
+  .twin-pane & {
+    padding-top: var(--spacing-below-name);
+  }
+}
 /* The name of a file lies over its corner, and isn't cut or faded with it. */
 @utility twin-corner {
   z-index: 3;
