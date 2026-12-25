@@ -119,7 +119,10 @@ export interface Full {
 }
 
 export interface FileType {
-  /** On a card or a tile, in place of its small picture, such as the wave of a sound. */
+  /**
+   * On a card or a tile, in place of its small picture, such as the wave of a sound. It calls `broken` when it doesn't load,
+   * as all of them do, and is then made anew to try again, or replaced by the words that it can't be read.
+   */
   readonly Small?: ComponentType<{ file: Cover; load: Load; broken: () => void }>;
   /**
    * In place of the small picture of one on another website, which nobody can draw and keep. It fills its place, and says
@@ -136,7 +139,7 @@ export interface FileType {
   /** What stands in the corner of its small picture, such as "GIF". */
   readonly badge?: (file: Cover) => ReactNode;
   /** As a part of a text. `href` opens it in the viewer. */
-  readonly Inline: ComponentType<{ file: File; load: Load; href: string }>;
+  readonly Inline: ComponentType<{ file: File; load: Load; href: string; broken: () => void }>;
   /** A hook, so everything about an open file is in one place while the viewer decides where it stands. */
   readonly useFull: (given: Given) => Full;
   /** Two of them can be seen as one, split or laid over each other, and not only side by side. */

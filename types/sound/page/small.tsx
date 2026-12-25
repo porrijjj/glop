@@ -1,6 +1,6 @@
 /** A sound on a card and in a text. It is played there, and always from its start. */
 import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore, type ComponentProps } from 'react';
-import { Absent } from '#page/pieces/absent.tsx';
+import { useFailed } from '#page/pieces/again.ts';
 import { sayClock } from '#page/pieces/clock.ts';
 import type { FileType } from '#page/pieces/file-type.ts';
 import { PlayButton } from '#page/pieces/play-button.tsx';
@@ -8,7 +8,7 @@ import { TimeBar } from '#page/pieces/time-bar.tsx';
 import { waveOf } from './more.ts';
 import { Voice } from './voice.ts';
 
-type Props = Omit<ComponentProps<NonNullable<FileType['Small']>>, 'broken'> & { broken?: () => void };
+type Props = ComponentProps<NonNullable<FileType['Small']>>;
 
 /** A new save is another sound. */
 export const Small = (props: Props) => <OneSound key={props.file.url} {...props} />;
@@ -24,14 +24,10 @@ function OneSound({ file, load, broken }: Props) {
     if (link !== undefined) ask();
   }, [link]);
   const { state } = useSyncExternalStore(voice.changes, voice.now);
-  const fail = useEffectEvent(() => broken?.());
-  useEffect(() => {
-    if (state === 'damaged') fail();
-  }, [state]);
+  useFailed(state === 'damaged', broken);
   const { playing, seconds: heard } = useSyncExternalStore(deck.changes, deck.now);
   const wave = useMemo(() => waveOf(more), [more]);
   const seconds = heard || (file.seconds ?? 0);
-  if (state === 'damaged') return <Absent says="Unreadable file" name={name} bad />;
 
   const play = () => {
     voice.need(file, load);

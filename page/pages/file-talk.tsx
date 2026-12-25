@@ -16,9 +16,13 @@ interface Known {
   comments: readonly Comment[];
 }
 
+/** What somebody has started is there wherever they open the same file. */
+const draftOf = (path: string, { record, step }: Known['of']) => `file/${record}/${step}/${path}`;
+
 export function useTalk(place: string, { shown, file, of, comments }: Known): Talk {
-  const [text = '', write] = useMemory(memory.text, place);
-  const [spot, hold] = useMemory(memory.spot, place);
+  const draft = draftOf(file.path, of);
+  const [text = '', write] = useMemory(memory.text, draft);
+  const [spot, hold] = useMemory(memory.spot, draft);
   const [chosen, choose] = useMemory(memory.chosen, place);
   const { failed, sending, add } = useNewComment(of.record);
   const { path, mark } = file;

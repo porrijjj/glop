@@ -3,6 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore 
 import type { Cover } from '#calls/shapes/files.ts';
 import { load } from './load.ts';
 import { useProject } from './project.ts';
+import { reach } from './reach.ts';
 
 /** What a type of file draws, or nothing when the file is small enough to be its own picture. */
 type Draw = (file: Cover, how: { load: typeof load; signal: AbortSignal }) => Promise<Blob | undefined>;
@@ -22,18 +23,27 @@ const MOST = 2;
 /** What has begun is finished, also when nobody waits for it any more. */
 const { signal: never } = new AbortController();
 
-async function make({ place, file, draw }: Wanted): Promise<Preview> {
-  let lost: { why: unknown } | undefined;
-  const bring: typeof load = (url, how) =>
-    load(url, how).catch((why: unknown) => {
-      lost = { why };
-      throw why;
-    });
-  const drawn = await draw(file, { load: bring, signal: never }).catch(() => 'damaged' as const);
-  if (drawn === 'damaged') {
-    if (lost) throw lost.why; // nobody has seen yet whether it can be read
-    return drawn;
+/** Tries again when that was cut off. Glop can be back before anybody asks, so only what fails twice in a row does fail. */
+async function make(wanted: Wanted): Promise<Preview> {
+  for (let failed = 1; ; failed += 1) {
+    let lost: { why: unknown } | undefined;
+    const bring: typeof load = (url, how) =>
+      load(url, how).catch((why: unknown) => {
+        lost = { why };
+        throw why;
+      });
+    const made = await once(wanted, bring).catch(() => 'damaged' as const);
+    if (made !== 'damaged') return made;
+    if (await reach('glop')) failed = 0;
+    else if (failed > 1) {
+      if (lost) throw lost.why; // nobody has seen yet whether it can be read
+      return made;
+    }
   }
+}
+
+async function once({ place, file, draw }: Wanted, bring: typeof load): Promise<Preview> {
+  const drawn = await draw(file, { load: bring, signal: never });
   if (!drawn) return file.url === undefined ? 'damaged' : { at: file.url };
   const kept = await fetch(place, { method: 'PUT', body: drawn }).catch(() => null);
   return { at: kept?.ok === true ? place : URL.createObjectURL(drawn) };

@@ -19,7 +19,7 @@ export default {
     '.webp': {},
     '.avif': {},
     '.svg': {},
-    '.gif': { name: 'Animated GIF' },
+    '.gif': { name: 'Animated GIF', moves: true },
   },
   linked: true,
   cover: true,

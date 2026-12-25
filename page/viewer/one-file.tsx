@@ -10,7 +10,7 @@ import { Instead } from './instead.tsx';
 import { OpenFile } from './open-file.tsx';
 import type { Files } from './sides.ts';
 
-export interface OneFileProps extends Omit<ComponentProps<typeof Drawn>, 'look' | 'type' | 'files'> {
+export interface OneFileProps extends Omit<ComponentProps<typeof Drawn>, 'look' | 'type' | 'files' | 'tries'> {
   file: Files[0];
 }
 

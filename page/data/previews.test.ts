@@ -1,10 +1,11 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { cover, type Cover } from '#calls/shapes/files.ts';
 import type { load as bring } from './load.ts';
 import { Previews } from './previews.ts';
 
+const { fetch: fetching } = globalThis;
 const asked: string[] = [];
 const server = createServer((request, response) => {
   asked.push(`${request.method} ${request.url}`);
@@ -51,4 +52,34 @@ test('a small picture is drawn and kept once, few at a time, and not for somebod
   expect(asked.toSorted()).toEqual(['GET /gull', 'GET /lamp', 'GET /small', 'PUT /gull.webp', 'PUT /lamp.webp']);
   expect(previews.at(`${at}/lamp.webp`)).toEqual({ at: `${at}/lamp.webp` });
   expect(previews.at(`${at}/small.webp`)).toEqual({ at: `${at}/small` });
+});
+
+test('one that was cut off is drawn once glop is back, and only one that comes and still fails is damaged', async () => {
+  const previews = new Previews();
+  const { signal } = new AbortController();
+  const away = new TypeError('Failed to fetch');
+  const reaching = vi.fn<(to: string, how?: RequestInit) => Promise<Response>>((to, how) =>
+    fetching(new URL(to, at), how),
+  );
+  // The file, and then glop itself
+  vi.stubGlobal('fetch', reaching.mockRejectedValueOnce(away).mockRejectedValueOnce(away));
+  const wanted = (name: string, draw: () => Promise<Blob>) => ({
+    place: `${at}/${name}.webp`,
+    file: cover.parse({ path: name, name, type: 'image', url: `${at}/${name}`, preview: null }),
+    draw: async (file: Cover, how: Pick<Parameters<typeof bring>[1], 'signal'> & { load: typeof bring }) => {
+      await how.load(String(file.url), how);
+      return draw();
+    },
+  });
+  await previews.draw(
+    wanted('cut', () => Promise.resolve(new Blob(['drawn']))),
+    signal,
+  );
+  expect(previews.at(`${at}/cut.webp`)).toEqual({ at: `${at}/cut.webp` });
+  await previews.draw(
+    wanted('broken', () => Promise.reject(new Error('No picture'))),
+    signal,
+  );
+  expect(previews.at(`${at}/broken.webp`)).toBe('damaged');
+  vi.unstubAllGlobals();
 });

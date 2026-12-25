@@ -2,7 +2,9 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { connect, ConnectionContext } from './data/connection.ts';
+import { reach } from './data/reach.ts';
 import { App } from './pages/app.tsx';
+import { ReachContext } from './pieces/again.ts';
 
 /** Draws the page in here, with what glop answers at this address. Gives back how to close it. */
 export function openPage(page: Element, calls: string) {
@@ -12,7 +14,9 @@ export function openPage(page: Element, calls: string) {
     <StrictMode>
       <QueryClientProvider client={connection.queries}>
         <ConnectionContext value={connection}>
-          <App />
+          <ReachContext value={reach}>
+            <App />
+          </ReachContext>
         </ConnectionContext>
       </QueryClientProvider>
     </StrictMode>,

@@ -20,9 +20,9 @@ export function useElsewhere(): (file: Linked) => boolean {
   return ({ link, url }) => link !== undefined && (url === undefined || pages.has(url));
 }
 
-/** This one didn't load, so it counts as a page from now on. Without a connection nothing loads, and that says nothing. */
-export function didNotLoad({ link, url }: Linked): void {
-  if (link === undefined || url === undefined || !navigator.onLine) return;
+/** This one didn't load although it could be reached, so it counts as a page from now on. */
+export function didNotLoad({ link, url }: { [Key in keyof Linked]: Linked[Key] | undefined }): void {
+  if (link === undefined || url === undefined) return;
   pages.add(url);
   changes.dispatchEvent(new Event('change'));
 }

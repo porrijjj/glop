@@ -24,7 +24,7 @@ export function DrawnCover({ type, otherwise, ...props }: Props & { type: FileTy
 function Drawn({ file, look, href, ...kind }: Props & { look: FileType }) {
   const { Small, Linked, Alive, behind, badge, draw } = look;
   const box = useRef<HTMLSpanElement>(null);
-  const { at, isBad, fail, near, isPointed } = useSmallPicture(file, draw, box);
+  const { at, isBad, again, fail, near, isPointed } = useSmallPicture(file, draw, box);
   const [alive, setAlive] = useState(false);
   if (!isPointed && alive) setAlive(false);
   return (
@@ -36,9 +36,9 @@ function Drawn({ file, look, href, ...kind }: Props & { look: FileType }) {
       {...(isBad && { absent: absentOf(kind, file, true) })}
       {...(behind !== undefined && { behind })}
       {...(badge && { badge: badge(file) })}
-      {...(Small && kind.place !== 'row' && { instead: <Small file={file} load={load} broken={fail} /> })}
+      {...(Small && kind.place !== 'row' && { instead: <Small key={again} file={file} load={load} broken={fail} /> })}
       {...(file.link !== undefined &&
-        Linked && { instead: <LinkedCover {...{ ...kind, file, near, alive, Linked }} broken={fail} /> })}
+        Linked && { instead: <LinkedCover key={again} {...{ ...kind, file, near, alive, Linked }} broken={fail} /> })}
       alive={alive}
       onBroken={fail}
     >

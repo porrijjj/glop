@@ -134,18 +134,14 @@ async function draw({ url }: Cover, { load, signal }: Bringing): Promise<Blob | 
   }
 }
 
-/** Nobody measures one on another website, so there its address has to say it. */
-const doesMove = ({ moves, link, url }: Cover) =>
-  moves ?? (link !== undefined && url !== undefined && /\.gif$/iu.test(new URL(url).pathname));
-
 export default {
-  badge: (file) => doesMove(file) && 'GIF',
+  badge: ({ moves }) => moves === true && 'GIF',
   Linked,
   Alive: ({ file, there }) =>
-    doesMove(file) && <img src={file.url} alt={file.name} onLoad={there} className="size-full object-contain" />,
-  Inline: ({ file: { url, name, width, height }, href }) => (
+    file.moves === true && <img src={file.url} alt={file.name} onLoad={there} className="size-full object-contain" />,
+  Inline: ({ file: { url, name, width, height }, href, broken }) => (
     <a href={href} aria-label={`Open ${name}`} className="block w-fit cursor-zoom-in">
-      <img src={url} alt="" width={width} height={height} className="h-auto max-w-full rounded-2" />
+      <img src={url} alt="" width={width} height={height} onError={broken} className="h-auto max-w-full rounded-2" />
     </a>
   ),
   useFull,

@@ -3,8 +3,8 @@ import { sayBroken } from '#page/pieces/words.ts';
 import { useEffect, type ComponentProps, type ReactNode } from 'react';
 import type { File } from '#calls/shapes/files.ts';
 import { Absent } from '#page/pieces/absent.tsx';
+import { useFailed, type Again } from '#page/pieces/again.ts';
 import { Coming } from '#page/pieces/coming.tsx';
-import { didNotLoad } from '#page/pieces/elsewhere.ts';
 import type { Pane } from '#page/pieces/file-type.ts';
 import type { IconName } from '#page/pieces/icons.ts';
 
@@ -26,10 +26,11 @@ interface Props {
   icon: IconName;
   /** The class of what lies behind its small picture. */
   behind: string | undefined;
+  tried: Again;
   learn: (measured: Pane['measured']) => void;
 }
 
-export function FilePane({ pane: { shows, state, measured }, file, icon, behind, learn }: Props) {
+export function FilePane({ pane: { shows, state, measured }, file, icon, behind, tried, learn }: Props) {
   const { width, height, seconds } = measured ?? {};
   useEffect(
     () =>
@@ -40,16 +41,11 @@ export function FilePane({ pane: { shows, state, measured }, file, icon, behind,
       }),
     [learn, width, height, seconds],
   );
-  const { link, url } = file;
-  const isDamaged = state === 'damaged';
-  useEffect(() => {
-    if (isDamaged) didNotLoad({ ...(link !== undefined && { link }), ...(url !== undefined && { url }) });
-  }, [isDamaged, link, url]);
-  const isComing = typeof state === 'object';
+  useFailed(state === 'damaged', tried.fail);
   return (
     <Place>
       {shows}
-      {isDamaged ? (
+      {tried.isDamaged ? (
         <div className="absolute inset-0">
           <Absent {...sayBroken(file)} name={file.name} />
         </div>
@@ -58,8 +54,8 @@ export function FilePane({ pane: { shows, state, measured }, file, icon, behind,
           file={file}
           icon={icon}
           behind={behind}
-          loading={isComing}
-          share={isComing ? state.loaded : undefined}
+          loading={state !== 'there'}
+          share={typeof state === 'object' ? state.loaded : undefined}
         />
       )}
     </Place>
