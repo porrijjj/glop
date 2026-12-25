@@ -33,7 +33,8 @@ export class Reports {
     results: readonly Saved[],
     about: readonly ListedFile[],
   ): Result[] {
-    const beside = [...filesBeside(rowsIn({ ...report, results: [...results] }), [...this.#all, ...about]), ...about];
+    const rows = rowsIn({ ...report, results: [...results] });
+    const beside = [...filesBeside(rows, [...this.#all, ...about], this.#own.ever), ...about];
     return results.map((one) => resultOf(one, beside, this.#around));
   }
 

@@ -11,9 +11,9 @@ const stepsOf = async (name: string) =>
   (await asking.show({ name })).asset?.steps.map(({ id, workflow }) => `${id}: ${String(workflow)}`).toSorted();
 
 /** Hands in a file for a step and has it approved. */
-async function finish(step: { readonly part?: string }, file: string): Promise<void> {
+async function finish(step: { readonly part?: string }, file: string, fileInfo = {}): Promise<void> {
   const own = { name: CAKE, stage: 'bake', ...step };
-  const { asset, step: id } = await asking.handIn({ ...own, files: [file], note: 'Warm', by: 'ann' });
+  const { asset, step: id } = await asking.handIn({ ...own, files: [file], note: 'Warm', by: 'ann', fileInfo });
   const judged = { ...own, revision: asset?.steps.find((one) => one.id === id)?.revision };
   if (step.part !== undefined)
     await asking.result({ ...judged, validation: 'taste', outcome: 'pass', finding: 'Sweet', evidence: ['photo.png'] });
@@ -39,6 +39,17 @@ test('a fork keeps what is done, and nothing in it changes the original', async 
   await here.look('bakery');
   expect(await stepsOf('round')).not.toEqual(done);
   expect(await stepsOf(CAKE)).toEqual(before);
+});
+
+test('a fork has files that were made from earlier ones of the original', async () => {
+  put(root, 'art/lantern-0/new/base.txt', 'Rye');
+  await finish({}, 'idea.txt', { 'idea.txt': { sources: [{ file: 'base.txt' }] } });
+  await finish({ part: 'base' }, 'new/base.txt');
+  await finish({}, 'idea.txt');
+  await asking.fork({ ...fork, folder: 'art/square' });
+  expect((await asking.show({ name: 'square' })).problems).toEqual([]);
+  const { file } = await asking.file({ name: 'square', path: 'art/square/idea.txt' });
+  expect(file.info.sources).toEqual([{ name: 'base.txt', state: 'missing' }]);
 });
 
 test.each([

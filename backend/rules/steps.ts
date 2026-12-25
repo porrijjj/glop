@@ -1,8 +1,8 @@
 /** Where the steps of an asset stand. */
-import { assetProblems } from './check.ts';
+import { assetProblems, type Planned } from './check.ts';
 import { Invalid, refuse } from './invalid.ts';
 import { idsOf } from './lists.ts';
-import { contentProblems, type Plan, planOf, withMissing } from './plan.ts';
+import { contentProblems, planOf, withMissing } from './plan.ts';
 import { currentReport, revisionsOf } from './revision.ts';
 import type { Area, Asset, Review, Step, Validation } from './shapes.ts';
 import { type GroupWithTags, tagGroupsFor, typeProblems } from './tags.ts';
@@ -80,10 +80,18 @@ export function standing(area: Area, asset: Asset, step: Step, revision: string)
 
 type Typeless = Asset | Omit<Asset, 'type'>;
 
-/** Refuses an asset that breaks a rule, or says where each of its steps stands, also those it still has to go through. */
-export function workflowOf(area: Area, asset: Typeless, team: readonly User[]): ReadonlyMap<string, StepWorkflow> {
+/**
+ * Refuses an asset that breaks a rule, or says where each of its steps stands, also those it still has to go through.
+ * `earlier` are the files it ever had.
+ */
+export function workflowOf(
+  area: Area,
+  asset: Typeless,
+  team: readonly User[],
+  earlier: ReadonlySet<string> = new Set(),
+): ReadonlyMap<string, StepWorkflow> {
   const planned = plannedAs(area, asset, contentProblems);
-  refuse(assetProblems(area, planned.asset, planned.plan, planned.revisions, team));
+  refuse(assetProblems(area, planned, team, earlier));
   return standingIn(area, planned);
 }
 
@@ -93,12 +101,6 @@ export function workflowOf(area: Area, asset: Typeless, team: readonly User[]): 
  */
 export const workflowThen = (area: Area, asset: Asset): ReadonlyMap<string, StepWorkflow> =>
   standingIn(area, plannedAs(area, asset));
-
-interface Planned {
-  readonly asset: Asset;
-  readonly plan: Plan;
-  readonly revisions: ReadonlyMap<string, string>;
-}
 
 function plannedAs(area: Area, asset: Typeless, problemsOf: typeof contentProblems = () => []): Planned {
   if (!('type' in asset)) throw new Invalid([`Asset has no type, so set type to ${idsOf(area.types).join(' or ')}`]);

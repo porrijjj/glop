@@ -62,7 +62,7 @@ export class History {
   readonly #works = new Map<string, Work>();
   /** The fingerprint of every file that was handed in, by its last name. */
   readonly #prints = new Map<string, string>();
-  readonly #names = new Names();
+  readonly names = new Names();
   canceled: Event<'canceled'> | undefined;
 
   constructor(events: readonly Happened<AssetEvent>[] = []) {
@@ -90,12 +90,12 @@ export class History {
         break;
       case 'validated':
         this.#judge(event, (judgement, isNow) => {
-          judgement.validated(event.id, this.#names.inResult(resultFrom(event), isNow), event.follows ?? []);
+          judgement.validated(event.id, this.names.inResult(resultFrom(event), isNow), event.follows ?? []);
         });
         break;
       case 'reviewed':
         this.#judge(event, (judgement) => {
-          judgement.reviewed(event.id, this.#names.inEvidence(verdictFrom(event)), {
+          judgement.reviewed(event.id, this.names.inEvidence(verdictFrom(event)), {
             saw: new Set(event.results),
             follows: event.follows ?? [],
           });
@@ -126,7 +126,7 @@ export class History {
       maker: event.who,
       judgements: new Map<string, Judgement>(),
     };
-    if (same) this.#names.renamed(same.all.at(-1) ?? [], views);
+    if (same) this.names.renamed(same.all.at(-1) ?? [], views);
     work.all.push(views);
     this.#works.set(event.id, work);
     this.#goOn(event.step, now);
@@ -141,11 +141,11 @@ export class History {
     if (!work) return;
     work.handIn = handIn;
     now.work = work;
-    this.#names.here(step, handIn);
+    this.names.here(step, handIn);
     for (const [path, print] of printsOf(handIn)) this.#prints.set(path, print);
     // Only its own results name its files, but evidence can name those of other steps
     for (const { judgements, ...one } of new Set(this.#works.values()))
-      for (const judgement of judgements.values()) judgement.rename(this.#names, one.handIn === handIn);
+      for (const judgement of judgements.values()) judgement.rename(this.names, one.handIn === handIn);
   }
 
   /** The work that has the same files. */

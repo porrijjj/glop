@@ -69,3 +69,6 @@ export class Words {
     return who.note === undefined ? name : `${name} (${who.note})`;
   }
 }
+
+/** What to say after a file that isn't what it was. */
+export const GONE = { missing: ', which is missing', changed: ', which has changed since' };

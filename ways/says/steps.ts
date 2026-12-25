@@ -3,7 +3,7 @@ import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import { commandFor, few, FEW, shortOf } from './cut.ts';
 import { resultLine } from './event.ts';
-import { count, dayOf, inside, type Words } from './words.ts';
+import { count, dayOf, GONE, inside, type Words } from './words.ts';
 
 type Shown = Given<(typeof calls.show)['gives']>;
 type Asset = NonNullable<Shown['asset']>;
@@ -65,7 +65,6 @@ function openStep(step: Step, about: About): string[] {
   return [`${nameOf(step, asset, words)}: ${words.workflow(workflow)}`, ...own.flatMap((line) => inside(line))];
 }
 
-const GONE = { missing: ', which is missing', changed: ', which has changed since' };
 const listOf = (name: string, files: readonly Pick<Step['files'][number], 'path' | 'state'>[]) =>
   files.length > 0 ? [name, ...files.map(({ path, state }) => `  ${path}${state ? GONE[state] : ''}`)] : [];
 const evidenceLine = (files: Review['evidence']) =>

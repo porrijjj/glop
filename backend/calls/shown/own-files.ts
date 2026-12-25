@@ -19,7 +19,7 @@ function listOf(now: Now, record: StoredRecord, saved = savedRecord(now, record)
 /** What is known about files of a record, besides those of a step. An extension has properties of its own for its files. */
 function filesOf(now: Now, { row: { folder } }: StoredRecord, listed: readonly ListedFile[]): Files {
   const from = [...now.setup.areas.values()].find(({ area }) => placeOfExtension(area.id) === folder);
-  return new Files(now, folder, listed, from?.area.file_properties);
+  return new Files(now, folder, listed, { properties: from?.area.file_properties });
 }
 
 /** What an extension brings isn't in the project, so whoever wants to open it has to know where else. */

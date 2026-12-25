@@ -1,11 +1,9 @@
 /** Files that belong to something: a picture of each, then the names of those nobody can show. */
 import type { File } from '#calls/shapes/files.ts';
 import { PlainFiles, Tile, Tiles } from '#page/pieces/shelf.tsx';
-import { sayBytes } from '#page/pieces/words.ts';
+import { gone, sayBytes } from '#page/pieces/words.ts';
 import { Cover } from './cover.tsx';
 import { useFilePlaces } from './file-links.ts';
-
-const gone = { missing: 'is missing', changed: 'has changed since' };
 
 const canShow = ({ type, state }: File) => type !== null && state === undefined;
 

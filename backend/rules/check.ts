@@ -1,7 +1,7 @@
 /** What can be wrong with an asset whose steps can be planned. */
 import { asFile, evidenceOf, handedIn } from './files.ts';
 import { forkProblems } from './fork.ts';
-import { infoProblems } from './info.ts';
+import { infoProblems, pathsOf, type Place } from './info.ts';
 import { dataProblems } from './own-data.ts';
 import { keyOf, type Plan } from './plan.ts';
 import { reportProblems } from './report.ts';
@@ -23,25 +23,40 @@ const ownDataProblems = (area: Area, asset: Asset): string[] => [
   }),
 ];
 
-/** Every file an asset lists. What was handed in comes first, so a mistake is said where it was made. */
-function filesOf({ steps }: Asset) {
-  const from = (files: (step: Step) => Parameters<typeof asFile>[0][]) =>
-    steps.flatMap((step) => files(step).map((file) => ({ place: keyOf(step), file: asFile(file) })));
-  return [...from(handedIn), ...from((step) => [...(step.live ?? []), ...evidenceOf(step)])];
+/** Every file an asset lists, those together that somebody listed together. What was handed in comes first, so a mistake is said where it was made. */
+function listsOf({ steps }: Asset): Place[][] {
+  const from = (files: (step: Step) => readonly Parameters<typeof asFile>[0][]) =>
+    steps.map((step) => files(step).map((file) => ({ place: keyOf(step), file: asFile(file) })));
+  return [...from(handedIn), ...from(({ live = [] }) => live), ...from(evidenceOf)];
 }
 
+/** A file can come from one that something else has taken the place of since. So only files listed together can go in a loop. */
+function filesProblems(area: Area, asset: Asset, earlier: ReadonlySet<string>): string[] {
+  const lists = listsOf(asset);
+  const known = pathsOf(lists.flat()).union(earlier);
+  const owner = { kind: 'asset', definedBy: area.name, properties: area.file_properties ?? [] } as const;
+  return [...new Set(lists.flatMap((list) => infoProblems(list, owner, known)))];
+}
+
+/** An asset whose steps can be planned. */
+export interface Planned {
+  readonly asset: Asset;
+  readonly plan: Plan;
+  readonly revisions: ReadonlyMap<string, string>;
+}
+
+/** `earlier` are the files it ever had. */
 export function assetProblems(
   area: Area,
-  asset: Asset,
-  plan: Plan,
-  revisions: ReadonlyMap<string, string>,
+  { asset, plan, revisions }: Planned,
   team: readonly User[],
+  earlier: ReadonlySet<string>,
 ): string[] {
   const now = withoutOldReports(asset, revisions);
   const reach = reachOf(plan);
   return [
     ...ownDataProblems(area, now),
-    ...infoProblems(filesOf(now), { kind: 'asset', definedBy: area.name, properties: area.file_properties ?? [] }),
+    ...filesProblems(area, now, earlier),
     ...now.steps.flatMap((step) => reportProblems(area, step, reach.get(keyOf(step)) ?? new Set(), team)),
     ...forkProblems(area, asset, plan.steps),
   ];

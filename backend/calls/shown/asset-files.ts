@@ -27,7 +27,7 @@ export class AssetFiles {
       ...asset.steps.flatMap(({ live = [] }) => live.map(asFile)),
       ...asset.steps.flatMap(evidenceOf),
     ];
-    this.all = new Files(now, saved.folder, listed, here.area.file_properties);
+    this.all = new Files(now, saved.folder, listed, { properties: here.area.file_properties, past: own });
     this.#own = own;
     this.#mention = mention;
     this.#comments = openComments(saved);

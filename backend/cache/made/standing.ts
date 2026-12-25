@@ -1,7 +1,7 @@
 /** Where an asset stands with its files as they are now, and what is wrong with it. */
 import type { Media } from '#backend/cache/media.ts';
 import type { AreaHere, Setup } from '#backend/cache/setup.ts';
-import { branchProblems, currentAsset } from '#backend/files/current.ts';
+import { branchProblems, type CurrentAsset, currentAsset } from '#backend/files/current.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { type AssetStatus, assetStatus } from '#backend/rules/asset.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
@@ -10,7 +10,7 @@ import { workflowOf, type StepWorkflow } from '#backend/rules/steps.ts';
 import { projectTagProblems } from '#backend/rules/tags.ts';
 import { asOnDisk, lookFor, type OnDisk, lostProblems, missingProblems, turnedProblems } from './on-disk.ts';
 
-export interface Standing {
+export interface Standing extends Pick<CurrentAsset, 'history' | 'ever'> {
   /** With its files as they are now, and as they were handed in. */
   readonly asset: Asset;
   readonly recorded: Asset;
@@ -41,10 +41,17 @@ export function standingOf(
   { area, tags, team }: AreaHere & Pick<Setup, 'team'>,
   media: Pick<Media, 'look'>,
 ): Standing {
-  const { asset: recorded, history } = currentAsset(area, saved);
+  const { asset: recorded, history, ever } = currentAsset(area, saved);
   const { found, closed = [] } = filesOf(recorded, saved.folder, media);
   if (closed.length > 0)
-    return { asset: recorded, recorded, now: undefined, problems: [...branchProblems(recorded, history), ...closed] };
+    return {
+      asset: recorded,
+      recorded,
+      history,
+      ever,
+      now: undefined,
+      problems: [...branchProblems(recorded, history), ...closed],
+    };
   const asset = found ? asOnDisk(recorded, found) : recorded;
   const problems = [
     ...branchProblems(recorded, history),
@@ -52,14 +59,14 @@ export function standingOf(
     ...projectTagProblems(tags, asset),
   ];
   try {
-    const steps = workflowOf(area, asset, team);
+    const steps = workflowOf(area, asset, team, ever.paths);
     const whole = assetStatus(area, asset, steps);
     const revisions = new Map(Array.from(steps, ([key, step]) => [key, step.revision]));
     problems.push(...(found ? missingProblems(area, asset, revisions, found) : lostProblems(asset)));
-    return { asset, recorded, now: { steps, whole }, problems };
+    return { asset, recorded, history, ever, now: { steps, whole }, problems };
   } catch (error) {
     if (error instanceof Invalid)
-      return { asset, recorded, now: undefined, problems: [...problems, ...error.problems] };
+      return { asset, recorded, history, ever, now: undefined, problems: [...problems, ...error.problems] };
     throw error;
   }
 }

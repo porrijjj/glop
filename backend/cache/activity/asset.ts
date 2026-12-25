@@ -1,6 +1,7 @@
 /** Everything that happened to an asset. */
 import type { Item } from '#backend/cache/item.ts';
 import type { AreaHere, Setup } from '#backend/cache/setup.ts';
+import { Ever } from '#backend/files/ever.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { reviewedAs, saidOf, type WorkflowProgress } from '#backend/rules/steps.ts';
 import { filesThen } from './beside.ts';
@@ -14,6 +15,7 @@ type Common = Pick<Happening, 'id' | 'at' | 'order' | 'who'>;
 
 class Told {
   readonly #saved: SavedAsset;
+  readonly #ever: Ever;
   readonly #nameOf: (step: string) => string;
   /** The ID that a status of assets has in the project. */
   readonly #statusId: (own: string) => string;
@@ -23,6 +25,7 @@ class Told {
 
   constructor(saved: SavedAsset, here: AreaHere, { collections }: Setup) {
     this.#saved = saved;
+    this.#ever = new Ever(saved);
     this.#nameOf = stepNames(here, saved);
     this.#statusId = (own) => collections.ids.choice(here.area.id, 'status', own);
     this.#validations = new Map(here.area.validations.map(({ id, name }) => [id, name]));
@@ -80,7 +83,7 @@ class Told {
       files: evidence,
       workflow: reviewedAs(verdict),
       results,
-      beside: filesThen(this.#saved, history, [...results, event]),
+      beside: filesThen(this.#saved, history, [...results, event], this.#ever),
     };
   }
 
