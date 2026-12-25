@@ -1,0 +1,22 @@
+/** Runs every check at the same time and shows what the failed ones say. */
+import { spawn } from 'node:child_process';
+
+const CHECKS = ['oxlint', 'oxfmt --check', 'tsc', 'vitest run', 'knip'];
+
+const run = (command: string) =>
+  new Promise<boolean>((resolve) => {
+    const start = performance.now();
+    const output: Buffer[] = [];
+    const child = spawn(command, { shell: true }); // npm run puts the packages' programs on the PATH
+    child.stdout.on('data', (data: Buffer) => output.push(data));
+    child.stderr.on('data', (data: Buffer) => output.push(data));
+    child.on('close', (code) => {
+      const seconds = ((performance.now() - start) / 1000).toFixed(1);
+      console.log(`${code === 0 ? 'ok    ' : 'FAILED'} ${command} (${seconds} s)`);
+      if (code !== 0) console.log(Buffer.concat(output).toString());
+      resolve(code === 0);
+    });
+  });
+
+const passed = await Promise.all(CHECKS.map(run));
+process.exitCode = passed.every(Boolean) ? 0 : 1;

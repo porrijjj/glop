@@ -1,0 +1,27 @@
+{
+  "name": "@porrijjj/glop",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "imports": {
+    "#*": "./*"
+  },
+  "scripts": {
+    "check": "node scripts/check.ts",
+    "fix": "oxlint --fix && oxfmt",
+    "formats": "vitest run scripts/formats.test.ts --update"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "knip": "6.58.0",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24.12"
+  }
+}
