@@ -1,7 +1,7 @@
 /** Everything somebody can do with comments. */
 import { z } from 'zod';
 import { call, inProject, record, signed, version } from './call.ts';
-import { comment as written, spot } from './shapes/activity.ts';
+import { comment as written, knownSpot } from './shapes/activity.ts';
 import { commentId, mark, path, stepId, words } from './shapes/ids.ts';
 
 const said = {
@@ -42,7 +42,7 @@ export const comment = call({
           path: path.describe('The file of the asset, or only its name when no other file has it'),
           step: stepId.optional().describe('The step it is a file of. Without it, the first that lists the file'),
           mark: mark.optional().describe('The fingerprint of what you saw. Without it, that of the file as it is now'),
-          spot: spot.optional().describe('Where in the file'),
+          spot: knownSpot.optional().describe('Where in the file'),
         })
         .optional()
         .describe('The file it is about, and where in it'),

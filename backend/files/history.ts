@@ -14,7 +14,7 @@ type Event<What extends AssetEvent['what']> = Happened<Extract<AssetEvent, { wha
 type HandIn = Event<'handed in'>;
 
 type Review = NonNullable<Report['review']>;
-type Comment = Formats['comment'] & { readonly id: string };
+type Comment = Omit<Formats['comment'], 'about'> & Pick<Event<'commented'>, 'id' | 'about'>;
 
 /** What somebody made for a step, with everything said about it. Handing it in again with renamed files doesn't make it another one. */
 interface Work {

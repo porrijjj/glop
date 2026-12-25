@@ -2,6 +2,7 @@
 import type { TaskEvent } from '#backend/files/events.ts';
 import type * as formats from '#backend/files/formats.ts';
 import type { Happened } from '#backend/files/read.ts';
+import { knownSpot } from '#calls/shapes/activity.ts';
 import { assetId, eventId, type People, taskId } from './names.ts';
 import type { Line, OldComment, OldRecord, OldTask } from './old.ts';
 import { Timeline } from './timeline.ts';
@@ -47,14 +48,21 @@ function fileFrom(file: Listed, move: Move) {
   };
 }
 
+/** The old version knew every spot, so another one is a mistake in its file. */
+const aboutFrom = ({ spot, ...rest }: NonNullable<OldComment['about']>) => ({
+  ...rest,
+  ...(spot && { spot: knownSpot.parse(spot) }),
+});
+
 /** A comment without its time, which is in the name of its file, and without its status, which is worked out. */
 export function commentFrom(record: string, comment: OldComment, people: People, move: Move) {
-  const { format: _, at: _at, id: _id, status: _status, who, files, answers, ...rest } = comment;
+  const { format: _, at: _at, id: _id, status: _status, who, files, about, answers, ...rest } = comment;
   return {
     what: 'commented' as const,
     ...(who && { who: people.who(who) }),
     ...rest,
     ...(files && { files: files.map((file) => fileFrom(file, move)) }),
+    ...(about && { about: aboutFrom(about) }),
     ...(answers !== undefined && { answers: eventId(record, 'comment', answers) }),
   };
 }

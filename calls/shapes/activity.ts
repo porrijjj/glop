@@ -30,8 +30,13 @@ export const who = z.union([
 
 const seconds = z.number().min(0);
 const point = z.tuple([z.number(), z.number(), z.number()]);
-/** Where a comment points inside a file. */
-export const spot = z
+/**
+ * Where a comment points inside a file, as the type of that file says it. One that its type doesn't understand counts as
+ * about the whole file.
+ */
+export const spot = z.record(z.string(), z.json());
+/** The spots somebody can write: a time, an area of a picture or a place on a model. */
+export const knownSpot = z
   .strictObject({
     time: seconds.exactOptional(),
     until: seconds.exactOptional(),

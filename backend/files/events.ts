@@ -5,27 +5,6 @@
 import { z } from 'zod';
 import { address, anything, evidence, file, hash, id, kept, link, path, step, text, who, word } from './pieces.ts';
 
-const seconds = z.number().min(0);
-const share = z.number().min(0).max(1);
-const point = z.tuple([z.number(), z.number(), z.number()]).readonly();
-const spot = z
-  .strictObject({
-    time: seconds.exactOptional(),
-    until: seconds.exactOptional(),
-    box: z.tuple([share, share, share, share]).readonly().exactOptional(),
-    position: point.exactOptional(),
-    object: text.exactOptional(),
-    clip: text.exactOptional(),
-    camera: z.strictObject({ position: point, target: point }).exactOptional(),
-  })
-  .refine((one) => (one.time ?? one.box ?? one.position) !== undefined, { error: 'this points nowhere' })
-  .refine((one) => one.time !== undefined || (one.until ?? one.clip) === undefined, {
-    error: 'until and clip need a time',
-  })
-  .refine((one) => one.position !== undefined || (one.object ?? one.camera) === undefined, {
-    error: 'object and camera need a position',
-  });
-
 const event = <What extends string, Shape extends z.ZodRawShape>(what: What, shape: Shape) =>
   z.strictObject({ what: z.literal(what), who: who.exactOptional(), ...shape });
 
@@ -39,8 +18,11 @@ const commented = event('commented', {
     .array(z.union([link, file]))
     .readonly()
     .exactOptional(),
-  /** The file of an asset it is about, exactly as it was. */
-  about: z.strictObject({ step, path: text, sha256: hash, spot: spot.exactOptional() }).exactOptional(),
+  /**
+   * The file of an asset it is about, exactly as it was. Only the type of the file knows what a spot in it says, so any is
+   * valid here.
+   */
+  about: z.strictObject({ step, path: text, sha256: hash, spot: anything.exactOptional() }).exactOptional(),
   /** The comment it answers, which answers none itself. */
   answers: id.exactOptional(),
   /** Resolves the comment it answers, or reopens it. */
