@@ -14,14 +14,21 @@ export interface Page {
 
 const START = 'index.html';
 
+const written = (policy: Readonly<Record<string, string>>): OutgoingHttpHeaders => ({
+  'content-security-policy': Object.entries(policy)
+    .map((row) => row.join(' '))
+    .join('; '),
+  'referrer-policy': 'no-referrer',
+});
+
 /**
  * What the page may load and run: only its own code, and what somebody shows from a website. So nothing that is written in a
  * project or comes from a website can act as the page.
  */
-const POLICY = Object.entries({
+const OURS = written({
   'default-src': "'none'",
-  // What unpacks the textures of a model writes some of its own code. A script from anywhere else is still refused
-  'script-src': "'self' 'unsafe-eval'",
+  // The second one is for what unpacks a model, which comes with the page and is no script
+  'script-src': "'self' 'wasm-unsafe-eval'",
   'worker-src': "'self' blob:",
   'style-src': "'self'",
   'connect-src': "'self' blob: data:",
@@ -30,11 +37,11 @@ const POLICY = Object.entries({
   'base-uri': "'none'",
   'form-action': "'none'",
   'frame-ancestors': "'none'",
-})
-  .map((row) => row.join(' '))
-  .join('; ');
-
-const ALWAYS: OutgoingHttpHeaders = { 'content-security-policy': POLICY, 'referrer-policy': 'no-referrer' };
+});
+/** Of a worker that writes some of its own code. It gets what it works on from the page, and can't ask anybody for anything. */
+const EVAL = written({ 'default-src': "'none'", 'script-src': "'self' 'unsafe-eval'" });
+/** Its file says so in its name, as in `unpack.eval.ts`. */
+const isEval = (file: string) => /\.eval-[^/\\]+\.js$/u.test(file);
 
 /** The page in this folder. Only what is in there now can be asked for. Every file but the first has a name that says what is in it. */
 export function builtPage(folder: string): Page {
@@ -55,7 +62,7 @@ export function builtPage(folder: string): Page {
       const content = await open(file);
       try {
         const kept = file.endsWith(START) ? { 'cache-control': 'no-store' } : FOREVER;
-        await send(content, file, request, response, { ...ALWAYS, ...kept });
+        await send(content, file, request, response, { ...(isEval(file) ? EVAL : OURS), ...kept });
       } finally {
         await content.close();
       }

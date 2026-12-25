@@ -7,7 +7,8 @@
     "page/pieces/one-plays.ts",
     "types/*/backend.ts",
     "types/*/page.tsx",
-    "types/*/page/draw.ts"
+    "types/*/page/draw.ts",
+    "types/*/page/*.eval.ts"
   ],
   "project": ["**/*.{ts,tsx}", "page/**/*.css"],
   "vite": { "config": ["page/vite.config.ts"] }
