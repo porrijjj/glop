@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Markdown } from '#page/pieces/markdown.tsx';
 import { Notice } from '#page/pieces/notice.tsx';
 import type { Shown } from './facts.tsx';
-import { backInReview, isOutdated, waitsFor, type Asset, type Step } from './steps.ts';
+import { backInReview, waitsFor, type Asset, type Step } from './steps.ts';
 
 const Together = ({ children }: { children: ReactNode }) => (
   <div className="grid justify-items-start gap-2 pb-3 text-2">{children}</div>
@@ -33,11 +33,11 @@ interface Props {
 /** What keeps each of its steps from being reviewed, or asks for it again. */
 export function Before({ shown, asset, steps }: Props) {
   const all = steps.flatMap(({ step, of }) => {
-    const { waiting, reopened } = step;
+    const { waiting, reopened, outdated } = step;
     return [
       ...(waiting.length > 0 ? [{ tone: 'plain', says: waitsFor(shown, asset, step) }] : []),
-      ...(reopened.length > 0 ? [{ tone: 'amber', says: backInReview(step) }] : []),
-      ...(isOutdated(step)
+      ...(reopened ? [{ tone: 'amber', says: backInReview(step, reopened) }] : []),
+      ...(outdated
         ? [{ tone: 'amber', says: 'Files changed after this report, so it needs to be reviewed again.' }]
         : []),
     ].map(({ tone, says }) => ({

@@ -6,7 +6,7 @@ import type { Shown } from '#page/views/facts.tsx';
 import { Found } from '#page/views/found.tsx';
 import { Kept } from '#page/views/kept.tsx';
 import { PartsShelf } from '#page/views/parts-shelf.tsx';
-import { madeFor, type Asset, type openAt } from '#page/views/steps.ts';
+import { type Asset, type openAt } from '#page/views/steps.ts';
 import { StepFile } from './step-file.tsx';
 import { StepHolds } from './step-holds.tsx';
 
@@ -31,8 +31,8 @@ export function StageOpen({ shown, asset, stage, whole, parts, sub, record, plac
   const several = stage.several === true;
   if (sub === 'validations') return inRoom(<Found {...{ shown, asset, stage, whole, parts }} place={at} />, 'stage');
   if (sub === 'parts') return inRoom(<PartsShelf {...{ record, parts, several }} place={at} />, 'shelf');
-  const hasFiles = whole !== undefined && madeFor(whole).length > 0;
-  if (several || !hasFiles)
+  const hasFiles = stage.empty === undefined;
+  if (several || !hasFiles || !whole)
     return inRoom(<StepHolds {...{ shown, asset, stage }} step={whole} place={at} />, hasFiles ? 'shelf' : 'stage');
   return <StepFile key={at} {...{ record, place, above }} step={whole} />;
 }

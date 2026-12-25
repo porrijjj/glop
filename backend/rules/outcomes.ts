@@ -5,7 +5,7 @@ import type { WorkflowProgress, StepWorkflow } from './steps.ts';
 import { outcomeOf, resultsFor, worst } from './validations.ts';
 
 /** What the review found about the files as they are now, in the same words as a validation. */
-export function reviewOutcome({ step, revision }: StepWorkflow): Outcome | undefined {
+export function reviewOutcome({ step, revision }: StepWorkflow): 'pass' | 'fail' | undefined {
   const review = currentReport(step, revision)?.review;
   return review && (review.verdict === 'approved' ? 'pass' : 'fail');
 }

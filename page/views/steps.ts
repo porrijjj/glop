@@ -45,13 +45,9 @@ export function openAt(asset: Asset, { step, sub }: { step?: string | undefined;
     stages.find(({ id, started }) => started && String(id) === step) ?? stages.find(({ id }) => id === opens);
   if (!stage || sub === 'details') return null;
   const { whole, parts } = stepsAt(asset, stage);
-  const hasFound =
-    whole?.note !== undefined ||
-    stage.unchosen !== undefined ||
-    [whole, ...parts.map((part) => part.step)].some((one) => one !== undefined && one.validations.length > 0);
   const subs = [
     { id: 'main', name: 'Main' },
-    ...(hasFound ? [{ id: 'validations', name: 'Validations' }] : []),
+    ...(stage.reviewable ? [{ id: 'validations', name: 'Validations' }] : []),
     ...(parts.length > 0 ? [{ id: 'parts', name: 'Parts' }] : []),
   ];
   return { stage, whole, parts, subs, sub: subs.find(({ id }) => id === sub)?.id ?? 'main' };
@@ -72,14 +68,12 @@ export function waitsFor(shown: Shown, { steps, stages, parts }: Asset, from: St
 }
 
 /** An approval that no longer covers everything it has to. */
-export function backInReview({ reopened, validations }: Step) {
-  const all = validations.filter(({ id }) => reopened.includes(id));
-  const unrun = all.filter(({ outcome }) => outcome === undefined);
-  const some = unrun.length > 0 ? unrun : all;
+export function backInReview({ validations }: Step, { why, validations: again }: NonNullable<Step['reopened']>) {
+  const names = validations.filter(({ id }) => again.includes(id)).map(({ name }) => name);
   const [are, have, their] =
-    some.length > 1 ? ['are', 'have no results', 'their results'] : ['is', 'has no result', 'its result'];
-  const why = unrun.length > 0 ? ` and ${have} yet` : `, and the reviewer has not seen ${their} yet`;
-  return `Back in review: ${and(some.map(({ name }) => name))} ${are} now required${why}.`;
+    names.length > 1 ? ['are', 'have no results', 'their results'] : ['is', 'has no result', 'its result'];
+  const says = why === 'no result' ? ` and ${have} yet` : `, and the reviewer has not seen ${their} yet`;
+  return `Back in review: ${and(names)} ${are} now required${says}.`;
 }
 
 /** Everything one row still waits for, the whole asset last. A long list is cut short, and `all` has the rest. */
@@ -89,13 +83,3 @@ export function waitedFor(parts: readonly string[], withWhole: boolean) {
   if (names.length <= 4) return { says: and(names) };
   return { says: `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`, all: and(names) };
 }
-
-/** What the review of its files as they are found, in the same words as a validation. */
-export function outcomeOf({ review, current }: Step) {
-  if (review && current) return review.verdict === 'approved' ? 'pass' : 'fail';
-  return null;
-}
-
-/** Something was found about it, but not about the files as they are. */
-export const isOutdated = ({ review, validations, current }: Step) =>
-  !current && (review !== undefined || validations.some(({ results }) => results.length > 0));
