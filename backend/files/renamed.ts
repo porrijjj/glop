@@ -57,10 +57,27 @@ export const printsOf = (files: Files): ReadonlyMap<string, string> =>
   );
 
 /** Both in the first view in which they are the same work, if there is one. */
-export const asSameWork = (before: Views, now: Views): readonly [Files, Files] | undefined =>
+const asSameWork = (before: Views, now: Views): readonly [Files, Files] | undefined =>
   before
     .flatMap((files, n) => now.slice(n, n + 1).map((other) => [files, other] as const))
     .find(([files, other]) => isSameWork(files, other));
+
+/** Whether these are the same files with the same names. */
+function isExactly(before: Views, now: Views): boolean {
+  const names = ([files = {}]: Views) => new Set(filesOf(files).map(addressOf));
+  return names(before).symmetricDifference(names(now)).size === 0 && asSameWork(before, now) !== undefined;
+}
+
+/**
+ * The first of some works that these files belong to, best one that had exactly them. Names that changed one after another can
+ * come to files that nobody saw, so any other has to go with `all` that were handed in for it.
+ */
+export const sameAmong = <Of extends { readonly all: readonly Views[] }>(
+  works: readonly Of[],
+  now: Views,
+): Of | undefined =>
+  works.find(({ all }) => all.some((before) => isExactly(before, now))) ??
+  works.find(({ all }) => all.length > 0 && all.every((before) => asSameWork(before, now) !== undefined));
 
 /** The names files had and have in all steps of an asset. */
 export class Names {

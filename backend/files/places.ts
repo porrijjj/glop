@@ -4,6 +4,8 @@
  * All places are written from the project's folder, with `/`.
  */
 import { called, idIn } from './ids.ts';
+import { Unreadable } from './json.ts';
+import { word } from './pieces.ts';
 
 export const HOME = 'glop';
 const EVENTS = 'activity';
@@ -36,13 +38,19 @@ export function recordOf(place: string): string | undefined {
 export const newUser = (name: string, id: string): string => `${TEAM}/${called(name, id)}.json`;
 /** One who added themselves, always at the same place. */
 export const userAt = (id: string): string => `${TEAM}/${id}.json`;
-export const tagGroupAt = (id: string): string => `${TAGS}/${id}.json`;
+/** A file with a name that people read. */
+function wordAt(folder: string, id: string): string {
+  const why = word.safeParse(id).error?.issues[0]?.message;
+  if (why !== undefined) throw new Unreadable(`the ID ${id}: ${why}`);
+  return `${folder}/${id}.json`;
+}
+export const tagGroupAt = (id: string): string => wordAt(TAGS, id);
 
 /** What is said about a record. */
 export const textOf = (kind: Kind, record: string): string =>
   `${record}/${kind === 'tasks' ? 'task.json' : 'asset.json'}`;
 export const partsOf = (record: string): string => `${record}/parts`;
-export const partAt = (record: string, id: string): string => `${partsOf(record)}/${id}.json`;
+export const partAt = (record: string, id: string): string => wordAt(partsOf(record), id);
 export const eventsOf = (record: string): string => `${record}/${EVENTS}`;
 /**
  * Files shown with a task or a comment on it, each in the folder of its event, or of an ID of its own when the task itself

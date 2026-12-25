@@ -1,8 +1,9 @@
 /** What two people do at the same time, and what has to be there afterwards. */
-import { readdirSync, readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { addressOf, asFile } from '#backend/rules/files.ts';
 import { History } from './history.ts';
+import { earlier, folder, goneOn, type Merged, named, partsOf, read, stepOf, taskOf, verdict } from './merge.asked.ts';
 import {
   both,
   handIn,
@@ -16,6 +17,8 @@ import {
   move,
   assign,
   better,
+  instead,
+  partCalled,
   callTop,
   deleteEggs,
   deleteTop,
@@ -31,38 +34,10 @@ import {
   newFile,
   type Work,
 } from './merge.work.ts';
-import { assetNow, commentsOf, taskNow } from './now.ts';
+import { commentsOf } from './now.ts';
 import * as places from './places.ts';
 import { isDeleted, readTask } from './read.ts';
 import * as samples from './sample.ts';
-
-type Sample = samples.Sample;
-/** A sample in the project that Git put together, which is looked at once for all of them. */
-type Merged = Sample & { readonly merged: samples.Project };
-const read = (sample: Merged) => samples.read(sample, sample.merged);
-
-function stepOf(sample: Merged, name = 'base.bake') {
-  const { asset } = read(sample);
-  return asset && assetNow(asset).steps.find((one) => `${one.part ?? ''}.${one.stage}` === name);
-}
-function taskOf(sample: Merged) {
-  const { task: saved } = read(sample);
-  return saved && taskNow(saved);
-}
-const verdict = (sample: Merged) => stepOf(sample)?.report?.review?.verdict;
-const earlier = (sample: Merged) => new History(read(sample).asset?.events ?? []).earlierReviews().length;
-const folder = (sample: Merged) => read(sample).asset?.folder?.replace(sample.name, '');
-const named = (folders: string) => (sample: Merged) =>
-  readdirSync(join(sample.root, folders), { recursive: true }).filter((one) =>
-    basename(String(one)).includes(sample.name),
-  ).length;
-
-/** What there is to say about the first part after somebody handed in again. */
-const goneOn = (sample: Merged) => [
-  verdict(sample),
-  stepOf(sample)?.files?.map(addressOf),
-  new History(read(sample).asset?.events).problems('base.bake'),
-];
 
 export interface Row {
   readonly name: string;
@@ -171,6 +146,18 @@ export const ROWS: readonly Row[] = [
     is: ['approved', ['better.txt'], []],
   },
   {
+    name: 'one goes from red to blue, and the other from blue to red',
+    one: both(instead('red', '2'), instead('blue', '3'), approveNow),
+    other: both(instead('blue', '3'), instead('red', '2'), approveNow),
+    after: (sample) => [verdict(sample), new History(read(sample).asset?.events).problems('base.bake')],
+    is: [
+      undefined,
+      [
+        'base.bake: handed in on two branches, once with blue.txt and once with red.txt, so hand in again with all that should stay',
+      ],
+    ],
+  },
+  {
     name: 'a review, and a comment',
     one: review('approved'),
     other: comment,
@@ -249,6 +236,27 @@ export const ROWS: readonly Row[] = [
     other: newPart('ring'),
     after: (sample) => read(sample).asset?.parts.size,
     is: 4,
+  },
+  {
+    name: 'a part with the name of a removed one is that part again, on both branches',
+    one: both(deleteTop, partCalled('top')),
+    other: both(deleteTop, partCalled('Top')),
+    after: partsOf,
+    is: ['base', 'Top'],
+  },
+  {
+    name: 'two other parts after a removed one stay two',
+    one: both(deleteTop, partCalled('Lid')),
+    other: both(deleteTop, partCalled('Ring')),
+    after: partsOf,
+    is: ['base', 'Lid', 'Ring'],
+  },
+  {
+    name: 'also when no letter of theirs can be in an ID',
+    one: both(partCalled('冠'), partCalled('Creme')),
+    other: both(partCalled('蓋'), partCalled('Crème')),
+    after: (sample) => partsOf(sample).toSorted(),
+    is: ['Creme', 'Crème', 'base', 'top', '冠', '蓋'],
   },
   { name: 'two users with the same name', one: newUser, other: newUser, after: named(places.TEAM), is: 2 },
   { name: 'tags in two groups', one: newTag('red'), other: newGroup, after: named(places.TAGS), is: 2 },

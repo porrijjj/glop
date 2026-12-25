@@ -44,7 +44,7 @@ export function saveFork(
   checkAsset(now, here, { id, place, text, parts, events, folder }, undefined, files);
   all.own(folder, id);
   for (const [part, said] of parts) all.add(formats.part, partAt(place, part), said);
-  for (const { id: event, at: _, ...said } of events) all.happened('assets', place, said, event);
+  for (const { id: event, at: _, order: _order, ...said } of events) all.happened('assets', place, said, event);
   for (const file of files) all.bring(saved.folder ?? '', folder, file);
   return id;
 }

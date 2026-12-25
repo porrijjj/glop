@@ -1,5 +1,5 @@
 /** Finds the asset type of a new asset, and what it has to go through. */
-import { isCalled } from '#backend/cache/named.ts';
+import { isCalled } from '#backend/rules/names.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { AreaHere } from '#backend/cache/setup.ts';

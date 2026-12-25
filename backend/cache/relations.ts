@@ -22,7 +22,7 @@ export class Relations {
   readonly #db: Database;
   /** Those that changed, and all they named before. */
   readonly #touched = new Set<string>();
-  /** Those that are new, gone, or called something else, which matters to all that name them. */
+  /** Those that are new, gone, deleted, or called something else, which matters to all that name them. */
   readonly #others = new Set<string>();
 
   constructor(db: Database) {
@@ -38,7 +38,8 @@ export class Relations {
   put(id: string, now?: Told): void {
     const before = this.#told(id);
     this.#touched.add(id);
-    if (before?.name !== now?.name || before?.type !== now?.type) this.#others.add(id);
+    const isSame = before?.name === now?.name && before?.type === now?.type && before?.isDeleted === now?.isDeleted;
+    if (!isSame) this.#others.add(id);
     for (const named of before ? namedBy(before) : []) this.#touched.add(named);
     this.#db.run('delete from names where id = ?', id);
     for (const named of now ? namedBy(now) : []) this.#db.run('insert into names values (?, ?)', id, named);

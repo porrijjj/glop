@@ -66,7 +66,7 @@ export class Items {
     const wanted = all.filter((id) => !this.#numbers.has(id));
     for (const id of wanted) this.#numbers.set(id, undefined);
     const rows = this.#db.all<[string, number]>(
-      "select id, n from items where id in (select value from json_each(?)) and kind <> 'activity'",
+      "select id, n from items where id in (select value from json_each(?)) and kind not in ('activity', 'deleted')",
       JSON.stringify(wanted),
     );
     for (const [id, item] of rows) this.#numbers.set(id, item);
@@ -82,11 +82,16 @@ export class Items {
   areUsers(property: string, kinds: readonly Kind[]): boolean {
     const other = this.#db.one(
       `select 1 from facts where kind in (select value from json_each(?)) and property = ?
-        and value not in (select id from items where kind = 'team') limit 1`,
+        and value not in (select id from items where kind in ('team', 'left')) limit 1`,
       JSON.stringify(kinds),
       property,
     );
     return other === undefined;
+  }
+
+  /** The name of a task or an asset with this ID that somebody deleted. Nothing else ever gets its ID. */
+  deleted(id: string): string | undefined {
+    return this.#db.all<[string]>("select name from items where id = ? and kind = 'deleted'", id)[0]?.[0];
   }
 
   /** A record by its ID, if there is one. */

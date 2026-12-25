@@ -1,5 +1,6 @@
 /** Puts what happened to a record in order and gives every event its own moment. */
 import type { Happened } from '#backend/files/read.ts';
+import type { Line } from './old.ts';
 
 /** Sorts them by time, and those of the same moment as they were added. */
 export class Timeline<Event extends object> {
@@ -19,4 +20,19 @@ export class Timeline<Event extends object> {
         return Object.assign(event, { at: new Date(last) });
       });
   }
+}
+
+export interface Told {
+  readonly at: number;
+  readonly to: string | null;
+  readonly who: Line['who'];
+}
+
+/** What a log says about one name in it, without what it says twice. */
+export function toldOf(log: readonly Line[], name: string): Told[] {
+  const all = log.flatMap(({ at, of, to, who }) => {
+    const now = of === undefined && to !== null && typeof to === 'object' ? to[name] : of === name ? to : undefined;
+    return typeof now === 'string' || now === null ? [{ at: Date.parse(at), to: now, who }] : [];
+  });
+  return all.filter((one, n) => one.to !== (all[n - 1]?.to ?? null));
 }

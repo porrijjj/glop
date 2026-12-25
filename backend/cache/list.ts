@@ -235,9 +235,11 @@ export class List {
   #days(): Split {
     const { columns, collection } = this.#gathered;
     const days = new Column();
+    const late = this.#gathered.column(collection.order.id);
     let day: Day | undefined;
     for (const item of this.items) {
-      const moment = columns.order(item);
+      const at = late.values[late.first(item) ?? -1];
+      const moment = at === undefined ? columns.order(item) : new Date(Number(at)).toISOString();
       // They stand in the order they happened, so the next one is mostly from the same day
       if (!day || moment < day.from || moment >= day.to) day = dayOf(moment);
       days.add(item, day.id);

@@ -5,10 +5,11 @@ import { fileAt } from '#backend/cache/stored.ts';
 import { type CurrentAsset, currentAsset } from '#backend/files/current.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { keyOf, withMissing } from '#backend/rules/plan.ts';
-import type { Step } from '#backend/rules/shapes.ts';
 import { assetCalled } from './changeable.ts';
 import { type AreaHere, areaOf } from './checked.ts';
+import { nameOf } from './signed.ts';
 
+type Step = CurrentAsset['asset']['steps'][number];
 type Looks = Parameters<typeof standingOf>[2]['look'];
 
 /** An asset that somebody goes on with. */
@@ -31,7 +32,7 @@ export function assetGoingOn(now: Now, name: string): Pick<AssetHere, 'saved' | 
   const { canceled } = current.asset;
   if (canceled) {
     const { who, why } = canceled;
-    const by = now.setup.team.find(({ id }) => id === who.by)?.name ?? who.by;
+    const by = nameOf(now, who.by);
     throw new Refused(`${saved.text.name} was canceled by ${by}: ${why}\nResume it to go on with it`);
   }
   return { saved, here, current };

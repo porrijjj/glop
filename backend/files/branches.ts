@@ -31,53 +31,52 @@ function apart(rows: readonly Following[]): string {
 
 interface Known<Of> {
   readonly event: Of;
-  /** With all that say the same and didn't know of each other, so that what follows one of them follows all. */
-  group: ReadonlySet<Known<Of>>;
-  isOver: boolean;
+  /** What it says since then, such as without the files that were handed in. */
+  now: Of;
+  /** Whether everything it goes back to is there. */
+  readonly isWhole: boolean;
+  /** Everything that somebody knew of who wrote it. */
+  readonly before: ReadonlySet<Known<Of>>;
+  /** Those that say the same and didn't know of it, nor it of them. */
+  readonly twins: Set<Known<Of>>;
+  /** Those that name it under `follows`. */
+  readonly next: Known<Of>[];
 }
 
 /** Events of one kind that no other follows yet. More than one means that somebody has to say what counts. */
 export class Last<Of extends Following> {
-  #all: readonly Of[] = [];
   readonly #known = new Map<string, Known<Of>>();
+  #standing: readonly Known<Of>[] = [];
 
   /** Gives one that says the same without knowing of this one, if there is any. */
   add(event: Of): Of | undefined {
-    const before = this.#before(event);
-    const twins = [...this.#known.values()].filter((one) => !before.has(one) && isAlike(one.event, event));
-    const own: Known<Of> = { event, group: new Set(), isOver: twins.some((one) => one.isOver) };
-    const group = new Set([...twins.flatMap((one) => [...one.group]), own]);
-    for (const one of group) one.group = group;
+    const follows = event.follows ?? [];
+    const named = follows.flatMap((id) => this.#known.get(id) ?? []);
+    const before = new Set(named.flatMap((one) => [one, ...one.before]));
+    // After something that is missing, nobody can say whether it knew of another
+    const isWhole = named.length === follows.length && named.every((one) => one.isWhole);
+    const others = [...this.#known.values()].filter((one) => isWhole && one.isWhole && !before.has(one));
+    const twins = new Set(others.filter((one) => isAlike(one.event, event)));
+    const own: Known<Of> = { event, now: event, isWhole, before, twins, next: [] };
+    for (const one of twins) one.twins.add(own);
+    for (const one of named) one.next.push(own);
     this.#known.set(event.id, own);
-    for (const id of event.follows ?? []) for (const one of this.#known.get(id)?.group ?? []) one.isOver = true;
-    this.#all = [...this.#all, event].filter(({ id }) => this.#known.get(id)?.isOver === false);
-    return twins.at(-1)?.event;
+    this.#standing = [...this.#known.values()].filter(stands);
+    return [...twins].at(-1)?.event;
   }
 
-  /** Everything that somebody knew of who wrote this. */
-  #before({ follows = [] }: Of): ReadonlySet<Known<Of>> {
-    const found = new Set<Known<Of>>();
-    const next = [...follows];
-    for (let id = next.pop(); id !== undefined; id = next.pop())
-      for (const one of this.#known.get(id)?.group ?? []) {
-        if (found.has(one)) continue;
-        found.add(one);
-        next.push(...(one.event.follows ?? []));
-      }
-    return found;
-  }
-
+  /** Changes what those that stand say. */
   change(work: (one: Of) => Of): void {
-    this.#all = this.#all.map(work);
+    for (const one of this.#standing) one.now = work(one.now);
   }
 
   /** Those that still name a file, oldest first. */
   get withFiles(): readonly Of[] {
-    return this.#all.filter((one) => one.files.length > 0);
+    return this.all.filter((one) => one.files.length > 0);
   }
 
   get all(): readonly Of[] {
-    return this.#all;
+    return this.#standing.map(({ now }) => now);
   }
 
   /** Every one there ever was, oldest first. */
@@ -91,3 +90,23 @@ export class Last<Of extends Following> {
     return all.length > 1 ? `on two branches, ${apart(all)}` : undefined;
   }
 }
+
+/** All that came after one of them. What follows an event also follows its twins. */
+function after<Of>(one: Known<Of>): ReadonlySet<Known<Of>> {
+  const found = new Set<Known<Of>>();
+  const open = new Set([one]);
+  // A set also goes through what is added on the way
+  for (const { next, twins } of open)
+    for (const other of [next, ...Array.from(twins, (twin) => twin.next)].flat()) {
+      found.add(other);
+      open.add(other);
+    }
+  return found;
+}
+
+/**
+ * Whether nothing took its place. When one branch goes from A to B and another from B to A, each takes the place of the other,
+ * so both stand.
+ */
+const stands = <Of>(one: Known<Of>): boolean =>
+  one.next.length === 0 && [...after(one)].every((other) => after(other).has(one));

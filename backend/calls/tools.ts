@@ -1,5 +1,5 @@
 /** What the areas of a project bring to make its assets with and to check them. */
-import { isCalled } from '#backend/cache/named.ts';
+import { isCalled } from '#backend/rules/names.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Area } from '#backend/rules/shapes.ts';

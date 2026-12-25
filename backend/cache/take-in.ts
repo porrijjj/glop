@@ -11,8 +11,8 @@ import { setupOf } from './setup.ts';
 import { Texts } from './texts.ts';
 
 /** The same as long as the `Setup` that comes of it is, given the same areas on this computer. */
-const markOf = ({ project, statuses, properties, team, tags }: Shared): string =>
-  hashOf(JSON.stringify([project?.extensions, statuses, properties, [...team], [...tags]]));
+const markOf = ({ project, statuses, properties, users, tags }: Shared): string =>
+  hashOf(JSON.stringify([project?.extensions, statuses, properties, [...users], [...tags]]));
 
 /**
  * Gives the version of what is there now. None when somebody took in something since the files were seen, so that nothing

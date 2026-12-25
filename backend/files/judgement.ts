@@ -170,16 +170,14 @@ export class Judgement {
     };
   }
 
-  /** Every review, oldest first, with the results its reviewer saw, or all but the one that counts. */
-  reviewsBut(isShown: boolean): Required<Said>[] {
+  /** Every review with its ID and the results its reviewer saw, or all but the one that counts. */
+  reviewsBut(isShown: boolean): { readonly id: string; readonly report: Required<Said> }[] {
     const shown = isShown ? this.#counting : undefined;
     const others = this.#reviews.filter((one) => one !== shown);
-    return others.map(({ verdict, saw }) => {
+    return others.map(({ id, verdict, saw }) => {
       const seen = this.#seen(saw);
-      return {
-        results: seen.map(({ result }) => result),
-        review: { ...verdict, validations: covered(seen, saw) },
-      };
+      const review = { ...verdict, validations: covered(seen, saw) };
+      return { id, report: { results: seen.map(({ result }) => result), review } };
     });
   }
 }

@@ -1,4 +1,5 @@
 /** The new files of a task or an epic. */
+import { dirname, join } from 'node:path';
 import { task } from '#backend/files/formats.ts';
 import { writtenApart } from '#backend/files/json.ts';
 import * as places from '#backend/files/places.ts';
@@ -32,9 +33,10 @@ export function addTask(
   });
   const own = new Map<string, string>();
   const missing: string[] = [];
-  const { text, events } = convertTask(id, old, people, (event) =>
-    mover({ root, place: old.place, event, paths: listed.get(event) ?? [] }, own, missing),
-  );
+  const { text, events } = convertTask(id, old, people, (event, file) => {
+    const saidIn = file === undefined ? old.place : join(dirname(old.place), file).replaceAll('\\', '/');
+    return mover({ root, place: old.place, saidIn, event, paths: listed.get(event) ?? [] }, own, missing);
+  });
   notices.push(...new Set(missing));
   const [first] = events;
   if (!first) throw new Error(`${old.place} has no event`);

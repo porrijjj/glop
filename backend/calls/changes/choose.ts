@@ -1,5 +1,5 @@
 /** Finds what somebody means among the choices there are, however they write it. */
-import { isCalled } from '#backend/cache/named.ts';
+import { isCalled } from '#backend/rules/names.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { joined } from '#backend/rules/lists.ts';
 import { fits } from '#backend/rules/properties.ts';

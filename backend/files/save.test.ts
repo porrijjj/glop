@@ -202,6 +202,8 @@ test('what is wrong is named, and hides nothing else', () => {
   put(root, `glop/tasks/copy-${sample.milk.id}/task.json`, readFileSync(join(root, eggs()), 'utf8'));
   put(root, 'glop/tasks/gone-zzzzzzzzzz/activity/20260102-100000-000-zzzzzzzzzz.json', '{}');
   put(root, 'art/copy/glop.json', readFileSync(join(root, 'art/lantern/glop.json'), 'utf8'));
+  put(root, 'glop/tags/Foo Bar.json', readFileSync(join(root, places.tagGroupAt('lantern')), 'utf8'));
+  expect(() => places.partAt(sample.lantern.place, 'aux')).toThrow('Windows keeps this name for itself');
   put(root, 'glop/tasks/half-xxxxxxxxxx/task.json', readFileSync(join(root, eggs()), 'utf8'));
   const files = onDisk(root);
   const { tasks, problems } = outline(files);
@@ -224,5 +226,6 @@ test('what is wrong is named, and hides nothing else', () => {
   expect(shared.problems.filter((one) => one.why.includes('conflict')).map((one) => one.place)).toEqual([
     'glop/team/bo-zzzzzzzzzz.json',
   ]);
-  expect([...shared.value.team.keys()]).toContain(ANN);
+  expect(shared.problems.map((one) => one.place)).toContain('glop/tags/Foo Bar.json');
+  expect([...shared.value.users.keys()]).toContain(ANN);
 });

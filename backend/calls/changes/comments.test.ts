@@ -3,6 +3,7 @@ import { INSTALLED } from '#backend/cache/sample-area.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
 import { look } from '#backend/files/look.ts';
+import * as places from '#backend/files/places.ts';
 import { ANN, put, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
@@ -36,6 +37,20 @@ test('a comment is saved, answered, resolved and opened again', async () => {
     resolved: false,
     replies: [{ text: 'Six', who: { name: 'Theo' } }, { resolved: true }, { resolved: false, text: 'Or ten?' }],
   });
+});
+
+test('what happened last counts, also after a clock that was an hour fast', async () => {
+  const { comment } = await asking.comment({ name: EGGS, text: 'Fresh?', ...byAnn });
+  const { path } = await asking.show({ name: EGGS });
+  const early = places.eventAt(String(path), new Date(Date.now() + 3_600_000), newId());
+  put(root, early, JSON.stringify({ what: 'commented', answers: comment.id, resolved: true }));
+  const { comment: now } = await asking.reopen({ name: EGGS, comment: comment.id, ...byAnn });
+  expect([now.resolved, now.replies.map((one) => one.resolved)]).toEqual([false, [true, false]]);
+  expect(Date.now() - Date.parse(String(now.replies[1]?.at))).toBeLessThan(60_000); // it still says when it really was
+  const { lines } = await asking.find({ tab: 'overview/activity', view: 'timeline' });
+  expect(lines.slice(0, 2)).toMatchObject(
+    ['Reopened comment', 'Resolved comment'].map((says) => ({ event: { says } })),
+  );
 });
 
 test('a comment sent twice is saved once, and nobody can use its ID for something else', async () => {

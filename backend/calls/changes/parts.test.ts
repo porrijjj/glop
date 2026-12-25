@@ -10,25 +10,30 @@ const stepsOf = async () => (await asking.show(CAKE)).asset?.steps.map(({ id }) 
 
 test('a part is added, changed and removed, and comes back with what was handed in for it', async () => {
   const cream = { ...CAKE, part: 'Crème' };
-  expect(await asking.addPart({ ...cream, stages: ['pack', 'bake'], inside: 'base' })).toMatchObject({
-    part: 'creme',
-    isNew: true,
-  });
-  expect(await stepsOf()).toEqual(expect.arrayContaining(['creme.bake', 'creme.pack']));
+  const { part, isNew } = await asking.addPart({ ...cream, stages: ['pack', 'bake'], inside: 'base' });
+  expect(isNew).toBe(true);
+  expect(await stepsOf()).toEqual(expect.arrayContaining([`${part}.bake`, `${part}.pack`]));
   put(root, 'art/lantern-0/cream.txt', 'Sweet');
   await asking.handIn({ ...cream, stage: 'bake', files: ['cream.txt'], by: 'ann' });
   await expect(asking.removePart({ ...CAKE, part: 'base' })).rejects.toThrow('Crème is inside base');
   await asking.setPart({ ...cream, rename: 'Icing', inside: null, stages: ['bake'] });
-  expect(await stepsOf()).not.toContain('creme.pack');
+  expect(await stepsOf()).not.toContain(`${part}.pack`);
 
   const { kept } = await asking.removePart({ ...CAKE, part: 'icing' });
-  expect(kept).toEqual([{ id: 'creme.bake', name: 'Icing, bake' }]);
-  expect(await stepsOf()).not.toContain('creme.bake');
+  expect(kept).toEqual([{ id: `${part}.bake`, name: 'Icing, bake' }]);
+  expect(await stepsOf()).not.toContain(`${part}.bake`);
   await asking.addPart({ ...CAKE, part: 'icing', stages: ['bake'] });
-  await asking.addPart({ ...CAKE, part: 'Crème', stages: ['bake'] });
+  const other = await asking.addPart({ ...CAKE, part: 'Crème', stages: ['bake'] });
   const { asset } = await asking.show(CAKE);
-  expect(asset?.steps.find(({ id }) => id === 'creme.bake')?.files).toHaveLength(1);
-  expect(asset?.steps.find(({ id }) => id === 'creme-2.bake')?.files).toEqual([]);
+  expect(asset?.steps.find(({ id }) => id === `${part}.bake`)?.files).toHaveLength(1);
+  expect(asset?.steps.find(({ id }) => id === `${other.part}.bake`)?.files).toEqual([]);
+});
+
+test('a part whose name has other letters than an ID gets one of its own', async () => {
+  const names = ['Lid', '冠', '蓋', '冠 2'];
+  const ids = names.map(async (part) => (await asking.addPart({ ...CAKE, part, stages: ['bake'] })).part);
+  const [plain, ...others] = await Promise.all(ids);
+  expect([plain, new Set(others).size]).toEqual(['lid', 3]);
 });
 
 test('nothing is taken out that a step waits for, and an optional stage comes and goes', async () => {

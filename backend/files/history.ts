@@ -5,10 +5,10 @@ import { contentOf } from '#backend/rules/revision.ts';
 import { Last } from './branches.ts';
 import type { AssetEvent } from './events.ts';
 import { Judgement, resultFrom, type Said, verdictFrom } from './judgement.ts';
-import { asSameWork, Names, printsOf, type Views, viewsOf } from './renamed.ts';
+import { Names, printsOf, sameAmong, type Views, viewsOf } from './renamed.ts';
 import type { Report, Result, Step } from '#backend/rules/shapes.ts';
 import type { Happened } from './read.ts';
-import { calledOf, whoOf } from './who.ts';
+import { givenTo, whoOf } from './who.ts';
 
 type Event<What extends AssetEvent['what']> = Happened<Extract<AssetEvent, { what: What }>>;
 type HandIn = Event<'handed in'>;
@@ -22,6 +22,8 @@ interface Work {
   readonly holds: string;
   /** With the names the files have now. None when it is missing. */
   handIn: HandIn | undefined;
+  /** The files of each of its hand-ins, oldest first. */
+  readonly all: Views[];
   readonly maker: HandIn['who'] | undefined;
   /** By what it was built on then. The one of the last event is the last. */
   readonly judgements: Map<string, Judgement>;
@@ -44,23 +46,20 @@ export interface EarlierReview {
   readonly report: Required<Said>;
 }
 
-/** What else is known about somebody says only whoever gave themselves the step. */
-const assignedBy = ({ to, who }: Event<'assigned'>) =>
-  to && who && calledOf(who) === calledOf(to) ? who : (to ?? undefined);
-
 interface StepNow {
   work: Work | undefined;
   readonly handIns: Last<HandIn>;
   readonly live: Last<Live>;
-  /** Who works on it. */
-  assigned: HandIn['who'] | undefined;
+  /** The last time somebody said who works on it. */
+  assigned: Event<'assigned'> | undefined;
 }
 
 export class History {
+  /** How many events came before each. */
+  readonly #places = new Map<string, number>();
   readonly #steps = new Map<string, StepNow>();
   /** By the ID of each hand-in. */
   readonly #works = new Map<string, Work>();
-  readonly #views = new Map<string, Views>();
   /** The fingerprint of every file that was handed in, by its last name. */
   readonly #prints = new Map<string, string>();
   readonly #names = new Names();
@@ -70,8 +69,9 @@ export class History {
     for (const event of events) this.add(event);
   }
 
-  /** Goes on with what happened next. */
+  /** Goes on with what happened next. Only this order counts, since a clock can be wrong. */
   add(event: Happened<AssetEvent>): void {
+    this.#places.set(event.id, this.#places.size);
     switch (event.what) {
       case 'canceled':
         this.canceled = event;
@@ -83,7 +83,7 @@ export class History {
         this.#step(event.step).live.add(event);
         break;
       case 'assigned':
-        this.#step(event.step).assigned = assignedBy(event);
+        this.#step(event.step).assigned = event;
         break;
       case 'handed in':
         this.#handIn(event);
@@ -118,16 +118,17 @@ export class History {
     const now = this.#step(event.step);
     const views = viewsOf(event, this.#prints);
     const same = this.#sameAs(event, views, now);
-    const work = this.#works.get(same ?? '') ?? {
+    const work = same ?? {
       step: event.step,
       holds: contentOf(event),
       handIn: event,
+      all: [],
       maker: event.who,
       judgements: new Map<string, Judgement>(),
     };
+    if (same) this.#names.renamed(same.all.at(-1) ?? [], views);
+    work.all.push(views);
     this.#works.set(event.id, work);
-    this.#views.set(event.id, views);
-    if (same !== undefined) this.#names.renamed(this.#views.get(same) ?? [], views);
     this.#goOn(event.step, now);
     const all = new Set([...event.files, ...(event.attachments ?? [])].map(addressOf));
     now.live.change((live) => ({ ...live, files: live.files.filter((file) => !all.has(addressOf(file))) }));
@@ -147,13 +148,14 @@ export class History {
       for (const judgement of judgements.values()) judgement.rename(this.#names, one.handIn === handIn);
   }
 
-  /** The ID of the last hand-in of the step that had the same files. */
-  #sameAs(event: HandIn, views: Views, { handIns }: StepNow): string | undefined {
-    const earlier = handIns.ever;
+  /** The work that has the same files. */
+  #sameAs(event: HandIn, views: Views, { handIns }: StepNow): Work | undefined {
+    const works = new Set(handIns.ever.toReversed().flatMap(({ id }) => this.#works.get(id) ?? []));
     const twin = handIns.add(event); // somebody on another branch handed in the same
+    if (twin) return this.#works.get(twin.id);
     // While one that it follows is missing, nobody can say what became of the others
-    if (twin || !(event.follows ?? []).every((id) => this.#views.has(id))) return twin?.id;
-    return earlier.findLast(({ id }) => asSameWork(this.#views.get(id) ?? [], views))?.id;
+    const isWhole = (event.follows ?? []).every((id) => this.#works.get(id)?.handIn !== undefined);
+    return isWhole ? sameAmong([...works], views) : undefined;
   }
 
   /** Changes what is said about the work this names, also when a newer one has already taken its place, so that it isn't the one of now. */
@@ -165,6 +167,7 @@ export class History {
       step,
       holds: id,
       handIn: undefined,
+      all: [],
       maker: undefined,
       judgements: new Map<string, Judgement>(),
     };
@@ -238,13 +241,20 @@ export class History {
     return { judgement, report: { revision, results, ...(counts && { review }) } };
   }
 
+  /** Whoever took over last, by naming live files or because somebody gave them the step. */
+  #workingOn(live: Live | undefined, assigned: StepNow['assigned']): HandIn['who'] | undefined {
+    const placeOf = ({ id }: Live | Event<'assigned'>) => this.#places.get(id) ?? 0;
+    const given = assigned && givenTo(assigned);
+    return assigned && live && placeOf(assigned) > placeOf(live) ? given : (live?.who ?? given);
+  }
+
   /** What a step has besides its plan. */
   step(key: string, today?: Today): Omit<Step, 'stage'> {
     const { work, live: all, assigned } = this.#steps.get(key) ?? {};
     const handIn = work?.handIn;
     const live = all?.withFiles.at(-1);
     const report = this.#shown(key, today)?.report;
-    const maker = work?.maker ?? live?.who ?? assigned;
+    const maker = work?.maker ?? this.#workingOn(live, assigned);
     return {
       ...(maker && { maker: whoOf(maker) }),
       ...(handIn?.note !== undefined && { note: handIn.note }),
@@ -280,9 +290,10 @@ export class History {
       const now = isPlanned ? this.#shown(step, today) : undefined;
       return Array.from(judgements.values(), (judgement) => {
         const counts = now?.judgement === judgement && now.report.review !== undefined;
-        return judgement.reviewsBut(counts).map((report) => ({ step, handIn, report }));
+        const reviews = judgement.reviewsBut(counts);
+        return reviews.map(({ id, report }) => [this.#places.get(id) ?? 0, { step, handIn, report }] as const);
       }).flat();
     });
-    return all.toSorted((a, b) => byCharacter(a.report.review.at, b.report.review.at));
+    return all.toSorted(([a], [b]) => a - b).map(([, review]) => review);
   }
 }

@@ -1,9 +1,9 @@
 /** What people and agents said about a record. Each reply is an event of its own. */
 import type { AssetEvent, TaskEvent } from '#backend/files/events.ts';
-import type { Happened } from '#backend/files/read.ts';
+import type { Placed } from '#backend/files/read.ts';
 import type { Happening } from './event.ts';
 
-export type Commented = Happened<Extract<AssetEvent | TaskEvent, { what: 'commented' }>>;
+export type Commented = Placed<Extract<AssetEvent | TaskEvent, { what: 'commented' }>>;
 
 function wordFor({ answers, resolved }: Commented): string {
   if (answers === undefined) return 'Comment';
@@ -17,10 +17,11 @@ export function commentHappening(
   step: string | undefined,
   then: Pick<Happening, 'status' | 'workflow'>,
 ): Happening {
-  const { id, at, who, text, files, answers, resolved, file } = event;
+  const { id, at, order, who, text, files, answers, resolved, file } = event;
   return {
     id,
     at,
+    order,
     kind: 'comment',
     says: step === undefined ? wordFor(event) : `${wordFor(event)} on ${step}`,
     ...(who && { who }),

@@ -1,5 +1,5 @@
 /** What an asset says about itself. Everything else about it follows from its files and reviews. */
-import { isCalled } from '#backend/cache/named.ts';
+import { isCalled } from '#backend/rules/names.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { AreaHere } from '#backend/cache/setup.ts';

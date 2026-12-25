@@ -2,8 +2,11 @@
 import type { Row } from '#backend/rules/calculated.ts';
 import type { Fact } from './database.ts';
 
-/** What an item is, for finding all of a collection. */
-export type Kind = 'tasks' | 'assets' | 'team' | 'validations' | 'tools' | 'activity';
+/**
+ * What an item is, for finding all of a collection. No collection has a user who `left`, whose name still stands wherever
+ * something names them, or a `deleted` task or asset, of which only the ID and the name are known.
+ */
+export type Kind = 'tasks' | 'assets' | 'team' | 'validations' | 'tools' | 'activity' | 'left' | 'deleted';
 
 /** What a record says that others are worked out from. */
 export interface Own {
@@ -11,6 +14,8 @@ export interface Own {
   readonly row: Omit<Row, 'id' | 'type'>;
   /** The records its file names, by the field that does. */
   readonly names: Readonly<Record<string, string | readonly string[]>>;
+  /** Whether it is wrong to name it, because somebody deleted it. */
+  readonly isDeleted?: true;
   /** The asset it is a fork of. */
   readonly origin?: string;
 }

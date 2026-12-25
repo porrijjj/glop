@@ -150,7 +150,7 @@ export const asset = z.strictObject({
 /** A part of an asset. Its file is called after its ID. */
 export const part = z.strictObject({ name: text, parent: word.nullable(), steps: plan, deleted });
 
-/** The only file of glop in the folder with an asset's own files. It says whose they are, and never changes. */
+/** The only file of glop in the folder with an asset's own files. It says whose they are. Only that of a deleted one can become another's. */
 export const marker = z.strictObject({ asset: id });
 
 export type Project = z.infer<typeof project>;

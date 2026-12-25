@@ -12,7 +12,7 @@ import { addTask } from './task-files.ts';
 
 export function convert(old: OldProject, areas: readonly Area[]): New {
   const made: New = { files: new Map(), copies: new Map(), problems: [], notices: [...old.leftOut] };
-  const project = completed(old, made.notices);
+  const project = completed(old, made);
   const people = new People(project.team);
   addLists(project, people, made);
   for (const [id, task] of project.tasks)
