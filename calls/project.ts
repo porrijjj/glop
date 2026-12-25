@@ -21,6 +21,8 @@ const property = z.object({
   id: propertyId,
   name: z.string(),
   kind: z.enum(['text', 'number', 'share', 'date', 'date-time', 'choice', 'link']),
+  /** What a tag group is for. */
+  about: z.string().exactOptional(),
   /** That of its pills, or of the one type that all records it names are of. */
   icon: z.string().exactOptional(),
   /** The color of its pills. Left out when it isn't shown as pills, such as a status or a name. */

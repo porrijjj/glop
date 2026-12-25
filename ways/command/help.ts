@@ -34,10 +34,16 @@ const helpOf = ({ help, isMany, oneOf, isNeeded }: Option) =>
     ...(isNeeded ? ['Needed'] : []),
   ].join('. ');
 
+/** What to type after its name. */
+function valueOf({ pairs, isByPath }: Option): string {
+  if (!pairs) return 'VALUE';
+  return `${isByPath ? 'FILE' : 'NAME'}=${pairs.isJson ? 'JSON' : 'VALUE'}`;
+}
+
 function lineOf(option: Option): [string, string] {
   const name = nameOf(option.field);
   if (option.isFlag) return [name, helpOf(option)];
-  return [`${name} ${option.pairs ? 'NAME=VALUE' : 'VALUE'}`, helpOf(option)];
+  return [`${name} ${valueOf(option)}`, helpOf(option)];
 }
 
 export function helpFor(name: string, call: AnyCall): string {

@@ -40,6 +40,49 @@ test('a part is handed in, validated and approved, and a new result takes the ap
   expect((await workflow())?.workflow).toBe('in review');
 });
 
+test('what is said about a file stays with it until somebody says something else', async () => {
+  put(root, `${FOLDER}/recipe/license.txt`, 'Free');
+  const flour = { name: 'Flour', author: 'Rosa', license: { name: 'Free', copy: 'recipe/license.txt' } };
+  const infoOf = async () => (await asking.file({ path: `${FOLDER}/base.txt`, name: CAKE })).file.info;
+  await baked('Millet');
+  const files = ['base.txt'];
+  const first = { ...base, files, by: 'ann', fileInfo: { 'base.txt': { sources: [flour] } } };
+  expect((await asking.handIn(first)).isNew).toBe(true);
+  expect((await asking.handIn(first)).isNew).toBe(false);
+  await baked('Rice');
+  expect((await infoOf()).sources).toMatchObject([
+    { name: 'Flour', license: { copy: `${FOLDER}/recipe/license.txt` } },
+  ]);
+  await asking.handIn({ ...first, fileInfo: { 'base.txt': { sources: 'none' } } });
+  expect(await infoOf()).toMatchObject({ sources: [], unrecorded: ['tools'] });
+  const other = { ...first, fileInfo: { 'top.txt': { note: 'High' } } };
+  await expect(asking.handIn(other)).rejects.toThrow('top.txt is not among the files');
+});
+
+test('somebody takes a step, until it has files', async () => {
+  const bake = { name: CAKE, stage: 'bake' };
+  const { asset, step } = await asking.assign({ ...bake, user: 'Rosa', by: 'ann' });
+  expect(asset?.steps.find(({ id }) => id === step)?.maker).toMatchObject({ name: 'Rosa' });
+  await asking.assign({ ...bake, user: null });
+  await baked('Barley');
+  await expect(asking.assign({ ...base, user: 'Rosa' })).rejects.toThrow('has files of Ann already');
+  await expect(asking.assign({ name: 'Buy eggs lantern-0', stage: 'bake', user: 'ann' })).rejects.toThrow(
+    'is no asset',
+  );
+});
+
+test('a file is live until it is handed in', async () => {
+  put(root, `${FOLDER}/dough.txt`, 'Wet');
+  const files = [`${FOLDER}/dough.txt`, 'base.txt'];
+  await expect(asking.live({ ...base, files: ['https://site.example/a'] })).rejects.toThrow('is no file');
+  expect((await asking.live({ ...base, files, by: 'ann' })).isNew).toBe(true);
+  expect((await asking.live({ ...base, files })).isNew).toBe(false);
+  await baked('Spelt');
+  expect((await workflow())?.live).toMatchObject([{ path: `${FOLDER}/dough.txt` }]);
+  await asking.live({ ...base, files: [] });
+  expect((await workflow())?.live).toEqual([]);
+});
+
 test('what was said before is saved only once', async () => {
   const revision = await baked('Rye');
   const tasted = { ...base, revision, validation: 'taste', outcome: 'pass', finding: 'Sour', id: newId() };

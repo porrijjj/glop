@@ -10,6 +10,8 @@ export interface Form {
   readonly isNumber: boolean;
   /** Names a file, so it can be typed from the folder somebody is in. */
   readonly isPath: boolean;
+  /** Has fields of its own, so it is typed as JSON. */
+  readonly isJson: boolean;
   /** Whether it can be taken away. */
   readonly isNothing: boolean;
   /** All there is to choose from. Left out when it can be anything. */
@@ -23,6 +25,8 @@ export interface Option extends Form {
   readonly isNeeded: boolean;
   /** It is typed as NAME=VALUE, and this is what each value can be. */
   readonly pairs?: Form;
+  /** Whether each NAME is a file. */
+  readonly isByPath: boolean;
 }
 
 export interface Options {
@@ -53,6 +57,7 @@ function formOf(shapes: readonly Shape[]): Form {
       .flatMap(({ items }) => (isShape(items) ? shapesIn(items) : []))
       .concat(shapes)
       .some((one) => one['isPath'] === true),
+    isJson: shapes.some(({ properties }) => properties !== undefined),
     isNothing: is('null'),
     ...(oneOf.length > 0 && { oneOf }),
   };
@@ -66,6 +71,7 @@ function optionOf(field: string, shape: Shape, isNeeded: boolean): Option {
     help: shape.description ?? '',
     isNeeded,
     ...formOf(shapes),
+    isByPath: shapes.some(({ propertyNames }) => isShape(propertyNames) && propertyNames['isPath'] === true),
     ...(pairs && { pairs: formOf(shapesIn(pairs)) }),
   };
 }

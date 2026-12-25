@@ -29,6 +29,12 @@ export function pathCalled(paths: readonly string[], text: string): string | und
   return found[0];
 }
 
+/** The same for the files of an asset, which are named from its folder or from that of the project. */
+export function ownPathCalled(paths: readonly string[], folder: string, text: string): string | undefined {
+  const start = folder === '' ? '' : `${folder}/`;
+  return pathCalled(paths, text.startsWith(start) ? text.slice(start.length) : text);
+}
+
 /** Those that somebody gives a property, one or several. */
 export function given(value: Given, property: Choice, several: boolean): Value[] {
   const all = value === null ? [] : [value].flat();

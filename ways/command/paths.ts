@@ -21,12 +21,22 @@ export function withPaths(
   { words, named }: Options,
   { folder, root }: { readonly folder: string; readonly root: string },
 ): Record<string, unknown> {
-  const paths = new Set([...words, ...named].filter(({ isPath }) => isPath).map(({ field }) => field));
+  const all = [...words, ...named];
+  const fieldsOf = (some: typeof all) => new Set(some.map(({ field }) => field));
+  const paths = fieldsOf(all.filter(({ isPath }) => isPath));
+  const byPath = fieldsOf(all.filter(({ isByPath }) => isByPath));
   const place = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(place);
     return typeof value === 'string' ? pathOf(value, folder, root) : value;
   };
   return Object.fromEntries(
-    Object.entries(takes).map(([field, value]) => [field, paths.has(field) ? place(value) : value]),
+    Object.entries(takes).map(([field, value]) => {
+      if (byPath.has(field) && typeof value === 'object' && value !== null)
+        return [
+          field,
+          Object.fromEntries(Object.entries(value).map(([name, one]) => [pathOf(name, folder, root), one])),
+        ];
+      return [field, paths.has(field) ? place(value) : value];
+    }),
   );
 }

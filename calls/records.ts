@@ -1,7 +1,8 @@
 /** Everything somebody can do with an epic, a task or an asset itself. What is made for an asset comes with its steps. */
 import { z } from 'zod';
-import { call, inProject, record, signed, version } from './call.ts';
-import { newRecordId, path, words } from './shapes/ids.ts';
+import { atStep, call, inProject, record, signed, version } from './call.ts';
+import { asset } from './shapes/asset.ts';
+import { newRecordId, path, stepId, words } from './shapes/ids.ts';
 import { names, row } from './shapes/records.ts';
 
 /** The record as it is afterwards. */
@@ -90,13 +91,20 @@ export const resume = call({
 
 export const assign = call({
   kind: 'change',
-  help: 'Say who works on an epic or a task',
+  help: 'Say who works on an epic, a task, or a stage or a part of an asset',
   words: ['name', 'user'],
   takes: z.strictObject({
     ...inProject,
     name: record,
-    user: user.nullable().describe('The user who works on it now, or nobody'),
+    user: someone
+      .nullable()
+      .describe('The user who works on it now, or nobody. On an asset it can also be somebody else'),
+    ...atStep,
     ...signed,
   }),
-  gives,
+  gives: gives.extend({
+    /** The one of an asset that this was about, with the asset as it is afterwards. */
+    step: stepId.exactOptional(),
+    asset: asset.exactOptional(),
+  }),
 });

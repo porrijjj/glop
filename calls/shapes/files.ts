@@ -1,6 +1,6 @@
 /** A file, or something on another website that is listed beside files. */
 import { z } from 'zod';
-import { fileTypeId, mark, moment, path, workflowId, url } from './ids.ts';
+import { fileTypeId, mark, moment, path, propertyId, workflowId, url, words } from './ids.ts';
 
 const fact = z.object({
   id: z.string(),
@@ -89,5 +89,42 @@ export const file = shown.extend({
   leads: z.record(z.string(), path).exactOptional(),
 });
 
+const address = z.url({ protocol: /^https?$/u, error: 'use the address of a website' });
+/** A source or a tool as somebody tells it: another file of the same asset, which brings what is known about it, or anything else by its name. */
+const told = z
+  .strictObject({
+    file: path.exactOptional(),
+    name: words.exactOptional(),
+    link: address.exactOptional(),
+    author: words.exactOptional(),
+    version: words.exactOptional(),
+    changed: z.boolean().exactOptional(),
+    via: address.exactOptional(),
+    note: words.exactOptional(),
+    license: z
+      .strictObject({
+        name: words,
+        link: address.exactOptional(),
+        copy: path.exactOptional(),
+        credit: words.exactOptional(),
+      })
+      .exactOptional(),
+  })
+  .refine((one) => (one.file === undefined ? one.name !== undefined : one.link === undefined), {
+    error: 'use either a file or a name, and a link only with a name',
+  });
+
+/** What somebody tells about a file. */
+export const fileInfo = z.strictObject({
+  name: words.exactOptional(),
+  note: words.exactOptional(),
+  sources: z
+    .union([z.literal('none'), z.array(told).min(1)], { error: 'use "none" or a list of sources' })
+    .exactOptional(),
+  tools: z.array(told).min(1).exactOptional(),
+  properties: z.record(propertyId, z.union([words, z.number()])).exactOptional(),
+});
+
 export type Cover = z.infer<typeof cover>;
+export type FileInfo = z.infer<typeof fileInfo>;
 export type File = z.infer<typeof file>;

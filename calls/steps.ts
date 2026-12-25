@@ -1,15 +1,15 @@
 /** Everything somebody can do with a step of an asset: hand in what they made, and judge what is handed in. */
 import { z } from 'zod';
-import { call, inProject, record, signed, version } from './call.ts';
+import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
+import { fileInfo } from './shapes/files.ts';
 import { anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
 import { names, row, userType } from './shapes/records.ts';
 
 const onStep = {
   ...inProject,
   name: record,
-  stage: words.optional().describe('The stage: its ID or name. Without it, the only one where this can be done now'),
-  part: words.optional().describe('The part: its ID or name. Without it, it is about the whole asset'),
+  ...atStep,
   id: eventId.optional().describe('A new ID for this. With one it happens only once, even when it is sent twice'),
   ...signed,
 };
@@ -43,6 +43,19 @@ const gives = z.object({
 
 const files = z.array(path);
 
+export const live = call({
+  kind: 'change',
+  help: 'Name the files that somebody still changes for a stage or a part',
+  words: ['name', 'files...'],
+  takes: z.strictObject({
+    ...onStep,
+    files: files.describe(
+      'All files somebody still changes, in place of those named before, or none. Nobody reviews them before they are handed in',
+    ),
+  }),
+  gives,
+});
+
 export const handIn = call({
   kind: 'change',
   help: 'Hand in the files of a stage or a part',
@@ -56,6 +69,12 @@ export const handIn = call({
       ),
     attachments: files.optional().describe('Files that belong with them, such as the working file they were made from'),
     note: words.optional().describe('What a reviewer has to know'),
+    fileInfo: z
+      .record(path, fileInfo)
+      .optional()
+      .describe(
+        'What is known about a file, in place of all that was, such as {"note": "Why it is there", "sources": [{"file": "another file of the asset"}, {"name": "Bell", "author": "Who made it", "link": "https://…", "license": {"name": "CC BY 4.0"}}], "tools": [{"name": "Mixer", "version": "2.1"}]}. Its sources are "none" when nothing in it is from somewhere else',
+      ),
   }),
   gives: gives.extend({
     /** What was handed in before and no longer is. */

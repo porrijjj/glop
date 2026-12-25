@@ -16,7 +16,7 @@ const sentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(
 
 /** What was made, and by whom. */
 const madeOf = ({ step, revision }: StepWorkflow, reports: Reports) => {
-  const maker = step.files && step.maker && reports.who(step.maker);
+  const maker = step.maker && reports.who(step.maker);
   return {
     ...(step.note !== undefined && { note: step.note }),
     ...(step.files && { revision }),
