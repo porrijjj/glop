@@ -2,6 +2,7 @@
 import type { Category } from '#backend/rules/category.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import type { Formats } from '#backend/rules/formats.ts';
+import { OWN } from '#backend/rules/pills.ts';
 import type { Area, Tag, TagGroup } from '#backend/rules/shapes.ts';
 import type { Choice, Property } from './properties.ts';
 
@@ -71,7 +72,7 @@ export const ofTasks = ({ statuses, properties }: Declared): Property[] => [
     INVALID,
   ]),
   from('assignee', 'Assignee', { from: 'user' }),
-  from('requested-by', 'Requested by', { all: 'All requesters', none: 'No requester' }),
+  from('requested-by', 'Requested by', { who: true, all: 'All requesters', none: 'No requester' }),
   ...properties,
   from('branch', 'Branch'),
   { id: 'pull-request', name: 'Pull request', kind: 'link' },
@@ -116,6 +117,7 @@ export const stageOf = ({ stages, types }: Area): Property => ({
   name: 'Stage',
   kind: 'choice',
   icon: 'stage',
+  color: OWN.stage,
   choices: stages.map(({ id, name }) => ({
     id,
     name,
@@ -134,13 +136,10 @@ const ofGroup = ({ id, name, icon }: TagGroup, tags: readonly Tag[]): Property =
 const TAGS: TagGroup = { id: 'tags', name: 'Tags', about: '', icon: 'tag' };
 
 /** Each tag group is a property. Every tag without one is in Tags. */
-export const ofTags = (groups: readonly TagGroup[], tags: readonly Tag[]): Property[] =>
-  [TAGS, ...groups].map((group) =>
-    ofGroup(
-      group,
-      tags.filter((tag) => (tag.group ?? TAGS.id) === group.id),
-    ),
-  );
+export const ofTags = (groups: readonly TagGroup[], tags: readonly Tag[]): Property[] => {
+  const of = (group: TagGroup) => tags.filter((tag) => (tag.group ?? TAGS.id) === group.id);
+  return [{ ...ofGroup(TAGS, of(TAGS)), color: OWN.tags }, ...groups.map((group) => ofGroup(group, of(group)))];
+};
 
 export const YES_OR_NO: readonly Property[] = [
   {
@@ -148,6 +147,7 @@ export const YES_OR_NO: readonly Property[] = [
     name: 'Requirement',
     kind: 'choice',
     icon: 'requirement',
+    color: OWN.requirement,
     all: 'Required and optional',
     choices: [
       { id: 'yes', name: 'Required' },

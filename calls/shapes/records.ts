@@ -4,7 +4,13 @@ import { cover } from './files.ts';
 import { choiceId, workflowId, propertyId, recordId, typeId } from './ids.ts';
 
 /** The picture of a user: two letters on a color. */
-export const face = z.object({ letters: z.string(), color: z.string(), shape: z.enum(['circle', 'square']) });
+export const face = z.object({
+  letters: z.string(),
+  color: z.string(),
+  shape: z.enum(['circle', 'square']),
+  /** Person or Agent, which its shape shows and a screen reader says. */
+  userType: z.string(),
+});
 
 /** What to show of a record that something only names. */
 export const name = z.object({

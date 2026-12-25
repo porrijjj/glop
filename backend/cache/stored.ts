@@ -20,7 +20,12 @@ interface Shows {
   readonly fork?: { readonly name: string; readonly stage: string };
   /** The addresses behind values, by their property. */
   readonly links?: Readonly<Record<string, string>>;
-  readonly face?: { readonly letters: string; readonly color: string; readonly shape: 'circle' | 'square' };
+  readonly face?: {
+    readonly letters: string;
+    readonly color: string;
+    readonly shape: 'circle' | 'square';
+    readonly userType: string;
+  };
   readonly problems?: readonly string[];
 }
 export type EventRow = Pick<

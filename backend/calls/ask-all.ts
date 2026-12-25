@@ -38,7 +38,7 @@ export class Asking {
   /** What there is to filter and to see in a tab. Gives the records in it. */
   async tab(tab: string, views: readonly string[]): Promise<string[]> {
     const { filters } = await this.choices({ tab });
-    await Promise.all(filters.map((property) => this.choices({ tab, property })));
+    await this.choices({ tab, properties: filters });
     const lists = await Promise.all(views.map((view) => this.find({ tab, view, take: 200 })));
     return lists.flatMap(({ lines }) => lines.flatMap((line) => ('row' in line ? line.row.id : line.event.record)));
   }

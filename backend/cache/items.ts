@@ -3,6 +3,7 @@
  * whoever needs several asks for all of them first.
  */
 import type { Database, Fact } from './database.ts';
+import type { Kind } from './item.ts';
 import { RECORD_COLUMNS, recordFrom, type RecordRow, type StoredRecord } from './stored.ts';
 
 /** More than any answer needs. */
@@ -75,6 +76,17 @@ export class Items {
         return item === undefined ? [] : [[id, item]];
       }),
     );
+  }
+
+  /** Whether everybody that some items name for a property is a user. */
+  areUsers(property: string, kinds: readonly Kind[]): boolean {
+    const other = this.#db.one(
+      `select 1 from facts where kind in (select value from json_each(?)) and property = ?
+        and value not in (select id from items where kind = 'team') limit 1`,
+      JSON.stringify(kinds),
+      property,
+    );
+    return other === undefined;
   }
 
   /** A record by its ID, if there is one. */

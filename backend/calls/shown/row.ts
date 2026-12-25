@@ -12,7 +12,7 @@ type Row = Given<typeof row>;
 type Value = Row['properties'][string];
 
 /** A row has these in places of their own. The status category says nothing more than the status. */
-const ELSEWHERE = new Set(['type', 'status', 'status-category']);
+const ELSEWHERE = new Set(['name', 'type', 'status', 'status-category']);
 
 const dateOf = (at: Fact) => new Date(Number(at)).toISOString();
 

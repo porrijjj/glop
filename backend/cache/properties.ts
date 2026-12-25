@@ -20,7 +20,9 @@ export interface Property {
   readonly id: string;
   readonly name: string;
   readonly kind: 'text' | 'number' | 'share' | 'date' | 'date-time' | 'choice' | 'link';
+  /** What all of its pills have. In the whole project each group of pills has both, see `pills.ts`. */
   readonly icon?: string;
+  readonly color?: string;
   readonly names?: boolean;
   readonly all?: string;
   readonly none?: string;
@@ -28,6 +30,8 @@ export interface Property {
   readonly choices?: readonly Choice[];
   /** The type of record that each of its choices is. */
   readonly from?: string;
+  /** Each of its choices is a user, or a name of somebody else. */
+  readonly who?: true;
 }
 
 /** Whoever declares a property: an area by its ID, or glop and the project with an empty name. */
@@ -89,7 +93,9 @@ function placeFor(choice: Choice, before: string | undefined, among: readonly Ch
   return last < 0 ? among.length : last + 1;
 }
 
-function joined(first: Property, second: Property): Property {
+function joined(one: Property, second: Property): Property {
+  const [icon, color] = [one.icon ?? second.icon, one.color ?? second.color];
+  const first = { ...one, ...(icon !== undefined && { icon }), ...(color !== undefined && { color }) };
   if (!first.choices || !second.choices) return first;
   const choices = [...first.choices];
   let before: string | undefined;
@@ -106,8 +112,8 @@ function joined(first: Property, second: Property): Property {
   return { ...first, choices };
 }
 
-/** What a record is and where it stands come first, then its area. Its dates come last. */
-const PLACES: Readonly<Record<string, number>> = { type: 0, status: 1, area: 2, at: 4, created: 4 };
+/** Its name, what a record is and where it stands come first, then its area. Its dates come last. */
+const PLACES: Readonly<Record<string, number>> = { name: 0, type: 0, status: 1, area: 2, at: 4, created: 4 };
 const placeOf = ({ id }: Property) => PLACES[id] ?? 3;
 
 /** Several lists of properties as one. */
@@ -140,6 +146,7 @@ function calculated(property: Calculated): Property {
     ...(none !== undefined && { none }),
     ...(choices && { choices }),
     ...(parent !== undefined && { from: parent }),
+    ...(how === 'who' && { who: true }),
   };
 }
 

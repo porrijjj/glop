@@ -1,0 +1,58 @@
+/** The color and the icon that all pills of one property share, so it looks the same on every page. */
+import schema from '#schema/properties.schema.json' with { type: 'json' };
+
+export interface Look {
+  readonly icon: string;
+  readonly color: string;
+}
+
+/** A property that is shown as pills. It can name its own icon and color. */
+interface Group extends Partial<Look> {
+  readonly id: string;
+  readonly name: string;
+}
+
+const COLORS = ['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime'];
+/** The same in every project, so no other group gets one while there are enough, not even where these aren't shown. */
+export const OWN = { stage: 'violet', requirement: 'teal', fileType: 'pink', tags: 'gray' } as const;
+/** For a property that names none: the plain ones first. */
+const ICONS = ['diamond', 'hash', 'drop', 'wave', ...schema.$defs.icon.enum.toReversed()];
+
+/** All colors, starting at the one that a name always gets while it is free. */
+function colorsFor(name: string): string[] {
+  let from = 0;
+  for (const letter of name.toLowerCase()) from = (from * 31 + (letter.codePointAt(0) ?? 0)) % 9973;
+  const first = from % COLORS.length;
+  return [...COLORS.slice(first), ...COLORS.slice(0, first)];
+}
+
+const byName = (one: Group, other: Group) => (one.name.toLowerCase() < other.name.toLowerCase() ? -1 : 1);
+
+/**
+ * `cards` has the IDs of the properties one record can show together, for every kind of record. As long as there are enough,
+ * no two of those get the same color or icon. A property on many cards has the most others to differ from, so it goes first.
+ */
+export function looksOf(groups: readonly Group[], cards: readonly (readonly string[])[]): ReadonlyMap<string, Look> {
+  const near = new Map(groups.map(({ id }) => [id, cards.filter((card) => card.includes(id))]));
+  const places = ({ id }: Group) => near.get(id)?.length ?? 0;
+  const inOrder = groups.toSorted(byName).toSorted((a, b) => places(b) - places(a));
+  const beside = ({ id }: Group, given: ReadonlyMap<string, string>) =>
+    new Set((near.get(id) ?? []).flat().map((other) => given.get(other)));
+
+  const icons = new Map<string, string>();
+  const isOwn = ({ icon }: Group) => icon !== undefined;
+  for (const group of [...inOrder.filter(isOwn), ...inOrder.filter((one) => !isOwn(one))]) {
+    const taken = beside(group, icons);
+    const wanted = group.icon === undefined ? ICONS : [group.icon, ...ICONS];
+    icons.set(group.id, wanted.find((icon) => !taken.has(icon)) ?? 'diamond');
+  }
+
+  const colors = new Map(groups.flatMap(({ id, color }) => (color === undefined ? [] : [[id, color] as const])));
+  for (const group of inOrder.filter(({ color }) => color === undefined)) {
+    const [used, taken] = [new Set([...Object.values<string>(OWN), ...colors.values()]), beside(group, colors)];
+    const wanted = colorsFor(group.name);
+    const free = wanted.find((color) => !used.has(color)) ?? wanted.find((color) => !taken.has(color));
+    colors.set(group.id, free ?? wanted[0] ?? OWN.tags);
+  }
+  return new Map(groups.map(({ id }) => [id, { icon: icons.get(id) ?? 'diamond', color: colors.get(id) ?? OWN.tags }]));
+}

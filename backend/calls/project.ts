@@ -1,6 +1,7 @@
 import type { Collection } from '#backend/cache/collections.ts';
 import type { Everything } from '#backend/cache/everything.ts';
 import { viewsOf } from '#backend/cache/pages.ts';
+import type { Now } from '#backend/cache/now.ts';
 import type { Choice, Property } from '#backend/cache/properties.ts';
 import type { Tab } from '#backend/cache/tabs.ts';
 import { definitions } from '#backend/rules/definitions.ts';
@@ -27,13 +28,24 @@ const choiceOf = ({ id, name, about, tone, hollow, category }: Choice) => ({
   ...(category && { category }),
 });
 
-function propertyOf(property: Property): Shown['properties'][number] {
-  const { id, name, kind, icon, names, all, none, choices } = property;
+/** A property whose choices are all records of one type has the icon of that type. */
+function iconOf({ id, icon, from, who }: Property, { items, setup }: Now): string | undefined {
+  if (icon !== undefined) return icon;
+  const lists = [...setup.collections.all.values()].filter(({ properties }) => properties.some((one) => one.id === id));
+  const kinds = [...new Set(lists.flatMap((list) => list.kinds))];
+  const type = who && items.areUsers(id, kinds) ? 'user' : from;
+  return definitions.types.find((one) => one.id === type)?.icon;
+}
+
+function propertyOf(property: Property, now: Now): Shown['properties'][number] {
+  const icon = iconOf(property, now);
+  const { id, name, kind, color, names, all, none, choices } = property;
   return {
     id,
     name,
     kind,
     ...(icon !== undefined && { icon }),
+    ...(color !== undefined && { color }),
     ...(names === true && { names }),
     ...(all !== undefined && { all }),
     ...(none !== undefined && { none }),
@@ -60,22 +72,27 @@ function typesOf({ setup }: Everything): Shown['types'] {
   });
 }
 
-export const project: Answers<typeof definition> = ({ all, items, notices, setup, version }) => ({
-  version,
-  name: setup.name,
-  you: null,
-  users: setup.team.flatMap(({ id, name }) => {
-    const face = items.named(id)?.row.face;
-    return face ? [{ id, name, face }] : [];
-  }),
-  pages: all.pages.map(({ id, name, icon, tabs }) =>
-    Object.assign({ id, name, tabs: tabs.map((tab) => tabOf(tab, all)) }, icon !== undefined && { icon }),
-  ),
-  sections: all.sections.map(({ tab }) => tabOf(tab, all)),
-  types: typesOf(all),
-  properties: setup.collections.properties.map(propertyOf),
-  workflow: definitions.workflow.map(({ id, name, tone, weak }) => Object.assign({ id, name, tone }, weak && { weak })),
-  fileTypes: [],
-  notices: [...notices],
-  extensions: Array.from(setup.areas.values(), ({ area: { id, name } }) => ({ id, name })),
-});
+export const project: Answers<typeof definition> = (now) => {
+  const { all, items, notices, setup, version } = now;
+  return {
+    version,
+    name: setup.name,
+    you: null,
+    users: setup.team.flatMap(({ id, name }) => {
+      const face = items.named(id)?.row.face;
+      return face ? [{ id, name, face }] : [];
+    }),
+    pages: all.pages.map(({ id, name, icon, tabs }) =>
+      Object.assign({ id, name, tabs: tabs.map((tab) => tabOf(tab, all)) }, icon !== undefined && { icon }),
+    ),
+    sections: all.sections.map(({ tab }) => tabOf(tab, all)),
+    types: typesOf(all),
+    properties: setup.collections.properties.map((one) => propertyOf(one, now)),
+    workflow: definitions.workflow.map(({ id, name, tone, weak }) =>
+      Object.assign({ id, name, tone }, weak && { weak }),
+    ),
+    fileTypes: [],
+    notices: [...notices],
+    extensions: Array.from(setup.areas.values(), ({ area: { id, name } }) => ({ id, name })),
+  };
+};

@@ -119,12 +119,14 @@ export const find = call({
     /** How many records match, each counted once, and how many the tab has without the words and filters. */
     count: z.number(),
     of: z.number(),
-    /** What the records of the tab are, without the words and filters. */
+    /** What the records of the tab are, without the words and filters. While there are none, what they can be. */
     types: z.array(typeId),
     /** What this answer was made with. A filter that no longer fits the others is gone from it. */
     uses: arrangement,
     /** What the tab starts with. */
     starts: arrangement,
+    /** Whether records can stand under each other here. Then every row keeps room for an arrow. */
+    nests: z.boolean(),
     /** The properties that at least one record found has a value for, in order. */
     columns: z.array(propertyId),
     /** The widest picture of all records found. */

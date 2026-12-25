@@ -13,8 +13,6 @@ interface Said extends Pick<Item, 'area' | 'row'>, Pick<Own, 'names' | 'origin'>
   readonly status: Status;
   /** The ID its status has in the project. */
   readonly choice: string;
-  /** When it last changed, if anybody knows. */
-  readonly at: number | undefined;
   readonly facts: Facts;
   /** What somebody could look for besides its name and description. */
   readonly words?: readonly string[];
@@ -23,14 +21,14 @@ interface Said extends Pick<Item, 'area' | 'row'>, Pick<Own, 'names' | 'origin'>
 }
 
 /** The first and the last of some moments. */
-export const spanOf = (moments: readonly number[]): readonly [number | undefined, number | undefined] =>
+const spanOf = (moments: readonly number[]): readonly [number | undefined, number | undefined] =>
   moments.length === 0 ? [undefined, undefined] : [Math.min(...moments), Math.max(...moments)];
 
 export function recordItem(saved: SavedTask | SavedAsset, said: Said): Item {
   const { id, events } = saved;
   const { name, about } = saved.text;
-  const { area, type, status, choice, at, facts, words = [], row, names, origin, steps, problems } = said;
-  const [created] = spanOf(events.map((event) => event.at.getTime()));
+  const { area, type, status, choice, facts, words = [], row, names, origin, steps, problems } = said;
+  const [created, at] = spanOf(events.map((event) => event.at.getTime()));
   const comments = commentsOf(saved);
   return {
     id,

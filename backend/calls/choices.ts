@@ -17,15 +17,16 @@ function choicesOf(gathered: Gathered, property: Property, filters: Filters): st
 
 const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id);
 
-export const choices: Answers<typeof definition> = (now, { property: id, ...asked }) => {
+export const choices: Answers<typeof definition> = (now, { properties = [], ...asked }) => {
   const { tab, filters: picked } = askedIn(asked);
   const gathered = now.all.gathered({ tab });
   const filters = picked ? gathered.fitting(picked) : gathered.startingFilters();
   const mentioned = new Mentioned(now);
-  const property = gathered.choosable(id);
-  if (id !== undefined && !property) throw new Refused(`Nothing here can be filtered by ${id}`);
-  const own = property && choicesOf(gathered, property, filters);
-  for (const choice of own ?? []) mentioned.add(choice);
+  const own = properties.map((id): [string, string[]] => {
+    const property = gathered.choosable(id);
+    if (!property) throw new Refused(`Nothing here can be filtered by ${id}`);
+    return [id, choicesOf(gathered, property, filters).map(mentioned.add)];
+  });
   const { group } = gathered.tab;
   return {
     version: now.version,
@@ -36,7 +37,7 @@ export const choices: Answers<typeof definition> = (now, { property: id, ...aske
     ),
     groups: idsOf(gathered.offers(group === undefined ? [] : [group])),
     sorts: idsOf(gathered.sortable()),
-    ...(own && { choices: own }),
+    choices: Object.fromEntries(own),
     names: mentioned.all(),
   };
 };

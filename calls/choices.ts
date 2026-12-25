@@ -9,7 +9,7 @@ export const choices = call({
   help: 'Say what a list can be filtered, grouped and sorted by',
   takes: z.strictObject({
     ...wanted,
-    property: propertyId.optional().describe('Say which choices of this property there are'),
+    properties: z.array(propertyId).optional().describe('Say which choices of these properties there are'),
   }),
   gives: z.object({
     version,
@@ -17,8 +17,8 @@ export const choices = call({
     filters: z.array(propertyId),
     groups: z.array(propertyId),
     sorts: z.array(propertyId),
-    /** Those of the property asked for that fit the other filters, in order. An empty one is for having none. */
-    choices: z.array(choiceId).exactOptional(),
+    /** Those of the properties asked for that fit the other filters, in order. An empty one is for having none. */
+    choices: z.record(propertyId, z.array(choiceId)),
     names,
   }),
 });
