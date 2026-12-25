@@ -4,8 +4,9 @@ import { dirname, join } from 'node:path';
 import { withTypes } from '#backend/answers/old-types.ts';
 import { fingerprint } from '#backend/files/ids.ts';
 import { commentProblems } from '#backend/rules/comments.ts';
+import { keyOf } from '#backend/rules/plan.ts';
 import type { New } from './lists.ts';
-import type { OldComment, OldProject } from './old.ts';
+import type { Line, OldComment, OldProject, OldStep } from './old.ts';
 
 type Shown = NonNullable<OldComment['files']>[number];
 type OldAssets = OldProject['assets'];
@@ -36,16 +37,37 @@ function commentsOf({ place, comments }: Said, root: string, { problems, notices
   return kept;
 }
 
-/** With what each reviewer is, and the fingerprint of each file in a comment. */
+/**
+ * With the moment each review was given. The reviews of an older format got theirs from the first line in the log with their
+ * verdict, which can be about another reviewer. Then the next line that names their own says when.
+ */
+function withMoments<Of extends Pick<OldStep, 'report'>>(
+  rows: readonly Of[],
+  log: readonly Line[],
+  keyFor: (row: Of) => string,
+): Of[] {
+  return rows.map((row) => {
+    const { review } = row.report ?? {};
+    if (!row.report || !review) return row;
+    const lines = log.filter(({ of, to }) => of === keyFor(row) && to === review.verdict);
+    const isOwn = ({ who }: Line) => who?.by === review.who.by;
+    const isOthers = lines.some((line) => line.at === review.at && line.who !== undefined && !isOwn(line));
+    const own = lines.find((line) => Date.parse(line.at) > Date.parse(review.at) && isOwn(line));
+    if (!isOthers || !own) return row;
+    return { ...row, report: { ...row.report, review: { ...review, at: own.at } } };
+  });
+}
+
+/** With what each reviewer is, when they reviewed, and the fingerprint of each file in a comment. */
 export function completed({ assets, ...project }: OldProject, made: Pick<New, 'problems' | 'notices'>): OldProject {
   const all = Array.from(assets, ([id, asset]) => {
-    const { said, reviews } = asset;
+    const { said, reviews, log } = asset;
     return [
       id,
       {
         ...asset,
-        said: { ...said, steps: withTypes(said.steps, project.team) },
-        reviews: withTypes(reviews, project.team),
+        said: { ...said, steps: withMoments(withTypes(said.steps, project.team), log, keyOf) },
+        reviews: withMoments(withTypes(reviews, project.team), log, ({ step }) => step),
         comments: commentsOf(asset, project.root, made),
       },
     ] as const;
