@@ -5,6 +5,7 @@ import { useFile } from '#page/data/file.ts';
 import { Says } from '#page/pieces/says.tsx';
 import { FileIn, TitleIn } from './file-in.tsx';
 import { useKept } from './file-kept.ts';
+import { useOfStep } from './file-of-step.tsx';
 import { PopupTitle } from './popup-title.tsx';
 
 interface Props {
@@ -15,14 +16,20 @@ interface Props {
 
 export function FileOver({ link, before, title }: Props) {
   const { data, error } = useFile(link);
+  const { name, beside, under, tools } = useOfStep(data);
   const place = placeOver(link);
   const kept = useKept(place);
   const [above, setAbove] = useState<Element | null>(null);
   return (
     <>
-      <PopupTitle id={title} before={before} buttons={<span ref={setAbove} className="popup-buttons" />}>
+      <PopupTitle
+        id={title}
+        before={before}
+        beside={beside}
+        buttons={<span ref={setAbove} className="popup-buttons" />}
+      >
         {data ? (
-          <TitleIn known={data} kept={kept} />
+          <TitleIn known={data} kept={kept} part={name} />
         ) : (
           <span className="text-2 font-2">{link.path.split('/').at(-1)}</span>
         )}
@@ -30,8 +37,9 @@ export function FileOver({ link, before, title }: Props) {
       {error ? (
         <Says>This file is no longer available.</Says>
       ) : (
-        data && <FileIn place={place} known={data} kept={kept} above={above} />
+        data && <FileIn place={place} known={data} {...{ kept, above, tools }} />
       )}
+      {under && <div className="max-h-2/5 flex-none overflow-auto px-side py-3">{under}</div>}
     </>
   );
 }

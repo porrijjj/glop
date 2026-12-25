@@ -1,4 +1,5 @@
 /** What compares a file with the same one of another record. */
+import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Either } from '#page/pieces/either.tsx';
 import { Choose } from '#page/pieces/menu.tsx';
@@ -6,15 +7,29 @@ import type { Kept } from './kept.ts';
 import { wayOf, ways, type Alike } from './sides.ts';
 
 interface Props {
-  alike: Alike;
+  /** What the place of the file adds. */
+  tools: ReactNode;
+  alike: Alike | undefined;
   kept: Pick<Kept, 'against' | 'compareWith'>;
-  /** Where it stands, before all other buttons. */
+  /** Where all buttons stand. */
   at: Element | null;
 }
 
-export function CompareWith({ alike: { others }, kept: { against, compareWith }, at }: Props) {
+/** What stands before all other buttons, and stays while the file under it changes. */
+export const FirstTools = ({ tools, alike, kept, at }: Props) =>
+  at &&
+  (tools !== undefined || alike) &&
+  createPortal(
+    <span className="order-first mr-2 flex flex-wrap items-center gap-1">
+      {tools}
+      {alike && <CompareWith alike={alike} kept={kept} />}
+    </span>,
+    at,
+  );
+
+function CompareWith({ alike: { others }, kept: { against, compareWith } }: Pick<Props, 'kept'> & { alike: Alike }) {
   const picked = others.find(({ id }) => id === against)?.id;
-  const chooser = (
+  return (
     <Choose
       name="Compare with"
       options={others}
@@ -23,7 +38,6 @@ export function CompareWith({ alike: { others }, kept: { against, compareWith },
       {...(picked !== undefined && { none: { name: 'Stop comparing', onPick: () => compareWith() } })}
     />
   );
-  return at && createPortal(<span className="order-first mr-2 flex">{chooser}</span>, at);
 }
 
 export const Ways = ({

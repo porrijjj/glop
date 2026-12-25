@@ -1,4 +1,4 @@
-/** The name of an open file, which opens what is known about it, and how large it is. */
+/** The name of an open file, which opens what is known about it. */
 import type { File } from '#calls/shapes/files.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Icon } from '#page/pieces/icon.tsx';
@@ -11,6 +11,7 @@ interface Props {
   kept: Pick<Kept, 'side' | 'turnTo'>;
 }
 
+/** Above the file, with how large it is. */
 export function FileName({ file: { name, bytes }, kept: { side, turnTo } }: Props) {
   const open = side === 'info';
   const around = useRefocus<HTMLSpanElement>(open);

@@ -21,15 +21,15 @@ const alikeOf = ({ of, alike }: Known, shown: Shown): Alike | undefined =>
       }
     : undefined;
 
-interface Props extends Pick<ComponentProps<typeof Viewer>, 'kept' | 'above' | 'talk'> {
+interface Props extends Pick<ComponentProps<typeof Viewer>, 'kept' | 'above' | 'tools' | 'corner' | 'talk'> {
   place: string;
   known: Known;
 }
 
-/** Its name, for whatever is above it. */
-export function TitleIn({ known, kept }: Pick<Props, 'known' | 'kept'>) {
+/** Its name, for whatever is above it, or that of the part it is. */
+export function TitleIn({ known, kept, part }: Pick<Props, 'known' | 'kept'> & { part: string | undefined }) {
   const alike = alikeOf(known, useShown()(known.names));
-  return <FileTitle files={filesOf(known.file, alike, kept.against)} kept={kept} />;
+  return <FileTitle files={filesOf(known.file, alike, kept.against)} kept={kept} title={part} />;
 }
 
 /** Only a file of a step has comments of its own. */
@@ -44,19 +44,18 @@ function Commented({ of, ...props }: Props & { of: NonNullable<Known['of']> }) {
   return <Plain {...props} talk={useTalk(place, { ...known, shown, of })} />;
 }
 
-function Plain({ known, kept, above, talk }: Props) {
+function Plain({ known, talk, ...place }: Props) {
   const shown = useShown()(known.names);
   const { draw, linkTo } = useFileFacts(shown);
   return (
     <Viewer
       file={known.file}
       alike={alikeOf(known, shown)}
-      kept={kept}
       load={load}
-      above={above}
       draw={draw}
       linkTo={linkTo}
       talk={talk}
+      {...place}
     />
   );
 }

@@ -10,6 +10,10 @@ export const InSectionContext = createContext(false);
 const kinds = {
   /** Words and whatever is read. */
   usual: 'px-side pt-4 pb-6',
+  /** What a stage of an asset holds, under its tabs. */
+  stage: 'px-side pt-3 pb-6',
+  /** Files in groups, which bring the room above them. */
+  shelf: 'px-side pb-6',
   /** What you read from top to bottom, in one column in the middle. */
   read: 'keeps-width px-side pt-4 pb-6',
   /** Cards and groups of them, which bring the room above them, and keep their width with or without a scroll bar. */

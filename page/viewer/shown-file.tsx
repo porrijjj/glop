@@ -1,6 +1,7 @@
 /** What is open: one file, or two that are compared. */
 import { Suspense } from 'react';
 import { Guarded } from '#page/pieces/guarded.ts';
+import { Corner } from './corner.tsx';
 import { Place, Waiting } from './file-place.tsx';
 import { OneFile, type OneFileProps } from './one-file.tsx';
 import { OpenFile } from './open-file.tsx';
@@ -9,17 +10,27 @@ import { Twin } from './twin.tsx';
 
 interface Props extends Omit<OneFileProps, 'file' | 'sight'> {
   files: Files;
+  /** Nothing above it says its name, so that lies over its corner. */
+  corner: boolean;
 }
 
-export function ShownFile({ files: [file, other], ...props }: Props) {
-  return other ? (
-    <Two {...props} first={file} second={other} />
-  ) : (
-    <OneFile {...props} file={file} sight={props.kept.sights.alone} />
+export function ShownFile({ files: [file, other], corner, ...props }: Props) {
+  const { kept, buttons } = props;
+  if (other) return <Two {...props} first={file} second={other} />; // which each have theirs there
+  const hasName = corner && !buttons.hasScreen;
+  return (
+    <div className={`relative grid min-h-0 ${hasName ? 'has-corner' : ''}`}>
+      <OneFile {...props} file={file} sight={kept.sights.alone} />
+      {hasName && (
+        <div className="file-corner">
+          <Corner name={file.name} opens="info" kept={kept} alone />
+        </div>
+      )}
+    </div>
   );
 }
 
-interface TwoProps extends Omit<Props, 'files'> {
+interface TwoProps extends Omit<Props, 'files' | 'corner'> {
   first: Files[0];
   second: Files[0];
 }

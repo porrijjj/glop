@@ -16,12 +16,12 @@ interface GroupProps extends Folding {
 }
 
 /** Things to read under one heading, such as all that failed, or what a reviewer saw. */
-export const Findings = ({ name, count, first, look = name, children, ...fold }: GroupProps) => (
+export const Findings = ({ name, count, first, look, children, ...fold }: GroupProps) => (
   <section aria-label={name} className={`pt-2 pb-4 ${first ? '' : 'border-t border-line'}`}>
     <h3 className="-ml-1 flex text-3 font-2">
       <Fold {...fold} name={name}>
         <span className="flex items-baseline gap-2">
-          {look}
+          {look === undefined ? name : <span className="font-3">{look}</span>}
           <span className="text-1 font-1 text-soft">{count}</span>
         </span>
       </Fold>

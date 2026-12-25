@@ -9,24 +9,37 @@ const gone = { missing: 'is missing', changed: 'has changed since' };
 
 const canShow = ({ type, state }: File) => type !== null && state === undefined;
 
+interface TileProps {
+  file: File;
+  name?: string;
+  href?: string;
+  comments?: number | undefined;
+}
+
+/** One in small. A file on another website opens there, unless this says where. */
+export function FileTile({ file, name = file.name, href = file.link, comments = file.comments }: TileProps) {
+  return (
+    <Tile
+      name={name}
+      {...(href !== undefined && { href })}
+      {...(href !== undefined && href === file.link && { away: 'Open link' })}
+      {...(comments !== undefined && { comments })}
+    >
+      <Cover file={file} place="tile" {...(href !== undefined && { href })} />
+    </Tile>
+  );
+}
+
 export function Files({ files }: { files: readonly File[] }) {
   const linkTo = useFileLinks();
   const hrefOf = ({ link, path }: File) => link ?? linkTo(path);
   const others = files.filter((file) => !canShow(file));
   return (
-    <div className="mt-2 grid gap-3">
+    <div className="grid gap-3">
       {files.length > others.length && (
         <Tiles>
           {files.filter(canShow).map((file) => (
-            <Tile
-              key={file.path}
-              name={file.name}
-              href={hrefOf(file)}
-              {...(file.link !== undefined && { away: 'Open link' })}
-              {...(file.comments !== undefined && { comments: file.comments })}
-            >
-              <Cover file={file} place="tile" href={hrefOf(file)} />
-            </Tile>
+            <FileTile key={file.path} file={file} href={hrefOf(file)} />
           ))}
         </Tiles>
       )}
