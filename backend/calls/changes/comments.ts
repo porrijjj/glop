@@ -1,7 +1,6 @@
 /** What people and agents say about a record. A comment never changes a status. */
-import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import type { Changes } from '#backend/calls/does.ts';
+import type { Before, Changes } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
 import { commentsOf } from '#backend/files/now.ts';
 import { threadsOf } from '#backend/rules/comments.ts';
@@ -15,7 +14,7 @@ export const comment: Changes<typeof calls.comment> = (now, takes, all) =>
 /** `resolved` is what this makes of the comment, if anything. */
 const answer =
   (resolved?: boolean) =>
-  (now: Now, takes: Said & { readonly comment: string }, all: Change): ReturnType<typeof say> => {
+  (now: Before, takes: Said & { readonly comment: string }, all: Change): ReturnType<typeof say> => {
     const { comment: answers } = takes;
     return say(now, takes, all, { answers, ...(resolved !== undefined && { resolved }) }, ({ saved }) => {
       const thread = threadsOf(commentsOf(saved)).find((one) => one.comment.id === answers);

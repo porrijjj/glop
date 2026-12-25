@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { z } from 'zod';
+import { read, Unreadable } from './json.ts';
 import { folderFor, locked } from './lock.ts';
 import { MADE } from './places.ts';
 import { moveTo } from './saving.ts';
@@ -15,14 +16,15 @@ export class AtHome<Of> {
     this.#format = format;
   }
 
-  /** `home` is the folder of whoever uses this computer. A file that nobody can read is as if it weren't there. */
+  /** `home` is the folder of whoever uses this computer. A file that nobody can read is refused, or it would be written over. */
   read(home: string): Of | undefined {
     const file = join(home, MADE, this.#name);
     if (!existsSync(file)) return undefined;
     try {
-      return this.#format.parse(JSON.parse(readFileSync(file, 'utf8')));
-    } catch {
-      return undefined;
+      return read(this.#format, readFileSync(file, 'utf8'), () => {});
+    } catch (error) {
+      const why = error instanceof Unreadable ? error.message.replaceAll('\n', ', ') : String(error);
+      throw new Unreadable(`${file} can't be used: ${why}. Correct it, or delete it to start again`, { cause: error });
     }
   }
 

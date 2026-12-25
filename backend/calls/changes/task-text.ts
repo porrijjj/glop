@@ -1,6 +1,7 @@
 /** What an epic or a task says about itself. */
 import { recordNamed } from '#backend/cache/named.ts';
 import type { Now } from '#backend/cache/now.ts';
+import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Task } from '#backend/files/formats.ts';
 import { choose, type Given, given, valueOf } from './choose.ts';
@@ -22,7 +23,7 @@ export const idsIn = ({ db, items }: Now, named: readonly string[], type: string
   ...new Set(named.map((one) => items.record(recordNamed(db, one, [type])).id)),
 ];
 
-function epicOf(now: Now, { type, name }: Task, named: readonly string[]): string | null {
+function epicOf(now: Before, { type, name }: Task, named: readonly string[]): string | null {
   const [epic = null, ...others] = idsIn(now, named, 'epic');
   if (epic !== null && type === 'epic') throw new Refused(`${name} is an epic, which can't be in another one`);
   if (others.length > 0) throw new Refused('A task can be in only one epic');
@@ -42,7 +43,7 @@ function propertiesOf({ setup }: Now, before: Task['properties'], said: Readonly
 }
 
 /** The same with what somebody says about it now. */
-export function taskWith(now: Now, text: Task, said: Said): Task {
+export function taskWith(now: Before, text: Task, said: Said): Task {
   const { rename, description, epics, mentions, branch, pullRequest, properties, requestedBy } = said;
   return {
     ...text,

@@ -1,10 +1,12 @@
 /** What does a call: the question or the change behind its definition. */
 import type { Now } from '#backend/cache/now.ts';
 import type { Change } from '#backend/files/change.ts';
+import type { You } from '#backend/files/you.ts';
 import type { AnyCall, Given, Kind, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Here } from './here.ts';
 
+export type { Now };
 export type All = typeof calls;
 
 /** What a call takes, apart from its project. */
@@ -13,12 +15,17 @@ export type TakesOf<Name extends keyof All> = Omit<Taken<All[Name]>, 'project'>;
 /** Answers from one version of a project. */
 export type Answers<Of extends AnyCall> = (now: Now, takes: Omit<Taken<Of>, 'project'>) => Given<Of['gives']>;
 
+/** A project as it is right before a change, and the user of this computer, once they have said who they are. */
+export interface Before extends Now {
+  readonly you: You | undefined;
+}
+
 /**
  * Adds what changes in a project, which nobody else can change meanwhile. What it gives back makes the answer, once all of
  * it is saved and taken in.
  */
 export type Changes<Of extends AnyCall> = (
-  now: Now,
+  now: Before,
   takes: Omit<Taken<Of>, 'project'>,
   all: Change,
 ) => (after: Now) => Given<Of['gives']>;

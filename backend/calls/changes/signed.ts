@@ -4,8 +4,10 @@ import { Refused } from '#backend/cache/refused.ts';
 import { userWith } from '#backend/cache/setup.ts';
 import type { TaskEvent } from '#backend/files/events.ts';
 import { ID } from '#backend/files/ids.ts';
+import type { You } from '#backend/files/you.ts';
+import type { Before } from '#backend/calls/does.ts';
 import { definitions } from '#backend/rules/definitions.ts';
-import { unclear, type User, userNamed } from '#backend/rules/team.ts';
+import { isCalled, namesake, unclear, type User, userNamed } from '#backend/rules/team.ts';
 
 type Who = NonNullable<TaskEvent['who']>;
 
@@ -17,8 +19,26 @@ interface Signed {
 /** What can be known about it. */
 const KNOWN = definitions.calculated.filter(({ how }) => how === 'info').map(({ id }) => id);
 
-/** The user somebody means, or nobody. A name that could be several is refused. */
-function userCalled({ setup }: Now, called: string): User | undefined {
+/** Refuses your own name when it is also that of somebody else here. */
+function refuseTwo({ setup: { name, team } }: Before, { id, name: own }: You, called: string): void {
+  const other = namesake(team, { id, name: own });
+  if (!other) return;
+  const ids = [...(team.some((one) => one.id === id) ? [`${id} for yourself`] : []), `${other.id} for them`];
+  throw new Refused(
+    `${called} is you, and also another user of ${name}. Use ${ids.join(' or ')}, or choose another name for yourself`,
+  );
+}
+
+/**
+ * The user somebody means, or nobody. The name of whoever uses this computer always means them, whatever they are called
+ * here, or a new name would make them somebody else. A name that could be several is refused.
+ */
+function userCalled(now: Before, called: string): User | undefined {
+  const { setup, you } = now;
+  if (you && isCalled(you, called)) {
+    refuseTwo(now, you, called);
+    return setup.team.find(({ id }) => id === you.id);
+  }
   const [why] = unclear(setup.team, called);
   if (why !== undefined) throw new Refused(why);
   return userNamed(setup.team, called);
@@ -28,7 +48,7 @@ function userCalled({ setup }: Now, called: string): User | undefined {
 export const nameOf = ({ setup }: Now, by: string): string => userWith(setup, by)?.name ?? by;
 
 /** The ID of somebody on the team. */
-export function userIn(now: Now, called: string): string {
+export function userIn(now: Before, called: string): string {
   const user = userCalled(now, called);
   if (user) return user.id;
   const names = now.setup.team.map(({ name }) => name);
@@ -36,17 +56,17 @@ export function userIn(now: Now, called: string): string {
 }
 
 /** A user, or the name of anyone who isn't on the team. */
-export function someone(now: Now, called: string): { user: string } | { name: string } {
+export function someone(now: Before, called: string): { user: string } | { name: string } {
   const user = userCalled(now, called);
   if (!user && ID.test(called)) throw new Refused(`Nobody on the team has the ID ${called}`);
   return user ? { user: user.id } : { name: called };
 }
 
 /** For what can also be saved while nobody says who does it. */
-export const signedIfKnown = (now: Now, takes: Signed): { who?: Who } =>
+export const signedIfKnown = (now: Before, takes: Signed): { who?: Who } =>
   takes.by === undefined && takes.info === undefined ? {} : { who: signedBy(now, takes) };
 
-export function signedBy(now: Now, { by, info }: Signed): Who {
+export function signedBy(now: Before, { by, info }: Signed): Who {
   if (by === undefined) throw new Refused('Say who does this, with by');
   const other = Object.keys(info ?? {}).find((id) => !KNOWN.includes(id));
   if (other !== undefined) throw new Refused(`Nothing has the info ${other}. Use ${KNOWN.join(', ')}`);

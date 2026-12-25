@@ -1,5 +1,5 @@
 /** Saves what somebody says about a record, whether it is a comment or answers one. */
-import type { Now } from '#backend/cache/now.ts';
+import type { Before, Now } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { eventNamed } from '#backend/cache/stored.ts';
 import { commentOf } from '#backend/calls/shown/event.ts';
@@ -42,7 +42,7 @@ const shown = (record: string, id: string) => (after: Now) => {
 };
 
 /** `about` says which file it is about, and refuses what can't be said. */
-export function say(now: Now, takes: Said, all: Change, answering: Answering, about: (one: Named) => About) {
+export function say(now: Before, takes: Said, all: Change, answering: Answering, about: (one: Named) => About) {
   const one = changeable(now, takes.name);
   const { record, saved } = one;
   const { text, files } = takes;

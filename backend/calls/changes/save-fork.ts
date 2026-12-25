@@ -1,4 +1,4 @@
-import type { Now } from '#backend/cache/now.ts';
+import type { Before } from '#backend/calls/does.ts';
 import type { TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
 import * as formats from '#backend/files/formats.ts';
@@ -23,7 +23,7 @@ interface Forked {
 
 /** The plan and everything it says about itself stay, but what was written for the steps that start again. Gives its ID. */
 export function saveFork(
-  now: Now,
+  now: Before,
   { saved, here }: AssetHere,
   { name, folder, stage, fixed, inherited, files }: Forked,
   takes: TakesOf<'fork'>,

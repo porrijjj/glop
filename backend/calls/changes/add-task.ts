@@ -1,4 +1,4 @@
-import type { Now } from '#backend/cache/now.ts';
+import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
@@ -12,7 +12,7 @@ import { taskWith } from './task-text.ts';
 type Takes = Omit<TakesOf<'add'>, 'type'> & { readonly type: 'epic' | 'task' };
 
 /** Each asset says itself which epics it is in. */
-function gather(now: Now, assets: readonly string[], epic: string, all: Change): void {
+function gather(now: Before, assets: readonly string[], epic: string, all: Change): void {
   for (const name of assets) {
     all.edit(formats.asset, textOf('assets', assetCalled(now, name).place), (text) => ({
       ...text,
@@ -22,7 +22,7 @@ function gather(now: Now, assets: readonly string[], epic: string, all: Change):
 }
 
 /** Gives its ID. */
-export function addTask(now: Now, takes: Takes, all: Change): string {
+export function addTask(now: Before, takes: Takes, all: Change): string {
   const { type, name, requestedBy, assignee, status, assets } = takes;
   if (requestedBy === undefined) throw new Refused(`Say who asked for ${name}`);
   if ((takes.assetType ?? takes.area ?? takes.folder) !== undefined)
