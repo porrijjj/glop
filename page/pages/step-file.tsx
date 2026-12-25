@@ -8,7 +8,7 @@ import { Either } from '#page/pieces/either.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { madeFor, mainOf, type Step } from '#page/views/steps.ts';
 import { FileIn } from './file-in.tsx';
-import { useKept } from './file-kept.ts';
+import { useKept } from '#page/views/file-kept.ts';
 
 interface Props {
   record: RecordId;

@@ -9,13 +9,19 @@ import { useShown } from '#page/views/record.tsx';
 export type Known = NonNullable<ReturnType<typeof useFile>['data']>;
 
 /** The same file in the other forks, each under the name of its record. */
-export const alikeOf = ({ of, alike }: Known, shown: Shown): Alike | undefined =>
+const alikeOf = ({ of, alike }: Known, shown: Shown): Alike | undefined =>
   of && alike.length > 0
     ? {
         own: nameOf(shown, of.record).name,
         others: alike.map(({ record: id, file }) => ({ id, name: nameOf(shown, id).name, file })),
       }
     : undefined;
+
+/** What shows, and what else could stand beside it. */
+export function comparedOf(known: Known, shown: Shown, { against }: Pick<Kept, 'against'>) {
+  const alike = alikeOf(known, shown);
+  return { alike, files: filesOf(known.file, alike, against) };
+}
 
 interface TitleProps {
   known: Known;
@@ -25,6 +31,6 @@ interface TitleProps {
 
 /** Its name, for whatever is above it, or that of the part it is. */
 export function TitleIn({ known, kept, part }: TitleProps) {
-  const alike = alikeOf(known, useShown()(known.names));
-  return <FileTitle files={filesOf(known.file, alike, kept.against)} kept={kept} title={part} />;
+  const { files } = comparedOf(known, useShown()(known.names), kept);
+  return <FileTitle files={files} kept={kept} title={part} />;
 }

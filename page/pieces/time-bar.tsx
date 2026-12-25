@@ -223,7 +223,7 @@ function Wave({ wave }: { wave: readonly number[] }) {
   }, []);
   const { count, path } = useMemo(() => draw(wave, room), [wave, room]);
   return (
-    <svg ref={place} className="block size-full text-soft" style={own('--bars', count)} aria-hidden>
+    <svg ref={place} className="absolute inset-0 block size-full text-soft" style={own('--bars', count)} aria-hidden>
       <path d={path} className="wave" />
       <path d={path} className="wave-passed" />
     </svg>

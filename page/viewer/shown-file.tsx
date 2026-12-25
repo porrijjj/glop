@@ -37,11 +37,11 @@ interface TwoProps extends Omit<Props, 'files' | 'corner'> {
 }
 
 /** Two of one type can be seen as one, when that type can do it. */
-function Two({ first, second, ...props }: TwoProps) {
+function Two({ first, second, gone, ...props }: TwoProps) {
   const { iconOf, kept } = props;
   const isElsewhere = useElsewhere();
   const coming = (file: Files[0]) => ({ name: file.name, shows: <Waiting file={file} icon={iconOf(file)} /> });
-  const apart = <Apart {...props} first={first} second={second} />;
+  const apart = <Apart {...props} first={first} second={second} gone={gone} />;
   if (isElsewhere(first) || isElsewhere(second)) return apart;
   if (first.state || second.state || first.type === null || first.type !== second.type) return apart;
   return (
@@ -62,7 +62,7 @@ function Two({ first, second, ...props }: TwoProps) {
 const nothing = () => {};
 
 /** Any other two only stand side by side, each as if it was alone and without the buttons. */
-function Apart({ first, second, hears, ...props }: TwoProps) {
+function Apart({ first, second, hears, gone, ...props }: TwoProps) {
   const { kept, buttons } = props;
   const none = { ...buttons, at: null };
   const [one, other] = hears.measured;
@@ -73,7 +73,7 @@ function Apart({ first, second, hears, ...props }: TwoProps) {
       sides={[
         {
           name: first.name,
-          shows: <OneFile {...props} file={first} sight={kept.sights.first} hears={alone} buttons={none} />,
+          shows: <OneFile {...props} file={first} gone={gone} sight={kept.sights.first} hears={alone} buttons={none} />,
         },
         {
           name: second.name,

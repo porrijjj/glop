@@ -65,7 +65,7 @@ export function useFull(given: Given): Full {
   const seconds = heard || (file.seconds ?? 0);
   const wave = useMemo(() => waveOf(file.more), [file.more]);
   const shows = (
-    <div className="relative flex min-h-wave size-full bg-deep py-5">
+    <div className="relative flex around-wave size-full bg-deep">
       <TimeBar
         seconds={seconds}
         follow={deck.follow}

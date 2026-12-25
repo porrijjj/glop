@@ -182,6 +182,7 @@ export default defineConfig({
         'page/pieces/spots.tsx',
         'page/pieces/table.tsx',
         'page/pieces/time-bar.tsx',
+        'page/viewer/file-place.tsx',
         'page/viewer/side-bar.tsx',
         'page/viewer/twin.tsx',
       ],

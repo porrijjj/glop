@@ -8,15 +8,28 @@ import { Coming } from '#page/pieces/coming.tsx';
 import type { Pane } from '#page/pieces/file-type.ts';
 import type { IconName } from '#page/pieces/icons.ts';
 
-export const Place = ({ children }: { children: ReactNode }) => (
+const Place = ({ children }: { children: ReactNode }) => (
   <div className="relative size-full overflow-hidden bg-sunk">{children}</div>
 );
 
-/** Only what stands for the file until its type is there. */
-export const Waiting = (props: Pick<ComponentProps<typeof Coming>, 'file' | 'icon'>) => (
+/** What stands in for a file whose size is known takes the same room. Any other has some room of its own. */
+export const InsteadOf = ({ file: { width, height }, children }: { file: File; children: ReactNode }) => (
   <Place>
-    <Coming {...props} loading />
+    {width === undefined || height === undefined ? (
+      <div className="file-instead">{children}</div>
+    ) : (
+      <div className="lens" style={{ ['--wide' as string]: width, ['--high' as string]: height }}>
+        <div className="absolute inset-0">{children}</div>
+      </div>
+    )}
   </Place>
+);
+
+/** Only what stands for the file until its type is there. */
+export const Waiting = (props: { file: File } & Pick<ComponentProps<typeof Coming>, 'icon'>) => (
+  <InsteadOf file={props.file}>
+    <Coming {...props} loading />
+  </InsteadOf>
 );
 
 interface Props {
