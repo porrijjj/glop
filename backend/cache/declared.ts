@@ -1,9 +1,10 @@
-/** The properties records have by themselves, and those that areas and the project declare for them. */
+/** The properties records have by themselves, and those that extensions and the project declare for them. */
 import { definitions } from '#backend/rules/definitions.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { OWN } from '#backend/rules/pills.ts';
-import type { Area, Tag, TagGroup } from '#backend/rules/shapes.ts';
+import type { Extension, Tag, TagGroup } from '#backend/rules/shapes.ts';
 import { INVALID, statusLike } from '#backend/rules/statuses.ts';
+import { wholeId } from '#backend/rules/whole-ids.ts';
 import type { Choice, Property } from './properties.ts';
 
 /** What the shared files of a project declare. */
@@ -12,7 +13,7 @@ export interface Declared {
   readonly properties: Formats['properties'];
   readonly tags: readonly Tag[];
   readonly tag_groups: readonly TagGroup[];
-  readonly areas: readonly Area[];
+  readonly extensions: readonly Extension[];
 }
 
 export const NAME: Property = { id: 'name', name: 'Name', kind: 'text' };
@@ -73,15 +74,15 @@ export const ofActivity: readonly Property[] = [
   }),
 ];
 
-export const typeOf = ({ types }: Area): Property => ({
+export const typeOf = ({ id: extension, asset_types: types }: Extension): Property => ({
   id: 'asset-type',
   name: 'Asset type',
   kind: 'choice',
   icon: 'type',
-  choices: types.map(({ id, name, about }) => ({ id, name, about })),
+  choices: types.map(({ id, name, about }) => ({ id: wholeId(extension, id), name, about })),
 });
 
-export const stageOf = ({ stages, types }: Area): Property => ({
+export const stageOf = ({ stages, asset_types: types }: Extension): Property => ({
   id: 'stage',
   name: 'Stage',
   kind: 'choice',

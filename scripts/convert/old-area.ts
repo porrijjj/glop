@@ -4,7 +4,7 @@ import { basename, dirname, join } from 'node:path';
 import { format } from 'oxfmt';
 import { parse } from 'yaml';
 import STYLE from '#.oxfmtrc.json' with { type: 'json' };
-import type { SavedArea } from '#backend/files/area.ts';
+import type { ForAssets } from '#backend/files/for-assets.ts';
 import { EXTENSION, extensionIn, type InstalledExtension } from '#backend/files/extension.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { json, jsonIf, textOf, Wrong } from './old-files.ts';
@@ -13,7 +13,6 @@ import { extensionFrom } from './extension.ts';
 /** What every area had that arranged no page of its own. */
 const USUAL = 'shapes';
 
-/** The icon of its page until now. */
 function iconOf(file: string): string {
   const said = json(file) as { readonly id?: unknown } | null | undefined;
   const layout = jsonIf(join(dirname(file), 'dashboard/layout.json')) as Formats['layout'] | undefined;
@@ -31,18 +30,28 @@ function aboutIn(file: string): string | undefined {
 
 function read(file: string): InstalledExtension & { readonly text: string } {
   if (!existsSync(file) || basename(file) !== 'area.json') throw new Wrong(`${file} is not the area.json of an area`);
-  const text = JSON.stringify(extensionFrom(textOf(file), { icon: iconOf(file), about: aboutIn(file) }));
+  const text = JSON.stringify(extensionFrom(textOf(file), aboutIn(file)));
   const { id } = json(file) as { readonly id: string };
   return { ...extensionIn(id, dirname(file), text), text };
 }
 
-/** One with nothing to correct. */
-function rightAt(file: string): { readonly area: SavedArea; readonly text: string } {
-  const { area, why, problems, text } = read(file);
-  if (!area || problems.length > 0) throw new Wrong(`${file}: ${[why ?? '', ...problems].join('\n').trim()}`);
-  return { area, text };
+export interface Area {
+  /** What it says from now on. */
+  readonly extension: ForAssets;
+  /** The icon of its page until now. */
+  readonly icon: string;
 }
-export const rightArea = (file: string): SavedArea => rightAt(file).area;
+
+/** One with nothing to correct. */
+function rightAt(file: string): Area & { readonly text: string } {
+  const { forAssets, why, problems, text } = read(file);
+  if (!forAssets || problems.length > 0) throw new Wrong(`${file}: ${[why ?? '', ...problems].join('\n').trim()}`);
+  return { extension: forAssets, icon: iconOf(file), text };
+}
+export function rightArea(file: string): Area {
+  const { extension, icon } = rightAt(file);
+  return { extension, icon };
+}
 
 /** What somebody wrote into the new file since stays. */
 export async function convertArea(file: string): Promise<void> {

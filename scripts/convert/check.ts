@@ -1,16 +1,18 @@
 /** Compares what a converted record says now with what the old files said. */
 import { isDeepStrictEqual } from 'node:util';
+import { assetFrom } from '#backend/answers/old-areas.ts';
 import { oldContentOf, oldRevisions } from '#backend/answers/old-revisions.ts';
 import { currentAsset } from '#backend/files/current.ts';
 import { taskNow } from '#backend/files/now.ts';
 import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
 import { keyOf as stepKey } from '#backend/rules/plan.ts';
 import { contentOf } from '#backend/rules/revision.ts';
-import type { AssetType } from '#backend/rules/shapes.ts';
 import { assetId, type People, taskId } from './names.ts';
-import type { OldAsset, OldRecordOfAsset, OldStep, OldTask } from './old.ts';
+import type { OldRecordOfAsset, OldStep, OldTask } from './old.ts';
 
 type Row = Readonly<Record<string, unknown>>;
+type Asset = ReturnType<typeof assetFrom>;
+type AssetType = Parameters<typeof oldRevisions>[0];
 
 const isRow = (value: unknown): value is Row => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -52,7 +54,7 @@ interface Print {
   readonly holds: (step: OldStep) => string;
 }
 
-const asset = (one: OldAsset, { revisions, holds }: Print) =>
+const asset = (one: Asset, { revisions, holds }: Print) =>
   bare({
     ...one,
     parts: byText(one.parts, (part) => part.id),
@@ -127,11 +129,11 @@ export function assetDiffers(
 ): string[] {
   const { asset: found, today, history } = currentAsset(type, saved);
   const { fork } = before;
-  const expected = {
+  const expected = assetFrom({
     ...before,
     id: saved.id,
     ...(fork && { fork: { ...fork, origin: { ...fork.origin, id: assetId(`${before.area}.${fork.origin.id}`) } } }),
-  };
+  });
   const old = asset(expected, { revisions: oldRevisions(type, before), holds: oldContentOf });
   const now = asset(found, { revisions: today?.revisions ?? new Map(), holds: contentOf });
   const fields = differing(plain(named(people, old)), plain(now));

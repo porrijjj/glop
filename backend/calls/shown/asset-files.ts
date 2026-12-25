@@ -22,7 +22,7 @@ export class AssetFiles {
 
   constructor(now: Now, own: AssetHere, mention: (id: string) => string) {
     const { saved, here, files } = own;
-    this.all = new Files(now, saved.folder, files, { properties: here.area.file_properties, past: () => own });
+    this.all = new Files(now, saved.folder, files, { properties: here.extension.file_properties, past: () => own });
     this.#own = own;
     this.#mention = mention;
     this.#comments = openComments(saved);

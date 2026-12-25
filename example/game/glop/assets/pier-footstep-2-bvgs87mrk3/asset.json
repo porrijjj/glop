@@ -1,7 +1,5 @@
 {
-  "area": "noises",
-
-  "type": "single",
+  "type": "noises/single",
 
   "name": "Pier footstep 2",
 

@@ -1,6 +1,7 @@
-/** What records can be filtered, grouped and sorted by. Areas and the project declare it, and here it comes together. */
+/** What records can be filtered, grouped and sorted by. Extensions and the project declare it, and here it comes together. */
 import type { Category } from '#backend/rules/category.ts';
 import { definitions } from '#backend/rules/definitions.ts';
+import { extensionOf, isWhole, ownId, wholeId } from '#backend/rules/whole-ids.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
 
 /** One value a property with a fixed list can have. */
@@ -36,14 +37,15 @@ export interface Property {
   readonly who?: true;
 }
 
-/** Whoever declares a property: an area by its ID, or glop and the project with an empty name. */
+/** Whoever declares a property: an extension by its ID, or glop and the project with an empty name. */
 type Owner = string;
 
 const sameName = (name: string) => name.toLowerCase();
 
 /**
- * The IDs of properties and choices in the whole project. Two areas can use one name for the same thing and different IDs
- * for it, or one ID for different things. The same name is the same thing here, and gets the ID of whoever came first.
+ * The IDs of properties and choices in the whole project. Two extensions can use one name for the same thing and different
+ * IDs for it, or one ID for different things. The same name is the same thing here, and gets the ID of whoever came first.
+ * Only an asset type always has its whole ID, since an asset is of one type and never of one with the same name.
  */
 export class Ids {
   readonly #byName = new Map<string, string>();
@@ -52,14 +54,14 @@ export class Ids {
 
   #give(place: string, owner: Owner, own: string, name: string): string {
     const isTaken = this.#taken.has(`${place}/${own}`);
-    const id = this.#byName.get(`${place}/${name}`) ?? (isTaken ? `${owner}.${own}` : own);
+    const id = this.#byName.get(`${place}/${name}`) ?? (isTaken ? wholeId(owner, own) : own);
     this.#byName.set(`${place}/${name}`, id);
     this.#byOwn.set(`${owner}/${place}/${own}`, id);
     this.#taken.add(`${place}/${id}`);
     return id;
   }
 
-  /** The same property with the IDs it has in the project. The asset types of an area have to come before what goes with them. */
+  /** The same property with the IDs it has in the project. */
   in(owner: Owner, property: Property): Property {
     const id = this.#give('', owner, property.id, `${property.kind}/${sameName(property.name)}`);
     const { choices } = property;
@@ -70,20 +72,26 @@ export class Ids {
       // One name can count as two things, such as a status that means done here and in progress there
       choices: choices.map((choice) =>
         Object.assign({}, choice, {
-          id: this.#give(id, owner, choice.id, `${sameName(choice.name)}/${choice.category ?? ''}`),
-          ...(choice.types && { types: choice.types.map((type) => this.choice(owner, 'asset-type', type)) }),
+          id: isWhole(choice.id)
+            ? choice.id
+            : this.#give(id, owner, choice.id, `${sameName(choice.name)}/${choice.category ?? ''}`),
+          ...(choice.types && { types: choice.types.map((type) => wholeId(owner, type)) }),
         }),
       ),
     };
   }
 
   /** What a property or a choice of it is called in the project. One nobody declared stays as it is. */
-  property = (owner: Owner, own: string): string => this.#byOwn.get(`${owner}//${own}`) ?? own;
-  choice = (owner: Owner, property: string, own: string): string =>
-    this.#byOwn.get(`${owner}/${this.property(owner, property)}/${own}`) ?? own;
+  property = (owner: Owner, own: string): string =>
+    isWhole(own) ? this.property(extensionOf(own), ownId(own)) : (this.#byOwn.get(`${owner}//${own}`) ?? own);
+  choice = (owner: Owner, property: string, own: string): string => {
+    const id = this.property(owner, property);
+    const said = isWhole(own) ? own : `${owner}/${own}`;
+    return this.#byOwn.get(`${extensionOf(said)}/${id}/${ownId(said)}`) ?? own;
+  };
   /** One whose name only its owner knows, so it must not look like that of somebody else. */
   plain = (owner: Owner, property: string, own: string): string =>
-    this.#taken.has(`${this.property(owner, property)}/${own}`) ? `${owner}.${own}` : own;
+    this.#taken.has(`${this.property(owner, property)}/${own}`) ? wholeId(owner, own) : own;
 }
 
 /**

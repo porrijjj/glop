@@ -5,7 +5,7 @@ import { eventAt } from '#backend/files/places.ts';
 import { fill, HASH, newProject, put, remove, taskNamed } from '#backend/files/sample.ts';
 import type { Now } from './now.ts';
 import { Project } from './project.ts';
-import { INSTALLED } from './sample-area.ts';
+import { INSTALLED } from './sample-extension.ts';
 import { RandomProject } from './sample.ts';
 import { fileAt, listing } from './stored.ts';
 

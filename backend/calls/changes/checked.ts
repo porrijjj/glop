@@ -6,16 +6,16 @@ import { placeIn } from '#backend/cache/made/on-disk.ts';
 import { type Standing, standingOf } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import type { AreaHere } from '#backend/cache/setup.ts';
+import type { ExtensionHere } from '#backend/cache/setup.ts';
 import { fileAt } from '#backend/cache/stored.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 
-export type { AreaHere };
+export type { ExtensionHere };
 
 /** Gives where it would then stand. `fresh` are files that this change lists for the first time, so nobody has looked at them yet. */
 export function checkAsset(
   { db, setup }: Now,
-  here: AreaHere,
+  here: ExtensionHere,
   after: SavedAsset,
   before?: SavedAsset,
   fresh: readonly { readonly path: string; readonly sha256: string }[] = [],
@@ -32,11 +32,12 @@ export function checkAsset(
   return stands;
 }
 
-/** Nobody knows what its assets have to be while something is wrong with an area. */
-export function usable(here: AreaHere): AreaHere {
+/** Nobody knows what its assets have to be while something is wrong with an extension. */
+export function usable(here: ExtensionHere): ExtensionHere {
   if (here.problems.length > 0) throw new Refused(here.problems.join('\n'));
   return here;
 }
 
-/** The area of an asset, for whoever changes it. */
-export const areaOf = ({ setup }: Now, area: string): AreaHere => usable(setup.areaOf(area));
+/** The extension of an asset, for whoever changes it. */
+export const extensionFor = ({ setup }: Now, { text }: SavedAsset): ExtensionHere =>
+  usable(setup.extensionOf(text.type));

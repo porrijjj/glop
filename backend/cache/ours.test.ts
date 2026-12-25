@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { linkOut, remove } from '#backend/files/sample.ts';
 import type { Now } from './now.ts';
 import { Project } from './project.ts';
-import { INSTALLED } from './sample-area.ts';
+import { INSTALLED } from './sample-extension.ts';
 import { RandomProject } from './sample.ts';
 
 let root: string;

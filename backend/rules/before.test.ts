@@ -1,27 +1,33 @@
 import { expect, test } from 'vitest';
 import { assetTypesOf } from './asset-type.ts';
 import { beforeOf } from './before.ts';
-import type { Area } from './shapes.ts';
+import type { Extension } from './shapes.ts';
 
 const STAGES = ['mix', 'bake', 'pack'];
-const AREA: Area = {
+const BAKERY: Extension = {
   id: 'bakery',
   name: 'Bakery',
-  approval: { by: ['person'], open_results: 'block' },
   stages: STAGES.map((id) => ({ id, name: id, goal: 'Do it.', done: 'It is done.', holds: 'several' })),
-  types: [{ id: 'cake', name: 'Cake', about: 'Round.', stages: STAGES }],
+  asset_types: [
+    {
+      id: 'cake',
+      name: 'Cake',
+      about: 'Round.',
+      stages: STAGES,
+      approval: { by: ['person'], open_results: 'block' },
+    },
+  ],
   tags: [],
   tools: [],
   validations: [],
 };
-const [CAKE] = assetTypesOf(AREA).values();
-if (!CAKE) throw new Error('the area has a type');
+const [CAKE] = assetTypesOf(BAKERY).values();
+if (!CAKE) throw new Error('the extension has a type');
 const before = beforeOf(CAKE, {
   format: 6,
   id: 'cake',
   name: 'Cake',
-  area: 'bakery',
-  type: 'cake',
+  type: 'bakery/cake',
   parts: [
     { id: 'base', name: 'Base' },
     { id: 'cream', name: 'Cream', parent: 'base' },

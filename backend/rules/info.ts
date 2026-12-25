@@ -20,7 +20,7 @@ export const licenseCopies = (file: ListedFile): string[] =>
 
 /** Whose files these are, and which properties they can have. */
 interface Owner {
-  readonly kind: 'area' | 'asset' | 'task';
+  readonly kind: 'extension' | 'asset' | 'task';
   readonly definedBy: string;
   readonly properties: readonly Property[];
 }

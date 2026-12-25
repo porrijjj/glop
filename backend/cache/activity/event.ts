@@ -50,6 +50,8 @@ export interface Owner {
   /** Empty for what belongs to none. */
   readonly area: string;
   readonly type: string;
+  /** Only of an asset. */
+  readonly assetType?: string;
 }
 
 export function eventItem(owner: Owner, happening: Happening): Item {
@@ -69,6 +71,7 @@ export function eventItem(owner: Owner, happening: Happening): Item {
       kind,
       type: owner.type, // an event goes by what it is about
       ...(owner.area !== '' && { area: owner.area }),
+      ...(owner.assetType !== undefined && { 'asset-type': owner.assetType }),
       ...(who && { by: calledOf(who) }),
       ...(isLate && { at: at.getTime() }),
     },

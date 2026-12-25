@@ -1,7 +1,5 @@
 {
-  "area": "noises",
-
-  "type": "loop",
+  "type": "noises/loop",
 
   "name": "Low swell",
 

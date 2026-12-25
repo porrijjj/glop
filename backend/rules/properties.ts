@@ -43,7 +43,7 @@ export const fits = (property: Property, value: unknown): boolean => FITS[proper
 /** A value as a sentence shows it. */
 export const quoted = (value: unknown): string => JSON.stringify(value);
 
-/** What is wrong with the properties a project or an area defines. */
+/** What is wrong with the properties a project or an extension defines. */
 export const propertyProblems = (properties: readonly Property[]): string[] => [
   ...duplicates(properties, 'property'),
   ...properties.flatMap((property) => duplicates(property.choices ?? [], `${property.id} choice`)),

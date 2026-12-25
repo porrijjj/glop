@@ -2,7 +2,7 @@
 import { type Graph, leadsBack, turns, walk } from './graph.ts';
 import { refuse } from './invalid.ts';
 import { asFile } from './files.ts';
-import { byCharacter, duplicates, idsOf, joined } from './lists.ts';
+import { byCharacter, duplicates, idsOf } from './lists.ts';
 import { neededIn } from './asset-type.ts';
 import type { Asset, AssetType, Stage, Step } from './shapes.ts';
 
@@ -47,15 +47,16 @@ const isPlanned = (asset: Asset, stage: string) =>
   asset.steps.some((step) => step.stage === stage && step.part === undefined);
 
 /** Whether the part and the stage of a step are there. */
-function placeProblems(key: string, { part, stage }: Step, asset: Asset, stages: readonly Stage[]): string[] {
+function placeProblems(key: string, { part, stage }: Step, asset: Asset, { own, stages }: AssetType): string[] {
   const unknown =
     part === undefined || (asset.parts ?? []).some((one) => one.id === part)
       ? []
       : [`Step ${key}: unknown part ${part}`];
+  // Every step began in a stage that was there, so when it isn't, the extension changed
   if (!stages.some((one) => one.id === stage))
     return [
       ...unknown,
-      `Step ${key}: stage ${stage} is not in type ${asset.type}, so remove it or use ${joined(idsOf(stages))}`,
+      `Step ${key}: stage ${stage} is not in asset type ${own}. Install a version of its extension that includes it`,
     ];
   if (!isPlanned(asset, stage))
     return [
@@ -102,11 +103,11 @@ export function contentProblems({ stages }: AssetType, asset: Asset): string[] {
   return asset.steps.flatMap((step) => stepContentProblems(step, asset, stages));
 }
 
-function stepProblems(step: Step, asset: Asset, stages: readonly Stage[], known: ReadonlyMap<string, Step>): string[] {
+function stepProblems(step: Step, asset: Asset, type: AssetType, known: ReadonlyMap<string, Step>): string[] {
   const key = keyOf(step);
   const unknown = (step.after ?? []).filter((other) => !known.has(other));
   return [
-    ...placeProblems(key, step, asset, stages),
+    ...placeProblems(key, step, asset, type),
     ...unknown.map((other) => `Step ${key}: waits for unknown step ${other}`),
   ];
 }
@@ -152,15 +153,15 @@ export function around(asset: Asset, part: string | undefined): (string | undefi
 }
 
 /** Refuses an asset whose parts or steps can't be planned like this, and names what is wrong with those steps besides. */
-export function planOf({ stages }: AssetType, asset: Asset, besides: readonly string[] = []): Plan {
+export function planOf(type: AssetType, asset: Asset, besides: readonly string[] = []): Plan {
   refuse(partProblems(asset));
   const steps = new Map(asset.steps.map((step) => [keyOf(step), step]));
   refuse([
     ...(steps.size === asset.steps.length ? [] : ['Duplicate step in asset plan']),
-    ...[...steps.values()].flatMap((step) => stepProblems(step, asset, stages, steps)),
+    ...[...steps.values()].flatMap((step) => stepProblems(step, asset, type, steps)),
     ...besides,
   ]);
-  const previous = previousOf(steps, asset, idsOf(stages));
+  const previous = previousOf(steps, asset, idsOf(type.stages));
   const waits = waitsOf(steps, asset, previous);
   const { order, loops } = walk(waits);
   // In the order they would be done, so the first one comes again at the end

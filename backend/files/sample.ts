@@ -26,8 +26,7 @@ export const taskNamed = (name: string): formats.Task => ({
   properties: {},
 });
 const assetNamed = (name: string): formats.Asset => ({
-  area: 'cakes',
-  type: 'cake',
+  type: 'cakes/cake',
   name,
   about: 'A cake that glows.',
   epics: [],
@@ -74,9 +73,9 @@ export const linkOut = (root: string, from: string): string => {
 export const rename = (root: string, from: string, to: string): void => {
   renameSync(join(root, from), join(root, to));
 };
-/** Says what the project is, without which nothing can be saved. `areas` are those of its assets. */
-export const addProject = (root: string, ...areas: readonly string[]): void => {
-  const extensions = areas.map((id) => ({ id, version: OLDEST }));
+/** Says what the project is, without which nothing can be saved. `ids` are those of its extensions. */
+export const addProject = (root: string, ...ids: readonly string[]): void => {
+  const extensions = ids.map((id) => ({ id, version: OLDEST }));
   put(root, places.PROJECT, JSON.stringify({ glop: OLDEST, name: 'Bakery', extensions } satisfies formats.Project));
 };
 

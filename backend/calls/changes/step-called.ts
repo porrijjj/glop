@@ -23,12 +23,12 @@ export interface StepHere extends AssetHere {
 /** Its ID. The whole project can have another one for it, which is what the page knows. */
 export function stageCalled(
   now: Now,
-  { here: { area }, saved: { text }, type }: Pick<GoingOn, 'here' | 'saved' | 'type'>,
+  { here: { extension }, saved: { text }, type }: Pick<GoingOn, 'here' | 'saved' | 'type'>,
   called: string,
 ) {
   const all = type?.stages ?? [];
   const { ids } = now.setup.collections;
-  const found = all.find((one) => ids.choice(area.id, 'stage', one.id) === called);
+  const found = all.find((one) => ids.choice(extension.id, 'stage', one.id) === called);
   return (found ?? choose(all, called, `a stage of ${text.name}`)).id;
 }
 

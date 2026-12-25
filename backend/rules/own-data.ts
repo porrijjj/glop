@@ -1,9 +1,9 @@
-/** The fields an area adds to its assets, steps, results and reviews. It says with a JSON Schema what they have to be. */
+/** The fields an extension adds to its assets, steps, results and reviews. It says with a JSON Schema what they have to be. */
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { leadsBack, walk } from './graph.ts';
-import type { Area, AssetType } from './shapes.ts';
+import type { AssetType, Extension } from './shapes.ts';
 
-type Schemas = NonNullable<Area['data']>;
+type Schemas = NonNullable<Extension['data']>;
 type Schema = NonNullable<Schemas[keyof Schemas]>;
 
 interface Read {
@@ -40,7 +40,7 @@ function endless(schema: Schema): string | undefined {
   return loop && leadsBack(loop);
 }
 
-/** Reads every schema by itself, so two areas can give theirs the same name. */
+/** Reads every schema by itself, so two extensions can give theirs the same name. */
 function readSchema(schema: Schema): Read {
   const why = endless(schema);
   if (why !== undefined) return { why };
@@ -60,7 +60,7 @@ function read(schema: Schema): Read {
 
 const KINDS = ['asset', 'step', 'result', 'review'] as const;
 
-export const schemaProblems = ({ data = {} }: Area): string[] =>
+export const schemaProblems = ({ data = {} }: Pick<Extension, 'data'>): string[] =>
   KINDS.flatMap((kind) => {
     const { why } = data[kind] ? read(data[kind]) : {};
     return why === undefined ? [] : [`Invalid ${kind} data schema: ${why}`];
@@ -74,7 +74,7 @@ export function dataProblems(
   place: string,
 ): string[] {
   const schema = schemas[kind];
-  if (!schema) return data === undefined ? [] : [`${place}: area does not allow ${kind} data`];
+  if (!schema) return data === undefined ? [] : [`${place}: extension does not allow ${kind} data`];
   const { check } = read(schema);
   if (!check || check(data ?? {})) return [];
   // An error of a choice only repeats those of what was chosen

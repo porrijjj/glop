@@ -1,12 +1,12 @@
 /** What the activity of an asset says happened. */
 import { expect, test } from 'vitest';
-import { AREA, SETUP } from '#backend/cache/sample-area.ts';
+import { EXTENSION, SETUP } from '#backend/cache/sample-extension.ts';
 import type { AssetEvent } from '#backend/files/events.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { assetEvents } from './asset.ts';
 
 const part = (name: string) => ({ name, parent: null, steps: [{ stage: 'bake' }], deleted: false });
-const text = { area: AREA.id, type: 'cake', name: 'Layer cake', about: null, epics: [], tags: [], project_tags: [] };
+const text = { type: 'cakes/cake', name: 'Layer cake', about: null, epics: [], tags: [], project_tags: [] };
 
 /** What it says after these events. */
 function saidAfter(...events: readonly AssetEvent[]) {
@@ -21,7 +21,7 @@ function saidAfter(...events: readonly AssetEvent[]) {
     folder: undefined,
     events: events.map((event, n) => Object.assign({ id: String(n), at: new Date(n), order: new Date(n) }, event)),
   };
-  const here = SETUP.areas.get(AREA.id);
+  const here = SETUP.withAssets.get(EXTENSION.id);
   return here && assetEvents(saved, here, SETUP);
 }
 const handIn = (step: string, letter: string, ...sources: readonly string[]): AssetEvent => ({

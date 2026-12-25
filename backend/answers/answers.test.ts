@@ -4,11 +4,11 @@
  */
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { areaProblems } from '#backend/rules/area.ts';
+import { extensionProblems } from '#backend/rules/extension.ts';
 import { Invalid, refuse } from '#backend/rules/invalid.ts';
 import { byCharacter } from '#backend/rules/lists.ts';
-import type { Area } from '#backend/rules/shapes.ts';
 import { askAsset } from './asset.ts';
+import { extensionOf, type OldArea } from './old-areas.ts';
 import { readAnswers } from './old-files.ts';
 import { askComments, askFiles, askTags, askTask, askTasks, askTeam } from './project.ts';
 import { askCalculated, askUnder } from './records.ts';
@@ -17,8 +17,8 @@ const FOLDER = process.env['GLOP_ANSWERS'] ?? join(import.meta.dirname, 'sheet')
 const read = (file: string) => readAnswers(join(FOLDER, file));
 
 const ASK = {
-  area({ area }: { area: Area }) {
-    refuse(areaProblems(area));
+  area({ area }: { area: OldArea }) {
+    refuse(extensionProblems(extensionOf(area)));
     return {};
   },
   asset: askAsset,
@@ -33,7 +33,7 @@ const ASK = {
 };
 
 /** Areas come up again and again, so a question only has the number of one. */
-const areas = JSON.parse(read('areas.json')) as Area[];
+const areas = JSON.parse(read('areas.json')) as OldArea[];
 
 interface Entry {
   readonly in: Readonly<Record<string, unknown>>;

@@ -99,13 +99,21 @@ export class Gathered {
     return known;
   }
 
-  /** One that nobody declared stands last with its ID, such as an asset type while its extension is missing. */
-  #declared(property: Property, choices: readonly Choice[]): readonly Option[] {
+  /**
+   * One that nobody declared stands last with its ID, such as an asset type while its extension is missing. What only goes
+   * with asset types that the tab leaves out isn't there.
+   */
+  #declared(property: Property, all: readonly Choice[]): readonly Option[] {
     const { id } = property;
+    const only = this.tab.filter.get(TYPE);
+    const choices = all.filter((choice) => {
+      const types = id === TYPE ? [choice.id] : choice.types;
+      return !only || !types || types.some((type) => only.includes(type));
+    });
     const known = new Set<Fact>(['', ...choices.map((choice) => choice.id)]);
     const others = [...this.used(property).keys()].filter((value) => !known.has(value)).map(String);
     return [
-      ...choices.filter((choice) => !choice.onlyUsed || this.#all().some(this.has(id, [choice.id]))),
+      ...choices.filter((choice) => !choice.onlyUsed || this.items.some(this.has(id, [choice.id]))),
       ...others.map((other) => ({ id: other, name: other })),
     ];
   }

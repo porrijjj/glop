@@ -6,7 +6,7 @@ import { newId } from '#backend/files/ids.ts';
 import * as places from '#backend/files/places.ts';
 import { ANN, addProject, addSample, addUser, fill, newProject, put, type Sample } from '#backend/files/sample.ts';
 import { Random } from './random.ts';
-import { AREA, STATUSES, statusesWith } from './sample-area.ts';
+import { EXTENSION, STATUSES, statusesWith } from './sample-extension.ts';
 import { fileIn, following, judge } from './sample-hand-in.ts';
 
 const MOST = 3;
@@ -23,7 +23,7 @@ export class RandomProject {
   /** The same number makes the same changes, so a mistake comes back. */
   constructor(seed: number) {
     this.#random = new Random(seed);
-    addProject(this.root, AREA.id);
+    addProject(this.root, EXTENSION.id);
     this.#write(places.STATUSES, statusesWith('Doing'));
     fill(this.root, (all) => {
       addUser(all, 'Ann', ANN);

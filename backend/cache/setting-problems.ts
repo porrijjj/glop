@@ -3,6 +3,7 @@ import { PAGES, PROPERTIES, STATUSES, TAGS } from '#backend/files/places.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { duplicates } from '#backend/rules/lists.ts';
 import { tasksProblems } from '#backend/rules/tasks.ts';
+import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { iconName, noIcon } from '#calls/shapes/icons.ts';
 import type { Collections } from './collections.ts';
 import type { Property } from './properties.ts';
@@ -11,7 +12,7 @@ import type { Tab } from './tabs.ts';
 
 const inFile = (place: string, all: readonly string[]): string[] => all.map((why) => `${place}: ${why}`);
 
-/** Of the lists for tasks, and with the notices about tags of the project that an area already has. */
+/** Of the lists for tasks, and with the notices about tags of the project that an extension already has. */
 export const listProblems = (tasks: Formats['tasks'], ofTags: readonly string[]): string[] => [
   ...inFile(STATUSES, duplicates(tasks.statuses, 'status')),
   ...inFile(PROPERTIES, tasksProblems({ ...tasks, statuses: [] })),
@@ -46,8 +47,16 @@ function unknownChoices({ id, name, choices }: Property, named: readonly string[
     .map((one) => `names ${one}, which ${name} does not have`);
 }
 
+interface Around {
+  readonly collections: Collections;
+  /** The pages that glop and the extensions bring, also those that nobody can use here. */
+  readonly known: ReadonlySet<string>;
+  /** The extensions that nobody can use here. Which ones is said already, so nothing of theirs is missing as well. */
+  readonly without: Pick<ReadonlySet<string>, 'has'>;
+}
+
 /** What a tab was given that means nothing here. */
-function problemsOf(tab: Tab, { all }: Collections): string[] {
+function problemsOf(tab: Tab, { collections: { all }, without }: Around): string[] {
   const { data, views = [], group, splits, sort, columns, filter, picked } = tab;
   const collection = all.get(data);
   if (!collection) return data === '' ? [] : [`shows ${data}, which is not available here. Install its extension`];
@@ -63,22 +72,29 @@ function problemsOf(tab: Tab, { all }: Collections): string[] {
     ...[...new Set(named)].filter((id) => !property(id)).map((id) => `names ${id}, which its records don't have`),
     ...chosen.flatMap(([id, choices]) => {
       const one = property(id);
-      return one ? unknownChoices(one, choices) : [];
+      const usable = choices.filter((choice) => !without.has(extensionOf(choice)));
+      return one ? unknownChoices(one, usable) : [];
     }),
   ];
 }
 
-/** `known` are the pages that glop and the extensions bring, also those that nobody can use here. */
-export function pageProblems(
-  saved: readonly (string | Saved)[],
-  tabs: readonly Tab[],
-  { collections, known }: { readonly collections: Collections; readonly known: ReadonlySet<string> },
-): string[] {
+interface Written {
+  readonly tabs: readonly Tab[];
+  /** The filter of each page, as each of its tabs has it. */
+  readonly filters: readonly { readonly page: string; readonly tab: Tab }[];
+}
+
+export function pageProblems(saved: readonly (string | Saved)[], { tabs, filters }: Written, around: Around): string[] {
   return inFile(PAGES, [
     ...saved.flatMap((one) => {
       if (typeof one !== 'string') return iconProblems(one);
-      return known.has(one) ? [] : [`Unknown page ${one}. Install its extension or remove it`];
+      return around.known.has(one) ? [] : [`Unknown page ${one}. Install its extension or remove it`];
     }),
-    ...tabs.flatMap((tab) => problemsOf(tab, collections).map((why) => `Tab ${tab.name} ${why}`)),
+    ...tabs.flatMap((tab) => problemsOf(tab, around).map((why) => `Tab ${tab.name} ${why}`)),
+    ...new Set(
+      filters
+        .filter(({ tab }) => around.collections.all.has(tab.data)) // or the tab says it
+        .flatMap(({ page, tab }) => problemsOf(tab, around).map((why) => `Page ${page} ${why}`)),
+    ),
   ]);
 }

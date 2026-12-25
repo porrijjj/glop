@@ -21,7 +21,7 @@ function refuseUnknown(says: () => string): void {
   } catch (error) {
     if (!(error instanceof Unreadable) && !(error instanceof Error && 'code' in error)) throw error;
     const reason = error instanceof Unreadable ? error.message.replaceAll('\n', ', ') : 'it is missing';
-    throw new NotSaved(`Nothing was saved, because of ${PROJECT}: ${reason}`);
+    throw new NotSaved(`Nothing was saved because of ${PROJECT}: ${reason}`);
   }
 }
 

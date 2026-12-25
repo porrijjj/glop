@@ -1,6 +1,6 @@
-/** What happens to the assets of an area when its file is wrong, or asks for more. */
+/** What happens to the assets of an extension when its file is wrong, or asks for more. */
 import { afterEach, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-area.ts';
+import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { put } from '#backend/files/sample.ts';
 
@@ -11,19 +11,19 @@ afterEach(() => {
   end();
 });
 
-/** A project on a computer whose area says something else, or its extension. */
-function bakeryWith(other: object, besides: object = {}) {
-  const extensions = [installed({ area: { ...EXTENSION.area, ...other }, ...besides })];
+/** A project on a computer whose extension says something else. */
+function bakeryWith(other: object) {
+  const extensions = [installed(other)];
   const made = bakery(() => ({ ...INSTALLED(), extensions }));
   ({ end } = made);
   return made;
 }
 
 test.each([
-  [{ icon: 'spoon' }, 'area.icon: '],
-  [{ tools: [{ ...EXTENSION.area?.tools[0], run: ['oven'] }] }, 'programs: there is no oven'],
+  [{ stages: [...EXTENSION.stages, { ...EXTENSION.stages[0], id: 'fry' }] }, 'Stage fry is not used by any type'],
+  [{ tools: [{ ...EXTENSION.tools[0], run: ['oven'] }] }, 'programs: there is no oven'],
 ])(
-  'the assets of an area with a mistake are shown, but nobody changes them before it is corrected: %j',
+  'the assets of an extension with a mistake are shown, but nobody changes them before it is corrected: %j',
   async (other, wrong) => {
     const { asking } = bakeryWith(other);
     const why = `Cannot change assets of Cakes until this is fixed: ${wrong}`;
@@ -37,23 +37,47 @@ test.each([
 );
 
 test.each([
-  [{ area: { stages: 'bake' } }, 'Cannot read extension cakes. Fix /made-up/cakes/extension.json: area.'],
-  [{ needs: [{ id: 'glop', version: '900.0.0' }], area: 'new' }, 'Cakes needs glop 900.0.0 or newer, and this is '],
+  [{ stages: 'bake' }, 'Cannot read extension cakes. Fix /made-up/cakes/extension.json: stages'],
+  [{ needs: [{ id: 'glop', version: '900.0.0' }], stages: 'new' }, 'Cakes needs glop 900.0.0 or newer, and this is '],
   [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: an extension can only list glop under needs'],
-])('without an extension that works, its assets stay, and nobody changes them: %j', async (besides, why) => {
-  const { asking } = bakeryWith({}, besides);
+])('without an extension that works, its assets stay, and nobody changes them: %j', async (other, why) => {
+  const { asking } = bakeryWith(other);
   const { notices, extensions } = await asking.project();
   expect(notices.join('\n')).toContain(why);
   expect(extensions).toMatchObject([{ id: 'cakes', problems: [expect.stringContaining(why)] }]);
   expect((await asking.find({ tab: 'cakes/assets' })).count).toBeGreaterThan(0);
   const { row, files } = await asking.show({ name: CAKE });
-  expect(row).toMatchObject({ status: 'invalid', properties: { area: ['cakes'], 'asset-type': ['cake'] } });
+  expect(row).toMatchObject({ status: 'invalid', properties: { area: ['cakes'], 'asset-type': ['cakes/cake'] } });
   expect(files?.length).toBeGreaterThan(0);
   await expect(asking.comment({ name: CAKE, text: 'Hi.', by: 'ann' })).rejects.toThrow(why);
   await expect(asking.add(TART)).rejects.toThrow(why);
 });
 
-test('an asset needs the fields that its area requires', async () => {
+test.each([
+  [
+    'type',
+    { asset_types: [{ ...EXTENSION.asset_types[0], id: 'pie' }], tags: [], tools: [], validations: [] },
+    'Unknown asset type cakes/cake',
+  ],
+  [
+    'stage',
+    {
+      asset_types: [{ ...EXTENSION.asset_types[0], stages: ['fry', 'pack'] }],
+      stages: [{ ...EXTENSION.stages[0], id: 'fry' }, EXTENSION.stages[1]],
+      tools: [],
+      validations: [],
+    },
+    'stage bake is not in asset type cake',
+  ],
+])('the files of an asset stay in sight when its extension calls its %s something else', async (_, other, why) => {
+  const { asking } = bakeryWith(other);
+  const { row, files, problems } = await asking.show({ name: CAKE });
+  expect(row).toMatchObject({ status: 'invalid' });
+  expect(problems.join('\n')).toContain(why);
+  expect(files?.length).toBeGreaterThan(0);
+});
+
+test('an asset needs the fields that its extension requires', async () => {
   const asset = { type: 'object', properties: { guests: { type: 'integer' } }, required: ['guests'] };
   const { asking } = bakeryWith({ data: { asset } });
   await expect(asking.add(TART)).rejects.toThrow("must have required property 'guests'");
@@ -66,7 +90,7 @@ test.each([
   [{ $dynamicRef: '#' }, 'glop has no $dynamicRef'],
   [{ ...cake, $defs: { cake } }, '#/$defs/cake leads back to itself'],
   [{ properties: { note: { type: 'string', pattern: '^(a+)+$' } } }, 'glop has no pattern'],
-])('an area whose fields nobody could check is named before it has an asset: %j', async (asset, why) => {
+])('an extension whose fields nobody could check is named before it has an asset: %j', async (asset, why) => {
   const { asking } = bakeryWith({ data: { asset } });
   expect((await asking.project()).notices.join('\n')).toContain(`Invalid asset data schema: ${why}`);
   await expect(asking.add(TART)).rejects.toThrow(why);
@@ -84,6 +108,20 @@ test('an icon that glop does not have is named, and what asked for it is still s
   expect(pages).toMatchObject([{ name: 'Mine', tabs: [{ name: 'All' }] }]);
 });
 
+test.each([[{}], [{ needs: [{ id: 'glop', version: '900.0.0' }] }]])(
+  'a page of the project for some asset types has all of their assets, also while nobody can use their extension: %j',
+  async (other) => {
+    const { root, asking } = bakeryWith(other);
+    const tabs = ['assets', 'activity'].map((data) => ({ id: data, name: data, data }));
+    const page = { id: 'mine', name: 'Mine', filter: { 'asset-type': ['cakes/cake'] }, tabs };
+    put(root, 'glop/pages.json', JSON.stringify({ pages: ['cakes', page] }));
+    expect((await asking.project()).notices.filter((one) => one.includes('pages.json'))).toEqual([]);
+    const { count } = await asking.find({ tab: 'cakes/assets' });
+    expect((await asking.find({ tab: 'mine/assets' })).count).toBe(count);
+    expect((await asking.find({ tab: 'mine/activity' })).count).toBeGreaterThan(count);
+  },
+);
+
 const mine = (tab: object) => [{ id: 'mine', name: 'Mine', tabs: [{ id: 'all', name: 'All', data: 'tasks', ...tab }] }];
 test.each([
   ['pages', mine({ icon: 'ladle' }), 'Tab All: there is no icon ladle'],
@@ -91,6 +129,11 @@ test.each([
   ['pages', mine({ group: 'taste' }), 'Tab All names taste'],
   ['pages', mine({ filter: { status: 'eaten' } }), 'Tab All names eaten'],
   ['pages', mine({ filter: { status: true } }), 'pages.0.tabs.0.filter.status: use text in quotes, a number or a list'],
+  [
+    'pages',
+    mine({ data: 'assets' }).map((page) => Object.assign(page, { filter: { 'asset-type': 'cakes/pie' } })),
+    'Page Mine names cakes/pie',
+  ],
   ['pages', ['menu'], 'Unknown page menu'],
   ['statuses', [{ id: 'raw', name: 'Raw', category: 'cold' }], 'statuses.0.category: use to-do, in-progress, done or'],
   ['properties', [{ id: 'by', name: 'Baker', kind: 'text' }], 'Property Baker needs another name'],

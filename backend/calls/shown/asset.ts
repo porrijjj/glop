@@ -24,9 +24,9 @@ export function assetOf(now: Now, all: AssetHere, record: StoredRecord, mentione
   const own = isFresh ? withoutOpinions(all) : all;
   const { here, type, asset, steps } = own;
   const { ids } = now.setup.collections;
-  const stageId = (stage: string) => ids.choice(here.area.id, 'stage', stage);
+  const stageId = (stage: string) => ids.choice(here.extension.id, 'stage', stage);
   const files = new AssetFiles(now, own, mentioned.add);
-  const reports = new Reports(own, { now, files: files.all, validations: here.area.validations, mentioned });
+  const reports = new Reports(own, { now, files: files.all, validations: here.extension.validations, mentioned });
   const before = approvedBefore(type, asset, steps);
   const shown = Array.from(steps, (one) => {
     const [key, { step }] = one;

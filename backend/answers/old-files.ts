@@ -1,4 +1,7 @@
-/** Reads what the old version answered. It kept in one file what has a file or a folder of its own now. */
+/**
+ * Reads what the old version answered. It kept in one file what has a file or a folder of its own now, and called what an
+ * extension brings an area.
+ */
 import { readFileSync } from 'node:fs';
 
 const NOW: readonly (readonly [string, string])[] = [
@@ -6,8 +9,17 @@ const NOW: readonly (readonly [string, string])[] = [
   ['tasks.json has no property', 'properties.json has no property'],
   ['from tags.json', 'from glop/tags'],
   ['name in team.json', 'name in glop/team'],
+  ['; this area has', '; this extension has'],
+  ['a file of this area', 'a file of this extension'],
+  [': area does not allow', ': extension does not allow'],
 ];
 
-/** With the names that the files have today. */
+/** It asked people to change an asset whose stage is gone. */
+const STAGE_GONE = /is not in type ([^\s,]+), so remove it or use [^"\\]*/gu;
+
+/** With the names of today. */
 export const readAnswers = (file: string): string =>
-  NOW.reduce((text, [before, after]) => text.replaceAll(before, after), readFileSync(file, 'utf8'));
+  NOW.reduce((text, [before, after]) => text.replaceAll(before, after), readFileSync(file, 'utf8')).replaceAll(
+    STAGE_GONE,
+    'is not in asset type $1. Install a version of its extension that includes it',
+  );

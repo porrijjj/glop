@@ -7,7 +7,7 @@ import { onDisk, outline } from '#backend/files/look.ts';
 import { readAsset, type SavedAsset } from '#backend/files/read.ts';
 import { contentOf } from './content.ts';
 import type { Random } from './random.ts';
-import { SETUP } from './sample-area.ts';
+import { SETUP } from './sample-extension.ts';
 
 /** A file as somebody hands it in. */
 export const fileIn = (folder: string, path: string) => ({ path, sha256: contentOf(join(folder, path)).sha256 });
@@ -26,7 +26,7 @@ export function following(root: string, id: string, what: 'handed in' | 'live', 
   return follows.length > 0 ? { follows } : {};
 }
 
-const typeOf = ({ text }: SavedAsset) => SETUP.areaOf(text.area).types.get(text.type);
+const typeOf = ({ text }: SavedAsset) => SETUP.extensionOf(text.type).types.get(text.type);
 
 /** What a result or a review of the last hand-in of an asset has to name, and the results there are of it. */
 function lastHandIn(root: string, id: string) {

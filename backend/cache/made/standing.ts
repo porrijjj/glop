@@ -1,6 +1,6 @@
 /** Where an asset stands with its files as they are now, and what is wrong with it. */
 import type { Media } from '#backend/cache/media.ts';
-import type { AreaHere, Setup } from '#backend/cache/setup.ts';
+import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
 import { branchProblems, type CurrentAsset, currentAsset } from '#backend/files/current.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { type AssetStatus, assetStatus } from '#backend/rules/asset.ts';
@@ -40,7 +40,7 @@ function filesOf(asset: Asset, folder: string | undefined, media: Pick<Media, 'l
 
 export function standingOf(
   saved: SavedAsset,
-  { area, types, tags, unknown, team }: AreaHere & Pick<Setup, 'team'>,
+  { types, tags, unknown, team }: ExtensionHere & Pick<Setup, 'team'>,
   media: Pick<Media, 'look'>,
 ): Standing {
   const { asset: recorded, history, ever } = currentAsset(types.get(saved.text.type), saved);
@@ -62,7 +62,7 @@ export function standingOf(
     ...projectTagProblems(tags, asset),
   ];
   try {
-    const type = typeWith(types, asset.type, area.id);
+    const type = typeWith(types, asset.type);
     const steps = workflowOf(type, asset, team, ever.paths);
     const whole = assetStatus(type, asset, steps);
     const revisions = new Map(Array.from(steps, ([key, step]) => [key, step.revision]));

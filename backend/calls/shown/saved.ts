@@ -2,7 +2,7 @@
 import { Kept } from '#backend/cache/kept.ts';
 import { type Standing, standingOf } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
-import type { AreaHere } from '#backend/cache/setup.ts';
+import type { ExtensionHere } from '#backend/cache/setup.ts';
 import { fileAt, type StoredRecord } from '#backend/cache/stored.ts';
 import { currentAsset, earlierReviews } from '#backend/files/current.ts';
 import type { EarlierReview } from '#backend/files/history.ts';
@@ -32,7 +32,7 @@ export interface AssetHere extends Pick<Standing, 'history' | 'ever'> {
   /** Every file it lists now. */
   readonly files: readonly ListedFile[];
   readonly saved: SavedAsset;
-  readonly here: AreaHere;
+  readonly here: ExtensionHere;
   readonly type: AssetType;
   /** With its files as they were last seen, and as they were handed in. */
   readonly asset: Standing['asset'];
@@ -50,10 +50,8 @@ const filesOf = ({ steps }: Standing['asset']): ListedFile[] => [
   ...steps.flatMap(evidenceOf),
 ];
 
-/** The same while nobody can use its extension, so that nobody knows what its steps are. None for any other asset. */
-export function filesWithoutArea({ setup }: Now, saved: SavedAsset): readonly ListedFile[] {
-  const { unknown } = setup.areaOf(saved.text.area);
-  if (unknown === undefined) return [];
+/** The same while nobody can say where it stands, such as after its extension changed. Its events still name them. */
+export function filesWithoutPlan(saved: SavedAsset): readonly ListedFile[] {
   // One file can be the evidence of several results
   const all = filesOf(currentAsset(undefined, saved).asset);
   return [...new Map(all.map((file) => [addressOf(file), file])).values()];
@@ -72,9 +70,9 @@ export function savedAsset(now: Now, record: StoredRecord): AssetHere | undefine
 function assetIn(now: Now, record: StoredRecord): AssetHere | undefined {
   const saved = record.row.stages ? savedRecord(now, record) : undefined;
   if (!saved || !('parts' in saved)) return undefined;
-  const here = now.setup.areas.get(saved.text.area);
-  const type = here?.types.get(saved.text.type);
-  if (!here || !type) return undefined;
+  const here = now.setup.extensionOf(saved.text.type);
+  const type = here.types.get(saved.text.type);
+  if (!type) return undefined;
   const look = (file: string) => fileAt(now.db, file)?.found;
   const {
     asset,

@@ -118,7 +118,7 @@ export class Change {
       const at = places.eventNamed(file)?.at ?? new Date(0);
       const why = tooEarly(at);
       if (why !== undefined)
-        throw new NotSaved(`Nothing was saved, because of ${places.eventsOf(record)}/${file}: ${why}`);
+        throw new NotSaved(`Nothing was saved because of ${places.eventsOf(record)}/${file}: ${why}`);
       last = Math.max(last, at.getTime());
     }
     return last;

@@ -30,19 +30,19 @@ const isReviewable = (here: readonly Step[], needsTag: boolean) =>
 /** `steps` are those of all stages, which only say what is in them so far. */
 export function stagesOf(
   now: Now,
-  { here: { area }, stages }: AssetHere,
+  { here: { extension }, stages }: AssetHere,
   { stages: rows = [] }: StoredRecord['row'],
   steps: readonly Step[],
 ): Pick<Asset, 'opens' | 'stages' | 'steps'> {
   const { ids } = now.setup.collections;
   const all = rows.map((row, i) => {
     const { id, started = false, unchosen = [] } = stages[i] ?? {};
-    const own = area.stages.find((one) => one.id === id);
+    const own = extension.stages.find((one) => one.id === id);
     const here = steps.filter(({ stage }) => stage === row.id);
     const needsTag = unchosen.length > 0;
     const tags = unchosen.map(({ group, tags: fit }) => ({
-      group: ids.property(area.id, group.id),
-      tags: fit.map((tag) => ids.choice(area.id, group.id, tag.id)),
+      group: ids.property(extension.id, group.id),
+      tags: fit.map((tag) => ids.choice(extension.id, group.id, tag.id)),
     }));
     const stage = {
       ...row,

@@ -52,7 +52,7 @@ export const path = z
     new RegExp(`^(?:${ADDRESS.source}|${INSIDE.source})$`, 'u'),
     'use a path inside the project, with /, or the address of a website',
   )
-  .refine((one) => !one.includes('://') || URL.canParse(one), 'this is no address of a website')
+  .refine((one) => !one.includes('://') || URL.canParse(one), 'not a web address')
   .brand<'Path'>()
   .meta({ isPath: true }); // so a terminal can take it from the folder somebody is in
 /** The same, or the full path of a file that lies anywhere else on this computer. */
@@ -68,7 +68,7 @@ export const url = z.string().brand<'Address'>();
 /** The fingerprint of what is in a file. */
 export const mark = z
   .string()
-  .regex(/^[0-9a-f]{64}$/u, 'this is no fingerprint')
+  .regex(/^[0-9a-f]{64}$/u, 'not a fingerprint')
   .brand<'Fingerprint'>();
 /** What somebody writes. Nothing but spaces is a mistake, never a way to leave it out. */
 export const words = z.string().regex(/\S/u, 'this is empty, so write something or leave it out');

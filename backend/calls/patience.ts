@@ -80,7 +80,7 @@ export async function onceRead<Of>(save: (fingerprints: Fingerprints) => Promise
       if (!(error instanceof Unread)) throw error;
       await fingerprints.read();
     }
-  throw new NotSaved('Nothing was saved, because a large file keeps changing. Try again once it is finished');
+  throw new NotSaved('Nothing was saved because a large file keeps changing. Try again once it is finished');
 }
 
 /** Looks at a project, and first reads the large files that records list. Until then everybody gets answers from what was known. */

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { INSTALLED } from '#backend/cache/sample-area.ts';
+import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { extensionsIn, finding } from './installed.ts';
 import * as formats from '#backend/files/formats.ts';

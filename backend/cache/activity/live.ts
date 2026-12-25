@@ -2,7 +2,7 @@
 import type { Item } from '#backend/cache/item.ts';
 import { placesOf } from '#backend/cache/made/shown.ts';
 import type { Media } from '#backend/cache/media.ts';
-import type { AreaHere } from '#backend/cache/setup.ts';
+import type { ExtensionHere } from '#backend/cache/setup.ts';
 import { whoFrom } from '#backend/files/who.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { keyOf } from '#backend/rules/plan.ts';
@@ -10,8 +10,8 @@ import type { Asset } from '#backend/rules/shapes.ts';
 import { eventItem, madeFor } from './event.ts';
 import { stepNames } from './step-names.ts';
 
-export function liveEvents(saved: SavedAsset, { steps }: Asset, here: AreaHere, media: Media): Item[] {
-  const { id, folder } = saved;
+export function liveEvents(saved: SavedAsset, { steps }: Asset, here: ExtensionHere, media: Media): Item[] {
+  const { id, folder, text } = saved;
   if (folder === undefined) return [];
   const nameOf = stepNames(here, saved);
   return steps.flatMap((step) => {
@@ -20,7 +20,7 @@ export function liveEvents(saved: SavedAsset, { steps }: Asset, here: AreaHere, 
     const key = keyOf(step);
     const at = new Date(Math.max(...dates));
     return eventItem(
-      { id, area: here.area.id, type: 'asset' },
+      { id, area: here.extension.id, type: 'asset', assetType: text.type },
       {
         id: `${key}.live`,
         at,

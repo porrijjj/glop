@@ -6,7 +6,7 @@ import { fill, lookAt, put, remove, taskNamed } from '#backend/files/sample.ts';
 import type * as Content from './content.ts';
 import type { Now } from './now.ts';
 import { Project } from './project.ts';
-import { INSTALLED } from './sample-area.ts';
+import { INSTALLED } from './sample-extension.ts';
 import { RandomProject } from './sample.ts';
 
 const { closed } = vi.hoisted(() => ({ closed: new Set<string>() }));

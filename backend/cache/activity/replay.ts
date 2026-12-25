@@ -1,5 +1,5 @@
 /** Goes through everything that happened to an asset, and says after each event where its steps stood. */
-import type { AreaHere } from '#backend/cache/setup.ts';
+import type { ExtensionHere } from '#backend/cache/setup.ts';
 import { currentAsset } from '#backend/files/current.ts';
 import { History } from '#backend/files/history.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
@@ -31,7 +31,7 @@ export interface Moment {
   readonly history: History;
 }
 
-export function* replay(saved: SavedAsset, { types }: AreaHere): Generator<Moment> {
+export function* replay(saved: SavedAsset, { types }: ExtensionHere): Generator<Moment> {
   const type = types.get(saved.text.type);
   const history = new History();
   let before = NOTHING;

@@ -33,7 +33,7 @@ export function judgedStep(now: Now, takes: TakesOf<'result'> | TakesOf<'review'
   const revision = today?.revisions.get(key) ?? '';
   if (!revision.startsWith(takes.revision.toLowerCase()))
     throw new Refused(
-      `${title}: revision ${takes.revision} is out of date (current revision is ${revision.slice(0, SHORT)}). Inspect the new files first`,
+      `${title}: revision ${takes.revision} does not match the current hand-in (${revision.slice(0, SHORT)}). Inspect the current files first`,
     );
   return { ...own, ...judged };
 }

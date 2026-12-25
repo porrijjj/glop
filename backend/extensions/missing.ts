@@ -22,8 +22,11 @@ export const missingOf = (
   );
 
 /** Each in one sentence, with what names it. */
-export function missingIn(home: string, { id, folder, guide, prepare, area, fileTypes }: InstalledExtension): string[] {
-  const { validations = [], tools = [] } = area ?? {};
+export function missingIn(
+  home: string,
+  { id, folder, guide, prepare, forAssets, fileTypes }: InstalledExtension,
+): string[] {
+  const { validations = [], tools = [] } = forAssets ?? {};
   // What a tool starts can be something that only its preparation makes
   const isReady = prepare.length === 0 || list.read(home)?.find((one) => one.id === id)?.prepared !== undefined;
   const lost = lostIn(folder);

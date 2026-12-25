@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { INSTALLED } from '#backend/cache/sample-area.ts';
+import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { ANN, addProject, newProject, put, remove } from '#backend/files/sample.ts';
 import { look, textsIn } from '#backend/files/look.ts';

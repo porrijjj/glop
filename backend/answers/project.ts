@@ -5,16 +5,16 @@ import type { Formats } from '#backend/rules/formats.ts';
 import { refuse } from '#backend/rules/invalid.ts';
 import { byCharacter, idsOf } from '#backend/rules/lists.ts';
 import { keyOf } from '#backend/rules/plan.ts';
-import type { Area, Asset } from '#backend/rules/shapes.ts';
-import { besideArea, declaredProblems } from '#backend/rules/tags.ts';
+import { besideExtension, declaredProblems } from '#backend/rules/tags.ts';
 import { taskProblems, tasksProblems } from '#backend/rules/tasks.ts';
 import { faceOf, teamProblems } from '#backend/rules/team.ts';
+import { extensionOf, type OldArea } from './old-areas.ts';
 
 type OldComment = Formats['comment'] & { readonly id: string };
 
-export function askTags({ area, tags }: { area: Area; tags: Formats['tags'] }) {
+export function askTags({ area, tags }: { area: OldArea; tags: Formats['tags'] }) {
   refuse(declaredProblems(tags, 'project'));
-  const { own, notices } = besideArea(area, tags);
+  const { own, notices } = besideExtension(extensionOf(area), tags);
   return { tags: idsOf(own.tags), tag_groups: idsOf(own.tag_groups), left_out: own.leftOut, notices };
 }
 
@@ -50,6 +50,7 @@ export function askComments({ comments_of: all }: { comments_of: readonly OldCom
   };
 }
 
+type Asset = Parameters<typeof fileProblems>[0];
 type Disk = Readonly<Record<string, { readonly sha256: string; readonly 'line-endings': readonly string[] } | null>>;
 
 export function askFiles({ asset, disk }: { asset: Asset; disk: Disk }) {
