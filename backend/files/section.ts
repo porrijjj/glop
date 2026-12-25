@@ -10,7 +10,8 @@ import { type Entry, placed } from './entries.ts';
 import { tab } from './formats.ts';
 import { anyWord, text, word } from './pieces.ts';
 
-const TYPES = definitions.types.map(({ id }) => id).filter((id) => id !== 'event');
+/** One that tells about other records has no page of its own, so it has no sections either. */
+const TYPES = definitions.types.filter(({ about }) => about === undefined).map(({ id }) => id);
 
 const { data, filter, group, nest, sort, views } = tab.shape;
 export const section = z
