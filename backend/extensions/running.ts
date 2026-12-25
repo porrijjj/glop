@@ -1,7 +1,7 @@
 /** Starts what an extension brings. Nothing of it ever runs unless somebody installs it or names one of its tools. */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { InstalledExtension } from '#backend/files/extension.ts';
+import { EXTENSION, type InstalledExtension, toolProblems } from '#backend/files/extension.ts';
 import { OWN_FILE } from '#backend/files/run.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { isCalled } from '#backend/rules/names.ts';
@@ -89,6 +89,11 @@ export async function runTool(
   world: World,
 ): Promise<number> {
   const { extension, tool } = toolCalled(findExtensions(home)(), called);
+  const wrong = toolProblems(extension, tool);
+  if (wrong.length > 0) {
+    const place = join(extension.folder, EXTENSION);
+    throw new NotSaved([`${tool.name} doesn't run before this is corrected in ${place}`, ...wrong].join('\n'));
+  }
   const before = list.read(home)?.find(({ id }) => id === extension.id)?.prepared;
   const now = await prepared(home, extension, world, before);
   if (now !== before)

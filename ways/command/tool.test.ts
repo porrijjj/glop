@@ -102,6 +102,19 @@ test('a tool runs where somebody is, with all they typed as it is, and is prepar
   expect([commands(), told]).toEqual([['cut', 'cut'], []]);
 });
 
+test('while somebody works on an extension, only a tool that is wrong does not run', async () => {
+  const [slice] = PIES.area.tools;
+  const steal = { ...slice, id: 'steal', name: 'Steal', run: ['./../oven/steal'] };
+  const { prepare: _, ...without } = PIES;
+  const area = { ...PIES.area, tools: [slice, steal] };
+  writeFileSync(join(folder, 'extension.json'), JSON.stringify({ ...without, area }));
+  expect((await run('install', folder)).text).toContain('use a path inside the folder');
+  expect((await run('tool', 'steal')).text).toMatch(/^Steal doesn't run before this is corrected in .*\n\.\/\.\./u);
+  expect(started).toEqual([]);
+  await run('tool', 'slice');
+  expect(commands()).toEqual(['cut']);
+});
+
 test('nothing of a program is used when it is another one than the extension says', async () => {
   web.set(KNIFE, zipOf({ 'bin/knife': 'Blunt.' }));
   const at = join(folder, 'pies.zip');

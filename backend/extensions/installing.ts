@@ -1,10 +1,10 @@
 /** Installs an extension on this computer, and takes it off again. */
-import { existsSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { EXTENSION, extensionIn, idIn, type InstalledExtension } from '#backend/files/extension.ts';
 import { newId } from '#backend/files/ids.ts';
 import { inWords, NotSaved } from '#backend/files/write.ts';
-import { contentIn, homeOf, type Known, list } from './installed.ts';
+import { allIn, contentIn, homeOf, type Known, list } from './installed.ts';
 import { prepared } from './running.ts';
 import type { Got, World } from './source.ts';
 import { extensionFiles, unpack } from './unpacked.ts';
@@ -23,34 +23,48 @@ const isOwn = ({ from }: Known) => from !== undefined;
 
 /** From now on this one counts. Until then the one before did, so there is never half of one. */
 function count(home: string, now: Known): void {
-  let before: Known | undefined;
   list.change(home, (all = []) => {
-    before = all.find(({ id }) => id === now.id);
+    const before = all.find(({ id }) => id === now.id);
+    if (before && isOwn(before) && before.folder !== now.folder) leave(before.folder);
     return [...all.filter(({ id }) => id !== now.id), now];
   });
-  if (before && isOwn(before) && before.folder !== now.folder) drop(before.folder);
 }
 
-/** A tool that still runs can keep a folder on Windows. It is tried again with the next change. */
-function drop(folder: string): void {
+/** Does something with a folder that another program can be using. It is tried again when the next one is installed. */
+function attempt(work: () => void): void {
   try {
-    rmSync(folder, { recursive: true, force: true });
+    work();
   } catch (error) {
     if (!(error instanceof Error && 'code' in error)) throw error;
   }
 }
 
-/** Nothing takes longer than this to be installed. */
+const drop = (folder: string) => {
+  attempt(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+};
+
+/** Its tools can still run, and an agent can still read its guide, so `tidy` counts from now on. */
+const leave = (folder: string) => {
+  attempt(() => {
+    utimesSync(folder, new Date(), new Date());
+  });
+};
+
+/** Nothing takes longer than this to be installed, or goes on longer with a version that was replaced. */
 const LONG = 24 * 60 * 60 * 1000;
 
-/** Deletes what a glop left that was stopped halfway. */
-function tidy(home: string, id: string): void {
-  const all = homeOf(home, id);
+const foldersIn = (folder: string) =>
+  existsSync(folder)
+    ? readdirSync(folder, { withFileTypes: true }).flatMap((one) => (one.isDirectory() ? join(folder, one.name) : []))
+    : [];
+
+/** Deletes the versions that were replaced, and what a glop left that was stopped halfway. */
+function tidy(home: string): void {
   const kept = new Set((list.read(home) ?? []).map(({ folder }) => folder));
-  for (const name of existsSync(all) ? readdirSync(all) : []) {
-    const folder = join(all, name);
+  for (const folder of foldersIn(allIn(home)).flatMap(foldersIn))
     if (!kept.has(folder) && Date.now() - statSync(folder).mtimeMs > LONG) drop(folder);
-  }
 }
 
 interface Installing {
@@ -70,24 +84,28 @@ async function trying(home: string, extension: InstalledExtension, world: World)
   }
 }
 
+/** Can refuse it before anything of it is written or runs. */
+type Check = (extension: InstalledExtension, folder: string) => void;
+
 /** From now on it is used from this folder, however somebody wrote that. */
-export async function installFrom(home: string, named: string, world: World): Promise<Installing> {
+export async function installFrom(home: string, named: string, world: World, check: Check) {
   const folder = realpathSync.native(named);
   const extension = usable(folder, contentIn(folder), folder);
+  check(extension, folder);
   const { why, done } = await trying(home, extension, world);
   count(home, { id: extension.id, folder, ...done });
-  return { extension, why };
+  return { extension, why, folder };
 }
 
 /**
- * Puts it into a folder of glop first. `check` can refuse it before anything is written. One whose tools can't be prepared
- * doesn't take the place of another, but it is better than none, since its assets can be shown.
+ * Puts it into a folder of glop first. Nobody works on it there, so one with problems is refused. One whose tools can't be
+ * prepared doesn't take the place of another, but it is better than none, since its assets can be shown.
  */
 export async function installZip(
   home: string,
   { zip, from }: Pick<Got, 'zip' | 'from'>,
   world: World,
-  check: (extension: InstalledExtension) => void,
+  check: Check,
 ): Promise<Installing> {
   const files = extensionFiles(zip, from);
   const content = files
@@ -97,8 +115,13 @@ export async function installZip(
   const { id } = usable(from, content, from);
   const folder = join(homeOf(home, id), newId());
   const extension = usable(folder, content, from);
-  check(extension);
-  tidy(home, id);
+  const { name, version = '', problems } = extension;
+  if (problems.length > 0)
+    throw new NotSaved(
+      [`${name} ${version} from ${from} has problems, so nothing of it is used`, ...problems].join('\n'),
+    );
+  check(extension, folder);
+  tidy(home);
   try {
     inWords(home, () => {
       unpack(files, folder);

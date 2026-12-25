@@ -92,6 +92,12 @@ function unusableIn(area: Area, { name, types, stages, tags = [] }: Validation |
   ];
 }
 
+/** What is wrong with a validation or tool by itself. */
+export const rowProblems = (area: Area, row: Validation | Tool): string[] => [
+  ...unknownIn(area, row),
+  ...unusableIn(area, row),
+];
+
 export function areaProblems(area: Area): string[] {
   const { types, stages, tags, validations, tools, file_properties: properties = [] } = area;
   const rows = [...validations, ...tools];
@@ -108,7 +114,7 @@ export function areaProblems(area: Area): string[] {
         .filter((type) => !idsOf(types).includes(type))
         .map((type) => `Tag ${tag.id}: unknown type ${type}, so use ${joined(idsOf(types))}`),
     ),
-    ...rows.flatMap((row) => [...unknownIn(area, row), ...unusableIn(area, row)]),
+    ...rows.flatMap((row) => rowProblems(area, row)),
     ...propertyProblems(properties),
     ...infoProblems(
       rows.flatMap(({ name, files = [] }) => files.map((file) => ({ place: name, file: asFile(file) }))),

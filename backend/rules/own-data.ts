@@ -1,5 +1,6 @@
 /** The fields an area adds to its assets, steps, results and reviews. It says with a JSON Schema what they have to be. */
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
+import { leadsBack, walk } from './graph.ts';
 import type { Area } from './shapes.ts';
 
 type Schemas = NonNullable<Area['data']>;
@@ -13,8 +14,32 @@ interface Read {
 /** A schema takes much longer to read than to use. */
 const known = new WeakMap<Schema, Read>();
 
+const saidIn = (node: unknown): (readonly [string, unknown])[] =>
+  typeof node === 'object' && node !== null
+    ? Object.entries(node).flatMap((one: readonly [string, unknown]) => [one].concat(saidIn(one[1])))
+    : [];
+
+const DEFS = '#/$defs/';
+const refsIn = (node: unknown) =>
+  saidIn(node).flatMap(([key, value]) => (key === '$ref' && typeof value === 'string' ? value : []));
+
+/** What would let the data of an asset keep glop busy forever. */
+function endless(schema: Schema): string | undefined {
+  const pattern = saidIn(schema).find(
+    ([key, value]) => (key === 'pattern' && typeof value === 'string') || key === 'patternProperties',
+  );
+  if (pattern) return `glop has no ${pattern[0]}, so remove it`;
+  const own = new Map(Object.entries(schema['$defs'] ?? {}).map(([name, one]) => [`${DEFS}${name}`, refsIn(one)]));
+  const other = refsIn(schema).find((ref) => !own.has(ref));
+  if (other !== undefined) return `there is no ${other}, so use ${DEFS} and a name from $defs`;
+  const [loop] = walk(own).loops;
+  return loop && leadsBack(loop);
+}
+
 /** Reads every schema by itself, so two areas can give theirs the same name. */
 function readSchema(schema: Schema): Read {
+  const why = endless(schema);
+  if (why !== undefined) return { why };
   const ajv = new Ajv2020({ strict: false, allErrors: true, validateFormats: false, logger: false });
   try {
     return { check: ajv.compile(schema) };

@@ -14,6 +14,10 @@ const address = z.strictObject({
     .describe(
       'Its folder, a ZIP, or a repo such as https://github.com/OWNER/NAME, with /tree/ and a tag or a commit for that one. An ID gets one that this project needs, and nothing all of those',
     ),
+  replace: z
+    .boolean()
+    .optional()
+    .describe('Take one from somewhere else, or an older one, for all projects on this computer'),
 });
 const id = z.strictObject({ id: some.describe('Its ID, which glop extensions shows') });
 
@@ -46,7 +50,8 @@ export const extensions: Readonly<Record<string, Own>> = {
     does: async ({ terminal, finds, around, takes }) => {
       const here = hereWith(around, finds, terminal.home);
       try {
-        const { installed, known, missing } = await install(here, around, address.parse(takes).address, terminal);
+        const { address: said, replace: replaces = false } = address.parse(takes);
+        const { installed, known, missing } = await install(here, around, { said, replaces }, terminal);
         const done = installed.flatMap(installedNow).concat(known.map((one) => `${one} is here already`));
         if (installed.length > 0) done.push(...writeSkills(terminal.home));
         if (missing.length > 0) throw new Refused([...done, ...missing].join('\n'));
