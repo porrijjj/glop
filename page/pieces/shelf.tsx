@@ -40,22 +40,27 @@ export const Tile = ({ name, href, away, comments = 0, children }: Props) => (
 );
 
 interface PlainProps {
-  files: readonly { id: string; name: string; href: string; size?: string }[];
+  /** One without an address is gone, and its name says so. */
+  files: readonly { id: string; name: string; href?: string; size?: string }[];
 }
+
+const PLAIN =
+  'inline-flex min-h-control-2 max-w-full items-center gap-2 rounded-2 border border-transparent px-2 py-1 text-2';
 
 /** Those of a type nobody can show, as a list of their names. */
 export const PlainFiles = ({ files }: PlainProps) => (
   <ul className="-ml-2 flex flex-wrap gap-x-2 gap-y-1">
     {files.map(({ id, name, href, size }) => (
       <li key={id}>
-        <a
-          href={href}
-          className="inline-flex min-h-control-2 max-w-full items-center gap-2 rounded-2 border border-transparent px-2 py-1 text-2 font-2 hover:bg-sunk"
-        >
-          <Icon name="file" />
-          <span>{name}</span>
-          {size !== undefined && <span className="text-soft">{size}</span>}
-        </a>
+        {href === undefined ? (
+          <span className={`${PLAIN} text-soft`}>{name}</span>
+        ) : (
+          <a href={href} className={`${PLAIN} font-2 hover:bg-sunk`}>
+            <Icon name="file" />
+            <span>{name}</span>
+            {size !== undefined && <span className="text-soft">{size}</span>}
+          </a>
+        )}
       </li>
     ))}
   </ul>

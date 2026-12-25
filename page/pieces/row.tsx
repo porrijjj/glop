@@ -8,7 +8,7 @@ import { Marks } from './record-name.tsx';
 import { Status } from './status.tsx';
 
 /** The widest picture of all rows of a view, which is how much room each of them keeps. */
-export type Widest = 'cover' | 'face' | 'icon' | null;
+type Widest = 'cover' | 'face' | 'icon' | null;
 
 const widths = { cover: 'w-thumb', face: 'w-face', icon: 'w-sign' };
 

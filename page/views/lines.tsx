@@ -11,6 +11,7 @@ import {
   type LineAt,
   type List,
   type Names,
+  type About,
   type Screen,
   type Stretch,
 } from '#page/data/lines.ts';
@@ -27,6 +28,8 @@ export interface Side {
   /** One that isn't here yet is undefined. */
   lines: readonly (Line | undefined)[];
   names: Names;
+  /** What stands beside events. */
+  about: About;
   /** Which row of all it is, from 0. */
   at: number;
   /** Whether nothing of its group comes after it. */
@@ -65,7 +68,7 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights, sp
   const count = Math.min(rows.count, Math.floor(TALLEST / devicePixelRatio / heights.row));
   const part = Math.ceil(AT_ONCE / across);
   const { near, setNear } = useNear(rows, count, part);
-  const { lineAt, names } = useLines(list.found, near);
+  const { lineAt, names, about } = useLines(list.found, near);
   const { virtual, above } = useRows({ list, under, rows, count, across, heights, lineAt, box });
   useGoTo(spot, rows, virtual);
 
@@ -92,7 +95,7 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights, sp
           return (
             <div key={here[0]?.key ?? key} ref={virtual.measureElement} data-index={index} style={room}>
               {lines
-                ? draw({ group, lines: here, names, at: index, isLast: lines.to === group.lines })
+                ? draw({ group, lines: here, names, about, at: index, isLast: lines.to === group.lines })
                 : heading?.(group, index)}
             </div>
           );

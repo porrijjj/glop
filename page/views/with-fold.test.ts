@@ -9,4 +9,6 @@ test('what is said about everything forgets all before it, and what is under one
   expect(withFold(closed, { key: boat, open: true }, 'this')).toEqual(both);
   expect(withFold(both, { key: pier, open: false }, 'all')).toEqual([{ key: '', open: false, all: true }]);
   expect(withFold(both, { key: pier, open: true }, 'all')).toBeUndefined();
+  expect(withFold(both, { key: pier, open: true }, 'all', false)).toEqual([{ key: '', open: true, all: true }]);
+  expect(withFold(both, { key: pier, open: false }, 'all', false)).toBeUndefined();
 });

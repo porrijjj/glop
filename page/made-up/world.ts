@@ -3,6 +3,7 @@ import type { Output } from './server.ts';
 
 export type Setup = Omit<Output<'project'>, 'version'>;
 export type Row = Output<'show'>['row'];
+export type Happened = Extract<Output<'find'>['lines'][number], { event: unknown }>['event'];
 export type Property = Setup['properties'][number];
 
 /** What a tab gathers and how it starts. */
@@ -17,11 +18,15 @@ export interface Gathers {
   types?: string[];
   /** Whether they stand under each other. */
   nests?: boolean;
+  /** It gathers what happened instead. */
+  log?: boolean;
 }
 
 export interface World {
   setup: Setup;
   rows: Row[];
+  /** The newest first. */
+  events: readonly Happened[];
   /** By PAGE/TAB. */
   tabs: Record<string, Gathers>;
   /** Those a record sits under, by its ID. */

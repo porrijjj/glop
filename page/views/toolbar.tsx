@@ -42,7 +42,10 @@ export function Toolbar({ place, found, offers, views, view, onView }: Props) {
           {count}
           {step < 3 && after}
         </output>
-        <Arrange place={place} found={found} offers={offers} isBoard={view === 'board'} step={step} />
+        {/* What happened is always in the order it happened */}
+        {view !== 'timeline' && (
+          <Arrange place={place} found={found} offers={offers} isBoard={view === 'board'} step={step} />
+        )}
         <ViewSwitch views={views} view={view} onView={onView} />
       </div>
     </div>
