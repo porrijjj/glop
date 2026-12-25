@@ -38,6 +38,10 @@ export const needed = ({ db, id }: Now, path: string, names: readonly string[]):
     }),
   );
 
+/** Whether any of them isn't downloaded, so that this one can't be shown as it is. */
+export const isWaiting = ({ db }: Now, path: string, names: readonly string[]): boolean =>
+  names.some((name) => fileAt(db, placeBeside(path, name))?.found?.toDownload !== undefined);
+
 /** The full path of a file that an extension brings. None for one of a project, whose place is enough. */
 export const fullOf = ({ folders }: Now, place: string): string | undefined =>
   inExtension(place) === undefined ? undefined : folders.file(place)?.replaceAll('\\', '/');

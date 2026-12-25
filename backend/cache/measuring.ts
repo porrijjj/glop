@@ -32,7 +32,7 @@ export function* measuring({ db, folders, types }: Pick<Now, 'db' | 'folders' | 
   let said = performance.now();
   for (let last = ''; ;) {
     const known = db.all<Known>(
-      "select place, size, changed, found->>'$.sha256' from media where place > ? and found is not null order by place limit ?",
+      "select place, size, changed, found->>'$.sha256' from media where place > ? and found is not null and found->>'$.toDownload' is null order by place limit ?",
       last,
       MANY,
     );

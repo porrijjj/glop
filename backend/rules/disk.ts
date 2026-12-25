@@ -10,6 +10,8 @@ export interface Found {
   readonly sha256: string;
   /** What `sha256` would be with each way to end a line. None for a file that isn't text. */
   readonly lineEndings: readonly string[];
+  /** How large it is. Only while Git LFS hasn't downloaded it, and then `sha256` is still that of the file itself. */
+  readonly toDownload?: number;
 }
 
 /** `revisions` are those of its files as they are now, since nobody misses the evidence for earlier ones. */

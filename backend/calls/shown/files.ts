@@ -130,9 +130,10 @@ export class Files {
       const type = typeOf(this.#now.types, place)?.id ?? null;
       return { path: place, name, type, preview: null, state, info: this.#info(listed, path, known, facts) };
     }
-    const size: Fact = { id: 'size', name: 'Size', kind: 'bytes', value: seen.bytes };
+    const small = shownSmall(this.#now, { path: place, name }, seen);
+    const size: Fact = { id: 'size', name: 'Size', kind: 'bytes', value: small.bytes ?? seen.bytes };
     return {
-      ...shownSmall(this.#now, { path: place, name }, seen),
+      ...small,
       at: new Date(seen.changed).toISOString(),
       info: this.#info(listed, path, known, [...typeFact(this.#now, place), size, ...facts]),
     };

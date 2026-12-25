@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Change } from './change.ts';
-import type { Fingerprints } from './fingerprints.ts';
+import { type Fingerprints, ofDownloaded } from './fingerprints.ts';
 import { needOldest, refuseNewer, refuseUnknown } from './fits.ts';
 import { aside, atOnce, type Flushing } from './flushed.ts';
 import { BRIEFLY, Lock, locked, PATIENCE } from './lock.ts';
@@ -51,7 +51,7 @@ function* saving<Of>(root: string, work: Work<Of>, patience: number, fingerprint
     const isSettled = settle(root);
     isChanged = isSettled;
     refuseUnknown(says);
-    const all = new Change(root, fingerprints?.of);
+    const all = new Change(root, ofDownloaded(root, fingerprints?.of));
     const result = known(fingerprints, () => work(all, isSettled ? undefined : lock.changes));
     needOldest(says, all);
     if (all.copies.length + all.writes.length > 0) {
