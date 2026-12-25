@@ -18,6 +18,12 @@ test('every heading and every line has its row, in order', () => {
   expect(said(4, false)).toEqual(['a 0-4', 'a 4-5', 'b 0-3']);
 });
 
+test('a line and a heading are found in their row, unless they are gone', () => {
+  const { indexOf } = layRows(groups, 2, true);
+  expect([indexOf('a'), indexOf('a', 3), indexOf('b', 2)]).toEqual([0, 2, 7]);
+  expect([indexOf('gone', 0), indexOf('a', 5)]).toEqual([null, null]);
+});
+
 test('rows that follow each other are asked for as one stretch', () => {
   const near = stretches(all(2, true).slice(2, 7)).map(({ group: { key }, from, to }) => [key, from, to]);
   expect(near).toEqual([

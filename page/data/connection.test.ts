@@ -1,9 +1,9 @@
-import { createServer } from 'node:http';
+// @vitest-environment happy-dom
 import { QueryObserver } from '@tanstack/react-query';
 import { afterEach, expect, test, vi } from 'vitest';
 import { projectId } from '#calls/shapes/ids.ts';
 import { madeUp } from '#page/made-up/answers.ts';
-import { serve } from '#page/made-up/server.ts';
+import { start as serveAt } from '#page/made-up/start.ts';
 import { connect } from './connection.ts';
 import { askLines } from './lines.ts';
 
@@ -15,18 +15,9 @@ afterEach(async () => {
 });
 
 async function start(records = madeUp(1000), wanted = 0) {
-  const server = createServer();
-  const stop = serve(server, records.answers);
-  const { promise, resolve } = Promise.withResolvers<void>();
-  server.listen(wanted, '127.0.0.1', resolve);
-  await promise;
-  const address = server.address();
-  const end = () => {
-    stop();
-    server.close();
-  };
-  ends.push(end);
-  return { records, port: typeof address === 'object' ? (address?.port ?? 0) : 0, end };
+  const server = await serveAt(records.answers, wanted);
+  ends.push(server.end);
+  return { records, ...server };
 }
 
 /** A page with the first lines on screen. */

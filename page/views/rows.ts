@@ -12,6 +12,8 @@ export interface Rows {
   across: number;
   count: number;
   row: (index: number) => Row;
+  /** Which row holds this line, or the heading. None when that is folded or gone. */
+  indexOf: (under: string, line?: number) => number | null;
 }
 
 export function layRows(groups: readonly Group[], across: number, headings: boolean): Rows {
@@ -37,7 +39,14 @@ export function layRows(groups: readonly Group[], across: number, headings: bool
     const from = (index - start - Number(headings)) * across;
     return { group, lines: { from, to: Math.min(from + across, group.lines) } };
   };
-  return { groups, across, count, row };
+  const indexOf = (under: string, line?: number) => {
+    const at = groups.findIndex(({ key }) => key === under);
+    const [group, start] = [groups[at], starts[at]];
+    if (!group || start === undefined) return null;
+    if (line === undefined) return headings ? start : null;
+    return line < group.lines ? start + Number(headings) + Math.floor(line / across) : null;
+  };
+  return { groups, across, count, row, indexOf };
 }
 
 /** The lines in these rows, joined under each heading. */

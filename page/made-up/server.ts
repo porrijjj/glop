@@ -17,6 +17,7 @@ export interface Answers {
   projects: Answer<'projects'>;
   project: Answer<'project'>;
   find: Answer<'find'>;
+  show: Answer<'show'>;
   watch: (question: Question<'watch'>, signal: AbortSignal | undefined) => AsyncIterable<Output<'watch'>>;
 }
 
@@ -27,6 +28,7 @@ const routerOf = (answers: Answers) =>
     projects: procedure.input(calls.projects.takes).query(({ input }) => answers.projects(input)),
     project: procedure.input(calls.project.takes).query(({ input }) => answers.project(input)),
     find: procedure.input(calls.find.takes).query(({ input }) => answers.find(input)),
+    show: procedure.input(calls.show.takes).query(({ input }) => answers.show(input)),
     watch: procedure.input(calls.watch.takes).subscription(({ input, signal }) => answers.watch(input, signal)),
   });
 

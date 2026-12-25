@@ -1,33 +1,137 @@
-/** The address says what is open: `?project=ID#/PAGE/TAB?step=…&over=LINK&over=LINK`. */
-import { useSyncExternalStore } from 'react';
+/** The address says what is open: `?project=ID#/PAGE/TAB?on=RECORD&step=…&sub=…&over=LINK&over=LINK`. */
+import { useMemo, useSyncExternalStore } from 'react';
+import { path, recordId, stepId, type Path, type RecordId, type StepId } from '#calls/shapes/ids.ts';
 
-export interface Place {
+/** What is chosen inside an open record: its stage, and what is shown of it. */
+interface Inside {
+  step?: string | undefined;
+  sub?: string | undefined;
+}
+
+/**
+ * What a popup shows. In the address it is `record/ID?step=…&sub=…`, `part/ID/STEP` or `file/PATH`. A file has a record
+ * and a step only when nothing else tells it apart from the same file elsewhere.
+ */
+export type Link =
+  | ({ kind: 'record'; record: RecordId } & Inside)
+  | { kind: 'part'; record: RecordId; step: StepId }
+  | { kind: 'file'; path: Path; record?: RecordId | undefined; step?: StepId | undefined };
+
+export interface Place extends Inside {
   page?: string | undefined;
   tab?: string | undefined;
-  /** What is open over the page, from the bottom up. */
-  over?: readonly string[];
+  /** The record beside its list. `step` and `sub` are about it. */
+  on?: RecordId | undefined;
+  /** What is open over the page, from the bottom up. Only the last one shows. */
+  over?: readonly Link[] | undefined;
 }
+
+type Asked = Record<string, string | undefined>;
+const ask = (asked: Asked) =>
+  new URLSearchParams(
+    Object.entries(asked).flatMap(([name, value]) => (value === undefined || value === '' ? [] : [[name, value]])),
+  );
+const joined = (before: string, asked: URLSearchParams) => (asked.size > 0 ? `${before}?${asked}` : before);
+/** Text up to a sign, and what comes after it. */
+const cut = (text: string, sign: string) => {
+  const at = text.indexOf(sign);
+  return at < 0 ? ([text, ''] as const) : ([text.slice(0, at), text.slice(at + 1)] as const);
+};
+
+function writeLink(link: Link) {
+  if (link.kind === 'file') {
+    const file = link.path.replaceAll(/[%?]/gu, encodeURIComponent);
+    return joined(`file/${file}`, ask({ record: link.record, step: link.step }));
+  }
+  const name = `${link.kind}/${encodeURIComponent(link.record)}`;
+  return link.kind === 'part' ? `${name}/${link.step}` : joined(name, ask({ step: link.step, sub: link.sub }));
+}
+
+/** None when it says nothing that could be opened. */
+function readLink(text: string): Link | null {
+  const [name, more] = cut(text, '?');
+  const [kind, id] = cut(name, '/');
+  const asked = new URLSearchParams(more);
+  const of = (what: string) => asked.get(what) ?? undefined;
+  if (id === '') return null;
+  if (kind === 'file') {
+    const file = path.parse(decodeURIComponent(id));
+    const step = stepId.optional().safeParse(of('step')).data;
+    return { kind, path: file, record: recordId.optional().parse(of('record')), step };
+  }
+  const [first, step] = cut(id, '/');
+  const record = recordId.parse(decodeURIComponent(first));
+  if (kind === 'record') return { kind, record, step: of('step'), sub: of('sub') };
+  return kind === 'part' ? { kind, record, step: stepId.parse(step) } : null;
+}
+
+/** Whatever can't be read in an address is as if it wasn't there, so a damaged one opens what is left of it. */
+const attempt = <T>(read: () => T, other: T) => {
+  try {
+    return read();
+  } catch {
+    return other;
+  }
+};
 
 export function readPlace(hash: string): Place {
-  const [path = '', asked] = hash.replace(/^#\/?/u, '').split('?');
-  try {
-    const [page, tab] = path.split('/').map(decodeURIComponent);
-    return { page, tab, over: new URLSearchParams(asked).getAll('over') };
-  } catch {
-    return {}; // a damaged address is none
-  }
+  const [names, more] = cut(hash.replace(/^#\/?/u, ''), '?');
+  const asked = new URLSearchParams(more);
+  const of = (name: string) => asked.get(name) ?? undefined;
+  const [page, tab] = attempt(() => names.split('/').map(decodeURIComponent), []);
+  return {
+    page,
+    tab,
+    on: recordId.optional().parse(of('on')),
+    step: of('step'),
+    sub: of('sub'),
+    over: asked.getAll('over').flatMap((link) => attempt(() => readLink(link), null) ?? []),
+  };
 }
 
-export function toAddress({ page = '', tab = '', over = [] }: Place) {
-  const asked = new URLSearchParams(over.map((link) => ['over', link]));
-  return `#/${encodeURIComponent(page)}/${encodeURIComponent(tab)}${asked.size > 0 ? `?${asked}` : ''}`;
+export function toAddress({ page = '', tab = '', on, step, sub, over = [] }: Place) {
+  const asked = ask({ on, step, sub });
+  for (const link of over) asked.append('over', writeLink(link));
+  return joined(`#/${encodeURIComponent(page)}/${encodeURIComponent(tab)}`, asked);
 }
 
-export const readProject = () => new URLSearchParams(location.search).get('project');
+/** The name of what a link opens, whatever is chosen inside. */
+export const nameLink = (link: Link) =>
+  writeLink(link.kind === 'record' ? { ...link, step: undefined, sub: undefined } : link);
+
+/**
+ * With this on top. One that is open already, further down or beside the list, comes back to the top instead. `beside` is
+ * the record beside the list, which a list also has when the address doesn't say which.
+ */
+export function withLink(place: Place, link: Link, beside = place.on): Place {
+  const { over = [] } = place;
+  const name = nameLink(link);
+  const at = over.findIndex((one) => nameLink(one) === name);
+  if (at >= 0) return { ...place, over: over.slice(0, at + 1) };
+  return { ...place, over: link.kind === 'record' && link.record === beside ? [] : [...over, link] };
+}
+
+/** With something else chosen inside a record that is open over the page. Without one it is the record beside the list. */
+export function withInside(place: Place, record: RecordId | null, change: Inside): Place {
+  if (record === null) return { ...place, ...change };
+  const inside = (link: Link) => (link.kind === 'record' && link.record === record ? { ...link, ...change } : link);
+  return { ...place, over: place.over?.map(inside) };
+}
+
+export const usePlace = () => {
+  const hash = useSyncExternalStore(listen, () => location.hash);
+  return useMemo(() => readPlace(hash), [hash]);
+};
 
 const listen = (changed: () => void) => {
   addEventListener('hashchange', changed);
   return () => removeEventListener('hashchange', changed);
 };
 
-export const usePlace = () => readPlace(useSyncExternalStore(listen, () => location.hash));
+/** Takes the last one away, so the one before it shows again, or the page. */
+export const closeLink = () => {
+  const place = readPlace(location.hash);
+  location.hash = toAddress({ ...place, over: place.over?.slice(0, -1) });
+};
+
+export const readProject = () => new URLSearchParams(location.search).get('project');

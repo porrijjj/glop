@@ -1,7 +1,8 @@
 /** Every view of records stands on this. It draws only the rows near the screen, and keeps the place when they change. */
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual';
 import { use, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PART, useLines, type Group, type Line, type LineAt, type List, type Top } from '#page/data/lines.ts';
+import { untilLeft } from '#page/data/memory.ts';
 import { RoomContext } from '#page/pieces/room.tsx';
 import { follow, layRows, nameRows, stretches, type Row, type Rows } from './rows.ts';
 
@@ -127,7 +128,53 @@ function useRows({ list, rows, count, across, heights, lineAt, box }: Laid) {
     else tops.delete(id);
     return () => void tops.delete(id);
   }, [top, count, rows, lineAt, tops, id]);
+  useLeft({ list, rows, lineAt, box, virtual });
   return { virtual, above };
+}
+
+type Virtual = Virtualizer<HTMLElement, Element>;
+
+/** Comes back to the row that was at the top when the list was left, wherever that is now. */
+function useLeft({
+  list: { row, tops, found },
+  rows,
+  lineAt,
+  box,
+  virtual,
+}: Omit<Laid, 'count' | 'across' | 'heights'> & { virtual: Virtual }) {
+  const room = use(RoomContext);
+  const now = useRef({ rows, lineAt, found });
+  useLayoutEffect(() => {
+    now.current = { rows, lineAt, found };
+  }, [rows, lineAt, found]);
+
+  useLayoutEffect(() => {
+    const { current } = box;
+    const start = (index: number) => virtual.measurementsCache[index]?.start ?? 0;
+    const come = () => {
+      const left = row.recall();
+      if (!left || !room || !current) return;
+      const { found: here, rows: all } = now.current;
+      const { under, line } = left;
+      const same = here?.lines.find((one) => one.key === line?.key && one.under === under);
+      const index = all.indexOf(under, same?.at ?? line?.at);
+      if (index !== null) room.scrollTo({ top: topOf(room, current) + start(index) - start(0) + left.above });
+      tops.delete('left');
+    };
+    const leave = () => {
+      if (!room || !current) return;
+      const { rows: all, lineAt: at } = now.current;
+      const below = room.scrollTop - topOf(room, current); // of the top of the list
+      const item = virtual.getVirtualItemForOffset(start(0) + below);
+      if (item && below > 0 && below < current.offsetHeight) {
+        const { group, lines } = all.row(item.index);
+        const line = lines ? at(group, lines.from) : undefined;
+        const above = start(0) + below - item.start;
+        row.remember({ under: group.key, line: line && { key: line.key, at: line.at }, above });
+      } else if (all.indexOf(row.recall()?.under ?? '', 0) !== null) row.forget();
+    };
+    return untilLeft(come, leave);
+  }, [room, box, virtual, row, tops]);
 }
 
 /** The names of the rows, which follow the line at the top. They change only with a new answer, never while lines arrive. */
@@ -139,14 +186,16 @@ function useNames(rows: Rows, top: Top | undefined, { found }: List) {
   return names.nameOf;
 }
 
+const topOf = (room: HTMLElement, box: HTMLElement) =>
+  box.getBoundingClientRect().top - room.getBoundingClientRect().top + room.scrollTop;
+
 /** How much there is between the top of what scrolls and this box. It changes with the size of anything around it. */
 function useAbove(room: HTMLElement | null, box: Laid['box']) {
   const [above, setAbove] = useState(0);
   useLayoutEffect(() => {
     const { current } = box;
     const measure = () => {
-      if (room && current)
-        setAbove(current.getBoundingClientRect().top - room.getBoundingClientRect().top + room.scrollTop);
+      if (room && current) setAbove(topOf(room, current));
     };
     const sizes = new ResizeObserver(measure);
     for (let one: HTMLElement | null = current; one && one !== room; one = one.parentElement) sizes.observe(one);
