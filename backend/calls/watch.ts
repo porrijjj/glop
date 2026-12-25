@@ -1,5 +1,5 @@
 import type { Given, Taken } from '#calls/call.ts';
-import type { watch as definition } from '#calls/watch.ts';
+import type { watch as definition } from '#calls/projects.ts';
 import type { Here } from './here.ts';
 import { pause, StillReading } from './patience.ts';
 import { refusalIn } from './refusal.ts';

@@ -5,6 +5,7 @@ import type { Around } from './around.ts';
 import { commentText, describedText, recordText } from './changed.ts';
 import { fileText } from './file.ts';
 import { findText } from './find.ts';
+import { addPartText, planText, removePartText, setPartText, unplanText } from './parts.ts';
 import { choicesText, projectText } from './project.ts';
 import { showText } from './show.ts';
 import { assignText, handInText, liveText, resultText, reviewText } from './step.ts';
@@ -32,6 +33,11 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   move: recordText,
   resume: recordText,
   assign: assignText,
+  addPart: addPartText,
+  setPart: setPartText,
+  removePart: removePartText,
+  plan: planText,
+  unplan: unplanText,
   live: liveText,
   handIn: handInText,
   result: resultText,

@@ -17,7 +17,7 @@ export function assignStep(now: Now, takes: TakesOf<'assign'>, all: Change): Ret
   if (files || live.length > 0) {
     const by = now.setup.team.find(({ id }) => id === maker?.by)?.name ?? maker?.by ?? 'somebody';
     throw new Refused(
-      `${title} of ${saved.text.name} has files of ${by} already. Whoever hands in the next ones takes over`,
+      `${title} of ${saved.text.name} has files of ${by} already. Whoever names live files or hands in the next ones takes over`,
     );
   }
   const to = takes.user === null ? null : someone(now, takes.user);
