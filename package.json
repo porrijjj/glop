@@ -10,6 +10,7 @@
   "scripts": {
     "check": "node scripts/check.ts",
     "page": "vite page",
+    "glop": "node scripts/glop.ts",
     "serve": "node scripts/serve.ts",
     "fix": "oxlint --fix && oxfmt",
     "formats": "vitest run scripts/formats.test.ts --update"

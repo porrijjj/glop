@@ -1,0 +1,45 @@
+/** Everything that somebody says with one command. */
+import { resolve } from 'node:path';
+import type { AnyCall } from '#calls/call.ts';
+import { checked } from './checked.ts';
+import { Mistyped } from './mistyped.ts';
+import { type Option, optionsOf } from './options.ts';
+import { signed } from './signed.ts';
+import { takesFrom } from './typed.ts';
+
+/** Where somebody typed it. */
+export interface Terminal {
+  readonly folder: string;
+  readonly home: string;
+  readonly env: Readonly<Record<string, string | undefined>>;
+  /** Reads the text that comes in. */
+  readonly input: () => string;
+}
+
+const ANY = { isFlag: false, isMany: false, isNumber: false, isNothing: false, isNeeded: false, help: '' };
+/** What every command takes and no call knows of. */
+const OWN: readonly Option[] = [
+  { ...ANY, field: 'project' },
+  { ...ANY, field: 'json', isFlag: true },
+];
+
+/** `folder` is that of the project, when somebody names it. */
+export function asked(name: string, call: AnyCall, argv: readonly string[], { folder, env, input }: Terminal) {
+  const options = optionsOf(call);
+  const typed = <Of>(read: () => Of): Of => {
+    try {
+      return read();
+    } catch (error) {
+      throw error instanceof Mistyped ? new Mistyped(`${error.message}. See glop help ${name}`) : error;
+    }
+  };
+  const { project, json, ...takes } = typed(() =>
+    takesFrom({ ...options, named: [...options.named, ...OWN] }, argv, input),
+  );
+  const who = 'by' in call.takes.shape ? signed(takes, env) : {};
+  return {
+    folder: typeof project === 'string' ? resolve(folder, project) : undefined,
+    isJson: json === true,
+    takes: (id: string) => typed(() => checked(call, { ...takes, ...who, project: id }, options)),
+  };
+}

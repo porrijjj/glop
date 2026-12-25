@@ -1,0 +1,131 @@
+/** Makes what a call takes from what somebody typed after its name. */
+import { Mistyped } from './mistyped.ts';
+import { type Form, nameOf, type Option, type Options, wordFor } from './options.ts';
+
+/** They take a value away, such as whoever works on something. */
+const NOTHING = new Set(['none', 'nobody']);
+/** Stands for the text that comes in, which so needs no quotes. */
+const INPUT = '-';
+
+/** What was typed for one value of a call. */
+interface Said {
+  readonly field: string;
+  /** Its name in there, when the call takes values by names of their own. */
+  readonly under?: string;
+  readonly form: Form;
+  readonly texts: readonly string[];
+}
+
+class Reading {
+  readonly #options: Options;
+  readonly #said = new Map<string, Said>();
+  #words = 0;
+
+  constructor(options: Options) {
+    this.#options = options;
+  }
+
+  get said(): Said[] {
+    return [...this.#said.values()];
+  }
+
+  #add(one: Omit<Said, 'texts'>, text: string, name: string): void {
+    const key = JSON.stringify([one.field, one.under ?? []].flat());
+    const before = this.#said.get(key)?.texts ?? [];
+    if (before.length > 0 && !one.form.isMany) throw new Mistyped(`${name} takes one value`);
+    this.#said.set(key, { ...one, texts: [...before, text] });
+  }
+
+  word(text: string): void {
+    const { words, takesRest } = this.#options;
+    const option = words[this.#words] ?? (takesRest ? words.at(-1) : undefined);
+    if (!option) {
+      const names = words.map(({ field }) => wordFor(field)).join(' ');
+      throw new Mistyped(names === '' ? `It doesn't take ${text}` : `It takes ${names}, so put quotes around spaces`);
+    }
+    const { field } = option;
+    const before = this.#said.get(JSON.stringify([field]))?.texts ?? [];
+    this.#words += 1;
+    // A text that takes all the rest is still one text, such as the words to search for
+    if (takesRest && !option.isMany && option === words.at(-1))
+      this.#said.set(JSON.stringify([field]), { field, form: option, texts: [[...before, text].join(' ')] });
+    else this.#add({ field, form: option }, text, wordFor(field));
+  }
+
+  /** `value` gives what stands after it. */
+  option(name: string, value: () => string): void {
+    const { named, words, others } = this.#options;
+    const all = [...named, ...words];
+    const option =
+      all.find(({ field }) => nameOf(field) === name) ??
+      // Each time it is typed it is one of several, so `--epic` is as good as `--epics`
+      all.find(({ field, isMany }) => isMany && nameOf(field) === `${name}s`);
+    if (option) this.#given(option, option.isFlag ? '' : value(), name);
+    else if (others?.pairs) this.#add({ field: others.field, under: name.slice(2), form: others.pairs }, value(), name);
+    else throw new Mistyped(`It has no ${name}`);
+  }
+
+  #given({ pairs, ...option }: Option, text: string, name: string): void {
+    const { field } = option;
+    if (!pairs) {
+      this.#add({ field, form: option }, text, name);
+      return;
+    }
+    const at = text.indexOf('=');
+    if (at < 1) throw new Mistyped(`${name} takes NAME=VALUE, not ${text}`);
+    const under = text.slice(0, at).trim();
+    this.#add({ field, under, form: pairs }, text.slice(at + 1).trim(), `${name} ${under}`);
+  }
+}
+
+/** Sorts what was typed. */
+function read(options: Options, argv: readonly string[]): Said[] {
+  const reading = new Reading(options);
+  const rest = [...argv];
+  for (let text = rest.shift(); text !== undefined; text = rest.shift()) {
+    const [name = '', ...given] = text.split('=');
+    if (text === '--') for (const word of rest.splice(0)) reading.word(word);
+    else if (text.startsWith('--'))
+      reading.option(name, () => {
+        if (given.length > 0) return given.join('=');
+        const value = rest.shift();
+        if (value === undefined || value.startsWith('--')) throw new Mistyped(`${name} needs a value`);
+        return value;
+      });
+    else reading.word(text);
+  }
+  return reading.said;
+}
+
+/** A text such as 007 is no number. */
+const numberIn = (text: string) => (String(Number(text)) === text ? Number(text) : text);
+
+function valueOf({ under, form, texts }: Said, input: () => string): unknown {
+  const { isFlag, isMany, isNothing, isNumber, oneOf } = form;
+  if (isFlag) return true;
+  const [first = '', ...others] = texts;
+  if (others.length === 0 && NOTHING.has(first)) {
+    if (isNothing) return null;
+    if (isMany && under === undefined) return [];
+  }
+  const values = texts.map((text) => {
+    const said = text === INPUT ? input() : text;
+    const known = oneOf?.find((one) => one.toLowerCase() === said.toLowerCase());
+    return known ?? (isNumber ? numberIn(said) : said);
+  });
+  return isMany ? values : values[0];
+}
+
+/** `input` reads the text that comes in. */
+export function takesFrom(options: Options, argv: readonly string[], input: () => string): Record<string, unknown> {
+  const said = read(options, argv);
+  const lacking = options.words.find(({ field, isNeeded }) => isNeeded && !said.some((one) => one.field === field));
+  if (lacking) throw new Mistyped(`It needs ${wordFor(lacking.field)}`);
+  const takes: Record<string, unknown> = {};
+  for (const [field, all] of Map.groupBy(said, (one) => one.field)) {
+    const [one] = all;
+    if (one?.under === undefined) takes[field] = one && valueOf(one, input);
+    else takes[field] = Object.fromEntries(all.map((each) => [each.under, valueOf(each, input)]));
+  }
+  return takes;
+}
