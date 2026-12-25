@@ -40,8 +40,8 @@ export const Tile = ({ name, href, away, comments = 0, children }: Props) => (
 );
 
 interface PlainProps {
-  /** One without an address is gone, and its name says so. */
-  files: readonly { id: string; name: string; href?: string; size?: string }[];
+  /** One without an address can't be opened. `isGone` is for one whose name says that it isn't there. */
+  files: readonly { id: string; name: string; href?: string; size?: string; isGone?: boolean }[];
 }
 
 const PLAIN =
@@ -50,18 +50,24 @@ const PLAIN =
 /** Those of a type nobody can show, as a list of their names. */
 export const PlainFiles = ({ files }: PlainProps) => (
   <ul className="-ml-2 flex flex-wrap gap-x-2 gap-y-1">
-    {files.map(({ id, name, href, size }) => (
-      <li key={id}>
-        {href === undefined ? (
-          <span className={`${PLAIN} text-soft`}>{name}</span>
-        ) : (
-          <a href={href} className={`${PLAIN} font-2 hover:bg-sunk`}>
-            <Icon name="file" />
-            <span>{name}</span>
-            {size !== undefined && <span className="text-soft">{size}</span>}
-          </a>
-        )}
-      </li>
-    ))}
+    {files.map(({ id, name, href, size, isGone = false }) => {
+      const Box = href === undefined ? 'span' : 'a';
+      return (
+        <li key={id}>
+          {isGone ? (
+            <span className={`${PLAIN} text-soft`}>{name}</span>
+          ) : (
+            <Box
+              {...(href !== undefined && { href })}
+              className={`${PLAIN} font-2 ${href === undefined ? '' : 'hover:bg-sunk'}`}
+            >
+              <Icon name="file" />
+              <span>{name}</span>
+              {size !== undefined && <span className="text-soft">{size}</span>}
+            </Box>
+          )}
+        </li>
+      );
+    })}
   </ul>
 );

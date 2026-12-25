@@ -42,10 +42,13 @@ export function Files({ files }: { files: readonly File[] }) {
       {others.length > 0 && (
         <PlainFiles
           files={others.map((file) => {
-            const { path: id, name, state, bytes } = file;
-            if (state) return { id, name: `${name} ${gone[state]}` };
-            const { href } = placeOf(file);
-            return bytes === undefined ? { id, name, href } : { id, name, href, size: sayBytes(bytes) };
+            const { path: id, name, state, bytes, url, link } = file;
+            if (state) return { id, name: `${name} ${gone[state]}`, isGone: true };
+            const canOpen = (url ?? link) !== undefined;
+            const size = bytes === undefined ? {} : { size: sayBytes(bytes) };
+            return canOpen
+              ? Object.assign(size, { id, name, href: placeOf(file).href })
+              : Object.assign(size, { id, name });
           })}
         />
       )}
