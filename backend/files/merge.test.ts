@@ -1,10 +1,10 @@
 /** Two people work on two branches, and Git puts both together. Each row has records of its own, so one merge is enough for all. */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { ROWS } from './merge.rows.ts';
-import { HOME } from './places.ts';
+import { HOME, MADE } from './places.ts';
 import * as samples from './sample.ts';
 
 const root = samples.newProject();
@@ -17,25 +17,26 @@ const env = {
     ['AUTHOR', 'COMMITTER'].flatMap((role) => Object.entries(person).map(([key, one]) => [`GIT_${role}_${key}`, one])),
   ),
 };
+/** Nothing here has to outlast a power failure, so Git doesn't wait for the disk either. */
+const SETTINGS = ['core.fsync=none', 'core.autocrlf=true', 'fastimport.unpackLimit=1'].flatMap((one) => ['-c', one]);
 const git = (words: readonly string[], input = '') =>
-  execFileSync('git', ['-c', 'core.autocrlf=true', '-c', 'fastimport.unpackLimit=1', ...words], {
-    cwd: root,
-    env,
-    input,
-    encoding: 'utf8',
-  });
+  execFileSync('git', [...SETTINGS, ...words], { cwd: root, env, input, encoding: 'utf8' });
+
+const textsOf = (places: readonly string[]): ReadonlyMap<string, string> =>
+  new Map(places.map((place) => [place, readFileSync(join(root, place), 'utf8')]));
+const dateOf = (place: string) => statSync(join(root, place)).mtimeMs;
+/** Every file that Git would take, with the date of its last change. To read them all takes seconds while the computer is busy. */
+function filesNow(): Map<string, number> {
+  const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter((one) => one.isFile());
+  const all = files.map(({ parentPath, name }) => relative(root, join(parentPath, name)).replaceAll('\\', '/'));
+  return new Map(all.filter((place) => !place.startsWith(`${MADE}/`)).map((place) => [place, dateOf(place)]));
+}
 
 const data = (text: string) => `data ${Buffer.byteLength(text)}\n${text}\n`;
-
-/** Commits every file as it is. It goes in as one pack, since Git would take seconds to save each of them on its own. */
-function commit(branch: string, from = ''): void {
-  const listed = git(['ls-files', '-z', '--cached', '--others', '--exclude-standard']).split('\0');
-  const files = [...new Set(listed)].filter((place) => place !== '' && existsSync(join(root, place)));
-  const start = `commit refs/heads/${branch}\ncommitter Ann <ann@example.com> now\n${data(branch)}${from}deleteall\n`;
-  const all = files.map((place) => `M 644 inline ${place}\n${data(readFileSync(join(root, place), 'utf8'))}`);
-  git(['fast-import', '--quiet', '--date-format=now'], start + all.join(''));
-  git(['reset', '-q']);
-}
+/** What to tell Git. It takes in all commits at once, since it would take seconds to save each file on its own. */
+const commit = (branch: string, files: ReadonlyMap<string, string>, begin = '') =>
+  `commit refs/heads/${branch}\ncommitter Ann <ann@example.com> now\n${data(branch)}${begin}` +
+  Array.from(files, ([place, text]) => `M 644 inline ${place}\n${data(text)}`).join('');
 
 samples.addProject(root);
 const all = samples.fill(root, (made) => {
@@ -46,18 +47,32 @@ let conflicts: string[] = [];
 let merged: samples.Project;
 
 beforeAll(() => {
-  git(['init', '-q', '-b', 'main']);
-  commit('main');
-  for (const branch of ['one', 'other'] as const) {
-    git(['switch', '-qc', branch, 'main']);
+  const main = filesNow();
+  const texts = textsOf([...main.keys()]);
+  const work = (branch: 'one' | 'other') => {
     for (const { row, sample } of all) row[branch](sample);
-    commit(branch, 'from refs/heads/main\n');
+    const now = filesNow();
+    const changed = [...now.keys()].filter((place) => now.get(place) !== main.get(place));
+    const gone = [...main.keys()].filter((place) => !now.has(place));
+    const begin = `from refs/heads/main\n${gone.map((place) => `D ${place}\n`).join('')}`;
+    return { changed, gone, commit: commit(branch, textsOf(changed), begin) };
+  };
+  const one = work('one');
+  for (const place of one.changed) rmSync(join(root, place));
+  for (const place of [...one.changed, ...one.gone].filter((each) => main.has(each))) {
+    samples.put(root, place, texts.get(place) ?? '');
+    main.set(place, dateOf(place));
   }
-  const merge = spawnSync('git', ['merge', '-q', '--no-edit', 'one'], { cwd: root, env, encoding: 'utf8' });
+  const commits = [commit('main', texts), one.commit, work('other').commit];
+  git(['init', '-q', '-b', 'other']);
+  git(['fast-import', '--quiet', '--date-format=now'], commits.join(''));
+  git(['reset', '-q']);
+  const words = [...SETTINGS, 'merge', '-q', '--no-edit', 'one'];
+  const merge = spawnSync('git', words, { cwd: root, env, encoding: 'utf8' }); // which ends with 1 after a conflict
   conflicts = merge.stdout.split('\n').filter((line) => line.startsWith('CONFLICT'));
   if (conflicts.length === 0) throw new Error(`Git did not merge: ${merge.stdout}${merge.stderr}`);
   merged = samples.lookAt(root);
-}, 30_000);
+}, 60_000);
 afterAll(() => {
   samples.remove(root);
 });
