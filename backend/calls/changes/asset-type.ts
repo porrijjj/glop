@@ -17,13 +17,18 @@ export interface AssetType {
 /** The one asset type somebody means. Two areas can have one with the same name. */
 export function assetTypeCalled(now: Now, called: string, area: string | undefined): AssetType {
   const all = [...now.setup.areas.values()];
+  const { unreadable } = now.setup;
+  if (all.length === 0) {
+    const none = 'No area is installed for this project yet, so it has no asset types';
+    throw new Refused(unreadable.length > 0 ? unreadable.join('\n') : none);
+  }
   const inside = area === undefined ? all : [areaCalled(all, area)];
   const kinds = inside.flatMap((here) => here.area.types.map((type) => ({ here, type })));
   const [found, ...others] = kinds.filter(({ type }) => isCalled(called, type));
   if (!found) {
     const names = new Set(kinds.map(({ type }) => type.name));
-    const why = [`${called} is not an asset type here${names.size > 0 ? `. Use ${joined(names)}` : ''}`];
-    throw new Refused([...why, ...now.setup.unreadable].join('\n'));
+    const why = `${called} is not an asset type here. Use ${joined(names)}`;
+    throw new Refused([why, ...unreadable].join('\n'));
   }
   if (others.length > 0) {
     const names = [found, ...others].map(({ here }) => here.area.name);

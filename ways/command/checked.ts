@@ -10,12 +10,17 @@ function messageOf(issue: Issue): string {
   return issue.code === 'invalid_type' ? `use a ${issue.expected}` : issue.message;
 }
 
+const isObject = (value: unknown): value is Readonly<Record<PropertyKey, unknown>> =>
+  typeof value === 'object' && value !== null;
+
 /** What is wrong with something typed, after what it was typed as. */
-function sentenceFor(issue: Issue, { words }: Options): string {
+function sentenceFor(issue: Issue, given: object, { words }: Options): string {
   const [field, under] = issue.path.map(String);
   const message = messageOf(issue);
   if (field === undefined) return message.charAt(0).toUpperCase() + message.slice(1);
   const name = words.some((word) => word.field === field) ? wordFor(field) : nameOf(field);
+  const said = issue.path.reduce<unknown>((now, one) => (isObject(now) ? now[one] : undefined), given);
+  if (said === undefined) return `${name} is missing`;
   const isOne = under === undefined || /^\d+$/u.test(under);
   return `${name}${isOne ? '' : ` ${under}`}: ${message}`;
 }
@@ -27,7 +32,7 @@ export function checked<Of extends AnyCall>(
   options: Options,
 ): Taken<Of> {
   const found = fromTerminal.safeParse(given);
-  if (found.error) throw new Mistyped(found.error.issues.map((issue) => sentenceFor(issue, options)).join('\n'));
+  if (found.error) throw new Mistyped(found.error.issues.map((issue) => sentenceFor(issue, given, options)).join('\n'));
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it was checked with this very definition
   return found.data as Taken<Of>;
 }

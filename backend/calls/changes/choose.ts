@@ -13,12 +13,12 @@ export type Value = string | number;
 /** What somebody gives a property. Nothing takes away what it has. */
 export type Given = Value | readonly Value[] | null;
 
-/** `what` is what they choose, such as a status. */
-export function choose<Of extends Choice>(choices: readonly Of[], text: string, what: string): Of {
+/** `what` is what they choose, such as a status, and `field` what the call has it as, when somebody could mean another one. */
+export function choose<Of extends Choice>(choices: readonly Of[], text: string, what: string, field?: string): Of {
   const found = choices.find(({ id }) => id === text) ?? choices.find((one) => isCalled(text, one));
   if (found) return found;
   const names = joined(choices.map(({ name }) => name));
-  throw new Refused(`${text} is not ${what}${names === '' ? ', and there is none' : `. Use ${names}`}`);
+  throw new Refused(`${text} is not ${what}${names === '' ? ', and there is none' : `. Use ${names}`}`, field);
 }
 
 /** The one of these paths that somebody means, who can also name only its end as long as no other ends like it. */

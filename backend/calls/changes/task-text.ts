@@ -34,7 +34,7 @@ function propertiesOf({ setup }: Now, before: Task['properties'], said: Readonly
   const { properties: known = [] } = setup.tasks;
   const all = new Map(Object.entries(before));
   for (const [called, value] of Object.entries(said)) {
-    const property = choose(known, called, 'a property of this project');
+    const property = choose(known, called, 'a property of this project', 'properties');
     const [own] = given(value, property, false);
     if (own === undefined) all.delete(property.id);
     else all.set(property.id, valueOf(property, own));

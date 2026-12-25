@@ -2,7 +2,7 @@ import type { Gathered } from '#backend/cache/gathered.ts';
 import type { Arrangement } from '#backend/cache/list.ts';
 import type { Given } from '#calls/call.ts';
 import type { find as definition } from '#calls/find.ts';
-import { shownFor } from './asked.ts';
+import { shownFor, tabCalled } from './asked.ts';
 import type { Answers } from './does.ts';
 import { portion } from './portion.ts';
 import { eventsIn, recordsIn } from './shown/lines.ts';
@@ -25,7 +25,8 @@ function typesOf(tab: Gathered): string[] {
   return types.filter((type) => all.has(type));
 }
 
-export const find: Answers<typeof definition> = (now, asked) => {
+export const find: Answers<typeof definition> = (now, { tab, ...rest }) => {
+  const asked = { ...rest, tab: tabCalled(now, tab) };
   const { gathered, list, headings: all, ignored } = shownFor(now, asked);
   const headings = asked.headings ? all : [];
   const mentioned = new Mentioned(now);
@@ -35,7 +36,7 @@ export const find: Answers<typeof definition> = (now, asked) => {
   const { called } = gathered.collection;
   const isActivity = gathered.collection.types.includes('event');
   const shown = isActivity
-    ? eventsIn(now, headings, lines, mentioned, owner)
+    ? eventsIn(now, headings, lines, mentioned, { owner, hasAreas: gathered.property('area') !== undefined })
     : recordsIn(now, headings, lines, mentioned);
   for (const choices of list.uses.filters.values()) for (const choice of choices) mentioned.add(choice);
   return {

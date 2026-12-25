@@ -10,7 +10,7 @@ export const live: Changes<typeof calls.live> = (now, takes, all) => {
   const before = sentBefore(now, takes, 'live');
   if (before) return before;
 
-  const own = stepCalled(now, takes, false);
+  const own = stepCalled(now, takes, 'live');
   const { saved, step, key, history } = own;
   const files = liveOf(saved, step, takes.files, all.root);
   const follows = history.last('live', key);

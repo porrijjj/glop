@@ -14,7 +14,7 @@ export function assignStep(
   takes: TakesOf<'assign'>,
   all: Change,
 ): ReturnType<Changes<typeof calls.assign>> {
-  const own = stepCalled(now, takes, false);
+  const own = stepCalled(now, takes, 'assign');
   const { step, title, saved, key } = own;
   const { files, live = [], maker } = step;
   if (files || live.length > 0) {

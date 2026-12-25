@@ -22,7 +22,7 @@ function waiting(steps: Steps, stage: string, after: readonly string[] | undefin
 }
 
 export const plan: Changes<typeof calls.plan> = (now, takes, all) => {
-  const own = stepCalled(now, takes, false);
+  const own = stepCalled(now, takes, 'plan');
   const { saved, key, step } = own;
   const { stage, part = '' } = step;
   const steps = Array.from(planned(own), ([id, one]) => ({ id, name: titleOf(own, one) }));

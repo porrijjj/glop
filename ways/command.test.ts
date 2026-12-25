@@ -32,6 +32,7 @@ test('somebody works on a task from its first day to its last', async () => {
   expect(text).toMatch(/With seeds\.[^]*Which seeds\?\n {4}Ann: Poppy\./u);
   await run('move', id, 'done');
   expect((await run('find', 'bake', '--status', 'Done')).text).toBe(`${id} Bake bread (Task, Done, Ann)`);
+  expect((await run('find', '--tab', 'bake bread/activity')).text).toContain('Poppy.');
 });
 
 test('a file is handed in and judged from the folder somebody is in', async () => {
@@ -112,10 +113,16 @@ test('somebody says who they are outside of any project, and glop never signs fo
   expect((await command(['you'], nowhere, INSTALLED)).text).toContain('so give a name');
   expect((await command(['you', 'Theo'], nowhere, INSTALLED)).text).toContain('You are Theo');
   const { text } = await command(['comment', 'eggs', 'Six'], { ...nowhere, folder: root }, INSTALLED);
-  expect(text).toContain('Say who does this');
+  expect(text).toBe('Say who does this, with --by or GLOP_BY');
 });
 
 test.each([
+  [['add', 'task', 'Pie'], 'Say who asked for Pie, with --requested-by'],
+  [['add', 'task', 'Pie', '--requested-by', 'Ann', '--descripton', 'Hot'], '--description, '],
+  [['add', 'user', 'Whisk'], 'Say whether Whisk is a person or an agent, with --user-type'],
+  [['assign', 'eggs', 'Whisk'], 'or add an agent with glop add user NAME --user-type agent'],
+  [['assign', 'lantern lantern-0', 'Ann'], 'Nobody can be assigned to Lantern lantern-0 as a whole now'],
+  [['review', 'lantern lantern-0', 'approved', 'Good'], '--revision is missing'],
   [['find', '--status', 'Lost'], 'Lost is not a value of Status. Use '],
   [['find', '--color', 'red'], 'Nothing here can be filtered by color. Use '],
   [['find', '--group', 'color'], 'Nothing here can be grouped by color. Use '],

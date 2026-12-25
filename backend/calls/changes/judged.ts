@@ -24,7 +24,7 @@ function changedFiles({ asset, today, key, saved, look }: StepHere): string[] {
 
 /** The step somebody judges. Refuses it unless they looked at the files that are handed in now, and nobody changed them since. */
 export function judgedStep(now: Now, takes: TakesOf<'result'> | TakesOf<'review'>) {
-  const own = stepCalled(now, takes, true);
+  const own = stepCalled(now, takes, 'judge');
   const { history, key, today, title, saved } = own;
   const judged = history.judged(key, today);
   if (!judged) throw new Refused(`Nothing is handed in for ${title} of ${saved.text.name} yet`);
