@@ -131,6 +131,28 @@ test('a record holds what belongs to it, and what you look for there is still th
   expect(cards()).not.toContain('Old barrel');
 });
 
+const link = (name: string) =>
+  [...(layer()?.querySelectorAll('a') ?? [])].find((one) => one.textContent?.startsWith(name));
+
+test('an asset opens at its furthest stage, and a part leads back to where it was opened', async () => {
+  open('#/overview/assets?over=record/lantern');
+  await popup('Harbor lantern');
+  await vi.waitFor(() => expect(link('Main')).toBeDefined());
+  expect(link('Shape')?.getAttribute('aria-current')).toBe('step');
+  expect(link('Refinement')?.hasAttribute('href')).toBe(false); // nothing was made for it yet
+
+  link('Validations')?.click();
+  await vi.waitFor(() => expect(layer()?.textContent).toContain('A quarter wider than the drawing.'));
+  expect(layer()?.textContent).toContain('Choose a tag for Location');
+  link('Parts')?.click();
+  await vi.waitFor(() => expect(layer()?.textContent).toContain('Nothing handed in yet'));
+  link('Glass')?.click();
+  await vi.waitFor(() => expect(layer()?.querySelector('h2')?.textContent).toContain('Glass'));
+  history.back();
+  await popup('Harbor lantern');
+  expect(link('Parts')?.getAttribute('aria-current')).toBe('page');
+});
+
 test('what is gone or damaged never breaks the page', async () => {
   sessionStorage.setItem('glop:saltport:scroll:tasks/statuses', '{"left":');
   sessionStorage.setItem('glop:saltport:filters:tasks/statuses', '[1]');

@@ -3,8 +3,8 @@
     "calls/**/*.ts",
     "page/main.tsx",
     "backend/extensions/file-types.ts",
-    "page/pieces/{card,comment,finding,joined,menu,named-facts,notice,play-button,section,spots,text-box,time-bar,timeline}.tsx",
-    "page/pieces/{file-type,one-plays}.ts",
+    "page/pieces/{comment,time-bar}.tsx",
+    "page/pieces/one-plays.ts",
     "types/*/backend.ts",
     "types/*/page.tsx",
     "types/*/page/draw.ts"

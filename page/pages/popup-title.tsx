@@ -8,20 +8,25 @@ interface Props {
   id: string;
   before: Link | undefined;
   children: ReactNode;
+  /** Beside the title, such as how far a part is. */
+  beside?: ReactNode;
+  /** Rows of tabs come next, so it has no line of its own. */
+  open?: boolean;
   /** Where the buttons of a file go. */
   buttons?: ReactNode;
 }
 
-export const PopupTitle = ({ id, before, children, buttons }: Props) => (
-  <header className="popup-title flex flex-none items-center border-b border-line">
+export const PopupTitle = ({ id, before, children, beside, open = false, buttons }: Props) => (
+  <header className={`popup-title flex flex-none items-center ${open ? 'popup-title-open' : 'border-b border-line'}`}>
     {before && (
-      <span className="popup-corner">
+      <span className="popup-corner title-back">
         <Back to={before} />
       </span>
     )}
     <h2 id={id} className="wrap-anywhere">
       {children}
     </h2>
+    {beside}
     {buttons}
     <span className={`popup-corner ${buttons === undefined ? 'ml-auto' : '-ml-3'}`}>
       <Button look="plain" label="Close" icon="close" onClick={closeLink} />

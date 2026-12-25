@@ -3,7 +3,7 @@ import { on } from 'node:events';
 import { Readable } from 'node:stream';
 import type { Comment } from '#calls/shapes/activity.ts';
 import { commentsBy } from './comments.ts';
-import { detailsOf } from './details.ts';
+import { detailsOf, stepOf } from './details.ts';
 import { finder, namesOf } from './find.ts';
 import { pictureAt } from './picture.ts';
 import { fresh, saltport, worldOf } from './saltport.ts';
@@ -47,7 +47,7 @@ function answersOf(first: World) {
     },
     file: ({ path }) => ({
       file: pictureAt(path),
-      of: comments.of,
+      of: stepOf(path) ?? comments.of,
       comments: comments.all(),
       alike: [],
       names: namesOf(world, [], { by: world.setup.users.map(({ id }) => id) }),

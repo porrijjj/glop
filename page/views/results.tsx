@@ -11,7 +11,7 @@ interface Props {
   fold: Pick<ComponentProps<typeof Findings>, 'open' | 'onFold'>;
 }
 
-const outcomes: Record<Seen['outcome'], Tone & { name: string }> = {
+export const outcomes: Record<Seen['outcome'], Tone & { name: string }> = {
   pass: { name: 'Pass', tone: 'green' },
   fail: { name: 'Fail', tone: 'red' },
   open: { name: 'Open', tone: 'amber' },
@@ -37,7 +37,7 @@ export const Results = ({ results, fold }: Props) => (
 );
 
 /** Each once, first those that were compared. They stand side by side until the viewer can compare them. */
-function filesOf({ evidence, compared = [] }: Seen) {
+export function filesOf({ evidence, compared = [] }: Seen) {
   const all = [...compared.flatMap(({ reference, files }) => [reference, ...files]), ...evidence];
   return [...new Map(all.map((file) => [file.path, file])).values()];
 }

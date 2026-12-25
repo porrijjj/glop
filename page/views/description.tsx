@@ -14,8 +14,15 @@ export function descriptionOf({ byId }: Shown, { row, about, files = [], asset }
   return (
     <div className="in-section text-4 leading-2">
       {about !== undefined && <Markdown text={about} />}
-      {explains ? <InText files={files} /> : files.length > 0 && <Files files={files} />}
-      {attached.length > 0 && <Files files={attached} />}
+      {explains && <InText files={files} />}
+      {[...(explains ? [] : [files]), attached].map(
+        (some) =>
+          some[0] && (
+            <div key={some[0].path} className="mt-2">
+              <Files files={some} />
+            </div>
+          ),
+      )}
     </div>
   );
 }

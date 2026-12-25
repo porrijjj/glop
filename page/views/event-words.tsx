@@ -41,7 +41,11 @@ export const Written = ({ event: { text, files, results }, fold }: WrittenProps)
         <Markdown text={text} wide />
       </div>
     )}
-    {files && <Files files={files} />}
-    {results && <Results results={results} fold={fold} />}
+    {files && (
+      <div className="mt-2">
+        <Files files={files} />
+      </div>
+    )}
+    {results?.[0] && <Results results={results} fold={fold} />}
   </>
 );

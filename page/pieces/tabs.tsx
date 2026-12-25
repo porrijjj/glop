@@ -1,15 +1,40 @@
 /** One row of tabs, never more than one line. While there is more that way, an end fades and gets an arrow. */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { moveByHand } from './drag.ts';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
+import { fillOf, type Tone } from './tone.ts';
 
 interface Tab {
   id: string;
   name: string;
   icon?: IconName;
-  href: string;
+  /** Left out while there is nothing to see in it. */
+  href?: string;
+  /** Says more when you point at it. */
+  title?: string;
+  /** Only for a stage: the color of the line under it. */
+  tone?: Tone;
 }
+
+/** Every stage has a line of its own, so the open one shows by what is behind its name. */
+const looks = {
+  usual: {
+    row: '-mx-1 text-2',
+    tabs: 'gap-2',
+    tab: 'gap-2 px-1 after:absolute after:inset-x-1 after:bottom-0 after:h-thick aria-[current]:after:bg-current',
+  },
+  stages: { row: 'text-2', tabs: 'gap-1', tab: 'rounded-t-2 px-2 aria-[current]:bg-sunk' },
+};
 
 interface Props {
   /** What the tabs are of. */
@@ -17,34 +42,43 @@ interface Props {
   tabs: readonly Tab[];
   /** The ID of the open one. */
   open: string | undefined;
+  look?: keyof typeof looks;
+  /** What stays at the right end of the row, and moves under the tabs when both no longer fit. */
+  end?: ReactNode;
 }
 
-export function Tabs({ label, tabs, open }: Props) {
+export function Tabs({ label, tabs, open, look: kind = 'usual', end }: Props) {
+  const its = looks[kind];
   const row = useRef<HTMLElement>(null);
   const at = tabs.findIndex(({ id }) => id === open);
   const { more, look } = useEnds(row, at);
   useEffect(() => (row.current ? moveByHand(row.current) : undefined), []);
   return (
-    <div className="flex-none border-b border-line px-side">
-      <div className="relative">
+    <div className="flex flex-none flex-wrap border-b border-line px-side">
+      <div className={`relative max-w-full ${end === undefined ? 'flex-1' : 'flex-auto'}`}>
         <nav
           ref={row}
           aria-label={label}
           onScroll={look}
-          className={`fades no-scroll-bar clear-of-fades -mx-1 -mb-hair overflow-x-auto overflow-y-hidden text-2 select-none ${more.before ? 'fades-before' : ''} ${more.after ? 'fades-after' : ''}`}
+          className={`fades no-scroll-bar clear-of-fades -mb-hair overflow-x-auto overflow-y-hidden select-none ${its.row} ${more.before ? 'fades-before' : ''} ${more.after ? 'fades-after' : ''}`}
         >
-          <div className="flex h-control-3 w-max gap-2">
-            {tabs.map(({ id, name, icon, href }, i) => (
+          <div className={`flex h-control-3 w-max ${its.tabs}`}>
+            {tabs.map(({ id, name, icon, href, title, tone }, i) => (
               <a
                 key={id}
                 href={href}
+                title={title}
                 draggable={false}
-                aria-current={i === at ? 'page' : undefined}
+                {...(href === undefined && { role: 'link', 'aria-disabled': true })}
+                aria-current={i === at ? (tone ? 'step' : 'page') : undefined}
                 onFocus={intoView}
-                className="ring-inside relative flex flex-none items-center gap-2 px-1 font-2 whitespace-nowrap text-soft after:absolute after:inset-x-1 after:bottom-0 after:h-thick hover:text-ink aria-[current]:text-ink aria-[current]:after:bg-current"
+                className={`ring-inside relative flex flex-none items-center font-2 whitespace-nowrap ${href === undefined ? 'cursor-default text-dimmed' : 'text-soft hover:text-ink aria-[current]:text-ink'} ${its.tab}`}
               >
                 {icon !== undefined && <Icon name={icon} flush={i === 0} />}
                 {name}
+                {tone && (
+                  <span aria-hidden className={`absolute inset-x-0 bottom-0 h-strip bg-current ${fillOf(tone)}`} />
+                )}
               </a>
             ))}
           </div>
@@ -52,6 +86,9 @@ export function Tabs({ label, tabs, open }: Props) {
         {more.before && <Arrow side="left" row={row} />}
         {more.after && <Arrow side="right" row={row} />}
       </div>
+      {end !== undefined && (
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 pl-3">{end}</div>
+      )}
     </div>
   );
 }

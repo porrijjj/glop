@@ -1,9 +1,9 @@
 /** One file with everything around it, the same for every type of file, or two that are compared. */
-import { useState, useSyncExternalStore, type ComponentProps, type KeyboardEvent } from 'react';
+import { useState, useSyncExternalStore, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
 import type { File } from '#calls/shapes/files.ts';
 import { useAim } from './aim.ts';
 import { besideOf, type Beside } from './beside.tsx';
-import { CompareWith } from './compare.tsx';
+import { FirstTools } from './compare.tsx';
 import { FileTitle } from './file-title.tsx';
 import { useClips, useMeasured } from './learned.ts';
 import { ShownFile } from './shown-file.tsx';
@@ -18,12 +18,16 @@ interface Props extends Pick<Beside, 'draw' | 'linkTo'>, Pick<ComponentProps<typ
   alike: Alike | undefined;
   /** Where its buttons go, in whatever is above it. */
   above: Element | null;
+  /** What stands before its own buttons. */
+  tools?: ReactNode;
+  /** Its name lies over its corner, where nothing above it says it. */
+  corner?: boolean;
 }
 
 /** Another file in its place is opened anew. Another save of the same one is not. */
 export const Viewer = (props: Props) => <Opened key={`${props.file.type} ${props.file.path}`} {...props} />;
 
-function Opened({ file, alike, kept, load, talk: said, above, draw, linkTo }: Props) {
+function Opened({ file, alike, kept, load, talk: said, above, tools, corner = false, draw, linkTo }: Props) {
   const files = filesOf(file, alike, kept.against);
   const talk = files.length === 1 ? said : undefined; // two that are compared have no comments
   const [box, setBox] = useState<HTMLElement | null>(null);
@@ -48,10 +52,11 @@ function Opened({ file, alike, kept, load, talk: said, above, draw, linkTo }: Pr
           <span ref={setOwn} className="ml-auto flex flex-wrap items-center gap-1" />
         </header>
       )}
-      {alike && <CompareWith alike={alike} kept={kept} at={at} />}
+      <FirstTools tools={tools} alike={alike} kept={kept} at={at} />
       <SideBar open={besideOf({ files, measured, draw, linkTo, side: kept.side, clips, talk, aim })} kept={kept}>
         <ShownFile
           files={files}
+          corner={corner}
           kept={kept}
           load={load}
           learn={learn}

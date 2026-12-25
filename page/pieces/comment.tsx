@@ -54,7 +54,7 @@ const Words = ({ who = 'Comment', does, text, files, line }: Said & { does?: str
       {does !== undefined && ` ${does}`}
     </strong>
     {text !== undefined && <div className="mt-1">{text}</div>}
-    {files}
+    {files !== undefined && <div className="mt-2">{files}</div>}
     <div className="mt-1 text-2">
       <EventLine {...line} />
     </div>

@@ -1,0 +1,155 @@
+/** A row for each validation and for the review of a step, with what is behind it. */
+import type { ReactNode } from 'react';
+import type { Result as Seen } from '#calls/shapes/activity.ts';
+import { Finding, Result } from '#page/pieces/finding.tsx';
+import { Markdown } from '#page/pieces/markdown.tsx';
+import type { Shown } from './facts.tsx';
+import { Files } from './files.tsx';
+import type { Opened } from './folds.ts';
+import { filesOf, outcomes } from './results.tsx';
+import { outcomeOf, waitedFor, madeFor, type Step } from './steps.ts';
+import { ByReviewer } from './who.tsx';
+
+/** A step, and what it is called where there are several. */
+interface Named {
+  step: Step;
+  of?: string;
+}
+
+interface Row {
+  /** The group it is in. */
+  group: string;
+  row: ReactNode;
+}
+
+const says = (text: string) => <Markdown text={text} wide />;
+const joined = (all: readonly (string | undefined)[]) => all.filter(Boolean).join(', ');
+
+/** What a result is about. A file that was replaced since goes by its path. */
+function aboutOf({ where, file }: Seen, { step, of }: Named) {
+  const name = file === undefined ? undefined : madeFor(step).find(({ path }) => path === file)?.name;
+  return joined([of, where, name ?? (file === undefined ? undefined : `Replaced file: ${file}`)]);
+}
+
+/** One of several says its own outcome and words. Nothing when there is nothing more to say than its row does. */
+function resultOf(result: Seen, named: Named, isOneOfSeveral: boolean, key: string) {
+  const about = aboutOf(result, named);
+  const files = filesOf(result);
+  if (!isOneOfSeveral && about === '' && files.length === 0) return [];
+  return [
+    <Result
+      key={key}
+      {...(isOneOfSeveral && { outcome: outcomes[result.outcome], says: says(result.finding) })}
+      {...(about !== '' && { about })}
+    >
+      {files.length > 0 ? <Files files={files} /> : undefined}
+    </Result>,
+  ];
+}
+
+/** What was found about the files as they are. */
+export const ran = (shown: Shown, steps: readonly Named[], opened: Opened): Row[] =>
+  steps.flatMap(({ step, of }) => {
+    const about = of === undefined ? {} : { of: { says: of } };
+    const foldAt = (group: string, id: string) => opened(`${group}/${step.id}/${id}`, group === 'fail');
+    const found = step.validations.flatMap(({ id, name, outcome, results }) => {
+      if (outcome === undefined) return [];
+      const isSeveral = results.length > 1;
+      const worst = results.find((one) => one.outcome === outcome);
+      const behind = results.flatMap((one, i) => resultOf(one, { step }, isSeveral, String(i)));
+      const row = (
+        <Finding
+          key={`${step.id} ${id}`}
+          name={name}
+          {...about}
+          says={worst && says(worst.finding)}
+          instead={isSeveral}
+          {...(behind.length > 0 && { fold: foldAt(outcome, id) })}
+        >
+          {behind}
+        </Finding>
+      );
+      return [{ group: outcome, row }];
+    });
+    const group = outcomeOf(step);
+    if (group === null || !step.review) return found;
+    const { finding, evidence, ...by } = step.review;
+    const row = (
+      <Finding key={`${step.id} review`} name="Review" {...about} says={says(finding)} fold={foldAt(group, 'review')}>
+        <div className="grid gap-3">
+          {evidence.length > 0 && (
+            <div className="mt-2">
+              <Files files={evidence} />
+            </div>
+          )}
+          <ByReviewer shown={shown} who={by.who} />
+        </div>
+      </Finding>
+    );
+    return [...found, { group, row }];
+  });
+
+const verdicts = {
+  approved: { name: 'Approved', tone: 'green' },
+  'needs changes': { name: 'Needs changes', tone: 'red' },
+} as const;
+
+/** One row for everything that a validation, or the review, still has to look at. */
+export function notYet(shown: Shown, steps: readonly Named[], opened: Opened): Row[] {
+  const rowOf = (id: string, name: string, own: readonly Named[], behind: readonly ReactNode[], proves?: string) => {
+    if (own.length === 0) return [];
+    const parts = own.flatMap(({ step, of }) => (step.part === undefined || of === undefined ? [] : [of]));
+    const isSeveral = steps.length > 1;
+    const row = (
+      <Finding
+        key={id}
+        name={name}
+        {...(isSeveral && { of: waitedFor(parts, parts.length < own.length) })}
+        says={proves !== undefined && says(proves)}
+        instead
+        {...(behind.length > 0 && { fold: opened(`not-yet/${id}`) })}
+      >
+        {behind}
+      </Finding>
+    );
+    return [{ group: 'not-yet', row }];
+  };
+  const each = new Map(steps.flatMap(({ step }) => step.validations.map((one) => [one.id, one] as const)));
+  const validations = [...each.values()].flatMap(({ id, name, proves }) => {
+    const own = steps.filter(({ step }) => step.validations.some((one) => one.id === id && one.outcome === undefined));
+    const behind = own.flatMap((one) =>
+      one.step.validations
+        .filter((validation) => validation.id === id)
+        .flatMap(({ results }) => results.flatMap((r, i) => resultOf(r, one, true, `${one.step.id} ${i}`))),
+    );
+    return rowOf(id, name, own, behind, proves);
+  });
+  const unseen = steps.filter(
+    ({ step }) => outcomeOf(step) === null && (step.validations.length > 0 || step.review !== undefined),
+  );
+  return [
+    ...validations,
+    ...rowOf(
+      'review',
+      'Review',
+      unseen,
+      unseen.flatMap((one) => outdated(shown, one)),
+    ),
+  ];
+}
+
+/** A review that no longer counts says its own verdict. */
+const outdated = (shown: Shown, { step: { id, review }, of }: Named) =>
+  review
+    ? [
+        <Result
+          key={id}
+          outcome={verdicts[review.verdict]}
+          {...(of !== undefined && { about: of })}
+          says={says(review.finding)}
+        >
+          {review.evidence.length > 0 && <Files files={review.evidence} />}
+          <ByReviewer shown={shown} who={review.who} />
+        </Result>,
+      ]
+    : [];

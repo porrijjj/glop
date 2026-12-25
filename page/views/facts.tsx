@@ -79,21 +79,22 @@ export function valueOf(shown: Shown, row: Said, property: Property): Drawn | nu
     : { kind: 'pills', pills: pillsOf(shown, row, property) };
 }
 
-/** One piece for each stage that counts. An optional one does once it is planned. */
-function stagesOf({ byId, names }: Shown, stages: readonly Stage[]) {
+/** What a stage is called and how far it is. An optional one counts once it is planned, and has no color before. */
+export function stageIn({ byId, names }: Shown, { id, workflow, planned, finished }: Stage) {
   const property = byId.properties.get('stage');
-  return stages.flatMap(({ id, workflow, planned, finished }) => {
-    const step = workflow === undefined ? undefined : byId.workflow.get(workflow);
-    if (!step || !property) return [];
-    const { name, tone, weak = false } = step;
-    const says = planned > 1 ? `${name} · ${finished} of ${planned} done` : name;
-    return [{ says, name: namedIn(byId, names, property, String(id)).name, tone, weak }];
-  });
+  const name = property ? namedIn(byId, names, property, String(id)).name : String(id);
+  const step = workflow === undefined ? undefined : byId.workflow.get(workflow);
+  if (!step) return { name, says: 'Optional · not started' };
+  const { name: stands, tone, weak = false } = step;
+  return { name, says: planned > 1 ? `${stands} · ${finished} of ${planned} done` : stands, tone: { tone, weak } };
 }
 
 /** How far a record is: a piece for each stage of an asset, and one bar for anything else. */
 export function progressOf(shown: Shown, { stages = [], properties }: Row) {
-  const pieces = stagesOf(shown, stages);
+  const pieces = stages.flatMap((stage) => {
+    const { tone, ...said } = stageIn(shown, stage);
+    return tone ? [{ ...said, ...tone }] : [];
+  });
   if (pieces.length > 0) return <Stages stages={pieces} />;
   const property = shown.byId.properties.get('progress');
   const value = property && properties[property.id];

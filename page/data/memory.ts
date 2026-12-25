@@ -114,6 +114,8 @@ export const memory = {
   text: visit('text', z.string()),
   /** What in a file that is about. */
   spot: visit('spot', spot),
+  /** Which file of a step somebody looks at, where one is being made and one was handed in. */
+  moment: visit('moment', z.enum(['working', 'handed-in'])),
   /** The chosen comment on a file. */
   chosen: visit('chosen', z.string()),
 

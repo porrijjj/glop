@@ -639,16 +639,23 @@
 @utility findings {
   container-type: inline-size;
 }
+/* Under no group. */
+@utility findings-alone {
+  --finding-start: calc(-1 * var(--spacing-2));
+}
 @utility finding {
-  --column-name: clamp(var(--spacing-finding-least), 25cqw, var(--spacing-finding-most));
+  /* A fifth of the room with its margins */
+  --column-name: clamp(var(--spacing-finding-least), 20cqw + 0.4 * var(--spacing-side), var(--spacing-finding-most));
   position: relative;
   isolation: isolate;
   display: grid;
   grid-template-columns: var(--column-name) minmax(0, var(--spacing-words)) minmax(0, 1fr);
   column-gap: var(--spacing-4);
-  margin-left: calc(
-    var(--spacing-arrow) + (var(--spacing-dot) - var(--icon-1)) / 2 - var(--spacing-1)
-  ); /* Its arrow is under the dot of the group */
+  /* Its arrow is under the dot of the group */
+  margin-left: var(
+    --finding-start,
+    calc(var(--spacing-arrow) + (var(--spacing-dot) - var(--icon-1)) / 2 - var(--spacing-1))
+  );
   padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) calc(2 * var(--spacing-2) + var(--icon-1));
   @container (max-width: 640px) {
     grid-template-columns: minmax(0, 1fr);
@@ -1011,11 +1018,19 @@
     }
   }
 }
+@utility popup-title-open {
+  min-height: var(--spacing-title);
+}
 /* Back and Close stay beside the first line of a long title. */
 @utility popup-corner {
   display: flex;
   align-self: start;
   margin-top: calc((var(--spacing-title) - 2 * var(--spacing-1) - var(--spacing-control-2)) / 2);
+}
+/* Its arrow stands on the line everything under it starts at. */
+@utility title-back {
+  margin-right: calc(-1 * var(--spacing-2));
+  margin-left: calc(-1 * var(--spacing-2) - var(--spacing-hair) - var(--icon-2) / 3);
 }
 @utility popup-buttons {
   display: flex;
@@ -1147,11 +1162,27 @@
     }
   }
 }
+/* A sentence where a file would fill the place. */
+@utility says-alone {
+  padding-block: 12vh;
+}
+/* The name of a file on the file itself, in its corner. */
+@utility file-corner {
+  position: absolute;
+  z-index: 3;
+  top: var(--spacing-2);
+  left: var(--spacing-2);
+  max-width: calc(100% - 2 * var(--spacing-2));
+}
+/* What else lies over the file stays below that name. */
+@utility has-corner {
+  --hint-at: var(--spacing-below-name);
+}
 /* Says how to point at a spot, over the middle of the file. */
 @utility hint {
   position: absolute;
   z-index: 3;
-  top: var(--spacing-2);
+  top: var(--hint-at, var(--spacing-2));
   left: 50%;
   translate: -50%;
   width: max-content;
