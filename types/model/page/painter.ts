@@ -84,33 +84,31 @@ export class Painter {
     );
     if (shown.length === 0 || !this.#sides.every((side) => side.settled)) return;
     this.#busy = true;
-    const pictures = shown.map((side) => ({ canvas: side.canvas, picture: this.#picture(side) }));
+    const isFirst = this.#waiting.length > 0; // it can take long, as everything it needs is only then brought to the graphics card
+    const pictures = await Promise.all(shown.map((side) => this.#picture(side, isFirst)));
+    for (const [n, picture] of pictures.entries())
+      shown[n]?.canvas.getContext('bitmaprenderer')?.transferFromImageBitmap(picture);
     this.#painted();
-    // The first one can take long to draw, and the page would stand still when it is shown before that is done
-    const isFirst = this.#waiting.length > 0;
-    if (isFirst) await studio().finished();
-    for (const { canvas, picture } of pictures) canvas.getContext('bitmaprenderer')?.transferFromImageBitmap(picture);
     this.letGo();
     if (!isFirst) await studio().finished();
     this.#busy = false;
     if (this.#needs) requestAnimationFrame(() => void this.#draw());
   }
 
-  #picture({ model, canvas, aspect, bounds }: Shown): ImageBitmap {
+  #picture({ model, canvas, aspect, bounds }: Shown, waits: boolean): Promise<ImageBitmap> {
     const sharp = Math.min(SHARPEST, devicePixelRatio);
     const { surface, light, grid } = this.#look;
-    this.#camera.aspect = aspect;
-    this.#camera.updateProjectionMatrix();
-    studio().draw({
+    const shot = {
       model: model.scene,
       bounds,
       camera: this.#camera,
+      aspect,
       width: Math.max(1, Math.floor(canvas.clientWidth * sharp)),
       height: Math.max(1, Math.floor(canvas.clientHeight * sharp)),
       light: (light / LIGHT) ** 1.6,
       shadow: surface !== 'Silhouette',
       grid: grid ? colorOf(light < 50 ? 'floor-light' : 'floor-dark') : undefined,
-    });
-    return studio().take();
+    };
+    return studio().picture(shot, waits);
   }
 }
