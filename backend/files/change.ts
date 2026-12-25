@@ -13,6 +13,14 @@ import { type Copy, NotSaved, type Write } from './write.ts';
 /** Events of one change are a millisecond apart, and nobody has to know that. */
 const NOTICED = 1000;
 
+/** What a file says. Refuses one that isn't UTF-8, since writing it again would change letters that nobody touched. */
+function textOf(place: string, content: Buffer): string {
+  const says = content.toString();
+  if (!Buffer.from(says).equals(content))
+    throw new NotSaved(`Nothing was saved, because ${place} is not a text in UTF-8. Save it as one and try again`);
+  return says;
+}
+
 export class Change {
   /** The folder of the project. */
   readonly root: string;
@@ -77,7 +85,7 @@ export class Change {
     this.#rewrite(place, (now = '') => {
       if (now.includes(line)) return now;
       const end = now.includes('\r\n') ? '\r\n' : '\n';
-      return `${now === '' ? '' : `${now.trimEnd()}${end}${end}`}${line}${end}`;
+      return `${now.trim() === '' ? now : `${now.trimEnd()}${end}${end}`}${line}${end}`;
     });
   }
 
@@ -85,15 +93,19 @@ export class Change {
   #rewrite(place: string, change: (now: string | undefined) => string): void {
     const file = join(this.root, place);
     const before = existsSync(file) ? readFileSync(file) : undefined;
-    const content = change(before?.toString());
-    if (content !== before?.toString()) this.#writes.set(place, { place, content, before });
+    const now = before && textOf(place, before);
+    const content = change(now);
+    if (content !== now) this.#writes.set(place, { place, content, before });
+  }
+
+  #saved(place: string): Write {
+    const before = readFileSync(join(this.root, place));
+    return { place, content: textOf(place, before), before };
   }
 
   /** Changes a text, beginning with what it says now. What is wrong with that can be corrected here, but not left. */
   edit<Of extends object>(format: Format<Of>, place: string, change: (now: Of) => Of): void {
-    const pending = this.#writes.get(place);
-    const before = pending ? pending.before : readFileSync(join(this.root, place));
-    const now = pending ? pending.content : String(before);
+    const { before, content: now } = this.#writes.get(place) ?? this.#saved(place);
     const content = writtenApart(format, change(read(format, now, () => {})));
     if (content !== now) this.#writes.set(place, { place, content, before });
   }

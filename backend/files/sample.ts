@@ -1,5 +1,5 @@
 /** Small records for tests. Everything of one sample has its name in its place, so many can be in one project. */
-import { cpSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Change } from './change.ts';
@@ -56,6 +56,13 @@ export const put = (root: string, place: string, text: string): void => {
 };
 export const copyFolder = (root: string, from: string, to: string): void => {
   cpSync(join(root, from), join(root, to), { recursive: true });
+};
+/** A new folder with a secret in it, somewhere else, and a link that leads there. */
+export const linkOut = (root: string, from: string): string => {
+  const outside = newProject();
+  put(outside, 'secret.txt', 'Hidden');
+  symlinkSync(outside, join(root, from), 'junction'); // which nobody needs a right for on Windows
+  return outside;
 };
 export const rename = (root: string, from: string, to: string): void => {
   renameSync(join(root, from), join(root, to));

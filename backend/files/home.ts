@@ -16,10 +16,25 @@ const assetIn = (root: string, place: string) => new Problems().read(marker, tex
 
 /** Whether another asset has its files in a folder, or something nobody can read says so. */
 function isOwned(root: string, folder: string, isDeleted: (asset: string) => boolean): boolean {
-  const place = `${folder}/${MARKER}`;
+  const place = posix.join(folder, MARKER);
   if (!statSync(join(root, place), { throwIfNoEntry: false })) return false;
   const asset = assetIn(root, place);
   return asset === undefined || !isDeleted(asset);
+}
+
+/** Refuses a folder that is in the one of another asset, or has one in it. Nobody could say whose the files in both are. */
+function refuseNested(root: string, folder: string, isDeleted: (asset: string) => boolean): void {
+  const names = folder.split('/');
+  const above = names.map((_, at) => names.slice(0, at).join('/'));
+  const under = [...look(join(root, folder)).keys()]
+    .filter((place) => place.endsWith(`/${MARKER}`))
+    .map((place) => posix.join(folder, posix.dirname(place)));
+  const other = [...above, ...under].find((one) => isOwned(root, one, isDeleted));
+  if (other === undefined) return;
+  const place = other === '' ? 'the folder of the whole project' : other;
+  throw new NotSaved(
+    `Another asset has its files in ${place}, and no asset can be in the folder of another, so ${folder} can't be one`,
+  );
 }
 
 /** Its place the way all are written. It can be there already, but only with files that no other asset has. */
@@ -35,6 +50,7 @@ export function homeFor(root: string, called: string, isDeleted: (asset: string)
   if (!isLookedInto(root, folder)) throw new NotSaved(`glop never looks into ${folder}, so use another folder`);
   if (isOwned(root, folder, isDeleted))
     throw new NotSaved(`Another asset has its files in ${folder}, so use another folder`);
+  refuseNested(root, folder, isDeleted);
   return folder;
 }
 
@@ -46,10 +62,7 @@ export function homeBeside(root: string, called: string, other: string | undefin
   const folder = homeFor(root, called, () => false);
   if (statSync(join(root, folder), { throwIfNoEntry: false }))
     throw new NotSaved(`${folder} is there already, so use a new folder`);
-  // Windows finds a folder however its name is written
   if (other === undefined) throw new NotSaved('Nobody knows where the files of the original are');
-  if (other === '' || `${folder}/`.toLowerCase().startsWith(`${other}/`.toLowerCase()))
-    throw new NotSaved(`${folder} is in the folder of the original, so use one outside of it`);
   return folder;
 }
 
@@ -62,5 +75,6 @@ export function whoseCopy(root: string, called: string): { folder: string; asset
   if (own === undefined || asset === undefined) throw new NotSaved(`${folder} is not the folder of an asset`);
   if (!markers.some((place) => place !== own && assetIn(root, place) === asset))
     throw new NotSaved(`No other folder has the same asset as ${folder}, so nobody copied it`);
+  refuseNested(root, posix.dirname(own), () => false);
   return { folder: posix.dirname(own), asset };
 }
