@@ -30,10 +30,9 @@ export function takeIn(db: Database, root: string, installed: readonly Area[]): 
     const wrong = records.take(hashOf(`${areas}\n${texts.markOf([...texts.places.keys()].filter(isShared))}`));
     const changed = records.finish();
     texts.save();
-    const isNews = media.save(db);
+    const isNews = media.save(db) || texts.isNews();
     setNote(db, 'areas', areas);
     const notices = JSON.stringify([...told(problems), ...setup.notices, ...wrong]);
-    // A file that can't be read is opened each time, and mostly still says the same
     if (isOther || isNews || changed.size > 0 || note(db, 'notices') !== notices) newVersion(db, changed);
     setNote(db, 'notices', notices);
     return versionOf(db);

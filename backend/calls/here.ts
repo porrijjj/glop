@@ -17,7 +17,12 @@ interface Folder {
 interface Open {
   readonly project: Project;
   /** When to look at its files again. */
-  due: number;
+  readonly due: number;
+}
+/** A project that nobody could look at the last time. */
+interface Failed {
+  readonly error: Error;
+  readonly due: number;
 }
 type State = 'ready' | 'reading' | 'missing';
 
@@ -38,6 +43,7 @@ export class Here {
   readonly #folders: ReadonlyMap<string, string>;
   readonly #installed: readonly Area[];
   readonly #open = new Map<string, Open>();
+  readonly #failed = new Map<string, Failed>();
   /** The folder of whoever uses this computer. */
   readonly home: string;
 
@@ -75,20 +81,38 @@ export class Here {
   async look(id: string): Promise<string> {
     const folder = this.folder(id);
     for (let waited = 0; isGitAtWork(folder) && waited < PATIENCE; waited += PAUSE) await pause(PAUSE);
-    if (!isProject(folder)) throw new Refused(`There is no project in ${folder} any more`);
-    const open = this.#open.get(id) ?? { project: new Project(id, folder, this.#installed), due: 0 };
     const start = performance.now();
-    const version = open.project.look();
-    const end = performance.now();
-    open.due = end + Math.max(REST, (end - start) * CALM);
-    this.#open.set(id, open);
-    return version;
+    const due = () => performance.now() + Math.max(REST, (performance.now() - start) * CALM);
+    try {
+      if (!isProject(folder)) throw new Refused(`There is no project in ${folder} any more`);
+      const { project, version } = this.#taken(id, folder);
+      this.#open.set(id, { project, due: due() });
+      this.#failed.delete(id);
+      return version;
+    } catch (error) {
+      if (error instanceof Error) this.#failed.set(id, { error, due: due() });
+      throw error;
+    }
+  }
+
+  /** One that can't even be read the first time doesn't stay open. */
+  #taken(id: string, folder: string): { project: Project; version: string } {
+    const known = this.#open.get(id)?.project;
+    const project = known ?? new Project(id, folder, this.#installed);
+    try {
+      return { project, version: project.look() };
+    } catch (error) {
+      if (!known) project.close();
+      throw error;
+    }
   }
 
   /** The version there is now. What glop changes shows at once, and what others change after a while. */
   version(id: string): Promise<string> {
-    const open = this.#open.get(id);
-    if (!open || performance.now() >= open.due) return this.look(id);
+    const [open, failed] = [this.#open.get(id), this.#failed.get(id)];
+    const now = performance.now();
+    if (failed && now < failed.due) return Promise.reject(failed.error);
+    if (!open || failed || now >= open.due) return this.look(id);
     return Promise.resolve(open.project.version());
   }
 
@@ -104,7 +128,7 @@ export class Here {
     const project = this.#project(id);
     const answer = change(this.folder(id), (all) => {
       project.look();
-      return project.ask((now) => work(now, all));
+      return project.askOnce((now) => work(now, all));
     });
     await this.look(id);
     return project.ask(answer);

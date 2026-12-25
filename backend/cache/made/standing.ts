@@ -8,7 +8,7 @@ import { Invalid } from '#backend/rules/invalid.ts';
 import type { Asset } from '#backend/rules/shapes.ts';
 import { workflowOf, type StepWorkflow } from '#backend/rules/steps.ts';
 import { projectTagProblems } from '#backend/rules/tags.ts';
-import { asOnDisk, lookFor, lostProblems, missingProblems, turnedProblems } from './on-disk.ts';
+import { asOnDisk, lookFor, type OnDisk, lostProblems, missingProblems, turnedProblems } from './on-disk.ts';
 
 export interface Standing {
   /** With its files as they are now, and as they were handed in. */
@@ -19,13 +19,32 @@ export interface Standing {
   readonly problems: readonly string[];
 }
 
+interface FilesNow {
+  /** None while nobody knows where they are. */
+  readonly found?: OnDisk;
+  /** What keeps somebody from opening one, such as another program. */
+  readonly closed?: readonly string[];
+}
+
+function filesOf(asset: Asset, folder: string | undefined, media: Pick<Media, 'look'>): FilesNow {
+  if (folder === undefined) return {};
+  try {
+    return { found: lookFor(asset, folder, media) };
+  } catch (error) {
+    if (error instanceof Invalid) return { closed: error.problems };
+    throw error;
+  }
+}
+
 export function standingOf(
   saved: SavedAsset,
   { area, tags, team }: AreaHere & Pick<Setup, 'team'>,
   media: Pick<Media, 'look'>,
 ): Standing {
   const { asset: recorded, history } = currentAsset(area, saved);
-  const found = saved.folder === undefined ? undefined : lookFor(recorded, saved.folder, media);
+  const { found, closed = [] } = filesOf(recorded, saved.folder, media);
+  if (closed.length > 0)
+    return { asset: recorded, recorded, now: undefined, problems: [...branchProblems(recorded, history), ...closed] };
   const asset = found ? asOnDisk(recorded, found) : recorded;
   const problems = [
     ...branchProblems(recorded, history),

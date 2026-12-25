@@ -47,7 +47,7 @@
   "needs changes": "Status: a validation failed or the reviewer asked for changes.",
   "changed": "Workflow progress: a file changed after the report, so it needs to be reviewed again.",
   "done": "Status: this exact revision was approved, every required validation still counts and the asset has every tag the stage requires.",
-  "canceled": "Status: somebody decided not to do it. asset.json says who, when and why; a task or epic uses a Canceled status. It counts as completed and is left out of progress.",
+  "canceled": "Status: somebody decided not to do it. asset.json says who, when and why, and to resume it is to go on with it; a task or epic uses a Canceled status. It counts as completed and is left out of progress.",
   "invalid": "Status: the data has a problem, so the status cannot be worked out.",
   "approved": "Verdict: the reviewer passed the step. A step is Done only while this approval still covers the current revision and every required validation.",
   "working": "Status: at least one epic or task assigned to this user is in the status category In progress.",

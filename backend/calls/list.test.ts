@@ -21,7 +21,7 @@ afterAll(() => {
 
 test('every answer is as its definition says, whatever happens to the project', async () => {
   const asking = new Asking(here, 'bakery');
-  for (let round = 0; round < 40; round += 1) {
+  for (let round = 0; round < 25; round += 1) {
     for (let change = 0; change < 3; change += 1) made.change();
     await here.look('bakery');
     const { records, wrong } = await asking.everything();

@@ -1,4 +1,3 @@
-import { Refused } from '#backend/cache/refused.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { watch as definition } from '#calls/watch.ts';
 import { type Here, pause } from './here.ts';
@@ -6,15 +5,8 @@ import { type Here, pause } from './here.ts';
 /** At most five changes a second, so a page that asks again after each one keeps up. */
 const PAUSE = 200;
 
-/** None while the project is gone. It may come back. */
-async function versionOf(here: Here, id: string): Promise<string | null> {
-  try {
-    return await here.version(id);
-  } catch (error) {
-    if (error instanceof Refused) return null;
-    throw error;
-  }
-}
+/** None while nobody can look at the project, such as when it is gone. It may come back, and the others go on meanwhile. */
+const versionOf = (here: Here, id: string): Promise<string | null> => here.version(id).catch(() => null);
 
 export async function* watch(
   here: Here,
