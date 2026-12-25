@@ -5,17 +5,18 @@
   "additionalProperties": false,
   "required": ["format", "area", "type", "id", "name", "steps"],
   "properties": {
-    "format": {"const": 4},
+    "format": {"const": 6},
     "area": {"$ref": "#/$defs/id"},
     "type": {"description": "One of the area's types. It decides the stages, validations and tools.", "$ref": "#/$defs/id"},
     "tags": {"description": "Any of the area's tags that support this type.", "type": "array", "items": {"$ref": "#/$defs/id"}},
+    "project_tags": {"description": "Any of the tags the project adds in its tags.json. No status depends on them.", "type": "array", "items": {"$ref": "#/$defs/id"}},
     "id": {"$ref": "#/$defs/id"},
     "name": {"$ref": "#/$defs/text"},
     "about": {"$ref": "#/$defs/text"},
     "canceled": {
       "description": "Somebody decided that nobody will make this. Its status is then Canceled, whatever its steps say. Take it out and the asset goes on where it was. No revision covers it.",
-      "type": "object", "additionalProperties": false, "required": ["by", "at", "why"],
-      "properties": {"by": {"$ref": "#/$defs/text"}, "at": {"$ref": "comments.schema.json#/$defs/time"}, "why": {"$ref": "#/$defs/text"}}
+      "type": "object", "additionalProperties": false, "required": ["who", "at", "why"],
+      "properties": {"who": {"$ref": "who.schema.json"}, "at": {"$ref": "comment.schema.json#/$defs/time"}, "why": {"$ref": "#/$defs/text"}}
     },
     "fork": {
       "description": "Where this asset split off from another. Written by fork.py.",
@@ -49,7 +50,7 @@
           "part": {"description": "Left out for the whole asset.", "$ref": "#/$defs/id"},
           "stage": {"$ref": "#/$defs/id"},
           "after": {"description": "Steps that must be done first, as stage or part.stage, beyond those the core works out by itself.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
-          "maker": {"$ref": "#/$defs/text"},
+          "maker": {"description": "Who made its files.", "$ref": "who.schema.json"},
           "note": {"description": "What a reviewer has to know. Part of the revision.", "$ref": "#/$defs/text"},
           "live": {
             "description": "Files the maker is still changing. Shown as they change, and never part of a revision. Never links, which status.py refuses with what to do instead.",
@@ -116,15 +117,17 @@
               "where": {"description": "Tells apart several results from the same validation.", "$ref": "#/$defs/text"},
               "outcome": {"enum": ["pass", "fail", "open"]},
               "finding": {"$ref": "#/$defs/text"},
+              "who": {"description": "Who recorded it.", "$ref": "who.schema.json"},
               "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidence"}},
               "data": {"type": "object"}
             }
           }
         },
         "review": {
-          "type": "object", "additionalProperties": false, "required": ["by", "kind", "verdict", "finding", "validations"],
+          "type": "object", "additionalProperties": false, "required": ["at", "who", "kind", "verdict", "finding", "validations"],
           "properties": {
-            "by": {"$ref": "#/$defs/text"},
+            "at": {"description": "When it was given.", "$ref": "comment.schema.json#/$defs/time"},
+            "who": {"$ref": "who.schema.json"},
             "kind": {"enum": ["person", "agent"]},
             "verdict": {"enum": ["approved", "needs changes"]},
             "finding": {"$ref": "#/$defs/text"},

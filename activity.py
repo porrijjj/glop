@@ -50,30 +50,31 @@ def replay(known, row):
         known.update({k: (to, row.get("files", {}).get(k)) for k, to in row["to"].items()})
 
 
-def news(rows, now, at, files, by, unclear, later, why):
+def news(rows, now, at, files, who, unclear, later, why):
     """The lines that would bring the log up to date."""
     if not rows:
         start = [{"at": at, "to": {k: to for k, to in now.items() if k not in why}, **({"files": files} if files else {})}]
-        return start + (news(start, now, at, files, by, unclear, later, why) if why else [])
+        return start + (news(start, now, at, files, who, unclear, later, why) if why else [])
     known = {}
     for r in rows:
         replay(known, r)
     gone = [k for k, (to, _) in known.items() if to and k not in now and k not in unclear]
-    new = [{"at": max(at, rows[-1]["at"], later.get(k, "")), "of": k, "to": now.get(k), **({"files": files[k]} if files.get(k) else {}), **({"by": by[k]} if by.get(k) else {}), **({"why": why[k]} if k in why else {})}
+    new = [{"at": max(at, rows[-1]["at"], later.get(k, "")), "of": k, "to": now.get(k), **({"files": files[k]} if files.get(k) else {}), **({"who": who[k]} if who.get(k) else {}), **({"why": why[k]} if k in why else {})}
            for k in [*now, *gone] if (now.get(k), files.get(k)) != known.get(k)]
     return sorted(new, key=lambda r: r["at"])
 
 
-def keep(folder, now, modified, files=None, by=None, unclear=(), later=None, why=None):
+def keep(folder, now, modified, files=None, who=None, unclear=(), later=None, why=None):
     """Add a line for everything that moved, and return the whole log.
 
     `now` maps each step or task to where it stands. `modified` is when the files changed.
+    `who` names whoever moved it, for those where that is known.
     `unclear` names the ones that cannot be read right now, which does not mean they are gone.
     `later` maps those that something else moved to when that changed, which counts if it is after the files.
     `why` gives the reason for those that have one.
     """
     past = lambda t: when(min(t, time.time()))  # noqa: E731
-    given = now, past(modified), files or {}, by or {}, unclear, {k: past(t) for k, t in (later or {}).items()}, why or {}
+    given = now, past(modified), files or {}, who or {}, unclear, {k: past(t) for k, t in (later or {}).items()}, why or {}
     rows = read(folder)
     if not news(rows, *given):
         return rows
@@ -88,6 +89,20 @@ def keep(folder, now, modified, files=None, by=None, unclear=(), later=None, why
                 f.seek(len(old))
                 f.write((b"\n" if old and not old.endswith(b"\n") else b"") + "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in new).encode("utf-8", "replace"))
     return rows + new
+
+
+def assignee(task):
+    """How the log names who has a task. No task can be called that, since it is a file name."""
+    return f"{task}/assignee"
+
+
+def tell(folder, moved, who, at=None):
+    """Write the lines about what somebody just moved, since nothing else says who it was. `moved` maps each step or task to where it stands now, or None. `at` is when, if not now. Only while no sync can run, or that would write them first."""
+    known = {}
+    for r in read(folder):
+        replay(known, r)
+    if known:
+        keep(folder, {k: to for k, to in ({k: to for k, (to, _) in known.items()} | moved).items() if to}, at or time.time(), {k: files for k, (_, files) in known.items() if files}, dict.fromkeys(moved, who))
 
 
 def asset_files(asset):
@@ -106,12 +121,13 @@ def back(step, now):
 
 
 def asset_by(asset, steps):
-    """Who caused each status: the reviewer for a verdict, the maker for new work. Nobody is named for a change after the report, when new rules reopened it, or while nothing is handed in."""
+    """Who caused each status: the reviewer for a verdict, the maker for new work, and whoever recorded what failed before any review, if that was one user. Nobody is named for a change after the report, when new rules reopened it, or while nothing is handed in."""
     out = {}
     for s in asset["steps"]:
         k, review = key(s), s.get("report", {}).get("review")
+        failed = [r.get("who") for r in s.get("report", {}).get("results", []) if r["outcome"] == "fail"]
         if "files" in s and steps[k]["status"] in ("done", "needs changes", "in review") and not back(s, steps[k]):
-            out[k] = review["by"] if review else s.get("maker")
+            out[k] = review["who"] if review else s.get("maker") if steps[k]["status"] == "in review" else failed[0] if failed and all(w == failed[0] for w in failed) else None
     return out
 
 
@@ -135,6 +151,16 @@ def handed_in(rows):
         replay(known, r)
         out |= {k: r["at"] for k, (_, files) in known.items() if files and files != old.get(k, (None, None))[1]}
     return out
+
+
+def files_at(rows, at):
+    """The files each step had at that moment. For one before the log it is what the first line says."""
+    known = {}
+    for n, r in enumerate(rows):
+        if n and r["at"] > at:
+            break
+        replay(known, r)
+    return {k: files for k, (_, files) in known.items()}
 
 
 def moves(rows):

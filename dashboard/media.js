@@ -1,5 +1,5 @@
 /* How each kind of file looks, small on a card and full size, and how to point at a spot in it.
-   A spot is saved as shares of a picture, seconds, or a place on a 3D surface. See comments.schema.json. */
+   A spot is saved as shares of a picture, seconds, or a place on a 3D surface. See comment.schema.json. */
 glop.extend((add, glop) => {
 'use strict';
 const { el, icon } = glop;
@@ -76,8 +76,10 @@ function footer(kind, seek, press, ...more) {
     time(t, long) { bar.time(t, long); said.textContent = both(t, long); } };
 }
 
+/* How a list of files names one with nothing to open. */
+const GONE = { missing: m => `${m.name} is missing`, changed: m => `${m.name} has changed since`, unlisted: m => m.name };
 /* A file with nothing to see looks the same on a card and full size: what is wrong, then its name, unless that already stands over or under it. */
-const ABSENT = { missing: ['file', 'Missing file'], damaged: ['failed', 'Unreadable file'], unlisted: ['file', 'File not listed'], file: ['file', 'No preview'], nothing: ['file', 'Nothing handed in yet'], unavailable: ['file', 'Link unavailable'], 'no-reference': ['file', 'Missing reference'], 'no-asset': ['file', 'Missing asset'] };
+const ABSENT = { missing: ['file', 'Missing file'], changed: ['file', 'Changed since'], damaged: ['failed', 'Unreadable file'], unlisted: ['file', 'File not listed'], file: ['file', 'No preview'], nothing: ['file', 'Nothing handed in yet'], unavailable: ['file', 'Link unavailable'], 'no-reference': ['file', 'Missing reference'], 'no-asset': ['file', 'Missing asset'] };
 const absent = (m, why) => { const [sign, says] = ABSENT[why]; return el('div', { class: 'absent ' + why }, icon(sign), el('strong', {}, says), m.name ? el('span', {}, m.name) : null); };
 /* An address can end like a picture and still open a page about it. From here that looks the same as a picture that is gone, so whatever will not load counts as a page from then on. */
 const pages = new Set(), seenAs = m => pages.has(m.src) ? { ...m, kind: 'web-page' } : m;
@@ -139,7 +141,7 @@ const begin = media => media.play().catch(() => {});  // it says so itself when 
 /* While a picture or a player waits for a site that never answers, the browser keeps it and everything around it. A picture stops waiting only once it has another one, so it gets a single clear dot. */
 const letGo = node => { if (!node.pause) { node.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; return; } node.pause(); node.removeAttribute('src'); node.load(); };
 /* Where a file is that the page has no address for: only an extension's can be so far from the project that nothing but its full path would lead there. */
-const within = m => { const [id, ...path] = (m.place || '').split('/'); return path.length && m.kind !== 'missing' && !original(m) ? `In ${glop.feeds[id]?.name || id}: ${path.join('/')}` : null; };
+const within = m => { const [id, ...path] = (m.place || '').split('/'); return path.length && !GONE[m.kind] && !original(m) ? `In ${glop.feeds[id]?.name || id}: ${path.join('/')}` : null; };
 /* Where the original is, and what a link to it says. */
 const original = m => m.link ? { href: m.link, target: '_blank', rel: 'noopener noreferrer', title: m.kind === 'web-video' ? `Watch on ${m.site}` : 'Open link' } : m.path ? { href: m.path, target: '_blank', rel: 'noopener', title: 'Open file' } : null;
 
@@ -815,11 +817,10 @@ const TYPES = { image: 'Image', gif: 'Animated GIF', video: 'Video', sound: 'Sou
 const NOT = 'Not recorded', LACKING = { author: 'Author', license: 'License', sources: 'Sources', tools: 'Made with' };
 const away = (link, words) => /^https?:/.test(link) ? el('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, words) : words;
 const host = link => { try { return new URL(link).host; } catch { return link; } }, site = link => host(link).replace(/^www\./, '');
-const pairs = rows => el('dl', {}, rows.filter(([, v]) => v != null && v !== '').map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v))));
-const FACTS = { 'file-type': f => glop.pill(TYPES[f.value] || f.value, f.name, f.icon), choice: f => glop.pill(f.value, f.name, f.icon), bytes: f => glop.size(f.value), time: f => glop.time(f.value, 'full'), date: f => glop.time(f.value + 'T00:00', 'date'), number: f => f.value.toLocaleString() };
+const FACTS = { 'file-type': f => glop.pill(TYPES[f.value] || f.value, f.name, f.icon), choice: f => glop.pill(f.value, f.name, f.icon), bytes: f => glop.size(f.value), time: f => glop.time(f.value, 'full'), user: f => glop.user(f.value), date: f => glop.time(f.value + 'T00:00', 'date'), number: f => f.value.toLocaleString() };
 const origin = e => {
   const terms = e.license, copy = terms?.copy;
-  return el('section', {}, el('h5', {}, e.link ? away(e.link, e.name) : e.name), e.from ? el('p', { class: 'soft' }, `From ${e.from.join(', ')}`) : null, pairs([
+  return el('section', {}, el('h5', {}, e.link ? away(e.link, e.name) : e.name), e.from ? el('p', { class: 'soft' }, `From ${e.from.join(', ')}`) : null, glop.pairs([
     ['Author', e.author], ['Version', e.version], ['Edited', e.changed == null ? null : e.changed ? 'Yes' : 'No'], ['Downloaded from', e.via && away(e.via, site(e.via))],
     ['License', terms && [terms.link ? away(terms.link, terms.name) : terms.name, copy ? [' ', copy.kind === 'missing' ? el('span', { class: 'soft' }, 'Saved copy missing') : el('button', { type: 'button', class: 'link', onclick: () => glop.open(glop.fileLink(copy)) }, 'Saved copy')] : null]],
     ['Credit', terms?.credit], ['Note', e.note], ...(e.unrecorded || []).map(k => [LACKING[k], el('span', { class: 'soft' }, NOT)])]));
@@ -831,7 +832,7 @@ function known(m, named) {
   /* What came along with another file says nothing about this one, which may not have its own recorded. */
   const part = (name, id, rows) => el('section', {}, el('h4', {}, name), !rows ? soft(NOT) : !rows.length ? soft('Nothing from outside included') : rows.map(origin), rows?.length && unrecorded.includes(id) ? soft(`${NOT} for this file itself`) : null);
   return el('div', { class: 'facts' }, named ? el('h4', {}, m.name) : null,
-    note ? el('p', {}, note) : null, pairs(own), !sources && !tools ? soft('No sources or tools recorded.') : [part('Sources', 'sources', sources), part('Made with', 'tools', tools)]);
+    note ? el('p', {}, note) : null, glop.pairs(own), !sources && !tools ? soft('No sources or tools recorded.') : [part('Sources', 'sources', sources), part('Made with', 'tools', tools)]);
 }
 const header = p => el('header', { class: 'bar' }, p.title, el('span', { class: 'push' }), el('div', { class: 'tools' }, p.tools));
 /* The name of a file over its corner, in the same place for every kind of file. */
@@ -842,12 +843,11 @@ const inside = (p, head, how, name) => el('div', { class: ['full', p.kind, how].
 const framed = p => inside(p, header(p)), alone = key => document.fullscreenElement?._key === key;
 /* A file that fills all the space it is given, with nothing around it. `titled` when what is above it says its name. With the whole screen to itself it needs its own header, since what held its buttons is out of sight. */
 glop.filled = (p, titled) => alone(p.key) ? inside(p, header(p), 'fill') : inside(p, null, 'fill', titled ? null : p.corner?.());
-const view = (m, state, key) => leaves(m) ? el('div', { class: 'view', key }, el('a', original(m), glop.cover(m, key))) : m.kind === 'missing' ? el('div', { class: 'view', key }, absent(m, 'missing'))
-  : m.kind === 'text' ? el('div', { class: 'view words', key, 'data-place': key }, glop.words(m, key))
+const view = (m, state, key) => leaves(m) ? el('div', { class: 'view', key }, el('a', original(m), glop.cover(m, key))) : m.kind === 'text' ? el('div', { class: 'view words', key, 'data-place': key }, glop.words(m, key))
   : !FULL[m.kind] ? el('div', { class: 'view', key }, absent(m, ABSENT[m.kind] ? m.kind : 'file'))
   : still(`${key}:${m.kind}`, { class: `view ${kindOf(m)}` }, { ...state, m, key }, FULL[m.kind]);
 
-/* how: { title, tools, notes, place } are all optional. `title` stands in for the file's name, `notes` turns comments on, see glop.remarks, and `place` is what the side bar belongs to, which is the viewer itself without one. */
+/* how: { title, tools, notes, place } are all optional. `title` stands in for the file's name, `notes` turns comments on, see glop.commentsOn, and `place` is what the side bar belongs to, which is the viewer itself without one. */
 glop.viewer = (m, how = {}, key = 'full') => { m = seenAs(m); return pieces(m, key, state => view(m, state, key), how); };
 glop.full = (m, how, key) => framed(glop.viewer(m, how, key));
 
@@ -1004,6 +1004,6 @@ glop.shelf = (files, key, stands) => {
   if (stands) return el('div', { class: 'shelf grouped' }, glop.groups(key, [{ id: 'live', name: 'Working', tone: 'blue' }, ...stands].map(c => ({ ...c, rows: files.filter(m => (m.live ? 'live' : m.status) === c.id) })), tiles));
   const rest = files.filter(m => !SEEN.includes(m.kind));
   return el('div', { class: 'shelf' }, tiles(files.filter(m => SEEN.includes(m.kind))),
-    rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, m.kind === 'missing' || m.kind === 'unlisted' ? el('span', { class: 'soft' }, m.kind === 'missing' ? `${m.name} is missing` : m.name) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);
+    rest.length ? el('ul', { class: 'others' }, rest.map(m => el('li', {}, GONE[m.kind] ? el('span', { class: 'soft' }, GONE[m.kind](m)) : open(m, 'plain', icon('file'), m.name, el('span', { class: 'soft' }, glop.size(m.bytes)))))) : null);
 };
 });

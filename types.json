@@ -1,9 +1,9 @@
 {
   "format": 1,
   "types": [
-    {"id": "epic", "name": "Epic", "icon": "layers", "picture": "cover", "link": "tasks/ID", "opens": "comments"},
-    {"id": "task", "name": "Task", "icon": "task", "picture": "cover", "link": "tasks/ID", "opens": "comments"},
-    {"id": "asset", "name": "Asset", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list", "opens": "stages"},
+    {"id": "epic", "name": "Epic", "icon": "layers", "picture": "cover", "link": "tasks/ID", "comments": true},
+    {"id": "task", "name": "Task", "icon": "task", "picture": "cover", "link": "tasks/ID", "comments": true},
+    {"id": "asset", "name": "Asset", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list", "comments": true, "opens": "stages"},
     {"id": "user", "name": "User", "icon": "person", "picture": "face", "link": "team/ID", "types": [
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}
@@ -49,12 +49,17 @@
     ], "groups": [{"id": "open", "name": "Open", "choices": ["to-do", "in-progress"]}]},
     {"id": "progress", "name": "Progress", "kind": "share", "how": "done", "for": {"epic": "epic", "asset": "steps"}},
     {"id": "open-work", "name": "Open work", "kind": "number", "how": "open", "for": {"user": "assignee", "epic": "epic"}},
-    {"id": "comments", "name": "Comments", "kind": "number", "how": "unresolved", "for": {"epic": "comments", "task": "comments", "asset": "comments"}}
+    {"id": "comments", "name": "Comments", "kind": "number", "how": "unresolved", "for": {"epic": "comments", "task": "comments", "asset": "comments"}},
+    {"id": "by", "name": "By", "kind": "choice", "names": true, "all": "Everyone", "none": "Unknown", "how": "who", "for": {"event": "by"}},
+    {"id": "app", "name": "App", "kind": "choice", "names": true, "how": "info", "for": {"event": "info"}, "signs": {"CLAUDECODE": "Claude Code", "CODEX_SANDBOX_NETWORK_DISABLED": "Codex", "GEMINI_CLI": "Gemini CLI"}},
+    {"id": "ai", "name": "AI", "kind": "choice", "names": true, "how": "info", "for": {"event": "info"}},
+    {"id": "effort", "name": "Effort", "kind": "choice", "names": true, "none": "Unknown", "how": "info", "for": {"event": "info"}}
   ],
   "sections": [
-    {"id": "open-work", "name": "Open work", "data": "work", "by": ["assignee"], "filter": {"status-category": "open"}, "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
-    {"id": "work", "name": "Work", "data": "work", "by": ["epic"], "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
+    {"id": "open-work", "name": "Open work", "data": "work", "by": ["assignee"], "filter": {"status-category": "open"}, "group": "status-category", "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
+    {"id": "work", "name": "Work", "data": "work", "by": ["epic"], "group": "status-category", "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
     {"id": "direct-reports", "name": "Direct reports", "data": "team", "by": ["manager"], "nest": ["records"], "views": ["grid", "table"], "sort": "name"},
-    {"id": "mentions", "name": "Assets", "data": "work", "from": "mentions", "views": ["grid", "table"], "sort": "-at"}
+    {"id": "mentions", "name": "Assets", "data": "work", "from": "mentions", "views": ["grid", "table"], "sort": "-at"},
+    {"id": "activity", "name": "Activity", "data": "activity", "by": ["by"], "views": ["timeline"], "sort": "-at"}
   ]
 }

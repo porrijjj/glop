@@ -16,7 +16,8 @@
           "link": {"description": "Where its records are in the feeds. ID and AREA stand for the two halves of what a file says.", "type": "string", "pattern": "^[A-Za-z.]+/ID$"},
           "view": {"description": "The view its records start in, when that is not the grid.", "enum": ["list"]},
           "document": {"description": "Its words and files read as one document.", "const": true},
-          "opens": {"description": "What it opens with besides Details that are the same for all: a box for comments above its activity, or its stages.", "enum": ["comments", "stages"]},
+          "comments": {"description": "People and agents can comment on its records.", "const": true},
+          "opens": {"description": "What it opens with besides Details, which is the same for all.", "enum": ["stages"]},
           "about": {"description": "The field that lists the records it tells about. It goes by the type of the first.", "const": "mentions"},
           "types": {
             "description": "What a record of this type can be, such as the person or agent a user is, and the shape its picture has.",
@@ -68,8 +69,10 @@
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
           "kind": {"enum": ["choice", "share", "number"]},
           "names": {"$ref": "collection.schema.json#/properties/properties/items/properties/names"},
-          "how": {"description": "type: what it is. parents: the records it sits under, and itself for one the others sit under. status-category: what its status counts as. The others look at what belongs to it. unresolved: how many comments nobody resolved. open: how many records are to do or in progress. done: how much is done of all that is not canceled, from 0 to 1. busy: the first choice while any is in progress, and otherwise the second.", "enum": ["type", "parents", "status-category", "unresolved", "open", "done", "busy"]},
-          "for": {"description": "The types that have it, each with where it looks: a way to sit under another for parents, its own status for status-category, and for the rest a list in the record's detail, or the property by which other records name it. Without it, every type has it.", "type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/id"}},
+          "all": {"$ref": "collection.schema.json#/properties/properties/items/properties/all"}, "none": {"$ref": "collection.schema.json#/properties/properties/items/properties/none"},
+          "how": {"description": "type: what it is. parents: the records it sits under, and itself for one the others sit under. status-category: what its status counts as. The others look at what belongs to it. unresolved: how many comments nobody resolved. open: how many records are to do or in progress. done: how much is done of all that is not canceled, from 0 to 1. busy: the first choice while any is in progress, and otherwise the second. who: who did something, as the events of the logs say it. info: what else such an event says under this ID, which is also its name in the glop command.", "enum": ["type", "parents", "status-category", "unresolved", "open", "done", "busy", "who", "info"]},
+          "for": {"description": "The types that have it, each with where it looks: a way to sit under another for parents, its own status for status-category, the field that says so for who and info, and for the rest a list in the record's detail, or the property by which other records name it. Without it, every type has it.", "type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/id"}},
+          "signs": {"description": "How glop finds out an info by itself: the value it has when this environment variable is set. When several say different things, none of them counts.", "type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/text"}},
           "groups": {"$ref": "collection.schema.json#/properties/properties/items/properties/groups"},
           "choices": {"type": "array", "minItems": 2, "items": {"type": "object", "additionalProperties": false, "required": ["id", "name"], "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "tone": {"$ref": "collection.schema.json#/$defs/tone"}, "hollow": {"$ref": "tasks.schema.json#/properties/statuses/items/properties/hollow"}}}}
         }
@@ -86,7 +89,7 @@
           "by": {"description": "It gathers the records that have this one as any of these properties.", "$ref": "#/$defs/ids"},
           "from": {"description": "It gathers the records this one lists in that field.", "const": "mentions"},
           "filter": {"$ref": "layout.schema.json#/$defs/tab/properties/filter"},
-          "nest": {"$ref": "#/$defs/ids"}, "views": {"$ref": "#/$defs/ids"},
+          "group": {"$ref": "layout.schema.json#/$defs/tab/properties/group"}, "nest": {"$ref": "#/$defs/ids"}, "views": {"$ref": "#/$defs/ids"},
           "sort": {"type": "string", "pattern": "^-?[a-z0-9][a-z0-9-]*$"}
         }
       }

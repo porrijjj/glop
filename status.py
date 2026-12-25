@@ -1,8 +1,4 @@
-"""Refuse an asset that breaks the rules, or work out the status of each step.
-
-python status.py AREA.json ASSET.json [--files ROOT]
-"""
-import argparse
+"""Refuse an asset that breaks the rules, or work out the status of each step."""
 import json
 from datetime import date, datetime
 from functools import lru_cache
@@ -13,6 +9,8 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import SchemaError
 from referencing import Registry, Resource
+
+from disk import reason
 
 ROOT = Path(__file__).resolve().parent
 WORST_FIRST = ("fail", "open", "pass")
@@ -27,7 +25,7 @@ def read_json(path):
     try:
         return json.loads(path.read_text("utf-8-sig"))
     except (OSError, ValueError) as e:
-        raise Invalid(f"Could not read {path.name}: {e}") from None
+        raise Invalid(f"Could not read {path.name}: {reason(e)}") from None
 
 
 def problems(validator, value, at):
@@ -48,7 +46,11 @@ def exists(value):
     return not isinstance(value, str) or bool(datetime.fromisoformat(value))
 
 
-SHARED = Registry(retrieve=lambda file: Resource.from_contents(schema(file)))  # a schema can point to another by its file name
+DEFINED = read_json(ROOT / "types.json")
+INFO = {p["id"]: p for p in DEFINED["calculated"] if p["how"] == "info"}  # what can be known about an event besides who did it
+# A schema can point to another by its file name, and to event-info for the names in INFO. All of them are read once, or every such step would read and search one again.
+SHARED = Registry().with_resources([("event-info", Resource.from_contents({"$schema": Draft202012Validator.META_SCHEMA["$id"], "enum": [*INFO]})),
+                                    *((f.name, Resource.from_contents(schema(f.name))) for f in (ROOT / "schema").glob("*.json"))]).crawl()
 
 
 @lru_cache
@@ -98,25 +100,53 @@ def names(ids):
 
 
 # What every asset, validation and tool already has a property for, so no tag group can be called that.
-OWN = ("type", "status", "status-category", "area", "epic", "progress", "comments", "asset-type", "tags", "stage", "stages", "created", "at", "updated", "needed", "requirement", "on", "runs-on", "run")
+OWN = ("type", "status", "status-category", "area", "epic", "progress", "comments", "asset-type", "tags", "stage", "stages", "created", "at", "updated", "needed", "requirement", "on", "runs-on")
+TAGS = {"id": "tags", "name": "Tags", "icon": "tag", "several": True}  # the group of every tag that names none, whoever declares it
+
+
+def tag_groups(declared):
+    """Every tag group of an area or a project with the tags in it, Tags first."""
+    return [(g, [t for t in declared["tags"] if t.get("group", TAGS["id"]) == g["id"]]) for g in (TAGS, *declared.get("tag_groups", []))]
+
+
+def unknown_group(id, declared, owner):
+    groups = [g["id"] for g in declared.get("tag_groups", [])]
+    return f"unknown tag group {id}{f', so use {names(groups)}' if groups else f'; this {owner} has no tag groups, so remove it'}"
+
+
+def group_problems(declared, owner):
+    """What is wrong with the tags and tag groups an area or a project declares."""
+    groups = declared.get("tag_groups", [])
+    found = unique(declared["tags"], "tag") + unique(groups, "tag group")
+    found += [f"Tag {t['id']}: {unknown_group(t['group'], declared, owner)}" for t in declared["tags"] if "group" in t and t["group"] not in [g["id"] for g in groups]]
+    found += [f"Tag group {g['id']} has no tags, so give it at least one or remove it" for g, tags in tag_groups(declared)[1:] if not tags]
+    return found + [f"Tag group {g['id']}: {g['id'] if g['id'] in OWN else g['name']} is already a built-in property, so use another ID and name" for g in groups if called(g) & {*OWN}]
+
+
+def called(row):
+    """What nothing else beside this tag or tag group can be called: its ID, and its name as one."""
+    return {row["id"], row["name"].lower().replace(" ", "-")}
+
+
+def tag_problems(owner, tags, choices, own):
+    """What is wrong with the tags an asset has of an area or a project. `tags` are the IDs of all there are, and `choices` is each tag group with the tags the asset can have."""
+    found = [f"Unknown tag {t} for {owner}, so use {names(tags)}" if tags else f"Unknown tag {t}: {owner} has no tags, so remove it" for t in dict.fromkeys(own) if t not in tags]
+    found += [f"Duplicate tag {t}, so list each tag only once" for t in dict.fromkeys(own) if own.count(t) > 1]
+    return found + [f"{g['name']} takes only one tag, not {names(both)}, so pick one of {names(t['id'] for t in fit)}" for g, fit in choices if not g.get("several") and len(both := [t["id"] for t in fit if t["id"] in own]) > 1]
 
 
 def confirm_area(area):
     shape("area", area)
     types, tags, groups = {t["id"]: t["stages"] for t in area["types"]}, {t["id"]: t["types"] for t in area["tags"]}, [g["id"] for g in area.get("tag_groups", [])]
     stages, used = {s["id"] for s in area["stages"]}, {s for t in area["types"] for s in t["stages"]}
-    found = [f for kind in ("type", "stage", "tag", "validation", "tool") for f in unique(area[f"{kind}s"], kind)] + unique(area.get("tag_groups", []), "tag group")
+    found = [f for kind in ("type", "stage", "validation", "tool") for f in unique(area[f"{kind}s"], kind)] + group_problems(area, "area")
     found += [f"Type {t['id']}: unknown stage {s}, so add it to stages or remove it" for t in area["types"] for s in t["stages"] if s not in stages]
     found += [f"Type {t['id']}: optional stage {s} is not in its stages ({names(t['stages'])}), so add {s} to stages or remove it from optional" for t in area["types"] for s in t.get("optional", []) if s not in t["stages"]]
     found += [f"Type {t['id']}: all of its stages are optional, so leave at least one stage out of optional" for t in area["types"] if set(t["stages"]) <= set(t.get("optional", []))]
     found += [f"Stage {s['id']} is not used by any type, so add it to a type or remove it" for s in area["stages"] if s["id"] not in used]
     found += [f"Stage {s['id']}: links need a stage with several files, so set holds to several or remove links" for s in area["stages"] if s.get("links") and s["holds"] != "several"]
     found += [f"Tag {t['id']}: unknown type {k}, so use {names(types)}" for t in area["tags"] for k in t["types"] if k not in types]
-    unknown = lambda g: f"unknown tag group {g}{f', so use {names(groups)}' if groups else '; this area has no tag groups, so remove it'}"  # noqa: E731
-    found += [f"Stage {s['id']}: {unknown(g)}" for s in area["stages"] for g in s.get("requires", []) if g not in groups]
-    found += [f"Tag {t['id']}: {unknown(t['group'])}" for t in area["tags"] if "group" in t and t["group"] not in groups]
-    found += [f"Tag group {g} has no tags, so give it at least one or remove it" for g in groups if g not in [t.get("group") for t in area["tags"]]]
-    found += [f"Tag group {g['id']}: {g['id'] if g['id'] in OWN else g['name']} is already a built-in property, so use another ID and name" for g in area.get("tag_groups", []) if {g["id"], g["name"].lower().replace(" ", "-")} & {*OWN}]
+    found += [f"Stage {s['id']}: {unknown_group(g, area, 'area')}" for s in area["stages"] for g in s.get("requires", []) if g not in groups]
     held = {g: {k for t in area["tags"] if t.get("group") == g for k in t["types"]} for g in groups}
     for s in area["stages"]:
         own = [t for t, stages in types.items() if s["id"] in stages]
@@ -125,7 +155,7 @@ def confirm_area(area):
         at, own = row["name"], row["types"]
         found += [f"{at}: unknown type {t}, so use {names(types)}" for t in own if t not in types]
         found += [f"{at}: unknown stage {s}, so use {names(sorted(stages))}" for s in row["stages"] if s not in stages]
-        found += [f"{at}: unknown tag {t}{f', so use {names(tags)}' if tags else '; this area defines no tags, so remove it'}" for t in row.get("tags", []) if t not in tags]
+        found += [f"{at}: unknown tag {t}" + (f", so use {names(tags)}" if tags else f": {area['id']} has no tags, so remove it") for t in row.get("tags", []) if t not in tags]
         # The rest only says something once every name is known.
         found += [f"{at}: type {t} has none of stages {names(row['stages'])}, so remove {t} or add one of its stages" for t in own if t in types and not set(types[t]) & set(row["stages"])]
         found += [f"{at}: stage {s} is not in any of its types ({names(own)}), so remove {s} or add a type that uses it" for s in row["stages"] if s in stages and not any(s in types.get(t, []) for t in own)]
@@ -146,25 +176,16 @@ def confirm_type(area, asset):
     types, tags = [t["id"] for t in area["types"]], {t["id"]: t["types"] for t in area["tags"]}
     if asset["type"] not in types:
         raise Invalid(f"Unknown asset type {asset['type']} for {area['id']}, so use {names(types)}")
-    own, found = asset.get("tags", []), []
-    for t in dict.fromkeys(own):
-        if t not in tags:
-            found.append(f"Unknown tag {t} for {area['id']}, so use {names(tags)}" if tags else f"Unknown tag {t}: {area['id']} defines no tags, so remove it")
-        elif asset["type"] not in tags[t]:
-            found.append(f"Tag {t} does not support type {asset['type']} (only {names(tags[t])}), so remove it")
-        if own.count(t) > 1:
-            found.append(f"Duplicate tag {t}, so list each tag only once")
-    for g, fit in choices_of(area, asset):
-        if len(both := [t["id"] for t in fit if t["id"] in own]) > 1:
-            found.append(f"{g['name']} takes only one tag, not {names(both)}, so pick one of {names(t['id'] for t in fit)}")
+    own = asset.get("tags", [])
+    found = tag_problems(area["id"], tags, choices_of(area, asset), own)
+    found += [f"Tag {t} does not support type {asset['type']} (only {names(tags[t])}), so remove it" for t in dict.fromkeys(own) if t in tags and asset["type"] not in tags[t]]
     if found:
         raise Invalid("\n".join(found))
 
 
 def choices_of(area, asset):
     """The tag groups this asset can have a tag of, each with the tags that fit its type."""
-    fit = [t for t in area["tags"] if asset["type"] in t["types"]]
-    return [(g, own) for g in area.get("tag_groups", []) if (own := [t for t in fit if t.get("group") == g["id"]])]
+    return [(g, fit) for g, tags in tag_groups(area) if (fit := [t for t in tags if asset["type"] in t["types"]])]
 
 
 def stages_of(area, asset):
@@ -331,11 +352,20 @@ def counted(asset, revision):
     return {**asset, "steps": [{k: v for k, v in s.items() if k != "report" or v["revision"] == revision[key(s)]} for s in asset["steps"]]}
 
 
+def suits(row, asset, step):
+    """Whether a validation or tool is for assets of this type and with these tags, at the stage of this step. This is the only place that decides it."""
+    return asset["type"] in row["types"] and step["stage"] in row["stages"] and ("tags" not in row or bool({*asset.get("tags", [])} & {*row["tags"]}))
+
+
 def validations_for(area, asset, step):
-    """The validations that apply to this step, by id and in the area's order. This is the only place that decides it."""
-    kind, tags = "part" if "part" in step else "whole", set(asset.get("tags", []))
-    return {v["id"]: v for v in area["validations"]
-            if asset["type"] in v["types"] and step["stage"] in v["stages"] and kind in v["on"] and ("tags" not in v or tags & set(v["tags"]))}
+    """The validations that apply to this step, by id and in the area's order."""
+    kind = "part" if "part" in step else "whole"
+    return {v["id"]: v for v in area["validations"] if kind in v["on"] and suits(v, asset, step)}
+
+
+def tools_for(area, asset, step):
+    """The tools that fit this step, by id and in the area's order."""
+    return {t["id"]: t for t in area["tools"] if suits(t, asset, step)}
 
 
 def without_choice(area, asset, step):
@@ -407,7 +437,7 @@ def report_problems(area, step, at, reach):
     review = report.get("review")
     if not review:
         return found
-    if review["by"].strip().casefold() == step["maker"].strip().casefold():
+    if review["who"]["by"].strip().casefold() == step["maker"]["by"].strip().casefold():
         found.append(f"{at}: maker cannot review their own work")
     if review["kind"] not in rules["by"]:
         found.append(f"{at}: review must be by {' or '.join(rules['by'])}")
@@ -569,6 +599,11 @@ def before(area, asset, stage):
 def status(area, asset, root=None):
     """Return {step: {status, revision, waiting}} or raise Invalid, also for the steps `with_missing` adds. A step whose approval no longer covers every required validation also says which, as `reopened`. One that can start and needs a tag nobody has chosen is in review, and says from which groups, as `unchosen`."""
     confirm_area(area)
+    return where_steps_stand(area, asset, root)
+
+
+def where_steps_stand(area, asset, root=None):
+    """The same as `status`, for an area that is already checked. A sync has many assets of one area and checks it when it reads it."""
     if isinstance(asset, dict) and asset.get("type") is None:
         raise Invalid(f"Asset has no type, so set type to {' or '.join(t['id'] for t in area['types'])}")
     shape("asset", asset)
@@ -613,23 +648,4 @@ def notes(area, asset, step, row):
     out += [f"needs a review that covers {validations[v]['name']}" for v in row.get("reopened", []) if v not in [*lacking, *unsettled]]
     out += [f"{validations[v]['name']} is still open" for v in unsettled]
     unused = [r["validation"] for r in step.get("report", {"results": []})["results"] if r not in results_for(validations, step)]
-    return out + [f"does not count {v}, which {'has no evidence' if v in validations else 'does not apply here'}" for v in dict.fromkeys(unused)]
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("area", type=Path)
-    ap.add_argument("asset", type=Path)
-    ap.add_argument("--files", type=Path, metavar="ROOT", help="also confirm every listed file on disk")
-    args = ap.parse_args()
-    try:
-        area, asset = read_json(args.area), read_json(args.asset)
-        result = status(area, asset, args.files)
-    except Invalid as e:
-        raise SystemExit(f"Invalid\n{e}")
-    if "canceled" in asset:
-        print("Canceled by {by}: {why}\nNo work left on it. Its steps stay where they were.".format(**asset["canceled"]))
-    for s in with_missing(area, asset)["steps"]:
-        print(f"{key(s):20} {result[key(s)]['status']:14} {'; '.join(notes(area, asset, s, result[key(s)]))}".rstrip())
-    for g in {g["id"]: g for row in result.values() for g in row.get("unchosen", [])}.values():  # one choice is for the whole asset, so each comes once
-        print(f"\nChoose one tag for {g['name']}: {g['about']}", *(f"  {t['id']:18} {t['about']}" for t in g["tags"]), sep="\n")
+    return out + [f"ignores {v} ({'missing evidence' if v in validations else 'does not apply here'})" for v in dict.fromkeys(unused)]

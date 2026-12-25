@@ -221,18 +221,18 @@ glop.once = (key, make) => joined[key] ??= make();
 /* The same, and also again when `says` is something else than the last time. */
 glop.last = (key, says, make) => { const kept = glop.once('last:' + key, () => ({})); if (kept.says !== says) { kept.made = make(); kept.says = says; } return kept.made; };
 /* This page reads one format. A feed in another is left out, and says what to update. */
-const FEED = 6;
+const FEED = 7;
 glop.feed = (id, data) => {
-  if (data.format !== FEED) data = { pages: [], collections: {}, notices: [`${data.name || id} was published by another version of the dashboard. Update the ${data.name || id} skill.`] };
+  if (data.format !== FEED) data = { pages: [], collections: {}, notices: [`${data.name || id} was synced by another version of the dashboard. Update the ${data.name || id} skill.`] };
   feeds[id] = data; joined = {};
 };
-/* "tasks" and "tasks.activity" come from the project, "models.assets" from what an extension published.
+/* "tasks" and "tasks.activity" come from the project, "models.assets" from an extension.
    "work" is every epic, task and asset of the project together, and "activity" is every log. */
-glop.collection = name => name === 'activity' ? glop.once('activity', joinLogs) : name === 'work' ? glop.once('work', joinWork) : published(name);
+glop.collection = name => name === 'activity' ? glop.once('activity', joinLogs) : name === 'work' ? glop.once('work', joinWork) : synced(name);
 /* Every record of a collection by its link, and the link of one. A joined collection has records of others, which go by their links there. */
 glop.records = name => glop.once('links:' + name, () => { const collection = glop.collection(name); return new Map(collection.records.map(r => [glop.linkOf({ data: name, collection }, r), r])); });
 glop.linkOf = ({ data, collection }, r) => collection.joined ? r.id : `${data}/${r.id}`;
-const published = name => { const [id, rest] = name.split('.'); return feeds.project?.collections[name] || feeds[id]?.collections[rest]; };
+const synced = name => { const [id, rest] = name.split('.'); return feeds.project?.collections[name] || feeds[id]?.collections[rest]; };
 
 /* The records one sits under, as all feeds together say it, by their links. */
 glop.above = link => glop.once('above', () => {
@@ -247,7 +247,10 @@ const PLACES = { type: 0, status: 1, area: 2, at: 4, created: 4 }, inOrder = all
 function joinLogs() {
   const logs = Object.entries(feeds).filter(([, f]) => f.collections.activity).map(([id, f]) => [id, f, f.collections.activity]), tasks = feeds.project?.collections['tasks.activity'];
   const properties = new Map([['area', areaOf(logs)]]);
-  for (const c of [...logs.map(l => l[2]), tasks]) for (const p of c?.properties || []) if (!properties.has(p.id)) properties.set(p.id, p);
+  for (const c of [...logs.map(l => l[2]), tasks]) for (const p of c?.properties || []) {
+    const same = properties.get(p.id), more = same?.choices && p.choices?.filter(c => !same.choices.some(o => o.id === c.id));  // each log only knows who and what is in it
+    if (!same || more?.length) properties.set(p.id, same ? { ...same, choices: [...same.choices, ...more].sort((a, b) => p.names ? a.name.localeCompare(b.name) : 0) } : p);
+  }
   const records = [...logs.flatMap(([id, , c]) => c.records.map(r => ({ ...r, id: `${id}:${r.id}`, properties: { ...r.properties, area: id } }))), ...(tasks?.records || []).map(r => ({ ...r, id: `tasks:${r.id}` }))];
   records.sort((a, b) => a.at < b.at ? 1 : -1);
   return { name: 'Activity', properties: inOrder([...properties.values()]), records };
@@ -262,12 +265,13 @@ function joinWork() {
     const types = properties.find(p => p.id === 'asset-type')?.choices || [];
     for (const p of properties) {
       const to = same(p) || all[all.push({ ...p, id: all.some(o => o.id === p.id) ? `${p.id}-${all.length}` : p.id, ...p.choices ? { choices: [] } : {}, ...p.groups ? { groups: [] } : {} }) - 1];
+      let before = null;
       for (const c of p.choices || []) {
         const id = goes(p, c), had = to.choices.find(o => o.id === id), fits = c.types && types.filter(t => c.types.includes(t.id)).map(t => low(t.name));
-        if (had) { had.types = had.types && fits && [...new Set([...had.types, ...fits])]; continue; }
-        /* A status only some have stands after those that look like it. */
-        const like = p.id === 'status' ? to.choices.findLastIndex(o => o.tone === c.tone && o.category === c.category) : -1;
-        to.choices.splice(like < 0 ? to.choices.length : like + 1, 0, { ...c, id, types: fits });
+        if (had) { had.types = had.types && fits && [...new Set([...had.types, ...fits])]; before = id; continue; }
+        /* A status only some have stands after those that look like it. A red one says that something is wrong, whatever its status category, so it stands after the one before it in its own list, and Invalid is last here too. */
+        const at = p.id === 'status' ? to.choices.findLastIndex(o => c.tone === 'red' ? o.id === before : o.tone === c.tone && o.category === c.category) + 1 || to.choices.length : to.choices.length;
+        to.choices.splice(at, 0, { ...c, id, types: fits }); before = id;
       }
       for (const g of p.groups || []) {
         const choices = p.choices.filter(c => g.choices.includes(c.id)).map(c => goes(p, c)), had = to.groups.find(o => o.id === g.id);
@@ -292,7 +296,7 @@ glop.workflow = () => feeds.project?.types?.workflow || [];
 glop.origin = ({ data, collection }, record) => collection.joined ? glop.find(record.id) : { name: data, collection, record, link: `${data}/${record.id}` };
 glop.find = link => {
   if (!link) return null;
-  const cut = link.indexOf('/'), name = link.slice(0, cut), collection = published(name);
+  const cut = link.indexOf('/'), name = link.slice(0, cut), collection = synced(name);
   const record = collection && glop.once('records:' + name, () => new Map(collection.records.map(r => [r.id, r]))).get(link.slice(cut + 1));
   return record ? { name, collection, record, link } : null;
 };
@@ -329,10 +333,10 @@ function adder(from) {
     map.set(name(n), { ...how, run, from });
   };
   return Object.freeze({
-    /* Every view says what you do in it, and with { nests: true } that its rows can stand under each other. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one centered column.
+    /* Every view says what you do in it, and with { nests: true } that its rows can stand under each other. { kind: 'work' }, to scan or work in, uses the whole window. { kind: 'read' }, to read from top to bottom, sits in the one column, which is centered in a tab and starts at the left in a section.
        { fills: true } also gives a view the height of the window. It scrolls inside. { name, icon } is how the switch shows it in a tab with several. */
     view: put(views, 'view'), widget: put(widgets, 'widget'),
-    /* Show a widget in one of core's slots, on records this extension published. */
+    /* Show a widget in one of core's slots, on records this extension added. */
     fill(slot, n) {
       if (!SLOTS.includes(slot)) throw Error(`Unknown slot: ${slot}. Use ${SLOTS.join(', ')}`);
       if (!slots.has(slot)) slots.set(slot, []);
@@ -359,7 +363,7 @@ glop.tab = (tab, key, found, keeps = key) => {
   const name = glop.shows(tab, keeps), v = views.get(name), ctx = { key, keeps, tab, data: tab.data, ...found, options: tab.options || {} };
   const { bar, ...seen } = found ? glop.narrow(ctx, name, !!v?.nests && !!tab.nest?.includes('records')) : {};
   const body = !v ? glop.broken(`Missing view: ${name}`)
-    : tab.data && !found ? el('p', { class: 'empty' }, `No data for ${tab.data}. The skill that publishes it may not be installed.`)
+    : tab.data && !found ? el('p', { class: 'empty' }, `No data for ${tab.data}. The skill that adds it may not be installed.`)
     : glop.safe(`${tab.name || 'View'} failed`, () => boxed(v.from, v.run({ ...ctx, ...seen }, v.from ? lent : glop)));
   return el('div', { key, class: 'shows' }, bar, el('div', { key: name, class: 'room' + (v?.fills ? ' fills' : v?.kind === 'read' ? ' reading' : ''), 'data-place': `${key}/${name}` }, body));
 };
@@ -430,11 +434,12 @@ glop.check = async () => {
     for (const id of Object.keys(feeds)) if (!(id in now.feeds)) { delete feeds[id]; delete seen.feeds[id]; joined = {}; moved = true; }
     await Promise.all(Object.entries(now.feeds).map(async ([id, hash]) => {
       if (seen.feeds[id] === hash) return;
-      await script(`feeds/${id}.js?${hash}`);
+      try { await script(`feeds/${id}.js?${hash}`); } catch { return; }  // being written right now, so the next look finds it and the others don't wait for it
       seen.feeds[id] = hash; moved = true;
     }));
     version = now;
     if (moved) glop.draw();
+    return true;
   } catch (e) { if (!version) throw e; /* being written right now, the next look will find it */ } finally { checking = false; }
 };
 

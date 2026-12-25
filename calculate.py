@@ -1,5 +1,5 @@
 """Work out the properties types.json calls calculated. It takes every feed of a dashboard together: an epic has tasks from one and assets from others."""
-from nesting import DEFINED, TYPES
+from nesting import DEFINED, TYPES, link
 
 CALCULATED = DEFINED["calculated"]
 LEADS = {w["id"]: w["parent"] for w in DEFINED["parents"]}  # what others sit under, by the way they do
@@ -10,14 +10,19 @@ CATEGORIES = next(c for c in CALCULATED if c["how"] == "status-category")
 OVER = {c["id"] for c in CATEGORIES["choices"]} - {id for g in CATEGORIES["groups"] if g["id"] == "open" for id in g["choices"]}
 
 
+def standing(item):
+    """The status of a record or a step, or None. A record of an extension can be without one, and then there is nothing to do or finish."""
+    return item.get("status")
+
+
 def category(item):
     """The status category of a record: what its status comes to, whatever that status is called. Its status says so itself. A step only names its status, which has no category."""
-    return item["status"].get("category") if isinstance(item["status"], dict) else None
+    return now.get("category") if isinstance(now := standing(item), dict) else None
 
 
 def finished(item):
     """Whether a record or a step asks for nothing any more."""
-    return item["status"] == "done" or category(item) in OVER
+    return standing(item) == "done" or category(item) in OVER
 
 
 class Feeds:
@@ -29,13 +34,13 @@ class Feeds:
         self.under = {child: ways for feed in feeds.values() for child, ways in feed["under"].items()}
 
     def named_by(self, property):
-        """The records with a status that have another one as this property: {link of that one: [their links]}. Without a status there is nothing to do or finish."""
+        """The records with a status that have another one as this property: {link of that one: [their links]}."""
         out = {}
         for name, c in self.collections.items():
             p = next((p for p in c["properties"] if p["id"] == property), {})
             leads = {k["id"]: k["record"] for k in p.get("choices", []) if "record" in k}
             for r in c["records"] if leads else ():
-                own = r["properties"].get(property, []) if "status" in r else []
+                own = r["properties"].get(property, []) if standing(r) else []
                 for v in own if isinstance(own, list) else [own]:
                     if v in leads:
                         out.setdefault(leads[v], []).append(f"{name}/{r['id']}")
@@ -54,9 +59,18 @@ def calculate(feeds):
         id, wanted, how, named = p["id"], p.get("for"), p["how"], {}
         for name, c in all.collections.items():
             rows = [r for r in c["records"] if (r.get("type") in wanted if wanted else all.type(r) in TYPES)]
+            if how == "status-category":  # a file nobody can read has no type, and its status still says where it belongs
+                rows += [r for r in c["records"] if "type" not in r and "status" in r and category(r)]
             if not rows:
                 continue
             choices = [{"id": t["id"], "name": t["name"]} for t in TYPES.values()] if how == "type" else p.get("choices", [])
+            if how in ("who", "info"):  # an event says it itself
+                found = {}
+                for own in (r["properties"] for r in rows):
+                    if id in own:
+                        at = link("user", own[id])
+                        found[own[id]] = {"id": own[id], "name": all.records[at]["name"], "record": at} if how == "who" and at in all.records else {"id": own[id], "name": own[id]}
+                choices, rows = sorted(found.values(), key=lambda c: (c["name"].casefold(), c["id"])), []
             for r in rows:
                 at, own = f"{name}/{r['id']}", r["properties"]
                 own.pop(id, None)
@@ -90,6 +104,6 @@ def calculate(feeds):
                     own[id] = len(left)
                 elif counted := [i for i in items if category(i) != "canceled"]:
                     own[id] = (len(counted) - len(left)) / len(counted)
-            new = {k: p[k] for k in ("id", "name", "kind", "groups") if k in p} | ({"choices": choices} if p["kind"] == "choice" else {}) | ({"names": True} if p.get("names") else {})
+            new = {k: p[k] for k in ("id", "name", "kind", "groups", "all", "none") if k in p} | ({"choices": choices} if p["kind"] == "choice" else {}) | ({"names": True} if p.get("names") else {})
             rest = [o for o in c["properties"] if o["id"] not in (id, *LAST)]
             c["properties"] = sorted([*rest, new], key=lambda o: FIRST.index(o["id"]) if o["id"] in FIRST else len(FIRST)) + [o for o in c["properties"] if o["id"] in LAST]

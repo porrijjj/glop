@@ -9,7 +9,7 @@
     "of": {"description": "The step or task that moved, or /canceled for the asset itself. Left out on the first line, which lists where everything stood.", "type": "string"},
     "to": {"description": "The status it has now. Null when it was taken out of the plan.", "type": ["string", "null", "object"]},
     "files": {"description": "A short fingerprint of a step's own files and attachments, so new files show even when the status stays the same.", "type": ["string", "object"]},
-    "by": {"type": "string"},
+    "who": {"description": "Who did it, when that is known.", "$ref": "who.schema.json"},
     "why": {"description": "Only when an asset was canceled: the reason.", "type": "string"}
   },
   "if": {"required": ["of"]},

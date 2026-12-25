@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tags: the tags a project adds to those of its areas, in tags.json beside its dashboard.json. Every asset of the project can have them",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "tags"],
+  "properties": {
+    "format": {"const": 1},
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "about"],
+        "properties": {
+          "id": {"$ref": "area.schema.json#/$defs/id"}, "name": {"$ref": "area.schema.json#/$defs/text"}, "about": {"$ref": "area.schema.json#/$defs/text"},
+          "group": {"$ref": "area.schema.json#/properties/tags/items/properties/group"}
+        }
+      }
+    },
+    "tag_groups": {"$ref": "area.schema.json#/properties/tag_groups"}
+  }
+}

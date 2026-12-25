@@ -14,12 +14,32 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 
 [glossary.json](glossary.json) gives every term one meaning.
 
+## The glop command
+
+`glop.py` does everything a project needs: it finds and changes tasks, epics and assets, answers comments, lists and runs the tools of the skills, hands in files, and records results and reviews. In these texts, `glop` stands for `python core/glop.py`, with the path to the skill's own copy of the core.
+
+~~~sh
+pip install -r core/requirements.txt
+glop help                  # every command
+glop help move             # one command, and what goes after it
+glop help tool ID          # what one tool does
+~~~
+
+- It works on the project around the folder you are in. Name another one with `--project FOLDER`.
+- In a Git worktree it reads and changes the project's main copy, and the main copy's own core does the work. So everyone sees one state, and a core that isn't merged never runs it. With `--project` it uses exactly the folder you name.
+- Every command first brings the dashboard in line with the files, and once more after a change. So what it says is what the dashboard shows.
+- A review holds only what its reviewer gives it, and `glop review` refuses an approval that wouldn't count. The status of an asset always follows from its files and reviews. The one thing to decide by hand is that nobody will make it.
+- `glop hand-in`, `glop result` and `glop review` work out every fingerprint. A result or review names the revision that was looked at, which `glop show` says, so it never lands on newer files. Evidence from outside the asset's folder is copied into its `evidence/` folder and never replaces a file there. Reviewers add what they looked at themselves, not only the maker's pictures.
+- `--by NAME` says who did it. Everything `glop` writes keeps that name: comments, reviews, results, hand-ins, and every move and change of assignee. See [Who did it](#who-did-it).
+- `glop find` looks through the project's own tasks, epics and assets. For a collection a skill adds, name it: `glop find --collection SKILL.NAME`. What it lists can be shown with `glop show`, never changed.
+- Its names and sentences are all in `words.py`.
+
 ## Assets
 
 - An **area** declares its asset types, stages, tags, tag groups, validations, tools and who may approve. See [area.schema.json](schema/area.schema.json).
 - An **asset** is one thing, in a folder with an `asset.json`. Five footsteps are five assets that share a tag. See [asset.schema.json](schema/asset.schema.json).
 - Its one **asset type** sets its stages, in working order, and which validations and tools go with it. Its **tags** narrow that further: a validation or tool that names tags is only for assets with at least one of them. Every stage of the asset type counts until it is done, even when the asset file has no step for it yet, unless the asset type lists that stage under `optional`. An optional stage never holds an asset back while it has no step, and counts like any other once it does, even with only a live file.
-- A **tag group** is a set of tags an asset can have at most one of, such as its size. A stage can require one; see [When a stage needs a choice](#when-a-stage-needs-a-choice).
+- A **tag group** is a set of tags that answer one question, such as an asset's size. An asset can have at most one of them, or several when the group has `"several": true`. Ungrouped tags go under **Tags**, which allows several. A stage can require a tag group; see [When a stage needs a choice](#when-a-stage-needs-a-choice). A project can [add tags of its own](#tags-of-a-project).
 - The whole asset, or one of its **parts**, at one stage is a **step**. A part is a section made and reviewed separately, and it can hold parts of its own. The whole asset is not a part, and most assets have none. A stage planned for a part is also planned for the whole asset.
 - A stage holds one main file or several; one with several can also allow links to other websites. Files that belong with them, such as the working file a model was exported from, are **attachments**.
 - A step lists its files and one **report**: the results of its validations and a review. A result can name the one file it is about. When it does, a required validation needs a result for every file unless one result covers the whole step.
@@ -28,8 +48,14 @@ Draft. Skills include their own copy, so there is nothing to install from here.
 - **Workflow progress** is always worked out from the above, never written by hand. A review is about the whole step, so its files share its workflow progress. Only a file that a result failed needs changes by itself, while the others stay in review.
 - A stage takes the workflow progress of the step that comes first in this order: needs changes, changed, in review, in progress, to do, waiting, done. The stage named beside an asset is the first one with the least progress, or the last one when all are done.
 - An asset's **status** follows from that same step. When the step is Changed, the asset is In review; the others keep the same name. Waiting never reaches an asset, because a step only waits while another is still open.
-- To cancel an asset, add `canceled` to its `asset.json` with `by`, `at` and `why`. The whole asset becomes Canceled with nothing left to do, while its steps keep their workflow progress. Remove `canceled` and the asset picks up where it left off, since no revision covers it. A single stage or part cannot be canceled. A task is canceled by its status, with a comment for the reason.
+- To cancel an asset, run `glop move ASSET canceled WHY --by NAME`. It adds `canceled` to its `asset.json` with `who`, `at` and `why`. The whole asset becomes Canceled with nothing left to do, while its steps keep their workflow progress. `glop reopen ASSET` removes `canceled` and the asset picks up where it left off, since no revision covers it. A single stage or part cannot be canceled. A task is canceled by its status, with a comment for the reason.
 - While a maker is still working, list the files they keep saving under `live`. They show as they change, are never reviewed, and put a To do step into In progress without changing any other workflow progress.
+
+### Earlier reviews
+
+A review says when it was given, under `at`. The latest one of a step is in its report. Before new files or another review take its place, it moves to `reviews.json` beside the asset, unchanged, with the files it was about and those it compared with. No status depends on that file, so no review is ever lost and none of the earlier ones counts. See [reviews.schema.json](schema/reviews.schema.json).
+
+Activity shows every review once, at its own time: who gave it, what they said, the evidence and the results they saw. A file that is no longer the one they saw is only named.
 
 ### What waits for what
 
@@ -44,7 +70,11 @@ Nobody has to write this down:
 
 A validation says which asset types, stages and tags it is for, and whether it runs `on` the `whole` asset, each `part`, or both. Where it applies and is required, a step needs its result to be approved.
 
-A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only while it covers every required validation and the asset has a tag from every group the stage requires. As long as the asset's stages and tags fit its asset type with at most one tag per group, changing its asset type, tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `status.py` says what is missing. A result that no longer applies stays in the file and does not count.
+A review lists the validations whose results the reviewer saw, under `validations`. An approval counts only while it covers every required validation and the asset has a tag from every group the stage requires. As long as the asset's stages and tags fit its asset type with at most one tag per group, changing its asset type, tags or the area's validations never breaks it: the step goes back to In review, keeps its files, results and review, and `glop show` says what is missing. A result that no longer applies stays in the file and does not count.
+
+### Tools
+
+A tool in `area.json` names its `script`, a Python file inside the skill, and can show in `args` what to write after its ID. `glop tool ID ARGS` runs it with the same Python, from the folder you are in, and passes on what it prints and how it ends. `glop tool --for NAME` lists those that fit an asset now, and `glop validation --for NAME` what it needs and how each went. When two skills have a tool with the same ID, write `AREA.ID`.
 
 ### When a stage needs a choice
 
@@ -59,12 +89,34 @@ Some tags are a choice every asset has to make, because validations and tools de
   {"id": "seasonal", "name": "Seasonal", "about": "Only there for part of the year.", "types": ["prop"]}]}
 ~~~
 
-An asset makes the choice by listing the tag in its `tags`, like any other. The choice applies to the whole asset and its parts.
+An asset makes the choice by listing the tag in its `tags`, like any other. `glop set ASSET --size small` does that. The choice applies to the whole asset and its parts.
 
-- As soon as the stage can start, it is In review until the choice is made, even with nothing handed in or with an earlier approval. `status.py` and the stage on the dashboard name the group, with each tag that fits the asset type and what it means. Work can go on, but the stage cannot be approved without the choice.
+- As soon as the stage can start, it is In review until the choice is made, even with nothing handed in or with an earlier approval. `glop show` and the stage on the dashboard name the group, with each tag that fits the asset type and what it means. Work can go on, but the stage cannot be approved without the choice.
 - The tags' `types` decide which asset types are asked. Assets without a matching tag or without that stage are not.
-- Two tags from one group are a problem at any stage, even when no stage requires the group.
+- Two tags from a group that allows one are a problem at any stage, even when no stage requires the group.
 - On the dashboard each group is a property of its own, beside Tags, with its own filter. `icon` is optional.
+
+### Tags of a project
+
+A project can add tags for its own assets, such as where in the game one belongs. Write them in `PROJECT/tags.json`, the way an area does but without `types`, because every asset can have them. See [tags.schema.json](schema/tags.schema.json).
+
+~~~json
+{"format": 1,
+ "tag_groups": [
+  {"id": "chapter", "name": "Chapter", "about": "Where the player first sees it."},
+  {"id": "mood", "name": "Mood", "about": "How it should feel.", "several": true}],
+ "tags": [
+  {"id": "opening", "name": "Opening", "about": "Before the first save point.", "group": "chapter"},
+  {"id": "finale", "name": "Finale", "about": "After the last boss.", "group": "chapter"},
+  {"id": "calm", "name": "Calm", "about": "Nothing here is in a hurry.", "group": "mood"},
+  {"id": "placeholder", "name": "Placeholder", "about": "To be replaced before release."}]}
+~~~
+
+An asset lists them under `project_tags`, apart from the `tags` of its area. `glop add` and `glop set` take both the same way and write each where it belongs.
+
+- They are only for organizing and finding assets: each group is a property, and ungrouped tags go under Tags. No stage, validation or tool can name one, and an asset's status never depends on one.
+- When an area already has a tag or tag group with the same ID or name, the area's stays and the project's is left out for that area. The dashboard warns you to change its ID and name.
+- An unknown tag, or two from a group that allows one, is a problem shown on the asset, which keeps its status.
 
 ### Files
 
@@ -110,9 +162,9 @@ When recording an AI model under `tools`, list its code and each set of weights 
 ### Commands
 
 ~~~sh
-pip install -r requirements.txt
-python status.py AREA.json ASSET.json --files FOLDER
-python fork.py AREA.json ASSET.json STAGE NEW_FOLDER    # try something different from one stage onward
+glop add asset "Market lantern" --type TYPE --in FOLDER
+glop show NAME                    # where it stands, what fits it now, and its open comments
+python core/fork.py AREA.json ASSET.json STAGE NEW_FOLDER    # try something different from one stage onward
 ~~~
 
 Git can change line endings when it checks files out, and then an approved file counts as changed. In a project that uses Git, name the folders your assets are in, in `.gitattributes`, before you save the first one:
@@ -125,15 +177,35 @@ A **fork** keeps the asset type, the tags and every step that is done before tha
 
 ## Comments
 
-People leave comments on an asset's files in the dashboard, pointing at a spot: a place on a model, an area of a picture, a moment or stretch of a sound or video. The dashboard cannot save files, so it copies them as text for an agent.
+People and agents write comments on epics, tasks and assets: what they did, what they found, what they need. All of them work the same way. Others can reply to a comment, resolve it and reopen it, and it stands with its replies in the record's Activity.
+
+One on an asset can also be about a file of it and point at a spot in that file: a place on a model, an area of a picture, a moment or stretch of a sound or video. It then shows beside that file too, and stays in Activity when the file is gone.
 
 ~~~sh
-python comments.py ASSET.json                                  # open comments, and where each one points
-python comments.py ASSET.json add < copied.txt
-python comments.py ASSET.json resolve ID "What changed" --by NAME
+glop show NAME                                         # open comments, and where each one points
+glop comment NAME "What you see" --by NAME             # --on FILE for a file of an asset, --file PICTURE to show something
+glop resolve NAME ID "What changed" --by NAME          # or reply, or reopen
+glop paste < copied.txt                                # save what was copied in the dashboard, for as many records as it holds
 ~~~
 
-The copied text names its asset, and `add` refuses comments meant for another one. They live in `comments.json` beside the asset, each with the `status` its step had when it was written. A comment never changes a status. Only a review does.
+The dashboard cannot save files, so it copies what people write there as text for an agent. The text names each record, so every comment goes where it belongs.
+
+Each comment and each reply is a file of its own, `comments/TASK/ID.json` in the folder of the tasks or `comments/ID.json` beside an asset, so several can write at once, also in different copies of the project: nobody overwrites anyone, and Git has nothing to merge. It keeps the `status` that the record, or the step whose file it is about, had when it was written. Never edit one that is there. Write another. A comment never changes a status or workflow progress. See [comment.schema.json](schema/comment.schema.json).
+
+## Who did it
+
+Every place that records who did something uses the same `who`: comments, reviews, results, a step's `maker`, a canceled asset and the activity log. See [who.schema.json](schema/who.schema.json).
+
+~~~json
+{"by": "level-builder", "info": {"app": "Claude Code", "ai": "Claude Opus 5.6", "effort": "High"}}
+~~~
+
+- `by` is the `id` of a user in `team.json`, or the plain name of someone who isn't on the team.
+- `info` is what else is known about that one event, by the ID of a property. Each property that `calculated` in [types.json](types.json) calls `info` can be in it, and nothing else. Today these are the app an agent ran in, its AI, and its effort, which is how hard that AI was set to think, as the app calls it. One more row there is all a new one takes. The dashboard names the user, and Event info, the button at the end of the line, says the rest.
+- `--info NAME=VALUE` says one of them, and can be repeated. An agent sets `GLOP_BY` and `GLOP_INFO` once for its session, as in `GLOP_INFO="app=Claude Code, effort=High"`. `--by` and `--info` win over them, and `GLOP_INFO` only counts for an agent. Some `glop` can find out by itself, from the environment variables a property lists as `signs`.
+- What nobody said and `glop` can't find out is left out, never guessed, and nothing is refused for it. An account, a session or the name of a computer is never saved.
+
+A user's Details show everything they did in Activity, which can be filtered by each of these. They belong to the event, so the user stays the same whatever they run in, and `team.json` says nothing about them.
 
 ## Tasks
 
@@ -164,7 +236,9 @@ A task's status category gives its status the color, and its status can say `"ho
 
 A property with `choices` shows them as pills, and its `icon` is what they and its filter have in common. A `share` property holds a number from 0 to 1 and shows as a small bar, with the percentage when you point at it. A second folder of tasks is not read, and the dashboard says where to move them. Finishing a task never approves an asset.
 
-Every task says who asked for it in `requested_by`: a person, an area or an agent, using the name the project uses. It can also name its `branch`, and once open, its `pull_request`.
+Every task says who asked for it in `requested_by`: the `id` of a user on the team, or a plain name for anyone else, such as an area. It can also name its `branch`, and once open, its `pull_request`.
+
+A task can list `files`: paths starting from the folder it is in, or links to other websites. So can a comment, where the paths of one on an asset start from the asset's folder.
 
 List the people and agents who work on a project in `PROJECT/team.json`, in the order you want to see them. See [team.schema.json](schema/team.schema.json).
 
@@ -203,33 +277,23 @@ Some properties are worked out automatically, never written by hand. `calculated
 | Epic | Epic, task, asset | The epic a task sits under, the epics that list an asset, or the epic itself |
 | Progress | Epic, asset | How much is done: of the tasks and assets under an epic, and of the steps of an asset. Canceled work is left out, so 2 done, 1 canceled and 1 to do is 2 of 3 |
 | Open work | User, epic | How many records under it are open, whatever their type: the epics and tasks assigned to a user, and the tasks and assets of an epic |
-| Comments | Epic, task, asset | How many comments it has. A resolved one on a file no longer counts |
+| Comments | Epic, task, asset | How many comments it has. A resolved one no longer counts |
+| By | Activity | Who did it |
+| App, AI, Effort | Activity | What an agent ran in and with then, and how hard that was set to think |
 
 **Type** is what a record is, such as Epic, Task, Asset or User. **Asset type** (`asset-type` in a layout) is the sort of asset from its area's list, and **User type** (`user-type`) is Person or Agent.
-
-### Task comments
-
-A task, and each comment on it, can list `files` in the same way: paths starting from the folder the task is in, or links to other websites.
-
-People and agents write on a task in comments: what they did, what they found, what they need. Comments and moves together are its activity.
-
-~~~sh
-python task_comments.py TASK.json                                      # every comment, oldest first
-python task_comments.py TASK.json add "What you did" --by NAME --file pictures/result.png
-python task_comments.py TASK.json paste < copied.txt                   # comments copied from the dashboard
-~~~
-
-Each comment is a file of its own, `comments/TASK/ID.json` in the folder of the tasks, so several can write at once, also in different copies of the project: nobody overwrites anyone, and Git has nothing to merge. It keeps the `status` the task had when it was written. Never edit one that is there. Write another.
 
 ## Dashboard
 
 ~~~sh
-python dashboard.py PROJECT            # publish once, then open PROJECT/Dashboard.html
-python dashboard.py PROJECT --watch    # keep it up to date while work goes on
+glop sync --project PROJECT    # the first time. Then open PROJECT/Dashboard.html
+glop sync                      # after changing files another way
+glop sync --watch              # keep it up to date while work goes on
 ~~~
 
 - It opens from disk with no server, refreshes itself and keeps your place.
 - A stage is dimmed while there is nothing to open in it. It opens once it has a file or a choice to make.
+- An asset opens at its furthest stage with something to see in Main: a file or a live file of the whole asset, not of a part. Without one, it opens at Details.
 - It finds every `asset.json` in the project, however deep, hidden folders included, and the `tasks.json`. One in a hidden folder or without a `format` belongs to another program, such as an editor, and is left alone. `dist` and other Git checkouts are skipped, whether they are clones, worktrees or submodules. A notice names those that hold assets or tasks.
 - Every file says which `format` it is in. One in another format than this core reads is not shown, and a message says what to update.
 - What moved and when is logged beside each asset and in the folder of the tasks, in `activity.jsonl`. Nobody writes it by hand.
@@ -249,7 +313,7 @@ There is nothing to set up. Each skill only knows itself, and `PROJECT/dashboard
 
 ### Arrange it
 
-With no setup, the Overview page comes first, with tabs for Open work (To do and In progress), Completed work (Done and Canceled, once there is any), both grouped by status category, Team (when `team.json` has users) and Activity. Then each skill brings a page, and the Tasks page has Board for open tasks, Completed once a task or epic is done or canceled, and Activity. The project's name at the top left always leads back to Overview, or to the first page if your own layout has no Overview. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
+With no setup, the Overview page comes first, with tabs for Open work (To do and In progress, grouped by status category), Completed work (Done and Canceled, once there is any, newest first and not grouped), Assets (all of them again, from every area and whatever their status, once there is one), Team (when `team.json` has users) and Activity. Then each skill brings a page, and the Tasks page has Board for open tasks, Completed once a task or epic is done or canceled, and Activity. The project's name at the top left always leads back to Overview, or to the first page if your own layout has no Overview. To arrange your own, write `PROJECT/dashboard.json`. See [layout.schema.json](schema/layout.schema.json).
 
 ~~~json
 {"format": 1, "name": "My game", "pages": [
@@ -293,7 +357,7 @@ In the list and the table, a click on a row opens its record. Only the arrow ope
 
 | Data | What it holds |
 |---|---|
-| `AREA.assets`, `AREA.validations`, `AREA.tools` | What one skill publishes |
+| `AREA.assets`, `AREA.validations`, `AREA.tools` | What one skill adds |
 | `tasks` | Every task and epic |
 | `team` | Every user |
 | `work` | Every epic, task and asset together. An asset has its `area`, by its id. Areas can use different ids for the same thing, so every other choice goes by its name in lowercase, and a status by its name and status category, as in `"status": "in review/in-progress"` |

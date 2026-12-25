@@ -1,7 +1,4 @@
-"""Publish a project's dashboard: a page that opens from disk and keeps itself up to date.
-
-python dashboard.py PROJECT                         publish once
-python dashboard.py PROJECT --watch                 keep publishing as files change, until nothing has changed for two hours
+"""Sync a project's dashboard: a page that opens from disk and keeps itself up to date. glop.py is how people and agents run it.
 
 It shows every asset and task in the project. Arrange pages in PROJECT/dashboard.json, or leave that out.
 Several skills can share one dashboard. Whichever runs also updates the others, and finds installed ones whose assets are here.
@@ -18,18 +15,20 @@ from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 
+import comments
 import find
 import nesting
 import records
 from calculate import calculate, finished
-from disk import alone, when, write
+from disk import alone, reason, when, write
 from media import Shelf, with_places
 from status import Invalid, confirm_area, confirm_format, read_json, shape, validator
+from tags import beside, read_tags
 from tasks import read_team
 
 CORE = Path(__file__).resolve().parent
-APP = 39  # Raise this with every change to the page, because the newest copy runs the dashboard.
-FEED = 6  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
+APP = 40  # Raise this with every change to the page, because the newest copy runs the dashboard.
+FEED = 7  # Raise this when a feed means something else than before. A page shows only feeds with its own number.
 OWN = {"project", "overview", "work", "tasks", "team", "activity"}
 NOT_CODE = re.compile(  # comments, words in quotes, addresses and escapes. A bracket inside one means nothing
     r"""/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\(\s*(?!["'\s])(?:\\.|[^)\\])*\)?|\\.""", re.S | re.I)
@@ -97,7 +96,7 @@ class Extension:
             return {}
         spec = importlib.util.spec_from_file_location(f"dashboard_data_{self.id.replace('-', '_')}", self.data)
         module = importlib.util.module_from_spec(spec)
-        with redirect_stdout(sys.stderr):  # whoever asked this skill to publish reads its answer from stdout
+        with redirect_stdout(sys.stderr):  # whoever asked this skill to sync reads its answer from stdout
             spec.loader.exec_module(module)
             found = module.collections(project, shelf)
         for name, c in found.items():
@@ -183,13 +182,14 @@ def own_pages(feeds):
     def tab(id, name, icon, data, **more):
         return {"id": id, "name": name, "icon": icon, "data": data, **more}
 
-    def work(id, name, icon, filter):
-        return tab(id, name, icon, "work", nest=["records"], views=["grid", "list", "table", "board"], filter=filter, group="status-category", columns="all", sort="-at")
-    pages, statuses = [], of(tasks, "status")
-    if statuses or team or any(c["records"] for c in held):
+    def work(id, name, icon, filter, **more):
+        return tab(id, name, icon, "work", nest=["records"], views=["grid", "list", "table", "board"], filter=filter, sort="-at", **more)
+    pages, statuses, assets = [], of(tasks, "status"), any(c["records"] for c in held)
+    if statuses or team or assets:
         pages.append({"id": "overview", "name": "Overview", "icon": "house", "tabs": [
-            work("open", "Open work", "shapes", left),
+            work("open", "Open work", "board", left, group="status-category", columns="all"),
             *([work("completed", "Completed work", "check", over)] if done(tasks, *held) else []),
+            *([tab("assets", "Assets", nesting.TYPES["asset"]["icon"], "work", filter={"type": "asset"}, sort="-at")] if assets else []),
             *([tab("team", "Team", "people", "team", nest=["records"], views=["list", "grid", "table", "board"], sort="name")] if team else []),
             tab("activity", "Activity", "clock", "activity", views=["timeline"])]})
     if statuses:
@@ -213,36 +213,41 @@ def install_app(out):
 
 
 def confirm_ours(out, page):
-    """Refuse to publish over anything else. Every dashboard has had its version.js from the start, and only glop writes one like it."""
+    """Refuse to write over anything else. Every dashboard has had its version.js from the start, and only glop writes one like it."""
     version = out / "version.js"
-    if page.is_file() and b"dashboard/app/glop.js" not in page.read_bytes():
-        raise SystemExit(f"{page} is not a glop dashboard. Move or rename it before publishing.")
+    if page.is_file() and find.OURS not in page.read_bytes():
+        raise SystemExit(f"{page} is not a glop dashboard. Move or rename it first.")
     if {p.name for p in out.glob("*")} - {"publishing"} and not (version.is_file() and version.read_bytes().startswith(b"glop.version(")):
-        raise SystemExit(f"{out} already contains other files. Move or rename that folder before publishing.")
+        raise SystemExit(f"{out} already contains other files. Move or rename that folder first.")
 
 
-def publish(project, uses=()):
+def paused(project):
+    """While this is held nobody syncs here, so a change and what the log says about it go in together. Every core has to use the same name, or two could write at once."""
+    return alone(project / "dashboard" / "publishing")
+
+
+def sync(project, uses=()):
     """Write whatever changed. Return (what to watch, notices)."""
     project = Path(project).resolve()
     out, page = project / "dashboard", project / "Dashboard.html"
-    lock = out / "publishing"
     try:
         confirm_ours(out, page)
     except (SystemExit, OSError):
-        if not lock.is_file():  # nobody is publishing here right now, so leave everything as it was
+        if not (out / "publishing").is_file():  # nobody is syncing here right now, so leave everything as it was
             raise
     out.mkdir(exist_ok=True)
-    with alone(lock):  # several skills may publish here at once
+    with paused(project):  # several skills may sync here at once
         confirm_ours(out, page)
         if not (out / "version.js").is_file():
             write(out / "version.js", script("version", {"at": when(), "app": "", "feeds": {}, "code": {}}))
         write(out / ".gitignore", "*\n")
-        return publish_all(project, out, uses)
+        return sync_all(project, out, uses)
 
 
-def publish_extension(e, assets, project, out, shelf):
-    """The feed of one extension. Its code is put in place."""
-    found, own = records.area_collections(e.area, e.folder, assets, shelf) if e.area else {}, []
+def sync_extension(e, assets, project, out, shelf, tags):
+    """The feed of one extension. Its code is put in place. `tags` is what the project's tags.json declares, or None when it can't be read."""
+    added, own = beside(e.area, tags) if e.area and tags else (None, [])
+    found = records.area_collections(e.area, e.folder, assets, shelf, added) if e.area else {}
     try:
         added, lost = with_places(e.collections(project, shelf))
         own += [f"{e.name}: left out {name}. data.py can only show files with shelf.show, using a path inside the project or the extension's own folder." for name in lost]
@@ -251,7 +256,8 @@ def publish_extension(e, assets, project, out, shelf):
             raise Invalid(f"Collection name {clash[0]} is already taken")
         found |= added
     except (Exception, SystemExit) as problem:  # one extension's mistake must not take the dashboard down
-        own.append(f"{e.name}: data.py failed ({type(problem).__name__}: {problem})")
+        own.append(f"{e.name}: data.py failed ({type(problem).__name__}: {reason(problem)})")
+    own += [f"{e.name}: tool {t['id']} has no script at {t['script']}." for t in (e.area or {}).get("tools", []) if not shelf.look(e.folder / t["script"])]
     code = {}
     for p in e.code:
         try:
@@ -267,12 +273,14 @@ def publish_extension(e, assets, project, out, shelf):
 
 
 def sources(out):
-    """Who publishes here: the core that runs the page, every extension, the folders the project lists, and areas nobody has shown yet.
+    """Who is on this dashboard: the core that runs the page, every extension, the folders the project lists, and areas nobody has shown yet.
 
     An extension is `used` when the core that runs the page brings it. A listed skill with its own core is not, which is why `listed` is kept apart.
     """
-    file = out / "sources.json"
-    return json.loads(file.read_text("utf-8")) if file.is_file() else {"page": None, "extensions": {}, "missing": []}
+    try:
+        return json.loads((out / "sources.json").read_text("utf-8"))
+    except (FileNotFoundError, ValueError):  # a damaged one is written again
+        return {"page": None, "extensions": {}, "missing": []}
 
 
 def own_core(folder):
@@ -282,7 +290,7 @@ def own_core(folder):
 
 
 def runs_page(known):
-    """The newest page wins, whichever skill brought it. It also publishes everything that belongs to no skill.
+    """The newest page wins, whichever skill brought it. It also syncs everything that belongs to no skill.
 
     A core that no skill here uses any more is never run again, so it cannot keep the page.
     """
@@ -305,7 +313,7 @@ def drop_removed(out, known, used):
         known["listed"] = [p.as_posix() for p in used]
 
 
-def publish_all(project, out, uses):
+def sync_all(project, out, uses):
     known, shelf, notices = sources(out), Shelf(out), []
     shelf.look(project / "dashboard.json")
     layout, used = {"format": 1}, None
@@ -314,6 +322,12 @@ def publish_all(project, out, uses):
         used = [(project / u).resolve() for u in layout.get("use", [])]
     except Invalid as e:
         notices.append(f"Ignored dashboard.json: {e}")
+    shelf.look(project / "tags.json")
+    try:
+        tags = read_tags(project)
+    except Invalid as e:
+        tags = None
+        notices.append(f"Ignored tags.json: {e}")
     assets, tasks, more = find.find(project)
     notices += more
 
@@ -341,13 +355,13 @@ def publish_all(project, out, uses):
         known["page"] = {"core": CORE.as_posix(), "number": APP}
         join((p for p in used or () if p not in [Path(u).resolve() for u in uses]), listed=True)
     shelf.homes |= {id: Path(row["folder"]) for id, row in known["extensions"].items()}
-    for folder in used or ():  # one with its own core may not have published yet
+    for folder in used or ():  # one with its own core may not have synced yet
         try:
             if isinstance(id := own_id(folder), str):
                 shelf.homes.setdefault(id, folder)
-        except (Invalid, AttributeError):  # it says so itself when it publishes
+        except (Invalid, AttributeError):  # it says so itself when it syncs
             continue
-    feeds = {e.id: publish_extension(e, assets, project, out, shelf) for e in extensions.values()}
+    feeds = {e.id: sync_extension(e, assets, project, out, shelf, tags) for e in extensions.values()}
 
     shown_areas, lost, named = {*feeds, *(p.stem for p in (out / "feeds").glob("*.js"))}, {}, {}
     for file in assets:
@@ -360,25 +374,35 @@ def publish_all(project, out, uses):
             if asset["area"] not in shown_areas:
                 lost.setdefault(asset["area"], []).append(file.parent.name)
         except Invalid as e:
-            notices.append(f"Skipped {file.parent.name}: {e}")
+            notices.append(f"Skipped {file.parent.relative_to(project).as_posix()}: {e}")
     known["missing"] = sorted(lost)
     write(out / "sources.json", json.dumps(known, indent=1))
     if first:
         feeds["project"] = project_feed(layout, project, shelf, tasks, lost, named, notices)
         notices = feeds["project"]["notices"]
     write_feeds(out, feeds)
-    publish_version(out)
+    write_version(out)
     shelf.tidy([p.read_text("utf-8") for p in (out / "feeds").glob("*.js")])
-    return shelf.watched, notices
+    return shelf.watched, [*notices, *(n for id in extensions for n in feeds[id]["notices"])]
+
+
+def read_feeds(out, but=()):
+    """Every feed on a dashboard that this core can read, by who it is from, `but` those it is about to replace. The page says what to update for any other."""
+    found = {}
+    for file in sorted((out / "feeds").glob("*.js")):
+        if file.stem not in but:
+            try:
+                id, feed = json.loads(f"[{file.read_text('utf-8').strip().removeprefix('glop.feed(').removesuffix(')')}]")
+            except ValueError:  # a damaged one is written again when its own skill syncs
+                continue
+            if feed.get("format") == FEED:
+                found[id] = feed
+    return found
 
 
 def write_feeds(out, feeds):
     """Put the new feeds beside those other skills left here, and work out in all of them what takes several."""
-    for file in (out / "feeds").glob("*.js"):
-        if file.stem not in feeds:
-            _, found = json.loads(f"[{file.read_text('utf-8').strip().removeprefix('glop.feed(').removesuffix(')')}]")
-            if found.get("format") == FEED:  # the page says what to update for any other
-                feeds[file.stem] = found
+    feeds |= read_feeds(out, but=feeds)
     calculate(feeds)
     if "project" in feeds:
         feeds["project"]["pages"] = own_pages(feeds)
@@ -391,7 +415,7 @@ def project_feed(layout, project, shelf, tasks, lost, named, notices):
     notices = [*notices, *(f"{NOBODY} {area}, so {len(names)} {'asset is' if len(names) == 1 else 'assets are'} not shown." for area, names in lost.items())]
 
     shelf.look(project / "team.json")
-    team = []
+    team = None  # while its file cannot be read
     try:
         team = read_team(project)
     except Invalid as e:
@@ -403,7 +427,7 @@ def project_feed(layout, project, shelf, tasks, lost, named, notices):
 
 
 def others(project, uses):
-    """The rest of this dashboard as {core: folders}: skills the project lists, skills that published here before, and installed neighbours whose assets are here.
+    """The rest of this dashboard as {core: folders}: skills the project lists, skills that synced here before, and installed neighbours whose assets are here.
 
     Each is run with its own core, so skills never have to agree on a version.
     """
@@ -430,9 +454,9 @@ def others(project, uses):
     return found
 
 
-def publish_everyone(project, uses):
-    """Publish, then have every other skill on this dashboard do the same."""
-    watched, notices = publish(project, uses)
+def sync_everyone(project, uses):
+    """Sync, then have every other skill on this dashboard do the same."""
+    watched, notices = sync(project, uses)
     more, said = others(project, uses), []
     for core, folders in more.items():
         command = [sys.executable, str(Path(core) / "dashboard.py"), str(project), "--report", *(a for f in folders for a in ("--use", f))]
@@ -441,22 +465,22 @@ def publish_everyone(project, uses):
             done = subprocess.run(command, capture_output=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             row = json.loads(done.stdout)
         except subprocess.TimeoutExpired:
-            said.append(f"{names} timed out while publishing; previous data kept.")
+            said.append(f"{names} timed out while syncing; previous data kept.")
             continue
         except ValueError:
-            said.append(f"{names} failed to publish: {(done.stderr.decode('utf-8', 'replace').strip().splitlines() or ['No error output.'])[-1]}")
+            said.append(f"{names} failed to sync: {(done.stderr.decode('utf-8', 'replace').strip().splitlines() or ['No error output.'])[-1]}")
             continue
         watched |= {Path(p): mark for p, mark in row["watched"].items()}
         said += row["notices"]
     if more and any(n.startswith(NOBODY) for n in [*notices, *said]):  # it may have just turned up
-        again, notices = publish(project, uses)
+        again, notices = sync(project, uses)
         watched |= again
         missing = tuple(f"{NOBODY} {area}," for area in sources(Path(project).resolve() / "dashboard")["missing"])
         said = [n for n in said if n.startswith(missing) or not n.startswith(NOBODY)]
     return watched, list(dict.fromkeys([*notices, *said]))
 
 
-def publish_version(out):
+def write_version(out):
     """Say what is on disk now, whoever wrote it. Pages poll this small file and load only what changed."""
     now = {"app": digest(*sorted(p for p in (out / "app").rglob("*") if p.is_file())),
            "feeds": {p.stem: digest(p) for p in sorted((out / "feeds").glob("*.js"))},
@@ -469,7 +493,7 @@ def publish_version(out):
 
 
 def watch(project, uses, idle=7200):
-    """Publish again when something moves. Waits for a file to stop changing, but not forever."""
+    """Sync again when something moves. Waits for a file to stop changing, but not forever."""
     def stamp(path):
         try:
             s = path.stat()
@@ -480,10 +504,10 @@ def watch(project, uses, idle=7200):
     def listing():
         assets, tasks, _ = find.find(project)
         folders = {p.parent for p in tasks}
-        return {*assets, *tasks, *(f for d in folders for at in ("*.json", "comments/*/*.json") for f in d.glob(at))}
+        return {*assets, *tasks, *(f for d in folders for at in ("*.json", "comments/*/*.json") for f in d.glob(at)), *(f for a in assets for f in comments.home(a).glob("*.json"))}
 
-    known = listing()  # before publishing, so anything that appears meanwhile is noticed
-    watched, _ = publish_everyone(project, uses)
+    known = listing()  # before syncing, so anything that appears meanwhile is noticed
+    watched, _ = sync_everyone(project, uses)
     quiet, pending, next_walk, tried, retry = time.time(), None, 0, None, 0
     while time.time() - quiet < idle:
         time.sleep(0.5)
@@ -504,38 +528,30 @@ def watch(project, uses, idle=7200):
             news, tried, retry = moved != tried, moved, time.time() + 10
             pending, fresh = None, listing()
             try:
-                watched, notices = publish_everyone(project, uses)
+                watched, notices = sync_everyone(project, uses)
             except OSError as e:  # another program is holding a file, so try again
-                print(f"Not published yet. {e}", flush=True)
+                print(f"Not synced yet. {e}", flush=True)
                 continue
             known = fresh
             if news:
                 quiet = time.time()
-                print(datetime.now().strftime("%H:%M:%S"), "published", *notices, sep="  ", flush=True)
+                print(datetime.now().strftime("%H:%M:%S"), "synced", *notices, sep="  ", flush=True)
         else:
             pending[0] = moved
             next_walk = 0
 
 
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def own_skill():
+    """The skill this core is in, as a list. A core by itself is in none."""
+    return [CORE.parent] if (CORE.parent / "area.json").is_file() else []
+
+
+if __name__ == "__main__":  # only for the core of one skill asking that of another. People use glop.py
+    ap = argparse.ArgumentParser(description="Bring one skill's part of a dashboard in line with the project's files. To do it for all of them, use glop.py.")
     ap.add_argument("project", type=Path)
-    ap.add_argument("--use", type=Path, action="append", default=[], metavar="FOLDER", help="a skill or extension to show, this skill when left out")
-    ap.add_argument("--watch", action="store_true")
-    ap.add_argument("--report", action="store_true", help=argparse.SUPPRESS)  # one skill asking another to publish
+    ap.add_argument("--use", type=Path, action="append", default=[])
+    ap.add_argument("--report", action="store_true", required=True)
     args = ap.parse_args()
-    if not args.project.is_dir():
-        raise SystemExit(f"{args.project} is not a folder")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    uses = args.use or [p for p in [CORE.parent] if (p / "area.json").is_file()]
-    if args.report:
-        marks, found = publish(args.project, uses)
-        print(json.dumps({"watched": {p.as_posix(): m for p, m in marks.items()}, "notices": found}))
-        raise SystemExit
-    _, found = publish_everyone(args.project, uses)
-    print((args.project / "Dashboard.html").resolve(), *found, sep="\n", flush=True)
-    if args.watch:
-        try:
-            watch(args.project, uses)
-        except KeyboardInterrupt:
-            pass
+    marks, found = sync(args.project, args.use)
+    print(json.dumps({"watched": {p.as_posix(): m for p, m in marks.items()}, "notices": found}))

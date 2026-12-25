@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": ["format", "id", "name", "types", "stages", "tags", "validations", "tools", "approval"],
   "properties": {
-    "format": {"const": 2},
+    "format": {"const": 3},
     "id": {"$ref": "#/$defs/id"},
     "name": {"$ref": "#/$defs/text"},
     "types": {
@@ -42,19 +42,20 @@
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "about": {"$ref": "#/$defs/text"},
           "types": {"description": "The types that can carry it.", "$ref": "#/$defs/ids"},
-          "group": {"description": "The tag group it belongs to, if any.", "$ref": "#/$defs/id"}
+          "group": {"description": "The tag group it belongs to. Without one it is among Tags.", "$ref": "#/$defs/id"}
         }
       }
     },
     "tag_groups": {
-      "description": "Tags an asset has at most one of. Each group is a property of its own on the dashboard.",
+      "description": "Tags that answer one question. An asset has at most one of each group, unless the group allows several. Each group is a property of its own on the dashboard.",
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "name", "about"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"},
-          "about": {"description": "How to choose one.", "$ref": "#/$defs/text"},
-          "icon": {"$ref": "properties.schema.json#/$defs/icon"}
+          "about": {"description": "How to choose.", "$ref": "#/$defs/text"},
+          "icon": {"$ref": "properties.schema.json#/$defs/icon"},
+          "several": {"type": "boolean", "description": "Whether an asset can have several tags of this group. Off if omitted."}
         }
       }
     },
@@ -80,12 +81,14 @@
     "tools": {
       "type": "array",
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["id", "name", "use", "types", "stages", "run"],
+        "type": "object", "additionalProperties": false, "required": ["id", "name", "use", "types", "stages", "script"],
         "properties": {
           "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/text"}, "use": {"$ref": "#/$defs/text"},
           "types": {"$ref": "#/$defs/ids"}, "stages": {"$ref": "#/$defs/ids"},
           "tags": {"description": "Suggested only for assets that carry at least one of these.", "$ref": "#/$defs/ids"},
-          "run": {"$ref": "#/$defs/text"}, "files": {"$ref": "#/$defs/files"}
+          "script": {"description": "The Python script it runs, from the folder of this file. `glop tool ID` starts it.", "type": "string", "pattern": "^(?!/)(?!.*(^|/)\\.\\.?(/|$))[^\\\\:]+\\.py$"},
+          "args": {"description": "What to write after its ID, such as FILE --out PICTURE.png. Capitals stand for what someone fills in.", "$ref": "#/$defs/text"},
+          "files": {"$ref": "#/$defs/files"}
         }
       }
     },

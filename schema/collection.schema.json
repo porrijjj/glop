@@ -19,6 +19,7 @@
           "kind": {"description": "A date is a day, and a date-time a moment. A link has { link, name } as its value. A share is a number from 0 to 1, shown as a bar.", "enum": ["text", "number", "date", "date-time", "choice", "share", "link"]},
           "icon": {"$ref": "properties.schema.json#/$defs/icon"},
           "all": {"description": "What its filter says when nothing is chosen, when \"All\" and its name would read badly.", "type": "string", "minLength": 1},
+          "none": {"description": "What the choice for having none of it says, and the group of records without it, when \"No\" and its name would read badly.", "type": "string", "minLength": 1},
           "choices": {"type": "array"},
           "names": {"description": "Its choices are names of things, such as users, and not labels, so they are shown as plain text. One can have \"about\", a line that shows when you point at it, and \"record\", the record it is the name of, as collection/record, which a click opens.", "const": true},
           "groups": {
@@ -35,7 +36,7 @@
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "name", "properties"],
-        "if": {"$ref": "#/$defs/work"}, "then": {"required": ["status"], "properties": {"status": {"required": ["category"]}}},
+        "if": {"$ref": "#/$defs/work"}, "then": {"required": ["status"], "properties": {"status": {"required": ["category"]}, "detail": {"dependentRequired": {"steps": ["stages", "parts"]}, "properties": {"steps": {"$ref": "#/$defs/steps"}, "comments": {"type": "array", "items": {"type": "object"}}}}}},
         "properties": {
           "id": {"$ref": "#/$defs/text"}, "name": {"$ref": "#/$defs/text"},
           "type": {"description": "One from types.json, or one of an extension's own, which starts with its ID. Left out for a file nobody can read.", "$ref": "#/$defs/id"},
@@ -50,6 +51,9 @@
           "tone": {"description": "The color of an event.", "$ref": "#/$defs/tone"},
           "cover": {"type": "object"},
           "files": {"type": "array", "items": {"type": "object"}},
+          "results": {"description": "Only for the event of a review: what each validation the reviewer saw had found.", "type": "array", "items": {"type": "object", "required": ["name", "outcome", "finding", "evidence"]}},
+          "comment": {"description": "Only for the event of a comment: its ID. The next three are only for one too, and say the same as in comment.schema.json: which comment it answers, whether that resolved it, and what it is about.", "$ref": "#/$defs/text"},
+          "answers": {"$ref": "#/$defs/text"}, "resolved": {"type": "boolean"}, "on": {"type": "object"},
           "properties": {"description": "By property id. A choice can hold a list of them.", "type": "object"},
           "activity": {"type": "array", "items": {"type": "object"}},
           "mentions": {"description": "Other records it is about, as collection/record. They do not sit under it.", "type": "array", "items": {"type": "string"}},
@@ -62,6 +66,7 @@
   },
   "$defs": {
     "work": {"description": "An epic, task or asset. Each has a status, and that status and every other one it could have say their category.", "required": ["type"], "properties": {"type": {"enum": ["epic", "task", "asset"]}}},
+    "steps": {"description": "The steps of an asset. Its progress is how many of them are done, and the page opens the files and validations of each.", "type": "array", "items": {"type": "object", "required": ["id", "stage", "status", "waiting", "live", "files", "attachments", "validations"]}},
     "tone": {"description": "The colors of every status, of a record and of a step. plain is gray.", "enum": ["plain", "blue", "green", "red"]},
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
     "text": {"type": "string", "pattern": "\\S"}
