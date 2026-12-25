@@ -5,6 +5,7 @@ import type { Known } from '#page/data/record.ts';
 import { Status } from '#page/pieces/status.tsx';
 import { statusOf, type Shown } from '#page/views/facts.tsx';
 import { Lost } from '#page/views/lost.tsx';
+import { Write } from '#page/views/write.tsx';
 import { OwnLog, SectionTab, type Drawn } from './section-tab.tsx';
 
 interface Listed {
@@ -42,6 +43,11 @@ export function drawTab(
     ...(status && { beside: <Status {...status} size="title" /> }),
     holds: (
       <div className="grid gap-4">
+        {ofOne && (
+          <div className="in-section mb-2">
+            <Write record={row.id} />
+          </div>
+        )}
         {count > 0 ? (
           <List record={row.id} tab={tab} {...how} />
         ) : (

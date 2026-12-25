@@ -35,7 +35,10 @@ interface Props {
   children: ReactNode;
 }
 
-/** The place that scrolls. The lists in it draw only what is near its middle. */
+/**
+ * The place that scrolls. The lists in it draw only what is near its middle. What is only read aloud scrolls along, or it
+ * would make whatever is around this higher.
+ */
 export function Room({ kind = 'usual', children }: Props) {
   const [room, setRoom] = useState<HTMLElement | null>(null);
   if (use(InSectionContext)) {
@@ -47,7 +50,7 @@ export function Room({ kind = 'usual', children }: Props) {
     );
   }
   return (
-    <div ref={setRoom} className={`keeps-place min-h-0 flex-1 overflow-auto ${kinds[kind]}`}>
+    <div ref={setRoom} className={`keeps-place relative min-h-0 flex-1 overflow-auto ${kinds[kind]}`}>
       {/* Grows with anything in it, which is how a list notices that something above it did */}
       <div className={kind === 'read' ? 'mx-auto max-w-reading' : ''}>
         <RoomContext value={room}>

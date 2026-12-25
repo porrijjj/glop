@@ -110,6 +110,11 @@ const cards = () =>
   [...document.querySelectorAll('dialog article h3')]
     .filter((one) => layer()?.contains(one) === true)
     .map((one) => one.textContent);
+/** React only hears of a value that the browser itself has set. */
+function type(field: HTMLInputElement | HTMLTextAreaElement | null | undefined, text: string) {
+  Object.getOwnPropertyDescriptor(field?.constructor.prototype, 'value')?.set?.call(field, text);
+  field?.dispatchEvent(new Event('input', { bubbles: true }));
+}
 const search = () => layer()?.querySelector<HTMLInputElement>('input[type="search"]');
 
 test('a record holds what belongs to it, and what you look for there is still there on the way back', async () => {
@@ -118,8 +123,7 @@ test('a record holds what belongs to it, and what you look for there is still th
   await vi.waitFor(() => expect(cards()).toContain('Old barrel'));
   const field = search();
   field?.focus();
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, 'tall');
-  field?.dispatchEvent(new Event('input', { bubbles: true }));
+  type(field, 'tall');
   await vi.waitFor(() => expect(cards()).not.toContain('Old barrel'));
 
   location.hash = '#/tasks/all?over=record/task-0&over=record/tall-lantern';
@@ -151,6 +155,24 @@ test('an asset opens at its furthest stage, and a part leads back to where it wa
   history.back();
   await popup('Harbor lantern');
   expect(link('Parts')?.getAttribute('aria-current')).toBe('page');
+});
+
+const box = () => layer()?.querySelector('textarea');
+
+test('what you write stays until it is sent, and then is in the log of its record', async () => {
+  layOut();
+  open('#/tasks/all');
+  location.hash = '#/tasks/all?over=record/tall-lantern';
+  await vi.waitFor(() => expect(box()).toBeInstanceOf(HTMLTextAreaElement));
+  type(box(), 'Hang it higher.');
+  history.back();
+  await vi.waitFor(() => expect(layer()).toBeUndefined());
+  history.forward();
+  await vi.waitFor(() => expect(box()?.value).toBe('Hang it higher.'));
+
+  box()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  await vi.waitFor(() => expect(box()?.value).toBe(''));
+  await vi.waitFor(() => expect(layer()?.textContent).toContain('Hang it higher.'));
 });
 
 test('what is gone or damaged never breaks the page', async () => {
