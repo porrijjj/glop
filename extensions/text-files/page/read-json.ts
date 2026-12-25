@@ -105,11 +105,11 @@ class Reader {
       'first name': 'a name in quotes or } is missing',
       colon: 'a colon is missing',
       next: `a comma or ${closes} is missing`,
-      end: 'there is something after its end',
+      end: 'there is extra content after the end',
     };
     let says = missing[this.#wants];
-    if (own) says = 'a text in quotes has no end, or a wrong \\ in it';
-    if (isExtra && sign === closes) says = 'the last comma is one too many';
+    if (own) says = 'text in quotes is missing its closing quote, or has a misplaced \\';
+    if (isExtra && sign === closes) says = 'there is an extra comma at the end';
     const number = isBefore ? this.#text.slice(0, this.#at).split('\n').length : this.#lineAt(at);
     return { lines: this.lines, mistake: { number, says, atEnd } };
   }

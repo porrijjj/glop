@@ -39,12 +39,12 @@ test('JSON stands in lines, as it is written and with the lines it has in the fi
 
 test.each([
   ['{\n"a": 1\n"b": 2}', 2, 'a comma or } is missing'],
-  ['[\n1,\n]', 2, 'the last comma is one too many'],
+  ['[\n1,\n]', 2, 'there is an extra comma at the end'],
   ['{\n"a": 1,\nb: 2}', 3, 'a name in quotes is missing'],
   ['{\n"a": \n}', 3, 'a value is missing'],
-  ['[\n"C:\\places"]', 2, 'a text in quotes has no end, or a wrong \\ in it'],
+  ['[\n"C:\\places"]', 2, 'text in quotes is missing its closing quote, or has a misplaced \\'],
   ['[1,\n01]', 2, 'a value is missing'],
-  ['{}\n{}', 2, 'there is something after its end'],
+  ['{}\n{}', 2, 'there is extra content after the end'],
   ['[1, [2]\n\n', 1, 'a comma or ] is missing'],
   ['', 1, 'a value is missing'],
 ])('JSON says where its mistake is: %j', (text, number, what) => {
