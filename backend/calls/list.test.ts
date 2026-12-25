@@ -63,15 +63,22 @@ test('a filter, a group or a sort that is gone is as if nobody had chosen it', a
   expect(uses).toEqual(starts);
 });
 
-test('whoever watches hears of a change', async () => {
+test('whoever watches hears of a change, and why nobody can look any more', async () => {
   const all = does.watch(here, {})[Symbol.asyncIterator]();
   const first = await all.next();
   made.change();
   put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Other', extensions: [] }));
   const now = await here.look('bakery');
   const second = await all.next();
+  put(root, 'glop/project.json', JSON.stringify({ glop: '900.0.0' }));
+  await expect(here.look('bakery')).rejects.toThrow('needs glop 900.0.0');
+  const third = await all.next();
   await all.return?.();
+  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Other', extensions: [] }));
+  await here.look('bakery');
   expect(second.value).toEqual({ project: 'bakery', version: now });
+  const why = expect.stringContaining('needs glop 900.0.0') as unknown;
+  expect(third.value).toEqual({ project: 'bakery', version: null, why });
   expect(first.value).not.toEqual(second.value);
 });
 

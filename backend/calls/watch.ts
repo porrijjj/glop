@@ -7,7 +7,7 @@ import { refusalIn } from './refusal.ts';
 /** At most five changes a second, so a page that asks again after each one keeps up. */
 const PAUSE = 200;
 
-type Version = string | null;
+type Version = Pick<Given<(typeof definition)['gives']>, 'version' | 'why'>;
 
 /** What there is to know about some projects now. One that takes long never keeps the others waiting. */
 class Versions {
@@ -30,15 +30,16 @@ class Versions {
     return asking;
   }
 
-  /** None while nobody can look at it, such as when it is gone. It may come back. */
+  /** Without a version while nobody can look at it, such as when it is gone. It may come back. */
   async #find(id: string): Promise<void> {
     try {
-      this.#known.set(id, await this.#here.version(id));
+      this.#known.set(id, { version: await this.#here.version(id) });
       this.#mistakes.delete(id);
     } catch (error) {
       if (error instanceof StillReading) return;
-      this.#known.set(id, null);
-      if (refusalIn(error) !== undefined || this.#mistakes.get(id) === String(error)) return;
+      const why = refusalIn(error);
+      this.#known.set(id, { version: null, why: why ?? 'glop made a mistake. Where it runs, it says more' });
+      if (why !== undefined || this.#mistakes.get(id) === String(error)) return;
       this.#mistakes.set(id, String(error));
       console.error(id, error);
     }
@@ -55,9 +56,9 @@ export async function* watch(
     const ids = only === undefined ? here.ids : [only];
     await Promise.race([Promise.all(ids.map((id) => versions.ask(id))), pause(PAUSE)]);
     for (const project of ids) {
-      const [version, read] = [versions.get(project), here.read(project)];
-      if (version === undefined && read === undefined) continue;
-      const now = { project, version: version ?? null, ...(read !== undefined && { read }) };
+      const [known, read] = [versions.get(project), here.read(project)];
+      if (!known && read === undefined) continue;
+      const now = { project, version: null, ...known, ...(read !== undefined && { read }) };
       const said = JSON.stringify(now);
       if (told.get(project) === said) continue;
       told.set(project, said);

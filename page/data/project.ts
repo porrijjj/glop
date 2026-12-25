@@ -29,7 +29,7 @@ const AGAIN = 2000;
 
 /**
  * Hears of every change, and of how far glop is with reading it the first time. `stopped` is there while glop says nothing
- * of changes although it can be reached, and holds the reason if there is one.
+ * of changes or can't read them although it can be reached, and holds the reason if there is one.
  */
 export function useSetup(project: ProjectId) {
   const { ask, refresh } = useConnection();
@@ -37,8 +37,8 @@ export function useSetup(project: ProjectId) {
   const watch = ask.watch.subscriptionOptions(
     { project },
     {
-      onData: ({ version }) => {
-        setStopped(null);
+      onData: ({ version, why }) => {
+        setStopped(why === undefined ? null : { why });
         if (version !== null) refresh(version);
       },
       onError: ({ message }) => setStopped({ why: message }),

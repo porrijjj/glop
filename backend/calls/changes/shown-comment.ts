@@ -12,6 +12,6 @@ export const shownComment =
   (after: Now): Given<(typeof definition)['gives']> => {
     const found = eventNamed(after.db, record, id);
     const comment = found && commentOf(after, found, new Mentioned(after));
-    if (!comment) throw new Refused('The comment was saved, but somebody removed it right after that');
+    if (!comment) throw new Refused('somebody removed the comment right after that');
     return { version: after.version, comment };
   };
