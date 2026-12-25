@@ -23,12 +23,13 @@ export function OneFile({ file, ...props }: OneFileProps) {
       <Buttons file={file} kept={kept} talk={talk} {...buttons} />
     </>
   );
-  const none = only(<Instead file={file} />);
+  const otherwise = (refused?: string) => only(<Instead file={file} refused={refused} />);
+  const none = otherwise();
   if (isElsewhere(file) || file.state || file.type === null) return none;
   return (
     <Guarded instead={none}>
       <Suspense fallback={only(<Coming file={file} icon={iconOf(file)} loading />)}>
-        <OpenFile {...props} files={[file]} type={file.type} otherwise={none} />
+        <OpenFile {...props} files={[file]} type={file.type} otherwise={otherwise} />
       </Suspense>
     </Guarded>
   );

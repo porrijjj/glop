@@ -1,8 +1,6 @@
 /** Everything about a file that people read, for each type that has words. */
 import { useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react';
 import { z } from 'zod';
-import type { Cover } from '#calls/shapes/files.ts';
-import { Absent } from '#page/pieces/absent.tsx';
 import { useFailed } from '#page/pieces/again.ts';
 import type { FileType, Full, Given } from '#page/pieces/file-type.ts';
 import { Loading } from '#page/pieces/loading.tsx';
@@ -24,12 +22,14 @@ type Words = ComponentType<WordsProps>;
 const FIRST = 4800;
 const OPENING = 1200;
 
-type Reader = Required<Pick<FileType, 'Small' | 'Inline'>> & Pick<FileType, 'useFull'>;
+type Reader = Required<Pick<FileType, 'Small' | 'Inline'>> & Pick<FileType, 'useFull' | 'popup' | 'refuses'>;
 
 export const readerOf = (Shown: Words): Reader => ({
   Small: (props) => <Opening {...props} Shown={Shown} />,
   Inline: (props) => <Part {...props} Shown={Shown} />,
   useFull: (given) => useReading(given, Shown),
+  popup: 'text',
+  refuses: (file) => (isTooLarge(file) ? 'Too large to show here' : undefined),
 });
 
 /** Its first lines, which fade away. */
@@ -37,7 +37,6 @@ function Opening({ file, load, broken, Shown }: ComponentProps<Reader['Small']> 
   const box = useRef<HTMLDivElement>(null);
   const { text, state } = useText(file, load, { near: useNear(box), most: FIRST });
   useFailed(state === 'damaged', broken);
-  if (isTooLarge(file)) return <TooLarge file={file} />;
   return (
     <div ref={box} inert aria-hidden className="relative size-full overflow-hidden bg-sunk px-4 py-3 text-1">
       {text !== undefined && <Shown small text={text.slice(0, OPENING)} />}
@@ -47,14 +46,11 @@ function Opening({ file, load, broken, Shown }: ComponentProps<Reader['Small']> 
   );
 }
 
-const TooLarge = ({ file }: { file: Cover }) => <Absent says="Too large to show here" name={file.name} />;
-
 /** In another text, whose own files it doesn't bring along. */
 function Part({ file, load, broken, Shown }: ComponentProps<Reader['Inline']> & { Shown: Words }) {
   const box = useRef<HTMLDivElement>(null);
   const { text, state } = useText(file, load, { near: useNear(box) });
   useFailed(state === 'damaged', broken);
-  if (isTooLarge(file)) return <TooLarge file={file} />;
   return (
     <div ref={box} className="relative rounded-2 bg-sunk px-3 py-2 text-2">
       {text !== undefined && <Shown text={text} />}
@@ -85,9 +81,7 @@ function useReading({ files, frame, before, load, show, shelf, linkTo }: Given, 
     files: (all) => shelf(file, all),
     linkTo: (path) => linkTo(file, path),
   };
-  const shows = isTooLarge(file) ? (
-    <TooLarge file={file} />
-  ) : (
+  const shows = (
     <div ref={setBox} className="below-name size-full overflow-y-auto overscroll-contain bg-raised px-side pb-5 text-4">
       <div className="mx-auto max-w-column">{hasWords && <Shown text={text} within={within} />}</div>
     </div>

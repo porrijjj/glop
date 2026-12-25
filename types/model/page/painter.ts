@@ -1,5 +1,5 @@
 /** Draws the models of a stage with the pictures of the screen. */
-import type { PerspectiveCamera } from 'three';
+import type { Box3, PerspectiveCamera } from 'three';
 import type { Model } from './read.ts';
 import type { Side } from './side.ts';
 import { studio } from './studio.ts';
@@ -21,6 +21,7 @@ interface Shown {
   readonly model: Model;
   readonly canvas: HTMLCanvasElement;
   readonly aspect: number;
+  readonly bounds: Box3;
 }
 
 export class Painter {
@@ -78,8 +79,8 @@ export class Painter {
 
   async #draw(): Promise<void> {
     this.#needs = false;
-    const shown = this.#sides.flatMap(({ model, canvas, aspect }) =>
-      model && canvas && aspect !== undefined ? [{ model, canvas, aspect }] : [],
+    const shown = this.#sides.flatMap(({ model, canvas, aspect, bounds }) =>
+      model && canvas && aspect !== undefined ? [{ model, canvas, aspect, bounds }] : [],
     );
     if (shown.length === 0 || !this.#sides.every((side) => side.settled)) return;
     this.#busy = true;
@@ -95,14 +96,14 @@ export class Painter {
     if (this.#needs) requestAnimationFrame(() => void this.#draw());
   }
 
-  #picture({ model, canvas, aspect }: Shown): ImageBitmap {
+  #picture({ model, canvas, aspect, bounds }: Shown): ImageBitmap {
     const sharp = Math.min(SHARPEST, devicePixelRatio);
     const { surface, light, grid } = this.#look;
     this.#camera.aspect = aspect;
     this.#camera.updateProjectionMatrix();
     studio().draw({
       model: model.scene,
-      bounds: model.bounds,
+      bounds,
       camera: this.#camera,
       width: Math.max(1, Math.floor(canvas.clientWidth * sharp)),
       height: Math.max(1, Math.floor(canvas.clientHeight * sharp)),

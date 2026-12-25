@@ -142,8 +142,12 @@ export interface FileType {
   readonly Inline: ComponentType<{ file: File; load: Load; href: string; broken: () => void }>;
   /** A hook, so everything about an open file is in one place while the viewer decides where it stands. */
   readonly useFull: (given: Given) => Full;
+  /** What it says in the place of one that it doesn't show, such as one that is too large. */
+  readonly refuses?: (file: Cover) => string | undefined;
   /** Two of them can be seen as one, split or laid over each other, and not only side by side. */
   readonly compares?: boolean;
+  /** What it needs of a popup, when that isn't all the room there is: the width of a text, or not much height. */
+  readonly popup?: 'text' | 'low';
   /** It can have the whole screen. */
   readonly fullScreen?: boolean;
   /** How to point at a spot, and what to say after a click beside everything. */

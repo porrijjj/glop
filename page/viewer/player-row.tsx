@@ -71,5 +71,5 @@ function Clock({ seconds, follow }: Pick<Player, 'seconds' | 'follow'>) {
       }),
     [follow, seconds],
   );
-  return <span ref={words} className="whitespace-nowrap text-soft tabular-nums" />;
+  return <span ref={words} className="text-3 whitespace-nowrap text-soft tabular-nums" />;
 }

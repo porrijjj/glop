@@ -1,6 +1,7 @@
 /** One of the models on a stage, with the canvas it is seen on. */
 import {
   AnimationMixer,
+  Box3,
   Raycaster,
   type AnimationAction,
   type Object3D,
@@ -29,6 +30,7 @@ export class Side {
   #model: Model | undefined;
   #mixer: AnimationMixer | undefined;
   #action: AnimationAction | undefined;
+  #bounds: Box3 | undefined;
 
   get model(): Model | undefined {
     return this.#model;
@@ -39,8 +41,15 @@ export class Side {
     this.#model = model;
     this.#mixer = model && new AnimationMixer(model.scene);
     this.#action = undefined;
+    this.#bounds = undefined;
     this.settled = model !== undefined;
     return old;
+  }
+
+  /** The room it takes as it is first seen, which is at the start of its movement. It stays the same while it moves. */
+  get bounds(): Box3 {
+    if (!this.#bounds && this.#model) this.#bounds = new Box3().setFromObject(this.#model.scene);
+    return this.#bounds ?? new Box3();
   }
 
   /** How wide it is for its height, once it has a size. */

@@ -47,7 +47,13 @@ function Two({ first, second, ...props }: TwoProps) {
   return (
     <Guarded instead={apart}>
       <Suspense fallback={<Twin sides={[coming(first), coming(second)]} kept={kept} />}>
-        <OpenFile {...props} files={[first, second]} sight={kept.sights.both} type={first.type} otherwise={apart} />
+        <OpenFile
+          {...props}
+          files={[first, second]}
+          sight={kept.sights.both}
+          type={first.type}
+          otherwise={() => apart}
+        />
       </Suspense>
     </Guarded>
   );

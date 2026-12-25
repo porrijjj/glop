@@ -7,5 +7,6 @@ export default {
   Small,
   Inline,
   useFull,
+  popup: 'low',
   hint: 'Click a moment or drag across a range.',
 } satisfies FileType;

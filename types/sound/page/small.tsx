@@ -4,6 +4,7 @@ import { useFailed } from '#page/pieces/again.ts';
 import { sayClock } from '#page/pieces/clock.ts';
 import type { FileType } from '#page/pieces/file-type.ts';
 import { PlayButton } from '#page/pieces/play-button.tsx';
+import { Badge } from '#page/pieces/thumb.tsx';
 import { TimeBar } from '#page/pieces/time-bar.tsx';
 import { waveOf } from './more.ts';
 import { Voice } from './voice.ts';
@@ -43,11 +44,7 @@ function OneSound({ file, load, broken }: Props) {
       <span className="absolute bottom-2 left-2">
         <PlayButton does={playing ? 'stop' : 'play'} name={name} press={playing ? stop : play} />
       </span>
-      {seconds > 0 && (
-        <span className="pointer-events-none absolute right-2 bottom-2 rounded-1 bg-label px-1 text-1 text-over">
-          {sayClock(seconds)}
-        </span>
-      )}
+      {seconds > 0 && <Badge>{sayClock(seconds)}</Badge>}
     </div>
   );
 }

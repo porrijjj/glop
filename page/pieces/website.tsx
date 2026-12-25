@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { Cover } from '#calls/shapes/files.ts';
 import { Icon } from './icon.tsx';
+import { Badge } from './thumb.tsx';
 
 interface Props {
   file: Pick<Cover, 'link' | 'site' | 'blank'> & { preview: string | null };
@@ -30,6 +31,11 @@ export function Website({ file: { link, site, preview, blank }, small = false, o
         {link !== undefined && <SiteIcon key={link} link={link} small={small} />}
         {!small && <span className="max-w-full cut-short">{site}</span>}
       </span>
+      {!small && (
+        <Badge>
+          <Icon name="open" size={1} label="Opens in a new tab" />
+        </Badge>
+      )}
     </span>
   );
 }
