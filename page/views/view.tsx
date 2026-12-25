@@ -2,6 +2,8 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { readPlace, toAddress, usePlace } from '#page/data/address.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
+import { Guarded } from '#page/pieces/guarded.ts';
+import { Says } from '#page/pieces/says.tsx';
 import { Empty } from './empty.tsx';
 import { useWidth } from './lay-out.ts';
 import { List } from './list.tsx';
@@ -34,24 +36,28 @@ export function View({ place, tab, list, found, offers, beside }: Props) {
     if (to !== 'list' && on !== undefined) location.hash = withoutOpen();
   };
   const empty = found.count === 0 ? <Empty found={found} tab={tab} /> : null;
+  const failed = <Says>This view can’t be shown.</Says>;
   return (
     <div ref={ref} className="flex min-h-0 flex-1 flex-col">
       {!(isList && isNarrow && on !== undefined) && (
         <Toolbar place={place} found={found} offers={offers} views={tab.views} view={view} onView={onView} />
       )}
-      {width !== null &&
-        (isList ? (
-          <List
-            list={list}
-            place={place}
-            name={tab.name}
-            isNarrow={isNarrow}
-            beside={(record) => beside(record, isNarrow ? withoutOpen() : null)}
-            empty={empty}
-          />
-        ) : (
-          <Wide view={view} list={list} found={found} place={place} name={tab.name} width={width} empty={empty} />
-        ))}
+      {width !== null && (
+        <Guarded key={view} of={found} instead={failed}>
+          {isList ? (
+            <List
+              list={list}
+              place={place}
+              name={tab.name}
+              isNarrow={isNarrow}
+              beside={(record) => beside(record, isNarrow ? withoutOpen() : null)}
+              empty={empty}
+            />
+          ) : (
+            <Wide view={view} list={list} found={found} place={place} name={tab.name} width={width} empty={empty} />
+          )}
+        </Guarded>
+      )}
     </div>
   );
 }

@@ -27,7 +27,7 @@ export function Card({ name, href, sign, fork, about, problem, middle, progress,
   const hasMiddle = Boolean(middle ?? progress);
   return (
     <article
-      className={`relative isolate overflow-hidden rounded-3 border bg-raised p-3 text-2 wrap-anywhere shadow-1 ${problem ? 'border-red-fill' : 'border-line hover:border-line-strong'}`}
+      className={`ring-by-link relative isolate overflow-hidden rounded-3 border bg-raised p-3 text-2 wrap-anywhere shadow-1 ${problem ? 'border-red-fill' : 'border-line hover:border-line-strong'}`}
     >
       <h3 className="text-4 leading-1 font-2 tracking-snug">
         <a href={href} className="covers flex items-baseline gap-2">
@@ -45,12 +45,7 @@ export function Card({ name, href, sign, fork, about, problem, middle, progress,
       {hasMiddle && (
         <div className="-mx-3 mt-3">
           {middle}
-          {progress !== undefined && (
-            // What you point at is higher than what you see
-            <a href={href} tabIndex={-1} className="above -my-1 block py-1">
-              {progress}
-            </a>
-          )}
+          {progress}
         </div>
       )}
       {more !== undefined && <div className="lets-through mt-3">{more}</div>}

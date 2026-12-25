@@ -3,12 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { recordId } from '#calls/shapes/ids.ts';
 import { useConnection } from '#page/data/connection.ts';
 import { useProject } from '#page/data/project.ts';
-import { useCutWords } from '#page/pieces/cut-words.ts';
+import { useTitles } from '#page/pieces/titles.ts';
 import { Glance } from '#page/pieces/glance.tsx';
 import { RecordCard, useShown } from '#page/views/record.tsx';
 
 export function BesideName() {
-  useCutWords();
+  useTitles();
   return <Glance draw={(id) => <Shown key={id} id={id} />} />;
 }
 

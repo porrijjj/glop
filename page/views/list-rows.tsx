@@ -28,7 +28,11 @@ export function Rows({ list, place, open }: { list: List; place: string; open: R
   const heading = (group: Group) => (
     <RowsHeading shown={shown(found.names)} found={found} open={open} group={group} onFold={onFold} />
   );
-  return <Lines list={list} heights={heights} row={row} heading={split ? heading : undefined} spot={spot} />;
+  return (
+    <div role="list">
+      <Lines list={list} heights={heights} row={row} heading={split ? heading : undefined} spot={spot} />
+    </div>
+  );
 }
 
 /** Where another open record stands, so the list goes there once. Otherwise it stays where somebody put it. */

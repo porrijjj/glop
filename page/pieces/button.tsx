@@ -1,5 +1,6 @@
 import type { KeyboardEventHandler, ReactNode } from 'react';
 import { Icon } from './icon.tsx';
+import type { IconName } from './icons.ts';
 
 /** `main` is the one thing to do here, `plain` has no edge, `chip` is part of a filter that is on, and `link` and `inside` stand among words. */
 const looks = {
@@ -29,7 +30,7 @@ const OPEN = 'bg-sunk';
 
 export interface ButtonProps {
   look?: keyof typeof looks;
-  icon?: string;
+  icon?: IconName;
   /** Its words. Without any it is a square with only its icon, and `label` says what it does. */
   children?: ReactNode;
   /** What it does, for when its words don't say it all. */
@@ -84,7 +85,7 @@ export function Button({
 }
 
 interface LinkProps {
-  icon: string;
+  icon: IconName;
   label: string;
   href: string;
 }

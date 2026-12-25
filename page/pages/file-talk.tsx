@@ -21,7 +21,7 @@ export function useTalk(place: string, { file, of, comments }: Known): Talk {
   const [text = '', write] = useMemory(memory.text, place);
   const [spot, hold] = useMemory(memory.spot, place);
   const [chosen, choose] = useMemory(memory.chosen, place);
-  const { failed, add } = useNewComment(of.record);
+  const { failed, sending, add } = useNewComment(of.record);
   const { path, mark } = file;
   const canAdd = mark !== undefined && setup.you !== null;
   return {
@@ -29,6 +29,7 @@ export function useTalk(place: string, { file, of, comments }: Known): Talk {
     draw: (comment, where) => <Said record={of.record} comment={comment} facts={factsOf(comment, where)} />,
     ...(canAdd && { add: (words, at) => add(words, { path, mark, step: of.step, ...(at && { spot: at }) }) }),
     failed,
+    sending,
     text,
     write,
     spot,

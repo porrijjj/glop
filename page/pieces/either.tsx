@@ -1,9 +1,10 @@
 import { Icon } from './icon.tsx';
+import type { IconName } from './icons.ts';
 
 interface Props {
   /** What is chosen here. */
   label: string;
-  options: readonly { id: string; name: string; icon?: string }[];
+  options: readonly { id: string; name: string; icon?: IconName }[];
   picked: string;
   onPick: (id: string) => void;
 }

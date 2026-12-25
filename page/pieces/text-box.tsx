@@ -7,18 +7,20 @@ interface Props {
   onChange: (value: string) => void;
   /** Enter sends it. */
   onSend: () => void;
+  /** It is on its way, so nothing in it can change. */
+  sending?: boolean;
   /** Why it could not be sent. */
   failed?: string;
   ref?: Ref<HTMLTextAreaElement>;
 }
 
 /** A box for a few lines. It grows with what you write, and Shift with Enter starts a new line. */
-export function TextBox({ label, value, onChange, onSend, failed, ref }: Props) {
+export function TextBox({ label, value, onChange, onSend, sending = false, failed, ref }: Props) {
   const press = (event: KeyboardEvent) => {
     // While a word is being composed, as in Japanese, Enter belongs to that
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    onSend();
+    if (!sending) onSend();
   };
   return (
     <>
@@ -28,6 +30,8 @@ export function TextBox({ label, value, onChange, onSend, failed, ref }: Props) 
         aria-label={label}
         placeholder={label}
         value={value}
+        readOnly={sending}
+        aria-busy={sending}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={press}
         className="text-box block w-full resize-none rounded-2 border border-line bg-raised px-3 py-2 text-2"

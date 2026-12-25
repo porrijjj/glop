@@ -4,7 +4,7 @@ import type { File } from '#calls/shapes/files.ts';
 import { Button, ButtonLink } from '#page/pieces/button.tsx';
 import type { Full } from '#page/pieces/file-type.ts';
 import type { Kept } from './kept.ts';
-import { useRefocus } from './refocus.ts';
+import { useRefocus } from '#page/pieces/refocus.ts';
 import type { Talk } from './talk.ts';
 
 interface Props {

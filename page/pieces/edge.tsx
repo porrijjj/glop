@@ -1,5 +1,5 @@
 /** The edge of an area that can be dragged to give it more or less room. It lies in that area. */
-import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 
 type Side = 'right' | 'left' | 'above';
 
@@ -27,10 +27,29 @@ const looks = {
   above: 'edge edge-above cursor-row-resize',
 };
 
-const sizeOf = (edge: Element, side: Side) => {
-  const box = edge.parentElement?.getBoundingClientRect();
-  return (side === 'above' ? box?.height : box?.width) ?? 0;
+const along = (box: Element | null | undefined, side: Side) => {
+  const { width = 0, height = 0 } = box?.getBoundingClientRect() ?? {};
+  return side === 'above' ? height : width;
 };
+const sizeOf = (edge: Element, side: Side) => along(edge.parentElement, side);
+
+/** Says which part of the room around its area the area has, in percent. */
+function useSaid(side: Side) {
+  const edge = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const { current } = edge;
+    const area = current?.parentElement;
+    const around = area?.parentElement;
+    if (!area || !around) return () => {};
+    const sizes = new ResizeObserver(() => {
+      const share = along(area, side) / Math.max(1, along(around, side));
+      current.ariaValueNow = String(Math.round(share * 100));
+    });
+    for (const one of [area, around]) sizes.observe(one);
+    return () => sizes.disconnect();
+  }, [side]);
+  return edge;
+}
 
 /** Where the pointer is, counted in the way the area grows. */
 const placeOf = ({ clientX, clientY }: PointerEvent, side: Side) =>
@@ -38,6 +57,7 @@ const placeOf = ({ clientX, clientY }: PointerEvent, side: Side) =>
 
 export function Edge({ label, side, onSize, onKeep }: Props) {
   const drag = useDrag(side, onSize, onKeep);
+  const edge = useSaid(side);
   const press = (event: KeyboardEvent) => {
     const step = steps[side][event.key];
     if (step === undefined) return;
@@ -46,6 +66,7 @@ export function Edge({ label, side, onSize, onKeep }: Props) {
   };
   return (
     <div
+      ref={edge}
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- `hr` never moves, and this does
       role="separator"
       aria-orientation={side === 'above' ? 'horizontal' : 'vertical'}

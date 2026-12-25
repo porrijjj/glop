@@ -2,11 +2,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type RefObject } from 'react';
 import { moveByHand } from './drag.ts';
 import { Icon } from './icon.tsx';
+import type { IconName } from './icons.ts';
 
 interface Tab {
   id: string;
   name: string;
-  icon?: string;
+  icon?: IconName;
   href: string;
 }
 

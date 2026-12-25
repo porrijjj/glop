@@ -3,6 +3,7 @@ import { recordId, type RecordId } from '#calls/shapes/ids.ts';
 import type { Row, Stage } from '#calls/shapes/records.ts';
 import type { Names } from '#page/data/lines.ts';
 import type { FootProps } from '#page/pieces/facts.tsx';
+import { iconOf } from '#page/pieces/icons.ts';
 import { Share, Stages } from '#page/pieces/progress.tsx';
 import { Value, type Shown as Drawn } from '#page/pieces/value.tsx';
 import { namedIn, type Property, type useSetupById } from './named.ts';
@@ -31,11 +32,11 @@ const choicesIn = ({ id, properties }: Said, property: Property) => {
   return Array.isArray(value) ? value.map(String).filter((choice) => choice !== String(id)) : [];
 };
 
-const pillsOf = ({ byId, names }: Shown, row: Said, { icon = '', color = '', ...property }: Property) =>
+const pillsOf = ({ byId, names }: Shown, row: Said, { icon, color = '', ...property }: Property) =>
   choicesIn(row, property).map((id) => ({
     id: `${property.id} ${id}`,
     name: namedIn(byId, names, property, id).name,
-    group: { name: property.name, icon, color },
+    group: { name: property.name, icon: iconOf(icon), color },
   }));
 
 /** The names of things, each of which leads to its record when it is one. */

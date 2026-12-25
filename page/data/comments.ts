@@ -27,10 +27,12 @@ function useSending() {
   const { refresh } = useConnection();
   const [failed, setFailed] = useState<string>();
   const last = useRef<{ what: string; id: CommentId }>(null);
-  const isGoing = useRef(false);
+  const isGoing = useRef(false); // known at once, while what is drawn hears of it a moment later
+  const [sending, setSending] = useState(false);
   const send = async (what: string, change: (id: CommentId) => Promise<{ version: string }>) => {
     if (isGoing.current) return false;
     isGoing.current = true;
+    setSending(true);
     if (last.current?.what !== what) last.current = { what, id: newId() };
     try {
       const { version } = await change(last.current.id);
@@ -43,9 +45,10 @@ function useSending() {
       return false;
     } finally {
       isGoing.current = false;
+      setSending(false);
     }
   };
-  return { failed, send };
+  return { failed, sending, send };
 }
 
 /** The file somebody comments on, as they see it, and where in it. */
@@ -58,13 +61,13 @@ export function useNewComment(record: RecordId) {
   const { ask } = useConnection();
   const signed = useSigned(record);
   const { mutateAsync } = useMutation(ask.comment.mutationOptions());
-  const { failed, send } = useSending();
+  const { send, ...sent } = useSending();
   const add = (text: string, { spot, ...at }: About) =>
     send(JSON.stringify([text, at, spot]), (id) => {
       const on = { ...at, ...(spot && { spot: knownSpot.parse(spot) }) };
       return mutateAsync({ ...signed, id, text, on });
     });
-  return { failed, add };
+  return { ...sent, add };
 }
 
 /** What somebody answers a comment with. */
@@ -74,9 +77,9 @@ export function useAnswer(record: RecordId, comment: CommentId) {
   const { mutateAsync: reply } = useMutation(ask.reply.mutationOptions());
   const { mutateAsync: resolve } = useMutation(ask.resolve.mutationOptions());
   const { mutateAsync: reopen } = useMutation(ask.reopen.mutationOptions());
-  const { failed, send } = useSending();
+  const { send, ...sent } = useSending();
   const changes = { reply, resolve, reopen };
   const answer = (how: keyof typeof changes, text: string) =>
     send(JSON.stringify([how, text]), (id) => changes[how]({ ...signed, id, ...(text !== '' && { text }) }));
-  return { failed, answer };
+  return { ...sent, answer };
 }

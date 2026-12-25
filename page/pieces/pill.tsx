@@ -1,10 +1,11 @@
 import { colorOf } from './colors.ts';
 import { Icon } from './icon.tsx';
+import type { IconName } from './icons.ts';
 
 interface Props {
   name: string;
   /** The property it is a choice of, which gives all of its pills their color and icon. */
-  group: { name: string; icon: string; color: string };
+  group: { name: string; icon: IconName; color: string };
 }
 
 /** A short label from a fixed list. */

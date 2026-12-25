@@ -8,7 +8,7 @@ export type Folds = 'this' | 'under' | 'all';
 const ALT = /Mac|iP/u.test(navigator.userAgent) ? 'Option' : 'Alt';
 
 interface Props {
-  /** What it opens. */
+  /** What it opens, said where nothing stands beside the arrow. */
   name: string;
   open: boolean;
   onFold: (open: boolean, which: Folds) => void;
@@ -42,7 +42,7 @@ export function Fold({ name, open, onFold, children, row = false, className = ''
     <button
       type="button"
       aria-expanded={open}
-      aria-label={name}
+      aria-label={children === undefined ? name : undefined}
       title={`${ALT}+click to ${does} all under this\nShift+${ALT}+click to ${does} all in this view`}
       onMouseDown={hold}
       onKeyDown={press}

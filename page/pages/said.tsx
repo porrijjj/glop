@@ -19,7 +19,7 @@ export function Said({ record, comment, facts }: Props) {
   const { id, resolved, replies } = comment;
   const { setup } = useProject();
   const [text, write] = useMemory(memory.text, `reply/${id}`);
-  const { failed, answer } = useAnswer(record, id);
+  const { failed, sending, answer } = useAnswer(record, id);
   const { wordsOf, replyOf } = useWords();
   const send = async (how: Answer, words: string) => {
     if (await answer(how, words)) write();
@@ -34,6 +34,7 @@ export function Said({ record, comment, facts }: Props) {
           text,
           onChange: write,
           onSend: (how, words) => void send(how, words),
+          sending,
           ...(failed !== undefined && { failed }),
         },
       })}

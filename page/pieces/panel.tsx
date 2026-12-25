@@ -7,6 +7,8 @@ interface Props {
   kind: 'menu' | 'dialog';
   /** It opens from the row of another menu. */
   beside?: boolean;
+  /** Without it nothing in it is drawn, since a page can have hundreds of them. */
+  open: boolean;
   onToggle: (event: ToggleEvent<HTMLElement>) => void;
   /** It is there before the panel shows, and is told once it does. */
   onBeforeToggle: (event: ToggleEvent<HTMLElement>) => void;
@@ -14,7 +16,17 @@ interface Props {
   children: ReactNode;
 }
 
-export const Panel = ({ id, label, kind, beside = false, onToggle, onBeforeToggle, onKeyDown, children }: Props) => (
+export const Panel = ({
+  id,
+  label,
+  kind,
+  beside = false,
+  open,
+  onToggle,
+  onBeforeToggle,
+  onKeyDown,
+  children,
+}: Props) => (
   // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- its role is `kind`
   <div
     id={id}
@@ -26,11 +38,11 @@ export const Panel = ({ id, label, kind, beside = false, onToggle, onBeforeToggl
     onKeyDown={onKeyDown}
     className={`max-h-menu-tall overflow-auto rounded-3 border border-line bg-raised p-1 text-2 font-1 text-ink shadow-2 ${beside ? 'hangs-beside' : 'hangs'}`}
   >
-    {children}
+    {open && children}
   </div>
 );
 
-/** What a panel holds is there only while it is open, since a page can have hundreds of them. */
+/** Whether a panel is open, and what tells so. */
 export function useOpen() {
   const [open, setOpen] = useState(false);
   return {

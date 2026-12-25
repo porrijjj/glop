@@ -1,12 +1,17 @@
 /** Text with formatting, as people and agents write it. All of it is drawn as text, so nothing in it can run. */
 import { lexer, type MarkedToken, type Token, type Tokens } from 'marked';
 import { createElement, Fragment, useMemo, type ReactNode } from 'react';
+import { asWritten } from './entities.ts';
+import { Guarded } from './guarded.ts';
 import { WebLink } from './web-link.tsx';
 
 interface Props {
   /** Markdown. */
   text: string;
-  /** Draws a file at its place in the text, from its path and the words that go with it. */
+  /**
+   * Draws a file at its place in the text, from its path and the words that go with it. Here and below a path is as
+   * somebody wrote it, which can start at the folder of the text, so only glop knows which file it is.
+   */
   file?: (path: string, words: string) => ReactNode;
   /** Draws a block marked `files`. */
   files?: (files: readonly { path: string; words: string }[]) => ReactNode;
@@ -19,11 +24,39 @@ interface Props {
 interface How extends Omit<Props, 'text' | 'wide'> {
   /** It stands in a quote, which is quieter. */
   quoted?: boolean;
+  /** It stands among words, where there is no place for a picture. */
+  inWords?: boolean;
+  /** How many things it is in. */
+  depth?: number;
 }
 
+/** A browser can't draw things that are in each other hundreds of times, so what is deeper than this shows as it is written. */
+const DEEPEST = 20;
+
+/** When it can't be read or drawn, it shows as it is written. */
 export function Markdown({ text, wide = false, ...how }: Props) {
-  const tokens = useMemo(() => lexer(text), [text]);
-  return <div className={`wrap-anywhere ${wide ? '' : 'max-w-words'}`}>{draw(tokens, how)}</div>;
+  return (
+    <div className={`wrap-anywhere ${wide ? '' : 'max-w-words'}`}>
+      <Guarded of={text} instead={<Plain text={text} />}>
+        <Formatted text={text} {...how} />
+      </Guarded>
+    </div>
+  );
+}
+
+const Plain = ({ text }: { text: string }) => <p className="whitespace-pre-wrap">{text}</p>;
+
+function Formatted({ text, ...how }: Omit<Props, 'wide'>) {
+  const tokens = useMemo(() => read(text), [text]);
+  return tokens ? draw(tokens, how) : <Plain text={text} />;
+}
+
+function read(text: string) {
+  try {
+    return lexer(text);
+  } catch {
+    return null;
+  }
 }
 
 type Kinds = { [One in MarkedToken as One['type']]: One };
@@ -35,14 +68,19 @@ const all = (pieces: readonly ReactNode[]) => createElement(Fragment, null, ...p
 
 const isKnown = (token: Token): token is MarkedToken => token.type in draws;
 const drawOne = <One extends Kind>(kind: One, token: Kinds[One], how: How) => draws[kind](token, how);
-const draw = (tokens: readonly Token[] = [], how: How = {}): ReactNode =>
-  all(tokens.map((token) => (isKnown(token) ? drawOne<Kind>(token.type, token, how) : token.raw)));
+function draw(tokens: readonly Token[] = [], { depth = 0, ...how }: How = {}): ReactNode {
+  const inside = { ...how, depth: depth + 1 };
+  const canDraw = (token: Token): token is MarkedToken => isKnown(token) && depth < DEEPEST;
+  return all(tokens.map((token) => (canDraw(token) ? drawOne<Kind>(token.type, token, inside) : token.raw)));
+}
+/** What is among words. */
+const drawIn = (tokens: readonly Token[], how: How) => draw(tokens, { ...how, inWords: true });
 
 /** A little room above it, but none above the first. */
 const APART = 'mt-2 first:mt-0';
 
 const draws: Draws = {
-  heading: ({ tokens }, how) => <h4 className="mt-4 font-3 first:mt-0">{draw(tokens, how)}</h4>,
+  heading: ({ tokens }, how) => <h4 className="mt-4 font-3 first:mt-0">{drawIn(tokens, how)}</h4>,
   paragraph: ({ tokens }, how) => all(blocksOf(tokens, how).map((block) => drawBlock(block, how))),
   list: (list, how) => {
     const { ordered, start, items, loose } = list;
@@ -59,7 +97,7 @@ const draws: Draws = {
   ),
   code: ({ lang, text }, { files }) =>
     lang === 'files' && files ? (
-      files(filesIn(text))
+      files(filesIn(text).filter(({ path }) => isPath(path)))
     ) : (
       <pre className={`${APART} rounded-2 bg-sunk px-3 py-2 font-mono text-2 whitespace-pre-wrap`}>{text}</pre>
     ),
@@ -74,17 +112,19 @@ const draws: Draws = {
   hr: () => <hr className="my-4 border-line" />,
   space: () => null,
   def: () => null,
-  strong: ({ tokens }, how) => <strong className="font-3">{draw(tokens, how)}</strong>,
-  em: ({ tokens }, how) => <em>{draw(tokens, how)}</em>,
-  del: ({ tokens }, how) => <del>{draw(tokens, how)}</del>,
+  strong: ({ tokens }, how) => <strong className="font-3">{drawIn(tokens, how)}</strong>,
+  em: ({ tokens }, how) => <em>{drawIn(tokens, how)}</em>,
+  del: ({ tokens }, how) => <del>{drawIn(tokens, how)}</del>,
   codespan: ({ text }, { quoted }) => (
     <code className={`rounded-1 bg-sunk px-1 font-mono text-2 ${quoted === true ? 'text-firm' : ''}`}>{text}</code>
   ),
   br: () => <br />,
   link: ({ href, tokens }, how) => {
-    const words = draw(tokens, how);
-    if (/^https?:\/\//u.test(href)) return <WebLink href={href}>{words}</WebLink>;
-    const address = how.linkTo?.(href);
+    const words = drawIn(tokens, how);
+    const to = asWritten(href);
+    if (WEB.test(to)) return <WebLink href={to}>{words}</WebLink>;
+    // One that starts with # leads to a place on this page
+    const address = to.startsWith('#') ? to : isPath(to) ? how.linkTo?.(to) : undefined;
     if (address === undefined) return words;
     return (
       <a href={address} className="text-blue underline">
@@ -92,20 +132,35 @@ const draws: Draws = {
       </a>
     );
   },
-  image: ({ href, text, raw }, { file }) => file?.(href, text) ?? raw,
+  image: ({ href, text, raw }, { file, inWords }) => {
+    const [path, words] = [asWritten(href), asWritten(text)];
+    if (inWords === true) return words === '' ? path : words;
+    if (WEB.test(path)) return <WebLink href={path}>{words === '' ? path : words}</WebLink>;
+    return (isPath(path) ? file?.(path, words) : undefined) ?? raw;
+  },
   checkbox: ({ checked }) => (checked ? '☑ ' : '☐ '),
-  text: (token, how) => ('tokens' in token ? draw(token.tokens, how) : token.text),
+  text: (token, how) => ('tokens' in token ? draw(token.tokens, how) : asWritten(token.text)),
   escape: ({ text }) => text,
   html: ({ raw }) => raw,
 };
+
+const WEB = /^(?:https?:\/\/|mailto:)/iu;
+/** Anything else that names where it is from by itself, such as `javascript:`, `C:` or `//`, is no path in a project. */
+const isPath = (to: string) => !/^(?:[a-z][a-z\d+.-]*:|[/\\])|\p{Cc}/iu.test(to);
+
+/** A picture that is a link still opens as itself. */
+const isPicture = (token: Token): boolean =>
+  (token.type === 'image' && isPath(asWritten(String(token['href'])))) ||
+  (token.type === 'link' && token.tokens?.length === 1 && token.tokens.every(isPicture));
+const pictureIn = (token: Token): Token => (token.type === 'link' ? (token.tokens?.[0] ?? token) : token);
 
 /** The words of a paragraph and the files among them, each in a block of its own. */
 function blocksOf(tokens: readonly Token[], { file }: How) {
   const blocks: Token[][] = [];
   let words: Token[] | undefined;
   for (const token of tokens) {
-    if (token.type === 'image' && file) {
-      blocks.push([token]);
+    if (file && isPicture(token)) {
+      blocks.push([pictureIn(token)]);
       words = undefined;
     } else if (words) words.push(token);
     else if (token.raw.trim() !== '') blocks.push((words = [token]));
@@ -115,7 +170,7 @@ function blocksOf(tokens: readonly Token[], { file }: How) {
 
 function drawBlock(tokens: Token[], how: How) {
   const inside = draw(tokens, how);
-  return tokens[0]?.type === 'image' && how.file ? inside : <p className={APART}>{inside}</p>;
+  return how.file && tokens.every(isPicture) ? inside : <p className={APART}>{inside}</p>;
 }
 
 const drawItem = ({ tokens }: Tokens.ListItem, look: string, how: How) => <li className={look}>{draw(tokens, how)}</li>;

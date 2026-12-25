@@ -1,6 +1,7 @@
 /** Stands in the place of something until it is there. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from './icon.tsx';
+import type { IconName } from './icons.ts';
 
 /** `quiet` until it has taken a moment, then `seen`, so what comes at once shows no ring. `long` once that has shown enough to be no blink. */
 type Phase = 'quiet' | 'seen' | 'long' | 'leaving' | 'gone';
@@ -42,7 +43,7 @@ function usePhase(loading: boolean, small: boolean) {
 interface Props {
   loading: boolean;
   /** What is coming. */
-  icon: string;
+  icon: IconName;
   /** Only the icon, where there is little room. */
   small?: boolean;
   /** Leaves what is under it in sight. */

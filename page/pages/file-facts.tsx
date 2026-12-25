@@ -1,4 +1,5 @@
 /** How File info draws what is known about a file, and where it leads. */
+import { iconOf } from '#page/pieces/icons.ts';
 import { Pill } from '#page/pieces/pill.tsx';
 import { Value, type Shown } from '#page/pieces/value.tsx';
 import { sayBytes } from '#page/pieces/words.ts';
@@ -16,9 +17,9 @@ export function useFileFacts() {
     const user = userOf(id);
     return user ? { kind: 'records', records: [{ id, ...user }] } : { kind: 'text', text: id };
   };
-  const pillOf = ({ id, name, icon = '' }: Fact, choice: string) => {
+  const pillOf = ({ id, name, icon }: Fact, choice: string) => {
     const color = byId.properties.get(id.replace(/^property:/u, ''))?.color ?? '';
-    return <Pill name={choice} group={{ name, icon, color }} />;
+    return <Pill name={choice} group={{ name, icon: iconOf(icon), color }} />;
   };
 
   const valueOf = ({ name, kind, value }: Fact): Shown => {

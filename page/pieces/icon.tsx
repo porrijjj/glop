@@ -1,10 +1,10 @@
-import { groupIcons, icons } from './icons.ts';
+import { groupIcons, icons, isGroupIcon, type IconName } from './icons.ts';
 
 /** How wide and high it is. The names are the sizes in `style.css`. */
 const sizes = { 1: 'icon-1', 2: 'icon-2', 3: 'icon-3', 4: 'icon-4' };
 
 interface Props {
-  name: string;
+  name: IconName;
   size?: keyof typeof sizes;
   /** What it says when no word beside it does. */
   label?: string;
@@ -30,12 +30,10 @@ const strokeOf = (size: keyof typeof sizes, bold: boolean) => {
 };
 
 /** The icon of a group of pills has a little air around its 13 pixels, and a line of one. */
-const drawingOf = (name: string, size: keyof typeof sizes, bold: boolean) => {
-  const group = groupIcons[name];
-  return group === undefined
-    ? { path: icons[name] ?? icons['grid'], viewBox: '0 0 24 24', stroke: strokeOf(size, bold) }
-    : { path: group, viewBox: '-1 -1 16 16', stroke: 1 };
-};
+const drawingOf = (name: IconName, size: keyof typeof sizes, bold: boolean) =>
+  isGroupIcon(name)
+    ? { path: groupIcons[name], viewBox: '-1 -1 16 16', stroke: 1 }
+    : { path: icons[name], viewBox: '0 0 24 24', stroke: strokeOf(size, bold) };
 
 export function Icon({ name, size = 2, label, flush = false, bold = false, className = '' }: Props) {
   const { path, viewBox, stroke } = drawingOf(name, size, bold);

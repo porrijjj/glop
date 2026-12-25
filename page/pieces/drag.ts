@@ -20,6 +20,7 @@ export function moveByHand(row: HTMLElement) {
     held = null;
   };
   const wheel = (event: WheelEvent) => {
+    if (event.ctrlKey) return; // that makes the page larger or smaller
     const was = row.scrollLeft;
     if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) row.scrollLeft += event.deltaY;
     if (row.scrollLeft !== was) event.preventDefault();

@@ -2,6 +2,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { Spot } from '#calls/shapes/activity.ts';
 import type { Cover, File } from '#calls/shapes/files.ts';
+import type { IconName } from './icons.ts';
 
 /** A comment that points at something in the file, with its number. */
 export interface Pin {
@@ -96,7 +97,7 @@ export interface Full {
   readonly view: ReactNode;
   /** Those only this type has, before the ones every file has. */
   readonly buttons?: readonly {
-    readonly icon: string;
+    readonly icon: IconName;
     readonly label: string;
     readonly press: () => void;
     readonly off?: boolean;

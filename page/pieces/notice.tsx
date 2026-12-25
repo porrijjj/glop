@@ -7,7 +7,7 @@ const kinds = {
   green: { icon: 'passed', says: 'Done', className: 'bg-green-wash text-green' },
   amber: { icon: 'warning', says: 'Warning', className: 'bg-amber-wash text-amber' },
   red: { icon: 'failed', says: 'Failed', className: 'bg-red-wash text-red' },
-};
+} as const;
 
 interface Props {
   tone: keyof typeof kinds;

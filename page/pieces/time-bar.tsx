@@ -49,10 +49,53 @@ const SHORT = 0.01;
 const STEP = 0.02;
 
 export function TimeBar({ seconds, follow, seek, letGo, marks = NONE, point, wave, small = false }: Props) {
+  const { bar, press } = useMoment({ seconds, follow, seek });
+  const { draft, ...hand } = useHand({ seconds, seek, letGo, point });
+  const click = ({ currentTarget, clientX }: { currentTarget: HTMLElement; clientX: number }) => {
+    if (seconds > 0) seek(shareAt(currentTarget, clientX) * seconds);
+    letGo?.();
+  };
+  const does = small
+    ? { onClick: click }
+    : { ...hand, ...(!wave && { ...SLIDER, 'aria-valuemax': seconds, onKeyDown: press }) };
+  const there = seconds > 0 ? marks : NONE;
+  return (
+    <div
+      {...(small && { 'aria-hidden': true })}
+      {...(wave && !small && { role: 'group', 'aria-label': 'Wave' })}
+      className={`flex-1 ${wave ? 'h-full' : 'h-control-1'} ${small ? 'above' : 'relative'}`}
+    >
+      <div
+        ref={bar}
+        {...does}
+        className={`relative size-full ${small ? '' : 'touch-none'} ${point ? 'cursor-crosshair rounded-2 bg-blue-wash' : 'cursor-pointer'}`}
+      >
+        {wave ? <Wave wave={wave} /> : <Line />}
+        {draft && <Stretched {...draft} seconds={seconds} look="bg-stretch" />}
+        {there.map((mark) => (
+          <Marked key={mark.id} mark={mark} seconds={seconds} />
+        ))}
+      </div>
+      {/* Beside it, since nothing in a slider can be pressed by itself */}
+      {there.map(({ id, chosen, from, pin }) => (
+        <span key={id} className={`time-pin ${chosen ? 'z-above' : ''}`} style={own('--at', percent(from / seconds))}>
+          {pin}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const SLIDER = { role: 'slider', tabIndex: 0, 'aria-label': 'Time', 'aria-valuemin': 0, 'aria-valuenow': 0 };
+
+/** Keeps the bar at the moment without drawing it again, and goes on from there with the arrows. */
+function useMoment({ seconds, follow, seek }: Pick<Props, 'seconds' | 'follow' | 'seek'>) {
   const bar = useRef<HTMLDivElement>(null);
+  const moment = useRef(0);
   useEffect(
     () =>
       follow((now) => {
+        moment.current = now;
         const { current } = bar;
         current?.style.setProperty('--now', String(seconds > 0 ? now / seconds : 0));
         if (current?.role !== 'slider') return;
@@ -61,39 +104,13 @@ export function TimeBar({ seconds, follow, seek, letGo, marks = NONE, point, wav
       }),
     [follow, seconds],
   );
-  const { draft, ...hand } = useHand({ seconds, seek, letGo, point });
-  const click = ({ currentTarget, clientX }: { currentTarget: HTMLElement; clientX: number }) => {
-    if (seconds > 0) seek(shareAt(currentTarget, clientX) * seconds);
-    letGo?.();
-  };
-  const role = wave
-    ? { role: 'group', 'aria-label': 'Wave' }
-    : {
-        role: 'slider',
-        tabIndex: 0,
-        'aria-label': 'Time',
-        'aria-valuemin': 0,
-        'aria-valuemax': seconds,
-        'aria-valuenow': 0,
-      };
   const press = (event: KeyboardEvent) => {
     const step = { ArrowLeft: -STEP, ArrowRight: STEP }[event.key];
-    if (step === undefined || seconds === 0 || wave) return;
+    if (step === undefined || seconds === 0) return;
     event.preventDefault();
-    const now = Number(event.currentTarget.ariaValueNow);
-    seek(Math.max(0, Math.min(seconds, now + step * seconds)));
+    seek(Math.max(0, Math.min(seconds, moment.current + step * seconds)));
   };
-  return (
-    <div
-      ref={bar}
-      {...(small ? { 'aria-hidden': true, onClick: click } : { ...role, ...hand, onKeyDown: press })}
-      className={`relative flex-1 ${wave ? 'h-full' : 'h-control-1'} ${small ? '' : 'touch-none'} ${point ? 'cursor-crosshair rounded-2 bg-blue-wash' : 'cursor-pointer'}`}
-    >
-      {wave ? <Wave wave={wave} /> : <Line />}
-      {draft && <Stretched {...draft} seconds={seconds} look="bg-stretch" />}
-      {seconds > 0 && marks.map((mark) => <Marked key={mark.id} mark={mark} seconds={seconds} />)}
-    </div>
-  );
+  return { bar, press };
 }
 
 const Line = () => (
@@ -129,8 +146,7 @@ function useHand({
   return {
     draft,
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      const isPin = event.target instanceof Element && event.target.closest('button') !== null;
-      if (seconds === 0 || event.button !== 0 || isPin) return;
+      if (seconds === 0 || event.button !== 0) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       from.current = at(event);
       if (point) setDraft(stretchTo(from.current));
@@ -167,18 +183,12 @@ const Stretched = ({ from, until = from, seconds, look }: Stretch & { seconds: n
   />
 );
 
-const Marked = ({ mark: { pin, chosen, from, until }, seconds }: { mark: Mark; seconds: number }) => (
-  <>
-    {until === undefined ? (
-      <i className={`time-moment ${chosen ? 'bg-mark' : 'bg-blue'}`} style={{ left: percent(from / seconds) }} />
-    ) : (
-      <Stretched from={from} until={until} seconds={seconds} look={chosen ? 'bg-mark-wash' : 'bg-stretch'} />
-    )}
-    <span className={`time-pin ${chosen ? 'z-above' : ''}`} style={own('--at', percent(from / seconds))}>
-      {pin}
-    </span>
-  </>
-);
+const Marked = ({ mark: { chosen, from, until }, seconds }: { mark: Mark; seconds: number }) =>
+  until === undefined ? (
+    <i className={`time-moment ${chosen ? 'bg-mark' : 'bg-blue'}`} style={{ left: percent(from / seconds) }} />
+  ) : (
+    <Stretched from={from} until={until} seconds={seconds} look={chosen ? 'bg-mark-wash' : 'bg-stretch'} />
+  );
 
 /** About how wide one bar of a wave is, with the room after it. */
 const BAR = 4;

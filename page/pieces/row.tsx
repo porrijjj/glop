@@ -1,9 +1,10 @@
-/** A record as a row of the list. */
+/** A record as a row of the list. What draws the list says that it is one. */
 import type { ComponentProps, ReactNode } from 'react';
 import type { Face as Shown } from '#calls/shapes/records.ts';
 import { Face } from './face.tsx';
 import { Fold } from './fold.tsx';
 import { Icon } from './icon.tsx';
+import type { IconName } from './icons.ts';
 import { Marks } from './record-name.tsx';
 import { Status } from './status.tsx';
 
@@ -18,7 +19,7 @@ interface PictureProps {
   cover?: ReactNode;
   face?: Shown;
   /** What it is, for one that has neither. */
-  type?: { name: string; icon: string };
+  type?: { name: string; icon: IconName };
 }
 
 /** What stands before the name in a row. Without anything its room stays empty. */
@@ -31,7 +32,7 @@ export function RowPicture({ widest, cover, face, type }: PictureProps) {
   );
 }
 
-const TypeSign = ({ type }: { type: { name: string; icon: string } }) => (
+const TypeSign = ({ type }: { type: { name: string; icon: IconName } }) => (
   <span title={type.name} className="above flex">
     <Icon name={type.icon} label={type.name} />
   </span>
@@ -58,7 +59,12 @@ interface Props {
 export function ListRow({ name, href, open, depth, fold, picture, marks, count, status, value }: Props) {
   const hasSecond = status !== undefined || value !== undefined;
   return (
-    <div className="mb-1 flex min-h-row gap-1 text-2" style={{ paddingLeft: `calc(${depth} * var(--spacing-arrow))` }}>
+    <div
+      role="listitem"
+      aria-level={depth + 1}
+      className="mb-1 flex min-h-row gap-1 text-2"
+      style={{ paddingLeft: `calc(${depth} * var(--spacing-arrow))` }}
+    >
       {fold !== undefined && (fold ? <Fold {...fold} name={name} /> : <span className="w-arrow flex-none" />)}
       <div
         className={`relative isolate flex flex-1 items-center gap-2 rounded-2 py-1 pr-2 ${fold === undefined ? 'pl-2' : 'pl-1'} ${open ? 'bg-open' : 'hover:bg-point'}`}
@@ -91,10 +97,12 @@ interface HeadingProps extends ComponentProps<typeof Fold> {
 
 /** A row for a value that is no record, so all of it is the button that opens and closes what is under it. */
 export const HeadingRow = ({ depth, count, children, ...fold }: HeadingProps) => (
-  <h3 className="mb-1 flex min-h-row text-2 font-2" style={{ paddingLeft: `calc(${depth} * var(--spacing-arrow))` }}>
-    <Fold {...fold}>
-      {children}
-      <span className="text-1 font-1 text-soft">{count}</span>
-    </Fold>
-  </h3>
+  <div role="listitem" aria-level={depth + 1}>
+    <h3 className="mb-1 flex min-h-row text-2 font-2" style={{ paddingLeft: `calc(${depth} * var(--spacing-arrow))` }}>
+      <Fold {...fold}>
+        {children}
+        <span className="text-1 font-1 text-soft">{count}</span>
+      </Fold>
+    </h3>
+  </div>
 );
