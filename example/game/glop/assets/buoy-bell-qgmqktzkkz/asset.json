@@ -19,6 +19,8 @@
     "trailer"
   ],
 
+  "properties": {},
+
   "steps": [
     {
       "stage": "record"

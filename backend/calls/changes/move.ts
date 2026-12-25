@@ -21,7 +21,7 @@ export const move: Changes<typeof calls.move> = (now, takes, all) => {
     cancel(now, saved, takes, all);
     return shownRecord(saved.id);
   }
-  const { id: to, category } = choose(now.setup.tasks.statuses, takes.status, 'a status');
+  const { id: to, category } = choose(now.setup.statuses, takes.status, 'a status');
   const isOver = category === 'canceled';
   if (!isOver && takes.why !== undefined)
     throw new Refused('Only canceling takes a reason; write a comment for other status changes');

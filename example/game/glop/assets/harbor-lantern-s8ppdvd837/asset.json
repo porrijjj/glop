@@ -20,6 +20,10 @@
     "trailer"
   ],
 
+  "properties": {
+    "flags/colors": "gold crimson"
+  },
+
   "steps": [
     {
       "stage": "sketch"

@@ -1,5 +1,5 @@
 /**
- * What glop promises to extensions that draw a type of file, a view or a section. Their code gets it as `glop/page`, and React as `react` and
+ * What glop promises to extensions that draw a type of file, a view, a section or a value. Their code gets it as `glop/page`, and React as `react` and
  * `react/jsx-runtime`, which are the very ones of the page. An extension on somebody's computer breaks when any of this
  * changes, so change nothing here by accident.
  *
@@ -10,6 +10,7 @@
  *   its `list`, `group` and `shown` is only for the pieces below. Of a record, its `id`, its `name` and its `about` count
  * - what the `page` of a section gives as its default, which is a component, and what that gets, which is `GivenSection`
  *   without `known` and `toOrigin`. Of its `record`, the `id`, the `name` and the `properties` count
+ * - what the `page` of a kind of property gives as its default, which is a component, and what that gets, which is `GivenValue`
  * - the pieces below, with what they take
  * - the version of React in `package.json`
  * - of the names in `style.css` those of spacing (`--spacing-0` to `6`, `side`, `column` and `control-1` to `3`), corners, text
@@ -41,6 +42,7 @@ export { PlayButton } from './pieces/play-button.tsx';
 /** What a view draws its records with: the place that scrolls, all rows with their headings, and a record as its card or its name. */
 export type { GivenView, ViewCode } from './views/view-code.ts';
 export type { GivenSection, SectionCode } from './views/section-code.ts';
+export type { GivenValue, ValueCode } from './views/drawn-value.tsx';
 export { Room } from './pieces/room.tsx';
 export { Lines, type Side } from './views/lines.tsx';
 export { CardsHeading } from './views/group.tsx';

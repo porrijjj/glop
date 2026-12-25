@@ -7,7 +7,7 @@ import { type AssetStatus, assetStatus } from '#backend/rules/asset.ts';
 import { typeWith } from '#backend/rules/asset-type.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { workflowOf, type StepWorkflow } from '#backend/rules/steps.ts';
-import { projectTagProblems } from '#backend/rules/tags.ts';
+import { saidProblems } from './property-facts.ts';
 import { asOnDisk, lookFor, type OnDisk, lostProblems, missingProblems, turnedProblems } from './on-disk.ts';
 
 type Asset = CurrentAsset['asset'];
@@ -40,11 +40,14 @@ function filesOf(asset: Asset, folder: string | undefined, media: Pick<Media, 'l
 
 export function standingOf(
   saved: SavedAsset,
-  { types, tags, unknown, team }: ExtensionHere & Pick<Setup, 'team'>,
+  { setup, ...here }: ExtensionHere & { readonly setup: Pick<Setup, 'team' | 'properties'> },
   media: Pick<Media, 'look'>,
 ): Standing {
+  const { types, unknown } = here;
   const { asset: recorded, history, ever } = currentAsset(types.get(saved.text.type), saved);
-  if (unknown !== undefined) return { asset: recorded, recorded, history, ever, now: undefined, problems: [unknown] };
+  const wrong = saidProblems(saved.text, here, setup.properties);
+  if (unknown !== undefined)
+    return { asset: recorded, recorded, history, ever, now: undefined, problems: [...new Set([unknown, ...wrong])] };
   const { found, closed = [] } = filesOf(recorded, saved.folder, media);
   if (closed.length > 0)
     return {
@@ -53,17 +56,13 @@ export function standingOf(
       history,
       ever,
       now: undefined,
-      problems: [...branchProblems(recorded, history), ...closed],
+      problems: [...branchProblems(recorded, history), ...wrong, ...closed],
     };
   const asset = found ? asOnDisk(recorded, found) : recorded;
-  const problems = [
-    ...branchProblems(recorded, history),
-    ...(found ? turnedProblems(recorded, found) : []),
-    ...projectTagProblems(tags, asset),
-  ];
+  const problems = [...branchProblems(recorded, history), ...(found ? turnedProblems(recorded, found) : []), ...wrong];
   try {
     const type = typeWith(types, asset.type);
-    const steps = workflowOf(type, asset, team, ever.paths);
+    const steps = workflowOf(type, asset, setup.team, ever.paths);
     const whole = assetStatus(type, asset, steps);
     const revisions = new Map(Array.from(steps, ([key, step]) => [key, step.revision]));
     problems.push(...(found ? missingProblems(type, asset, revisions, found) : lostProblems(asset)));

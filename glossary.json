@@ -99,7 +99,8 @@
   "toolbar": "The single bar across the top of a tab holding search, Filter with any active filters, the count, Arrange (grouping and sorting) and the view switch. Filter and Arrange each show a reset button while changed. Its controls stay in place and keep their choices when you switch views.",
   "widget": "A small display unit used to build a view, such as a card, list row, table row, pill or player.",
   "pill": "A short label from a fixed list, organized into groups such as asset type, tag, tag group, stage, requirement, runs on, file type, or a new group a project introduces for its tasks or assets. Each group has one color and one icon shared by all of its choices on every page.",
-  "property": "One named fact about a record, such as its status, asset type, assignee or updated date. Used for filtering, grouping, sorting, table columns and the Properties section of Details.",
+  "property": "One named fact about a record, such as its status, asset type, assignee or updated date. Used for filtering, grouping, sorting, table columns and the Properties section of Details. Projects and extensions can add more to epics, tasks and assets.",
+  "property kind": "What sort of value a property holds, such as text, a number, a date, or a choice. Extensions can add property kinds that draw values their own way.",
   "calculated property": "A property worked out automatically, never written by hand, such as Progress, Open work or Type. It works like any other property.",
   "slot": "A named place in a view where an extension can add a widget.",
   "collection": "A group of records that belong together, such as assets or tasks.",
@@ -108,5 +109,5 @@
   "layout": "The file that arranges pages and tabs on the dashboard.",
   "extension": "A folder that adds to glop, such as an area, a guide or file types. Every skill can be one.",
   "file type": "One sort of file that glop can show, such as an image or a video. Added by an extension, along with its file endings and the code that reads and draws it.",
-  "extension point": "A place in glop that extensions can add to, such as file types, views and sections. Each one is a list in extension.json."
+  "extension point": "A place in glop that extensions can add to, such as file types, views, sections and properties. Each one is a list in extension.json."
 }

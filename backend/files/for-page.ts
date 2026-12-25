@@ -1,14 +1,18 @@
-/** What an extension brings to the page, in its `extension.json`: types of files, views and sections. */
+/** What an extension brings to the page, in its `extension.json`: types of files, views, sections, and properties of records. */
 import { z } from 'zod';
 import { duplicates } from '#backend/rules/lists.ts';
-import { fileType } from './file-type.ts';
-import { section, SECTIONS } from './section.ts';
-import { view, VIEWS } from './view.ts';
+import { addedProblems } from '#backend/rules/properties.ts';
+import { type FileType, fileType } from './file-type.ts';
+import { type BroughtProperty, broughtProperty, type PropertyKind, propertyKind, WITH_PROPERTIES } from './property.ts';
+import { type Section, section, SECTIONS } from './section.ts';
+import { type View, view, VIEWS } from './view.ts';
 
 export const forPage = {
   file_types: z.array(fileType).exactOptional(),
   views: z.array(view).exactOptional(),
   sections: z.array(section).exactOptional(),
+  properties: z.array(broughtProperty).exactOptional(),
+  property_kinds: z.array(propertyKind).exactOptional(),
 };
 
 type Said = z.output<z.ZodObject<typeof forPage>>;
@@ -16,21 +20,37 @@ export interface ForPage {
   readonly fileTypes: readonly z.output<typeof fileType>[];
   readonly views: readonly z.output<typeof view>[];
   readonly sections: readonly z.output<typeof section>[];
+  readonly properties: readonly z.output<typeof broughtProperty>[];
+  readonly propertyKinds: readonly z.output<typeof propertyKind>[];
+}
+
+/** The same of everything on this computer, with all that glop has to know to use it. */
+export interface Brought {
+  readonly types: readonly FileType[];
+  readonly views: readonly View[];
+  readonly sections: readonly Section[];
+  readonly properties: readonly BroughtProperty[];
+  readonly propertyKinds: readonly PropertyKind[];
 }
 
 /** What glop itself brings to the page, besides its types of files, which come with extensions of its own. */
 export const OWN_FOR_PAGE = { views: VIEWS, sections: SECTIONS };
 
-export const NOTHING_FOR_PAGE: ForPage = { fileTypes: [], views: [], sections: [] };
+export const NOTHING_FOR_PAGE: ForPage = { fileTypes: [], views: [], sections: [], properties: [], propertyKinds: [] };
 /** What an extension says of these, as glop uses it. */
-export const broughtForPage = ({ file_types: fileTypes = [], views = [], sections = [] }: Said): ForPage => ({
-  fileTypes,
-  views,
-  sections,
-});
+export const broughtForPage = ({
+  file_types: fileTypes = [],
+  views = [],
+  sections = [],
+  properties = [],
+  property_kinds: propertyKinds = [],
+}: Said): ForPage => ({ fileTypes, views, sections, properties, propertyKinds });
 
-/** What is wrong with their IDs, one sentence each. */
-export const pageProblems = ({ fileTypes, views, sections }: ForPage): string[] => [
+/** What is wrong with their IDs, one sentence each. `groups` are its tag groups, which are properties too. */
+export const pageProblems = (
+  { fileTypes, views, sections, properties, propertyKinds }: ForPage,
+  groups: readonly { readonly id: string }[],
+): string[] => [
   ...duplicates(fileTypes, 'file type'),
   ...duplicates(
     fileTypes.flatMap(({ endings }) => Object.keys(endings).map((id) => ({ id }))),
@@ -38,4 +58,10 @@ export const pageProblems = ({ fileTypes, views, sections }: ForPage): string[] 
   ),
   ...duplicates(views, 'view'),
   ...duplicates(sections, 'section'),
+  ...duplicates(propertyKinds, 'property kind'),
+  // Its tabs can name each of its properties and tag groups without the extension in front
+  ...addedProblems(properties.map((one) => Object.assign({}, one, { types: WITH_PROPERTIES }))),
+  ...properties
+    .filter(({ id }) => groups.some((group) => group.id === id))
+    .map(({ id, name }) => `Property ${name}: there is a tag group with the ID ${id}, so use another ID`),
 ];

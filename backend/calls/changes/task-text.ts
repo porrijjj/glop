@@ -4,8 +4,9 @@ import type { Now } from '#backend/cache/now.ts';
 import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Task } from '#backend/files/formats.ts';
-import { choose, type Given, given, valueOf } from './choose.ts';
+import type { Given } from './choose.ts';
 import { someone } from './signed.ts';
+import { valuesWith } from './values-text.ts';
 
 export interface Said {
   readonly rename?: string | undefined;
@@ -30,18 +31,6 @@ function epicOf(now: Before, { type, name }: Task, named: readonly string[]): st
   return epic;
 }
 
-function propertiesOf({ setup }: Now, before: Task['properties'], said: Readonly<Record<string, Given>>) {
-  const { properties: known = [] } = setup.tasks;
-  const all = new Map(Object.entries(before));
-  for (const [called, value] of Object.entries(said)) {
-    const property = choose(known, called, 'a property of this project', 'properties');
-    const [own] = given(value, property, false);
-    if (own === undefined) all.delete(property.id);
-    else all.set(property.id, valueOf(property, own));
-  }
-  return Object.fromEntries(all);
-}
-
 /** The same with what somebody says about it now. */
 export function taskWith(now: Before, text: Task, said: Said): Task {
   const { rename, description, epics, mentions, branch, pullRequest, properties, requestedBy } = said;
@@ -54,6 +43,8 @@ export function taskWith(now: Before, text: Task, said: Said): Task {
     ...(branch !== undefined && { branch }),
     ...(pullRequest !== undefined && { pull_request: pullRequest }),
     ...(mentions && { mentions: idsIn(now, mentions, 'asset') }),
-    ...(properties && { properties: propertiesOf(now, text.properties, properties) }),
+    ...(properties && {
+      properties: valuesWith(now.setup, text.properties, Object.entries(properties), { type: text.type }),
+    }),
   };
 }

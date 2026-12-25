@@ -7,7 +7,15 @@ import type { SavedAsset } from '#backend/files/read.ts';
 import { assetEvents } from './asset.ts';
 
 const part = (name: string) => ({ name, parent: null, steps: [{ stage: 'bake' }], deleted: false });
-const text = { type: 'cakes/cake', name: 'Layer cake', about: null, epics: [], tags: [], project_tags: [] };
+const text = {
+  type: 'cakes/cake',
+  name: 'Layer cake',
+  about: null,
+  epics: [],
+  tags: [],
+  project_tags: [],
+  properties: {},
+};
 
 /** What it says after these events. */
 function saidAfter(...events: readonly AssetEvent[]) {

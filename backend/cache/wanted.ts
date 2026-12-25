@@ -6,6 +6,10 @@ import { isOlder } from '#backend/files/version.ts';
 export type { InstalledExtension };
 export type Wanted = Project['extensions'][number];
 
+/** Of an extension that something names while the project doesn't even need it. */
+export const notHere = (id: string): string =>
+  `This project does not have the extension ${id}. Install it with glop install`;
+
 /** What to type. Only an address that belongs to the project is the same for everybody. */
 const howToGet = (id: string, from: string | undefined) =>
   from === undefined

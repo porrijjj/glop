@@ -4,6 +4,7 @@ import type { Extension } from '#backend/rules/shapes.ts';
 import { OF_ASSETS } from '#backend/rules/statuses.ts';
 import { besideExtension } from '#backend/rules/tags.ts';
 import {
+  addedTo,
   AT,
   DATES,
   type Declared,
@@ -40,6 +41,10 @@ export interface Collection {
 
 const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id);
 
+/** Of those that somebody adds, a card and a table show what looks the same on each: a pill, a date or a bar. */
+const onCards = (added: readonly Property[]) =>
+  idsOf(added.filter(({ kind }) => ['date', 'choice', 'share'].includes(kind)));
+
 /** Gives properties the IDs they have in the project. */
 type Naming = (all: readonly Property[]) => Property[];
 
@@ -52,7 +57,7 @@ const activityOf = (named: Naming, name: string): Collection => ({
   shows: [],
 });
 
-function assetsOf(extension: Extension, declared: Declared, named: Naming): Collection {
+function assetsOf(extension: Extension, declared: Declared, named: Naming, added: readonly Property[]): Collection {
   const { own } = besideExtension(extension, declared);
   const tags = ofTags([...(extension.tag_groups ?? []), ...own.tag_groups], [...extension.tags, ...own.tags]);
   const [status, type, stage] = named([statusOf(OF_ASSETS), typeOf(extension), stageOf(extension)]);
@@ -62,9 +67,9 @@ function assetsOf(extension: Extension, declared: Declared, named: Naming): Coll
     kinds: ['assets'],
     types: ['asset'],
     area: extension.id,
-    properties: withCalculated([status, type, ...named(tags), stage, ...DATES], ['asset']),
+    properties: withCalculated([status, type, ...named(tags), stage, ...added, ...DATES], ['asset']),
     order: NAME,
-    shows: [status.id, stage.id, 'progress', 'comments', 'at'],
+    shows: [status.id, stage.id, ...onCards(added), 'progress', 'comments', 'at'],
   };
 }
 
@@ -118,7 +123,6 @@ function every(name: string, [first, ...others]: readonly Collection[]): Collect
 }
 
 function tasksOf(declared: Declared, named: Naming): Collection {
-  const onCards = declared.properties.filter(({ kind }) => ['date', 'choice', 'share'].includes(kind));
   return {
     name: 'tasks',
     kinds: ['tasks'],
@@ -126,7 +130,15 @@ function tasksOf(declared: Declared, named: Naming): Collection {
     called: 'task',
     properties: named(withCalculated(ofTasks(declared), ['epic', 'task'])),
     order: NAME,
-    shows: ['status', 'assignee', ...idsOf(onCards), 'progress', 'open-work', 'comments', 'at'],
+    shows: [
+      'status',
+      'assignee',
+      ...onCards(addedTo(declared, 'epic', 'task')),
+      'progress',
+      'open-work',
+      'comments',
+      'at',
+    ],
   };
 }
 
@@ -174,7 +186,8 @@ export function collectionsOf(declared: Declared): Collections {
   // What the project calls its own comes first, so its IDs stay as they are
   const tasks = tasksOf(declared, own);
   const team = teamOf(own);
-  const assets = declared.extensions.map((one) => assetsOf(one, declared, naming(one.id)));
+  const added = own(addedTo(declared, 'asset'));
+  const assets = declared.extensions.map((one) => assetsOf(one, declared, naming(one.id), added));
   const help = declared.extensions.flatMap((one) => helpOf(one, naming(one.id)));
   const ofKind = (kind: Kind) => help.filter(({ kinds }) => kinds.includes(kind));
   const types = assets.map((one) => one.properties.filter(({ id }) => id === 'asset-type'));

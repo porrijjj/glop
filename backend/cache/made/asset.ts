@@ -5,6 +5,7 @@ import type { Read, SavedAsset } from '#backend/files/read.ts';
 import { statusOfAsset } from '#backend/rules/statuses.ts';
 import { factsOf, stagesOf } from './asset-facts.ts';
 import { type Choosing, coverOfAsset } from './cover.ts';
+import { addedFacts, addedWords } from './property-facts.ts';
 import { recordItem } from './record.ts';
 import type { Standing } from './standing.ts';
 import { isLost, told } from './unreadable.ts';
@@ -22,7 +23,7 @@ export function assetItem(
   { here, setup, ...by }: Around,
 ): Item {
   const { text } = saved;
-  const { epics, fork } = text;
+  const { epics, fork, properties } = text;
   const standing: Standing = isLost(problems) ? { ...found, now: undefined } : found;
   const { now } = standing;
   const { ids } = setup.collections;
@@ -35,7 +36,8 @@ export function assetItem(
     type: 'asset',
     status: { id, category },
     choice: ids.choice(area, 'status', id),
-    facts: factsOf(standing, here, setup),
+    facts: { ...addedFacts(properties, 'asset', setup), ...factsOf(standing, here, setup) },
+    words: addedWords(properties, 'asset', setup),
     row: {
       ...(stages && { stages }),
       ...(cover && { cover }),

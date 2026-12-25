@@ -73,6 +73,8 @@ const all: Installed = {
   ],
   views: VIEWS,
   sections: SECTIONS,
+  properties: [],
+  propertyKinds: [],
 };
 
 /** With a type of files that takes a second to read a byte. */

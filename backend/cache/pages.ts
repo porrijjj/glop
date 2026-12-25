@@ -88,7 +88,7 @@ const ofExtension = ({ id, name }: ForAssets): SavedPage => ({
 
 /** `isFull` says whether a tab has any records. The notices are what somebody has to correct. */
 export function pagesOf(
-  { withAssets, without, uses, collections, tasks, team, pages: saved, views }: WholeSetup,
+  { withAssets, without, uses, collections, statuses, team, pages: saved, views }: WholeSetup,
   isFull: (tab: Tab) => boolean,
 ): { readonly pages: readonly Page[]; readonly notices: readonly string[] } {
   /** The extension whose records a tab shows is also the one whose words it uses. */
@@ -114,7 +114,7 @@ export function pagesOf(
     const page = made(ofUnknown(extension));
     return page.tabs.some(isFull) ? [page] : [];
   };
-  const hasTasks = tasks.statuses.length > 0;
+  const hasTasks = statuses.length > 0;
   const overview = own(OVERVIEW);
   const offered = [
     ...(hasTasks || team.length > 0 || overview.tabs.some(({ id }) => id === 'assets') ? [overview] : []),

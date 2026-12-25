@@ -40,7 +40,10 @@ export function addLists({ name, team, tags, shared, assets }: OldProject, peopl
   const { files, problems } = made;
   const areas = [...new Set(Array.from(assets.values(), ({ said }) => said.area))].toSorted();
   const extensions = areas.map((id) => ({ id, version: OLDEST }));
-  const properties = (shared.properties ?? []) as formats.Properties['properties'];
+  // Before, each was for every epic and task
+  const properties = (shared.properties ?? []).map((one) =>
+    Object.assign({}, one, { types: ['epic', 'task'] }),
+  ) as formats.Properties['properties'];
   files.set(`${places.HOME}/${ATTRIBUTES}`, keepingLineEndings('the project'));
   careful('tasks.json', problems, () => {
     files.set(places.STATUSES, writtenApart(formats.statuses, { statuses: [...shared.statuses] }));

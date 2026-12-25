@@ -1,4 +1,4 @@
-/** Finds what extensions bring to glop, its types of files, views and sections: those that come with it, and those that somebody installed. */
+/** Finds what extensions bring to glop, its types of files, views, sections and properties: those that come with it, and those that somebody installed. */
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { inOrder } from '#backend/files/entries.ts';

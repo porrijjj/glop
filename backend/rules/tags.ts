@@ -31,11 +31,12 @@ export function unknownGroup(id: string, { tag_groups = [] }: Declared, owner: '
   return `unknown tag group ${id}${instead}`;
 }
 
+interface Named {
+  readonly id: string;
+  readonly name: string;
+}
 /** What nothing else beside this tag or tag group can be called: its ID, and its name as one. */
-const wordsFor = ({ id, name }: { readonly id: string; readonly name: string }) => [
-  id,
-  name.toLowerCase().replaceAll(' ', '-'),
-];
+const wordsFor = ({ id, name }: Named) => [id, name.toLowerCase().replaceAll(' ', '-')];
 
 /** What is wrong with the tags and tag groups an extension or a project declares. */
 export function declaredProblems(declared: Declared, owner: 'extension' | 'project'): string[] {
@@ -100,9 +101,10 @@ export function tagProblems(type: AssetType, { tags = [] }: Asset): string[] {
   ];
 }
 
-const isTakenBy = (rows: readonly Tag[]) => {
+/** Whether another one goes by the same word as one of these. */
+export const isTakenBy = (rows: readonly Named[]): ((row: Named) => boolean) => {
   const taken = new Set(rows.flatMap(wordsFor));
-  return (row: Tag) => wordsFor(row).some((word) => taken.has(word));
+  return (row) => wordsFor(row).some((word) => taken.has(word));
 };
 
 /** The tags of a project as one extension can show them beside its own. */

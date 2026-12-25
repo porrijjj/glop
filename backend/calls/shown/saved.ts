@@ -74,13 +74,7 @@ function assetIn(now: Now, record: StoredRecord): AssetHere | undefined {
   const type = here.types.get(saved.text.type);
   if (!type) return undefined;
   const look = (file: string) => fileAt(now.db, file)?.found;
-  const {
-    asset,
-    recorded,
-    history,
-    ever,
-    now: standing,
-  } = standingOf(saved, { ...here, team: now.setup.team }, { look });
+  const { asset, recorded, history, ever, now: standing } = standingOf(saved, { ...here, setup: now.setup }, { look });
   if (!standing) return undefined;
   const earlier = earlierReviews(type, saved);
   const { steps, whole } = standing;

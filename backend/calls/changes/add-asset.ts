@@ -28,6 +28,7 @@ export function addAsset(now: Before, takes: Takes, all: Change): string {
       epics: [],
       tags: [],
       project_tags: [],
+      properties: {},
       steps: stepsFor(kind.type),
       data: null,
       fork: null,

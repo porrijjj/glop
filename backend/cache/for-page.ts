@@ -1,6 +1,7 @@
 /** What a project has for its page, from what there is on this computer. */
 import type { Drawing } from '#backend/files/drawn.ts';
 import { entriesFor, placed } from '#backend/files/entries.ts';
+import type { PropertyKind } from '#backend/files/property.ts';
 import type { Section } from '#backend/files/section.ts';
 import type { View } from '#backend/files/view.ts';
 import type { Installed } from './from.ts';
@@ -16,8 +17,15 @@ export const viewsFor = ({ views }: InstalledHere, uses: ReadonlySet<string>): r
 export const sectionsFor = ({ sections }: InstalledHere, uses: ReadonlySet<string>): readonly Section[] =>
   placed(entriesFor(sections, uses));
 
-/** What extensions lack to show their views or sections, one sentence each. */
-export const lacking = (what: 'view' | 'section', all: readonly (Drawing & { readonly name: string })[]): string[] =>
-  all.flatMap(({ extension, name, missing }) =>
+/** The kinds that a property of a project can have besides those of glop. */
+export const kindsFor = ({ propertyKinds }: InstalledHere, uses: ReadonlySet<string>): readonly PropertyKind[] =>
+  entriesFor(propertyKinds, uses);
+
+/** What extensions lack to show their views, sections or properties, one sentence each. */
+export const lacking = (
+  what: 'view' | 'section' | 'property kind',
+  all: readonly (Drawing & { readonly id: string; readonly name?: string })[],
+): string[] =>
+  all.flatMap(({ extension, id, name = id, missing }) =>
     missing.map((why) => `The extension ${extension} can't show ${what} ${name}. ${why}`),
   );

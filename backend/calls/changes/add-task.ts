@@ -28,7 +28,7 @@ export function addTask(now: Before, takes: Takes, all: Change): string {
   if ((takes.assetType ?? takes.area ?? takes.folder) !== undefined)
     throw new Refused('Only an asset has an asset type, an area and a folder');
   if (assets && type === 'task') throw new Refused('Only an epic has assets in it. A task mentions them');
-  const { statuses } = now.setup.tasks;
+  const { statuses } = now.setup;
   const first = status === undefined ? statuses[0] : choose(statuses, status, 'a status');
   if (!first) throw new Refused('This project has no statuses yet');
   const empty: formats.Task = {

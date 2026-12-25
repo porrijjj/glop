@@ -3,6 +3,10 @@
     {
       "id": "milestone",
       "name": "Milestone",
+      "types": [
+        "epic",
+        "task"
+      ],
       "kind": "choice",
       "icon": "star",
       "choices": [
@@ -19,6 +23,10 @@
     {
       "id": "priority",
       "name": "Priority",
+      "types": [
+        "epic",
+        "task"
+      ],
       "kind": "choice",
       "icon": "flag",
       "choices": [
@@ -35,6 +43,10 @@
     {
       "id": "place",
       "name": "Location",
+      "types": [
+        "epic",
+        "task"
+      ],
       "kind": "choice",
       "icon": "pin",
       "choices": [
@@ -55,6 +67,10 @@
     {
       "id": "size",
       "name": "Size",
+      "types": [
+        "epic",
+        "task"
+      ],
       "kind": "choice",
       "icon": "ruler",
       "choices": [
@@ -75,12 +91,28 @@
     {
       "id": "due",
       "name": "Due",
+      "types": [
+        "epic",
+        "task"
+      ],
       "kind": "date"
     },
     {
       "id": "copies",
       "name": "Copies",
+      "types": [
+        "epic",
+        "task"
+      ],
       "kind": "number"
+    },
+    {
+      "id": "hull",
+      "name": "Hull colors",
+      "types": [
+        "asset"
+      ],
+      "kind": "flags/stripes"
     }
   ]
 }

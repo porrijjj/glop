@@ -6,6 +6,7 @@ import type { FootProps } from '#page/pieces/facts.tsx';
 import { Share, Stages } from '#page/pieces/progress.tsx';
 import { Value, type Shown as Drawn } from '#page/pieces/value.tsx';
 import { Cover } from './cover.tsx';
+import { DrawnValue } from './drawn-value.tsx';
 import { namedIn, signOf, type Property, type useSetupById } from './named.ts';
 
 /** What is needed to draw any record of an answer. */
@@ -64,6 +65,18 @@ const recordsOf = (shown: Shown, row: Said, property: Property) =>
 
 /** What a record has for a property. None when there is nothing to say, such as no comments. */
 export function valueOf(shown: Shown, row: Said, property: Property): Drawn | null {
+  const plain = plainOf(shown, row, property);
+  const value = row.properties[property.id];
+  if (!plain || !property.drawn || (typeof value !== 'string' && typeof value !== 'number')) return plain;
+  const instead = <Value value={plain} />;
+  return {
+    kind: 'drawn',
+    drawn: <DrawnValue drawn={property.drawn} name={property.name} value={value} instead={instead} />,
+  };
+}
+
+/** The same without the kinds of extensions. */
+function plainOf(shown: Shown, row: Said, property: Property): Drawn | null {
   const { id, name, kind, color } = property;
   if (String(id) === 'status') {
     const { status } = statusOf(shown, row.status);

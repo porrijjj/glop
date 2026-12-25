@@ -4,6 +4,7 @@ import { taskNow } from '#backend/files/now.ts';
 import type { Found } from '#backend/files/look.ts';
 import type { Read, SavedTask } from '#backend/files/read.ts';
 import { filesProblems } from './comment-files.ts';
+import { valuesProblems } from './property-facts.ts';
 import { recordItem } from './record.ts';
 import { type AroundTask, factsOf, shownOf, wordsOf } from './task-facts.ts';
 import { taskProblems } from '#backend/rules/tasks.ts';
@@ -15,15 +16,15 @@ export function taskItem(
   around: AroundTask,
 ): Item {
   const { setup } = around;
-  const { tasks, collections } = setup;
+  const { statuses, properties, collections } = setup;
   const task = saved && taskNow(saved);
-  const wrong = task ? taskProblems(tasks, task) : [];
+  const wrong = task ? taskProblems(setup, task) : [];
   if (!saved || !task || wrong.length > 0 || isLost(problems))
     return unreadable(found, { name: saved?.text.name, kind: 'tasks', problems: [...told(problems), ...wrong] });
 
   const { text } = saved;
   const { epic } = text;
-  const category = tasks.statuses.find((one) => one.id === task.status)?.category ?? 'to-do';
+  const category = statuses.find((one) => one.id === task.status)?.category ?? 'to-do';
   return recordItem(saved, {
     area: '',
     type: text.type,
@@ -33,6 +34,6 @@ export function taskItem(
     words: wordsOf(text, setup),
     row: shownOf(saved, around),
     names: { ...(epic !== null && { epic }), ...(task.assignee !== undefined && { assignee: task.assignee }) },
-    problems: [...told(problems), ...filesProblems(saved)],
+    problems: [...told(problems), ...valuesProblems(text.properties, text.type, properties), ...filesProblems(saved)],
   });
 }
