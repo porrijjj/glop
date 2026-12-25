@@ -109,5 +109,5 @@ export function notices(files: Iterable<string>): string {
     const names = of.map(({ name, license }) => `${name} (${license})`);
     return `${LINE}\n${names.join('\n')}\n${LINE}\n\n${text}\n`;
   });
-  return `glop contains code from others. Here is whose it is, with the license and notice of each.\n\n${each.join('\n')}`;
+  return `glop includes code from others. Below is each one, with its license and notice.\n\n${each.join('\n')}`;
 }
