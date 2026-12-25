@@ -12,7 +12,7 @@ export interface Tab {
   readonly id: string;
   readonly name: string;
   readonly icon?: IconName;
-  /** The name of a collection. Empty when an extension's own view knows by itself what to show. */
+  /** The name of a collection. Empty for a tab with a view that shows no records. */
   readonly data: string;
   /** Those the project names, also ones that nobody here has. */
   readonly views?: readonly string[];

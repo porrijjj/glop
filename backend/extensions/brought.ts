@@ -2,10 +2,10 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Drawing } from '#backend/files/drawn.ts';
-import { entryId } from '#backend/files/entries.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import { type Brought, OWN_FOR_PAGE } from '#backend/files/for-page.ts';
+import { wholeId } from '#backend/rules/whole-ids.ts';
 import { type Draws, missingOf, missingOfDrawn } from './missing.ts';
 import { hashOf } from './source.ts';
 import { codeOf } from './type-code.ts';
@@ -31,6 +31,7 @@ const NOTHING = {};
 
 type Brings = InstalledExtension;
 
+/** Two extensions can use one ID for different things, so it names both. Only a type of file that comes with glop has a name of its own, such as `image`. */
 export function typesIn({ id: extension, folder, version, fileTypes }: Brings, isOwn: boolean): FileType[] {
   return fileTypes.map((type) => {
     const { backend, page, style } = type;
@@ -39,7 +40,7 @@ export function typesIn({ id: extension, folder, version, fileTypes }: Brings, i
     const isThere = backend !== undefined && existsSync(join(folder, backend));
     return {
       ...type,
-      id: entryId(extension, type.id, { isOwn }),
+      id: isOwn ? type.id : wholeId(extension, type.id),
       extension,
       version: own,
       drawing: markOfAll(folder, version, page, style),
@@ -53,11 +54,12 @@ export function typesIn({ id: extension, folder, version, fileTypes }: Brings, i
 /** The views, the sections or the kinds of properties of one, which only the page has code for. */
 const drawnIn = <Of extends InstalledExtension['views' | 'sections' | 'propertyKinds'][number]>(
   { id: extension, folder, version }: Brings,
-  { what, all, isOwn }: { what: Draws; all: readonly Of[]; isOwn: boolean },
+  what: Draws,
+  all: readonly Of[],
 ): (Of & Drawing)[] =>
   all.map((one) =>
     Object.assign({}, one, {
-      id: entryId(extension, one.id, { isOwn }),
+      id: wholeId(extension, one.id),
       extension,
       drawing: markOfAll(folder, version, one.page, one.style),
       missing: missingOfDrawn(folder, what, one),
@@ -67,22 +69,17 @@ const drawnIn = <Of extends InstalledExtension['views' | 'sections' | 'propertyK
 
 /** All there is: what glop brings itself, and what each extension does. Those that come with glop are its `own`. */
 export function broughtBy(all: readonly Brings[], own: readonly Brings[]): Brought {
-  const isOwn = (one: Brings) => own.includes(one);
-  const views = all.flatMap((one) => drawnIn(one, { what: 'View', all: one.views, isOwn: isOwn(one) }));
-  const sections = all.flatMap((one) => drawnIn(one, { what: 'Section', all: one.sections, isOwn: isOwn(one) }));
-  const propertyKinds = all.flatMap((one) =>
-    drawnIn(one, { what: 'Property kind', all: one.propertyKinds, isOwn: isOwn(one) }),
-  );
+  const views = all.flatMap((one) => drawnIn(one, 'View', one.views));
+  const sections = all.flatMap((one) => drawnIn(one, 'Section', one.sections));
+  const propertyKinds = all.flatMap((one) => drawnIn(one, 'Property kind', one.propertyKinds));
   const properties = all.flatMap((one) =>
     one.properties.map((property) =>
-      Object.assign({}, property, {
-        id: entryId(one.id, property.id, { isOwn: isOwn(one) }),
-        extension: one.id,
-      }),
+      Object.assign({}, property, { id: wholeId(one.id, property.id), extension: one.id }),
     ),
   );
   return {
-    types: all.flatMap((one) => typesIn(one, isOwn(one))),
+    own: own.map(({ id }) => id),
+    types: all.flatMap((one) => typesIn(one, own.includes(one))),
     views: [...OWN_FOR_PAGE.views, ...views],
     sections: [...OWN_FOR_PAGE.sections, ...sections],
     properties,

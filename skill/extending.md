@@ -238,6 +238,35 @@ A tab shows the view only when the project names it. In `glop/pages.json`, add `
 - To let a project set options for your view, read them from `options`. A tab sets them, as in `"options": { "size": "large" }`. glop passes `options` through as written.
 - If something goes wrong, only this view fails. The other views of the tab still work.
 
+### A view without records
+
+A view can also show something else than records, such as a map of the harbor. Set its `lines` to `none` and leave out `opens`, `nests` and `widest`.
+
+It has a tab to itself. The project adds that tab in `glop/pages.json`, without `data`:
+
+```json
+{ "id": "harbor", "name": "Harbor", "views": ["flags/harbor"] }
+```
+
+Your view gets only `name`, `width` and `options`. Draw it in a `Room` from `glop/page`, which scrolls.
+
+### All widgets of glop
+
+`glop/pieces` has every widget of the dashboard, such as cards, pills and menus. Unlike those in `glop/page`, they can change or go away with any new version of glop.
+
+To see them all, add the Look dev page to `glop/pages.json`. It comes with glop, so there is nothing to install:
+
+```json
+{
+  "id": "look-dev", "name": "Look dev", "icon": "shown",
+  "tabs": [
+    { "id": "basics", "name": "Basics", "views": ["look-dev/basics"] },
+    { "id": "records", "name": "Records", "views": ["look-dev/records"] },
+    { "id": "styles", "name": "Styles", "views": ["look-dev/styles"] }
+  ]
+}
+```
+
 ## Sections
 
 Details is divided into titled sections, such as Description and Properties. This example shows a task's priority as signal flags. Add this to `extension.json`:

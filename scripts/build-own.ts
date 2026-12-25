@@ -6,11 +6,18 @@ import type { SavedExtension } from '#backend/files/extension.ts';
 import { SHARED } from '#page/sharing.ts';
 import { OWN } from './own.ts';
 
-/** By that name glop finds the pieces that the page has for extensions. */
+/** By these names glop finds what the page has for extensions. */
+const NAMES = new Map([
+  ['#page/for-extensions.ts', 'glop/page'],
+  ['#page/for-pieces.ts', 'glop/pieces'],
+]);
 const promised: Plugin = {
   name: 'promised',
   enforce: 'pre',
-  resolveId: (id) => (id === '#page/for-extensions.ts' ? { id: 'glop/page', external: true } : undefined),
+  resolveId: (file) => {
+    const id = NAMES.get(file);
+    return id === undefined ? undefined : { id, external: true };
+  },
 };
 
 /** Without its ending. */

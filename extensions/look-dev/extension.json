@@ -1,0 +1,38 @@
+{
+  "id": "look-dev",
+  "name": "Look dev",
+  "version": "0.0.0",
+  "about": "Shows every piece of glop's page with what it is for, and every size and color by its name.",
+  "needs": [
+    {
+      "id": "glop",
+      "version": "0.0.0"
+    }
+  ],
+  "views": [
+    {
+      "id": "basics",
+      "name": "Basics",
+      "icon": "shapes",
+      "lines": "none",
+      "page": "page/basics.tsx",
+      "style": "page/style.css"
+    },
+    {
+      "id": "records",
+      "name": "Records",
+      "icon": "grid",
+      "lines": "none",
+      "page": "page/records.tsx",
+      "style": "page/style.css"
+    },
+    {
+      "id": "styles",
+      "name": "Styles",
+      "icon": "sliders",
+      "lines": "none",
+      "page": "page/styles.tsx",
+      "style": "page/style.css"
+    }
+  ]
+}

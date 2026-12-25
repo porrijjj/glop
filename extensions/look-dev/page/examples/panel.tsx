@@ -1,0 +1,24 @@
+import { useId } from 'react';
+import { Button, Panel, useOpen } from '#page/for-pieces.ts';
+import type { Topic } from '#extensions/look-dev/page/topic.tsx';
+
+function Facts() {
+  const id = useId();
+  const panel = useOpen();
+  return (
+    <span>
+      <Button look="plain" icon="info" label="Event info" opens={{ id, kind: 'dialog', open: panel.open }} />
+      <Panel id={id} label="Event info" kind="dialog" {...panel}>
+        <p className="panel-says">App: Claude Code</p>
+      </Panel>
+    </span>
+  );
+}
+
+export default [
+  {
+    name: 'Popover',
+    about: 'What every menu stands in, and a few facts to read. Escape or a click beside it puts it away.',
+    shown: <Facts />,
+  },
+] satisfies Topic[];

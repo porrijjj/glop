@@ -27,7 +27,10 @@ export interface Setup {
   /** The extension of an asset type, whatever an asset says there. */
   readonly extensionOf: (type: string) => ExtensionHere;
   readonly collections: Collections;
-  /** The IDs of the extensions that the project needs and that can be used here. Nothing else on this computer counts in it. */
+  /**
+   * The IDs of the extensions that come with glop, and of those that the project needs and that can be used here. Nothing else
+   * on this computer counts in it.
+   */
   readonly uses: ReadonlySet<string>;
   /** The extensions of the project that nobody here can use, by their ID, with the reason. */
   readonly without: ReadonlyMap<string, string>;
@@ -56,7 +59,8 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   const tags = tagsOf(shared.tags);
   const needs = shared.project?.extensions ?? [];
   const { notices, ...needed } = neededBy(needs, installed.extensions, tags);
-  const { extensions, withAssets, uses } = needed;
+  const { extensions, withAssets } = needed;
+  const uses = new Set([...installed.own, ...needed.uses]);
   const all = Array.from(withAssets.values(), ({ extension }) => extension);
   const groups = [...tags.tag_groups, ...all.flatMap(({ tag_groups = [] }) => tag_groups)];
   const { notices: ofProperties, ...properties } = addedBy(own, installed, { uses, without: needed.without, groups });
@@ -64,6 +68,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   return {
     name: shared.project?.name ?? '',
     ...needed,
+    uses,
     team: usersOf(shared.users, true),
     left: usersOf(shared.users, false),
     statuses,

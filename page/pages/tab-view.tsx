@@ -1,11 +1,22 @@
 /** What is in a tab. */
 import type { Setup } from '#page/data/project.ts';
+import { useViews } from '#page/data/views.ts';
 import { Says } from '#page/pieces/says.tsx';
-import { View } from '#page/views/view.tsx';
+import { View, ViewAlone } from '#page/views/view.tsx';
 import { useTab } from './question.ts';
 import { RecordBeside } from './record-beside.tsx';
 
-export function TabView({ page, tab }: { page: string; tab: Setup['pages'][number]['tabs'][number] }) {
+interface Props {
+  page: string;
+  tab: Setup['pages'][number]['tabs'][number];
+}
+
+export function TabView({ page, tab }: Props) {
+  const [first] = useViews([tab.first]);
+  return first?.lines === 'none' ? <ViewAlone view={first} tab={tab} /> : <Records page={page} tab={tab} />;
+}
+
+function Records({ page, tab }: Props) {
   const place = `${page}/${tab.id}`;
   const { list, offers } = useTab({ asks: place, place, keeps: place }, tab);
   const { found, error } = list;

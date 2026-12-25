@@ -1,5 +1,5 @@
 /** The card of a record, beside any name that leads to it. It only shows, and a click on the name opens the record. */
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 const WAIT = 400;
 
@@ -10,8 +10,8 @@ interface Looking {
 
 const nameAt = ({ target }: Event) => (target instanceof Element ? target.closest<HTMLElement>('[data-glance]') : null);
 
-/** What somebody has pointed at for a moment, until they move on or do something else. */
-function useLooking() {
+/** What somebody has pointed at in `place` for a moment, until they move on or do something else. */
+function useLooking(place: RefObject<HTMLElement | null>) {
   const [looking, setLooking] = useState<Looking>();
   useEffect(() => {
     let now: HTMLElement | null = null;
@@ -22,7 +22,8 @@ function useLooking() {
       setLooking(undefined);
     };
     const come = (event: Event, can: boolean) => {
-      const on = nameAt(event);
+      const name = nameAt(event);
+      const on = name?.closest('[data-glances]') === place.current ? name : null;
       if (on && on === now) return;
       leave();
       const id = on?.dataset['glance'];
@@ -41,19 +42,23 @@ function useLooking() {
       ended.abort();
       clearTimeout(soon);
     };
-  }, []);
+  }, [place]);
   return [looking, setLooking] as const;
 }
 
-/** It stands once on the page, and `draw` gives the card of any record. */
-export function Glance({ draw }: { draw: (record: string) => ReactNode }) {
-  const [looking, setLooking] = useLooking();
+/** It stands around the names, and `draw` gives the card of any record. The names in another one in there are only for that one. */
+export function Glance({ draw, children }: { draw: (record: string) => ReactNode; children: ReactNode }) {
+  const place = useRef<HTMLDivElement>(null);
+  const [looking, setLooking] = useLooking(place);
   return (
-    looking && (
-      <Beside on={looking.on} onClose={() => setLooking(undefined)}>
-        {draw(looking.id)}
-      </Beside>
-    )
+    <div ref={place} data-glances className="contents">
+      {children}
+      {looking && (
+        <Beside on={looking.on} onClose={() => setLooking(undefined)}>
+          {draw(looking.id)}
+        </Beside>
+      )}
+    </div>
   );
 }
 

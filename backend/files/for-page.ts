@@ -26,6 +26,8 @@ export interface ForPage {
 
 /** The same of everything on this computer, with all that glop has to know to use it. */
 export interface Brought {
+  /** The IDs of the extensions that come with glop, which every project can use. */
+  readonly own: readonly string[];
   readonly types: readonly FileType[];
   readonly views: readonly View[];
   readonly sections: readonly Section[];

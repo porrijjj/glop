@@ -4,6 +4,7 @@ import { iconName, type IconName } from '#calls/shapes/icons.ts';
 import { pageProblems } from './setting-problems.ts';
 import type { ExtensionHere, WholeSetup } from './setup.ts';
 import { type SavedTab, type Tab, tabFrom } from './tabs.ts';
+import { viewAlone } from './views.ts';
 
 interface SavedPage {
   readonly id: string;
@@ -133,6 +134,7 @@ export function pagesOf(
       : [],
   );
   const notices = pageProblems(saved, { tabs, filters }, { collections, known, uses, without, views });
-  const isKnown = ({ data }: Tab) => data === '' || collections.all.has(data);
+  const isKnown = (tab: Tab) =>
+    tab.data === '' ? viewAlone(tab, { views }) !== undefined : collections.all.has(tab.data);
   return { pages: all.map((page) => Object.assign({}, page, { tabs: page.tabs.filter(isKnown) })), notices };
 }

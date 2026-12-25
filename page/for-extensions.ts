@@ -6,8 +6,9 @@
  * The promise is this, and what it means there:
  *
  * - what the `page` of a file type gives as its default, which is `FileType` with everything in it
- * - what the `page` of a view gives as its default, which is a component, and what that gets, which is `GivenView`. What is in
- *   its `list`, `group` and `shown` is only for the pieces below. Of a record, its `id`, its `name` and its `about` count
+ * - what the `page` of a view gives as its default, which is a component, and what that gets, which is `GivenView`, or
+ *   only `GivenAlone` when it shows no records. What is in its `list`, `group` and `shown` is only for the pieces below. Of a
+ *   record, its `id`, its `name` and its `about` count
  * - what the `page` of a section gives as its default, which is a component, and what that gets, which is `GivenSection`
  *   without `known` and `toOrigin`. Of its `record`, the `id`, the `name` and the `properties` count
  * - what the `page` of a kind of property gives as its default, which is a component, and what that gets, which is `GivenValue`
@@ -18,7 +19,8 @@
  * - that the `style` of an extension reaches only what it draws. Where its file is open, it can ask for `--room-above`, which
  *   the name over its corner takes, and between other things for `--room-around` and `--tallest`, its margin and its height
  *
- * It holds from the first release on, for every glop that the `needs` of an extension allows.
+ * It holds from the first release on, for every glop that the `needs` of an extension allows. `for-pieces.ts` has all other
+ * pieces, without a promise.
  */
 export type { Cover, File } from '#calls/shapes/files.ts';
 export type { Spot } from '#calls/shapes/activity.ts';
@@ -40,7 +42,7 @@ export { Deck } from './pieces/deck.ts';
 export { TimeBar, type Mark } from './pieces/time-bar.tsx';
 export { PlayButton } from './pieces/play-button.tsx';
 /** What a view draws its records with: the place that scrolls, all rows with their headings, and a record as its card or its name. */
-export type { GivenView, ViewCode } from './views/view-code.ts';
+export type { AloneCode, GivenAlone, GivenView, ViewCode } from './views/view-code.ts';
 export type { GivenSection, SectionCode } from './views/section-code.ts';
 export type { GivenValue, ValueCode } from './views/drawn-value.tsx';
 export { Room } from './pieces/room.tsx';

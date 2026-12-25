@@ -2,13 +2,13 @@
   "entry": [
     "calls/**/*.ts",
     "page/main.tsx",
-    "example/look-dev/main.tsx",
     "page/for-extensions.ts",
     "extensions/*/*.ts",
     "extensions/*/page/{image,video,sound,model,text,markdown}.tsx",
     "extensions/*/page/draw.ts",
+    "extensions/look-dev/page/{basics,records,styles}.tsx",
     "extensions/*/page/*.eval.ts"
   ],
   "project": ["**/*.{ts,tsx}", "page/**/*.css"],
-  "vite": { "config": ["page/vite.config.ts", "example/look-dev/vite.config.ts", "scripts/vite.config.ts"] }
+  "vite": { "config": ["page/vite.config.ts", "scripts/vite.config.ts"] }
 }

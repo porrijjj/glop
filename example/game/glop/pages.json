@@ -133,6 +133,37 @@
           "data": "tasks.activity"
         }
       ]
+    },
+    {
+      "id": "look-dev",
+      "name": "Look dev",
+      "icon": "shown",
+      "tabs": [
+        {
+          "id": "basics",
+          "name": "Basics",
+          "icon": "shapes",
+          "views": [
+            "look-dev/basics"
+          ]
+        },
+        {
+          "id": "records",
+          "name": "Records",
+          "icon": "grid",
+          "views": [
+            "look-dev/records"
+          ]
+        },
+        {
+          "id": "styles",
+          "name": "Styles",
+          "icon": "sliders",
+          "views": [
+            "look-dev/styles"
+          ]
+        }
+      ]
     }
   ]
 }
