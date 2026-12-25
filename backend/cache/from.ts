@@ -14,6 +14,8 @@ export interface Installed {
 /** What somebody saw of the files while this program did something else. */
 export interface Seen {
   readonly files: ReadonlyMap<string, Mark>;
+  /** The real size and date of every event, from somebody who wants to know whether one changed. */
+  readonly events?: ReadonlyMap<string, Mark>;
   /** The version there was before. */
   readonly since: string;
 }

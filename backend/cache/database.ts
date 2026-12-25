@@ -6,7 +6,7 @@ import { Refused } from './refused.ts';
 export { isDamaged } from '#backend/files/sqlite.ts';
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
-const FORM = 5;
+const FORM = 6;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
@@ -18,7 +18,8 @@ const FORM = 5;
  *
  * `names` says which record names which others in its file.
  *
- * `texts` has the saved files of the project, without a text for one that nothing is made from, and `media` what is
+ * `texts` has the saved files of the project, without a text for one that nothing is made from, and `compared` the real size
+ * and date of events when somebody last made sure that they still say the same. `media` is what is
  * known about the files that records list, so none is read again before it changes. `measured` has what the type of a file
  * found out about it, by its fingerprint, and so once for the same file in two places. `sources` says what each record was made
  * from, and with `made` whether its items came out the same. Items without a record there are made from the shared files.
@@ -57,6 +58,7 @@ const TABLES = `
   create table names (id text not null, named text not null, primary key (id, named)) strict, without rowid;
   create index names_of_named on names (named, id);
   create table texts (place text primary key, size integer not null, changed real not null, text text) strict;
+  create table compared (place text primary key, size integer not null, changed real not null) strict;
   create table media (place text primary key, size integer, changed real, found text) strict;
   create index media_by_mark on media (found->>'$.sha256');
   create table measured (

@@ -147,9 +147,12 @@ export class Saving {
     (old === undefined ? alsoAs : moveTo)(this.#in(draft), this.#at(place));
   }
 
+  /** Whether a change has begun and not ended. */
+  isNoted = (): boolean => existsSync(this.#in(NOTE));
+
   /** What a program that was stopped wanted to do, if it had begun. */
   noted(): readonly Row[] {
-    return existsSync(this.#in(NOTE)) ? z.array(row).parse(JSON.parse(readFileSync(this.#in(NOTE), 'utf8'))) : [];
+    return this.isNoted() ? z.array(row).parse(JSON.parse(readFileSync(this.#in(NOTE), 'utf8'))) : [];
   }
 
   isPut({ place, old }: Row): boolean {

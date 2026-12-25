@@ -6,8 +6,8 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { Change } from '#backend/files/change.ts';
 import type { Fingerprints } from '#backend/files/fingerprints.ts';
 import { BRIEFLY, changesOf } from '#backend/files/lock.ts';
-import { lookAgain, lookAside } from '#backend/files/look.ts';
-import { change } from '#backend/files/save.ts';
+import { eventsAside, lookAgain, lookAside } from '#backend/files/look.ts';
+import { change, settleFirst } from '#backend/files/save.ts';
 import { inTurns } from './patience.ts';
 
 /** How often it looks again because somebody took in something newer meanwhile. */
@@ -28,7 +28,13 @@ interface Saved<Of> {
 export class Looks {
   /** What the last one saw of each project. */
   readonly #seen = new Map<string, Looked>();
+  readonly #isThorough: boolean;
   #isClosed = false;
+
+  /** A thorough one also finds events that somebody corrected or damaged, with the first look at each project. */
+  constructor({ isThorough = false } = {}) {
+    this.#isThorough = isThorough;
+  }
 
   /**
    * Takes in what changed, and gives the version there is then. Everything else goes on while it looks. With `tell`, it is the
@@ -36,11 +42,13 @@ export class Looks {
    */
   async aside(project: Project, folder: string, tell?: (share: number) => void): Promise<string> {
     for (let tries = 0; tries < TRIES; tries += 1) {
+      settleFirst(folder);
       const changes = changesOf(folder);
       const before = project.version();
       const files = await lookAside(folder);
+      const events = tell && (this.#isThorough || project.isNew()) ? await eventsAside(folder, files) : undefined;
       this.#goOn();
-      const seen = { files, since: before };
+      const seen = { files, since: before, ...(events && { events }) };
       const since = tell
         ? await inTurns(project.lookFirst(seen), (share) => {
             this.#goOn();

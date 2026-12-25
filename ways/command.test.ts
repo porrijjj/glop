@@ -64,9 +64,13 @@ test('a file is handed in and judged from the folder somebody is in', async () =
 test('a folder becomes a project once, and what is in it stays', async () => {
   const folder = `${root}-new`;
   mkdirSync(folder);
-  writeFileSync(join(folder, 'AGENTS.md'), 'Be kind.\r\n');
   const inside = { ...typed, folder };
   const init = () => command(['init', 'Harbor'], inside, INSTALLED);
+  const latin = Buffer.from('Sei nett, Jürgen.', 'latin1');
+  writeFileSync(join(folder, 'AGENTS.md'), latin);
+  expect((await init()).text).toContain('AGENTS.md is not a text in UTF-8');
+  expect(readFileSync(join(folder, 'AGENTS.md'))).toEqual(latin);
+  writeFileSync(join(folder, 'AGENTS.md'), 'Be kind.\r\n');
   expect((await init()).text).toContain('Harbor is a project now');
   expect((await init()).text).toContain('There is a project in');
   const added = await command(['add', 'task', 'Build a pier', '--requested-by', 'Ann'], inside, INSTALLED);

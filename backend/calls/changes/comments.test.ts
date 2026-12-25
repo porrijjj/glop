@@ -4,20 +4,23 @@ import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
 import { look } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
-import { ANN, put, remove } from '#backend/files/sample.ts';
+import { ANN, linkOut, put, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 
 const { root } = new RandomProject(1);
+let outside: string;
 const here = new Here([{ id: 'bakery', folder: root }], INSTALLED, root);
 const asking = new Asking(here, 'bakery');
 beforeAll(() => {
   put(root, 'notes/oven.txt', 'Hot');
   put(root, '.git/config', 'url = 1');
+  outside = linkOut(root, 'notes/out');
 });
 afterAll(() => {
   here.close();
   remove(root);
+  remove(outside);
 });
 
 const LANTERN = 'Lantern lantern-0';
@@ -95,6 +98,8 @@ test.each([
   ['a user', { name: ANN }, 'Ann is a user'],
   ['a file that is not there', { files: ['notes/gone.txt'] }, 'There is no file notes/gone.txt'],
   ['a file of Git', { files: ['.git/config'] }, 'belongs to Git'],
+  ['what glop makes for itself', { files: ['.glop/cache.db'] }, 'belongs to glop'],
+  ['a file behind a link', { files: ['notes/out/secret.txt'] }, 'There is no file notes/out/secret.txt'],
   ['a file beside those of the asset', { name: LANTERN, files: ['notes/oven.txt'] }, 'is not in art/lantern-0'],
   ['a file nobody handed in', { name: LANTERN, on: { path: 'idea.txt' } }, 'has no file idea.txt'],
 ])('a comment is refused with %s, and nothing is saved', async (_, wrong, why) => {

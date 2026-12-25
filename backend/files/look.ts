@@ -15,7 +15,7 @@ export interface Mark {
 /**
  * The same for every event. Most files are events and none of them ever changes, so asking each for its size and date would
  * more than double the time a look takes. Whoever keeps one has to have read it without a problem first, since Git could have
- * been in the middle of writing it.
+ * been in the middle of writing it. Somebody can still correct one by hand, or Git bring another one, which `eventsAside` is for.
  */
 const NEVER_CHANGES: Mark = { size: 0, changed: 0 };
 
@@ -147,6 +147,20 @@ export async function lookAside(root: string): Promise<ReadonlyMap<string, Mark>
       await Promise.all(folders.map((folder) => promises.readdir(folder, { withFileTypes: true }).catch(() => []))),
     );
   return walk.marks(await Promise.all(walk.files.map((file) => promises.stat(file, { throwIfNoEntry: false }))));
+}
+
+/** The real size and date of every event in what somebody saw. */
+export async function eventsAside(root: string, seen: ReadonlyMap<string, Mark>): Promise<ReadonlyMap<string, Mark>> {
+  const events = [...seen.keys()].filter(places.isEvent);
+  const stats = await Promise.all(
+    events.map((place) => promises.stat(join(root, place), { throwIfNoEntry: false }).catch(() => null)),
+  );
+  return new Map(
+    events.flatMap((place, at): [string, Mark][] => {
+      const file = stats[at];
+      return file ? [[place, { size: file.size, changed: file.mtimeMs }]] : [];
+    }),
+  );
 }
 
 /** What somebody saw, with these files as they are now. */

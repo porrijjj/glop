@@ -35,6 +35,9 @@ export interface Copy {
   readonly sha256: string;
 }
 
+/** Whether a change has begun and not ended, because it goes on right now or a program was stopped. */
+export const isUnfinished = (root: string): boolean => new Saving(root).isNoted();
+
 /** Undoes what a program left halfway when it was stopped, unless it was finished. Says whether there was any. Only while the project is locked. */
 export function settle(root: string): boolean {
   const saving = new Saving(root);

@@ -57,6 +57,8 @@ test('an asset is added with the stages of its type, in a folder that can be the
   expect(own?.steps.map(({ id }) => id)).toEqual(['bake']); // the other one is optional
   expect(await labels('Tart')).toContain('small');
   await expect(asking.add({ ...asset, folder: 'art/tart' })).rejects.toThrow('Another asset has its files in art/tart');
+  for (const folder of ['art', 'art/tart/plans'])
+    await expect(asking.add({ ...asset, folder })).rejects.toThrow('no asset can be in the folder of another');
 });
 
 test('what is sent twice is added once, and nobody can use its ID for something else', async () => {

@@ -1,10 +1,10 @@
 /** Small records for tests. Everything of one sample has its name in its place, so many can be in one project. */
-import { cpSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Change } from './change.ts';
 import * as formats from './formats.ts';
-import { newId } from './ids.ts';
+import { fingerprint, newId } from './ids.ts';
 import { type Files, onDisk, type Outline, outline } from './look.ts';
 import * as places from './places.ts';
 import { OLDEST } from './version.ts';
@@ -54,8 +54,22 @@ export const put = (root: string, place: string, text: string): void => {
   mkdirSync(dirname(join(root, place)), { recursive: true });
   writeFileSync(join(root, place), text);
 };
+/** Leaves a change as a program does that is stopped after the first of its two files. */
+export const putHalf = (root: string, place: string, text: string): void => {
+  put(root, place, text);
+  const sha256 = fingerprint(join(root, place));
+  const rows = [place, `${place}.other`].map((one, n) => ({ place: one, draft: `${n}.new`, sha256 }));
+  put(root, `${places.MADE}/saving/note.json`, JSON.stringify(rows));
+};
 export const copyFolder = (root: string, from: string, to: string): void => {
   cpSync(join(root, from), join(root, to), { recursive: true });
+};
+/** A new folder with a secret in it, somewhere else, and a link that leads there. */
+export const linkOut = (root: string, from: string): string => {
+  const outside = newProject();
+  put(outside, 'secret.txt', 'Hidden');
+  symlinkSync(outside, join(root, from), 'junction'); // which nobody needs a right for on Windows
+  return outside;
 };
 export const rename = (root: string, from: string, to: string): void => {
   renameSync(join(root, from), join(root, to));

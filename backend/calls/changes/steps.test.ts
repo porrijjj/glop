@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { bakery } from '#backend/calls/sample.ts';
 import { newId } from '#backend/files/ids.ts';
 import { look } from '#backend/files/look.ts';
-import { put } from '#backend/files/sample.ts';
+import { linkOut, put, remove } from '#backend/files/sample.ts';
 
 const { root, asking, end } = bakery();
 const CAKE = 'Lantern lantern-0';
@@ -38,6 +38,18 @@ test('a part is handed in, validated and approved, and a new result takes the ap
   expect(step?.validations[0]?.results[0]?.evidence?.[0]?.path).toBe(`${FOLDER}/evidence/photo.png`);
   await asking.result({ ...judged, validation: 'taste', outcome: 'pass', finding: 'Too sweet' });
   expect((await workflow())?.workflow).toBe('in review');
+});
+
+test('nothing behind a link that leads out of the project is handed in or shown', async () => {
+  const revision = await baked('Flour');
+  const outside = linkOut(root, `${FOLDER}/out`);
+  const before = saved();
+  const none = `There is no file ${FOLDER}/out/secret.txt`;
+  await expect(asking.handIn({ ...base, files: ['out/secret.txt'], by: 'ann' })).rejects.toThrow(none);
+  const seen = { ...base, revision, validation: 'taste', outcome: 'pass', finding: 'Sweet' };
+  await expect(asking.result({ ...seen, evidence: [`${FOLDER}/out/secret.txt`] })).rejects.toThrow(none);
+  expect(saved()).toEqual(before);
+  remove(outside);
 });
 
 test('what is said about a file stays with it until somebody says something else', async () => {
