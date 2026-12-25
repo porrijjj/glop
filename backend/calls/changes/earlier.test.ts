@@ -1,0 +1,34 @@
+import { afterAll, expect, test } from 'vitest';
+import { bakery } from '#backend/calls/sample.ts';
+import { put } from '#backend/files/sample.ts';
+
+const { root, asking, end } = bakery();
+afterAll(end);
+
+const CAKE = { name: 'Lantern lantern-0', stage: 'bake' };
+const wholeNow = async () => {
+  const { asset, handIns } = await asking.show(CAKE);
+  const whole = asset?.steps.find(({ id }) => id === 'bake');
+  return { handIns, whole, revision: whole?.revision ?? '' };
+};
+async function handIn(file: string, of: { readonly part?: string } = {}): Promise<void> {
+  put(root, `art/lantern-0/${file}`, file);
+  await asking.handIn({ ...CAKE, ...of, files: [file], by: 'ann' });
+}
+
+test('what is over keeps the revision it had, whatever happened to its parts', async () => {
+  await handIn('base.txt', { part: 'base' });
+  await handIn('whole.txt');
+  const { revision } = await wholeNow();
+  const said = { verdict: 'needs changes', finding: 'Too flat', by: 'Theo', userType: 'person' } as const;
+  await asking.review({ ...CAKE, ...said, revision });
+  await handIn('new/base.txt', { part: 'base' });
+  const { whole } = await wholeNow();
+  expect(whole?.revision).not.toBe(revision);
+  expect(whole?.review?.revision).toBe(revision);
+
+  await handIn('new/whole.txt');
+  const { handIns, whole: next } = await wholeNow();
+  expect(handIns).toMatchObject([{ revision, files: [{ path: 'art/lantern-0/whole.txt', state: 'replaced' }] }]);
+  expect(next?.earlier).toMatchObject([{ review: { revision } }]);
+});

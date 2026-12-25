@@ -31,6 +31,6 @@ export function Commented({ shown, record, comment }: Props) {
     </a>
   );
   // Whether the file has changed since is said beside it
-  const facts = [{ id: 'file', value: name }, ...aboutFile({ ...comment, earlier: false })];
+  const facts = [{ id: 'file', value: name }, ...aboutFile({ file })];
   return <Said shown={shown} record={record} comment={comment} facts={facts} />;
 }

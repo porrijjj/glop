@@ -1,5 +1,6 @@
 import { handedIn } from '#backend/rules/files.ts';
 import { reviewOutcome, validationOutcome } from '#backend/rules/outcomes.ts';
+import { keyOf } from '#backend/rules/plan.ts';
 import { currentReport } from '#backend/rules/revision.ts';
 import type { StepWorkflow } from '#backend/rules/steps.ts';
 import { resultsFor, validationsFor } from '#backend/rules/validations.ts';
@@ -37,7 +38,7 @@ export function foundOf(own: AssetHere, found: StepWorkflow, reports: Reports) {
   const hasSaid = review !== undefined || validations.some(({ results }) => results.length > 0);
   return {
     validations,
-    ...(review && { review: reports.review(review) }),
+    ...(review && { review: reports.review(keyOf(step), review) }),
     ...(outcome && { outcome }),
     outdated: hasSaid && !currentReport(step, revision),
     ...reopenedIn(found),

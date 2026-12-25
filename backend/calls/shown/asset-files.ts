@@ -1,6 +1,6 @@
 /** The files of the steps of an asset, each with what is known about it there. */
 import type { Now } from '#backend/cache/now.ts';
-import { addressOf, asFile, evidenceOf, handedIn } from '#backend/rules/files.ts';
+import { addressOf, asFile } from '#backend/rules/files.ts';
 import { fileOutcome, fileWorkflow } from '#backend/rules/outcomes.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/steps.ts';
@@ -21,13 +21,8 @@ export class AssetFiles {
   readonly #comments: ReturnType<typeof openComments>;
 
   constructor(now: Now, own: AssetHere, mention: (id: string) => string) {
-    const { saved, here, asset } = own;
-    const listed = [
-      ...asset.steps.flatMap(handedIn),
-      ...asset.steps.flatMap(({ live = [] }) => live.map(asFile)),
-      ...asset.steps.flatMap(evidenceOf),
-    ];
-    this.all = new Files(now, saved.folder, listed, { properties: here.area.file_properties, past: own });
+    const { saved, here, files } = own;
+    this.all = new Files(now, saved.folder, files, { properties: here.area.file_properties, past: () => own });
     this.#own = own;
     this.#mention = mention;
     this.#comments = openComments(saved);

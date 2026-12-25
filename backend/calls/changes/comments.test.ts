@@ -87,8 +87,8 @@ test('a comment on a file knows its step and what was in it, and says when that 
   put(root, 'art/lantern-0/base.txt', 'other');
   const later = await asking.reply({ name: LANTERN, comment: comment.id, text: 'Now?', ...byAnn });
   expect(comment.file).toMatchObject({ step: 'base.bake', path: 'art/lantern-0/base.txt' });
-  expect(comment.earlier).toBeUndefined();
-  expect(later.comment.earlier).toBe(true);
+  expect(comment.state).toBeUndefined();
+  expect(later.comment.state).toBe('changed');
 });
 
 const saved = () => [...look(root).keys()];

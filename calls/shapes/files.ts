@@ -13,6 +13,12 @@ const fact = z.object({
   color: z.string().exactOptional(),
 });
 
+/**
+ * What became of a file: nothing is at its path, or something else, or it is still there and the asset has others in its
+ * place.
+ */
+export const since = z.enum(['missing', 'changed', 'replaced']);
+
 /** A source or a tool. */
 const origin = z.object({
   name: z.string(),
@@ -23,8 +29,8 @@ const origin = z.object({
   changed: z.boolean().exactOptional(),
   via: z.string().exactOptional(),
   note: z.string().exactOptional(),
-  /** It isn't among the files of now. Without `file`, what it was is nowhere any more. */
-  state: z.enum(['missing', 'changed']).exactOptional(),
+  /** What became of it since. It has a `file` only while it can still be opened as it was. */
+  state: since.exactOptional(),
   license: z
     .object({
       name: z.string(),
@@ -134,6 +140,7 @@ export const fileInfo = z.strictObject({
   properties: z.record(propertyId, z.union([words, z.number()])).exactOptional(),
 });
 
+export type Since = z.infer<typeof since>;
 export type Cover = z.infer<typeof cover>;
 export type FileInfo = z.infer<typeof fileInfo>;
 export type File = z.infer<typeof file>;

@@ -1,6 +1,7 @@
 /** What to know about the steps of an asset, to go on with it. */
 import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
+import type { Since } from '#calls/shapes/files.ts';
 import { commandFor, few, FEW, shortOf } from './cut.ts';
 import { resultLine } from './event.ts';
 import { count, dayOf, GONE, inside, type Words } from './words.ts';
@@ -34,8 +35,11 @@ function waitLine({ waiting }: Step, { asset, words }: Pick<About, 'asset' | 'wo
   return names.length > 0 ? [`Waits for ${names.join('; ')}`] : [];
 }
 
-const reviewLines = ({ who, at, verdict, finding }: Review, words: Words) =>
-  `Review by ${words.who(who)}, ${dayOf(at)}, ${verdict}: ${finding}`.split('\n');
+/** `above` is the revision that already stands there, so a review says its own only when that is another one. */
+function reviewLines({ revision, who, at, verdict, finding }: Review, words: Words, above: string | undefined) {
+  const about = revision === undefined || revision === above ? '' : ` of revision ${shortOf(revision)}`;
+  return `Review${about} by ${words.who(who)}, ${dayOf(at)}, ${verdict}: ${finding}`.split('\n');
+}
 
 const resultsOf = ({ validations }: Step) => validations.flatMap(({ results }) => results);
 const badLines = (results: readonly Result[]) => results.filter(({ outcome }) => outcome !== 'pass').map(resultLine);
@@ -49,7 +53,7 @@ function handedIn(step: Step, about: About): string[] {
 }
 
 function openStep(step: Step, about: About): string[] {
-  const { workflow, review, earlier, live, needs, note } = step;
+  const { workflow, revision, review, earlier, live, needs, note } = step;
   const { asset, words } = about;
   const [last] = review ? [] : earlier;
   const paths = live.map(({ path }) => path);
@@ -57,23 +61,23 @@ function openStep(step: Step, about: About): string[] {
     ...handedIn(step, about),
     ...(live.length > 0 ? [`Live files: ${few(paths, commandFor(about, step))}`] : []),
     ...(note === undefined ? [] : [`Note: ${note}`]),
-    ...(review ? reviewLines(review, words) : []),
+    ...(review ? reviewLines(review, words, revision) : []),
     ...badLines(resultsOf(step)),
     ...needs,
-    ...(last ? ['About earlier files', ...reviewLines(last.review, words), ...badLines(last.results)] : []),
+    ...(last ? ['About earlier files', ...reviewLines(last.review, words, revision), ...badLines(last.results)] : []),
   ];
   return [`${nameOf(step, asset, words)}: ${words.workflow(workflow)}`, ...own.flatMap((line) => inside(line))];
 }
 
-const listOf = (name: string, files: readonly Pick<Step['files'][number], 'path' | 'state'>[]) =>
+const listOf = (name: string, files: readonly { readonly path: string; readonly state?: Since }[]) =>
   files.length > 0 ? [name, ...files.map(({ path, state }) => `  ${path}${state ? GONE[state] : ''}`)] : [];
 const evidenceLine = (files: Review['evidence']) =>
   files.length > 0 ? [`Evidence: ${files.map(({ path }) => path).join(', ')}`] : [];
 const foundLines = (results: readonly Result[]) =>
   results.flatMap((one) => [...resultLine(one).split('\n'), ...evidenceLine(one.evidence)]);
 
-const judged = ({ review, results }: Step['earlier'][number], words: Words) =>
-  reviewLines(review, words).concat(
+const judged = ({ review, results }: Step['earlier'][number], words: Words, above?: string) =>
+  reviewLines(review, words, above).concat(
     [evidenceLine(review.evidence), foundLines(results)].flat().map((line) => `  ${line}`),
   );
 
@@ -85,7 +89,7 @@ function handInLines({ earlier }: Step, { handIns = [], words }: About): string[
       listOf('Files', files),
       listOf('Attachments', attachments),
       note === undefined ? [] : [`Note: ${note}`],
-      earlier.filter(({ handIn }) => handIn === id).flatMap((one) => judged(one, words)),
+      earlier.filter(({ handIn }) => handIn === id).flatMap((one) => judged(one, words, revision)),
     ].flatMap((lines) => lines.map((line) => `  ${line}`)),
   ]);
   const lost = earlier.filter(({ handIn }) => handIn === undefined).flatMap((one) => judged(one, words));
@@ -111,9 +115,9 @@ function wholeStep(step: Step, about: About): string[] {
     ...(note === undefined ? [] : [`Note: ${note}`]),
     ...needs,
     ...(results.length > 0 ? ['Results', ...foundLines(results).map((line) => `  ${line}`)] : []),
-    ...(review ? judged({ review, results: [] }, words) : []),
+    ...(review ? judged({ review, results: [] }, words, revision) : []),
     ...(same.length > 0 ? ['Earlier reviews of these files'] : []),
-    ...same.flatMap((one) => judged(one, words)).map((line) => `  ${line}`),
+    ...same.flatMap((one) => judged(one, words, revision)).map((line) => `  ${line}`),
     ...handInLines(step, about),
   ];
   return [`${nameOf(step, asset, words)}: ${words.workflow(workflow)}`, ...own.flatMap((line) => inside(line))];
@@ -127,7 +131,7 @@ function approvalLines(step: Step, about: About, isCut: boolean): string[] {
   const [last] = approvals;
   if (!isCut || !last)
     return approvals.flatMap((one) => [
-      ...reviewLines(one.review, about.words),
+      ...reviewLines(one.review, about.words, step.revision),
       ...one.results.flatMap((result) => inside(resultLine(result))),
     ]);
   const more = [
@@ -135,7 +139,7 @@ function approvalLines(step: Step, about: About, isCut: boolean): string[] {
     ...(approvals.length > 1 ? [count(approvals.length - 1, 'earlier approval')] : []),
   ];
   return [
-    ...reviewLines(last.review, about.words),
+    ...reviewLines(last.review, about.words, step.revision),
     ...(more.length > 0 ? [`${more.join(' and ')}: ${commandFor(about, step)}`] : []),
   ];
 }

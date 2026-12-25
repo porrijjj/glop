@@ -36,7 +36,7 @@ const first = (user: string): Comment[] => [
     ...said('d4d4d4d4d4', '05T16:00', user),
     text: 'Is this the full moon?',
     file: { ...about, spot: { box: [0.78, 0.22, 0, 0] } },
-    earlier: true,
+    state: 'changed',
     resolved: true,
     replies: [{ ...said('f5f5f5f5f5', '05T18:00', user), text: 'Yes, as in the story.', resolved: true }],
   },
