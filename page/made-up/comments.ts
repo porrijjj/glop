@@ -1,4 +1,4 @@
-/** Comments on the picture, which can be answered and added to until the server stops. */
+/** Comments on the picture and on records, which can be answered and added to until the server stops. */
 import type { Comment, Reply } from '#calls/shapes/activity.ts';
 import { commentId, mark, path as anyPath, propertyId, recordId, stepId } from '#calls/shapes/ids.ts';
 import type { Question } from './server.ts';
@@ -55,10 +55,9 @@ export function commentsBy(user: string) {
     };
   };
   const add = ({ on, ...signed }: Question<'comment'>) => {
-    const { spot, path = about.path } = on ?? {};
     const comment: Comment = {
       ...now(signed),
-      file: { ...about, path, ...(spot && { spot: { ...spot } }) },
+      ...(on && { file: { ...about, path: on.path, ...(on.spot && { spot: { ...on.spot } }) } }),
       resolved: false,
       replies: [],
     };
@@ -73,5 +72,5 @@ export function commentsBy(user: string) {
     all = all.map((one) => (one === comment ? answered : one));
     return answered;
   };
-  return { of: { record: recordId.parse('lantern'), step }, all: () => all, add, answer };
+  return { of: { record: recordId.parse('lantern'), step }, all: () => all.filter(({ file }) => file), add, answer };
 }

@@ -56,14 +56,16 @@ interface About extends Pick<Exclude<Takes<'comment'>['on'], string | undefined>
   spot?: Spot;
 }
 
-/** Adds a comment on a file. It gives back whether it was sent. */
+/** Adds a comment on a record, or on a file of it. It gives back whether it was sent. */
 export function useNewComment(record: RecordId) {
   const { ask } = useConnection();
   const signed = useSigned(record);
   const { mutateAsync } = useMutation(ask.comment.mutationOptions());
   const { send, ...sent } = useSending();
-  const add = (text: string, { spot, ...at }: About) =>
-    send(JSON.stringify([text, at, spot]), (id) => {
+  const add = (text: string, about?: About) =>
+    send(JSON.stringify([text, about]), (id) => {
+      if (!about) return mutateAsync({ ...signed, id, text });
+      const { spot, ...at } = about;
       const on = { ...at, ...(spot && { spot: knownSpot.parse(spot) }) };
       return mutateAsync({ ...signed, id, text, on });
     });

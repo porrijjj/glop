@@ -24,7 +24,15 @@ export function madeUp(count: number) {
   };
 }
 
-/** Answers from any world, and how to put another in its place. */
+/** A comment on a record is in its log, and is there as it is now. */
+function told({ events, ...world }: World, comment: Comment, record?: string): World {
+  const isIt = (event: World['events'][number]) => event.comment?.id === comment.id;
+  if (events.some(isIt)) return { ...world, events: events.map((one) => (isIt(one) ? { ...one, comment } : one)) };
+  if (record === undefined) return { ...world, events };
+  return { ...world, events: [{ ...comment, id: `said/${comment.id}`, record, says: 'Comment', comment }, ...events] };
+}
+
+/** Answers from any world, and how to put another in its place. Whoever watches hears of every change. */
 function answersOf(first: World) {
   let world = first;
   let at = 1;
@@ -33,8 +41,7 @@ function answersOf(first: World) {
   const now = () => ({ project: 'saltport', version: version() });
   const { find, choices } = finder(() => world);
   const comments = commentsBy('theo');
-  /** Everybody who watches hears of it. */
-  const said = (comment: Comment) => ({ comment, version: change((same) => same) });
+  const said = (comment: Comment, of?: string) => ({ comment, version: change((old) => told(old, comment, of)) });
   const answers: Answers = {
     projects: () => ({ projects: [{ id: 'saltport', name: 'Saltport', folder: 'games/saltport', state: 'ready' }] }),
     project: () => ({ ...world.setup, version: version() }),
@@ -53,7 +60,7 @@ function answersOf(first: World) {
       names: namesOf(world, [], { by: world.setup.users.map(({ id }) => id) }),
       version: version(),
     }),
-    comment: (question) => said(comments.add(question)),
+    comment: (question) => said(comments.add(question), question.on ? undefined : question.name),
     reply: (question) => said(comments.answer(question)),
     resolve: (question) => said(comments.answer(question, true)),
     reopen: (question) => said(comments.answer(question, false)),
