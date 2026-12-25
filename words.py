@@ -157,8 +157,8 @@ ID is the first word of the comment in `glop {show} NAME {--all}`, and TEXT says
 
   {--by} NAME             Who does it. Required for a comment
   {--info} NAME=VALUE     What else is known about it: {info}. Can be repeated"""),
-    "paste": ("", "Save comments copied from the dashboard", "{paste} < copied.txt", """
-Reads copied text from standard input. It names the tasks, epics and assets itself. Safe to paste twice.
+    "paste": ("[FILE]", "Save comments copied from the dashboard", "{paste} copied.txt", """
+FILE holds the copied text. Without it, reads standard input. The text names the tasks, epics and assets itself. Safe to paste twice.
 
   {--by} NAME             Who wrote them, when you know it"""),
     "sync": ("", "Update the dashboard from the project's files", """{sync}
@@ -338,8 +338,8 @@ SAY = {
     "no-outcome": "{outcome} is not an outcome. Use {names}.",
     "no-verdict": "{verdict} is not a verdict. Use {names}.",
     "types-of-user": "{type} is not a user type. Use {names}.",
-    "failed": "{validation} failed",
     "person-or-agent": "{name} is not on the team. Pass {--type} person or {--type} agent.",
+    "other-type": "{name} is on the team as {type}, so leave out {--type}.",
     "no-info": "{option} takes NAME=VALUE with one of the names {names}, not {given}.",
     "would-not-count": "Not saved; approval would not count: {why}.",
     "asset-only-tasks": "{name} is an asset; {command} is only for tasks and epics.",
@@ -362,6 +362,9 @@ SAY = {
     "no-tag": "{tag} is not a tag for {type}. Use {names}.",
     "no-tags": "{type} has no tags.",
     "no-file": "{name} has no file {file}. Use {names}.",
+    "doubled": "{id} is the ID of {n} assets, so give all but one another ID first: {names}.",
+    "not-that": "{value} doesn't fit {option}. {rule}",
+    "no-text": "{file} is not a text file.",
     "not-pasted": "{name}: not saved. {text}",
 }
 FIXED = {"nobody": NOBODY, "none": NONE, "most": "20", "info": ", ".join(INFO), "session": ", ".join(f"{id}=..." for id in INFO)}

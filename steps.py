@@ -15,21 +15,25 @@ KEPT_HERE = ("asset.json", "activity.jsonl", "comments", "reviews.json")  # thes
 SHORT = 8  # the least of a revision that names one
 
 
-def changing(area, asset_file, change):
+def changing(area, asset_file, change, team=()):
     """Save what `change` makes of an asset, while no other command can. Returns the asset and where its steps then stand.
 
-    `change` gets the asset and where its steps stand, changes it in place, and can return (file, place) pairs to copy beside it.
+    `change` gets the asset and where its steps stand, changes it in place, and can return (file, place) pairs to copy beside it. `team` is what read_team returns.
     """
     file = Path(asset_file)
     with alone(file.with_name("activity.jsonl")):  # the asset itself is replaced, which Windows refuses while someone holds it
         text, old = file.read_bytes(), read_json(file)
-        stood, new = status(area, old), copy.deepcopy(old)
+        stood, new = status(area, old, team=team), copy.deepcopy(old)
         copied = change(new, stood) or []
-        stands, after = status(area, new), {key(s): s for s in new["steps"]}
+        stands, after = status(area, new, team=team), {key(s): s for s in new["steps"]}
         if file.read_bytes() != text:
             raise Invalid(f"{file.name} changed while running; try again")
         for source, place in copied:
             place.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                place.open("xb").close()  # only a name nobody has, also when another program just took it
+            except FileExistsError:
+                raise Invalid(f"{place.name} was just written by someone else; try again") from None
             copy2(source, place)
         for s in copy.deepcopy(old["steps"]):
             if review := s.get("report", {}).get("review"):
@@ -68,7 +72,7 @@ def beside(home, given):
     return file.relative_to(home).as_posix()
 
 
-def hand_in(area, asset_file, step, files, who, attachments=(), note=None):
+def hand_in(area, asset_file, step, files, who, attachments=(), note=None, team=()):
     """Hand in these files in place of all that the step had. Returns whether anything changed, and what is no longer handed in.
 
     What was recorded about a file, such as where it came from, stays with it.
@@ -94,7 +98,7 @@ def hand_in(area, asset_file, step, files, who, attachments=(), note=None):
         for k in ("maker", "note", "files", "attachments", "live", "report"):
             s.pop(k, None)
         s.update(maker=who, **({"note": note} if note else {}), **new, **({"live": still} if still else {}))
-    asset, stands = changing(area, asset_file, change)
+    asset, stands = changing(area, asset_file, change, team)
     return out["changed"], out["left"], asset, stands
 
 
@@ -112,7 +116,7 @@ def looked_at(area, asset, home, step, seen, revision):
 
 
 def saved(home, evidence):
-    """Evidence as a report lists it, and what to copy beside the asset. A file from outside goes into evidence/, and never over another one."""
+    """Evidence as a report lists it, and what to copy beside the asset. A file from outside goes into evidence/, and never over another one, so ask only while nobody else can change the asset."""
     rows, copied, taken = [], [], {}
     for given in dict.fromkeys(evidence):
         file, own = found_at(home, given), None
@@ -143,20 +147,21 @@ def about(result):
     return result["validation"], result.get("file"), result.get("where")
 
 
-def record(area, asset_file, step, seen, result, evidence=(), against=None):
+def record(area, asset_file, step, seen, result, evidence=(), against=None, team=()):
     """Record one result, in place of an earlier one about the same. Returns its evidence as it is listed.
 
     A review whose reviewer saw the earlier result is not about this one, so it goes to the earlier reviews and somebody has to review again.
     """
-    home = Path(asset_file).resolve().parent
-    rows, copied = saved(home, evidence)
-    if against:
-        given = dict(zip(dict.fromkeys(evidence), rows))
-        to = given[against]["path"] if against in given else beside(home, against)
-        rows = [r if r["path"] == to else {**r, "against": to} for r in rows]
-    new = {**result, **({"evidence": rows} if rows else {})}
+    home, places = Path(asset_file).resolve().parent, []
 
     def change(asset, stood):
+        rows, copied = saved(home, evidence)
+        if against:
+            given = dict(zip(dict.fromkeys(evidence), rows))
+            to = given[against]["path"] if against in given else beside(home, against)
+            rows = [r if r["path"] == to else {**r, "against": to} for r in rows]
+        new = {**result, **({"evidence": rows} if rows else {})}
+        places[:] = [r["path"] for r in rows]
         s = the_step(asset, step)
         revision = stood[key(step)]["revision"]
         looked_at(area, asset, home, s, seen, revision)
@@ -169,15 +174,16 @@ def record(area, asset_file, step, seen, result, evidence=(), against=None):
             del now["review"]
         s["report"] = now
         return copied
-    return [r["path"] for r in rows], *changing(area, asset_file, change)
+    return places, *changing(area, asset_file, change, team)
 
 
-def review(area, asset_file, step, seen, given, evidence=(), sure=None):
-    """Save the review someone gives, about the results there are now. `sure` gets the asset and where the step would stand, and can refuse it."""
-    home = Path(asset_file).resolve().parent
-    rows, copied = saved(home, evidence)
+def review(area, asset_file, step, seen, given, evidence=(), sure=None, team=()):
+    """Save the review someone gives, about the results there are now. `sure` gets the asset and its step, and can refuse it."""
+    home, places = Path(asset_file).resolve().parent, []
 
     def change(asset, stood):
+        rows, copied = saved(home, evidence)
+        places[:] = [r["path"] for r in rows]
         s = the_step(asset, step)
         revision = stood[key(step)]["revision"]
         looked_at(area, asset, home, s, seen, revision)
@@ -186,6 +192,6 @@ def review(area, asset_file, step, seen, given, evidence=(), sure=None):
         saw = list(dict.fromkeys(r["validation"] for r in results_for(validations_for(area, asset, s), s)))
         now["review"] = {"at": when(), **given, "validations": saw, **({"evidence": rows} if rows else {})}
         if sure:
-            sure(asset, status(area, asset)[key(s)])
+            sure(asset, s)
         return copied
-    return [r["path"] for r in rows], *changing(area, asset_file, change)
+    return places, *changing(area, asset_file, change, team)

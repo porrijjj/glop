@@ -1,10 +1,9 @@
 """Read the tasks and epics of a project, and the team they are assigned to. One has the status someone gave it."""
 import json
-import re
 
 from disk import alone, write
 from nesting import DEFINED, arrange, link
-from status import Invalid, entry, fits, info_problems, property_problems, read_json, shape, unique
+from status import Invalid, entry, fits, info_problems, plain, property_problems, read_json, shape, unique
 
 OWN = ("status", "assignee", "epic", "requested-by", "branch", "pull-request", "at", "created", *(c["id"] for c in DEFINED["calculated"] if "event" not in c.get("for", ())))  # what every epic and task says besides the properties of its project
 WHO = ("by", "info")  # what a file says about who did something, each an option of the glop command
@@ -17,8 +16,7 @@ def read_team(project):
         return []
     team = read_json(file)
     shape("team", team)
-    plain = [{"id": re.sub(r"[\W_]+", "", m["name"]).casefold()} for m in team["team"]]  # so one name written two ways is never two of them
-    if found := unique(team["team"], "user") + unique(plain, "name in team.json"):
+    if found := unique(team["team"], "user") + unique([{"id": plain(m["name"])} for m in team["team"]], "name in team.json"):
         raise Invalid("\n".join(found))
     return team["team"]
 

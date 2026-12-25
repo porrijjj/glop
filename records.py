@@ -228,19 +228,21 @@ def unresolved(written):
     return [{"id": c["id"], **({"resolved": True} if c["resolved"] else {})} for c in comments.threads(written)]
 
 
-def asset_record(area, asset, file, shelf, record_id, ruled, added):
-    """One asset. A rule it breaks is shown on it instead of hiding it. `ruled` is when the area's rules last changed, and `added` holds the tags of the project."""
+def asset_record(area, asset, file, shelf, record_id, ruled, added, team, damage):
+    """One asset. A rule it breaks is shown on it instead of hiding it, and so is the `damage` that keeps anyone from reading its file. `ruled` is when the area's rules last changed, and `added` holds the tags of the project."""
     folder = file.parent
     shelf.look(folder / "reviews.json")
     written, unread = comments_on(file, shelf)
     row = {"id": record_id, "type": "asset", "name": str(asset.get("name") or folder.name), "status": INVALID, "properties": {}, "problems": []}
     now, steps, log, earlier, canceled = {}, None, [], [], None
     try:
+        if damage:
+            raise Invalid(damage)
         shape("asset", asset)
         canceled = asset.get("canceled")
         now, row["problems"] = on_disk(asset, folder, shelf)
         row["problems"] += own_problems(added, asset)
-        steps, now = where_steps_stand(area, now), with_missing(area, now)
+        steps, now = where_steps_stand(area, now, team=team), with_missing(area, now)
         row["problems"] += file_problems(counted(now, {k: s["revision"] for k, s in steps.items()}), folder, shelf.digest)
     except Invalid as e:
         row["problems"] += str(e).splitlines()
@@ -257,7 +259,7 @@ def asset_record(area, asset, file, shelf, record_id, ruled, added):
         if steps:
             own = activity.asset_files(now)
             gone = {activity.CANCELED: canceled} if canceled else {}
-            log = activity.keep(folder, activity.asset_now(steps, own) | dict.fromkeys(gone, "canceled"), changed(shelf, now, file), own, activity.asset_by(now, steps) | {k: c["who"] for k, c in gone.items()},
+            log = activity.keep(folder, activity.asset_now(steps, own) | dict.fromkeys(gone, "canceled"), changed(shelf, now, file), own, activity.asset_by(now, steps, activity.read(folder)) | {k: c["who"] for k, c in gone.items()},
                                 later=dict.fromkeys(activity.reopened(now, steps), ruled), why={k: c["why"] for k, c in gone.items()})
         else:  # nobody can say where its steps stand, so only show what was known before
             log = activity.read(folder)
@@ -442,23 +444,41 @@ def link_forks(rows):
 AREA_HAS = ("assets", "activity", "validations", "tools")  # the collections area_collections makes. Any other is one a skill adds
 
 
-def area_collections(area, folder, found, shelf, added=None):
-    """Everything one area shows. `folder` is where its own files are, `found` is every asset.json in the project, and `added` are the tags of the project, see tags.py. Only assets have those."""
+def read_asset(file):
+    """What an asset.json says, and what is wrong with the file when nobody can read it. A damaged one still says whose asset it is, so that is shown with its problem and keeps its ID."""
+    try:
+        asset, damage = read_json(file), None
+    except Invalid as e:
+        try:
+            text = file.read_text("utf-8-sig", "replace")
+        except OSError:
+            raise e from None
+        said = {k: m[1] for k in ("area", "id", "name") if (m := re.search(rf'"{k}"\s*:\s*"([^"\\]+)"', text))}
+        if "area" not in said:
+            raise
+        asset, damage = {"id": file.parent.name, **said}, str(e)
+    if not isinstance(asset, dict) or not isinstance(asset.get("area"), str):
+        raise Invalid("asset.json does not name an area")
+    return asset, damage
+
+
+def area_collections(area, folder, found, shelf, added=None, team=()):
+    """Everything one area shows. `folder` is where its own files are, `found` is every asset.json in the project, `added` are the tags of the project, see tags.py, and `team` is what read_team returns. Only assets have those tags."""
     rows, logs, taken = [], [], set()
     prefix, ruled = area["id"], (shelf.look(folder / "area.json") or [0])[0] / 1e9
     for file in sorted(found, key=lambda f: (len(f.parts), f)):
         try:
-            raw = read_json(file)
-            if raw.get("area") != area["id"]:
-                continue
-            record_id = str(raw.get("id", file.parent.name))
-        except (Invalid, AttributeError):
+            raw, damage = read_asset(file)
+        except Invalid:
             continue
+        if raw["area"] != area["id"]:
+            continue
+        record_id = str(raw.get("id", file.parent.name))
         if record_id in taken:  # a copied folder keeps its id, so show both
             record_id = next(f"{record_id}~{n}" for n in range(2, 10**6) if f"{record_id}~{n}" not in taken)
         taken.add(record_id)
         shelf.look(file)
-        row, events = asset_record(area, raw, file, shelf, record_id, ruled, added)
+        row, events = asset_record(area, raw, file, shelf, record_id, ruled, added, team, damage)
         row["activity"] = newest_first(events)
         if events:
             row["created"] = row["activity"][-1]["at"]

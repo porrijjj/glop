@@ -8,7 +8,7 @@ import time
 from hashlib import sha256
 from pathlib import Path
 
-from disk import alone, when
+from disk import alone, utc, when
 from status import Invalid, key, listed_as, shape
 
 CANCELED = "/canceled"  # stands for the asset itself in its log. No step can be called this
@@ -96,13 +96,13 @@ def assignee(task):
     return f"{task}/assignee"
 
 
-def tell(folder, moved, who, at=None):
-    """Write the lines about what somebody just moved, since nothing else says who it was. `moved` maps each step or task to where it stands now, or None. `at` is when, if not now. Only while no sync can run, or that would write them first."""
-    known = {}
-    for r in read(folder):
+def tell(folder, moved, who, at=None, files=None):
+    """Write the lines about what somebody just moved, since nothing else says who it was. `moved` maps each step or task to where it stands now, or None, and `files` each step to the files it has now. `at` is when, if not now. Only while no sync can run, or that would write them first."""
+    rows, known = read(folder), {}
+    for r in rows:
         replay(known, r)
-    if known:
-        keep(folder, {k: to for k, to in ({k: to for k, (to, _) in known.items()} | moved).items() if to}, at or time.time(), {k: files for k, (_, files) in known.items() if files}, dict.fromkeys(moved, who))
+    if rows:
+        keep(folder, {k: to for k, to in ({k: to for k, (to, _) in known.items()} | moved).items() if to}, at or time.time(), {k: had for k, (_, had) in known.items() if had} | (files or {}), dict.fromkeys(moved, who))
 
 
 def asset_files(asset):
@@ -120,14 +120,21 @@ def back(step, now):
     return now["status"] == "in review" and "review" in step.get("report", {})
 
 
-def asset_by(asset, steps):
-    """Who caused each status: the reviewer for a verdict, the maker for new work, and whoever recorded what failed before any review, if that was one user. Nobody is named for a change after the report, when new rules reopened it, or while nothing is handed in."""
-    out = {}
+def asset_by(asset, steps, rows):
+    """Who caused each status, as far as the asset says it: the reviewer for a verdict given since the log last named the step, the maker for files it doesn't know yet, and whoever recorded what failed, if that was one user. Anything else can be the work of anybody, so nobody is named."""
+    known, last, own, out = {}, {}, asset_files(asset), {}
+    for r in rows:
+        replay(known, r)
+        last.update(dict.fromkeys([r["of"]] if "of" in r else r["to"], r["at"]))
     for s in asset["steps"]:
-        k, review = key(s), s.get("report", {}).get("review")
+        k, review, stands = key(s), s.get("report", {}).get("review"), steps[key(s)]["status"]
         failed = [r.get("who") for r in s.get("report", {}).get("results", []) if r["outcome"] == "fail"]
-        if "files" in s and steps[k]["status"] in ("done", "needs changes", "in review") and not back(s, steps[k]):
-            out[k] = review["who"] if review else s.get("maker") if steps[k]["status"] == "in review" else failed[0] if failed and all(w == failed[0] for w in failed) else None
+        if review and stands == {"approved": "done"}.get(review["verdict"], review["verdict"]):
+            out[k] = review["who"] if utc(review["at"]) >= last.get(k, "") else None
+        elif stands == "in review" and k in own and own[k] != known.get(k, (None, None))[1]:
+            out[k] = s["maker"]
+        elif stands == "needs changes" and failed and all(w == failed[0] for w in failed):
+            out[k] = failed[0]
     return out
 
 

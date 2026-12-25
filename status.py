@@ -1,5 +1,6 @@
 """Refuse an asset that breaks the rules, or work out the status of each step."""
 import json
+import re
 from datetime import date, datetime
 from functools import lru_cache
 from graphlib import CycleError, TopologicalSorter
@@ -14,23 +15,29 @@ from disk import reason
 
 ROOT = Path(__file__).resolve().parent
 WORST_FIRST = ("fail", "open", "pass")
+NOT_EMPTY = r"\S"  # how a schema says that a text has to say something
 
 
 class Invalid(ValueError):
     """The data breaks a rule. The message lists every problem found."""
 
 
+def no_number(name):
+    """Python reads and writes NaN and Infinity, but they are not JSON, so nothing else can read such a file."""
+    raise Invalid(f"{name} is not a number")
+
+
 def read_json(path):
     path = Path(path)
     try:
-        return json.loads(path.read_text("utf-8-sig"))
+        return json.loads(path.read_text("utf-8-sig"), parse_constant=no_number)
     except (OSError, ValueError) as e:
         raise Invalid(f"Could not read {path.name}: {reason(e)}") from None
 
 
 def problems(validator, value, at):
     for e in validator.iter_errors(value):
-        yield f"{'.'.join([at, *map(str, e.absolute_path)])}: {e.message}"
+        yield f"{'.'.join([at, *map(str, e.absolute_path)])}: {'this is empty, so write something' if e.validator == 'pattern' and e.validator_value == NOT_EMPTY else e.message}"
 
 
 def schema(file):
@@ -80,7 +87,7 @@ def fits(prop, value):
     if prop["kind"] == "choice":
         return value in [c["id"] for c in prop["choices"]]
     if prop["kind"] == "number":
-        return isinstance(value, (int, float)) and not isinstance(value, bool)
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and float("-inf") < value < float("inf")
     if prop["kind"] == "share":
         return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 1
     if prop["kind"] == "date":
@@ -93,6 +100,16 @@ def fits(prop, value):
 
 def property_problems(properties):
     return unique(properties, "property") + [f for p in properties for f in unique(p.get("choices", []), f"{p['id']} choice")]
+
+
+def plain(text):
+    """A name the way it is compared, so one written two ways is never two people. One without a letter or digit is only itself."""
+    return re.sub(r"[\W_]+", "", text).casefold() or text.strip()
+
+
+def member(team, by):
+    """The user of a team this names, by ID or by name, or None."""
+    return next((m for k in ("id", "name") for m in team or () if plain(m[k]) == plain(by)), None)
 
 
 def names(ids):
@@ -420,8 +437,8 @@ def holding(area, validations, step):
     return [v for v in validations if worst(r for r in results if r["validation"] == v) == "open"]
 
 
-def report_problems(area, step, at, reach):
-    """What somebody has to correct. A changed type, tag or validation is never the reason, see `step_status`. `reach` holds the files it can be compared with."""
+def report_problems(area, step, at, reach, team):
+    """What somebody has to correct. A changed type, tag or validation is never the reason, see `step_status`. `reach` holds the files it can be compared with, and `team` decides whether one of its users is a person or an agent, whatever the review says."""
     report, rules, called = step["report"], area["approval"], {v["id"]: v["name"] for v in area["validations"]}
     found, seen, listed = [], set(), {listed_as(f) for f in handed_in(step)}
     for r in report["results"]:
@@ -437,9 +454,10 @@ def report_problems(area, step, at, reach):
     review = report.get("review")
     if not review:
         return found
-    if review["who"]["by"].strip().casefold() == step["maker"]["by"].strip().casefold():
+    judge, maker = (member(team, who["by"]) or {"id": who["by"]} for who in (review["who"], step["maker"]))
+    if plain(judge["id"]) == plain(maker["id"]):
         found.append(f"{at}: maker cannot review their own work")
-    if review["kind"] not in rules["by"]:
+    if judge.get("type", review["kind"]) not in rules["by"]:
         found.append(f"{at}: review must be by {' or '.join(rules['by'])}")
     return found + [f"{at}: the review lists {v}, which has no result here, so remove it from the review" for v in review["validations"] if v not in {r["validation"] for r in report["results"]}]
 
@@ -479,7 +497,7 @@ def own_data(area, asset):
         rows += [("review", report["review"], f"{key(s)}.review")] if "review" in report else []
     for kind, row, at in rows:
         schema = area.get("data", {}).get(kind)
-        if schema:
+        if schema is not None:  # an empty one allows everything
             yield from problems(Draft202012Validator(schema), row.get("data", {}), f"{at} data")
         elif "data" in row:
             yield f"{at}: area does not allow {kind} data"
@@ -596,13 +614,13 @@ def before(area, asset, stage):
     return [s for s in asset["steps"] if s["stage"] in order[: order.index(stage)]]
 
 
-def status(area, asset, root=None):
-    """Return {step: {status, revision, waiting}} or raise Invalid, also for the steps `with_missing` adds. A step whose approval no longer covers every required validation also says which, as `reopened`. One that can start and needs a tag nobody has chosen is in review, and says from which groups, as `unchosen`."""
+def status(area, asset, root=None, team=()):
+    """Return {step: {status, revision, waiting}} or raise Invalid, also for the steps `with_missing` adds. A step whose approval no longer covers every required validation also says which, as `reopened`. One that can start and needs a tag nobody has chosen is in review, and says from which groups, as `unchosen`. `team` is what read_team returns."""
     confirm_area(area)
-    return where_steps_stand(area, asset, root)
+    return where_steps_stand(area, asset, root, team)
 
 
-def where_steps_stand(area, asset, root=None):
+def where_steps_stand(area, asset, root=None, team=()):
     """The same as `status`, for an area that is already checked. A sync has many assets of one area and checks it when it reads it."""
     if isinstance(asset, dict) and asset.get("type") is None:
         raise Invalid(f"Asset has no type, so set type to {' or '.join(t['id'] for t in area['types'])}")
@@ -616,7 +634,7 @@ def where_steps_stand(area, asset, root=None):
     found, reach = [*own_data(area, now), *info_problems(listed(now), "asset", area)], within_reach(steps, waits, order)
     for s in now["steps"]:
         if "report" in s:
-            found += report_problems(area, s, key(s), reach[key(s)])
+            found += report_problems(area, s, key(s), reach[key(s)], team)
     found += fork_problems(area, asset)
     if root:
         found += file_problems(now, root)
@@ -633,6 +651,15 @@ def where_steps_stand(area, asset, root=None):
             stands = "in review"
         out[k] = {"status": stands, "revision": revision[k], "waiting": waiting, **({"reopened": reopened} if reopened else {}), **({"unchosen": unchosen} if unchosen else {})}
     return {k: out[k] for k in steps}
+
+
+def undercuts(area, asset, step, revision):
+    """Why an approval of this step would not count, whether it can start already or not. Nothing when it would."""
+    stands, reopened = step_status(area, asset, step, revision, [])
+    unchosen = without_choice(area, asset, step)
+    fit = validations_for(area, asset, step)
+    failed = [f"{fit[v]['name']} failed" for v in dict.fromkeys(r["validation"] for r in results_for(fit, step) if r["outcome"] == "fail")]
+    return failed or ([] if stands == "done" and not unchosen else notes(area, asset, step, {"status": "in review", "waiting": [], "reopened": reopened, "unchosen": unchosen}))
 
 
 def notes(area, asset, step, row):
