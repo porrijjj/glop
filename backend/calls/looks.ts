@@ -4,7 +4,8 @@ import type { Now } from '#backend/cache/now.ts';
 import type { Project } from '#backend/cache/project.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Change } from '#backend/files/change.ts';
-import { changesOf } from '#backend/files/lock.ts';
+import type { Fingerprints } from '#backend/files/fingerprints.ts';
+import { BRIEFLY, changesOf } from '#backend/files/lock.ts';
 import { lookAgain, lookAside } from '#backend/files/look.ts';
 import { change } from '#backend/files/save.ts';
 import { inTurns } from './patience.ts';
@@ -15,6 +16,13 @@ const TRIES = 3;
 interface Looked extends Seen {
   /** How often a glop had changed the project before. */
   readonly changes: number;
+}
+
+interface Saved<Of> {
+  readonly answer: Of;
+  readonly all: Change;
+  /** What was known right before. None when somebody else changed something since. */
+  readonly seen: Seen | undefined;
 }
 
 export class Looks {
@@ -49,23 +57,32 @@ export class Looks {
   }
 
   /**
-   * Changes a project right after a look at it. It looks again only when a glop has changed something since. Gives the version
-   * with the change in it, or none when only another look can tell.
+   * Changes a project right after a look at it. It looks again only when a glop has changed something since. Once this gives
+   * something, that is saved, so only `follow` may be tried again from then on.
    */
-  change<Of>(
+  save<Of>(
     project: Project,
     folder: string,
     work: (now: Now, all: Change) => Of,
-  ): { readonly answer: Of; readonly version: string | undefined } {
+    fingerprints?: Fingerprints,
+  ): Saved<Of> {
     const last = this.#seen.get(project.id);
-    const { answer, all, seen } = change(folder, (collected, changes) => {
-      const still = last?.changes === changes ? last : undefined;
-      if (!still) project.look();
-      return { answer: project.askOnce((now) => work(now, collected)), all: collected, seen: still };
-    });
-    if (!seen) return { answer, version: undefined };
+    return change(
+      folder,
+      (all, changes) => {
+        const seen = last?.changes === changes ? last : undefined;
+        if (!seen) project.look();
+        return { answer: project.askOnce((now) => work(now, all)), all, seen };
+      },
+      { ...(fingerprints && { fingerprints }), patience: BRIEFLY },
+    );
+  }
+
+  /** Takes in what was saved. Gives the version with that in it, or none when only another look can tell. */
+  follow(project: Project, folder: string, { all, seen }: Saved<unknown>): string | undefined {
+    if (!seen) return undefined;
     const places = [...all.writes, ...all.copies].map(({ place }) => place);
-    return { answer, version: project.look({ files: lookAgain(folder, seen.files, places), since: seen.since }) };
+    return project.look({ files: lookAgain(folder, seen.files, places), since: seen.since });
   }
 
   #goOn(): void {

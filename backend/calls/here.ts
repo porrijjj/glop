@@ -8,7 +8,7 @@ import { isProject } from '#backend/files/look.ts';
 import { nameIn } from '#backend/files/read.ts';
 import { Looks } from './looks.ts';
 import { Measures } from './measures.ts';
-import { besideGit, isBusy, patiently, StillReading } from './patience.ts';
+import { besideGit, isBusy, onceRead, patiently, StillReading } from './patience.ts';
 
 interface Folder {
   /** What the project is called in addresses. */
@@ -31,6 +31,11 @@ type State = 'ready' | 'reading' | 'missing';
 const REST = 2000;
 /** How much longer it rests than it looked, so that a large project doesn't keep the computer busy. */
 const CALM = 10;
+/** For how long a change waits for those of others. */
+const LONGEST = 30_000;
+const NOT_SHOWN =
+  "This is saved, so don't send it again. It can't be shown yet, because another program keeps this project busy";
+
 export class Here {
   readonly #folders: Map<string, string>;
   readonly #installed: Installed;
@@ -84,17 +89,20 @@ export class Here {
     const folder = this.folder(id);
     const first = this.#open.has(id) ? undefined : this.#looks.get(id);
     if (first) return first;
-    const look = besideGit(folder, () => this.#lookPatiently(id, folder)).finally(() => {
+    const look = this.#lookIfFree(id, folder).finally(() => {
       if (this.#looks.get(id) === look) this.#looks.delete(id);
     });
     this.#looks.set(id, look);
     return look;
   }
 
+  #lookPatiently = (id: string, folder: string): Promise<string> =>
+    besideGit(folder, () => patiently(() => this.#takeIn(id, folder)));
+
   /** One that is open already answers with what it knew when another program keeps it busy. */
-  async #lookPatiently(id: string, folder: string): Promise<string> {
+  async #lookIfFree(id: string, folder: string): Promise<string> {
     try {
-      return await patiently(() => this.#takeIn(id, folder));
+      return await this.#lookPatiently(id, folder);
     } catch (error) {
       const known = this.#open.get(id)?.project;
       if (!known || !(error instanceof StillReading)) throw error;
@@ -147,12 +155,20 @@ export class Here {
   /** Changes a project while nobody else can, and answers once that is taken in. `work` finds everything as it is then. */
   async change<Of>(id: string, work: (now: Now, all: Change) => (after: Now) => Of): Promise<Of> {
     await this.look(id);
-    const project = this.#project(id);
-    // When another program keeps it busy, that shows before anything is saved
-    const { answer, version } = await patiently(() => this.#seen.change(project, this.folder(id), work));
-    if (version === undefined) await this.look(id);
-    else this.#measures.start(project, version);
-    return project.ask(answer);
+    const [project, folder] = [this.#project(id), this.folder(id)];
+    const saved = await onceRead((fingerprints) =>
+      patiently(() => this.#seen.save(project, folder, work, fingerprints), LONGEST),
+    );
+    // From here on it is saved, so nothing may do that again
+    try {
+      const version = await patiently(() => this.#seen.follow(project, folder, saved));
+      if (version === undefined) await this.#lookPatiently(id, folder);
+      else this.#measures.start(project, version);
+      return await patiently(() => project.ask(saved.answer));
+    } catch (error) {
+      if (error instanceof StillReading) throw new Refused(NOT_SHOWN);
+      throw error;
+    }
   }
 
   #project(id: string): Project {

@@ -44,7 +44,7 @@ export function commented(
   all: Change,
 ): string {
   if ('parts' in saved) {
-    const files = places?.map((place) => listedWithAsset(saved, place, all.root));
+    const files = places?.map((place) => listedWithAsset(saved, place, all));
     return all.happened('assets', saved.place, { ...said, ...(files && { files }) }, id);
   }
   const files = places && listedWithTask(saved, places, id, all);

@@ -8,7 +8,7 @@ import { NotSaved } from './write.ts';
 
 const PATIENCE = 30_000; // no change takes longer than a moment, so somebody else is stuck
 /** For whoever can do something else meanwhile and then tries again. */
-export const BRIEFLY = 50;
+export const BRIEFLY = 10;
 
 /** Where glop puts what it can make again, which Git leaves out. */
 export function folderFor(root: string): string {
