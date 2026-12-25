@@ -88,8 +88,14 @@ const page = z.strictObject({
   filter: filter.exactOptional(),
   tabs: z.array(tab).min(1),
 });
-/** A page by its ID is one that glop or an extension brings. */
-export const pages = z.strictObject({ pages: z.array(z.union([word, page])) });
+export const pages = z.strictObject({
+  /** Where the project opens, as in the address. Without it, at the first tab of the first page. */
+  default_page: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)?$/u, 'use PAGE or PAGE/TAB, such as tasks/board')
+    .exactOptional(),
+  pages: z.array(page),
+});
 
 export const user = z.strictObject({
   name: text,

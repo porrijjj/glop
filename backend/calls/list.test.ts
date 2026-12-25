@@ -59,7 +59,7 @@ test('nobody can list a file of Git', () => {
 
 test('a filter, a group or a sort that is gone is as if nobody had chosen it', async () => {
   const chosen = { filters: { gone: ['a'] }, group: 'gone', sort: 'gone', down: false };
-  const { uses, starts } = await new Asking(here, 'bakery').find({ tab: 'tasks/board', ...chosen });
+  const { uses, starts } = await new Asking(here, 'bakery').find({ tab: 'work/open', ...chosen });
   expect(uses).toEqual(starts);
 });
 

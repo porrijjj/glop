@@ -9,10 +9,13 @@ import { meant } from './scope.ts';
 import type { Tab } from './tabs.ts';
 import { lackingViews, viewProblems } from './views.ts';
 
-interface Saved {
+interface Named {
+  readonly id: string;
   readonly name: string;
   readonly icon?: string;
-  readonly tabs: readonly { readonly name: string; readonly icon?: string }[];
+}
+interface Saved extends Named {
+  readonly tabs: readonly Named[];
 }
 
 const unknownIcon = (place: string, icon: string | undefined): string[] =>
@@ -36,8 +39,6 @@ function unknownChoices({ id, name, choices }: Property, named: readonly string[
 type AroundViews = Parameters<typeof viewProblems>[1];
 interface Around extends AroundViews {
   readonly collections: Collections;
-  /** The pages that glop and the extensions bring, also those that nobody can use here. */
-  readonly known: ReadonlySet<string>;
 }
 
 /** What a tab was given that means nothing here. */
@@ -69,12 +70,22 @@ interface Written {
   readonly filters: readonly { readonly page: string; readonly tab: Tab }[];
 }
 
-export function pageProblems(saved: readonly (string | Saved)[], { tabs, filters }: Written, around: Around): string[] {
+const orOf = (all: readonly { readonly id: string }[]) => all.map(({ id }) => id).join(' or ');
+
+/** The page and the tab that a project wants to open at have to be there. */
+export function defaultProblems(named: string | undefined, saved: readonly Saved[]): string[] {
+  if (named === undefined) return [];
+  const [id, tab] = named.split('/');
+  const page = saved.find((one) => one.id === id);
+  if (!page) return inFile(PAGES, [`default_page: There is no page ${id}. Use ${orOf(saved)}`]);
+  return tab === undefined || page.tabs.some((one) => one.id === tab)
+    ? []
+    : inFile(PAGES, [`default_page: ${page.name} has no tab ${tab}. Use ${orOf(page.tabs)}`]);
+}
+
+export function pageProblems(saved: readonly Saved[], { tabs, filters }: Written, around: Around): string[] {
   const inPages = inFile(PAGES, [
-    ...saved.flatMap((one) => {
-      if (typeof one !== 'string') return iconProblems(one);
-      return around.known.has(one) ? [] : [`Unknown page ${one}. Install its extension or remove it`];
-    }),
+    ...saved.flatMap(iconProblems),
     ...tabs.flatMap((tab) => problemsOf(tab, around).map((why) => `Tab ${tab.name} ${why}`)),
     ...new Set(
       filters

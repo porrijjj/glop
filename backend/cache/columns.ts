@@ -48,8 +48,9 @@ export class Columns {
     this.#known[item]?.id ?? this.db.all<[string]>('select id from items where n = ?', item)[0]?.[0] ?? '';
   area = (item: number): string => this.#known[item]?.area ?? '';
   order = (item: number): string => this.#known[item]?.order ?? '';
-  /** The item with an ID, if it is of a kind that a list asked for. */
-  item = (id: string): number | undefined => this.#items.get(id);
+  /** The item with an ID, also when no list asked for its kind yet. */
+  item = (id: string): number | undefined =>
+    this.#items.get(id) ?? this.db.all<[number]>('select n from items where id = ?', id)[0]?.[0];
 
   /** Which of some items has the longest name. */
   longestName = (items: Int32Array): number | undefined => this.#lengths.widest(items, (length) => length);
@@ -126,7 +127,7 @@ export class Columns {
   /** Reads one item again, or forgets one that is gone. */
   #again(item: number): void {
     const before = this.#known[item];
-    if (before && this.item(before.id) === item) this.#items.delete(before.id);
+    if (before && this.#items.get(before.id) === item) this.#items.delete(before.id);
     this.#known[item] = undefined;
     this.#covers.delete(item);
     const [row] = this.db.all<Row>(`select ${ROW} from items where n = ?`, item);

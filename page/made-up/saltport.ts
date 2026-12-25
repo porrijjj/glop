@@ -90,13 +90,9 @@ const users = PEOPLE.map(({ id, name, ...face }) => ({
   userType: face.userType === 'Agent' ? ('agent' as const) : ('person' as const),
   face,
 }));
-const view = (name: string, icon: IconName, more: Partial<Setup['views'][number]> = {}): Setup['views'][number] => ({
-  ...choice(name),
-  icon,
-  lines: 'groups',
-  opens: 'over',
-  ...more,
-});
+const view = (name: string, icon: IconName, more: Partial<Setup['views'][number]> = {}): Setup['views'][number] => {
+  return { ...choice(name), icon, lines: 'groups', opens: 'over', ...more };
+};
 const views = [
   view('List', 'list', { opens: 'beside' }),
   view('Grid', 'grid'),
@@ -133,6 +129,7 @@ const setup: Setup = {
       ],
     },
   ],
+  opens: { page: 'overview' },
   sections: [
     { id: 'problems', name: 'Problems' },
     { id: 'description', name: 'Description' },

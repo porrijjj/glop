@@ -1,6 +1,90 @@
 {
   "pages": [
-    "overview",
+    {
+      "id": "overview",
+      "name": "Overview",
+      "icon": "house",
+      "tabs": [
+        {
+          "id": "open",
+          "name": "Open work",
+          "icon": "task",
+          "views": [
+            "grid",
+            "list",
+            "table",
+            "board"
+          ],
+          "data": "work",
+          "nest": [
+            "records"
+          ],
+          "filter": {
+            "status-category": "open"
+          },
+          "sort": "-at",
+          "group": "status-category",
+          "columns": "all"
+        },
+        {
+          "id": "completed",
+          "name": "Completed work",
+          "icon": "passed",
+          "views": [
+            "grid",
+            "list",
+            "table",
+            "board"
+          ],
+          "data": "work",
+          "nest": [
+            "records"
+          ],
+          "filter": {
+            "status-category": [
+              "done",
+              "canceled"
+            ]
+          },
+          "sort": "-at"
+        },
+        {
+          "id": "assets",
+          "name": "Assets",
+          "icon": "shapes",
+          "data": "work",
+          "filter": {
+            "type": "asset"
+          },
+          "sort": "-at"
+        },
+        {
+          "id": "team",
+          "name": "Team",
+          "icon": "people",
+          "views": [
+            "list",
+            "grid",
+            "table",
+            "board"
+          ],
+          "data": "team",
+          "nest": [
+            "records"
+          ],
+          "sort": "name"
+        },
+        {
+          "id": "activity",
+          "name": "Activity",
+          "icon": "clock",
+          "views": [
+            "timeline"
+          ],
+          "data": "activity"
+        }
+      ]
+    },
     {
       "id": "props",
       "name": "Props",
@@ -130,7 +214,13 @@
           "views": [
             "timeline"
           ],
-          "data": "tasks.activity"
+          "data": "activity",
+          "filter": {
+            "type": [
+              "epic",
+              "task"
+            ]
+          }
         }
       ]
     },

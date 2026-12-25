@@ -38,7 +38,7 @@ const lists = (columns: Columns) =>
   TABS.map((saved) => {
     const collection = collections.all.get(saved.data);
     if (!collection) throw new Error(`there is no ${saved.data}`);
-    const list = new List(new Gathered(columns, collection, tabFrom(saved, '', collections.ids)), {
+    const list = new List(new Gathered(columns, collection, tabFrom(saved, collections.ids)), {
       view: { lines: 'groups', nests: true },
     });
     return list.headings([]).map(({ key, count, depth, item, lines }) => ({

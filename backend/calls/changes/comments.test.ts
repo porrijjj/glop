@@ -50,7 +50,7 @@ test('what happened last counts, also after a clock that was an hour fast', asyn
   const { comment: now } = await asking.reopen({ name: EGGS, comment: comment.id, ...byAnn });
   expect([now.resolved, now.replies.map((one) => one.resolved)]).toEqual([false, [true, false]]);
   expect(Date.now() - Date.parse(String(now.replies[1]?.at))).toBeLessThan(60_000); // it still says when it really was
-  const { lines } = await asking.find({ tab: 'overview/activity', view: 'timeline' });
+  const { lines } = await asking.find({ tab: 'work/activity', view: 'timeline' });
   expect(lines.slice(0, 2)).toMatchObject(
     ['Reopened comment', 'Resolved comment'].map((says) => ({ event: { says } })),
   );

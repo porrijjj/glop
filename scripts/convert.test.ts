@@ -36,12 +36,12 @@ test('a project is converted beside its old files, and again without a change', 
   expect(look(root)).toEqual(places);
 });
 
-test('a project keeps the page of each area that it has assets of', () => {
+test('a project keeps the pages that glop and each area with assets in it brought', () => {
   convertProject(root, AREAS);
   const said = readFileSync(join(root, 'glop/pages.json'), 'utf8');
-  const { pages } = JSON.parse(said) as { readonly pages: readonly unknown[] };
+  const { pages } = JSON.parse(said) as { readonly pages: readonly { readonly id: string }[] };
   const cakes = { id: 'cakes', icon: 'star', filter: { 'asset-type': ['cakes/cake', 'cakes/biscuit'] } };
-  expect([pages[0], pages.at(-1)]).toEqual(['overview', 'tasks']);
+  expect([pages[0]?.id, pages.at(-1)?.id]).toEqual(['overview', 'tasks']);
   expect(pages).toContainEqual(expect.objectContaining(cakes));
 });
 
