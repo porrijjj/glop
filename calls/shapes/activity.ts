@@ -15,6 +15,7 @@ import {
   words,
   workflowId,
 } from './ids.ts';
+import { userType } from './records.ts';
 
 const known = {
   /** What else is known, by the ID of a property. */
@@ -94,7 +95,8 @@ export const result = z.object({
   outcome: z.enum(['pass', 'fail', 'open']),
   finding: z.string(),
   where: z.string().exactOptional(),
-  file: path.exactOptional(),
+  /** The one file it is about, by the name it had then. */
+  file: z.object({ path, name: z.string() }).exactOptional(),
   who: who.exactOptional(),
   evidence: z.array(file),
   /** Each reference once, with the files that are compared with it. */
@@ -108,6 +110,8 @@ export const review = z.object({
   finding: z.string(),
   /** Whoever reviewed it. */
   who,
+  /** Also known of a reviewer who isn't on the team. */
+  userType,
   at: moment,
   evidence: z.array(file),
 });

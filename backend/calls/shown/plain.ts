@@ -22,8 +22,8 @@ export const plain = (text: string): string =>
     text,
   ).trim();
 
-/** More than fits on any card. */
-const MOST = 300;
+/** What the four lines of the widest card hold: one as wide as a usual window, or half of one twice as wide. */
+const MOST = 1300;
 
 /** Its beginning, cut between two words. */
 export function short(text: string): string {

@@ -27,10 +27,10 @@ const says = (text: string) => <Markdown text={text} wide />;
 const saysBehind = (text: string) => <Markdown text={text} />;
 const joined = (all: readonly (string | undefined)[]) => all.filter(Boolean).join(', ');
 
-/** What a result is about. A file that was replaced since goes by its path. */
+/** What a result is about. A file that was replaced since says so. */
 function aboutOf({ where, file }: Seen, { step, of }: Named) {
-  const name = file === undefined ? undefined : madeFor(step).find(({ path }) => path === file)?.name;
-  return joined([of, where, name ?? (file === undefined ? undefined : `Replaced file: ${file}`)]);
+  const name = file === undefined ? undefined : madeFor(step).find(({ path }) => path === file.path)?.name;
+  return joined([of, where, name ?? (file === undefined ? undefined : `Replaced file: ${file.name}`)]);
 }
 
 /** One of several says its own outcome and words. Nothing when there is nothing more to say than its row does. */
@@ -86,7 +86,7 @@ export const ran = (shown: Shown, steps: readonly Named[], opened: Opened, place
               <Files files={evidence} />
             </div>
           )}
-          <ByReviewer shown={shown} who={by.who} />
+          <ByReviewer shown={shown} {...by} />
         </div>
       </Finding>
     );
@@ -155,7 +155,7 @@ const outdated = (shown: Shown, { step: { id, review }, of }: Named) =>
           says={saysBehind(review.finding)}
         >
           {review.evidence.length > 0 && <Files files={review.evidence} />}
-          <ByReviewer shown={shown} who={review.who} />
+          <ByReviewer shown={shown} {...review} />
         </Result>,
       ]
     : [];

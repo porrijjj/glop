@@ -37,11 +37,12 @@ export class Reports {
     return results.map((one) => resultOf(one, beside, this.#around));
   }
 
-  review({ verdict, finding, who, at, evidence = [] }: NonNullable<Report['review']>): Review {
+  review({ verdict, finding, who, kind, at, evidence = [] }: NonNullable<Report['review']>): Review {
     return {
       verdict,
       finding,
       who: this.who(who),
+      userType: kind,
       at,
       evidence: evidence.map((file) => this.#around.files.show(file, { isProof: true })),
     };
