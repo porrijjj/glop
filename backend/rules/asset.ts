@@ -40,6 +40,10 @@ export interface AssetStatus {
   readonly stages: readonly StageWorkflow[];
 }
 
+/** An asset nobody works on right now, between two steps, isn't one that nobody has started on. */
+const between = (status: string, stages: readonly StageWorkflow[]) =>
+  status === 'to do' && stages.some(({ started }) => started) ? 'in progress' : status;
+
 /** Where an asset stands. Only somebody can say that one is canceled, so that isn't worked out here. */
 export function assetStatus(type: AssetType, asset: Asset, steps: ReadonlyMap<string, StepWorkflow>): AssetStatus {
   const rows = [...steps.values()];
@@ -54,5 +58,5 @@ export function assetStatus(type: AssetType, asset: Asset, steps: ReadonlyMap<st
   const status = definitions.workflow.find((row) => row.id === now)?.asset;
   const stage = now === 'done' ? about.at(-1) : about[0];
   if (status === undefined || !stage) throw new Error(`${asset.id} has no step that stands anywhere`);
-  return { status, stage: stage.id, stages };
+  return { status: between(status, stages), stage: stage.id, stages };
 }

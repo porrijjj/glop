@@ -44,7 +44,7 @@
   "open": "In the status category To do or In progress.",
   "waiting": "Workflow progress: an earlier step is not done yet, even when this step has a live file.",
   "to do": "Status: nobody has started on it. A step is to do once the steps before it are done and the asset has every tag its stage requires.",
-  "in progress": "Status: somebody is working on it. For a step, earlier steps are done, required tags are chosen, nothing is handed in yet and a live file is being worked on.",
+  "in progress": "Status: somebody is working on it. For a step, earlier steps are done, required tags are chosen, nothing is handed in yet and a live file is being worked on. An asset is in progress from its first file on, also between two steps, until it is done or canceled or waits for a review or a change.",
   "in review": "Status: files are handed in and await review, a required validation has no result the last review saw, or earlier steps are done and the asset needs a tag the stage requires (even with no files yet). An asset is also in review when a step has changed.",
   "needs changes": "Status: a validation failed or the reviewer asked for changes.",
   "changed": "Workflow progress: a file changed after the report, so it needs to be reviewed again.",

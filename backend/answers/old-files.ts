@@ -19,9 +19,12 @@ const NOW: readonly (readonly [string, string])[] = [
 /** It asked people to change an asset whose stage is gone. */
 const STAGE_GONE = /is not in type ([^\s,]+), so remove it or use [^"\\]*/gu;
 
+/** An asset between two steps was to do again, also when some of its stages had files. */
+const BETWEEN =
+  /("out": \{"status": )"to do"(?=, "stage": "[^"]*", "stages": \[(?:(?!\], "steps").)*"started": true)/gu;
+
 /** With the names of today. */
 export const readAnswers = (file: string): string =>
-  NOW.reduce((text, [before, after]) => text.replaceAll(before, after), readFileSync(file, 'utf8')).replaceAll(
-    STAGE_GONE,
-    'is not in asset type $1. Install a version of its extension that includes it',
-  );
+  NOW.reduce((text, [before, after]) => text.replaceAll(before, after), readFileSync(file, 'utf8'))
+    .replaceAll(STAGE_GONE, 'is not in asset type $1. Install a version of its extension that includes it')
+    .replaceAll(BETWEEN, '$1"in progress"');
