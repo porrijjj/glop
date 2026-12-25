@@ -40,12 +40,14 @@ interface ChooseProps {
 /** One of some, on a button that says which. It is always as wide as the longest it could say. */
 export function Choose({ name, options, picked, onPick, none }: ChooseProps) {
   const says = options.find(({ id }) => id === picked)?.name ?? name;
+  const names = options.map((option) => option.name);
+  const all = none || picked === undefined ? [name, ...names] : names;
   return (
     <Menu arrow name={name} rows={one({ options, picked, onPick, ...(none && { none }) })}>
       <span className="sr-only">{says === name ? '' : `${name}: `}</span>
       <span className="flex-1 text-left">
         <span className="block truncate">{says}</span>
-        {[name, ...options.map((option) => option.name)].map((other) => (
+        {all.map((other) => (
           <span key={other} aria-hidden className="invisible block h-0 overflow-hidden whitespace-nowrap">
             {other}
           </span>

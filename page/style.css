@@ -421,8 +421,8 @@
     grid-template-columns: subgrid;
   }
 }
-/* One row of it. What a click opens is lit as one piece, but not from its arrow or the room before it. `--in` is where its
-   content starts. */
+/* One row of it. What a click opens is lit as one piece, but not from its arrow or the room before it. That gray lies
+   behind the cells, so pills keep their color. `--in` is where its content starts. */
 @utility table-row {
   position: relative;
   isolation: isolate;
@@ -432,6 +432,14 @@
   &:has(.row-link:focus-visible) {
     --ringed: var(--color-focus);
   }
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(var(--spacing-side) - var(--spacing-2)) 0 0;
+    border-radius: var(--radius-2);
+    background: var(--lit, transparent);
+  }
 }
 /* It lies over the cells and starts under the name, which stays in view and brings the start of that piece along. */
 @utility row-rest {
@@ -440,7 +448,6 @@
   inset: 0 calc(var(--spacing-side) - var(--spacing-2)) 0 0;
   border: var(--spacing-thick) solid var(--ringed, transparent);
   border-radius: var(--radius-2);
-  background: var(--lit, transparent) border-box;
 }
 /* The rows never say how wide a column is, or it would move with those that are drawn. */
 @utility row-cell {
@@ -458,6 +465,14 @@
   gap: var(--spacing-2);
   padding-left: var(--in);
   background: var(--color-page);
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 calc(var(--in) - var(--spacing-2));
+    border-radius: var(--radius-2) 0 0 var(--radius-2);
+    background: var(--lit, transparent);
+  }
 }
 /* The longest name, in the heading of its column. */
 @utility name-room {
@@ -474,7 +489,6 @@
   border: var(--spacing-thick) solid var(--ringed, transparent);
   border-right: 0;
   border-radius: var(--radius-2) 0 0 var(--radius-2);
-  background: var(--lit, transparent) border-box;
   &:focus-visible {
     outline: none;
   }
@@ -903,6 +917,10 @@
 @utility on-top {
   z-index: 1;
 }
+/* Its edge sets it off from any picture. */
+@utility pin {
+  border: var(--spacing-thick) solid var(--color-over);
+}
 /* Its middle is on the spot. */
 @utility pin-place {
   position: absolute;
@@ -915,7 +933,112 @@
 @utility popup {
   margin: auto;
   width: min(calc(var(--spacing-reading) + 2 * var(--spacing-5) + var(--spacing-4)), 96%);
+  max-width: none;
   max-height: 90%;
+}
+@utility popup-file {
+  margin: auto;
+  width: min(1240px, 96%);
+  max-width: none;
+  height: 90%;
+}
+/* Its title, and the buttons of a file beside that. In a narrow window they have a row of their own. */
+@utility popup-title {
+  gap: var(--spacing-4);
+  min-height: calc(var(--spacing-title) + var(--spacing-hair));
+  padding: var(--spacing-1) var(--spacing-3) var(--spacing-1) var(--spacing-5);
+  @media (max-width: 675px) {
+    flex-wrap: wrap;
+    gap: var(--spacing-1) var(--spacing-3);
+    padding-left: var(--spacing-3);
+    & > h2 {
+      flex: 1;
+    }
+  }
+}
+/* Back and Close stay beside the first line of a long title. */
+@utility popup-corner {
+  display: flex;
+  align-self: start;
+  margin-top: calc((var(--spacing-title) - 2 * var(--spacing-1) - var(--spacing-control-2)) / 2);
+}
+@utility popup-buttons {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-1);
+  &:empty {
+    display: none;
+  }
+  @media (max-width: 675px) {
+    flex: 1 1 100%;
+    order: 1;
+    justify-content: flex-start;
+    margin-left: calc(-1 * var(--spacing-2));
+  }
+}
+/* The same row where a file has the whole screen. */
+@utility screen-title {
+  min-height: calc(var(--spacing-title) + var(--spacing-hair));
+}
+/* A plain button whose words start where they would without it. */
+@utility words-first {
+  margin-left: calc(-1 * var(--spacing-2) - var(--spacing-hair));
+}
+/* A file and the bar beside it, or below it when there is little room. */
+@utility file-room {
+  container-type: inline-size;
+}
+@utility file-and-side {
+  grid-template-columns: minmax(0, 1fr) clamp(240px, var(--side-width, 300px), 60%);
+  @container (max-width: 640px) {
+    grid-template: minmax(0, 1fr) clamp(120px, var(--side-height, 50%), 80%) / minmax(0, 1fr);
+  }
+}
+/* It is as high as the file, which never grows for it, and only what it holds scrolls. */
+@utility side-bar {
+  position: relative;
+  contain: size;
+  border-left: var(--spacing-hair) solid var(--color-line);
+  & > .edge-above {
+    display: none;
+  }
+  @container (max-width: 640px) {
+    border-top: var(--spacing-hair) solid var(--color-line);
+    border-left: 0;
+    & > .edge-above {
+      display: block;
+    }
+    & > .edge-left {
+      display: none;
+    }
+  }
+}
+/* Says how to point at a spot, over the middle of the file. */
+@utility hint {
+  position: absolute;
+  z-index: 3;
+  top: var(--spacing-2);
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--spacing-3));
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-page);
+  font-size: var(--text-1);
+  text-align: center;
+  pointer-events: none;
+}
+/* A comment beside its number. The line above it reaches both edges of the side bar. */
+@utility comment-line {
+  display: grid;
+  grid-template-columns: var(--spacing-control-1) minmax(0, 1fr);
+  gap: var(--spacing-2);
+  margin-inline: calc(-1 * var(--spacing-4));
+  padding-inline: var(--spacing-4);
 }
 /* What only shows has nothing to press, and nothing looks as if it could be. */
 @layer utilities {

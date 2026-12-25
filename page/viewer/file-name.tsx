@@ -1,0 +1,33 @@
+/** The name of an open file, which opens what is known about it, and how large it is. */
+import type { File } from '#calls/shapes/files.ts';
+import { Button } from '#page/pieces/button.tsx';
+import { Icon } from '#page/pieces/icon.tsx';
+import { sayBytes } from '#page/pieces/words.ts';
+import type { Kept } from './kept.ts';
+import { useRefocus } from './refocus.ts';
+
+interface Props {
+  file: Pick<File, 'name' | 'bytes'>;
+  kept: Pick<Kept, 'side' | 'turnTo'>;
+}
+
+export function FileName({ file: { name, bytes }, kept: { side, turnTo } }: Props) {
+  const open = side === 'info';
+  const around = useRefocus<HTMLSpanElement>(open);
+  return (
+    <span className="flex items-baseline gap-1 text-2">
+      <span ref={around} className="words-first flex">
+        <Button
+          look="plain"
+          label={open ? 'Close file info' : 'File info'}
+          on={open}
+          onClick={() => turnTo(open ? undefined : 'info')}
+        >
+          <span className="cut-short">{name}</span>
+          <Icon name="info" />
+        </Button>
+      </span>
+      {bytes !== undefined && <span className="flex-none font-1 text-soft">{sayBytes(bytes)}</span>}
+    </span>
+  );
+}

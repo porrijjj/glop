@@ -82,3 +82,23 @@ export function Button({
     </button>
   );
 }
+
+interface LinkProps {
+  icon: string;
+  label: string;
+  href: string;
+}
+
+/** A plain one that opens something beside glop. */
+export const ButtonLink = ({ icon, label, href }: LinkProps) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noreferrer"
+    title={label}
+    aria-label={label}
+    className={`inline-flex w-control-2 items-center justify-center font-2 ${looks.plain}`}
+  >
+    <Icon name={icon} />
+  </a>
+);

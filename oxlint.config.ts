@@ -49,7 +49,7 @@ const mayImport = {
     'zod',
   ],
   'page/pieces': ['#calls/shapes/*', 'marked', 'react'],
-  'page/viewer': ['#calls/shapes/*', '#page/pieces/*', 'react'],
+  'page/viewer': ['#calls/shapes/*', '#page/pieces/*', 'react', 'react-dom'], // it puts the buttons of a file into what is above it
   'page/views': [
     '#calls/shapes/*',
     '#page/data/*',
@@ -180,6 +180,7 @@ export default defineConfig({
         'page/pieces/spots.tsx',
         'page/pieces/table.tsx',
         'page/pieces/time-bar.tsx',
+        'page/viewer/side-bar.tsx',
       ],
       rules: { 'react/forbid-dom-props': ['error', { forbid: ['style'] }] },
     },

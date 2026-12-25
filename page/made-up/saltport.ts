@@ -55,6 +55,7 @@ const properties: Property[] = [
   { ...naming('AI', { none: 'Not recorded' }), id: 'ai' },
   { id: 'at', name: 'Updated', kind: 'date-time' },
   { id: 'created', name: 'Created', kind: 'date-time' },
+  naming('App'),
 ];
 
 const WORK = ['status', 'stage', 'milestone', 'priority', 'location', 'tags', 'assignee', 'due', 'progress'];
@@ -74,10 +75,17 @@ const tab = (id: string, name: string, icon: string, first = 'grid') => {
   return { id, name, icon, views: ALL, first, filtered: true };
 };
 
+const PEOPLE = [
+  { id: 'iris', name: 'Iris', letters: 'IR', color: 'violet', shape: 'circle', userType: 'Person' },
+  { id: 'theo', name: 'Theo', letters: 'TH', color: 'orchid', shape: 'circle', userType: 'Person' },
+  { id: 'modeler', name: 'Modeler', letters: 'MO', color: 'teal', shape: 'square', userType: 'Agent' },
+  { id: 'level-builder', name: 'Level builder', letters: 'LB', color: 'cyan', shape: 'square', userType: 'Agent' },
+] as const;
+
 const setup: Setup = {
   name: 'Saltport',
-  you: null,
-  users: [],
+  you: 'iris',
+  users: PEOPLE.map(({ id, name, ...face }) => ({ id, name, face })),
   pages: [
     {
       id: 'overview',
@@ -155,12 +163,6 @@ const NOW = Date.UTC(2026, 2, 12, 20);
 /** Each earlier than the one before. */
 const before = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 
-const PEOPLE = [
-  { id: 'iris', name: 'Iris', letters: 'IR', color: 'violet', shape: 'circle', userType: 'Person' },
-  { id: 'theo', name: 'Theo', letters: 'TH', color: 'orchid', shape: 'circle', userType: 'Person' },
-  { id: 'modeler', name: 'Modeler', letters: 'MO', color: 'teal', shape: 'square', userType: 'Agent' },
-  { id: 'level-builder', name: 'Level builder', letters: 'LB', color: 'cyan', shape: 'square', userType: 'Agent' },
-] as const;
 const user = ({ id, name, ...face }: (typeof PEOPLE)[number], i: number): Row => {
   const busy = i % 2 === 0;
   return {

@@ -12,7 +12,7 @@ interface PinProps {
 }
 
 const PIN =
-  'pointer-events-auto grid h-control-1 w-control-1 cursor-pointer place-items-center pin rounded-full text-1 shadow-3';
+  'pin pointer-events-auto grid h-control-1 w-control-1 cursor-pointer place-items-center rounded-full text-1 font-2 shadow-3';
 const pinLooks = {
   chosen: 'bg-mark text-over-ink',
   resolved: 'bg-pin-done text-over hover:bg-pin-point',
