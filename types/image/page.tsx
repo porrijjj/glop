@@ -1,7 +1,7 @@
 /** Shows pictures. */
 import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import { z } from 'zod';
-import type { File } from '#calls/shapes/files.ts';
+import type { Cover, File } from '#calls/shapes/files.ts';
 import type { FileType, Full, Given, Pane, Pin } from '#page/pieces/file-type.ts';
 import { Spots, type Box } from '#page/pieces/spots.tsx';
 import { Lens } from './page/lens.ts';
@@ -115,8 +115,12 @@ function useFull(given: Given): Full {
   };
 }
 
+type Bringing = Parameters<NonNullable<FileType['draw']>>[1];
+
 /** Another thread draws it, and gives back all the memory a large picture took. */
-async function draw(content: Blob): Promise<Blob | undefined> {
+async function draw({ url }: Cover, { load, signal }: Bringing): Promise<Blob | undefined> {
+  if (url === undefined) return undefined;
+  const content = await load(url, { signal });
   const worker = new Worker(new URL('page/draw.ts', import.meta.url), { type: 'module' });
   try {
     return await new Promise<Blob | undefined>((resolve, reject) => {

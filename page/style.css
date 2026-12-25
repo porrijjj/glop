@@ -927,6 +927,19 @@
     aspect-ratio: var(--wide) / var(--high);
   }
 }
+/* Where a video plays in such a frame: all of it in the middle, and never larger than it is. */
+@utility film {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  & > * {
+    position: relative;
+    width: min(100cqw, var(--wide) * 1px, 100cqh * var(--wide) / var(--high));
+    aspect-ratio: var(--wide) / var(--high);
+  }
+}
 /* Where a model is seen. It has its own height, or fills a place with a height. */
 @utility stage {
   position: relative;

@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { cover, type Cover } from '#calls/shapes/files.ts';
+import type { load as bring } from './load.ts';
 import { Previews } from './previews.ts';
 
 const asked: string[] = [];
@@ -25,8 +27,9 @@ test('a small picture is drawn and kept once, few at a time, and not for somebod
   let most = 0;
   const wanted = (name: string, picture?: Blob) => ({
     place: `${at}/${name}.webp`,
-    url: `${at}/${name}`,
-    draw: async () => {
+    file: cover.parse({ path: name, name, type: 'image', url: `${at}/${name}`, preview: null }),
+    draw: async (file: Cover, { load, signal: own }: { load: typeof bring; signal: AbortSignal }) => {
+      await load(String(file.url), { signal: own });
       most = Math.max(most, (now += 1));
       await new Promise((done) => {
         setTimeout(done, 20);

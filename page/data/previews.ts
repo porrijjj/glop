@@ -1,11 +1,11 @@
 /** The small pictures of files. The page draws one that nobody has yet, and glop keeps it, so it is drawn only once. */
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import type { Cover } from '#calls/shapes/files.ts';
 import { load } from './load.ts';
 import { useProject } from './project.ts';
 
 /** What a type of file draws, or nothing when the file is small enough to be its own picture. */
-type Draw = (content: Blob) => Promise<Blob | undefined>;
+type Draw = (file: Cover, how: { load: typeof load; signal: AbortSignal }) => Promise<Blob | undefined>;
 
 /** Where one is, or that its file can't be read. */
 type Preview = { at: string } | 'damaged';
@@ -13,8 +13,7 @@ type Preview = { at: string } | 'damaged';
 interface Wanted {
   /** Where glop keeps it. */
   place: string;
-  /** Where the file is. */
-  url: string;
+  file: Cover;
   draw: Draw;
 }
 
@@ -23,11 +22,19 @@ const MOST = 2;
 /** What has begun is finished, also when nobody waits for it any more. */
 const { signal: never } = new AbortController();
 
-async function make({ place, url, draw }: Wanted): Promise<Preview> {
-  const content = await load(url, { signal: never });
-  const drawn = await draw(content).catch(() => 'damaged' as const);
-  if (drawn === 'damaged') return drawn;
-  if (!drawn) return { at: url };
+async function make({ place, file, draw }: Wanted): Promise<Preview> {
+  let lost: { why: unknown } | undefined;
+  const bring: typeof load = (url, how) =>
+    load(url, how).catch((why: unknown) => {
+      lost = { why };
+      throw why;
+    });
+  const drawn = await draw(file, { load: bring, signal: never }).catch(() => 'damaged' as const);
+  if (drawn === 'damaged') {
+    if (lost) throw lost.why; // nobody has seen yet whether it can be read
+    return drawn;
+  }
+  if (!drawn) return file.url === undefined ? 'damaged' : { at: file.url };
   const kept = await fetch(place, { method: 'PUT', body: drawn }).catch(() => null);
   return { at: kept?.ok === true ? place : URL.createObjectURL(drawn) };
 }
@@ -93,7 +100,8 @@ const previews = new Previews();
  * The small picture of a file, which is drawn once the file is `near` the screen. The one before stays until there is one of
  * a new save. Nothing yet when it is still coming.
  */
-export function usePreview({ preview, url, mark }: Cover, draw: Draw | undefined, near: boolean): Preview | undefined {
+export function usePreview(file: Cover, draw: Draw | undefined, near: boolean): Preview | undefined {
+  const { preview, url, mark } = file;
   const { id } = useProject();
   const place = mark === undefined ? undefined : `/previews/${encodeURIComponent(id)}/${mark}.webp`;
   const drawn = useSyncExternalStore(
@@ -101,12 +109,14 @@ export function usePreview({ preview, url, mark }: Cover, draw: Draw | undefined
     useCallback(() => previews.at(place), [place]),
   );
   const isWanted = near && preview === null && drawn === undefined;
+  const start = useEffectEvent((at: string, signal: AbortSignal) => {
+    if (draw && url !== undefined) previews.draw({ place: at, file, draw }, signal).catch(() => {}); // it tries again when it is next near
+  });
   useEffect(() => {
-    if (!isWanted || !draw || place === undefined || url === undefined) return () => {};
     const left = new AbortController();
-    previews.draw({ place, url, draw }, left.signal).catch(() => {}); // it tries again when it is next near
+    if (isWanted && place !== undefined) start(place, left.signal);
     return () => left.abort();
-  }, [isWanted, draw, place, url]);
+  }, [isWanted, place]);
 
   const now = preview === null ? drawn : ({ at: preview } as const);
   const at = now === 'damaged' ? undefined : now?.at;

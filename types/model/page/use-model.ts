@@ -2,6 +2,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { Cover } from '#calls/shapes/files.ts';
 import type { Load, Pane } from '#page/pieces/file-type.ts';
+import { bring } from './bring.ts';
 import { read } from './read.ts';
 import type { Stage } from './stage.ts';
 import { studio } from './studio.ts';
@@ -25,22 +26,18 @@ export function useModel({ stage, n, file, load, near }: Loads): Pane['state'] {
   const [loaded, setLoaded] = useState<number>();
   const { url, needs = {} } = file ?? {};
   const others = Object.values(needs).join(' ');
-  const bring = useEffectEvent((from: string, signal: AbortSignal) =>
-    Promise.all([
-      load(from, { signal, ...(file && isHeavy(file) && { told: setLoaded }) }),
-      Promise.all(
-        Object.entries(needs).map(async ([name, at]): Promise<[string, Blob]> => [name, await load(at, { signal })]),
-      ),
-    ]),
+  const ask = useEffectEvent(
+    (from: string, signal: AbortSignal) =>
+      file && bring(from, file, { load, signal, ...(isHeavy(file) && { told: setLoaded }) }),
   );
   useEffect(() => {
     if (url === undefined || !near) return () => {};
     const left = new AbortController();
     const { signal } = left;
     const show = async () => {
-      const [content, beside] = await bring(url, signal);
+      const model = await ask(url, signal);
       signal.throwIfAborted();
-      await stage.show(n, await read(content, new Map(beside), studio().renderer), signal);
+      if (model) await stage.show(n, await read(model.content, model.beside, studio().renderer), signal);
       signal.throwIfAborted();
       setThere(true);
       setDamaged(undefined);

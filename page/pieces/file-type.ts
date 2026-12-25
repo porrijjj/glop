@@ -141,9 +141,6 @@ export interface FileType {
   readonly missed?: string;
   /** What plays starts over at its end, until somebody chooses otherwise. */
   readonly repeats?: boolean;
-  /**
-   * Draws its small picture, or nothing when the file is small enough to be its own. `beside` are the files under `needs`, by
-   * the same paths.
-   */
-  readonly draw?: (content: Blob, beside: ReadonlyMap<string, Blob>) => Promise<Blob | undefined>;
+  /** Draws its small picture, or nothing when the file is small enough to be its own. */
+  readonly draw?: (file: Cover, how: { load: Load; signal: AbortSignal }) => Promise<Blob | undefined>;
 }
