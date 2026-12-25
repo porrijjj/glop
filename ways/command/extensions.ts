@@ -5,12 +5,12 @@ import { install } from '#backend/calls/extensions.ts';
 import {
   findExtensions,
   guide,
-  missingIn,
   placesOn,
   remove,
   runTool,
   takeSkill,
   writeSkills,
+  wrongFiles,
 } from '#backend/calls/installed.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { call } from '#calls/call.ts';
@@ -35,8 +35,8 @@ const called = ({ id: own, name, version }: Extension) => (version === undefined
 /** What somebody has to correct in it. */
 const wrongIn = ({ why, problems }: Extension) => [...(why === undefined ? [] : [why]), ...problems];
 /** With what is wrong in it, further in. */
-const listed = (home: string, one: Extension, whence: string) =>
-  [`${called(one)} ${whence}`, ...wrongIn(one), ...missingIn(home, one)].join('\n').replaceAll('\n', '\n  ');
+const listed = (one: Extension, whence: string, files: readonly string[] = []) =>
+  [`${called(one)} ${whence}`, ...wrongIn(one), ...files].join('\n').replaceAll('\n', '\n  ');
 
 type Installing = Awaited<ReturnType<typeof install>>['installed'][number];
 function installedNow({ extension, why, folder, from, isNew }: Installing): string[] {
@@ -127,10 +127,11 @@ export const extensions: Readonly<Record<string, Own>> = {
       gives: z.null(),
     }),
     does: ({ terminal }) => {
-      const [all, places] = [findExtensions(terminal.home)(), placesOn(terminal.home)];
-      const lines = all.map((one) => listed(terminal.home, one, `from ${places.get(one.id) ?? one.folder}`));
-      const own = terminal.own.map((one) => listed(terminal.home, one, 'comes with glop'));
-      return Promise.resolve([...(lines.length > 0 ? lines : ['No extension is installed']), ...own].join('\n'));
+      const { home, own } = terminal;
+      const [all, places, wrong] = [findExtensions(home)(), placesOn(home), wrongFiles(home, own)];
+      const lines = all.map((one) => listed(one, `from ${places.get(one.id) ?? one.folder}`, wrong.get(one.id)));
+      const ours = own.map((one) => listed(one, 'comes with glop', wrong.get(one.id)));
+      return Promise.resolve([...(lines.length > 0 ? lines : ['No extension is installed']), ...ours].join('\n'));
     },
   },
 };

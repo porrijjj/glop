@@ -96,6 +96,25 @@ test('a list says at once which file stands for a record, and after a while what
   await expect.poll(cover).toMatchObject({ seconds: 'flour'.length });
 });
 
+test('files whose type lacks one of its own stay listed, and a notice says why the page shows none of them', async () => {
+  const { types, ...others } = INSTALLED();
+  const missing = ['File type recipe: there is no page/recipe.js'];
+  const lacking = types.map((type) => Object.assign({}, type, { page: 'page/recipe.js', missing }));
+  const { root: own } = new RandomProject(2);
+  const dough = { ...taskNamed('Knead'), files: [{ path: 'files/dough.txt' }] };
+  const { place } = fill(own, (all) => all.record('tasks', dough, { what: 'created', to: 'to-do' }));
+  put(own, `${place}/files/dough.txt`, 'flour');
+  const other = new Here([{ id: 'bakery', folder: own }], () => ({ ...others, types: lacking }), own);
+  await other.look('bakery');
+  const asking = new Asking(other, 'bakery');
+  const why = "The extension cakes can't show its files. File type recipe: there is no page/recipe.js";
+  await expect.poll(async () => (await asking.project({})).notices).toContain(why);
+  expect((await asking.project({})).fileTypes).toEqual([{ id: 'recipe', name: 'Recipe', icon: 'text' }]);
+  expect((await asking.show({ name: 'Knead' })).row.cover).toMatchObject({ name: 'dough.txt', type: 'recipe' });
+  other.close();
+  remove(own);
+});
+
 test('a document finds the files it shows by the paths written there, as far as a record lists them', async () => {
   const names = ['notes.md', 'pictures/dark dough.png', 'plan.md', 'secret.png'];
   const files = names.slice(0, 3).map((name) => ({ path: `files/${name}` }));

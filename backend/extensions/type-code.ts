@@ -13,15 +13,19 @@ function used(file: string, read: () => unknown): Code {
     return typeCodeIn(read());
   } catch (error) {
     console.error(file, error);
-    return 'broken';
+    return { broken: error instanceof Error ? error.message : String(error) };
   }
 }
 
 /** Node never loads a file again, unless it has another address. That works only while somebody waits, which nobody can here. */
 async function again(file: string, version: string): Promise<void> {
   const address = `${pathToFileURL(file).href}?${encodeURIComponent(version)}`;
-  const module: unknown = await import(/* @vite-ignore */ address).catch((error: unknown) => error);
-  if (known.get(file)?.version === version) known.set(file, { version, code: used(file, () => module) });
+  const [found] = await Promise.allSettled([import(/* @vite-ignore */ address)]);
+  const read = (): unknown => {
+    if (found.status === 'rejected') throw found.reason;
+    return found.value;
+  };
+  if (known.get(file)?.version === version) known.set(file, { version, code: used(file, read) });
 }
 
 /** What the file does in this version. One that changed since glop began is coming until it is loaded again. */

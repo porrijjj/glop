@@ -4,18 +4,14 @@ import { extname, join, relative } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { finding } from '#backend/extensions/file-types.ts';
-import { EXTENSION, extensionIn } from '#backend/files/extension.ts';
+import { extensionsIn, finding, wrongFiles } from '#backend/extensions/file-types.ts';
 import { newProject, remove } from '#backend/files/sample.ts';
 import { own } from './own.ts';
 
 const folder = join(import.meta.dirname, '../example');
-const extensions = ['props', 'noises'].map((id) => {
-  const place = join(folder, 'extensions', id);
-  return extensionIn(id, place, readFileSync(join(place, EXTENSION), 'utf8'));
-});
+const extensions = extensionsIn(join(folder, 'extensions'));
 const root = newProject(); // a copy, since glop writes into a project it opens
-const { types } = finding(root, own)();
+const { types } = finding(root, [...own, ...extensions])();
 const here = new Here([{ id: 'game', folder: root }], () => ({ extensions, types }), root);
 const asking = new Asking(here, 'game');
 beforeAll(async () => {
@@ -45,15 +41,26 @@ async function shownIn() {
 }
 
 test('only one asset in the example is wrong, and it has every status and type of file', async () => {
-  expect(extensions.map(({ why }) => why)).toEqual([undefined, undefined]);
-  expect(extensions.flatMap(({ problems }) => problems)).toEqual([]);
+  expect(extensions.map(({ why, problems }) => ({ why, problems }))).toEqual(extensions.map(() => ({ problems: [] })));
+  expect([...wrongFiles(root, extensions).values()].flat()).toEqual([]);
   expect((await asking.everything()).wrong).toEqual([]);
   expect(await shownIn()).toEqual({
     wrong: ['Old barrel'],
     statuses: new Set(['to-do', 'in-progress', 'in-review', 'needs changes', 'done', 'canceled', 'invalid']),
     forks: 2,
-    types: new Set(types.map(({ id }) => id)),
+    types: new Set(own.flatMap(({ fileTypes }) => fileTypes.map(({ id }) => id))),
   });
+});
+
+/** What glop knows about the files of a task. */
+async function filesOf(name: string) {
+  const { files = [] } = await asking.show({ name });
+  return files.map(({ type, width, more }) => ({ type, width, more }));
+}
+
+test('a type of file that an extension brings from its folder is measured like any other', async () => {
+  const more = { stripes: ['#1f3a5f', '#f3efe4', '#b8452f'] };
+  await expect.poll(() => filesOf('Place lanterns along the pier')).toContainEqual({ type: 'flag', width: 960, more });
 });
 
 const TEXTS = new Set(['', '.css', '.html', '.json', '.md', '.py', '.ts', '.tsx', '.txt']);

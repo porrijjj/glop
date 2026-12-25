@@ -1,8 +1,7 @@
 /** The files of something to read, such as a tool, each as a part of its text. */
-import { Suspense } from 'react';
 import type { File } from '#calls/shapes/files.ts';
 import { load } from '#page/data/load.ts';
-import { Guarded } from '#page/pieces/guarded.ts';
+import { IfDrawn } from '#page/viewer/if-drawn.tsx';
 import { inText } from '#page/viewer/in-text.tsx';
 import { Part } from '#page/viewer/part.tsx';
 import { useFileLinks } from './file-links.ts';
@@ -22,18 +21,16 @@ export function InText({ files }: { files: readonly File[] }) {
           {file.type === null || file.state ? (
             plain
           ) : (
-            <Guarded instead={plain}>
-              <Suspense>
-                <Part
-                  file={file}
-                  type={file.type}
-                  load={load}
-                  href={linkTo(file.path)}
-                  document={names}
-                  otherwise={plain}
-                />
-              </Suspense>
-            </Guarded>
+            <IfDrawn type={file.type} instead={plain}>
+              <Part
+                file={file}
+                type={file.type}
+                load={load}
+                href={linkTo(file.path)}
+                document={names}
+                otherwise={plain}
+              />
+            </IfDrawn>
           )}
         </div>
       );

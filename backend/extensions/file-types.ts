@@ -2,8 +2,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { type InstalledExtension, extensionIn } from '#backend/files/extension.ts';
-import type { FileType } from '#backend/files/file-type.ts';
+import { type FileType, wrongWith } from '#backend/files/file-type.ts';
+import { broughtBy, sayLeftOut } from './brought.ts';
 import { contentIn, findExtensions } from './installed.ts';
+import { missingIn, missingOf } from './missing.ts';
 import { hashOf } from './source.ts';
 import { codeOf } from './type-code.ts';
 
@@ -30,19 +32,22 @@ function markOf(file: string): string {
 const NOTHING = {};
 
 /** Its version counts too, since a file can have others beside it. */
-function typesIn({ id, folder, version = '', fileTypes }: InstalledExtension): FileType[] {
+function typesIn({ id, folder, version = '' }: InstalledExtension, used: InstalledExtension['fileTypes']): FileType[] {
   const markOfAll = (...files: readonly (string | undefined)[]) =>
     [version, ...files.map((file) => (file === undefined ? '' : markOf(join(folder, file))))].join('-');
-  return fileTypes.map((type) => {
+  return used.map((type) => {
     const { backend, page, style } = type;
     const own = markOfAll(backend);
+    const missing = missingOf(folder, type);
+    const isThere = backend !== undefined && existsSync(join(folder, backend));
     return {
       ...type,
       extension: id,
       version: own,
       drawing: markOfAll(page, style),
+      missing,
       folder: () => folder,
-      code: () => (backend === undefined ? NOTHING : codeOf(join(folder, backend), own)),
+      code: () => (isThere ? codeOf(join(folder, backend), own) : NOTHING),
     };
   });
 }
@@ -52,6 +57,18 @@ export function finding(home: string, own: readonly InstalledExtension[]) {
   const find = findExtensions(home);
   return () => {
     const extensions = find();
-    return { extensions, types: [...own, ...extensions].flatMap(typesIn) };
+    const brought = broughtBy([...own, ...extensions]);
+    return { extensions, types: brought.flatMap(({ extension, used }) => typesIn(extension, used)) };
   };
+}
+
+/** What is wrong with the files of each extension, by its ID and one sentence each. This runs the code of their file types. */
+export function wrongFiles(home: string, own: readonly InstalledExtension[]): ReadonlyMap<string, readonly string[]> {
+  const all = broughtBy([...own, ...findExtensions(home)()]);
+  return new Map(
+    all.map(({ extension, used, leftOut }) => {
+      const types = typesIn(extension, used).flatMap(wrongWith);
+      return [extension.id, [...new Set([...missingIn(home, extension), ...types, ...leftOut.map(sayLeftOut)])]];
+    }),
+  );
 }

@@ -8,7 +8,8 @@ export interface Look extends FileType {
   readonly by: string;
 }
 
-interface Drawn {
+export interface Drawn {
+  /** The extension that brings it. */
   readonly by: string;
   /** The address of its code, which is another one as soon as that changed. */
   readonly code: string;
@@ -21,6 +22,8 @@ interface Drawing {
 /** What draws files here. */
 export const DrawingContext = createContext<Drawing | null>(null);
 
+/** After how long the next file of a type tries again to load its code, in milliseconds. Asking at once would never end. */
+const LATER = 5000;
 const loading = new Map<string, Promise<Look | undefined>>();
 const NONE = Promise.resolve<undefined>(void 0);
 
@@ -41,7 +44,7 @@ function lookIn(all: Drawing | null, id: string): Promise<Look | undefined> {
   if (known) return known;
   const look = lookFrom(drawn, all.load);
   loading.set(drawn.code, look);
-  look.catch(() => loading.delete(drawn.code)); // the next file of this type tries again
+  look.catch(() => setTimeout(() => loading.delete(drawn.code), LATER));
   return look;
 }
 
@@ -50,6 +53,10 @@ export function useLookOf(): (id: string) => Promise<Look | undefined> {
   const all = use(DrawingContext);
   return useCallback((id) => lookIn(all, id), [all]);
 }
+
+/** What draws a type. Another address of its code is a reason to try again what failed before. */
+export const useDrawn = (id: string): Drawn | undefined =>
+  use(DrawingContext)?.types.find((one) => one.id === id)?.drawn;
 
 /** The same for what doesn't wait: `isKnown` says whether it is there yet. Nothing else tells when it can't be loaded. */
 export function useLook(id: string | null | undefined) {

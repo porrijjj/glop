@@ -8,8 +8,8 @@ import { iconName } from '#calls/shapes/icons.ts';
 import { path, text, word } from './pieces.ts';
 import type { Elsewhere, TypeCode } from './type-code.ts';
 
-/** Of one that is coming, somebody can ask again. */
-export type Code = TypeCode | 'coming' | 'broken';
+/** Of one that is coming, somebody can ask again. `broken` says why nobody can use it. */
+export type Code = TypeCode | 'coming' | { readonly broken: string };
 
 /** The page gets nothing that lies beside this folder. */
 const inFolder = path.regex(/\//u, 'put this into a folder of its own, since the page can read everything beside it');
@@ -61,10 +61,26 @@ export interface FileType extends z.output<typeof fileType> {
   readonly version: string;
   /** Another one as soon as it could draw a file another way. */
   readonly drawing: string;
+  /** Which of its files aren't there, one sentence each. */
+  readonly missing: readonly string[];
   /** Where its extension is. It is no part of what is said, since the same one can be anywhere. */
   readonly folder: () => string;
   /** What its `backend` does. */
   readonly code: () => Code;
+}
+
+/** What it does, as far as anybody can use that now. */
+export function workingCode(type: FileType): TypeCode | undefined {
+  const code = type.code();
+  return code === 'coming' || 'broken' in code ? undefined : code;
+}
+
+/** Why glop can't use all of it, one sentence each. This runs its code. */
+export function wrongWith(type: FileType): string[] {
+  const code = type.code();
+  return code !== 'coming' && 'broken' in code
+    ? [...type.missing, `File type ${type.id}: ${type.backend ?? ''} can't be used: ${code.broken}`]
+    : [...type.missing];
 }
 
 interface Fitting {
@@ -86,8 +102,8 @@ const byEnding = (types: readonly FileType[], file: string) =>
 
 /** What its code says of an address. Without a word about any, it takes all of them. */
 function elsewhereIn(type: FileType, address: URL): Elsewhere | undefined {
-  const code = type.code();
-  if (typeof code === 'string') return undefined;
+  const code = workingCode(type);
+  if (!code) return undefined;
   return code.elsewhere ? code.elsewhere(address) : {};
 }
 

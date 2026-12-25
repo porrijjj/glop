@@ -1,24 +1,12 @@
 import { join } from 'node:path';
-import { afterEach, assert, beforeEach, expect, test } from 'vitest';
-import { typeOf } from '#backend/files/file-type.ts';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { typeOf, workingCode } from '#backend/files/file-type.ts';
 import { lacking } from '#backend/files/needed.ts';
 import { newProject, put, remove } from '#backend/files/sample.ts';
 import { type Content, measureWith } from '#backend/files/type-code.ts';
-import { extensionsIn, finding } from './file-types.ts';
+import { extensionsIn, finding, wrongFiles } from './file-types.ts';
 
 const OWN = join(import.meta.dirname, '../../extensions');
-/** What an extension says that knows levels. */
-const LEVELS = {
-  id: 'levels',
-  name: 'Levels',
-  version: '1.0.0',
-  about: 'Shows levels.',
-  needs: [{ id: 'glop', version: '0.0.0' }],
-  file_types: [
-    { id: 'level', name: 'Level', icon: 'grid', endings: { '.level.json': {} }, cover: true, backend: 'level.mjs' },
-  ],
-};
-const MEASURES = 'export default { measure: (file) => JSON.parse(file.read(0, file.size).toString()) };';
 
 let folder = '';
 beforeEach(() => {
@@ -28,27 +16,59 @@ afterEach(() => {
   remove(folder);
 });
 
-/** Those of these extensions, for somebody who has installed none. */
-const typesIn = (...folders: string[]) => finding(folder, folders.flatMap(extensionsIn))().types;
+/** An extension with one type of file. `other` is what it says besides or instead of that. */
+const bring = (id: string, backend: string, other: object = {}) => {
+  const type = { id, name: 'Level', icon: 'grid', endings: { '.level.json': {} }, cover: true, backend: 'level.mjs' };
+  const says = { id, name: id, version: '1.0.0', about: 'Levels.', needs: [{ id: 'glop', version: '0.0.0' }] };
+  put(folder, `some/${id}/extension.json`, JSON.stringify({ ...says, file_types: [{ ...type, ...other }] }));
+  put(folder, `some/${id}/level.mjs`, backend);
+};
+/** All of these, for somebody who has installed none. */
+const some = () => extensionsIn(join(folder, 'some'));
+const typesNow = () => finding(folder, [...some(), ...extensionsIn(OWN)])().types;
 
 const contentOf = (text: string): Content => {
   const all = Buffer.from(text);
   return { size: all.length, read: (from, length) => all.subarray(from, from + length) };
 };
 
+/** What the type of a file finds out about it. */
+function measured(file: string, text: string) {
+  const type = typeOf(typesNow(), file);
+  const code = type && workingCode(type);
+  return code && measureWith(code, contentOf(text));
+}
+
 test('an extension brings a type of file, which decides nothing', () => {
-  put(folder, 'some/levels/extension.json', JSON.stringify(LEVELS));
-  put(folder, 'some/levels/level.mjs', MEASURES);
-  const types = typesIn(join(folder, 'some'), OWN);
-  const level = typeOf(types, 'maps/Harbor.LEVEL.json');
+  bring('level', 'export default { measure: (file) => JSON.parse(file.read(0, file.size).toString()) };');
+  const types = typesNow();
   expect(typeOf(types, 'maps/harbor.json')?.id).toBe('text');
   expect(typeOf(types, 'maps/notes.xyz')).toBeUndefined();
-  const code = level?.code();
-  assert(typeof code === 'object');
   const tiles = '{ "width": 8, "height": 4, "more": { "tiles": 32 } }';
-  expect(measureWith(code, contentOf(tiles))?.more).toEqual({ tiles: 32 });
-  expect(measureWith(code, contentOf(''))).toBeUndefined();
-  expect(() => measureWith(code, contentOf('{ "status": "done" }'))).toThrow('status');
+  expect(measured('maps/Harbor.LEVEL.json', tiles)?.more).toEqual({ tiles: 32 });
+  expect(measured('harbor.level.json', '')).toBeUndefined();
+  expect(() => measured('harbor.level.json', '{ "status": "done" }')).toThrow('status');
+});
+
+test('what is wrong with a type of file is said, and leaves out only that', () => {
+  bring('halves', 'export default {', { endings: { '.half': {} } });
+  bring('levels', 'export default {};', { page: 'page/level.js' });
+  bring('maps', 'export default {};');
+  const types = typesNow();
+  expect(typeOf(types, 'harbor.half')?.code()).toHaveProperty('broken');
+  expect(typeOf(types, 'harbor.level.json')?.id).toBe('levels'); // the first one keeps it
+  expect(typeOf(types, 'harbor.png')?.id).toBe('image');
+  const wrong = wrongFiles(folder, some());
+  expect(wrong.get('halves')).toEqual([expect.stringContaining("File type halves: level.mjs can't be used: ")]);
+  expect(wrong.get('levels')).toEqual(['File type levels: there is no page/level.js']);
+  expect(wrong.get('maps')).toEqual(["File type maps isn't used, since levels (levels) already has .level.json"]);
+});
+
+test('a type of file is another one as soon as its code is, without a new start', async () => {
+  bring('level', 'export default { measure: () => ({ seconds: 1 }) };');
+  expect(measured('a.level.json', '1')).toEqual({ seconds: 1 });
+  bring('level', 'export default { measure: () => ({ seconds: 20 }) };');
+  await expect.poll(() => measured('a.level.json', '1')).toEqual({ seconds: 20 });
 });
 
 /** The first two pieces of a model, which say how long it is and what is in it. */
@@ -67,7 +87,7 @@ test('a model can only be handed in with every texture it names', () => {
   const images = [{ uri: 'dark%20wood.png' }, { uri: 'data:image/png;base64,' }, { bufferView: 0 }];
   put(folder, 'lamp.glb', glb({ images, buffers: [{ byteLength: 4 }] }));
   put(folder, 'dark wood.png', 'a picture');
-  const types = typesIn(OWN);
+  const types = finding(folder, extensionsIn(OWN))().types;
   expect(lacking(types, folder, ['lamp.glb'])).toEqual(['lamp.glb needs dark wood.png, so hand that in with it']);
   expect(lacking(types, folder, ['lamp.glb', 'dark wood.png'])).toEqual([]);
 });

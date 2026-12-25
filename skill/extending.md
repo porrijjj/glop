@@ -104,6 +104,69 @@ Beside `area`, put this:
 - A tool runs in the folder somebody is in. In `run`, a word that starts with `./` is a file of the extension, and any other stays as it is.
 - `prepare` runs once, and again when its `lock` changes. `programs` are ZIPs that glop downloads. Those of uv are at https://pypi.org/project/uv/#files, each with its SHA256, also for `windows-arm64` and `linux-arm64`.
 
+## File types
+
+An extension can show files that glop doesn't know yet. This one shows a `.flag.json`, such as `{ "stripes": ["navy", "white"] }`, as a flag. Beside `area`, put this:
+
+```json
+"file_types": [{
+  "id": "flag", "name": "Flag", "icon": "flag", "endings": { ".flag.json": {} }, "cover": true,
+  "backend": "flag.mjs", "page": "page/flag.js", "style": "page/flag.css"
+}]
+```
+
+`backend` reads a file and says what the page needs to know. Save it as `flags/flag.mjs`:
+
+```js
+export default {
+  measure(file) {
+    const { stripes } = JSON.parse(file.read(0, file.size).toString());
+    return { width: 960, height: 640, more: { stripes } };
+  },
+};
+```
+
+`page` draws it with React. Save it as `flags/page/flag.js`:
+
+```js
+import { createElement as draw } from 'react';
+
+const Flag = ({ file }) => {
+  const stripes = file.more?.stripes ?? []; // nothing is there until glop has read the file
+  const high = 640 / stripes.length;
+  const all = stripes.map((color, n) => draw('rect', { y: n * high, width: 960, height: high, fill: color }));
+  return draw('svg', { className: 'flag', viewBox: '0 0 960 640', role: 'img', 'aria-label': file.name }, ...all);
+};
+
+export default {
+  Small: Flag, // on a card
+  Inline: Flag, // in a text
+  // Open in the viewer, alone or beside another one
+  useFull: ({ files, frame }) => ({
+    view: frame(files.map((file) => ({ state: 'there', shows: draw(Flag, { file }) }))),
+  }),
+};
+```
+
+`style` is how that looks, and counts nowhere else. Save it as `flags/page/flag.css`:
+
+```css
+.flag {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: var(--tallest); /* where it is open on a page */
+}
+```
+
+- **The code can do whatever glop can**, with every file you can open. Only install extensions from people you trust.
+- **A `backend` that never ends holds up glop** for every project, so read no more of a file than you need.
+- The longest ending wins, so `.flag.json` comes before `.json`. An extension can't be installed while another one has the same ending or file type.
+- `measure` can give `width` and `height` together, `seconds`, `names` for the files it needs beside it, and `more` for whatever your page reads. It gives nothing back for a file that is still being written.
+- `page` and `style` go into a folder of their own, since the page can read everything in it. The page can import `react`, and `glop/page` for pieces of glop such as `Icon`, `Loading` and `TimeBar`.
+- An open page follows when you save one of the three files. After a change in any other file they import, raise `version`.
+- When something is wrong, only the files of that type have no preview. The page says why at its top and `glop extensions` does too, except for what fails while the page draws. What `measure` says about a single file is in `.glop/serve.log` in your home folder.
+
 ## What glop refuses
 
 - **A program without a name in `programs`**, such as plain `python`. Others may not have it, or another version.

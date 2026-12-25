@@ -1,0 +1,30 @@
+/** What somebody has to correct in a project, as far as it was found out before anybody asks. */
+import { type FileType, wrongWith } from '#backend/files/file-type.ts';
+import { type Database, unpacked } from './database.ts';
+import { newVersion, note, setNote } from './notes.ts';
+
+interface Wrong {
+  /** The ID of the type. */
+  readonly type: string;
+  readonly why: readonly string[];
+}
+
+/** The types of files here that can't be used, so the page shows none of those files. Only measuring them finds out. */
+export const wrongTypes = (db: Database): Wrong[] => unpacked<Wrong[]>(note(db, 'wrong-types') ?? '[]');
+
+/** What was found while the project was taken in. */
+export const saidNotices = (db: Database): string[] => unpacked<string[]>(note(db, 'notices') ?? '[]');
+
+/** `used` are the types of files here that nobody could measure until now, and those that lack a file. */
+export function keepWrong(db: Database, used: ReadonlySet<FileType>): void {
+  const all = Array.from(used, (type): Wrong => {
+    const why = wrongWith(type).map((one) => `The extension ${type.extension} can't show its files. ${one}`);
+    return { type: type.id, why };
+  });
+  const now = all.filter(({ why }) => why.length > 0).toSorted((a, b) => (a.type < b.type ? -1 : 1));
+  if (JSON.stringify(now) === JSON.stringify(wrongTypes(db))) return;
+  db.change(() => {
+    setNote(db, 'wrong-types', JSON.stringify(now));
+    newVersion(db, new Set());
+  });
+}

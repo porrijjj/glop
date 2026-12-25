@@ -1,0 +1,19 @@
+{
+  "id": "flags",
+  "name": "Flags",
+  "version": "0.0.0",
+  "about": "Shows flags, which are written as a list of colors.",
+  "needs": [{ "id": "glop", "version": "0.0.0" }],
+  "file_types": [
+    {
+      "id": "flag",
+      "name": "Flag",
+      "icon": "flag",
+      "endings": { ".flag.json": {} },
+      "cover": true,
+      "backend": "flag.mjs",
+      "page": "page/flag.js",
+      "style": "page/flag.css"
+    }
+  ]
+}

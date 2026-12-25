@@ -46,6 +46,11 @@ test('the built command works by itself, with its guides and the types of files'
   expect(glop('you', 'Ann').stdout).toContain(`Agents find the skill glop in ${home}`);
   expect(readdirSync(home).toSorted()).toEqual(['.agents', '.claude', '.glop']);
   expect(readdirSync(other)).toEqual([]);
+  glop('install', join(import.meta.dirname, '../example/extensions/flags'));
+  writeFileSync(join(project, 'pier.flag.json'), '{ "stripes": ["navy"] }');
+  glop('comment', 'bake bread', 'And a flag.', '--files', 'pier.flag.json', '--by', 'Ann');
+  expect(glop('find', '--tab', 'bake bread/activity', '--json').stdout).toContain('"type": "flag"');
+  expect(glop('extensions').stdout).not.toMatch(/File type|can't be used/u); // it runs the code of each
   remove(join(folder, 'extensions'));
   const without = glop('find', '--tab', 'bake bread/activity', '--json');
   expect(without.stdout).toContain('"type": null'); // the page says that it can't show such a file

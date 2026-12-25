@@ -1,11 +1,11 @@
 /** One file, or why it can't be shown, and its buttons. */
-import { Suspense, type ComponentProps, type ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Coming } from '#page/pieces/coming.tsx';
 import { useElsewhere } from '#page/pieces/elsewhere.ts';
-import { Guarded } from '#page/pieces/guarded.ts';
 import { Buttons } from './buttons.tsx';
 import type { Drawn } from './drawn.tsx';
 import { InsteadOf } from './file-place.tsx';
+import { IfDrawn } from './if-drawn.tsx';
 import { Instead } from './instead.tsx';
 import { OpenFile } from './open-file.tsx';
 import type { Files } from './sides.ts';
@@ -29,10 +29,8 @@ export function OneFile({ file, gone, ...props }: OneFileProps) {
   const none = otherwise(file.state === 'missing' ? gone : undefined);
   if (isElsewhere(file) || file.state || file.type === null) return none;
   return (
-    <Guarded instead={none}>
-      <Suspense fallback={only(<Coming file={file} icon={iconOf(file)} loading />)}>
-        <OpenFile {...props} files={[file]} type={file.type} otherwise={otherwise} />
-      </Suspense>
-    </Guarded>
+    <IfDrawn type={file.type} instead={none} before={only(<Coming file={file} icon={iconOf(file)} loading />)}>
+      <OpenFile {...props} files={[file]} type={file.type} otherwise={otherwise} />
+    </IfDrawn>
   );
 }

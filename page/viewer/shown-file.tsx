@@ -1,10 +1,9 @@
 /** What is open: one file, or two that are compared. */
-import { Suspense } from 'react';
 import { useElsewhere } from '#page/pieces/elsewhere.ts';
-import { Guarded } from '#page/pieces/guarded.ts';
 import { LoadingPlace } from '#page/pieces/loading.tsx';
 import { Corner } from './corner.tsx';
 import { Waiting } from './file-place.tsx';
+import { IfDrawn } from './if-drawn.tsx';
 import { OneFile, type OneFileProps } from './one-file.tsx';
 import { OpenFile } from './open-file.tsx';
 import type { Files } from './sides.ts';
@@ -52,17 +51,9 @@ function Two({ first, second, gone, ...props }: TwoProps) {
   if (isElsewhere(first) || isElsewhere(second)) return apart;
   if (first.state || second.state || first.type === null || first.type !== second.type) return apart;
   return (
-    <Guarded instead={apart}>
-      <Suspense fallback={<Twin sides={[coming(first), coming(second)]} kept={kept} />}>
-        <OpenFile
-          {...props}
-          files={[first, second]}
-          sight={kept.sights.both}
-          type={first.type}
-          otherwise={() => apart}
-        />
-      </Suspense>
-    </Guarded>
+    <IfDrawn type={first.type} instead={apart} before={<Twin sides={[coming(first), coming(second)]} kept={kept} />}>
+      <OpenFile {...props} files={[first, second]} sight={kept.sights.both} type={first.type} otherwise={() => apart} />
+    </IfDrawn>
   );
 }
 

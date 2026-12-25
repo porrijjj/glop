@@ -7,7 +7,7 @@ const said = readFileSync(new URL('../../skill/extending.md', import.meta.url), 
 const [smallest = '', ...later] = Array.from(said.matchAll(/^```json\n([^]*?)^```$/gmu), ([, text = '']) => text);
 const read = (text: string) => z.record(z.string(), z.unknown()).parse(JSON.parse(text));
 /** What it says to put beside `area`. Everything else goes into that. */
-const BESIDE = new Set(['prepare', 'programs']);
+const BESIDE = new Set(['prepare', 'programs', 'file_types']);
 
 test('glop takes the extension in its guide, as it is at first and with all that comes later', () => {
   const all = read(smallest);

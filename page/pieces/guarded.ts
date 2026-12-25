@@ -4,6 +4,8 @@ interface Props {
   /** What it shows. After it failed, it tries again once this is something else. */
   of?: unknown;
   instead: ReactNode;
+  /** Hears why. */
+  onFail?: (error: unknown) => void;
   children: ReactNode;
 }
 
@@ -22,6 +24,10 @@ export class Guarded extends Component<Props, State> {
 
   static getDerivedStateFromProps({ of }: Props, state: State) {
     return of === state.of ? null : { of, failed: false };
+  }
+
+  override componentDidCatch(error: unknown) {
+    this.props.onFail?.(error);
   }
 
   override render() {

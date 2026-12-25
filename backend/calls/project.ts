@@ -25,7 +25,7 @@ export const projectFor =
       workflow: definitions.workflow.map(({ id, name, tone, weak }) =>
         Object.assign({ id, name, tone }, weak && { weak }),
       ),
-      fileTypes: types.map(fileTypeOf),
+      fileTypes: types.map((type) => fileTypeOf(type, now.wrongTypes)),
       notices: [...notices],
       extensions: setup.extensions.map(({ id, name, problems }) => ({ id, name, problems: [...problems] })),
     };

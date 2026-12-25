@@ -2,13 +2,15 @@
 import { closeSync, fstatSync, openSync } from 'node:fs';
 import { contentOf } from '#backend/files/content.ts';
 import { Folders } from '#backend/files/folders.ts';
-import { type FileType, typeOf } from '#backend/files/file-type.ts';
+import { type FileType, typeOf, workingCode } from '#backend/files/file-type.ts';
 import { type Measured, measureWith, type TypeCode } from '#backend/files/type-code.ts';
 import type { Database } from './database.ts';
 import type { Installed } from './from.ts';
-import { isListed, measuredOf } from './measured.ts';
+import { measuredOf } from './measured.ts';
 import { newVersion } from './notes.ts';
-import { Previews } from './previews.ts';
+import { keepWrong } from './notices.ts';
+
+export { forget } from './measured.ts';
 
 /** How many files it looks for at once. */
 const MANY = 200;
@@ -70,6 +72,7 @@ function save(db: Database, all: readonly Found[]): void {
 /** Each step takes a moment. At the end it says whether every file has been measured. */
 export function* measuring(db: Database, root: string, { extensions, types }: Installed): Generator<void, boolean> {
   const folders = new Folders(root, extensions);
+  const used = new Set<FileType>();
   let isAll = true;
   let all: Found[] = [];
   let said = performance.now();
@@ -84,10 +87,12 @@ export function* measuring(db: Database, root: string, { extensions, types }: In
       const [place, , , mark] = one;
       last = place;
       const type = typeOf(types, place);
+      if (type && type.missing.length > 0) used.add(type);
       if (!type || measuredOf(db, mark, type)) continue;
-      const code = type.code();
-      if (code === 'coming') isAll = false;
-      if (typeof code === 'string') continue;
+      used.add(type);
+      if (type.code() === 'coming') isAll = false;
+      const code = workingCode(type);
+      if (!code) continue;
       const now = found(folders, one, { type, code });
       if (now) all.push(now);
       else isAll = false;
@@ -100,13 +105,6 @@ export function* measuring(db: Database, root: string, { extensions, types }: In
     yield;
   }
   save(db, all);
+  if (![...used].some((type) => type.code() === 'coming')) keepWrong(db, used);
   return isAll;
-}
-
-/** Forgets what is known about files that no record lists any more. */
-export function forget(db: Database, root: string): void {
-  new Previews(root).only((mark) => isListed(db, mark));
-  db.change(() => {
-    db.run("delete from measured where not exists (select 1 from media where found->>'$.sha256' = mark)");
-  });
 }

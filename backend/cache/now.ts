@@ -1,12 +1,12 @@
 /** Everything a question can be answered from. */
 import { Folders } from '#backend/files/folders.ts';
 import type { Columns } from './columns.ts';
-import { type Database, unpacked } from './database.ts';
+import type { Database } from './database.ts';
 import { Everything } from './everything.ts';
 import type { Installed } from './from.ts';
 import { Items } from './items.ts';
 import { Lists } from './lists.ts';
-import { note } from './notes.ts';
+import { saidNotices, wrongTypes } from './notices.ts';
 import { Previews } from './previews.ts';
 import { type WholeSetup, setupIn } from './setup.ts';
 
@@ -16,6 +16,8 @@ export interface Now extends Pick<Installed, 'types'> {
   readonly id: string;
   readonly version: string;
   readonly db: Database;
+  /** The IDs of those that can't be used, so the page shows no file of them. */
+  readonly wrongTypes: ReadonlySet<string>;
   readonly setup: WholeSetup;
   readonly all: Everything;
   readonly lists: Lists;
@@ -37,7 +39,8 @@ export function nowOf(version: string, columns: Columns, { extensions, types }: 
   columns.refresh();
   const setup = setupIn(db, extensions);
   const all = new Everything(columns, setup);
-  const notices = [...unpacked<string[]>(note(db, 'notices') ?? '[]'), ...all.notices];
+  const wrong = wrongTypes(db);
+  const notices = [...saidNotices(db), ...wrong.flatMap(({ why }) => why), ...all.notices];
   return {
     id,
     version,
@@ -46,6 +49,7 @@ export function nowOf(version: string, columns: Columns, { extensions, types }: 
     folders: new Folders(root, extensions),
     setup,
     types,
+    wrongTypes: new Set(wrong.map(({ type }) => type)),
     all,
     lists: new Lists(all),
     items: new Items(db),

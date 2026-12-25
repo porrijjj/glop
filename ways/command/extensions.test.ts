@@ -236,3 +236,20 @@ test('a ZIP on a website is only used while it is the same', async () => {
   expect(await run('install')).toContain('gives another file than it did before');
   expect(await run('install', 'http://example.com/pies.zip')).toContain('It starts with https://');
 });
+
+const flagType = (id: string) => ({ id, name: id, icon: 'flag', endings: { '.flag.json': {} }, cover: true });
+
+test('one whose files another extension shows already is refused, as is one of glop itself', async () => {
+  say({ file_types: [flagType('flag')] });
+  await run('install', folder);
+  const other = newProject();
+  const brings = (id: string, file: object) => {
+    put(other, 'extension.json', JSON.stringify({ ...EXTENSION, id, name: 'Other', file_types: [file] }));
+  };
+  brings('banners', flagType('banner'));
+  expect(await run('install', other)).toContain('Pies (pies) already has .flag.json');
+  brings('cakes', flagType('flag'));
+  expect(await run('install', other)).toContain('use glop uninstall pies');
+  expect(await run('extensions')).not.toContain('Other');
+  remove(other);
+});
