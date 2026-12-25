@@ -20,7 +20,7 @@ export function liveEvents(saved: SavedAsset, { steps }: Asset, here: ExtensionH
     const key = keyOf(step);
     const at = new Date(Math.max(...dates));
     return eventItem(
-      { id, area: here.extension.id, type: 'asset', assetType: text.type },
+      { id, type: 'asset', assetType: text.type },
       {
         id: `${key}.live`,
         at,

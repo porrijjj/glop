@@ -8,8 +8,8 @@ import { valueOf, type Shown } from './facts.tsx';
 import { namedIn, signOf } from './named.ts';
 import { hasList, type GivenSection } from './section-code.ts';
 
-/** The status stands beside Activity, and its category says nothing more. An area only tells apart the records of several. */
-const ELSEWHERE = new Set(['name', 'status', 'status-category', 'area']);
+/** The status stands beside Activity, and its category says nothing more. */
+const ELSEWHERE = new Set(['name', 'status', 'status-category']);
 
 export function Properties({ shown, record: row, known, toOrigin }: GivenSection) {
   // Without a log, where it stands is here

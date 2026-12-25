@@ -10,7 +10,7 @@ import { Records, type Source, sourcesIn } from './records.ts';
 import { setupOf } from './setup.ts';
 import { compared, Texts } from './texts.ts';
 
-/** The same as long as the `Setup` that comes of it is, given the same areas on this computer. */
+/** The same as long as the `Setup` that comes of it is, given the same extensions on this computer. */
 const markOf = ({ project, statuses, properties, users, tags }: Shared): string =>
   hashOf(JSON.stringify([project?.extensions, statuses, properties, [...users], [...tags]]));
 

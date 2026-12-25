@@ -55,9 +55,7 @@ export class Gathered {
 
   /** Everything in the collection. */
   #all(): readonly number[] {
-    const { kinds, area } = this.collection;
-    const all = this.columns.inOrder(kinds);
-    return area === undefined ? all : all.filter((item) => this.columns.area(item) === area);
+    return this.columns.inOrder(this.collection.kinds);
   }
 
   column = (property: string): Column => this.columns.column(property, this.collection.kinds);

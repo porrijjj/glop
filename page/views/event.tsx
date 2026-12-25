@@ -24,7 +24,7 @@ export function RecordEvent({ shown, event, beside, last, fold }: Props) {
   const record = names[id];
   const written = isWritten(event);
   const says = <What shown={shown} event={event} />;
-  const area = areaOf(shown, beside);
+  const type = assetTypeOf(shown, beside);
   return (
     <Event
       dot={dotOf(shown, event)}
@@ -41,7 +41,7 @@ export function RecordEvent({ shown, event, beside, last, fold }: Props) {
       facts={[
         ...(written ? [] : [{ id: 'says', value: says, goesOn: true }]),
         ...(who ? [{ id: 'who', value: <ByWhom shown={shown} who={who} /> }] : []),
-        ...(area === undefined ? [] : [{ id: 'area', value: area }]),
+        ...(type === undefined ? [] : [{ id: 'asset-type', value: type }]),
       ]}
       at={at}
       {...(who && moreAbout(shown, who))}
@@ -51,7 +51,8 @@ export function RecordEvent({ shown, event, beside, last, fold }: Props) {
   );
 }
 
-function areaOf({ byId, names }: Shown, beside: Props['beside']) {
-  const property = byId.properties.get('area');
-  return property && beside?.area !== undefined ? namedIn(byId, names, property, String(beside.area)).name : undefined;
+function assetTypeOf({ byId, names }: Shown, beside: Props['beside']) {
+  const property = byId.properties.get('asset-type');
+  const type = beside?.assetType;
+  return property && type !== undefined ? namedIn(byId, names, property, String(type)).name : undefined;
 }

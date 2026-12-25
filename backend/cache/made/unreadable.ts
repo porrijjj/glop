@@ -28,7 +28,6 @@ export function unreadable(found: Found, { name = wordsOf(found) || found.id, ki
   return {
     id: found.id,
     kind,
-    area: '',
     record: found.id,
     name,
     order: sortKey(name),
@@ -43,7 +42,6 @@ export function unreadable(found: Found, { name = wordsOf(found) || found.id, ki
 export const deletedItem = ({ id, text: { name } }: SavedTask | SavedAsset, type: string): Item => ({
   id,
   kind: 'deleted',
-  area: '',
   type,
   record: id,
   name,

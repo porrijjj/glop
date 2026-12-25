@@ -98,7 +98,7 @@ interface Row {
 }
 
 /** What only the cache needs to know, and when something changed, which the old version took from the files. */
-const MORE = new Set(['area', 'at', 'created', 'mentions', 'origin', 'works']);
+const MORE = new Set(['at', 'created', 'mentions', 'origin', 'works']);
 
 /** What the cache says. */
 function after(db: Database) {

@@ -51,7 +51,7 @@ export const statuses = z.strictObject({
 });
 export const properties = z.strictObject({ properties: z.array(property) });
 
-const data = z.string().regex(/^(?:[a-z0-9-]+\.)?[a-z0-9-]+$/u, 'use NAME or AREA.NAME');
+const data = z.string().regex(/^(?:[a-z0-9-]+\.)?[a-z0-9-]+$/u, 'use NAME or EXTENSION.NAME');
 const choice = z.union([z.string(), z.number()]);
 /** Only the records that match it, by the ID of each property. */
 const filter = z.record(anyWord, z.union([choice, z.array(choice)]));

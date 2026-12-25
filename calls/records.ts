@@ -52,7 +52,6 @@ export const add = call({
     status: words.optional().describe('Where a task or an epic starts. Without it, at the first status'),
     assets: z.array(record).optional().describe('The assets that belong to an epic'),
     assetType: words.optional().describe('Asset type (required for assets)'),
-    area: words.optional().describe('The area of an asset, when more than one has that asset type'),
     userType: newUser.userType,
     folder: path
       .optional()

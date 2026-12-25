@@ -129,7 +129,6 @@ test.each([
   ['an epic that is an asset', { ...task, epics: [LANTERN] }, 'is not an epic'],
   ['an asset without a type', { ...cake, assetType: undefined }, 'Choose an asset type'],
   ['a type that is not there', { ...cake, assetType: 'pie' }, 'Use Cake'],
-  ['an area that is not there', { ...cake, area: 'pies' }, 'Use Cakes'],
   ['an asset without a folder', { ...cake, folder: undefined }, 'Set the folder'],
   ['the folder of the project', { ...cake, folder: './' }, 'not the project folder itself'],
   ['a folder of glop', { ...cake, folder: 'Glop/new' }, 'never looks into'],

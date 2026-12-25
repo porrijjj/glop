@@ -1,4 +1,5 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
+import { definitions } from '#backend/rules/definitions.ts';
 import { looksOf } from '#backend/rules/pills.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
 import { OF_ASSETS } from '#backend/rules/statuses.ts';
@@ -28,8 +29,6 @@ export interface Collection {
   readonly types: readonly string[];
   /** The type whose words stand for all of them together, when there is one. */
   readonly called?: string;
-  /** Only what is of this area. An empty one is for what belongs to none. */
-  readonly area?: string;
   readonly properties: readonly Property[];
   /** What its items are in order of by themselves: their names, or when they happened. */
   readonly order: Property;
@@ -48,8 +47,8 @@ const onCards = (added: readonly Property[]) =>
 /** Gives properties the IDs they have in the project. */
 type Naming = (all: readonly Property[]) => Property[];
 
-const activityOf = (named: Naming, name: string): Collection => ({
-  name,
+const activityOf = (named: Naming): Collection => ({
+  name: 'activity',
   kinds: ['activity'],
   types: ['event'],
   properties: named(withCalculated(ofActivity, ['event'])),
@@ -57,16 +56,16 @@ const activityOf = (named: Naming, name: string): Collection => ({
   shows: [],
 });
 
+/** The assets of one extension. No tab shows only those, but their properties are declared together. */
 function assetsOf(extension: Extension, declared: Declared, named: Naming, added: readonly Property[]): Collection {
   const { own } = besideExtension(extension, declared);
   const tags = ofTags([...(extension.tag_groups ?? []), ...own.tag_groups], [...extension.tags, ...own.tags]);
-  const [status, type, stage] = named([statusOf(OF_ASSETS), typeOf(extension), stageOf(extension)]);
+  const [status, type, stage] = named([statusOf(OF_ASSETS), typeOf(extension, declared), stageOf(extension)]);
   if (!status || !type || !stage) throw new Error('an extension with asset types always has these');
   return {
-    name: `${extension.id}.assets`,
+    name: 'assets',
     kinds: ['assets'],
     types: ['asset'],
-    area: extension.id,
     properties: withCalculated([status, type, ...named(tags), stage, ...added, ...DATES], ['asset']),
     order: NAME,
     shows: [status.id, stage.id, ...onCards(added), 'progress', 'comments', 'at'],
@@ -74,9 +73,9 @@ function assetsOf(extension: Extension, declared: Declared, named: Naming, added
 }
 
 /** What an extension has to work with. */
-function helpOf(extension: Extension, named: Naming): Collection[] {
+function helpOf(extension: Extension, declared: Declared, named: Naming): Collection[] {
   const [type, stage, ...tags] = named([
-    typeOf(extension),
+    typeOf(extension, declared),
     stageOf(extension),
     ...ofTags(extension.tag_groups ?? [], extension.tags),
   ]);
@@ -84,42 +83,50 @@ function helpOf(extension: Extension, named: Naming): Collection[] {
   const yesOrNo = named(YES_OR_NO);
   const own = [type, ...tags, stage];
   const shows = idsOf([type, stage, ...tags]);
-  const both = { area: extension.id, order: NAME };
   return [
     {
-      ...both,
-      name: `${extension.id}.validations`,
+      name: 'validations',
       kinds: ['validations'],
       types: ['validation'],
       properties: withCalculated([...own, ...yesOrNo], []),
+      order: NAME,
       shows: [...idsOf(yesOrNo), ...shows],
       column: 'Proves',
     },
     {
-      ...both,
-      name: `${extension.id}.tools`,
+      name: 'tools',
       kinds: ['tools'],
       types: ['tool'],
       properties: withCalculated(own, []),
+      order: NAME,
       shows,
       column: 'Use',
     },
   ];
 }
 
+const showsOf = (all: readonly Collection[]) => [...new Set(all.flatMap((one) => one.shows))];
+
 /** Those of every extension as one. */
-function every(name: string, [first, ...others]: readonly Collection[]): Collection[] {
-  if (!first) return [];
-  const all = [first, ...others];
-  const { area: _, ...rest } = first;
-  return [
-    {
-      ...rest,
-      name,
-      properties: together(all.map((one) => one.properties)),
-      shows: [...new Set(all.flatMap((one) => one.shows))],
-    },
-  ];
+function every(all: readonly Collection[]): Collection[] {
+  const [first] = all;
+  return first ? [{ ...first, properties: together(all.map((one) => one.properties)), shows: showsOf(all) }] : [];
+}
+
+/** What says that a record is work: it has a status category. */
+const COUNTED = definitions.calculated.find(({ how }) => how === 'status-category')?.for ?? {};
+
+/** Everything that is open, done or canceled. An asset is work too while nobody has its extension. */
+function workOf(all: readonly Collection[]): Collection {
+  const own = all.filter(({ types }) => types.some((type) => type in COUNTED));
+  return {
+    name: 'work',
+    kinds: [...new Set<Kind>(['assets', ...own.flatMap(({ kinds }) => kinds)])],
+    types: definitions.types.map(({ id }) => id).filter((id) => id in COUNTED),
+    properties: together(own.map((one) => one.properties)),
+    order: NAME,
+    shows: showsOf(own),
+  };
 }
 
 function tasksOf(declared: Declared, named: Naming): Collection {
@@ -176,44 +183,28 @@ export function collectionsOf(declared: Declared): Collections {
     (all) =>
       all.map((property) => ids.in(owner, property));
   const own = naming('');
-  const area: Property = {
-    id: 'area',
-    name: 'Area',
-    kind: 'choice',
-    names: true,
-    choices: declared.extensions.map(({ id, name }) => ({ id, name })),
-  };
   // What the project calls its own comes first, so its IDs stay as they are
   const tasks = tasksOf(declared, own);
   const team = teamOf(own);
   const added = own(addedTo(declared, 'asset'));
   const assets = declared.extensions.map((one) => assetsOf(one, declared, naming(one.id), added));
-  const help = declared.extensions.flatMap((one) => helpOf(one, naming(one.id)));
+  const help = declared.extensions.flatMap((one) => helpOf(one, declared, naming(one.id)));
   const ofKind = (kind: Kind) => help.filter(({ kinds }) => kinds.includes(kind));
   const types = assets.map((one) => one.properties.filter(({ id }) => id === 'asset-type'));
-  const activity = activityOf(own, 'activity');
-  const work: Collection = {
-    name: 'work',
-    kinds: ['assets', 'tasks'],
-    types: ['epic', 'task', 'asset'],
-    properties: together([[area], ...assets.map((one) => one.properties), tasks.properties]),
-    order: NAME,
-    shows: [...new Set([...assets, tasks].flatMap((one) => one.shows))],
-  };
+  const activity = activityOf(own);
   const lists = [tasks, team, ...assets, ...help];
   const all = [
-    ...lists,
-    work,
-    ...every('assets', assets),
-    ...every('validations', ofKind('validations')),
-    ...every('tools', ofKind('tools')),
-    { ...activity, properties: together([[area], ...types, activity.properties]) },
-    { ...activity, name: 'tasks.activity', area: '' },
-    ...declared.extensions.map(({ id }) => ({ ...activity, name: `${id}.activity`, area: id })),
+    tasks,
+    team,
+    workOf([...assets, tasks, team]),
+    ...every(assets),
+    ...every(ofKind('validations')),
+    ...every(ofKind('tools')),
+    { ...activity, properties: together([...types, activity.properties]) },
   ];
   return {
     all: new Map(all.map((one) => [one.name, one])),
     ids,
-    properties: withLooks(countedLast(together([[NAME, area], ...all.map((one) => one.properties)])), lists),
+    properties: withLooks(countedLast(together([[NAME], ...all.map((one) => one.properties)])), lists),
   };
 }

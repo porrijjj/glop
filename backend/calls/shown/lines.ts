@@ -43,24 +43,19 @@ export function recordsIn(
   };
 }
 
-/** The picture of each record that something happened to, and its area where several come together. */
-function aboutOf(
-  now: Now,
-  records: readonly string[],
-  mentioned: Mentioned,
-  hasAreas: boolean,
-): NonNullable<Shown['about']> {
+/** The picture of each record that something happened to, and its asset type where several come together. */
+function aboutOf(now: Now, records: readonly string[], saysType: boolean): NonNullable<Shown['about']> {
   const found = now.items.numbers(records);
   now.items.fetch(found.values());
   return Object.fromEntries(
     Array.from(found, ([id, item]) => {
       const { cover } = now.items.record(item).row;
-      const [area] = hasAreas ? (now.items.facts(item).get('area') ?? []) : [];
+      const [type] = saysType ? (now.items.facts(item).get('asset-type') ?? []) : [];
       return [
         id,
         {
           ...(cover && { cover: shownSmall(now, cover) }),
-          ...(area !== undefined && { area: mentioned.add(String(area)) }),
+          ...(type !== undefined && { assetType: String(type) }),
         },
       ];
     }),
@@ -70,8 +65,8 @@ function aboutOf(
 interface AllAbout {
   /** The record that all of it is about, if it is one. */
   readonly owner: string | undefined;
-  /** Whether it can be from several areas. */
-  readonly hasAreas: boolean;
+  /** Whether it can be about several asset types. */
+  readonly saysType: boolean;
 }
 
 /** What happened, under the days it happened on. */
@@ -80,7 +75,7 @@ export function eventsIn(
   headings: readonly Heading[],
   lines: readonly Placed[],
   mentioned: Mentioned,
-  { owner, hasAreas }: AllAbout,
+  { owner, saysType }: AllAbout,
 ): Pick<Shown, 'groups' | 'lines' | 'about'> {
   const events = lines.map((one) => ({ one, event: eventOf(now, one.line.item, mentioned, owner) }));
   return {
@@ -89,8 +84,7 @@ export function eventsIn(
     about: aboutOf(
       now,
       events.map(({ event }) => event.record),
-      mentioned,
-      hasAreas,
+      saysType,
     ),
   };
 }

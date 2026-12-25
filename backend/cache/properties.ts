@@ -145,8 +145,8 @@ function joined(one: Property, second: Property): Property {
   return { ...first, choices };
 }
 
-/** Its name, what a record is and where it stands come first, then its area. Its dates come last. */
-const PLACES: Readonly<Record<string, number>> = { name: 0, type: 0, status: 1, area: 2, at: 5, created: 5 };
+/** Its name, what a record is and where it stands come first. Its dates come last. */
+const PLACES: Readonly<Record<string, number>> = { name: 0, type: 0, status: 1, at: 5, created: 5 };
 const COUNTED: ReadonlySet<string> = new Set(['progress', 'open-work', 'comments']);
 const placeOf = ({ id }: Property) => PLACES[id] ?? 3;
 /** One that names another stands beside that. */

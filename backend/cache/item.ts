@@ -25,8 +25,6 @@ export type Facts = Readonly<Record<string, Fact | readonly Fact[]>>;
 export interface Item {
   readonly id: string;
   readonly kind: Kind;
-  /** Empty for what belongs to none. */
-  readonly area: string;
   /** Left out while its file can't be read. */
   readonly type?: string;
   /** The record an event happened to. Any other item is its own. */

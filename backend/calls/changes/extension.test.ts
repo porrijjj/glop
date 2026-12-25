@@ -4,6 +4,7 @@ import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension
 import { broughtBy } from '#backend/extensions/brought.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { WORK } from '#backend/files/first-page.ts';
+import { extensionIn } from '#backend/files/extension.ts';
 import { put } from '#backend/files/sample.ts';
 
 const CAKE = 'Lantern lantern-0';
@@ -49,7 +50,7 @@ test.each([
   expect(extensions).toMatchObject([{ id: 'cakes', problems: [expect.stringContaining(why)] }]);
   expect((await asking.find(ASSETS)).count).toBeGreaterThan(0);
   const { row, files } = await asking.show({ name: CAKE });
-  expect(row).toMatchObject({ status: 'invalid', properties: { area: ['cakes'], 'asset-type': ['cakes/cake'] } });
+  expect(row).toMatchObject({ status: 'invalid', properties: { 'asset-type': ['cakes/cake'] } });
   expect(files?.length).toBeGreaterThan(0);
   await expect(asking.comment({ name: CAKE, text: 'Hi.', by: 'ann' })).rejects.toThrow(why);
   await expect(asking.add(TART)).rejects.toThrow(why);
@@ -202,4 +203,18 @@ test.each([
   const { opens, notices } = await asking.project();
   expect(opens).toEqual(place);
   expect(notices.filter((one) => one.includes('pages.json'))).toEqual(wrong);
+});
+
+test('two asset types with one name say which extension they are from', async () => {
+  const pies = extensionIn('pies', '/made-up/pies', JSON.stringify({ ...EXTENSION, id: 'pies', name: 'Pies' }));
+  const made = bakery(() => ({ ...INSTALLED(), extensions: [installed({}), pies] }));
+  ({ end } = made);
+  const extensions = ['cakes', 'pies'].map((id) => ({ id, version: '0.0.0' }));
+  put(made.root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Bakery', extensions }));
+  const { properties } = await made.asking.project();
+  const named = [{ name: 'Cake (Cakes)' }, { name: 'Cake (Pies)' }];
+  expect(properties.find(({ name }) => name === 'Asset type')).toMatchObject({ choices: named });
+  await expect(made.asking.add(TART)).rejects.toThrow('so write cakes/cake or pies/cake');
+  const { row } = await made.asking.add({ ...TART, assetType: 'Cake (Pies)' });
+  expect(row).toMatchObject({ properties: { 'asset-type': ['pies/cake'] } });
 });

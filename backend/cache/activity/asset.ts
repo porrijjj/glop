@@ -128,7 +128,7 @@ class Told {
 
 export function assetEvents(saved: SavedAsset, now: Now, here: ExtensionHere, setup: Setup): Item[] {
   const told = new Told(saved, now, here, setup);
-  const owner = { id: saved.id, area: here.extension.id, type: 'asset', assetType: saved.text.type };
+  const owner = { id: saved.id, type: 'asset', assetType: saved.text.type };
   // What a fork has from its origin happened there, before there was a fork
   const begun = saved.events.find(({ what }) => what === 'created')?.at ?? 0;
   return Array.from(replay(saved, here), (moment) =>

@@ -47,8 +47,6 @@ export const madeFor = (step: string, files: readonly (string | ListedFile)[]): 
 
 export interface Owner {
   readonly id: string;
-  /** Empty for what belongs to none. */
-  readonly area: string;
   readonly type: string;
   /** Only of an asset. */
   readonly assetType?: string;
@@ -60,7 +58,6 @@ export function eventItem(owner: Owner, happening: Happening): Item {
   return {
     id: `${owner.id}/${id}`,
     kind: 'activity',
-    area: owner.area,
     type: 'event',
     record: owner.id,
     name: says,
@@ -70,7 +67,6 @@ export function eventItem(owner: Owner, happening: Happening): Item {
       ...who?.info, // it can say anything, but not what the event itself is
       kind,
       type: owner.type, // an event goes by what it is about
-      ...(owner.area !== '' && { area: owner.area }),
       ...(owner.assetType !== undefined && { 'asset-type': owner.assetType }),
       ...(who && { by: calledOf(who) }),
       ...(isLate && { at: at.getTime() }),

@@ -26,7 +26,6 @@ export function taskItem(
   const { epic } = text;
   const category = statuses.find((one) => one.id === task.status)?.category ?? 'to-do';
   return recordItem(saved, {
-    area: '',
     type: text.type,
     status: { id: task.status, category },
     choice: collections.ids.choice('', 'status', task.status),
