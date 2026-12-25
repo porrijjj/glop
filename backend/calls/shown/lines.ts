@@ -4,6 +4,7 @@ import type { Now } from '#backend/cache/now.ts';
 import type { Placed } from '#backend/calls/placed.ts';
 import type { Given } from '#calls/call.ts';
 import type { find } from '#calls/find.ts';
+import { shownSmall } from './cover.ts';
 import { eventOf } from './event.ts';
 import type { Mentioned } from './names.ts';
 import { rowOf } from './row.ts';
@@ -42,14 +43,41 @@ export function recordsIn(
   };
 }
 
+/** The picture and the area of each record that something happened to. */
+function aboutOf(now: Now, records: readonly string[], mentioned: Mentioned): NonNullable<Shown['about']> {
+  const found = now.items.numbers(records);
+  now.items.fetch(found.values());
+  return Object.fromEntries(
+    Array.from(found, ([id, item]) => {
+      const { cover } = now.items.record(item).row;
+      const [area] = now.items.facts(item).get('area') ?? [];
+      return [
+        id,
+        {
+          ...(cover && { cover: shownSmall(now, cover) }),
+          ...(area !== undefined && { area: mentioned.add(String(area)) }),
+        },
+      ];
+    }),
+  );
+}
+
 /** What happened, under the days it happened on. `owner` is the record that all of it is about, if it is one. */
-export const eventsIn = (
+export function eventsIn(
   now: Now,
   headings: readonly Heading[],
   lines: readonly Placed[],
   mentioned: Mentioned,
   owner: string | undefined,
-): Pick<Shown, 'groups' | 'lines'> => ({
-  groups: groupsOf(now, headings, mentioned),
-  lines: lines.map((one) => Object.assign(placeOf(one), { event: eventOf(now, one.line.item, mentioned, owner) })),
-});
+): Pick<Shown, 'groups' | 'lines' | 'about'> {
+  const events = lines.map((one) => ({ one, event: eventOf(now, one.line.item, mentioned, owner) }));
+  return {
+    groups: groupsOf(now, headings, mentioned),
+    lines: events.map(({ one, event }) => Object.assign(placeOf(one), { event })),
+    about: aboutOf(
+      now,
+      events.map(({ event }) => event.record),
+      mentioned,
+    ),
+  };
+}

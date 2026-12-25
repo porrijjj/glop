@@ -42,7 +42,7 @@ function typesOf({ setup }: Everything): Shown['types'] {
 export const projectFor =
   (home: string): Answers<typeof definition> =>
   (now) => {
-    const { all, items, notices, setup, version } = now;
+    const { all, items, notices, setup, types, version } = now;
     return {
       version,
       name: setup.name,
@@ -64,7 +64,7 @@ export const projectFor =
       workflow: definitions.workflow.map(({ id, name, tone, weak }) =>
         Object.assign({ id, name, tone }, weak && { weak }),
       ),
-      fileTypes: [],
+      fileTypes: types.map(({ id, name, icon }) => ({ id, name, icon })),
       notices: [...notices],
       extensions: Array.from(setup.areas.values(), ({ area: { id, name } }) => ({ id, name })),
     };

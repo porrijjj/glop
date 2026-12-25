@@ -2,10 +2,12 @@
 import { placeIn } from '#backend/cache/made/on-disk.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt, type SeenFile } from '#backend/cache/stored.ts';
-import { addressOf, withoutLinks } from '#backend/rules/files.ts';
+import { typeNameOf, typeOf } from '#backend/files/file-type.ts';
+import { addressOf, isAddress, withoutLinks } from '#backend/rules/files.ts';
 import type { ListedFile, Property } from '#backend/rules/shapes.ts';
 import type { Given } from '#calls/call.ts';
 import type { file } from '#calls/shapes/files.ts';
+import { shownSmall } from './cover.ts';
 import { baseOf, ORIGINS, Origins, type Recorded } from './origins.ts';
 
 export type File = Given<typeof file>;
@@ -19,14 +21,6 @@ export const dateFact = (id: string, name: string, at: number): Fact => ({
 });
 
 export const updated = (seen?: SeenFile): Fact[] => (seen ? [dateFact('updated', 'Updated', seen.changed)] : []);
-
-/** Where the page gets a file. With its fingerprint a browser can keep it for good. */
-const urlOf = (project: string, place: string, mark: string | undefined): string =>
-  `/files/${[project, ...place.split('/')].map(encodeURIComponent).join('/')}${mark === undefined ? '' : `?v=${mark}`}`;
-
-/** The name of the website a link leads to. */
-const siteOf = (link: string) => new URL(link).hostname;
-const withoutScheme = (link: string) => link.replace(/^https?:\/\//u, '').replace(/\/+$/u, '');
 
 /** How to show one. */
 interface How {
@@ -91,10 +85,16 @@ export class Files {
     };
   }
 
+  /** Nothing for a link that no type knows. */
+  #type(path: string): Fact[] {
+    const name = typeNameOf(this.#now.types, path) ?? (isAddress(path) ? undefined : 'Other file');
+    return name === undefined ? [] : [{ id: 'type', name: 'File type', kind: 'file-type', value: name }];
+  }
+
   #link(listed: Extract<ListedFile, { link: string }>, { facts }: How): File {
-    const { link, name = withoutScheme(link) } = listed;
-    const info = this.#info(listed, link, listed, facts?.() ?? []);
-    return { path: link, name, type: null, preview: null, link, site: siteOf(link), info };
+    const { link } = listed;
+    const shown = shownSmall(this.#now, { path: link, ...(listed.name !== undefined && { name: listed.name }) });
+    return { ...shown, info: this.#info(listed, link, listed, [...this.#type(link), ...(facts?.() ?? [])]) };
   }
 
   show(listed: ListedFile & { readonly sha256?: string }, how: How = {}): File {
@@ -105,18 +105,19 @@ export class Files {
     const seen = this.seen(path);
     const now = seen?.found?.sha256;
     const isOther = now !== sha256 && seen?.found?.lineEndings.includes(sha256 ?? '') !== true;
-    const state = seen ? (how.isProof === true && isOther ? 'changed' : undefined) : 'missing';
-    const own = { path: place, name: known.name ?? baseOf(path), type: null, preview: null };
     const facts = (how.facts ?? updated)(seen);
-    if (!seen || state) return { ...own, ...(state && { state }), info: this.#info(listed, path, known, facts) };
+    const name = known.name ?? baseOf(path);
+    if (!seen || (how.isProof === true && isOther)) {
+      const state = seen ? 'changed' : 'missing';
+      const type = typeOf(this.#now.types, place)?.id ?? null;
+      return { path: place, name, type, preview: null, state, info: this.#info(listed, path, known, facts) };
+    }
     const size: Fact = { id: 'size', name: 'Size', kind: 'bytes', value: seen.bytes };
     return {
-      ...own,
-      url: urlOf(this.#now.id, place, now),
-      ...(now !== undefined && { mark: now }),
+      ...shownSmall(this.#now, { path: place, name }, seen),
       bytes: seen.bytes,
       at: new Date(seen.changed).toISOString(),
-      info: this.#info(listed, path, known, [size, ...facts]),
+      info: this.#info(listed, path, known, [...this.#type(place), size, ...facts]),
     };
   }
 

@@ -3,6 +3,7 @@
  * approval or fingerprint depends on one, and what it gives back has no place for any.
  */
 import { z } from 'zod';
+import { isAddress } from '#backend/rules/files.ts';
 
 /** A file, read in pieces, so a long video is never all in memory. A piece past its end is shorter. */
 export interface Content {
@@ -54,11 +55,20 @@ export function measure(type: FileType, file: Content): Measured | undefined {
   return found && measured.parse(found);
 }
 
-/** The type of a file, or of what is behind a link, by its name. The longest ending wins, and then the first type. */
-export function typeOf(types: readonly FileType[], file: string): FileType | undefined {
-  const name = file.toLowerCase();
-  const fitting = types.flatMap((type) =>
+/** The longest ending wins, and then the first type. Nobody looks at what is behind a link, so its address has to say it. */
+function fitting(types: readonly FileType[], file: string) {
+  const name = (isAddress(file) ? new URL(file).pathname : file).toLowerCase();
+  const all = types.flatMap((type) =>
     Object.keys(type.endings).flatMap((ending) => (name.endsWith(ending) ? [{ type, ending }] : [])),
   );
-  return fitting.toSorted((a, b) => b.ending.length - a.ending.length)[0]?.type;
+  return all.toSorted((a, b) => b.ending.length - a.ending.length)[0];
+}
+
+/** The type of a file or a link, by its path or its address. */
+export const typeOf = (types: readonly FileType[], file: string): FileType | undefined => fitting(types, file)?.type;
+
+/** What people call one, such as "Animated GIF". */
+export function typeNameOf(types: readonly FileType[], file: string): string | undefined {
+  const { type, ending = '' } = fitting(types, file) ?? {};
+  return type?.endings[ending]?.name ?? type?.name;
 }

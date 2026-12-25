@@ -1,9 +1,10 @@
 /** A project as the cache knows it, open for as many questions as somebody has. */
 import { join } from 'node:path';
 import { folderFor } from '#backend/files/lock.ts';
-import type { Area } from '#backend/rules/shapes.ts';
 import { Columns } from './columns.ts';
 import { Database, deleteCache, isDamaged } from './database.ts';
+import type { Installed } from './from.ts';
+import { forget, measuring } from './measuring.ts';
 import { versionOf } from './notes.ts';
 import { type Now, nowOf } from './now.ts';
 import { Refused } from './refused.ts';
@@ -38,12 +39,12 @@ export class Project {
   readonly id: string;
   readonly #root: string;
   readonly #place: string;
-  readonly #installed: readonly Area[];
+  readonly #installed: Installed;
   #cache: Cache;
   #now: Now | undefined;
 
-  /** `id` is what it is called in addresses, and `installed` are the areas there are on this computer. */
-  constructor(id: string, root: string, installed: readonly Area[]) {
+  /** `id` is what it is called in addresses. */
+  constructor(id: string, root: string, installed: Installed) {
     this.id = id;
     this.#root = root;
     this.#place = join(folderFor(root), 'cache.db');
@@ -97,6 +98,14 @@ export class Project {
   /** The version that was taken in last, by this program or another one. */
   version = (): string => this.#sound(() => this.#cache.db.read(() => versionOf(this.#cache.db)));
 
+  /** Measures the files that nobody has measured yet, one with each step, and says at the end whether that was all of them. */
+  measure = (): Generator<void, boolean> => measuring(this.#cache.db, this.#root, this.#installed.types);
+
+  /** Forgets what is known about files that no record lists any more. */
+  tidy = (): void => {
+    forget(this.#cache.db, this.#root);
+  };
+
   close(): void {
     this.#cache.db.close();
   }
@@ -104,7 +113,8 @@ export class Project {
   #asNow(): Now {
     const { db, columns } = this.#cache;
     const version = versionOf(db);
-    if (this.#now?.version !== version) this.#now = nowOf(this.id, version, columns, this.#installed);
+    if (this.#now?.version !== version)
+      this.#now = nowOf(version, columns, this.#installed, { id: this.id, root: this.#root });
     return this.#now;
   }
 }

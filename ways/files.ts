@@ -5,13 +5,11 @@ import { join } from 'node:path';
 import type { Here } from '#backend/calls/here.ts';
 import { served } from '#backend/calls/served.ts';
 import { path as inside } from '#calls/shapes/ids.ts';
-import { send } from './send.ts';
-
-const YEAR = 31_536_000;
+import { FOREVER, send } from './send.ts';
 
 /** One that somebody asks for by its fingerprint never becomes another, so a browser keeps it. It asks for any other each time. */
 const kept = (wanted: string | null, mark: string | undefined): OutgoingHttpHeaders => ({
-  'cache-control': wanted === null ? 'private, no-cache' : `private, max-age=${YEAR}, immutable`,
+  ...(wanted === null ? { 'cache-control': 'private, no-cache' } : FOREVER),
   ...(mark !== undefined && { etag: `"${mark}"` }),
   // Whatever a file of a project has in it, it can't act as the page
   'content-security-policy': 'sandbox',

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { AREA } from '#backend/cache/sample-area.ts';
+import { INSTALLED } from '#backend/cache/sample-area.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
 import { look } from '#backend/files/look.ts';
@@ -8,7 +8,7 @@ import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 
 const { root } = new RandomProject(1);
-const here = new Here([{ id: 'bakery', folder: root }], [AREA], root);
+const here = new Here([{ id: 'bakery', folder: root }], INSTALLED, root);
 const asking = new Asking(here, 'bakery');
 beforeAll(() => {
   put(root, 'notes/oven.txt', 'Hot');

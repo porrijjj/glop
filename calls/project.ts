@@ -84,7 +84,8 @@ export const project = call({
     properties: z.array(property),
     /** How far a step can be. */
     workflow: z.array(z.object({ id: workflowId, name: z.string(), tone, weak: z.boolean().exactOptional() })),
-    fileTypes: z.array(z.object({ id: fileTypeId, name: z.string() })),
+    /** What files can be. One that none of them knows is any other file. */
+    fileTypes: z.array(z.object({ id: fileTypeId, name: z.string(), icon: z.string() })),
     /** What somebody should correct, one sentence each. */
     notices: z.array(z.string()),
     /** `page` is what one adds to the page. */

@@ -2,6 +2,7 @@
 import { type Database, unpacked } from './database.ts';
 import type { Happening } from './activity/event.ts';
 import type { Found } from '#backend/rules/disk.ts';
+import type { CoverFile } from './made/cover.ts';
 import type { Worked } from './worked-out.ts';
 
 /** What records show. Each kind has only some of it. */
@@ -27,6 +28,7 @@ interface Shows {
     readonly userType: string;
   };
   readonly problems?: readonly string[];
+  readonly cover?: CoverFile;
 }
 export type EventRow = Pick<
   Happening,

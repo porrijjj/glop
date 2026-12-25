@@ -6,7 +6,7 @@ import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
 import type * as Content from './content.ts';
 import type { Now } from './now.ts';
 import { Project } from './project.ts';
-import { AREA } from './sample-area.ts';
+import { INSTALLED } from './sample-area.ts';
 import { RandomProject } from './sample.ts';
 
 const { closed } = vi.hoisted(() => ({ closed: new Set<string>() }));
@@ -23,7 +23,7 @@ let root: string;
 let open: Project;
 beforeEach(() => {
   ({ root } = new RandomProject(1));
-  open = new Project('bakery', root, [AREA]);
+  open = new Project('bakery', root, INSTALLED);
   open.look();
 });
 afterEach(() => {
@@ -74,7 +74,7 @@ test.each([
   const names = open.ask(namesIn);
   open.close();
   damage();
-  open = new Project('bakery', root, [AREA]);
+  open = new Project('bakery', root, INSTALLED);
   open.look();
   expect(open.ask(namesIn)).toEqual(names);
 });

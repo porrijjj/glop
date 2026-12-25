@@ -113,7 +113,7 @@ const setup: Setup = {
     { id: 'waiting', name: 'Waiting', tone: 'plain', weak: true },
     { id: 'done', name: 'Done', tone: 'green' },
   ],
-  fileTypes: [],
+  fileTypes: [{ id: 'image', name: 'Image', icon: 'image' }],
   notices: [],
   extensions: [],
 };

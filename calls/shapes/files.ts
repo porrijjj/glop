@@ -40,12 +40,19 @@ export const cover = z.object({
   name: z.string(),
   /** None for a file of a type that nobody can show. */
   type: fileTypeId.nullable(),
+  /** Where the page gets it. Of something on another website it is the address there. */
   url: url.exactOptional(),
   mark: mark.exactOptional(),
-  /** The small picture. None until the page has drawn it. */
+  /** The small picture. None until the page has drawn it, and never one of something on another website. */
   preview: url.nullable(),
+  /** What its type measured. Nothing of it is there until somebody has, and then a new version is. */
+  width: z.number().exactOptional(),
+  height: z.number().exactOptional(),
+  seconds: z.number().exactOptional(),
   /** Whether it comes alive when you point at it. */
   moves: z.boolean().exactOptional(),
+  /** Whatever else its type needs to show it, such as a waveform. */
+  more: z.json().exactOptional(),
   /** Something on another website, and the name of that. */
   link: z.string().exactOptional(),
   site: z.string().exactOptional(),
@@ -56,10 +63,6 @@ export const cover = z.object({
 const shown = cover.extend({
   bytes: z.number().exactOptional(),
   at: moment.exactOptional(),
-  /** What its type measured, so its room is right before it is loaded. */
-  width: z.number().exactOptional(),
-  height: z.number().exactOptional(),
-  seconds: z.number().exactOptional(),
   /** How far the step is, as far as this file goes. */
   workflow: workflowId.exactOptional(),
   /** The worst that a validation found about it. */
