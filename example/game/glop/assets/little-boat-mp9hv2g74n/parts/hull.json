@@ -1,0 +1,13 @@
+{
+  "name": "Hull",
+
+  "parent": null,
+
+  "steps": [
+    {
+      "stage": "carve"
+    }
+  ],
+
+  "deleted": false
+}

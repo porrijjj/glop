@@ -1,0 +1,18 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Quayside",
+      "ai": "Heron 2",
+      "effort": "High"
+    }
+  },
+  "step": "cap.carve",
+  "files": [
+    {
+      "path": "carve/caps.glb",
+      "sha256": "7881ca93a34f7ab6c62d0b0eac31ba5e6e854591be3568c63609aae08d1873e6"
+    }
+  ]
+}

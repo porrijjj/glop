@@ -1,0 +1,12 @@
+{
+  "what": "validated",
+  "step": "mix",
+  "hand_in": "gbww35t2x8",
+  "finding": "Headroom below the -3 dB limit.",
+  "data": {
+    "decibels": -4.4,
+    "limit": -3
+  },
+  "validation": "loudest",
+  "outcome": "pass"
+}

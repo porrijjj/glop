@@ -1,0 +1,32 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "text": "Confirm boot clearance between these two caps.",
+  "file": {
+    "step": "build",
+    "path": "build/glowcap.glb",
+    "sha256": "5b8f093b239cd6ef11d784b164945f3988bf2da5a2fbaf1990be8907bd91f85d",
+    "spot": {
+      "position": [
+        -0.32289,
+        0.26246,
+        0.10605
+      ],
+      "object": "Cap",
+      "camera": {
+        "position": [
+          -1.0704,
+          0.56971,
+          0.62309
+        ],
+        "target": [
+          -0.010816,
+          0.21652,
+          0.034441
+        ]
+      }
+    }
+  }
+}

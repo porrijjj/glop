@@ -1,0 +1,81 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "app": "Lighthouse",
+      "ai": "Plover 3"
+    }
+  },
+  "step": "record",
+  "files": [
+    {
+      "path": "record/swell.wav",
+      "sha256": "fbc5ac0e7de541045ea981b3651f712ddf56db23f013aca3cb99451235195c9b",
+      "name": "Swell",
+      "sources": "none",
+      "tools": [
+        {
+          "name": "Foghorn Synth",
+          "link": "https://example.com/foghorn",
+          "author": "Low Tide Works",
+          "version": "5",
+          "license": {
+            "name": "MIT",
+            "link": "https://opensource.org/license/mit"
+          }
+        }
+      ]
+    },
+    {
+      "path": "record/lapping.wav",
+      "sha256": "f8a1d30bdb26a654e03f24158564ab9be2786c79695f49847175e8d5f1739f05",
+      "name": "Lapping",
+      "sources": [
+        {
+          "name": "Small waves under a wooden jetty",
+          "link": "https://example.com/jetty-waves",
+          "author": "Mara Quill",
+          "changed": true,
+          "via": "https://example.org/water-pack",
+          "note": "Cut to 4 seconds, with the low end taken out.",
+          "license": {
+            "name": "CC BY 4.0",
+            "link": "https://creativecommons.org/licenses/by/4.0/",
+            "credit": "Small waves under a wooden jetty by Mara Quill, CC BY 4.0"
+          }
+        }
+      ],
+      "tools": [
+        {
+          "name": "Foghorn Editor",
+          "link": "https://example.com/foghorn-editor",
+          "author": "Low Tide Works",
+          "version": "5",
+          "license": {
+            "name": "MIT",
+            "link": "https://opensource.org/license/mit"
+          }
+        }
+      ]
+    },
+    {
+      "path": "record/drips.wav",
+      "sha256": "cdd5b2392fa9734f379dda130fa033f10e096216fdd419157b7414ce68172aae",
+      "name": "Drips",
+      "sources": "none",
+      "tools": [
+        {
+          "name": "Foghorn Synth",
+          "link": "https://example.com/foghorn",
+          "author": "Low Tide Works",
+          "version": "5",
+          "license": {
+            "name": "MIT",
+            "link": "https://opensource.org/license/mit"
+          }
+        }
+      ]
+    }
+  ]
+}

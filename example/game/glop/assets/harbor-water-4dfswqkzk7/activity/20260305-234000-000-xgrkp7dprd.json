@@ -1,0 +1,15 @@
+{
+  "what": "validated",
+  "step": "record",
+  "hand_in": "x8mj653b6k",
+  "built_on": {
+    "listen": "wcf4fx3k5z"
+  },
+  "finding": "All layers stay within headroom.",
+  "data": {
+    "decibels": -3.1,
+    "limit": -1
+  },
+  "validation": "loudest",
+  "outcome": "pass"
+}

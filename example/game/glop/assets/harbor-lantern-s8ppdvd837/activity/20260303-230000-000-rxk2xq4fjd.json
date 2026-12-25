@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "body.carve",
+  "hand_in": "jvpznm9x7z",
+  "built_on": {
+    "build": "sf3xzzsmkg",
+    "sketch": "ck3n7fgj76"
+  },
+  "finding": "Base, trim and burner align with the drawing.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/lantern-outline.png",
+      "sha256": "653c15f0b52df01a7900a0fb2262e4a2d17e254bf3b1337dd730aeacd7af4430"
+    }
+  ]
+}

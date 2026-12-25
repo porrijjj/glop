@@ -1,0 +1,17 @@
+{
+  "what": "validated",
+  "step": "build",
+  "hand_in": "cpnkb8zk87",
+  "built_on": {
+    "sketch": "hfrspr3kbs"
+  },
+  "finding": "Within 5% of the drawing; suckers account for the remainder.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/octopus-outline.png",
+      "sha256": "a63743f761a25919e0caa092154a38111e37386b16b08f05079e9efa01a72507"
+    }
+  ]
+}

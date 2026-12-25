@@ -1,0 +1,22 @@
+{
+  "what": "validated",
+  "step": "paint",
+  "hand_in": "sgtd4gdkqr",
+  "built_on": {
+    "carve": "g8275p263g",
+    "build": "2k8s6q5vw8",
+    "hull.carve": "f9b3m5mb9d",
+    "sails.carve": "c65t5pq24k",
+    "sketch": "nj5wzrkhbk"
+  },
+  "finding": "Matches the drawing.",
+  "validation": "turn",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/boat-drawn-side.png",
+      "sha256": "6926998a1f040947c02c6f4b7225d5b985c1447ed5fc522bceb02c8dfb426185",
+      "against": "sketch/boat-sketch.png"
+    }
+  ]
+}

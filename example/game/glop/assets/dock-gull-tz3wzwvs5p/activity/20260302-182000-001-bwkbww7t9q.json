@@ -1,0 +1,21 @@
+{
+  "what": "reviewed",
+  "who": {
+    "user": "8mnn4v2jsp",
+    "info": {
+      "app": "Quayside",
+      "effort": "Extra high"
+    }
+  },
+  "step": "build",
+  "hand_in": "2ftjczb7rf",
+  "built_on": {
+    "sketch": "smsp5ch8j8"
+  },
+  "finding": "Wing bend aligns with the drawing.",
+  "verdict": "approved",
+  "user_type": "agent",
+  "results": [
+    "db86kpfnpc"
+  ]
+}

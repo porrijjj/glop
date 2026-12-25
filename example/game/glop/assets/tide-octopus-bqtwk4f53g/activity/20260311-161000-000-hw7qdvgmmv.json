@@ -1,0 +1,32 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "text": "Arms lie flatter than yesterday. Confirm whether the curl height changed intentionally.",
+  "file": {
+    "step": "carve",
+    "path": "carve/octopus.glb",
+    "sha256": "b075f64785f624ffab7543214a275eaba1690cc27a323b058b5560447fe4a181",
+    "spot": {
+      "position": [
+        0.43286,
+        0.13576,
+        0.49146
+      ],
+      "object": "Suckers",
+      "camera": {
+        "position": [
+          2.2467,
+          0.89911,
+          1.4794
+        ],
+        "target": [
+          0.022488,
+          0.40483,
+          -0.003433
+        ]
+      }
+    }
+  }
+}

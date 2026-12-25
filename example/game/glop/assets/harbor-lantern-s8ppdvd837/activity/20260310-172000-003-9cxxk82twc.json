@@ -1,0 +1,26 @@
+{
+  "what": "reviewed",
+  "who": {
+    "user": "n2jvrdrb7r"
+  },
+  "step": "glass.carve",
+  "hand_in": "rsxfs95jr4",
+  "built_on": {
+    "build": "sf3xzzsmkg",
+    "sketch": "ck3n7fgj76"
+  },
+  "finding": "Closer, though the glass still touches the ring.\n\n- Narrow it until a finger width clears each side\n- Keep the central bulge",
+  "verdict": "needs changes",
+  "user_type": "person",
+  "results": [
+    "8x8cgd3wkb",
+    "6gfg86fwmz",
+    "vf6pdt9348"
+  ],
+  "evidence": [
+    {
+      "path": "evidence/lantern-glass-gap.jpg",
+      "sha256": "5f38b78679bb0d6c29473f1e136d51dbdf03440f4df37c1364b5ca390a879439"
+    }
+  ]
+}

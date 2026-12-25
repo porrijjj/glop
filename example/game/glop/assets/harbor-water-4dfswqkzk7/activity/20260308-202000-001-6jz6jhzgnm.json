@@ -1,0 +1,16 @@
+{
+  "what": "validated",
+  "step": "mix",
+  "hand_in": "j85bj3hrvt",
+  "built_on": {
+    "record": "x8mj653b6k",
+    "listen": "wcf4fx3k5z"
+  },
+  "finding": "Exceeds the -6 dB limit for continuous loops.",
+  "data": {
+    "decibels": -4.4,
+    "limit": -6
+  },
+  "validation": "loudest",
+  "outcome": "fail"
+}

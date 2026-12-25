@@ -1,0 +1,27 @@
+{
+  "type": "epic",
+
+  "name": "Get the store page ready",
+
+  "about": "Name, trailer, words and pictures for the store.",
+
+  "requested_by": {
+    "user": "n2jvrdrb7r"
+  },
+
+  "epic": null,
+
+  "branch": null,
+
+  "pull_request": null,
+
+  "mentions": [],
+
+  "files": [],
+
+  "properties": {
+    "milestone": "release",
+    "due": "2026-03-26",
+    "size": "week"
+  }
+}

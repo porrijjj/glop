@@ -1,0 +1,36 @@
+{
+  "type": "task",
+
+  "name": "Place lanterns along the pier",
+
+  "about": "Mount a lantern on **every second post** so the pier reads clearly at dusk.\n\n- Light up one by one as the player advances\n- Allow the player to pick up the final lantern\n\nWaiting on lantern glass detail.",
+
+  "requested_by": {
+    "user": "mnq2whrbbs"
+  },
+
+  "epic": "kgwv82q2q8",
+
+  "branch": "pier-lanterns",
+
+  "pull_request": null,
+
+  "mentions": [
+    "s8ppdvd837",
+    "svgks88tt6"
+  ],
+
+  "files": [
+    {
+      "path": "files/9f39p6gp2g/harbour-colours.png"
+    }
+  ],
+
+  "properties": {
+    "milestone": "level-2",
+    "priority": "must",
+    "place": "pier",
+    "due": "2026-03-15",
+    "copies": 14
+  }
+}

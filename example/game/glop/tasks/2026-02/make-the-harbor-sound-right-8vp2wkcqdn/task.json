@@ -1,0 +1,27 @@
+{
+  "type": "epic",
+
+  "name": "Make the harbor sound right",
+
+  "about": "Everything you hear between the boat and the market, from the water to the last creaking plank.",
+
+  "requested_by": {
+    "user": "mnq2whrbbs"
+  },
+
+  "epic": null,
+
+  "branch": null,
+
+  "pull_request": null,
+
+  "mentions": [],
+
+  "files": [],
+
+  "properties": {
+    "milestone": "level-2",
+    "priority": "must",
+    "due": "2026-03-20"
+  }
+}

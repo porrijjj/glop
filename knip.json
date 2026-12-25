@@ -2,6 +2,7 @@
   "entry": [
     "calls/**/*.ts",
     "page/main.tsx",
+    "example/look-dev/main.tsx",
     "backend/extensions/file-types.ts",
     "page/pieces/time-bar.tsx",
     "page/pieces/one-plays.ts",
@@ -11,5 +12,5 @@
     "types/*/page/*.eval.ts"
   ],
   "project": ["**/*.{ts,tsx}", "page/**/*.css"],
-  "vite": { "config": ["page/vite.config.ts", "scripts/vite.config.ts"] }
+  "vite": { "config": ["page/vite.config.ts", "example/look-dev/vite.config.ts", "scripts/vite.config.ts"] }
 }

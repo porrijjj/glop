@@ -1,0 +1,17 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "text": "Fitted hull and sails. Confirmed that the hull and the ropes line up.",
+  "files": [
+    {
+      "path": "files/htc8qs5trc/boat-wires.png"
+    }
+  ]
+}

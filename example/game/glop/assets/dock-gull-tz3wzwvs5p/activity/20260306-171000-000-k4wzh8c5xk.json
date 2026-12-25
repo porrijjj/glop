@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "carve",
+  "hand_in": "hqqnkkjqgc",
+  "built_on": {
+    "build": "2ftjczb7rf",
+    "sketch": "smsp5ch8j8"
+  },
+  "finding": "Eyes and tucked feet preserve the outline.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/gull-outline.png",
+      "sha256": "154c80bf7fc901ddc4b09d167812238fba0eb3c8ec385cce8b59ea29a148d788"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "glass.carve",
+  "hand_in": "rsxfs95jr4",
+  "built_on": {
+    "build": "sf3xzzsmkg",
+    "sketch": "ck3n7fgj76"
+  },
+  "finding": "Top edge clearance needs the cap first.",
+  "validation": "turn",
+  "outcome": "open",
+  "evidence": [
+    {
+      "path": "evidence/lantern-glass-gap.jpg",
+      "sha256": "5f38b78679bb0d6c29473f1e136d51dbdf03440f4df37c1364b5ca390a879439"
+    }
+  ]
+}

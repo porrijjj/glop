@@ -1,0 +1,26 @@
+{
+  "what": "reviewed",
+  "who": {
+    "user": "n2jvrdrb7r"
+  },
+  "step": "carve",
+  "hand_in": "x5sftcdvx4",
+  "built_on": {
+    "build": "cpnkb8zk87",
+    "sketch": "hfrspr3kbs"
+  },
+  "finding": "Eyes and curled tips read cleanly from every angle.",
+  "verdict": "approved",
+  "user_type": "person",
+  "results": [
+    "56vx5w6mqs",
+    "pc4997729x",
+    "b683fdpm96"
+  ],
+  "evidence": [
+    {
+      "path": "evidence/octopus-colours.jpg",
+      "sha256": "9ff9a7729ec700b9b2729121b596ef00d4bd2285e727fcca77216abc85a3a036"
+    }
+  ]
+}

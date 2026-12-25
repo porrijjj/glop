@@ -1,0 +1,16 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "text": "Volume jump occurs right at the loop boundary.",
+  "file": {
+    "step": "mix",
+    "path": "mix/water.wav",
+    "sha256": "a474df6d3f747fe4b96281c379a80129b87f32f6daa723be485f3ff7fbaf51cd",
+    "spot": {
+      "time": 3.6,
+      "until": 4
+    }
+  }
+}

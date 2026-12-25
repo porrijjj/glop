@@ -1,0 +1,71 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Quayside",
+      "ai": "Heron 2",
+      "effort": "High"
+    }
+  },
+  "step": "sketch",
+  "files": [
+    {
+      "path": "sketch/barrel.png",
+      "sha256": "d5574d8d1df999b0597da5a21c0b6f381d5cbbb2deeba11eddfecff7b5588c48",
+      "name": "One barrel"
+    },
+    {
+      "path": "sketch/market.jpg",
+      "sha256": "a25096d1dbe4d9a25e3e4715d122756d03354d8219f5c21dacbeecc7750d4d2e",
+      "name": "Market at dusk",
+      "note": "For the light and the mood. The buildings are not ours.",
+      "sources": "none",
+      "tools": [
+        {
+          "name": "Duskpaint",
+          "link": "https://example.com/duskpaint",
+          "author": "Marsh Lab",
+          "version": "1.4",
+          "note": "Prompt: a harbor market at dusk, seen from the pier, no people. Seed 41, 30 steps.",
+          "license": {
+            "name": "Apache-2.0",
+            "link": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        },
+        {
+          "name": "Duskpaint weights, large",
+          "link": "https://example.com/duskpaint-large",
+          "author": "Marsh Lab",
+          "license": {
+            "name": "CC BY-NC 4.0",
+            "link": "https://creativecommons.org/licenses/by-nc/4.0/"
+          }
+        }
+      ],
+      "properties": {
+        "origin": "generated"
+      }
+    },
+    {
+      "path": "sketch/first-light.jpg",
+      "sha256": "8777bfead1a427c0c56bdd8da37db5bb604719d03c724ef5c9cede270123484c",
+      "name": "First light"
+    },
+    {
+      "path": "sketch/colours.png",
+      "sha256": "9286074e2a141b19074b3b9326f7507bf515e116023e9c6ecbdc568a5d3d1e54",
+      "name": "Colors"
+    },
+    {
+      "path": "sketch/notes.md",
+      "sha256": "d4ef1ad5faeda8b67e379a66c812932208e38038c2b463d8f7b8a38d195367ea",
+      "name": "Notes"
+    },
+    {
+      "path": "sketch/sizes.txt",
+      "sha256": "0238939fe3bc688effa4d4022c382b123c57731b24606c554706fce453fbc7f9",
+      "name": "Sizes"
+    }
+  ]
+}

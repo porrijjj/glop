@@ -1,0 +1,18 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "app": "Lighthouse",
+      "ai": "Plover 3"
+    }
+  },
+  "step": "record",
+  "files": [
+    {
+      "path": "record/strike.wav",
+      "sha256": "1c43db97a57fd51762833415927b64e50cd326c7a2504e63c6a16e11372605df",
+      "name": "Single strike"
+    }
+  ]
+}

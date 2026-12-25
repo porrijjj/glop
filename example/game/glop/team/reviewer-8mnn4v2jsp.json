@@ -1,0 +1,13 @@
+{
+  "name": "Reviewer",
+
+  "type": "agent",
+
+  "about": "Reviews files it did not make.",
+
+  "manager": "n2jvrdrb7r",
+
+  "color": "cyan",
+
+  "deleted": false
+}

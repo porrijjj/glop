@@ -1,0 +1,42 @@
+{
+  "area": "props",
+
+  "type": "moving",
+
+  "name": "Tide octopus",
+
+  "about": "Watches the player from the tide rocks and retreats when approached.",
+
+  "epics": [],
+
+  "tags": [
+    "hero"
+  ],
+
+  "project_tags": [
+    "storm",
+    "eerie"
+  ],
+
+  "steps": [
+    {
+      "stage": "sketch"
+    },
+    {
+      "stage": "build"
+    },
+    {
+      "stage": "carve"
+    },
+    {
+      "stage": "paint"
+    },
+    {
+      "stage": "rehearse"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

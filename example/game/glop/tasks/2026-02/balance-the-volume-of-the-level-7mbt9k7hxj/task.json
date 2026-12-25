@@ -1,0 +1,31 @@
+{
+  "type": "task",
+
+  "name": "Balance the volume of the level",
+
+  "about": "Play through the pier level end to end and log any sound that sits too high.\n\n| Sound | Current mix |\n|---|---|\n| Bell | Balanced |\n| Water | Slightly loud |\n| Crate | Pending remix |",
+
+  "requested_by": {
+    "user": "8mnn4v2jsp"
+  },
+
+  "epic": "8vp2wkcqdn",
+
+  "branch": null,
+
+  "pull_request": null,
+
+  "mentions": [
+    "qgmqktzkkz",
+    "4dfswqkzk7",
+    "6rn4zf9px8"
+  ],
+
+  "files": [],
+
+  "properties": {
+    "milestone": "release",
+    "due": "2026-03-14",
+    "size": "day"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "step": "build",
+  "files": [
+    {
+      "path": "build/gull.glb",
+      "sha256": "f5515ff12a8899ca2c65352a8b62e517d9ad6b19837197bd8a0d12eed721e053"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "what": "validated",
+  "step": "glass.carve",
+  "hand_in": "rsxfs95jr4",
+  "built_on": {
+    "build": "sf3xzzsmkg",
+    "sketch": "ck3n7fgj76"
+  },
+  "finding": "520 triangles, no holes.",
+  "validation": "budget",
+  "outcome": "pass"
+}

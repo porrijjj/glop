@@ -1,0 +1,21 @@
+{
+  "what": "validated",
+  "step": "paint",
+  "hand_in": "8ss94m2cp3",
+  "built_on": {
+    "carve": "9mg4wqqjpq",
+    "build": "gg4g8hsd2h",
+    "cap.carve": "m9ts2cfgxb",
+    "gills.carve": "7wn87vw5nk",
+    "sketch": "kbbx396jmf"
+  },
+  "finding": "Reads well at morning and noon. Dusk gill brightness depends on final pier lighting.",
+  "validation": "light",
+  "outcome": "open",
+  "evidence": [
+    {
+      "path": "evidence/glowcap-lights.jpg",
+      "sha256": "f38952d4f1b573bb3d83e176691b0986c40dd723cf52c0801ceb605567387448"
+    }
+  ]
+}

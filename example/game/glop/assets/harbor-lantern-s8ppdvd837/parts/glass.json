@@ -1,0 +1,13 @@
+{
+  "name": "Glass",
+
+  "parent": null,
+
+  "steps": [
+    {
+      "stage": "carve"
+    }
+  ],
+
+  "deleted": false
+}

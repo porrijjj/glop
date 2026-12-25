@@ -1,0 +1,20 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "n2jvrdrb7r"
+  },
+  "text": "Lower the flame slightly so light catches the burner.",
+  "file": {
+    "step": "sketch",
+    "path": "sketch/lantern.png",
+    "sha256": "0f40a453c8c0ae3d7ce1ec43a5f0821068bf790d336a155dcc57223c2d084f23",
+    "spot": {
+      "box": [
+        0.255,
+        0.47,
+        0.09,
+        0.16
+      ]
+    }
+  }
+}

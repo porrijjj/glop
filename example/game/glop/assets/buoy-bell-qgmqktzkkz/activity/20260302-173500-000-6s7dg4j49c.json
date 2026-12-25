@@ -1,0 +1,15 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "text": "Initial transient peaks too sharply.",
+  "file": {
+    "step": "mix",
+    "path": "mix/bell.wav",
+    "sha256": "9b52cc18aa57c0e3ac26160d4de247007a10b1dbfaa9c01af17d3e24ac61c3ce",
+    "spot": {
+      "time": 0.01
+    }
+  }
+}

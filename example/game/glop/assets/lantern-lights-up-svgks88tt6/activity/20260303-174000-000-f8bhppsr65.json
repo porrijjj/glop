@@ -1,0 +1,18 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "app": "Lighthouse",
+      "ai": "Plover 3"
+    }
+  },
+  "step": "listen",
+  "files": [
+    {
+      "path": "listen/note.md",
+      "sha256": "8153cf5f35c67831141a677f1e4d4921ad27b5bb56b31e4891a49cd66d1422a9",
+      "name": "Note"
+    }
+  ]
+}

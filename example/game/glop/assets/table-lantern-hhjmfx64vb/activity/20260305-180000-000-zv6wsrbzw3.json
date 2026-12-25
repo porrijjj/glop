@@ -1,0 +1,18 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "step": "sketch",
+  "files": [
+    {
+      "path": "sketch/lantern-sketch.png",
+      "sha256": "0f40a453c8c0ae3d7ce1ec43a5f0821068bf790d336a155dcc57223c2d084f23"
+    }
+  ]
+}

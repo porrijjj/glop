@@ -1,0 +1,32 @@
+{
+  "area": "props",
+
+  "type": "still",
+
+  "name": "Old barrel",
+
+  "about": "Stackable wooden barrel for the harbor market.",
+
+  "epics": [
+    "kgwv82q2q8"
+  ],
+
+  "tags": [
+    "mid-range"
+  ],
+
+  "project_tags": [],
+
+  "steps": [
+    {
+      "stage": "sketch"
+    },
+    {
+      "stage": "build"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

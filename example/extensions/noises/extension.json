@@ -1,0 +1,257 @@
+{
+  "id": "noises",
+  "name": "Noises",
+  "version": "0.0.0",
+  "about": "Make, change or review what belongs to Noises.",
+  "needs": [
+    {
+      "id": "glop",
+      "version": "0.0.0"
+    }
+  ],
+  "area": {
+    "icon": "shapes",
+    "types": [
+      {
+        "id": "single",
+        "name": "Single noise",
+        "about": "Plays once when something happens.",
+        "stages": ["listen", "record", "mix", "perform"],
+        "optional": ["listen", "record"]
+      },
+      {
+        "id": "loop",
+        "name": "Loop",
+        "about": "Plays on and on in the background.",
+        "stages": ["listen", "record", "mix", "perform"],
+        "optional": ["listen", "record", "perform"]
+      }
+    ],
+    "stages": [
+      {
+        "id": "listen",
+        "name": "Listen",
+        "goal": "Gather recordings and notes that show how it should sound.",
+        "done": "A short note describes the target sound, with a rough recording where one helps.",
+        "holds": "several",
+        "links": true
+      },
+      {
+        "id": "record",
+        "name": "Record",
+        "goal": "Record each layer by itself.",
+        "done": "Each layer is clean on its own and fills a distinct role.",
+        "holds": "several"
+      },
+      {
+        "id": "mix",
+        "name": "Mix",
+        "goal": "Combine the layers into one cohesive sound.",
+        "done": "Reads as one event at low volume and stays comfortable at high volume.",
+        "holds": "one"
+      },
+      {
+        "id": "perform",
+        "name": "Perform",
+        "goal": "Evaluate the mix in context alongside ambient water and wind.",
+        "done": "Carries clearly over the water and the wind and stays comfortable on repeat.",
+        "holds": "one"
+      }
+    ],
+    "tags": [
+      {
+        "id": "impact",
+        "name": "Impact",
+        "about": "One thing hits another, so the attack matters most.",
+        "types": ["single"]
+      },
+      {
+        "id": "signal",
+        "name": "Signal",
+        "about": "Tells the player something, so it has to cut through everything else.",
+        "types": ["single"]
+      },
+      {
+        "id": "footstep",
+        "name": "Footstep",
+        "about": "One of several steps the game picks from at random.",
+        "types": ["single"]
+      }
+    ],
+    "validations": [
+      {
+        "id": "listening",
+        "name": "Listening",
+        "proves": "Sounds like what the notes or the description asks for.",
+        "types": ["single", "loop"],
+        "stages": ["listen", "mix", "perform"],
+        "on": ["whole"],
+        "required": true,
+        "evidence": false
+      },
+      {
+        "id": "loudest",
+        "name": "Peak level",
+        "proves": "Stays below the maximum loudness allowed in game.",
+        "types": ["single", "loop"],
+        "stages": ["record", "mix"],
+        "on": ["whole"],
+        "required": true,
+        "evidence": false,
+        "files": ["files/peak-good.wav"]
+      },
+      {
+        "id": "pitches",
+        "name": "Frequency balance",
+        "proves": "Layers occupy separate pitch bands without masking each other.",
+        "types": ["single", "loop"],
+        "stages": ["mix"],
+        "on": ["whole"],
+        "required": false,
+        "evidence": true
+      },
+      {
+        "id": "seam",
+        "name": "Loop seam",
+        "proves": "Loop end connects seamlessly to the start.",
+        "types": ["loop"],
+        "stages": ["mix"],
+        "on": ["whole"],
+        "required": true,
+        "evidence": true,
+        "files": ["files/seam-good.png", "files/seam-bad.png"]
+      },
+      {
+        "id": "apart",
+        "name": "Differs",
+        "proves": "Sounds different from the other footsteps and just as loud, so none stands out.",
+        "types": ["single"],
+        "stages": ["mix"],
+        "tags": ["footstep"],
+        "on": ["whole"],
+        "required": true,
+        "evidence": false
+      }
+    ],
+    "approval": {
+      "by": ["person"],
+      "open_results": "allowed"
+    },
+    "data": {
+      "step": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "start", "seconds", "loud"],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "seconds": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "loud": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "decibels": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "tools": [
+      {
+        "id": "layer-mixer",
+        "name": "Layer mixer",
+        "use": "Aligns layers on a timeline and renders the mix.",
+        "types": ["single", "loop"],
+        "stages": ["mix"],
+        "args": "LAYERS.json",
+        "run": ["uv", "run", "--no-project", "./tools/made_up.py"]
+      },
+      {
+        "id": "pitch-picture",
+        "name": "Spectrogram",
+        "use": "Plots how frequencies change over time.",
+        "types": ["single", "loop"],
+        "stages": ["record", "mix"],
+        "args": "NOISE",
+        "files": ["files/spectrogram.png"],
+        "run": ["uv", "run", "--no-project", "./tools/made_up.py"]
+      },
+      {
+        "id": "seam-finder",
+        "name": "Seam plot",
+        "use": "Plots the end of a loop directly into its start.",
+        "types": ["loop"],
+        "stages": ["mix"],
+        "args": "NOISE",
+        "files": ["files/seam-good.png"],
+        "run": ["uv", "run", "--no-project", "./tools/made_up.py"]
+      }
+    ]
+  },
+  "programs": {
+    "uv": {
+      "version": "0.14.0",
+      "windows-x64": {
+        "get": "https://files.pythonhosted.org/packages/bf/58/06a44d31faa6c149eb8ff52b5f8788a1a7ab49a99600d648c49c96d0f53d/uv-0.14.0-py3-none-win_amd64.whl",
+        "sha256": "bf2aa77b0798ddc74520593c4a89f37deca603761eec08a792587a934f42ecb3",
+        "file": "uv-0.14.0.data/scripts/uv.exe"
+      },
+      "windows-arm64": {
+        "get": "https://files.pythonhosted.org/packages/e6/65/a1ecdbc0a69e69aaa5774e78c91db1574936e6a0c28de130b3e23f28ca23/uv-0.14.0-py3-none-win_arm64.whl",
+        "sha256": "f16a8c333b11056609b5827f2ea7fe863fd73b6110cc8626bcb4ff1e848f34c5",
+        "file": "uv-0.14.0.data/scripts/uv.exe"
+      },
+      "mac-x64": {
+        "get": "https://files.pythonhosted.org/packages/cc/44/25800c67dc2bfc113b878c51d46efb9de2db785315106197530caa393fdf/uv-0.14.0-py3-none-macosx_10_12_x86_64.whl",
+        "sha256": "278b26679b8213678e50c675d44fe374086ae4451c10503021fba1745af1317f",
+        "file": "uv-0.14.0.data/scripts/uv"
+      },
+      "mac-arm64": {
+        "get": "https://files.pythonhosted.org/packages/4f/b6/53273f03693939d28b735d44d37dadd578187efefab8f91e1b3fdfb5dbfe/uv-0.14.0-py3-none-macosx_11_0_arm64.whl",
+        "sha256": "facb765f1064d5831935155ff350e181a691aeb57671edac3df03e4fc19c43ee",
+        "file": "uv-0.14.0.data/scripts/uv"
+      },
+      "linux-x64": {
+        "get": "https://files.pythonhosted.org/packages/82/2e/71128f4d8235d7d82560f0c9ab305f26880a2122e4402f464dff7aae14f1/uv-0.14.0-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "sha256": "db600d1278ae358b79cad74f956e1e147a9d234303dbf67c2749bb9f0446bb66",
+        "file": "uv-0.14.0.data/scripts/uv"
+      },
+      "linux-arm64": {
+        "get": "https://files.pythonhosted.org/packages/c3/9c/539451da25a0501c0512317f41678d73a97601e29693ea0737a4b3967c24/uv-0.14.0-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.musllinux_1_1_aarch64.whl",
+        "sha256": "8e0f49f43a6b8dffa1101e53543e751f8ef2b89e2554b820dfd556bc4a4ae3c3",
+        "file": "uv-0.14.0.data/scripts/uv"
+      }
+    }
+  }
+}

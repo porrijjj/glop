@@ -1,0 +1,17 @@
+{
+  "what": "validated",
+  "step": "build",
+  "hand_in": "ncb3xwxwzb",
+  "built_on": {
+    "sketch": "jkgrmdx4zc"
+  },
+  "finding": "Six caps with clear separation from the front.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/cluster-outline.png",
+      "sha256": "bbef0a45cfd411ec5c7a58a45a03bb2e1f849465ce74a7ceb01b68ff95cbd635"
+    }
+  ]
+}

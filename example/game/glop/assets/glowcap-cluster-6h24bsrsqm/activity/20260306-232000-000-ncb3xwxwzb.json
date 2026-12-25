@@ -1,0 +1,18 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "step": "build",
+  "files": [
+    {
+      "path": "build/glowcap.glb",
+      "sha256": "5b8f093b239cd6ef11d784b164945f3988bf2da5a2fbaf1990be8907bd91f85d"
+    }
+  ]
+}

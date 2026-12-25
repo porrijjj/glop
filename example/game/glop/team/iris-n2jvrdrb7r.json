@@ -1,0 +1,13 @@
+{
+  "name": "Iris",
+
+  "type": "person",
+
+  "about": "Directs the art and builds the levels.",
+
+  "manager": null,
+
+  "color": "violet",
+
+  "deleted": false
+}

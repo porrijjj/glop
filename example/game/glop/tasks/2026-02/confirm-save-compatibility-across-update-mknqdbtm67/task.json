@@ -1,0 +1,26 @@
+{
+  "type": "task",
+
+  "name": "Confirm save compatibility across updates",
+
+  "about": "Load a save from last month and walk the full pier.",
+
+  "requested_by": {
+    "user": "n2jvrdrb7r"
+  },
+
+  "epic": null,
+
+  "branch": null,
+
+  "pull_request": null,
+
+  "mentions": [],
+
+  "files": [],
+
+  "properties": {
+    "milestone": "release",
+    "size": "day"
+  }
+}

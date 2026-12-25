@@ -1,0 +1,40 @@
+{
+  "area": "props",
+
+  "type": "moving",
+
+  "name": "Dock gull",
+
+  "about": "Circles over the harbor and steals food from the market.",
+
+  "epics": [],
+
+  "tags": [],
+
+  "project_tags": [
+    "arrival",
+    "trailer"
+  ],
+
+  "steps": [
+    {
+      "stage": "sketch"
+    },
+    {
+      "stage": "build"
+    },
+    {
+      "stage": "carve"
+    },
+    {
+      "stage": "paint"
+    },
+    {
+      "stage": "rehearse"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

@@ -1,0 +1,18 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "step": "hull.carve",
+  "files": [
+    {
+      "path": "carve/hull.glb",
+      "sha256": "21fda0ee42f8e43856ef364f83903c30ff78902ef1aa5424b847087c6c03f7a2"
+    }
+  ]
+}

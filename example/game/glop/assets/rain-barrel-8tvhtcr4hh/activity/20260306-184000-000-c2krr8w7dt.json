@@ -1,0 +1,17 @@
+{
+  "what": "validated",
+  "step": "build",
+  "hand_in": "rh2jvkm4gx",
+  "built_on": {
+    "sketch": "66z9ffnpsj"
+  },
+  "finding": "Belly and both rims match the drawing from every side.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/barrel-turn.png",
+      "sha256": "d5574d8d1df999b0597da5a21c0b6f381d5cbbb2deeba11eddfecff7b5588c48"
+    }
+  ]
+}

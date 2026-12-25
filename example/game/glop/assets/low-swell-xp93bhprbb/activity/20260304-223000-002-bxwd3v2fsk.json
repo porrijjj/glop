@@ -1,0 +1,14 @@
+{
+  "what": "validated",
+  "step": "mix",
+  "hand_in": "pdqrckph83",
+  "finding": "The end runs into the start without a step.",
+  "validation": "seam",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/swell-joined.png",
+      "sha256": "e4baef0278c1fc3f564b5086eaa6f77a179ad16d73ea00b1c111efe1fd62a410"
+    }
+  ]
+}

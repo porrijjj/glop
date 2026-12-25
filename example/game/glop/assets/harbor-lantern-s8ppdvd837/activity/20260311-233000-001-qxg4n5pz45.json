@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "handle.carve",
+  "hand_in": "93qhcb73xb",
+  "built_on": {
+    "build": "sf3xzzsmkg",
+    "sketch": "ck3n7fgj76"
+  },
+  "finding": "Matches the drawing.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/lantern-handle-turn.png",
+      "sha256": "9f169b49d2da8a37f177a5d29f1e20da29cfe9d5129d25ebf5e5ab40694c295d"
+    }
+  ]
+}

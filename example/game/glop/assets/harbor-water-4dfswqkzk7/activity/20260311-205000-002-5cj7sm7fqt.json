@@ -1,0 +1,16 @@
+{
+  "what": "validated",
+  "step": "mix",
+  "hand_in": "gwknzn3rt7",
+  "built_on": {
+    "record": "x8mj653b6k",
+    "listen": "wcf4fx3k5z"
+  },
+  "finding": "At the -6 dB loop ceiling.",
+  "data": {
+    "decibels": -6,
+    "limit": -6
+  },
+  "validation": "loudest",
+  "outcome": "pass"
+}

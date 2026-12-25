@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "carve",
+  "hand_in": "x5sftcdvx4",
+  "built_on": {
+    "build": "cpnkb8zk87",
+    "sketch": "hfrspr3kbs"
+  },
+  "finding": "Arm curls match the drawing.",
+  "validation": "outline",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/octopus-outline.png",
+      "sha256": "a63743f761a25919e0caa092154a38111e37386b16b08f05079e9efa01a72507"
+    }
+  ]
+}

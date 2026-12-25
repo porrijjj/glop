@@ -1,0 +1,18 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "step": "build",
+  "files": [
+    {
+      "path": "build/barrel.glb",
+      "sha256": "e2ead9604aed480f23f96645cad8d8607e750d9220c657a2ffcf53abe61b3020"
+    }
+  ]
+}

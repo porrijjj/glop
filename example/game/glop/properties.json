@@ -1,0 +1,86 @@
+{
+  "properties": [
+    {
+      "id": "milestone",
+      "name": "Milestone",
+      "kind": "choice",
+      "icon": "star",
+      "choices": [
+        {
+          "id": "level-2",
+          "name": "Level 2"
+        },
+        {
+          "id": "release",
+          "name": "Release"
+        }
+      ]
+    },
+    {
+      "id": "priority",
+      "name": "Priority",
+      "kind": "choice",
+      "icon": "flag",
+      "choices": [
+        {
+          "id": "must",
+          "name": "Must have"
+        },
+        {
+          "id": "nice",
+          "name": "Nice to have"
+        }
+      ]
+    },
+    {
+      "id": "place",
+      "name": "Location",
+      "kind": "choice",
+      "icon": "pin",
+      "choices": [
+        {
+          "id": "pier",
+          "name": "Pier"
+        },
+        {
+          "id": "market",
+          "name": "Market"
+        },
+        {
+          "id": "shore",
+          "name": "Shore"
+        }
+      ]
+    },
+    {
+      "id": "size",
+      "name": "Size",
+      "kind": "choice",
+      "icon": "ruler",
+      "choices": [
+        {
+          "id": "hour",
+          "name": "An hour"
+        },
+        {
+          "id": "day",
+          "name": "A day"
+        },
+        {
+          "id": "week",
+          "name": "A week"
+        }
+      ]
+    },
+    {
+      "id": "due",
+      "name": "Due",
+      "kind": "date"
+    },
+    {
+      "id": "copies",
+      "name": "Copies",
+      "kind": "number"
+    }
+  ]
+}

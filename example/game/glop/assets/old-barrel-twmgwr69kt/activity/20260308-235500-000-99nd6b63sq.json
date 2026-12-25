@@ -1,0 +1,17 @@
+{
+  "what": "reviewed",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Quayside",
+      "ai": "Heron 2",
+      "effort": "High"
+    }
+  },
+  "step": "sketch",
+  "hand_in": "xbqv87w3n2",
+  "finding": "Approved after initial sketch.",
+  "verdict": "approved",
+  "user_type": "agent",
+  "results": []
+}

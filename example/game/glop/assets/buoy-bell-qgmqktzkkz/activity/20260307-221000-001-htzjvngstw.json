@@ -1,0 +1,18 @@
+{
+  "what": "reviewed",
+  "who": {
+    "user": "n2jvrdrb7r"
+  },
+  "step": "perform",
+  "hand_in": "r58s83prc3",
+  "built_on": {
+    "mix": "bgxb59x55b",
+    "record": "8bw4gqvt5g"
+  },
+  "finding": "Cuts cleanly over the water loop.",
+  "verdict": "approved",
+  "user_type": "person",
+  "results": [
+    "vcnwx76qm7"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "what": "reviewed",
+  "who": {
+    "user": "8mnn4v2jsp",
+    "info": {
+      "app": "Quayside",
+      "effort": "Extra high"
+    }
+  },
+  "step": "cap.carve",
+  "hand_in": "m9ts2cfgxb",
+  "built_on": {
+    "build": "gg4g8hsd2h",
+    "sketch": "kbbx396jmf"
+  },
+  "finding": "Spot density tapers toward the rim as drawn.",
+  "verdict": "approved",
+  "user_type": "agent",
+  "results": [
+    "sm6v5h8796",
+    "r4svdvh3s7"
+  ]
+}

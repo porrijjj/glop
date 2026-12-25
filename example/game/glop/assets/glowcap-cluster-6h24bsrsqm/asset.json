@@ -1,0 +1,49 @@
+{
+  "area": "props",
+
+  "type": "still",
+
+  "name": "Glowcap, cluster",
+
+  "about": "Cluster of small caps spaced so the player can step between them.",
+
+  "epics": [],
+
+  "tags": [
+    "glows",
+    "mid-range"
+  ],
+
+  "project_tags": [
+    "eerie",
+    "reusable"
+  ],
+
+  "steps": [
+    {
+      "stage": "sketch"
+    },
+    {
+      "stage": "build"
+    },
+    {
+      "stage": "carve"
+    },
+    {
+      "stage": "paint"
+    }
+  ],
+
+  "data": null,
+
+  "fork": {
+    "origin": {
+      "id": "rtkd8mqsnp",
+      "name": "Glowcap"
+    },
+    "stage": "build",
+    "inherited": {
+      "sketch": "jkgrmdx4zc"
+    }
+  }
+}

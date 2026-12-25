@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "mix",
+  "hand_in": "t5nh5prs9k",
+  "built_on": {
+    "record": "wm9xdhfn5c",
+    "listen": "f8bhppsr65"
+  },
+  "finding": "Chord swells cleanly as the flame settles.",
+  "validation": "pitches",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/light-spectrum.png",
+      "sha256": "082e55c881c2f260be29ac254359d51305a4fad2e4744d369d0ff81ce4d80de4"
+    }
+  ]
+}

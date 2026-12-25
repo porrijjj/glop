@@ -1,0 +1,26 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "app": "Lighthouse",
+      "ai": "Plover 3"
+    }
+  },
+  "step": "listen",
+  "files": [
+    {
+      "path": "listen/note.md",
+      "sha256": "26997babca5803af3726f4ecc822f2ca64fa91b2829fd51ab78292414634daef",
+      "name": "Note"
+    },
+    {
+      "link": "https://www.youtube.com/watch?v=eRsGyueVLvQ",
+      "name": "Sintel, an open movie"
+    },
+    {
+      "link": "https://en.wikipedia.org/wiki/Foley_(filmmaking)",
+      "name": "How films record sounds like this"
+    }
+  ]
+}

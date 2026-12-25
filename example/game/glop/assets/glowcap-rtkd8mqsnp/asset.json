@@ -1,0 +1,40 @@
+{
+  "area": "props",
+
+  "type": "still",
+
+  "name": "Glowcap",
+
+  "about": "Grows on wet stones under the pier and lights the path at night.",
+
+  "epics": [],
+
+  "tags": [
+    "glows",
+    "mid-range"
+  ],
+
+  "project_tags": [
+    "eerie",
+    "reusable"
+  ],
+
+  "steps": [
+    {
+      "stage": "sketch"
+    },
+    {
+      "stage": "build"
+    },
+    {
+      "stage": "carve"
+    },
+    {
+      "stage": "paint"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

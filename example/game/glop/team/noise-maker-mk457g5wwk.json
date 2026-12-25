@@ -1,0 +1,13 @@
+{
+  "name": "Noise maker",
+
+  "type": "agent",
+
+  "about": "Makes and mixes the noises.",
+
+  "manager": "mnq2whrbbs",
+
+  "color": "pink",
+
+  "deleted": false
+}

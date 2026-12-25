@@ -1,0 +1,17 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "app": "Lighthouse",
+      "ai": "Plover 3"
+    }
+  },
+  "step": "mix",
+  "files": [
+    {
+      "path": "mix/crate.wav",
+      "sha256": "d7b8201e05e692a66e541887c4cab484070bb33f00ddfa0851df21cdaae8f088"
+    }
+  ]
+}

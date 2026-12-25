@@ -1,0 +1,18 @@
+{
+  "what": "validated",
+  "step": "carve",
+  "hand_in": "x5sftcdvx4",
+  "built_on": {
+    "build": "cpnkb8zk87",
+    "sketch": "hfrspr3kbs"
+  },
+  "finding": "No arm intersects another from any angle.",
+  "validation": "turn",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/octopus-turn.png",
+      "sha256": "5813c5a3688a3f88c89d5b15bb005f862501d89d6eda422281fb1473d1559d63"
+    }
+  ]
+}

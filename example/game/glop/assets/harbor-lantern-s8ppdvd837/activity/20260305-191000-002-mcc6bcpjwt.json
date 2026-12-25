@@ -1,0 +1,23 @@
+{
+  "what": "reviewed",
+  "who": {
+    "user": "8mnn4v2jsp",
+    "info": {
+      "app": "Quayside",
+      "effort": "Extra high"
+    }
+  },
+  "step": "glass.carve",
+  "hand_in": "8tw3m48jnj",
+  "built_on": {
+    "build": "sf3xzzsmkg",
+    "sketch": "ck3n7fgj76"
+  },
+  "finding": "Bring the glass inside the cage. Remaining proportions are accurate.",
+  "verdict": "needs changes",
+  "user_type": "agent",
+  "results": [
+    "pmzmfmd956",
+    "2259tdn586"
+  ]
+}

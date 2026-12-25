@@ -72,6 +72,14 @@ const mayImport = {
   types: ['#backend/files/file-type.ts', 'marked', 'zod'], // glop hands a type the bytes of its file, so it opens nothing
   'types/*/page.tsx': ['#calls/shapes/*', '#page/pieces/*', 'react', 'zod'],
   'types/*/page': ['#calls/shapes/*', '#page/pieces/*', 'react', 'three', 'three/addons/**', 'zod'],
+  'example/look-dev': [
+    '#calls/shapes/*',
+    '#page/pieces/*',
+    '#page/style.css?raw',
+    '#page/vite.config.ts',
+    'react',
+    'react-dom/client',
+  ],
   scripts: [
     '#.oxfmtrc.json',
     '#backend/**',

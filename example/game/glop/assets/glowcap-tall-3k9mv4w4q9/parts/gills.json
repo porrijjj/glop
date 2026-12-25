@@ -1,0 +1,13 @@
+{
+  "name": "Gills and stem",
+
+  "parent": null,
+
+  "steps": [
+    {
+      "stage": "carve"
+    }
+  ],
+
+  "deleted": false
+}

@@ -1,0 +1,21 @@
+{
+  "what": "reviewed",
+  "who": {
+    "user": "8mnn4v2jsp",
+    "info": {
+      "app": "Quayside",
+      "effort": "Extra high"
+    }
+  },
+  "step": "build",
+  "hand_in": "2k8s6q5vw8",
+  "built_on": {
+    "sketch": "nj5wzrkhbk"
+  },
+  "finding": "Matches the drawing from side and front views.",
+  "verdict": "approved",
+  "user_type": "agent",
+  "results": [
+    "2qqm59v9w3"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "what": "validated",
+  "step": "build",
+  "hand_in": "sf3xzzsmkg",
+  "built_on": {
+    "sketch": "ck3n7fgj76"
+  },
+  "finding": "Round from all angles with the handle centered.",
+  "validation": "turn",
+  "outcome": "pass",
+  "evidence": [
+    {
+      "path": "evidence/lantern-turn.png",
+      "sha256": "19a76989b0aec5f8b5ce7440d34612a939e54b982808d5e3d9c0fd99071aa6ba"
+    }
+  ]
+}

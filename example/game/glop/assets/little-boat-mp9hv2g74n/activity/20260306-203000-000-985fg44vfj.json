@@ -1,0 +1,21 @@
+{
+  "what": "commented",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "text": "The bow reads too sharp from this angle.",
+  "file": {
+    "step": "paint",
+    "path": "paint/turn.webm",
+    "sha256": "a9a9204f327c177a239544d38b8f980cc73ab5e6b3ee3225017ff170b8e4d0c1",
+    "spot": {
+      "time": 1.1,
+      "box": [
+        0.3,
+        0.56,
+        0.2,
+        0.22
+      ]
+    }
+  }
+}

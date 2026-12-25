@@ -1,0 +1,24 @@
+{
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "app": "Dockhand",
+      "ai": "Tern 4",
+      "effort": "Medium"
+    }
+  },
+  "step": "sketch",
+  "files": [
+    {
+      "path": "sketch/gull.png",
+      "sha256": "5f73ea6167555e4bb57908a65aa0e7c58dd4dbaf272bcef840502e59a1723dc4",
+      "name": "Drawing"
+    },
+    {
+      "path": "sketch/flap.gif",
+      "sha256": "14cac17944e6ce50f048b0b5fcf475b981e5e0ddacf587bcc2f21fce84d8b495",
+      "name": "Flap loop"
+    }
+  ]
+}
