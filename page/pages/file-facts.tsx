@@ -11,11 +11,9 @@ export function useFileFacts(shown: Shown) {
   const { byId } = shown;
   const { fileTypes } = byId.setup;
   const linkTo = useFileLinks();
-  const pillOf = ({ id, name, icon }: Fact, choice: string) => {
-    const color = byId.properties.get(id.replace(/^property:/u, ''))?.color ?? '';
-    return <Pill name={choice} group={{ name, icon: iconOf(icon), color }} />;
-  };
-
+  const pillOf = ({ name, icon, color = '' }: Fact, choice: string) => (
+    <Pill name={choice} group={{ name, icon: iconOf(icon), color }} />
+  );
   const valueOf = ({ name, kind, value }: Fact): Drawn => {
     const words = String(value);
     if (kind === 'user') return { kind: 'records', records: [{ id: words, ...nameOf(shown, words) }] };
