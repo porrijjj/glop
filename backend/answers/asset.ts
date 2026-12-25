@@ -5,6 +5,7 @@ import type { Area, Asset } from '#backend/rules/shapes.ts';
 import { workflowOf } from '#backend/rules/steps.ts';
 import { besideArea, projectTagProblems, tagsByGroup } from '#backend/rules/tags.ts';
 import { withOldRevisions } from './old-revisions.ts';
+import { withTypes } from './old-types.ts';
 import { filled, stepAnswer } from './step.ts';
 
 export interface AssetQuestion {
@@ -15,8 +16,9 @@ export interface AssetQuestion {
 }
 
 export function askAsset({ area, tags, asset: before, team }: AssetQuestion) {
-  const { asset, revisions } = withOldRevisions(area, before);
-  const steps = workflowOf(area, asset, team?.team ?? []);
+  const users = team?.team ?? [];
+  const { asset, revisions } = withOldRevisions(area, { ...before, steps: withTypes(before.steps, users) });
+  const steps = workflowOf(area, asset, users);
   const own = tags ? besideArea(area, tags).own : undefined;
   const { status, stage, stages } = assetStatus(area, asset, steps);
   return {

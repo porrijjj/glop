@@ -4,8 +4,7 @@ import { join } from 'node:path';
 import * as formats from '#backend/files/formats.ts';
 import { newId } from '#backend/files/ids.ts';
 import * as places from '#backend/files/places.ts';
-import { ANN, addSample, addUser, fill, newProject, put, type Sample } from '#backend/files/sample.ts';
-import { OLDEST } from '#backend/files/version.ts';
+import { ANN, addProject, addSample, addUser, fill, newProject, put, type Sample } from '#backend/files/sample.ts';
 import { Random } from './random.ts';
 import { AREA, STATUSES, statusesWith } from './sample-area.ts';
 import { fileIn, following, judge } from './sample-hand-in.ts';
@@ -24,7 +23,7 @@ export class RandomProject {
   /** The same number makes the same changes, so a mistake comes back. */
   constructor(seed: number) {
     this.#random = new Random(seed);
-    this.#write(places.PROJECT, { format: formats.FORMAT, glop: OLDEST, name: 'Bakery', extensions: [AREA.id] });
+    addProject(this.root, AREA.id);
     this.#write(places.STATUSES, statusesWith('Doing'));
     fill(this.root, (all) => {
       addUser(all, 'Ann', ANN);
@@ -82,10 +81,18 @@ export class RandomProject {
     this.#samples.push(sample);
   };
 
-  /** Their files and the other task stay. */
+  /** With glop, or by hand. The files of the asset and the other task stay. */
   readonly #remove = (): void => {
     if (this.#samples.length < 2) return;
     const [sample] = this.#samples.splice(this.#random.below(this.#samples.length), 1);
+    if (sample && this.#random.below(2) === 0) {
+      const { eggs, lantern } = sample;
+      fill(this.root, (all) => {
+        all.happened('tasks', eggs.place, { what: 'deleted' });
+        all.happened('assets', lantern.place, { what: 'deleted' });
+      });
+      return;
+    }
     for (const one of [sample?.eggs, sample?.lantern]) if (one) rmSync(join(this.root, one.place), { recursive: true });
   };
 

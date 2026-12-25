@@ -3,16 +3,27 @@ import { z } from 'zod';
 import { ID } from './ids.ts';
 
 export const text = z.string().regex(/\S/u, 'this is empty, so write something');
-export const word = z.string().regex(/^[a-z0-9][a-z0-9-]*$/u, 'use small letters, digits and hyphens');
+/** Windows can't have a file or folder with one of these names, whatever its ending. */
+const RESERVED = String.raw`(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[1-9¹²³])`;
+const KEPT_BY_WINDOWS = 'Windows keeps this name for itself, so use another';
+export const word = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]*$/u, 'use small letters, digits and hyphens')
+  .regex(new RegExp(`^(?!${RESERVED}$)`, 'u'), KEPT_BY_WINDOWS);
 export const id = z.string().regex(ID, 'this is no ID');
 export const version = z.string().regex(/^\d+\.\d+\.\d+$/u, 'use a version such as 1.2.0');
+/** The real moment of an event whose name had to say a later one, because a clock was wrong before it. */
+export const moment = z.iso.datetime({ precision: 3, error: 'use a time such as 2026-01-02T03:04:05.678Z' });
 export const hash = z.string().regex(/^[0-9a-f]{64}$/u, 'this is no fingerprint');
 /** Git keeps passwords in its own folder. Windows also finds it with dots or spaces after its name, or as GIT~1. */
 const NOT_GIT = /^(?![\s\S]*(?:^|\/)(?:\.git|git~\d+)[ .]*(?:\/|$))/iu;
 export const path = z
   .string()
   .regex(/^(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:\p{Cc}]+$/u, 'use a path inside the folder, with /')
-  .regex(NOT_GIT, 'this belongs to Git, so nobody can list it');
+  .regex(NOT_GIT, 'this belongs to Git, so nobody can list it')
+  .regex(/^(?!\.?\/)(?!.*\/\.?(?:\/|$))(?!\.$)/su, 'write this path without . and empty names in it')
+  .regex(new RegExp(`^(?!(?:.*/)?${RESERVED} *(?:[./]|$))`, 'isu'), KEPT_BY_WINDOWS)
+  .regex(/^(?!.*[<>"|?*])(?!.*[ .](?:\/|$))/su, 'Windows has no such name, so use another');
 export const address = z
   .url('use an address of a website')
   .regex(/^https?:\/\/[^\s/?#\\@:]+(?::\d+)?(?:[/?#][^\s\\]*)?$/u, 'use an address of a website');

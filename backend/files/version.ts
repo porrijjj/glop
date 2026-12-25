@@ -1,7 +1,7 @@
 /** Keeps an older glop away from files that only a newer one understands. */
 import { z } from 'zod';
 import own from '#package.json' with { type: 'json' };
-import { read, Unreadable } from './json.ts';
+import { parsed, Unreadable } from './json.ts';
 import { version } from './pieces.ts';
 
 /** The oldest glop that can read everything this one writes. It rises with whatever an older one would refuse or misread. */
@@ -10,14 +10,14 @@ export const OLDEST = '0.0.0';
 const isOlder = (one: string, other: string) => one.localeCompare(other, 'en', { numeric: true }) < 0;
 
 /** Only this field, since a newer glop can have changed every other one. */
-const FORMAT = z.looseObject({ glop: version });
+const NEEDS = z.looseObject({ glop: version });
 
 type Text = () => string;
 
 /** What a project.json asks for. None when nobody can read it, which is said where it is read as a whole. */
 function needed(text: Text): string | undefined {
   try {
-    return read(FORMAT, text(), () => {}).glop;
+    return NEEDS.safeParse(parsed(text())).data?.glop;
   } catch (error) {
     if (error instanceof Unreadable || (error instanceof Error && 'code' in error)) return undefined;
     throw error;

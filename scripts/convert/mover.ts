@@ -22,18 +22,24 @@ interface Task {
   readonly root: string;
   /** Its file. */
   readonly place: string;
-  /** All that it names. */
+  /** What shows the files, and so has them in a folder of its own. */
+  readonly event: string;
+  /** All that this names. */
   readonly paths: readonly string[];
 }
 
 /**
- * Gives every file that a task shows its place among those of the task. They stay in the same folders beside each other, so
- * a document still finds its pictures. `copies` gets where each comes from.
+ * Gives every file that a task or a comment on it shows its place among those of the task. They stay in the same folders
+ * beside each other, so a document still finds its pictures. `copies` gets where each comes from.
  */
-export function mover({ root, place, paths: named }: Task, copies: Map<string, string>, notices: string[]): Move {
+export function mover(
+  { root, place, event, paths: named }: Task,
+  copies: Map<string, string>,
+  notices: string[],
+): Move {
   const paths = [...new Set(named.map((path) => posix.normalize(path)))];
   const shared = sharedBy(paths);
-  const move = (path: string) => `files/${posix.normalize(path).split('/').slice(shared).join('/')}`;
+  const move = (path: string) => `files/${event}/${posix.normalize(path).split('/').slice(shared).join('/')}`;
   const at = (path: string) => join(root, dirname(place), path);
   const taken = new Map<string, string>();
   for (const path of paths) {
@@ -48,7 +54,7 @@ export function mover({ root, place, paths: named }: Task, copies: Map<string, s
     const shown = /\.md$/iu.test(path) ? picturesIn(path, readFileSync(at(path), 'utf8')) : [];
     for (const one of new Set(shown))
       if (!paths.includes(one) && isFile(at(one)))
-        notices.push(`${place}: ${path} shows ${one}, which stays behind because the task doesn't list it`);
+        notices.push(`${place}: ${path} shows ${one}, which stays behind because it isn't listed together with it`);
   }
   return move;
 }

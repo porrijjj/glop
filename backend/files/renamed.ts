@@ -1,9 +1,10 @@
 /** Lets what was said about a file follow it when somebody gives it another name. */
-import { addressOf, handedIn } from '#backend/rules/files.ts';
+import { addressOf, handedIn, withoutLinks } from '#backend/rules/files.ts';
 import { contentOf, isSameFile } from '#backend/rules/revision.ts';
 import type { ListedFile, Result, Step } from '#backend/rules/shapes.ts';
 
 type Files = Pick<Step, 'files' | 'attachments' | 'note'>;
+type Origin = NonNullable<ListedFile['tools']>[number];
 
 const filesOf = (step: Files): readonly ListedFile[] => handedIn({ stage: '', ...step });
 
@@ -11,7 +12,7 @@ const filesOf = (step: Files): readonly ListedFile[] => handedIn({ stage: '', ..
  * Whether these are the same files as before, at most with other names. Two files that swap their names are not, because
  * each name then shows something else.
  */
-export function isSameWork(before: Files, now: Files): boolean {
+function isSameWork(before: Files, now: Files): boolean {
   const old = new Map(filesOf(before).map((file) => [addressOf(file), file]));
   return (
     contentOf(before) === contentOf(now) &&
@@ -22,13 +23,53 @@ export function isSameWork(before: Files, now: Files): boolean {
   );
 }
 
+/** With something else in place of each path in its sources and tools. */
+export function withOrigins(files: Files, instead: (path: string) => string): Files {
+  const origin = ({ path, license, ...rest }: Origin): Origin => ({
+    ...rest,
+    ...(path !== undefined && { path: instead(path) }),
+    ...(license && { license: { ...license, ...(license.copy !== undefined && { copy: instead(license.copy) }) } }),
+  });
+  const said = <Of extends ListedFile>(file: Of): Of => ({
+    ...file,
+    ...(Array.isArray(file.sources) && { sources: file.sources.map(origin) }),
+    ...(file.tools && { tools: file.tools.map(origin) }),
+  });
+  const { files: own, attachments } = files;
+  return { ...files, ...(own && { files: own.map(said) }), ...(attachments && { attachments: attachments.map(said) }) };
+}
+
+/** Files as they were handed in, and with what their sources and tools were then in place of the names of those. Nothing when nobody knows them. */
+export type Views = readonly Files[];
+
+/** `known` has the fingerprints of all other files of the asset at that moment. */
+export function viewsOf(files: Files, known: ReadonlyMap<string, string>): Views {
+  const own = printsOf(files);
+  return [files, withOrigins(files, (path) => own.get(path) ?? known.get(path) ?? path)];
+}
+
+/** The fingerprint of each file, by its path. */
+export const printsOf = (files: Files): ReadonlyMap<string, string> =>
+  new Map(
+    withoutLinks(handedIn({ stage: '', ...files })).flatMap(({ path, sha256 }) =>
+      sha256 === undefined ? [] : [[path, sha256]],
+    ),
+  );
+
+/** Both in the first view in which they are the same work, if there is one. */
+export const asSameWork = (before: Views, now: Views): readonly [Files, Files] | undefined =>
+  before
+    .flatMap((files, n) => now.slice(n, n + 1).map((other) => [files, other] as const))
+    .find(([files, other]) => isSameWork(files, other));
+
 /** The names files had and have in all steps of an asset. */
 export class Names {
   readonly #next = new Map<string, string>();
   readonly #here = new Map<string, ReadonlySet<string>>();
 
   /** `now` is the same work as `before`. */
-  renamed(before: Files, now: Files): void {
+  renamed(...views: readonly [before: Views, now: Views]): void {
+    const [before = {}, now = {}] = asSameWork(...views) ?? [];
     const names = new Set(filesOf(before).map(addressOf));
     const free = filesOf(now).filter((file) => !names.has(addressOf(file)));
     const kept = new Set(filesOf(now).map(addressOf));

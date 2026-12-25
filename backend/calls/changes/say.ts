@@ -6,7 +6,7 @@ import { commentOf } from '#backend/calls/shown/event.ts';
 import { Mentioned } from '#backend/calls/shown/names.ts';
 import type { Change } from '#backend/files/change.ts';
 import type { TaskEvent } from '#backend/files/events.ts';
-import { listed } from '#backend/files/listed.ts';
+import { commented } from '#backend/files/listed.ts';
 import { changeable, type Named } from './changeable.ts';
 import { signedBy } from './signed.ts';
 
@@ -48,15 +48,8 @@ export function say(now: Now, takes: Said, all: Change, answering: Answering, ab
   const { text, files } = takes;
   const who = signedBy(now, takes);
   const save = () => {
-    const said: Commented = {
-      what: 'commented',
-      who,
-      ...(text !== undefined && { text }),
-      ...about(one),
-      ...(files && { files: files.map((path) => listed(saved, path, all)) }),
-      ...answering,
-    };
-    return all.happened('parts' in saved ? 'assets' : 'tasks', saved.place, said, takes.id);
+    const said = { what: 'commented', who, ...(text !== undefined && { text }), ...about(one), ...answering } as const;
+    return commented(saved, { ...said, ...(files && { files }), ...(takes.id !== undefined && { id: takes.id }) }, all);
   };
   const id = sentBefore(one, takes, answering) ?? save();
   return shown(record.id, answering.answers ?? id);

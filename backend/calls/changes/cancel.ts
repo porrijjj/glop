@@ -10,7 +10,7 @@ import { shownRecord } from './shown.ts';
 import { signedBy, signedIfKnown } from './signed.ts';
 
 const isCanceled = ({ events }: SavedAsset) =>
-  events.findLast(({ what }) => what === 'canceled' || what === 'restored')?.what === 'canceled';
+  events.findLast(({ what }) => what === 'canceled' || what === 'resumed')?.what === 'canceled';
 
 /** Nothing is canceled without a reason. */
 export function reason(why: string | undefined): string {
@@ -28,6 +28,6 @@ export const resume: Changes<typeof calls.resume> = (now, takes, all) => {
   const { name } = saved.text;
   if (!('parts' in saved)) throw new Refused(`${name} is not an asset, so move it to another status instead`);
   if (!isCanceled(saved)) throw new Refused(`${name} is not canceled`);
-  all.happened('assets', saved.place, { what: 'restored', ...signedIfKnown(now, takes) });
+  all.happened('assets', saved.place, { what: 'resumed', ...signedIfKnown(now, takes) });
   return shownRecord(saved.id);
 };

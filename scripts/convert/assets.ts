@@ -69,7 +69,12 @@ export function convertAsset(
         .toSorted((a, b) => (a.id < b.id ? -1 : 1))
         .map(({ id: part, name, parent }) => [
           part,
-          { name, parent: parent ?? null, steps: planOf(said.steps.filter((step) => step.part === part)) },
+          {
+            name,
+            parent: parent ?? null,
+            steps: planOf(said.steps.filter((step) => step.part === part)),
+            deleted: false,
+          },
         ]),
     ),
     events: all.events.inOrder(),

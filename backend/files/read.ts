@@ -8,7 +8,7 @@ import { type Files, type Found, type FoundAsset, textsIn } from './look.ts';
 import * as places from './places.ts';
 import { type Problem, Problems } from './problems.ts';
 
-/** An event with what the name of its file says. */
+/** An event with its ID and the moment it happened. The name of its file says both, unless the event itself knows better when. */
 export type Happened<Event> = Event & { readonly id: string; readonly at: Date };
 
 /** A task or an asset with everything that happened to it, oldest first. */
@@ -19,6 +19,9 @@ interface Saved<Text, Event> {
   readonly text: Text;
   readonly events: readonly Happened<Event>[];
 }
+
+/** Whether somebody deleted it. Then it counts as gone everywhere, and only its files stay. */
+export const isDeleted = ({ events }: SavedTask | SavedAsset): boolean => events.some(({ what }) => what === 'deleted');
 
 export type SavedTask = Saved<formats.Task, TaskEvent>;
 export interface SavedAsset extends Saved<formats.Asset, AssetEvent> {
@@ -74,15 +77,17 @@ class Reader {
     });
   }
 
-  listed<Of>(
+  /** Without those that somebody deleted. */
+  there<Of extends { readonly deleted: boolean }>(
     format: z.ZodType<Of>,
     all: readonly string[],
     named: (place: string) => string | undefined,
   ): Map<string, Of> {
-    return new Map(this.many(format, all, named).map(([id, , value]) => [id, value]));
+    return new Map(this.many(format, all, named).flatMap(([id, , one]) => (one.deleted ? [] : [[id, one]])));
   }
 
-  events<Event extends { readonly what: string }>(
+  /** In the order of their names, which is the one that counts. */
+  events<Event extends { readonly what: string; readonly happened_at?: string }>(
     format: z.ZodType<Event>,
     { place, files }: Found,
   ): Happened<Event>[] {
@@ -95,7 +100,7 @@ class Reader {
       if (!at) return [];
       const why = tooEarly(at);
       if (why !== undefined) this.problems.add(file, why);
-      return [Object.assign({ id, at }, event)];
+      return [Object.assign({ id, at: event.happened_at === undefined ? at : new Date(event.happened_at) }, event)];
     });
     if (!all.some((event) => event.what === 'created'))
       this.problems.add(place, 'the event that made it is missing, so bring that back with Git or delete the folder');
@@ -125,8 +130,8 @@ export function readShared(files: Files): Read<Shared> {
     statuses: reader.one(formats.statuses, places.STATUSES),
     properties: reader.one(formats.properties, places.PROPERTIES),
     pages: reader.one(formats.pages, places.PAGES),
-    team: reader.listed(formats.user, inFolder(all, places.TEAM), userOf),
-    tags: reader.listed(formats.tagGroup, inFolder(all, places.TAGS), nameOf),
+    team: reader.there(formats.user, inFolder(all, places.TEAM), userOf),
+    tags: reader.there(formats.tagGroup, inFolder(all, places.TAGS), nameOf),
   });
 }
 
@@ -142,6 +147,6 @@ export function readAsset(files: Files, found: FoundAsset): Read<SavedAsset | un
   const reader = new Reader(files);
   const text = reader.one(formats.asset, places.textOf('assets', place));
   const events = reader.events(assetEvent, found);
-  const parts = reader.listed(formats.part, inFolder(found.files, places.partsOf(place)), nameOf);
+  const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), nameOf);
   return reader.read(text && { id, place, text, parts, events, folder });
 }

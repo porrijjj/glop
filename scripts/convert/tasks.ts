@@ -8,7 +8,7 @@ import type { Line, OldComment, OldRecord, OldTask } from './old.ts';
 import { Timeline } from './timeline.ts';
 
 type Listed = NonNullable<OldTask['files']>[number];
-/** Gives a file of the old project a place among the files of the record. */
+/** Gives a file of the old project a place among the files of an event, or of the task itself. */
 export type Move = (path: string) => string;
 
 interface Told {
@@ -71,7 +71,7 @@ export function convertTask(
   id: string,
   { said, first, last, comments, log }: OldRecord<OldTask>,
   people: People,
-  move: Move,
+  moveFor: (id: string) => Move,
 ): { text: formats.Task; events: Happened<TaskEvent>[] } {
   const events = new Timeline<TaskEvent>();
   const add = (kind: string, one: Told, n: number, event: TaskEvent) => {
@@ -91,8 +91,11 @@ export function convertTask(
   for (const [n, one] of users.entries())
     add('assign', one, n, { what: 'assigned', to: one.to === null ? null : people.named(one.to) });
 
-  for (const comment of comments)
-    events.add(eventId(id, 'comment', comment.id), Date.parse(comment.at), commentFrom(id, comment, people, move));
+  for (const comment of comments) {
+    const own = eventId(id, 'comment', comment.id);
+    events.add(own, Date.parse(comment.at), commentFrom(id, comment, people, moveFor(own)));
+  }
+  const move = moveFor(eventId(id, 'files'));
 
   return {
     text: {

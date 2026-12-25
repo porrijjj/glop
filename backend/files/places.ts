@@ -42,8 +42,11 @@ export const textOf = (kind: Kind, record: string): string =>
 export const partsOf = (record: string): string => `${record}/parts`;
 export const partAt = (record: string, id: string): string => `${partsOf(record)}/${id}.json`;
 export const eventsOf = (record: string): string => `${record}/${EVENTS}`;
-/** Files shown with a task or a comment on it. An asset keeps its own in its folder. */
-export const filesOf = (record: string): string => `${record}/files`;
+/**
+ * Files shown with a task or a comment on it, each in the folder of its event, or of an ID of its own when the task itself
+ * shows it. So two people can add a file with the same name. An asset keeps its own in its folder.
+ */
+export const filesOf = (record: string, id: string): string => `${record}/files/${id}`;
 
 /** When an event happened and its ID are its name, so all of them in order of their names are in the order they happened. */
 export function eventAt(record: string, at: Date, id: string): string {

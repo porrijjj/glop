@@ -2,7 +2,8 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type { AssetEvent } from '#backend/files/events.ts';
-import { isSameWork } from '#backend/files/renamed.ts';
+import { withOrigins } from '#backend/files/renamed.ts';
+import { contentOf } from '#backend/rules/revision.ts';
 import { eventId, type People } from './names.ts';
 import type { EarlierReview, Line, OldStep } from './old.ts';
 
@@ -135,11 +136,14 @@ export class HandIns {
   /** Those whose files nobody knows stay out, but what was said about them names them. */
   events = (people: People): { readonly id: string; readonly at: number; readonly event: Event }[] => {
     const known = this.all.flatMap(({ id, at, who, handed }) => (who && handed ? [{ id, at, who, handed }] : []));
+    const seen = new Set<string>();
     return known.map(({ id, at, who, handed }, n) => {
       const { files, attachments, note } = handed;
       const before = known[n - 1];
-      // The old version took every hand-in for a new one, so something was different in between
-      const between = before && isSameWork(before.handed, handed) ? [eventId(id, 'before')] : [];
+      const held = contentOf(withOrigins(handed, () => ''));
+      // The old version took every hand-in for a new one, so it also follows one that nobody has, which keeps them apart
+      const between = seen.has(held) ? [eventId(id, 'before')] : [];
+      seen.add(held);
       const event: Event = {
         what: 'handed in',
         who: people.who(who),

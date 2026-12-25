@@ -7,6 +7,7 @@ import * as formats from './formats.ts';
 import { newId } from './ids.ts';
 import { type Files, onDisk, type Outline, outline } from './look.ts';
 import * as places from './places.ts';
+import { OLDEST } from './version.ts';
 import { readAsset, readTask, type SavedAsset, type SavedTask } from './read.ts';
 
 export const ANN = newId();
@@ -48,9 +49,15 @@ export function fill<Of>(root: string, work: (all: Change) => Of): Of {
   for (const { place, content } of all.writes) put(root, place, content);
   return result;
 }
+
 export const put = (root: string, place: string, text: string): void => {
   mkdirSync(dirname(join(root, place)), { recursive: true });
   writeFileSync(join(root, place), text);
+};
+/** Says what the project is, without which nothing can be saved. `areas` are those of its assets. */
+export const addProject = (root: string, ...areas: readonly string[]): void => {
+  const extensions = areas.map((id) => ({ id, version: OLDEST }));
+  put(root, places.PROJECT, JSON.stringify({ glop: OLDEST, name: 'Bakery', extensions } satisfies formats.Project));
 };
 
 export const addUser = (all: Change, name: string, id = newId()): void => {
@@ -60,6 +67,7 @@ export const addUser = (all: Change, name: string, id = newId()): void => {
     about: 'Bakes.',
     manager: null,
     color: null,
+    deleted: false,
   });
 };
 export const addTags = (all: Change, id: string): void => {
@@ -69,10 +77,16 @@ export const addTags = (all: Change, id: string): void => {
     icon: null,
     several: false,
     tags: [],
+    deleted: false,
   });
 };
 export const addPart = (all: Change, record: string, id: string): void => {
-  all.add(formats.part, places.partAt(record, id), { name: id, parent: null, steps: [{ stage: 'bake' }] });
+  all.add(formats.part, places.partAt(record, id), {
+    name: id,
+    parent: null,
+    steps: [{ stage: 'bake' }],
+    deleted: false,
+  });
 };
 
 interface Place {

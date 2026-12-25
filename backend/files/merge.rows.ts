@@ -1,6 +1,7 @@
 /** What two people do at the same time, and what has to be there afterwards. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { addressOf, asFile } from '#backend/rules/files.ts';
 import { History } from './history.ts';
 import {
   both,
@@ -14,6 +15,11 @@ import {
   comment,
   move,
   assign,
+  better,
+  callTop,
+  deleteEggs,
+  deleteTop,
+  showPicture,
   say,
   tag,
   newTag,
@@ -27,6 +33,7 @@ import {
 } from './merge.work.ts';
 import { assetNow, commentsOf, taskNow } from './now.ts';
 import * as places from './places.ts';
+import { isDeleted, readTask } from './read.ts';
 import * as samples from './sample.ts';
 
 type Sample = samples.Sample;
@@ -49,6 +56,13 @@ const named = (folders: string) => (sample: Merged) =>
   readdirSync(join(sample.root, folders), { recursive: true }).filter((one) =>
     basename(String(one)).includes(sample.name),
   ).length;
+
+/** What there is to say about the first part after somebody handed in again. */
+const goneOn = (sample: Merged) => [
+  verdict(sample),
+  stepOf(sample)?.files?.map(addressOf),
+  new History(read(sample).asset?.events).problems('base.bake'),
+];
 
 export interface Row {
   readonly name: string;
@@ -98,9 +112,16 @@ export const ROWS: readonly Row[] = [
     is: ['approved', 0],
   },
   {
-    name: 'the last of two reviews counts, and both stay',
+    name: 'of two reviews the one that needs changes counts, and both stay',
     one: review('approved'),
     other: review('needs changes'),
+    after: (sample) => [verdict(sample), earlier(sample)],
+    is: ['needs changes', 1],
+  },
+  {
+    name: 'also when the approval comes later',
+    one: review('needs changes'),
+    other: review('approved'),
     after: (sample) => [verdict(sample), earlier(sample)],
     is: ['needs changes', 1],
   },
@@ -134,6 +155,20 @@ export const ROWS: readonly Row[] = [
     other: again,
     after: (sample) => [verdict(sample), new History(read(sample).asset?.events).problems('base.bake')],
     is: ['approved', []],
+  },
+  {
+    name: 'exactly the same files are handed in twice, and one goes on from them',
+    one: both(again, better),
+    other: again,
+    after: goneOn,
+    is: ['approved', ['better.txt'], []],
+  },
+  {
+    name: 'also when that one comes later',
+    one: again,
+    other: both(again, better),
+    after: goneOn,
+    is: ['approved', ['better.txt'], []],
   },
   {
     name: 'a review, and a comment',
@@ -170,6 +205,42 @@ export const ROWS: readonly Row[] = [
     other: say({ epic: samples.ANN }),
     after: (sample) => [taskOf(sample)?.branch, taskOf(sample)?.epic],
     is: ['eggs', samples.ANN],
+  },
+  {
+    name: 'a task is deleted and another one added, and somebody changes the first',
+    one: both(deleteEggs, newTask),
+    other: say({ branch: 'eggs' }),
+    after: (sample) => {
+      const { tasks } = sample.merged.found;
+      const all = [...tasks.values()].flatMap((found) => readTask(sample.merged.files, found).value ?? []);
+      const own = all.filter(({ place, text }) => place.includes(sample.name) && !text.name.startsWith('Buy milk'));
+      return own.map((one) => [one.text.name.split(' ').at(1), one.text.branch, isDeleted(one)]);
+    },
+    is: [
+      ['eggs', 'eggs', true],
+      ['the', null, false],
+    ],
+  },
+  {
+    name: 'a part is deleted and another one added, and somebody changes the first',
+    one: both(deleteTop, newPart('lid')),
+    other: callTop('Crown'),
+    after: (sample) => Array.from(read(sample).asset?.parts ?? [], ([id, { name }]) => [id, name]),
+    is: [
+      ['base', 'base'],
+      ['lid', 'lid'],
+    ],
+  },
+  {
+    name: 'two pictures with the same name',
+    one: showPicture('red'),
+    other: showPicture('blue'),
+    after: (sample) => {
+      const { task } = read(sample);
+      const shown = commentsOf(task ?? { events: [] }).flatMap(({ files = [] }) => files.map(asFile).map(addressOf));
+      return shown.map((path) => readFileSync(join(sample.root, task?.place ?? '', path), 'utf8'));
+    },
+    is: ['red', 'blue'],
   },
   { name: 'two tasks with the same name', one: newTask, other: newTask, after: named('glop/tasks'), is: 4 },
   {

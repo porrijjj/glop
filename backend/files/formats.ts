@@ -1,6 +1,8 @@
 /**
  * What people agree on: the project, its lists, and what each task and asset is. Every field is always there, `null` or empty
  * when there is nothing, so two people who change different ones never touch the same lines.
+ *
+ * No file has a number for its form yet. When a form changes, its files say the new number under `format`.
  */
 import { z } from 'zod';
 import { address, anything, file, id, link, somebody, step, text, values, version, word } from './pieces.ts';
@@ -30,14 +32,15 @@ const property = z.discriminatedUnion('kind', [
   }),
 ]);
 
-/** One format number for everything in a project. */
-export const FORMAT = 1;
+/** Nobody ever deletes a file of glop. Git could take a new one for it and mix what both say, so it stays and only says that. */
+const deleted = z.boolean();
+
 export const project = z.strictObject({
-  format: z.literal(FORMAT),
   /** The oldest version of glop that can read it. */
   glop: version,
   name: text,
-  extensions: z.array(word),
+  /** Each with its oldest version that can read what it saved here. */
+  extensions: z.array(z.strictObject({ id: word, version })),
 });
 
 /** Lists whose order means something. */
@@ -91,6 +94,7 @@ export const user = z.strictObject({
   about: text,
   manager: id.nullable(),
   color: z.enum(['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime']).nullable(),
+  deleted,
 });
 
 /** A group of tags. Its file is called after its ID. `tags` is the one for every tag without a group of its own. */
@@ -100,6 +104,7 @@ export const tagGroup = z.strictObject({
   icon: icon.nullable(),
   several: z.boolean(),
   tags: z.array(z.strictObject({ id: word, name: text, about: text })),
+  deleted,
 });
 
 export const task = z
@@ -142,7 +147,7 @@ export const asset = z.strictObject({
 });
 
 /** A part of an asset. Its file is called after its ID. */
-export const part = z.strictObject({ name: text, parent: word.nullable(), steps: plan });
+export const part = z.strictObject({ name: text, parent: word.nullable(), steps: plan, deleted });
 
 /** The only file of glop in the folder with an asset's own files. It says whose they are, and never changes. */
 export const marker = z.strictObject({ asset: id });

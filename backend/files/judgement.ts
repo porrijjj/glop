@@ -77,7 +77,15 @@ export function resultFrom({
   };
 }
 
-export function verdictFrom({ at, who, type, verdict, finding, evidence, data }: Event<'reviewed'>): Verdict {
+export function verdictFrom({
+  at,
+  who,
+  user_type: type,
+  verdict,
+  finding,
+  evidence,
+  data,
+}: Event<'reviewed'>): Verdict {
   return {
     at: at.toISOString(),
     who: whoOf(who),
@@ -89,12 +97,18 @@ export function verdictFrom({ at, who, type, verdict, finding, evidence, data }:
   };
 }
 
+interface Reviewed {
+  readonly id: string;
+  readonly verdict: Verdict;
+  readonly saw: Saw;
+  readonly isFollowed: boolean;
+}
+
 export class Judgement {
   readonly #known = new Map<string, Found>();
   /** Those that no other follows. Two about the same thing came from two branches, and both count. */
   #last: readonly Found[] = [];
-  /** The last one counts, unless it has ended. */
-  #reviews: readonly { readonly verdict: Verdict; readonly saw: Saw }[] = [];
+  #reviews: readonly Reviewed[] = [];
 
   /** `follows` are the results it takes the place of. One about something else stays. */
   validated(id: string, result: Result, follows: readonly string[]): void {
@@ -110,8 +124,21 @@ export class Judgement {
     if (isNews) this.#last = [...others, found];
   }
 
-  reviewed(verdict: Verdict, saw: Saw): void {
-    this.#reviews = [...this.#reviews, { verdict, saw }];
+  /** `follows` are the reviews it takes the place of. */
+  reviewed(id: string, verdict: Verdict, { saw, follows }: { readonly saw: Saw; readonly follows: readonly string[] }) {
+    const before = this.#reviews.map((one) => (follows.includes(one.id) ? { ...one, isFollowed: true } : one));
+    this.#reviews = [...before, { id, verdict, saw, isFollowed: false }];
+  }
+
+  /** Those that the next one has to follow. */
+  get lastReviews(): string[] {
+    return this.#reviews.filter((one) => !one.isFollowed).map(({ id }) => id);
+  }
+
+  /** The last one that no other follows and that hasn't ended. Of several, whoever asked for changes hasn't seen them made. */
+  get #counting(): Reviewed | undefined {
+    const all = this.#reviews.filter(({ isFollowed, saw }) => !isFollowed && !hasEnded(this.#last, saw));
+    return all.findLast(({ verdict }) => verdict.verdict === 'needs changes') ?? all.at(-1);
   }
 
   /** Lets it follow the names of the files. `isNow` says that it is about those the step has now. */
@@ -136,19 +163,18 @@ export class Judgement {
 
   /** The results that count, and the review that does. */
   get said(): Said {
-    const review = this.#reviews.at(-1);
+    const review = this.#counting;
     return {
       results: this.#last.map(({ result }) => result),
-      ...(review &&
-        !hasEnded(this.#last, review.saw) && {
-          review: { ...review.verdict, validations: covered(this.#last, review.saw) },
-        }),
+      ...(review && { review: { ...review.verdict, validations: covered(this.#last, review.saw) } }),
     };
   }
 
-  /** Every review, oldest first, with the results its reviewer saw. */
-  get reviews(): Required<Said>[] {
-    return this.#reviews.map(({ verdict, saw }) => {
+  /** Every review, oldest first, with the results its reviewer saw, or all but the one that counts. */
+  reviewsBut(isShown: boolean): Required<Said>[] {
+    const shown = isShown ? this.#counting : undefined;
+    const others = this.#reviews.filter((one) => one !== shown);
+    return others.map(({ verdict, saw }) => {
       const seen = this.#seen(saw);
       return {
         results: seen.map(({ result }) => result),

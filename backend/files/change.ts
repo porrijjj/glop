@@ -10,6 +10,9 @@ import { type Format, read, written, writtenApart } from './json.ts';
 import * as places from './places.ts';
 import { type Copy, NotSaved, type Write } from './write.ts';
 
+/** Events of one change are a millisecond apart, and nobody has to know that. */
+const NOTICED = 1000;
+
 export class Change {
   /** The folder of the project. */
   readonly root: string;
@@ -26,9 +29,20 @@ export class Change {
     return [...this.#writes.values()];
   }
 
-  /** Adds a text that isn't there yet. */
+  /** Adds a text that isn't there yet, or takes the place of a deleted one, such as a part with the same ID. */
   add<Of extends object>(format: Format<Of>, place: string, value: Of): void {
-    this.#new(place, writtenApart(format, value));
+    if (this.#isDeleted(format, place)) this.edit(format, place, () => value);
+    else this.#new(place, writtenApart(format, value));
+  }
+
+  #isDeleted<Of extends object>(format: Format<Of>, place: string): boolean {
+    if (!this.#writes.has(place) && !existsSync(join(this.root, place))) return false;
+    const now = this.#now(format, place);
+    return 'deleted' in now && now.deleted === true;
+  }
+
+  #now<Of>(format: Format<Of>, place: string): Of {
+    return read(format, this.#writes.get(place)?.content ?? readFileSync(join(this.root, place), 'utf8'), () => {});
   }
 
   /** Makes a record with its first event, and returns its ID and folder. */
@@ -85,12 +99,17 @@ export class Change {
     return last;
   }
 
-  /** Adds an event to a record. It is never earlier than the last one, so a wrong clock can't put an answer before its question. */
+  /**
+   * Adds an event to a record. Its name is never earlier than the last one, so a wrong clock can't put an answer before its
+   * question. When that makes it wrong, the event says itself when it happened.
+   */
   happened(kind: places.Kind, record: string, event: TaskEvent | AssetEvent, id = newId()): string {
-    const at = Math.max(Date.now(), (this.#last.get(record) ?? this.#lastOf(record)) + 1);
+    const now = Date.now();
+    const at = Math.max(now, (this.#last.get(record) ?? this.#lastOf(record)) + 1);
     this.#last.set(record, at);
     const format: Format<TaskEvent | AssetEvent> = kind === 'tasks' ? taskEvent : assetEvent;
-    this.#new(places.eventAt(record, new Date(at), id), written(format, event));
+    const said = at - now < NOTICED ? event : { ...event, happened_at: new Date(now).toISOString() };
+    this.#new(places.eventAt(record, new Date(at), id), written(format, said));
     return id;
   }
 

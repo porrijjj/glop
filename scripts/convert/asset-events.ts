@@ -77,7 +77,8 @@ export class AssetEvents {
   }
 
   #comment(comment: OldComment): void {
-    this.add(Date.parse(comment.at), commentFrom(this.#id, comment, this.#people, keep), 'comment', comment.id);
+    const said = commentFrom(this.#id, comment, this.#people, keep);
+    this.add(Date.parse(comment.at), said as Event<'commented'>, 'comment', comment.id);
   }
 
   #canceled({ canceled }: OldAsset, log: readonly Line[]): void {
@@ -88,7 +89,7 @@ export class AssetEvents {
       if (to === null)
         this.add(
           Date.parse(at),
-          { what: 'restored', ...(who && { who: this.#people.who(who) }) },
+          { what: 'resumed', ...(who && { who: this.#people.who(who) }) },
           'canceled',
           String(n),
         );
@@ -102,7 +103,7 @@ export class AssetEvents {
         'canceled',
         'now',
       );
-    else if (isKnown) this.add(this.#old.last.getTime(), { what: 'restored' }, 'canceled', 'now');
+    else if (isKnown) this.add(this.#old.last.getTime(), { what: 'resumed' }, 'canceled', 'now');
   }
 
   /** Every step there is, and those that were reviewed before somebody took them out of the plan. */
@@ -142,26 +143,23 @@ export class AssetEvents {
 
   #step({ step, reports, end }: SaidOfStep): void {
     const told: Told = new Map();
-    for (const [n, one] of reports.entries()) this.#report(one, String(n), told);
-    // One without files can still say who works on it
-    if (step && (step.live || (step.maker && !step.files)))
-      this.add(
-        end,
-        {
-          what: 'live',
-          ...(!step.files && step.maker && { who: this.#people.who(step.maker) }),
-          step: keyOf(step),
-          files: (step.live ?? []).map((file) =>
-            typeof file === 'string' ? { path: file } : file,
-          ) as Event<'live'>['files'],
-        },
-        keyOf(step),
-        'live',
-      );
+    const reviewed = new Map<string, string>();
+    for (const [n, one] of reports.entries()) this.#report(one, String(n), told, reviewed);
+    if (!step) return;
+    const key = keyOf(step);
+    const maker = step.files ? undefined : step.maker;
+    const files = (step.live ?? []).map((file) => (typeof file === 'string' ? { path: file } : file));
+    if (files.length > 0) {
+      const event = { what: 'live', ...(maker && { who: this.#people.who(maker) }), step: key, files } as Event<'live'>;
+      this.add(end, event, key, 'live');
+    } else if (maker) {
+      const to = this.#people.named(maker.by);
+      this.add(end, { what: 'assigned', who: this.#people.who(maker), step: key, to }, key, 'assigned');
+    }
   }
 
   /** The results its reviewer saw, the review, and then the results that came later. */
-  #report({ judged, report, at, later }: Reported, n: string, told: Told): void {
+  #report({ judged, report, at, later }: Reported, n: string, told: Told, reviewed: Map<string, string>): void {
     const { revision, results, review } = report;
     const saw = (one: Result) => review?.validations.includes(one.validation) ?? false;
     const tell = (result: Result, moment: number): string => {
@@ -182,9 +180,19 @@ export class AssetEvents {
     };
     const seen = results.filter(saw).map((one) => tell(one, at));
     if (review) {
-      const { at: _at, who, kind: type, validations: _validations, ...rest } = review;
-      const said = { what: 'reviewed', who: this.#people.who(who), ...judged, type, ...rest, results: seen };
-      this.add(at, said as Event<'reviewed'>, judged.step, 'review', n);
+      const { at: _at, who, kind, validations: _validations, ...rest } = review;
+      const about = JSON.stringify(judged);
+      const before = reviewed.get(about);
+      const said = {
+        what: 'reviewed',
+        who: this.#people.who(who),
+        ...judged,
+        ...(before !== undefined && { follows: [before] }),
+        user_type: kind,
+        ...rest,
+        results: seen,
+      };
+      reviewed.set(about, this.add(at, said as Event<'reviewed'>, judged.step, 'review', n));
     }
     for (const one of results) if (!saw(one)) tell(one, later);
   }

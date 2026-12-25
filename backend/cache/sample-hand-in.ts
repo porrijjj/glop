@@ -33,7 +33,7 @@ function lastHandIn(root: string, id: string) {
   const last = saved.events.findLast((event) => event.what === 'handed in');
   const judged = last && history.judged(last.step, currentAsset(AREA, saved, history).today);
   if (!judged) throw new Error(`${id} has nothing handed in`);
-  return { names: judged.names, results: judged.results.map((one) => one.id) };
+  return { ...judged, results: judged.results.map((one) => one.id) };
 }
 
 /** Says something about what was handed in last. Not every reviewer saw all results. */
@@ -42,7 +42,7 @@ export function judge(
   { id, place }: { readonly id: string; readonly place: string },
   random: Random,
 ): void {
-  const { names, results: seen } = lastHandIn(root, id);
+  const { names, results: seen, reviews } = lastHandIn(root, id);
   let results = seen;
   const happened = (event: AssetEvent) => fill(root, (all) => all.happened('assets', place, event));
   const who = { name: 'Cy' }; // nobody reviews their own work
@@ -54,8 +54,9 @@ export function judge(
     if (random.below(4) > 0) results = 'follows' in follows ? [result] : [...results, result];
   };
   const review = () => {
+    const reviewed = reviews.length > 0 && random.below(4) > 0 ? { follows: reviews } : {};
     const verdict = random.one(['approved', 'approved', 'needs changes'] as const);
-    happened({ what: 'reviewed', who, ...names, verdict, finding: 'Seen.', type: 'person', results });
+    happened({ what: 'reviewed', who, ...names, verdict, finding: 'Seen.', user_type: 'person', results, ...reviewed });
   };
   for (const act of random.one([[], [validate], [validate, review], [validate, review], [review, validate]])) act();
 }
