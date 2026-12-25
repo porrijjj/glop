@@ -1,4 +1,4 @@
-import type { Now } from '#backend/cache/now.ts';
+import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
@@ -11,7 +11,7 @@ import { signedIfKnown } from './signed.ts';
 type Takes = Omit<TakesOf<'add'>, 'type'>;
 
 /** Gives its ID. */
-export function addAsset(now: Now, takes: Takes, all: Change): string {
+export function addAsset(now: Before, takes: Takes, all: Change): string {
   const { name, assetType, area, folder: called, status, assignee, assets } = takes;
   if ((status ?? assignee ?? assets) !== undefined)
     throw new Refused('An asset has no assignee and no assets in it, and its status follows from its files');

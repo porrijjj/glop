@@ -19,22 +19,29 @@ export function folderFor(root: string): string {
   return made;
 }
 
-/** Nobody needs the count once every program has ended, so it doesn't have to outlive the computer losing its power. */
+const countIn = (database: DatabaseSync) => Number(database.prepare('PRAGMA user_version').get()?.['user_version']);
+
+function refuseDamaged(database: DatabaseSync, place: string): void {
+  try {
+    countIn(database);
+  } catch (error) {
+    if (!isDamaged(error)) throw error;
+    throw new NotSaved(`${place} is damaged. Close every glop, delete this file and try again`, { cause: error });
+  }
+}
+
 function withLock<Of>(root: string, patience: number, work: (database: DatabaseSync) => Of): Of {
   const place = join(folderFor(root), 'lock.db');
   const database = new DatabaseSync(place, { timeout: patience });
   try {
+    refuseDamaged(database, place);
+    // Nobody needs the count once every program has ended, so it doesn't have to outlive the computer losing its power
     database.exec('PRAGMA synchronous = OFF');
     return work(database);
-  } catch (error) {
-    if (!isDamaged(error)) throw error;
-    throw new NotSaved(`${place} is damaged. Close every glop, delete this file and try again`, { cause: error });
   } finally {
     database.close();
   }
 }
-
-const countIn = (database: DatabaseSync) => Number(database.prepare('PRAGMA user_version').get()?.['user_version']);
 
 /** How often a glop was done with changing a project. While it stays the same, none has changed anything. */
 export const changesOf = (root: string): number => withLock(root, BRIEFLY, countIn);

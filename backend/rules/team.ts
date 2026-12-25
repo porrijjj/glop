@@ -36,9 +36,12 @@ export function userNamed(team: readonly User[], by: string): User | undefined {
   return all.length === 1 ? all[0] : undefined;
 }
 
+/** Whether this is the name of somebody, however it is written. */
+export const isCalled = ({ name }: Pick<User, 'name'>, by: string): boolean => plain(name) === plain(by);
+
 /** The other user of the team who is called the same. */
 export const namesake = (team: readonly User[], { id, name }: Pick<User, 'id' | 'name'>): User | undefined =>
-  team.find((one) => one.id !== id && plain(one.name) === plain(name));
+  team.find((one) => one.id !== id && isCalled(one, name));
 
 /** Whether two names are the same person or agent. A user is only the same with the same ID, and anyone else by spelling. */
 export function isSame(team: readonly User[], one: string, other: string): boolean {

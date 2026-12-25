@@ -1,6 +1,5 @@
-import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import type { Changes, TakesOf } from '#backend/calls/does.ts';
+import type { Before, Changes, TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
 import { calledOf } from '#backend/files/who.ts';
 import type { calls } from '#calls/list.ts';
@@ -10,7 +9,11 @@ import { stepCalled } from './step-called.ts';
 import { addEvent } from './step-event.ts';
 
 /** Says who works on a step before it has any files. From then on it is whoever named or handed in the last ones. */
-export function assignStep(now: Now, takes: TakesOf<'assign'>, all: Change): ReturnType<Changes<typeof calls.assign>> {
+export function assignStep(
+  now: Before,
+  takes: TakesOf<'assign'>,
+  all: Change,
+): ReturnType<Changes<typeof calls.assign>> {
   const own = stepCalled(now, takes, false);
   const { step, title, saved, key } = own;
   const { files, live = [], maker } = step;

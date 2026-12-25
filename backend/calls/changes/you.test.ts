@@ -14,7 +14,7 @@ function computer() {
   const folders = [bakery, cafe].map((folder, at) => ({ id: ['bakery', 'cafe'][at] ?? '', folder }));
   const here = new Here(folders, INSTALLED, home);
   return {
-    here,
+    home,
     bakery: new Asking(here, 'bakery'),
     cafe: new Asking(here, 'cafe'),
     folders: { bakery, cafe },
@@ -67,13 +67,35 @@ test('somebody who is on a team goes on as the same user, and a new name is only
   expect([(await bakery.project()).you?.name, (await cafe.project()).you?.name]).toEqual(['Ann', 'Ann Miller']);
 });
 
-test('what others write in a project does not add you, also when somebody there is called the same', async () => {
+test('with a new name you are still the one a project knows by another name', async () => {
+  const { bakery } = its;
+  await bakery.you({ as: 'ann' });
+  await bakery.you({ name: 'Zoe' });
+  const eggs = { name: 'Buy eggs lantern-0', text: 'Six' };
+  const { comment } = await bakery.comment({ ...eggs, by: 'zoe' });
+  expect(JSON.stringify(comment.who)).toContain(ANN);
+});
+
+test('your name is refused where somebody else has it too, and nobody is added', async () => {
   const { bakery, folders } = its;
   const { you } = await bakery.you({ name: 'ann' });
   const before = teamOf(folders.bakery);
-  await bakery.comment({ name: 'Buy eggs lantern-0', text: 'Six', by: 'Ann' });
-  await expect(bakery.comment({ name: 'Buy eggs lantern-0', text: 'Ten', by: you.id })).rejects.toThrow(
-    'Another user of Bakery is called Ann already',
+  const eggs = { name: 'Buy eggs lantern-0', text: 'Six' };
+  await expect(bakery.comment({ ...eggs, by: 'Ann' })).rejects.toThrow(
+    `Ann is you, and also another user of Bakery. Use ${ANN} for them, or choose another name for yourself`,
   );
+  await expect(bakery.comment({ ...eggs, by: you.id })).rejects.toThrow('Another user of Bakery is called Ann already');
+  await bakery.comment({ ...eggs, by: ANN });
   expect(teamOf(folders.bakery)).toEqual(before);
+});
+
+test('a file that says who you are is never written over while nobody can read it', async () => {
+  const { bakery, home } = its;
+  const { you } = await bakery.you({ name: 'Theo' });
+  const said = textsIn(home).text('.glop/you.json');
+  put(home, '.glop/you.json', `\u{FEFF}${said}`);
+  expect((await bakery.you({ color: 'teal' })).you.id).toBe(you.id);
+  put(home, '.glop/you.json', said.slice(5));
+  await expect(bakery.you({ name: 'Theo' })).rejects.toThrow("you.json can't be used: it is not JSON");
+  expect(textsIn(home).text('.glop/you.json')).toBe(said.slice(5));
 });
