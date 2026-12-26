@@ -178,11 +178,15 @@ export class Here {
 
   /** Changes a project while nobody else can, and answers once that is taken in. `work` finds everything as it is then. */
   async change<Of>(id: string, work: (now: Now, all: Change) => (after: Now) => Of): Promise<Of> {
-    await this.look(id);
-    const [project, folder] = [this.#project(id), this.folder(id)];
+    const [folder, look] = [this.folder(id), this.look(id)];
+    // It gets in line before anything else, so that the last one to come is saved last. Only one that has to read a large
+    // file first gets in line again after that, because nobody else waits for it meanwhile
     const saved = await onceRead((fingerprints) =>
-      this.#inLine(id, () => patiently(() => this.#seen.save(project, folder, work, fingerprints), LONGEST)),
+      this.#inLine(id, look, () =>
+        patiently(() => this.#seen.save(this.#project(id), folder, work, fingerprints), LONGEST),
+      ),
     );
+    const project = this.#project(id);
     // From here on it is saved, so nothing may do that again
     try {
       const version = await patiently(() => this.#seen.follow(project, folder, saved));
