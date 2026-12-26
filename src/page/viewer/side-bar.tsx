@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from '#page/pieces/button.tsx';
 import { Edge } from '#page/pieces/edge.tsx';
-import { lower } from '#page/pieces/words.ts';
+import { lower } from '#calls/shapes/lower.ts';
 import type { Open } from './beside.tsx';
 import type { Kept, Room } from './kept.ts';
 

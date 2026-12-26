@@ -30,6 +30,7 @@ export interface Property {
   readonly icon?: IconName;
   readonly color?: string;
   readonly names?: boolean;
+  /** What having none is called, when that isn't No and its name. */
   readonly none?: string;
   /** In order. One without them has whatever its records say. */
   readonly choices?: readonly Choice[];

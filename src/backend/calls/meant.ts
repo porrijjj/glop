@@ -4,6 +4,7 @@ import { isCalled } from '#backend/rules/names.ts';
 import type { Property } from '#backend/cache/properties.ts';
 import { meant as choicesMeant } from '#backend/cache/scope.ts';
 import { joined } from '#backend/rules/lists.ts';
+import { noneOf } from './none.ts';
 
 interface Asked {
   readonly filters?: Filters | undefined;
@@ -45,7 +46,7 @@ export class Meaning {
     const options = this.#gathered.options(property);
     const found = calledIn(options, called);
     if (found) return found.id;
-    if ([NONE, { id: '', name: property.none ?? '' }].some((none) => isCalled(called, none))) return '';
+    if ([NONE, { id: '', name: noneOf(property) }].some((none) => isCalled(called, none))) return '';
     if (choicesMeant(property.id, [called])[0] === called)
       this.ignored.push(`${called} is not a value of ${property.name}${instead(options)}`);
     return called;

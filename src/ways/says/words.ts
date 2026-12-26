@@ -51,7 +51,7 @@ export class Words {
   /** One nobody declared is a record, or a name itself. An empty one is for having none. */
   choice(property: string, id: unknown): string {
     const own = this.property(property);
-    if (id === '') return own?.none ?? `No ${own?.name.toLowerCase() ?? property}`;
+    if (id === '') return own?.none ?? `No ${property}`;
     return own?.choices?.find((one) => one.id === id)?.name ?? this.record(String(id));
   }
 

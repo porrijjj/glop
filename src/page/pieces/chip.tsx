@@ -3,7 +3,7 @@ import type { MenuRows } from './choices.ts';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
 import { Menu } from './menu.tsx';
-import { lower } from './words.ts';
+import { lower } from '#calls/shapes/lower.ts';
 
 interface Props {
   /** The property it is about. */

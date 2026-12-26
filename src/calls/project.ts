@@ -36,8 +36,8 @@ const property = z.object({
   color: z.string().exactOptional(),
   /** Its choices are the names of things, such as users, and not labels. */
   names: z.boolean().exactOptional(),
-  /** What a filter calls having none. */
-  none: z.string().exactOptional(),
+  /** What having none is called, such as Unassigned. */
+  none: z.string(),
   /** In order. Left out when they come from the records, such as epics and branches. */
   choices: z.array(choice).exactOptional(),
   /** What draws its values. Left out when glop does. */

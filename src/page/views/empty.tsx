@@ -5,7 +5,7 @@ import type { Setup } from '#page/data/project.ts';
 import type { View } from '#page/data/views.ts';
 import { InSectionContext, Room } from '#page/pieces/room.tsx';
 import { Says } from '#page/pieces/says.tsx';
-import { lower } from '#page/pieces/words.ts';
+import { lower } from '#calls/shapes/lower.ts';
 import { isSplit } from './rows.ts';
 import { useThings } from './words.ts';
 
