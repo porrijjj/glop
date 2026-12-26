@@ -15,11 +15,11 @@ const quit = () => {
 };
 
 /** Tells glop. That one would go on for a while, and nobody could move, delete or replace the folder of the app. */
-export function leaveAtEnd(home: string): void {
+export function leaveAtEnd(glop: Keeper): void {
   app.once('will-quit', (event) => {
     event.preventDefault();
     setTimeout(quit, PATIENCE);
-    void tell(servingOn(home), 'leave').finally(quit);
+    void glop.leave().finally(quit);
   });
 }
 
@@ -114,6 +114,10 @@ export async function quitOthers(home: string): Promise<number> {
     if (performance.now() > last) return STILL_OPEN;
     await pause(PAUSE);
   }
-  await tell(servingOn(home), 'end');
+  try {
+    await tell(servingOn(home), 'end');
+  } catch {
+    // Nobody can read where it is. Without the app it ends by itself after a while
+  }
   return 0;
 }

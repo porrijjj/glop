@@ -30,7 +30,7 @@ function begin(): void {
   letMove(window);
   const glop = new Keeper(home);
   closeOnceKept(window, home, glop);
-  leaveAtEnd(home);
+  leaveAtEnd(glop);
   const show = shownBy(window, home, glop);
   app.on('window-all-closed', () => {
     app.quit();
