@@ -32,6 +32,9 @@ afterEach(() => {
   its.end();
 });
 
+/** For who somebody is, said outside of any project. */
+const IN_NONE = { project: undefined };
+
 const teamOf = (root: string) => [...look(root).files.keys()].filter((place) => place.startsWith('glop/team/'));
 
 test('you are the same user in every project, and on a team from the first thing you write there', async () => {
@@ -57,28 +60,44 @@ test('you are the same user in every project, and on a team from the first thing
   });
 });
 
-test('somebody who is on a team goes on as the same user, and a new name is only for other projects', async () => {
+test('somebody who is on a team goes on as the same user, and a new name is there once they write something', async () => {
   const { bakery, cafe } = its;
   const { people } = await bakery.people();
   expect(people).toMatchObject([{ id: ANN, name: 'Ann', projects: ['Bakery'] }]);
   await bakery.you({ as: 'ann' });
-  const { you } = await bakery.you({ name: 'Ann Miller' });
+  const { you } = await bakery.you({ name: 'Ann Miller', ...IN_NONE });
   expect(you).toMatchObject({ id: ANN, name: 'Ann Miller' });
   expect([(await bakery.project()).you?.name, (await cafe.project()).you?.name]).toEqual(['Ann', 'Ann Miller']);
+  const eggs = { name: 'Buy eggs lantern-0', text: 'Six' };
+  await bakery.comment({ ...eggs, by: 'Codex' });
+  expect((await bakery.project()).you?.name).toBe('Ann'); // somebody else wrote it
+  await bakery.comment({ ...eggs, by: you.id });
+  expect((await bakery.project()).users).toMatchObject([{ id: ANN, name: 'Ann Miller' }]);
 });
 
 test('with a new name you are still the one a project knows by another name', async () => {
   const { bakery } = its;
   await bakery.you({ as: 'ann' });
-  await bakery.you({ name: 'Zoe' });
+  await bakery.you({ name: 'Zoe', ...IN_NONE });
   const eggs = { name: 'Buy eggs lantern-0', text: 'Six' };
   const { comment } = await bakery.comment({ ...eggs, by: 'zoe' });
   expect(JSON.stringify(comment.who)).toContain(ANN);
 });
 
+test('a new name is there at once in the project you are in, or nothing is saved', async () => {
+  const { bakery, cafe, folders } = its;
+  await bakery.add({ type: 'user', name: 'Bo', userType: 'person' });
+  await bakery.you({ as: 'ann' });
+  await bakery.you({ name: 'Zoe', color: 'lime' });
+  expect((await bakery.project()).users).toContainEqual((await cafe.project()).you);
+  const before = teamOf(folders.bakery);
+  await expect(bakery.you({ name: 'bo' })).rejects.toThrow('Another user in Bakery is already named Bo');
+  expect([(await cafe.project()).you?.name, teamOf(folders.bakery)]).toEqual(['Zoe', before]);
+});
+
 test('your name is refused where somebody else has it too, and nobody is added', async () => {
   const { bakery, folders } = its;
-  const { you } = await bakery.you({ name: 'ann' });
+  const { you } = await bakery.you({ name: 'ann', ...IN_NONE });
   const before = teamOf(folders.bakery);
   const eggs = { name: 'Buy eggs lantern-0', text: 'Six' };
   await expect(bakery.comment({ ...eggs, by: 'Ann' })).rejects.toThrow(

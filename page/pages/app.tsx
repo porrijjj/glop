@@ -18,9 +18,8 @@ export function App() {
   const choose = (projects: Projects) => (wanted === null ? projects[0] : projects.find(({ id }) => id === wanted));
   const { data, error } = useQuery({
     ...ask.projects.queryOptions({}),
-    // Nothing says when a project comes or is back, or that somebody has set up their user in another window
-    refetchInterval: ({ state: { data: known } }) =>
-      (!known?.you || (choose(known.projects)?.state ?? 'missing') === 'missing') && AGAIN,
+    // Nothing says when a project comes, goes or is back, or that somebody has become another user in another window
+    refetchInterval: AGAIN,
   });
   if (error) return <Says>{error.message}</Says>;
   if (!data) return <NoAnswer />;

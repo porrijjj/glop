@@ -116,7 +116,7 @@ export function validationText(
 
 type You = typeof calls.you;
 
-/** A new name is only for projects they aren't in yet. */
+/** The project they are in has a new name at once. */
 export const youText = (
   { you, skills }: Given<You['gives']>,
   _around: undefined,
@@ -125,6 +125,6 @@ export const youText = (
   `You are ${you.name}`,
   ...(name === undefined && color === undefined
     ? []
-    : ['Projects where you are already on the team keep your existing name and color.']),
+    : ['Projects where you are already on the team follow when you next write something there.']),
   ...skills,
 ];

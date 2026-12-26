@@ -1,0 +1,51 @@
+/** How whoever uses this computer is on the team of a project. */
+import type { Now } from '#backend/cache/now.ts';
+import { Refused } from '#backend/cache/refused.ts';
+import type { Before } from '#backend/calls/does.ts';
+import type { Here } from '#backend/calls/here.ts';
+import type { Change } from '#backend/files/change.ts';
+import { addYou } from '#backend/files/team.ts';
+import type { You } from '#backend/files/you.ts';
+import { faceOf, namesake } from '#backend/rules/team.ts';
+
+/** Whether a text in JSON names somebody by their ID. */
+export const isNamedIn = ({ id }: You, json: string | undefined): boolean =>
+  json?.includes(JSON.stringify(id)) === true;
+
+const withYou = (now: Now, you: You): Before => {
+  const others = now.setup.team.filter(({ id }) => id !== you.id);
+  const team = [...others, { id: you.id, name: you.name, color: you.color, type: 'person' as const }];
+  return { ...now, you, setup: { ...now.setup, team } };
+};
+
+/** Whether they are on the team as they are now, and not as they were before a new name or color. */
+export const isUpToDate = ({ setup: { team } }: Now, you: You): boolean =>
+  team.some((one) => one.id === you.id && one.name === you.name && faceOf(one).color === you.color);
+
+/** Refuses whoever is called like somebody else on the team. */
+export function refuseNamesake({ setup: { name, team } }: Now, you: You): void {
+  const other = namesake(team, you);
+  if (other)
+    throw new Refused(
+      `Another user in ${name} is already named ${other.name}. Continue as them, or choose another name`,
+    );
+}
+
+/**
+ * Whoever uses this computer is on the team, the way they are now, from the first change on that names them, such as as the
+ * one who makes it. So the change is made as if that were so already, and only then their entry follows, in the same change.
+ */
+export function withThem<Of>(you: You, now: Now, all: Change, work: (now: Before) => Of): Of {
+  const answer = work(withYou(now, you));
+  if (all.writes.some(({ content, before }) => isNamedIn(you, content) && !isNamedIn(you, before?.toString())))
+    addYou(all, you);
+  return answer;
+}
+
+/** A project follows with a new name or color once they write something there, and this one now. */
+export const tell = (here: Here, project: string, you: You): Promise<void> =>
+  here.change(project, (now, all) => {
+    refuseNamesake(now, you);
+    if (now.setup.team.some(({ id }) => id === you.id)) addYou(all, you);
+    return () => {};
+  });

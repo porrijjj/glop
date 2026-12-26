@@ -1,10 +1,11 @@
-/** The top of every page: the project, which page this is, and the others. */
+/** The top of every page: who you are, the project, which page this is, and the others. */
 import { useId, type MouseEvent } from 'react';
 import { toAddress } from '#page/data/address.ts';
 import type { Setup } from '#page/data/project.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Icon } from '#page/pieces/icon.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
+import { UserMenu } from './user-menu.tsx';
 
 type Page = Setup['pages'][number];
 
@@ -23,6 +24,7 @@ export function Header({ project, home, pages, page }: Props) {
   return (
     <header className="flex-none px-side pt-3 pb-2 text-2 font-2">
       <div className="flex min-h-control-2 flex-wrap items-center gap-2">
+        <UserMenu />
         <a href={home}>{project}</a>
         {page && (
           <span aria-hidden className="font-1 text-soft">

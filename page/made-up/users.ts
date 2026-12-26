@@ -14,6 +14,11 @@ const peopleOf = ({ name, users }: Setup) =>
 function withYou(setup: Setup, { as, name = '', color = 'violet' }: Question<'you'>) {
   const known = setup.users.find(({ id }) => id === as);
   if (known) return { ...setup, you: known };
+  const before = setup.you;
+  if (before) {
+    const now = { ...before, name, face: faceOf(name, color) };
+    return { ...setup, you: now, users: setup.users.map((one) => (one.id === now.id ? now : one)) };
+  }
   const you = { id: 'you', name, userType: 'person' as const, face: faceOf(name, color) };
   return { ...setup, you, users: [...setup.users, you] };
 }

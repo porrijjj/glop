@@ -1,25 +1,16 @@
 /** The way in for a terminal, such as `glop find lantern --status "In review"`. It is made from the list of calls and decides nothing. */
-import { hereWith, needed, projectFrom } from '#backend/calls/around.ts';
+import { hereWith } from '#backend/calls/around.ts';
 import { refusalIn, Refused } from '#backend/calls/refusal.ts';
-import type { AnyCall } from '#calls/call.ts';
 import { HELP, helpOn, itself } from './command/itself.ts';
 import { Mistyped } from './command/mistyped.ts';
 import { answered } from './answered.ts';
 import { callNamed } from './named.ts';
-import { asked } from './command/asked.ts';
+import { given } from './command/given.ts';
 import { ownNamed } from './command/own.ts';
 import { worded } from './command/worded.ts';
 
 type Finds = Parameters<typeof hereWith>[1];
-type Terminal = Parameters<typeof asked>[3];
-
-/** All that somebody said, with the project it is about. `around` is the one they are in, which can matter to any. */
-function given(name: string, call: AnyCall, argv: readonly string[], terminal: Terminal) {
-  const { folder, isJson, takes } = asked(name, call, argv, terminal);
-  const around = call.begins ? (folder ?? terminal.folder) : projectFrom(terminal.folder, folder);
-  const project = 'project' in call.takes.shape ? needed(around) : undefined;
-  return { around, project, isJson, takes: takes(project) };
-}
+type Terminal = Parameters<typeof given>[3];
 
 async function answerFor(argv: readonly string[], terminal: Terminal, finds: Finds): Promise<string | number> {
   const [first = 'help', ...rest] = argv;
