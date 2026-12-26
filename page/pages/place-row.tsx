@@ -1,4 +1,4 @@
-/** One place to go to, in a list of them. It is a link, so it can also open beside this page. */
+/** A row of a menu at the top of the page. */
 import type { MouseEvent } from 'react';
 import { Icon } from '#page/pieces/icon.tsx';
 import type { IconName } from '#page/pieces/icons.ts';
@@ -18,6 +18,7 @@ interface Props {
   onGo?: (() => void) | undefined;
 }
 
+/** One place to go to. It is a link, so it can also open beside this page. */
 export function PlaceRow({ name, icon, under, href, isOpen = false, onGo }: Props) {
   const words = (
     <>
@@ -47,3 +48,10 @@ export function PlaceRow({ name, icon, under, href, isOpen = false, onGo }: Prop
     </a>
   );
 }
+
+/** Something to do, among the places. */
+export const DoesRow = ({ name, onClick }: { name: string; onClick: () => void }) => (
+  <button type="button" onClick={onClick} className={`${ROW} w-full cursor-pointer text-left hover:bg-sunk`}>
+    {name}
+  </button>
+);
