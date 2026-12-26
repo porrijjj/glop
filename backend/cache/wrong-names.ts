@@ -34,22 +34,26 @@ export function wrongInSections(installed: Installed): readonly Wrong[] {
   const say = (named: string, owner: string, wrong: string): string[] => {
     if (owner === '' || uses.has(owner)) return [wrong];
     const isBroken = installed.extensions.some(({ id }) => id === owner); // which its own line says
-    return isBroken ? [] : [`works with ${named} only when the extension ${owner} is installed, which it isn't here`];
+    return isBroken
+      ? []
+      : [
+          `refers to ${named}, which only works when the extension ${owner} is installed. That extension isn't installed here`,
+        ];
   };
   const ofSection = (named: string | undefined): string[] =>
     named === undefined || installed.sections.some(({ id }) => id === named)
       ? []
-      : say(named, extensionOf(named), `names unknown section ${named}. Use ${joined(idsOf(own))}`);
+      : say(named, extensionOf(named), `refers to unknown section ${named}. Use ${joined(idsOf(own))}`);
   const ofData = (named: string): string[] => {
     if (lists.has(named)) return [];
     const [owner = '', list] = named.split('.');
     const isOfExtension = list !== undefined && !lists.has(owner);
-    return say(named, isOfExtension ? owner : '', `names unknown data ${named}. Use ${joined(names)}`);
+    return say(named, isOfExtension ? owner : '', `refers to unknown data ${named}. Use ${joined(names)}`);
   };
   const ofProperty = (named: string): string[] => {
     const owner = extensionOf(named);
     if (owner === '' || properties.some(({ id }) => id === ids.property('', named))) return [];
-    return say(named, owner, `names ${named}, but the extension ${owner} has no such property`);
+    return say(named, owner, `refers to ${named}, but the extension ${owner} has no such property`);
   };
 
   return installed.sections
@@ -78,7 +82,7 @@ export function sameNames(installed: Installed, own: readonly OwnProperty[]): re
     ),
   );
   const said = (id: string) =>
-    (isWhole(id) ? id : ofGroups.get(id)) ?? `one of ${ofProject.has(id) ? 'this project' : 'glop'}`;
+    (isWhole(id) ? id : ofGroups.get(id)) ?? `one from ${ofProject.has(id) ? 'this project' : 'glop'}`;
   return installed.properties.flatMap(({ id, extension, name }) =>
     (byName.get(sameName(name)) ?? [])
       .filter((other) => other.id !== id)

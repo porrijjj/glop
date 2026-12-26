@@ -95,6 +95,6 @@ function strange(id: string, unknown: string): ExtensionHere {
 export const extensionIn =
   (all: ReadonlyMap<string, ExtensionHere>, why: (id: string) => string | undefined) => (type: string) => {
     const id = extensionOf(type);
-    const without = `The extension ${id} has no asset types. Add them to its extension.json, or ask its author to`;
+    const without = `The extension ${id} has no asset types. Add them to its extension.json, or ask its author to add them`;
     return all.get(id) ?? strange(id, why(id) ?? without);
   };
