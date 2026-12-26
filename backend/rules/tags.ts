@@ -1,5 +1,5 @@
 /** The tags of extensions and projects. Those of a project are only for its assets: no stage, validation or status depends on one. */
-import { duplicates, idsOf, joined } from './lists.ts';
+import { duplicates, idsOf, joined, orUse } from './lists.ts';
 import { assetProperties } from './properties.ts';
 import type { Asset, AssetType, Extension, GroupWithTags, Tag, TagGroup } from './shapes.ts';
 
@@ -26,9 +26,7 @@ export const choicesOf = (declared: Declared): GroupWithTags[] =>
   byGroup(declared).filter(({ tags }) => tags.length > 0);
 
 export function unknownGroup(id: string, { tag_groups = [] }: Declared, owner: 'extension' | 'project'): string {
-  const instead =
-    tag_groups.length > 0 ? `, so use ${joined(idsOf(tag_groups))}` : `; this ${owner} has no tag groups, so remove it`;
-  return `unknown tag group ${id}${instead}`;
+  return `unknown tag group ${id}${orUse(idsOf(tag_groups), `; this ${owner} has no tag groups, so remove it`)}`;
 }
 
 interface Named {

@@ -29,6 +29,8 @@ const program = z.strictObject({
   'linux-arm64': packed,
 });
 
+const ONLY_GLOP = 'an extension can only list glop under needs, not other extensions yet';
+
 const about = {
   id: word.refine((id) => id !== GLOP && !OWN_GUIDES.includes(id), 'glop uses this name itself, so use another'),
   name: text,
@@ -36,12 +38,9 @@ const about = {
   /** When to use it, for an agent that looks for something to help. */
   about: text.max(1000, 'use at most 1000 characters, since agents read no more'),
   /** The oldest version of glop that knows all it says. */
-  needs: z.tuple([
-    z.strictObject({
-      id: z.literal(GLOP, 'an extension can only list glop under needs, not other extensions yet'),
-      version,
-    }),
-  ]),
+  needs: z.tuple([z.strictObject({ id: z.literal(GLOP, ONLY_GLOP), version })], {
+    error: ({ code }) => (code === 'too_big' ? ONLY_GLOP : undefined),
+  }),
 };
 const extension = z
   .strictObject({
