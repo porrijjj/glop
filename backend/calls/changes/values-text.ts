@@ -3,9 +3,9 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { Added } from '#backend/cache/record-properties.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import type { Task } from '#backend/files/formats.ts';
-import { definitions } from '#backend/rules/definitions.ts';
 import { joined } from '#backend/rules/lists.ts';
 import { isCalled } from '#backend/rules/names.ts';
+import { aRecord } from '#backend/rules/nesting.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { type Given, given, valueOf } from './choose.ts';
 
@@ -23,10 +23,9 @@ function propertyCalled({ all, whyWithout }: Setup['properties'], called: string
   const why = found ? found.fixed : extension === '' ? undefined : whyWithout(extension);
   if (why !== undefined) throw new Refused(`Cannot change ${found?.name ?? called} until this is fixed: ${why}`);
   if (found) return found;
-  const { article = 'a', name = 'record' } = definitions.types.find(({ id }) => id === type) ?? {};
   const names = joined([...others, ...known.map((one) => one.name)]);
   const instead = names === '' ? ', and none are defined' : `. Use ${names}`;
-  throw new Refused(`${called} is not a property of ${article} ${name.toLowerCase()}${instead}`, 'properties');
+  throw new Refused(`${called} is not a property of ${aRecord(type)}${instead}`, 'properties');
 }
 
 /** A value that the record can't have here, so that somebody can only remove it. */

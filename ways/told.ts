@@ -9,8 +9,10 @@ interface Running {
   readonly server: Server;
   readonly open: (to?: string) => string;
 }
-/** What a command can ask for, by the end of the address. */
-export type Does = Readonly<Record<string, (asks: Asked, glop: Running) => Omit<Answered, 'version'>>>;
+/** What a command can ask for, by the end of the address. `isSaid` resolves once the answer has left, or nobody waits for it. */
+export type Does = Readonly<
+  Record<string, (asks: Asked, glop: Running, isSaid: Promise<void>) => Omit<Answered, 'version'>>
+>;
 
 const MOST = 100_000;
 /** For how many commands at once it remembers what it gave them. */
@@ -40,7 +42,9 @@ export class Told {
     const once = String(request.headers[ONCE]);
     if (!this.#given.delete(once)) return false;
     if (!isSame(String(request.headers[PROOF]), proofOf(this.#secret, what, once, content))) return false;
-    const answer = JSON.stringify({ version: VERSION, ...does(asked.parse(JSON.parse(content)), glop) });
+    const { promise: isSaid, resolve } = Promise.withResolvers<void>();
+    response.once('close', resolve);
+    const answer = JSON.stringify({ version: VERSION, ...does(asked.parse(JSON.parse(content)), glop, isSaid) });
     response.setHeader(PROOF, proofOf(this.#secret, 'answer', once, answer)).end(answer);
     return true;
   }

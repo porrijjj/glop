@@ -1,5 +1,6 @@
 /** Which views a tab offers. */
 import type { View } from '#backend/files/view.ts';
+import { definitions } from '#backend/rules/definitions.ts';
 import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
 import type { Collection } from './collections.ts';
 import { lacking } from './for-page.ts';
@@ -11,9 +12,12 @@ interface Known {
   readonly views: readonly View[];
 }
 
+/** The view that the records of each type start in. */
+const STARTS = new Map(definitions.types.map(({ id, view = 'grid' }) => [id, view]));
+
 /**
  * The views a tab offers, and the one it starts with. It has those of an extension only when it names them, and one that
- * nobody here has is left out. Assets start in the list, to work through them one by one.
+ * nobody here has is left out. Records of several types that start in different ones start in the grid.
  */
 export function viewsOf(
   { views = [], filter, isSection }: Tab,
@@ -25,8 +29,8 @@ export function viewsOf(
   if (named) return { all: known.filter(({ id }) => views.includes(id)), first: named };
   const isActivity = types.includes('event');
   const own = known.filter(({ id, lines }) => !isWhole(id) && (lines === 'days') === isActivity);
-  const isForAssets = meant('type', filter.get('type') ?? types).every((type) => type === 'asset');
-  const usual = isForAssets ? 'list' : 'grid';
+  const starts = new Set(meant('type', filter.get('type') ?? types).map((type) => STARTS.get(type)));
+  const usual = starts.size === 1 ? starts.values().next().value : 'grid';
   const first = own.find(({ id }) => id === usual) ?? own[0];
   if (!first) throw new Error('glop has no view of its own for this');
   return { all: own, first };

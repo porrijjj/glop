@@ -35,24 +35,6 @@ export function stepsAt(asset: Asset, stage: Stage) {
   return { whole: here.find(({ part }) => part === undefined), parts };
 }
 
-/**
- * What of an asset is open: a stage and what of it, or Details without one. `step` and `sub` are those of the address. One
- * that says no stage somebody has started opens the furthest with something to see.
- */
-export function openAt(asset: Asset, { step, sub }: { step?: string | undefined; sub?: string | undefined }) {
-  const { stages, opens } = asset;
-  const stage =
-    stages.find(({ id, started }) => started && String(id) === step) ?? stages.find(({ id }) => id === opens);
-  if (!stage || sub === 'details') return null;
-  const { whole, parts } = stepsAt(asset, stage);
-  const subs = [
-    { id: 'main', name: 'Main' },
-    ...(stage.reviewable ? [{ id: 'validations', name: 'Validations' }] : []),
-    ...(parts.length > 0 ? [{ id: 'parts', name: 'Parts' }] : []),
-  ];
-  return { stage, whole, parts, subs, sub: subs.find(({ id }) => id === sub)?.id ?? 'main' };
-}
-
 /** What `from` waits for. What both share goes without saying. */
 export function waitsFor(shown: Shown, { steps, stages, parts }: Asset, from: Step) {
   const names = from.waiting.map((wanted) => {

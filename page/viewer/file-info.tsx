@@ -41,24 +41,24 @@ export function FileInfo({ file, named = false, measured, draw, linkTo }: FileIn
   const { note, facts, sources, tools, unrecorded = [] } = file.info;
   const { width, height, seconds } = { ...measured, ...file };
   const own = facts.map((fact) => ({ id: fact.id, name: fact.name, value: draw(fact) }));
-  const at = facts.findIndex(({ id }) => id === 'size');
+  const at = facts.findIndex(({ kind }) => kind === 'bytes'); // all that says how large it is stands together
   const size = said([
     ['dimensions', 'Dimensions', width === undefined ? undefined : `${width} × ${height}`],
     ['length', 'Length', seconds === undefined ? undefined : sayClock(seconds)],
   ]);
-  const nothing = unrecorded.length === 2 && sources.length + tools.length === 0;
+  const origins = [
+    { id: 'sources', name: 'Sources', all: sources, unrecorded: unrecorded.includes('sources') },
+    { id: 'tools', name: 'Made with', all: tools, unrecorded: unrecorded.includes('tools') },
+  ];
   return (
     <div className="grid gap-3 px-4 pt-3 pb-4 wrap-anywhere">
       {named && <h4 className="font-3">{file.name}</h4>}
       {note !== undefined && <p>{note}</p>}
       <Pairs facts={own.toSpliced(at < 0 ? own.length : at + 1, 0, ...size)} />
-      {nothing ? (
+      {origins.every((one) => one.unrecorded && one.all.length === 0) ? (
         <Quiet>No sources or tools recorded.</Quiet>
       ) : (
-        <>
-          <Origins name="Sources" all={sources} unrecorded={unrecorded.includes('sources')} linkTo={linkTo} />
-          <Origins name="Made with" all={tools} unrecorded={unrecorded.includes('tools')} linkTo={linkTo} />
-        </>
+        origins.map(({ id, ...one }) => <Origins key={id} {...one} linkTo={linkTo} />)
       )}
     </div>
   );

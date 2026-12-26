@@ -5,8 +5,7 @@ import { Status } from '#page/pieces/status.tsx';
 import { Ahead, Before } from './ahead.tsx';
 import type { Shown } from './facts.tsx';
 import { useOpened } from './folds.ts';
-import { notYet, ran } from './found-rows.tsx';
-import { outcomes } from './results.tsx';
+import { groups, notYet, ran } from './found-rows.tsx';
 import type { Asset, Stage, stepsAt } from './steps.ts';
 import { Unchosen } from './unchosen.tsx';
 
@@ -16,14 +15,6 @@ interface Props extends ReturnType<typeof stepsAt> {
   stage: Stage;
   place: string;
 }
-
-const NOT_YET = { name: 'Not run yet', tone: 'plain' } as const;
-const groups = [
-  { id: 'fail', start: true, ...outcomes.fail },
-  { id: 'open', start: true, ...outcomes.open },
-  { id: 'not-yet', start: true, ...NOT_YET },
-  { id: 'pass', start: false, ...outcomes.pass },
-];
 
 export function Found({ shown, asset, stage, whole, parts, place }: Props) {
   const opened = useOpened(place);
@@ -36,23 +27,23 @@ export function Found({ shown, asset, stage, whole, parts, place }: Props) {
     ...ran(shown, steps, opened, place),
     ...notYet(shown, steps, opened, place),
   ];
-  const some = groups.flatMap(({ id, start, name, ...tone }) => {
+  const some = groups.flatMap(({ id, isOpen, look }) => {
     const own = rows.filter(({ group }) => group === id);
-    return own.length > 0 ? [{ id, start, name, tone, own }] : [];
+    return own.length > 0 ? [{ id, isOpen, look, own }] : [];
   });
   return (
     <>
       {whole?.note !== undefined && <Ahead note={whole.note} />}
       <Unchosen shown={shown} stage={stage} />
       <Before shown={shown} asset={asset} steps={steps} />
-      {some.map(({ id, start, name, tone, own }, i) => (
+      {some.map(({ id, isOpen, look, own }, i) => (
         <Findings
           key={id}
-          name={name}
-          look={<Status name={name} size="around" {...tone} />}
+          name={look.name}
+          look={<Status size="around" {...look} />}
           count={own.length}
           first={i === 0}
-          {...opened(id, start)}
+          {...opened(id, isOpen)}
         >
           {own.map(({ row }) => row)}
         </Findings>

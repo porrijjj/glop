@@ -1,7 +1,7 @@
 /** Every call as tRPC has it, made from the one list. */
 import { initTRPC, TRPCError } from '@trpc/server';
 import type { Here } from '#backend/calls/here.ts';
-import { does } from '#backend/calls/list.ts';
+import { doing } from '#backend/calls/list.ts';
 import { refusalIn, Refused } from '#backend/calls/refusal.ts';
 import type { AnyCall } from '#calls/call.ts';
 import { calls } from '#calls/list.ts';
@@ -9,7 +9,8 @@ import { calls } from '#calls/list.ts';
 const { procedure, router } = initTRPC.create({ isDev: false }); // or it sends where in the code something went wrong
 
 type Name = keyof typeof calls;
-type Does<Answer> = (here: Here, takes: unknown) => Answer;
+type Watch = { [One in Name]: (typeof calls)[One]['kind'] extends 'watch' ? One : never }[Name];
+const isWatch = (name: Name): name is Watch => calls[name].kind === 'watch';
 
 /** Says why something is refused. Anything else is a mistake of glop, which `onError` hears of. */
 async function told<Of>(answer: () => Promise<Of>): Promise<Of> {
@@ -25,16 +26,14 @@ async function told<Of>(answer: () => Promise<Of>): Promise<Of> {
 function procedureOf(here: Here, name: Name) {
   const { kind, takes }: AnyCall = calls[name];
   const checked = procedure.input(takes);
-  if (kind === 'watch') {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `does` has the same type as the call with this name
-    const all = does[name] as Does<AsyncIterable<unknown>>;
+  if (isWatch(name)) {
+    const all = doing(name);
     return checked.subscription(({ input }) => all(here, input));
   }
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the same
-  const one = does[name] as Does<Promise<unknown>>;
+  const one = doing(name);
   return kind === 'ask'
-    ? checked.query(({ input }) => told(() => one(here, input)))
-    : checked.mutation(({ input }) => told(() => one(here, input)));
+    ? checked.query(({ input }) => told<object>(() => one(here, input)))
+    : checked.mutation(({ input }) => told<object>(() => one(here, input)));
 }
 
 export const routerOf = (here: Here) =>

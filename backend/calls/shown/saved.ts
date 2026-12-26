@@ -6,7 +6,7 @@ import type { ExtensionHere } from '#backend/cache/setup.ts';
 import { fileAt, type StoredRecord } from '#backend/cache/stored.ts';
 import { currentAsset, earlierReviews } from '#backend/files/current.ts';
 import type { EarlierReview } from '#backend/files/history.ts';
-import { addressOf, asFile, evidenceOf, handedIn } from '#backend/rules/files.ts';
+import { addressOf, listsOf } from '#backend/rules/files.ts';
 import type { AssetType, ListedFile } from '#backend/rules/shapes.ts';
 import { readAsset, readTask, userOf, type SavedAsset, type SavedTask } from '#backend/files/read.ts';
 
@@ -43,17 +43,10 @@ export interface AssetHere extends Pick<Standing, 'history' | 'ever'> {
   readonly earlier: readonly EarlierReview[];
 }
 
-/** Every file that the steps of an asset list now. */
-const filesOf = ({ steps }: Standing['asset']): ListedFile[] => [
-  ...steps.flatMap(handedIn),
-  ...steps.flatMap(({ live = [] }) => live.map(asFile)),
-  ...steps.flatMap(evidenceOf),
-];
-
-/** The same while nobody can say where it stands, such as after its extension changed. Its events still name them. */
+/** The files of an asset while nobody can say where it stands, such as after its extension changed. Its events still name them. */
 export function filesWithoutPlan(saved: SavedAsset): readonly ListedFile[] {
   // One file can be the evidence of several results
-  const all = filesOf(currentAsset(undefined, saved).asset);
+  const all = listsOf(currentAsset(undefined, saved).asset).flatMap(({ files }) => files);
   return [...new Map(all.map((file) => [addressOf(file), file])).values()];
 }
 
@@ -86,7 +79,7 @@ function assetIn(now: Now, record: StoredRecord): AssetHere | undefined {
     recorded,
     history,
     ever,
-    files: filesOf(asset),
+    files: listsOf(asset).flatMap(({ files }) => files),
     steps,
     stages: whole.stages,
     earlier,
