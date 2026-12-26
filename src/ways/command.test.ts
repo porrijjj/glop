@@ -232,3 +232,11 @@ test.each(Object.keys(commands).map(commandFor))('glop help %s explains all it t
   expect(isFine).toBe(true);
   expect(text).not.toMatch(/ {2}\n|undefined/u);
 });
+
+test.each([
+  ['set', true],
+  ['plan', true], // only a list that takes the place of the one before
+  ['comment', false], // whose files are new each time
+])('glop help %s says that none clears a value: %s', async (name, says) => {
+  expect((await run('help', name)).text.endsWith('\n\nUse none to clear a value')).toBe(says);
+});

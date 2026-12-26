@@ -19,6 +19,7 @@ const ANY = {
   isJson: false,
   isFromAnywhere: false,
   isNothing: false,
+  isAll: false,
   isNeeded: false,
   help: '',
 };

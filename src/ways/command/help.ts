@@ -2,8 +2,9 @@
 import type { AnyCall } from '#calls/call.ts';
 import { commandFor, nameOf, type Option, optionsOf, wordFor } from './options.ts';
 
+const CLEARS = 'Use none to clear a value';
 const GENERAL = `NAME is an ID, a name, or enough of either to match one record. Put quotes around spaces.
-Use none to clear a value, and - to read text from standard input.
+${CLEARS}, and - to read text from standard input.
 
   --project FOLDER  Use a different project instead of the current folder
   --json            Output the full response as JSON
@@ -47,6 +48,8 @@ function lineOf(option: Option): [string, string] {
   return [`${name} ${valueOf(option)}`, helpOf(option)];
 }
 
+const isClearable = ({ pairs, isNothing, isAll }: Option) => pairs?.isNothing ?? (isNothing || isAll);
+
 export function helpFor(name: string, call: AnyCall): string {
   const { words, named, others } = optionsOf(call);
   const rows = [
@@ -54,7 +57,8 @@ export function helpFor(name: string, call: AnyCall): string {
     ...(others ? [['--PROPERTY VALUE', others.help] as const] : []),
     ...named.filter((option) => option !== others).map(lineOf),
   ];
-  return [`glop ${usageOf(name, call)}`, `${call.help}.`, '', ...columns(rows)].join('\n');
+  const more = [...words, ...named].some(isClearable) ? ['', CLEARS] : [];
+  return [`glop ${usageOf(name, call)}`, `${call.help}.`, '', ...columns(rows), ...more].join('\n');
 }
 
 export const helpForAll = (calls: Readonly<Record<string, AnyCall>>): string =>

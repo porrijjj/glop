@@ -18,6 +18,8 @@ export interface Form {
   readonly isAlsoText: boolean;
   /** Whether it can be taken away. */
   readonly isNothing: boolean;
+  /** Takes the place of all there were, so nothing can be left of them. */
+  readonly isAll: boolean;
   /** All there is to choose from. Left out when it can be anything. */
   readonly oneOf?: readonly string[];
 }
@@ -63,6 +65,7 @@ function formOf(shapes: readonly Shape[]): Form {
     isJson: shapes.some(({ properties }) => properties !== undefined),
     isAlsoText: is('string'),
     isNothing: is('null'),
+    isAll: shapes.some((one) => one['isAll'] === true),
     ...(oneOf.length > 0 && { oneOf }),
   };
 }
