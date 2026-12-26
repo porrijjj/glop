@@ -33,6 +33,7 @@ export const projectFor =
       }),
       fileTypes: types.map((type) => fileTypeOf(type, now.wrongTypes)),
       notices: [...notices],
+      shut: [...now.shutNotices],
       extensions: setup.extensions.map(({ id, name, problems }) => ({ id, name, problems: [...problems] })),
     };
   };

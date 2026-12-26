@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { z } from 'zod';
-import { bakery, EXTENSION, INSTALLED } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, INSTALLED, shut } from '#backend/calls/sample.ts';
 import { command } from './command.ts';
 import { commandFor } from './command/options.ts';
 import { commands } from './named.ts';
@@ -43,6 +43,25 @@ test('somebody works on a task from its first day to its last', async () => {
   await run('move', id, 'done');
   expect((await run('find', 'bake', '--status', 'Done')).text).toBe(`${id} Bake bread (Task, Done, Ann)`);
   expect((await run('find', '--tab', 'bake bread/activity')).text).toContain('Poppy.');
+});
+
+test('whoever looks for something hears which folder nobody can look into', async () => {
+  const closed = "glop/tasks: it can't be opened";
+  const open = shut(root, 'glop/tasks');
+  try {
+    const { text } = await run('find', 'plums');
+    expect(text).toContain(`Notice: ${closed}`);
+    expect(text).toContain('Nothing found.');
+    expect((await run('show', 'plums')).text).toContain(closed);
+  } finally {
+    open();
+  }
+  const openAll = shut(root, 'glop');
+  try {
+    expect((await run('add', 'task', 'Buy plums', '--requested-by', 'Ann')).text).toContain("glop can't be opened");
+  } finally {
+    openAll();
+  }
 });
 
 test('a file is handed in and judged from the folder somebody is in', async () => {

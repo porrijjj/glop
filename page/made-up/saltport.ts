@@ -163,6 +163,7 @@ const setup: Setup = {
   views,
   fileTypes: [{ id: 'image', name: 'Image', icon: 'image' }],
   notices: [],
+  shut: [],
   extensions: [],
 };
 

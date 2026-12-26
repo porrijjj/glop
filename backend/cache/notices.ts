@@ -1,7 +1,10 @@
 /** What somebody has to correct in a project, as far as it was found out before anybody asks. */
 import { type FileType, wrongWith } from '#backend/files/file-type.ts';
 import type { Look } from '#backend/files/look.ts';
+import { sayFolder } from '#backend/files/places.ts';
+import { notOpen } from '#backend/files/problems.ts';
 import { type Database, unpacked } from './database.ts';
+import { told } from './made/unreadable.ts';
 import { newVersion, note, setNote } from './notes.ts';
 
 interface Wrong {
@@ -18,6 +21,13 @@ export const saidNotices = (db: Database): string[] => unpacked<string[]>(note(d
 
 /** What nobody could look into when the project was taken in, with the code the system gave. */
 export const shutIn = (db: Database): Look['shut'] => new Map(unpacked<[string, string][]>(note(db, 'shut') ?? '[]'));
+
+/** The notices about that. Until it can be opened, nobody knows what else is in there. */
+export function shutNotices(db: Database): string[] {
+  const all = Array.from(shutIn(db), ([folder, code]) => ({ place: sayFolder(folder), why: notOpen(code) }));
+  const said = new Set(told(all));
+  return saidNotices(db).filter((notice) => said.has(notice));
+}
 
 /** `used` are the types of files here that nobody could measure until now, and those that lack a file. */
 export function keepWrong(db: Database, used: ReadonlySet<FileType>): void {
