@@ -8,7 +8,7 @@ import { Ways } from './compare.tsx';
 import type { Kept } from './kept.ts';
 import { lower } from '#page/pieces/words.ts';
 import { useRefocus } from '#page/pieces/refocus.ts';
-import type { Talk } from './talk.ts';
+import { isOpen, type Talk } from './talk.ts';
 
 interface Props {
   file: File;
@@ -70,7 +70,7 @@ const OPTIONS = 'Display options';
 
 /** It says how many are open. */
 function CommentsButton({ talk: { comments }, kept }: { talk: Talk; kept: Props['kept'] }) {
-  const count = comments.filter(({ resolved }) => !resolved).length;
+  const count = comments.filter(isOpen).length;
   return (
     <SideButton
       opens="comments"

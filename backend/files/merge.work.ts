@@ -13,9 +13,9 @@ import { change } from './save.ts';
 type Sample = samples.Sample;
 export type Work = (sample: Sample) => void;
 
-const who = { user: samples.ANN };
+export const who = { user: samples.ANN };
 
-const saving =
+export const saving =
   (work: (all: Change, sample: Sample) => void): Work =>
   (sample) => {
     change(sample.root, (all) => {

@@ -35,22 +35,25 @@ function aboutOf({ file, state }: Comment): string {
 
 const filesOf = ({ files = [] }: Pick<Comment, 'files'>) => files.map(({ path }) => path);
 
+/** Nothing changes one without words, so that needs no ID. */
 function replyLines(reply: Reply, words: Words): string[] {
-  const { who, text, resolved } = reply;
+  const { id, who, text, resolved, edited, deleted } = reply;
+  if (deleted && resolved === undefined) return ['This reply was deleted'];
   const did = resolved === undefined ? '' : `${resolved ? 'Resolved' : 'Reopened'} by `;
   const said = [text ?? [], filesOf(reply)].flat().join('\n');
-  return `${did}${words.who(who)}${said === '' ? '' : `: ${said}`}`.split('\n');
+  const by = `${did}${words.who(who)}`;
+  return said === '' ? [by] : `${id} ${by}${edited ? ', edited' : ''}: ${said}`.split('\n');
 }
 
-/** A comment with its replies. It begins with the ID to answer it with. */
+/** A comment with its replies. Each begins with the ID to answer or change it with. */
 export function commentLines(comment: Comment, words: Words): string[] {
-  const { id, at, who, text, resolved, replies } = comment;
+  const { id, at, who, text, resolved, edited, deleted, replies } = comment;
   const said = [text ?? [], filesOf(comment)].flat().join('\n');
-  const head = `${id} ${words.who(who)}, ${dayOf(at)}${aboutOf(comment)}${resolved ? ', resolved' : ''}`;
+  const stands = `${edited ? ', edited' : ''}${resolved ? ', resolved' : ''}`;
+  const head = `${id} ${words.who(who)}, ${dayOf(at)}${aboutOf(comment)}${stands}`;
   const [first = '', ...rest] = said.split('\n');
   return [
-    `${head}: ${first}`,
-    ...rest.flatMap((line) => inside(line)),
+    ...(deleted ? ['This comment was deleted'] : [`${head}: ${first}`, ...rest.flatMap((line) => inside(line))]),
     ...replies.flatMap((reply) => inside(replyLines(reply, words).join('\n'))),
   ];
 }

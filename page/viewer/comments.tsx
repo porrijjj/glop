@@ -7,7 +7,7 @@ import { PinButton } from '#page/pieces/spots.tsx';
 import type { Aim } from './aim.ts';
 import { NewComment } from './new-comment.tsx';
 import { saySpot } from './spot-words.ts';
-import { numbered, type Talk } from './talk.ts';
+import { isOpen, numbered, type Talk } from './talk.ts';
 
 interface Props {
   type: FileTypeId | null;
@@ -19,11 +19,14 @@ interface Props {
 
 export function Comments({ type, talk, aim, clips }: Props) {
   const all = numbered(talk.comments);
-  const open = all.filter(({ comment }) => !comment.resolved);
-  const resolved = all.filter(({ comment }) => comment.resolved);
+  const open = all.filter(({ comment }) => isOpen(comment));
+  const others = all.filter(({ comment }) => !isOpen(comment));
+  const deleted = others.filter(({ comment }) => comment.deleted).length;
+  const resolved = others.length - deleted;
+  const says = [...(resolved > 0 ? [`${resolved} resolved`] : []), ...(deleted > 0 ? [`${deleted} deleted`] : [])];
   const { chosen } = aim;
-  // One that is resolved goes to the others, and what had the focus in it is gone
-  const line = useRefocus<HTMLLIElement>(resolved.some(({ comment }) => comment.id === chosen));
+  // One that isn't open any more goes to the others, and what had the focus in it is gone
+  const line = useRefocus<HTMLLIElement>(others.some(({ comment }) => comment.id === chosen));
   useEffect(() => {
     if (chosen !== undefined) line.current?.scrollIntoView({ block: 'nearest' });
   }, [chosen, line]);
@@ -34,10 +37,10 @@ export function Comments({ type, talk, aim, clips }: Props) {
     <div className="grid content-start gap-3 px-4 py-3">
       {talk.add && <NewComment type={type} talk={talk} aim={aim} clips={clips} />}
       {open.length > 0 ? <ol>{open.map(draw)}</ol> : <p className="text-soft">No open comments.</p>}
-      {resolved.length > 0 && (
-        <details open={resolved.some(({ comment }) => comment.id === chosen)}>
-          <summary className="cursor-pointer">{resolved.length} resolved</summary>
-          <ol>{resolved.map(draw)}</ol>
+      {others.length > 0 && (
+        <details open={others.some(({ comment }) => comment.id === chosen)}>
+          <summary className="cursor-pointer">{says.join(', ')}</summary>
+          <ol>{others.map(draw)}</ol>
         </details>
       )}
     </div>
@@ -51,11 +54,15 @@ interface LineProps extends Pick<Props, 'talk' | 'aim' | 'clips'> {
 }
 
 function Line({ ref, comment, number, talk, clips, aim: { chosen, choose } }: LineProps) {
-  const { id, text = '', resolved, file } = comment;
+  const { id, text = '', resolved, deleted, file } = comment;
   const isChosen = id === chosen;
   return (
     <li ref={ref} className={`comment-line border-t border-line py-3 ${isChosen ? 'bg-sunk' : ''}`}>
-      <PinButton pin={{ id, number, text, resolved, spot: file?.spot ?? {} }} chosen={isChosen} choose={choose} />
+      {deleted ? (
+        <span /> // so what was said about it stays under the others
+      ) : (
+        <PinButton pin={{ id, number, text, resolved, spot: file?.spot ?? {} }} chosen={isChosen} choose={choose} />
+      )}
       {talk.draw(comment, saySpot(file?.spot, clips))}
     </li>
   );

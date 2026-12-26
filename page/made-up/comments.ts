@@ -1,10 +1,8 @@
 /** Comments on the picture and on records, which can be answered and added to until the server stops. */
 import type { Comment, Reply } from '#calls/shapes/activity.ts';
 import { commentId, mark, path as anyPath, propertyId, recordId, stepId } from '#calls/shapes/ids.ts';
-import type { Question } from './server.ts';
+import type { Answers, Question } from './server.ts';
 import type { World } from './world.ts';
-
-export type Told = Comment;
 
 export const MARK = mark.parse('a'.repeat(64));
 const step = stepId.parse('reference');
@@ -75,7 +73,36 @@ export function commentsBy(user: string) {
     all = all.map((one) => (one === comment ? answered : one));
     return answered;
   };
-  return { of: { record: recordId.parse('lantern'), step }, all: () => all.filter(({ file }) => file), add, answer };
+  /** Changes one of them, or a reply to one. */
+  const change = (id: string, to: <One extends Reply>(one: One) => One | Omit<One, 'text' | 'files'>) => {
+    const comment = all.find((one) => one.id === id || one.replies.some((reply) => reply.id === id));
+    if (!comment) throw new Error('This comment is no longer there.');
+    const replies = comment.replies.map((reply) => (reply.id === id ? to(reply) : reply));
+    const changed: Comment = { ...(comment.id === id ? to(comment) : comment), replies };
+    all = all.map((one) => (one === comment ? changed : one));
+    return changed;
+  };
+  return {
+    of: { record: recordId.parse('lantern'), step },
+    all: () => all.filter(({ file }) => file),
+    add,
+    answer,
+    change,
+  };
+}
+
+/** What is asked about comments. `put` gives the version of the project with one that is new or changed. */
+export function saidIn(comments: ReturnType<typeof commentsBy>, put: (comment: Comment, record?: string) => string) {
+  const saved = (comment: Comment, record?: string) => ({ comment, version: put(comment, record) });
+  return {
+    comment: (question) => saved(comments.add(question), question.on ? undefined : question.name),
+    reply: (question) => saved(comments.answer(question)),
+    resolve: (question) => saved(comments.answer(question, true)),
+    reopen: (question) => saved(comments.answer(question, false)),
+    editComment: ({ comment, text }) => saved(comments.change(comment, (one) => ({ ...one, text, edited: true }))),
+    deleteComment: ({ comment }) =>
+      saved(comments.change(comment, ({ text: _text, files: _files, ...one }) => ({ ...one, deleted: true }))),
+  } satisfies Partial<Answers>;
 }
 
 /** A comment on a record is in its log, and is there as it is now. */

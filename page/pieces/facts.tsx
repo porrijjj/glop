@@ -17,6 +17,8 @@ export interface Fact {
   value: ReactNode;
   /** A sentence, which can go on in another line. */
   goesOn?: boolean;
+  /** Something to press, which has a ring around it while it has the focus, so nothing of it is cut off. */
+  whole?: boolean;
 }
 
 interface LineProps {
@@ -43,7 +45,7 @@ export function QuietLine({ facts, at, end }: LineProps) {
   );
 }
 
-function OneFact({ name, value, goesOn, after }: Fact & { after: ReactNode }) {
+function OneFact({ name, value, goesOn, whole = false, after }: Fact & { after: ReactNode }) {
   if (goesOn === true)
     return (
       <span>
@@ -53,7 +55,7 @@ function OneFact({ name, value, goesOn, after }: Fact & { after: ReactNode }) {
     );
   return (
     <span className="inline-flex max-w-full items-baseline">
-      <span className="cut-short">
+      <span className={whole ? '' : 'cut-short'}>
         {name !== undefined && `${name} `}
         {value}
       </span>

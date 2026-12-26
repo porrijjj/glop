@@ -18,6 +18,7 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
   const { id, record, name, order, row } = found;
   const { who, whom, status, workflow, text, files = [], made, results, beside = [] } = row;
   const comment = record === owner ? commentOf(now, found, mentioned) : undefined;
+  const { edited } = row.comment ?? {};
   const shown = filesOf(now, record, [...files, ...beside, ...(results ?? []).flatMap((one) => one.evidence ?? [])]);
   const validations = [...now.setup.withAssets.values()].flatMap(({ extension }) => extension.validations);
   const around = { now, files: shown, validations, mentioned };
@@ -34,6 +35,7 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
       ? { comment }
       : {
           ...(text !== undefined && { text }),
+          ...(edited && { edited }),
           ...(files.length > 0 && { files: files.map((file) => shown.show(file, { isProof: results !== undefined })) }),
         }),
     ...(made && {

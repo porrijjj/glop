@@ -1,4 +1,4 @@
-import { Comment, DayHeading, Event, EventPlace, RecordName } from '#page/for-pieces.ts';
+import { Comment, CommentWords, DayHeading, Event, EventPlace, RecordName } from '#page/for-pieces.ts';
 import { HERE, type Topic } from '#extensions/look-dev/page/topic.tsx';
 import { FACES } from './face.tsx';
 import { signOf, signOfUser } from './record-name.tsx';
@@ -30,12 +30,14 @@ export default [
         />
         <DayHeading day="2026-03-11" first={false} />
         <EventPlace dot={{ name: 'To do' }} last={false}>
-          <Comment
-            who={theo}
-            text="The cap silhouette holds up in the wind. The hook still reads thin from the pier."
-            line={{ at: '2026-03-11T21:00:00Z', how: 'clock' }}
-            replies={[]}
-          />
+          <Comment>
+            <CommentWords
+              kind="comment"
+              who={theo}
+              text="The cap silhouette holds up in the wind. The hook still reads thin from the pier."
+              line={{ at: '2026-03-11T21:00:00Z', how: 'clock' }}
+            />
+          </Comment>
         </EventPlace>
         <Event
           dot={{ name: 'In review', tone: 'blue', hollow: true }}

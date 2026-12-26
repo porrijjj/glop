@@ -34,7 +34,7 @@ const answering = {
   ...signed,
 };
 
-/** The comment with all its replies. */
+/** The comment with all its replies, also when only one of those changed. */
 const gives = z.object({ version, comment: written });
 
 const commenting = (file: typeof path | typeof anyPath) =>
@@ -86,5 +86,23 @@ export const reopen = call({
   help: 'Reopen a comment',
   words: ['name', 'comment', 'text'],
   takes: z.strictObject({ ...answering, text: words.optional().describe('What is still missing') }),
+  gives,
+});
+
+const own = { ...inProject, name: record, comment: commentId.describe('Your comment or reply'), ...signed };
+
+export const editComment = call({
+  kind: 'change',
+  help: 'Change the text of your own comment or reply',
+  words: ['name', 'comment', 'text'],
+  takes: z.strictObject({ ...own, text: words.describe('All of its new text, in Markdown. Its files stay') }),
+  gives,
+});
+
+export const deleteComment = call({
+  kind: 'change',
+  help: 'Delete your own comment or reply',
+  words: ['name', 'comment'],
+  takes: z.strictObject(own),
   gives,
 });

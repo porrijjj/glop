@@ -14,13 +14,15 @@ type Comment = Given<typeof shape>;
 
 /** What a comment and a reply have in common. */
 function saidIn(now: Now, { record, order, row }: StoredEvent, mentioned: Mentioned) {
-  const { who, text, files = [] } = row;
+  const { who, text, files = [], comment: { edited, deleted } = {} } = row;
   const shown = filesOf(now, record, files);
   return {
     at: row.at ?? order,
     ...(who && { who: whoIn(now, who, mentioned) }),
     ...(text !== undefined && { text }),
     ...(files.length > 0 && { files: files.map((file) => shown.show(file)) }),
+    ...(edited && { edited }),
+    ...(deleted && { deleted }),
   };
 }
 

@@ -56,5 +56,7 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   reply: commentText,
   resolve: commentText,
   reopen: commentText,
+  editComment: commentText,
+  deleteComment: (answer, around) => commentText(answer, around, {}),
   watch: null, // the page needs it, and a command is over once it has answered
 };

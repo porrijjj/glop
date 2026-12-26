@@ -1,18 +1,8 @@
 /** What somebody wrote, with the replies under it, the same in Activity and beside its file. */
-import { useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from './button.tsx';
-import { EventLine, type EventLineProps } from './event-line.tsx';
-import { useRefocus } from './refocus.ts';
+import { useEntered, useRefocus } from './refocus.ts';
 import { TextBox } from './text-box.tsx';
-
-interface Said {
-  /** The name of who wrote it. Left out when nobody knows. */
-  who?: ReactNode;
-  /** The words. */
-  text?: ReactNode;
-  files?: ReactNode;
-  line: EventLineProps;
-}
 
 /** What somebody answers with. */
 export type Answer = 'reply' | 'resolve' | 'reopen';
@@ -29,36 +19,18 @@ interface AnswerProps {
   failed?: string;
 }
 
-interface Props extends Said {
-  replies: readonly (Said & { id: string; resolved?: boolean })[];
+interface Props {
+  /** Its words, and then those of each reply. */
+  children: ReactNode;
   /** Left out where nobody can answer. */
   answer?: AnswerProps;
 }
 
-export const Comment = ({ replies, answer, ...said }: Props) => (
+export const Comment = ({ children, answer }: Props) => (
   <div className="wrap-anywhere">
-    <Words {...said} />
-    {replies.map(({ id, resolved, ...reply }) => (
-      <div key={id} className="beside-line mt-2">
-        <Words {...reply} {...(resolved !== undefined && { does: resolved ? 'resolved this' : 'reopened this' })} />
-      </div>
-    ))}
+    {children}
     {answer && <Answering {...answer} />}
   </div>
-);
-
-const Words = ({ who = 'Comment', does, text, files, line }: Said & { does?: string }) => (
-  <>
-    <strong className="block font-3">
-      {who}
-      {does !== undefined && ` ${does}`}
-    </strong>
-    {text !== undefined && <div className="mt-1">{text}</div>}
-    {files !== undefined && <div className="mt-2">{files}</div>}
-    <div className="mt-1 text-2">
-      <EventLine {...line} />
-    </div>
-  </>
 );
 
 /** Its button has the focus again once nobody answers any more. */
@@ -73,10 +45,10 @@ function Answering(answer: AnswerProps) {
 }
 
 function Answered({ resolved, text, onChange, onSend, sending = false, failed }: AnswerProps) {
-  const pressed = useRef(false);
+  const { press, enter } = useEntered();
   if (text === undefined) {
     const start = () => {
-      pressed.current = true;
+      press();
       onChange('');
     };
     return (
@@ -89,15 +61,10 @@ function Answered({ resolved, text, onChange, onSend, sending = false, failed }:
     if (!sending && (how !== 'reply' || text.trim() !== '')) onSend(how, text.trim());
   };
   const settle = resolved ? 'reopen' : 'resolve';
-  // Only when you opened it here, and not when the page comes back with what you had written
-  const focus = (box: HTMLTextAreaElement | null) => {
-    if (box && pressed.current) box.focus();
-    pressed.current = false;
-  };
   return (
     <div className="mt-2 grid gap-2">
       <TextBox
-        ref={focus}
+        ref={enter}
         label="Reply"
         value={text}
         onChange={onChange}

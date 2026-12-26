@@ -126,7 +126,7 @@ test('an event comes after the last one, but nothing comes after one from the fu
   movedLater(1, 'wwwwwwwwww');
   const id = moveMilk();
   const events = milk().value?.events;
-  expect(events?.map((one) => one.id)).toEqual([expect.any(String), 'wwwwwwwwww', id]);
+  expect(events?.map((one) => one.id)).toEqual([expect.any(String), sample.said, 'wwwwwwwwww', id]);
   expect(Date.now() - Number(events?.at(-1)?.at)).toBeLessThan(60_000); // it still says when it really happened
   const late = movedLater(24 * 365, 'xxxxxxxxxx');
   expect(moveMilk).toThrow(/^Nothing was saved because of .* the clock of this computer is wrong/u);

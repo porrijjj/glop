@@ -7,6 +7,7 @@ import { idIn } from './ids.ts';
 import { type Files, type Found, type FoundAsset, textsIn } from './look.ts';
 import { word } from './pieces.ts';
 import * as places from './places.ts';
+import { saidNow } from './said.ts';
 import { notOpen, type Problem, Problems } from './problems.ts';
 
 /** An event with its ID and the moment it happened. The name of its file says both, unless the event itself knows better when. */
@@ -160,7 +161,7 @@ export function readShared(files: Files): Read<Shared> {
 export function readTask(files: Files, found: Found): Read<SavedTask | undefined> {
   const reader = new Reader(files);
   const text = reader.one(formats.task, places.textOf('tasks', found.place));
-  const events = reader.events(taskEvent, found);
+  const events = saidNow(reader.events(taskEvent, found));
   reader.shut(found);
   return reader.read(text && { kind: 'tasks', id: found.id, place: found.place, text, events });
 }
@@ -169,7 +170,7 @@ export function readAsset(files: Files, found: FoundAsset): Read<SavedAsset | un
   const { id, place, folder } = found;
   const reader = new Reader(files);
   const text = reader.one(formats.asset, places.textOf('assets', place));
-  const events = reader.events(assetEvent, found);
+  const events = saidNow(reader.events(assetEvent, found));
   const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), wordOf);
   reader.shut(found);
   return reader.read(text && { kind: 'assets', id, place, text, parts, events, folder });

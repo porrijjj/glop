@@ -1,7 +1,7 @@
 /** Sends what somebody writes about a record. */
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { knownSpot, type Spot } from '#calls/shapes/activity.ts';
+import { knownSpot, type Reply, type Spot } from '#calls/shapes/activity.ts';
 import { commentId, type CommentId, type RecordId } from '#calls/shapes/ids.ts';
 import { useConnection, whyNot } from './connection.ts';
 import { memory, useMemory } from './memory.ts';
@@ -13,6 +13,12 @@ const newId = () =>
   commentId.parse(
     Array.from(crypto.getRandomValues(new Uint32Array(10)), (one) => LETTERS[one % LETTERS.length]).join(''),
   );
+
+/** Whether you wrote it. glop refuses to change what anybody else did. */
+export function useIsYours() {
+  const { you } = useProject();
+  return ({ who }: Pick<Reply, 'who'>) => who !== undefined && 'user' in who && who.user === you.id;
+}
 
 /** Everything that is said is signed. */
 function useSigned(record: RecordId) {
@@ -86,4 +92,18 @@ export function useAnswer(record: RecordId, comment: CommentId, place: string) {
       changes[how]({ ...signed, id, ...(text !== '' && { text }) }),
     );
   return { ...sent, answer };
+}
+
+/** Changes what you said yourself, or deletes it. */
+export function useOwnComment(record: RecordId, comment: CommentId, place: string) {
+  const { ask } = useConnection();
+  const signed = { ...useSigned(record), comment };
+  const { mutateAsync: edit } = useMutation(ask.editComment.mutationOptions());
+  const { mutateAsync: remove } = useMutation(ask.deleteComment.mutationOptions());
+  const { send, ...sent } = useSending(place);
+  return {
+    ...sent,
+    edit: (text: string) => send(undefined, () => edit({ ...signed, text })),
+    remove: () => send(undefined, () => remove(signed)),
+  };
 }

@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { COMMENTS } from './merge.comments.ts';
 import { ROWS } from './merge.rows.ts';
 import { HOME, MADE } from './places.ts';
 import * as samples from './sample.ts';
@@ -41,7 +42,7 @@ const commit = (branch: string, files: ReadonlyMap<string, string>, begin = '') 
 samples.addProject(root);
 const all = samples.fill(root, (made) => {
   made.keep(HOME, 'the project');
-  return ROWS.map((row, n) => ({ row, sample: samples.addSample(root, made, `row${n}x`) }));
+  return [...ROWS, ...COMMENTS].map((row, n) => ({ row, sample: samples.addSample(root, made, `row${n}x`) }));
 });
 let conflicts: string[] = [];
 let merged: samples.Project;

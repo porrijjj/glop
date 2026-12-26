@@ -45,7 +45,9 @@ async function openComments(id: string, around: Around, step: string | undefined
   const tab = `${id}/${logIn(around)}`;
   const found = await around.find({ tab, filters: { kind: ['comment'] }, take: MOST });
   const all = found.lines.flatMap((line) => ('event' in line ? (line.event.comment ?? []) : []));
-  const open = all.filter(({ resolved, file }) => !resolved && (step === undefined || !file || file.step === step));
+  const open = all.filter(
+    ({ resolved, deleted, file }) => !resolved && !deleted && (step === undefined || !file || file.step === step),
+  );
   const newest = open.find(({ file }) => !file);
   const shown = open.filter((one) => one === newest || one.file !== undefined);
   const words = new Words(around.project, found.names);

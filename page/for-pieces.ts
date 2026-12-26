@@ -14,6 +14,7 @@ export * from './pieces/clock.ts';
 export * from './pieces/colors.ts';
 export * from './pieces/coming.tsx';
 export * from './pieces/comment.tsx';
+export * from './pieces/comment-words.tsx';
 export * from './pieces/dates.ts';
 export * from './pieces/deck.ts';
 export * from './pieces/drag.ts';

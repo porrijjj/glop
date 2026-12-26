@@ -7,7 +7,7 @@ import { Comment, type Answer } from '#page/pieces/comment.tsx';
 import type { Fact } from '#page/pieces/facts.tsx';
 import { saySpot } from '#page/viewer/spot-words.ts';
 import type { Shown } from './facts.tsx';
-import { replyOf, wordsOf } from './said-words.tsx';
+import { SaidWords } from './said-words.tsx';
 
 /** Where in its file it points, and that the file isn't what it was. */
 export const aboutFile = ({ file, state }: Pick<Known, 'file' | 'state'>, where = saySpot(file?.spot)): Fact[] => [
@@ -24,7 +24,7 @@ interface Props {
 }
 
 export function Said({ shown, record, comment, facts }: Props) {
-  const { id, resolved, replies } = comment;
+  const { id, resolved, deleted = false, replies } = comment;
   const place = `reply/${id}`;
   const [text, write] = useMemory(memory.text, place);
   const { failed, sending, answer } = useAnswer(record, id, place);
@@ -33,16 +33,21 @@ export function Said({ shown, record, comment, facts }: Props) {
   };
   return (
     <Comment
-      {...wordsOf(shown, comment, facts)}
-      replies={replies.map((reply) => replyOf(shown, reply))}
-      answer={{
-        resolved,
-        text,
-        onChange: write,
-        onSend: (how, words) => void send(how, words),
-        sending,
-        ...(failed !== undefined && { failed }),
-      }}
-    />
+      {...(!deleted && {
+        answer: {
+          resolved,
+          text,
+          onChange: write,
+          onSend: (how, words) => void send(how, words),
+          sending,
+          ...(failed !== undefined && { failed }),
+        },
+      })}
+    >
+      <SaidWords shown={shown} record={record} kind="comment" said={comment} facts={facts} />
+      {replies.map((reply) => (
+        <SaidWords key={reply.id} shown={shown} record={record} kind="reply" said={reply} />
+      ))}
+    </Comment>
   );
 }

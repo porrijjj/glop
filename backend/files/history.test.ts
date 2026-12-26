@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { type AssetEvent, assetEvent } from './events.ts';
 import { History } from './history.ts';
 import { commentsOf } from './now.ts';
+import { saidNow } from './said.ts';
 
 const [ANN, BO, CY] = [{ name: 'Ann' }, { name: 'Bo' }, { name: 'Cy' }];
 const file = (path: string, letter: string) => ({ path, sha256: letter.repeat(64) });
@@ -207,7 +208,6 @@ test('a name that some system has no file for is refused', () => {
 test('a comment keeps a spot that only the type of its file understands', () => {
   const seen = { step: 'ideas', path: 'level.json', sha256: 'a'.repeat(64), spot: { tile: [3, 4] } };
   const event = assetEvent.parse({ what: 'commented', text: 'Too steep.', file: seen });
-  expect(
-    commentsOf({ events: [Object.assign({ id: '1', at: new Date(0), order: new Date(0) }, event)] })[0]?.file,
-  ).toEqual(seen);
+  const events = saidNow([Object.assign({ id: '1', at: new Date(0), order: new Date(0) }, event)]);
+  expect(commentsOf({ events })[0]?.file).toEqual(seen);
 });
