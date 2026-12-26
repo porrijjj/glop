@@ -60,7 +60,9 @@ function unknownIn(extension: Extension, { name, types, stages, tags = [] }: Val
       ),
     ...tags
       .filter((tag) => !known.tags.includes(tag))
-      .map((tag) => `${name}: unknown tag ${tag}${orUse(known.tags, `: ${extension.id} has no tags, so remove it`)}`),
+      .map(
+        (tag) => `${name}: unknown tag ${tag}${orUse(known.tags, `, because ${extension.id} has no tags. Remove it`)}`,
+      ),
   ];
 }
 

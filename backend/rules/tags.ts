@@ -26,7 +26,7 @@ export const choicesOf = (declared: Declared): GroupWithTags[] =>
   byGroup(declared).filter(({ tags }) => tags.length > 0);
 
 export function unknownGroup(id: string, { tag_groups = [] }: Declared, owner: 'extension' | 'project'): string {
-  return `unknown tag group ${id}${orUse(idsOf(tag_groups), `; this ${owner} has no tag groups, so remove it`)}`;
+  return `unknown tag group ${id}${orUse(idsOf(tag_groups), `, because this ${owner} has no tag groups. Remove it`)}`;
 }
 
 interface Named {
