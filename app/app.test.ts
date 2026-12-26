@@ -7,7 +7,7 @@ import { servingOn } from '#backend/calls/at-home.ts';
 import { tell } from '#ways/tell.ts';
 import { command, start } from './driven.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'glop-app-'));
+const home = mkdtempSync(join(tmpdir(), 'glop-'));
 const [project, other] = [join(home, 'Bakery'), join(home, 'Pier')];
 afterAll(async () => {
   await tell(servingOn(home), 'end');
