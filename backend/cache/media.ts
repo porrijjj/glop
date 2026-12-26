@@ -1,6 +1,6 @@
 /** The files that records list, which people and tools change without telling glop. Each is only read again when it changed. */
 import { isDeepStrictEqual } from 'node:util';
-import { Folders } from '#backend/files/folders.ts';
+import { Folders, placeOfExtension } from '#backend/files/folders.ts';
 import type { Mark } from '#backend/files/look.ts';
 import type { Found } from '#backend/rules/disk.ts';
 import { isAddress } from '#backend/rules/files.ts';
@@ -20,6 +20,22 @@ const ELSEWHERE: Seen = { mark: undefined };
 
 export const isSame = (a: Mark | undefined, b: Mark | undefined): boolean =>
   a?.size === b?.size && a?.changed === b?.changed;
+
+/** Whether a file that an extension brings, and a record lists, is another one than when it was last seen. */
+export function isAnyBroughtChanged(db: Database, root: string, { extensions }: Installed): boolean {
+  const folders = new Folders(root, extensions);
+  const rows = db.all<[string, number | null, number | null]>(
+    "select place, size, changed from media where place like ? || '%'",
+    placeOfExtension(''),
+  );
+  return rows.some(([place, size, changed]) => {
+    const before = size === null || changed === null ? undefined : { size, changed };
+    return !isSame(
+      before,
+      folders.mark(place, (now) => isSame(before, now)),
+    );
+  });
+}
 
 export class Media {
   readonly #folders: Folders;

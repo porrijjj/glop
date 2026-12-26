@@ -2,21 +2,14 @@
 import type { Finds } from '#backend/cache/from.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Project } from '#backend/cache/project.ts';
-import type { Change } from '#backend/files/change.ts';
+import { Due } from './due.ts';
 import { type Folder, Folders } from './folders.ts';
-import { Looks } from './looks.ts';
+import { Looks, type Work } from './looks.ts';
 import { Measures } from './measures.ts';
 import { besideGit, isBusy, onceRead, oneAtATime, patiently, StillReading } from './patience.ts';
 import { refusalIn, Refused } from './refusal.ts';
 import { Uses } from './uses.ts';
 
-interface Open {
-  readonly project: Project;
-  /** When to look at its files again. */
-  readonly due: number;
-  /** How long it rests between two looks. */
-  readonly rest: number;
-}
 /** A project that nobody could look at the last time. */
 interface Failed {
   readonly error: Error;
@@ -24,24 +17,28 @@ interface Failed {
 }
 type State = 'ready' | 'reading' | 'missing';
 
-/** Nobody waits longer than this for what an editor or Git changed, unless looking takes long itself. */
+/** After a look that failed, it rests at least this long. */
 const REST = 2000;
-/** How much longer it rests than a look kept a processor busy, so that a large project takes a quarter of one at most. */
-const CALM = 3;
 /** How much longer it rests after it couldn't look at all. */
 const CALMER = 10;
 /** For how long a change waits for those of others. */
 const LONGEST = 30_000;
 const SAVED = "Your change was saved, so don't send it again, but it can't be shown right now";
 
-/** Another busy program makes a look take longer, but not keep a processor busy for longer. */
-const restAfter = (took: number, { user, system }: NodeJS.CpuUsage): number =>
-  Math.max(REST, took, ((user + system) / 1000) * CALM);
+/** Whether an extension is another one now. When nobody can tell, a look says why. */
+function isOther(project: Project): boolean {
+  try {
+    return project.isOtherInstalled();
+  } catch {
+    return true;
+  }
+}
 
 export class Here {
   readonly #folders: Folders;
   readonly #finds: Finds;
-  readonly #open = new Map<string, Open>();
+  readonly #open = new Map<string, Project>();
+  readonly #due = new Map<string, Due>();
   readonly #failed = new Map<string, Failed>();
   readonly #inLine = oneAtATime();
   /** The looks that are going on. */
@@ -120,31 +117,35 @@ export class Here {
     } catch (error) {
       const known = this.#open.get(id);
       if (!known || !(error instanceof StillReading)) throw error;
-      this.#open.set(id, { ...known, due: performance.now() + REST });
-      return known.project.version();
+      this.#dueOf(id).put();
+      return known.version();
     }
   }
 
   /** One that can't even be read the first time doesn't stay open. */
   async #takeIn(id: string, folder: string): Promise<string> {
-    const [start, busy] = [performance.now(), process.cpuUsage()];
-    const { project: known, rest: before = REST } = this.#open.get(id) ?? {};
+    const due = this.#dueOf(id);
+    const began = due.begin();
+    const known = this.#open.get(id);
     let project = known;
     try {
       this.#folders.refuseMissing(id);
       project ??= new Project(id, folder, this.#finds);
       const last = known?.version();
       const version = await this.#seen.aside(project, folder, known ? undefined : (share) => this.#read.set(id, share));
-      // What is new is taken in only once, and the first time that takes many times as long as any other look
-      const rest = version === last ? restAfter(performance.now() - start, process.cpuUsage(busy)) : before;
-      this.#open.set(id, { project, rest, due: performance.now() + rest });
+      due.end(began, version !== last);
+      this.#open.set(id, project);
       this.#failed.delete(id);
       this.#measures.start(project, version);
       return version;
     } catch (error) {
       if (!known) project?.close();
-      const rest = Math.max(REST, (performance.now() - start) * CALMER);
-      if (error instanceof Error && !isBusy(error)) this.#failed.set(id, { error, due: performance.now() + rest });
+      const rest = Math.max(REST, (performance.now() - began.at) * CALMER);
+      if (!(error instanceof Error) || isBusy(error)) due.put();
+      else {
+        this.#failed.set(id, { error, due: performance.now() + rest });
+        due.quiet(); // its folder can be gone, and another one come back
+      }
       throw error;
     } finally {
       this.#read.delete(id);
@@ -158,11 +159,12 @@ export class Here {
   version = (id: string): Promise<string> => this.#uses.during(id, () => this.#versionNow(id));
 
   #versionNow(id: string): Promise<string> {
-    const [open, failed] = [this.#open.get(id), this.#failed.get(id)];
-    const now = performance.now();
-    if (failed && now < failed.due) return Promise.reject(failed.error);
-    if (!open || failed || now >= open.due) return this.#looks.get(id) ?? this.look(id);
-    return Promise.resolve(open.project.version());
+    const [project, failed] = [this.#open.get(id), this.#failed.get(id)];
+    const due = this.#dueOf(id);
+    if (failed && performance.now() < failed.due) return Promise.reject(failed.error);
+    due.hear(this.folder(id));
+    if (project && !failed && !due.isNow(() => isOther(project))) return Promise.resolve(project.version());
+    return this.#looks.get(id) ?? this.look(id);
   }
 
   /** Answers from what was taken in last. The first question of a program looks at the files, so a command always does. */
@@ -174,11 +176,11 @@ export class Here {
   }
 
   /** Changes a project while nobody else can, and answers once that is taken in. `work` finds everything as it is then. */
-  change<Of>(id: string, work: (now: Now, all: Change) => (after: Now) => Of): Promise<Of> {
+  change<Of>(id: string, work: Work<(after: Now) => Of>): Promise<Of> {
     return this.#uses.during(id, () => this.#change(id, work));
   }
 
-  async #change<Of>(id: string, work: (now: Now, all: Change) => (after: Now) => Of): Promise<Of> {
+  async #change<Of>(id: string, work: Work<(after: Now) => Of>): Promise<Of> {
     const [folder, look] = [this.folder(id), this.look(id)];
     // It gets in line before anything else, so that the last one to come is saved last. Only one that has to read a large
     // file first gets in line again after that, because nobody else waits for it meanwhile
@@ -203,26 +205,35 @@ export class Here {
   }
 
   #project(id: string): Project {
-    const open = this.#open.get(id);
-    if (!open) throw new Refused(`There is no project ${id}`);
-    return open.project;
+    const project = this.#open.get(id);
+    if (!project) throw new Refused(`There is no project ${id}`);
+    return project;
+  }
+
+  #dueOf(id: string): Due {
+    const due = this.#due.get(id) ?? new Due();
+    this.#due.set(id, due);
+    return due;
   }
 
   /** Closes a project that nobody uses. On Windows, nobody could rename or delete its folder before. */
   #letGo(id: string): void {
-    const open = this.#open.get(id);
-    if (!open) return;
+    this.#due.get(id)?.quiet();
+    this.#due.delete(id);
+    const project = this.#open.get(id);
+    if (!project) return;
     this.#open.delete(id);
     this.#seen.leave(id);
-    this.#measures.leave(open.project);
-    open.project.close();
+    this.#measures.leave(project);
+    project.close();
   }
 
   close(): void {
     this.#uses.close();
     this.#seen.close();
     this.#measures.close();
-    for (const { project } of this.#open.values()) project.close();
+    for (const due of this.#due.values()) due.quiet();
+    for (const project of this.#open.values()) project.close();
     this.#open.clear();
   }
 }
