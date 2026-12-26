@@ -5,6 +5,8 @@ import type { Pin } from '#page/pieces/file-type.ts';
 
 export interface Talk {
   readonly comments: readonly Comment[];
+  /** Whether somebody still writes an answer to it, or changes something in it. */
+  readonly hasDraft: (comment: Comment) => boolean;
   /** Draws one with its replies. What it points at stands before when it was written. */
   readonly draw: (comment: Comment, spot?: string) => ReactNode;
   /** Gives back whether it was sent. Left out where nobody can write. */

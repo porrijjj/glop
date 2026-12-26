@@ -2,7 +2,6 @@
 import type { Reply } from '#calls/shapes/activity.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
 import { useIsYours, useOwnComment } from '#page/data/comments.ts';
-import { memory, useMemory } from '#page/data/memory.ts';
 import { CommentWords, type CommentWordsProps } from '#page/pieces/comment-words.tsx';
 import type { Fact } from '#page/pieces/facts.tsx';
 import { Markdown } from '#page/pieces/markdown.tsx';
@@ -20,10 +19,9 @@ interface Props {
 
 export function ReplyWords(props: Props) {
   const { resolved } = props.said;
-  const words = useWords(props);
-  if (resolved === undefined) return <CommentWords kind="reply" {...words} />;
-  // What it did stays, also without its words
-  return <CommentWords kind="reply" {...words} did={DID[`${resolved}`]} deleted={false} />;
+  return (
+    <CommentWords kind="reply" {...useWords(props)} {...(resolved !== undefined && { did: DID[`${resolved}`] })} />
+  );
 }
 const DID = { true: 'resolved this', false: 'reopened this' };
 
@@ -31,8 +29,8 @@ const DID = { true: 'resolved this', false: 'reopened this' };
 export function useWords({ shown, record, said, facts = NONE }: Props): Omit<CommentWordsProps, 'kind'> {
   const { who, text, files, at, edited, deleted = false } = said;
   const own = useOwn(record, said);
-  // Whoever resolves or reopens a comment without a word has written nothing
-  const isYours = useIsYours()(said) && (text ?? files) !== undefined;
+  // Whoever resolves or reopens a comment without a word has written nothing. What is deleted may still be in the middle of a change
+  const isYours = useIsYours()(said) && (deleted || (text ?? files) !== undefined);
   return {
     ...(who && { who: <ByWhom shown={shown} who={who} /> }),
     ...(text !== undefined && { text: <Markdown text={text} wide /> }),
@@ -44,18 +42,14 @@ export function useWords({ shown, record, said, facts = NONE }: Props): Omit<Com
 }
 const NONE: readonly Fact[] = [];
 
-function useOwn(record: RecordId, { id, text: says = '' }: Reply) {
-  const place = `edit/${id}`;
-  const [text, write] = useMemory(memory.text, place);
-  const { failed, sending, edit, remove } = useOwnComment(record, id, place);
-  const save = async (words: string) => {
-    if (await edit(words)) write();
-  };
+function useOwn(record: RecordId, said: Reply) {
+  const { text: says = '' } = said;
+  const { text, write, failed, sending, edit, remove } = useOwnComment(record, said);
   return {
     says,
     text,
     onChange: write,
-    onSave: (words: string) => void save(words),
+    onSave: (words: string) => void edit(words),
     onDelete: () => void remove(),
     sending,
     ...(failed !== undefined && { failed }),

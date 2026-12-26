@@ -9,18 +9,20 @@ interface Props {
   onSend: () => void;
   /** It is on its way, so nothing in it can change. */
   sending?: boolean;
+  /** Nothing in it can be sent any more. Its words can still be copied. */
+  locked?: boolean;
   /** Why it could not be sent. */
   failed?: string;
   ref?: Ref<HTMLTextAreaElement>;
 }
 
 /** A box for a few lines. It grows with what you write, and Shift with Enter starts a new line. */
-export function TextBox({ label, value, onChange, onSend, sending = false, failed, ref }: Props) {
+export function TextBox({ label, value, onChange, onSend, sending = false, locked = false, failed, ref }: Props) {
   const press = (event: KeyboardEvent) => {
     // While a word is being composed, as in Japanese, Enter belongs to that
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    if (!sending) onSend();
+    if (!sending && !locked) onSend();
   };
   return (
     <>
@@ -30,7 +32,7 @@ export function TextBox({ label, value, onChange, onSend, sending = false, faile
         aria-label={label}
         placeholder={label}
         value={value}
-        readOnly={sending}
+        readOnly={sending || locked}
         aria-busy={sending}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={press}

@@ -43,6 +43,13 @@ function Try() {
   );
 }
 
+/** Somebody was answering it when it was deleted. */
+function Lost() {
+  const [text, setText] = useState<string | undefined>('Shall I make it thicker?');
+  const answer = { resolved: false, text, onChange: setText, onSend: () => {} };
+  return <Comment line={{ at: '2026-03-11T22:00:00Z' }} deleted answer={answer} />;
+}
+
 function TryNew() {
   const [text, setText] = useState('');
   return <NewComment label="Write a comment" text={text} onChange={setText} onSend={() => setText('')} />;
@@ -52,10 +59,11 @@ export default [
   {
     name: 'Comments',
     about:
-      'Leads with the author, with replies nested below. Shared between Activity and the file viewer, with replying and resolving in both.',
+      'Leads with the author, with replies nested below. Shared between Activity and the file viewer, with replying and resolving in both. A reply you started stays to copy when its comment is deleted.',
     shown: (
       <div className="talk">
         <Try />
+        <Lost />
         <TryNew />
       </div>
     ),

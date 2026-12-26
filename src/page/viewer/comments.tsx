@@ -19,8 +19,10 @@ interface Props {
 
 export function Comments({ type, talk, aim, clips }: Props) {
   const all = numbered(talk.comments);
-  const open = all.filter(({ comment }) => isOpen(comment));
-  const others = all.filter(({ comment }) => !isOpen(comment));
+  // One that somebody still writes about stays where it is, whatever becomes of it
+  const stays = (comment: Comment) => isOpen(comment) || talk.hasDraft(comment);
+  const others = all.filter(({ comment }) => !stays(comment));
+  const open = talk.comments.flatMap((one) => (stays(one) ? all.filter(({ comment }) => comment === one) : []));
   const deleted = others.filter(({ comment }) => comment.deleted).length;
   const resolved = others.length - deleted;
   const says = [...(resolved > 0 ? [`${resolved} resolved`] : []), ...(deleted > 0 ? [`${deleted} deleted`] : [])];
