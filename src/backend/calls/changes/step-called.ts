@@ -1,6 +1,7 @@
 /** Finds the step of an asset that somebody hands in or judges, by the stage and the part they name. */
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
+import { toUse } from '#backend/rules/lists.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { Step } from '#backend/rules/shapes.ts';
 import { type AssetHere, assetHere, planned, titleOf } from './asset-here.ts';
@@ -42,9 +43,10 @@ function stepNamed(now: Now, own: AssetHere, stage: string, part: string | undef
   if (part === undefined) return { stage: id };
   const names = Array.from(known.values())
     .filter((one) => one.part === part)
-    .map((one) => titleOf(own, one))
-    .join('; ');
-  throw new Refused(`${saved.text.name} has no step planned for ${titleOf(own, { stage: id, part })}. Use ${names}`);
+    .map((one) => titleOf(own, one));
+  throw new Refused(
+    `${saved.text.name} has no step planned for ${titleOf(own, { stage: id, part })}${toUse(names, '; ')}`,
+  );
 }
 
 /** What somebody wants to do with a step, and what to say when it can't be done with any. */

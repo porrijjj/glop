@@ -1,6 +1,7 @@
 /** Which views a tab offers. */
 import { hasRecords, type RecordView, type View } from '#backend/files/view.ts';
 import { definitions } from '#backend/rules/definitions.ts';
+import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
 import type { Collection } from './collections.ts';
 import { lacking } from './for-page.ts';
@@ -61,7 +62,7 @@ function unknownViews(named: readonly string[], fitting: readonly View[], { uses
   return unknown.map((id) =>
     isWhole(id) && !uses.has(extensionOf(id))
       ? `uses view ${id}, which is not available here. Fix the name or install its extension`
-      : `uses unknown view ${id}. Use ${fitting.map((one) => one.id).join(', ')}`,
+      : `uses unknown view ${id}${toUse(idsOf(fitting))}`,
   );
 }
 

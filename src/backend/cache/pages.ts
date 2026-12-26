@@ -1,6 +1,7 @@
 /** The pages of a project with their tabs, the way the project wrote them. glop has none of its own. */
 import { WORK } from '#backend/files/first-page.ts';
 import type { Pages } from '#backend/files/formats.ts';
+import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { iconName, type IconName } from '#calls/shapes/icons.ts';
 import { defaultProblems, pageProblems } from './setting-problems.ts';
 import type { WholeSetup } from './setup.ts';
@@ -60,3 +61,7 @@ export function pagesOf({ without, uses, views, collections, pages: saved }: Who
   ];
   return { pages, opens: opensAt(saved.default_page, pages), notices };
 }
+
+/** What to say about a page that isn't there. */
+export const unknownPage = (id: string, pages: readonly Page[]): string =>
+  `Unknown page ${id}${toUse(idsOf(pages), ' or ')}`;

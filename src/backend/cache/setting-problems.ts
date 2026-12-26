@@ -1,5 +1,6 @@
 /** What is wrong with the pages of a project. People write them by hand, so each mistake is said in one sentence, with its file. */
 import { PAGES } from '#backend/files/places.ts';
+import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { iconName, noIcon } from '#calls/shapes/icons.ts';
 import type { Collections } from './collections.ts';
@@ -72,17 +73,17 @@ interface Written {
   readonly filters: readonly { readonly page: string; readonly tab: Tab }[];
 }
 
-const orOf = (all: readonly { readonly id: string }[]) => all.map(({ id }) => id).join(' or ');
-
 /** The page and the tab that a project wants to open at have to be there. */
 export function defaultProblems(named: string | undefined, saved: readonly Saved[]): string[] {
   if (named === undefined) return [];
   const [id, tab] = named.split('/');
   const page = saved.find((one) => one.id === id);
-  if (!page) return inFile(PAGES, [`default_page references unknown page ${id}. Use ${orOf(saved)}`]);
+  if (!page) return inFile(PAGES, [`default_page references unknown page ${id}${toUse(idsOf(saved), ' or ')}`]);
   return tab === undefined || page.tabs.some((one) => one.id === tab)
     ? []
-    : inFile(PAGES, [`default_page references unknown tab ${tab} on page ${page.name}. Use ${orOf(page.tabs)}`]);
+    : inFile(PAGES, [
+        `default_page references unknown tab ${tab} on page ${page.name}${toUse(idsOf(page.tabs), ' or ')}`,
+      ]);
 }
 
 export function pageProblems(saved: readonly Saved[], { tabs, filters }: Written, around: Around): string[] {

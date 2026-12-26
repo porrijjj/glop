@@ -2,6 +2,7 @@
 import { Refused } from '#backend/cache/refused.ts';
 import type { TakesOf } from '#backend/calls/does.ts';
 import { addressOf, handedIn } from '#backend/rules/files.ts';
+import { toUse } from '#backend/rules/lists.ts';
 import { validationsFor } from '#backend/rules/validations.ts';
 import { choose, ownPathCalled } from './choose.ts';
 import type { StepHere } from './step-called.ts';
@@ -21,8 +22,7 @@ function validationCalled({ type, asset, step, title, saved }: StepHere, { valid
 function fileCalled({ step, saved, title }: StepHere, called: string): string {
   const paths = handedIn(step).map(addressOf);
   const file = ownPathCalled(paths, saved.folder ?? '', called);
-  if (file === undefined)
-    throw new Refused(`${title} of ${saved.text.name} has no file ${called}. Use ${paths.join(', ')}`);
+  if (file === undefined) throw new Refused(`${title} of ${saved.text.name} has no file ${called}${toUse(paths)}`);
   return file;
 }
 

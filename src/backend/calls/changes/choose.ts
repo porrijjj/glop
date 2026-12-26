@@ -1,7 +1,7 @@
 /** Finds what somebody means among the choices there are, however they write it. */
 import { isCalled } from '#backend/rules/names.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import { joined } from '#backend/rules/lists.ts';
+import { joined, toUse } from '#backend/rules/lists.ts';
 import { fits } from '#backend/rules/properties.ts';
 import type { Property } from '#backend/rules/shapes.ts';
 
@@ -17,8 +17,8 @@ export type Given = Value | readonly Value[] | null;
 export function choose<Of extends Choice>(choices: readonly Of[], text: string, what: string, field?: string): Of {
   const found = choices.find(({ id }) => id === text) ?? choices.find((one) => isCalled(text, one));
   if (found) return found;
-  const names = joined(choices.map(({ name }) => name));
-  throw new Refused(`${text} is not ${what}${names === '' ? ' (none available)' : `. Use ${names}`}`, field);
+  const instead = toUse(choices.map(({ name }) => name)) || ' (none available)';
+  throw new Refused(`${text} is not ${what}${instead}`, field);
 }
 
 /** The one of these paths that somebody means, who can also name only its end as long as no other ends like it. */

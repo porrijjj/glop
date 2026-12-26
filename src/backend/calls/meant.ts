@@ -3,7 +3,7 @@ import type { Filters, Gathered } from '#backend/cache/gathered.ts';
 import { isCalled } from '#backend/rules/names.ts';
 import type { Property } from '#backend/cache/properties.ts';
 import { meant as choicesMeant } from '#backend/cache/scope.ts';
-import { joined } from '#backend/rules/lists.ts';
+import { toUse } from '#backend/rules/lists.ts';
 import { noneOf } from './none.ts';
 
 interface Asked {
@@ -24,7 +24,7 @@ const MOST = 20;
 export const instead = (all: readonly Named[]) => {
   const names = all.slice(0, MOST).map(({ name }) => name);
   const more = all.length - names.length;
-  return names.length === 0 ? '' : `. Use ${joined(names)}${more > 0 ? ` or one of ${more} more` : ''}`;
+  return `${toUse(names)}${more > 0 ? ` or one of ${more} more` : ''}`;
 };
 
 /** The page gives an ID, so that is looked for first. */

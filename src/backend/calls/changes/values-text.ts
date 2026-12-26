@@ -3,7 +3,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { Added } from '#backend/cache/record-properties.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import type { Task } from '#backend/files/formats.ts';
-import { joined } from '#backend/rules/lists.ts';
+import { toUse } from '#backend/rules/lists.ts';
 import { isCalled } from '#backend/rules/names.ts';
 import { aRecord } from '#backend/rules/nesting.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
@@ -23,8 +23,7 @@ function propertyCalled({ all, whyWithout }: Setup['properties'], called: string
   const why = found ? found.fixed : extension === '' ? undefined : whyWithout(extension);
   if (why !== undefined) throw new Refused(`Cannot change ${found?.name ?? called} until this is fixed: ${why}`);
   if (found) return found;
-  const names = joined([...others, ...known.map((one) => one.name)]);
-  const instead = names === '' ? ' (none defined)' : `. Use ${names}`;
+  const instead = toUse([...others, ...known.map((one) => one.name)]) || ' (none defined)';
   throw new Refused(`${called} is not a property of ${aRecord(type)}${instead}`, 'properties');
 }
 

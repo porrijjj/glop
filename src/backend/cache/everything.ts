@@ -3,7 +3,7 @@ import type { Collection } from './collections.ts';
 import type { Columns } from './columns.ts';
 import { Gathered } from './gathered.ts';
 import { Lately } from './lately.ts';
-import { type Opens, type Page, pagesOf } from './pages.ts';
+import { type Opens, type Page, pagesOf, unknownPage } from './pages.ts';
 import { Refused } from './refused.ts';
 import type { Test } from './scope.ts';
 import { belongsTo, cutPlace, listsOf, type Section } from './sections.ts';
@@ -73,7 +73,7 @@ export class Everything {
     const section = this.sections.find(({ tab }) => tab.id === id);
     if (section && this.columns.item(owner) === undefined) throw new Refused(`Record not found: ${owner}`);
     if (section) return this.section(owner, section);
-    throw new Refused(`Unknown page ${owner}. Use ${this.pages.map((one) => one.id).join(' or ')}`);
+    throw new Refused(unknownPage(owner, this.pages));
   }
 
   gathered({ tab, records }: Asked): Gathered {
