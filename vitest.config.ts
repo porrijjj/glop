@@ -1,5 +1,6 @@
 export default {
   test: {
+    exclude: ['node_modules/**', 'app/**'], // the last one needs the packed app
     // Loading the same modules again for each file takes longer than most tests. So files share a worker, and a test puts back
     // whatever it changed outside itself, also when it fails: globals, fake timers, module state, what the page saved, and files.
     isolate: false,

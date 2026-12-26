@@ -1,4 +1,5 @@
 /** Which projects there are on this computer, and where. */
+import { know } from '#backend/files/known.ts';
 import { isProject } from '#backend/files/look.ts';
 import { nameIn } from '#backend/files/read.ts';
 import { Refused } from './refusal.ts';
@@ -14,14 +15,28 @@ interface Told extends Folder {
 }
 
 export class Folders {
-  readonly #all: Map<string, string>;
+  /** The last one that somebody opened comes first. */
+  #all: ReadonlyMap<string, string>;
+  /** Those that somebody chose in the app, by an ID that nobody can guess. */
+  readonly #chosen = new Map<string, string>();
 
   constructor(all: readonly Folder[]) {
     this.#all = new Map(all.map(({ id, folder }) => [id, folder]));
   }
 
-  add({ id, folder }: Folder): void {
-    this.#all.set(id, folder);
+  /** Takes one in that somebody opens while others are open already, and remembers it as the last one. Gives its ID. */
+  remember(home: string, folder: string): string {
+    const known = know(home, folder);
+    this.#all = new Map([[known.id, known.folder], ...this.#all]);
+    return known.id;
+  }
+
+  choose({ id, folder }: Folder): void {
+    this.#chosen.set(id, folder);
+  }
+
+  chosen(id: string): string | undefined {
+    return this.#chosen.get(id);
   }
 
   get ids(): string[] {

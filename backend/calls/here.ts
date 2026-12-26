@@ -59,9 +59,19 @@ export class Here {
     this.#finds = finds;
   }
 
-  /** One that somebody opens while others are open already. */
-  add(folder: Folder): void {
-    this.#folders.add(folder);
+  /** Takes in the project in a folder, which somebody opens while others are open already. Gives its ID. */
+  remember(folder: string): string {
+    return this.#folders.remember(this.home, folder);
+  }
+
+  /** Lets the page open this folder. It can't name one itself, or it could reach any folder of this computer. */
+  choose(folder: Folder): void {
+    this.#folders.choose(folder);
+  }
+
+  /** The folder with this ID, when somebody chose it. */
+  chosen(id: string): string | undefined {
+    return this.#folders.chosen(id);
   }
 
   get ids(): string[] {

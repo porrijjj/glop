@@ -12,7 +12,7 @@ const PATIENCE = 15_000;
 const PAUSE = 100;
 
 /** Asks again until it has started. It can have gone to another port. */
-async function onceStarted(home: string, folder: string): Promise<Answered> {
+async function onceStarted(home: string, folder: string | undefined): Promise<Answered> {
   const end = performance.now() + PATIENCE;
   while (performance.now() < end) {
     const answer = await tell(servingOn(home), 'open', { folder });
@@ -22,8 +22,8 @@ async function onceStarted(home: string, folder: string): Promise<Answered> {
   throw new Refused(`The page can't be opened, because glop didn't start. ${join(home, LOG)} says more`);
 }
 
-/** An address that lets one browser in, once. `start` starts a glop that goes on by itself. */
-export async function addressFor(home: string, folder: string, start: () => void): Promise<string> {
+/** An address that lets one browser in, once. Without a folder it is that of no project. `start` starts a glop that goes on by itself. */
+export async function addressFor(home: string, folder: string | undefined, start: () => void): Promise<string> {
   const serving = servingOn(home);
   const known = await tell(serving, 'open', { folder });
   const isOld = known !== undefined && isNewerThan(known.version);
@@ -34,13 +34,13 @@ export async function addressFor(home: string, folder: string, start: () => void
   return address;
 }
 
-/** Starts `glop serve` apart from this one. What goes wrong there is in a file, from its last start on. */
-export function startServing(home: string): void {
+/** Starts `glop serve` apart from this one. What goes wrong there is in a file, from its last start on. `script` is the command. */
+export function startServing(home: string, script = process.argv[1] ?? '', env = process.env): void {
   const log = openSync(join(home, LOG), 'w');
-  const [node, script = ''] = process.argv;
   // From the home folder, or nobody could move or delete the one somebody is in
-  spawn(node ?? process.execPath, [...process.execArgv, script, 'serve'], {
+  spawn(process.execPath, [...process.execArgv, script, 'serve'], {
     cwd: home,
+    env,
     detached: true,
     stdio: ['ignore', log, log],
     windowsHide: true,

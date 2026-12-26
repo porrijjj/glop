@@ -1,10 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 import { WebSocket } from 'ws';
-import { bakery, extensionAt, INSTALLED } from '#backend/calls/sample.ts';
+import { knownOn } from '#backend/calls/at-home.ts';
+import { bakery, extensionAt, INSTALLED, newProject, remove } from '#backend/calls/sample.ts';
 import { askAt, cookieFrom } from './sample.ts';
 import { serve } from './server.ts';
 
@@ -44,6 +45,10 @@ async function ask(question: object, headers: object = {}): Promise<unknown> {
   }
 }
 
+/** A folder that is no project yet. */
+const empty = newProject();
+const change = (path: string, project: string) => ask({ method: 'mutation', params: { path, input: { project } } });
+
 const key = new URL(glop.open('/?project=bakery'));
 beforeAll(async () => {
   mkdirSync(join(cakes, 'files'));
@@ -55,6 +60,7 @@ beforeAll(async () => {
 afterAll(() => {
   glop.end();
   end();
+  remove(empty);
   rmSync(cakes, { recursive: true, force: true });
 });
 
@@ -117,6 +123,19 @@ test.each([
   const input = { project: 'bakery', name: LANTERN, [field]: ['C:/a.png', '/a.png'] };
   const refused = JSON.stringify(await ask({ method: 'mutation', params: { path, input } }));
   expect(refused.split('use a path inside the project')).toHaveLength(3);
+});
+
+test('a page opens or makes a project only in a folder that somebody chose', async () => {
+  for (const path of ['open', 'init']) {
+    expect(JSON.stringify(await change(path, empty))).toContain('There is no project');
+  }
+  expect(readdirSync(empty)).toEqual([]);
+  here.choose({ id: 'chosen', folder: empty });
+  expect(await change('open', 'chosen')).toMatchObject({ result: { data: { project: null } } });
+  const id = basename(empty);
+  expect(await change('init', 'chosen')).toMatchObject({ result: { data: { project: id, name: id } } });
+  expect(await change('open', 'chosen')).toMatchObject({ result: { data: { project: id } } });
+  expect(knownOn(here.home)[0]).toMatchObject({ id });
 });
 
 test('what glop refuses says why, and nothing about its code', async () => {

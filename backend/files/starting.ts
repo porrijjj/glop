@@ -5,5 +5,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 
 process.env['NoDefaultCurrentDirectoryInExePath'] = '1';
+// The app runs glop with it, and any other program made with Electron would then start as something else
+delete process.env['ELECTRON_RUN_AS_NODE'];
 
 export { spawn, spawnSync };
