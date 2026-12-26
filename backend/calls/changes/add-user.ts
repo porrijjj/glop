@@ -4,11 +4,12 @@ import type { Change } from '#backend/files/change.ts';
 import { newId } from '#backend/files/ids.ts';
 import { addUser as addFile } from '#backend/files/team.ts';
 import { namesake } from '#backend/rules/team.ts';
+import { inProject, signed } from '#calls/call.ts';
+import { newUser } from '#calls/records.ts';
 
 type Takes = TakesOf<'add'>;
 
-/** All that somebody can say about a new user. Nothing keeps who added them, since a user has no activity of their own. */
-const OWN: ReadonlySet<string> = new Set(['project', 'type', 'id', 'name', 'description', 'userType', 'by', 'info']);
+const OWN: ReadonlySet<string> = new Set(Object.keys({ ...inProject, ...newUser, ...signed }));
 
 /** Puts somebody on the team. Gives their ID. */
 export function addUser({ setup }: Before, takes: Takes, all: Change): string {

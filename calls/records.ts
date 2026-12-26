@@ -28,6 +28,15 @@ const said = {
     .describe('Values by their property, such as a priority, or for an asset tags by their tag group'),
 };
 
+/** What somebody can say about a new user. Nothing keeps who added them, since a user has no activity of their own. */
+export const newUser = {
+  type: z.enum(['epic', 'task', 'asset', 'user']).describe('What to add'),
+  name: words.describe('What it is called'),
+  description: said.description,
+  userType: userType.optional().describe('Whether the user is a person or an agent (required for users)'),
+  id: newRecordId.optional().describe('A new ID for it. With one it happens only once, even when it is sent twice'),
+};
+
 export const add = call({
   kind: 'change',
   help: 'Add an epic, a task or an asset, or a user to the team',
@@ -35,8 +44,8 @@ export const add = call({
   others: 'properties',
   takes: z.strictObject({
     ...inProject,
-    type: z.enum(['epic', 'task', 'asset', 'user']).describe('What to add'),
-    name: words.describe('What it is called'),
+    type: newUser.type,
+    name: newUser.name,
     ...said,
     requestedBy: someone.optional().describe('Who asked for the task or epic (required for tasks and epics)'),
     assignee: user.optional().describe('The user who works on a task or an epic'),
@@ -44,11 +53,11 @@ export const add = call({
     assets: z.array(record).optional().describe('The assets that belong to an epic'),
     assetType: words.optional().describe('Asset type (required for assets)'),
     area: words.optional().describe('The area of an asset, when more than one has that asset type'),
-    userType: userType.optional().describe('Whether the user is a person or an agent (required for users)'),
+    userType: newUser.userType,
     folder: path
       .optional()
       .describe("The folder for the files of an asset, from the project's folder. It can be there already"),
-    id: newRecordId.optional().describe('A new ID for it. With one it happens only once, even when it is sent twice'),
+    id: newUser.id,
     ...signed,
   }),
   gives,
