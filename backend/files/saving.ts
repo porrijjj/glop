@@ -1,7 +1,7 @@
 /**
  * A change on its way into the saved files. Everything is finished in a folder of its own first, so a full disk is noticed
- * before anything changes. A note there says what goes where. With it, whoever comes next can undo what a program left
- * halfway when it was stopped.
+ * before anything changes. For several files, a note there says what goes where. With it, whoever comes next can undo what a
+ * program left halfway when it was stopped.
  */
 import {
   chmodSync,
@@ -153,7 +153,10 @@ export class Saving {
     (old === undefined ? alsoAs : moveTo)(this.#in(draft), this.#at(place));
   }
 
-  /** Whether a change has begun and not ended. */
+  /** Whether anything is left of a change that has not ended. It can have put its file in its place. */
+  isBegun = (): boolean => existsSync(this.#folder);
+
+  /** Whether a change of several files has begun and not ended. */
   isNoted = (): boolean => existsSync(this.#in(NOTE));
 
   /** What a program that was stopped wanted to do, if it had begun. None when glop can't have written that. */
