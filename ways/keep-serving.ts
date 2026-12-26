@@ -17,8 +17,6 @@ import type { Does } from './told.ts';
 const MINUTE = 60_000;
 /** For how long it goes on after the last page was closed. */
 const REST = 10 * MINUTE;
-/** Until the answer to who ended it is on its way. */
-const SOON = 100;
 
 interface Options {
   /** The folder of whoever uses this computer. */
@@ -75,9 +73,9 @@ export async function keepServing({ home, finds, page, rest = REST }: Options) {
       here.add(project);
       return { address: glop.open(`/?project=${encodeURIComponent(project.id)}`) };
     },
-    end: (_, { server }) => {
+    end: (_, { server }, isSaid) => {
       server.close(); // so that whoever comes next can have the port at once
-      setTimeout(end, SOON);
+      void isSaid.then(end);
       return {};
     },
   };
