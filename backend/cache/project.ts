@@ -8,7 +8,7 @@ import { forget, measuring } from './measuring.ts';
 import { isEmpty, versionOf } from './notes.ts';
 import { type Now, nowOf } from './now.ts';
 import { Refused } from './refused.ts';
-import { takeIn, takingIn } from './take-in.ts';
+import { isOtherInstalled, takeIn, takingIn } from './take-in.ts';
 
 interface Cache {
   readonly db: Database;
@@ -115,6 +115,9 @@ export class Project {
 
   /** The version that was taken in last, by this program or another one. */
   version = (): string => this.#sound(() => this.#cache.db.read(() => versionOf(this.#cache.db)));
+
+  /** Whether extensions, or files that they bring, are others than when somebody looked last. */
+  isOtherInstalled = (): boolean => this.#sound(() => isOtherInstalled(this.#cache.db, this.#root, this.#finds()));
 
   /** Whether nobody has looked at its files yet, since its cache was made. */
   isNew = (): boolean => this.#sound(() => isEmpty(this.#cache.db));

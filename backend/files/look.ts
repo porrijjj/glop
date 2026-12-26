@@ -56,7 +56,7 @@ export interface Outline {
 }
 
 /** The folders of other tools. */
-const SKIP = new Set(['.git', places.MADE, 'dist', '.venv', 'venv', 'node_modules', '__pycache__']);
+export const SKIP = new Set(['.git', places.MADE, 'dist', '.venv', 'venv', 'node_modules', '__pycache__']);
 
 /** What a system puts into any folder by itself. */
 const FROM_SYSTEMS = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);

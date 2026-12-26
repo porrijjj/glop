@@ -18,6 +18,9 @@ interface Looked extends Seen {
   readonly changes: number;
 }
 
+/** What changes a project, given it as it is then. */
+export type Work<Of> = (now: Now, all: Change) => Of;
+
 interface Saved<Of> {
   readonly answer: Of;
   readonly all: Change;
@@ -71,12 +74,7 @@ export class Looks {
    * Changes a project right after a look at it, while everything else goes on. It looks again only when a glop has changed
    * something since. Once this gives something, that is saved, so only `follow` may be tried again from then on.
    */
-  save<Of>(
-    project: Project,
-    folder: string,
-    work: (now: Now, all: Change) => Of,
-    fingerprints?: Fingerprints,
-  ): Promise<Saved<Of>> {
+  save<Of>(project: Project, folder: string, work: Work<Of>, fingerprints?: Fingerprints): Promise<Saved<Of>> {
     this.#goOn();
     const last = this.#seen.get(project.id);
     return changeAside(

@@ -4,7 +4,7 @@ import { hashOf } from './content.ts';
 import { atOnce, type Database, type Steps } from './database.ts';
 import { type Installed, type Seen, typesFor } from './from.ts';
 import { told } from './made/unreadable.ts';
-import { Media } from './media.ts';
+import { isAnyBroughtChanged, Media } from './media.ts';
 import { newVersion, note, setNote, versionOf } from './notes.ts';
 import { Records, type Source, sourcesIn } from './records.ts';
 import { setupOf } from './setup.ts';
@@ -24,13 +24,19 @@ export const takingIn = (db: Database, root: string, installed: Installed, seen?
   });
 export const takeIn = (...from: Parameters<typeof takingIn>): string | undefined => atOnce(takingIn(...from));
 
+const hashOfInstalled = (installed: Installed): string => hashOf(JSON.stringify(installed));
+
+/** Whether there is something new to take in outside of the project. */
+export const isOtherInstalled = (db: Database, root: string, installed: Installed): boolean =>
+  note(db, 'installed') !== hashOfInstalled(installed) || isAnyBroughtChanged(db, root, installed);
+
 function* allOf(db: Database, root: string, installed: Installed, seen: Seen | undefined): Steps<string> {
   if (seen?.events) yield* compared(db, root, seen.events);
   const texts = new Texts(root, db, seen);
   texts.refuseTooNew();
   const media = new Media(root, installed, db, seen?.contents);
   const before = sourcesIn(db);
-  const known = hashOf(JSON.stringify(installed));
+  const known = hashOfInstalled(installed);
   const isNew = note(db, 'installed') !== known;
   const isOld = ({ mark, listed }: Source) => mark === '' || listed.some(media.isChanged);
   const shut = JSON.stringify([...texts.shut]);
