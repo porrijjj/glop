@@ -128,6 +128,7 @@ export function* writeAll(root: string, copies: readonly Copy[], writes: readonl
     refuseChanged(root, writes); // the disk can have taken seconds
     for (const row of rows) {
       now = row.place;
+      if (row.old === undefined && existsSync(join(root, row.place))) throw meanwhile(row.place);
       saving.put(row);
     }
   } catch (error) {

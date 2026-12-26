@@ -53,16 +53,6 @@ export function whyCode(place: string, code: string): string {
   return `${place} can't be read or written (${code})`;
 }
 
-/** Gives a finished file another name, which nobody may have yet. */
-function alsoAs(file: string, name: string): void {
-  try {
-    linkSync(file, name);
-  } catch (error) {
-    if (codeOf(error) === 'EEXIST') throw error;
-    copyFileSync(file, name, constants.COPYFILE_EXCL); // some disks can't give one file two names
-  }
-}
-
 const TRIES = 20;
 const PAUSE = 50;
 
@@ -82,6 +72,16 @@ export function moveTo(from: string, to: string): void {
 export function copied(source: string, file: string): void {
   copyFileSync(source, file);
   chmodSync(file, statSync(file).mode | constants.S_IWUSR);
+}
+
+/** Keeps a file under another name too. */
+function* kept(file: string, name: string): Flushing<void> {
+  try {
+    linkSync(file, name);
+  } catch {
+    copied(file, name); // some disks can't give one file two names
+    yield name;
+  }
 }
 
 export const SAVING = `${MADE}/saving`;
@@ -138,7 +138,7 @@ export class Saving {
     const [draft, old] = [`${n}.new`, `${n}.old`];
     fill(this.#in(draft));
     yield this.#in(draft);
-    if (!isNew) alsoAs(this.#at(place), this.#in(old));
+    if (!isNew) yield* kept(this.#at(place), this.#in(old));
     return { place, draft, ...(!isNew && { old }), sha256: fingerprint(this.#in(draft)) };
   }
 
@@ -148,9 +148,10 @@ export class Saving {
     renameSync(this.#in('note.tmp'), this.#in(NOTE));
   }
 
-  put({ place, draft, old }: Row): void {
+  /** Moves it there as a whole, since a copy could be left half written. */
+  put({ place, draft }: Row): void {
     mkdirSync(dirname(this.#at(place)), { recursive: true });
-    (old === undefined ? alsoAs : moveTo)(this.#in(draft), this.#at(place));
+    moveTo(this.#in(draft), this.#at(place));
   }
 
   /** Whether anything is left of a change that has not ended. It can have put its file in its place. */

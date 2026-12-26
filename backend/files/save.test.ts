@@ -173,6 +173,26 @@ test('what a stopped program left halfway is undone by the next change', async (
   expect(everything()).toEqual(before);
 });
 
+test('a new file is never half written, also where one file cannot have two names', async () => {
+  const before = everything();
+  const program = `
+    import fs from 'node:fs';
+    import { syncBuiltinESMExports } from 'node:module';
+    fs.linkSync = () => {
+      throw new Error('This disk has no links');
+    };
+    fs.copyFileSync = (_, to) => {
+      fs.writeFileSync(to, '{ "what": ');
+      process.kill(process.pid, 'SIGKILL');
+    };
+    syncBuiltinESMExports();
+    const { change } = await import('#backend/files/save.ts');
+    change(process.argv[1], (all) => all.happened('tasks', process.argv[2], { what: 'moved', to: 'done' }));`;
+  expect(await running(program, sample.eggs.place)).toBe(0);
+  const added = everything().filter(([name]) => !before.some(([known]) => known === name));
+  expect(added.map(([, text]) => text?.trim())).toEqual([expect.stringMatching(/^\{.*"done".*\}$/su)]);
+});
+
 /** Runs a program of its own on the project, and gives its exit code. */
 const running = (program: string, ...words: readonly string[]) =>
   new Promise<number | null>((resolve) => {
