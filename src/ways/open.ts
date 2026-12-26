@@ -39,14 +39,16 @@ export async function addressFor(home: string, folder: string | undefined, start
   return address;
 }
 
-/** Starts `glop serve` apart from this one. What goes wrong there is in a file, from its last start on. `script` is the command. */
-export function startServing(home: string, script = process.argv[1] ?? ''): void {
+/** What this command was started with. */
+const itself = () => [process.execPath, ...process.execArgv, process.argv[1] ?? ''] as const;
+
+/** Starts `glop serve` apart from this one. What goes wrong there is in a file, from its last start on. `glop` starts the command. */
+export function startServing(home: string, glop: readonly [node: string, ...words: string[]] = itself()): void {
+  const [node, ...words] = glop;
   const log = openSync(join(home, LOG), 'w');
   // From the home folder, or nobody could move or delete the one somebody is in
-  spawn(process.execPath, [...process.execArgv, script, 'serve'], {
+  spawn(node, [...words, 'serve'], {
     cwd: home,
-    // The app brings no Node of its own, but runs a script like one with this
-    env: process.versions['electron'] === undefined ? process.env : { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
     detached: true,
     stdio: ['ignore', log, log],
     windowsHide: true,

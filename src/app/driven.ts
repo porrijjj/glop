@@ -9,6 +9,7 @@ import { servingOn, spawn } from '#backend/calls/at-home.ts';
 const { platform, env } = process;
 const packed = join(import.meta.dirname, '../../dist/app/win-unpacked');
 export const program = join(packed, 'glop.exe');
+export const node = join(packed, 'resources/node.exe');
 
 /** As if somebody has only this app: no Node, and nothing of ours. */
 const envOf = (home: string) => ({
