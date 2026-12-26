@@ -63,6 +63,8 @@ export const lineIcon = z.enum([
   'warning',
   'failed',
   'open',
+  'folder',
+  'download',
   'list',
   'descending',
   'ascending',

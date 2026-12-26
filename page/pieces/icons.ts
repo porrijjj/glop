@@ -51,6 +51,8 @@ export const icons: Readonly<Record<LineIcon, string>> = {
   warning: 'M12 10v4M12 17v.010M12 4 3 20h18z',
   failed: 'M12 8v5M12 16v.010M8.300 3h7.400L21 8.300v7.400L15.700 21H8.300L3 15.700V8.300z',
   open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  folder: 'M3.750 5.250H9l2.250 3h9v10.500H3.750z',
+  download: 'M11.250 3.750v10.500M6.750 9.750l4.500 4.500 4.500-4.500M3.750 15.750v4.500h15v-4.500',
   list: 'M4 5h16v14H4zM10 5v14M6.500 9h1M6.500 12h1M6.500 15h1',
   descending: 'M12 5v14M6.500 13.500 12 19l5.500-5.500',
   ascending: 'M12 19V5M6.500 10.500 12 5l5.500 5.500',

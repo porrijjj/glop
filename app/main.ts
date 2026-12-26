@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 import { app } from 'electron';
 import { home } from '#scripts/home.ts';
 import { startServing } from '#ways/open.ts';
-import { letChoose } from './choose.ts';
+import { letAsk } from './asks.ts';
 import { leaveAtEnd } from './leaving.ts';
 import { letMove } from './moves.ts';
 import { shownBy } from './shown.ts';
@@ -31,7 +31,7 @@ const named = typeof project === 'string' ? resolve(project) : undefined;
 
 function begin(): void {
   const window = makeWindow(home);
-  letChoose(home, window);
+  letAsk(home, window);
   letMove(window);
   leaveAtEnd(home);
   const show = shownBy(window, home, starts);

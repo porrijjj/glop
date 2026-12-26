@@ -7,8 +7,8 @@ import type { Serving } from '#backend/calls/at-home.ts';
 import { isSame, proofOf } from './proof.ts';
 
 /**
- * `/open` gives an address that lets one browser in to the project in `folder`, or to what is `at` an address of glop.
- * `/choose` gives an ID with which the page can open that folder, `/leave` says that the app was closed, and `/end` makes room
+ * `/open` gives an address that lets one browser in to the project in `folder`, and `/find` the full path of the file that the
+ * page gets `at` an address. `/choose` gives an ID with which the page can open that folder, `/leave` says that the app was closed, and `/end` makes room
  * for a newer glop.
  */
 export const asked = z.strictObject({ folder: z.string().optional(), at: z.string().optional() });
@@ -17,6 +17,8 @@ const answered = z.object({
   version: z.string(),
   address: z.string().optional(),
   id: z.string().optional(),
+  /** None when it isn't there. */
+  file: z.string().optional(),
   /** Why it didn't do it. */
   refused: z.string().optional(),
 });
@@ -48,7 +50,7 @@ async function send(port: number, what: string, content = '', headers: OutgoingH
 /** None when nobody is there, or another program. That one learns nothing it could use, and nobody believes it. */
 export async function tell(
   { port, secret }: Serving,
-  what: 'open' | 'choose' | 'leave' | 'end',
+  what: 'open' | 'find' | 'choose' | 'leave' | 'end',
   asks: Asked = {},
 ): Promise<Answered | undefined> {
   try {

@@ -44,13 +44,7 @@ export function Buttons({ file, kept, talk, box, hasScreen, at, own, options, op
       {own?.map(({ icon, label, press, off = false }) => (
         <Button key={icon} look="plain" icon={icon} label={label} onClick={press} off={off} />
       ))}
-      {asOne !== true && (file.link ?? file.url) !== undefined && (
-        <ButtonLink
-          icon="open"
-          label={file.link === undefined ? 'Open file' : 'Open link'}
-          href={file.link ?? file.url ?? ''}
-        />
-      )}
+      {asOne !== true && <OutButton file={file} />}
       {canFill === true && document.fullscreenEnabled && (
         <span ref={around} className="flex">
           <Button look="plain" icon="full" label={hasScreen ? 'Exit full screen' : 'Full screen'} onClick={turn} />
@@ -67,6 +61,15 @@ export function Buttons({ file, kept, talk, box, hasScreen, at, own, options, op
 }
 
 const OPTIONS = 'Display options';
+
+/** The way to the file itself. When it is gone, glop finds that out by this, and the page says so in its place. */
+function OutButton({ file: { link, url } }: { file: File }) {
+  if (link !== undefined) return <ButtonLink icon="open" label="Open link" href={link} />;
+  if (url === undefined) return null;
+  const { glop: app } = window;
+  if (!app) return <ButtonLink icon="download" label="Download" href={url} download />;
+  return <Button look="plain" icon="folder" label="Show in folder" onClick={() => void app.showInFolder(url)} />;
+}
 
 /** It says how many are open. */
 function CommentsButton({ talk: { comments }, kept }: { talk: Talk; kept: Props['kept'] }) {

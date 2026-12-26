@@ -1,23 +1,16 @@
 /** The one window, and what the page in it may do. */
 import { join } from 'node:path';
 import { BrowserWindow, nativeTheme, shell } from 'electron';
-import { servingOn } from '#backend/calls/at-home.ts';
-import { tell } from '#ways/tell.ts';
 import { PAGE } from './colors.ts';
 import { setMenu } from './menu.ts';
 import { isOurs } from './ours.ts';
 import { BAR, keepBar } from './title-bar.ts';
 
-/** Opens an address in the browser somebody uses. That one isn't let in to a file of glop yet, so it gets a key for it. */
+/** Opens a website in the browser somebody uses. */
 async function openOutside(home: string, address: string): Promise<void> {
-  const { protocol, pathname, search } = new URL(address);
-  if (!isOurs(home, address)) {
-    // Any other could start a program
-    if (protocol === 'https:' || protocol === 'http:') await shell.openExternal(address);
-  } else if (pathname.startsWith('/files/')) {
-    const told = await tell(servingOn(home), 'open', { at: pathname + search });
-    if (told?.address !== undefined) await shell.openExternal(told.address);
-  }
+  const { protocol } = new URL(address);
+  // Any other could start a program
+  if (!isOurs(home, address) && (protocol === 'https:' || protocol === 'http:')) await shell.openExternal(address);
 }
 
 export function makeWindow(home: string): BrowserWindow {

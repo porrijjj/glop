@@ -94,14 +94,15 @@ interface LinkProps {
   icon: IconName;
   label: string;
   href: string;
+  /** It saves what is there, under the name it has in the address. */
+  download?: boolean;
 }
 
-/** A plain one that opens something beside glop. */
-export const ButtonLink = ({ icon, label, href }: LinkProps) => (
+/** A plain one that opens something beside glop, or downloads it. */
+export const ButtonLink = ({ icon, label, href, download = false }: LinkProps) => (
   <a
     href={href}
-    target="_blank"
-    rel="noreferrer"
+    {...(download ? { download } : { target: '_blank', rel: 'noreferrer' })}
     title={label}
     aria-label={label}
     className={`inline-flex w-control-2 items-center justify-center font-2 ${looks.plain}`}
