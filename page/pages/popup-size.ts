@@ -1,3 +1,4 @@
+import { createContext } from 'react';
 import { placeOver, type Link } from '#page/data/address.ts';
 import { useLost } from '#page/data/connection.ts';
 import { useFile } from '#page/data/file.ts';
@@ -13,24 +14,28 @@ type FileLink = Extract<Link, { kind: 'file' }>;
 const LARGE = 'popup-large';
 const sizes: Readonly<Record<NonNullable<FileType['popup']>, string>> = { text: 'popup-column', low: 'popup-low' };
 
+/** Told by what is as high as all it holds, once that is there. */
+export const HereContext = createContext<(() => void) | null>(null);
+
 /**
  * How large the popup is for what it shows. An asset and a part have all the room there is, and what is only something to read is
- * as wide as a text. Null until that is known, unless glop isn't running.
+ * as wide as a text. Null until that is known, unless glop isn't running. `here` is the place of what last said it is there.
  */
-export function useSize(link: Link): string | null {
-  const record = useRecordSize(link.kind === 'record' ? link : undefined);
+export function useSize(link: Link, here: string | undefined): string | null {
+  const record = useRecordSize(link.kind === 'record' ? link : undefined, here);
   const file = useFileSize(link.kind === 'file' ? link : undefined);
   if (link.kind === 'part') return LARGE;
   return link.kind === 'file' ? file : record;
 }
 
-function useRecordSize(link: Extract<Link, { kind: 'record' }> | undefined) {
-  const { data, error } = useRecord(link?.record);
+function useRecordSize(link: Extract<Link, { kind: 'record' }> | undefined, here: string | undefined) {
+  const { data, error, isPlaceholderData: isOther } = useRecord(link?.record);
   const { typeOf } = useSetupById();
   const lost = useLost();
-  if (error || (!data && lost)) return 'popup';
-  if (!data) return null;
+  if (error || ((!data || isOther) && lost)) return 'popup';
+  if (!data || isOther) return null;
   if (data.asset) return LARGE;
+  if (link && here !== placeOver(link) && !lost) return null;
   return typeOf(data.row)?.document === true ? 'popup-text' : 'popup';
 }
 

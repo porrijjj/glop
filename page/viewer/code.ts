@@ -20,6 +20,7 @@ export interface Bring {
 /** Glop can be back before anybody asks, so only code that fails twice in a row is broken. */
 const MOST = 2;
 const loading = new Map<string, Promise<unknown>>();
+const there = new Map<string, unknown>();
 
 async function once({ by, code, style }: Drawn, load: Load): Promise<never> {
   const [found] = await Promise.all([
@@ -47,7 +48,16 @@ export function codeOf<Of>(drawn: Drawn, bring: Bring, as: (given: never) => Of)
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an address is always loaded for the same purpose
   const known = loading.get(code) as Promise<Of> | undefined;
   if (known) return known;
-  const look = codeFrom(drawn, bring).then(as);
+  const look = codeFrom(drawn, bring)
+    .then(as)
+    .then((made) => {
+      there.set(code, made);
+      return made;
+    });
   loading.set(code, look);
   return look;
 }
+
+/** The same without waiting, once it has been loaded. */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unnecessary-type-parameters -- as above
+export const codeHere = <Of>({ code }: Drawn) => there.get(code) as Of | undefined;

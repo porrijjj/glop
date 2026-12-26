@@ -1,7 +1,7 @@
 /** Finds how each type of file looks. The extension that brings it has the code for that, which is loaded with its first file. */
 import { createContext, use, useCallback, useEffect, useState } from 'react';
 import type { FileType } from '#page/pieces/file-type.ts';
-import { type Bring, codeOf, type Drawn } from './code.ts';
+import { type Bring, codeHere, codeOf, type Drawn } from './code.ts';
 
 export interface Look extends FileType {
   /** The extension that brings it. */
@@ -38,6 +38,8 @@ export const useDrawn = (id: string): Drawn | undefined =>
 /** The same for what doesn't wait: `isKnown` says whether it is there yet. Nothing else tells when it can't be loaded. */
 export function useLook(id: string | null | undefined) {
   const lookOf = useLookOf();
+  const drawn = useDrawn(id ?? '');
+  const here = drawn && codeHere<Look>(drawn);
   const [found, setFound] = useState<{ id: string; look?: Look | undefined }>();
   useEffect(() => {
     let isWanted = true;
@@ -49,6 +51,6 @@ export function useLook(id: string | null | undefined) {
       isWanted = false;
     };
   }, [id, lookOf]);
-  const isKnown = typeof id !== 'string' || found?.id === id;
-  return { isKnown, look: isKnown ? found?.look : undefined };
+  const isKnown = typeof id !== 'string' || here !== undefined || found?.id === id;
+  return { isKnown, look: here ?? (isKnown ? found?.look : undefined) };
 }
