@@ -6,11 +6,9 @@ import { newId } from '#backend/files/ids.ts';
 import { MADE } from '#backend/files/places.ts';
 import { moveTo } from '#backend/files/saving.ts';
 import { inWords, NotSaved } from '#backend/files/write.ts';
-import { hashOf, type World } from './source.ts';
+import { refuseOther, type World, zipFrom } from './source.ts';
 import { unpack } from './unpacked.ts';
 import { filesIn } from './zip.ts';
-
-const LARGEST = 200_000_000;
 
 /** What people call each system, by the names Node has for it. */
 const SYSTEMS = {
@@ -32,9 +30,9 @@ export function programIn({ name, programs }: InstalledExtension, called: string
   return { ...packed, version: program.version };
 }
 
-async function got(address: string, why: string, { get }: World): Promise<Buffer> {
+async function got(address: string, why: string, world: World): Promise<Buffer> {
   try {
-    return await get(address, LARGEST);
+    return await zipFrom(address, world);
   } catch (error) {
     throw new NotSaved(`${why}, which isn't here yet. ${error instanceof Error ? error.message : String(error)}`, {
       cause: error,
@@ -56,8 +54,7 @@ export async function programFor(
   if (existsSync(program)) return program;
   world.tell(`Getting ${called} ${version} from ${address}`);
   const zip = await got(address, `${extension.name} needs ${called} ${version}`, world);
-  if (hashOf(zip) !== sha256)
-    throw new NotSaved(`${address} did not match the expected ${called} for ${extension.name}, so it was not used`);
+  refuseOther(zip, sha256, `${address} did not match the expected ${called} for ${extension.name}`);
   const draft = `${folder}.${newId()}`;
   try {
     inWords(home, () => {

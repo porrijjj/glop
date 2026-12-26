@@ -26,16 +26,18 @@ export interface Got {
   readonly isElsewhere: boolean;
 }
 
-/** The most that is downloaded for one extension. */
+/** The most that is downloaded for one extension, or for one program. */
 const LARGEST = 200_000_000;
 /** The names of all versions of a repo. */
 const NAMES = 20_000_000;
 
 export const hashOf = (content: Buffer) => createHash('sha256').update(content).digest('hex');
 
-function refuseOther(address: string, content: Buffer, sha256: string): void {
-  if (hashOf(content) !== sha256)
-    throw new NotSaved(`${address} returned a different file than expected, so it was not used`);
+export const zipFrom = (address: string, { get }: World) => get(address, LARGEST);
+
+/** Refuses any but the one with this fingerprint. */
+export function refuseOther(content: Buffer, sha256: string, why: string): void {
+  if (hashOf(content) !== sha256) throw new NotSaved(`${why}, so it was not used`);
 }
 
 const GITHUB = /^(?:www\.)?github\.com$/u;
@@ -84,7 +86,7 @@ function namedIn(address: string, said: string): string {
 }
 
 async function fromElsewhere(address: string, world: World): Promise<Got> {
-  const { get, tell } = world;
+  const { tell } = world;
   const url = new URL(address);
   const [, owner, name, said] = GITHUB.test(url.hostname) ? (REPO.exec(url.pathname) ?? []) : [];
   if (owner !== undefined && name !== undefined) {
@@ -92,7 +94,7 @@ async function fromElsewhere(address: string, world: World): Promise<Got> {
     const repo = `https://github.com/${owner}/${name}`;
     const from = `${repo}/tree/${await commitOf(repo, named, world)}`;
     tell(`Getting ${from}`);
-    return { zip: await get(`${from.replace('/tree/', '/archive/')}.zip`, LARGEST), from, isElsewhere: true };
+    return { zip: await zipFrom(`${from.replace('/tree/', '/archive/')}.zip`, world), from, isElsewhere: true };
   }
   const [, sha256] = url.hash.split('#sha256=');
   url.hash = '';
@@ -100,8 +102,8 @@ async function fromElsewhere(address: string, world: World): Promise<Got> {
   if (!url.pathname.toLowerCase().endsWith('.zip'))
     throw new NotSaved(`${address} is neither a ZIP nor a repo such as https://github.com/OWNER/NAME`);
   tell(`Getting ${file}`);
-  const zip = await get(file, LARGEST);
-  if (sha256 !== undefined) refuseOther(file, zip, sha256);
+  const zip = await zipFrom(file, world);
+  if (sha256 !== undefined) refuseOther(zip, sha256, `${file} returned a different file than expected`);
   return { zip, from: `${file}#sha256=${hashOf(zip)}`, isElsewhere: true };
 }
 
