@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
 import { fileInfo } from './shapes/files.ts';
-import { anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
+import { allOf, anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
 import { names, row, userType } from './shapes/records.ts';
 
 const onStep = {
@@ -44,11 +44,9 @@ const gives = z.object({
 const naming = (file: typeof path) =>
   z.strictObject({
     ...onStep,
-    files: z
-      .array(file)
-      .describe(
-        'Live files you are still changing, replacing previous ones, or none. May include web links when the stage allows them. Not reviewed until handed in',
-      ),
+    files: allOf(file).describe(
+      'Live files you are still changing, replacing previous ones. May include web links when the stage allows them. Not reviewed until handed in',
+    ),
   });
 
 export const live = call({

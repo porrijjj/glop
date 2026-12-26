@@ -65,6 +65,8 @@ export const anyPath = orPath(
 )
   .brand<'Path'>()
   .meta({ isPath: true, isFull: true });
+/** All there are from now on, in the place of any before, so with none of them whatever there was is taken away. */
+export const allOf = <Of extends z.ZodType>(one: Of) => z.array(one).meta({ isAll: true }); // so the help can say so
 /** Where the page gets something, mostly from the same server. */
 export const url = z.string().brand<'Address'>();
 /** What a small picture is called: the fingerprint of its file, and with other files that needs, one of those after it. */

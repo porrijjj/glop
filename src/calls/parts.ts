@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { atStep, call, inProject, record, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
-import { stepId, words } from './shapes/ids.ts';
+import { allOf, stepId, words } from './shapes/ids.ts';
 import { names, row } from './shapes/records.ts';
 
 const gives = z.object({
@@ -50,7 +50,7 @@ export const setPart = call({
     name: record,
     part,
     rename: words.optional().describe('New part name'),
-    inside: words.nullable().optional().describe(`${inside}, or none`),
+    inside: words.nullable().optional().describe(inside),
     stages: stages.optional().describe('All stages for this part, replacing its current stages'),
   }),
   gives: ofPart.extend(kept),
@@ -73,11 +73,10 @@ export const plan = call({
     name: record,
     ...atStep,
     stage: words.describe('Stage ID or name'),
-    after: z
-      .array(words)
+    after: allOf(words)
       .optional()
       .describe(
-        'Steps that must finish first (STAGE or PART.STAGE), replacing previous ones, or none. Built-in stage order is already included',
+        'Steps that must finish first (STAGE or PART.STAGE), replacing previous ones. Built-in stage order is already included',
       ),
   }),
   gives: gives.extend({ step: stepId }),

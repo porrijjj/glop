@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
-import { newRecordId, path, stepId, words } from './shapes/ids.ts';
+import { allOf, newRecordId, path, stepId, words } from './shapes/ids.ts';
 import { names, row, userType } from './shapes/records.ts';
 
 /** The record as it is afterwards. */
@@ -18,8 +18,8 @@ const said = {
     .nullable()
     .optional()
     .describe('Description in Markdown (what is wanted, what the asset is for, or the user’s role)'),
-  epics: z.array(record).optional().describe('Epics this record belongs to (a task can belong to only one)'),
-  mentions: z.array(record).optional().describe('Assets referenced by a task or epic'),
+  epics: allOf(record).optional().describe('Epics this record belongs to (a task can belong to only one)'),
+  mentions: allOf(record).optional().describe('Assets referenced by a task or epic'),
   branch: words.nullable().optional().describe('Git branch for a task or epic'),
   pullRequest: words.nullable().optional().describe('Pull request URL for a task or epic'),
   properties: z
@@ -137,9 +137,7 @@ export const assign = call({
   takes: z.strictObject({
     ...inProject,
     name: record,
-    user: someone
-      .nullable()
-      .describe('Assignee (user ID or name, or none to unassign). For an asset, can also be someone outside the team'),
+    user: someone.nullable().describe('Assignee (user ID or name). For an asset, can also be someone outside the team'),
     ...atStep,
     ...signed,
   }),
