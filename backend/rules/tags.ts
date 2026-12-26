@@ -73,7 +73,7 @@ function chosenProblems(
       .map((id) =>
         known.length > 0
           ? `Unknown tag ${id} for ${owner}, so use ${joined(known)}`
-          : `Unknown tag ${id}: ${owner} has no tags, so remove it`,
+          : `Unknown tag ${id}, because ${owner} has no tags. Remove it`,
       ),
     ...unique
       .filter((id) => chosen.indexOf(id) !== chosen.lastIndexOf(id))
