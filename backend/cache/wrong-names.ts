@@ -1,16 +1,21 @@
-/** What the author of an extension can't see in its own file: names in its sections that nothing has. */
+/** What the author of an extension can't see in its own file: names in its sections that nothing has, and those that others have too. */
+import type { OwnProperty } from '#backend/files/property.ts';
 import { idsOf, joined } from '#backend/rules/lists.ts';
-import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
+import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
 import { collectionsOf } from './collections.ts';
 import { withoutRules } from './extension-here.ts';
 import type { Installed } from './from.ts';
+import { sameName } from './properties.ts';
 import { addedBy } from './record-properties.ts';
 
-/** All there is on this computer, as a project that uses every extension would have it. */
-function everythingOf(installed: Installed) {
+/** What is wrong with an extension, with its ID. */
+type Wrong = readonly [extension: string, why: string];
+
+/** All there is on this computer, as a project with these properties that uses every extension would have it. */
+function everythingOf(installed: Installed, own: readonly OwnProperty[]) {
   const usable = installed.extensions.filter(({ why }) => why === undefined);
   const uses = new Set([...installed.own, ...idsOf(usable)]);
-  const { all: properties } = addedBy([], installed, { uses, without: new Map(), groups: [] });
+  const { all: properties } = addedBy(own, installed, { uses, without: new Map(), groups: [] });
   // The lists of all assets are only there with an extension that has some, so there is always one here
   const extensions = [...usable.flatMap(({ forAssets }) => forAssets ?? []), withoutRules('', '')];
   return { uses, ...collectionsOf({ statuses: [], properties, tags: [], tag_groups: [], extensions }) };
@@ -20,8 +25,8 @@ function everythingOf(installed: Installed) {
  * What is wrong with the names in the sections of each extension, one sentence each. A name of an extension that isn't here
  * can be right. Any other property that nobody knows can be one of a project, so nothing says that it is wrong.
  */
-export function wrongInSections(installed: Installed): readonly (readonly [extension: string, why: string])[] {
-  const { uses, all: lists, ids, properties } = everythingOf(installed);
+export function wrongInSections(installed: Installed): readonly Wrong[] {
+  const { uses, all: lists, ids, properties } = everythingOf(installed, []);
   const own = installed.sections.filter(({ id }) => !isWhole(id));
   const names = [...lists.keys()].filter((name) => !name.includes('.'));
 
@@ -56,4 +61,30 @@ export function wrongInSections(installed: Installed): readonly (readonly [exten
         ...[...by, ...has].flatMap(ofProperty),
       ].map((one) => [extension, `Section ${name} ${one}`] as const),
     );
+}
+
+/**
+ * Properties of extensions with the name of another one, one sentence each. Records have both, so nobody could tell them
+ * apart. `own` are those of the project that somebody is in.
+ */
+export function sameNames(installed: Installed, own: readonly OwnProperty[]): readonly Wrong[] {
+  const { all, ids } = everythingOf(installed, own);
+  const { properties = [], order } = all.get('work') ?? {};
+  const byName = Map.groupBy([...properties, ...(order ? [order] : [])], ({ name }) => sameName(name));
+  const ofProject = new Set(own.map(({ id }) => ids.property('', id)));
+  const ofGroups = new Map(
+    installed.extensions.flatMap(({ id, forAssets }) =>
+      (forAssets?.tag_groups ?? []).map((group) => [ids.property(id, group.id), wholeId(id, group.id)]),
+    ),
+  );
+  const said = (id: string) =>
+    (isWhole(id) ? id : ofGroups.get(id)) ?? `one of ${ofProject.has(id) ? 'this project' : 'glop'}`;
+  return installed.properties.flatMap(({ id, extension, name }) =>
+    (byName.get(sameName(name)) ?? [])
+      .filter((other) => other.id !== id)
+      .map((other): Wrong => [
+        extension,
+        `Property ${name} (${id}) has the same name as ${said(other.id)}. Choose another name so people can tell them apart`,
+      ]),
+  );
 }

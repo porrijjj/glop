@@ -119,9 +119,10 @@ export const extensions: Readonly<Record<string, Own>> = {
       takes: z.strictObject({}),
       gives: z.null(),
     }),
-    does: ({ terminal, finds }) => {
+    does: ({ terminal, finds, around: project }) => {
       const { home, own } = terminal;
-      const [all, places, wrong] = [findExtensions(home)(), placesOn(home), wrongAround(home, own, finds())];
+      const [all, places] = [findExtensions(home)(), placesOn(home)];
+      const wrong = wrongAround(home, own, { installed: finds(), project });
       const lines = all.map((one) => listed(one, `from ${places.get(one.id) ?? one.folder}`, wrong(one.id)));
       const ours = own.map((one) => listed(one, 'comes with glop', wrong(one.id)));
       return Promise.resolve([...(lines.length > 0 ? lines : ['No extension is installed']), ...ours].join('\n'));
