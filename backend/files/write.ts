@@ -61,6 +61,7 @@ export const isUnfinished = (root: string): boolean => new Saving(root).isNoted(
 /** Undoes what a program left halfway when it was stopped, unless it was finished. Says whether there was any. Only while the project is locked. */
 export function settle(root: string): boolean {
   const saving = new Saving(root);
+  const isBegun = saving.isBegun();
   const rows = saving.noted();
   if (!rows)
     throw new NotSaved(
@@ -69,7 +70,7 @@ export function settle(root: string): boolean {
   const [why] = rows.every((row) => saving.isPut(row)) ? [] : saving.undo(rows);
   if (why !== undefined) throw new NotSaved(`A change that stopped halfway has to be undone first, but ${why}`);
   saving.end();
-  return rows.length > 0;
+  return isBegun;
 }
 
 function isAsBefore(root: string, { place, before }: Write): boolean {
@@ -123,7 +124,7 @@ export function* writeAll(root: string, copies: readonly Copy[], writes: readonl
       rows.push(row);
       if (sha256 !== undefined && row.sha256 !== sha256) throw meanwhile(from);
     }
-    yield* saving.note(rows);
+    if (rows.length > 1) yield* saving.note(rows); // one file alone is there as a whole or not at all
     refuseChanged(root, writes); // the disk can have taken seconds
     for (const row of rows) {
       now = row.place;
