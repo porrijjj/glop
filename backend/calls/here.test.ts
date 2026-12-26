@@ -1,9 +1,9 @@
-import { afterAll, expect, test, vi } from 'vitest';
+import { afterAll, expect, onTestFinished, test, vi } from 'vitest';
 import { Database } from '#backend/cache/database.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { Change } from '#backend/files/change.ts';
 import { busyDisk } from '#backend/files/sample-disk.ts';
-import { taskNamed } from '#backend/files/sample.ts';
+import { rename, taskNamed } from '#backend/files/sample.ts';
 import { change } from '#backend/files/save.ts';
 import { bakery } from './sample.ts';
 
@@ -74,5 +74,21 @@ test('what is saved is never said to have failed, whatever goes wrong after that
     return full;
   });
   await expect(saving).rejects.toThrow(/^Your change was saved, so don't send it again.*disk is full$/u);
+  expect(await here.ask('bakery', names)).toContain('Salt');
+});
+
+test('the folder of a project that nobody uses any more can be renamed, and somebody can use it again', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  const before = await here.look('bakery');
+  vi.advanceTimersByTime(4000);
+  expect(await here.version('bakery')).toBe(before);
+  vi.advanceTimersByTime(4000);
+  expect(here.open).toEqual(['bakery']);
+  vi.advanceTimersByTime(1000);
+  rename('', root, `${root}-renamed`);
+  rename('', `${root}-renamed`, root);
   expect(await here.ask('bakery', names)).toContain('Salt');
 });
