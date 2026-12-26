@@ -49,18 +49,17 @@ export function ProjectMenu({ open }: Props) {
   );
 }
 
-/** Without a project, both ways to one are buttons in place of a page. */
+/** Without a project, both ways to one are buttons in place of a page. Only the app has them. */
 export function StartButtons({ opening: { choose, ...left } }: { opening: Opening }) {
+  if (!choose) return null;
   return (
-    <div className="grid gap-4 text-center">
-      {choose && (
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button look={left.empty ? 'usual' : 'main'} onClick={() => void choose.toMake()}>
-            {NEW}
-          </Button>
-          <Button onClick={() => void choose.toOpen()}>{OPEN}</Button>
-        </div>
-      )}
+    <div className="mx-auto grid max-w-glance gap-4 pb-6 text-center text-2">
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button look={left.empty ? 'usual' : 'main'} onClick={() => void choose.toMake()}>
+          {NEW}
+        </Button>
+        <Button onClick={() => void choose.toOpen()}>{OPEN}</Button>
+      </div>
       <Left {...left} />
     </div>
   );

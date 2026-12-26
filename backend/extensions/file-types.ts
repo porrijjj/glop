@@ -20,9 +20,8 @@ export const extensionsIn = (folder: string): readonly InstalledExtension[] =>
 export function finding(home: string, own: readonly InstalledExtension[]) {
   const find = findExtensions(home);
   return () => {
-    const extensions = find();
-    const all = inOrder(own, extensions);
-    return { extensions, ...broughtBy(all, own) };
+    const extensions = inOrder(own, find());
+    return { extensions, ...broughtBy(extensions, own) };
   };
 }
 

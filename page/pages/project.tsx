@@ -3,10 +3,10 @@ import { useMemo } from 'react';
 import { useLost } from '#page/data/connection.ts';
 import { ProjectContext, useSetup } from '#page/data/project.ts';
 import type { Gives } from '#page/data/router.ts';
-import { Says } from '#page/pieces/says.tsx';
+import { Alone } from './alone.tsx';
 import { ForFiles } from './for-files.tsx';
 import { Frame } from './frame.tsx';
-import { NoAnswer } from './no-answer.tsx';
+import { NOT_RUNNING } from './no-answer.tsx';
 
 type Projects = Gives<'projects'>;
 interface Props {
@@ -28,12 +28,8 @@ export function Project({ id, name, you }: Props) {
       </ProjectContext>
     );
   }
-  if (error) return <Says>{error.message}</Says>;
-  if (lost) return <NoAnswer />;
-  if (stopped?.why !== undefined) return <Says>{stopped.why}</Says>;
-  return read === undefined ? null : (
-    <Says>
-      Loading {name}… {Math.floor(read * 100)}%
-    </Says>
-  );
+  if (error) return <Alone says={error.message} />;
+  if (lost) return <Alone says={NOT_RUNNING} />;
+  if (stopped?.why !== undefined) return <Alone says={stopped.why} />;
+  return read === undefined ? null : <Alone says={`Loading ${name}… ${Math.floor(read * 100)}%`} />;
 }

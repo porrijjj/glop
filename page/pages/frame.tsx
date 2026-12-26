@@ -1,7 +1,7 @@
 /** The frame around every page: which page, which tab, and what somebody should know first. */
 import { openIn, usePlace } from '#page/data/address.ts';
 import { useProject } from '#page/data/project.ts';
-import { Says } from '#page/pieces/says.tsx';
+import { SaysInMiddle } from '#page/pieces/middle.tsx';
 import { BesideName } from './beside-name.tsx';
 import { Header } from './header.tsx';
 import { useHome } from './home.ts';
@@ -31,7 +31,9 @@ export function Frame({ stopped }: { stopped: { why?: string } | null }) {
         {page && tab ? (
           <TabView key={`${page.id}/${tab.id}`} page={page.id} tab={tab} />
         ) : (
-          <Says>{`Page ${page?.name ?? ''} is not available. The extension that provides it may not be installed.`}</Says>
+          <SaysInMiddle
+            says={`Page ${page?.name ?? ''} is not available. The extension that provides it may not be installed.`}
+          />
         )}
       </main>
       <Popup links={place.over ?? []} />

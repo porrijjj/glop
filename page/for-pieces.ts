@@ -39,6 +39,7 @@ export * from './pieces/loading.tsx';
 export * from './pieces/looks.ts';
 export * from './pieces/markdown.tsx';
 export * from './pieces/menu.tsx';
+export * from './pieces/middle.tsx';
 export * from './pieces/named-facts.tsx';
 export * from './pieces/near.ts';
 export * from './pieces/notice.tsx';
