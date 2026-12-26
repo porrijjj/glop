@@ -6,7 +6,7 @@ Edit only the project's settings files directly: its name in `project.json`, plu
 
 ## Start
 
-1. Say who you are. Set `GLOP_BY` to your name, or pass `--by NAME` to each command that changes something. Agents also set `GLOP_INFO` to what else is known, as in `ai=NAME, effort=NAME`.
+1. Say who you are. Set `GLOP_BY` to your name, or pass `--by NAME` to each command that changes something. Agents also set `GLOP_INFO` to what else is known, as in `agent-model=NAME, agent-effort=NAME`.
 2. Run `glop project` to see how the project is set up, including its statuses and properties.
 3. Run `glop find` to list the work, and `glop show NAME` to see everything about one task or asset, including its open comments. Read those before you start.
 4. Run `glop help COMMAND` to explain any command.

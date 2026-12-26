@@ -7,7 +7,7 @@ import { taskNow } from '#backend/files/now.ts';
 import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
 import { keyOf as stepKey } from '#backend/rules/plan.ts';
 import { contentOf } from '#backend/rules/revision.ts';
-import { assetId, type People, taskId } from './names.ts';
+import { assetId, type People, renamed, taskId } from './names.ts';
 import type { OldRecordOfAsset, OldStep, OldTask } from './old.ts';
 
 type Row = Readonly<Record<string, unknown>>;
@@ -30,14 +30,18 @@ function bare(value: unknown): unknown {
 const byText = <Of>(rows: readonly Of[] | undefined, text: (row: Of) => unknown) =>
   (rows ?? []).toSorted((a, b) => (JSON.stringify(text(a)) < JSON.stringify(text(b)) ? -1 : 1));
 
+const isInfo = (value: unknown): value is Readonly<Record<string, string>> =>
+  isRow(value) && Object.values(value).every((one) => typeof one === 'string');
+
+/** With the people and what is known about an event by the names of this version. */
 const named = (people: People, value: unknown): unknown => {
   if (Array.isArray(value)) return value.map((one) => named(people, one));
   if (!isRow(value)) return value;
   return Object.fromEntries(
-    Object.entries(value).map(([key, one]) => [
-      key,
-      key === 'by' && typeof one === 'string' ? people.called(one) : named(people, one),
-    ]),
+    Object.entries(value).map(([key, one]) => {
+      if (key === 'by' && typeof one === 'string') return [key, people.called(one)];
+      return [key, key === 'info' && isInfo(one) ? renamed(one) : named(people, one)];
+    }),
   );
 };
 

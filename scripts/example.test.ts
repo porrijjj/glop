@@ -107,6 +107,7 @@ function said(place: string): string {
 test('no word in it belongs to an area', () => {
   const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((one) => one.isFile());
   const all = files.map(({ parentPath, name }) => said(join(parentPath, name)));
-  const wrong = all.filter((text) => /mesh|model|music|audio|vfx|texture|rigging/iu.test(text));
+  // The model of an agent is glop's own word
+  const wrong = all.filter((text) => /mesh|(?<!agent-)model|music|audio|vfx|texture|rigging/iu.test(text));
   expect(wrong.map((text) => text.slice(0, 200))).toEqual([]);
 });

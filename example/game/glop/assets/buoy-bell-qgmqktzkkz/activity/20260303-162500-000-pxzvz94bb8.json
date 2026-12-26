@@ -3,8 +3,8 @@
   "who": {
     "user": "mk457g5wwk",
     "info": {
-      "app": "Lighthouse",
-      "ai": "Plover 3"
+      "agent-harness": "Lighthouse",
+      "agent-model": "Plover 3"
     }
   },
   "text": "Softened the first few milliseconds and reduced overall gain by 2.5 dB.",

@@ -3,7 +3,7 @@ import { Mistyped } from './mistyped.ts';
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-/** `ai=NAME, effort=NAME`. A comma can also be inside a name. */
+/** `agent-model=NAME, agent-effort=NAME`. A comma can also be inside a name. */
 function infoIn(text: string): Record<string, string> {
   if (text.trim() === '') return {};
   return Object.fromEntries(

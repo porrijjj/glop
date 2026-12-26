@@ -10,7 +10,7 @@ Use none to clear a value, and - to read text from standard input.
   --help            Explain a command
   --version         Print the glop version
 
-An agent sets GLOP_BY to its name, and GLOP_INFO to what else is known, as in "ai=NAME, effort=NAME".`;
+An agent sets GLOP_BY to its name, and GLOP_INFO to what else is known, as in "agent-model=NAME, agent-effort=NAME".`;
 
 /** So that what stands beside them starts at one line. */
 function columns(rows: readonly (readonly [string, string])[]): string[] {

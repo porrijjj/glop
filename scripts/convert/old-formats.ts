@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import { definitions } from '#backend/rules/definitions.ts';
+import { definitions, RENAMED } from '#backend/rules/definitions.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { declaredProblems } from '#backend/rules/tags.ts';
 import { tasksProblems } from '#backend/rules/tasks.ts';
@@ -14,7 +14,9 @@ const about = (name: string) => `${name}.schema.json`;
 
 const ajv = new Ajv2020({ strict: false, allErrors: true });
 ajv.addFormat('date-time', (text: string) => !Number.isNaN(Date.parse(text)));
-ajv.addSchema({ enum: definitions.calculated.flatMap(({ how, id }) => (how === 'info' ? [id] : [])) }, 'event-info');
+const before = new Map(Object.entries(RENAMED).map(([old, { id }]) => [id, old]));
+const info = definitions.calculated.flatMap(({ how, id }) => (how === 'info' ? [before.get(id) ?? id] : []));
+ajv.addSchema({ enum: info }, 'event-info');
 for (const file of readdirSync(FOLDER))
   ajv.addSchema({ ...(JSON.parse(readFileSync(join(FOLDER, file), 'utf8')) as object), $id: file });
 

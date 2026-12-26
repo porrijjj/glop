@@ -1,6 +1,6 @@
 import { definitions } from '#backend/rules/definitions.ts';
 
-/** What programs say about themselves to those they start, such as the app that an agent runs in. */
+/** What programs say about themselves to those they start, such as the harness of an agent. */
 export function signsIn(env: Readonly<Record<string, string | undefined>>): Record<string, string> {
   const found = definitions.calculated.flatMap(({ id, signs = {} }): [string, string][] => {
     const own = new Set(Object.entries(signs).flatMap(([sign, value]) => ((env[sign] ?? '') === '' ? [] : [value])));

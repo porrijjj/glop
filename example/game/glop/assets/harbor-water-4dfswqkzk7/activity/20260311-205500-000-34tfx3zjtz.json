@@ -3,8 +3,8 @@
   "who": {
     "user": "mk457g5wwk",
     "info": {
-      "app": "Lighthouse",
-      "ai": "Plover 3"
+      "agent-harness": "Lighthouse",
+      "agent-model": "Plover 3"
     }
   },
   "text": "Wrapped each layer cleanly across its boundary before mixing.",

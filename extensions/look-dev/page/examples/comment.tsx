@@ -26,7 +26,7 @@ function Try() {
         facts: [{ id: 'file', value: 'lantern-front.png' }],
         at: '2026-03-11T21:00:00Z',
         edited: true,
-        info: [{ id: 'app', name: 'App', value: 'Workbench 4' }],
+        info: [{ id: 'agent-harness', name: 'Agent harness', value: 'Workbench 4' }],
       }}
       answer={{ resolved: last?.how === 'resolve', text, onChange: setText, onSend: send }}
     >

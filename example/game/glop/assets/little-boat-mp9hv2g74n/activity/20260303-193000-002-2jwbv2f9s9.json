@@ -3,8 +3,8 @@
   "who": {
     "user": "8mnn4v2jsp",
     "info": {
-      "app": "Quayside",
-      "effort": "Extra high"
+      "agent-harness": "Quayside",
+      "agent-effort": "Extra high"
     }
   },
   "step": "hull.carve",

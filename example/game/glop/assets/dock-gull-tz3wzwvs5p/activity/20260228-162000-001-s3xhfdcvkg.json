@@ -3,9 +3,9 @@
   "who": {
     "user": "b2vvq95zqz",
     "info": {
-      "app": "Quayside",
-      "ai": "Heron 2",
-      "effort": "High"
+      "agent-harness": "Quayside",
+      "agent-model": "Heron 2",
+      "agent-effort": "High"
     }
   },
   "step": "rehearse",
