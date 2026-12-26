@@ -3,11 +3,12 @@
  * the files of a project it leaves out what isn't there. Every path in it starts at that folder.
  */
 import { z } from 'zod';
+import { address } from '#calls/shapes/address.ts';
 import { extensionProblems, rowProblems } from '#backend/rules/extension.ts';
 import { broughtForAssets, forAssets, type ForAssets } from './for-assets.ts';
 import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, pageProblems } from './for-page.ts';
 import { parsed, Unreadable } from './json.ts';
-import { address, hash, path, text, version, word } from './pieces.ts';
+import { hash, path, text, version, word } from './pieces.ts';
 import { Problems } from './problems.ts';
 import { command, OWN_FILE } from './run.ts';
 import { isOlder, VERSION } from './version.ts';

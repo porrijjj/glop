@@ -5,7 +5,7 @@ import { comment as written, knownSpot } from './shapes/activity.ts';
 import { anyPath, commentId, mark, path, stepId, words } from './shapes/ids.ts';
 
 /** `file` is what can be named to show with it. */
-const said = (file: typeof path | typeof anyPath) => ({
+const said = (file: typeof path) => ({
   text: words.optional().describe('Comment text, in Markdown. Optional when you pass files'),
   files: z
     .array(file)
@@ -35,7 +35,7 @@ const answering = {
 /** The comment with all its replies, also when only one of those changed. */
 const gives = z.object({ version, comment: written });
 
-const commenting = (file: typeof path | typeof anyPath) =>
+const commenting = (file: typeof path) =>
   z
     .strictObject({
       ...inProject,
@@ -59,7 +59,7 @@ export const comment = call({
   gives,
 });
 
-const replying = (file: typeof path | typeof anyPath) =>
+const replying = (file: typeof path) =>
   z.strictObject({ ...answering, ...said(file) }).refine((one) => (one.text ?? one.files) !== undefined, saysNothing);
 
 export const reply = call({

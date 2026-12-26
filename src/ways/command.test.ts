@@ -214,6 +214,10 @@ test.each([
   [['add', 'cake', 'Pie'], 'TYPE: use epic, task, asset, user. See glop help add'],
   [['comment', 'eggs', ' '], 'TEXT: cannot be empty'],
   [['comment', 'eggs', '--files', 'http://[::1'], '--files: http://[::1 is not a valid web URL'],
+  [
+    ['comment', 'eggs', '--files', 'https://ann:pie@example.com'],
+    '--files: URL must not include a username or password.',
+  ],
   [['paint', 'eggs'], 'Unknown command: paint'],
   [['tools', 'saw'], 'saw is not a tool. Use Mixer'],
   [['show', 'eggs', '--project', '../gone'], 'No glop project found in '],

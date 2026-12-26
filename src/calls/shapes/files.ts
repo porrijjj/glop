@@ -1,5 +1,6 @@
 /** A file, or something on another website that is listed beside files. */
 import { z } from 'zod';
+import { address } from './address.ts';
 import { iconName } from './icons.ts';
 import { fileTypeId, mark, moment, path, propertyId, workflowId, url, words } from './ids.ts';
 
@@ -114,7 +115,6 @@ export const file = shown.extend({
   leads: z.record(z.string(), path).exactOptional(),
 });
 
-const address = z.url({ protocol: /^https?$/u, error: 'use a valid http:// or https:// URL' });
 /** A source or a tool as somebody tells it: another file of the same asset, which brings what is known about it, or anything else by its name. */
 const told = z
   .strictObject({

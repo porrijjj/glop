@@ -1,5 +1,6 @@
 /** What several formats of saved files have in common. */
 import { z } from 'zod';
+import { address } from '#calls/shapes/address.ts';
 import { ID } from './ids.ts';
 
 export const text = z.string().regex(/\S/u, 'cannot be empty');
@@ -44,9 +45,6 @@ export const path = reachable
   .regex(/^(?!\.?\/)(?!.*\/\.?(?:\/|$))(?!\.$)/su, 'write this path without . or empty folder names')
   .regex(new RegExp(`^(?!(?:.*/)?${RESERVED} *(?:[./]|$))`, 'isu'), KEPT_BY_WINDOWS)
   .regex(/^(?!.*[<>"|?*])(?!.*[ .](?:\/|$))/su, 'invalid file name on Windows; choose another');
-export const address = z
-  .url('use a valid http:// or https:// URL')
-  .regex(/^https?:\/\/[^\s/?#\\@:]+(?::\d+)?(?:[/?#][^\s\\]*)?$/u, 'use a valid http:// or https:// URL');
 export const step = z.string().regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u, 'use STAGE or PART.STAGE');
 export const anything = z.record(z.string(), z.json());
 const value = z.union([z.string(), z.number()]);

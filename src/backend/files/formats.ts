@@ -5,10 +5,10 @@
  * No file has a number for its form yet. When a form changes, its files say the new number under `format`.
  */
 import { z } from 'zod';
+import { address } from '#calls/shapes/address.ts';
 import { chosenIcon } from '#calls/shapes/icons.ts';
 import { property } from './property.ts';
 import {
-  address,
   anything,
   anyWord,
   file,

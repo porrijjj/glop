@@ -1,5 +1,6 @@
 /** IDs, each with a type of its own, so nothing takes one for another. */
 import { z } from 'zod';
+import { orPath } from './address.ts';
 
 declare const what: unique symbol;
 interface Closed<What> {
@@ -43,26 +44,27 @@ export const commentId = made.brand<'Comment'>();
 /** Of a hand-in, a result or a review. */
 export const eventId = made.brand<'Event'>();
 
-const ADDRESS = /https?:\/\/[^\s/?#\\@:]+(?::\d+)?(?:[/?#][^\s\\]*)?/u;
-const INSIDE = /(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:\p{Cc}]+/u;
+const INSIDE = /^(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:\p{Cc}]+$/u;
+const FULL = /^(?:[a-z]:)?\/[^\\:\p{Cc}]+$/iu;
 /** From the project's folder, with `/`, and never out of it. Of something on another website it is the address. */
-export const path = z
-  .string()
-  .regex(
-    new RegExp(`^(?:${ADDRESS.source}|${INSIDE.source})$`, 'u'),
-    'use a project-relative path with /, or a web URL',
-  )
-  .refine((one) => !one.includes('://') || URL.canParse(one), 'not a valid URL')
+export const path = orPath(
+  z
+    .string()
+    .refine((one) => one.includes('://') || INSIDE.test(one), 'use a project-relative path with /, or a web URL'),
+)
   .brand<'Path'>()
   .meta({ isPath: true }); // so a terminal can take it from the folder somebody is in
 /** The same, or the full path of a file that lies anywhere else on this computer. */
-export const anyPath = path.or(
+export const anyPath = orPath(
   z
     .string()
-    .regex(/^(?:[a-z]:)?\/[^\\:\p{Cc}]+$/iu, 'use a relative or absolute path with /')
-    .brand<'Path'>()
-    .meta({ isPath: true, isFull: true }),
-);
+    .refine(
+      (one) => one.includes('://') || INSIDE.test(one) || FULL.test(one),
+      'use a relative or absolute path with /',
+    ),
+)
+  .brand<'Path'>()
+  .meta({ isPath: true, isFull: true });
 /** Where the page gets something, mostly from the same server. */
 export const url = z.string().brand<'Address'>();
 /** What a small picture is called: the fingerprint of its file, and with other files that needs, one of those after it. */

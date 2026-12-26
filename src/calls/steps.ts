@@ -15,7 +15,7 @@ const onStep = {
 };
 
 /** `file` is what can be named as evidence, and so in all of these. */
-const judging = (file: typeof path | typeof anyPath) => ({
+const judging = (file: typeof path) => ({
   ...onStep,
   revision: z
     .string()
@@ -41,7 +41,7 @@ const gives = z.object({
   names,
 });
 
-const naming = (file: typeof path | typeof anyPath) =>
+const naming = (file: typeof path) =>
   z.strictObject({
     ...onStep,
     files: z
@@ -60,7 +60,7 @@ export const live = call({
   gives,
 });
 
-const handingIn = (file: typeof path | typeof anyPath) =>
+const handingIn = (file: typeof path) =>
   z.strictObject({
     ...onStep,
     files: z
@@ -92,7 +92,7 @@ export const handIn = call({
   }),
 });
 
-const validating = (file: typeof path | typeof anyPath) =>
+const validating = (file: typeof path) =>
   z.strictObject({
     ...judging(file),
     validation: words.describe('Validation ID or name'),
@@ -115,7 +115,7 @@ export const result = call({
   gives,
 });
 
-const reviewing = (file: typeof path | typeof anyPath) =>
+const reviewing = (file: typeof path) =>
   z.strictObject({
     ...judging(file),
     verdict: z.enum(['approved', 'needs changes']).describe('Review verdict (you cannot review your own work)'),
