@@ -22,7 +22,7 @@ const whyFixed =
   (why: string) =>
     `Cannot change assets of ${name} until this is fixed: ${why}`;
 
-const withoutRules = (id: string, name: string): ForAssets => ({
+export const withoutRules = (id: string, name: string): ForAssets => ({
   id,
   name,
   asset_types: [],

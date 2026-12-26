@@ -2,17 +2,9 @@
 import { z } from 'zod';
 import { hereWith } from '#backend/calls/around.ts';
 import { install } from '#backend/calls/extensions.ts';
-import {
-  findExtensions,
-  guide,
-  placesOn,
-  remove,
-  runTool,
-  takeSkill,
-  writeSkills,
-  wrongFiles,
-} from '#backend/calls/installed.ts';
+import { findExtensions, guide, placesOn, remove, runTool, takeSkill, writeSkills } from '#backend/calls/installed.ts';
 import { Refused } from '#backend/calls/refusal.ts';
+import { wrongAround } from '#backend/calls/wrong-around.ts';
 import { call } from '#calls/call.ts';
 import type { Own } from './own.ts';
 
@@ -127,11 +119,11 @@ export const extensions: Readonly<Record<string, Own>> = {
       takes: z.strictObject({}),
       gives: z.null(),
     }),
-    does: ({ terminal }) => {
+    does: ({ terminal, finds }) => {
       const { home, own } = terminal;
-      const [all, places, wrong] = [findExtensions(home)(), placesOn(home), wrongFiles(home, own)];
-      const lines = all.map((one) => listed(one, `from ${places.get(one.id) ?? one.folder}`, wrong.get(one.id)));
-      const ours = own.map((one) => listed(one, 'comes with glop', wrong.get(one.id)));
+      const [all, places, wrong] = [findExtensions(home)(), placesOn(home), wrongAround(home, own, finds())];
+      const lines = all.map((one) => listed(one, `from ${places.get(one.id) ?? one.folder}`, wrong(one.id)));
+      const ours = own.map((one) => listed(one, 'comes with glop', wrong(one.id)));
       return Promise.resolve([...(lines.length > 0 ? lines : ['No extension is installed']), ...ours].join('\n'));
     },
   },
