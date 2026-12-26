@@ -38,6 +38,11 @@ export class Guard {
     return `http://${this.#host}/open?key=${key}`;
   }
 
+  /** Whether an address waits for its browser. */
+  get isAwaiting(): boolean {
+    return this.#keys.size > 0;
+  }
+
   /** Whether it is for this address and from no other page. A website can give its own name the address of this computer. */
   isFor({ headers }: IncomingMessage): boolean {
     const { host, origin } = headers;

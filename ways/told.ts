@@ -8,6 +8,8 @@ import { type Answered, asked, type Asked, ONCE, PROOF } from './tell.ts';
 interface Running {
   readonly server: Server;
   readonly open: (to?: string) => string;
+  /** Whether a page is open, or about to be. */
+  readonly isUsed: () => boolean;
 }
 /** What a command can ask for, by the end of the address. `isSaid` resolves once the answer has left, or nobody waits for it. */
 export type Does = Readonly<

@@ -10,6 +10,8 @@ import type { Does } from './told.ts';
 const MINUTE = 60_000;
 /** For how long it goes on after the last page was closed. */
 const REST = 10 * MINUTE;
+/** For how long it goes on after the app was closed, when nobody else uses it. It holds the folder of the app until then. */
+const MOMENT = 5000;
 
 interface Options {
   /** The folder of whoever uses this computer. */
@@ -58,8 +60,10 @@ export async function keepServing({ home, finds, page, rest = REST }: Options) {
   keepLog();
   const here = new Here(knownOn(home), finds, home, { isThorough: true });
   const { promise: ended, resolve: end } = Promise.withResolvers<void>();
+  let leaving: NodeJS.Timeout | undefined;
   const does: Does = {
     open: ({ folder, at = '/' }, glop) => {
+      clearTimeout(leaving);
       if (folder === undefined) return { address: glop.open(at) };
       if (!isProject(folder)) return { refused: `No glop project found in ${folder}` };
       return { address: glop.open(`/?project=${encodeURIComponent(here.remember(folder))}`) };
@@ -69,6 +73,15 @@ export async function keepServing({ home, finds, page, rest = REST }: Options) {
       const id = fresh();
       here.choose({ id, folder });
       return { id };
+    },
+    leave: (_, { isUsed }) => {
+      clearTimeout(leaving);
+      // The one that we work with never ends by itself
+      if (rest !== Infinity)
+        leaving = setTimeout(() => {
+          if (!isUsed()) end();
+        }, MOMENT);
+      return {};
     },
     end: (_, { server }, isSaid) => {
       server.close(); // so that whoever comes next can have the port at once
@@ -83,6 +96,7 @@ export async function keepServing({ home, finds, page, rest = REST }: Options) {
   }
   const stop = async () => {
     await Promise.race([ended, abandoned(glop.isWatched, rest)]);
+    clearTimeout(leaving);
     glop.end();
     here.close();
   };
