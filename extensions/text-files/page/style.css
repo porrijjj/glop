@@ -50,3 +50,183 @@
 .text-small {
   font-size: var(--text-1);
 }
+/* One made of rows. The name over its corner has a line of its own, since the rows are as wide as they are. */
+.text-sheet {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  max-height: var(--tallest);
+  padding-top: var(--room-above, 0px);
+  background: var(--color-raised);
+}
+.text-rows {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.text-part-rows {
+  --behind: var(--color-sunk);
+  overflow: auto;
+  max-height: 60vh;
+  padding: 0;
+}
+/* Rows that come and go together. */
+.rows {
+  position: relative;
+}
+.rows-far {
+  height: calc(var(--rows) * var(--row));
+  content-visibility: auto;
+  overflow: hidden;
+}
+/* Code. Its numbers stay at the side while its lines go on. */
+.code {
+  --row: calc(var(--text-2) * var(--leading-2));
+  --numbers: calc(var(--digits) * 1ch);
+  width: max-content;
+  min-width: 100%;
+  padding-block: var(--spacing-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-2);
+  line-height: var(--row);
+  tab-size: 4;
+}
+.code .rows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.code-side {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  padding-inline: var(--spacing-side) var(--spacing-control-1);
+  background: var(--behind, var(--color-raised));
+}
+.code-numbers {
+  display: block;
+  min-width: var(--numbers);
+  color: var(--color-soft);
+  text-align: right;
+  white-space: pre;
+  user-select: none;
+}
+.code-arrow {
+  position: absolute;
+  top: calc(var(--at) * var(--row));
+  right: 0;
+  display: grid;
+  height: var(--row);
+  align-items: center;
+}
+.code-words {
+  position: relative; /* Over what marks a line */
+  grid-column: 2;
+  font: inherit;
+  white-space: pre;
+}
+.code-comment {
+  color: var(--color-soft);
+}
+.code-keyword {
+  color: var(--color-violet);
+}
+.code-text,
+.code-added {
+  color: var(--color-green);
+}
+.code-value {
+  color: var(--color-amber);
+}
+.code-name {
+  color: var(--color-blue);
+}
+.code-removed {
+  color: var(--color-red);
+}
+/* On a card, where the room around it is that of any text. */
+.code-small {
+  --row: calc(var(--text-1) * var(--leading-2));
+  padding-block: 0;
+  font-size: var(--text-1);
+}
+/* The line with a mistake, and what is wrong there. */
+.code-wrong {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--at) * var(--row));
+  height: var(--row);
+  background: var(--color-red-wash);
+}
+.json-mistake {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  padding: var(--spacing-2) var(--spacing-side);
+  background: var(--color-red-wash);
+  color: var(--color-red);
+  font-size: var(--text-2);
+}
+/* A table. Its columns are as wide as what is in them, up to a limit. */
+.sheet {
+  --row: var(--spacing-control-2);
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+  font-size: var(--text-2);
+}
+.sheet > .rows,
+.sheet-row,
+.sheet-widths {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.sheet > .rows-far {
+  display: block;
+  line-height: var(--row);
+  white-space: pre;
+}
+.sheet-row {
+  height: var(--row);
+  border-bottom: 1px solid var(--color-line);
+  align-items: center;
+}
+.sheet-cell {
+  contain: inline-size;
+  overflow: hidden;
+  padding-inline: var(--spacing-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sheet-widths {
+  height: 0;
+  overflow: hidden;
+  font-weight: var(--font-weight-2);
+  visibility: hidden;
+  white-space: nowrap;
+}
+.sheet-widths > span {
+  overflow: hidden;
+  max-width: calc(var(--spacing-column) / 2);
+  padding-inline: var(--spacing-3);
+}
+.sheet-cell:first-child,
+.sheet-widths > :first-child {
+  padding-left: var(--spacing-side);
+}
+.sheet-names {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--color-sunk);
+  font-weight: var(--font-weight-2);
+}
+.sheet-small {
+  --row: var(--spacing-control-1);
+  font-size: var(--text-1);
+}
+.sheet-small .sheet-cell:first-child,
+.sheet-small .sheet-widths > :first-child {
+  padding-left: 0;
+}

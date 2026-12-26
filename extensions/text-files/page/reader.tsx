@@ -12,14 +12,25 @@ import {
   type Markdown,
   type Names,
 } from '#page/for-extensions.ts';
+import { LARGEST, LARGEST_ROWS } from './largest.ts';
 import { isTooLarge, useText } from './use-text.ts';
 
-interface WordsProps {
+/** What somebody has closed in a text, to come back to. */
+export interface Folded {
+  readonly before: readonly number[];
+  readonly keep: (closed: readonly number[]) => void;
+}
+
+export interface WordsProps {
   text: string;
+  /** The name of the file, which says what kind of text it is. */
+  name: string;
   /** On a card. */
   small?: boolean;
   /** Draws the files that the text names. Without it, it is only words. */
   within?: Within;
+  /** Where it is open, and nowhere else. */
+  folded?: Folded;
 }
 type Within = Pick<ComponentProps<typeof Markdown>, 'file' | 'files' | 'linkTo'>;
 type Words = ComponentType<WordsProps>;
@@ -30,13 +41,16 @@ const OPENING = 1200;
 
 type Reader = Required<Pick<FileType, 'Small' | 'Inline'>> & Pick<FileType, 'useFull' | 'popup' | 'refuses'>;
 
-export const readerOf = (Shown: Words): Reader => ({
+/** `rows` is for one that is made of rows, which are as wide as they are, and of which many are quick to draw. */
+export const readerOf = (Shown: Words, { rows = false } = {}): Reader => ({
   Small: (props) => <Opening {...props} Shown={Shown} />,
-  Inline: (props) => <Part {...props} Shown={Shown} />,
-  useFull: (given) => useReading(given, Shown),
-  popup: 'text',
-  refuses: (file) => (isTooLarge(file) ? 'Too large to show here' : undefined),
+  Inline: (props) => <Part {...props} Shown={Shown} rows={rows} />,
+  useFull: (given) => useReading(given, Shown, rows),
+  ...(!rows && { popup: 'text' }),
+  refuses: (file) => (isTooLarge(file, mostOf(rows)) ? 'Too large to show here' : undefined),
 });
+
+const mostOf = (rows: boolean) => (rows ? LARGEST_ROWS : LARGEST);
 
 /** Its first lines, which fade away. */
 function Opening({ file, load, broken, Shown }: ComponentProps<Reader['Small']> & { Shown: Words }) {
@@ -45,7 +59,7 @@ function Opening({ file, load, broken, Shown }: ComponentProps<Reader['Small']> 
   useFailed(state === 'damaged', broken);
   return (
     <div ref={box} inert aria-hidden className="text-start">
-      {text !== undefined && <Shown small text={text.slice(0, OPENING)} />}
+      {text !== undefined && <Shown small name={file.path} text={text.slice(0, OPENING)} />}
       <div className="text-fade" />
       <Loading loading={state !== 'there'} icon="text" small />
     </div>
@@ -53,13 +67,13 @@ function Opening({ file, load, broken, Shown }: ComponentProps<Reader['Small']> 
 }
 
 /** In another text, whose own files it doesn't bring along. */
-function Part({ file, load, broken, Shown }: ComponentProps<Reader['Inline']> & { Shown: Words }) {
+function Part({ file, load, broken, Shown, rows }: ComponentProps<Reader['Inline']> & { Shown: Words; rows: boolean }) {
   const box = useRef<HTMLDivElement>(null);
-  const { text, state } = useText(file, load, { near: useNear(box) });
+  const { text, state } = useText(file, load, { near: useNear(box), largest: mostOf(rows) });
   useFailed(state === 'damaged', broken);
   return (
-    <div ref={box} className="text-part">
-      {text !== undefined && <Shown text={text} />}
+    <div ref={box} className={rows ? 'text-part text-part-rows' : 'text-part'}>
+      {text !== undefined && <Shown name={file.path} text={text} />}
       <Loading loading={state !== 'there'} icon="text" small />
     </div>
   );
@@ -80,33 +94,45 @@ export function Written({ file, load, broken, Shown, ...names }: WrittenProps) {
   useFailed(state === 'damaged', broken);
   return (
     <div className="text-written">
-      {text !== undefined && <Shown text={text} within={withinOf(file, names)} />}
+      {text !== undefined && <Shown name={file.path} text={text} within={withinOf(file, names)} />}
       <Loading loading={state !== 'there'} icon="text" small />
     </div>
   );
 }
 
-const place = z.object({ top: z.number() });
+const place = z.object({ top: z.number(), closed: z.array(z.number()).default([]) });
+const START = { top: 0, closed: [] };
 
-function useReading({ files, frame, before, load, ...names }: Given, Shown: Words): Full {
+function useReading({ files, frame, before, load, ...names }: Given, Shown: Words, rows: boolean): Full {
   const [file] = files;
-  const { text, state } = useText(file, load, {});
+  const { text, state } = useText(file, load, { largest: mostOf(rows) });
   const [box, setBox] = useState<HTMLElement | null>(null);
-  const [{ top: last }] = useState(() => place.safeParse(before).data ?? { top: 0 });
-  const top = useRef(last);
+  const [last] = useState(() => place.safeParse(before).data ?? START);
+  const now = useRef(last);
   const hasWords = text !== undefined;
   useEffect(() => {
     if (!box || !hasWords) return () => {};
-    box.scrollTo({ top: top.current });
+    box.scrollTo({ top: now.current.top });
     // The box is gone already when somebody asks where it was
-    const keep = () => (top.current = box.scrollTop);
+    const keep = () => (now.current = { ...now.current, top: box.scrollTop });
     box.addEventListener('scroll', keep, { passive: true });
     return () => box.removeEventListener('scroll', keep);
   }, [box, hasWords]);
-  const shows = (
+  const [folded] = useState<Folded>(() => ({
+    before: last.closed,
+    keep: (closed) => (now.current = { ...now.current, closed: [...closed] }),
+  }));
+  const words = hasWords && <Shown name={file.path} text={text} within={withinOf(file, names)} folded={folded} />;
+  const shows = rows ? (
+    <div className="text-sheet">
+      <div ref={setBox} className="text-rows">
+        {words}
+      </div>
+    </div>
+  ) : (
     <div ref={setBox} className="text-page">
-      <div className="text-column">{hasWords && <Shown text={text} within={withinOf(file, names)} />}</div>
+      <div className="text-column">{words}</div>
     </div>
   );
-  return { view: frame([{ state, shows }]), seen: () => ({ top: top.current }) };
+  return { view: frame([{ state, shows }]), seen: () => now.current };
 }

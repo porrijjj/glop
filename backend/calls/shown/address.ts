@@ -9,8 +9,8 @@ import type { ListedFile } from '#backend/rules/shapes.ts';
 
 export const inAddress = (...names: readonly string[]) => names.map(encodeURIComponent).join('/');
 /**
- * Whether the page can have a file. Of what an extension brings it only gets what a type can show, and so never a script or a
- * page.
+ * Whether the page can have a file. Of what an extension brings it only gets what a type can show. A script or a page is only
+ * text there, so it can't act as the page.
  */
 export const isSent = ({ types }: Pick<Now, 'types'>, place: string): boolean =>
   inExtension(place) === undefined || typeOf(types, place) !== undefined;
