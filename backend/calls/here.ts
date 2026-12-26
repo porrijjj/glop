@@ -19,6 +19,8 @@ interface Open {
   readonly project: Project;
   /** When to look at its files again. */
   readonly due: number;
+  /** How long it rests between two looks. */
+  readonly rest: number;
 }
 /** A project that nobody could look at the last time. */
 interface Failed {
@@ -29,11 +31,17 @@ type State = 'ready' | 'reading' | 'missing';
 
 /** Nobody waits longer than this for what an editor or Git changed, unless looking takes long itself. */
 const REST = 2000;
-/** How much longer it rests than it looked, so that a large project doesn't keep the computer busy. */
-const CALM = 10;
+/** How much longer it rests than a look kept a processor busy, so that a large project takes a quarter of one at most. */
+const CALM = 3;
+/** How much longer it rests after it couldn't look at all. */
+const CALMER = 10;
 /** For how long a change waits for those of others. */
 const LONGEST = 30_000;
 const SAVED = "Your change was saved, so don't send it again, but it can't be shown right now";
+
+/** Another busy program makes a look take longer, but not keep a processor busy for longer. */
+const restAfter = (took: number, { user, system }: NodeJS.CpuUsage): number =>
+  Math.max(REST, took, ((user + system) / 1000) * CALM);
 
 export class Here {
   readonly #folders: Map<string, string>;
@@ -116,30 +124,33 @@ export class Here {
     try {
       return await this.#lookPatiently(id, folder);
     } catch (error) {
-      const known = this.#open.get(id)?.project;
+      const known = this.#open.get(id);
       if (!known || !(error instanceof StillReading)) throw error;
-      this.#open.set(id, { project: known, due: performance.now() + REST });
-      return known.version();
+      this.#open.set(id, { ...known, due: performance.now() + REST });
+      return known.project.version();
     }
   }
 
   /** One that can't even be read the first time doesn't stay open. */
   async #takeIn(id: string, folder: string): Promise<string> {
-    const start = performance.now();
-    const due = () => performance.now() + Math.max(REST, (performance.now() - start) * CALM);
-    const known = this.#open.get(id)?.project;
+    const [start, busy] = [performance.now(), process.cpuUsage()];
+    const { project: known, rest: before = REST } = this.#open.get(id) ?? {};
     let project = known;
     try {
       if (!isProject(folder)) throw new Refused(`There is no longer a project in ${folder}`);
       project ??= new Project(id, folder, this.#finds);
+      const last = known?.version();
       const version = await this.#seen.aside(project, folder, known ? undefined : (share) => this.#read.set(id, share));
-      this.#open.set(id, { project, due: due() });
+      // What is new is taken in only once, and the first time that takes many times as long as any other look
+      const rest = version === last ? restAfter(performance.now() - start, process.cpuUsage(busy)) : before;
+      this.#open.set(id, { project, rest, due: performance.now() + rest });
       this.#failed.delete(id);
       this.#measures.start(project, version);
       return version;
     } catch (error) {
       if (!known) project?.close();
-      if (error instanceof Error && !isBusy(error)) this.#failed.set(id, { error, due: due() });
+      const rest = Math.max(REST, (performance.now() - start) * CALMER);
+      if (error instanceof Error && !isBusy(error)) this.#failed.set(id, { error, due: performance.now() + rest });
       throw error;
     } finally {
       this.#read.delete(id);
