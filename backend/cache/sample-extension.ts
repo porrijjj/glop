@@ -14,7 +14,14 @@ export const EXTENSION = {
   version: '1.2.0',
   about: 'Bake cakes.',
   needs: [{ id: 'glop', version: OLDEST }],
-  stages: ['bake', 'pack'].map((id) => ({ id, name: id, goal: 'Do it.', done: 'It is done.', holds: 'several' })),
+  stages: ['bake', 'pack'].map((id) => ({
+    id,
+    name: id,
+    goal: 'Do it.',
+    done: 'It is done.',
+    holds: 'several',
+    links: id === 'pack',
+  })),
   asset_types: [
     {
       id: 'cake',

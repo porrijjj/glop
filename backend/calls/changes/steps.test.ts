@@ -96,13 +96,26 @@ test('somebody takes a step, until it has files', async () => {
 test('a file is live until it is handed in', async () => {
   put(root, `${FOLDER}/dough.txt`, 'Wet');
   const files = [`${FOLDER}/dough.txt`, 'base.txt'];
-  await expect(asking.live({ ...base, files: ['https://site.example/a'] })).rejects.toThrow('is a web link');
+  await expect(asking.live({ ...base, files: ['https://site.example/a'] })).rejects.toThrow("can't hold links");
   expect((await asking.live({ ...base, files, by: 'ann' })).isNew).toBe(true);
   expect((await asking.live({ ...base, files })).isNew).toBe(false);
   await baked('Spelt');
   expect((await workflow())?.live).toMatchObject([{ path: `${FOLDER}/dough.txt` }]);
   await asking.live({ ...base, files: [] });
   expect((await workflow())?.live).toEqual([]);
+});
+
+test('a link can be live like a file, and keeps the name somebody handed it in with', async () => {
+  const link = 'https://site.example/box?size=2';
+  const pack = { name: CAKE, stage: 'pack', files: [link], by: 'ann' };
+  const packed = async () => (await asking.show({ name: CAKE })).asset?.steps.find(({ id }) => id === 'pack');
+  await asking.live(pack);
+  expect(await packed()).toMatchObject({ files: [], live: [{ path: link }] });
+  await asking.handIn({ ...pack, fileInfo: { [link]: { name: 'The box' } } });
+  expect(await packed()).toMatchObject({ files: [{ path: link, name: 'The box' }], live: [] });
+  await asking.live(pack);
+  expect(await packed()).toMatchObject({ live: [{ path: link, name: 'The box' }] });
+  expect((await asking.show({ name: CAKE })).problems).toEqual([]);
 });
 
 test('what was said before is saved only once', async () => {
