@@ -71,7 +71,7 @@ export const addedProblems = (properties: readonly (Named & Pick<RecordProperty,
 interface Known {
   readonly type: string;
   readonly properties: readonly RecordProperty[];
-  /** Whether an extension can be used here. Nobody can say anything about the values of others. */
+  /** Whether an extension can be used here, or the project's own properties without one. Nobody can say anything about the values of others. */
   readonly isHere: (extension: string) => boolean;
 }
 
@@ -84,8 +84,10 @@ export const valueProblems = (
     const property = properties.find((one) => one.id === id);
     const extension = extensionOf(id);
     if (!property) {
-      if (extension === '') return `properties.json has no property with ID ${id}`;
-      return isHere(extension) ? `Extension ${extension} has no property with ID ${ownId(id)}` : [];
+      if (!isHere(extension)) return [];
+      return extension === ''
+        ? `properties.json has no property with ID ${id}`
+        : `Extension ${extension} has no property with ID ${ownId(id)}`;
     }
     const { name, kind, types, fixed } = property;
     if (!types.includes(type)) return `Property ${name} does not apply to ${type}s. Remove it`;

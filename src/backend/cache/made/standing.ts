@@ -40,12 +40,12 @@ function filesOf(asset: Asset, folder: string | undefined, media: Pick<Media, 'l
 
 export function standingOf(
   saved: SavedAsset,
-  { setup, ...here }: ExtensionHere & { readonly setup: Pick<Setup, 'team' | 'properties'> },
+  { setup, ...here }: ExtensionHere & { readonly setup: Pick<Setup, 'team' | 'properties' | 'lost'> },
   media: Pick<Media, 'look'>,
 ): Standing {
   const { types, unknown } = here;
   const { asset: recorded, history, ever } = currentAsset(types.get(saved.text.type), saved, setup.team);
-  const wrong = saidProblems(saved.text, here, setup.properties);
+  const wrong = saidProblems(saved.text, here, setup);
   if (unknown !== undefined)
     return { asset: recorded, recorded, history, ever, now: undefined, problems: [...new Set([unknown, ...wrong])] };
   const { found, closed = [] } = filesOf(recorded, saved.folder, media);

@@ -1,5 +1,5 @@
 /** Finds the record that somebody changes. */
-import { recordNamed } from '#backend/cache/named.ts';
+import { recordNamed, whyUnread } from '#backend/cache/named.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
@@ -19,7 +19,7 @@ function savedIn(now: Now, record: StoredRecord): Named {
   const saved = savedRecord(now, record);
   if (saved?.kind === 'assets') extensionFor(now, saved);
   if (saved) return { record, saved };
-  throw new Refused(`${record.name} cannot be read. Fix this first: ${record.row.problems?.[0]}`);
+  throw new Refused(whyUnread(record));
 }
 
 /** The type of a record in words, such as an epic. */

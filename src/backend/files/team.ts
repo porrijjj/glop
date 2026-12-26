@@ -5,7 +5,7 @@ import type { Change } from './change.ts';
 import * as formats from './formats.ts';
 import { textsIn } from './look.ts';
 import * as places from './places.ts';
-import { Problems } from './problems.ts';
+import { type Problem, Problems } from './problems.ts';
 import { userOf } from './read.ts';
 import type { You } from './you.ts';
 
@@ -20,15 +20,16 @@ function filesIn(root: string): [id: string, place: string][] {
   });
 }
 
-/** Who is on the team of a project, without looking at anything else in it. */
-export function teamIn(root: string): ReadonlyMap<string, formats.User> {
+/** Who is on the team of a project, without looking at anything else in it, and which of their files nobody can read. */
+export function teamIn(root: string): { users: ReadonlyMap<string, formats.User>; lost: readonly Problem[] } {
   const problems = new Problems();
-  return new Map(
+  const users = new Map(
     filesIn(root).flatMap(([id, place]) => {
       const user = problems.read(formats.user, textsIn(root), place);
       return user && !user.deleted ? [[id, user]] : [];
     }),
   );
+  return { users, lost: problems.lost };
 }
 
 /** Puts a new user on the team. */

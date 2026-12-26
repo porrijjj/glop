@@ -49,7 +49,16 @@ export interface Shared {
   /** Also those that somebody deleted, since what they did still names them. */
   readonly users: ReadonlyMap<string, formats.User>;
   readonly tags: ReadonlyMap<string, formats.TagGroup>;
+  /** The files of these that are there and that nobody can read. What they say can't count as missing, only as unknown. */
+  readonly lost: readonly Problem[];
 }
+
+/** Whether nobody can read this file, or one in this folder. */
+export const isLostIn = (lost: readonly Problem[], place: string): boolean =>
+  lost.some((one) => places.isIn(one.place, place));
+
+/** What to say of something that only this file could tell, such as `Status is`. */
+export const unread = (what: string, place: string): string => `${what} unavailable while ${place} cannot be read`;
 
 const inFolder = (all: Iterable<string>, folder: string) => [...all].filter((place) => place.startsWith(`${folder}/`));
 
@@ -109,7 +118,10 @@ class Reader {
       const at = event.happened_at === undefined ? order : new Date(event.happened_at);
       return [Object.assign({ id, at, order }, event)];
     });
-    if (!all.some((event) => event.what === 'created') && this.#shutIn(places.eventsOf(place)).length === 0)
+    const folder = places.eventsOf(place);
+    // One that nobody can read is still there, and can be that one
+    const isWhole = this.#shutIn(folder).length === 0 && !isLostIn(this.problems.lost, folder);
+    if (isWhole && !all.some((event) => event.what === 'created'))
       this.problems.add(place, 'creation event is missing; restore it from Git or delete the folder');
     return all;
   }
@@ -144,14 +156,15 @@ export const userOf = (place: string): string | undefined =>
 export function readShared(files: Files): Read<Shared> {
   const reader = new Reader(files);
   const all = [...files.places.keys()];
-  return reader.read({
+  const shared = {
     project: reader.one(formats.project, places.PROJECT),
     statuses: reader.one(formats.statuses, places.STATUSES),
     properties: reader.one(formats.properties, places.PROPERTIES),
     pages: reader.one(formats.pages, places.PAGES),
     users: new Map(reader.many(formats.user, inFolder(all, places.TEAM), userOf).map(([id, , one]) => [id, one])),
     tags: reader.there(formats.tagGroup, inFolder(all, places.TAGS), wordOf),
-  });
+  };
+  return reader.read({ ...shared, lost: reader.problems.lost.filter(({ place }) => files.places.has(place)) });
 }
 
 export function readTask(files: Files, found: Found): Read<SavedTask | undefined> {

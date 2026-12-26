@@ -3,6 +3,8 @@ import type { Facts } from '#backend/cache/item.ts';
 import type { Added, AddedProperties } from '#backend/cache/record-properties.ts';
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
 import type { Asset, Task } from '#backend/files/formats.ts';
+import { TAGS } from '#backend/files/places.ts';
+import { isLostIn } from '#backend/files/read.ts';
 import { fits, valueProblems } from '#backend/rules/properties.ts';
 import { projectTagProblems } from '#backend/rules/tags.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
@@ -53,8 +55,12 @@ export const valuesProblems = (values: Values, type: string, added: AddedPropert
 export const saidProblems = (
   { project_tags, properties }: Pick<Asset, 'project_tags' | 'properties'>,
   { tags, unknown }: ExtensionHere,
-  added: AddedProperties,
-): string[] => [
-  ...(unknown === undefined ? projectTagProblems(tags, { project_tags }) : []),
-  ...valuesProblems(properties, 'asset', added),
-];
+  { properties: added, lost }: Pick<Setup, 'properties' | 'lost'>,
+): string[] => {
+  // A tag that isn't here can be in a file that nobody can read
+  const isKnown = (id: string) => !isLostIn(lost, TAGS) || tags.tags.some((tag) => tag.id === id);
+  return [
+    ...(unknown === undefined ? projectTagProblems(tags, { project_tags: project_tags.filter(isKnown) }) : []),
+    ...valuesProblems(properties, 'asset', added),
+  ];
+};
