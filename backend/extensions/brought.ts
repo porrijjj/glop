@@ -1,26 +1,33 @@
 /** What extensions bring to the page, with everything glop has to know to use it. */
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Drawing } from '#backend/files/drawn.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import { type Brought, OWN_FOR_PAGE } from '#backend/files/for-page.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
-import { type Draws, missingOf, missingOfDrawn } from './missing.ts';
+import { type Draws, isFile, missingOf, missingOfDrawn } from './missing.ts';
 import { hashOf } from './source.ts';
 import { codeOf } from './type-code.ts';
 
 /** What was in a file when it had this size and date. */
 const seen = new Map<string, { readonly size: number; readonly changed: number; readonly mark: string }>();
 
-/** Another one as soon as something else is in the file. Without the file it is always the same. */
+/**
+ * Another one as soon as something else is in the file. One that nobody can read now, or that is no file, has the same as one
+ * that isn't there: every project asks for the marks of all extensions, so none of them may stop it.
+ */
 function markOf(file: string): string {
-  const { size = 0, mtimeMs: changed = 0 } = statSync(file, { throwIfNoEntry: false }) ?? {};
-  const before = seen.get(file);
-  if (before?.size === size && before.changed === changed) return before.mark;
-  const mark = changed === 0 ? '' : hashOf(readFileSync(file)).slice(0, 16);
-  seen.set(file, { size, changed, mark });
-  return mark;
+  try {
+    const { size, mtimeMs: changed } = statSync(file);
+    const before = seen.get(file);
+    if (before?.size === size && before.changed === changed) return before.mark;
+    const mark = hashOf(readFileSync(file)).slice(0, 16);
+    seen.set(file, { size, changed, mark });
+    return mark;
+  } catch {
+    return '';
+  }
 }
 
 /** One for several of its files. Its version counts too, since a file can have others beside it. */
@@ -37,7 +44,7 @@ export function typesIn({ id: extension, folder, version, fileTypes }: Brings, i
     const { backend, page, style } = type;
     const own = markOfAll(folder, version, backend);
     const missing = missingOf(folder, type);
-    const isThere = backend !== undefined && existsSync(join(folder, backend));
+    const isThere = backend !== undefined && isFile(join(folder, backend));
     return {
       ...type,
       id: isOwn ? type.id : wholeId(extension, type.id),

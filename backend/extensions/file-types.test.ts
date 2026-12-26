@@ -6,7 +6,8 @@ import { lacking } from '#backend/files/needed.ts';
 import { newProject, put, remove } from '#backend/files/sample.ts';
 import { type Content, measureWith } from '#backend/files/type-code.ts';
 import { extensionsIn, finding, wrongFiles } from './file-types.ts';
-import { list } from './installed.ts';
+import { findExtensions, list } from './installed.ts';
+import { missingAmong } from './missing.ts';
 
 const OWN = join(import.meta.dirname, '../../extensions');
 
@@ -65,6 +66,17 @@ test('what is wrong with a type of file is said, and leaves out only that', () =
   expect(wrong.get('maps')).toEqual([
     'File type maps will not be used for .level.json files in projects that also use levels (levels), which already handles them',
   ]);
+});
+
+test('a folder where an extension names a file stops nothing, and is said like a missing one', () => {
+  const says = { backend: 'maps', page: 'page/maps', style: 'page/looks' };
+  bring('maps', '', says);
+  for (const place of Object.values(says)) put(folder, `some/maps/${place}/inside.txt`, 'A file');
+  expect(typesNow().map(({ id }) => id)).toContain('image');
+  const lost = Object.values(says).map((place) => `File type maps: missing ${place}`);
+  expect(wrongFiles(folder, []).get('maps')).toEqual(lost);
+  const paths = Object.values(says).map((place) => `${place}/inside.txt`);
+  expect(findExtensions(folder)().map((maps) => missingAmong(paths, maps))).toEqual([lost]);
 });
 
 /** The type that such a file has in a project that uses these extensions. */
