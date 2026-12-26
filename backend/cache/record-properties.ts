@@ -6,7 +6,7 @@ import type { RecordProperty } from '#backend/rules/properties.ts';
 import { isTakenBy } from '#backend/rules/tags.ts';
 import { extensionOf, ownId } from '#backend/rules/whole-ids.ts';
 import { type InstalledHere, kindsFor } from './for-page.ts';
-import { notHere } from './wanted.ts';
+import { notNeeded } from './wanted.ts';
 
 export interface Added extends RecordProperty {
   /** The property it stands right after or before. */
@@ -55,7 +55,7 @@ export function addedBy(
 ): AddedProperties & { readonly notices: readonly string[] } {
   const isStrange = (extension: string) => !uses.has(extension) && !without.has(extension);
   const whyWithout = (extension: string) =>
-    uses.has(extension) ? undefined : (without.get(extension) ?? notHere(extension));
+    uses.has(extension) ? undefined : (without.get(extension) ?? notNeeded(extension, installed.extensions));
   const kinds = kindsFor(installed, uses);
   const isTaken = isTakenBy(groups);
   const notices: string[] = [];

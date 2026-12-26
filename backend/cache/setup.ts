@@ -73,7 +73,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     left: usersOf(shared.users, false),
     statuses,
     properties,
-    extensionOf: extensionIn(withAssets),
+    extensionOf: extensionIn(withAssets, properties.whyWithout),
     collections: collectionsOf({
       statuses,
       properties: properties.all,
