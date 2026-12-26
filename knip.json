@@ -1,5 +1,6 @@
 {
   "entry": [
+    "app/{main,preload}.ts",
     "calls/**/*.ts",
     "page/main.tsx",
     "page/for-extensions.ts",
@@ -9,6 +10,7 @@
     "extensions/look-dev/page/{basics,records,styles}.tsx",
     "extensions/*/page/*.eval.ts"
   ],
+  "ignoreDependencies": ["@types/debug"],
   "project": ["**/*.{ts,tsx}", "page/**/*.css"],
   "vite": { "config": ["page/vite.config.ts", "scripts/vite.config.ts"] }
 }

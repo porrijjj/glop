@@ -85,8 +85,19 @@ const mayImport = {
   // It shows all pieces and every name in the stylesheet
   'extensions/look-dev/page': ['#page/for-pieces.ts', '#page/style.css?raw', 'react'],
   'example/extensions/*/page': ['glop/page', 'react'],
+  app: [
+    '#backend/calls/**',
+    '#calls/app.ts',
+    '#page/style.css?raw',
+    '#scripts/home.ts',
+    '#ways/**',
+    'electron',
+    'node:*',
+  ],
   scripts: [
     '#.oxfmtrc.json',
+    '#package.json',
+    '@electron/packager',
     '#backend/**',
     '#calls/**',
     'ajv/dist/2020.js',

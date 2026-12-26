@@ -7,10 +7,10 @@ import type { Serving } from '#backend/calls/at-home.ts';
 import { isSame, proofOf } from './proof.ts';
 
 /**
- * `/open` gives an address that lets one browser in to the project in `folder`, `/choose` an ID with which the page can open
- * that folder, and `/end` makes room for a newer glop.
+ * `/open` gives an address that lets one browser in to the project in `folder`, or to what is `at` an address of glop.
+ * `/choose` gives an ID with which the page can open that folder, and `/end` makes room for a newer glop.
  */
-export const asked = z.strictObject({ folder: z.string().optional() });
+export const asked = z.strictObject({ folder: z.string().optional(), at: z.string().optional() });
 const answered = z.object({
   /** Which glop it is. */
   version: z.string(),

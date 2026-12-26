@@ -59,8 +59,8 @@ export async function keepServing({ home, finds, page, rest = REST }: Options) {
   const here = new Here(knownOn(home), finds, home, { isThorough: true });
   const { promise: ended, resolve: end } = Promise.withResolvers<void>();
   const does: Does = {
-    open: ({ folder }, glop) => {
-      if (folder === undefined) return {}; // only whether there is one
+    open: ({ folder, at = '/' }, glop) => {
+      if (folder === undefined) return { address: glop.open(at) };
       if (!isProject(folder)) return { refused: `There is no project in ${folder}` };
       return { address: glop.open(`/?project=${encodeURIComponent(here.remember(folder))}`) };
     },

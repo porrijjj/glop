@@ -15,7 +15,8 @@ interface Told extends Folder {
 }
 
 export class Folders {
-  readonly #all: Map<string, string>;
+  /** The last one that somebody opened comes first. */
+  #all: ReadonlyMap<string, string>;
   /** Those that somebody chose in the app, by an ID that nobody can guess. */
   readonly #chosen = new Map<string, string>();
 
@@ -26,7 +27,7 @@ export class Folders {
   /** Takes one in that somebody opens while others are open already, and remembers it as the last one. Gives its ID. */
   remember(home: string, folder: string): string {
     const known = know(home, folder);
-    this.#all.set(known.id, known.folder);
+    this.#all = new Map([[known.id, known.folder], ...this.#all]);
     return known.id;
   }
 
