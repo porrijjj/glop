@@ -70,7 +70,8 @@ const mayImport = {
     '@tanstack/react-query',
     'react',
   ],
-  'src/page/made-up': ['#calls/**', '@trpc/server', '@trpc/server/adapters/ws', 'node:*', 'ws', 'zod'],
+  // Lets the page's own tests ask glop itself
+  'src/page/testing': ['#backend/**', '#calls/**', '#scripts/example.ts', '#ways/**', 'node:*'],
   // glop hands a type the bytes of its file, so it opens nothing. What draws it has only what every extension is promised.
   'extensions/*': ['#backend/files/type-code.ts', 'marked', 'zod'],
   'extensions/*/page': [
@@ -115,19 +116,24 @@ const mayImport = {
 /** What people run gets it from one file only. */
 const PROGRAMS = { name: 'node:child_process', message: 'Take it from src/backend/files/starting.ts, which says why.' };
 
-const only = (folder: string, allowed: string[], startsPrograms = false): NonNullable<OxlintOverride['rules']> => ({
+const only = (
+  folder: string,
+  allowed: string[],
+  { isTest = false, startsPrograms = false } = {},
+): NonNullable<OxlintOverride['rules']> => ({
   'no-restricted-imports': [
     'error',
     {
-      paths: startsPrograms ? [] : [PROGRAMS],
+      paths: isTest || startsPrograms ? [] : [PROGRAMS],
       patterns: [
         {
           group: [
             '*',
             ...['./**', `#${folder.replace(/^src\//u, '')}/**`, ...allowed].map((one) => `!${one}`),
             '**/../**',
+            ...(isTest ? [] : ['**/testing/**']),
           ],
-          message: `${folder} may only import ${['its own files', ...allowed].join(', ')}. See oxlint.config.ts.`,
+          message: `${folder} may only import ${['its own files', ...allowed].join(', ')}. Only tests may import testing. See oxlint.config.ts.`,
         },
       ],
     },
@@ -154,10 +160,10 @@ const UNNAMED = {
 /** How the page reaches glop and what it keeps in the browser. Only `src/page/data` does either. */
 const OUTSIDE = ['fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'indexedDB'];
 
-/** The page's own tests run against the made-up answers. */
+/** The page's own tests get their answers from glop itself. */
 const inTests = (folder: string) =>
   folder.startsWith('src/page/')
-    ? ['vitest', 'node:*', 'react-dom', 'react-dom/client', '#page/made-up/*']
+    ? ['vitest', 'node:*', 'react-dom', 'react-dom/client', '#page/testing/*']
     : ['vitest'];
 
 export default defineConfig({
@@ -194,8 +200,8 @@ export default defineConfig({
   overrides: [
     { files: ['*.config.ts'], rules: { 'no-restricted-imports': 'off' } },
     ...Object.entries(mayImport).flatMap(([folder, allowed]) => [
-      { files: [`${folder}/**`], rules: only(folder, allowed, folder === 'scripts') },
-      { files: [`${folder}/**/*.test.*`], rules: only(folder, [...allowed, ...inTests(folder)], true) },
+      { files: [`${folder}/**`], rules: only(folder, allowed, { startsPrograms: folder === 'scripts' }) },
+      { files: [`${folder}/**/*.test.*`], rules: only(folder, [...allowed, ...inTests(folder)], { isTest: true }) },
     ]),
     {
       files: ['src/page/**/*.tsx'], // an extension has a style of its own
@@ -208,7 +214,7 @@ export default defineConfig({
     },
     {
       files: ['src/backend/files/starting.ts'],
-      rules: only('src/backend/files', mayImport['src/backend/files'], true),
+      rules: only('src/backend/files', mayImport['src/backend/files'], { startsPrograms: true }),
     },
     // How far down or in a row is, how much of a bar is filled and where a spot is can't have a name
     {

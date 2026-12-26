@@ -1,27 +1,24 @@
 /** The made-up project has to stay whole, since tests, pictures and Look dev take what they show from it. */
-import { cpSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { extensionsIn, finding, wrongFiles } from '#backend/extensions/file-types.ts';
-import { list } from '#backend/extensions/installed.ts';
-import { newProject, put, remove } from '#backend/files/sample.ts';
+import { wrongFiles } from '#backend/extensions/file-types.ts';
+import { put } from '#backend/files/sample.ts';
+import { copyExample, EXAMPLE } from './example.ts';
 import { own } from './own.ts';
 
-const folder = join(import.meta.dirname, '../example');
-const extensions = extensionsIn(join(folder, 'extensions'));
-const root = newProject(); // a copy, since glop writes into a project it opens
-const here = new Here([{ id: 'game', folder: root }], finding(root, own), root);
+const folder = EXAMPLE;
+const { root, home, extensions, finds, remove } = copyExample();
+const here = new Here([{ id: 'game', folder: root }], finds, home);
 const asking = new Asking(here, 'game');
 beforeAll(async () => {
-  list.change(root, () => extensions.map(({ id, folder: from }) => ({ id, folder: from })));
-  cpSync(join(folder, 'game'), root, { recursive: true });
   await here.look('game');
 });
 afterAll(() => {
   here.close();
-  remove(root);
+  remove();
 });
 
 /** The names of its assets with a problem, its statuses, how many forks it has and the types of its files. */
@@ -43,7 +40,7 @@ async function shownIn() {
 
 test('only one asset in the example is wrong, and it has every status and type of file', async () => {
   expect(extensions.map(({ why, problems }) => ({ why, problems }))).toEqual(extensions.map(() => ({ problems: [] })));
-  expect([...wrongFiles(root, own).values()].flat()).toEqual([]);
+  expect([...wrongFiles(home, own).values()].flat()).toEqual([]);
   expect((await asking.everything()).wrong).toEqual([]);
   expect(await shownIn()).toEqual({
     wrong: ['Old barrel'],

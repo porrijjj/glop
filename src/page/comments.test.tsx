@@ -1,14 +1,13 @@
 // @vitest-environment happy-dom
-import { expect, onTestFinished, test } from 'vitest';
-import { madeUp } from '#page/made-up/answers.ts';
-import { soon } from '#page/made-up/soon.ts';
-import { start } from '#page/made-up/start.ts';
+import { expect, onTestFinished, test, vi } from 'vitest';
+import { does, EXAMPLE, glopWith } from '#page/testing/glop.ts';
+import { soon } from '#page/testing/soon.ts';
 import { openPage } from './open.tsx';
 
 /** Loads the page anew at a record. Gives back how to close it. */
 function open(calls: string) {
   dispatchEvent(new StorageEvent('storage')); // only what the browser saved is still there
-  location.hash = '#/tasks/all?over=record/tall-lantern';
+  location.hash = `#/tasks/all?over=record/${EXAMPLE.lanterns}`;
   const page = document.createElement('div');
   document.body.replaceChildren(page);
   return openPage(page, calls);
@@ -27,15 +26,18 @@ test('a comment has the ID it had when only the answer was lost, also after the 
     sessionStorage.clear();
     dispatchEvent(new StorageEvent('storage')); // so the page lets go of what it held of it
   });
-  const { answers } = madeUp(10);
-  const { port, calls, end } = await start(answers);
+  const glop = await glopWith();
+  onTestFinished(glop.close);
+  const { comment } = does;
   const ids: unknown[] = [];
-  const { comment } = answers;
-  answers.comment = (question) => {
+  const commenting = vi.spyOn(does, 'comment');
+  onTestFinished(() => commenting.mockRestore());
+  const { port, calls, end } = await glop.start();
+  commenting.mockImplementation((here, question) => {
     ids.push(question.id);
     end();
-    return comment(question);
-  };
+    return comment(here, question);
+  });
   const close = open(calls);
   await soon(() => expect(box()).not.toBeNull());
   write('Hang it higher.');
@@ -43,11 +45,11 @@ test('a comment has the ID it had when only the answer was lost, also after the 
   await soon(() => expect(document.body.textContent).toContain('Could not reach glop. Try again.'));
   close();
 
-  answers.comment = (question) => {
+  commenting.mockImplementation((here, question) => {
     ids.push(question.id);
-    return comment(question);
-  };
-  onTestFinished((await start(answers, port)).end);
+    return comment(here, question);
+  });
+  onTestFinished((await glop.start(port)).end);
   onTestFinished(open(calls));
   await soon(() => expect(box()?.value).toBe('Hang it higher.'));
   enter();

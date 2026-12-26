@@ -62,7 +62,7 @@ export async function serve(here: Here, { page, does = {}, port: wanted = 0, sec
       if (isCommand && (await told.answer(url.pathname.slice(1), running, request, response))) return;
       if (!isWelcome({ guard, takes }, url, request, response)) return;
       const [, first = '', extension = ''] = url.pathname.split('/');
-      const isWithPage = first === 'types' && page.draws?.(extension) === true;
+      const isWithPage = first === 'drawn' && page.draws?.(extension) === true;
       const send = isWithPage ? undefined : SENDS.get(first);
       if (request.method === 'PUT') {
         if (await takes.take(url, request)) response.writeHead(204).end();
