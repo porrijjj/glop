@@ -55,10 +55,10 @@ test('your new name shows in every window', async () => {
   await here.openYou();
   await soon(() => expect(here.isOpen()).toBe(true));
   const name = here.page.querySelector<HTMLInputElement>('header input:not([type])');
-  expect(here.you()).toBe(`Your user, ${name?.value}`);
+  expect(here.you()).toBe(`User, ${name?.value}`);
   write(name, ' Theodora ');
   await here.press('Save');
-  await soon(() => expect([here.you(), other.you()]).toEqual(['Your user, Theodora', 'Your user, Theodora']));
+  await soon(() => expect([here.you(), other.you()]).toEqual(['User, Theodora', 'User, Theodora']));
   expect(here.isOpen()).toBe(false);
 });
 
@@ -68,10 +68,10 @@ test('what was already written is sent by the user you switched to, also from an
   await soon(() => expect(box()).not.toBeNull());
   write(box(), 'Hang it higher.');
   await here.openYou();
-  await here.press('Existing user');
+  await here.press('Switch user');
   here.page.querySelector<HTMLElement>('header [name="person"]')?.click();
   await here.press('Switch');
-  await soon(() => expect([here.you(), other.you()]).toEqual(['Your user, Theo', 'Your user, Theo']));
+  await soon(() => expect([here.you(), other.you()]).toEqual(['User, Theo', 'User, Theo']));
   box()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   await soon(() =>
     expect(comment).toHaveBeenCalledWith(expect.objectContaining({ by: 'theo', text: 'Hang it higher.' })),

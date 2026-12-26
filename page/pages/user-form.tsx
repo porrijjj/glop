@@ -59,19 +59,21 @@ export function UserForm({ labelledBy, people, ways, known, onDone, children }: 
       {children}
       {people.length > 0 && (
         <div>
-          <Either label="Your user" options={ways} picked={picked} onPick={setPicked} />
+          <Either label="User options" options={ways} picked={picked} onPick={setPicked} />
         </div>
       )}
       {isOwn ? (
-        <NameAndColor name={name} setName={setName} color={color} setColor={setColor} />
+        <NameAndColor
+          name={name}
+          setName={setName}
+          color={color}
+          setColor={setColor}
+          inProject={known?.project !== undefined}
+        />
       ) : (
         <People people={people} picked={as} pick={setAs} />
       )}
-      {failed !== undefined && (
-        <p role="alert" className="text-2 text-red">
-          {failed}
-        </p>
-      )}
+      <Failed why={failed} />
       <span className="justify-self-end">
         {/* It stays on while it sends, or the browser couldn't give the focus back to what opened this */}
         <Button look="main" off={!isReady} onClick={goOn}>
@@ -82,19 +84,27 @@ export function UserForm({ labelledBy, people, ways, known, onDone, children }: 
   );
 }
 
+const Failed = ({ why }: { why: string | undefined }) =>
+  why !== undefined && (
+    <p role="alert" className="text-2 text-red">
+      {why}
+    </p>
+  );
+
 interface NameAndColorProps {
   name: string;
   setName: (name: string) => void;
   color: Color;
   setColor: (color: Color) => void;
+  inProject: boolean;
 }
 
-function NameAndColor({ name, setName, color, setColor }: NameAndColorProps) {
+function NameAndColor({ name, setName, color, setColor, inProject }: NameAndColorProps) {
   const faces = useFaces(name.trim());
   return (
     <>
       <label className="grid gap-1 text-2">
-        <span className="font-2">Your name</span>
+        <span className="font-2">Name</span>
         <span className="field flex min-h-control-2 items-center rounded-2 border border-line bg-raised px-3">
           <input
             autoComplete="name"
@@ -103,10 +113,14 @@ function NameAndColor({ name, setName, color, setColor }: NameAndColorProps) {
             className="w-full outline-none"
           />
         </span>
-        <span className="text-soft">Others see it in every project you write in.</span>
+        <span className="text-soft">
+          {inProject
+            ? 'Updates this project right away if you are on its team, and other projects the next time you edit them.'
+            : 'Visible to others in each project you edit.'}
+        </span>
       </label>
       <fieldset className="text-2">
-        <legend className="pb-1 font-2">Your color</legend>
+        <legend className="pb-1 font-2">Color</legend>
         <div className="-ml-1 flex flex-wrap gap-1">
           {colors.map((one, i) => (
             <Pick key={one} name="color" label={one} on={one === color} pick={() => setColor(one)} face={faces?.[i]} />
@@ -124,7 +138,7 @@ interface PeopleProps {
 }
 
 const People = ({ people, picked, pick }: PeopleProps) => (
-  <fieldset aria-label="People" className="-mx-2 grid text-2">
+  <fieldset aria-label="Existing users" className="-mx-2 grid text-2">
     {people.map(({ id, name, face, projects }) => (
       <Pick key={id} name="person" on={id === picked} pick={() => pick(id)} face={face}>
         <span className="grid">

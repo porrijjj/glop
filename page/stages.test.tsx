@@ -28,12 +28,10 @@ test('a stage says where its files stand, what was found, which tag it needs and
   );
 
   goTo('shape&sub=validations');
-  await soon(() =>
-    expect(shown()).toMatch(inOrder('Choose a tag for Location', 'Ring: Waiting for Glass to be done.')),
-  );
+  await soon(() => expect(shown()).toMatch(inOrder('Choose a tag for Location', 'Ring: Waiting for Glass to finish.')));
   await soon(() =>
     expect(shown()).toMatch(
-      inOrder('Fail2', 'Outline', 'A quarter wider than the drawing.', 'Not run yet2', 'Mesh budget', 'Pass2'),
+      inOrder('Fail2', 'Outline', 'A quarter wider than the drawing.', 'Not run2', 'Mesh budget', 'Pass2'),
     ),
   );
 });

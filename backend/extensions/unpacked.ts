@@ -15,14 +15,14 @@ export function extensionFiles(zip: Buffer, from: string): readonly Packed[] {
   const [around = ''] = files[0]?.path.split('/') ?? [];
   const start = `${around}/`;
   if (!files.every(({ path }) => path.startsWith(start)) || !files.some(({ path }) => path === start + EXTENSION))
-    throw new NotSaved(`There is no extension in ${from}, since it has no ${EXTENSION}`);
+    throw new NotSaved(`No extension found in ${from}: missing ${EXTENSION}`);
   return files.map((one) => ({ path: one.path.slice(start.length), isProgram: one.isProgram, read: one.read }));
 }
 
 /** `folder` must not be there yet. Two names that some system can't tell apart are refused. */
 export function unpack(files: readonly Packed[], folder: string): void {
   const names = new Set(files.map(({ path }) => path.toLowerCase().normalize()));
-  if (names.size < files.length) throw new NotSaved('Two files in this ZIP have the same name on some systems');
+  if (names.size < files.length) throw new NotSaved('Two files in this ZIP collide on case-insensitive file systems');
   mkdirSync(dirname(folder), { recursive: true });
   mkdirSync(folder);
   for (const { path, isProgram, read } of files) {

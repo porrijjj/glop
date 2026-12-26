@@ -8,19 +8,18 @@ function Try() {
   return (
     <div className="framed low">
       <div className="edge-try" style={size === undefined ? {} : { width: size }}>
-        Beside a record
-        <Edge label="Width of the list" side="right" onSize={setSize} onKeep={setSize} />
+        Sidebar content
+        <Edge label="Resize list" side="right" onSize={setSize} onKeep={setSize} />
       </div>
-      <p className="edge-says">{size === undefined ? 'As wide as usual' : `${Math.round(size)} px`}</p>
+      <p className="edge-says">{size === undefined ? 'Default width' : `${Math.round(size)} px`}</p>
     </div>
   );
 }
 
 export default [
   {
-    name: 'Edge to drag',
-    about:
-      'Gives an area more or less room. Drag it, use the arrows when it has the focus, or click it twice to go back.',
+    name: 'Resize handle',
+    about: 'Resizes an adjacent pane. Drag, use arrow keys when focused, or double-click to reset.',
     shown: <Try />,
   },
 ] satisfies Topic[];

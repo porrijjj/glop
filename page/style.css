@@ -6,205 +6,207 @@
 
 @theme static {
   --*: initial;
-  /* Spacing: the room inside things and between them. */
-  --spacing-0: 0px; /* None, where something would be there by itself */
-  --spacing-1: 4px; /* Inside a line of text, and between what belongs together */
-  --spacing-2: 8px; /* Between an icon and its words, and in a row or a menu */
-  --spacing-3: 12px; /* Inside a bar, card or box, and between small groups */
-  --spacing-4: 16px; /* From the edge of the page to its content, and between groups */
-  --spacing-5: 24px; /* Between cards side by side, and above and below a section */
-  --spacing-6: 32px; /* Below the last thing on a page, and between days */
-  /* Corners: how round they are. */
-  --radius-1: 4px; /* A pill, a label, a small picture or a frame on a file */
-  --radius-2: 6px; /* A button, a field, a row or a notice */
-  --radius-3: 10px; /* A card, a menu, a popup or a file */
-  --radius-full: 999px; /* A pin, a dot or the end of a bar */
-  /* Text: its size, its weight and how far apart its lines are. */
-  --text-1: 12px; /* Pills, dates, counts and names of properties */
-  --text-2: 13px; /* Buttons, tabs, rows and cards */
-  --text-3: 14px; /* Everything not named here, such as comments and notices */
-  --text-4: 16px; /* Titles, headings and documents */
+  /* Spacing: padding and gaps. */
+  --spacing-0: 0px; /* Zero spacing override */
+  --spacing-1: 4px; /* Inline gaps and tightly coupled elements */
+  --spacing-2: 8px; /* Icon-to-label gaps, row padding, and menu spacing */
+  --spacing-3: 12px; /* Bar, card, and container padding, plus small group gaps */
+  --spacing-4: 16px; /* Page side padding and gaps between groups */
+  --spacing-5: 24px; /* Horizontal card gaps and section spacing */
+  --spacing-6: 32px; /* Bottom page padding and spacing between days */
+  /* Border radius: corner rounding across controls and surfaces. */
+  --radius-1: 4px; /* Pills, labels, thumbnails, and comment frames */
+  --radius-2: 6px; /* Buttons, inputs, rows, and notices */
+  --radius-3: 10px; /* Cards, menus, popups, and media frames */
+  --radius-full: 999px; /* Pins, status dots, and progress bar ends */
+  /* Typography: font sizes, weights, line heights, and font families. */
+  --text-1: 12px; /* Pills, dates, counts, and property labels */
+  --text-2: 13px; /* Buttons, tabs, rows, and cards */
+  --text-3: 14px; /* Default body text, including comments and notices */
+  --text-4: 16px; /* Titles, headings, and documents */
   --font-weight-1: 400; /* Body text */
-  --font-weight-2: 600; /* Names, buttons, tabs and statuses */
+  --font-weight-2: 600; /* Names, buttons, tabs, and statuses */
   --font-weight-3: 700; /* Headings */
   --leading-1: 1.3; /* Titles */
-  --leading-2: 1.5; /* Everything else */
-  --tracking-snug: -0.014em; /* How close the letters of a title stand */
-  --font-words: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; /* All words */
+  --leading-2: 1.5; /* Body text and controls */
+  --tracking-snug: -0.014em; /* Tight letter spacing for titles */
+  --font-words: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; /* Default UI font */
   --font-mono: ui-monospace, Consolas, monospace; /* Code and plain text files */
-  /* Icons: how wide and high they are. */
-  --icon-1: 12px; /* Arrows that open something */
-  --icon-2: 16px; /* Beside words and in buttons */
-  --icon-3: 20px; /* A user's picture beside their name, and a type icon in a title */
-  --icon-4: 28px; /* In place of a thumbnail at the start of a row */
-  /* Heights: how high buttons, fields and rows are. */
-  --spacing-control-1: 24px; /* A small button inside something else */
-  --spacing-control-2: 32px; /* A button or a field */
-  --spacing-control-3: 40px; /* A row of tabs, or a heading you can press */
-  --spacing-row: 36px; /* A list row and a table header */
-  --spacing-title: 44px; /* The row of a title */
-  /* Lines: how thick they are. */
-  --spacing-hair: 1px; /* Every edge, and the line between two things */
-  --spacing-thick: 2px; /* The open tab, a quote, a pin's edge and the keyboard's ring */
-  --spacing-strip: 4px; /* A progress bar */
-  /* Widths and small shapes: sizes of things that stand in more than one place. */
-  --spacing-reading: 960px; /* What you read from top to bottom */
-  --spacing-column: 640px; /* A document */
-  --spacing-words: 75ch; /* The longest a line of text gets anywhere else */
-  --spacing-menu: 190px; /* The narrowest menu */
-  --spacing-thumb: 36px; /* A thumbnail at the start of a row */
-  --spacing-face: var(--icon-4); /* A user's picture there */
-  --spacing-sign: var(--icon-2); /* An icon there */
-  --spacing-arrow: 20px; /* The place of an arrow before a row, and one step in under it */
-  --spacing-dot: 8px; /* The dot of a status */
-  --spacing-search: 260px; /* The search of a toolbar */
-  --spacing-search-least: 150px; /* The least of it before its words go */
+  /* Icons: standard icon sizes. */
+  --icon-1: 12px; /* Expand and dropdown arrows */
+  --icon-2: 16px; /* Inline icons and button icons */
+  --icon-3: 20px; /* Inline user avatars and title type icons */
+  --icon-4: 28px; /* Row-start fallback icon when no thumbnail is shown */
+  /* Control heights: standard heights for buttons, inputs, and rows. */
+  --spacing-control-1: 24px; /* Compact nested button */
+  --spacing-control-2: 32px; /* Standard button or input */
+  --spacing-control-3: 40px; /* Tab bar or clickable group heading */
+  --spacing-row: 36px; /* List row or table header */
+  --spacing-title: 44px; /* Record or popup title bar */
+  /* Borders and dividers: stroke thicknesses. */
+  --spacing-hair: 1px; /* Borders and dividers */
+  --spacing-thick: 2px; /* Active tab underline, blockquotes, pin outlines, and focus rings */
+  --spacing-strip: 4px; /* Progress bar height */
+  /* Layout and sizing: shared widths, heights, and element dimensions. */
+  --spacing-reading: 960px; /* Max width for reading views (timeline, Look dev, open task) */
+  --spacing-column: 640px; /* Document reading width */
+  --spacing-words: 75ch; /* Max line length for prose */
+  --spacing-menu: 190px; /* Min menu width */
+  --spacing-thumb: 36px; /* Row thumbnail width */
+  --spacing-face: var(--icon-4); /* Row user avatar size */
+  --spacing-sign: var(--icon-2); /* Row type icon size */
+  --spacing-arrow: 20px; /* Expand arrow column width and nesting indent */
+  --spacing-dot: 8px; /* Status dot diameter */
+  --spacing-search: 260px; /* Toolbar search input width */
+  --spacing-search-least: 150px; /* Min search width before collapsing to icon */
   --spacing-search-icon: calc(
     var(--icon-2) + 2 * (var(--spacing-2) + var(--spacing-hair))
-  ); /* The least of it when only its icon is left */
-  --spacing-list: 328px; /* The list beside a record */
-  --spacing-list-least: 200px; /* The least of it */
-  --spacing-board-least: 244px; /* The lowest a board gets before the page scrolls */
-  --spacing-column-least: 200px; /* The narrowest a column of it gets */
-  --spacing-column-tight: 150px; /* The same in a narrow view, where several still fit */
-  --spacing-column-alone: 240px; /* And where one fills most of it */
-  --spacing-fact-name: 96px; /* The name of a fact, with its value beside it */
-  --spacing-fact: 176px; /* The narrowest a fact gets with its value under its name */
-  --spacing-name-least: 190px; /* The narrowest the names in a table get */
-  --spacing-name-most: 460px; /* And the widest */
-  --spacing-text-least: 200px; /* The narrowest a longer text in a table gets */
-  --spacing-finding-least: 170px; /* The narrowest the name of what was found gets */
-  --spacing-finding-most: 250px; /* And the widest */
-  --spacing-chip: 300px; /* The widest a filter that is on gets */
-  --spacing-share: 64px; /* A bar in a line of text */
-  --spacing-tile: 180px; /* The narrowest a file beside others gets */
-  --spacing-glance: 320px; /* The card beside a name */
-  --spacing-ring: 52px; /* What turns while something loads */
-  --spacing-chosen: 160px; /* What a row of a menu says is chosen in its own menu */
-  --spacing-menu-tall: min(70vh, 560px); /* The tallest a menu gets before it scrolls */
-  --spacing-fade: 56px; /* The end of a row of tabs that goes on */
-  --spacing-side: 16px; /* The one margin of the page: names, tabs, boxes and pictures all start on that line */
-  --spacing-tall: 68vh; /* The tallest a file gets on a page */
-  --text-initials: 11px; /* Letters in a user's picture */
-  --text-initials-calm: 8.6px; /* The same where the picture stands alone */
-  --tracking-initials: -0.4px; /* How close they stand beside a name */
+  ); /* Compact icon-only search width */
+  --spacing-list: 328px; /* Default list sidebar width */
+  --spacing-list-least: 200px; /* Min list sidebar width */
+  --spacing-board-least: 244px; /* Min board height before scrolling */
+  --spacing-column-least: 200px; /* Min board column width */
+  --spacing-column-tight: 150px; /* Min board column width in compact multi-column views */
+  --spacing-column-alone: 240px; /* Min board column width in single-column views */
+  --spacing-fact-name: 96px; /* Label column width in key-value lists */
+  --spacing-fact: 176px; /* Min column width in Properties grid */
+  --spacing-name-least: 190px; /* Min table name column width */
+  --spacing-name-most: 460px; /* Max table name column width */
+  --spacing-text-least: 200px; /* Min width for text columns in tables */
+  --spacing-finding-least: 170px; /* Min validation name column width */
+  --spacing-finding-most: 250px; /* Max validation name column width */
+  --spacing-chip: 300px; /* Max active filter chip width */
+  --spacing-share: 64px; /* Inline progress bar width */
+  --spacing-tile: 180px; /* Min file shelf tile width */
+  --spacing-glance: 320px; /* Hover card and compact popover width */
+  --spacing-ring: 52px; /* Loading spinner diameter */
+  --spacing-chosen: 160px; /* Max width for selected value in a menu row */
+  --spacing-menu-tall: min(70vh, 560px); /* Max menu height before scrolling */
+  --spacing-fade: 56px; /* Overflow fade width on scrollable tab bars */
+  --spacing-side: 16px; /* Shared horizontal page gutter */
+  --spacing-tall: 68vh; /* Max height for embedded files */
+  --text-initials: 11px; /* Initials font size in inline user avatars */
+  --text-initials-calm: 8.6px; /* Initials font size in standalone user avatars */
+  --tracking-initials: -0.4px; /* Letter spacing for inline avatar initials */
   --spacing-below-name: calc(
     2 * var(--spacing-2) + var(--spacing-control-1)
-  ); /* What starts under the name on a file */
-  /* Shadows: what lies above the page. */
-  --shadow-1: 0 2px 4px #00000008; /* A card */
-  --shadow-2: 0 5px 24px #16263724; /* A menu, a popup or a card beside a name */
-  --shadow-3: 0 1px 5px #0006; /* A pin or a grip on a picture */
-  /* Layers and limits: what lies over the rest of its box, and what is held back. */
-  --z-index-above: 1; /* What stays in reach on a card or a row whose link lies over all of it */
-  --z-index-beside: 2; /* A model to turn on a card, over that link, and what stays at the side while the rest of its row scrolls away under it */
-  --z-index-over: 3; /* The arrow of such a row, and what stays at the top over all of them */
-  --aspect-card: 2.05; /* The picture on a card */
-  --aspect-tile: 1.5; /* A file beside others */
-  --line-clamp-about: 4; /* How many lines of a description a card shows */
-  --line-clamp-closed: 1; /* And a row that says what was found, until it is open */
-  --opacity-off: 40%; /* A button that does nothing now */
-  --opacity-behind: 30%; /* A pin on the far side of a model */
-  --opacity-none: 0%; /* What fades away or isn't there yet */
-  /* Lists: what stands in the place of a bullet. The sign after a box keeps it from being drawn as a colored emoji. */
-  --list-style-type-checked: '☑\fe0e  '; /* An item that is done */
-  --list-style-type-unchecked: '☐\fe0e  '; /* An item that isn't */
-  /* Movement: how long it takes. */
-  --transition-duration-fade: 170ms; /* What was in the way fades from what has come */
-  --animate-turn: turn 0.9s linear infinite; /* The ring while something loads */
+  ); /* Top offset below the file name badge */
+  /* Shadows: elevation for floating surfaces. */
+  --shadow-1: 0 2px 4px #00000008; /* Cards */
+  --shadow-2: 0 5px 24px #16263724; /* Menus, popups, and hover cards */
+  --shadow-3: 0 1px 5px #0006; /* Pins and comparison handles over media */
+  /* Layers and limits: stacking order, aspect ratios, line clamps, and opacity. */
+  --z-index-above: 1; /* Interactive controls layered above a full-card or full-row link */
+  --z-index-beside: 2; /* Interactive 3D previews on cards and sticky table columns */
+  --z-index-over: 3; /* Expand arrows and sticky headers above scrolled rows */
+  --aspect-card: 2.05; /* Card cover aspect ratio */
+  --aspect-tile: 1.5; /* File shelf tile aspect ratio */
+  --line-clamp-about: 4; /* Max description lines on a card */
+  --line-clamp-closed: 1; /* Max lines for a collapsed validation row */
+  --opacity-off: 40%; /* Disabled buttons */
+  --opacity-behind: 30%; /* Comment pin occluded behind a 3D model */
+  --opacity-none: 0%; /* Hidden or fading elements */
+  /* Checklist markers: text checkboxes used in Markdown task lists (variation selector prevents colored emoji rendering). */
+  --list-style-type-checked: '☑\fe0e  '; /* Completed checkbox */
+  --list-style-type-unchecked: '☐\fe0e  '; /* Unchecked checkbox */
+  /* Motion: transition durations and animations. */
+  --transition-duration-fade: 170ms; /* Placeholder fade-out duration */
+  --animate-turn: turn 0.9s linear infinite; /* Loading spinner rotation */
   @keyframes turn {
     to {
       rotate: 1turn;
     }
   }
-  /* Surfaces and lines: what everything stands on. */
-  --color-page: light-dark(#fff, #18191a); /* The page */
-  --color-raised: light-dark(#fff, #1f2122); /* Cards, buttons and menus */
-  --color-sunk: light-dark(#f6f6f4, #27292b); /* A button you point at, a notice and behind a file */
-  --color-quiet: light-dark(#f6f6f4, #1f2122); /* The list beside a record */
-  --color-deep: light-dark(#e6e9ed, #303336); /* Behind a picture, and what is chosen */
-  --color-line: light-dark(#e8e7e4, #35383b); /* Edges and lines */
-  --color-line-strong: color-mix(in srgb, var(--color-soft) 55%, var(--color-line)); /* The edge of what you point at */
-  --color-between: color-mix(in srgb, var(--color-ink) 40%, var(--color-deep)); /* The line between two files */
-  --color-veil: #11151866; /* Over the page behind a popup */
-  /* Words: the colors of text and icons. */
-  --color-ink: light-dark(#2c2c29, #e9e9e6); /* Names and most text */
-  --color-soft: light-dark(#73736e, #a2a4a6); /* Small facts and hints */
-  --color-firm: light-dark(
-    #575953,
-    #b9bbb7
-  ); /* Small facts on anything darker than the page, and the part of a slider that is filled */
-  --color-dimmed: color-mix(in srgb, var(--color-soft) 55%, transparent); /* A stage with nothing to open yet */
-  /* Pointing and choosing: what answers the mouse and the keyboard. */
-  --color-focus: #4380c2; /* The keyboard's ring */
-  --color-point: color-mix(in srgb, var(--color-soft) 12%, transparent); /* A row or an arrow you point at */
+  /* Surfaces and borders: backgrounds, dividers, and backdrops. */
+  --color-page: light-dark(#fff, #18191a); /* Page background */
+  --color-raised: light-dark(#fff, #1f2122); /* Cards, buttons, and menus */
+  --color-sunk: light-dark(#f6f6f4, #27292b); /* Hovered buttons, notices, and file viewer backdrops */
+  --color-quiet: light-dark(#f6f6f4, #1f2122); /* List sidebar background */
+  --color-deep: light-dark(#e6e9ed, #303336); /* Media placeholder backdrop and selected surfaces */
+  --color-line: light-dark(#e8e7e4, #35383b); /* Default borders and dividers */
+  --color-line-strong: color-mix(
+    in srgb,
+    var(--color-soft) 55%,
+    var(--color-line)
+  ); /* Hovered borders and emphasized dividers */
+  --color-between: color-mix(in srgb, var(--color-ink) 40%, var(--color-deep)); /* Divider between compared files */
+  --color-veil: #11151866; /* Dimmed backdrop behind a popup */
+  /* Text and icons: foreground colors. */
+  --color-ink: light-dark(#2c2c29, #e9e9e6); /* Primary text */
+  --color-soft: light-dark(#73736e, #a2a4a6); /* Secondary text, metadata, and hints */
+  --color-firm: light-dark(#575953, #b9bbb7); /* Secondary text on tinted surfaces and filled slider tracks */
+  --color-dimmed: color-mix(in srgb, var(--color-soft) 55%, transparent); /* Disabled empty stage tab */
+  /* Interactive: focus, hover, selection, and scrollbar colors. */
+  --color-focus: #4380c2; /* Keyboard focus ring */
+  --color-point: color-mix(in srgb, var(--color-soft) 12%, transparent); /* Hovered row or expand arrow */
   --color-point-on: color-mix(
     in srgb,
     var(--color-blue) 14%,
     transparent
-  ); /* A button that is on, when you point at it */
-  --color-open: color-mix(in srgb, var(--color-deep), var(--color-soft) 7%); /* The row of the open record */
-  --color-scroll: color-mix(in srgb, var(--color-soft) 45%, transparent); /* Scroll bars */
-  /* Meaning: blue for what is chosen or in progress, green for what is good or done, amber for a warning and red for what has to be fixed. */
-  --color-blue: light-dark(#34679b, #93bfec); /* Words */
-  --color-blue-wash: light-dark(#e3effb, #20344a); /* Behind those words */
+  ); /* Hover background for active toggle buttons */
+  --color-open: color-mix(in srgb, var(--color-deep), var(--color-soft) 7%); /* Selected record row */
+  --color-scroll: color-mix(in srgb, var(--color-soft) 45%, transparent); /* Scrollbars */
+  /* Semantic colors: blue for selected or in progress, green for done or passing, amber for warnings, and red for errors or changes needed. */
+  --color-blue: light-dark(#34679b, #93bfec); /* Foreground text */
+  --color-blue-wash: light-dark(#e3effb, #20344a); /* Tinted background */
   --color-blue-fill: light-dark(#287acf, #5b9fe4); /* Dots and bars: In progress */
   --color-blue-weak: light-dark(
     color-mix(in srgb, var(--color-blue-fill) 45%, var(--color-page)),
     color-mix(in srgb, var(--color-blue-fill) 60%, var(--color-page))
-  ); /* The same, weaker, only for workflow progress: In review and Changed */
-  --color-green: light-dark(#316e53, #8ad0ad); /* Words */
-  --color-green-wash: light-dark(#e0f1e6, #1d3a2c); /* Behind those words */
+  ); /* Lighter shade for workflow progress: In review and Changed */
+  --color-green: light-dark(#316e53, #8ad0ad); /* Foreground text */
+  --color-green-wash: light-dark(#e0f1e6, #1d3a2c); /* Tinted background */
   --color-green-fill: light-dark(#30855d, #57b68a); /* Dots and bars: Done and Canceled */
-  --color-amber: light-dark(#935308, #ecbf72); /* Words */
-  --color-amber-wash: light-dark(#fcf0d4, #40321a); /* Behind those words */
-  --color-amber-fill: light-dark(
-    #c98718,
-    #dda644
-  ); /* Dots that are not a status, such as a comment that was not sent */
-  --color-red: light-dark(#97372b, #f0a097); /* Words */
-  --color-red-wash: light-dark(#fff0ee, #47241f); /* Behind those words */
+  --color-amber: light-dark(#935308, #ecbf72); /* Foreground text */
+  --color-amber-wash: light-dark(#fcf0d4, #40321a); /* Tinted background */
+  --color-amber-fill: light-dark(#c98718, #dda644); /* Non-status warning indicators, such as unsent comments */
+  --color-red: light-dark(#97372b, #f0a097); /* Foreground text */
+  --color-red-wash: light-dark(#fff0ee, #47241f); /* Tinted background */
   --color-red-fill: light-dark(#c4493a, #e67d70); /* Dots and bars: Needs changes and Invalid */
-  --color-plain-fill: light-dark(#858580, #8d8f91); /* Dots and bars: To do, and what has no meaning of its own */
+  --color-plain-fill: light-dark(#858580, #8d8f91); /* Dots and bars: To do and neutral indicators */
   --color-plain-weak: light-dark(
     color-mix(in srgb, var(--color-plain-fill) 45%, var(--color-page)),
     color-mix(in srgb, var(--color-plain-fill) 60%, var(--color-page))
-  ); /* The same, weaker, only for workflow progress: Waiting */
-  /* Pills and users: these never say where something stands. */
-  --color-violet: light-dark(#534381, #ccc0ff); /* Words */
-  --color-violet-wash: light-dark(#e7e0ff, #342d4c); /* Behind them */
-  --color-teal: light-dark(#0a5b5f, #7edde2); /* Words */
-  --color-teal-wash: light-dark(#baf0f3, #003b3e); /* Behind them */
-  --color-pink: light-dark(#75365b, #f6b3d7); /* Words */
-  --color-pink-wash: light-dark(#ffd7ec, #472739); /* Behind them */
-  --color-olive: light-dark(#4c5526, #c5d38f); /* Words */
-  --color-olive-wash: light-dark(#dfedb0, #303714); /* Behind them */
-  --color-orchid: light-dark(#55285c, #f5cffa); /* Words */
-  --color-orchid-wash: light-dark(#efbdf6, #643b6a); /* Behind them */
-  --color-cyan: light-dark(#004652, #a8ebf9); /* Words */
-  --color-cyan-wash: light-dark(#8ce0f1, #005969); /* Behind them */
-  --color-lime: light-dark(#354316, #d3e7b4); /* Words */
-  --color-lime-wash: light-dark(#bfdf86, #425517); /* Behind them */
-  --color-indigo: light-dark(#343470, #d4daff); /* Words */
-  --color-indigo-wash: light-dark(#bec4ff, #44467d); /* Behind them */
-  /* Over a file: the same in light and dark, because what is under them doesn't change. */
-  --color-over: #fff; /* Words, lines and edges on a picture */
-  --color-over-ink: #1f1f1e; /* Words on a chosen pin and on a grip */
-  --color-label: #182732b3; /* Behind a label on a picture, the time on a sound and the words over a link's picture */
+  ); /* Lighter shade for workflow progress: Waiting */
+  /* Pills and users: accent palette for pill groups and user avatars (never used for status). */
+  --color-violet: light-dark(#534381, #ccc0ff); /* Foreground text */
+  --color-violet-wash: light-dark(#e7e0ff, #342d4c); /* Tinted background */
+  --color-teal: light-dark(#0a5b5f, #7edde2); /* Foreground text */
+  --color-teal-wash: light-dark(#baf0f3, #003b3e); /* Tinted background */
+  --color-pink: light-dark(#75365b, #f6b3d7); /* Foreground text */
+  --color-pink-wash: light-dark(#ffd7ec, #472739); /* Tinted background */
+  --color-olive: light-dark(#4c5526, #c5d38f); /* Foreground text */
+  --color-olive-wash: light-dark(#dfedb0, #303714); /* Tinted background */
+  --color-orchid: light-dark(#55285c, #f5cffa); /* Foreground text */
+  --color-orchid-wash: light-dark(#efbdf6, #643b6a); /* Tinted background */
+  --color-cyan: light-dark(#004652, #a8ebf9); /* Foreground text */
+  --color-cyan-wash: light-dark(#8ce0f1, #005969); /* Tinted background */
+  --color-lime: light-dark(#354316, #d3e7b4); /* Foreground text */
+  --color-lime-wash: light-dark(#bfdf86, #425517); /* Tinted background */
+  --color-indigo: light-dark(#343470, #d4daff); /* Foreground text */
+  --color-indigo-wash: light-dark(#bec4ff, #44467d); /* Tinted background */
+  /* Media overlays: fixed colors over files and thumbnails in both light and dark modes. */
+  --color-over: #fff; /* Text, lines, and outlines over media */
+  --color-over-ink: #1f1f1e; /* Text on selected pins and comparison handles */
+  --color-label: #182732b3; /* Backdrop for media badges, audio timestamps, and link captions */
   --color-label-name: color-mix(
     in srgb,
     var(--color-raised) 90%,
     transparent
-  ); /* Behind the name of a file, and the ring while it loads */
-  --color-edge-name: color-mix(in srgb, var(--color-ink) 12%, transparent); /* Around the name of a file */
-  --color-edge-frame: #0008; /* Around the frame of a comment */
-  --color-edge-inside: #0004; /* Inside the frame of a comment */
-  --color-pin: #34679b; /* A comment's pin */
-  --color-pin-point: #275a90; /* One you point at */
-  --color-pin-done: #6d7176; /* One that is resolved */
-  --color-mark: #ffc53d; /* The chosen pin, frame or moment */
-  --color-mark-wash: #ffc53d47; /* The chosen stretch of a sound */
-  --color-stretch: color-mix(in srgb, var(--color-blue) 28%, transparent); /* Any other stretch */
+  ); /* Backdrop for floating file names and loading spinners */
+  --color-edge-name: color-mix(
+    in srgb,
+    var(--color-ink) 12%,
+    transparent
+  ); /* Border around floating file name badges */
+  --color-edge-frame: #0008; /* Outer outline of a comment region */
+  --color-edge-inside: #0004; /* Inner border of a comment region */
+  --color-pin: #34679b; /* Open comment pin */
+  --color-pin-point: #275a90; /* Hovered comment pin */
+  --color-pin-done: #6d7176; /* Resolved comment pin */
+  --color-mark: #ffc53d; /* Selected pin, region, or timestamp marker */
+  --color-mark-wash: #ffc53d47; /* Selected audio or video range */
+  --color-stretch: color-mix(in srgb, var(--color-blue) 28%, transparent); /* Unselected audio or video range */
 }
 
 :root {

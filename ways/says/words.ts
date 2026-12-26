@@ -72,8 +72,8 @@ export class Words {
 
 /** What to say after a file that isn't what it was. */
 export const GONE = {
-  missing: ', which is missing',
-  changed: ', which has changed',
-  replaced: ', which was replaced',
-  'not downloaded': ', which is not downloaded yet (run git lfs pull)',
+  missing: ' (missing)',
+  changed: ' (changed)',
+  replaced: ' (replaced)',
+  'not downloaded': ' (not downloaded — run git lfs pull)',
 };

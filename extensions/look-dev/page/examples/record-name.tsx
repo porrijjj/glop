@@ -21,9 +21,9 @@ const NAMES: [string, Sign][] = [
 
 export default [
   {
-    name: 'Names of records',
+    name: 'Record links',
     about:
-      'Wherever a line names a record, its user picture or type icon stands before the name. Click it to open the record, or point at it for a moment to see its card. A name that is no record here is plain text.',
+      'Displays a user avatar or type icon before the record name. Click to open, or hover to preview its card. Names without a record render as plain text.',
     shown: (
       <div className="names">
         {NAMES.map(([name, sign]) => (
@@ -34,8 +34,8 @@ export default [
     ),
   },
   {
-    name: 'The sign of a title',
-    about: 'An icon there has as much room as the picture of a user, so all titles start at the same line.',
+    name: 'Title icon',
+    about: 'Type icons match user avatar width so all record titles align.',
     shown: (
       <div className="titles">
         {NAMES.map(([name, sign]) => (
@@ -48,20 +48,20 @@ export default [
     ),
   },
   {
-    name: 'Marks after a name',
-    about: 'That a record is a fork, and that its data has a problem. Each says more when you point at it.',
+    name: 'Record badges',
+    about: 'Indicates a forked asset or a data problem. Hover for details.',
     shown: (
       <Named
         rows={[
           [
-            'A fork',
+            'Fork',
             <span key="fork">
               Harbor lantern, narrow
               <Marks fork="Forked from Harbor lantern at Build" />
             </span>,
           ],
           [
-            'A problem',
+            'Problem',
             <span key="problem">
               Dock gull
               <Marks problem="Could not read reviews.json. (and 2 more)" />

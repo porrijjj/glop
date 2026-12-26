@@ -44,16 +44,16 @@ function stepNamed(now: Now, own: AssetHere, stage: string, part: string | undef
     .filter((one) => one.part === part)
     .map((one) => titleOf(own, one))
     .join('; ');
-  throw new Refused(`${saved.text.name} has nothing planned for ${titleOf(own, { stage: id, part })}. Use ${names}`);
+  throw new Refused(`${saved.text.name} has no step planned for ${titleOf(own, { stage: id, part })}. Use ${names}`);
 }
 
 /** What somebody wants to do with a step, and what to say when it can't be done with any. */
 const CANT = {
-  judge: (about: string) => `Nothing on ${about} is handed in to review`,
-  'hand in': (about: string) => `Nothing can be handed in for ${about} now`,
-  live: (about: string) => `Nobody can name live files for ${about} now`,
-  assign: (about: string) => `Nobody can be assigned to ${about} now`,
-  plan: (about: string) => `Nothing can be planned for ${about} now`,
+  judge: (about: string) => `Nothing is handed in to review for ${about}`,
+  'hand in': (about: string) => `Cannot hand in files for ${about} right now`,
+  live: (about: string) => `Cannot set live files for ${about} right now`,
+  assign: (about: string) => `Cannot assign anyone to ${about} right now`,
+  plan: (about: string) => `Cannot plan steps for ${about} right now`,
 };
 type Doing = keyof typeof CANT;
 
@@ -64,7 +64,7 @@ function waitsFor(own: AssetHere, part: string | undefined): string[] {
   if (!waiting) return [];
   const [key, step] = waiting;
   const names = (own.stands?.get(key)?.waiting ?? []).flatMap((one) => steps.get(one) ?? []);
-  return [`${titleOf(own, step)} waits for ${names.map((one) => titleOf(own, one)).join('; ')}`];
+  return [`${titleOf(own, step)} is waiting for ${names.map((one) => titleOf(own, one)).join('; ')}`];
 }
 
 /** That nothing can be done on the whole asset or on the part somebody named, and on which parts it can. */
@@ -76,7 +76,7 @@ function nothing(own: AssetHere, part: string | undefined, others: readonly stri
   const of = asset.parts?.find(({ id }) => id === part);
   const about = `${of ? `${of.name} of ` : ''}${name}${isWhole ? ' as a whole' : ''}`;
   const says = [CANT[doing](about), ...waiting].join('\n');
-  return new Refused(isWhole ? `${says}\nSay the part for one that can: ${others.join('; ')}` : says);
+  return new Refused(isWhole ? `${says}\nSpecify a part instead: ${others.join('; ')}` : says);
 }
 
 /** The only one that something can be done on now. Without a part it is always the whole asset, never a part. */
@@ -94,7 +94,7 @@ function stepOpen(own: AssetHere, part: string | undefined, doing: Doing): Step 
   if (!first) throw nothing(own, part, titles(others), doing);
   if (found.length === 1) return first;
   throw new Refused(
-    `Matches ${found.length} steps of ${own.saved.text.name}, so say the stage: ${titles(found).join('; ')}`,
+    `Matches ${found.length} steps of ${own.saved.text.name}. Specify a stage: ${titles(found).join('; ')}`,
   );
 }
 

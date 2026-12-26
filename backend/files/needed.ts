@@ -42,5 +42,5 @@ export const lacking = (types: readonly FileType[], root: string, places: readon
     namedIn(types, root, place)
       .map((name) => placeBeside(place, name))
       .filter((needed) => !places.includes(needed))
-      .map((needed) => `${place} needs ${needed}, so hand that in with it`),
+      .map((needed) => `${place} depends on ${needed}; hand it in together`),
   );

@@ -32,7 +32,7 @@ class Reading {
   #add(one: Omit<Said, 'texts'>, text: string, name: string): void {
     const key = JSON.stringify([one.field, one.under ?? []].flat());
     const before = this.#said.get(key)?.texts ?? [];
-    if (before.length > 0 && !one.form.isMany) throw new Mistyped(`${name} takes one value`);
+    if (before.length > 0 && !one.form.isMany) throw new Mistyped(`${name} accepts only one value`);
     this.#said.set(key, { ...one, texts: [...before, text] });
   }
 
@@ -42,7 +42,7 @@ class Reading {
     if (!option) {
       const names = words.map(({ field }) => wordFor(field)).join(' ');
       throw new Mistyped(
-        names === '' ? `This command doesn't take ${text}` : `This command takes ${names}; put quotes around spaces`,
+        names === '' ? `Unexpected argument: ${text}` : `Expected ${names}; put quotes around values with spaces`,
       );
     }
     const { field } = option;
@@ -75,7 +75,7 @@ class Reading {
     }
     // An address can have such a sign of its own
     const at = pairs.isJson ? text.search(/=(?:\s*\{|-$)/u) : text.indexOf('=');
-    if (at < 1) throw new Mistyped(`${name} takes ${pairs.isJson ? 'FILE=JSON' : 'NAME=VALUE'}, not ${text}`);
+    if (at < 1) throw new Mistyped(`Invalid ${name} value: ${text}. Use ${pairs.isJson ? 'FILE=JSON' : 'NAME=VALUE'}`);
     const under = text.slice(0, at).trim();
     this.#add({ field, under, form: pairs }, text.slice(at + 1).trim(), `${name} ${under}`);
   }
@@ -92,7 +92,7 @@ function read(options: Options, argv: readonly string[]): Said[] {
       reading.option(name, () => {
         if (given.length > 0) return given.join('=');
         const value = rest.shift();
-        if (value === undefined || value.startsWith('--')) throw new Mistyped(`${name} needs a value`);
+        if (value === undefined || value.startsWith('--')) throw new Mistyped(`${name} requires a value`);
         return value;
       });
     else reading.word(text);
@@ -111,7 +111,7 @@ function parsed(text: string, name: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
-    throw new Mistyped(`${name} is not JSON: ${text}`);
+    throw new Mistyped(`${name} must be valid JSON: ${text}`);
   }
 }
 

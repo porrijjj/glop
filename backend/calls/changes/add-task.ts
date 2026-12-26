@@ -24,10 +24,10 @@ function gather(now: Before, assets: readonly string[], epic: string, all: Chang
 /** Gives its ID. */
 export function addTask(now: Before, takes: Takes, all: Change): string {
   const { type, name, requestedBy, assignee, status, assets } = takes;
-  if (requestedBy === undefined) throw new Refused(`Say who asked for ${name}`, 'requestedBy');
+  if (requestedBy === undefined) throw new Refused(`Specify who requested ${name}`, 'requestedBy');
   if ((takes.assetType ?? takes.folder) !== undefined)
-    throw new Refused('Only an asset can have an asset type or a folder');
-  if (assets && type === 'task') throw new Refused('Only an epic has assets in it. A task mentions them');
+    throw new Refused('Only assets can have an asset type or folder');
+  if (assets && type === 'task') throw new Refused('Only epics can hold assets. Use --mentions on a task instead');
   const { statuses } = now.setup;
   const first = status === undefined ? statuses[0] : choose(statuses, status, 'a status');
   if (!first) throw new Refused('This project has no statuses yet');

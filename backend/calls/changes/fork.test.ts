@@ -25,7 +25,7 @@ const fork = { name: CAKE, stage: 'pack', folder: 'art/round' };
 test('a fork keeps what is done, and nothing in it changes the original', async () => {
   put(root, 'photo.png', 'Brown');
   await finish({ part: 'base' }, 'base.txt');
-  await expect(asking.fork(fork)).rejects.toThrow('top, bake is to do, so finish it before you fork after it');
+  await expect(asking.fork(fork)).rejects.toThrow('top, bake is to do. Finish it before forking after it');
   await finish({ part: 'top' }, 'top.txt');
   await finish({}, 'idea.txt');
   const before = await stepsOf(CAKE);
@@ -73,7 +73,7 @@ test('a fork, and a fork of that, credits everyone the original does, also for f
 
 test.each([
   ['into a folder that is there', { folder: 'notes' }, 'already exists'],
-  ['into the original', { folder: 'art/lantern-0/round' }, 'no asset can be in the folder of another'],
+  ['into the original', { folder: 'art/lantern-0/round' }, 'overlaps with another asset folder'],
 ])('nobody forks %s', async (_, takes, why) => {
   put(root, 'notes/a.txt', 'Hot');
   const before = [...look(root).files.keys()];
@@ -83,7 +83,7 @@ test.each([
 
 test('a copied folder becomes an asset of its own, with everything that happened', async () => {
   const before = await stepsOf(CAKE);
-  await expect(asking.newId({ folder: 'art/lantern-0' })).rejects.toThrow('does not look like a copy');
+  await expect(asking.newId({ folder: 'art/lantern-0' })).rejects.toThrow('does not appear to be a copy');
   copyFolder(root, 'art/lantern-0', 'art/copy');
   await here.look('bakery');
   expect((await asking.show({ name: CAKE })).problems.join('\n')).toContain('glop new-id');
@@ -95,6 +95,6 @@ test('a copied folder becomes an asset of its own, with everything that happened
   rename(root, 'art/copy', 'art/lantern-0/copy');
   await here.look('bakery');
   expect((await asking.project()).notices).toContain(
-    'art/lantern-0/copy: it is in art/lantern-0, where another asset has its files, so move one of the two out',
+    'art/lantern-0/copy: nested inside another asset folder (art/lantern-0). Move one of the assets out',
   );
 });

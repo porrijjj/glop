@@ -34,11 +34,11 @@ function isWelcome(
   response: ServerResponse,
 ) {
   const isRead = request.method === 'GET' || request.method === 'HEAD';
-  if (!guard.isFor(request)) refuse(response, 403, 'This is not for you.');
-  else if (!isRead && !takes.isAllowed(request, pathname)) refuse(response, 405, 'Nothing to do here.');
+  if (!guard.isFor(request)) refuse(response, 403, 'Forbidden.');
+  else if (!isRead && !takes.isAllowed(request, pathname)) refuse(response, 405, 'Method not allowed.');
   else if (pathname !== '/open' || !guard.letIn(searchParams.get('key') ?? '', response)) {
     if (guard.isIn(request)) return true;
-    refuse(response, 403, 'An address of glop works only once, so open it again.');
+    refuse(response, 403, 'This link can only be used once. Run glop open again.');
   }
   return false;
 }
@@ -66,15 +66,15 @@ export async function serve(here: Here, { page, does = {}, port: wanted = 0, sec
       const send = isWithPage ? undefined : SENDS.get(first);
       if (request.method === 'PUT') {
         if (await takes.take(url, request)) response.writeHead(204).end();
-        else refuse(response, 400, 'No record needs this.');
+        else refuse(response, 400, 'No matching record for this request.');
       } else if (!send) await page.send(request, response);
-      else if (!(await send(here, url, request, response))) refuse(response, 404, 'There is no such file.');
+      else if (!(await send(here, url, request, response))) refuse(response, 404, 'File not found.');
     };
     answer().catch((error: unknown) => {
       if (response.headersSent) response.destroy(); // mostly somebody who left before the end of a file
       else {
         console.error(request.url, error);
-        refuse(response, 500, 'glop ran into an unexpected error. Look where glop is running for details.');
+        refuse(response, 500, 'glop encountered an unexpected error. See the server output for details.');
       }
     });
   });

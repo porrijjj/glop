@@ -71,10 +71,9 @@ function read(
   const wanted = isChild ? first.way.parent : first.child.type;
   const other = naming.linkTo(wanted, named);
   const found = known.get(other);
-  if (!found)
-    return `${own.name} names ${nameOf(wanted)} ${named}, which does not exist, so fix the name or remove it.`;
+  if (!found) return `${own.name} references missing ${nameOf(wanted)} ${named}. Fix the reference or remove it.`;
   if (found.isDeleted === true)
-    return `${own.name} names ${nameOf(found.type ?? wanted)} ${found.name}, which was deleted, so name another or remove it.`;
+    return `${own.name} references deleted ${nameOf(found.type ?? wanted)} ${found.name}. Choose another or remove it.`;
   const here = { at, name: own.name, type: own.type };
   const there = { at: other, name: found.name, type: found.type ?? wanted };
   const [low, high] = isChild ? [here, there] : [there, here];

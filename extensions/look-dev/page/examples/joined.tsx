@@ -18,7 +18,7 @@ function Try() {
 export default [
   {
     name: 'Joined buttons',
-    about: 'Buttons and menus that belong to one thing. A menu gets a reset once something of its own was changed.',
+    about: 'Groups related buttons or attaches a reset button to a menu once its value changes.',
     shown: (
       <Named
         rows={[
@@ -29,7 +29,7 @@ export default [
               <Button icon="close" label="Clear value" />
             </Joined>,
           ],
-          ['A menu with its reset', <Try key="reset" />],
+          ['Menu with reset', <Try key="reset" />],
         ]}
       />
     ),

@@ -21,16 +21,14 @@ export function fixedBefore(own: AssetHere, stage: string): Step[] {
     return titleOf(own, step ?? { stage: key });
   };
   if (![...steps.values()].some((step) => step.stage === stage))
-    throw new Refused(
-      `${saved.text.name} has nothing planned for ${called(stage)}, so there is nothing to do differently`,
-    );
+    throw new Refused(`${saved.text.name} has no step planned for ${called(stage)}`);
   const isFixed = (key: string) => before.has(steps.get(key)?.stage ?? '');
   const fixed = [...steps.keys()].filter(isFixed);
   const wrong = fixed.flatMap((key) => {
     const { workflow = 'to do' } = stands.get(key) ?? {};
-    if (workflow !== 'done') return [`${called(key)} is ${workflow}, so finish it before you fork after it`];
+    if (workflow !== 'done') return [`${called(key)} is ${workflow}. Finish it before forking after it`];
     const later = (today?.below.get(key) ?? []).filter((other) => !isFixed(other));
-    return later.map((other) => `${called(key)} was built on ${called(other)}, so fork at an earlier stage`);
+    return later.map((other) => `${called(key)} depends on ${called(other)}. Fork at an earlier stage`);
   });
   if (wrong.length > 0) throw new Refused(wrong.join('\n'));
   return own.asset.steps.filter((step) => isFixed(keyOf(step)));

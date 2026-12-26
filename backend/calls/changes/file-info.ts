@@ -18,8 +18,7 @@ export function withInfo(
   const paths = [...made.files, ...(made.attachments ?? [])].map(addressOf);
   const told = Object.entries(info).map(([called, one]) => {
     const path = ownPathCalled(paths, own.saved.folder ?? '', called);
-    if (path === undefined)
-      throw new Refused(`${called} is not among the files to hand in, which are ${joined(paths)}`);
+    if (path === undefined) throw new Refused(`${called} is not in this hand-in. Available files: ${joined(paths)}`);
     return [path, one] as const;
   });
   const { copies, ...said } = saying(own, made, new Map(told), all);

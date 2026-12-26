@@ -11,7 +11,7 @@ export const drawCard = (name: string) => (
     name={name}
     href={HERE}
     sign={name === 'Iris' || name === 'Theo' || name === 'Prop maker' ? signOfUser(name) : lantern}
-    about="What this record is about, as its own card says it."
+    about="Summary of this record, matching its card."
     foot={{
       status: { name: 'In progress', tone: 'blue' },
       pills: [{ name: 'Metal', group: GROUPS.tags }],
@@ -23,8 +23,8 @@ export const drawCard = (name: string) => (
 
 export default [
   {
-    name: 'The card beside a name',
-    about: 'Point at the name of another record for a moment. The card is only to look at.',
+    name: 'Hover card',
+    about: 'Hover over a record link to preview its card.',
     shown: (
       <p>
         <RecordName name="Harbor lantern" record={{ id: 'Harbor lantern', href: HERE, sign: lantern }} />

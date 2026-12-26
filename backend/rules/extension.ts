@@ -31,7 +31,7 @@ function stageProblems(extension: Extension, stage: Stage): string[] {
   return [
     ...(types.length === 0 ? [`Stage ${id} is not used by any type, so add it to a type or remove it`] : []),
     ...(links && holds !== 'several'
-      ? [`Stage ${id}: links need a stage with several files, so set holds to several or remove links`]
+      ? [`Stage ${id}: links require holds to be set to several (or remove links)`]
       : []),
     ...requires.flatMap((group) => {
       if (!idsOf(extension.tag_groups ?? []).includes(group))

@@ -4,9 +4,8 @@ import { PICTURE } from './thumb.tsx';
 
 export default [
   {
-    name: 'Files side by side',
-    about:
-      'Each opens in full size, or on its own site when it can only be seen there. Those nobody can show are a list, and one that is gone says so.',
+    name: 'File shelf',
+    about: 'Thumbnails open in full view or on their external site. Files without previews appear as a list below.',
     shown: (
       <div className="stack">
         <Tiles>

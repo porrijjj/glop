@@ -11,7 +11,7 @@ export default [
   {
     name: 'Users',
     about:
-      'The picture of a user has two letters of the name on their own color, in a circle for a person and in a rounded square for an agent. It is small beside a name, and larger where it takes the place of a thumbnail.',
+      'Two initials on the user’s color: a circle for a person and a rounded square for an agent. Shown small beside a name and larger in place of a thumbnail.',
     shown: [false, true].map((alone) => (
       <div key={String(alone)} className="names">
         {Object.entries(FACES).map(([name, face]) => (

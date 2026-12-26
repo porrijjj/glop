@@ -26,7 +26,7 @@ interface Row {
 export const groups = [
   { id: 'fail', isOpen: true, isOpenBehind: true, look: outcomes.fail },
   { id: 'open', isOpen: true, isOpenBehind: false, look: outcomes.open },
-  { id: 'not-yet', isOpen: true, isOpenBehind: false, look: { name: 'Not run yet', tone: 'plain' } },
+  { id: 'not-yet', isOpen: true, isOpenBehind: false, look: { name: 'Not run', tone: 'plain' } },
   { id: 'pass', isOpen: false, isOpenBehind: false, look: outcomes.pass },
 ] as const;
 const openBehind = new Set<string>(groups.flatMap(({ id, isOpenBehind }) => (isOpenBehind ? [id] : [])));

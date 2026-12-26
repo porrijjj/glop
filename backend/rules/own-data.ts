@@ -32,10 +32,11 @@ function endless(schema: Schema): string | undefined {
   const word = saidIn(rest).find(
     ([key, value]) => key === 'patternProperties' || (typeof value === 'string' && (WITHOUT.has(key) || key === '$id')),
   );
-  if (word) return `glop has no ${word[0]} ${word[0] === '$id' ? 'inside a schema' : 'in a schema'}, so remove it`;
+  if (word)
+    return `JSON Schema keyword ${word[0]} is not supported ${word[0] === '$id' ? 'inside a schema' : 'in a schema'}; remove it`;
   const own = new Map(Object.entries(schema['$defs'] ?? {}).map(([name, one]) => [`${DEFS}${name}`, refsIn(one)]));
   const other = refsIn(schema).find((ref) => !own.has(ref) || /[%~]/u.test(ref));
-  if (other !== undefined) return `there is no ${other}, so use ${DEFS} and a name from $defs`;
+  if (other !== undefined) return `unknown schema reference ${other}; use ${DEFS} with a name from $defs`;
   const [loop] = walk(own).loops;
   return loop && leadsBack(loop);
 }

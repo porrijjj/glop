@@ -32,7 +32,7 @@ export function shutNotices(db: Database): string[] {
 /** `used` are the types of files here that nobody could measure until now, and those that lack a file. */
 export function keepWrong(db: Database, used: ReadonlySet<FileType>): void {
   const all = Array.from(used, (type): Wrong => {
-    const why = wrongWith(type).map((one) => `The extension ${type.extension} can't show its files. ${one}`);
+    const why = wrongWith(type).map((one) => `Extension ${type.extension} cannot display its files. ${one}`);
     return { type: type.id, why };
   });
   const now = all.filter(({ why }) => why.length > 0).toSorted((a, b) => (a.type < b.type ? -1 : 1));

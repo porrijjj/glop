@@ -28,13 +28,13 @@ const open = call({
   help: "Open this project's dashboard in your browser",
   takes: z.strictObject({
     ...inProject,
-    address: z.boolean().optional().describe('Print the address instead of opening a browser. Works once'),
+    address: z.boolean().optional().describe('Print the one-time URL instead of opening a browser'),
   }),
   gives: z.null(),
 });
 const serve = call({
   kind: 'ask',
-  help: 'Serve the dashboard until it has been closed for ten minutes. glop open starts this on its own',
+  help: 'Serve the dashboard until inactive for 10 minutes. Started automatically by glop open',
   takes: z.strictObject({}),
   gives: z.null(),
 });
@@ -45,16 +45,16 @@ const own: Readonly<Record<string, Own>> = {
     does: async ({ terminal: { home, programs }, project = '', takes }) => {
       const address = await addressFor(home, project, programs.start);
       if ('address' in takes && takes.address === true) return address;
-      return (await programs.browse(address)) ? 'The dashboard is open in your browser' : `Open ${address}`;
+      return (await programs.browse(address)) ? 'Opened the dashboard in your browser' : `Open ${address}`;
     },
   },
   serve: {
     call: serve,
     does: async ({ terminal: { home, programs }, finds }) => {
       const glop = await keepServing({ home, finds, page: builtPage(programs.page) });
-      if (!glop) return 'Another glop is already serving the dashboard';
+      if (!glop) return 'glop is already serving the dashboard';
       await glop.over;
-      return 'The dashboard is no longer in use';
+      return 'Stopped serving the dashboard after inactivity';
     },
   },
   ...extensions,

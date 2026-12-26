@@ -12,7 +12,7 @@ export interface Around extends Pick<Given, 'load'>, Pick<FileInfoProps, 'linkTo
   shelf: (files: readonly File[]) => ReactNode;
 }
 
-const sayUnlisted = (path: string) => `${path} is not listed with this document, so it is not shown.`;
+const sayUnlisted = (path: string) => `${path} is not listed with this document and cannot be shown.`;
 
 /** What a type needs to draw the files that one names. */
 export const inText = ({ load, linkTo, shelf }: Around): Names => ({

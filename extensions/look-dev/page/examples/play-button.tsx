@@ -6,7 +6,7 @@ const nothing = () => {};
 export default [
   {
     name: 'Play button',
-    about: 'What plays goes on where it was. A small one on a card stops and starts over.',
+    about: 'Resumes from the current position in full view, or restarts from the beginning on a card.',
     shown: (
       <div className="side-by-side loose">
         <PlayButton does="play" press={nothing} />

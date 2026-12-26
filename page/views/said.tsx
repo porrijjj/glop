@@ -12,7 +12,7 @@ import { ReplyWords, useWords } from './said-words.tsx';
 /** Where in its file it points, and that the file isn't what it was. */
 export const aboutFile = ({ file, state }: Pick<Known, 'file' | 'state'>, where = saySpot(file?.spot)): Fact[] => [
   ...(where === undefined ? [] : [{ id: 'spot', value: where, goesOn: true }]),
-  ...(state ? [{ id: 'earlier', value: 'Earlier file' }] : []),
+  ...(state ? [{ id: 'earlier', value: 'Previous file' }] : []),
 ];
 
 interface Props {

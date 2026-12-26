@@ -29,6 +29,6 @@ export function commentedFile(now: Now, record: StoredRecord, { path, step, mark
   const own = all.find(({ file }) => file.path === called);
   if (!own) throw new Refused(`${record.name} has no file ${path}${step === undefined ? '' : ` in ${step}`}`);
   const sha256 = mark ?? own.file.mark ?? recorded(now, own);
-  if (sha256 === undefined) throw new Refused(`${path} is no longer there`);
+  if (sha256 === undefined) throw new Refused(`${path} no longer exists`);
   return { step: own.step, path: own.path, sha256, ...(spot && { spot }) };
 }

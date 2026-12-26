@@ -38,15 +38,15 @@ test('JSON stands in lines, as it is written and with the lines it has in the fi
 });
 
 test.each([
-  ['{\n"a": 1\n"b": 2}', 2, 'a comma or } is missing'],
-  ['[\n1,\n]', 2, 'there is an extra comma at the end'],
-  ['{\n"a": 1,\nb: 2}', 3, 'a name in quotes is missing'],
-  ['{\n"a": \n}', 3, 'a value is missing'],
-  ['[\n"C:\\places"]', 2, 'text in quotes is missing its closing quote, or has a misplaced \\'],
-  ['[1,\n01]', 2, 'a value is missing'],
-  ['{}\n{}', 2, 'there is extra content after the end'],
-  ['[1, [2]\n\n', 1, 'a comma or ] is missing'],
-  ['', 1, 'a value is missing'],
+  ['{\n"a": 1\n"b": 2}', 2, 'expected , or }'],
+  ['[\n1,\n]', 2, 'trailing commas are not allowed'],
+  ['{\n"a": 1,\nb: 2}', 3, 'expected a quoted property name'],
+  ['{\n"a": \n}', 3, 'expected a value'],
+  ['[\n"C:\\places"]', 2, 'unterminated string or invalid escape sequence'],
+  ['[1,\n01]', 2, 'expected a value'],
+  ['{}\n{}', 2, 'unexpected trailing content'],
+  ['[1, [2]\n\n', 1, 'expected , or ]'],
+  ['', 1, 'expected a value'],
 ])('JSON says where its mistake is: %j', (text, number, what) => {
   expect(readJson(text).mistake).toMatchObject({ number, says: what });
 });

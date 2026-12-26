@@ -90,7 +90,7 @@ export async function load(address: URL, how: How): Promise<Loaded | undefined> 
         at = new URL(headers.location, at);
         continue;
       }
-      if (status >= 500 || LATER.has(status)) throw new Error(`${at.host} answers ${status}`);
+      if (status >= 500 || LATER.has(status)) throw new Error(`${at.host} returned HTTP ${status}`);
       const encoding = headers['content-encoding'] ?? 'identity';
       const content = status === 200 && encoding === 'identity' ? await read(answer, how) : undefined;
       return content && { at, type: headers['content-type'] ?? '', content };

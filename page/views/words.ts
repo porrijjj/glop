@@ -21,9 +21,9 @@ export interface Things {
 export function useThings({ types: own, called, asked }: Pick<Found, 'types' | 'called' | 'asked'>): Things {
   const { setup } = useProject();
   const type = setup.types.find(({ id }) => id === (own.length === 1 ? own[0] : called));
-  if (!type) return { find: 'Find work', after: () => '', many: 'work' };
-  const { name, article, many } = type;
+  if (!type) return { find: 'Search work', after: () => '', many: 'work' };
+  const { name, many } = type;
   const after = (count: number) => ` ${count === 1 ? lower(name) : many}`;
-  if (viewIn(setup, asked.view)?.lines === 'days') return { find: 'Filter activity', after, many: 'activity' };
-  return { find: `Find ${article} ${lower(name)}`, after, many };
+  if (viewIn(setup, asked.view)?.lines === 'days') return { find: 'Search activity', after, many: 'activity' };
+  return { find: `Search ${many}`, after, many };
 }

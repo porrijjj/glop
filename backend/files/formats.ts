@@ -72,7 +72,7 @@ export const tab = z.strictObject({
     .string()
     .regex(
       /^-?(?:[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/u,
-      'use a property, with - in front for the other way round',
+      'use a property ID, optionally prefixed with - for descending order',
     )
     .exactOptional(),
   group: anyWord.exactOptional(),
@@ -126,14 +126,16 @@ export const task = z
     epic: id.nullable(),
     branch: z
       .string()
-      .regex(/^(?![/~.-])(?!.*\.\.)[^\s\\:]+$/u, 'use the name of a branch')
+      .regex(/^(?![/~.-])(?!.*\.\.)[^\s\\:]+$/u, 'use a valid Git branch name')
       .nullable(),
-    pull_request: address.regex(/\/\d+$/u, 'use the address of a pull request').nullable(),
+    pull_request: address.regex(/\/\d+$/u, 'use a valid pull request URL').nullable(),
     mentions: z.array(id),
     files: z.array(z.union([link, file])).readonly(),
     properties: valuesOfRecord,
   })
-  .refine((one) => one.pull_request === null || one.branch !== null, { error: 'a pull request needs its branch too' });
+  .refine((one) => one.pull_request === null || one.branch !== null, {
+    error: 'a pull request also requires a branch',
+  });
 
 /** What is planned: which stages, and what has to be done first beyond what its extension says. */
 const plan = z.array(

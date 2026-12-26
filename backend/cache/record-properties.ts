@@ -42,7 +42,7 @@ function kindOf({ kind, name }: { kind: string; name: string }, kinds: readonly 
   const found = kinds.find(({ id }) => id === kind);
   if (found) return { is: { kind: found.as, drawing: found } satisfies Kind };
   const extension = extensionOf(kind);
-  const wrong = why(extension) ?? `The extension ${extension} has no property kind ${ownId(kind)}`;
+  const wrong = why(extension) ?? `Extension ${extension} has no property kind ${ownId(kind)}`;
   return { is: { kind: 'text', fixed: wrong } satisfies Kind, notice: `Property ${name}: ${wrong}`, extension };
 }
 type Why = AddedProperties['whyWithout'];
@@ -68,7 +68,7 @@ export function addedBy(
   /** A tag group of assets keeps its word, so that never means two things. */
   const withoutTaken = <Of extends Said>(one: Of): Of => {
     if (!one.types.includes('asset') || !isTaken(one)) return one;
-    notices.push(`Property ${one.name}: assets have a tag group with that ID or name, so change its ID and name`);
+    notices.push(`Property ${one.name}: conflicts with an asset tag group ID or name. Use a different ID and name`);
     return { ...one, types: one.types.filter((type) => type !== 'asset') };
   };
   return {

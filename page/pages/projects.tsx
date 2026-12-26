@@ -71,10 +71,10 @@ const Left = ({ empty, make, failed }: Pick<Opening, 'empty' | 'make' | 'failed'
   <>
     {empty && (
       <div className="grid gap-2 px-2 py-1 font-1">
-        <output className="wrap-anywhere">{empty.folder} isn’t a project yet.</output>
+        <output className="wrap-anywhere">{empty.folder} is not a glop project yet.</output>
         <span>
           <Button look="main" onClick={() => void make(empty)}>
-            Make it a project
+            Create project here
           </Button>
         </span>
       </div>

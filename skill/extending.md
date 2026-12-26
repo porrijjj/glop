@@ -2,7 +2,7 @@
 
 An extension is a folder with an `extension.json` file. It can add asset types with their stages, tags, validations, and tools. It can also add file types, views, sections, properties and a guide, with or without asset types. Here a made-up `flags` extension grows step by step.
 
-## The smallest one
+## Minimal extension
 
 Make a folder `flags` outside any project, and put this in `flags/extension.json`:
 
@@ -37,7 +37,7 @@ glop add asset "Harbor banner" --asset-type banner --folder assets/harbor-banner
 glop show "Harbor banner"
 ```
 
-glop uses `flags` right where it is, so each change you save counts at once. Outside your extension, the asset type is called `flags/banner`, so another extension can have a `banner` too. Run `glop extensions` to list anything you have to fix, and `glop open` to see the project in your browser.
+glop links directly to `flags`, so saved edits take effect immediately. Outside your extension, the asset type is called `flags/banner`, so another extension can have a `banner` too. Run `glop extensions` to list anything you have to fix, and `glop open` to see the project in your browser.
 
 ## Asset types, stages, tags and validations
 
@@ -64,7 +64,7 @@ Add these lists to `extension.json` in any order:
 
 ## A guide
 
-A guide says how to do the work well: in which order, what often goes wrong, and what helps. Write `flags/guides/start.md`, and add `"guide": "guides/start.md"` to `extension.json`. Run `glop guide flags` to read it. Run `glop install ../flags` again so agents find it on their own. Keep it short, and put what only some people need into other files beside it.
+A guide says how to do the work well: in which order, what often goes wrong, and what helps. Write `flags/guides/start.md`, and add `"guide": "guides/start.md"` to `extension.json`. Run `glop guide flags` to read it. Run `glop install ../flags` again so agents discover it automatically. Keep it short, and put what only some people need into other files beside it.
 
 ## Tools
 
@@ -158,7 +158,7 @@ export default {
 }
 ```
 
-- **The code can do whatever glop can**, with every file you can open. Only install extensions from people you trust.
+- **Extension code runs with your full permissions.** Only install extensions from sources you trust.
 - **A `backend` that never finishes holds up glop** for every project, so read only as much of a file as you need.
 - The longest file ending wins, so `.flag.json` matches before `.json`. An extension cannot be installed if another one already uses the same file ending.
 - A file type works only in projects that use your extension. In other projects, glop shows those files as if your extension were not installed.
@@ -238,7 +238,7 @@ A tab shows the view only when the project names it. In `glop/pages.json`, add `
 - To let a project set options for your view, read them from `options`. A tab sets them, as in `"options": { "size": "large" }`. glop passes `options` through as written.
 - If something goes wrong, only this view fails. The other views of the tab still work.
 
-### A view without records
+### Standalone views
 
 A view can also show something other than records, such as a map of the harbor. Set `lines` to `none` and leave out `opens`, `nests`, and `widest`.
 
@@ -366,15 +366,15 @@ And this as `flags/page/stripes.css`:
 - If your code fails, the plain value is shown.
 - Without your extension, its values stay saved, but nobody can see or change them. A project's own property with one of your kinds shows its values as plain text.
 
-## What glop refuses
+## Restrictions
 
 - **A program not listed in `programs`,** such as plain `python`. Other computers might not have it, or might have another version.
 - **A path that leads out of the folder,** starts with `/`, or contains `\`.
 - **Another extension with the same `id`,** unless somebody adds `--replace`.
 
-While you work on an extension in a folder, glop still shows its assets, but nobody can change them until you fix what is wrong. If glop cannot read `extension.json` at all, those assets show as Invalid until then. A ZIP or repo with something wrong is not installed at all.
+While you work on an extension in a folder, glop still shows its assets, but nobody can change them until you fix what is wrong. If glop cannot read `extension.json` at all, those assets show as Invalid until then. Invalid ZIP or repo extensions cannot be installed.
 
-## Give it to others
+## Sharing your extension
 
 - **As a repo:** Put `flags` on GitHub. For each new version, raise `version` and push a tag such as `v0.1.0`. Others run `glop install https://github.com/OWNER/flags` in their project and get the newest tag. The project remembers that address, so everyone else on the team only runs `glop install`.
 - **As a ZIP:** Run `git archive --output flags.zip v0.1.0` to make one. People can install it from disk, or from an address that ends with `.zip`. A project remembers only the web address. When you try the ZIP yourself, add `--replace` so it takes the place of your folder. Run `glop install ../flags --replace` to switch back.

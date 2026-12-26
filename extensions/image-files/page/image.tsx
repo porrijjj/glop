@@ -133,7 +133,7 @@ async function draw({ url }: Cover, { load, signal }: Bringing): Promise<Blob | 
   try {
     return await new Promise<Blob | undefined>((resolve, reject) => {
       worker.addEventListener('message', ({ data }: MessageEvent<Blob | null>) => resolve(data ?? undefined));
-      worker.addEventListener('error', () => reject(new Error("The small picture can't be drawn")));
+      worker.addEventListener('error', () => reject(new Error('Could not generate thumbnail')));
       worker.postMessage(content);
     });
   } finally {
@@ -154,6 +154,6 @@ export default {
   useFull,
   compares: true,
   fullScreen: true,
-  hint: 'Click a spot or drag a box.',
+  hint: 'Click a point or drag to select a region.',
   draw,
 } satisfies FileType;

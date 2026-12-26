@@ -10,7 +10,7 @@ import { shownRecord } from './shown.ts';
 import { taskWith } from './task-text.ts';
 
 export const set: Changes<typeof calls.set> = (now, { name, ...said }, all) => {
-  if (Object.values(said).every((one) => one === undefined)) throw new Refused('Say what to change');
+  if (Object.values(said).every((one) => one === undefined)) throw new Refused('Specify at least one field to update');
   const { saved } = changeable(now, name);
   if (saved.kind === 'assets') {
     const here = extensionFor(now, saved);

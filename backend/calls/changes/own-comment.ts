@@ -18,8 +18,9 @@ function ownSaid(now: Before, takes: Takes) {
   if (!one) throw new Refused(`${saved.text.name} has no comment ${id}`);
   if (one.deleted) throw new Refused(`Comment ${id} was deleted`);
   const who = signedBy(now, takes);
-  if (one.who?.by !== calledOf(who)) throw new Refused(`Comment ${id} is not yours`);
-  if ((one.text ?? one.files) === undefined) throw new Refused(`Comment ${id} has no text`);
+  if (one.who?.by !== calledOf(who))
+    throw new Refused(`Comment ${id} belongs to another user. You can only edit or delete your own comments`);
+  if ((one.text ?? one.files) === undefined) throw new Refused(`Comment ${id} has no text or files to edit or delete`);
   return { saved, one, event: { who, comment: id }, shown: shownComment(record.id, one.answers ?? id) };
 }
 

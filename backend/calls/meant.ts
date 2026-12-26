@@ -57,7 +57,7 @@ export class Meaning {
     const own = Array.from(filters, ([called, choices]): [string, string[]] => {
       const property = calledIn(all, called);
       if (property) return [property.id, choices.map((choice) => this.#choice(property, choice))];
-      this.ignored.push(`Nothing here can be filtered by ${called}${instead(this.#gathered.offers())}`);
+      this.ignored.push(`Cannot filter by ${called}${instead(this.#gathered.offers())}`);
       return [called, [...choices]];
     });
     return new Map(own);
@@ -72,7 +72,7 @@ export class Meaning {
       if (kept.has(id) || !property || choices.length === 0) continue;
       const names = this.#gathered.options(property).filter((option) => choices.includes(option.id));
       const said = names.length === 0 ? 'none' : names.map(({ name }) => name).join(' or ');
-      this.ignored.push(`Nothing that fits the other filters has ${property.name} ${said}`);
+      this.ignored.push(`No matching records have ${property.name} set to ${said}`);
     }
   }
 
@@ -80,7 +80,7 @@ export class Meaning {
     const { properties } = this.#gathered.collection;
     const all = [NONE, ...properties.filter(({ kind }) => kind === 'choice')];
     const found = calledIn(all, called);
-    if (!found) this.ignored.push(`Nothing here can be grouped by ${called}${instead(this.#gathered.offers())}`);
+    if (!found) this.ignored.push(`Cannot group by ${called}${instead(this.#gathered.offers())}`);
     return found?.id ?? called;
   }
 
@@ -88,7 +88,7 @@ export class Meaning {
     const { order, properties } = this.#gathered.collection;
     const found = calledIn([order, ...properties], called);
     if (found && this.#gathered.isSortable(found)) return found.id;
-    this.ignored.push(`Nothing here can be sorted by ${called}${instead(this.#gathered.sortable())}`);
+    this.ignored.push(`Cannot sort by ${called}${instead(this.#gathered.sortable())}`);
     return called;
   }
 

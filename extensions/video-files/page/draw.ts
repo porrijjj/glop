@@ -15,8 +15,8 @@ async function drawn(url: string, signal: AbortSignal): Promise<Blob> {
   try {
     await new Promise<void>((resolve, reject) => {
       film.addEventListener('loadeddata', () => resolve(), { once: true });
-      film.addEventListener('error', () => reject(new Error("The small picture can't be drawn")), { once: true });
-      signal.addEventListener('abort', () => reject(new Error('Nobody waits for it any more')), { once: true });
+      film.addEventListener('error', () => reject(new Error('Could not generate thumbnail')), { once: true });
+      signal.addEventListener('abort', () => reject(new Error('Thumbnail request canceled')), { once: true });
       film.src = `${url}#t=${START}`;
     });
     const paper = new OffscreenCanvas(1, 1);

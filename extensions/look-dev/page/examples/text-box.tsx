@@ -19,13 +19,13 @@ function Try({ failed }: { failed?: string }) {
 
 export default [
   {
-    name: 'A box for a few lines',
-    about: 'Enter sends it, and Shift with Enter starts a new line. When it can’t be sent, the words stay in it.',
+    name: 'Text area',
+    about: 'Press Enter to submit and Shift+Enter for a new line. Keeps your draft if sending fails.',
     shown: (
       <Named
         rows={[
           ['Empty', <Try key="empty" />],
-          ['Not sent', <Try key="failed" failed="glop isn’t running." />],
+          ['Send failed', <Try key="failed" failed="glop isn’t running." />],
         ]}
       />
     ),

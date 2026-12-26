@@ -2,7 +2,7 @@
   "id": "look-dev",
   "name": "Look dev",
   "version": "0.0.0",
-  "about": "Shows every dashboard widget and what it is for, along with every size and color by name.",
+  "about": "Shows all dashboard widgets along with layout sizes and color tokens.",
   "needs": [
     {
       "id": "glop",

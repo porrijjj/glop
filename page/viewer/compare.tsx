@@ -46,7 +46,7 @@ export const Ways = ({
   kept: Pick<Kept, 'comparison' | 'keepComparison'>;
 }) => (
   <Either
-    label="Comparison"
+    label="Comparison mode"
     options={ways}
     picked={wayOf(comparison?.way)}
     onPick={(way) => keepComparison({ ...comparison, way })}

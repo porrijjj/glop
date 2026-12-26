@@ -73,8 +73,8 @@ function allLost(
   const unstarted = ({ id, run }: (typeof tools)[number]) =>
     say(`Tool ${id}`, isReady ? run.filter((word) => OWN_FILE.test(word) && look(word) === undefined) : []);
   return [
-    ...lost('Its guide', guide === undefined ? [] : [guide]),
-    ...prepare.flatMap(({ lock }) => lost('What prepares its tools', [lock])),
+    ...lost('Guide', guide === undefined ? [] : [guide]),
+    ...prepare.flatMap(({ lock }) => lost('Prepare lockfile', [lock])),
     ...validations.flatMap((one) => lost(`Validation ${one.id}`, listed(one))),
     ...tools.flatMap((one) => lost(`Tool ${one.id}`, listed(one)).concat(unstarted(one))),
     ...fileTypes.flatMap((one) => lostOfType(look, one)),

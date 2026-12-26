@@ -3,10 +3,7 @@ import { path } from './pieces.ts';
 import { folderOf } from './places.ts';
 
 /** The page gets nothing that lies beside this folder. */
-export const inFolder = path.regex(
-  /\//u,
-  'put this into a folder of its own, since the page can read everything beside it',
-);
+export const inFolder = path.regex(/\//u, 'put this in its own subfolder, since the browser can read sibling files');
 
 interface Named {
   readonly page?: string;
@@ -17,7 +14,7 @@ export const isInOneFolder = ({ page, style }: Named): boolean =>
   page === undefined || style === undefined || style.startsWith(`${folderOf(page)}/`);
 export const notInOneFolder = {
   path: ['style'],
-  error: 'put this in the same folder as page, since the browser cannot read files outside it',
+  error: 'place style in the same folder as page so the browser can read it',
 };
 
 /** What draws something, whoever brings it. */

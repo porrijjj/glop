@@ -26,7 +26,7 @@ function bakeryWith(other: object) {
 
 test.each([
   [{ stages: [...EXTENSION.stages, { ...EXTENSION.stages[0], id: 'fry' }] }, 'Stage fry is not used by any type'],
-  [{ tools: [{ ...EXTENSION.tools[0], run: ['oven'] }] }, 'programs: there is no oven'],
+  [{ tools: [{ ...EXTENSION.tools[0], run: ['oven'] }] }, 'programs: unknown program oven'],
 ])(
   'the assets of an extension with a mistake are shown, but nobody changes them before it is corrected: %j',
   async (other, wrong) => {
@@ -41,8 +41,8 @@ test.each([
 
 test.each([
   [{ stages: 'bake' }, 'Cannot read extension cakes. Fix /made-up/cakes/extension.json: stages'],
-  [{ needs: [{ id: 'glop', version: '900.0.0' }], stages: 'new' }, 'Cakes needs glop 900.0.0 or newer, and this is '],
-  [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: an extension can only list glop under needs'],
+  [{ needs: [{ id: 'glop', version: '900.0.0' }], stages: 'new' }, 'Cakes requires glop 900.0.0 or newer (current: '],
+  [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: needs can only list glop'],
 ])('without an extension that works, its assets stay, and nobody changes them: %j', async (other, why) => {
   const { asking } = bakeryWith(other);
   const { notices, extensions } = await asking.project();
@@ -89,10 +89,10 @@ test('an asset needs the fields that its extension requires', async () => {
 const cake = { type: 'object', properties: { above: { $ref: '#/$defs/cake' } } };
 test.each([
   [{ type: 'round' }, 'schema is invalid'],
-  [{ $ref: '#' }, 'there is no #'],
-  [{ $dynamicRef: '#' }, 'glop has no $dynamicRef'],
+  [{ $ref: '#' }, 'unknown schema reference #'],
+  [{ $dynamicRef: '#' }, 'JSON Schema keyword $dynamicRef is not supported'],
   [{ ...cake, $defs: { cake } }, '#/$defs/cake leads back to itself'],
-  [{ properties: { note: { type: 'string', pattern: '^(a+)+$' } } }, 'glop has no pattern'],
+  [{ properties: { note: { type: 'string', pattern: '^(a+)+$' } } }, 'JSON Schema keyword pattern is not supported'],
 ])('an extension whose fields nobody could check is named before it has an asset: %j', async (asset, why) => {
   const { asking } = bakeryWith({ data: { asset } });
   expect((await asking.project()).notices.join('\n')).toContain(`Invalid asset data schema: ${why}`);
@@ -162,28 +162,32 @@ test('a view without records has a tab for itself, and a tab that mixes this up 
     { id: 'two', first: 'cakes/notes' },
   ]);
   expect(notices.filter((one) => one.startsWith('glop/pages.json'))).toEqual([
-    'glop/pages.json: Tab Both uses view cakes/notes, which shows no records. Move it to its own tab without data',
-    'glop/pages.json: Tab Two has no data, so it can only have one view',
-    'glop/pages.json: Tab Board uses view board, which shows records. Add data to say which ones',
-    'glop/pages.json: Tab Empty has no data. Add data, or name a view without records in views',
+    'glop/pages.json: Tab Both uses standalone view cakes/notes, which does not show records. Move it to a tab without data',
+    'glop/pages.json: Tab Two has no data and can only specify one view',
+    'glop/pages.json: Tab Board uses view board, which requires data. Add a data property',
+    'glop/pages.json: Tab Empty is missing data. Add data, or specify a standalone view in views',
   ]);
 });
 
 const mine = (tab: object) => [{ id: 'mine', name: 'Mine', tabs: [{ id: 'all', name: 'All', data: 'tasks', ...tab }] }];
 test.each([
-  ['pages', mine({ icon: 'ladle' }), 'Tab All: there is no icon ladle'],
+  ['pages', mine({ icon: 'ladle' }), 'Tab All: unknown icon ladle'],
   ['pages', mine({ views: ['shelf'] }), 'Tab All uses unknown view shelf'],
   ['pages', mine({ views: ['pies/shelf'] }), 'Tab All uses view pies/shelf, which is not available here'],
-  ['pages', mine({ group: 'taste' }), 'Tab All names taste'],
-  ['pages', mine({ filter: { status: 'eaten' } }), 'Tab All names eaten'],
+  ['pages', mine({ group: 'taste' }), 'Tab All references property taste, which is not available for these records'],
+  ['pages', mine({ filter: { status: 'eaten' } }), 'Tab All uses unknown value eaten for Status'],
   ['pages', mine({ filter: { status: true } }), 'pages.0.tabs.0.filter.status: use text in quotes, a number or a list'],
   [
     'pages',
     mine({ data: 'assets' }).map((page) => Object.assign(page, { filter: { 'asset-type': 'cakes/pie' } })),
-    'Page Mine names cakes/pie',
+    'Page Mine uses unknown value cakes/pie for Asset type',
   ],
   ['statuses', [{ id: 'raw', name: 'Raw', category: 'cold' }], 'statuses.0.category: use to-do, in-progress, done or'],
-  ['properties', [{ id: 'by', name: 'Baker', types: ['task'], kind: 'text' }], 'Property Baker needs another name'],
+  [
+    'properties',
+    [{ id: 'by', name: 'Baker', types: ['task'], kind: 'text' }],
+    'Property Baker conflicts with the reserved glop option --by',
+  ],
 ])('a mistake that somebody made in %s by hand is named with its file: %j', async (file, saved, why) => {
   const { root, asking } = bakeryWith({});
   put(root, `glop/${file}.json`, JSON.stringify({ [file]: saved }));
@@ -192,8 +196,12 @@ test.each([
 
 test.each([
   ['mine/done', { page: 'mine', tab: 'done' }, []],
-  ['menu', { page: 'work' }, ['glop/pages.json: default_page: unknown page menu. Use work or mine']],
-  ['mine/menu', { page: 'work' }, ['glop/pages.json: default_page: Mine has no tab menu. Use all or done']],
+  ['menu', { page: 'work' }, ['glop/pages.json: default_page references unknown page menu. Use work or mine']],
+  [
+    'mine/menu',
+    { page: 'work' },
+    ['glop/pages.json: default_page references unknown tab menu on page Mine. Use all or done'],
+  ],
 ])('a project opens at the page it names, or at its first one when %s is not there', async (named, place, wrong) => {
   const { root, asking } = bakeryWith({});
   const own = [...mine({}), ...mine({ id: 'done', name: 'Done' })];
@@ -214,7 +222,7 @@ test('two asset types with one name say which extension they are from', async ()
   const { properties } = await made.asking.project();
   const named = [{ name: 'Cake (Cakes)' }, { name: 'Cake (Pies)' }];
   expect(properties.find(({ name }) => name === 'Asset type')).toMatchObject({ choices: named });
-  await expect(made.asking.add(TART)).rejects.toThrow('so use cakes/cake or pies/cake');
+  await expect(made.asking.add(TART)).rejects.toThrow('Use cakes/cake or pies/cake');
   const { row } = await made.asking.add({ ...TART, assetType: 'Cake (Pies)' });
   expect(row).toMatchObject({ properties: { 'asset-type': ['pies/cake'] } });
 });

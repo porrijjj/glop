@@ -12,7 +12,7 @@ export const BRIEFLY = 10;
 
 function refuseLink(place: string): void {
   if (lstatSync(place, { throwIfNoEntry: false })?.isSymbolicLink() !== true) return;
-  throw new NotSaved(`${place} is a link, and glop only works in a folder of its own. Delete the link and try again`);
+  throw new NotSaved(`${place} is a symlink, which is not allowed here. Delete it and try again`);
 }
 
 /**
@@ -36,7 +36,9 @@ function refuseDamaged(database: DatabaseSync, place: string): void {
     countIn(database);
   } catch (error) {
     if (!isDamaged(error)) throw error;
-    throw new NotSaved(`${place} is damaged. Close every glop, delete this file and try again`, { cause: error });
+    throw new NotSaved(`${place} is corrupted. Close all glop instances, delete this file, and try again`, {
+      cause: error,
+    });
   }
 }
 
@@ -70,7 +72,7 @@ function count(database: DatabaseSync, changes: number): void {
     database.exec(`PRAGMA busy_timeout = ${PATIENCE}; PRAGMA user_version = ${changes}; COMMIT`);
   } catch (error) {
     throw new NotSaved(
-      'Something kept glop from finishing. Close every glop and see if your change was saved before trying again',
+      'Another process interrupted glop. Close all glop instances and verify whether your change was saved before retrying',
       { cause: String(error) },
     );
   }

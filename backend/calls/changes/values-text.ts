@@ -24,7 +24,7 @@ function propertyCalled({ all, whyWithout }: Setup['properties'], called: string
   if (why !== undefined) throw new Refused(`Cannot change ${found?.name ?? called} until this is fixed: ${why}`);
   if (found) return found;
   const names = joined([...others, ...known.map((one) => one.name)]);
-  const instead = names === '' ? ', and none are defined' : `. Use ${names}`;
+  const instead = names === '' ? ' (none defined)' : `. Use ${names}`;
   throw new Refused(`${called} is not a property of ${aRecord(type)}${instead}`, 'properties');
 }
 

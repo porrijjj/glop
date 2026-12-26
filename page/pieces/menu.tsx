@@ -116,7 +116,7 @@ function List({
 
 const Finder = ({ words, onChange }: { words: string; onChange: (words: string) => void }) => (
   <div className="sticky -top-1 z-above -mx-1 -mt-1 mb-1 border-b border-line bg-raised p-1">
-    <Search label="Find" value={words} onChange={onChange} />
+    <Search label="Search" value={words} onChange={onChange} />
   </div>
 );
 

@@ -56,9 +56,11 @@ test('an asset is added with the stages of its type, in a folder that can be the
   const { asset: own } = await asking.show({ name: row.id });
   expect(own?.steps.map(({ id }) => id)).toEqual(['bake']); // the other one is optional
   expect(await labels('Tart')).toContain('small');
-  await expect(asking.add({ ...asset, folder: 'art/tart' })).rejects.toThrow('Another asset has its files in art/tart');
+  await expect(asking.add({ ...asset, folder: 'art/tart' })).rejects.toThrow(
+    'art/tart is already used by another asset',
+  );
   for (const folder of ['art', 'art/tart/plans'])
-    await expect(asking.add({ ...asset, folder })).rejects.toThrow('no asset can be in the folder of another');
+    await expect(asking.add({ ...asset, folder })).rejects.toThrow('overlaps with another asset folder');
 });
 
 test('an agent joins the team, and can work on a task from then on', async () => {
@@ -107,8 +109,8 @@ test('a task is moved and assigned, and nothing happens when it is there already
 
 test('an asset is only canceled with a reason, and can go on', async () => {
   const canceled = { name: LANTERN, status: 'Canceled', ...by };
-  await expect(asking.move(canceled)).rejects.toThrow('Say why');
-  await expect(asking.move({ ...canceled, status: 'done' })).rejects.toThrow('follows from its files');
+  await expect(asking.move(canceled)).rejects.toThrow('Provide a reason');
+  await expect(asking.move({ ...canceled, status: 'done' })).rejects.toThrow('is computed from its files');
   await asking.move({ ...canceled, why: 'Too dark' });
   expect(await labels(LANTERN)).toContain('Too dark');
   await asking.resume({ name: LANTERN, ...by });
@@ -120,24 +122,24 @@ const task = { type: 'task', name: 'New', requestedBy: 'Theo' };
 const user = { type: 'user', name: 'New', userType: 'agent' };
 const cake = { type: 'asset', name: 'New', assetType: 'cake', folder: 'art/new' };
 test.each([
-  ['a task nobody asked for', { ...task, requestedBy: undefined }, 'Say who asked for New'],
-  ['a task with a folder', { ...task, folder: 'art/new' }, 'Only an asset can have'],
+  ['a task nobody asked for', { ...task, requestedBy: undefined }, 'Specify who requested New'],
+  ['a task with a folder', { ...task, folder: 'art/new' }, 'Only assets can have'],
   ['a status that is not there', { ...task, status: 'gone' }, 'Use To do, Doing, Done'],
   ['a value that is not there', { ...task, properties: { priority: 'odd' } }, 'Use High, Low'],
-  ['a text for a number', { ...task, properties: { eggs: 'some' } }, 'Eggs needs a number'],
-  ['a pull request without its branch', { ...task, pullRequest: 'https://a.example/1' }, 'needs its branch'],
+  ['a text for a number', { ...task, properties: { eggs: 'some' } }, 'Eggs requires a number'],
+  ['a pull request without its branch', { ...task, pullRequest: 'https://a.example/1' }, 'also requires a branch'],
   ['an epic that is an asset', { ...task, epics: [LANTERN] }, 'is not an epic'],
   ['an asset without a type', { ...cake, assetType: undefined }, 'Choose an asset type'],
   ['a type that is not there', { ...cake, assetType: 'pie' }, 'Use Cake'],
-  ['an asset without a folder', { ...cake, folder: undefined }, 'Set the folder'],
+  ['an asset without a folder', { ...cake, folder: undefined }, 'Specify a folder'],
   ['the folder of the project', { ...cake, folder: './' }, 'not the project folder itself'],
-  ['a folder of glop', { ...cake, folder: 'Glop/new' }, 'never looks into'],
-  ['a file as folder', { ...cake, folder: 'notes/oven.txt/new' }, 'is not a folder'],
+  ['a folder of glop', { ...cake, folder: 'Glop/new' }, 'is ignored by glop'],
+  ['a file as folder', { ...cake, folder: 'notes/oven.txt/new' }, 'is a file, not a folder'],
   ['a tag that is not there', { ...cake, properties: { tags: 'big' } }, 'Use Small'],
-  ['a user who could be anything', { ...user, userType: undefined }, 'Say whether New is a person or an agent'],
-  ['a user who is on the team already', { ...user, name: 'ann' }, 'Ann is already on the team of Bakery'],
-  ['a user with a status', { ...user, status: 'done' }, 'A user only has'],
-  ['a task that is an agent', { ...task, userType: 'agent' }, 'Only a user is'],
+  ['a user who could be anything', { ...user, userType: undefined }, 'Specify whether New is a person or an agent'],
+  ['a user who is on the team already', { ...user, name: 'ann' }, 'Ann is already on the team in Bakery'],
+  ['a user with a status', { ...user, status: 'done' }, 'Users only accept'],
+  ['a task that is an agent', { ...task, userType: 'agent' }, 'Only users have a user type'],
   ['an asset with an assignee', { ...cake, assignee: 'ann' }, 'cannot have an assignee'],
 ])('%s is refused, and nothing is saved', async (_, wrong, why) => {
   const before = saved();

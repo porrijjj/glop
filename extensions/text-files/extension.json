@@ -411,11 +411,11 @@
           "media_type": "text/plain; charset=utf-8"
         },
         ".diff": {
-          "name": "Changes",
+          "name": "Diff",
           "media_type": "text/plain; charset=utf-8"
         },
         ".patch": {
-          "name": "Changes",
+          "name": "Patch",
           "media_type": "text/plain; charset=utf-8"
         },
         ".log": {

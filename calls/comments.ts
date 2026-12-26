@@ -9,22 +9,20 @@ const said = (file: typeof path | typeof anyPath) => ({
   text: words.optional().describe('Comment text, in Markdown. Optional when you pass files'),
   files: z
     .array(file)
-    .min(1, 'this names no file, so leave it out')
+    .min(1, 'provide at least one file or omit this option')
     .optional()
-    .describe("Files to show with it, each from the project's folder, or the address of something on a website"),
+    .describe('Project file paths or web URLs to attach to the comment'),
 });
-const saysNothing = { error: 'write a comment or name a file' };
+const saysNothing = { error: 'provide comment text or at least one file' };
 
 const fileOfAsset = z.strictObject({
-  path: path.describe('The asset file, or just its name when no other file shares it'),
-  step: stepId.optional().describe('The step it is a file of. Without it, the first that lists the file'),
-  mark: mark.optional().describe('The fingerprint of what you saw. Without it, that of the file as it is now'),
-  spot: knownSpot.optional().describe('Where in the file'),
+  path: path.describe('Asset file path, or file name if unique'),
+  step: stepId.optional().describe('Step containing the file. Omit to use the first matching step'),
+  mark: mark.optional().describe('SHA-256 fingerprint of the file version reviewed. Defaults to the current file'),
+  spot: knownSpot.optional().describe('Location or timestamp inside the file'),
 });
 
-const newId = commentId
-  .optional()
-  .describe('A new ID for this. With one it happens only once, even when it is sent twice');
+const newId = commentId.optional().describe('Optional idempotency ID so retries do not duplicate the comment');
 
 const answering = {
   ...inProject,
@@ -46,7 +44,7 @@ const commenting = (file: typeof path | typeof anyPath) =>
       on: fileOfAsset
         .or(fileOfAsset.shape.path.transform((one): z.output<typeof fileOfAsset> => ({ path: one })))
         .optional()
-        .describe('The asset file it is about, or just its name when no other file shares it'),
+        .describe('Asset file path, or file name if unique'),
       id: newId,
       ...signed,
     })
@@ -54,7 +52,7 @@ const commenting = (file: typeof path | typeof anyPath) =>
 
 export const comment = call({
   kind: 'change',
-  help: 'Comment on an epic, a task or an asset',
+  help: 'Add a comment to an epic, task, or asset',
   words: ['name', 'text'],
   takes: commenting(path),
   fromTerminal: commenting(anyPath),
@@ -77,7 +75,7 @@ export const resolve = call({
   kind: 'change',
   help: 'Resolve a comment',
   words: ['name', 'comment', 'text'],
-  takes: z.strictObject({ ...answering, text: words.optional().describe('What changed') }),
+  takes: z.strictObject({ ...answering, text: words.optional().describe('Optional note on what changed') }),
   gives,
 });
 
@@ -85,17 +83,20 @@ export const reopen = call({
   kind: 'change',
   help: 'Reopen a comment',
   words: ['name', 'comment', 'text'],
-  takes: z.strictObject({ ...answering, text: words.optional().describe('What is still missing') }),
+  takes: z.strictObject({ ...answering, text: words.optional().describe('Optional note on why it was reopened') }),
   gives,
 });
 
-const own = { ...inProject, name: record, comment: commentId.describe('Your comment or reply'), ...signed };
+const own = { ...inProject, name: record, comment: commentId.describe('ID of your comment or reply'), ...signed };
 
 export const editComment = call({
   kind: 'change',
-  help: 'Change the text of your own comment or reply',
+  help: 'Edit the text of your own comment or reply',
   words: ['name', 'comment', 'text'],
-  takes: z.strictObject({ ...own, text: words.describe('All of its new text, in Markdown. Its files stay') }),
+  takes: z.strictObject({
+    ...own,
+    text: words.describe('Replacement comment text in Markdown. Attached files are kept'),
+  }),
   gives,
 });
 

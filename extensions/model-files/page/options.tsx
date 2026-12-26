@@ -170,7 +170,7 @@ function Objects({ objects, hidden, hide }: Pick<Props, 'objects' | 'hidden' | '
             </button>
             <button
               type="button"
-              title={isSolo ? 'End solo' : 'Show only this object'}
+              title={isSolo ? 'Exit solo' : 'Show only this object'}
               aria-label={`Solo ${name}`}
               aria-pressed={isSolo}
               onClick={() => hide(isSolo ? NOTHING_HIDDEN : { off: [], solo: name })}

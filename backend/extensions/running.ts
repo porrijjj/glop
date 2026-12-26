@@ -18,7 +18,7 @@ function toolCalled(all: readonly InstalledExtension[], called: string) {
   const found = exact.length > 0 ? exact : tools.filter(({ tool }) => isCalled(called, tool));
   const [first] = found;
   if (first && found.length === 1) return first;
-  if (first) throw new NotSaved(`Several extensions have ${called}, so use ${found.map(whole).join(' or ')}`);
+  if (first) throw new NotSaved(`Multiple extensions provide tool ${called}. Use ${found.map(whole).join(' or ')}`);
   const names = tools.map(({ tool }) => tool.id).join(', ');
   const why = all.flatMap((one) => one.why ?? []);
   throw new NotSaved(
@@ -42,7 +42,7 @@ export async function runTool(
   refusePointers(typed, folder);
   await prepared(home, extension, world);
   const place = placesOn(home).get(extension.id) ?? extension.folder;
-  const again = `If something that ${tool.name} needs is gone, prepare it again with ${replacing(place)}`;
+  const again = `If a dependency of ${tool.name} is missing, reinstall it with ${replacing(place)}`;
   const canHelp = extension.prepare.length > 0;
   try {
     return await start(home, extension, tool.run, { folder, isAside: false, world, typed });

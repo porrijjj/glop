@@ -21,9 +21,9 @@ const ofPart = gives.extend({
 /** The steps that are no longer there. What was handed in for them stays saved, and counts again once they are back. */
 const kept = { kept: z.array(z.object({ id: stepId, name: z.string() })) };
 
-const part = words.describe('The part: its ID or name');
-const inside = 'The part it is inside of: its ID or name';
-const stages = z.array(words).min(1, 'name a stage');
+const part = words.describe('Part ID or name');
+const inside = 'Parent part ID or name';
+const stages = z.array(words).min(1, 'specify at least one stage');
 
 export const addPart = call({
   kind: 'change',
@@ -35,7 +35,7 @@ export const addPart = call({
     part: words.describe(
       'Part name. Reusing a removed part name restores it and its hand-ins, so use a new name for a different part',
     ),
-    stages: stages.describe('The stages it goes through, each by its ID or name'),
+    stages: stages.describe('Stages for this part (ID or name)'),
     inside: words.optional().describe(inside),
   }),
   gives: ofPart,
@@ -43,13 +43,13 @@ export const addPart = call({
 
 export const setPart = call({
   kind: 'change',
-  help: 'Change what a part of an asset is called, what it is inside of, or its stages',
+  help: 'Rename a part, change its parent part, or update its stages',
   words: ['name', 'part'],
   takes: z.strictObject({
     ...inProject,
     name: record,
     part,
-    rename: words.optional().describe('Its new name'),
+    rename: words.optional().describe('New part name'),
     inside: words.nullable().optional().describe(`${inside}, or none`),
     stages: stages.optional().describe('All stages for this part, replacing its current stages'),
   }),
@@ -58,7 +58,7 @@ export const setPart = call({
 
 export const removePart = call({
   kind: 'change',
-  help: 'Remove a part from an asset. What was handed in for it stays saved',
+  help: 'Remove a part from an asset (previous hand-ins stay saved)',
   words: ['name', 'part'],
   takes: z.strictObject({ ...inProject, name: record, part }),
   gives: ofPart.extend(kept),
@@ -66,13 +66,13 @@ export const removePart = call({
 
 export const plan = call({
   kind: 'change',
-  help: 'Begin an optional stage of an asset, or say what a step waits for',
+  help: 'Add an optional stage to an asset or set step dependencies',
   words: ['name', 'stage'],
   takes: z.strictObject({
     ...inProject,
     name: record,
     ...atStep,
-    stage: words.describe('The stage: its ID or name'),
+    stage: words.describe('Stage ID or name'),
     after: z
       .array(words)
       .optional()
@@ -87,6 +87,6 @@ export const unplan = call({
   kind: 'change',
   help: 'Remove an optional stage from an asset. Its hand-ins stay saved',
   words: ['name', 'stage'],
-  takes: z.strictObject({ ...inProject, name: record, stage: words.describe('The stage: its ID or name') }),
+  takes: z.strictObject({ ...inProject, name: record, stage: words.describe('Stage ID or name') }),
   gives: gives.extend(kept),
 });

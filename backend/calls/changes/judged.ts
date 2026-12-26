@@ -52,7 +52,7 @@ export function shownBy(
   const own = new Map(evidence.map((place) => [place, evidenceWith(saved, place, all)]));
   const rows = [...new Map(Array.from(own.values(), (row) => [row.path, row])).values()];
   if (against === undefined) return rows;
-  if (rows.length === 0) throw new Refused('Only evidence can be compared against a file, so include an evidence file');
+  if (rows.length === 0) throw new Refused('Specify an evidence file to compare against a reference');
   const other = own.get(against)?.path ?? pathIn(saved, against, all.root);
   return rows.map((row) => Object.assign(row, row.path !== other && { against: other }));
 }

@@ -22,7 +22,7 @@ const ON_PICTURE: readonly { pin: Pin; box: Box }[] = [
 function Picture({ points = false }: { points?: boolean }) {
   const [chosen, choose] = useState('hill');
   const [drawn, draw] = useState<Box>();
-  const own = drawn ? [{ pin: pinOf('draft', '+', 'What you are about to say'), box: drawn }] : [];
+  const own = drawn ? [{ pin: pinOf('draft', '+', 'New comment'), box: drawn }] : [];
   return (
     <div className="spots-place">
       <Spots
@@ -44,25 +44,25 @@ const Alone = ({ pin, chosen = false }: { pin: Pin; chosen?: boolean }) => (
 export default [
   {
     name: 'Pin',
-    about: 'Stands where a comment points, with its number. Beside the comment it is the same one.',
+    about: 'Marks a comment’s spot with its number, matching the badge beside the comment.',
     shown: (
       <Named
         rows={[
           ['Open', <Alone key="open" pin={SUN} />],
-          ['Chosen', <Alone key="chosen" pin={SUN} chosen />],
+          ['Selected', <Alone key="chosen" pin={SUN} chosen />],
           ['Resolved', <Alone key="resolved" pin={ROAD} />],
         ]}
       />
     ),
   },
   {
-    name: 'Comments on a picture',
-    about: 'A pin for a point, and a frame around a part. Press one to choose it.',
+    name: 'Image pins',
+    about: 'Pins mark points and frames highlight regions. Click one to select it.',
     shown: <Picture />,
   },
   {
-    name: 'Pointing at a picture',
-    about: 'While you say what a comment is about: a click for a point, a drag for a part.',
+    name: 'Marking an image',
+    about: 'When adding a comment spot: click for a point or drag for a region.',
     shown: <Picture points />,
   },
 ] satisfies Topic[];

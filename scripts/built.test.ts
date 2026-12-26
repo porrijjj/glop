@@ -54,7 +54,7 @@ test('the built command works by itself, with its guides and the types of files'
   expect(others.map(({ status }) => status)).toEqual([0, 0, 0]);
   expect(readdirSync(outDir).toSorted()).toEqual(['glop.mjs', ...readdirSync(guides)].toSorted());
   expect(readdirSync(home)).toEqual([]); // since nobody has set glop up
-  expect((await glop('you', 'Ann')).stdout).toContain(`Agents find the skill glop in ${home}`);
+  expect((await glop('you', 'Ann')).stdout).toContain(`Installed agent skill glop in ${home}`);
   expect(readdirSync(home).toSorted()).toEqual(['.agents', '.claude', '.glop']);
   expect(readdirSync(other)).toEqual([]);
   await glop('install', join(import.meta.dirname, '../example/extensions/flags'));
@@ -63,7 +63,7 @@ test('the built command works by itself, with its guides and the types of files'
   const [flag, extensions] = await Promise.all([glop(...activity), glop('extensions')]);
   expect(flag.stdout).toContain('"type": "flags/flag"');
   expect(extensions.status).toBe(0);
-  expect(extensions.stdout).not.toMatch(/File type|can't be used/u); // it runs the code of each
+  expect(extensions.stdout).not.toMatch(/File type|cannot be loaded/u); // it runs the code of each
   remove(join(folder, 'extensions'));
   const without = await glop(...activity);
   expect(without.stdout).toContain('"type": null'); // the page says that it can't show such a file

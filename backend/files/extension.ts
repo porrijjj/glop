@@ -29,14 +29,14 @@ const program = z.strictObject({
   'linux-arm64': packed,
 });
 
-const ONLY_GLOP = 'an extension can only list glop under needs, not other extensions yet';
+const ONLY_GLOP = 'needs can only list glop; extension dependencies are not supported yet';
 
 const about = {
-  id: word.refine((id) => id !== GLOP && !OWN_GUIDES.includes(id), 'glop uses this name itself, so use another'),
+  id: word.refine((id) => id !== GLOP && !OWN_GUIDES.includes(id), 'reserved by glop; choose another ID'),
   name: text,
   version,
   /** When to use it, for an agent that looks for something to help. */
-  about: text.max(1000, 'use at most 1000 characters, since agents read no more'),
+  about: text.max(1000, 'use at most 1000 characters'),
   /** The oldest version of glop that knows all it says. */
   needs: z.tuple([z.strictObject({ id: z.literal(GLOP, ONLY_GLOP), version })], {
     error: ({ code }) => (code === 'too_big' ? ONLY_GLOP : undefined),
@@ -62,7 +62,7 @@ const extension = z
           code: 'custom',
           input: one,
           path: ['programs'],
-          message: `there is no ${one}, so add it, or start a file of your own with ./ before its path`,
+          message: `unknown program ${one}; add it to programs or prefix an extension file with ./`,
         });
   });
 export type SavedExtension = z.infer<typeof extension>;
@@ -111,7 +111,7 @@ function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | unde
   const { data } = NEEDS.safeParse(parsed(content));
   const needs = data?.needs.find(({ id }) => id === GLOP)?.version;
   return data && needs !== undefined && isOlder(VERSION, needs)
-    ? { name: data.name, why: `${data.name} needs glop ${needs} or newer, and this is ${VERSION}. Update glop` }
+    ? { name: data.name, why: `${data.name} requires glop ${needs} or newer (current: ${VERSION}). Update glop` }
     : undefined;
 }
 

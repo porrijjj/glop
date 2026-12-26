@@ -18,7 +18,7 @@ function Facts() {
 export default [
   {
     name: 'Popover',
-    about: 'What every menu stands in, and a few facts to read. Escape or a click beside it puts it away.',
+    about: 'Floating container for menus and compact details. Press Escape or click outside to close.',
     shown: <Facts />,
   },
 ] satisfies Topic[];

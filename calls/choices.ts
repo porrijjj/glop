@@ -11,10 +11,7 @@ export const choices = call({
   others: 'filters',
   takes: z.strictObject({
     ...wanted,
-    properties: z
-      .array(propertyId)
-      .optional()
-      .describe('Say which choices these properties have, such as asset-type or tags'),
+    properties: z.array(propertyId).optional().describe('Properties to list choices for, such as asset-type or tags'),
   }),
   gives: z.object({
     version,

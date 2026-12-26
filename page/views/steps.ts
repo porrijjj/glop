@@ -46,7 +46,7 @@ export function waitsFor(shown: Shown, { steps, stages, parts }: Asset, from: St
     if (part === undefined || from.part === step.part) return stage;
     return from.stage === step.stage ? part : `${part} (${stage})`;
   });
-  return `Waiting for ${and(names)} to be done.`;
+  return `Waiting for ${and(names)} to finish.`;
 }
 
 /** An approval that no longer covers everything it has to. */

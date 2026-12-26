@@ -37,9 +37,7 @@ export function Before({ shown, asset, steps }: Props) {
     return [
       ...(waiting.length > 0 ? [{ tone: 'plain', says: waitsFor(shown, asset, step) }] : []),
       ...(reopened ? [{ tone: 'amber', says: backInReview(step, reopened) }] : []),
-      ...(outdated
-        ? [{ tone: 'amber', says: 'Files changed after this report, so it needs to be reviewed again.' }]
-        : []),
+      ...(outdated ? [{ tone: 'amber', says: 'Files changed after this report. Review again.' }] : []),
     ].map(({ tone, says }) => ({
       id: `${step.id} ${says}`,
       tone,

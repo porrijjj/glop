@@ -19,7 +19,7 @@ export function hasDrawn({ id, types, properties = [] }: Section, { known, recor
   });
 }
 
-const failed = <Says>This section can’t be shown.</Says>;
+const failed = <Says>Could not display this section.</Says>;
 
 export function DrawnSection({ section, ...given }: GivenSection & { section: Section }) {
   const { id, name, drawn } = section;

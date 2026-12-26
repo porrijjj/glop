@@ -99,7 +99,7 @@ export class Media {
     } catch (error) {
       if (!(error instanceof Error && 'code' in error)) throw error;
       this.#now.set(place, { mark: { size: -1, changed: 0 } }); // no file is like this, so the next look tries again
-      throw new Invalid([`${place} can't be opened (${String(error.code)}), so close it in other programs`]);
+      throw new Invalid([`Could not open ${place} (${String(error.code)}). Close it in other programs and try again`]);
     }
   }
 

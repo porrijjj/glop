@@ -33,7 +33,7 @@ export function Project({ id, name, you }: Props) {
   if (stopped?.why !== undefined) return <Says>{stopped.why}</Says>;
   return read === undefined ? null : (
     <Says>
-      Reading {name} for the first time, {Math.floor(read * 100)}%
+      Loading {name}… {Math.floor(read * 100)}%
     </Says>
   );
 }

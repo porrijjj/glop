@@ -13,16 +13,16 @@ const address = z.strictObject({
   address: some
     .optional()
     .describe(
-      'A folder, a ZIP, or a repo such as https://github.com/OWNER/NAME (add /tree/TAG or /tree/COMMIT for a specific version). Or pass an extension ID, or nothing to install all extensions this project needs',
+      'Folder, ZIP file, or repo URL such as https://github.com/OWNER/NAME (add /tree/TAG or /tree/COMMIT for a specific version). Pass an extension ID, or omit to install all extensions this project needs',
     ),
   replace: z
     .boolean()
     .optional()
     .describe(
-      'Replace an installed extension (from another place, an older version, or the same one) for all projects on this computer',
+      'Replace an installed extension (from another source, or an older or same version) for all projects on this computer',
     ),
 });
-const id = z.strictObject({ id: some.describe('Its ID, which glop extensions shows') });
+const id = z.strictObject({ id: some.describe('Extension ID (run glop extensions to list)') });
 
 type Extension = ReturnType<typeof remove>['extension'];
 const called = ({ id: own, name, version }: Extension) => (version === undefined ? own : `${name} ${version} (${own})`);
@@ -34,11 +34,11 @@ const listed = (one: Extension, whence: string, files: readonly string[] = []) =
 
 type Installing = Awaited<ReturnType<typeof install>>['installed'][number];
 function installedNow({ extension, why, folder, from, isNew }: Installing): string[] {
-  const where = folder === undefined ? '' : `. It runs directly from ${folder}, so changes there take effect at once`;
-  const needs = `This project needs ${called(extension)} from now on`;
+  const where = folder === undefined ? '' : `. Linked directly from ${folder}; changes there take effect immediately`;
+  const needs = `Added ${called(extension)} to this project`;
   return [
-    `${called(extension)} is installed${where}`,
-    ...(isNew ? [from === undefined ? `${needs}, and has no address to get it from` : `${needs}, from ${from}`] : []),
+    `Installed ${called(extension)}${where}`,
+    ...(isNew ? [from === undefined ? `${needs} (no download URL recorded)` : `${needs} from ${from}`] : []),
     ...(why === undefined ? [] : [`Its tools can't run yet. ${why}`]),
     ...wrongIn(extension),
   ];
@@ -48,7 +48,7 @@ export const extensions: Readonly<Record<string, Own>> = {
   install: {
     call: call({
       kind: 'change',
-      help: 'Install an extension on this computer, and add it to the project you are in',
+      help: 'Install an extension on this computer and add it to the current project',
       words: ['address'],
       takes: address,
       gives: z.null(),
@@ -70,28 +70,28 @@ export const extensions: Readonly<Record<string, Own>> = {
   uninstall: {
     call: call({
       kind: 'change',
-      help: 'Uninstall an extension from this computer. Projects that need it still list it',
+      help: 'Uninstall an extension from this computer. Projects that use it keep listing it',
       words: ['id'],
       takes: id,
       gives: z.null(),
     }),
     does: ({ terminal, takes }) => {
       const { extension, kept } = remove(terminal.home, terminal.own, id.parse(takes).id);
-      const rest = kept === undefined ? '' : `. ${kept} stays as it is`;
-      const lines = [`${called(extension)} is no longer installed${rest}`, ...takeSkill(terminal.home, extension.id)];
+      const rest = kept === undefined ? '' : `. ${kept} was not modified`;
+      const lines = [`Uninstalled ${called(extension)}${rest}`, ...takeSkill(terminal.home, extension.id)];
       return Promise.resolve(lines.join('\n'));
     },
   },
   guide: {
     call: call({
       kind: 'ask',
-      help: 'Read how to work with glop, or the guide of an extension. Agents start here',
+      help: 'Read the glop guide or an extension guide. Agents start here',
       words: ['id'],
       takes: z.strictObject({
         id: some
           .optional()
           .describe(
-            'An extension ID, making or reviewing for assets, or extending to write an extension. Leave out for the main guide',
+            'Extension ID, making or reviewing for assets, or extending to write an extension. Omit for the main guide',
           ),
       }),
       gives: z.null(),
@@ -102,10 +102,10 @@ export const extensions: Readonly<Record<string, Own>> = {
   tool: {
     call: call({
       kind: 'change',
-      help: 'Run a tool in the current folder. Everything after its ID goes to the tool; use glop hand-in to hand in what it made',
+      help: 'Run a tool in the current folder. Extra arguments are passed to the tool; use glop hand-in to hand in the output',
       words: ['id', 'args...'],
       takes: z.strictObject({
-        id: some.describe('Its ID, which glop tools shows'),
+        id: some.describe('Tool ID (run glop tools to list)'),
         args: z.array(z.string()).optional().describe('Arguments for the tool. See glop tools ID or pass --help'),
       }),
       gives: z.null(),
@@ -115,7 +115,7 @@ export const extensions: Readonly<Record<string, Own>> = {
   extensions: {
     call: call({
       kind: 'ask',
-      help: 'List the extensions on this computer, and those that come with glop',
+      help: 'List installed extensions and built-in extensions',
       takes: z.strictObject({}),
       gives: z.null(),
     }),
@@ -124,8 +124,8 @@ export const extensions: Readonly<Record<string, Own>> = {
       const [all, places] = [findExtensions(home)(), placesOn(home)];
       const wrong = wrongAround(home, own, { installed: finds(), project });
       const lines = all.map((one) => listed(one, `from ${places.get(one.id) ?? one.folder}`, wrong(one.id)));
-      const ours = own.map((one) => listed(one, 'comes with glop', wrong(one.id)));
-      return Promise.resolve([...(lines.length > 0 ? lines : ['No extension is installed']), ...ours].join('\n'));
+      const ours = own.map((one) => listed(one, '(built-in)', wrong(one.id)));
+      return Promise.resolve([...(lines.length > 0 ? lines : ['No extensions installed']), ...ours].join('\n'));
     },
   },
 };

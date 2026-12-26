@@ -33,7 +33,9 @@ function called<Of extends Thing>(all: readonly Of[], name: string | undefined, 
   if (name === undefined) return all;
   const found = all.filter((one) => isCalled(name, one));
   if (found.length > 1 && !found.some(({ id }) => id === name))
-    throw new Refused(`${name} matches ${found.length}, so use the ID of one: ${found.map(({ id }) => id).join(', ')}`);
+    throw new Refused(
+      `${name} matches ${found.length} results. Specify one by ID: ${found.map(({ id }) => id).join(', ')}`,
+    );
   return [choose(all, name, what)];
 }
 

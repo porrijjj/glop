@@ -32,7 +32,7 @@ function needed(text: Text): string | undefined {
 export function whyTooOld(text: Text): string | undefined {
   const needs = needed(text);
   return needs !== undefined && isOlder(VERSION, needs)
-    ? `This project needs glop ${needs} or newer, and this is ${VERSION}. Update glop first`
+    ? `This project requires glop ${needs} or newer (current: ${VERSION}). Update glop first`
     : undefined;
 }
 

@@ -18,7 +18,7 @@ export function partCalled({ saved: { parts, text } }: GoingOn, called: string):
 /** Refuses a name that another part has, since nobody could tell them apart. */
 export function refuseTwice({ saved: { parts, text } }: GoingOn, name: string, own?: string): void {
   const other = Array.from(parts).find(([id, one]) => id !== own && isCalled(name, { id, name: one.name }));
-  if (other) throw new Refused(`${text.name} has a part ${other[1].name} already`);
+  if (other) throw new Refused(`${text.name} already has a part named ${other[1].name}`);
 }
 
 /** The steps of a part with these stages, in the order they are done. One that was there keeps what is planned for it. */

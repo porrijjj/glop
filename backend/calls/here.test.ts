@@ -73,7 +73,7 @@ test('what is saved is never said to have failed, whatever goes wrong after that
     add('Salt')(all);
     return full;
   });
-  await expect(saving).rejects.toThrow(/^Your change was saved, so don't send it again.*disk is full$/u);
+  await expect(saving).rejects.toThrow(/^Your change was saved \(do not repeat it\).*disk is full$/u);
   expect(await here.ask('bakery', names)).toContain('Salt');
 });
 

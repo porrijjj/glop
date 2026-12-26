@@ -11,7 +11,7 @@ export interface Problem {
   readonly isLost?: true;
 }
 
-export const notOpen = (code: string): string => `it can't be opened (${code})`;
+export const notOpen = (code: string): string => `could not be opened (${code})`;
 
 export class Problems {
   readonly all: Problem[] = [];
@@ -33,7 +33,7 @@ export class Problems {
     } catch (error) {
       if (error instanceof Unreadable) this.lose(place, error.message);
       else if (error instanceof Error && 'code' in error)
-        this.lose(place, error.code === 'ENOENT' ? 'it is missing' : notOpen(String(error.code)));
+        this.lose(place, error.code === 'ENOENT' ? 'file is missing' : notOpen(String(error.code)));
       else throw error;
       return undefined;
     }
@@ -46,7 +46,10 @@ export class Problems {
       if (others.length === 0) only.set(id, first);
       else
         for (const place of [first, ...others])
-          this.lose(place, `it has the same ID as ${[first, ...others].filter((one) => one !== place).join(' and ')}`);
+          this.lose(
+            place,
+            `duplicate ID also used by ${[first, ...others].filter((one) => one !== place).join(' and ')}`,
+          );
     }
     return only;
   }

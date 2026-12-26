@@ -26,9 +26,9 @@ export const projects = call({
 
 export const open = call({
   kind: 'change',
-  help: 'Open a project, so it is the one that opens next time',
+  help: 'Open a project and remember it for next time',
   takes: z.strictObject({
-    project: projectId.describe('The project, or the ID of a folder somebody chose in the app'),
+    project: projectId.describe('Project ID, or the ID of a folder selected in the app'),
   }),
   /** Its ID from now on. None when there is no project in that folder yet, but `init` can make one there. */
   gives: z.object({ project: projectId.nullable() }),
@@ -36,7 +36,7 @@ export const open = call({
 
 export const init = call({
   kind: 'change',
-  help: 'Make a project out of this folder',
+  help: 'Initialize a glop project in this folder',
   words: ['name'],
   begins: true,
   takes: z.strictObject({
@@ -49,7 +49,7 @@ export const init = call({
 
 export const people = call({
   kind: 'ask',
-  help: 'List people already on a project team here',
+  help: 'List existing users in projects on this computer',
   takes: z.strictObject({}),
   gives: z.object({
     /** Each only once, also when they are on several teams. */
@@ -59,7 +59,7 @@ export const people = call({
 
 export const faces = call({
   kind: 'ask',
-  help: 'Show the picture of a person with this name in every color, to choose one',
+  help: 'Preview a user avatar in every color',
   takes: z.strictObject({ name: z.string().describe('It can also be empty, while somebody has typed nothing yet') }),
   /** In the order of `userColor`. */
   gives: z.object({ faces: z.array(face) }),
@@ -67,18 +67,16 @@ export const faces = call({
 
 export const you = call({
   kind: 'change',
-  help: 'Say who you are, once for every project on this computer. There is no account and no password',
+  help: 'Set up your user for all projects on this computer (no account or password needed)',
   words: ['name'],
   takes: z.strictObject({
     name: words
       .optional()
       .describe('Your name. Saved in each project you edit, where others in that project can read it'),
-    color: userColor.optional().describe('The color of your picture. Without it, glop picks one'),
-    as: words
-      .optional()
-      .describe('Continue as an existing person from a project (for example, on a second computer): their ID or name'),
+    color: userColor.optional().describe('Avatar color (assigned automatically if omitted)'),
+    as: words.optional().describe('Use an existing user from a project (for example, on another computer): ID or name'),
     /** The one they are in. If they are on its team, a new name or color is there at once. */
-    project: projectId.optional().describe('The project'),
+    project: projectId.optional().describe('Current project to update right away if you are already on its team'),
   }),
   gives: z.object({
     you: user,

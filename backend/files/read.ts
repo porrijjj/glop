@@ -74,7 +74,7 @@ class Reader {
     const found = new Map<string, string[]>();
     for (const place of all) {
       const id = named(place);
-      if (id === undefined) this.problems.lose(place, 'its name is not one that glop gives, so move it somewhere else');
+      if (id === undefined) this.problems.lose(place, 'unexpected file name in glop folder; move it elsewhere');
       else found.set(id, [...(found.get(id) ?? []), place]);
     }
     return Array.from(this.problems.apart(found)).flatMap(([id, place]) => {
@@ -110,7 +110,7 @@ class Reader {
       return [Object.assign({ id, at, order }, event)];
     });
     if (!all.some((event) => event.what === 'created') && this.#shutIn(places.eventsOf(place)).length === 0)
-      this.problems.add(place, 'the event that made it is missing, so bring that back with Git or delete the folder');
+      this.problems.add(place, 'creation event is missing; restore it from Git or delete the folder');
     return all;
   }
 

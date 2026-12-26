@@ -45,7 +45,7 @@ export class Folders {
 
   of(id: string): string {
     const folder = this.#all.get(id);
-    if (folder === undefined) throw new Refused(`There is no project ${id}. Use ${this.ids.join(' or ')}`);
+    if (folder === undefined) throw new Refused(`Unknown project ${id}. Use ${this.ids.join(' or ')}`);
     return folder;
   }
 
@@ -61,6 +61,6 @@ export class Folders {
   /** Somebody can move or delete one while glop runs. */
   refuseMissing(id: string): void {
     const folder = this.of(id);
-    if (!isProject(folder)) throw new Refused(`There is no longer a project in ${folder}`);
+    if (!isProject(folder)) throw new Refused(`${folder} no longer contains a glop project`);
   }
 }

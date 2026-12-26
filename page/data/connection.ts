@@ -15,7 +15,7 @@ const refused = (error: Error) => error instanceof TRPCClientError && Boolean(er
 
 /** Why something could not be sent. Whatever is sent has an ID or says all of it, so glop never does it twice. */
 export const whyNot = (error: { readonly message: string }) =>
-  error instanceof TRPCClientError && !refused(error) ? 'glop didn’t answer. It is safe to try again.' : error.message;
+  error instanceof TRPCClientError && !refused(error) ? 'Could not reach glop. Try again.' : error.message;
 
 export function connect(address: string) {
   const socket = createWSClient({

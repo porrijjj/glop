@@ -49,7 +49,7 @@ export const section = z
   })
   .refine((one) => (one.data === undefined) !== (one.page === undefined), {
     path: ['data'],
-    error: 'use either data for a list or page for your own code',
+    error: 'specify either data for a record list or page for a custom section',
   })
   .refine((one) => one.by === undefined || one.from === undefined, {
     path: ['from'],
@@ -57,11 +57,11 @@ export const section = z
   })
   .refine((one) => one.data === undefined || one.by !== undefined || one.from !== undefined, {
     path: ['by'],
-    error: 'list the properties that point to this record',
+    error: 'specify by or from to select related records',
   })
   .refine((one) => one.page === undefined || one.properties !== undefined, {
     path: ['properties'],
-    error: 'list the properties this section uses, since it only shows on records that have one of them',
+    error: 'list the properties this section reads (it only renders on records that have at least one)',
   })
   .refine(isInOneFolder, notInOneFolder);
 

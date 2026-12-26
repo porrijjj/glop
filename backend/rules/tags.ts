@@ -13,7 +13,7 @@ interface Declared<T extends Tag = Tag> {
 const TAGS: TagGroup = {
   id: 'tags',
   name: 'Tags',
-  about: 'Every tag without a group of its own.',
+  about: 'Tags that do not belong to a tag group.',
   icon: 'tag',
   several: true,
 };

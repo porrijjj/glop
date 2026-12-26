@@ -19,7 +19,7 @@ async function onceStarted(home: string, folder: string | undefined): Promise<An
     if (answer) return answer;
     await pause(PAUSE);
   }
-  throw new Refused(`The page can't be opened, because glop didn't start. ${join(home, LOG)} says more`);
+  throw new Refused(`Could not open the dashboard because glop failed to start. See ${join(home, LOG)} for details`);
 }
 
 /** An address that lets one browser in, once. Without a folder it is that of no project. `start` starts a glop that goes on by itself. */
@@ -30,7 +30,7 @@ export async function addressFor(home: string, folder: string | undefined, start
   if (isOld) await tell(serving, 'end');
   if (!known || isOld) start();
   const { address, refused } = known && !isOld ? known : await onceStarted(home, folder);
-  if (address === undefined) throw new Refused(refused ?? "The page can't be opened");
+  if (address === undefined) throw new Refused(refused ?? 'Could not open the dashboard');
   return address;
 }
 

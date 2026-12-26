@@ -48,6 +48,6 @@ export function portion(
 ): { readonly lines: readonly Placed[]; readonly moved: Record<string, number> } {
   const { stretches, under, from } = asked;
   if (!stretches) return { lines: firsts(headings, asked, idOf), moved: {} };
-  if ((under ?? from) !== undefined) throw new Refused('Leave out under and from when using stretches');
+  if ((under ?? from) !== undefined) throw new Refused('Cannot combine under or from with stretches');
   return stretched(headings, stretches, idOf);
 }

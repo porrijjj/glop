@@ -10,7 +10,7 @@ function Try() {
 export default [
   {
     name: 'Search',
-    about: 'Says what it looks for while it is empty.',
+    about: 'Shows a context-specific placeholder when empty.',
     shown: (
       <div className="as-list">
         <Try />

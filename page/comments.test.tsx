@@ -40,7 +40,7 @@ test('a comment has the ID it had when only the answer was lost, also after the 
   await soon(() => expect(box()).not.toBeNull());
   write('Hang it higher.');
   enter();
-  await soon(() => expect(document.body.textContent).toContain('glop didn’t answer. It is safe to try again.'));
+  await soon(() => expect(document.body.textContent).toContain('Could not reach glop. Try again.'));
   close();
 
   answers.comment = (question) => {

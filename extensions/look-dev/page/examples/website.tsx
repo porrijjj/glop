@@ -6,9 +6,9 @@ const lamp = { path: 'https://lamps.example/harbor', site: 'lamps.example', prev
 
 export default [
   {
-    name: 'Links to web pages',
+    name: 'Web links',
     about:
-      'A link to a web page shows its preview picture, or its site icon and website name. Nothing is known about the last one.',
+      'A web link displays its preview image, or its site icon and website name. The last example has no preview metadata.',
     shown: (
       <div className="stack">
         <div className="three-across">

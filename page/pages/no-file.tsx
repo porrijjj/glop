@@ -14,7 +14,7 @@ interface Props {
 function whyNone({ shown, asset, stage, step }: Props) {
   const { empty } = step ?? stage;
   if (step && empty === 'waiting') return waitsFor(shown, asset, step);
-  if (empty === 'in parts') return 'No file handed in for the whole asset yet. Individual parts are under Parts.';
+  if (empty === 'in parts') return 'No file handed in for the whole asset yet. View individual parts under Parts.';
   return empty === 'nothing' ? 'Nothing handed in yet.' : null;
 }
 

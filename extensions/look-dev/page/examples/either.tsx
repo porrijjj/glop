@@ -23,8 +23,8 @@ function Try({ label, options }: Pick<ComponentProps<typeof Either>, 'label' | '
 
 export default [
   {
-    name: 'One of a few',
-    about: 'They look like one control, so they read as one choice. An icon says its name when you point at it.',
+    name: 'Segmented control',
+    about: 'A single-choice toggle group. Hover over an icon to see its label.',
     shown: (
       <>
         <Try label="Comparison" options={LOOKS} />

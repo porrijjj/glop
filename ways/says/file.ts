@@ -38,7 +38,7 @@ const originLine =
       version,
       author === undefined ? author : `by ${author}`,
       link ?? file,
-      license && `license ${license.name}${license.missing === true ? ', whose saved copy is missing' : ''}`,
+      license && `license ${license.name}${license.missing === true ? ' (saved copy missing)' : ''}`,
       note,
     ];
     return `${what}: ${[name, ...more].filter((one) => one !== undefined).join(', ')}${state ? GONE[state] : ''}`;

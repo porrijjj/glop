@@ -13,7 +13,7 @@ function Groups() {
     open: !closed.includes(name),
     onFold: (open: boolean) => setClosed(open ? closed.filter((one) => one !== name) : [...closed, name]),
   });
-  const under = (name: string) => !closed.includes(name) && <p className="under-it">What is under it</p>;
+  const under = (name: string) => !closed.includes(name) && <p className="under-it">Group content</p>;
   return (
     <div>
       <GroupHeading {...fold('In progress')} count={2} first>
@@ -38,12 +38,12 @@ export default [
   {
     name: 'Group headings',
     about:
-      'Above cards or tiles that have something in common. It looks like the value they share. When that is a record, the arrow stands beside it and the rest opens the record.',
+      'Shown above grouped cards or tiles, styled like their shared value. When the group is a record, the expand arrow sits beside the link.',
     shown: <Groups />,
   },
   {
     name: 'Column headings',
-    about: 'Above a column of a board. A column doesn’t fold, so there is no arrow.',
+    about: 'Shown above each board column. Columns do not collapse, so there is no expand arrow.',
     shown: (
       <div className="three-across">
         <ColumnHeading name="To do" count={4}>

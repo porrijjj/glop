@@ -77,4 +77,4 @@ export type IconName = z.infer<typeof iconName>;
 
 /** What is wrong with a name that is none of them. */
 export const noIcon = (name: string): string =>
-  `there is no icon ${name}, so use one of ${iconName.options.toSorted().join(', ')}`;
+  `unknown icon ${name}; use one of ${iconName.options.toSorted().join(', ')}`;

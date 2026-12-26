@@ -45,7 +45,7 @@ function extensionOfWanted(
   if (!forAssets && version !== undefined) return undefined;
   if (!forAssets || why !== undefined) {
     const own = withoutRules(id, name);
-    const unknown = `Status is unavailable while extension ${name} can't be used`;
+    const unknown = `Status is unavailable while extension ${name} cannot be loaded`;
     const { own: all } = besideExtension(own, tags);
     return {
       here: { extension: own, types: NO_TYPES, tags: all, problems: [whyFixed(own)(why ?? unknown)], unknown },
@@ -95,6 +95,6 @@ function strange(id: string, unknown: string): ExtensionHere {
 export const extensionIn =
   (all: ReadonlyMap<string, ExtensionHere>, why: (id: string) => string | undefined) => (type: string) => {
     const id = extensionOf(type);
-    const without = `The extension ${id} has no asset types. Add them to its extension.json, or ask its author to add them`;
+    const without = `Extension ${id} defines no asset types. Add them to extension.json or contact its author`;
     return all.get(id) ?? strange(id, why(id) ?? without);
   };

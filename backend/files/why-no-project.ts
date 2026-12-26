@@ -5,11 +5,11 @@ import * as places from './places.ts';
 
 /** Why this folder can't become a project. */
 export function whyNoProject(folder: string): string | undefined {
-  if (statSync(folder, { throwIfNoEntry: false })?.isDirectory() !== true) return `There is no folder ${folder}`;
+  if (statSync(folder, { throwIfNoEntry: false })?.isDirectory() !== true) return `Folder not found: ${folder}`;
   const around = projectAround(folder);
-  if (around !== undefined) return `There is a project in ${around} already`;
+  if (around !== undefined) return `A glop project already exists in ${around}`;
   const home = join(folder, places.HOME);
   return existsSync(home) && readdirSync(home).length > 0
-    ? `There is something else in the folder ${places.HOME} here, which is where glop saves everything. Give it another name first`
+    ? `The ${places.HOME} folder is not empty. Rename or move it before initializing a glop project`
     : undefined;
 }

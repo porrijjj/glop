@@ -30,14 +30,14 @@ test('what is in a folder that nobody may look into stays as it was, and nothing
   try {
     const now = await lookAt(project);
     expect(now.names).toContain('Butter');
-    expect(now.problems).toContain("glop/tasks: it can't be opened");
+    expect(now.problems).toContain('glop/tasks: could not be opened');
     await expect(looks.save(project, root, (_, all) => add('Yeast')(all))).rejects.toThrow(
-      "glop/tasks can't be opened",
+      'glop/tasks cannot be accessed',
     );
   } finally {
     open();
   }
-  expect((await lookAt(project)).problems).not.toContain("can't be opened");
+  expect((await lookAt(project)).problems).not.toContain('could not be opened');
   project.close();
 });
 
@@ -47,7 +47,7 @@ test('nobody is told to delete a record because its events were never seen', asy
   const open = shut(root, `${place}/activity`);
   try {
     const now = await lookAt(project);
-    expect(now.problems).toContain(`${place}/activity: it can't be opened`);
+    expect(now.problems).toContain(`${place}/activity: could not be opened`);
     expect(now.problems).not.toContain('delete the folder');
   } finally {
     open();

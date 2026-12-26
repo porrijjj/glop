@@ -8,7 +8,7 @@ export { worktreeAround } from '#backend/files/around.ts';
 
 /** The project that a folder is in, or the one that is `named` instead. */
 export function projectFrom(folder: string, named: string | undefined): string | undefined {
-  if (named !== undefined && !isProject(named)) throw new Refused(`There is no project in ${named}`);
+  if (named !== undefined && !isProject(named)) throw new Refused(`No glop project found in ${named}`);
   return named ?? projectAround(folder);
 }
 

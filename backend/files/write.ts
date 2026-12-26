@@ -65,10 +65,10 @@ export function settle(root: string): boolean {
   const rows = saving.noted();
   if (!rows)
     throw new NotSaved(
-      `A previous change stopped halfway, and ${SAVING} looks unexpected. Delete that folder and inspect your files`,
+      `An earlier save was interrupted and ${SAVING} is unexpected. Delete that folder and inspect your files`,
     );
   const [why] = rows.every((row) => saving.isPut(row)) ? [] : saving.undo(rows);
-  if (why !== undefined) throw new NotSaved(`A change that stopped halfway has to be undone first, but ${why}`);
+  if (why !== undefined) throw new NotSaved(`Could not roll back an interrupted save: ${why}`);
   saving.end();
   return isBegun;
 }
@@ -136,7 +136,7 @@ export function* writeAll(root: string, copies: readonly Copy[], writes: readonl
     const left = saving.undo(rows);
     if (left.length > 0)
       throw new NotSaved(
-        `Only part of the change was saved because ${why}. The next change will undo it first. Until then, ${left.join(' and ')}`,
+        `Only part of the change was saved because ${why}. The next write will roll it back automatically. Remaining: ${left.join(' and ')}`,
         { cause: error },
       );
     saving.end();

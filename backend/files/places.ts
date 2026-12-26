@@ -71,7 +71,7 @@ export function eventAt(record: string, at: Date, id: string): string {
 }
 
 /** What people call a folder. That of the whole project has no name in a place. */
-export const sayFolder = (folder: string): string => folder || 'the folder of the whole project';
+export const sayFolder = (folder: string): string => folder || 'the project root folder';
 /** Whether a place is this folder or in it. */
 export const isIn = (place: string, folder: string): boolean =>
   folder === '' || place === folder || place.startsWith(`${folder}/`);

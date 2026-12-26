@@ -14,7 +14,8 @@ function Toggle({ start }: { start: boolean }) {
 export default [
   {
     name: 'Buttons',
-    about: 'Blue marks the primary action, one per form or toolbar, and what is turned on. All others stay neutral.',
+    about:
+      'Blue highlights the primary action (one per form or toolbar) and active toggle buttons. All other buttons stay neutral.',
     shown: (
       <Named
         rows={[
@@ -45,10 +46,10 @@ export default [
             </span>,
           ],
           ['Icon button', <Button key="icon" icon="refresh" label="Refresh" />],
-          ['Icon button without an edge', <Button key="bare" look="plain" icon="close" label="Close" />],
-          ['The same as a link out of glop', <ButtonLink key="out" icon="open" label="Open file" href="picture.png" />],
+          ['Borderless icon button', <Button key="bare" look="plain" icon="close" label="Close" />],
+          ['External link icon button', <ButtonLink key="out" icon="open" label="Open file" href="picture.png" />],
           [
-            'With little room, and with the least',
+            'Compact and icon-only sizes',
             <span key="room" className="side-by-side">
               <Button icon="filter" label="Filter (2 active)" room="tight">
                 2
@@ -60,7 +61,7 @@ export default [
             </span>,
           ],
           [
-            'Button with nothing to do now',
+            'Disabled button',
             <Button key="off" off>
               Reply
             </Button>,

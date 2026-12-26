@@ -2,7 +2,7 @@
   "id": "props",
   "name": "Props",
   "version": "0.0.0",
-  "about": "Make, change or review what belongs to Props.",
+  "about": "Make, edit, or review 3D props.",
   "needs": [
     {
       "id": "glop",
@@ -13,7 +13,7 @@
     {
       "id": "still",
       "name": "Still prop",
-      "about": "One solid thing that never bends, such as a lantern or a boat.",
+      "about": "A rigid prop without animation, such as a lantern or boat.",
       "stages": ["sketch", "build", "carve", "paint"],
       "approval": {
         "by": ["person", "agent"],
@@ -23,7 +23,7 @@
     {
       "id": "moving",
       "name": "Moving prop",
-      "about": "Something that bends and moves by itself, such as a gull.",
+      "about": "An animated prop, such as a gull.",
       "stages": ["sketch", "build", "carve", "paint", "rehearse"],
       "approval": {
         "by": ["person", "agent"],
@@ -121,7 +121,7 @@
     {
       "id": "clear",
       "name": "Clear sketch",
-      "proves": "Shows something the maker can build from, and agrees with the rest.",
+      "proves": "Provides enough detail for the maker to build from and matches the other references.",
       "types": ["still", "moving"],
       "stages": ["sketch"],
       "on": ["whole"],
@@ -152,7 +152,7 @@
     {
       "id": "budget",
       "name": "Triangle budget",
-      "proves": "Stays within its number of triangles and has no holes.",
+      "proves": "Stays within the triangle budget and has no holes.",
       "types": ["still", "moving"],
       "stages": ["carve"],
       "on": ["whole", "part"],

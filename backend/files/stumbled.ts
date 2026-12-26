@@ -16,6 +16,6 @@ export const toLog = (file: string, error: unknown): void => {
 /** `why` is what its code threw, or a sentence about it. */
 export function stumbled({ extension }: FileType, file: string, why: unknown): void {
   const reason = (why instanceof Error ? why.message : String(why)).replaceAll(/\s+/gu, ' ');
-  console.error(`The extension ${extension} could not read ${file}: ${reason}`);
+  console.error(`Extension ${extension} could not read ${file}: ${reason}`);
   toLog(file, why);
 }

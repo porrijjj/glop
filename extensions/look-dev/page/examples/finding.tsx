@@ -55,9 +55,9 @@ function Try() {
 
 export default [
   {
-    name: 'What was found',
+    name: 'Validation results',
     about:
-      'A row for each validation and for the review, in a group for each outcome. A click opens what is behind it. One with nothing behind it is only read.',
+      'One row per validation and review, grouped by outcome. Click a row to expand its details; rows without details are read-only.',
     shown: <Try />,
   },
 ] satisfies Topic[];

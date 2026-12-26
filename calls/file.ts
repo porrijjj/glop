@@ -8,13 +8,13 @@ import { names } from './shapes/records.ts';
 /** Answers only for a file that a record or its history lists. Any other isn't there, also when it lies in the project. */
 export const file = call({
   kind: 'ask',
-  help: 'Show what is known about a file',
+  help: 'Show info and comments for a file',
   words: ['path'],
   takes: z.strictObject({
     ...inProject,
-    path: path.describe("The file, from the project's folder"),
-    name: record.optional().describe('The record it belongs to, when only that tells it apart'),
-    step: stepId.optional().describe('The step of that record'),
+    path: path.describe('File path relative to the project folder'),
+    name: record.optional().describe('Record that owns the file, if needed to disambiguate'),
+    step: stepId.optional().describe('Step of that record'),
   }),
   gives: z.object({
     version,

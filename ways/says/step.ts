@@ -27,7 +27,7 @@ export const assignText = (shown: Given<(typeof calls.assign)['gives']>, around:
   const { step, ...own } = shown;
   if (step === undefined) return recordText(shown, around);
   return told({ ...own, step }, around, (one) =>
-    one?.assignee ? `${new Words(around.project, own.names).who(one.assignee)} works on it` : 'nobody works on it',
+    one?.assignee ? `assigned to ${new Words(around.project, own.names).who(one.assignee)}` : 'unassigned',
   );
 };
 

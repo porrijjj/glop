@@ -125,12 +125,13 @@ export default [
   {
     name: 'Table rows',
     about:
-      'To compare many records. A click anywhere on a row opens its record, and one on a heading sorts by it. The names and headings stay in view. The widest value of all records decides how wide a column is, so nothing moves while you scroll.',
+      'For comparing records side by side. Click a row to open it or a column header to sort. Names and headers stay sticky, and column widths are fixed to the widest value to prevent layout shift.',
     shown: <Rows />,
   },
   {
-    name: 'Table rows under each other',
-    about: 'A heading that is no record is one button with its arrow. A record has its arrow beside it.',
+    name: 'Nested table rows',
+    about:
+      'Plain headings combine the label and expand arrow into one button; record headings place the expand arrow beside the link.',
     shown: <Grouped />,
   },
 ] satisfies Topic[];

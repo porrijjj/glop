@@ -6,8 +6,8 @@ import { fileProperty } from './property.ts';
 import { command } from './run.ts';
 
 const isOnce = (all: readonly unknown[]) => new Set(all.map((one) => JSON.stringify(one))).size === all.length;
-const once = <Of extends z.ZodType>(one: Of) => z.array(one).refine(isOnce, 'this has something twice');
-const some = <Of extends z.ZodType>(one: Of) => z.array(one).min(1).refine(isOnce, 'this has something twice');
+const once = <Of extends z.ZodType>(one: Of) => z.array(one).refine(isOnce, 'contains duplicate values');
+const some = <Of extends z.ZodType>(one: Of) => z.array(one).min(1).refine(isOnce, 'contains duplicate values');
 /** The IDs of some of its own stages, asset types, tags or tag groups. */
 const owns = some(ownWord);
 const named = { id: word, name: text };

@@ -6,7 +6,7 @@ export default [
   {
     name: 'Card footer',
     about:
-      'Bottom of a card: status and the stage it is about on top, pills in the middle when there are any, then plain text for counts and dates.',
+      'Bottom of a card: status and stage on top, pills in the middle, and plain text for counts and dates at the bottom.',
     shown: (
       <>
         <Foot

@@ -32,7 +32,7 @@ function typeOf({ type }: StoredRecord): string {
 export function changeable(now: Now, name: string): Named {
   const record = now.items.record(recordNamed(now.db, name));
   if (record.type !== undefined && !isWork(record.type))
-    throw new Refused(`${record.name} is ${typeOf(record)}, and this is only for an epic, a task or an asset`);
+    throw new Refused(`${record.name} is ${typeOf(record)}; this command only applies to epics, tasks, and assets`);
   return savedIn(now, record);
 }
 

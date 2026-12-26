@@ -108,7 +108,7 @@ const type = z.object({
 
 export const project = call({
   kind: 'ask',
-  help: 'Show how a project is set up',
+  help: 'Show project configuration, tabs, properties, and notices',
   takes: z.strictObject(inProject),
   gives: z.object({
     version,
@@ -161,9 +161,9 @@ const forSteps = 'glop show ASSET lists those that fit its open steps';
 
 export const tools = call({
   kind: 'ask',
-  help: `List the tools to make assets with, or explain one. ${forSteps}`,
+  help: `List project tools or show details for one. ${forSteps}`,
   words: ['name'],
-  takes: z.strictObject({ ...inProject, name: words.optional().describe('The tool to explain: its ID or name') }),
+  takes: z.strictObject({ ...inProject, name: words.optional().describe('Tool ID or name') }),
   gives: z.object({
     version,
     /** In the order of their extensions. When two of them have the same ID, the extension stands before it, as in EXTENSION/ID. */
@@ -174,9 +174,9 @@ export const tools = call({
 
 export const validation = call({
   kind: 'ask',
-  help: `List the validations of assets, or explain one. ${forSteps}`,
+  help: `List project validations or show details for one. ${forSteps}`,
   words: ['name'],
-  takes: z.strictObject({ ...inProject, name: words.optional().describe('The validation to explain: its ID or name') }),
+  takes: z.strictObject({ ...inProject, name: words.optional().describe('Validation ID or name') }),
   gives: z.object({
     version,
     /** In the same order, with IDs like those of tools. */

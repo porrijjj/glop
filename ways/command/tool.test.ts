@@ -104,7 +104,7 @@ test('a tool gets no file that Git LFS has not downloaded', async () => {
   const pointer = `version https://git-lfs.github.com/spec/v1\noid sha256:${packed.sha256}\nsize 9\n`;
   writeFileSync(join(project.root, 'pie.txt'), pointer);
   const { text } = await run('tool', 'slice', 'Cut it. '.repeat(9999), '.', 'pie.txt');
-  expect(text).toBe("pie.txt isn't downloaded from Git LFS yet, so run git lfs pull first");
+  expect(text).toBe('pie.txt has not been downloaded from Git LFS yet. Run git lfs pull first');
   expect(commands()).toEqual(['sharpen']);
 });
 
@@ -113,7 +113,7 @@ test('while somebody works on an extension, only a tool that is wrong does not r
   const steal = { ...slice, id: 'steal', name: 'Steal', run: ['./../oven/steal'] };
   const { prepare: _, ...without } = PIES;
   writeFileSync(join(folder, 'extension.json'), JSON.stringify({ ...without, tools: [slice, steal] }));
-  expect((await run('install', folder)).text).toContain('use a path inside the folder');
+  expect((await run('install', folder)).text).toContain('use a relative path inside the extension folder');
   expect((await run('tool', 'steal')).text).toMatch(/^Steal cannot run until this is fixed in .*\n\.\/\.\./u);
   expect(started).toEqual([]);
   await run('tool', 'slice');
@@ -125,7 +125,7 @@ test('nothing of a program is used when it is another one than the extension say
   const at = join(folder, 'pies.zip');
   writeFileSync(at, packedAs('1.0.0'));
   expect((await run('install', at)).text).toMatch(
-    /Pies 1\.0\.0 \(pies\) is installed[^]*tools can't run yet.* did not match the expected knife/u,
+    /Installed Pies 1\.0\.0 \(pies\)[^]*tools can't run yet.* did not match the expected knife/u,
   );
   expect((await run('tool', 'slice')).text).toContain('did not match the expected knife');
   expect([programs(), started]).toEqual([[], []]);

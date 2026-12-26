@@ -36,7 +36,7 @@ function sentBefore(
     before.answers === answers &&
     before.resolved === resolved &&
     showsSame(saved, before, files, all);
-  if (!isSame) throw new Refused(`Something else already has the ID ${id}`);
+  if (!isSame) throw new Refused(`ID ${id} is already in use`);
   return id;
 }
 

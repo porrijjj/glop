@@ -8,8 +8,8 @@ export const PICTURE = `data:image/svg+xml,${encodeURIComponent(
 
 export default [
   {
-    name: 'Small pictures of files',
-    about: 'On a card and at the start of a row. While one is drawn, the icon of its type stands there.',
+    name: 'Thumbnails',
+    about: 'Shown on cards and at the start of rows, falling back to the file type icon while loading.',
     shown: (
       <div className="stack">
         <div className="three-across">

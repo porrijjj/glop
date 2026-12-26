@@ -39,7 +39,7 @@ export const view = z
   })
   .refine(({ lines, opens }) => lines === 'none' || opens !== undefined, {
     path: ['opens'],
-    error: 'use beside or over to say where a click opens a record',
+    error: 'set opens to beside or over',
   })
   .refine(({ lines, opens, nests, widest }) => lines !== 'none' || (opens ?? nests ?? widest) === undefined, {
     path: ['lines'],

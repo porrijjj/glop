@@ -9,7 +9,7 @@ function infoIn(text: string): Record<string, string> {
   return Object.fromEntries(
     text.split(/,\s*(?=[^,=]+=)/u).map((pair) => {
       const at = pair.indexOf('=');
-      if (at < 1) throw new Mistyped(`GLOP_INFO takes NAME=VALUE, not ${pair}`);
+      if (at < 1) throw new Mistyped(`Invalid GLOP_INFO value: ${pair}. Use NAME=VALUE`);
       return [pair.slice(0, at).trim(), pair.slice(at + 1).trim()];
     }),
   );

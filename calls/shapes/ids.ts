@@ -18,7 +18,7 @@ const closed = <What extends string>(): z.ZodType<Closed<What>, string | Closed<
 export const projectId = z.string().brand<'Project'>();
 export const recordId = z.string().brand<'Record'>();
 /** Digits and letters that look like nothing else, and no vowels, so none is a word. */
-const made = z.string().regex(/^[2-9bcdfghjkmnpqrstvwxz]{10}$/u, 'use 10 of 23456789bcdfghjkmnpqrstvwxz');
+const made = z.string().regex(/^[2-9bcdfghjkmnpqrstvwxz]{10}$/u, 'use 10 characters from 23456789bcdfghjkmnpqrstvwxz');
 /** One for a record that isn't there yet. */
 export const newRecordId = made.brand<'Record'>();
 /** What a record is, such as an epic. */
@@ -50,16 +50,16 @@ export const path = z
   .string()
   .regex(
     new RegExp(`^(?:${ADDRESS.source}|${INSIDE.source})$`, 'u'),
-    'use a path inside the project, with /, or the address of a website',
+    'use a project-relative path with /, or a web URL',
   )
-  .refine((one) => !one.includes('://') || URL.canParse(one), 'not a web address')
+  .refine((one) => !one.includes('://') || URL.canParse(one), 'not a valid URL')
   .brand<'Path'>()
   .meta({ isPath: true }); // so a terminal can take it from the folder somebody is in
 /** The same, or the full path of a file that lies anywhere else on this computer. */
 export const anyPath = path.or(
   z
     .string()
-    .regex(/^(?:[a-z]:)?\/[^\\:\p{Cc}]+$/iu, 'use a path inside the project or a full one, with /')
+    .regex(/^(?:[a-z]:)?\/[^\\:\p{Cc}]+$/iu, 'use a relative or absolute path with /')
     .brand<'Path'>()
     .meta({ isPath: true, isFull: true }),
 );
@@ -70,10 +70,10 @@ export const drawn = z.string().regex(/^[0-9a-f]{64}(?:-[0-9a-f]{64})?$/u);
 /** The fingerprint of what is in a file. */
 export const mark = z
   .string()
-  .regex(/^[0-9a-f]{64}$/u, 'not a fingerprint')
+  .regex(/^[0-9a-f]{64}$/u, 'not a valid SHA-256 fingerprint')
   .brand<'Fingerprint'>();
 /** What somebody writes. Nothing but spaces is a mistake, never a way to leave it out. */
-export const words = z.string().regex(/\S/u, 'this is empty, so write something or leave it out');
+export const words = z.string().regex(/\S/u, 'cannot be empty or only spaces');
 /** A moment, in the form of ISO 8601 and in UTC. */
 export const moment = z.string();
 /** From 0 to 1. */

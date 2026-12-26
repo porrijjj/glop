@@ -6,11 +6,11 @@ const GENERAL = `NAME is an ID, a name, or enough of either to match one record.
 Use none to clear a value, and - to read text from standard input.
 
   --project FOLDER  Use a different project instead of the current folder
-  --json            Print the full answer as JSON
-  --help            Explain a command
+  --json            Output the full response as JSON
+  --help            Show help for a command
   --version         Print the glop version
 
-An agent sets GLOP_BY to its name, and GLOP_INFO to what else is known, as in "agent-model=NAME, agent-effort=NAME".`;
+Agents set GLOP_BY to their name and GLOP_INFO to additional event details, such as "agent-model=NAME, agent-effort=NAME".`;
 
 /** So that what stands beside them starts at one line. */
 function columns(rows: readonly (readonly [string, string])[]): string[] {
@@ -58,6 +58,6 @@ export function helpFor(name: string, call: AnyCall): string {
 }
 
 export const helpForAll = (calls: Readonly<Record<string, AnyCall>>): string =>
-  ['glop finds and updates the tasks, epics and assets of a project.']
+  ['glop manages epics, tasks, and assets in a project.']
     .concat('', columns(Object.entries(calls).map(([name, call]) => [usageOf(name, call), call.help])), '', GENERAL)
     .join('\n');

@@ -10,7 +10,7 @@ export function takenOut({ here, current: { asset } }: GoingOn, isOut: (key: str
   const out = asset.steps.filter((step) => isOut(keyOf(step)));
   for (const step of asset.steps.filter((one) => !out.includes(one))) {
     const needed = out.find((one) => (step.after ?? []).includes(keyOf(one)));
-    if (needed) throw new Refused(`${called(step)} waits for ${called(needed)}, so change what it waits for first`);
+    if (needed) throw new Refused(`${called(step)} depends on ${called(needed)}. Update its dependencies first`);
   }
   return out.filter(({ files }) => files).map((step) => ({ id: keyOf(step), name: called(step) }));
 }

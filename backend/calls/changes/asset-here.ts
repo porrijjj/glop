@@ -47,7 +47,9 @@ export function assetGoingOn(now: Now, name: string): Current {
   if (canceled) {
     const { who, why } = canceled;
     const by = nameOf(now, who.by);
-    throw new Refused(`${saved.text.name} was canceled by ${by}: ${why}\nResume it to go on with it`);
+    throw new Refused(
+      `${saved.text.name} was canceled by ${by}: ${why}\nRun glop resume first to continue working on it`,
+    );
   }
   return found;
 }

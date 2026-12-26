@@ -13,7 +13,7 @@ export const hasFile = (root: string, place: string): boolean => isFile(join(roo
 export function fileAt(root: string, place: string): string {
   const why = listable.safeParse(place).error?.issues[0]?.message;
   if (why !== undefined) throw new NotSaved(`${place}: ${why}`);
-  if (!hasFile(root, place)) throw new NotSaved(`There is no file ${place}`);
+  if (!hasFile(root, place)) throw new NotSaved(`File not found: ${place}`);
   return join(root, place);
 }
 
@@ -27,7 +27,7 @@ export function placeInside(root: string, file: string): string | undefined {
 export function anyFileAt(root: string, file: string): string {
   const inside = placeInside(root, file);
   if (inside !== undefined) return fileAt(root, inside);
-  if (!isFile(file)) throw new NotSaved(`There is no file ${file}`);
+  if (!isFile(file)) throw new NotSaved(`File not found: ${file}`);
   const why = reachable.safeParse(file.replaceAll('\\', '/')).error?.issues[0]?.message;
   if (why !== undefined) throw new NotSaved(`${file}: ${why}`);
   return file;

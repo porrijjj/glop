@@ -8,9 +8,9 @@ const progress = { name: 'In progress', tone: 'blue' } as const;
 
 export default [
   {
-    name: 'Events of one record',
+    name: 'Single-record activity',
     about:
-      'Who wrote something leads, and anything else is one quiet line. The dot has the color of where the record stood then, and says so when you point at it.',
+      'Comments and reviews lead with their author; other events appear as a single quiet line. Hover over a dot to see the status at that time.',
     shown: (
       <div>
         <DayHeading day="2026-03-12" first />
@@ -46,8 +46,8 @@ export default [
     ),
   },
   {
-    name: 'Events of many records',
-    about: 'The record leads, with its picture beside both lines.',
+    name: 'Multi-record activity',
+    about: 'Leads with the record’s thumbnail and name.',
     shown: (
       <div>
         <Event

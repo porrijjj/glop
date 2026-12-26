@@ -68,7 +68,7 @@ export const missingProblems = (
 ): string[] => fileProblems(withMissing(type, asset), revisions, found);
 
 const NO_FOLDER =
-  'Nobody knows where its files are, so put its glop.json into their folder and no other, or run glop new-id for a folder that somebody copied';
+  'Could not locate the asset folder. Ensure glop.json is in only one asset folder, or run glop new-id on a copied folder';
 
 /** For an asset without a folder. */
 export const lostProblems = ({ steps }: Asset): string[] =>
