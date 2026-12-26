@@ -8,6 +8,9 @@ export default {
     // While the computer is busy, a test and cleaning up after it can take many times as long
     testTimeout: 20_000,
     hookTimeout: 20_000,
+    // It goes on as soon as what it waits for is there. Without this it gives up after a second, and with as long as a test
+    // has, nobody would hear what came instead
+    expect: { poll: { timeout: 15_000 } },
     setupFiles: ['backend/files/no-disk-waits.ts'],
   },
 };
