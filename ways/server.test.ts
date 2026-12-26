@@ -1,7 +1,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { setTimeout } from 'node:timers/promises';
+import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { bakery, extensionAt, INSTALLED } from '#backend/calls/sample.ts';
 import { askAt, cookieFrom } from './sample.ts';
@@ -91,6 +92,18 @@ test('the page asks, changes and watches', async () => {
   expect(shown).toMatchObject({ result: { data: { row: { name: EGGS } } } });
   expect(said).toMatchObject({ result: { data: { comment: { text: 'Ten' } } } });
   expect(watched).toMatchObject({ result: { type: 'started' } });
+});
+
+test('nobody goes on looking for a page that was closed', async () => {
+  await ask({ method: 'subscription', params: { path: 'watch', input: {} } });
+  const looking = vi.spyOn(here, 'version');
+  onTestFinished(() => looking.mockRestore());
+  const again = async () => {
+    looking.mockClear();
+    await setTimeout(500);
+    return looking.mock.calls.length;
+  };
+  await expect.poll(again, { timeout: 3000 }).toBe(0);
 });
 
 test.each([

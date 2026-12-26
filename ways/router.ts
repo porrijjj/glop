@@ -28,7 +28,7 @@ function procedureOf(here: Here, name: Name) {
   const checked = procedure.input(takes);
   if (isWatch(name)) {
     const all = doing(name);
-    return checked.subscription(({ input }) => all(here, input));
+    return checked.subscription(({ input, signal }) => all(here, input, signal));
   }
   const one = doing(name);
   return kind === 'ask'
