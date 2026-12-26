@@ -1,5 +1,5 @@
-/** What the author of an extension can't see in its own file: names in its sections that nothing has, and those that others have too. */
-import type { OwnProperty } from '#backend/files/property.ts';
+/** What the author of an extension can't see in its own file: names in it that nothing has, and those that others have too. */
+import { kindOfGlop, type OwnProperty } from '#backend/files/property.ts';
 import { idsOf, joined } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
 import { collectionsOf } from './collections.ts';
@@ -11,14 +11,28 @@ import { addedBy } from './record-properties.ts';
 /** What is wrong with an extension, with its ID. */
 type Wrong = readonly [extension: string, why: string];
 
+const usableOf = ({ extensions }: Installed) => extensions.filter(({ why }) => why === undefined);
+/** The IDs of every extension that can be used here, those that come with glop too. */
+const usesOf = (installed: Installed): ReadonlySet<string> =>
+  new Set([...installed.own, ...idsOf(usableOf(installed))]);
+
 /** All there is on this computer, as a project with these properties that uses every extension would have it. */
 function everythingOf(installed: Installed, own: readonly OwnProperty[]) {
-  const usable = installed.extensions.filter(({ why }) => why === undefined);
-  const uses = new Set([...installed.own, ...idsOf(usable)]);
+  const uses = usesOf(installed);
   const { all: properties } = addedBy(own, installed, { uses, without: new Map(), groups: [] });
   // The lists of all assets are only there with an extension that has some, so there is always one here
-  const extensions = [...usable.flatMap(({ forAssets }) => forAssets ?? []), withoutRules('', '')];
-  return { uses, ...collectionsOf({ statuses: [], properties, tags: [], tag_groups: [], extensions }) };
+  const extensions = [...usableOf(installed).flatMap(({ forAssets }) => forAssets ?? []), withoutRules('', '')];
+  return collectionsOf({ statuses: [], properties, tags: [], tag_groups: [], extensions });
+}
+
+/** `wrong` is what to say about a name when its `owner` is here, or when nobody but glop can have such a name. */
+function sayIn(installed: Installed) {
+  const uses = usesOf(installed);
+  return (named: string, owner: string, wrong: string): string[] => {
+    if (owner === '' || uses.has(owner)) return [wrong];
+    const isBroken = installed.extensions.some(({ id }) => id === owner); // which its own line says
+    return isBroken ? [] : [`references ${named}, which requires extension ${owner} (not installed)`];
+  };
 }
 
 /**
@@ -26,16 +40,11 @@ function everythingOf(installed: Installed, own: readonly OwnProperty[]) {
  * can be right. Any other property that nobody knows can be one of a project, so nothing says that it is wrong.
  */
 export function wrongInSections(installed: Installed): readonly Wrong[] {
-  const { uses, all: lists, ids, properties } = everythingOf(installed, []);
+  const { all: lists, ids, properties } = everythingOf(installed, []);
   const own = installed.sections.filter(({ id }) => !isWhole(id));
   const names = [...lists.keys()].filter((name) => !name.includes('.'));
 
-  /** `wrong` is what to say when its `owner` is here, or when nobody but glop can have such a name. */
-  const say = (named: string, owner: string, wrong: string): string[] => {
-    if (owner === '' || uses.has(owner)) return [wrong];
-    const isBroken = installed.extensions.some(({ id }) => id === owner); // which its own line says
-    return isBroken ? [] : [`references ${named}, which requires extension ${owner} (not installed)`];
-  };
+  const say = sayIn(installed);
   const ofSection = (named: string | undefined): string[] =>
     named === undefined || installed.sections.some(({ id }) => id === named)
       ? []
@@ -61,6 +70,21 @@ export function wrongInSections(installed: Installed): readonly Wrong[] {
         ...[...by, ...has].flatMap(ofProperty),
       ].map((one) => [extension, `Section ${name} ${one}`] as const),
     );
+}
+
+/** What is wrong with the kinds of the properties that extensions bring, one sentence each. */
+export function wrongKinds(installed: Installed): readonly Wrong[] {
+  const say = sayIn(installed);
+  return installed.properties
+    .filter(({ kind }) => !kindOfGlop(kind) && installed.propertyKinds.every(({ id }) => id !== kind))
+    .flatMap(({ extension, name, kind }) => {
+      const owner = extensionOf(kind);
+      const named = `property kind ${kind}`;
+      return say(named, owner, `references ${named}, which does not exist in extension ${owner}`).map((one): Wrong => [
+        extension,
+        `Property ${name} ${one}`,
+      ]);
+    });
 }
 
 /**

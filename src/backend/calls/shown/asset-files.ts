@@ -5,7 +5,7 @@ import { fileOutcome, fileWorkflow } from '#backend/rules/outcomes.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/steps.ts';
 import { validationsFor } from '#backend/rules/validations.ts';
-import { dateFact, type Fact, type File, updated } from './facts.ts';
+import { dateFact, type Fact, type File } from './facts.ts';
 import { Files } from './files.ts';
 import { openComments } from './open-comments.ts';
 import type { AssetHere } from './saved.ts';
@@ -28,17 +28,14 @@ export class AssetFiles {
     this.#comments = openComments(saved);
   }
 
-  #maker(name: string, maker: StepWorkflow['step']['maker']): Fact[] {
-    return maker ? [{ id: 'maker', name, kind: 'user', value: this.#mention(maker.by) }] : [];
-  }
-
   of(key: string, found: StepWorkflow): StepFiles {
     const { type, asset } = this.#own;
     const { step } = found;
     const validations = validationsFor(type, asset, step);
     const handIn = this.#own.saved.events.findLast((event) => event.what === 'handed in' && event.step === key);
-    const by = [
-      ...this.#maker('Handed in by', step.maker),
+    const { maker } = step;
+    const by: Fact[] = [
+      ...(maker ? [{ id: 'maker', name: 'Handed in by', kind: 'user', value: this.#mention(maker.by) } as const] : []),
       ...(handIn ? [dateFact('handed-in', 'Handed in', handIn.at.getTime())] : []),
     ];
     const comments = (file: ListedFile) => this.#comments(key, addressOf(file));
@@ -50,11 +47,8 @@ export class AssetFiles {
         outcome && { outcome },
       );
     };
-    const maker = this.#maker('Made by', this.#own.history.assignee(key));
-    const live = (file: ListedFile): File =>
-      Object.assign(this.all.show(file, { facts: (seen) => [...maker, ...updated(seen)] }), {
-        comments: comments(file),
-      });
+    // Nobody knows who made these, so it doesn't say
+    const live = (file: ListedFile): File => Object.assign(this.all.show(file), { comments: comments(file) });
     return {
       live: (step.live ?? []).map(asFile).map(live),
       files: (step.files ?? []).map(shown),
