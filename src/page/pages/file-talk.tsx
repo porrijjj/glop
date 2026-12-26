@@ -2,7 +2,7 @@
 import type { Comment } from '#calls/shapes/activity.ts';
 import type { File } from '#calls/shapes/files.ts';
 import type { RecordId, StepId } from '#calls/shapes/ids.ts';
-import { useNewComment } from '#page/data/comments.ts';
+import { useHasDraft, useNewComment } from '#page/data/comments.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
 import type { Talk } from '#page/viewer/talk.ts';
 import type { Shown } from '#page/views/facts.tsx';
@@ -25,9 +25,11 @@ export function useTalk(place: string, { shown, file, of, comments }: Known): Ta
   const [spot, hold] = useMemory(memory.spot, draft);
   const [chosen, choose] = useMemory(memory.chosen, place);
   const { failed, sending, add } = useNewComment(of.record, draft);
+  const hasDraft = useHasDraft(comments);
   const { path, mark } = file;
   return {
     comments,
+    hasDraft,
     draw: (comment, where) => (
       <Said shown={shown} record={of.record} comment={comment} facts={aboutFile(comment, where)} />
     ),

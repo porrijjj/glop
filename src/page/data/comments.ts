@@ -1,10 +1,10 @@
 /** Sends what somebody writes about a record. */
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { knownSpot, type Reply, type Spot } from '#calls/shapes/activity.ts';
+import { knownSpot, type Comment, type Reply, type Spot } from '#calls/shapes/activity.ts';
 import { commentId, type CommentId, type RecordId } from '#calls/shapes/ids.ts';
 import { useConnection, whyNot } from './connection.ts';
-import { memory, useMemory } from './memory.ts';
+import { memory, useMemory, usePlaces } from './memory.ts';
 import { useProject } from './project.ts';
 import type { Takes } from './router.ts';
 
@@ -18,6 +18,23 @@ const newId = () =>
 export function useIsYours() {
   const { you } = useProject();
   return ({ who }: Pick<Reply, 'who'>) => who !== undefined && 'user' in who && who.user === you.id;
+}
+
+const replyTo = (id: CommentId) => `reply/${id}`;
+const editOf = (id: CommentId) => `edit/${id}`;
+const placesOf = ({ id, replies }: Comment) => [replyTo(id), ...[id, ...replies.map((one) => one.id)].map(editOf)];
+const isWritten = (text: string) => text.trim() !== '';
+
+/** What somebody writes about this comment. Once that is deleted, a box without words is nothing to keep. */
+function useDraft(place: string, deleted = false) {
+  const [text, write] = useMemory(memory.text, place);
+  return { text: deleted && !isWritten(text ?? '') ? undefined : text, write };
+}
+
+/** Whether somebody still writes an answer to one of these comments, or changes something in it. */
+export function useHasDraft(comments: readonly Comment[]) {
+  const written = usePlaces(memory.text, comments.flatMap(placesOf), isWritten);
+  return (comment: Comment) => placesOf(comment).some((place) => written.has(place));
 }
 
 /** Everything that is said is signed. */
@@ -79,31 +96,39 @@ export function useNewComment(record: RecordId, place: string) {
 }
 
 /** What somebody answers a comment with. */
-export function useAnswer(record: RecordId, comment: CommentId, place: string) {
+export function useAnswer(record: RecordId, { id: comment, deleted }: Reply) {
   const { ask } = useConnection();
+  const place = replyTo(comment);
   const signed = { ...useSigned(record), comment };
   const { mutateAsync: reply } = useMutation(ask.reply.mutationOptions());
   const { mutateAsync: resolve } = useMutation(ask.resolve.mutationOptions());
   const { mutateAsync: reopen } = useMutation(ask.reopen.mutationOptions());
+  const { write, text } = useDraft(place, deleted);
   const { send, ...sent } = useSending(place);
   const changes = { reply, resolve, reopen };
-  const answer = (how: keyof typeof changes, text: string) =>
-    send(text === '' ? undefined : JSON.stringify([how, text]), (id) =>
-      changes[how]({ ...signed, id, ...(text !== '' && { text }) }),
-    );
-  return { ...sent, answer };
+  const answer = async (how: keyof typeof changes, words: string) => {
+    const what = words === '' ? undefined : JSON.stringify([how, words]);
+    if (await send(what, (id) => changes[how]({ ...signed, id, ...(words !== '' && { text: words }) }))) write();
+  };
+  return { ...sent, text, write, answer };
 }
 
 /** Changes what you said yourself, or deletes it. */
-export function useOwnComment(record: RecordId, comment: CommentId, place: string) {
+export function useOwnComment(record: RecordId, { id: comment, deleted }: Reply) {
   const { ask } = useConnection();
   const signed = { ...useSigned(record), comment };
   const { mutateAsync: edit } = useMutation(ask.editComment.mutationOptions());
   const { mutateAsync: remove } = useMutation(ask.deleteComment.mutationOptions());
+  const place = editOf(comment);
+  const { text, write } = useDraft(place, deleted);
   const { send, ...sent } = useSending(place);
   return {
     ...sent,
-    edit: (text: string) => send(undefined, () => edit({ ...signed, text })),
+    text,
+    write,
+    edit: async (words: string) => {
+      if (await send(undefined, () => edit({ ...signed, text: words }))) write();
+    },
     remove: () => send(undefined, () => remove(signed)),
   };
 }

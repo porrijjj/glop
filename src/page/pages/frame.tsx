@@ -32,7 +32,7 @@ export function Frame({ stopped }: { stopped: { why?: string } | null }) {
           <TabView key={`${page.id}/${tab.id}`} page={page.id} tab={tab} />
         ) : (
           <SaysInMiddle
-            says={`Page ${page?.name ?? ''} is not available. The extension that provides it may not be installed.`}
+            says={`Page ${page?.name ?? ''} cannot be displayed because none of its tabs are available. See the warning above for details.`}
           />
         )}
       </main>

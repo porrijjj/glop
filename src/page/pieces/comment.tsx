@@ -1,7 +1,7 @@
 /** What somebody wrote, with the replies under it, the same in Activity and beside its file. */
 import type { ReactNode, Ref } from 'react';
 import { Button } from './button.tsx';
-import { CommentWords, type CommentWordsProps } from './comment-words.tsx';
+import { CommentWords, WordsBox, type CommentWordsProps } from './comment-words.tsx';
 import { useEntered } from './refocus.ts';
 import { TextBox } from './text-box.tsx';
 
@@ -10,7 +10,7 @@ export type Answer = 'reply' | 'resolve' | 'reopen';
 
 interface AnswerProps {
   resolved: boolean;
-  /** What is written so far. None while nobody answers. */
+  /** What is written so far. None while nobody answers. It stays when the comment is deleted, and can't be sent then. */
   text: string | undefined;
   onChange: (text?: string) => void;
   onSend: (how: Answer, text: string) => void;
@@ -38,7 +38,9 @@ export function Comment({ children, answer, ...words }: Props) {
     <div className="wrap-anywhere">
       <CommentWords {...words} kind="comment" {...(answer && { reply: { isOpen, onStart: start } })} />
       {children}
-      {answer && isOpen && <Answering ref={enter} {...answer} text={answer.text ?? ''} />}
+      {answer && isOpen && (
+        <Answering ref={enter} {...answer} text={answer.text ?? ''} deleted={words.deleted ?? false} />
+      )}
     </div>
   );
 }
@@ -46,32 +48,28 @@ export function Comment({ children, answer, ...words }: Props) {
 interface AnsweringProps extends AnswerProps {
   ref: Ref<HTMLTextAreaElement>;
   text: string;
+  deleted: boolean;
 }
 
 /** Under the last reply, where the new one will stand. */
-function Answering({ ref, resolved, text, onChange, onSend, sending = false, failed }: AnsweringProps) {
+function Answering({ resolved, text, onSend, sending = false, deleted, ...box }: AnsweringProps) {
   const send = (how: Answer) => {
     if (!sending && (how !== 'reply' || text.trim() !== '')) onSend(how, text.trim());
   };
   const settle = resolved ? 'reopen' : 'resolve';
   return (
-    <div className="mt-2 grid gap-2">
-      <TextBox
-        ref={ref}
+    <div className="mt-2">
+      <WordsBox
+        {...box}
         label="Reply"
-        value={text}
-        onChange={onChange}
+        text={text}
         onSend={() => send('reply')}
         sending={sending}
-        {...(failed !== undefined && { failed })}
-      />
-      <div className="flex flex-wrap items-center gap-2">
+        lost={deleted ? 'This comment was deleted, so your reply cannot be sent.' : undefined}
+      >
         <Button onClick={() => send('reply')}>Reply</Button>
         <Button onClick={() => send(settle)}>{resolved ? 'Reopen' : 'Resolve'}</Button>
-        <Button look="plain" onClick={() => onChange()}>
-          Cancel
-        </Button>
-      </div>
+      </WordsBox>
     </div>
   );
 }

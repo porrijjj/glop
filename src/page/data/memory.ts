@@ -148,6 +148,17 @@ export function useMemory<T>(one: Memory<T>, place = '') {
   return [value, change] as const;
 }
 
+/** Those of these places at which something is remembered that counts. */
+export function usePlaces<T>(one: Memory<T>, places: readonly string[], counts: (value: T) => boolean) {
+  const { id } = useProject();
+  const isHeld = (place: string) => {
+    const value = one.recall(id, place);
+    return value !== undefined && counts(value);
+  };
+  // As one text, so it is the same until something changes
+  return new Set(useSyncExternalStore(listen, () => places.filter(isHeld).join('\n')).split('\n'));
+}
+
 /**
  * For what is only remembered when it is left, such as how far something is scrolled. The first is done now, and the
  * second when this part of the page is hidden or closed, or the whole page is. An effect gives this back.
