@@ -24,6 +24,10 @@ test('somebody who has only the app sees a project, in one window that nothing e
     const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
     await expect.poll(() => page('document.body.innerText')).toContain('Bake bread');
     const address = await page('location.href');
+    const high = `[navigator.windowControlsOverlay.getTitlebarAreaRect(), document.querySelector('header').getBoundingClientRect()]`;
+    expect(await page(`${high}.map(({ height }) => height).join()`), 'the buttons of the window and the header').toBe(
+      '55,55',
+    );
     expect(await page('[typeof require, typeof process, ...Object.keys(glop)]')).toEqual([
       'undefined',
       'undefined',

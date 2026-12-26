@@ -2,14 +2,11 @@
 import { join } from 'node:path';
 import { BrowserWindow, nativeTheme, shell } from 'electron';
 import { servingOn } from '#backend/calls/at-home.ts';
-import css from '#page/style.css?raw';
 import { tell } from '#ways/tell.ts';
+import { PAGE } from './colors.ts';
 import { setMenu } from './menu.ts';
 import { isOurs } from './ours.ts';
-
-const [, light = '', dark = ''] = /--color-page: light-dark\((.+?), (.+?)\)/u.exec(css) ?? [];
-/** Before there is a page, so that nothing flashes. */
-const color = () => (nativeTheme.shouldUseDarkColors ? dark : light);
+import { BAR, keepBar } from './title-bar.ts';
 
 /** Opens an address in the browser somebody uses. That one isn't let in to a file of glop yet, so it gets a key for it. */
 async function openOutside(home: string, address: string): Promise<void> {
@@ -32,7 +29,8 @@ export function makeWindow(home: string): BrowserWindow {
     width: 1280,
     height: 800,
     show: false,
-    backgroundColor: color(),
+    backgroundColor: PAGE(), // before there is a page, so that nothing flashes
+    ...BAR,
     webPreferences: {
       preload: join(import.meta.dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -43,8 +41,9 @@ export function makeWindow(home: string): BrowserWindow {
   });
   window.setMenuBarVisibility(false);
   nativeTheme.on('updated', () => {
-    window.setBackgroundColor(color());
+    window.setBackgroundColor(PAGE());
   });
+  keepBar(window);
 
   const { webContents: page } = window;
   page.setWindowOpenHandler(({ url }) => {
