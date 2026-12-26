@@ -41,15 +41,34 @@ test('a fork keeps what is done, and nothing in it changes the original', async 
   expect(await stepsOf(CAKE)).toEqual(before);
 });
 
-test('a fork has files that were made from earlier ones of the original', async () => {
-  put(root, 'art/lantern-0/new/base.txt', 'Rye');
+test('a fork, and a fork of that, credits everyone the original does, also for files it never had', async () => {
+  const flour = { name: 'Flour', author: 'Mia', license: { name: 'CC0-1.0', copy: 'flour.md' } };
+  put(root, 'art/lantern-0/flour.md', 'Free');
+  put(root, 'art/lantern-0/base.txt', 'Wheat');
+  await finish({ part: 'base' }, 'base.txt', { 'base.txt': { sources: [flour] } });
   await finish({}, 'idea.txt', { 'idea.txt': { sources: [{ file: 'base.txt' }] } });
-  await finish({ part: 'base' }, 'new/base.txt');
+  put(root, 'art/lantern-0/base.txt', 'Rye');
+  await finish({ part: 'base' }, 'base.txt', { 'base.txt': { sources: [{ name: 'Water', author: 'Tom' }] } });
   await finish({}, 'idea.txt');
   await asking.fork({ ...fork, folder: 'art/square' });
-  expect((await asking.show({ name: 'square' })).problems).toEqual([]);
-  const { file } = await asking.file({ name: 'square', path: 'art/square/idea.txt' });
-  expect(file.info.sources).toEqual([{ name: 'base.txt', state: 'missing' }]);
+  await here.look('bakery');
+  await asking.fork({ ...fork, name: 'square', folder: 'art/oval' });
+  await here.look('bakery');
+  const creditsIn = async (name: string, folder: string) => {
+    const { file } = await asking.file({ name, path: `${folder}/idea.txt` });
+    return JSON.stringify(file.info.sources).replaceAll(`${folder}/`, '');
+  };
+  const credits = await creditsIn(CAKE, 'art/lantern-0');
+  expect(credits).toContain('Mia');
+  expect(credits).not.toContain('Tom');
+  expect([await creditsIn('square', 'art/square'), await creditsIn('oval', 'art/oval')]).toEqual([credits, credits]);
+  put(root, 'art/lantern-0/new/base.txt', 'Oat');
+  await finish({ part: 'base' }, 'new/base.txt');
+  await finish({}, 'idea.txt');
+  await asking.fork({ ...fork, folder: 'art/flat' });
+  await here.look('bakery');
+  expect(await creditsIn('flat', 'art/flat')).toBe(credits.replace('changed', 'missing'));
+  expect((await asking.show({ name: 'flat' })).problems).toEqual([]);
 });
 
 test.each([

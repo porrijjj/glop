@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type { AssetEvent } from '#backend/files/events.ts';
-import { withOrigins } from '#backend/files/views.ts';
+import { allWithOrigins } from '#backend/files/views.ts';
 import { contentOf } from '#backend/rules/revision.ts';
 import { eventId, type People } from './names.ts';
 import type { EarlierReview, Line, OldStep } from './old.ts';
@@ -140,7 +140,7 @@ export class HandIns {
     return known.map(({ id, at, who, handed }, n) => {
       const { files, attachments, note } = handed;
       const before = known[n - 1];
-      const held = contentOf(withOrigins(handed, () => ''));
+      const held = contentOf(allWithOrigins(handed, () => ''));
       // The old version took every hand-in for a new one, so it also follows one that nobody has, which keeps them apart
       const between = seen.has(held) ? [eventId(id, 'before')] : [];
       seen.add(held);

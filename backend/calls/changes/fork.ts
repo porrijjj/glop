@@ -20,6 +20,6 @@ export const fork: Changes<typeof calls.fork> = (now, takes, all) => {
   const folder = homeBeside(all.root, takes.folder, own.saved.folder);
   const inherited = new Inherited(own, own.saved, steps);
   const fixed = new Set(steps.map((step) => step.stage));
-  const files = filesOf(own, steps);
+  const files = filesOf(own, steps, inherited.madeFrom);
   return shownRecord(saveFork(now, own, { name, folder, stage, fixed, inherited, files }, takes, all));
 };
