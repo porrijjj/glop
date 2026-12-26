@@ -13,12 +13,13 @@ interface Declared<T extends Tag = Tag> {
 const TAGS: TagGroup = {
   id: 'tags',
   name: 'Tags',
-  about: 'Tags that do not belong to a tag group.',
+  about: '',
   icon: 'tag',
   several: true,
 };
 
-const byGroup = <T extends Tag>({ tags, tag_groups = [] }: Declared<T>): GroupWithTags<T>[] =>
+/** The tags of each group, first those without one. */
+export const byGroup = <T extends Tag>({ tags, tag_groups = [] }: Declared<T>): GroupWithTags<T>[] =>
   [TAGS, ...tag_groups].map((group) => ({ group, tags: tags.filter((tag) => (tag.group ?? TAGS.id) === group.id) }));
 
 /** The tag groups there is something to choose in. */

@@ -4,6 +4,7 @@ import type { Formats } from '#backend/rules/formats.ts';
 import { OWN } from '#backend/rules/pills.ts';
 import type { Extension, Tag, TagGroup } from '#backend/rules/shapes.ts';
 import { INVALID, statusLike } from '#backend/rules/statuses.ts';
+import { byGroup } from '#backend/rules/tags.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
 import type { Choice, Property } from './properties.ts';
 import type { Added } from './record-properties.ts';
@@ -124,12 +125,10 @@ const ofGroup = ({ id, name, about, icon }: TagGroup, tags: readonly Tag[]): Pro
   choices: tags,
 });
 
-const TAGS: TagGroup = { id: 'tags', name: 'Tags', about: '', icon: 'tag' };
-
 /** Each tag group is a property. Every tag without one is in Tags. */
 export const ofTags = (groups: readonly TagGroup[], tags: readonly Tag[]): Property[] => {
-  const of = (group: TagGroup) => tags.filter((tag) => (tag.group ?? TAGS.id) === group.id);
-  return [{ ...ofGroup(TAGS, of(TAGS)), color: OWN.tags }, ...groups.map((group) => ofGroup(group, of(group)))];
+  const [loose, ...own] = byGroup({ tags, tag_groups: groups }).map((one) => ofGroup(one.group, one.tags));
+  return loose ? [{ ...loose, color: OWN.tags }, ...own] : [];
 };
 
 export const YES_OR_NO: readonly Property[] = [
