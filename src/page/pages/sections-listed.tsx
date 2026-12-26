@@ -27,7 +27,7 @@ export function listIn(
 ): Listed {
   const { count = 0, lost = [] } = sections.find(({ id }) => id === tab.id) ?? {};
   const hasComments = byId.typeOf(row)?.comments === true;
-  const ofOne = hasComments && isActivity(byId.setup, tab);
+  const ofOne = hasComments && isActivity(byId.setup, tab.first);
   return { tab, count, lost, ofOne, isLog, isWritten: hasComments && isLog };
 }
 

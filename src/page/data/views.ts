@@ -3,12 +3,12 @@ import { useProject, type Setup } from './project.ts';
 
 export type View = Setup['views'][number];
 
-export const viewIn = ({ views }: Pick<Setup, 'views'>, id: string | undefined): View | undefined =>
+const viewIn = ({ views }: Pick<Setup, 'views'>, id: string | undefined): View | undefined =>
   views.find((one) => one.id === id);
 
-/** Whether a tab is about what happened, and not about records. */
-export const isActivity = (setup: Pick<Setup, 'views'>, { first }: { first: string }): boolean =>
-  viewIn(setup, first)?.lines === 'days';
+/** Whether this view shows what happened, and not records. Only a tab about that has one with days. */
+export const isActivity = (setup: Pick<Setup, 'views'>, view: string | undefined): boolean =>
+  viewIn(setup, view)?.lines === 'days';
 
 /** The views of a tab. */
 export function useViews(ids: readonly string[]): View[] {

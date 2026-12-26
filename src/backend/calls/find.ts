@@ -32,11 +32,10 @@ export const find: Answers<typeof definition> = (now, { tab, ...rest }) => {
   const mentioned = new Mentioned(now);
   const { lines, moved } = portion(all, asked, gathered.columns.id);
   const types = typesOf(gathered);
-  const { called } = gathered.collection;
-  const isActivity = gathered.collection.types.includes('event');
+  const { called, happened } = gathered.collection;
   // In a tab for some asset types everybody knows them
   const saysType = !gathered.tab.filter.has('asset-type');
-  const shown = isActivity
+  const shown = happened
     ? eventsIn(now, headings, lines, mentioned, { owner, saysType })
     : recordsIn(now, headings, lines, mentioned);
   for (const choices of list.uses.filters.values()) for (const choice of choices) mentioned.add(choice);
@@ -52,7 +51,7 @@ export const find: Answers<typeof definition> = (now, { tab, ...rest }) => {
     nests: list.nests,
     columns: [...list.columns],
     ...(asked.headings && list.widest && { widest: widestValues(now, list.widest, mentioned) }),
-    picture: isActivity ? null : widest(now, list.items, all),
+    picture: happened ? null : widest(now, list.items, all),
     ...shown,
     moved,
     names: mentioned.all(),
