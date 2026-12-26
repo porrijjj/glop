@@ -1,4 +1,4 @@
-/** In the place of a page that opens on its own website: the picture that has for it, or else the icon and the name of the website. */
+/** In the place of a page that opens on its own website: all of the picture that has for it, or else the icon and the name of the website. */
 import { useRef, useState } from 'react';
 import { Icon } from './icon.tsx';
 import { useLook } from './looks.ts';
@@ -17,11 +17,9 @@ interface Props {
   };
   /** At the start of a row, where there is only room for the picture or the icon. */
   small?: boolean;
-  /** All of its picture shows. */
-  whole?: boolean;
 }
 
-export function Website({ file, small = false, whole = false }: Props) {
+export function Website({ file, small = false }: Props) {
   const { path, site, preview, icon, unseen = false } = file;
   const box = useRef<HTMLSpanElement>(null);
   const near = useNear(box);
@@ -37,7 +35,7 @@ export function Website({ file, small = false, whole = false }: Props) {
           loading="lazy"
           decoding="sync"
           onError={() => setGone(preview)}
-          className={`absolute inset-0 size-full ${whole ? 'object-contain' : 'object-cover'}`}
+          className="absolute inset-0 size-full object-contain"
         />
       ) : (
         <span

@@ -23,7 +23,7 @@ export function Instead({ file, refused }: Props) {
       aria-label={`Open link: ${file.name}`}
       className="absolute inset-0 bg-deep text-blue"
     >
-      <Website file={file} whole />
+      <Website file={file} />
     </a>
   );
 }
