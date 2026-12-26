@@ -22,6 +22,8 @@ class Reading {
   #words = 0;
   /** The last option that named one of several files. */
   #several?: string;
+  /** The same, when it came after the first of the files that are only words. */
+  #between?: string;
 
   constructor(options: Options) {
     this.#options = options;
@@ -49,6 +51,11 @@ class Reading {
       const again = this.#several === undefined ? '' : `. To pass multiple files, repeat ${this.#several} for each`;
       throw new Mistyped(`${why}${again}`);
     }
+    // It can also come from a wildcard after that option, which a shell made several words of
+    if (option.isPath && this.#between !== undefined)
+      throw new Mistyped(
+        `List all main files together, not before and after ${this.#between}. Repeat ${this.#between} for each ${this.#between.replaceAll(/^--|s$/gu, '')}`,
+      );
     const { field } = option;
     const before = this.#said.get(JSON.stringify([field]))?.texts ?? [];
     this.#words += 1;
@@ -75,7 +82,9 @@ class Reading {
     const { field } = option;
     if (!pairs) {
       this.#add({ field, form: option }, text, name);
-      if (option.isMany && option.isPath) this.#several = name;
+      if (!option.isMany || !option.isPath) return;
+      this.#several = name;
+      if (this.#words >= this.#options.words.length) this.#between = name;
       return;
     }
     // An address can have such a sign of its own

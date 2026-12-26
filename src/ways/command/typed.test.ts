@@ -28,6 +28,11 @@ test.each([
       { name: 'eggs', text: 'Hm', on: { path: 'a.png' } },
     ],
   ],
+  [
+    'files can come after an option that takes one too',
+    typed('handIn', 'cake', '--attachments', 'a.png', 'cake.glb', 'cream.glb'),
+    { name: 'cake', attachments: ['a.png'], files: ['cake.glb', 'cream.glb'] },
+  ],
   ['after two hyphens everything is a word', typed('comment', 'eggs', '--', '--no'), { name: 'eggs', text: '--no' }],
   [
     'one of several goes by its name alone',
@@ -49,6 +54,10 @@ test.each([
   [
     () => typed('review', 'cake', 'approved', 'Good', '--evidence', 'a.png', 'b.png'),
     'Expected NAME VERDICT FINDING; put quotes around values with spaces. To pass multiple files, repeat --evidence for each',
+  ],
+  [
+    () => typed('handIn', 'cake', 'cake.glb', '--attachments', 'a.png', 'b.png'),
+    'List all main files together, not before and after --attachments. Repeat --attachments for each attachment',
   ],
   [() => typed('show', 'eggs', '--all'), 'Unknown option: --all'],
   [() => typed('set', 'eggs', '--branch', '--size'), '--branch requires a value'],
