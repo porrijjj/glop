@@ -49,7 +49,8 @@ async function openComments(id: string, around: Around, step: string | undefined
   const newest = open.find(({ file }) => !file);
   const shown = open.filter((one) => one === newest || one.file !== undefined);
   const words = new Words(around.project, found.names);
-  const others = step === undefined ? found.count - shown.length : 0;
+  const gone = all.filter(({ deleted, replies }) => deleted === true && replies.every((reply) => reply.deleted));
+  const others = step === undefined ? found.count - shown.length - gone.length : 0;
   return [
     ...(shown.length > 0 ? ['Open comments'] : []),
     ...shown.flatMap((one) => commentLines(one, words)).flatMap((line) => inside(line)),
