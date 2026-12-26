@@ -1,5 +1,5 @@
 /** The packed app, which `npm run app` makes. `npm run check` leaves this out, since not everybody has that. */
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { globSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
@@ -19,6 +19,8 @@ test('somebody who has only the app sees a project, in one window that nothing e
   await command(home, home, 'you', 'Ann');
   await command(home, project, 'init', 'Bakery');
   await command(home, project, 'add', 'task', 'Bake bread', '--requested-by', 'Ann');
+  writeFileSync(join(project, 'Rye bröd.txt'), 'Rye');
+  await command(home, project, 'comment', 'Bake bread', 'Like this', '--by', 'Ann', '--files', 'Rye bröd.txt');
   const { run, again, end } = await start(home, project);
   try {
     const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
@@ -32,6 +34,7 @@ test('somebody who has only the app sees a project, in one window that nothing e
       'undefined',
       'undefined',
       'chooseFolder',
+      'showInFolder',
     ]);
 
     await page(`for (const target of ['_blank', '']) {
@@ -42,6 +45,12 @@ test('somebody who has only the app sees a project, in one window that nothing e
     await expect.poll(() => run('opened')).toEqual(['https://example.com/_blank', 'https://example.com/']);
     await run(`globalThis.chosen = ${JSON.stringify(other)}`);
     expect(await page('glop.chooseFolder().then(({ folder }) => folder)')).toBe(other);
+
+    const [listed = ''] = globSync('glop/tasks/**/Rye bröd.txt', { cwd: project });
+    const at = new URL(String(address)).searchParams.get('project');
+    for (const path of ['glop/project.json', listed.replaceAll('\\', '/')])
+      await page(`glop.showInFolder(${JSON.stringify(encodeURI(`/files/${at}/${path}`))})`);
+    expect(await run('shown')).toEqual([join(project, listed)]);
 
     expect(await again()).toBe(0);
     expect(await run('electron.BrowserWindow.getAllWindows().length')).toBe(1);

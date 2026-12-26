@@ -50,6 +50,8 @@ const answered = z.object({
 const ASIDE = `
   globalThis.electron = require('electron');
   globalThis.opened = [];
+  globalThis.shown = [];
+  electron.shell.showItemInFolder = (path) => { shown.push(path); };
   electron.shell.openExternal = async (address) => { opened.push(address); };
   electron.dialog.showOpenDialog = async () => ({ filePaths: [globalThis.chosen] });
   globalThis.inPage = (code) => electron.BrowserWindow.getAllWindows()[0].webContents.executeJavaScript(code, true);

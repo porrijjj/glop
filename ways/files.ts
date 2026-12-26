@@ -1,5 +1,5 @@
 /** The files that the page shows, of projects and of extensions. */
-import { open } from 'node:fs/promises';
+import { open, stat } from 'node:fs/promises';
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import type { Here } from '#backend/calls/here.ts';
 import { inInstalled, inProject, served, type Wanted } from '#backend/calls/served.ts';
@@ -15,6 +15,8 @@ const kept = (wanted: string | null, mark: string | undefined): OutgoingHttpHead
   'content-security-policy': 'sandbox',
 });
 
+const isPlace = (place: string) => inside.safeParse(place).success && !place.includes('://');
+
 /**
  * Sends a file. Only one that a record lists is there. With `v`, one that has changed since isn't either, so nothing newer
  * passes for what somebody saw. Gives whether there was one.
@@ -27,7 +29,7 @@ async function sendFile(
   response: ServerResponse,
 ): Promise<boolean> {
   const { place } = found;
-  if (!inside.safeParse(place).success || place.includes('://')) return false;
+  if (!isPlace(place)) return false;
   const file = await open(found.file ?? '').catch(() => null);
   if (!file) return false;
   try {
@@ -55,3 +57,17 @@ const sending =
 export const sendListed = sending(inProject);
 /** At `/extensions/ID/PATH?v=MARK`, for what a validation or a tool lists. */
 export const sendInstalled = sending(inInstalled);
+
+/** The full path of what is at one of these addresses, as it is now. Only of one that is there and that a record lists. */
+export async function fileFor(here: Here, at: string): Promise<string | undefined> {
+  const url = new URL(at, 'http://127.0.0.1');
+  const find = new Map([
+    ['files', inProject],
+    ['extensions', inInstalled],
+  ]).get(url.pathname.split('/')[1] ?? '');
+  const found = await find?.(here, namesIn(url));
+  if (!found || !isPlace(found.place)) return undefined;
+  const now = await stat(found.file ?? '').catch(() => null);
+  const known = await served(here, found, (one) => one.bytes === now?.size && one.changed === now.mtimeMs);
+  return known && found.file;
+}

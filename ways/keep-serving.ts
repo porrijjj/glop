@@ -1,6 +1,7 @@
 /** Keeps the one server of this computer running for every project that somebody opens. */
 import { isProject, keepLog, knownOn, type Serving, servingElsewhere, servingOn } from '#backend/calls/at-home.ts';
 import { Here } from '#backend/calls/here.ts';
+import { fileFor } from './files.ts';
 import type { Page } from './page.ts';
 import { fresh } from './proof.ts';
 import { serve } from './server.ts';
@@ -62,12 +63,13 @@ export async function keepServing({ home, finds, page, rest = REST }: Options) {
   const { promise: ended, resolve: end } = Promise.withResolvers<void>();
   let leaving: NodeJS.Timeout | undefined;
   const does: Does = {
-    open: ({ folder, at = '/' }, glop) => {
+    open: ({ folder }, glop) => {
       clearTimeout(leaving);
-      if (folder === undefined) return { address: glop.open(at) };
+      if (folder === undefined) return { address: glop.open() };
       if (!isProject(folder)) return { refused: `No glop project found in ${folder}` };
       return { address: glop.open(`/?project=${encodeURIComponent(here.remember(folder))}`) };
     },
+    find: async ({ at = '' }) => ({ file: await fileFor(here, at) }),
     choose: ({ folder }) => {
       if (folder === undefined) return {};
       const id = fresh();
