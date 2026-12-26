@@ -1,4 +1,5 @@
 /** Loads what an extension draws with, once for each address of its code. */
+import type { Reach } from '#page/pieces/again.ts';
 import type { Load } from '#page/pieces/file-type.ts';
 import { styled } from './styled.ts';
 
@@ -10,11 +11,17 @@ export interface Drawn {
   readonly style?: string;
 }
 
-/** After how long somebody can try again to load code that failed, in milliseconds. Asking at once would never end. */
-const LATER = 5000;
+/** How it gets there. */
+export interface Bring {
+  readonly load: Load;
+  readonly reach: Reach;
+}
+
+/** Glop can be back before anybody asks, so only code that fails twice in a row is broken. */
+const MOST = 2;
 const loading = new Map<string, Promise<unknown>>();
 
-async function codeFrom({ by, code, style }: Drawn, load: Load): Promise<never> {
+async function once({ by, code, style }: Drawn, load: Load): Promise<never> {
   const [found] = await Promise.all([
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- whoever writes it follows what `for-extensions.ts` says
     import(/* @vite-ignore */ code) as Promise<{ default: never }>,
@@ -23,14 +30,24 @@ async function codeFrom({ by, code, style }: Drawn, load: Load): Promise<never> 
   return found.default;
 }
 
+/** While glop is away it waits. Broken code stays so, since only another address brings another one. */
+async function codeFrom(drawn: Drawn, { load, reach }: Bring): Promise<never> {
+  for (let failed = 0; ;)
+    try {
+      return await once(drawn, load);
+    } catch (error) {
+      failed = (await reach('glop')) ? 0 : failed + 1;
+      if (failed >= MOST) throw error;
+    }
+}
+
 /** What `as` makes of its default export. It is the same promise each time, so `use` can wait for it. */
-export function codeOf<Of>(drawn: Drawn, load: Load, as: (given: never) => Of): Promise<Of> {
+export function codeOf<Of>(drawn: Drawn, bring: Bring, as: (given: never) => Of): Promise<Of> {
   const { code } = drawn;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an address is always loaded for the same purpose
   const known = loading.get(code) as Promise<Of> | undefined;
   if (known) return known;
-  const look = codeFrom(drawn, load).then(as);
+  const look = codeFrom(drawn, bring).then(as);
   loading.set(code, look);
-  look.catch(() => setTimeout(() => loading.delete(code), LATER));
   return look;
 }

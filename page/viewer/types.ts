@@ -1,18 +1,17 @@
 /** Finds how each type of file looks. The extension that brings it has the code for that, which is loaded with its first file. */
 import { createContext, use, useCallback, useEffect, useState } from 'react';
-import type { FileType, Load } from '#page/pieces/file-type.ts';
-import { codeOf, type Drawn } from './code.ts';
+import type { FileType } from '#page/pieces/file-type.ts';
+import { type Bring, codeOf, type Drawn } from './code.ts';
 
 export interface Look extends FileType {
   /** The extension that brings it. */
   readonly by: string;
 }
 
-interface Drawing {
+interface Drawing extends Bring {
   readonly types: readonly { readonly id: string; readonly drawn?: Drawn }[];
   /** Views, sections and properties. */
   readonly others: readonly { readonly drawn?: Drawn }[];
-  readonly load: Load;
 }
 /** What draws files, views, sections and values here. */
 export const DrawingContext = createContext<Drawing | null>(null);
@@ -23,7 +22,7 @@ const NONE = Promise.resolve<undefined>(void 0);
 function lookIn(all: Drawing | null, id: string): Promise<Look | undefined> {
   const drawn = all?.types.find((one) => one.id === id)?.drawn;
   if (!all || !drawn) return NONE;
-  return codeOf(drawn, all.load, (type: FileType) => ({ ...type, by: drawn.by }));
+  return codeOf(drawn, all, (type: FileType) => ({ ...type, by: drawn.by }));
 }
 
 /** Nothing for a type that only glop's backend knows. */

@@ -7,7 +7,7 @@ import type { Cover } from '#calls/shapes/files.ts';
 import { didNotLoad } from './elsewhere.ts';
 
 /** Waits until files can be reached, those of glop or those on other websites. Gives whether they couldn't be. */
-type Reach = (from: 'glop' | 'elsewhere') => Promise<boolean>;
+export type Reach = (from: 'glop' | 'elsewhere') => Promise<boolean>;
 export const ReachContext = createContext<Reach>(() => Promise.resolve(false));
 
 interface Tried {

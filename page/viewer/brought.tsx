@@ -14,7 +14,7 @@ const codeIn = <Given,>(Code: ComponentType<Given>) => ({ Code });
 export function Brought<Given extends object>({ drawn, given }: Props<Given>) {
   const drawing = use(DrawingContext);
   if (!drawing) return null;
-  const { Code } = use(codeOf(drawn, drawing.load, codeIn<Given>));
+  const { Code } = use(codeOf(drawn, drawing, codeIn<Given>));
   return (
     <DrawnBy extension={drawn.by}>
       <Code {...given} />
