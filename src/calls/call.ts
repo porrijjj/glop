@@ -21,7 +21,7 @@ interface Typed<Field extends string, Takes> {
   readonly begins?: true;
 }
 
-/** What the page, a command and every other way in are made from. What it does lies in `backend/calls/`, under the same name. */
+/** What the page, a command and every other way in are made from. What it does lies in `src/backend/calls/`, under the same name. */
 export interface Call<K extends Kind, Takes extends z.ZodObject, Gives extends z.ZodType> extends Typed<string, Takes> {
   readonly kind: K;
   readonly help: string;

@@ -17,7 +17,7 @@ const built = join(import.meta.dirname, '../dist/extensions');
 await start({
   home,
   page,
-  guides: join(import.meta.dirname, '../skill'),
+  guides: join(import.meta.dirname, '../guides'),
   own: existsSync(built) ? built : OWN, // a browser can only run the built ones
   start: () => {
     if (!existsSync(join(page, 'index.html'))) throw new Refused('The page is not built yet, so run npm run build');

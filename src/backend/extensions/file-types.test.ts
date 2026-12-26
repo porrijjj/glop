@@ -9,7 +9,7 @@ import { extensionsIn, finding, wrongFiles } from './file-types.ts';
 import { findExtensions, list } from './installed.ts';
 import { missingAmong } from './missing.ts';
 
-const OWN = join(import.meta.dirname, '../../extensions');
+const OWN = join(import.meta.dirname, '../../../extensions');
 
 let folder = '';
 beforeEach(() => {

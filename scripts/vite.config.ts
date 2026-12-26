@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   root: import.meta.dirname,
-  publicDir: '../skill',
+  publicDir: '../guides',
   ssr: { noExternal: true }, // nobody has our packages
   build: {
     ssr: 'built.ts',

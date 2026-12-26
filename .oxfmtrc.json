@@ -9,7 +9,7 @@
     "glossary.json",
     "types.json",
     "package-lock.json",
-    "backend/answers/sheet/",
+    "src/backend/answers/sheet/",
     "example/game/"
   ]
 }

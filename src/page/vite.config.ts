@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { ownExtensions, ownTypes } from './own-extensions.ts';
 import { shares } from './sharing.ts';
 
-/** Until the backend is there, `vite page` answers the calls itself with made-up records. */
+/** Until the backend is there, `vite src/page` answers the calls itself with made-up records. */
 const madeUp: Plugin = {
   name: 'made-up',
   async configureServer({ httpServer }) {
@@ -25,5 +25,5 @@ const madeUp: Plugin = {
 export default defineConfig({
   root: import.meta.dirname,
   plugins: [react(), tailwindcss(), shares, ownExtensions, madeUp],
-  build: { target: 'esnext', outDir: '../dist/page', assetsDir: 'page', emptyOutDir: true },
+  build: { target: 'esnext', outDir: '../../dist/page', assetsDir: 'page', emptyOutDir: true },
 });

@@ -1,6 +1,6 @@
 export default {
   test: {
-    exclude: ['node_modules/**', 'app/**'], // the last one needs the packed app
+    exclude: ['node_modules/**', 'src/app/**'], // the last one needs the packed app
     // Loading the same modules again for each file takes longer than most tests. So files share a worker, and a test puts back
     // whatever it changed outside itself, also when it fails: globals, fake timers, module state, what the page saved, and files.
     isolate: false,
@@ -12,6 +12,6 @@ export default {
     // It goes on as soon as what it waits for is there. Without this it gives up after a second, and with as long as a test
     // has, nobody would hear what came instead
     expect: { poll: { timeout: 15_000 } },
-    setupFiles: ['backend/files/no-disk-waits.ts'],
+    setupFiles: ['src/backend/files/no-disk-waits.ts'],
   },
 };

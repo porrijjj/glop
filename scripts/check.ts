@@ -1,7 +1,7 @@
 /** Runs every check at the same time and shows what the failed ones say. */
 import { spawn } from 'node:child_process';
 
-const CHECKS = ['oxlint', 'oxfmt --check', 'tsc', 'tsc -p page', 'vitest run', 'knip'];
+const CHECKS = ['oxlint', 'oxfmt --check', 'tsc', 'tsc -p src/page', 'vitest run', 'knip'];
 
 /** Without this, knip reserves 6 GB that it hardly uses, and that counts where memory is limited. */
 const env = { ...process.env, KNIP_DISABLE_RAW_TRANSFER: '1' };

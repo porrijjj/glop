@@ -23,5 +23,5 @@
     "allowUnusedLabels": false
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", "app", "page", "extensions", "example"]
+  "exclude": ["node_modules", "src/app", "src/page", "extensions", "example"]
 }

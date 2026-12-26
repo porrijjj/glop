@@ -1,26 +1,26 @@
 import { defineConfig, type OxlintOverride } from 'oxlint';
 
 /**
- * What each folder may import besides its own files. Another folder is always written from the top, as in
+ * What each folder may import besides its own files. Another folder is always written from the top, without `src`, as in
  * `#backend/rules/category.ts`. A new package has to be added here too, so it is always a decision. A folder that isn't
  * here may import nothing.
  */
 const ICONS = '#calls/shapes/icons.ts';
 const mayImport = {
-  calls: ['zod'],
-  'backend/rules': [ICONS, '#types.json', '#schema/**', 'ajv/dist/2020.js', 'node:crypto', 'node:zlib'], // the last two only count, and open nothing
-  'backend/answers': ['#backend/rules/**', 'node:*'],
-  'backend/files': ['#package.json', ICONS, '#backend/rules/**', 'node:*', 'zod'],
-  'backend/cache': [ICONS, '#backend/files/**', '#backend/rules/**', 'node:*'],
-  'backend/extensions': ['#backend/files/**', '#backend/rules/**', 'node:*', 'zod'],
-  'backend/calls': [
+  'src/calls': ['zod'],
+  'src/backend/rules': [ICONS, '#types.json', '#schema/**', 'ajv/dist/2020.js', 'node:crypto', 'node:zlib'], // the last two only count, and open nothing
+  'src/backend/answers': ['#backend/rules/**', 'node:*'],
+  'src/backend/files': ['#package.json', ICONS, '#backend/rules/**', 'node:*', 'zod'],
+  'src/backend/cache': [ICONS, '#backend/files/**', '#backend/rules/**', 'node:*'],
+  'src/backend/extensions': ['#backend/files/**', '#backend/rules/**', 'node:*', 'zod'],
+  'src/backend/calls': [
     '#backend/cache/**',
     '#backend/extensions/**',
     '#backend/files/**',
     '#backend/rules/**',
     '#calls/**',
   ],
-  ways: [
+  'src/ways': [
     '#backend/calls/**',
     '#calls/**',
     '@trpc/server',
@@ -30,7 +30,7 @@ const mayImport = {
     'ws',
     'zod',
   ],
-  page: [
+  'src/page': [
     '#page/*',
     '@tailwindcss/vite',
     '@tanstack/react-query',
@@ -41,8 +41,8 @@ const mayImport = {
     'react-dom/client',
     'vite',
   ],
-  'page/*': [], // a folder there that has no row of its own
-  'page/data': [
+  'src/page/*': [], // a folder there that has no row of its own
+  'src/page/data': [
     '#calls/**',
     '@tanstack/react-query',
     '@trpc/client',
@@ -51,9 +51,9 @@ const mayImport = {
     'react',
     'zod',
   ],
-  'page/pieces': ['#calls/shapes/*', 'marked', 'react'],
-  'page/viewer': ['#calls/shapes/*', '#page/pieces/*', 'react', 'react-dom'], // it puts the buttons of a file into what is above it
-  'page/views': [
+  'src/page/pieces': ['#calls/shapes/*', 'marked', 'react'],
+  'src/page/viewer': ['#calls/shapes/*', '#page/pieces/*', 'react', 'react-dom'], // it puts the buttons of a file into what is above it
+  'src/page/views': [
     '#calls/shapes/*',
     '#page/data/*',
     '#page/pieces/*',
@@ -61,7 +61,7 @@ const mayImport = {
     '@tanstack/react-virtual',
     'react',
   ],
-  'page/pages': [
+  'src/page/pages': [
     '#calls/shapes/*',
     '#page/data/*',
     '#page/pieces/*',
@@ -70,7 +70,7 @@ const mayImport = {
     '@tanstack/react-query',
     'react',
   ],
-  'page/made-up': ['#calls/**', '@trpc/server', '@trpc/server/adapters/ws', 'node:*', 'ws', 'zod'],
+  'src/page/made-up': ['#calls/**', '@trpc/server', '@trpc/server/adapters/ws', 'node:*', 'ws', 'zod'],
   // glop hands a type the bytes of its file, so it opens nothing. What draws it has only what every extension is promised.
   'extensions/*': ['#backend/files/type-code.ts', 'marked', 'zod'],
   'extensions/*/page': [
@@ -85,7 +85,7 @@ const mayImport = {
   // It shows all pieces and every name in the stylesheet
   'extensions/look-dev/page': ['#page/for-pieces.ts', '#page/style.css?raw', 'react'],
   'example/extensions/*/page': ['glop/page', 'react'],
-  app: [
+  'src/app': [
     '#backend/calls/**',
     '#calls/app.ts',
     '#page/style.css?raw',
@@ -113,7 +113,7 @@ const mayImport = {
 };
 
 /** What people run gets it from one file only. */
-const PROGRAMS = { name: 'node:child_process', message: 'Take it from backend/files/starting.ts, which says why.' };
+const PROGRAMS = { name: 'node:child_process', message: 'Take it from src/backend/files/starting.ts, which says why.' };
 
 const only = (folder: string, allowed: string[], startsPrograms = false): NonNullable<OxlintOverride['rules']> => ({
   'no-restricted-imports': [
@@ -122,7 +122,11 @@ const only = (folder: string, allowed: string[], startsPrograms = false): NonNul
       paths: startsPrograms ? [] : [PROGRAMS],
       patterns: [
         {
-          group: ['*', ...['./**', `#${folder}/**`, ...allowed].map((one) => `!${one}`), '**/../**'],
+          group: [
+            '*',
+            ...['./**', `#${folder.replace(/^src\//u, '')}/**`, ...allowed].map((one) => `!${one}`),
+            '**/../**',
+          ],
           message: `${folder} may only import ${['its own files', ...allowed].join(', ')}. See oxlint.config.ts.`,
         },
       ],
@@ -147,20 +151,22 @@ const UNNAMED = {
   message: 'Use a name from style.css. Ask before adding one.',
 };
 
-/** How the page reaches glop and what it keeps in the browser. Only `page/data` does either. */
+/** How the page reaches glop and what it keeps in the browser. Only `src/page/data` does either. */
 const OUTSIDE = ['fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'indexedDB'];
 
 /** The page's own tests run against the made-up answers. */
 const inTests = (folder: string) =>
-  folder.startsWith('page/') ? ['vitest', 'node:*', 'react-dom', 'react-dom/client', '#page/made-up/*'] : ['vitest'];
+  folder.startsWith('src/page/')
+    ? ['vitest', 'node:*', 'react-dom', 'react-dom/client', '#page/made-up/*']
+    : ['vitest'];
 
 export default defineConfig({
   plugins: ['typescript', 'import', 'unicorn', 'oxc', 'vitest', 'promise', 'react', 'jsx-a11y'],
   categories: { correctness: 'error', suspicious: 'error', perf: 'error', pedantic: 'error' },
   jsPlugins: ['eslint-plugin-better-tailwindcss'],
-  settings: { 'better-tailwindcss': { entryPoint: 'page/style.css' } },
+  settings: { 'better-tailwindcss': { entryPoint: 'src/page/style.css' } },
   options: { typeAware: true, denyWarnings: true, reportUnusedDisableDirectives: 'error' },
-  ignorePatterns: ['dashboard/', 'backend/rules/formats.ts'],
+  ignorePatterns: ['dashboard/', 'src/backend/rules/formats.ts'],
   rules: {
     ...only('A folder without a row', []),
     'import/no-cycle': 'error',
@@ -192,7 +198,7 @@ export default defineConfig({
       { files: [`${folder}/**/*.test.*`], rules: only(folder, [...allowed, ...inTests(folder)], true) },
     ]),
     {
-      files: ['page/**/*.tsx'], // an extension has a style of its own
+      files: ['src/page/**/*.tsx'], // an extension has a style of its own
       rules: {
         'better-tailwindcss/no-unknown-classes': 'error',
         'better-tailwindcss/no-conflicting-classes': 'error',
@@ -200,21 +206,24 @@ export default defineConfig({
         'better-tailwindcss/no-restricted-classes': ['error', { restrict: [UNNAMED] }],
       },
     },
-    { files: ['backend/files/starting.ts'], rules: only('backend/files', mayImport['backend/files'], true) },
+    {
+      files: ['src/backend/files/starting.ts'],
+      rules: only('src/backend/files', mayImport['src/backend/files'], true),
+    },
     // How far down or in a row is, how much of a bar is filled and where a spot is can't have a name
     {
-      files: ['page/**/*.tsx', 'extensions/**/*.tsx'],
+      files: ['src/page/**/*.tsx', 'extensions/**/*.tsx'],
       excludeFiles: [
-        'page/views/lines.tsx',
-        'page/views/list-side.tsx',
-        'page/pieces/progress.tsx',
-        'page/pieces/row.tsx',
-        'page/pieces/spots.tsx',
-        'page/pieces/table.tsx',
-        'page/pieces/time-bar.tsx',
-        'page/viewer/file-place.tsx',
-        'page/viewer/side-bar.tsx',
-        'page/viewer/twin.tsx',
+        'src/page/views/lines.tsx',
+        'src/page/views/list-side.tsx',
+        'src/page/pieces/progress.tsx',
+        'src/page/pieces/row.tsx',
+        'src/page/pieces/spots.tsx',
+        'src/page/pieces/table.tsx',
+        'src/page/pieces/time-bar.tsx',
+        'src/page/viewer/file-place.tsx',
+        'src/page/viewer/side-bar.tsx',
+        'src/page/viewer/twin.tsx',
         'extensions/look-dev/page/styles.tsx',
         'extensions/look-dev/page/examples/edge.tsx',
         'extensions/text-files/page/{chunks,lines,table}.tsx',
@@ -222,22 +231,25 @@ export default defineConfig({
       rules: { 'react/forbid-dom-props': ['error', { forbid: ['style'] }] },
     },
     {
-      files: ['page/**', 'extensions/**'],
-      excludeFiles: ['page/data/**', '**/*.test.*'],
+      files: ['src/page/**', 'extensions/**'],
+      excludeFiles: ['src/page/data/**', '**/*.test.*'],
       rules: { 'no-restricted-globals': ['error', ...OUTSIDE] },
     },
     // Their rows stand in boxes that measure them, which no `table` or `ul` can hold
     {
       files: [
-        'page/pieces/table.tsx',
-        'page/pieces/row.tsx',
-        'page/views/list.tsx',
+        'src/page/pieces/table.tsx',
+        'src/page/pieces/row.tsx',
+        'src/page/views/list.tsx',
         'extensions/text-files/page/table.tsx',
       ],
       rules: { 'jsx-a11y/prefer-tag-over-role': 'off' },
     },
     // Nothing here reaches the computer without an import either
-    { files: ['backend/rules/**'], rules: { 'no-restricted-globals': ['error', 'process', 'fetch', 'globalThis'] } },
+    {
+      files: ['src/backend/rules/**'],
+      rules: { 'no-restricted-globals': ['error', 'process', 'fetch', 'globalThis'] },
+    },
     // Written by hand without types, as people write their own
     {
       files: ['example/extensions/**'],
@@ -250,7 +262,7 @@ export default defineConfig({
     },
     // They read our own schemas and answers, whose form is known
     {
-      files: ['scripts/**', 'backend/answers/**', 'page/**/*.test.ts'],
+      files: ['scripts/**', 'src/backend/answers/**', 'src/page/**/*.test.ts'],
       rules: { 'typescript/no-unsafe-type-assertion': 'off' },
     },
   ],

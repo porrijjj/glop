@@ -7,7 +7,7 @@ import { extensionFrom } from './extension.ts';
 import type { Area } from './old-area.ts';
 
 type Input = Readonly<Record<string, { readonly text: string; readonly at?: number }>>;
-const SHEET = join(import.meta.dirname, '../../backend/answers/sheet/records');
+const SHEET = join(import.meta.dirname, '../../src/backend/answers/sheet/records');
 const HOME = 'project/';
 
 const inputOf = (name: string) => JSON.parse(readFileSync(join(SHEET, `${name}.project.json`), 'utf8')) as Input;

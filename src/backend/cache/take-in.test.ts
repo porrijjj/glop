@@ -9,7 +9,7 @@ import { INSTALLED, collections } from './sample-extension.ts';
 import { tabFrom } from './tabs.ts';
 import { takeIn } from './take-in.ts';
 
-/** Other numbers try more: `GLOP_SEED=3 GLOP_ROUNDS=80 npx vitest run backend/cache`. */
+/** Other numbers try more: `GLOP_SEED=3 GLOP_ROUNDS=80 npx vitest run src/backend/cache`. */
 const { GLOP_SEED = '7', GLOP_ROUNDS = '10' } = process.env;
 
 const project = new RandomProject(Number(GLOP_SEED));

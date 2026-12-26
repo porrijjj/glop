@@ -9,7 +9,7 @@ import { spawn } from '#backend/files/starting.ts';
 import { buildOwn } from './build-own.ts';
 
 const folder = newProject();
-const guides = join(import.meta.dirname, '../skill');
+const guides = join(import.meta.dirname, '../guides');
 const outDir = join(folder, 'command');
 const home = join(folder, 'home');
 const other = join(folder, 'other');
