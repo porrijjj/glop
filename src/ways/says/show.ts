@@ -17,12 +17,10 @@ const SOME = 10;
 /** As many as one question gives. */
 const MOST = 200;
 
-/** Everything it says about itself. Its type and status are in the line above, and an epic is always its own epic. */
+/** Everything it says about itself. Its type and status are in the line above. */
 const facts = ({ row }: Shown, words: Words) =>
   Object.entries(row.properties).flatMap(([id, value]) =>
-    id === 'user-status' || (Array.isArray(value) && value.includes(row.id))
-      ? []
-      : `${words.property(id)?.name ?? id}: ${words.value(id, value)}`,
+    id === 'user-status' ? [] : `${words.property(id)?.name ?? id}: ${words.value(id, value)}`,
   );
 
 /** The section with what happened to a record and what people wrote. */
