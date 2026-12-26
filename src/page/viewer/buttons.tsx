@@ -6,7 +6,7 @@ import type { Full } from '#page/pieces/file-type.ts';
 import type { IconName } from '#page/pieces/icons.ts';
 import { Ways } from './compare.tsx';
 import type { Kept } from './kept.ts';
-import { lower } from '#page/pieces/words.ts';
+import { lower } from '#calls/shapes/lower.ts';
 import { useRefocus } from '#page/pieces/refocus.ts';
 import { isOpen, type Talk } from './talk.ts';
 

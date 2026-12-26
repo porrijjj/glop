@@ -1,13 +1,8 @@
-/** The words around a view: what its records are called, and what a filter calls having none of a property. */
+/** The words around a view: what its records are called. */
 import type { Found } from '#page/data/lines.ts';
-import { useProject, type Setup } from '#page/data/project.ts';
+import { useProject } from '#page/data/project.ts';
 import { isActivity } from '#page/data/views.ts';
-import { lower } from '#page/pieces/words.ts';
-
-type Property = Setup['properties'][number];
-
-/** A property can have its own word for that. */
-export const noneOf = ({ name, none }: Property) => none ?? `No ${lower(name)}`;
+import { lower } from '#calls/shapes/lower.ts';
 
 /** What the records of a tab are called. */
 export interface Things {

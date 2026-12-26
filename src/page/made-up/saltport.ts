@@ -1,5 +1,6 @@
 /** The made-up project: a small harbor with every kind of record, and as many tasks as anyone wants. */
 import type { IconName } from '#calls/shapes/icons.ts';
+import { lower } from '#calls/shapes/lower.ts';
 import { ofEpic, sections } from './belongs.ts';
 import { eventsOf } from './events.ts';
 import type { Gathers, Property, Row, Setup, World } from './world.ts';
@@ -8,15 +9,18 @@ const choice = (name: string) => ({ id: name.toLowerCase().replaceAll(' ', '-'),
 const status = (name: string, tone: 'plain' | 'blue' | 'green' | 'red', category: string, hollow = false) => {
   return { ...choice(name), tone, category, ...(hollow && { hollow }) };
 };
-const pills = (name: string, icon: IconName, color: string, names: readonly string[]): Property => {
+/** One of the list below, where most say nothing about having none. */
+type Listed = Omit<Property, 'none'> & Partial<Property>;
+
+const pills = (name: string, icon: IconName, color: string, names: readonly string[]): Listed => {
   return { ...choice(name), kind: 'choice', icon, color, choices: names.map(choice) };
 };
 /** One whose choices are records or names, and no labels. */
-const naming = (name: string, more: Partial<Property> = {}): Property => {
+const naming = (name: string, more: Partial<Property> = {}): Listed => {
   return { ...choice(name), kind: 'choice', names: true, ...more };
 };
 
-const properties: Property[] = [
+const listed: Listed[] = [
   { id: 'name', name: 'Name', kind: 'text' },
   naming('Type', { choices: ['Epic', 'Task', 'Asset', 'User'].map(choice) }),
   {
@@ -60,6 +64,7 @@ const properties: Property[] = [
   { id: 'at', name: 'Updated', kind: 'date-time' },
   { id: 'created', name: 'Created', kind: 'date-time' },
 ];
+const properties = listed.map((one): Property => Object.assign(one, { none: one.none ?? `No ${lower(one.name)}` }));
 
 const WORK = ['status', 'stage', 'milestone', 'priority', 'location', 'tags', 'assignee', 'due', 'progress'];
 const type = (name: string, icon: IconName, shows: string[]): Setup['types'][number] => ({

@@ -7,7 +7,6 @@ import type { Names } from '#page/data/lines.ts';
 import { useProject, type Setup } from '#page/data/project.ts';
 import type { Sign } from '#page/pieces/record-name.tsx';
 import type { Tone } from '#page/pieces/tone.ts';
-import { noneOf } from './words.ts';
 
 export type Property = Setup['properties'][number];
 
@@ -48,7 +47,7 @@ export function signOf({ typeOf }: ById, { face, ...record }: { type?: TypeId; f
 }
 
 export function namedIn(byId: ById, names: Names, property: Property, id: string): Named {
-  if (id === '') return { id, name: noneOf(property) };
+  if (id === '') return { id, name: property.none };
   const choice = property.choices?.find((one) => String(one.id) === id);
   if (choice) {
     const { name, tone, hollow, category } = choice;
