@@ -153,3 +153,6 @@ export const closeLink = () => {
 };
 
 export const readProject = () => new URLSearchParams(location.search).get('project');
+
+/** Where a project opens at the page it starts with. */
+export const addressOf = (project: string) => `?${ask({ project })}`;

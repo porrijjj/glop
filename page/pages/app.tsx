@@ -6,7 +6,9 @@ import type { Gives } from '#page/data/router.ts';
 import { Says } from '#page/pieces/says.tsx';
 import { NoAnswer } from './no-answer.tsx';
 import { Project } from './project.tsx';
+import { NO_PROJECTS } from './projects.tsx';
 import { SetUp } from './set-up.tsx';
+import { Start } from './start.tsx';
 
 type Projects = Gives<'projects'>['projects'];
 
@@ -27,10 +29,10 @@ export function App() {
 
   const project = choose(data.projects);
   if (!project) {
-    return <Says>{wanted === null ? 'No projects yet.' : `Project ${wanted} was not found.`}</Says>;
+    return <Start you={data.you}>{wanted === null ? NO_PROJECTS : `Project ${wanted} was not found.`}</Start>;
   }
   return project.state === 'missing' ? (
-    <Says>The folder of {project.name} isn’t there any more.</Says>
+    <Start you={data.you}>The folder of {project.name} isn’t there any more.</Start>
   ) : (
     <Project id={project.id} name={project.name} you={data.you} />
   );

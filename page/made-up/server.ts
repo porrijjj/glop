@@ -15,6 +15,8 @@ type Answer<Name extends keyof Calls> = (question: Question<Name>) => Output<Nam
 /** What answers each call the page asks so far. */
 export interface Answers {
   projects: Answer<'projects'>;
+  open: Answer<'open'>;
+  init: Answer<'init'>;
   project: Answer<'project'>;
   find: Answer<'find'>;
   choices: Answer<'choices'>;
@@ -35,6 +37,8 @@ const { procedure, router } = initTRPC.create();
 const routerOf = (answers: Answers) =>
   router({
     projects: procedure.input(calls.projects.takes).query(({ input }) => answers.projects(input)),
+    open: procedure.input(calls.open.takes).mutation(({ input }) => answers.open(input)),
+    init: procedure.input(calls.init.takes).mutation(({ input }) => answers.init(input)),
     project: procedure.input(calls.project.takes).query(({ input }) => answers.project(input)),
     find: procedure.input(calls.find.takes).query(({ input }) => answers.find(input)),
     choices: procedure.input(calls.choices.takes).query(({ input }) => answers.choices(input)),

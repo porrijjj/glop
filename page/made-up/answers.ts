@@ -38,6 +38,8 @@ function answersOf(first: World) {
   const said = (comment: Told, of?: string) => ({ comment, version: change((old) => told(old, comment, of)) });
   const answers: Answers = {
     projects: () => ({ you: world.setup.you, projects: PROJECTS }),
+    open: ({ project }) => ({ project: PROJECTS.some(({ id }) => id === project) ? project : null }),
+    init: ({ name = 'New' }) => ({ version: version(), project: PROJECTS[0]?.id ?? '', name }),
     project: () => ({ ...world.setup, version: version() }),
     find: (question) => ({ ...find(question), version: version() }),
     choices: (question) => ({ ...choices(question), version: version() }),
