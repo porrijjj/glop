@@ -26,14 +26,16 @@ export const takeIn = (...from: Parameters<typeof takingIn>): string | undefined
 
 function* allOf(db: Database, root: string, installed: Installed, seen: Seen | undefined): Steps<string> {
   if (seen?.events) yield* compared(db, root, seen.events);
-  const texts = new Texts(root, db, seen?.files);
+  const texts = new Texts(root, db, seen);
   texts.refuseTooNew();
   const media = new Media(root, installed, db, seen?.contents);
   const before = sourcesIn(db);
   const known = hashOf(JSON.stringify(installed));
   const isNew = note(db, 'installed') !== known;
   const isOld = ({ mark, listed }: Source) => mark === '' || listed.some(media.isChanged);
-  if (!isNew && texts.changed.size === 0 && ![...before.values()].some(isOld)) return versionOf(db);
+  const shut = JSON.stringify([...texts.shut]);
+  const isOtherShut = note(db, 'shut') !== shut;
+  if (!isNew && !isOtherShut && texts.changed.size === 0 && ![...before.values()].some(isOld)) return versionOf(db);
 
   const { value, problems } = readShared(texts);
   const setup = setupOf(value, installed);
@@ -49,8 +51,9 @@ function* allOf(db: Database, root: string, installed: Installed, seen: Seen | u
   const isNews = media.save(db) || texts.isNews();
   setNote(db, 'installed', known);
   setNote(db, 'shared', shared);
+  setNote(db, 'shut', shut);
   const notices = JSON.stringify([...told(problems), ...setup.notices, ...wrong]);
-  if (isOther || isNews || changed.size > 0 || note(db, 'notices') !== notices) newVersion(db, changed);
+  if (isOther || isNews || isOtherShut || changed.size > 0 || note(db, 'notices') !== notices) newVersion(db, changed);
   setNote(db, 'notices', notices);
   return versionOf(db);
 }

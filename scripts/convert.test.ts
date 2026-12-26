@@ -96,7 +96,7 @@ test('a document of a task still finds its pictures', () => {
   put(root, 'tasks/files/plan/pics/shot.png', 'a picture');
   put(root, 'tasks/new.json', shown('files/plan/plan.md', 'files/plan/pics/shot.png'));
   convertProject(root, AREAS);
-  const kept = [...look(root).keys()].filter((place) => place.includes('/files/'));
+  const kept = [...look(root).files.keys()].filter((place) => place.includes('/files/'));
   expect(kept.map((place) => place.replace(/^.*\/files\/\w+\//u, ''))).toEqual(['pics/shot.png', 'plan.md']);
 });
 
@@ -104,7 +104,7 @@ test('an earlier conversion that says something else is refused, down to a pictu
   put(root, 'tasks/shot.png', 'a picture');
   put(root, 'tasks/new.json', shown('shot.png'));
   convertProject(root, AREAS);
-  const picture = String([...look(root).keys()].find((place) => place.endsWith('shot.png')));
+  const picture = String([...look(root).files.keys()].find((place) => place.endsWith('shot.png')));
   put(root, picture, 'a pic');
   expect(() => convertProject(root, AREAS)).toThrow(`for example in ${picture}. Delete glop/ if`);
   put(root, picture, 'a picture');
@@ -162,10 +162,10 @@ test('what is wrong keeps everything from being converted', () => {
   expect(converting('glop/notes.md', 'mine')).toContain('a folder glop of its own, with glop/notes.md in it');
   const team = readFileSync(join(root, 'team.json'), 'utf8').replaceAll('"bo"', '"a-nn"');
   expect(converting('team.json', team)).toContain('asset.json: Ann could be ann or a-nn, so use one of these IDs');
-  expect(look(root).size).toBe(0);
+  expect(look(root).files.size).toBe(0);
   const somebody = () => {
     rmSync(join(root, 'art/a3/asset.json'));
   };
   expect(() => convertProject(root, AREAS, somebody)).toThrow('at the same time');
-  expect(look(root).size).toBe(0);
+  expect(look(root).files.size).toBe(0);
 });

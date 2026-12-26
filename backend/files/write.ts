@@ -2,7 +2,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { staysInside } from './inside.ts';
-import { copied, placeOf, type Row, Saving, SAVING, whyNot, whyRefused, writtenOut } from './saving.ts';
+import { sayFolder } from './places.ts';
+import { copied, placeOf, type Row, Saving, SAVING, whyCode, whyNot, whyRefused, writtenOut } from './saving.ts';
 
 /** Why nothing was saved, or what was if that could not be undone. */
 export class NotSaved extends Error {
@@ -12,6 +13,10 @@ export class NotSaved extends Error {
 /** Why, when somebody else changed what is in there. */
 const meanwhile = (place: string) =>
   new NotSaved(`Nothing was saved because ${place} changed at the same time. Try again`);
+
+/** Why, when nobody may look into a folder. */
+export const refusedIn = (folder: string, code: string) =>
+  new NotSaved(`Nothing was saved because ${whyCode(sayFolder(folder), code)}`);
 
 /** Does something that changes a project. What the system refuses is said in words. */
 export function inWords<Of>(root: string, work: () => Of): Of {

@@ -2,7 +2,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { tooEarly } from '#backend/files/clock.ts';
-import { type Files, look, type Mark } from '#backend/files/look.ts';
+import { type Files, inOrder, look, type Mark } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import type { Problem } from '#backend/files/problems.ts';
 import { whyTooOld } from '#backend/files/version.ts';
@@ -46,6 +46,7 @@ export function* compared(db: Database, root: string, events: ReadonlyMap<string
 
 export class Texts implements Files {
   readonly places: Map<string, Mark>;
+  readonly shut: ReadonlyMap<string, string>;
   /** Those that are new, gone or other files than the last time. */
   readonly changed: ReadonlySet<string>;
   readonly #root: string;
@@ -53,16 +54,21 @@ export class Texts implements Files {
   readonly #read = new Set<string>();
   readonly #failed = new Set<string>();
 
-  /** `files` is every file there is. */
-  constructor(root: string, db: Database, files = look(root)) {
+  /** Of what nobody can look into now, everything stays as it was the last time. */
+  constructor(root: string, db: Database, { files, shut } = look(root)) {
     this.#root = root;
     this.#db = db;
-    this.places = new Map(files);
+    this.shut = shut;
     const before = new Map(
       db
         .all<[string, number, number]>('select place, size, changed from texts')
         .map(([place, size, changed]) => [place, { size, changed }]),
     );
+    const folders = [...shut.keys()];
+    const kept = [...before].filter(
+      ([place]) => !files.has(place) && folders.some((folder) => places.isIn(place, folder)),
+    );
+    this.places = new Map(kept.length > 0 ? inOrder([...files, ...kept]) : files);
     for (const [place, mark] of before) {
       const now = this.places.get(place);
       if (!now || !places.isEvent(place) || isSame(mark, now)) continue;
@@ -125,6 +131,9 @@ export class Texts implements Files {
       })
       .join('\n');
   }
+
+  /** What in a folder nobody can look into now. */
+  shutIn = (folder: string): string => [...this.shut].filter(([place]) => places.isIn(place, folder)).join('\n');
 
   /** Whether any of them says something else. One that nobody can read is opened each time, and mostly still says the same. */
   isNews = (): boolean => [...this.changed].some((place) => !this.#failed.has(place));

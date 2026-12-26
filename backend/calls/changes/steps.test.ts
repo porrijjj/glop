@@ -13,7 +13,7 @@ beforeAll(() => {
 });
 afterAll(end);
 
-const saved = () => [...look(root).keys()];
+const saved = () => [...look(root).files.keys()];
 const base = { name: CAKE, part: 'base' };
 /** Hands in the base with these words in it, and gives its revision. */
 async function baked(words: string): Promise<string> {

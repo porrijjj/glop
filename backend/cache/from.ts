@@ -2,7 +2,7 @@ import { entriesFor } from '#backend/files/entries.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import type { Brought } from '#backend/files/for-page.ts';
-import type { Mark } from '#backend/files/look.ts';
+import type { Look, Mark } from '#backend/files/look.ts';
 import type { Contents } from './contents.ts';
 import type { Media } from './media.ts';
 import type { Setup } from './setup.ts';
@@ -16,8 +16,7 @@ export interface Installed extends Brought {
 export type Finds = () => Installed;
 
 /** What somebody saw of the files while this program did something else. */
-export interface Seen {
-  readonly files: ReadonlyMap<string, Mark>;
+export interface Seen extends Look {
   /** The real size and date of every event, from somebody who wants to know whether one changed. */
   readonly events?: ReadonlyMap<string, Mark>;
   /** The version there was before. */

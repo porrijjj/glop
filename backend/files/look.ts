@@ -3,8 +3,9 @@ import { type Dirent, promises, readdirSync, readFileSync, type Stats, statSync 
 import { join } from 'node:path';
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
-import { type Problem, Problems } from './problems.ts';
+import { notOpen, type Problem, Problems } from './problems.ts';
 import * as places from './places.ts';
+import { type Answer, asked, whyShut } from './shut.ts';
 
 /** As long as both are the same, nobody changed the file: glop and Git put a new one in its place. */
 export interface Mark {
@@ -19,8 +20,18 @@ export interface Mark {
  */
 const NEVER_CHANGES: Mark = { size: 0, changed: 0 };
 
+/** What somebody saw of a project. */
+export interface Look {
+  readonly files: ReadonlyMap<string, Mark>;
+  /**
+   * Whatever is there but nobody may look into right now, with the code the system gave. It is mostly a folder. Nobody knows
+   * what is in one, so nothing in there counts as deleted.
+   */
+  readonly shut: ReadonlyMap<string, string>;
+}
+
 /** The files to read from. Their texts can come from anywhere, such as a cache. */
-export interface Files {
+export interface Files extends Pick<Look, 'shut'> {
   readonly places: ReadonlyMap<string, Mark>;
   readonly text: (place: string) => string;
 }
@@ -50,14 +61,7 @@ const SKIP = new Set(['.git', places.MADE, 'dist', '.venv', 'venv', 'node_module
 /** What a system puts into any folder by itself. */
 const FROM_SYSTEMS = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
 
-/** None for a folder nobody may open, or that was just deleted. */
-function rowsIn(folder: string): readonly Dirent[] {
-  try {
-    return readdirSync(folder, { withFileTypes: true });
-  } catch {
-    return [];
-  }
-}
+const rowsIn = (folder: string) => asked((): readonly Dirent[] => readdirSync(folder, { withFileTypes: true }));
 
 /** Whether a folder is another project or another checkout, whose files are not ours. */
 const isOthers = (root: string, folder: string, rows: readonly Dirent[]) =>
@@ -76,11 +80,15 @@ export function isLookedInto(root: string, folder: string): boolean {
   return (
     names[0] !== places.HOME &&
     !names.some((name) => SKIP.has(name)) &&
-    !above.some((one) => isOthers(root, one, rowsIn(join(root, one))))
+    !above.some((one) => {
+      const rows = rowsIn(join(root, one));
+      return typeof rows === 'object' && isOthers(root, one, rows);
+    })
   );
 }
 
-const inOrder = (marks: Iterable<readonly [string, Mark]>): ReadonlyMap<string, Mark> =>
+/** Events lie in the order they happened once all files are in the order of their names. */
+export const inOrder = (marks: Iterable<readonly [string, Mark]>): ReadonlyMap<string, Mark> =>
   new Map(Array.from(marks).toSorted(([a], [b]) => (a < b ? -1 : 1)));
 
 /** Goes through the folders of a project, all at one depth at a time. A link, another project and another checkout are left out. */
@@ -89,6 +97,7 @@ class Walk {
   #folders: readonly string[] = [''];
   readonly #events: string[] = [];
   readonly #others: string[] = [];
+  readonly #shut = new Map<string, string>();
 
   constructor(root: string) {
     this.#root = root;
@@ -100,8 +109,15 @@ class Walk {
   }
 
   /** Takes what is in each of those folders. */
-  take(rows: readonly (readonly Dirent[])[]): void {
-    this.#folders = this.#folders.flatMap((folder, at) => this.#under(folder, rows[at] ?? []));
+  take(rows: readonly Answer<readonly Dirent[]>[]): void {
+    this.#folders = this.#folders.flatMap((folder, at) => this.#under(folder, this.#open(folder, rows[at]) ?? []));
+  }
+
+  /** What there is to say about a place, unless nobody may look there. */
+  #open<Of extends object>(place: string, answer: Answer<Of>): Of | undefined {
+    if (typeof answer !== 'string') return answer;
+    this.#shut.set(place, answer);
+    return undefined;
   }
 
   #under(folder: string, rows: readonly Dirent[]): string[] {
@@ -121,35 +137,35 @@ class Walk {
     return this.#others.map((place) => join(this.#root, place));
   }
 
-  /** Every file of glop, given what the system says about `files`. One that was just deleted has nothing. */
-  marks(stats: readonly (Stats | undefined)[]): ReadonlyMap<string, Mark> {
+  /** All that is there, given what the system says about `files`. One that was just deleted has nothing. */
+  seen(stats: readonly Answer<Stats>[]): Look {
     const others = this.#others.flatMap((place, at): [string, Mark][] => {
-      const file = stats[at];
+      const file = this.#open(place, stats[at]);
       return file ? [[place, { size: file.size, changed: file.mtimeMs }]] : [];
     });
     const events = this.#events.map((place): [string, Mark] => [place, NEVER_CHANGES]);
-    return inOrder([...others, ...events]);
+    return { files: inOrder([...others, ...events]), shut: this.#shut };
   }
 }
 
 /** Every file of glop in a project, while everything else in this program waits. */
-export function look(root: string): ReadonlyMap<string, Mark> {
+export function look(root: string): Look {
   const walk = new Walk(root);
   for (let { folders } = walk; folders.length > 0; { folders } = walk) walk.take(folders.map(rowsIn));
-  return walk.marks(walk.files.map((file) => statSync(file, { throwIfNoEntry: false })));
+  return walk.seen(walk.files.map((file) => asked(() => statSync(file))));
 }
 
 /** The same, while everything else goes on. The system also answers many such questions at once, so it is over sooner. */
-export async function lookAside(root: string): Promise<ReadonlyMap<string, Mark>> {
+export async function lookAside(root: string): Promise<Look> {
   const walk = new Walk(root);
   for (let { folders } = walk; folders.length > 0; { folders } = walk)
     walk.take(
-      await Promise.all(folders.map((folder) => promises.readdir(folder, { withFileTypes: true }).catch(() => []))),
+      await Promise.all(folders.map((folder) => promises.readdir(folder, { withFileTypes: true }).catch(whyShut))),
     );
-  return walk.marks(await Promise.all(walk.files.map((file) => promises.stat(file, { throwIfNoEntry: false }))));
+  return walk.seen(await Promise.all(walk.files.map((file) => promises.stat(file).catch(whyShut))));
 }
 
-/** The real size and date of every event in what somebody saw. */
+/** The real size and date of every event in what somebody saw. One that nobody can ask for it now is asked the next time. */
 export async function eventsAside(root: string, seen: ReadonlyMap<string, Mark>): Promise<ReadonlyMap<string, Mark>> {
   const events = [...seen.keys()].filter(places.isEvent);
   const stats = await Promise.all(
@@ -164,18 +180,14 @@ export async function eventsAside(root: string, seen: ReadonlyMap<string, Mark>)
 }
 
 /** What somebody saw, with these files as they are now. */
-export function lookAgain(
-  root: string,
-  seen: ReadonlyMap<string, Mark>,
-  changed: readonly string[],
-): ReadonlyMap<string, Mark> {
-  const marks = new Map(seen);
+export function lookAgain(root: string, { files, shut }: Look, changed: readonly string[]): Look {
+  const marks = new Map(files);
   const ours = changed.filter((place) => place.startsWith(`${places.HOME}/`) || place.endsWith(`/${places.MARKER}`));
   for (const place of ours) {
     const file = places.isEvent(place) ? undefined : statSync(join(root, place));
     marks.set(place, file ? { size: file.size, changed: file.mtimeMs } : NEVER_CHANGES);
   }
-  return inOrder(marks);
+  return { files: inOrder(marks), shut };
 }
 
 export const isProject = (folder: string) =>
@@ -186,10 +198,10 @@ export const textsIn = (root: string): Pick<Files, 'text'> => ({
 });
 
 /** The files as they are now. */
-export const onDisk = (root: string): Files => ({
-  places: look(root),
-  ...textsIn(root),
-});
+export function onDisk(root: string): Files {
+  const { files, shut } = look(root);
+  return { places: files, shut, ...textsIn(root) };
+}
 
 /** The files of each record of a kind, by its folder. */
 function foldersOf(kind: places.Kind, files: Files, problems: Problems): Map<string, readonly string[]> {
@@ -202,7 +214,8 @@ function foldersOf(kind: places.Kind, files: Files, problems: Problems): Map<str
     problems.add(place, 'it is in no folder with an ID at the end of its name, so move it somewhere else');
   folders.delete('');
   for (const place of folders.keys()) {
-    if (files.places.has(places.textOf(kind, place))) continue;
+    const text = places.textOf(kind, place);
+    if (files.places.has(text) || files.shut.has(text)) continue;
     problems.add(place, 'what it was about is deleted, so delete this too or bring the rest back with Git');
     folders.delete(place);
   }
@@ -234,9 +247,18 @@ export function nested(assets: ReadonlyMap<string, FoundAsset>) {
     const above = folder === '' ? [] : names.map((_, at) => names.slice(0, at).join('/'));
     return above.flatMap((around) => {
       const other = all.get(around);
-      return other === undefined ? [] : [{ folder, around, ids: [id, other] }];
+      return other === undefined ? [] : [{ folder, around: places.sayFolder(around), ids: [id, other] }];
     });
   });
+}
+
+/** Says what nobody can look into. A record says so itself, and any other folder only counts when there is something of glop in it. */
+function tellShut({ places: known, shut }: Files, records: ReadonlySet<string>, problems: Problems): void {
+  for (const [place, code] of shut) {
+    const isOurs = places.isAlong(place, places.HOME) || [...known.keys()].some((one) => places.isIn(one, place));
+    if (!isOurs || records.has(places.recordOf(`${place}/`) ?? '')) continue;
+    problems.add(places.sayFolder(place), notOpen(code));
+  }
 }
 
 export function outline(files: Files): Outline {
@@ -245,12 +267,14 @@ export function outline(files: Files): Outline {
     { tasks: foldersOf('tasks', files, problems), assets: foldersOf('assets', files, problems) },
     problems,
   );
+  tellShut(files, new Set([...tasks.values(), ...assets.values()].map(({ place }) => place)), problems);
+  const isWhole = ![...files.shut.keys()].some((place) => places.isAlong(place, places.recordsIn('assets')));
   const folders = new Map<string, string[]>();
   for (const place of files.places.keys()) {
     if (place.startsWith(`${places.HOME}/`)) continue;
     const id = problems.read(formats.marker, files, place)?.asset;
     if (id === undefined) continue;
-    if (!assets.has(id)) problems.add(place, `there is no asset with the ID ${id}`);
+    if (!assets.has(id) && isWhole) problems.add(place, `there is no asset with the ID ${id}`);
     folders.set(id, [...(folders.get(id) ?? []), place]);
   }
   const only = problems.apart(folders);

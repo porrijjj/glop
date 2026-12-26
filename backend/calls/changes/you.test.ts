@@ -32,7 +32,7 @@ afterEach(() => {
   its.end();
 });
 
-const teamOf = (root: string) => [...look(root).keys()].filter((place) => place.startsWith('glop/team/'));
+const teamOf = (root: string) => [...look(root).files.keys()].filter((place) => place.startsWith('glop/team/'));
 
 test('you are the same user in every project, and on a team from the first thing you write there', async () => {
   const { bakery, cafe, folders } = its;

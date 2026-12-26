@@ -1,5 +1,6 @@
 /** What somebody has to correct in a project, as far as it was found out before anybody asks. */
 import { type FileType, wrongWith } from '#backend/files/file-type.ts';
+import type { Look } from '#backend/files/look.ts';
 import { type Database, unpacked } from './database.ts';
 import { newVersion, note, setNote } from './notes.ts';
 
@@ -14,6 +15,9 @@ export const wrongTypes = (db: Database): Wrong[] => unpacked<Wrong[]>(note(db, 
 
 /** What was found while the project was taken in. */
 export const saidNotices = (db: Database): string[] => unpacked<string[]>(note(db, 'notices') ?? '[]');
+
+/** What nobody could look into when the project was taken in, with the code the system gave. */
+export const shutIn = (db: Database): Look['shut'] => new Map(unpacked<[string, string][]>(note(db, 'shut') ?? '[]'));
 
 /** `used` are the types of files here that nobody could measure until now, and those that lack a file. */
 export function keepWrong(db: Database, used: ReadonlySet<FileType>): void {

@@ -7,7 +7,7 @@ import { idIn } from './ids.ts';
 import { type Files, type Found, type FoundAsset, textsIn } from './look.ts';
 import { word } from './pieces.ts';
 import * as places from './places.ts';
-import { type Problem, Problems } from './problems.ts';
+import { notOpen, type Problem, Problems } from './problems.ts';
 
 /** An event with its ID and the moment it happened. The name of its file says both, unless the event itself knows better when. */
 export type Happened<Event> = Event & { readonly id: string; readonly at: Date };
@@ -107,9 +107,19 @@ class Reader {
       const at = event.happened_at === undefined ? order : new Date(event.happened_at);
       return [Object.assign({ id, at, order }, event)];
     });
-    if (!all.some((event) => event.what === 'created'))
+    if (!all.some((event) => event.what === 'created') && this.#shutIn(places.eventsOf(place)).length === 0)
       this.problems.add(place, 'the event that made it is missing, so bring that back with Git or delete the folder');
     return all;
+  }
+
+  #shutIn = (folder: string) => [...this.#files.shut].filter(([place]) => places.isIn(place, folder));
+
+  /** Says what of a record nobody can look into. What was known of it still counts, and without that nobody knows all of it. */
+  shut({ place: record, files }: Found): void {
+    const said = new Set(this.problems.all.map(({ place }) => place));
+    for (const [place, code] of this.#shutIn(record).filter(([one]) => !said.has(one)))
+      if (files.some((file) => places.isIn(file, place))) this.problems.add(place, notOpen(code));
+      else this.problems.lose(place, notOpen(code));
   }
 
   read<Of>(value: Of): Read<Of> {
@@ -146,6 +156,7 @@ export function readTask(files: Files, found: Found): Read<SavedTask | undefined
   const reader = new Reader(files);
   const text = reader.one(formats.task, places.textOf('tasks', found.place));
   const events = reader.events(taskEvent, found);
+  reader.shut(found);
   return reader.read(text && { id: found.id, place: found.place, text, events });
 }
 
@@ -155,5 +166,6 @@ export function readAsset(files: Files, found: FoundAsset): Read<SavedAsset | un
   const text = reader.one(formats.asset, places.textOf('assets', place));
   const events = reader.events(assetEvent, found);
   const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), wordOf);
+  reader.shut(found);
   return reader.read(text && { id, place, text, parts, events, folder });
 }

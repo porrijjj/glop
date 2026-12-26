@@ -43,14 +43,16 @@ export function whyRefused(root: string, error: unknown): string | undefined {
 const codeOf = (error: unknown) => (error instanceof Error && 'code' in error ? String(error.code) : undefined);
 
 /** Why a file could not be written, in words that help. */
-export function whyNot(place: string, error: unknown): string {
-  const code = codeOf(error);
+export const whyNot = (place: string, error: unknown): string => whyCode(place, codeOf(error) ?? String(error));
+
+/** The same for the code that the system gave. */
+export function whyCode(place: string, code: string): string {
   if (code === 'ENOSPC') return 'the disk is full';
   if (code === 'EEXIST') return `${place} already exists`;
-  if (code !== undefined && ['EPERM', 'EACCES', 'EBUSY'].includes(code))
+  if (['EPERM', 'EACCES', 'EBUSY'].includes(code))
     return `${place} can't be opened or changed, probably because another program has it open`;
   if (code === 'EISDIR') return `${place} is a folder, not a file`;
-  return `${place} can't be read or written (${code ?? String(error)})`;
+  return `${place} can't be read or written (${code})`;
 }
 
 /** Gives a finished file another name, which nobody may have yet. */

@@ -48,7 +48,7 @@ export class Records {
     const { texts } = this.#from;
     const { id, files } = found;
     const from = 'folder' in found ? [...files, String(found.folder)] : files;
-    const mark = hashOf(`${shared}\n${texts.markOf(from)}`);
+    const mark = hashOf([shared, texts.markOf(from), texts.shutIn(found.place)].join('\n'));
     yield* this.#made(
       id,
       mark,
@@ -128,10 +128,10 @@ export class Records {
       this.#db.one("select id from items where id = ? and kind = 'deleted'", id) !== undefined;
     return nested(assets)
       .filter(({ ids }) => !ids.some(isDeleted))
-      .map(({ folder, around }) => {
-        const place = around === '' ? 'the folder of the whole project' : around;
-        return `${folder}: it is in ${place}, where another asset has its files, so move one of the two out`;
-      });
+      .map(
+        ({ folder, around }) =>
+          `${folder}: it is in ${around}, where another asset has its files, so move one of the two out`,
+      );
   }
 
   /** What follows for other records. Gives every item that is another one now. */
