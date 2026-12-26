@@ -7,7 +7,7 @@ import { isProject } from '#backend/files/look.ts';
 import { nameIn } from '#backend/files/read.ts';
 import { Looks } from './looks.ts';
 import { Measures } from './measures.ts';
-import { besideGit, isBusy, onceRead, patiently, StillReading } from './patience.ts';
+import { besideGit, isBusy, onceRead, oneAtATime, patiently, StillReading } from './patience.ts';
 import { refusalIn, Refused } from './refusal.ts';
 
 interface Folder {
@@ -48,6 +48,7 @@ export class Here {
   readonly #finds: Finds;
   readonly #open = new Map<string, Open>();
   readonly #failed = new Map<string, Failed>();
+  readonly #inLine = oneAtATime();
   /** The looks that are going on. */
   readonly #looks = new Map<string, Promise<string>>();
   /** How much of each project is read, while that is the first time. */
@@ -180,7 +181,7 @@ export class Here {
     await this.look(id);
     const [project, folder] = [this.#project(id), this.folder(id)];
     const saved = await onceRead((fingerprints) =>
-      patiently(() => this.#seen.save(project, folder, work, fingerprints), LONGEST),
+      this.#inLine(id, () => patiently(() => this.#seen.save(project, folder, work, fingerprints), LONGEST)),
     );
     // From here on it is saved, so nothing may do that again
     try {

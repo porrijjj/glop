@@ -6,7 +6,7 @@ import { MADE } from './places.ts';
 import { isBusy, isDamaged } from './sqlite.ts';
 import { NotSaved } from './write.ts';
 
-const PATIENCE = 30_000; // no change takes longer than a moment, so somebody else is stuck
+export const PATIENCE = 30_000; // no change takes longer than a moment, so somebody else is stuck
 /** For whoever can do something else meanwhile and then tries again. */
 export const BRIEFLY = 10;
 
@@ -40,21 +40,29 @@ function refuseDamaged(database: DatabaseSync, place: string): void {
   }
 }
 
-function withLock<Of>(root: string, patience: number, work: (database: DatabaseSync) => Of): Of {
-  const place = join(folderFor(root), 'lock.db');
+function opened(root: string, patience: number, name = 'lock'): DatabaseSync {
+  const place = join(folderFor(root), `${name}.db`);
   const database = new DatabaseSync(place, { timeout: patience });
   try {
     refuseDamaged(database, place);
     // Nobody needs the count once every program has ended, so it doesn't have to outlive the computer losing its power
     database.exec('PRAGMA synchronous = OFF');
-    return work(database);
-  } finally {
+    return database;
+  } catch (error) {
     database.close();
+    throw error;
   }
 }
 
 /** How often a glop was done with changing a project. While it stays the same, none has changed anything. */
-export const changesOf = (root: string): number => withLock(root, BRIEFLY, countIn);
+export function changesOf(root: string): number {
+  const database = opened(root, BRIEFLY);
+  try {
+    return countIn(database);
+  } finally {
+    database.close();
+  }
+}
 
 /** Says that somebody was done with a change, and lets go. By now it can be saved, so this must not look like it was too busy. */
 function count(database: DatabaseSync, changes: number): void {
@@ -69,22 +77,47 @@ function count(database: DatabaseSync, changes: number): void {
 }
 
 /**
- * Does something while nobody else can change the project. The system lets go by itself when a program ends, also when it
- * is stopped in the middle. `work` gets how often others were done before.
+ * While somebody has it, nobody else can change the project. The system lets go by itself when a program ends, also when it
+ * is stopped in the middle. What isn't about a project has one of its own called `name`.
  *
- * It is not for waiting inside, so whatever takes long, such as looking at a large file, comes before. While somebody else has
- * it, all of this program stands still for as long as `patience`.
+ * It is not for waiting inside for anything but the disk, so whatever takes long, such as looking at a large file, comes
+ * before. While somebody else has it, all of this program stands still for as long as `patience`. That is `BRIEFLY` wherever
+ * something else in the same program can have it, or both would wait for each other.
  */
-export const locked = <Of>(root: string, work: (changes: number) => Of, patience = PATIENCE): Of =>
-  withLock(root, patience, (database) => {
-    database.exec('BEGIN IMMEDIATE');
-    const changes = countIn(database);
+export class Lock {
+  readonly #database: DatabaseSync;
+  /** How often others were done before. */
+  readonly changes: number;
+
+  constructor(root: string, patience: number, name?: string) {
+    this.#database = opened(root, patience, name);
     try {
-      return work(changes);
-    } finally {
-      count(database, changes + 1);
+      this.#database.exec('BEGIN IMMEDIATE');
+      this.changes = countIn(this.#database);
+    } catch (error) {
+      this.#database.close();
+      throw error;
     }
-  });
+  }
+
+  letGo(): void {
+    try {
+      count(this.#database, this.changes + 1);
+    } finally {
+      this.#database.close();
+    }
+  }
+}
+
+/** Does something while nobody else can change the project, without a stop. */
+export function locked<Of>(root: string, work: () => Of, patience = PATIENCE, name?: string): Of {
+  const lock = new Lock(root, patience, name);
+  try {
+    return work();
+  } finally {
+    lock.letGo();
+  }
+}
 
 function begins(database: DatabaseSync): boolean {
   try {

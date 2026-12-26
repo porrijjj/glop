@@ -1,7 +1,8 @@
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, expect, test, vi } from 'vitest';
 import { Database } from '#backend/cache/database.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { Change } from '#backend/files/change.ts';
+import { busyDisk } from '#backend/files/sample-disk.ts';
 import { taskNamed } from '#backend/files/sample.ts';
 import { change } from '#backend/files/save.ts';
 import { bakery } from './sample.ts';
@@ -37,6 +38,31 @@ test('a change waits for another program before it is saved, and is never saved 
   });
   expect(tried).toEqual(['Milk']);
   expect(after.filter((name) => name === 'Yeast')).toHaveLength(1);
+});
+
+/** Adds one with this name, and gives the names there were before. */
+const adding = (name: string) => (now: Now, all: Change) => {
+  const before = names(now);
+  add(name)(all);
+  return () => before;
+};
+test('while the disk takes long, everything else goes on, and nobody sees what is not saved yet', async () => {
+  await here.look('bakery');
+  const disk = busyDisk();
+  try {
+    const [rye, oats] = [here.change('bakery', adding('Rye')), here.change('bakery', adding('Oats'))];
+    await vi.waitFor(() => {
+      expect(disk.waiting()).toBe(1);
+    });
+    await here.look('bakery');
+    expect(await here.ask('bakery', names)).not.toContain('Rye');
+    disk.letGo();
+    await rye;
+    expect(await oats).toContain('Rye');
+    expect(await here.ask('bakery', names)).toContain('Oats');
+  } finally {
+    disk.letGo();
+  }
 });
 
 const full = () => {

@@ -6,4 +6,9 @@ import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 
 fs.fsyncSync = () => {};
+Object.assign(fs, {
+  fsync: (_: number, done: (error: null) => void) => {
+    setImmediate(done, null);
+  },
+});
 syncBuiltinESMExports();

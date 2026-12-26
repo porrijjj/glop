@@ -5,9 +5,9 @@ import type { Project } from '#backend/cache/project.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Change } from '#backend/files/change.ts';
 import type { Fingerprints } from '#backend/files/fingerprints.ts';
-import { BRIEFLY, changesOf } from '#backend/files/lock.ts';
+import { changesOf } from '#backend/files/lock.ts';
 import { eventsAside, lookAgain, lookAside } from '#backend/files/look.ts';
-import { change, settleFirst } from '#backend/files/save.ts';
+import { changeAside, settleFirst } from '#backend/files/save.ts';
 import { besideLarge, inTurns } from './patience.ts';
 
 /** How often it looks again because somebody took in something newer meanwhile. */
@@ -48,6 +48,9 @@ export class Looks {
       const look = await lookAside(folder);
       const events = tell && (this.#isThorough || project.isNew()) ? await eventsAside(folder, look.files) : undefined;
       this.#goOn();
+      // Half of what is there can be from before a change that came meanwhile
+      settleFirst(folder);
+      if (changesOf(folder) !== changes) continue;
       const seen = { ...look, since: before, ...(events && { events }) };
       const since = tell
         ? await inTurns(project.lookFirst(seen), (share) => {
@@ -65,17 +68,18 @@ export class Looks {
   }
 
   /**
-   * Changes a project right after a look at it. It looks again only when a glop has changed something since. Once this gives
-   * something, that is saved, so only `follow` may be tried again from then on.
+   * Changes a project right after a look at it, while everything else goes on. It looks again only when a glop has changed
+   * something since. Once this gives something, that is saved, so only `follow` may be tried again from then on.
    */
   save<Of>(
     project: Project,
     folder: string,
     work: (now: Now, all: Change) => Of,
     fingerprints?: Fingerprints,
-  ): Saved<Of> {
+  ): Promise<Saved<Of>> {
+    this.#goOn();
     const last = this.#seen.get(project.id);
-    return change(
+    return changeAside(
       folder,
       (all, changes) => {
         const seen = last?.changes === changes ? last : undefined;
@@ -88,7 +92,7 @@ export class Looks {
         });
         return { answer, all, seen };
       },
-      { ...(fingerprints && { fingerprints }), patience: BRIEFLY },
+      fingerprints,
     );
   }
 

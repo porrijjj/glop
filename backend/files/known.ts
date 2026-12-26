@@ -24,6 +24,8 @@ function idFor(folder: string, others: readonly Known[]): string {
 export function know(home: string, folder: string): Known {
   const own = realpathSync.native(folder); // however somebody wrote it
   const isIt = (one: Known) => one.folder === own;
+  const [last] = knownOn(home);
+  if (last && isIt(last)) return last;
   let found: Known | undefined;
   projects.change(home, (all = []) => {
     found = all.find(isIt) ?? { id: idFor(own, all), folder: own };

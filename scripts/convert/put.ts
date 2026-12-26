@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { Change } from '#backend/files/change.ts';
+import { atOnce } from '#backend/files/flushed.ts';
 import { fingerprint } from '#backend/files/ids.ts';
 import { isProject, look } from '#backend/files/look.ts';
 import { HOME, MARKER } from '#backend/files/places.ts';
@@ -49,5 +50,5 @@ export function put(root: string, { files, copies }: Made): void {
   const pictures = [...copies]
     .filter(isMissing)
     .map(([place, source]) => ({ place, source, sha256: fingerprint(source) }));
-  writeAll(root, pictures, [...all.writes, ...texts]);
+  atOnce(writeAll(root, pictures, [...all.writes, ...texts]));
 }

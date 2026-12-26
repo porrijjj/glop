@@ -5,14 +5,11 @@
  */
 import {
   chmodSync,
-  closeSync,
   constants,
   copyFileSync,
   existsSync,
-  fsyncSync,
   linkSync,
   mkdirSync,
-  openSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -21,6 +18,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 import { z } from 'zod';
+import type { Flushing } from './flushed.ts';
 import { fingerprint } from './ids.ts';
 import { staysInside } from './inside.ts';
 import { MADE } from './places.ts';
@@ -80,22 +78,11 @@ export function moveTo(from: string, to: string): void {
     }
 }
 
-/** Copies a file and waits until it is on the disk, so that it is whole even when the power goes out. */
+/** Copies a file, also one that nobody may write to. */
 export function copied(source: string, file: string): void {
   copyFileSync(source, file);
   chmodSync(file, statSync(file).mode | constants.S_IWUSR);
-  const open = openSync(file, 'r+');
-  try {
-    fsyncSync(open);
-  } finally {
-    closeSync(open);
-  }
 }
-
-/** Writes a file and waits until it is on the disk. */
-export const writtenOut = (file: string, content: string) => {
-  writeFileSync(file, content, { flush: true });
-};
 
 export const SAVING = `${MADE}/saving`;
 const NOTE = 'note.json';
@@ -143,16 +130,21 @@ export class Saving {
     mkdirSync(this.#folder, { recursive: true });
   }
 
-  /** Finishes a file before anything changes, and keeps the one whose place it takes. */
-  prepare(n: number, place: string, fill: (draft: string) => void, isNew: boolean): Row {
+  /**
+   * Finishes a file before anything changes, so that it is whole even when the power goes out, and keeps the one whose place
+   * it takes.
+   */
+  *prepare(n: number, place: string, fill: (draft: string) => void, isNew: boolean): Flushing<Row> {
     const [draft, old] = [`${n}.new`, `${n}.old`];
     fill(this.#in(draft));
+    yield this.#in(draft);
     if (!isNew) alsoAs(this.#at(place), this.#in(old));
     return { place, draft, ...(!isNew && { old }), sha256: fingerprint(this.#in(draft)) };
   }
 
-  note(rows: readonly Row[]): void {
-    writtenOut(this.#in('note.tmp'), JSON.stringify(rows));
+  *note(rows: readonly Row[]): Flushing<void> {
+    writeFileSync(this.#in('note.tmp'), JSON.stringify(rows));
+    yield this.#in('note.tmp');
     renameSync(this.#in('note.tmp'), this.#in(NOTE));
   }
 

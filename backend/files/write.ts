@@ -1,9 +1,10 @@
 /** Writes several files as one: all of them, or none. */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Flushing } from './flushed.ts';
 import { staysInside } from './inside.ts';
 import { sayFolder } from './places.ts';
-import { copied, placeOf, type Row, Saving, SAVING, whyCode, whyNot, whyRefused, writtenOut } from './saving.ts';
+import { copied, placeOf, type Row, Saving, SAVING, whyCode, whyNot, whyRefused } from './saving.ts';
 
 /** Why nothing was saved, or what was if that could not be undone. */
 export class NotSaved extends Error {
@@ -18,13 +19,26 @@ const meanwhile = (place: string) =>
 export const refusedIn = (folder: string, code: string) =>
   new NotSaved(`Nothing was saved because ${whyCode(sayFolder(folder), code)}`);
 
+/** What the system refuses, in words. */
+function worded(root: string, error: unknown): unknown {
+  const why = whyRefused(root, error);
+  return why === undefined ? error : new NotSaved(`Nothing was saved because ${why}`, { cause: error });
+}
+
 /** Does something that changes a project. What the system refuses is said in words. */
 export function inWords<Of>(root: string, work: () => Of): Of {
   try {
     return work();
   } catch (error) {
-    const why = whyRefused(root, error);
-    throw why === undefined ? error : new NotSaved(`Nothing was saved because ${why}`, { cause: error });
+    throw worded(root, error);
+  }
+}
+/** The same for something that waits for the disk. */
+export function* flushingInWords<Of>(root: string, work: Flushing<Of>): Flushing<Of> {
+  try {
+    return yield* work;
+  } catch (error) {
+    throw worded(root, error);
   }
 }
 
@@ -64,6 +78,11 @@ function isAsBefore(root: string, { place, before }: Write): boolean {
   return before?.equals(readFileSync(file)) ?? false;
 }
 
+function refuseChanged(root: string, writes: readonly Write[]): void {
+  const changed = writes.find((one) => !isAsBefore(root, one));
+  if (changed) throw meanwhile(changed.place);
+}
+
 /** What is written, each with the file to name when that fails. */
 function everything(root: string, copies: readonly Copy[], writes: readonly Write[]) {
   return [
@@ -82,16 +101,15 @@ function everything(root: string, copies: readonly Copy[], writes: readonly Writ
       from: place,
       isNew: before === undefined,
       fill: (draft: string) => {
-        writtenOut(draft, content);
+        writeFileSync(draft, content);
       },
     })),
   ];
 }
 
-/** Only while the project is locked. */
-export function writeAll(root: string, copies: readonly Copy[], writes: readonly Write[]): void {
-  const changed = writes.find((one) => !isAsBefore(root, one));
-  if (changed) throw meanwhile(changed.place);
+/** Only while the project is locked. Once the last of these files is on the disk, it goes on to the end without a stop. */
+export function* writeAll(root: string, copies: readonly Copy[], writes: readonly Write[]): Flushing<void> {
+  refuseChanged(root, writes);
   const outside = [...copies, ...writes].find((one) => !staysInside(root, one.place));
   if (outside) throw new NotSaved(`Nothing was saved because ${outside.place} is outside the project`);
   const saving = new Saving(root);
@@ -101,11 +119,12 @@ export function writeAll(root: string, copies: readonly Copy[], writes: readonly
     saving.start();
     for (const [n, { place, from, fill, isNew, sha256 }] of everything(root, copies, writes).entries()) {
       now = from;
-      const row = saving.prepare(n, place, fill, isNew);
+      const row = yield* saving.prepare(n, place, fill, isNew);
       rows.push(row);
       if (sha256 !== undefined && row.sha256 !== sha256) throw meanwhile(from);
     }
-    saving.note(rows);
+    yield* saving.note(rows);
+    refuseChanged(root, writes); // the disk can have taken seconds
     for (const row of rows) {
       now = row.place;
       saving.put(row);

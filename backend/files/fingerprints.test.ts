@@ -26,7 +26,7 @@ test('nothing is saved, and nothing refused, before the large files of a change 
         marks.push(all.fingerprint(cream));
         return all.copy(cream, 'art/lantern');
       },
-      { fingerprints },
+      fingerprints,
     );
   expect(copy).toThrow(Unread);
   const refuse = () =>
@@ -35,7 +35,7 @@ test('nothing is saved, and nothing refused, before the large files of a change 
       (all) => {
         throw new Error(`Not ${all.fingerprint(cream)}`);
       },
-      { fingerprints },
+      fingerprints,
     );
   expect(refuse).toThrow(Unread);
   expect(existsSync(join(root, 'art/lantern'))).toBe(false);
