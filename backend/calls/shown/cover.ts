@@ -1,11 +1,11 @@
 /** What shows a file small, and what its type found out about it. */
 import type { CoverFile } from '#backend/cache/made/cover.ts';
-import { measuredOf } from '#backend/cache/measured.ts';
+import { drawnAs, measuredOf } from '#backend/cache/measured.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt } from '#backend/cache/stored.ts';
 import { typeOf } from '#backend/files/file-type.ts';
 import { isAddress } from '#backend/rules/files.ts';
-import { inAddress, isSent, needed, urlOf } from './address.ts';
+import { isSent, needed, previewOf, urlOf } from './address.ts';
 import { linked, type Cover } from './linked.ts';
 import { baseOf } from './origins.ts';
 
@@ -18,12 +18,17 @@ export function shownSmall(now: Now, { path, name }: CoverFile, seen = fileAt(no
   const mark = seen.found?.sha256;
   const there = { ...own, ...(isSent(now, path) && { url: urlOf(now.id, path, mark) }), bytes: seen.bytes };
   if (mark === undefined) return there;
-  const { names, shows: _, leads: __, ...measured } = (type && measuredOf(now.db, mark, type)) ?? {};
+  const said = type && measuredOf(now.db, mark, type);
+  // Until then nobody knows what else it needs, so nobody draws it
+  if (!said) return { ...there, mark };
+  const { names = [], shows: _, leads: __, ...measured } = said;
+  const drawn = drawnAs(now.db, path, mark, names);
+  const place = previewOf(now.id, drawn);
   return {
     ...there,
-    mark,
-    preview: now.previews.has(mark) ? `/previews/${inAddress(now.id, mark)}.webp` : null,
     ...measured,
-    ...(names && { needs: needed(now, path, names) }),
+    mark,
+    needs: needed(now, path, names),
+    ...(now.previews.has(drawn) ? { preview: place } : { previewAt: place }),
   };
 }

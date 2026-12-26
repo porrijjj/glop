@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, onTestFinished, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { extensionsIn, finding } from './installed.ts';
@@ -120,6 +120,34 @@ test('files whose type lacks one of its own stay listed, and a notice says why t
   expect((await asking.show({ name: 'Knead' })).row.cover).toMatchObject({ name: 'dough.txt', type: 'cakes/recipe' });
   other.close();
   remove(own);
+});
+
+const codeNeeding = () => ({ measure: () => ({ names: ['oven.txt'] }) });
+test('the page draws a file once it is known what else that needs, and again when any of it changes', async () => {
+  const { types, ...others } = INSTALLED();
+  const needing = types.map((type) => Object.assign({}, type, { code: codeNeeding }));
+  const { root: own } = new RandomProject(3);
+  const dough = { ...taskNamed('Knead'), files: [{ path: 'files/dough.txt' }, { path: 'files/oven.txt' }] };
+  const { place } = fill(own, (all) => all.record('tasks', dough, { what: 'created', to: 'to-do' }));
+  put(own, `${place}/files/dough.txt`, 'flour');
+  put(own, `${place}/files/oven.txt`, 'hot');
+  const other = new Here([{ id: 'bakery', folder: own }], () => ({ ...others, types: needing }), own);
+  onTestFinished(() => {
+    other.close();
+    remove(own);
+  });
+  await other.look('bakery');
+  const asking = new Asking(other, 'bakery');
+  const cover = async () => (await asking.show({ name: 'Knead' })).row.cover;
+  const first = await cover();
+  expect([first?.name, first?.needs, first?.previewAt]).toEqual(['dough.txt', undefined, undefined]);
+  await expect.poll(cover).toMatchObject({ needs: { 'oven.txt': expect.any(String) as unknown } });
+  const hot = await cover();
+  put(own, `${place}/files/oven.txt`, 'cold');
+  await other.look('bakery');
+  const cold = await cover();
+  expect(cold?.mark).toBe(hot?.mark);
+  expect(cold?.previewAt).not.toBe(hot?.previewAt);
 });
 
 test('a document finds the files it shows by the paths written there, as far as a record lists them', async () => {

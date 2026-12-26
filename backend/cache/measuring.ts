@@ -20,7 +20,7 @@ function save(db: Database, all: readonly Found[]): void {
     for (const { mark, type, said } of all)
       db.run('insert or replace into measured values (?, ?, ?, ?)', mark, type.id, type.version, JSON.stringify(said));
     // No list depends on it, so no item is another one now
-    if (all.some(({ said }) => Object.keys(said).length > 0)) newVersion(db, new Set());
+    newVersion(db, new Set());
   });
 }
 

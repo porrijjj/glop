@@ -1,9 +1,9 @@
-/** The small pictures of files, at `/previews/PROJECT/MARK.webp`. */
+/** The small pictures of files, at `/previews/PROJECT/DRAWN.webp`. */
 import { open } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Here } from '#backend/calls/here.ts';
 import { keepPreview, previewAt } from '#backend/calls/previews.ts';
-import { mark as fingerprint } from '#calls/shapes/ids.ts';
+import { drawn } from '#calls/shapes/ids.ts';
 import { bodyOf } from './body.ts';
 import { namesIn } from './names.ts';
 import { FOREVER, send } from './send.ts';
@@ -13,9 +13,9 @@ const MOST = 1_000_000;
 
 function named(here: Here, url: URL) {
   const [project = '', name = '', ...more] = namesIn(url);
-  const mark = name.replace(/\.webp$/u, '');
-  const isRight = more.length === 0 && mark !== name && fingerprint.safeParse(mark).success;
-  return isRight && here.ids.includes(project) ? { project, mark } : undefined;
+  const own = name.replace(/\.webp$/u, '');
+  const isRight = more.length === 0 && own !== name && drawn.safeParse(own).success;
+  return isRight && here.ids.includes(project) ? { project, own } : undefined;
 }
 
 /** Gives whether there was one. */
@@ -26,7 +26,7 @@ export async function sendPreview(
   response: ServerResponse,
 ): Promise<boolean> {
   const wanted = named(here, url);
-  const place = wanted && (await previewAt(here, wanted.project, wanted.mark));
+  const place = wanted && (await previewAt(here, wanted.project, wanted.own));
   const file = place === undefined ? null : await open(place).catch(() => null);
   if (!file) return false;
   try {
@@ -41,5 +41,5 @@ export async function sendPreview(
 export async function takePreview(here: Here, url: URL, request: IncomingMessage): Promise<boolean> {
   const wanted = named(here, url);
   const content = wanted && (await bodyOf(request, MOST));
-  return wanted !== undefined && content !== undefined && keepPreview(here, wanted.project, wanted.mark, content);
+  return wanted !== undefined && content !== undefined && keepPreview(here, wanted.project, wanted.own, content);
 }
