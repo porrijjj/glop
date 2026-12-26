@@ -99,6 +99,15 @@ test('a tool runs where somebody is, with all they typed as it is, and is prepar
   expect([commands(), told]).toEqual([['cut', 'cut'], []]);
 });
 
+test('a tool gets no file that Git LFS has not downloaded', async () => {
+  await run('install', folder);
+  const pointer = `version https://git-lfs.github.com/spec/v1\noid sha256:${packed.sha256}\nsize 9\n`;
+  writeFileSync(join(project.root, 'pie.txt'), pointer);
+  const { text } = await run('tool', 'slice', 'Cut it. '.repeat(9999), '.', 'pie.txt');
+  expect(text).toBe("pie.txt isn't downloaded from Git LFS yet, so run git lfs pull first");
+  expect(commands()).toEqual(['sharpen']);
+});
+
 test('while somebody works on an extension, only a tool that is wrong does not run', async () => {
   const [slice] = PIES.tools;
   const steal = { ...slice, id: 'steal', name: 'Steal', run: ['./../oven/steal'] };

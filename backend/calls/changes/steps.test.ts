@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { hashOf } from '#backend/cache/content.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { newId } from '#backend/files/ids.ts';
 import { look } from '#backend/files/look.ts';
 import { linkOut, put, remove, rename } from '#backend/files/sample.ts';
 
-const { root, asking, end } = bakery();
+const { root, here, asking, end } = bakery();
 const CAKE = 'Lantern lantern-0';
 const FOLDER = 'art/lantern-0';
 
@@ -45,6 +46,35 @@ test('a large file counts like any other once it is handed in', async () => {
   const { asset, problems } = await asking.show({ name: CAKE });
   expect(asset?.steps.find(({ id }) => id === 'base.bake')?.workflow).toBe('in review');
   expect(problems).toEqual([]);
+});
+
+/** What lies in place of a file with these words until Git LFS downloads it. */
+const pointerTo = (words: string) =>
+  `version https://git-lfs.github.com/spec/v1\noid sha256:${hashOf(words)}\nsize ${words.length}\n`;
+
+test('a file that Git LFS has not downloaded is still the one that was handed in, and nobody hands it in again', async () => {
+  const revision = await baked('Rye bread');
+  await asking.result({ ...base, revision, validation: 'taste', outcome: 'pass', finding: 'Sweet' });
+  await asking.review({ ...base, revision, verdict: 'approved', finding: 'Good', by: 'Theo', userType: 'person' });
+  const place = `${FOLDER}/base.txt`;
+  const lies = async (words: string) => {
+    put(root, place, words);
+    await here.look('bakery');
+    return workflow();
+  };
+  const step = await lies(pointerTo('Rye bread'));
+  const before = saved();
+  expect(step).toMatchObject({ workflow: 'done', revision, files: [{ state: 'not downloaded', bytes: 9 }] });
+  expect(step?.files[0]).not.toHaveProperty('url');
+  expect((await asking.show({ name: CAKE })).problems).toEqual([]);
+  const again = asking.handIn({ ...base, files: [place], by: 'ann' });
+  await expect(again).rejects.toThrow(`${place} isn't downloaded from Git LFS yet`);
+  expect(saved()).toEqual(before);
+
+  expect((await lies(pointerTo('Rye bread, but newer')))?.workflow).toBe('changed');
+  const whole = await lies('Rye bread');
+  expect(whole).toMatchObject({ workflow: 'done', revision });
+  expect(whole?.files[0]).toHaveProperty('url');
 });
 
 test('nothing behind a link that leads out of the project is handed in or shown', async () => {

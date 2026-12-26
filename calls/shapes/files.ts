@@ -82,8 +82,8 @@ export const cover = z.object({
   /** Where something on another website can be seen, and the name of that. */
   link: z.string().exactOptional(),
   site: z.string().exactOptional(),
-  /** It isn't there, or is no longer what somebody saw. */
-  state: z.enum(['missing', 'changed']).exactOptional(),
+  /** It isn't there, is no longer what somebody saw, or Git LFS hasn't downloaded it or another file it needs. */
+  state: z.enum(['missing', 'changed', 'not downloaded']).exactOptional(),
 });
 
 const shown = cover.extend({

@@ -1,7 +1,6 @@
 /** What to know about the steps of an asset, to go on with it. */
 import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
-import type { Since } from '#calls/shapes/files.ts';
 import { commandFor, few, FEW, shortOf } from './cut.ts';
 import { resultLine } from './event.ts';
 import { count, dayOf, GONE, inside, type Words } from './words.ts';
@@ -69,7 +68,7 @@ function openStep(step: Step, about: About): string[] {
   return [`${nameOf(step, asset, words)}: ${words.workflow(workflow)}`, ...own.flatMap((line) => inside(line))];
 }
 
-const listOf = (name: string, files: readonly { readonly path: string; readonly state?: Since }[]) =>
+const listOf = (name: string, files: readonly { readonly path: string; readonly state?: keyof typeof GONE }[]) =>
   files.length > 0 ? [name, ...files.map(({ path, state }) => `  ${path}${state ? GONE[state] : ''}`)] : [];
 const evidenceLine = (files: Review['evidence']) =>
   files.length > 0 ? [`Evidence: ${files.map(({ path }) => path).join(', ')}`] : [];

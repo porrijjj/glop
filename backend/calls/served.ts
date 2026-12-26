@@ -16,18 +16,13 @@ export interface Served {
   readonly mediaType: string | undefined;
 }
 
-/** None for one that no record lists, also when it lies in the project. */
+/** None for one that no record lists, also when it lies in the project, and for one that isn't downloaded. */
 function servedIn(now: Now, path: string): Served | undefined {
   const isThere = listing(now.db, path).length > 0 && isSent(now, path);
   const seen = isThere ? fileAt(now.db, path) : undefined;
-  return (
-    seen && {
-      bytes: seen.bytes,
-      changed: seen.changed,
-      mark: seen.found?.sha256,
-      mediaType: mediaTypeOf(now.types, path),
-    }
-  );
+  if (!seen || seen.found?.toDownload !== undefined) return undefined;
+  const { bytes, changed, found } = seen;
+  return { bytes, changed, mark: found?.sha256, mediaType: mediaTypeOf(now.types, path) };
 }
 
 /** Which file somebody wants. */

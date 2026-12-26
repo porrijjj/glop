@@ -50,6 +50,7 @@ export function fileText({ file, of, comments, alike, names }: Shown, { project 
   const { note, facts, sources, tools, unrecorded = [] } = info;
   return [
     `${full}${name === path ? '' : ` (${name})`}${state === undefined ? '' : `, ${state}`}`,
+    ...(state === 'not downloaded' ? ['Run git lfs pull to download it'] : []),
     ...(of ? [`In ${of.step} of ${of.record} ${words.record(of.record)}`] : []),
     ...facts.map((fact) => factLine(fact, words)),
     ...sources.map(originLine('Source')),

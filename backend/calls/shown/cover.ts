@@ -5,7 +5,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { fileAt } from '#backend/cache/stored.ts';
 import { typeOf } from '#backend/files/file-type.ts';
 import { isAddress } from '#backend/rules/files.ts';
-import { isSent, needed, previewOf, urlOf } from './address.ts';
+import { isSent, isWaiting, needed, previewOf, urlOf } from './address.ts';
 import { linked, type Cover } from './linked.ts';
 import { baseOf } from './origins.ts';
 
@@ -15,13 +15,16 @@ export function shownSmall(now: Now, { path, name }: CoverFile, seen = fileAt(no
   const type = typeOf(now.types, path);
   const own = { path, name: name ?? baseOf(path), type: type?.id ?? null, preview: null };
   if (!seen) return { ...own, state: 'missing' };
-  const mark = seen.found?.sha256;
+  const { sha256: mark, toDownload } = seen.found ?? {};
   const there = { ...own, ...(isSent(now, path) && { url: urlOf(now.id, path, mark) }), bytes: seen.bytes };
   if (mark === undefined) return there;
+  const absent = { ...own, mark, bytes: toDownload ?? seen.bytes, state: 'not downloaded' } as const;
+  if (toDownload !== undefined) return absent;
   const said = type && measuredOf(now.db, mark, type);
   // Until then nobody knows what else it needs, so nobody draws it
   if (!said) return { ...there, mark };
   const { names = [], shows: _, leads: __, ...measured } = said;
+  if (isWaiting(now, path, names)) return absent;
   const drawn = drawnAs(now.db, path, mark, names);
   const place = previewOf(now.id, drawn);
   return {

@@ -75,4 +75,5 @@ export const GONE = {
   missing: ', which is missing',
   changed: ', which has changed',
   replaced: ', which was replaced',
+  'not downloaded': ', which is not downloaded yet (run git lfs pull)',
 };

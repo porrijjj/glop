@@ -1,6 +1,7 @@
 /** What a fork takes from the asset it comes from. */
 import { placeIn } from '#backend/cache/made/on-disk.ts';
 import { Refused } from '#backend/cache/refused.ts';
+import { notDownloaded } from '#backend/files/pointer.ts';
 import { evidenceOf, handedIn, withoutLinks } from '#backend/rules/files.ts';
 import { licenseCopies } from '#backend/rules/info.ts';
 import { idsOf } from '#backend/rules/lists.ts';
@@ -35,7 +36,10 @@ export function fixedBefore(own: AssetHere, stage: string): Step[] {
   return own.asset.steps.filter((step) => isFixed(keyOf(step)));
 }
 
-/** Every file these steps list, as it is now, with the copies of licenses that they and `others` need. One that is gone is left out. */
+/**
+ * Every file these steps list, as it is now, with the copies of licenses that they and `others` need. One that is gone is left
+ * out, and one that isn't downloaded can't be copied.
+ */
 export function filesOf(
   { saved: { folder = '' }, look }: AssetHere,
   steps: readonly Step[],
@@ -47,7 +51,9 @@ export function filesOf(
     ...[...files, ...others].flatMap(licenseCopies),
   ]);
   return Array.from(paths).flatMap((path) => {
-    const found = look(placeIn(folder, path));
+    const place = placeIn(folder, path);
+    const found = look(place);
+    if (found?.toDownload !== undefined) throw new Refused(notDownloaded(place));
     return found ? [{ path, sha256: found.sha256 }] : [];
   });
 }

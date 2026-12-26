@@ -1,6 +1,7 @@
 /** What is in a file that an asset lists. */
 import { createHash } from 'node:crypto';
 import { closeSync, openSync, readSync } from 'node:fs';
+import { pointerIn } from '#backend/files/pointer.ts';
 import type { Found } from '#backend/rules/disk.ts';
 import { atOnce, type Steps } from './database.ts';
 
@@ -44,6 +45,8 @@ export function* reading(file: string): Steps<Found> {
     for (let first = true; ; first = false) {
       const own = piece.subarray(0, readSync(from, piece));
       if (own.length === 0) break;
+      const pointer = first ? pointerIn(own) : undefined;
+      if (pointer) return { sha256: pointer.sha256, lineEndings: [], toDownload: pointer.bytes };
       if (first && own.subarray(0, START).includes(0)) lines = undefined;
       lines?.add(own);
       hash.update(own);

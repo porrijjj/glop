@@ -3,6 +3,9 @@ import { createHash } from 'node:crypto';
 import { createReadStream, statSync } from 'node:fs';
 import { promises } from 'node:stream';
 import { fingerprint } from './ids.ts';
+import { notDownloaded, pointerAt } from './pointer.ts';
+import { placeOf } from './saving.ts';
+import { NotSaved } from './write.ts';
 
 /** A file as it was when it was read. */
 interface Read {
@@ -21,6 +24,14 @@ async function readAside(file: string): Promise<string> {
   await promises.pipeline(createReadStream(file, { highWaterMark: 1 << 20 }), hash);
   return String(hash.read());
 }
+
+/** Refuses a file that isn't downloaded, since nobody can hand in or copy what isn't here. */
+export const ofDownloaded =
+  (root: string, of = fingerprint) =>
+  (file: string): string => {
+    if (pointerAt(file)) throw new NotSaved(notDownloaded(placeOf(root, file)));
+    return of(file);
+  };
 
 export class Fingerprints {
   readonly #most: number;
