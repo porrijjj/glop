@@ -8,7 +8,7 @@ import * as formats from './formats.ts';
 import { fingerprint, newId } from './ids.ts';
 import { type Format, read, written, writtenApart } from './json.ts';
 import * as places from './places.ts';
-import { type Copy, NotSaved, type Write } from './write.ts';
+import { type Copy, NotSaved, refusedIn, type Write } from './write.ts';
 
 /** Events of one change are a millisecond apart, and nobody has to know that. */
 const NOTICED = 1000;
@@ -38,6 +38,12 @@ export class Change {
 
   get writes(): readonly Write[] {
     return [...this.#writes.values()];
+  }
+
+  /** Refuses to save anything where nobody can look, since it would be saved as if nothing was there. */
+  refuseShut(shut: ReadonlyMap<string, string>): void {
+    for (const { place } of [...this.writes, ...this.copies])
+      for (const [folder, code] of shut) if (places.isIn(place, folder)) throw refusedIn(folder, code);
   }
 
   /** Adds a text that isn't there yet. A deleted one still is, so nothing else ever gets its ID. */

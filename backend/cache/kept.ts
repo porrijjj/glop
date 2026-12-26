@@ -10,6 +10,8 @@ const after = (folder: string) => `${folder}0`; // in the order of characters, 0
 
 export class Kept implements Files {
   readonly places: ReadonlyMap<string, Mark>;
+  /** What nobody can look into was said when the files were taken in. */
+  readonly shut: ReadonlyMap<string, string> = new Map();
   readonly #db: Database;
 
   private constructor(db: Database, rows: readonly Row[]) {

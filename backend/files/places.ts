@@ -64,6 +64,14 @@ export function eventAt(record: string, at: Date, id: string): string {
   return `${eventsOf(record)}/${day.replaceAll('-', '')}-${time.slice(0, 12).replaceAll(':', '').replace('.', '-')}-${id}.json`;
 }
 
+/** What people call a folder. That of the whole project has no name in a place. */
+export const sayFolder = (folder: string): string => folder || 'the folder of the whole project';
+/** Whether a place is this folder or in it. */
+export const isIn = (place: string, folder: string): boolean =>
+  folder === '' || place === folder || place.startsWith(`${folder}/`);
+/** Whether one of two folders is in the other. */
+export const isAlong = (one: string, other: string): boolean => isIn(one, other) || isIn(other, one);
+
 /** The folder of a file. */
 export const folderOf = (place: string | undefined): string | undefined =>
   place?.slice(0, Math.max(0, place.lastIndexOf('/')));

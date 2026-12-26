@@ -57,9 +57,9 @@ test.each([
   ['into the original', { folder: 'art/lantern-0/round' }, 'no asset can be in the folder of another'],
 ])('nobody forks %s', async (_, takes, why) => {
   put(root, 'notes/a.txt', 'Hot');
-  const before = [...look(root).keys()];
+  const before = [...look(root).files.keys()];
   await expect(asking.fork({ ...fork, ...takes })).rejects.toThrow(why);
-  expect([...look(root).keys()]).toEqual(before);
+  expect([...look(root).files.keys()]).toEqual(before);
 });
 
 test('a copied folder becomes an asset of its own, with everything that happened', async () => {

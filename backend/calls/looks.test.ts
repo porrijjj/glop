@@ -20,7 +20,7 @@ const names = ({ db }: Now) => db.all<[string]>("select name from items where ki
 test('a first look says how far it is, and one that is stopped halfway leaves nothing behind', () => {
   const project = new Project('bakery', root, INSTALLED);
   try {
-    const steps = project.lookFirst({ files: look(root), since: project.version() });
+    const steps = project.lookFirst({ ...look(root), since: project.version() });
     const [first, second] = [steps.next().value, steps.next().value];
     expect(first).toBeGreaterThan(0);
     expect(second).toBeLessThan(1);
@@ -54,10 +54,10 @@ test('a change that a program left halfway is undone before anybody sees it', as
   try {
     const place = 'glop/tasks/half-hhhhhhhhhh/task.json';
     putHalf(root, place, JSON.stringify(taskNamed('Half')));
-    expect([...look(root).keys()]).toContain(place);
+    expect([...look(root).files.keys()]).toContain(place);
     await new Looks().aside(project, root);
     expect(project.ask(names)).not.toContain('Half');
-    expect([...look(root).keys()]).not.toContain(place);
+    expect([...look(root).files.keys()]).not.toContain(place);
   } finally {
     project.close();
   }
@@ -73,7 +73,7 @@ test('an event corrected by hand is found by the first look of the glop that ans
     });
     await first(new Looks());
     await first(new Looks({ isThorough: true }));
-    for (const event of [...look(root).keys()].filter((place) => place.includes(id)))
+    for (const event of [...look(root).files.keys()].filter((place) => place.includes(id)))
       put(root, event, JSON.stringify({ what: 'commented', text: 'Sweetened' }));
     await first(new Looks());
     expect(project.ask(says)).toContain('salty');

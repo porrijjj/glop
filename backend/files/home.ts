@@ -4,9 +4,9 @@ import { join, posix } from 'node:path';
 import { marker } from './formats.ts';
 import { isLookedInto, look, textsIn } from './look.ts';
 import { path as listable } from './pieces.ts';
-import { MARKER } from './places.ts';
+import { MARKER, sayFolder } from './places.ts';
 import { Problems } from './problems.ts';
-import { NotSaved } from './write.ts';
+import { NotSaved, refusedIn } from './write.ts';
 
 /** A link counts as something else, since nothing is looked for behind one. */
 const isTaken = (file: string) => lstatSync(file, { throwIfNoEntry: false })?.isDirectory() === false;
@@ -26,14 +26,15 @@ function isOwned(root: string, folder: string, isDeleted: (asset: string) => boo
 function refuseNested(root: string, folder: string, isDeleted: (asset: string) => boolean): void {
   const names = folder.split('/');
   const above = names.map((_, at) => names.slice(0, at).join('/'));
-  const under = [...look(join(root, folder)).keys()]
+  const { files, shut } = look(join(root, folder));
+  for (const [place, code] of shut) throw refusedIn(posix.join(folder, place), code);
+  const under = [...files.keys()]
     .filter((place) => place.endsWith(`/${MARKER}`))
     .map((place) => posix.join(folder, posix.dirname(place)));
   const other = [...above, ...under].find((one) => isOwned(root, one, isDeleted));
   if (other === undefined) return;
-  const place = other === '' ? 'the folder of the whole project' : other;
   throw new NotSaved(
-    `Another asset has its files in ${place}, and no asset can be in the folder of another, so ${folder} can't be one`,
+    `Another asset has its files in ${sayFolder(other)}, and no asset can be in the folder of another, so ${folder} can't be one`,
   );
 }
 
@@ -69,7 +70,7 @@ export function homeBeside(root: string, called: string, other: string | undefin
 /** The asset whose files are in a folder. Refuses when no other folder says that too, since then it isn't a copy. */
 export function whoseCopy(root: string, called: string): { folder: string; asset: string } {
   const folder = posix.normalize(called).replace(/\/$/u, '');
-  const markers = [...look(root).keys()].filter((place) => posix.basename(place) === MARKER);
+  const markers = [...look(root).files.keys()].filter((place) => posix.basename(place) === MARKER);
   const own = markers.find((place) => place.toLowerCase() === `${folder}/${MARKER}`.toLowerCase());
   const asset = own === undefined ? undefined : assetIn(root, own);
   if (own === undefined || asset === undefined) throw new NotSaved(`${folder} is not the folder of an asset`);

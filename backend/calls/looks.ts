@@ -45,10 +45,10 @@ export class Looks {
       settleFirst(folder);
       const changes = changesOf(folder);
       const before = project.version();
-      const files = await lookAside(folder);
-      const events = tell && (this.#isThorough || project.isNew()) ? await eventsAside(folder, files) : undefined;
+      const look = await lookAside(folder);
+      const events = tell && (this.#isThorough || project.isNew()) ? await eventsAside(folder, look.files) : undefined;
       this.#goOn();
-      const seen = { files, since: before, ...(events && { events }) };
+      const seen = { ...look, since: before, ...(events && { events }) };
       const since = tell
         ? await inTurns(project.lookFirst(seen), (share) => {
             this.#goOn();
@@ -56,7 +56,7 @@ export class Looks {
           })
         : await this.#beside(project, seen);
       if (since === undefined) continue;
-      this.#seen.set(project.id, { files, since, changes });
+      this.#seen.set(project.id, { ...look, since, changes });
       return since;
     }
     this.#seen.delete(project.id);
@@ -80,7 +80,12 @@ export class Looks {
       (all, changes) => {
         const seen = last?.changes === changes ? last : undefined;
         if (!seen) project.look();
-        return { answer: project.askOnce((now) => work(now, all)), all, seen };
+        const answer = project.askOnce((now) => {
+          const saved = work(now, all);
+          all.refuseShut(now.shut);
+          return saved;
+        });
+        return { answer, all, seen };
       },
       { ...(fingerprints && { fingerprints }), patience: BRIEFLY },
     );
@@ -90,7 +95,7 @@ export class Looks {
   follow(project: Project, folder: string, { all, seen }: Saved<unknown>): Promise<string | undefined> | undefined {
     if (!seen) return undefined;
     const places = [...all.writes, ...all.copies].map(({ place }) => place);
-    return this.#beside(project, { files: lookAgain(folder, seen.files, places), since: seen.since });
+    return this.#beside(project, { ...lookAgain(folder, seen, places), since: seen.since });
   }
 
   #beside = (project: Project, seen: Seen): Promise<string | undefined> =>

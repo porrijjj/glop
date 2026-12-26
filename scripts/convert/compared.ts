@@ -9,6 +9,7 @@ import { type TypesOfAreas, typeOf } from './revisions.ts';
 /** New files that are not written yet. */
 export const inMemory = (files: ReadonlyMap<string, string>): Files => ({
   places: new Map(Array.from(files.keys(), (place) => [place, { size: 0, changed: 0 }])),
+  shut: new Map(),
   text: (place) => files.get(place) ?? '',
 });
 

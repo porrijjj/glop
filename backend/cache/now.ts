@@ -6,7 +6,7 @@ import { Everything } from './everything.ts';
 import { type From, type Installed, typesFor } from './from.ts';
 import { Items } from './items.ts';
 import { Lists } from './lists.ts';
-import { saidNotices, wrongTypes } from './notices.ts';
+import { saidNotices, shutIn, wrongTypes } from './notices.ts';
 import { Previews } from './previews.ts';
 import { type WholeSetup, setupIn } from './setup.ts';
 
@@ -28,6 +28,8 @@ export interface Now {
   readonly folders: Folders;
   /** What somebody has to correct, one sentence each. */
   readonly notices: readonly string[];
+  /** What nobody could look into, so nothing can be saved there. */
+  readonly shut: ReturnType<typeof shutIn>;
 }
 
 interface Named {
@@ -56,5 +58,6 @@ export function nowOf(version: string, columns: Columns, installed: Installed, {
     lists: new Lists(all),
     items: new Items(db),
     notices,
+    shut: shutIn(db),
   };
 }

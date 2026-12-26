@@ -69,7 +69,8 @@ test('everything that somebody changes in a record gives a new version', () => {
 });
 
 test('what somebody saw of the files never takes out what was added since', () => {
-  const seen = { files: lookAt(root).files.places, since: open.version() };
+  const { places, shut } = lookAt(root).files;
+  const seen = { files: places, shut, since: open.version() };
   fill(root, (all) => all.record('tasks', taskNamed('Whisk'), { what: 'created', to: 'to-do' }));
   open.look();
   expect(open.look(seen)).toBeUndefined();

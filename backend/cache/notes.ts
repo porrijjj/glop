@@ -5,7 +5,7 @@ import type { Database } from './database.ts';
 /** How many versions back somebody can still learn what changed. */
 const REMEMBERED = 100;
 
-type Note = 'made' | 'version' | 'installed' | 'shared' | 'notices' | 'wrong-types';
+type Note = 'made' | 'version' | 'installed' | 'shared' | 'notices' | 'shut' | 'wrong-types';
 
 export const note = (db: Database, name: Note): string | undefined =>
   db.all<[string]>('select value from notes where name = ?', name)[0]?.[0];

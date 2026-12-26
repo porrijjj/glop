@@ -1,0 +1,55 @@
+import { afterAll, expect, test } from 'vitest';
+import type { Now } from '#backend/cache/now.ts';
+import { Project } from '#backend/cache/project.ts';
+import { INSTALLED } from '#backend/cache/sample-extension.ts';
+import { RandomProject } from '#backend/cache/sample.ts';
+import type { Change } from '#backend/files/change.ts';
+import { shut } from '#backend/files/sample-shut.ts';
+import { remove, taskNamed } from '#backend/files/sample.ts';
+import { change } from '#backend/files/save.ts';
+import { Looks } from './looks.ts';
+
+const { root } = new RandomProject(1);
+afterAll(() => {
+  remove(root);
+});
+const add = (name: string) => (all: Change) => all.record('tasks', taskNamed(name), { what: 'created', to: 'to-do' });
+const names = ({ db }: Now) => db.all<[string]>("select name from items where kind <> 'activity'").flat();
+const problems = ({ db, notices }: Now) => [...notices, ...db.all<[string]>('select row from items').flat()].join();
+const lookAt = async (project: Project) => {
+  await new Looks().aside(project, root);
+  return { names: project.ask(names), problems: project.ask(problems) };
+};
+
+test('what is in a folder that nobody may look into stays as it was, and nothing is saved there', async () => {
+  const project = new Project('bakery', root, INSTALLED);
+  const looks = new Looks();
+  change(root, add('Butter'));
+  await looks.aside(project, root);
+  const open = shut(root, 'glop/tasks');
+  try {
+    const now = await lookAt(project);
+    expect(now.names).toContain('Butter');
+    expect(now.problems).toContain("glop/tasks: it can't be opened");
+    expect(() => looks.save(project, root, (_, all) => add('Yeast')(all))).toThrow("glop/tasks can't be opened");
+  } finally {
+    open();
+  }
+  expect((await lookAt(project)).problems).not.toContain("can't be opened");
+  project.close();
+});
+
+test('nobody is told to delete a record because its events were never seen', async () => {
+  const project = new Project('bakery', root, INSTALLED);
+  const { place } = change(root, add('Rye'));
+  const open = shut(root, `${place}/activity`);
+  try {
+    const now = await lookAt(project);
+    expect(now.problems).toContain(`${place}/activity: it can't be opened`);
+    expect(now.problems).not.toContain('delete the folder');
+  } finally {
+    open();
+  }
+  expect((await lookAt(project)).names).toContain('Rye');
+  project.close();
+});

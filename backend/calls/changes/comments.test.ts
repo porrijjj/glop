@@ -91,7 +91,7 @@ test('a comment on a file knows its step and what was in it, and says when that 
   expect(later.comment.state).toBe('changed');
 });
 
-const saved = () => [...look(root).keys()];
+const saved = () => [...look(root).files.keys()];
 test.each([
   ['nobody who says it', { by: undefined }, 'Say who does this'],
   ['an ID that nobody has', { by: 'zzzzzzzzzz' }, 'Nobody on the team'],

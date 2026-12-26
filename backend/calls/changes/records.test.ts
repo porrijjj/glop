@@ -23,7 +23,7 @@ const LANTERN = 'Lantern lantern-0';
 const EGGS = 'Buy eggs lantern-0';
 const MILK = 'Buy milk lantern-0';
 const by = { by: 'ann' };
-const saved = () => [...look(root).keys()];
+const saved = () => [...look(root).files.keys()];
 const labels = async (name: string) => {
   const { row, asset, sections, names } = await asking.show({ name });
   return JSON.stringify([row.properties, asset?.canceled, sections, names]);

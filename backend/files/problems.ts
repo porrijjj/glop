@@ -11,6 +11,8 @@ export interface Problem {
   readonly isLost?: true;
 }
 
+export const notOpen = (code: string): string => `it can't be opened (${code})`;
+
 export class Problems {
   readonly all: Problem[] = [];
 
@@ -31,7 +33,7 @@ export class Problems {
     } catch (error) {
       if (error instanceof Unreadable) this.lose(place, error.message);
       else if (error instanceof Error && 'code' in error)
-        this.lose(place, error.code === 'ENOENT' ? 'it is missing' : `it can't be opened (${String(error.code)})`);
+        this.lose(place, error.code === 'ENOENT' ? 'it is missing' : notOpen(String(error.code)));
       else throw error;
       return undefined;
     }
