@@ -4,30 +4,16 @@
  *
  *     npm run serve
  */
-import { resolve } from 'node:path';
-import { createServer, type ViteDevServer } from 'vite';
 import { finding } from '#backend/extensions/file-types.ts';
 import { keepServing } from '#ways/keep-serving.ts';
 import { home } from './home.ts';
 import { own } from './own.ts';
+import { page, startVite } from './vite-page.ts';
 
-let vite: ViteDevServer | undefined;
-const glop = await keepServing({
-  home,
-  finds: finding(home, own),
-  page: {
-    send: (request, response) => vite?.middlewares(request, response),
-    hasSockets: true,
-    draws: (extension) => own.some(({ id }) => id === extension),
-  },
-  rest: Infinity,
-});
+const glop = await keepServing({ home, finds: finding(home, own), page, rest: Infinity });
 if (glop) {
-  vite = await createServer({
-    configFile: resolve(import.meta.dirname, '../src/page/vite.config.ts'),
-    server: { middlewareMode: true, ws: { server: glop.server } },
-  });
+  const endVite = await startVite(glop.server);
   console.log('Now run glop open in a project.');
   await glop.over;
-  await vite.close();
+  await endVite();
 } else console.log('Another glop is already serving the dashboard, so close the dashboard first, or stop it.');

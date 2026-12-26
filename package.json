@@ -15,7 +15,7 @@
   },
   "scripts": {
     "check": "node scripts/check.ts",
-    "page": "vite src/page",
+    "page": "node scripts/page.ts",
     "build": "node scripts/build.ts",
     "app": "node scripts/app.ts",
     "test-app": "vitest run --config vitest.app.config.ts",
