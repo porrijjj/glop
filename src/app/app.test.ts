@@ -60,3 +60,29 @@ test('somebody who has only the app sees a project, in one window that nothing e
     await end();
   }
 });
+
+test('a link of glop opens in the window however somebody presses it, and a page that crashed comes back', async () => {
+  const { run, end } = await start(home, project);
+  const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
+  const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
+  try {
+    await expect.poll(() => page(`${link} !== undefined`)).toBe(true);
+    const address = await page('location.href');
+    for (const how of [`'click', { ctrlKey: true`, `'auxclick', { button: 1`]) {
+      await page(`${link}.dispatchEvent(new MouseEvent(${how}, bubbles: true, cancelable: true }))`);
+      await expect.poll(() => page('location.href')).not.toBe(address);
+      await page('history.back()');
+      await expect.poll(() => page(`${link} !== undefined && location.href`)).toBe(address);
+    }
+    expect(await run('opened')).toEqual([]);
+
+    const contents = 'electron.BrowserWindow.getAllWindows()[0].webContents';
+    await run(`new Promise((done) => {
+      ${contents}.once('did-finish-load', () => done(true));
+      ${contents}.forcefullyCrashRenderer();
+    })`);
+    await expect.poll(() => page(`${link} !== undefined && location.href`)).toBe(address);
+  } finally {
+    await end();
+  }
+});

@@ -13,9 +13,10 @@ export const isNamedIn = ({ id }: You, json: string | undefined): boolean =>
   json?.includes(JSON.stringify(id)) === true;
 
 const withYou = (now: Now, you: You): Before => {
-  const others = now.setup.team.filter(({ id }) => id !== you.id);
+  const before = now.setup.team.find(({ id }) => id === you.id);
+  const others = now.setup.team.filter((one) => one !== before);
   const team = [...others, { id: you.id, name: you.name, color: you.color, type: 'person' as const }];
-  return { ...now, you, setup: { ...now.setup, team } };
+  return { ...now, you, ...(before && { formerly: before.name }), setup: { ...now.setup, team } };
 };
 
 /** Whether they are on the team as they are now, and not as they were before a new name or color. */

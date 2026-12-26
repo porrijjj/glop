@@ -7,7 +7,7 @@ import type { cover } from '#calls/shapes/files.ts';
 import { inAddress } from './address.ts';
 import { baseOf } from './origins.ts';
 
-const withoutScheme = (link: string) => link.replace(/^https?:\/\//u, '').replace(/\/+$/u, '');
+const withoutScheme = (link: string) => link.replace(/^https?:\/\//iu, '').replace(/\/+$/u, '');
 
 function nameBehind(link: string): string {
   const { pathname } = new URL(link);

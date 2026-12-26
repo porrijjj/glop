@@ -183,6 +183,7 @@ test('a folder becomes a project once, and what is in it stays', async () => {
   writeFileSync(join(folder, 'AGENTS.md'), 'Be kind.\r\n');
   expect((await init()).text).toContain('Initialized project Harbor');
   expect((await init()).text).toContain('A glop project already exists in');
+  expect(readFileSync(join(root, '.glop/projects.json'), 'utf8')).toContain('-new"');
   const added = await command(['add', 'task', 'Build a pier', '--requested-by', 'Ann'], inside, INSTALLED);
   const { text } = await command(['project'], inside, INSTALLED);
   const agents = readFileSync(join(folder, 'AGENTS.md'), 'utf8');
@@ -212,6 +213,11 @@ test.each([
   [['find', '--group', 'color'], 'Cannot group by color. Use '],
   [['add', 'cake', 'Pie'], 'TYPE: use epic, task, asset, user. See glop help add'],
   [['comment', 'eggs', ' '], 'TEXT: cannot be empty'],
+  [['comment', 'eggs', '--files', 'http://[::1'], '--files: http://[::1 is not a valid web URL'],
+  [
+    ['comment', 'eggs', '--files', 'https://ann:pie@example.com'],
+    '--files: URL must not include a username or password.',
+  ],
   [['paint', 'eggs'], 'Unknown command: paint'],
   [['tools', 'saw'], 'saw is not a tool. Use Mixer'],
   [['show', 'eggs', '--project', '../gone'], 'No glop project found in '],

@@ -1,4 +1,4 @@
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, expect, test, vi } from 'vitest';
 import { bakery } from '#backend/calls/sample.ts';
 import { look } from '#backend/files/look.ts';
 import { copyFolder, put, rename } from '#backend/files/sample.ts';
@@ -20,14 +20,18 @@ async function finish(step: { readonly part?: string }, file: string, fileInfo =
   await asking.review({ ...judged, verdict: 'approved', finding: 'Good', by: 'Theo', userType: 'person' });
 }
 
+const HOUR = 3_600_000;
 const fork = { name: CAKE, stage: 'pack', folder: 'art/round' };
 
 test('a fork keeps what is done, and nothing in it changes the original', async () => {
   put(root, 'photo.png', 'Brown');
+  // Made on a computer whose clock is fast, so all of it seems to be later than the fork
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + HOUR);
   await finish({ part: 'base' }, 'base.txt');
   await expect(asking.fork(fork)).rejects.toThrow('top, bake is to do. Finish it before forking after it');
   await finish({ part: 'top' }, 'top.txt');
   await finish({}, 'idea.txt');
+  clock.mockRestore();
   const before = await stepsOf(CAKE);
   await asking.fork({ ...fork, by: 'ann' });
   const done = ['bake: done', 'base.bake: done', 'pack: to do', 'top.bake: done'];

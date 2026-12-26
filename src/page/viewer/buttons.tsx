@@ -62,7 +62,7 @@ export function Buttons({ file, kept, talk, box, hasScreen, at, own, options, op
 
 const OPTIONS = 'Display options';
 
-/** The way to the file itself. When it is gone, glop finds that out by this, and the page says so in its place. */
+/** The way to the file itself. In the app nothing happens when it is gone, until the page says so in its place. */
 function OutButton({ file: { link, url } }: { file: File }) {
   if (link !== undefined) return <ButtonLink icon="open" label="Open link" href={link} />;
   if (url === undefined) return null;

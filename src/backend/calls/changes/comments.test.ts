@@ -21,6 +21,7 @@ beforeAll(() => {
   outside = linkOut(root, 'notes/out');
 });
 afterAll(() => {
+  vi.useRealTimers();
   here.close();
   remove(root);
   remove(outside);

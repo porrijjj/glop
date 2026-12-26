@@ -3,8 +3,8 @@
  * has nothing to say about.
  */
 import { z } from 'zod';
+import { address } from '#calls/shapes/address.ts';
 import {
-  address,
   anything,
   evidence,
   file,

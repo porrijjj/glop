@@ -53,7 +53,7 @@ test('the built command works by itself, with its guides and the types of files'
   expect(shown.stdout).toContain('Bake bread');
   expect(others.map(({ status }) => status)).toEqual([0, 0, 0]);
   expect(readdirSync(outDir).toSorted()).toEqual(['glop.mjs', ...readdirSync(guides)].toSorted());
-  expect(readdirSync(home)).toEqual([]); // since nobody has set glop up
+  expect(readdirSync(home)).toEqual(['.glop']); // it knows the project, and nobody has set glop up
   expect((await glop('you', 'Ann')).stdout).toContain(`Installed agent skill glop in ${home}`);
   expect(readdirSync(home).toSorted()).toEqual(['.agents', '.claude', '.glop']);
   expect(readdirSync(other)).toEqual([]);

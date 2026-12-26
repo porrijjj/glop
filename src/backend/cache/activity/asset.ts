@@ -126,13 +126,27 @@ class Told {
   }
 }
 
+/**
+ * Tells what a fork has from its origin, which happened there and not to the fork: the hand-ins it names, and what was found
+ * about them. Whatever is found about them later either takes the place of that, or happened when its name says.
+ */
+function copiedIn({ text: { fork } }: SavedAsset): (event: Moment['event']) => boolean {
+  const handIns = new Set(Object.values(fork?.inherited ?? {}));
+  return (event) =>
+    event.what === 'handed in'
+      ? handIns.has(event.id)
+      : (event.what === 'validated' || event.what === 'reviewed') &&
+        handIns.has(event.hand_in) &&
+        event.happened_at !== undefined &&
+        event.follows === undefined;
+}
+
 export function assetEvents(saved: SavedAsset, now: Now, here: ExtensionHere, setup: Setup): Item[] {
   const told = new Told(saved, now, here, setup);
   const owner = { id: saved.id, type: 'asset', assetType: saved.text.type };
-  // What a fork has from its origin happened there, before there was a fork
-  const begun = saved.events.find(({ what }) => what === 'created')?.at ?? 0;
+  const isCopied = copiedIn(saved);
   return Array.from(replay(saved, here), (moment) =>
-    moment.event.at < begun ? [] : [told.itself(moment) ?? [], told.consequences(moment)],
+    isCopied(moment.event) ? [] : [told.itself(moment) ?? [], told.consequences(moment)],
   )
     .flat(2)
     .map((one) => eventItem(owner, one));

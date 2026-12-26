@@ -46,6 +46,10 @@ const answered = z.object({
   result: z.object({ result: z.object({ value: z.unknown().optional() }), exceptionDetails: z.unknown().optional() }),
 });
 
+/** For how long it waits until the app has started. */
+const PATIENCE = 15_000;
+const PAUSE = 50;
+
 /** What replaces everything that would show or open something. */
 const ASIDE = `
   globalThis.electron = require('electron');
@@ -60,7 +64,11 @@ const ASIDE = `
 /** Starts it. `run` runs code in its main process, where `inPage` runs some in the page. */
 export async function start(home: string, folder: string) {
   const argv = ['--hidden', '--disable-gpu', '--project', folder];
-  const child = spawn(program, ['--inspect=0', ...argv], { env: envOf(home), stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = spawn(program, ['--inspect=0', ...argv], {
+    cwd: home, // where there is no other package that is called electron
+    env: envOf(home),
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
   const { promise, resolve } = Promise.withResolvers<string>();
   createInterface(child.stderr).on('line', (line) => {
     const [address] = /ws:\S+/u.exec(line) ?? [];
@@ -85,11 +93,19 @@ export async function start(home: string, folder: string) {
     child.kill();
     await over;
   };
-  try {
-    await run(ASIDE);
-  } catch (error) {
-    await end();
-    throw error;
-  }
-  return { run, again, end };
+  // It listens before Electron itself has started
+  const last = performance.now() + PATIENCE;
+  for (;;)
+    try {
+      await run(ASIDE);
+      return { run, again, end };
+    } catch (error) {
+      if (performance.now() > last) {
+        await end();
+        throw error;
+      }
+      await new Promise((done) => {
+        setTimeout(done, PAUSE);
+      });
+    }
 }

@@ -31,17 +31,20 @@ function refuseTwo({ setup: { name, team } }: Before, { id, name: own }: You, ca
 
 /**
  * The user somebody means, or nobody. The name of whoever uses this computer always means them, whatever they are called
- * here, or a new name would make them somebody else. A name that could be several is refused.
+ * here, or a new name would make them somebody else. So does the one that is still shown here, unless it is that of another
+ * user. A name that could be several is refused.
  */
 function userCalled(now: Before, called: string): User | undefined {
-  const { setup, you } = now;
+  const { setup, you, formerly } = now;
+  const own = () => setup.team.find(({ id }) => id === you?.id);
   if (you && isCalled(you, called)) {
     refuseTwo(now, you, called);
-    return setup.team.find(({ id }) => id === you.id);
+    return own();
   }
   const [why] = unclear(setup.team, called);
   if (why !== undefined) throw new Refused(why);
-  return userNamed(setup.team, called);
+  const user = userNamed(setup.team, called);
+  return !user && formerly !== undefined && isCalled({ name: formerly }, called) ? own() : user;
 }
 
 /** What somebody is called who is saved by their ID or their name, also when they left. */

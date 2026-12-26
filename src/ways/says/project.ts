@@ -30,7 +30,9 @@ export function projectText(project: Project): string[] {
     'Tabs (for glop find --tab)',
     ...tabs,
     'Properties',
-    ...properties.map((one) => `  --${one.id}: ${one.name}${one.choices ? ` (${namesOf(one.choices)})` : ''}`),
+    ...properties
+      .filter(({ choices }) => choices?.length !== 0)
+      .map((one) => `  --${one.id}: ${one.name}${one.choices ? ` (${namesOf(one.choices)})` : ''}`),
     ...notices.map((notice) => `Notice: ${notice}`),
   ];
 }

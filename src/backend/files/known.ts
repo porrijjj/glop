@@ -1,4 +1,4 @@
-/** The projects that somebody opened on this computer, the last one first. */
+/** The projects that somebody opened or made on this computer, the last one first. */
 import { realpathSync } from 'node:fs';
 import { basename } from 'node:path';
 import { z } from 'zod';
