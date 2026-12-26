@@ -22,7 +22,7 @@ export function Menu({ name, rows, ...button }: Props) {
   const { open, ...toggles } = useOpen();
   return (
     <>
-      <Button {...button} opens={{ id, kind: 'menu', open }} onKeyDown={openBy(id, 'ArrowDown', 'ArrowUp')} />
+      <Button {...button} opens={{ id, kind: 'menu', open }} onKeyDown={openBy('ArrowDown', 'ArrowUp')} />
       <List id={id} name={name} rows={rows} open={open} {...toggles} />
     </>
   );
@@ -151,7 +151,7 @@ function Row({ row, kind, hasIcons = false, isOut }: RowProps) {
         tabIndex={-1}
         aria-checked={kind === 'plain' ? undefined : (row.on ?? false)}
         {...(opens
-          ? { 'aria-haspopup': 'menu', popoverTarget: id, onKeyDown: openBy(id, 'ArrowRight') }
+          ? { 'aria-haspopup': 'menu', popoverTarget: id, onKeyDown: openBy('ArrowRight') }
           : { onClick: choose })}
         className={`flex w-full cursor-pointer items-center gap-2 rounded-2 text-left whitespace-nowrap outline-none hover:bg-sunk focus-visible:bg-sunk ${row.under === true ? 'pr-2 pl-6' : 'px-2'} ${open ? 'bg-sunk' : ''} ${isOut ? OUT : 'min-h-control-2'}`}
       >
