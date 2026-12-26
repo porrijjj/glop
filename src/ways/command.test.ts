@@ -92,7 +92,14 @@ test('a file is handed in and judged from the folder somebody is in', async () =
     join(elsewhere, 'photo.png'),
   );
   expect(judged.text).toContain('base, bake: Needs changes');
-  expect(readFileSync(join(root, 'art/lantern-0/evidence/photo.png'), 'utf8')).toBe('Dark');
+  const photo = 'art/lantern-0/evidence/photo.png';
+  expect(readFileSync(join(root, photo), 'utf8')).toBe('Dark');
+  const step = ['show', ...base, '--stage', 'bake'];
+  expect((await run(...step)).text).toContain(`Evidence: ${photo}\n`);
+  writeFileSync(join(root, photo), 'Bright');
+  expect((await run(...step)).text).toContain(`Evidence: ${photo} (changed)\n`);
+  const several = await run('comment', 'lantern lantern-0', 'Look', '--files', 'lantern-0/*.txt');
+  expect(several.text).toContain('For several files, repeat --files for each one');
 });
 
 test('whoever makes or reviews a step sees the files before it and what was said about them', async () => {
@@ -101,13 +108,13 @@ test('whoever makes or reviews a step sees the files before it and what was said
   const { text } = await run('hand-in', ...base, 'lantern-0/base.txt');
   const revision = ['--revision', text.replace(/^.*revision (\w+)[^]*$/u, '$1')];
   const theo = ['--by', 'Theo', '--user-type', 'person'];
-  await run('result', ...base, 'taste', 'pass', 'Sweet', ...revision);
+  await run('result', ...base, 'taste', 'pass', 'Sweet', '--file', 'base.txt', ...revision);
   await run('add-part', cake, 'lid', 'bake');
   for (const part of ['top', 'lid']) await run('plan', cake, 'bake', '--part', part, '--after', 'base.bake');
   expect((await run('show', cake)).text).not.toContain('Approvals');
   await run('review', ...base, 'approved', 'Good.\nGlaze the edge later.', ...revision, ...theo);
   expect((await run('show', cake)).text).toMatch(
-    /\n\nPrevious approved steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass: Sweet\n\n/u,
+    /\n\nPrevious approved steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass \(art\/lantern-0\/base\.txt\): Sweet\n\n/u,
   );
   const step = ['show', cake, '--stage', 'bake', '--part'];
   expect((await run(...step, 'base')).text).toMatch(/\n {2}Files\n {4}art\/lantern-0\/base\.txt\n[^]*Sweet[^]*Good\./u);
@@ -120,7 +127,9 @@ test('whoever makes or reviews a step sees the files before it and what was said
   await run('hand-in', ...base, 'lantern-0/base.txt');
   const earlier =
     /Previous hand-ins\n {4}Revision \w{8} by Ann, .*\n {6}Files\n {8}art\/lantern-0\/base\.txt \(changed\)\n/u;
-  expect((await run(...step, 'base')).text).toMatch(new RegExp(`${earlier.source}[^]*Good`, 'u'));
+  expect((await run(...step, 'base')).text).toMatch(
+    new RegExp(`${earlier.source}[^]*Good[^]*base\\.txt \\(changed\\)\\): Sweet`, 'u'),
+  );
   const { text: again } = await run(...step, 'base', '--fresh');
   expect(again).toMatch(earlier);
   expect(again).not.toMatch(/Sweet|Good|Glaze|Needs/u);
