@@ -1,20 +1,15 @@
 /** The projects on this computer, each open from the first question on. */
+import type { Finds } from '#backend/cache/from.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Project } from '#backend/cache/project.ts';
-import type { Finds } from '#backend/cache/from.ts';
 import type { Change } from '#backend/files/change.ts';
-import { isProject } from '#backend/files/look.ts';
-import { nameIn } from '#backend/files/read.ts';
+import { type Folder, Folders } from './folders.ts';
 import { Looks } from './looks.ts';
 import { Measures } from './measures.ts';
 import { besideGit, isBusy, onceRead, oneAtATime, patiently, StillReading } from './patience.ts';
 import { refusalIn, Refused } from './refusal.ts';
+import { Uses } from './uses.ts';
 
-interface Folder {
-  /** What the project is called in addresses. */
-  readonly id: string;
-  readonly folder: string;
-}
 interface Open {
   readonly project: Project;
   /** When to look at its files again. */
@@ -44,7 +39,7 @@ const restAfter = (took: number, { user, system }: NodeJS.CpuUsage): number =>
   Math.max(REST, took, ((user + system) / 1000) * CALM);
 
 export class Here {
-  readonly #folders: Map<string, string>;
+  readonly #folders: Folders;
   readonly #finds: Finds;
   readonly #open = new Map<string, Open>();
   readonly #failed = new Map<string, Failed>();
@@ -55,6 +50,9 @@ export class Here {
   readonly #read = new Map<string, number>();
   readonly #seen: Looks;
   readonly #measures = new Measures();
+  readonly #uses = new Uses((id) => {
+    this.#letGo(id);
+  });
   /** The folder of whoever uses this computer. */
   readonly home: string;
 
@@ -62,24 +60,22 @@ export class Here {
   constructor(folders: readonly Folder[], finds: Finds, home: string, looks?: ConstructorParameters<typeof Looks>[0]) {
     this.#seen = new Looks(looks);
     this.home = home;
-    this.#folders = new Map(folders.map(({ id, folder }) => [id, folder]));
+    this.#folders = new Folders(folders);
     this.#finds = finds;
   }
 
   /** One that somebody opens while others are open already. */
-  add({ id, folder }: Folder): void {
-    this.#folders.set(id, folder);
+  add(folder: Folder): void {
+    this.#folders.add(folder);
   }
 
   get ids(): string[] {
-    return [...this.#folders.keys()];
+    return this.#folders.ids;
   }
 
   /** Where a project is on this computer. */
   folder(id: string): string {
-    const folder = this.#folders.get(id);
-    if (folder === undefined) throw new Refused(`There is no project ${id}. Use ${this.ids.join(' or ')}`);
-    return folder;
+    return this.#folders.of(id);
   }
 
   /** Everything on this computer that can draw something on the page, whether or not a project uses it. */
@@ -94,19 +90,16 @@ export class Here {
   }
 
   all(): (Folder & { readonly name: string; readonly state: State })[] {
-    return Array.from(this.#folders, ([id, folder]) => {
-      const state = isProject(folder) ? 'ready' : 'missing';
-      return {
-        id,
-        folder,
-        name: nameIn(folder) ?? id,
-        state: state === 'ready' && !this.#open.has(id) ? 'reading' : state,
-      };
+    return this.#folders.all().map(({ id, folder, name, isMissing }) => {
+      const state = this.#open.has(id) ? 'ready' : 'reading';
+      return { id, folder, name, state: isMissing ? 'missing' : state };
     });
   }
 
   /** Takes in what changed in the files of a project, once Git is done with them. Only the first look at it is for everybody. */
-  look(id: string): Promise<string> {
+  look = (id: string): Promise<string> => this.#uses.during(id, () => this.#lookOnce(id));
+
+  #lookOnce(id: string): Promise<string> {
     const folder = this.folder(id);
     const first = this.#open.has(id) ? undefined : this.#looks.get(id);
     if (first) return first;
@@ -138,7 +131,7 @@ export class Here {
     const { project: known, rest: before = REST } = this.#open.get(id) ?? {};
     let project = known;
     try {
-      if (!isProject(folder)) throw new Refused(`There is no longer a project in ${folder}`);
+      this.#folders.refuseMissing(id);
       project ??= new Project(id, folder, this.#finds);
       const last = known?.version();
       const version = await this.#seen.aside(project, folder, known ? undefined : (share) => this.#read.set(id, share));
@@ -162,7 +155,9 @@ export class Here {
   read = (id: string): number | undefined => this.#read.get(id);
 
   /** The version there is now. What glop changes shows at once, and what others change after a while. */
-  version(id: string): Promise<string> {
+  version = (id: string): Promise<string> => this.#uses.during(id, () => this.#versionNow(id));
+
+  #versionNow(id: string): Promise<string> {
     const [open, failed] = [this.#open.get(id), this.#failed.get(id)];
     const now = performance.now();
     if (failed && now < failed.due) return Promise.reject(failed.error);
@@ -171,13 +166,19 @@ export class Here {
   }
 
   /** Answers from what was taken in last. The first question of a program looks at the files, so a command always does. */
-  async ask<Of>(id: string, question: (now: Now) => Of): Promise<Of> {
-    if (!this.#open.has(id)) await this.look(id);
-    return this.#project(id).ask(question);
+  ask<Of>(id: string, question: (now: Now) => Of): Promise<Of> {
+    return this.#uses.during(id, async () => {
+      if (!this.#open.has(id)) await this.look(id);
+      return this.#project(id).ask(question);
+    });
   }
 
   /** Changes a project while nobody else can, and answers once that is taken in. `work` finds everything as it is then. */
-  async change<Of>(id: string, work: (now: Now, all: Change) => (after: Now) => Of): Promise<Of> {
+  change<Of>(id: string, work: (now: Now, all: Change) => (after: Now) => Of): Promise<Of> {
+    return this.#uses.during(id, () => this.#change(id, work));
+  }
+
+  async #change<Of>(id: string, work: (now: Now, all: Change) => (after: Now) => Of): Promise<Of> {
     const [folder, look] = [this.folder(id), this.look(id)];
     // It gets in line before anything else, so that the last one to come is saved last. Only one that has to read a large
     // file first gets in line again after that, because nobody else waits for it meanwhile
@@ -207,7 +208,18 @@ export class Here {
     return open.project;
   }
 
+  /** Closes a project that nobody uses. On Windows, nobody could rename or delete its folder before. */
+  #letGo(id: string): void {
+    const open = this.#open.get(id);
+    if (!open) return;
+    this.#open.delete(id);
+    this.#seen.leave(id);
+    this.#measures.leave(open.project);
+    open.project.close();
+  }
+
   close(): void {
+    this.#uses.close();
     this.#seen.close();
     this.#measures.close();
     for (const { project } of this.#open.values()) project.close();

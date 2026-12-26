@@ -111,6 +111,11 @@ export class Looks {
       },
     );
 
+  /** Forgets what is in a project that is closed. That is much in a large one. */
+  leave(id: string): void {
+    this.#seen.delete(id);
+  }
+
   #goOn(): void {
     if (this.#isClosed) throw new Refused('glop is shutting down');
   }

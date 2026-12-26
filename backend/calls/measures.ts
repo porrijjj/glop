@@ -11,6 +11,8 @@ export class Measures {
   readonly #next = new Map<Project, string>();
   /** The version of each project that has nothing left to measure. */
   readonly #done = new Map<Project, string>();
+  /** The projects that were closed. */
+  readonly #left = new WeakSet<Project>();
   #isClosed = false;
 
   /**
@@ -44,7 +46,7 @@ export class Measures {
     let step: IteratorResult<void, boolean>;
     do {
       await pause(SLICE);
-      if (this.#isClosed) return;
+      if (this.#isClosed || this.#left.has(project)) return;
       const end = performance.now() + SLICE;
       do step = steps.next();
       while (step.done !== true && performance.now() < end);
@@ -52,6 +54,13 @@ export class Measures {
     if (!step.value) return;
     if (isNew) project.tidy();
     this.#done.set(project, version);
+  }
+
+  /** Has nothing more of a project measured, so that it can be closed. */
+  leave(project: Project): void {
+    this.#left.add(project);
+    this.#next.delete(project);
+    this.#done.delete(project);
   }
 
   close(): void {
