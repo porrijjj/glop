@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { placeOver, type Link } from '#page/data/address.ts';
 import { useFile } from '#page/data/file.ts';
+import { LoadingPlace } from '#page/pieces/loading.tsx';
 import { FileIn } from './file-in.tsx';
 import { useKept } from '#page/views/file-kept.ts';
 import { useOfStep } from './file-of-step.tsx';
@@ -35,11 +36,13 @@ export function FileOver({ link, before, title }: Props) {
           <span className="text-2 font-2">{link.path.split('/').at(-1)}</span>
         )}
       </PopupTitle>
-      {data && !error ? (
-        <FileIn place={place} known={data} {...{ kept, above, tools }} />
-      ) : (
-        <NoAnswer gone={error !== null && 'file'} />
-      )}
+      <LoadingPlace>
+        {data && !error ? (
+          <FileIn place={place} known={data} {...{ kept, above, tools }} />
+        ) : (
+          <NoAnswer gone={error !== null && 'file'} coming />
+        )}
+      </LoadingPlace>
       {under && <div className="max-h-2/5 flex-none overflow-auto px-side py-3">{under}</div>}
     </>
   );

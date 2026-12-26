@@ -63,6 +63,7 @@ export interface Asked {
 }
 export interface Colored {
   readonly id: number;
+  /** The next ones. None when there are no colors for it. */
   readonly lines: readonly (readonly number[])[];
 }
 
@@ -70,7 +71,10 @@ const wanted = new Set<number>();
 
 async function color(id: number, name: string, text: string): Promise<void> {
   const language = languageOf(name);
-  if (!language) return;
+  if (!language) {
+    postMessage({ id, lines: [] } satisfies Colored);
+    return;
+  }
   const { id: lang, bring } = language;
   shiki.loadLanguageSync(...(await bring()).default);
   const all = text.split('\n');
@@ -90,6 +94,9 @@ addEventListener('message', ({ data: { id, name, text } }: MessageEvent<Asked>) 
   else {
     wanted.add(id);
     // Without its colors, code is still there to read
-    void color(id, name, text).catch(() => wanted.delete(id));
+    void color(id, name, text).catch(() => {
+      wanted.delete(id);
+      postMessage({ id, lines: [] } satisfies Colored);
+    });
   }
 });
