@@ -84,6 +84,22 @@ test('with a new name you are still the one a project knows by another name', as
   expect(JSON.stringify(comment.who)).toContain(ANN);
 });
 
+test('the name that a project still shows for you signs as you too, unless it is that of somebody else by now', async () => {
+  const { bakery } = its;
+  const rename = async (name: string) => {
+    await bakery.you({ as: ANN });
+    await bakery.you({ name, ...IN_NONE });
+  };
+  const eggs = { name: 'Buy eggs lantern-0', text: 'Six' };
+  await rename('Zoe');
+  const { comment } = await bakery.comment({ ...eggs, by: 'ann' });
+  expect(JSON.stringify(comment.who)).toContain(ANN);
+  await bakery.add({ type: 'user', name: 'Ann', userType: 'person' });
+  await rename('Mia');
+  const { comment: other } = await bakery.comment({ ...eggs, by: 'Ann' });
+  expect(JSON.stringify(other.who)).not.toContain(ANN);
+});
+
 test('a new name is there at once in the project you are in, or nothing is saved', async () => {
   const { bakery, cafe, folders } = its;
   await bakery.add({ type: 'user', name: 'Bo', userType: 'person' });
