@@ -26,6 +26,8 @@ export interface Answers {
   reply: Answer<'reply'>;
   resolve: Answer<'resolve'>;
   reopen: Answer<'reopen'>;
+  editComment: Answer<'editComment'>;
+  deleteComment: Answer<'deleteComment'>;
   people: Answer<'people'>;
   faces: Answer<'faces'>;
   you: Answer<'you'>;
@@ -48,6 +50,8 @@ const routerOf = (answers: Answers) =>
     reply: procedure.input(calls.reply.takes).mutation(({ input }) => answers.reply(input)),
     resolve: procedure.input(calls.resolve.takes).mutation(({ input }) => answers.resolve(input)),
     reopen: procedure.input(calls.reopen.takes).mutation(({ input }) => answers.reopen(input)),
+    editComment: procedure.input(calls.editComment.takes).mutation(({ input }) => answers.editComment(input)),
+    deleteComment: procedure.input(calls.deleteComment.takes).mutation(({ input }) => answers.deleteComment(input)),
     people: procedure.input(calls.people.takes).query(({ input }) => answers.people(input)),
     faces: procedure.input(calls.faces.takes).query(({ input }) => answers.faces(input)),
     you: procedure.input(calls.you.takes).mutation(({ input }) => answers.you(input)),

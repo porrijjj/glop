@@ -26,16 +26,19 @@ export interface Talk {
 /** The pin of what somebody is about to say. */
 export const DRAFT = 'draft';
 
-/** Each has its number here and in the file, the resolved ones after all others. */
+/** Whether somebody still has to do something about it. */
+export const isOpen = ({ resolved, deleted }: Pick<Comment, 'resolved' | 'deleted'>) => !resolved && !deleted;
+
+const placeOf = (comment: Comment) => (comment.deleted ? 2 : isOpen(comment) ? 0 : 1);
+
+/** Each has its number here and in the file, the resolved ones after all others, and then those that are deleted. */
 export const numbered = (comments: readonly Comment[]) =>
-  comments
-    .toSorted((a, b) => Number(a.resolved) - Number(b.resolved))
-    .map((comment, i) => ({ comment, number: String(i + 1) }));
+  comments.toSorted((a, b) => placeOf(a) - placeOf(b)).map((comment, i) => ({ comment, number: String(i + 1) }));
 
 /** A resolved comment leaves the file, and is back in it while somebody has chosen it. */
 export function pinsOf(comments: readonly Comment[] = [], spot?: Spot, chosen?: string): Pin[] {
-  const pins = numbered(comments).flatMap(({ comment: { id, file, resolved, text = '' }, number }) =>
-    file?.spot && (!resolved || id === chosen) ? [{ id, number, text, spot: file.spot, resolved }] : [],
+  const pins = numbered(comments).flatMap(({ comment: { id, file, resolved, deleted, text = '' }, number }) =>
+    file?.spot && !deleted && (!resolved || id === chosen) ? [{ id, number, text, spot: file.spot, resolved }] : [],
   );
   return spot ? [...pins, { id: DRAFT, number: '+', text: 'New comment', spot, resolved: false, isNew: true }] : pins;
 }

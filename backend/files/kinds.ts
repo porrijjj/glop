@@ -1,13 +1,13 @@
 /** How each kind of record is saved. `places.ts` says where. */
-import { assetEvent, taskEvent, type AssetEvent, type TaskEvent } from './events.ts';
+import { assetEvent, taskEvent, type SavedAssetEvent, type SavedTaskEvent } from './events.ts';
 import * as formats from './formats.ts';
 import type { Format } from './json.ts';
 import type { Kind } from './places.ts';
 
 /** What its text says, and what can happen to it. */
 export interface Says {
-  readonly tasks: { readonly text: formats.Task; readonly event: TaskEvent };
-  readonly assets: { readonly text: formats.Asset; readonly event: AssetEvent };
+  readonly tasks: { readonly text: formats.Task; readonly event: SavedTaskEvent };
+  readonly assets: { readonly text: formats.Asset; readonly event: SavedAssetEvent };
 }
 export type AnyEvent = Says[Kind]['event'];
 

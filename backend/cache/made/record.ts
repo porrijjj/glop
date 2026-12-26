@@ -47,7 +47,10 @@ export function recordItem(saved: SavedTask | SavedAsset, said: Said): Item {
       row: {
         status,
         ...(at !== undefined && { at: new Date(at).toISOString() }),
-        detail: { ...(steps && { steps }), comments: threadsOf(comments).map(({ resolved }) => ({ resolved })) },
+        detail: {
+          ...(steps && { steps }),
+          comments: threadsOf(comments).flatMap(({ comment, resolved }) => (comment.deleted ? [] : { resolved })),
+        },
       },
       names,
       ...(origin !== undefined && { origin }),

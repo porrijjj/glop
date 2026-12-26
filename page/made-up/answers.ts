@@ -1,7 +1,7 @@
 /** Answers from made-up records, for the page to show until the backend is there. Nothing here is how glop will really work. */
 import { on } from 'node:events';
 import { Readable } from 'node:stream';
-import { commentsBy, told, type Told } from './comments.ts';
+import { commentsBy, saidIn, told } from './comments.ts';
 import { detailsOf, stepOf } from './details.ts';
 import { finder, namesOf } from './find.ts';
 import { pictureAt } from './picture.ts';
@@ -35,7 +35,6 @@ function answersOf(first: World) {
   const now = () => ({ project: 'saltport', version: version() });
   const { find, choices } = finder(() => world);
   const comments = commentsBy('theo');
-  const said = (comment: Told, of?: string) => ({ comment, version: change((old) => told(old, comment, of)) });
   const answers: Answers = {
     projects: () => ({ you: world.setup.you, projects: PROJECTS }),
     open: ({ project }) => ({ project: PROJECTS.some(({ id }) => id === project) ? project : null }),
@@ -56,10 +55,7 @@ function answersOf(first: World) {
       names: namesOf(world, [], { by: world.setup.users.map(({ id }) => id) }),
       version: version(),
     }),
-    comment: (question) => said(comments.add(question), question.on ? undefined : question.name),
-    reply: (question) => said(comments.answer(question)),
-    resolve: (question) => said(comments.answer(question, true)),
-    reopen: (question) => said(comments.answer(question, false)),
+    ...saidIn(comments, (comment, of) => change((old) => told(old, comment, of))),
     ...setUpBy(
       () => world.setup,
       (setup) => (world = { ...world, setup }),

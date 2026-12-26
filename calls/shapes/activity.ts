@@ -77,6 +77,10 @@ const reply = z.object({
   files: z.array(file).exactOptional(),
   /** Whether it resolved the comment or reopened it. Left out when it did neither. */
   resolved: z.boolean().exactOptional(),
+  /** Whoever wrote it has changed its words since. */
+  edited: z.literal(true).exactOptional(),
+  /** Whoever wrote it has taken it back. Then it has no words and no files, and nobody can answer it. */
+  deleted: z.literal(true).exactOptional(),
 });
 
 export const comment = reply.extend({
@@ -133,6 +137,8 @@ export const event = z.object({
   /** Markdown. */
   text: z.string().exactOptional(),
   files: z.array(file).exactOptional(),
+  /** What it says was changed since. */
+  edited: z.literal(true).exactOptional(),
   /** The files somebody made for a step of an asset with this, as they were called then. */
   made: z.object({ step: stepId, files: z.array(path) }).exactOptional(),
   /** What the reviewer saw. */

@@ -20,7 +20,7 @@ interface Props {
 
 export function RecordEvent({ shown, event, beside, last, fold }: Props) {
   const { names, linkTo } = shown;
-  const { at, who, record: id } = event;
+  const { at, who, edited, record: id } = event;
   const record = names[id];
   const written = isWritten(event);
   const says = <What shown={shown} event={event} />;
@@ -44,6 +44,7 @@ export function RecordEvent({ shown, event, beside, last, fold }: Props) {
         ...(type === undefined ? [] : [{ id: 'asset-type', value: type }]),
       ]}
       at={at}
+      {...(edited && { edited })}
       {...(who && moreAbout(shown, who))}
     >
       {written ? <Written shown={shown} event={event} fold={fold} /> : undefined}

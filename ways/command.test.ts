@@ -39,7 +39,7 @@ test('somebody works on a task from its first day to its last', async () => {
   await run('reply', id, comment, 'Poppy.');
   const { text } = await run('show', 'bake bread');
   expect(text).toContain(`${id} Bake bread (Task, To do, Ann)`);
-  expect(text).toMatch(/With seeds\.[^]*Which seeds\?\n {4}Ann: Poppy\./u);
+  expect(text).toMatch(/With seeds\.[^]*Which seeds\?\n {4}\w+ Ann: Poppy\./u);
   await run('move', id, 'done');
   expect((await run('find', 'bake', '--status', 'Done')).text).toBe(`${id} Bake bread (Task, Done, Ann)`);
   expect((await run('find', '--tab', 'bake bread/activity')).text).toContain('Poppy.');

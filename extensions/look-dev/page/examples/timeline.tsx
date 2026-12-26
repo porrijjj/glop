@@ -34,7 +34,6 @@ export default [
             who={theo}
             text="The cap silhouette holds up in the wind. The hook still reads thin from the pier."
             line={{ at: '2026-03-11T21:00:00Z', how: 'clock' }}
-            replies={[]}
           />
         </EventPlace>
         <Event

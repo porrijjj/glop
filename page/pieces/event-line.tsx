@@ -12,21 +12,20 @@ export interface EventLineProps {
   facts?: readonly Fact[];
   at: string;
   how?: ComponentProps<typeof Time>['how'];
+  /** What was written was changed since. Nothing here says when. */
+  edited?: boolean;
   /** Ready to show, such as how somebody sent it. */
   note?: string;
   /** Everything else that is known, behind a button. */
   info?: Info;
 }
 
-export function EventLine({ facts = NONE, at, how, note, info }: EventLineProps) {
-  const time = <Time at={at} {...(how && { how })} />;
-  const words =
-    note === undefined
-      ? [{ id: 'at', value: time }]
-      : [
-          { id: 'at', value: time },
-          { id: 'note', value: note },
-        ];
+export function EventLine({ facts = NONE, at, how, edited = false, note, info }: EventLineProps) {
+  const words = [
+    { id: 'at', value: <Time at={at} {...(how && { how })} /> },
+    ...(edited ? [{ id: 'edited', value: 'Edited' }] : []),
+    ...(note === undefined ? [] : [{ id: 'note', value: note }]),
+  ];
   return <QuietLine facts={[...facts, ...words]} end={info && info.length > 0 && <EventInfo facts={info} />} />;
 }
 const NONE: readonly Fact[] = [];

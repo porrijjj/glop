@@ -9,7 +9,7 @@ import { calledOf, whoOf } from './who.ts';
 
 type Comment = Omit<Formats['comment'], 'about'> & { readonly id: string } & Pick<
     Extract<AssetEvent, { what: 'commented' }>,
-    'file'
+    'file' | 'deleted'
   >;
 
 const keyOf = (part: string | undefined, stage: string) => (part === undefined ? stage : `${part}.${stage}`);

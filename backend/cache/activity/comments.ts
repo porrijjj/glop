@@ -31,13 +31,16 @@ export function commentHappening(
   then: Pick<Happening, 'status' | 'workflow'>,
   name?: string,
 ): Happening {
-  const { id, at, order, who, text, files, answers, resolved, file } = event;
+  const { id, at, order, who, text, files, answers, resolved, file, edited, deleted } = event;
+  const about = step === undefined ? '' : ` on ${step}`;
+  // Whoever resolved a comment still did, also when what they wrote with it is gone
+  const since = deleted && resolved === undefined ? ', now deleted' : '';
   return {
     id,
     at,
     order,
     kind: 'comment',
-    says: step === undefined ? wordFor(event) : `${wordFor(event)} on ${step}`,
+    says: `${wordFor(event)}${about}${since}`,
     ...(who && { who }),
     text,
     files,
@@ -46,6 +49,8 @@ export function commentHappening(
       id,
       ...(answers !== undefined && { answers }),
       ...(resolved !== undefined && { resolved }),
+      ...(edited && { edited }),
+      ...(deleted && { deleted }),
       ...(file && { file: { ...file, ...(name !== undefined && { name }) } }),
     },
   };

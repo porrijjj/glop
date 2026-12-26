@@ -1,6 +1,6 @@
 /** The one list of what glop can do. Every way in is made from it and adds nothing. */
 import { choices } from './choices.ts';
-import { comment, reopen, reply, resolve } from './comments.ts';
+import { comment, deleteComment, editComment, reopen, reply, resolve } from './comments.ts';
 import { file } from './file.ts';
 import { find } from './find.ts';
 import { addPart, plan, removePart, setPart, unplan } from './parts.ts';
@@ -44,5 +44,7 @@ export const calls = {
   reply,
   resolve,
   reopen,
+  editComment,
+  deleteComment,
   watch,
 };

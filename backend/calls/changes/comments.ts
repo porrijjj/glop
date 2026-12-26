@@ -19,6 +19,7 @@ const answer =
     return say(now, takes, all, { answers, ...(resolved !== undefined && { resolved }) }, ({ saved }) => {
       const thread = threadsOf(commentsOf(saved)).find((one) => one.comment.id === answers);
       if (!thread) throw new Refused(`${saved.text.name} has no comment ${answers}`);
+      if (thread.comment.deleted) throw new Refused(`Comment ${answers} was deleted`);
       if (thread.resolved === resolved)
         throw new Refused(`Comment ${answers} is already ${resolved ? 'resolved' : 'open'}`);
       return {};

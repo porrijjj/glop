@@ -25,6 +25,7 @@ afterAll(() => {
 
 const LANTERN = 'Lantern lantern-0';
 const EGGS = 'Buy eggs lantern-0';
+const saved = () => [...look(root).files.keys()];
 const byAnn = { by: 'ann', info: { app: 'Oven' } };
 
 test('a comment is saved, answered, resolved and opened again', async () => {
@@ -40,6 +41,49 @@ test('a comment is saved, answered, resolved and opened again', async () => {
     resolved: false,
     replies: [{ text: 'Six', who: { name: 'Theo' } }, { resolved: true }, { resolved: false, text: 'Or ten?' }],
   });
+});
+
+test('whoever wrote something can edit and delete it, and nobody else can', async () => {
+  const { comment } = await asking.comment({ name: EGGS, text: 'Duck eggs', files: ['notes/oven.txt'], ...byAnn });
+  const one = { name: EGGS, comment: comment.id };
+  const { comment: answered } = await asking.reply({ ...one, text: 'Hen eggs', by: 'Theo' });
+  const theirs = { name: EGGS, comment: String(answered.replies[0]?.id), ...byAnn };
+  await asking.resolve({ ...one, ...byAnn });
+  const before = saved();
+  await expect(asking.editComment({ ...theirs, text: 'Mine' })).rejects.toThrow('is not yours');
+  await expect(asking.deleteComment(theirs)).rejects.toThrow('is not yours');
+  expect(saved()).toEqual(before);
+  const { comment: edited } = await asking.editComment({ ...one, text: 'Goose eggs', ...byAnn });
+  expect(edited).toMatchObject({ text: 'Goose eggs', edited: true, files: comment.files, resolved: true });
+  const { comment: now } = await asking.deleteComment({ ...theirs, by: 'Theo' });
+  expect(now.replies).toMatchObject([{ deleted: true }, { resolved: true }]);
+});
+
+test('nothing gives the words or the files of a deleted comment any more', async () => {
+  const words = 'Marzipan pigs';
+  /** The open comments of the asset, and those on each of its files. */
+  const open = async () => {
+    const { asset, row } = await asking.show({ name: LANTERN });
+    const files = asset?.steps.map((step) => step.files.map(({ comments }) => comments));
+    return [Object.entries(row.properties).filter(([id]) => id === 'comments'), files];
+  };
+  const before = await open();
+  const { comment: shown } = await asking.comment({ name: EGGS, text: words, files: ['notes/oven.txt'], ...byAnn });
+  const { comment: pinned } = await asking.comment({ name: LANTERN, text: 'Dark', on: { path: 'base.txt' }, ...byAnn });
+  expect(await open()).not.toEqual(before);
+  await asking.editComment({ name: LANTERN, comment: pinned.id, text: words, ...byAnn });
+  await asking.deleteComment({ name: LANTERN, comment: pinned.id, ...byAnn });
+  await asking.deleteComment({ name: EGGS, comment: shown.id, ...byAnn });
+  expect(await open()).toEqual(before);
+  await expect(asking.reply({ name: EGGS, comment: shown.id, text: 'So?', ...byAnn })).rejects.toThrow('was deleted');
+
+  const from = asking.answers.length;
+  expect(await asking.find({ tab: 'work/activity', view: 'timeline', words })).toMatchObject({ count: 0 });
+  await asking.everything();
+  const said = JSON.stringify(asking.answers.slice(from));
+  expect(said).toContain('"deleted":true');
+  expect(said).not.toContain(words);
+  expect(said).not.toContain(String(shown.files?.[0]?.path));
 });
 
 test('what happened last counts, also after a clock that was an hour fast', async () => {
@@ -94,7 +138,6 @@ test('a comment on a file knows its step and what was in it, and says when that 
   expect(later.comment.state).toBe('changed');
 });
 
-const saved = () => [...look(root).files.keys()];
 test.each([
   ['nobody who says it', { by: undefined }, 'Say who does this'],
   ['an ID that nobody has', { by: 'zzzzzzzzzz' }, 'Nobody on the team'],

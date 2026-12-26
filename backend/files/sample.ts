@@ -118,6 +118,8 @@ export interface Sample {
   readonly name: string;
   readonly eggs: Place;
   readonly milk: Place;
+  /** What Ann said about the milk. */
+  readonly said: string;
   readonly lantern: Place;
   /** What is handed in for the first part. */
   readonly handIn: string;
@@ -132,6 +134,7 @@ export function addSample(root: string, all: Change, name: string): Sample {
   const to = { what: 'created', to: 'to-do' } as const;
   const eggs = all.record('tasks', taskNamed(`Buy eggs ${name}`), to);
   const milk = all.record('tasks', taskNamed(`Buy milk ${name}`), to);
+  const said = all.happened('tasks', milk.place, { what: 'commented', who: { user: ANN }, text: 'Fresh?' });
   const lantern = all.record('assets', assetNamed(`Lantern ${name}`), { what: 'created' });
   all.own(`art/${name}`, lantern.id);
   for (const part of ['base', 'top']) addPart(all, lantern.place, part);
@@ -149,7 +152,7 @@ export function addSample(root: string, all: Change, name: string): Sample {
     outcome: 'pass',
     finding: 'Tastes right.',
   });
-  return { root, name, eggs, milk, lantern, handIn, taste };
+  return { root, name, eggs, milk, said, lantern, handIn, taste };
 }
 
 export interface Project {

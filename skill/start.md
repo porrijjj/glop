@@ -30,6 +30,7 @@ A task about anything else needs no other guide.
 - Keep comments to a few sentences: what changed, what you decided, or what you need. Leave out what `glop show` already says.
 - Add a picture with `--files` when there is something to see.
 - Answer with `glop reply`, and resolve a comment only when what it asks for is done.
+- Correct your own comment with `glop edit-comment`, or remove it with `glop delete-comment`.
 
 ## Add to glop
 

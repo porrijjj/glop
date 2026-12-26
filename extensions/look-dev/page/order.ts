@@ -40,6 +40,7 @@ export const RECORDS = [
   'heading',
   'timeline',
   'event-line',
+  'comment-words',
   'comment',
   'finding',
   'section',

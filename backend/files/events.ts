@@ -65,6 +65,11 @@ const commentOnTask = comment(event('commented', { ...said, files: listing(file)
 /** Those of an asset stay where they are, so only a fingerprint says what somebody showed. */
 const commentOnAsset = comment(event('commented', { ...said, files: listing(kept) }));
 
+/** Whoever wrote a comment has written it anew. The files it shows stay. */
+const commentEdited = signed('comment edited', { comment: id, text });
+/** Whoever wrote a comment has taken it back. Its words stay only in the event that made it. */
+const commentDeleted = signed('comment deleted', { comment: id });
+
 /** The record stays with everything that happened to it, and nobody sees it any more. */
 const deleted = event('deleted', {});
 
@@ -73,6 +78,8 @@ export const taskEvent = z.discriminatedUnion('what', [
   event('moved', { to: word }),
   event('assigned', { to: somebody.nullable() }),
   commentOnTask,
+  commentEdited,
+  commentDeleted,
   deleted,
 ]);
 
@@ -142,8 +149,23 @@ export const assetEvent = z.discriminatedUnion('what', [
     evidence: z.array(kept).min(1).readonly().exactOptional(),
   }),
   commentOnAsset,
+  commentEdited,
+  commentDeleted,
   deleted,
 ]);
 
-export type TaskEvent = z.infer<typeof taskEvent>;
-export type AssetEvent = z.infer<typeof assetEvent>;
+/** The way they are saved. */
+export type SavedTaskEvent = z.infer<typeof taskEvent>;
+export type SavedAssetEvent = z.infer<typeof assetEvent>;
+
+/** What became of a comment since. A deleted one has no words and no files any more. */
+interface Since {
+  readonly edited?: true;
+  readonly deleted?: true;
+}
+/** As it is known once everything is read, where each comment is as it is now. `said.ts` works that out. */
+type Known<Event extends { what: string }> =
+  | Exclude<Event, { what: 'commented' | 'comment edited' | 'comment deleted' }>
+  | (Extract<Event, { what: 'commented' }> & Since);
+export type TaskEvent = Known<SavedTaskEvent>;
+export type AssetEvent = Known<SavedAssetEvent>;
