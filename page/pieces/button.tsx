@@ -1,4 +1,6 @@
 import type { KeyboardEventHandler, ReactNode } from 'react';
+import type { Face as Shown } from '#calls/shapes/records.ts';
+import { Face } from './face.tsx';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
 
@@ -31,6 +33,8 @@ const OPEN = 'bg-sunk';
 export interface ButtonProps {
   look?: keyof typeof looks;
   icon?: IconName;
+  /** The picture of a user, in the place of an icon. */
+  face?: Shown;
   /** Its words. Without any it is a square with only its icon, and `label` says what it does. */
   children?: ReactNode;
   /** What it does, for when its words don't say it all. */
@@ -51,6 +55,7 @@ export interface ButtonProps {
 export function Button({
   look = 'usual',
   icon,
+  face,
   children,
   label,
   arrow = false,
@@ -78,6 +83,7 @@ export function Button({
       className={`inline-flex max-w-full cursor-pointer items-center justify-center gap-2 font-2 disabled:pointer-events-none disabled:opacity-off ${on === true ? ON : looks[look]} ${alone && room !== 'tightest' ? square : inside} ${opens?.open === true ? OPEN : ''}`}
     >
       {icon !== undefined && <Icon name={icon} />}
+      {face && <Face face={face} alone />}
       {children}
       {arrow && <Icon name="down" size={1} className="text-soft" />}
     </button>

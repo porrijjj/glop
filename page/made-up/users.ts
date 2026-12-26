@@ -10,10 +10,11 @@ const faceOf = (name: string, color: string): User['face'] => {
 const peopleOf = ({ name, users }: Setup) =>
   users.filter(({ userType }) => userType === 'person').map((user) => Object.assign({}, user, { projects: [name] }));
 
-/** The project once somebody has said who they are. Here they are on its team at once. */
+/** The project once somebody has said who they are. Here they are on its team at once, and stay there as they were. */
 function withYou(setup: Setup, { as, name = '', color = 'violet' }: Question<'you'>) {
   const known = setup.users.find(({ id }) => id === as);
   if (known) return { ...setup, you: known };
+  if (setup.you) return { ...setup, you: { ...setup.you, name, face: faceOf(name, color) } };
   const you = { id: 'you', name, userType: 'person' as const, face: faceOf(name, color) };
   return { ...setup, you, users: [...setup.users, you] };
 }
