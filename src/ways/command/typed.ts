@@ -20,6 +20,8 @@ class Reading {
   readonly #options: Options;
   readonly #said = new Map<string, Said>();
   #words = 0;
+  /** The last option that named one of several files. */
+  #several?: string;
 
   constructor(options: Options) {
     this.#options = options;
@@ -41,9 +43,11 @@ class Reading {
     const option = words[this.#words] ?? (takesRest ? words.at(-1) : undefined);
     if (!option) {
       const names = words.map(({ field }) => wordFor(field)).join(' ');
-      throw new Mistyped(
-        names === '' ? `Unexpected argument: ${text}` : `Expected ${names}; put quotes around values with spaces`,
-      );
+      const why =
+        names === '' ? `Unexpected argument: ${text}` : `Expected ${names}; put quotes around values with spaces`;
+      // A shell makes several words of one with a wildcard
+      const again = this.#several === undefined ? '' : `. To pass multiple files, repeat ${this.#several} for each`;
+      throw new Mistyped(`${why}${again}`);
     }
     const { field } = option;
     const before = this.#said.get(JSON.stringify([field]))?.texts ?? [];
@@ -71,6 +75,7 @@ class Reading {
     const { field } = option;
     if (!pairs) {
       this.#add({ field, form: option }, text, name);
+      if (option.isMany && option.isPath) this.#several = name;
       return;
     }
     // An address can have such a sign of its own

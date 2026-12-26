@@ -2,14 +2,14 @@ import type { Given } from '#calls/call.ts';
 import type { event, result } from '#calls/shapes/activity.ts';
 import { commentLines } from './comment.ts';
 import { commandFor, few } from './cut.ts';
-import { clockOf, inside, type Words } from './words.ts';
+import { clockOf, fileIn, inside, type Words } from './words.ts';
 
 type Event = Given<typeof event>;
 type Result = Given<typeof result>;
 
 /** What a validation found, and where. */
 export function resultLine({ name, outcome, finding, where, file }: Result): string {
-  const place = [where ?? [], file?.path ?? []].flat().join(', ');
+  const place = [where ?? [], file ? fileIn(file) : []].flat().join(', ');
   return `${name}, ${outcome}${place === '' ? '' : ` (${place})`}: ${finding}`;
 }
 
@@ -30,7 +30,7 @@ export function eventLines(event: Event, words: Words, isOwn: boolean): string[]
   return [
     `${clockOf(at)} ${about}${says}${by}`,
     ...(text === undefined ? [] : inside(text)),
-    ...[...madeLine(event), ...files.map(({ path }) => path)].flatMap((line) => inside(line)),
+    ...[...madeLine(event), ...files.map(fileIn)].flatMap((line) => inside(line)),
     ...results.flatMap((one) => inside(resultLine(one))),
   ];
 }

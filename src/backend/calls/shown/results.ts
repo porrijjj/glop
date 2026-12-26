@@ -37,9 +37,13 @@ function comparedIn(evidence: NonNullable<Saved['evidence']>, about: readonly Li
 
 /** What a result is about, as the report calls it. */
 function fileOf(path: string, about: readonly ListedFile[], { now, files }: Around): NonNullable<Result['file']> {
-  const { name } = files.listed(path, about);
+  const own = files.listed(path, about);
   const place = isAddress(path) ? path : files.placeOf(path);
-  return { path: place, name: shownSmall(now, { path: place, ...(name !== undefined && { name }) }).name };
+  const { name } = shownSmall(now, { path: place, ...(own.name !== undefined && { name: own.name }) });
+  // Nobody knows what a file was when only its path is known
+  const state =
+    'path' in own && 'sha256' in own && typeof own.sha256 === 'string' ? files.since(own.path, own.sha256) : undefined;
+  return { path: place, name, ...(state && { state }) };
 }
 
 /** `about` are the files that the report is about. */

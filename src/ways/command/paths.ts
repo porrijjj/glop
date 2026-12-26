@@ -1,7 +1,7 @@
 import { statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { Mistyped } from './mistyped.ts';
-import type { Form, Options } from './options.ts';
+import { type Form, nameOf, type Options } from './options.ts';
 
 /** Where somebody types the path of a file. */
 interface Place {
@@ -12,6 +12,7 @@ interface Place {
   readonly worktree: string | undefined;
 }
 
+const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFile() === true;
 const withSlashes = (file: string) => file.replaceAll('\\', '/');
 
 /** The path of a file from this folder. None when it lies outside. */
@@ -29,7 +30,7 @@ function inside(folder: string, file: string): string | undefined {
 function pathOf(typed: string, { isFromAnywhere }: Form, { folder, root, worktree }: Place): string {
   if (typed.includes('://')) return typed;
   const file = resolve(folder, typed);
-  const isThere = statSync(file, { throwIfNoEntry: false })?.isFile() === true;
+  const isThere = isFile(file);
   const copy = worktree === undefined ? undefined : inside(worktree, file);
   if (copy !== undefined && isFromAnywhere) return withSlashes(file);
   if (copy !== undefined && isThere)
@@ -37,6 +38,13 @@ function pathOf(typed: string, { isFromAnywhere }: Form, { folder, root, worktre
       `${typed} is in a Git worktree; glop only tracks files in the main checkout. Use ${withSlashes(join(root, copy))}`,
     );
   return isThere ? (inside(root, file) ?? withSlashes(file)) : withSlashes(typed);
+}
+
+/** Not every shell puts files in the place of a wildcard. `how` says how to name several instead. */
+function refuseWild(all: readonly unknown[], folder: string, how: string): void {
+  for (const one of all.map(String))
+    if (/[*?]/u.test(one) && !one.includes('://') && !isFile(resolve(folder, one)))
+      throw new Mistyped(`File not found: ${one}. Wildcards are not supported; ${how}`);
 }
 
 /** What a call takes, with the path of every file as the call knows it. */
@@ -57,7 +65,13 @@ export function withPaths(
         ];
       if (option?.isPath !== true) return [field, value];
       const known = (one: unknown): unknown => (typeof one === 'string' ? pathOf(one, option, place) : one);
-      return [field, Array.isArray(value) ? value.map(known) : known(value)];
+      if (!Array.isArray(value)) return [field, known(value)];
+      refuseWild(
+        value,
+        place.folder,
+        words.includes(option) ? 'list each file separately' : `repeat ${nameOf(field)} for each file`,
+      );
+      return [field, value.map(known)];
     }),
   );
 }

@@ -3,7 +3,7 @@ import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import { commandFor, few, FEW, shortOf } from './cut.ts';
 import { resultLine } from './event.ts';
-import { count, dayOf, GONE, inside, type Words } from './words.ts';
+import { count, dayOf, fileIn, inside, type Words } from './words.ts';
 
 type Shown = Given<(typeof calls.show)['gives']>;
 type Asset = NonNullable<Shown['asset']>;
@@ -68,10 +68,10 @@ function openStep(step: Step, about: About): string[] {
   return [`${nameOf(step, asset, words)}: ${words.workflow(workflow)}`, ...own.flatMap((line) => inside(line))];
 }
 
-const listOf = (name: string, files: readonly { readonly path: string; readonly state?: keyof typeof GONE }[]) =>
-  files.length > 0 ? [name, ...files.map(({ path, state }) => `  ${path}${state ? GONE[state] : ''}`)] : [];
+const listOf = (name: string, files: readonly Parameters<typeof fileIn>[0][]) =>
+  files.length > 0 ? [name, ...files.map((file) => `  ${fileIn(file)}`)] : [];
 const evidenceLine = (files: Review['evidence']) =>
-  files.length > 0 ? [`Evidence: ${files.map(({ path }) => path).join(', ')}`] : [];
+  files.length > 0 ? [`Evidence: ${files.map(fileIn).join(', ')}`] : [];
 const foundLines = (results: readonly Result[]) =>
   results.flatMap((one) => [...resultLine(one).split('\n'), ...evidenceLine(one.evidence)]);
 

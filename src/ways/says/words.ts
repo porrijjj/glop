@@ -77,3 +77,7 @@ export const GONE = {
   replaced: ' (replaced)',
   'not downloaded': ' (not downloaded — run git lfs pull)',
 };
+
+/** A file, and what became of it since. */
+export const fileIn = ({ path, state }: { readonly path: string; readonly state?: keyof typeof GONE }): string =>
+  `${path}${state ? GONE[state] : ''}`;

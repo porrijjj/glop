@@ -99,8 +99,8 @@ export const result = z.object({
   outcome: z.enum(['pass', 'fail', 'open']),
   finding: z.string(),
   where: z.string().exactOptional(),
-  /** The one file it is about, by the name it had then. */
-  file: z.object({ path, name: z.string() }).exactOptional(),
+  /** The one file it is about, by the name it had then, and what became of it since. */
+  file: z.object({ path, name: z.string(), state: since.exactOptional() }).exactOptional(),
   who: who.exactOptional(),
   evidence: z.array(file),
   /** Each reference once, with the files that are compared with it. */
