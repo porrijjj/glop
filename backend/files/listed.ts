@@ -47,18 +47,19 @@ function listedWithTask(
 type Said = Omit<Extract<TaskEvent, { what: 'commented' }>, 'files'>;
 type Saved = SavedTask | SavedAsset;
 
+const listedWith = (saved: Saved, all: readonly string[], id: string, change: Change) =>
+  saved.kind === 'assets'
+    ? all.map((place) => listedWithAsset(saved, place, change))
+    : listedWithTask(saved, all, id, change);
+
 /** Adds a comment with the files at these places, and returns its ID. */
 export function commented(
   saved: Saved,
   { files: places, id = newId(), ...said }: Said & { readonly files?: readonly string[]; readonly id?: string },
   all: Change,
 ): string {
-  if ('parts' in saved) {
-    const files = places?.map((place) => listedWithAsset(saved, place, all));
-    return all.happened('assets', saved.place, { ...said, ...(files && { files }) }, id);
-  }
-  const files = places && listedWithTask(saved, places, id, all);
-  return all.happened('tasks', saved.place, { ...said, ...(files && { files }) }, id);
+  const files = places && listedWith(saved, places, id, all);
+  return all.happened(saved.kind, saved.place, { ...said, ...(files && { files }) }, id);
 }
 
 /** Whether a comment that is saved shows exactly the files at these places, as they are now. */
@@ -68,9 +69,5 @@ export function showsSame(
   places: readonly string[] = [],
   all: Change,
 ): boolean {
-  const now =
-    'parts' in saved
-      ? places.map((place) => listedWithAsset(saved, place, all))
-      : listedWithTask(saved, places, id, all);
-  return isDeepStrictEqual(files, now);
+  return isDeepStrictEqual(files, listedWith(saved, places, id, all));
 }

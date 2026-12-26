@@ -36,7 +36,7 @@ export function addAsset(now: Before, takes: Takes, all: Change): string {
     takes,
   );
   const { id, place } = all.record('assets', text, { what: 'created', ...signedIfKnown(now, takes) }, takes.id);
-  checkAsset(now, kind.here, { id, place, text, parts: new Map(), events: [], folder });
+  checkAsset(now, kind.here, { kind: 'assets', id, place, text, parts: new Map(), events: [], folder });
   all.own(folder, id);
   return id;
 }

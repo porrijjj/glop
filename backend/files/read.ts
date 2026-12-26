@@ -15,7 +15,8 @@ export type Happened<Event> = Event & { readonly id: string; readonly at: Date }
 export type Placed<Event> = Happened<Event> & { readonly order: Date };
 
 /** A task or an asset with everything that happened to it, oldest first. */
-interface Saved<Text, Event> {
+interface Saved<Kind extends places.Kind, Text, Event> {
+  readonly kind: Kind;
   readonly id: string;
   /** Its folder. */
   readonly place: string;
@@ -26,8 +27,8 @@ interface Saved<Text, Event> {
 /** Whether somebody deleted it. Then it counts as gone everywhere, and only its files stay. */
 export const isDeleted = ({ events }: SavedTask | SavedAsset): boolean => events.some(({ what }) => what === 'deleted');
 
-export type SavedTask = Saved<formats.Task, TaskEvent>;
-export interface SavedAsset extends Saved<formats.Asset, AssetEvent> {
+export type SavedTask = Saved<'tasks', formats.Task, TaskEvent>;
+export interface SavedAsset extends Saved<'assets', formats.Asset, AssetEvent> {
   readonly parts: ReadonlyMap<string, formats.Part>;
   readonly folder: string | undefined;
 }
@@ -157,7 +158,7 @@ export function readTask(files: Files, found: Found): Read<SavedTask | undefined
   const text = reader.one(formats.task, places.textOf('tasks', found.place));
   const events = reader.events(taskEvent, found);
   reader.shut(found);
-  return reader.read(text && { id: found.id, place: found.place, text, events });
+  return reader.read(text && { kind: 'tasks', id: found.id, place: found.place, text, events });
 }
 
 export function readAsset(files: Files, found: FoundAsset): Read<SavedAsset | undefined> {
@@ -167,5 +168,5 @@ export function readAsset(files: Files, found: FoundAsset): Read<SavedAsset | un
   const events = reader.events(assetEvent, found);
   const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), wordOf);
   reader.shut(found);
-  return reader.read(text && { id, place, text, parts, events, folder });
+  return reader.read(text && { kind: 'assets', id, place, text, parts, events, folder });
 }

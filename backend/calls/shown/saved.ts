@@ -62,7 +62,7 @@ export function savedAsset(now: Now, record: StoredRecord): AssetHere | undefine
 
 function assetIn(now: Now, record: StoredRecord): AssetHere | undefined {
   const saved = record.row.stages ? savedRecord(now, record) : undefined;
-  if (!saved || !('parts' in saved)) return undefined;
+  if (saved?.kind !== 'assets') return undefined;
   const here = now.setup.extensionOf(saved.text.type);
   const type = here.types.get(saved.text.type);
   if (!type) return undefined;

@@ -54,7 +54,7 @@ export function addAsset(
   }
   const epics = [...tasks].filter(([, task]) => task.said.assets?.includes(id) ?? false).map(([epic]) => taskId(epic));
   const converted = convertAsset(id, old, type, { epics, people });
-  const place = places.newAsset(old.said.name, assetId(id));
+  const place = places.newRecord('assets', old.said.name, assetId(id));
   files.set(places.textOf('assets', place), writtenApart(asset, converted.text));
   for (const [name, said] of converted.parts) files.set(places.partAt(place, name), writtenApart(part, said));
   files.set(`${dirname(old.place)}/${places.MARKER}`, writtenApart(marker, { asset: assetId(id) }));

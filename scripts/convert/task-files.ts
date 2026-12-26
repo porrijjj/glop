@@ -40,7 +40,7 @@ export function addTask(
   notices.push(...new Set(missing));
   const [first] = events;
   if (!first) throw new Error(`${old.place} has no event`);
-  const place = places.newTask(said.name, taskId(id), first.at);
+  const place = places.newRecord('tasks', said.name, taskId(id), first.at);
   for (const [file, source] of own) copies.set(`${place}/${file}`, source);
   files.set(places.textOf('tasks', place), writtenApart(task, text));
   addEvents('tasks', place, events, files);

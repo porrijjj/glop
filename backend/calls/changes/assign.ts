@@ -9,7 +9,7 @@ import { signedIfKnown, userIn } from './signed.ts';
 
 export const assign: Changes<typeof calls.assign> = (now, takes, all) => {
   const { saved } = changeable(now, takes.name);
-  if ('parts' in saved) return assignStep(now, takes, all);
+  if (saved.kind === 'assets') return assignStep(now, takes, all);
   if ((takes.stage ?? takes.part) !== undefined)
     throw new Refused(`${saved.text.name} is not an asset, so leave out the stage and part`);
   const to = takes.user === null ? null : userIn(now, takes.user);

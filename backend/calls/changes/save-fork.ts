@@ -40,7 +40,7 @@ export function saveFork(
   };
   const parts = new Map(Array.from(saved.parts, ([id, part]) => [id, { ...part, steps: planOf(part.steps) }]));
   const { id, place } = all.record('assets', text, { what: 'created', ...signedIfKnown(now, takes) }, takes.id);
-  checkAsset(now, here, { id, place, text, parts, events, folder }, undefined, files);
+  checkAsset(now, here, { kind: 'assets', id, place, text, parts, events, folder }, undefined, files);
   all.own(folder, id);
   for (const [part, said] of parts) all.add(formats.part, partAt(place, part), said);
   for (const { id: event, at: _, order: _order, ...said } of events) all.happened('assets', place, said, event);
