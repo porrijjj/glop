@@ -561,20 +561,30 @@
   width: max-content;
   padding-left: calc(var(--in) - var(--spacing-1));
 }
-/* An event in a log: a line with a dot on it, and what happened beside them. */
+/* An event in a log: a dot, and what happened beside it. `--dot` is where the middle of the dot is, on the first line or
+   in the middle of a picture, and the line goes from there to the same place of the next event. */
 @utility event {
+  --dot: calc(1lh / 2);
+  &:has(> .event-about) {
+    --dot: 1lh;
+  }
   position: relative;
   margin-left: var(--spacing-2);
-  border-left: var(--spacing-hair) solid transparent;
-  padding-left: var(--spacing-4);
+  padding-left: calc(var(--spacing-hair) + var(--spacing-4));
 }
 @utility event-goes-on {
-  border-color: var(--color-line);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: var(--dot) auto calc(-1 * var(--dot)) 0;
+    width: var(--spacing-hair);
+    background: var(--color-line);
+  }
 }
 @utility event-dot {
   position: absolute;
-  top: calc((1lh - var(--spacing-dot)) / 2);
-  left: calc((var(--spacing-hair) + var(--spacing-dot)) / -2);
+  top: calc(var(--dot) - var(--spacing-dot) / 2);
+  left: calc((var(--spacing-hair) - var(--spacing-dot)) / 2);
   width: var(--spacing-dot);
   height: var(--spacing-dot);
   border: var(--spacing-thick) solid var(--color-page);
@@ -600,7 +610,7 @@
     inset: 0;
   }
   position: absolute;
-  top: calc(1lh - var(--icon-4) / 2);
+  top: calc(var(--dot) - var(--icon-4) / 2);
   left: 0;
 }
 /* The edge of an area, to drag. The line and what is right after it can be taken, so it never lies over a scroll bar. */
