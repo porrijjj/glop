@@ -20,7 +20,7 @@ const MOST = 200;
 /** Everything it says about itself. Its type and status are in the line above, and an epic is always its own epic. */
 const facts = ({ row }: Shown, words: Words) =>
   Object.entries(row.properties).flatMap(([id, value]) =>
-    Array.isArray(value) && value.includes(row.id)
+    id === 'user-status' || (Array.isArray(value) && value.includes(row.id))
       ? []
       : `${words.property(id)?.name ?? id}: ${words.value(id, value)}`,
   );

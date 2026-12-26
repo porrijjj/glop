@@ -6,11 +6,16 @@ import type { ExtensionHere } from '#backend/cache/setup.ts';
 import { whoFrom } from '#backend/files/who.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { keyOf } from '#backend/rules/plan.ts';
-import type { Asset } from '#backend/rules/shapes.ts';
+import type { Standing } from '#backend/cache/made/standing.ts';
 import { eventItem, madeFor } from './event.ts';
 import { stepNames } from './step-names.ts';
 
-export function liveEvents(saved: SavedAsset, { steps }: Asset, here: ExtensionHere, media: Media): Item[] {
+export function liveEvents(
+  saved: SavedAsset,
+  { asset: { steps }, history }: Pick<Standing, 'asset' | 'history'>,
+  here: ExtensionHere,
+  media: Media,
+): Item[] {
   const { id, folder, text } = saved;
   if (folder === undefined) return [];
   const nameOf = stepNames(here, saved);
@@ -19,6 +24,7 @@ export function liveEvents(saved: SavedAsset, { steps }: Asset, here: ExtensionH
     if (dates.length === 0) return [];
     const key = keyOf(step);
     const at = new Date(Math.max(...dates));
+    const by = history.assignee(key);
     return eventItem(
       { id, type: 'asset', assetType: text.type },
       {
@@ -29,7 +35,7 @@ export function liveEvents(saved: SavedAsset, { steps }: Asset, here: ExtensionH
         says: `${nameOf(key)}: file updated`,
         workflow: 'in progress',
         ...madeFor(key, step.live ?? []),
-        ...(step.maker && { who: whoFrom(step.maker) }),
+        ...(by && { who: whoFrom(by) }),
       },
     );
   });

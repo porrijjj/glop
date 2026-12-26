@@ -4,7 +4,7 @@ import type { Column } from './column.ts';
 import type { Columns } from './columns.ts';
 import type { Fact } from './database.ts';
 import { ordered, ranked } from './order.ts';
-import type { Choice, Property } from './properties.ts';
+import { type Choice, isStatus, type Property } from './properties.ts';
 import { every, has, meant, type Test } from './scope.ts';
 import type { Tab } from './tabs.ts';
 
@@ -17,8 +17,6 @@ const TYPE = 'asset-type';
 /** What people mostly sort by. */
 const LEADS = ['progress', 'at', 'created', 'name'];
 const leadOf = ({ id }: Property) => (LEADS.includes(id) ? LEADS.indexOf(id) : LEADS.length);
-
-const isStatus = ({ id }: Property) => id === 'status';
 
 /** A choice, with the item it is when it stands for a record. */
 export type Option = Choice & { readonly item?: number };

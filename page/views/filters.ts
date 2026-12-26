@@ -3,7 +3,7 @@ import type { PropertyId } from '#calls/shapes/ids.ts';
 import type { Offers } from '#page/data/choices.ts';
 import type { Found } from '#page/data/lines.ts';
 import { saysOf, several, type Choice, type MenuRow } from '#page/pieces/choices.ts';
-import { namedIn, type Named, type Property, type useSetupById } from './named.ts';
+import { isStatus, namedIn, type Named, type Property, type useSetupById } from './named.ts';
 
 type Filters = Found['uses']['filters'];
 
@@ -30,8 +30,9 @@ export function filtersOf({ byId, offers, uses, onFilter }: Asked): Filter[] {
     const picked = (uses[id] ?? []).map(String);
     const offered = [...new Set([...(offers.choices[id] ?? picked).map(String), ...picked])];
     const all = offered.map((choice) => namedIn(byId, offers.names, property, choice));
-    const options =
-      String(id) === 'status' ? underCategories(byId, all) : all.map(({ id: own, name }) => ({ id: own, name }));
+    const options = isStatus(property)
+      ? underCategories(byId, all)
+      : all.map(({ id: own, name }) => ({ id: own, name }));
     const onPick = (choices: readonly string[]) => onFilter(withFilter(uses, id, choices));
     return [
       {

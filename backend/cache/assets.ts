@@ -21,6 +21,6 @@ export function assetItems(found: FoundAsset, { texts, media, setup, types }: Fr
   return [
     assetItem({ value: saved, problems }, standing, { here, setup, media, types }),
     ...assetEvents(saved, { asset: standing.recorded, ever: standing.ever }, here, setup),
-    ...liveEvents(saved, standing.asset, here, media),
+    ...liveEvents(saved, standing, here, media),
   ];
 }

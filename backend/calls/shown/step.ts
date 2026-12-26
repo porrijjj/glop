@@ -12,13 +12,14 @@ import { foundOf } from './validations.ts';
 
 const sentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
-/** What was made, and by whom. */
-const madeOf = ({ step, revision }: StepWorkflow, reports: Reports) => {
-  const maker = step.maker && reports.who(step.maker);
+/** What was made, by whom, and who works on it now. */
+const madeOf = ({ step, revision }: StepWorkflow, by: StepWorkflow['step']['maker'], reports: Reports) => {
+  const [maker, assignee] = [step.maker, by].map((one) => one && reports.who(one));
   return {
     ...(step.note !== undefined && { note: step.note }),
     ...(step.files && { revision }),
     ...(maker && { maker }),
+    ...(assignee && { assignee }),
     ...(step.data && { data: jsonOf(step.data) }),
   };
 };
@@ -59,7 +60,7 @@ export function stepOf(
     needs: needsOf(own, found, isFresh),
     inherited: asset.fork?.inherited[key] !== undefined,
     ...files,
-    ...madeOf(found, reports),
+    ...madeOf(found, own.history.assignee(key), reports),
     tools: toolsFor(type, asset, step).map(({ id, name, use, args }) =>
       Object.assign({ id, name, use }, args !== undefined && { args }),
     ),

@@ -1,6 +1,8 @@
 /** What is worked out of an asset, by the IDs the project has for its properties and choices. */
 import { type Facts, filled } from '#backend/cache/item.ts';
-import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
+import { type ExtensionHere, type Setup, userWith } from '#backend/cache/setup.ts';
+import { isOver } from '#backend/rules/category.ts';
+import { categoryOfStep } from '#backend/rules/statuses.ts';
 import { tagsByGroup } from '#backend/rules/tags.ts';
 import type { Standing } from './standing.ts';
 
@@ -38,3 +40,17 @@ export const stagesOf = ({ now }: Standing, extension: string, { collections: { 
   now?.whole.stages.map(({ id, workflow, planned, finished }) =>
     filled({ id: ids.choice(extension, 'stage', id), workflow, planned, finished }),
   );
+
+/** How far each step is, with the user who works on it. */
+export const stepsOf = ({ now, history }: Standing, setup: Setup) =>
+  now &&
+  Array.from(now.steps, ([key, { workflow }]) => {
+    const by = userWith(setup, history.assignee(key)?.by)?.id;
+    return { workflow, ...(by !== undefined && { by }) };
+  });
+
+/** Those who still have something to do in the steps of an asset with this status category. */
+export function workersIn(steps: ReturnType<typeof stepsOf>, category: Parameters<typeof isOver>[0]): string[] {
+  const left = isOver(category) ? [] : (steps ?? []).filter((step) => !isOver(categoryOfStep(step.workflow)));
+  return [...new Set(left.flatMap((step) => step.by ?? []))];
+}

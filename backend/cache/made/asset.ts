@@ -3,7 +3,7 @@ import type { Item } from '#backend/cache/item.ts';
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
 import type { Read, SavedAsset } from '#backend/files/read.ts';
 import { statusOfAsset } from '#backend/rules/statuses.ts';
-import { factsOf, stagesOf } from './asset-facts.ts';
+import { factsOf, stagesOf, stepsOf, workersIn } from './asset-facts.ts';
 import { type Choosing, coverOfAsset } from './cover.ts';
 import { addedFacts, addedWords } from './property-facts.ts';
 import { recordItem } from './record.ts';
@@ -31,6 +31,7 @@ export function assetItem(
   const { id: owner } = here.extension;
   const cover = coverOfAsset(standing, saved.folder, by);
   const stages = stagesOf(standing, owner, setup);
+  const steps = stepsOf(standing, setup);
   return recordItem(saved, {
     type: 'asset',
     status: { id, category },
@@ -42,9 +43,9 @@ export function assetItem(
       ...(cover && { cover }),
       ...(fork && now && { fork: { name: fork.origin.name, stage: ids.choice(owner, 'stage', fork.stage) } }),
     },
-    names: { epics },
+    names: { epics, 'step-assignee': workersIn(steps, category) },
     ...(fork && now && { origin: fork.origin.id }),
-    ...(now && { steps: Array.from(now.steps.values(), ({ workflow }) => ({ workflow })) }),
+    ...(steps && { steps }),
     problems: [...told(problems), ...standing.problems],
   });
 }

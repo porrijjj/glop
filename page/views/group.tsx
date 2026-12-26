@@ -6,7 +6,7 @@ import { Pill } from '#page/pieces/pill.tsx';
 import { Status } from '#page/pieces/status.tsx';
 import type { Shown } from './facts.tsx';
 import { useFolds } from './folds.ts';
-import { namedIn, signOf } from './named.ts';
+import { isStatus, namedIn, signOf } from './named.ts';
 
 /** What the records of a group have in common, in words and as it looks. A name is only its words. */
 export function valueOfGroup({ byId, names }: Shown, { value, row }: Group): { name: string; look?: ReactNode } {
@@ -15,7 +15,7 @@ export function valueOfGroup({ byId, names }: Shown, { value, row }: Group): { n
   if (!property) return { name: '' };
   const { id, name, tone, hollow = false } = namedIn(byId, names, property, String(value.choice));
   // Only a status has a dot, and what it counts as is only its words
-  if (tone && String(property.id) === 'status')
+  if (tone && isStatus(property))
     return { name, look: <Status name={name} tone={tone} hollow={hollow} size="around" /> };
   const { icon, color } = property;
   if (id === '' || icon === undefined || color === undefined) return { name };

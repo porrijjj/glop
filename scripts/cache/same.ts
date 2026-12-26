@@ -64,6 +64,12 @@ const between = (status: string | null, stages: Answer['stages'] = {}) =>
     ? { status: 'in progress', 'status-category': 'in-progress' }
     : { ...(status !== null && { status }) };
 
+/** Working or Free was a status like that of a task. */
+const calledNow = (id: string, type: string | undefined) => {
+  if (id === 'status' && type === 'user') return 'user-status';
+  return id === 'stages' ? 'stage' : id;
+};
+
 /** What the old version answered, in the words of today. */
 function before(answers: readonly Answer[]) {
   const team = new Set(answers.filter(({ type }) => type === 'user').map(({ record }) => record.slice('team/'.length)));
@@ -80,7 +86,7 @@ function before(answers: readonly Answer[]) {
       const facts = Object.entries({ ...properties, ...between(status, stages) }).flatMap(([id, value]) => {
         const values = [value].flat<(Value | readonly Value[])[]>().map((own) => now[id]?.(own) ?? own);
         const isNothing = values.length === 0 || (COUNTS.has(id) && values[0] === 0);
-        return isNothing ? [] : [[id === 'stages' ? 'stage' : id, values] as const];
+        return isNothing ? [] : [[calledNow(id, type), values] as const];
       });
       return [
         idNow(record),
@@ -105,7 +111,7 @@ interface Row {
 }
 
 /** What only the cache needs to know, and when something changed, which the old version took from the files. */
-const MORE = new Set(['at', 'created', 'mentions', 'origin', 'works']);
+const MORE = new Set(['at', 'created', 'mentions', 'origin', 'works', 'step-assignee']);
 
 /** What the cache says. */
 function after(db: Database) {
@@ -157,6 +163,16 @@ function* eventsOf(answers: readonly Answer[], db: Database): Generator<{ was: s
   }
 }
 
+/** Steps count for whoever works on them, which the old version left out. What it said of anyone without one is the same. */
+function withoutSteps<Of extends { facts: object }>(records: Readonly<Record<string, Of>>, db: Database) {
+  const some = db.all<[string]>("select distinct value from facts where property = 'step-assignee'").flat();
+  const changed = some.map((id) => {
+    const facts = { ...records[id]?.facts, 'user-status': 'with steps', 'open-work': 'with steps' };
+    return [id, { ...records[id], facts }] as const;
+  });
+  return { ...records, ...Object.fromEntries(changed) };
+}
+
 /** What both versions say of a project. Each project has a test file of its own, so both run at the same time. */
 export function bothOf(name: string) {
   const root = open(name);
@@ -165,9 +181,9 @@ export function bothOf(name: string) {
   const version = takeIn(db, root, installed);
   const answers = answersOf(name);
   const events = [...eventsOf(answers, db)];
-  const old = { records: before(answers), events: events.map(({ was }) => was), version };
+  const old = { records: withoutSteps(before(answers), db), events: events.map(({ was }) => was), version };
   const again = takeIn(db, root, installed); // nothing changed
-  const now = { records: after(db), events: events.map((event) => event.now), version: again };
+  const now = { records: withoutSteps(after(db), db), events: events.map((event) => event.now), version: again };
   db.close();
   return { old, now };
 }

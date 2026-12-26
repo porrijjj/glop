@@ -1,9 +1,9 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
-import { definitions } from '#backend/rules/definitions.ts';
 import { looksOf } from '#backend/rules/pills.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
 import { OF_ASSETS } from '#backend/rules/statuses.ts';
 import { besideExtension } from '#backend/rules/tags.ts';
+import { isWork, workTypes } from '#backend/rules/work.ts';
 import {
   addedTo,
   AT,
@@ -11,6 +11,7 @@ import {
   type Declared,
   NAME,
   ofActivity,
+  ofStatuses,
   ofTags,
   ofTasks,
   ofTeam,
@@ -20,7 +21,7 @@ import {
   YES_OR_NO,
 } from './declared.ts';
 import type { Kind } from './item.ts';
-import { countedLast, Ids, type Property, together, withCalculated } from './properties.ts';
+import { countedLast, Ids, isStatus, type Property, together, withCalculated } from './properties.ts';
 
 export interface Collection {
   readonly name: string;
@@ -56,6 +57,14 @@ const activityOf = (named: Naming): Collection => ({
   shows: [],
 });
 
+/** Work of some types. What all work has stands around what only these have, on cards as well. */
+function workWith(types: readonly string[], status: Property, own: readonly Property[], shows: readonly string[]) {
+  const properties = withCalculated([status, ...own, ...DATES], types);
+  const known = new Set(idsOf(properties));
+  const all = [status.id, ...shows, 'progress', 'open-work', 'comments', 'at'];
+  return { types, properties, order: NAME, shows: all.filter((id) => known.has(id)) };
+}
+
 /** The assets of one extension. No tab shows only those, but their properties are declared together. */
 function assetsOf(extension: Extension, declared: Declared, named: Naming, added: readonly Property[]): Collection {
   const { own } = besideExtension(extension, declared);
@@ -65,10 +74,7 @@ function assetsOf(extension: Extension, declared: Declared, named: Naming, added
   return {
     name: 'assets',
     kinds: ['assets'],
-    types: ['asset'],
-    properties: withCalculated([status, type, ...named(tags), stage, ...added, ...DATES], ['asset']),
-    order: NAME,
-    shows: [status.id, stage.id, ...onCards(added), 'progress', 'comments', 'at'],
+    ...workWith(['asset'], status, [type, ...named(tags), stage, ...added], [stage.id, ...onCards(added)]),
   };
 }
 
@@ -113,16 +119,13 @@ function every(all: readonly Collection[]): Collection[] {
   return first ? [{ ...first, properties: together(all.map((one) => one.properties)), shows: showsOf(all) }] : [];
 }
 
-/** What says that a record is work: it has a status category. */
-const COUNTED = definitions.calculated.find(({ how }) => how === 'status-category')?.for ?? {};
-
 /** Everything that is open, done or canceled. An asset is work too while nobody has its extension. */
 function workOf(all: readonly Collection[]): Collection {
-  const own = all.filter(({ types }) => types.some((type) => type in COUNTED));
+  const own = all.filter(({ types }) => types.some(isWork));
   return {
     name: 'work',
     kinds: [...new Set<Kind>(['assets', ...own.flatMap(({ kinds }) => kinds)])],
-    types: definitions.types.map(({ id }) => id).filter((id) => id in COUNTED),
+    types: workTypes,
     properties: together(own.map((one) => one.properties)),
     order: NAME,
     shows: showsOf(own),
@@ -130,36 +133,23 @@ function workOf(all: readonly Collection[]): Collection {
 }
 
 function tasksOf(declared: Declared, named: Naming): Collection {
-  return {
-    name: 'tasks',
-    kinds: ['tasks'],
-    types: ['epic', 'task'],
-    called: 'task',
-    properties: named(withCalculated(ofTasks(declared), ['epic', 'task'])),
-    order: NAME,
-    shows: [
-      'status',
-      'assignee',
-      ...onCards(addedTo(declared, 'epic', 'task')),
-      'progress',
-      'open-work',
-      'comments',
-      'at',
-    ],
-  };
+  const shows = ['assignee', ...onCards(addedTo(declared, 'epic', 'task'))];
+  const all = workWith(['epic', 'task'], ofStatuses(declared), ofTasks(declared), shows);
+  return { name: 'tasks', kinds: ['tasks'], called: 'task', ...all, properties: named(all.properties) };
 }
 
 const teamOf = (named: Naming): Collection => ({
   name: 'team',
   kinds: ['team'],
   types: ['user'],
-  properties: named(withCalculated(ofTeam, ['user'])),
+  // Its status has the name of that of work, and is another one
+  properties: withCalculated(named(ofTeam), ['user']),
   order: NAME,
-  shows: ['status', 'user-type', 'manager', 'open-work'],
+  shows: ['user-status', 'user-type', 'manager', 'open-work'],
 });
 
 /** Each choice of these is a label from a fixed list. A status is not, and neither is a name. */
-const isPills = ({ id, kind, names }: Property) => kind === 'choice' && id !== 'status' && names !== true;
+const isPills = (one: Property) => one.kind === 'choice' && !isStatus(one) && one.names !== true;
 
 /** The same properties, those shown as pills with a color and an icon. */
 function withLooks(properties: readonly Property[], collections: readonly Collection[]): Property[] {

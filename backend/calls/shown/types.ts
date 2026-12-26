@@ -2,6 +2,7 @@
 import type { Collection } from '#backend/cache/collections.ts';
 import type { Everything } from '#backend/cache/everything.ts';
 import { definitions } from '#backend/rules/definitions.ts';
+import { isWork } from '#backend/rules/work.ts';
 import type { Given } from '#calls/call.ts';
 import type { project } from '#calls/project.ts';
 
@@ -15,12 +16,12 @@ function closest(type: string, collections: Iterable<Collection>): Collection[] 
 }
 
 export function typesOf({ setup }: Everything): Shown['types'] {
-  return definitions.types.map(({ id, name, article, many, icon, picture, comments = false, document = false }) => {
+  return definitions.types.map(({ id, name, article, many, icon, picture, document = false }) => {
     const own = closest(id, setup.collections.all.values());
     const column = own.find((one) => one.column !== undefined)?.column;
     const shows = [...new Set(own.flatMap((one) => one.shows))];
     return Object.assign(
-      { id, name, article, many, icon, picture, shows, comments, document },
+      { id, name, article, many, icon, picture, shows, comments: isWork(id), document },
       column !== undefined && { column },
     );
   });

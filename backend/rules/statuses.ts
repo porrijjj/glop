@@ -50,6 +50,12 @@ export const OF_ASSETS: readonly Status[] = [
   INVALID,
 ];
 
+/** What a step counts as, which is what the status counts as that its asset then has. One that waits is still to do. */
+export function categoryOfStep(workflow: string): Category {
+  const status = definitions.workflow.find(({ id }) => id === workflow)?.asset;
+  return OF_ASSETS.find(({ id }) => id === status)?.category ?? 'to-do';
+}
+
 /** The status of an asset. Once somebody canceled it, nothing else about it matters. */
 export const statusOfAsset = ({ canceled }: Pick<Asset, 'canceled'>, whole: AssetStatus | undefined): Status =>
   canceled ? CANCELED : (OF_ASSETS.find(({ id }) => id === whole?.status) ?? INVALID);

@@ -50,9 +50,9 @@ export function askCalculated({ rows, under }: CalculatedQuestion) {
   const above = new Map(Object.entries(under));
   const works = openWork(all, above);
   return Object.fromEntries(
-    Array.from(calculate(all, above), ([link, row]) => [
+    Array.from(calculate(all, above), ([link, { 'user-status': status, ...row }]) => [
       link,
-      all.get(link)?.type === 'user' ? Object.assign(row, { works: works.get(link) ?? [] }) : row,
+      all.get(link)?.type === 'user' ? { ...row, status, works: works.get(link) ?? [] } : row,
     ]),
   );
 }

@@ -22,7 +22,7 @@ export function What({ shown, event: { says, whom } }: { shown: Shown; event: Ev
 /** Where the step it is about stood then, or else the record. */
 export function dotOf(shown: Shown, { status, workflow }: Event) {
   const step = workflow === undefined ? undefined : shown.byId.workflow.get(workflow);
-  return step ?? statusOf(shown, status).status ?? {};
+  return step ?? statusOf(shown, { ...(status !== undefined && { status }) }).status ?? {};
 }
 
 export const isWritten = ({ text, files, results }: Event) => (text ?? files ?? results) !== undefined;
