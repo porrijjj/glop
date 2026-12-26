@@ -7,23 +7,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Change } from './change.ts';
 import type { Fingerprints } from './fingerprints.ts';
-import { project } from './formats.ts';
-import { BRIEFLY, locked } from './lock.ts';
+import { needOldest, refuseNewer, refuseUnknown } from './fits.ts';
+import { aside, atOnce, type Flushing } from './flushed.ts';
+import { BRIEFLY, Lock, locked, PATIENCE } from './lock.ts';
 import { PROJECT } from './places.ts';
-import { read, Unreadable } from './json.ts';
-import { isBehind, OLDEST, whyTooOld } from './version.ts';
-import { inWords, isUnfinished, NotSaved, settle, writeAll } from './write.ts';
-
-/** Refuses while nobody can say which glop the project needs. */
-function refuseUnknown(says: () => string): void {
-  try {
-    read(project, says(), () => {});
-  } catch (error) {
-    if (!(error instanceof Unreadable) && !(error instanceof Error && 'code' in error)) throw error;
-    const reason = error instanceof Unreadable ? error.message.replaceAll('\n', ', ') : 'it is missing';
-    throw new NotSaved(`Nothing was saved because of ${PROJECT}: ${reason}`);
-  }
-}
+import { flushingInWords, inWords, isUnfinished, settle, writeAll } from './write.ts';
 
 /**
  * Undoes what a program left halfway when it was stopped, so that nobody ever sees half of a change. While another program is
@@ -31,14 +19,6 @@ function refuseUnknown(says: () => string): void {
  */
 export function settleFirst(root: string): void {
   if (isUnfinished(root)) locked(root, () => inWords(root, () => settle(root)), BRIEFLY);
-}
-
-/** For whoever goes on with something else while it waits, and then tries again. */
-interface Aside {
-  /** Those that only `read` reads. */
-  readonly fingerprints?: Fingerprints;
-  /** For how long everything may stand still while another program changes the project. */
-  readonly patience?: number;
 }
 
 /** Nothing was saved yet, because the large files of the change have to be read first. */
@@ -57,29 +37,35 @@ function known<Of>(fingerprints: Fingerprints | undefined, work: () => Of): Of {
 }
 
 /**
- * Saves what `work` adds to the change, or nothing when it refuses. It also gets how often a glop was done with changing the
- * project before. None when one was stopped halfway, since nobody counted what that did.
+ * It also gets how often a glop was done with changing the project before. None when one was stopped halfway, since nobody
+ * counted what that did.
  */
-export const change = <Of>(
-  root: string,
-  work: (change: Change, changes: number | undefined) => Of,
-  { fingerprints, patience }: Aside = {},
-): Of =>
-  inWords(root, () =>
-    locked(
-      root,
-      (changes) => {
-        const says = () => readFileSync(join(root, PROJECT), 'utf8');
-        const why = whyTooOld(says);
-        if (why !== undefined) throw new NotSaved(why);
-        const isSettled = settle(root);
-        refuseUnknown(says);
-        const all = new Change(root, fingerprints?.of);
-        const result = known(fingerprints, () => work(all, isSettled ? undefined : changes));
-        if (isBehind(says) && all.writes.length > 0) all.edit(project, PROJECT, (now) => ({ ...now, glop: OLDEST }));
-        writeAll(root, all.copies, all.writes);
-        return result;
-      },
-      patience,
-    ),
-  );
+type Work<Of> = (change: Change, changes: number | undefined) => Of;
+
+function* saving<Of>(root: string, work: Work<Of>, patience: number, fingerprints?: Fingerprints): Flushing<Of> {
+  const lock = new Lock(root, patience);
+  try {
+    const says = () => readFileSync(join(root, PROJECT), 'utf8');
+    refuseNewer(says);
+    const isSettled = settle(root);
+    refuseUnknown(says);
+    const all = new Change(root, fingerprints?.of);
+    const result = known(fingerprints, () => work(all, isSettled ? undefined : lock.changes));
+    needOldest(says, all);
+    yield* writeAll(root, all.copies, all.writes);
+    return result;
+  } finally {
+    lock.letGo();
+  }
+}
+
+/** Saves what `work` adds to the change, or nothing when it refuses. `fingerprints` are those that only `read` reads. */
+export const change = <Of>(root: string, work: Work<Of>, fingerprints?: Fingerprints): Of =>
+  atOnce(flushingInWords(root, saving(root, work, PATIENCE, fingerprints)));
+
+/**
+ * The same while everything else goes on. Nothing has changed before all of it is on the disk, and from then on there is no
+ * stop, so nothing here ever sees half of it. While somebody else changes the project it is refused as busy.
+ */
+export const changeAside = <Of>(root: string, work: Work<Of>, fingerprints?: Fingerprints): Promise<Of> =>
+  aside(flushingInWords(root, saving(root, work, BRIEFLY, fingerprints)));

@@ -3,6 +3,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { projectAround } from './around.ts';
 import { Change } from './change.ts';
+import { atOnce } from './flushed.ts';
 import * as formats from './formats.ts';
 import { locked } from './lock.ts';
 import * as places from './places.ts';
@@ -51,7 +52,7 @@ export function begin(folder: string, name = basename(resolve(folder))): void {
       all.add(formats.pages, places.PAGES, { pages: [] });
       all.keep(places.HOME, 'the project');
       all.addLine(AGENTS, LINE);
-      writeAll(folder, all.copies, all.writes);
+      atOnce(writeAll(folder, all.copies, all.writes));
     }),
   );
 }

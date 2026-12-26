@@ -31,7 +31,9 @@ test('what is in a folder that nobody may look into stays as it was, and nothing
     const now = await lookAt(project);
     expect(now.names).toContain('Butter');
     expect(now.problems).toContain("glop/tasks: it can't be opened");
-    expect(() => looks.save(project, root, (_, all) => add('Yeast')(all))).toThrow("glop/tasks can't be opened");
+    await expect(looks.save(project, root, (_, all) => add('Yeast')(all))).rejects.toThrow(
+      "glop/tasks can't be opened",
+    );
   } finally {
     open();
   }

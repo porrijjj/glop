@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { z } from 'zod';
 import { read, Unreadable } from './json.ts';
-import { folderFor, locked } from './lock.ts';
+import { folderFor, locked, PATIENCE } from './lock.ts';
 import { MADE } from './places.ts';
 import { moveTo } from './saving.ts';
 
@@ -30,12 +30,14 @@ export class AtHome<Of> {
 
   /** Remembers what `work` makes of what was there before. */
   change<Now extends Of>(home: string, work: (before: Of | undefined) => Now): Now {
-    return locked(home, () => {
+    const save = () => {
       const now = work(this.read(home));
       const draft = join(folderFor(home), `${this.#name}.new`);
       writeFileSync(draft, `${JSON.stringify(now, undefined, 2)}\n`, { flush: true, mode: 0o600 });
       moveTo(draft, join(home, MADE, this.#name));
       return now;
-    });
+    };
+    // Somebody can have a project in the same folder, and glop can be busy saving that one
+    return locked(home, save, PATIENCE, 'home');
   }
 }

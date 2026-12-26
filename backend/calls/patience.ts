@@ -32,6 +32,19 @@ export const pause = (time: number): Promise<void> =>
     setTimeout(resolve, time);
   });
 
+/** A turn for everything else that is ready, such as whoever waited for the last one. */
+const turn = () => new Promise(setImmediate);
+
+/** Gives what does those with the same ID one after the other, in the order they came. */
+export function oneAtATime() {
+  const last = new Map<string, Promise<unknown>>();
+  return <Of>(id: string, work: () => Promise<Of>): Promise<Of> => {
+    const mine = (last.get(id) ?? Promise.resolve()).then(work);
+    last.set(id, mine.then(turn, turn));
+    return mine;
+  };
+}
+
 /** For how long it works before it lets everything else have a turn. */
 const SLICE = 20;
 
