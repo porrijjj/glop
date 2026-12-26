@@ -55,7 +55,8 @@ function unknownIn(extension: Extension, { name, types, stages, tags = [] }: Val
     ...stages
       .filter((stage) => !known.stages.includes(stage))
       .map(
-        (stage) => `${name}: unknown stage ${stage}${orUse(allStages, `: ${extension.id} has no stages, so add it`)}`,
+        (stage) =>
+          `${name}: unknown stage ${stage}${orUse(allStages, `, because ${extension.id} has no stages. Add ${stage} to stages`)}`,
       ),
     ...tags
       .filter((tag) => !known.tags.includes(tag))
@@ -103,7 +104,9 @@ const OF_ASSETS = ['stages', 'validations', 'tools', 'tags', 'tag_groups', 'file
 function unusedIn(extension: Extension): string[] {
   const unused = OF_ASSETS.filter((list) => Object.keys(extension[list] ?? {}).length > 0);
   if (unused.length === 0) return [];
-  return [`${extension.name} has no asset types that can use its ${joined(unused)}, so add one or remove them`];
+  return [
+    `${extension.name} has no asset types, so nothing can use ${joined(unused)}. Add an asset type or remove them`,
+  ];
 }
 
 export function extensionProblems(extension: Extension): string[] {
