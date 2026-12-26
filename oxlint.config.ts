@@ -93,6 +93,7 @@ const mayImport = {
     '#ways/**',
     'electron',
     'node:*',
+    'zod',
   ],
   scripts: [
     '#.oxfmtrc.json',

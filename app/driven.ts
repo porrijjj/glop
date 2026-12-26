@@ -1,0 +1,93 @@
+/** Drives the packed app from outside, for its test. Its window never shows, and it opens nothing else on this computer. */
+import { once } from 'node:events';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { z } from 'zod';
+import { spawn } from '#backend/calls/at-home.ts';
+
+const { platform, arch, env } = process;
+const packed = join(import.meta.dirname, `../dist/app/glop-${platform}-${arch}`);
+const PROGRAMS: Readonly<Record<string, string>> = { win32: 'glop.exe', darwin: 'glop.app/Contents/MacOS/glop' };
+const program = join(packed, PROGRAMS[platform] ?? 'glop');
+
+/** As if somebody has only this app: no Node, and nothing of ours. */
+const envOf = (home: string) => ({
+  SystemRoot: env['SystemRoot'],
+  TEMP: env['TEMP'],
+  DISPLAY: env['DISPLAY'],
+  PATH: join(env['SystemRoot'] ?? '/usr', platform === 'win32' ? 'System32' : 'bin'),
+  HOME: home,
+  USERPROFILE: home,
+  APPDATA: home,
+  LOCALAPPDATA: home,
+  GLOP_HOME: home,
+});
+
+/** How a program ended. */
+function exitOf(child: ReturnType<typeof spawn>): Promise<number | null> {
+  const { promise, resolve } = Promise.withResolvers<number | null>();
+  child.on('exit', resolve);
+  return promise;
+}
+
+/** Runs a command with the Node and the glop that the app brings. */
+export async function command(home: string, folder: string, ...argv: string[]): Promise<void> {
+  const script = join(packed, 'resources/app/command/glop.mjs');
+  const child = spawn(program, [script, ...argv], {
+    cwd: folder,
+    env: { ...envOf(home), ELECTRON_RUN_AS_NODE: '1' },
+    stdio: 'ignore',
+  });
+  const code = await exitOf(child);
+  if (code !== 0) throw new Error(`glop ${argv.join(' ')} ended with ${code}`);
+}
+
+const answered = z.object({
+  result: z.object({ result: z.object({ value: z.unknown().optional() }), exceptionDetails: z.unknown().optional() }),
+});
+
+/** What replaces everything that would show or open something. */
+const ASIDE = `
+  globalThis.electron = require('electron');
+  globalThis.opened = [];
+  electron.shell.openExternal = async (address) => { opened.push(address); };
+  electron.dialog.showOpenDialog = async () => ({ filePaths: [globalThis.chosen] });
+  globalThis.inPage = (code) => electron.BrowserWindow.getAllWindows()[0].webContents.executeJavaScript(code, true);
+  true`;
+
+/** Starts it. `run` runs code in its main process, where `inPage` runs some in the page. */
+export async function start(home: string, folder: string) {
+  const argv = ['--hidden', '--disable-gpu', '--project', folder];
+  const child = spawn(program, ['--inspect=0', ...argv], { env: envOf(home), stdio: ['ignore', 'ignore', 'pipe'] });
+  const { promise, resolve } = Promise.withResolvers<string>();
+  createInterface(child.stderr).on('line', (line) => {
+    const [address] = /ws:\S+/u.exec(line) ?? [];
+    if (address !== undefined) resolve(address);
+  });
+  const socket = new WebSocket(await promise);
+  await once(socket, 'open');
+  const run = async (expression: string): Promise<unknown> => {
+    const params = { expression, awaitPromise: true, returnByValue: true, includeCommandLineAPI: true };
+    const { promise: said, resolve: hear } = Promise.withResolvers<unknown>();
+    socket.addEventListener('message', ({ data }) => hear(data), { once: true });
+    socket.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params }));
+    const { result } = answered.parse(JSON.parse(String(await said)));
+    if (result.exceptionDetails !== undefined) throw new Error(JSON.stringify(result.exceptionDetails));
+    return result.result.value;
+  };
+  /** Starts it once more, and gives how that one ended. */
+  const again = () => exitOf(spawn(program, argv, { env: envOf(home), stdio: 'ignore' }));
+  const end = async () => {
+    socket.close();
+    const over = exitOf(child);
+    child.kill();
+    await over;
+  };
+  try {
+    await run(ASIDE);
+  } catch (error) {
+    await end();
+    throw error;
+  }
+  return { run, again, end };
+}

@@ -7,12 +7,13 @@ import { CHOOSE } from './bridge.ts';
 import { isOurs } from './ours.ts';
 
 export function letChoose(home: string, window: BrowserWindow): void {
-  let last = knownOn(home)[0]?.folder;
+  let last: string | undefined;
   ipcMain.handle(CHOOSE, async ({ senderFrame: frame }) => {
     if (frame === null || frame.parent !== null || !isOurs(home, frame.origin)) return null;
+    const beside = last ?? knownOn(home)[0]?.folder; // projects mostly lie side by side
     const { filePaths } = await dialog.showOpenDialog(window, {
       properties: ['openDirectory', 'createDirectory'],
-      ...(last !== undefined && { defaultPath: dirname(last) }), // projects mostly lie side by side
+      ...(beside !== undefined && { defaultPath: dirname(beside) }),
     });
     const [folder] = filePaths;
     if (folder === undefined) return null;

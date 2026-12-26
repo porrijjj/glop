@@ -9,7 +9,6 @@
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { app } from 'electron';
-import { isProject, knownOn } from '#backend/calls/at-home.ts';
 import { home } from '#scripts/home.ts';
 import { startServing } from '#ways/open.ts';
 import { letChoose } from './choose.ts';
@@ -28,7 +27,7 @@ const { project, hidden } = parseArgs({
 }).values;
 const named = typeof project === 'string' ? resolve(project) : undefined;
 
-function begin(): Promise<void> {
+function begin(): void {
   const window = makeWindow(home);
   letChoose(home, window);
   const show = shownBy(window, home, starts);
@@ -43,9 +42,9 @@ function begin(): Promise<void> {
     if (hidden !== true) window.focus();
   });
   if (hidden !== true) window.show();
-  return show(named ?? knownOn(home).find(({ folder }) => isProject(folder))?.folder);
+  void show(named);
 }
 
 app.setPath('userData', join(home, '.glop/app'));
-if (app.requestSingleInstanceLock({ named })) void app.whenReady().then(begin); // it is only ready once this file has run
+if (app.requestSingleInstanceLock({ named })) app.once('ready', begin); // which is only once this file has run
 else app.quit();
