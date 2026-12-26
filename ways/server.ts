@@ -78,11 +78,11 @@ export async function serve(here: Here, { page, does = {}, port: wanted = 0, sec
       }
     });
   });
-
   const { isWatched, hangUp } = answerCalls(server, here, guard, page);
   const running = {
     server,
     isWatched,
+    isUsed: () => isWatched() || guard.isAwaiting,
     port,
     open: (to = '/') => guard.open(to),
     end: () => {

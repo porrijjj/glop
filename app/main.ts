@@ -12,6 +12,7 @@ import { app } from 'electron';
 import { home } from '#scripts/home.ts';
 import { startServing } from '#ways/open.ts';
 import { letChoose } from './choose.ts';
+import { leaveAtEnd } from './leaving.ts';
 import { letMove } from './moves.ts';
 import { shownBy } from './shown.ts';
 import { makeWindow } from './window.ts';
@@ -32,6 +33,7 @@ function begin(): void {
   const window = makeWindow(home);
   letChoose(home, window);
   letMove(window);
+  leaveAtEnd(home);
   const show = shownBy(window, home, starts);
   app.on('window-all-closed', () => {
     app.quit();

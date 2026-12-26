@@ -17,6 +17,14 @@ afterEach(() => {
 
 const HOUR = 3_600_000;
 
+/** Opens a page of the project, as a browser does. */
+async function openPage(address: string): Promise<WebSocket> {
+  const origin = `http://127.0.0.1:${servingOn(home).port}`;
+  const socket = new WebSocket(`${origin}/calls`, { headers: { origin, cookie: await cookieFrom(address) } });
+  await once(socket, 'open');
+  return socket;
+}
+
 const start = () =>
   keepServing({
     home,
@@ -25,7 +33,7 @@ const start = () =>
   });
 
 /** Asks whoever answers now, as a command does. */
-const say = (what: 'open' | 'choose' | 'end', folder?: string) =>
+const say = (what: 'open' | 'choose' | 'leave' | 'end', folder?: string) =>
   tell(servingOn(home), what, folder === undefined ? {} : { folder });
 
 test('one glop opens the page for every command, and a browser is still let in after a new start', async () => {
@@ -48,10 +56,7 @@ test('one glop opens the page for every command, and a browser is still let in a
 test('it goes on while a page is open, and ends once nobody has one', async () => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
   const glop = await start();
-  const origin = `http://127.0.0.1:${servingOn(home).port}`;
-  const cookie = await cookieFrom(String((await say('open', home))?.address));
-  const socket = new WebSocket(`${origin}/calls`, { headers: { origin, cookie } });
-  await once(socket, 'open');
+  const socket = await openPage(String((await say('open', home))?.address));
   vi.advanceTimersByTime(HOUR);
   expect(await say('open')).toBeDefined();
   socket.close();
@@ -60,4 +65,23 @@ test('it goes on while a page is open, and ends once nobody has one', async () =
   vi.advanceTimersByTime(HOUR);
   await glop?.over;
   expect(await say('open')).toBeUndefined();
+});
+
+test('it ends soon after the app was closed, unless somebody else has a page or is about to', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const glop = await start();
+  const close = async () => {
+    await say('leave');
+    vi.advanceTimersByTime(HOUR);
+    return say('choose');
+  };
+  const opened = await say('open', home);
+  expect(await close(), 'while a browser is on its way').toBeDefined();
+  const socket = await openPage(String(opened?.address));
+  expect(await close(), 'while a page is open').toBeDefined();
+  socket.close();
+  await once(socket, 'close');
+  await vi.waitUntil(() => glop?.isWatched() === false);
+  expect(await close()).toBeUndefined();
+  await glop?.over;
 });
