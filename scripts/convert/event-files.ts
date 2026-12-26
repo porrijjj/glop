@@ -1,5 +1,6 @@
-import { assetEvent, taskEvent, type AssetEvent, type TaskEvent } from '#backend/files/events.ts';
+import type { AssetEvent, TaskEvent } from '#backend/files/events.ts';
 import { written } from '#backend/files/json.ts';
+import { kinds } from '#backend/files/kinds.ts';
 import * as places from '#backend/files/places.ts';
 import type { Happened } from '#backend/files/read.ts';
 
@@ -12,6 +13,6 @@ export function addEvents<Event extends TaskEvent | AssetEvent>(
   for (const { id, at, ...event } of events) {
     const file = places.eventAt(place, at, id);
     if (files.has(file)) throw new Error(`${file} would be written twice`);
-    files.set(file, written<unknown>(kind === 'tasks' ? taskEvent : assetEvent, event));
+    files.set(file, written<unknown>(kinds[kind].event, event));
   }
 }

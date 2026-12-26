@@ -25,10 +25,17 @@ export const MARKER = 'glop.json';
 export const MADE = '.glop';
 
 export const recordsIn = (kind: Kind): string => `${HOME}/${kind}`;
-/** Those made in one month share a folder, so no folder gets too large. A record can also lie in any other. */
-export const newTask = (name: string, id: string, made: Date): string =>
-  `${recordsIn('tasks')}/${made.toISOString().slice(0, 'YYYY-MM'.length)}/${called(name, id)}`;
-export const newAsset = (name: string, id: string): string => `${recordsIn('assets')}/${called(name, id)}`;
+/** What only records of one kind have. */
+const KINDS: Readonly<Record<Kind, { readonly text: string; readonly isByMonth: boolean }>> = {
+  // Those made in one month share a folder, so no folder gets too large
+  tasks: { text: 'task.json', isByMonth: true },
+  assets: { text: 'asset.json', isByMonth: false },
+};
+/** Where a new one goes. A record can also lie in any other folder in there. */
+export function newRecord(kind: Kind, name: string, id: string, made = new Date()): string {
+  const month = KINDS[kind].isByMonth ? `${made.toISOString().slice(0, 'YYYY-MM'.length)}/` : '';
+  return `${recordsIn(kind)}/${month}${called(name, id)}`;
+}
 /** The folder of the record that a file belongs to, which is the first whose name ends in an ID. */
 export function recordOf(place: string): string | undefined {
   const [, kind, ...folders] = place.split('/').slice(0, -1);
@@ -47,8 +54,7 @@ function wordAt(folder: string, id: string): string {
 export const tagGroupAt = (id: string): string => wordAt(TAGS, id);
 
 /** What is said about a record. */
-export const textOf = (kind: Kind, record: string): string =>
-  `${record}/${kind === 'tasks' ? 'task.json' : 'asset.json'}`;
+export const textOf = (kind: Kind, record: string): string => `${record}/${KINDS[kind].text}`;
 export const partsOf = (record: string): string => `${record}/parts`;
 export const partAt = (record: string, id: string): string => wordAt(partsOf(record), id);
 export const eventsOf = (record: string): string => `${record}/${EVENTS}`;

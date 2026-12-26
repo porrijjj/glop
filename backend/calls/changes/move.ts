@@ -13,7 +13,7 @@ const CANCELED = { id: 'canceled', name: 'Canceled' };
 
 export const move: Changes<typeof calls.move> = (now, takes, all) => {
   const { saved } = changeable(now, takes.name);
-  if ('parts' in saved) {
+  if (saved.kind === 'assets') {
     if (!isCalled(takes.status, CANCELED))
       throw new Refused(
         `${saved.text.name} is an asset, so its status follows from its files. It can only be canceled`,

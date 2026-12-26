@@ -25,7 +25,7 @@ export function cancel(now: Before, saved: SavedAsset, takes: TakesOf<'move'>, a
 export const resume: Changes<typeof calls.resume> = (now, takes, all) => {
   const { saved } = changeable(now, takes.name);
   const { name } = saved.text;
-  if (!('parts' in saved)) throw new Refused(`${name} is not an asset, so move it to another status instead`);
+  if (saved.kind !== 'assets') throw new Refused(`${name} is not an asset, so move it to another status instead`);
   if (!isCanceled(saved)) throw new Refused(`${name} is not canceled`);
   all.happened('assets', saved.place, { what: 'resumed', ...signedIfKnown(now, takes) });
   return shownRecord(saved.id);

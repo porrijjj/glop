@@ -12,7 +12,7 @@ const ANY_ID = /(?<=")[a-z0-9]{10}(?=")/gu;
 
 /** Gives it everything the first one has, with new IDs for all that happened. */
 export function copyRecord(all: Change, { place }: SavedAsset, name: string, id: string): void {
-  const own = places.newAsset(name, id);
+  const own = places.newRecord('assets', name, id);
   const filesIn = (folder: string) => {
     const from = join(all.root, folder);
     return existsSync(from) ? readdirSync(from).filter((file) => file.endsWith('.json')) : [];

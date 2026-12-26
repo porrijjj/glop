@@ -12,7 +12,7 @@ import { taskWith } from './task-text.ts';
 export const set: Changes<typeof calls.set> = (now, { name, ...said }, all) => {
   if (Object.values(said).every((one) => one === undefined)) throw new Refused('Say what to change');
   const { saved } = changeable(now, name);
-  if ('parts' in saved) {
+  if (saved.kind === 'assets') {
     const here = extensionFor(now, saved);
     all.edit(formats.asset, textOf('assets', saved.place), (before) => {
       const text = assetWith(now, here, before, said);

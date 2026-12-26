@@ -3,10 +3,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, parse } from 'node:path';
 import { ATTRIBUTES, keepingLineEndings } from './attributes.ts';
 import { tooEarly } from './clock.ts';
-import { assetEvent, taskEvent, type AssetEvent, type TaskEvent } from './events.ts';
 import * as formats from './formats.ts';
 import { fingerprint, newId } from './ids.ts';
 import { type Format, read, written, writtenApart } from './json.ts';
+import { type AnyEvent, kinds, type Says } from './kinds.ts';
 import * as places from './places.ts';
 import { type Copy, NotSaved, refusedIn, type Write } from './write.ts';
 
@@ -55,17 +55,14 @@ export class Change {
   }
 
   /** Makes a record with its first event, and returns its ID and folder. */
-  record(kind: 'tasks', text: formats.Task, first: TaskEvent, id?: string): { id: string; place: string };
-  record(kind: 'assets', text: formats.Asset, first: AssetEvent, id?: string): { id: string; place: string };
-  record(
-    kind: places.Kind,
-    text: formats.Task | formats.Asset,
-    first: TaskEvent | AssetEvent,
+  record<One extends places.Kind>(
+    kind: One,
+    text: Says[One]['text'],
+    first: Says[One]['event'],
     id = newId(),
   ): { id: string; place: string } {
-    const place = kind === 'tasks' ? places.newTask(text.name, id, new Date()) : places.newAsset(text.name, id);
-    const format: Format<formats.Task | formats.Asset> = kind === 'tasks' ? formats.task : formats.asset;
-    this.add(format, places.textOf(kind, place), text);
+    const place = places.newRecord(kind, text.name, id);
+    this.add(kinds[kind].format, places.textOf(kind, place), text);
     this.happened(kind, place, first);
     return { id, place };
   }
@@ -137,13 +134,12 @@ export class Change {
    * Adds an event to a record. Its name is never earlier than the last one, so a wrong clock can't put an answer before its
    * question. When that makes it wrong, the event says itself when it happened. One that happened to another record before does so too.
    */
-  happened(kind: places.Kind, record: string, event: TaskEvent | AssetEvent, id = newId()): string {
+  happened(kind: places.Kind, record: string, event: AnyEvent, id = newId()): string {
     const now = Date.now();
     const at = Math.max(now, (this.#last.get(record) ?? this.#lastOf(record)) + 1);
     this.#last.set(record, at);
-    const format: Format<TaskEvent | AssetEvent> = kind === 'tasks' ? taskEvent : assetEvent;
     const said = at - now < NOTICED ? event : { happened_at: new Date(now).toISOString(), ...event };
-    this.make(places.eventAt(record, new Date(at), id), written(format, said));
+    this.make(places.eventAt(record, new Date(at), id), written<AnyEvent>(kinds[kind].event, said));
     return id;
   }
 

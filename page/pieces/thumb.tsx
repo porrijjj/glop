@@ -4,11 +4,34 @@ import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
 import { Loading } from './loading.tsx';
 
-const places = {
-  card: { box: 'aspect-card', picture: 'object-contain' },
-  tile: { box: 'aspect-tile', picture: 'object-cover' },
-  row: { box: 'size-full rounded-1', picture: 'object-cover' },
-};
+/** Where a file stands in small, and all that is different there. */
+interface SmallPlace {
+  readonly box: string;
+  /** How its picture fills the place, and so does whatever stands there instead of one. */
+  readonly picture: string;
+  readonly inside: string;
+  readonly icon: 2 | 3;
+  /** Whether there is room for words, and for a badge in the corner. */
+  readonly hasRoom: boolean;
+  /** Whether nothing beside it says its name. */
+  readonly isNameless: boolean;
+}
+
+const COVERS = { picture: 'object-cover', inside: '*:object-cover' } as const;
+
+export const smallPlaces = {
+  card: {
+    box: 'aspect-card',
+    picture: 'object-contain',
+    inside: '*:object-contain',
+    icon: 3,
+    hasRoom: true,
+    isNameless: true,
+  },
+  tile: { box: 'aspect-tile', ...COVERS, icon: 3, hasRoom: true, isNameless: false },
+  /** At the start of a row. */
+  row: { box: 'size-full rounded-1', ...COVERS, icon: 2, hasRoom: false, isNameless: false },
+} satisfies Record<string, SmallPlace>;
 
 interface Props {
   /** The small picture. Without one, an icon stands there. */
@@ -24,7 +47,7 @@ interface Props {
   /** In a corner, what moves or can be turned. */
   badge?: ReactNode;
   /** On a card, on a tile, or at the start of a row, where it fills its place and has no words. */
-  place?: keyof typeof places;
+  place?: keyof typeof smallPlaces;
   /** What stands in the place of a picture, such as a wave. */
   instead?: ReactNode;
   /** What stands over the picture while it comes alive. */
@@ -38,7 +61,7 @@ interface Props {
 
 /** A file in small. */
 export function Thumb({ behind = '', absent, badge, place = 'card', instead, children, ref, ...picture }: Props) {
-  const { box } = places[place];
+  const { box, hasRoom } = smallPlaces[place];
   return (
     <span
       ref={ref}
@@ -46,7 +69,7 @@ export function Thumb({ behind = '', absent, badge, place = 'card', instead, chi
     >
       {absent ? <Gone {...absent} place={place} /> : (instead ?? <Picture {...picture} place={place} />)}
       {!absent && children}
-      {badge !== undefined && place !== 'row' && !absent && <Badge>{badge}</Badge>}
+      {badge !== undefined && hasRoom && !absent && <Badge>{badge}</Badge>}
     </span>
   );
 }
@@ -60,14 +83,14 @@ export const Badge = ({ children }: { children: ReactNode }) => (
 
 type Place = Required<Pick<Props, 'place'>>;
 
-/** At the start of a row there is only room for its icon. */
+/** Without room for words, only its icon. */
 const Gone = ({ place, ...absent }: Place & NonNullable<Props['absent']>) =>
-  place === 'row' ? (
+  smallPlaces[place].hasRoom ? (
+    <Absent {...absent} />
+  ) : (
     <span title={absent.says} className={`flex icon-2 ${absent.bad === true ? 'text-red' : ''}`}>
       <Icon name={absent.bad === true ? 'failed' : 'file'} />
     </span>
-  ) : (
-    <Absent {...absent} />
   );
 
 type PictureProps = Place & Pick<Props, 'preview' | 'icon' | 'coming' | 'alive' | 'onBroken'>;
@@ -75,7 +98,7 @@ type PictureProps = Place & Pick<Props, 'preview' | 'icon' | 'coming' | 'alive' 
 /** The one before stays in sight until a new one is there. */
 function Picture({ place, preview, icon, coming = false, alive = false, onBroken }: PictureProps) {
   const [isThere, setThere] = useState(false);
-  const size = place === 'row' ? 2 : 3;
+  const { icon: size, picture } = smallPlaces[place];
   if (preview === null && !coming)
     return (
       <span className={`flex ${size === 2 ? 'icon-2' : 'icon-3'}`}>
@@ -95,7 +118,7 @@ function Picture({ place, preview, icon, coming = false, alive = false, onBroken
           decoding="sync"
           onLoad={() => setThere(true)}
           onError={onBroken}
-          className={`absolute inset-0 size-full ${places[place].picture} ${alive ? 'invisible' : ''}`}
+          className={`absolute inset-0 size-full ${picture} ${alive ? 'invisible' : ''}`}
         />
       )}
       <Loading loading={!isThere} icon={icon} size={size} small clear />
