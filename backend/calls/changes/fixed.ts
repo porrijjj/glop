@@ -5,7 +5,7 @@ import { evidenceOf, handedIn, withoutLinks } from '#backend/rules/files.ts';
 import { licenseCopies } from '#backend/rules/info.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import { keyOf } from '#backend/rules/plan.ts';
-import type { Step } from '#backend/rules/shapes.ts';
+import type { ListedFile, Step } from '#backend/rules/shapes.ts';
 import { type AssetHere, planned, titleOf } from './asset-here.ts';
 
 /** Its steps before a stage, which stay as they are. Each has to be done, with everything it was built on. */
@@ -35,10 +35,17 @@ export function fixedBefore(own: AssetHere, stage: string): Step[] {
   return own.asset.steps.filter((step) => isFixed(keyOf(step)));
 }
 
-/** Every file these steps list, as it is now. One that is gone is left out. */
-export function filesOf({ saved: { folder = '' }, look }: AssetHere, steps: readonly Step[]) {
+/** Every file these steps list, as it is now, with the copies of licenses that they and `others` need. One that is gone is left out. */
+export function filesOf(
+  { saved: { folder = '' }, look }: AssetHere,
+  steps: readonly Step[],
+  others: readonly ListedFile[],
+) {
   const files = steps.flatMap((step) => [...handedIn(step), ...evidenceOf(step)]);
-  const paths = new Set([...withoutLinks(files).map(({ path }) => path), ...files.flatMap(licenseCopies)]);
+  const paths = new Set([
+    ...withoutLinks(files).map(({ path }) => path),
+    ...[...files, ...others].flatMap(licenseCopies),
+  ]);
   return Array.from(paths).flatMap((path) => {
     const found = look(placeIn(folder, path));
     return found ? [{ path, sha256: found.sha256 }] : [];

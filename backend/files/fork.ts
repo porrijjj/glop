@@ -2,14 +2,18 @@
 import { keyOf } from '#backend/rules/plan.ts';
 import type { Step } from '#backend/rules/shapes.ts';
 import type { CurrentAsset } from './current.ts';
+import { filesIn } from './ever.ts';
 import type { AssetEvent } from './events.ts';
+import type { Asset } from './formats.ts';
 import { newId } from './ids.ts';
 import type { Placed, SavedAsset } from './read.ts';
-import { withOrigins } from './views.ts';
+import { allWithOrigins, withOrigins } from './views.ts';
 import { whoFrom } from './who.ts';
 
 type Event<What extends AssetEvent['what']> = Extract<AssetEvent, { what: What }>;
+type Evidence = Event<'reviewed'>['evidence'];
 type Names = Pick<Event<'reviewed'>, 'step' | 'hand_in' | 'built_on'>;
+type MadeFrom = NonNullable<NonNullable<Asset['fork']>['made_from']>;
 type Judged = NonNullable<ReturnType<CurrentAsset['history']['judged']>>;
 
 /** Tells a second asset what counts now for steps of the first one. The events are its own, with the people and moments of the first. */
@@ -19,6 +23,8 @@ export class Inherited {
   readonly handIns: Record<string, string> = {};
   readonly #current: CurrentAsset;
   readonly #saved: SavedAsset;
+  /** Files of the first asset that the second one gets. */
+  readonly #files: ReturnType<typeof filesIn>[number][] = [];
 
   /** `steps` are finished, and so is everything they are built on. */
   constructor(current: CurrentAsset, saved: SavedAsset, steps: readonly Step[]) {
@@ -28,6 +34,21 @@ export class Inherited {
     for (const step of steps.toSorted((a, b) => order.indexOf(keyOf(a)) - order.indexOf(keyOf(b)))) this.#add(step);
   }
 
+  /** What the files were made from, also through others, as far as the second asset doesn't get it. */
+  get madeFrom(): MadeFrom {
+    const { ever, history } = this.#current;
+    const { now } = history.names;
+    const called = ({ path = '', sha256 = '' }) => `${sha256} ${now(path)}`;
+    const own = new Set(this.#files.map(called));
+    const missing = ever.behind(this.#files).filter(({ file }) => !own.has(called(file)));
+    return missing
+      .toSorted((a, b) => a.at.getTime() - b.at.getTime())
+      .map(({ at, file }) => {
+        const { note: _, properties: _own, ...said } = withOrigins(file, now);
+        return Object.assign(said, { path: now(file.path), at: at.toISOString() });
+      });
+  }
+
   #add(step: Step): void {
     const key = keyOf(step);
     const judged = this.#current.history.judged(key, this.#current.today);
@@ -35,7 +56,7 @@ export class Inherited {
     const { at, revision, files, attachments, note } = this.#said('handed in', [judged.names.hand_in]);
     const made = { files, ...(attachments && { attachments }), ...(note !== undefined && { note }) };
     // The second asset never had the earlier names of its files
-    const named = withOrigins(made, this.#current.history.names.now);
+    const named = allWithOrigins(made, this.#current.history.names.now);
     const own = { step: key, ...(revision !== undefined && { revision }), ...named };
     const handIn = this.#tell(at, { what: 'handed in', who: whoFrom(step.maker), ...own });
     const { built_on: before } = judged.names;
@@ -49,14 +70,18 @@ export class Inherited {
     for (const { id, result } of results) {
       const { at, follows: _, happened_at: _late, ...said } = this.#said('validated', [id]);
       const { file = said.file, evidence = said.evidence } = result;
-      const event = { ...said, ...names, ...(file !== undefined && { file }), ...(evidence && { evidence }) };
+      const event = { ...said, ...names, ...(file !== undefined && { file }), ...this.#shows(evidence) };
       const told = this.#tell(at, event);
       if (report?.review?.validations.includes(result.validation) === true) seen.push(told);
     }
     if (!report?.review) return;
     const { at: moment, evidence } = report.review;
     const { at, follows: _, happened_at: _late, ...said } = this.#said('reviewed', reviews, moment);
-    this.#tell(at, { ...said, ...names, results: seen, ...(evidence && { evidence }) });
+    this.#tell(at, { ...said, ...names, results: seen, ...this.#shows(evidence) });
+  }
+
+  #shows(evidence: Evidence): { evidence?: NonNullable<Evidence> } {
+    return evidence ? { evidence: evidence.map((file) => withOrigins(file, this.#current.history.names.now)) } : {};
   }
 
   #tell(at: Date, event: AssetEvent): string {
@@ -72,6 +97,7 @@ export class Inherited {
         event.what === what && ids.includes(event.id) && (moment ?? event.at.toISOString()) === event.at.toISOString(),
     );
     if (!found) throw new Error(`nothing was ${what}`);
+    this.#files.push(...filesIn(found));
     return found;
   }
 }

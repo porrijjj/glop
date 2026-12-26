@@ -28,18 +28,23 @@ function isSameWork(before: View, now: View): boolean {
   });
 }
 
-/** With something else in place of each path in its sources and tools. */
-export function withOrigins<Made extends Files>(files: Made, instead: (path: string) => string): Made {
+/** A file with something else in place of each path in its sources and tools. */
+export function withOrigins<Of extends ListedFile>(file: Of, instead: (path: string) => string): Of {
   const origin = ({ path, license, ...rest }: Origin): Origin => ({
     ...rest,
     ...(path !== undefined && { path: instead(path) }),
     ...(license && { license: { ...license, ...(license.copy !== undefined && { copy: instead(license.copy) }) } }),
   });
-  const said = <Of extends ListedFile>(file: Of): Of => ({
+  return {
     ...file,
     ...(Array.isArray(file.sources) && { sources: file.sources.map(origin) }),
     ...(file.tools && { tools: file.tools.map(origin) }),
-  });
+  };
+}
+
+/** The same for all files of a step. */
+export function allWithOrigins<Made extends Files>(files: Made, instead: (path: string) => string): Made {
+  const said = <Of extends ListedFile>(file: Of) => withOrigins(file, instead);
   const { files: own, attachments } = files;
   return { ...files, ...(own && { files: own.map(said) }), ...(attachments && { attachments: attachments.map(said) }) };
 }
@@ -50,7 +55,7 @@ export type Views = readonly View[];
 /** `known` has the fingerprints of all other files of the asset at that moment. */
 export function viewsOf(files: Files, known: ReadonlyMap<string, string>): Views {
   const own = printsOf(files);
-  return [files, withOrigins(files, (path) => own.get(path) ?? known.get(path) ?? path)].map(viewOf);
+  return [files, allWithOrigins(files, (path) => own.get(path) ?? known.get(path) ?? path)].map(viewOf);
 }
 
 /** The fingerprint of each file, by its path. */

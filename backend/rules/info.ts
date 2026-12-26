@@ -12,7 +12,7 @@ export const originsOf = ({ sources = [], tools = [] }: ListedFile) => [
 ];
 
 /** The files it was made from or with. */
-export const pathsIn = (file: ListedFile) => originsOf(file).flatMap((origin) => origin.path ?? []);
+const pathsIn = (file: ListedFile) => originsOf(file).flatMap((origin) => origin.path ?? []);
 
 /** The saved copies of licenses a file needs. */
 export const licenseCopies = (file: ListedFile): string[] =>

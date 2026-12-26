@@ -12,8 +12,10 @@ import {
   anything,
   anyWord,
   file,
+  hash,
   id,
   link,
+  moment,
   somebody,
   step,
   text,
@@ -143,9 +145,18 @@ export const asset = z.strictObject({
   properties: valuesOfRecord,
   steps: plan,
   data: anything.nullable(),
-  /** `inherited` names the own hand-in of each step that has to stay as the origin had it, or `null` for one without files. */
   fork: z
-    .strictObject({ origin: z.strictObject({ id, name: text }), stage: word, inherited: z.record(step, id.nullable()) })
+    .strictObject({
+      origin: z.strictObject({ id, name: text }),
+      stage: word,
+      /** The own hand-in of each step that has to stay as the origin had it, or `null` for one without files. */
+      inherited: z.record(step, id.nullable()),
+      /** What its files were made from and it didn't get, each with the moment it was handed in. One path can have had several. */
+      made_from: z
+        .array(file.omit({ note: true, properties: true }).extend({ sha256: hash.exactOptional(), at: moment }))
+        .min(1)
+        .exactOptional(),
+    })
     .nullable(),
 });
 

@@ -30,13 +30,18 @@ export function saveFork(
 ): string {
   const planOf = (plan: Plan): Plan =>
     plan.map(({ data, ...step }) => Object.assign(step, data !== undefined && fixed.has(step.stage) && { data }));
-  const { events, handIns } = inherited;
+  const { events, handIns, madeFrom } = inherited;
   const text = {
     ...saved.text,
     name,
     epics: [],
     steps: planOf(saved.text.steps),
-    fork: { origin: { id: saved.id, name: saved.text.name }, stage, inherited: handIns },
+    fork: {
+      origin: { id: saved.id, name: saved.text.name },
+      stage,
+      inherited: handIns,
+      ...(madeFrom.length > 0 && { made_from: madeFrom }),
+    },
   };
   const parts = new Map(Array.from(saved.parts, ([id, part]) => [id, { ...part, steps: planOf(part.steps) }]));
   const { id, place } = all.record('assets', text, { what: 'created', ...signedIfKnown(now, takes) }, takes.id);

@@ -1,9 +1,9 @@
 /** Every file an asset ever listed. What was made from one stays made from it, whatever became of that since. */
 import { withoutLinks } from '#backend/rules/files.ts';
-import { originsOf, pathsIn } from '#backend/rules/info.ts';
+import { originsOf } from '#backend/rules/info.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import type { AssetEvent, TaskEvent } from './events.ts';
-import type { SavedAsset } from './read.ts';
+import type { Placed, SavedAsset } from './read.ts';
 
 type Origin = ReturnType<typeof originsOf>[number];
 /** One that somebody handed in has its fingerprint. */
@@ -17,33 +17,80 @@ export function filesIn(event: AssetEvent | TaskEvent): readonly Listed[] {
   return [];
 }
 
-export class Ever {
-  /** The path of every file that something here can be made from. */
-  readonly paths: ReadonlySet<string>;
-  readonly #named = new WeakMap<Origin, Listed>();
+/** A file as somebody listed it, and when. */
+interface Before {
+  readonly at: Date;
+  readonly file: Exclude<Listed, { link: string }>;
+}
 
-  constructor({ text: { fork }, events }: Pick<SavedAsset, 'text' | 'events'>) {
-    const last = new Map<string, Listed>();
-    // A comment gives an asset no files
-    for (const event of events) if (event.what !== 'commented') this.#add(event, last);
-    // What a fork has from its origin was made from files of that, which didn't all come along
-    const inherited = new Set(Object.values(fork?.inherited ?? {}));
-    const there = events.filter((event) => inherited.has('hand_in' in event ? event.hand_in : event.id));
-    this.paths = new Set([...last.keys(), ...there.flatMap(filesIn).flatMap(pathsIn)]);
+interface Told {
+  readonly at: Date;
+  readonly files: readonly Listed[];
+  /** Only a hand-in says all there is to say about a file. */
+  readonly isHandIn: boolean;
+}
+const toldBy = (event: Placed<AssetEvent>): Told => ({
+  at: event.at,
+  files: filesIn(event),
+  isHandIn: event.what === 'handed in',
+});
+
+/** What a fork has from its origin, in the order it was handed in there, and the rest of what happened to it. */
+function told({ text: { fork }, events }: Pick<SavedAsset, 'text' | 'events'>): Told[] {
+  // A comment gives an asset no files
+  const all = events.filter((event) => event.what !== 'commented');
+  if (!fork) return all.map(toldBy);
+  const inherited = new Set(Object.values(fork.inherited));
+  const isThere = (event: Placed<AssetEvent>) => inherited.has('hand_in' in event ? event.hand_in : event.id);
+  const before = Array.from(
+    Map.groupBy(fork.made_from ?? [], ({ at }) => at),
+    ([at, files]) => ({ at: new Date(at), files, isHandIn: true }),
+  );
+  const there = [...before, ...all.filter(isThere).map(toldBy)];
+  return [
+    ...there.toSorted((a, b) => a.at.getTime() - b.at.getTime()),
+    ...all.filter((event) => !isThere(event)).map(toldBy),
+  ];
+}
+
+export class Ever {
+  /** Each file by its path, as it was last. */
+  readonly #last = new Map<string, Before>();
+  readonly #named = new WeakMap<Origin, Before>();
+
+  constructor(saved: Pick<SavedAsset, 'text' | 'events'>) {
+    for (const one of told(saved)) this.#add(one);
   }
 
-  /** `last` has each file by its path, as it was before. */
-  #add(event: AssetEvent, last: Map<string, Listed>): void {
-    const files = filesIn(event);
-    // Only a hand-in says all there is to say about a file
+  /** The path of every file that something here can be made from. */
+  get paths(): ReadonlySet<string> {
+    return new Set(this.#last.keys());
+  }
+
+  #add({ at, files, isHandIn }: Told): void {
     for (const file of withoutLinks(files))
-      if (event.what === 'handed in' || !last.has(file.path)) last.set(file.path, file);
+      if (isHandIn || !this.#last.has(file.path)) this.#last.set(file.path, { at, file });
     for (const origin of files.flatMap(originsOf)) {
-      const file = last.get(origin.path ?? '');
-      if (file) this.#named.set(origin, file);
+      const before = this.#last.get(origin.path ?? '');
+      if (before) this.#named.set(origin, before);
     }
   }
 
+  /** The one that was known then. One that somebody listed only later is better than none. */
+  #before = (origin: Origin): Before | undefined => this.#named.get(origin) ?? this.#last.get(origin.path ?? '');
+
   /** The file that a source or a tool names, as it was when that was said. */
-  named = (origin: Origin): Listed | undefined => this.#named.get(origin);
+  named = (origin: Origin): Listed | undefined => this.#before(origin)?.file;
+
+  /** Every file that these were made from or with, also through others. */
+  behind(files: readonly Listed[]): Before[] {
+    const found = new Set<Before>();
+    const add = (file: Listed) => {
+      for (const before of originsOf(file).map(this.#before)) if (before) found.add(before);
+    };
+    files.forEach(add);
+    // Goes on with those that it adds
+    for (const { file } of found) add(file);
+    return [...found];
+  }
 }
