@@ -4,7 +4,7 @@ import { useProject, type Setup } from '#page/data/project.ts';
 import { Icon } from '#page/pieces/icon.tsx';
 import { HeaderMenu } from './header-menu.tsx';
 import { PlaceRow } from './place-row.tsx';
-import { Projects } from './projects.tsx';
+import { ProjectMenu } from './projects.tsx';
 import { UserMenu } from './user-menu.tsx';
 
 type Page = Setup['pages'][number];
@@ -27,7 +27,7 @@ export function Header({ project, home, pages, page }: Props) {
       <div className="flex min-h-control-2 flex-wrap items-center gap-2">
         <UserMenu />
         <HeaderMenu name={project} does="choose another project" label="Projects">
-          <Projects open={{ id, href: home }} />
+          <ProjectMenu open={{ id, href: home }} />
         </HeaderMenu>
         {page && (
           <span aria-hidden className="font-1 text-soft">
