@@ -3,6 +3,7 @@ import { recordId, type RecordId } from '#calls/shapes/ids.ts';
 import type { Row, Stage } from '#calls/shapes/records.ts';
 import type { Names } from '#page/data/lines.ts';
 import type { FootProps } from '#page/pieces/facts.tsx';
+import { useSeen } from '#page/pieces/looks.ts';
 import { Share, Stages } from '#page/pieces/progress.tsx';
 import { Value, type Shown as Drawn } from '#page/pieces/value.tsx';
 import { Cover } from './cover.tsx';
@@ -30,10 +31,13 @@ export function nameOf({ byId, names, linkTo }: Shown, id: string) {
 export type Said = Pick<Row, 'id' | 'status' | 'properties'>;
 
 /** What stands at the start of the row of a record. */
-export const pictureOf = ({ byId }: Shown, { cover, ...record }: Pick<Row, 'type' | 'face' | 'cover'>) => ({
-  ...signOf(byId, record),
-  ...(cover && { cover: <Cover file={cover} place="row" /> }),
-});
+export function usePicture(
+  { byId }: Shown,
+  { cover, ...record }: Pick<Row, 'cover'> & Partial<Pick<Row, 'type' | 'face'>>,
+) {
+  const seen = useSeen(cover);
+  return { ...signOf(byId, record), ...(seen && { cover: <Cover file={seen} place="row" /> }) };
+}
 
 type Stands = Partial<Pick<Row, 'status' | 'properties'>>;
 

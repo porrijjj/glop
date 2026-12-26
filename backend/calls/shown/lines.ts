@@ -4,7 +4,7 @@ import type { Now } from '#backend/cache/now.ts';
 import type { Placed } from '#backend/calls/placed.ts';
 import type { Given } from '#calls/call.ts';
 import type { find } from '#calls/find.ts';
-import { shownSmall } from './cover.ts';
+import { coverOf } from './cover.ts';
 import { eventOf } from './event.ts';
 import type { Mentioned } from './names.ts';
 import { rowOf } from './row.ts';
@@ -49,12 +49,13 @@ function aboutOf(now: Now, records: readonly string[], saysType: boolean): NonNu
   now.items.fetch(found.values());
   return Object.fromEntries(
     Array.from(found, ([id, item]) => {
-      const { cover } = now.items.record(item).row;
+      const { cover: own } = now.items.record(item).row;
+      const cover = own && coverOf(now, own);
       const [type] = saysType ? (now.items.facts(item).get('asset-type') ?? []) : [];
       return [
         id,
         {
-          ...(cover && { cover: shownSmall(now, cover) }),
+          ...(cover && { cover }),
           ...(type !== undefined && { assetType: String(type) }),
         },
       ];

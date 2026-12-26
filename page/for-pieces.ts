@@ -36,6 +36,7 @@ export * from './pieces/icon.tsx';
 export * from './pieces/icons.ts';
 export * from './pieces/joined.tsx';
 export * from './pieces/loading.tsx';
+export * from './pieces/looks.ts';
 export * from './pieces/markdown.tsx';
 export * from './pieces/menu.tsx';
 export * from './pieces/named-facts.tsx';

@@ -7,7 +7,7 @@ import { type From, type Installed, typesFor } from './from.ts';
 import { Items } from './items.ts';
 import { Lists } from './lists.ts';
 import { saidNotices, shutIn, shutNotices, wrongTypes } from './notices.ts';
-import { Previews } from './previews.ts';
+import { Pictures } from './pictures.ts';
 import { type WholeSetup, setupIn } from './setup.ts';
 
 /** Everything as it is in one version. */
@@ -24,7 +24,10 @@ export interface Now {
   readonly all: Everything;
   readonly lists: Lists;
   readonly items: Items;
-  readonly previews: Previews;
+  /** The small ones of files, which the page draws. */
+  readonly previews: Pictures;
+  /** Those that websites have for links. */
+  readonly fromWebsites: Pictures;
   readonly folders: Folders;
   /** What somebody has to correct, one sentence each. */
   readonly notices: readonly string[];
@@ -51,7 +54,8 @@ export function nowOf(version: string, columns: Columns, installed: Installed, {
     id,
     version,
     db,
-    previews: new Previews(root),
+    previews: new Pictures(root, 'previews'),
+    fromWebsites: new Pictures(root, 'websites'),
     folders: new Folders(root, installed.extensions),
     setup,
     types: typesFor(installed, setup),

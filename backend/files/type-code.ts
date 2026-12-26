@@ -33,23 +33,11 @@ const measured = z
   });
 export type Measured = z.output<typeof measured>;
 
-/** What an address says about something that can only be seen on its own website. */
-export interface Elsewhere {
-  /** Where to see it, when that is another address. */
-  readonly link?: string;
-  /** The address of its picture there. */
-  readonly preview?: string;
-  /** How wide the picture is that the website gives in place of one that is gone. */
-  readonly blank?: number;
-}
-
 const does = <Does>() => z.custom<Does>((one) => typeof one === 'function', 'this is no function').exactOptional();
 
 const typeCode = z.strictObject({
   /** Gives nothing back for a file that is still being written, and leaves out what it can't read. */
   measure: does<(file: Content) => Measured | undefined>(),
-  /** This goes together with `websites`. It has only the address to go by, and gives nothing back for one that is of another type. */
-  elsewhere: does<(address: URL) => Elsewhere | undefined>(),
 });
 export type TypeCode = z.output<typeof typeCode>;
 

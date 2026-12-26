@@ -16,7 +16,12 @@ const SECRET = 'a'.repeat(43);
 const cakes = mkdtempSync(join(tmpdir(), 'cakes-'));
 const listed = ['files/good.txt', 'files/gone.txt', 'files/page.html', 'files/run.js'];
 const { here, asking, end } = bakery(() => ({ ...INSTALLED(), extensions: [extensionAt(cakes, listed)] }));
-const glop = await serve(here, { page: { send: (_, response) => response.end('The page') }, secret: SECRET });
+const drawing = Buffer.from('<svg><script>alert(1)</script></svg>');
+const glop = await serve(here, {
+  page: { send: (_, response) => response.end('The page') },
+  secret: SECRET,
+  find: (link) => Promise.resolve({ title: `About ${link}`, picture: drawing }),
+});
 const HOST = `127.0.0.1:${glop.port}`;
 const own: { cookie?: string } = {};
 let file = '';
@@ -158,6 +163,22 @@ test('a file comes whole or in pieces, and a browser can keep it', async () => {
   expect(await piece('bytes=-5')).toMatchObject({ code: 206, text: whole.text.slice(-5) });
   expect(await piece('bytes=9999-')).toMatchObject({ code: 416 });
   expect(await get(file, { 'if-none-match': headers.etag })).toMatchObject({ code: 304, text: '' });
+});
+
+test('a link gets the title and the picture of its page, once somebody has seen it', async () => {
+  const [link, other] = ['https://lamps.example/a?b=c#d', 'https://lamps.example/other'];
+  await asking.comment({ name: EGGS, by: 'Ann', files: [link] });
+  const look = (to: string, headers?: object) =>
+    get(`/websites/bakery?link=${encodeURIComponent(to)}`, { origin: `http://${HOST}`, ...headers }, Buffer.alloc(0));
+  expect(await look(other)).toMatchObject({ code: 400 }); // no record links there
+  expect(await look(link, { origin: 'https://site.example' })).toMatchObject({ code: 403 });
+  const cover = async () => (await asking.show({ name: EGGS })).row.cover;
+  expect(await cover()).toMatchObject({ unseen: true, name: 'lamps.example/a?b=c#d' });
+  expect(await look(link)).toMatchObject({ code: 204 });
+  await expect.poll(cover).toMatchObject({ name: `About ${link}`, link });
+  const { code, headers, text } = await get(String((await cover())?.preview));
+  expect({ code, text }).toEqual({ code: 200, text: drawing.toString() });
+  expect(headers).toMatchObject({ 'content-security-policy': 'sandbox', 'content-type': 'image/svg+xml' });
 });
 
 test.each([

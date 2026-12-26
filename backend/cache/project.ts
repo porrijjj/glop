@@ -4,7 +4,7 @@ import { folderFor } from '#backend/files/lock.ts';
 import { Columns } from './columns.ts';
 import { Database, deleteCache, isDamaged, isOfNoUse, type Steps } from './database.ts';
 import type { Finds, Seen } from './from.ts';
-import { forget, measuring } from './measuring.ts';
+import { forget, keepWebsites, measuring, type Website } from './measuring.ts';
 import { isEmpty, versionOf } from './notes.ts';
 import { type Now, nowOf } from './now.ts';
 import { Refused } from './refused.ts';
@@ -127,7 +127,10 @@ export class Project {
     return yield* measuring(this.ask((now) => now));
   }
 
-  /** Forgets what is known about files that no record lists any more. */
+  /** Keeps what websites say, by the links that lead there. */
+  learn = (all: ReadonlyMap<string, Website>): void => this.#sound(() => keepWebsites(this.#cache.db, this.#root, all));
+
+  /** Forgets what is known about files and links that no record lists any more. */
   tidy = (): void => {
     forget(this.#cache.db, this.#root);
   };

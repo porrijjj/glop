@@ -5,7 +5,7 @@ import { gone, sayBytes } from '#page/pieces/words.ts';
 import { Cover } from './cover.tsx';
 import { useFilePlaces } from './file-links.ts';
 
-const canShow = ({ type, state }: File) => type !== null && state === undefined;
+const canShow = ({ type, state, link }: File) => (type !== null || link !== undefined) && state === undefined;
 
 interface TileProps {
   file: File;

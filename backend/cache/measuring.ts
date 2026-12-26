@@ -8,6 +8,7 @@ import type { Now } from './now.ts';
 import { keepWrong } from './notices.ts';
 
 export { forget } from './measured.ts';
+export { keepWebsites, type Website } from './websites.ts';
 
 /** How many files it looks for at once. */
 const MANY = 200;

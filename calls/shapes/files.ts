@@ -56,15 +56,13 @@ export const cover = z.object({
   /** Where the page gets it, also from another website. Without one it can only be seen where its `link` leads. */
   url: url.exactOptional(),
   mark: mark.exactOptional(),
-  /** The small picture. None until the page has drawn it. For something on another website it is one from there, if any. */
+  /** The small picture. None until the page has drawn it. For a page on another website it is the one that has for it, if any. */
   preview: url.nullable(),
   /**
    * Where the page leaves the small picture that it draws, which is another place once a file it needs has changed. None while
    * there is one already, and while nobody has measured the file.
    */
   previewAt: url.exactOptional(),
-  /** How wide the one is that a website gives when what it shows is gone. */
-  blank: z.number().exactOptional(),
   bytes: z.number().exactOptional(),
   /** What its type measured. Nothing of it is there until somebody has, and then a new version is. */
   width: z.number().exactOptional(),
@@ -82,6 +80,10 @@ export const cover = z.object({
   /** Where something on another website can be seen, and the name of that. */
   link: z.string().exactOptional(),
   site: z.string().exactOptional(),
+  /** The icon of that website, only for a page without a picture. */
+  icon: url.exactOptional(),
+  /** Nobody has looked yet what that website says about it. Its picture, title and icon can still come. */
+  unseen: z.boolean().exactOptional(),
   /** It isn't there, is no longer what somebody saw, or Git LFS hasn't downloaded it or another file it needs. */
   state: z.enum(['missing', 'changed', 'not downloaded']).exactOptional(),
 });

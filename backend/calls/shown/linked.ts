@@ -1,7 +1,10 @@
 /** What shows a file small that only another website has. */
-import { doesMove, elsewhereOf, type FileType, typeOf } from '#backend/files/file-type.ts';
+import type { Now } from '#backend/cache/now.ts';
+import { websiteAt } from '#backend/cache/websites.ts';
+import { doesMove, typeOf } from '#backend/files/file-type.ts';
 import type { Given } from '#calls/call.ts';
 import type { cover } from '#calls/shapes/files.ts';
+import { inAddress } from './address.ts';
 import { baseOf } from './origins.ts';
 
 const withoutScheme = (link: string) => link.replace(/^https?:\/\//u, '').replace(/\/+$/u, '');
@@ -17,20 +20,24 @@ function nameBehind(link: string): string {
 
 export type Cover = Given<typeof cover>;
 
-export function linked(types: readonly FileType[], link: string, name: string | undefined): Cover {
-  const elsewhere = elsewhereOf(types, link);
+/** One that ends like a picture can still be a page about it, which its website says by having a title for it. */
+export function linked({ db, id, types }: Now, link: string, name: string | undefined): Cover {
   const type = typeOf(types, link);
-  const { link: to = link, ...picture } = elsewhere ?? {};
+  const known = websiteAt(db, link);
+  const { title, picture, icon } = known ?? {};
+  const isPage = !type || title !== undefined;
+  const at = (mark: string) => `/websites/${inAddress(id, mark)}`;
   return {
     path: link,
-    name: name ?? (type && !elsewhere ? nameBehind(link) : withoutScheme(link)),
+    name: name ?? title ?? (isPage ? withoutScheme(link) : nameBehind(link)),
     type: type?.id ?? null,
-    ...(type && !elsewhere && { url: link.replace(/#.*$/u, '') }),
-    ...(doesMove(types, link) && { moves: true }),
+    ...(!isPage && { url: link.replace(/#.*$/u, '') }),
+    ...(!isPage && doesMove(types, link) && { moves: true }),
     needs: {},
-    preview: null,
-    link: to,
-    site: new URL(to).hostname.replace(/^www\./u, ''),
-    ...picture,
+    preview: picture === undefined ? null : at(picture),
+    ...(icon !== undefined && { icon: at(icon) }),
+    link,
+    site: new URL(link).hostname.replace(/^www\./u, ''),
+    ...(!known && { unseen: true }),
   };
 }

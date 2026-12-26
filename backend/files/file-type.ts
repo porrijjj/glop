@@ -9,7 +9,7 @@ import { iconName } from '#calls/shapes/icons.ts';
 import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
 import type { Entry } from './entries.ts';
 import { path, text, word } from './pieces.ts';
-import type { Elsewhere, TypeCode } from './type-code.ts';
+import type { TypeCode } from './type-code.ts';
 
 /** Of one that is coming, somebody can ask again. `broken` says why nobody can use it. */
 export type Code = TypeCode | 'coming' | { readonly broken: string };
@@ -34,15 +34,6 @@ export const fileType = z
     ),
     /** The page can show one straight from another website, so an address with such an ending is one too. */
     linked: z.boolean().exactOptional(),
-    /**
-     * No extension may count on this. It goes as soon as every link gets its picture the same way, from what its website says.
-     *
-     * What can only be seen on its own website, by the end of the name of that, such as `example.com`, or `*` for any
-     * other.
-     */
-    websites: z
-      .array(z.string().regex(/^(?:\*|[a-z0-9-]+(?:\.[a-z0-9-]+)+)$/u, 'use example.com, or *'))
-      .exactOptional(),
     /** Whether one can be the cover of an asset. */
     cover: z.boolean(),
     /** The JavaScript that measures one, and says a spot in it in words. */
@@ -78,53 +69,26 @@ export function wrongWith(type: FileType): string[] {
 
 interface Fitting {
   readonly type: FileType;
-  /** What the end of its name is, or that of its website. */
+  /** What the end of its name is. */
   readonly ending: string;
-  readonly elsewhere?: Elsewhere;
 }
-
-const longest = (all: readonly Fitting[]) => all.toSorted((a, b) => b.ending.length - a.ending.length)[0];
 
 /** The longest ending wins, and then the first type. */
-const byEnding = (types: readonly FileType[], file: string) =>
-  longest(
-    types.flatMap((type) =>
+const byEnding = (types: readonly FileType[], file: string): Fitting | undefined =>
+  types
+    .flatMap((type) =>
       Object.keys(type.endings).flatMap((ending) => (file.toLowerCase().endsWith(ending) ? [{ type, ending }] : [])),
-    ),
-  );
-
-/** What its code says of an address. Without a word about any, it takes all of them. */
-function elsewhereIn(type: FileType, address: URL): Elsewhere | undefined {
-  const code = workingCode(type);
-  if (!code) return undefined;
-  return code.elsewhere ? code.elsewhere(address) : {};
-}
-
-const byWebsite = (types: readonly FileType[], address: URL) =>
-  longest(
-    types.flatMap((type) =>
-      (type.websites ?? []).flatMap((website) => {
-        const ending = website === '*' ? '' : website;
-        const isThere = ending === '' || `.${address.hostname}`.endsWith(`.${ending}`);
-        const elsewhere = isThere ? elsewhereIn(type, address) : undefined;
-        return elsewhere ? [{ type, ending, elsewhere }] : [];
-      }),
-    ),
-  );
+    )
+    .toSorted((a, b) => b.ending.length - a.ending.length)[0];
 
 /** Nobody looks at what is behind a link, so its address has to say it. */
 function fitting(types: readonly FileType[], file: string): Fitting | undefined {
   if (!isAddress(file)) return byEnding(types, file);
-  const address = new URL(file);
   const shown = types.filter(({ linked }) => linked === true);
-  return byEnding(shown, address.pathname) ?? byWebsite(types, address);
+  return byEnding(shown, new URL(file).pathname);
 }
 
-/** What an address says about something that the page can't show itself. */
-export const elsewhereOf = (types: readonly FileType[], address: string): Elsewhere | undefined =>
-  fitting(types, address)?.elsewhere;
-
-/** The type of a file or a link, by its path or its address. */
+/** The type of a file or a link, by its path or its address. None for a link that only opens on its own website. */
 export const typeOf = (types: readonly FileType[], file: string): FileType | undefined => fitting(types, file)?.type;
 
 /** What is said of files with the ending of this one. */
