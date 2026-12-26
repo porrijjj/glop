@@ -22,6 +22,15 @@ interface Row {
   row: ReactNode;
 }
 
+/** In their order. Each says whether it starts open, and whether what is behind its rows does. */
+export const groups = [
+  { id: 'fail', isOpen: true, isOpenBehind: true, look: outcomes.fail },
+  { id: 'open', isOpen: true, isOpenBehind: false, look: outcomes.open },
+  { id: 'not-yet', isOpen: true, isOpenBehind: false, look: { name: 'Not run yet', tone: 'plain' } },
+  { id: 'pass', isOpen: false, isOpenBehind: false, look: outcomes.pass },
+] as const;
+const openBehind = new Set<string>(groups.flatMap(({ id, isOpenBehind }) => (isOpenBehind ? [id] : [])));
+
 /** The words of a row are as wide as their column, and those behind it as wide as a text. */
 const says = (text: string) => <Markdown text={text} wide />;
 const saysBehind = (text: string) => <Markdown text={text} />;
@@ -53,7 +62,7 @@ function resultOf(shown: Shown, result: Seen, named: Named, isOneOfSeveral: bool
 export const ran = (shown: Shown, steps: readonly Named[], opened: Opened, place: string): Row[] =>
   steps.flatMap(({ step, of }) => {
     const about = of === undefined ? {} : { of: { says: of } };
-    const foldAt = (group: string, id: string) => opened(`${group}/${step.id}/${id}`, group === 'fail');
+    const foldAt = (group: string, id: string) => opened(`${group}/${step.id}/${id}`, openBehind.has(group));
     const found = step.validations.flatMap(({ id, name, outcome, results }) => {
       if (outcome === undefined) return [];
       const isSeveral = results.length > 1;
