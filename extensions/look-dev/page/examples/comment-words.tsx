@@ -38,9 +38,9 @@ export function Own({ first, did }: Props) {
 
 export default [
   {
-    name: 'Words of a comment',
+    name: 'Comment body',
     about:
-      'You can edit and delete what you wrote yourself. A deleted comment leaves one sentence in its place, and its replies stay.',
+      'Users can edit and delete their own comments and replies. Deleting a comment leaves a placeholder in its place while keeping its replies.',
     shown: (
       <div className="talk">
         <CommentWords kind="comment" line={{ at: '2026-03-11T21:00:00Z' }} deleted />

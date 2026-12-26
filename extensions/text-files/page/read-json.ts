@@ -99,17 +99,17 @@ class Reader {
     const isBefore = this.#wants === 'next' || this.#wants === 'colon' || atEnd || (isExtra && sign === closes);
     const own = this.#text[at] === '"' && !['next', 'colon', 'end'].includes(this.#wants);
     const missing: Record<Wants, string> = {
-      value: 'a value is missing',
-      'first value': 'a value or ] is missing',
-      name: 'a name in quotes is missing',
-      'first name': 'a name in quotes or } is missing',
-      colon: 'a colon is missing',
-      next: `a comma or ${closes} is missing`,
-      end: 'there is extra content after the end',
+      value: 'expected a value',
+      'first value': 'expected a value or ]',
+      name: 'expected a quoted property name',
+      'first name': 'expected a quoted property name or }',
+      colon: 'expected :',
+      next: `expected , or ${closes}`,
+      end: 'unexpected trailing content',
     };
     let says = missing[this.#wants];
-    if (own) says = 'text in quotes is missing its closing quote, or has a misplaced \\';
-    if (isExtra && sign === closes) says = 'there is an extra comma at the end';
+    if (own) says = 'unterminated string or invalid escape sequence';
+    if (isExtra && sign === closes) says = 'trailing commas are not allowed';
     const number = isBefore ? this.#text.slice(0, this.#at).split('\n').length : this.#lineAt(at);
     return { lines: this.lines, mistake: { number, says, atEnd } };
   }

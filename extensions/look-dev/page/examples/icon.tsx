@@ -16,12 +16,12 @@ export default [
   {
     name: 'Icons',
     about:
-      'Each icon keeps one meaning across the page. Tabs and menus pair it with a word, and buttons can show it alone. The words here are the names a project uses for them.',
+      'Each icon has one consistent meaning across the dashboard. Tabs and menus pair icons with labels, while buttons can show icons alone. Names shown below are used in project configuration.',
     shown: <All names={iconName.options.filter((name) => !isGroupIcon(name))} size={3} />,
   },
   {
-    name: 'Icons for groups of pills',
-    about: 'Drawn on the 13 pixels they are shown at. Every group names its own.',
+    name: 'Pill group icons',
+    about: 'Designed at 13 px for pill groups. Each group sets its own icon.',
     shown: <All names={iconName.options.filter(isGroupIcon)} size={2} />,
   },
 ] satisfies Topic[];

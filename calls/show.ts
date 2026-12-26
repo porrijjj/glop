@@ -7,17 +7,17 @@ import { names, row } from './shapes/records.ts';
 
 export const show = call({
   kind: 'ask',
-  help: 'Show all there is to know about a record',
+  help: 'Show full details for a record',
   words: ['name'],
   takes: z.strictObject({
     ...inProject,
     name: record,
-    stage: words.optional().describe('Show this asset stage in full: its ID or name'),
-    part: words.optional().describe('Asset part to show instead of the whole asset: its ID or name'),
+    stage: words.optional().describe('Show a stage in full (ID or name)'),
+    part: words.optional().describe('Show a part instead of the whole asset (ID or name)'),
     fresh: z
       .boolean()
       .optional()
-      .describe('Leave out what the maker and others say about the files, for a reviewer who has not looked yet'),
+      .describe('Hide maker notes, results, reviews, and comments for an unbiased first look'),
   }),
   gives: z.object({
     version,

@@ -21,18 +21,18 @@ function checked<Of>(format: z.ZodType<Of>, value: unknown): Of {
 /** What a file says in any form. */
 export function parsed(content: string): unknown {
   if (CONFLICT.test(content))
-    throw new Unreadable('Git left a conflict in it, so resolve the conflict and keep one side');
+    throw new Unreadable('contains Git merge conflict markers; resolve the conflict and keep one side');
   try {
     return JSON.parse(content.replace(/^\u{FEFF}/u, ''));
   } catch {
-    throw new Unreadable('it is not JSON');
+    throw new Unreadable('not valid JSON');
   }
 }
 
 /** Only a newer glop writes this number, whatever else is in the file. */
 function refuseNewer(value: unknown): void {
   if (typeof value === 'object' && value !== null && 'format' in value)
-    throw new Unreadable(`it has format ${JSON.stringify(value.format)}, which this glop doesn't know, so update glop`);
+    throw new Unreadable(`unsupported format version ${JSON.stringify(value.format)}; update glop`);
 }
 
 /**

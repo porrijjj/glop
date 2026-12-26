@@ -12,9 +12,9 @@ import { extensionFiles, unpack } from './unpacked.ts';
 
 /** An extension by the ID it gives itself. Refuses one that nobody could use. */
 function usable(folder: string, content: string | undefined, from: string): InstalledExtension {
-  if (content === undefined) throw new NotSaved(`There is no extension in ${from}, since it has no ${EXTENSION}`);
+  if (content === undefined) throw new NotSaved(`No extension found in ${from}: missing ${EXTENSION}`);
   const id = idIn(content);
-  if (id === undefined) throw new NotSaved(`The ${EXTENSION} in ${from} has no id that glop can use`);
+  if (id === undefined) throw new NotSaved(`${EXTENSION} in ${from} is missing a valid id`);
   const extension = extensionIn(id, folder, content);
   if (extension.why !== undefined) throw new NotSaved(extension.why);
   return extension;

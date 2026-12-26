@@ -47,7 +47,7 @@ export const readerOf = (Shown: Words, { rows = false } = {}): Reader => ({
   Inline: (props) => <Part {...props} Shown={Shown} rows={rows} />,
   useFull: (given) => useReading(given, Shown, rows),
   ...(!rows && { popup: 'text' }),
-  refuses: (file) => (isTooLarge(file, mostOf(rows)) ? 'Too large to show here' : undefined),
+  refuses: (file) => (isTooLarge(file, mostOf(rows)) ? 'Too large to preview' : undefined),
 });
 
 const mostOf = (rows: boolean) => (rows ? LARGEST_ROWS : LARGEST);

@@ -29,11 +29,11 @@ const measured = z
     more: z.json().exactOptional(),
   })
   .refine((one) => (one.width === undefined) === (one.height === undefined), {
-    error: 'a width needs a height, and a height a width',
+    error: 'width and height must be provided together',
   });
 export type Measured = z.output<typeof measured>;
 
-const does = <Does>() => z.custom<Does>((one) => typeof one === 'function', 'this is no function').exactOptional();
+const does = <Does>() => z.custom<Does>((one) => typeof one === 'function', 'must be a function').exactOptional();
 
 const typeCode = z.strictObject({
   /** Gives nothing back for a file that is still being written, and leaves out what it can't read. */
@@ -55,6 +55,6 @@ export function measureWith({ measure }: TypeCode, file: Content): Measured | un
   const found = measure ? measure(file) : {};
   if (!found) return undefined;
   const { data, error } = measured.safeParse(found, { error: inWords });
-  if (error) throw new Unreadable(`its measure output could not be used. ${reasons(error)}`);
+  if (error) throw new Unreadable(`invalid measure() return value: ${reasons(error)}`);
   return data;
 }

@@ -48,7 +48,7 @@ export default [
   {
     name: 'List rows',
     about:
-      'Used beside the open record in a list. A click anywhere on one opens its record, and what the list is sorted by ends its second line. The open one is darker.',
+      'Shown alongside the open record in list view. Click a row to open it; the active sort field appears at the end of the second line.',
     shown: (
       <div className="as-list">
         <ListRow
@@ -91,8 +91,9 @@ export default [
     ),
   },
   {
-    name: 'List rows under each other',
-    about: 'A heading that is no record is one button with its arrow. A record has its arrow beside it.',
+    name: 'Nested list rows',
+    about:
+      'Plain headings combine the label and expand arrow into one button; record headings place the expand arrow beside the link.',
     shown: (
       <div className="as-list">
         <Tree />

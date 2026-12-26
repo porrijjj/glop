@@ -19,7 +19,7 @@ export default [
   {
     name: 'Task cards',
     about:
-      'Shown on boards and in grids. Starts with its type icon and title, then the summary and cover, then status, pills, assignee and dates. Point at the icon to see the type.',
+      'Shown on boards and in grids. Displays the type icon and title, summary and cover, then status, pills, assignee, and dates. Hover over the icon to see the type.',
     shown: (
       <Side>
         <Card
@@ -63,7 +63,7 @@ export default [
   },
   {
     name: 'Epic cards',
-    about: 'The same card with the icon of an epic. A bar shows how much of it is done.',
+    about: 'Uses the epic icon and includes a progress bar.',
     shown: (
       <Side>
         <Card
@@ -92,7 +92,7 @@ export default [
   {
     name: 'Asset cards',
     about:
-      'A thin strip has one piece for each stage in the color of its workflow progress. After the status comes the stage it is about.',
+      'Includes a segmented bar colored by each stage’s workflow progress, with the relevant stage shown beside the status.',
     shown: (
       <Side>
         <Card
@@ -123,7 +123,7 @@ export default [
   },
   {
     name: 'User cards',
-    about: 'Says what they do, their user type and what they are working on now.',
+    about: 'Shows the user’s role, user type, and current open work.',
     shown: (
       <Side>
         <Card
@@ -161,8 +161,7 @@ export default [
   },
   {
     name: 'Problems',
-    about:
-      'A red border and a message flag a record with a problem in its data. One that isn’t here any more keeps its place among the others.',
+    about: 'A red border and message highlight records with data problems. Missing assets keep a placeholder card.',
     shown: (
       <Side>
         <Card

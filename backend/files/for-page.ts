@@ -65,5 +65,5 @@ export const pageProblems = (
   ...addedProblems(properties.map((one) => Object.assign({}, one, { types: WITH_PROPERTIES }))),
   ...properties
     .filter(({ id }) => groups.some((group) => group.id === id))
-    .map(({ id, name }) => `Property ${name}: there is a tag group with the ID ${id}, so use another ID`),
+    .map(({ id, name }) => `Property ${name}: conflicts with tag group ID ${id}. Use another ID`),
 ];

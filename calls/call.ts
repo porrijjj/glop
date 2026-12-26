@@ -53,18 +53,16 @@ export type Read<Of extends AnyCall> = z.output<Of['gives']>;
 /** Nearly every call is about one project. */
 export const inProject = { project: projectId.describe('The project') };
 
-export const record = words.describe('The record: its ID, its name, or enough of either to match only one');
+export const record = words.describe('Record ID, name, or a unique prefix');
 
 /** A step of an asset. */
 export const atStep = {
-  stage: words.optional().describe('The stage: its ID or name. Without it, the only one where this can be done now'),
-  part: words.optional().describe('The part: its ID or name. Without it, it is about the whole asset'),
+  stage: words.optional().describe('Stage ID or name. Omit when only one stage applies'),
+  part: words.optional().describe('Part ID or name. Omit for the whole asset'),
 };
 
 /** Every change says who makes it. */
 export const signed = {
-  by: words
-    .optional()
-    .describe('Who does this: a user by their ID or name, or the name of anyone who is not on the team'),
-  info: z.record(propertyId, words).optional().describe('What else is known about that, such as agent-harness'),
+  by: words.optional().describe('Author of this change: a user ID or name, or any name outside the team'),
+  info: z.record(propertyId, words).optional().describe('Additional event details, such as agent-harness'),
 };

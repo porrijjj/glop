@@ -48,12 +48,14 @@ interface Said {
 }
 const comment = <Format extends z.ZodType<Said>>(format: Format) =>
   format
-    .refine((one) => (one['text'] ?? one['files'] ?? one['resolved']) !== undefined, { error: 'this says nothing' })
+    .refine((one) => (one['text'] ?? one['files'] ?? one['resolved']) !== undefined, {
+      error: 'comment must include text, files, or a resolved status',
+    })
     .refine((one) => one['resolved'] === undefined || one['answers'] !== undefined, {
-      error: 'only an answer resolves a comment or reopens it',
+      error: 'only a reply can resolve or reopen a comment',
     })
     .refine((one) => one['file'] === undefined || one['answers'] === undefined, {
-      error: 'an answer is about what the comment it answers is about',
+      error: 'a reply cannot set its own file target',
     });
 const listing = <Shown extends z.ZodType>(shown: Shown) =>
   z

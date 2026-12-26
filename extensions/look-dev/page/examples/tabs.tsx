@@ -5,9 +5,8 @@ const TABS = ['board', 'check', 'shapes', 'wrench', 'clock', 'house', 'list', 'g
 
 export default [
   {
-    name: 'Tab rows',
-    about:
-      'Always on one line. When it doesn’t fit, the ends fade and show an arrow, and you can drag or scroll it sideways.',
+    name: 'Tabs',
+    about: 'Single-row tab bar. Overflows fade with scroll arrows and support horizontal dragging or scrolling.',
     shown: (
       <Tabs
         label="Example"
@@ -19,7 +18,7 @@ export default [
   {
     name: 'Stages',
     about:
-      'The line under each says how far it is. One with nothing to see in it is dimmed and can’t be opened. What you can do with the open file stays at the right end of the row below.',
+      'Each stage’s underline reflects its workflow progress. Empty stages are dimmed and disabled. Viewer actions sit at the right end of the subtab row.',
     shown: (
       <div>
         <Tabs

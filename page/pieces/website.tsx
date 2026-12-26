@@ -49,7 +49,7 @@ export function Website({ file, small = false }: Props) {
         <Badge>
           <span className="flex items-center gap-1">
             {hasPicture && site}
-            <Icon name="open" size={1} label="Opens in a new tab" />
+            <Icon name="open" size={1} label="Opens externally" />
           </span>
         </Badge>
       )}

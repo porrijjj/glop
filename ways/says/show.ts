@@ -64,7 +64,7 @@ const hasComments = ({ row }: Shown, { project }: Around) =>
 
 /** What to do after looking, for whoever has not read what others think. */
 const afterLooking = (command: string) => [
-  `Hidden: what the maker and others say about these files. After you look, read it with ${command}`,
+  `Maker notes, results, reviews, and comments are hidden. After inspecting the files, run: ${command}`,
 ];
 
 export async function showText(

@@ -44,11 +44,11 @@ export function Arrange({ step, ...asked }: Arranged & { step: number }) {
   const { rows, onReset } = useArranged(asked);
   return (
     rows.length > 0 && (
-      <Resettable what="grouping and sort" onReset={onReset} {...roomAt(step)}>
+      <Resettable what="grouping and sorting" onReset={onReset} {...roomAt(step)}>
         <Menu
           icon="arrange"
           name="Arrange"
-          label="Arrange: group and sort"
+          label="Arrange (group and sort)"
           rows={{ kind: 'plain', rows }}
           {...roomAt(step)}
         >

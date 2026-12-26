@@ -20,7 +20,7 @@ export function sentBefore(
   const saved = assetCalled(now, name);
   const before = saved.events.find((event) => event.id === id);
   if (!before) return undefined;
-  if (before.what !== what || !('step' in before)) throw new Refused(`Something else already has the ID ${id}`);
+  if (before.what !== what || !('step' in before)) throw new Refused(`ID ${id} is already in use`);
   return shownStep(saved.id, before.step, false);
 }
 

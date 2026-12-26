@@ -9,7 +9,7 @@ import { Panel, useOpen } from '#page/pieces/panel.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { UserForm } from './user-form.tsx';
 
-const LABEL = 'Your user';
+const LABEL = 'User';
 
 interface Props {
   you: User;
@@ -52,7 +52,7 @@ function You({ you, project, close }: Props & { close: () => void }) {
           people={data.people.filter((one) => one.id !== you.id)}
           ways={[
             { id: 'own', name: 'Edit', go: 'Save' },
-            { id: 'known', name: 'Existing user', go: 'Switch' },
+            { id: 'known', name: 'Switch user', go: 'Switch' },
           ]}
           known={{ you, project }}
           onDone={close}

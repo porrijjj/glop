@@ -211,12 +211,12 @@ function foldersOf(kind: places.Kind, files: Files, problems: Problems): Map<str
     (place) => places.recordOf(place) ?? '',
   );
   for (const place of folders.get('') ?? [])
-    problems.add(place, 'it is in no folder with an ID at the end of its name, so move it somewhere else');
+    problems.add(place, 'not inside a folder ending with a valid ID; move it elsewhere');
   folders.delete('');
   for (const place of folders.keys()) {
     const text = places.textOf(kind, place);
     if (files.places.has(text) || files.shut.has(text)) continue;
-    problems.add(place, 'what it was about is deleted, so delete this too or bring the rest back with Git');
+    problems.add(place, 'parent record was deleted; delete this file too or restore the record from Git');
     folders.delete(place);
   }
   return folders;
@@ -274,7 +274,7 @@ export function outline(files: Files): Outline {
     if (place.startsWith(`${places.HOME}/`)) continue;
     const id = problems.read(formats.marker, files, place)?.asset;
     if (id === undefined) continue;
-    if (!assets.has(id) && isWhole) problems.add(place, `there is no asset with the ID ${id}`);
+    if (!assets.has(id) && isWhole) problems.add(place, `no asset found with ID ${id}`);
     folders.set(id, [...(folders.get(id) ?? []), place]);
   }
   const only = problems.apart(folders);

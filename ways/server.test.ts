@@ -127,12 +127,12 @@ test.each([
 ])('only a command takes a file from anywhere on this computer, not a %s from here', async (path, field) => {
   const input = { project: 'bakery', name: LANTERN, [field]: ['C:/a.png', '/a.png'] };
   const refused = JSON.stringify(await ask({ method: 'mutation', params: { path, input } }));
-  expect(refused.split('use a path inside the project')).toHaveLength(3);
+  expect(refused.split('use a project-relative path')).toHaveLength(3);
 });
 
 test('a page opens or makes a project only in a folder that somebody chose', async () => {
   for (const path of ['open', 'init']) {
-    expect(JSON.stringify(await change(path, empty))).toContain('There is no project');
+    expect(JSON.stringify(await change(path, empty))).toContain('Unknown project');
   }
   expect(readdirSync(empty)).toEqual([]);
   here.choose({ id: 'chosen', folder: empty });
@@ -149,7 +149,7 @@ test('what glop refuses says why, and nothing about its code', async () => {
     params: { path: 'show', input: { project: 'bakery', name: 'milkshake' } },
   });
   const data = { code: 'BAD_REQUEST', httpStatus: 400, path: 'show' };
-  expect(refused).toMatchObject({ error: { message: 'Nothing is called milkshake', data } });
+  expect(refused).toMatchObject({ error: { message: 'No record matching milkshake', data } });
   expect(JSON.stringify(refused)).not.toContain('.ts');
 });
 

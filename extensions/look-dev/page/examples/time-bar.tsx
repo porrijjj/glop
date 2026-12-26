@@ -75,22 +75,22 @@ function OnCard() {
 export default [
   {
     name: 'Time bar',
-    about: 'How far something is that plays. Drag it to go somewhere else. Only one of these plays at a time.',
+    about: 'Playback scrubber. Drag to seek. Only one media player plays at a time.',
     shown: <Plays />,
   },
   {
     name: 'With comments',
-    about: 'One about a moment has a line there, and one about a stretch covers it.',
+    about: 'Point comments show a line marker; range comments highlight the span.',
     shown: <Plays marks />,
   },
   {
-    name: 'Pointing at a moment',
-    about: 'While you say what a comment is about: a click for a moment, a drag for a stretch.',
+    name: 'Marking a time',
+    about: 'When adding a comment spot: click for a timestamp or drag for a range.',
     shown: <Plays points />,
   },
   {
-    name: 'Wave',
-    about: 'The time bar of a sound, with comments, while pointing, and on a card.',
+    name: 'Waveform',
+    about: 'Audio waveform scrubber with comment markers, range selection, and card preview.',
     shown: (
       <div className="stack loose">
         <Plays wave marks />

@@ -32,7 +32,7 @@ const hold = (event: MouseEvent) => {
 };
 
 export function Fold({ name, open, onFold, children, row = false, className = '' }: Props) {
-  const does = open ? 'close' : 'open';
+  const does = open ? 'collapse' : 'expand';
   const press = (event: KeyboardEvent) => {
     if (!event.altKey || (event.key !== 'Enter' && event.code !== 'Space')) return;
     event.preventDefault(); // a browser presses no button while Alt is down
@@ -43,7 +43,7 @@ export function Fold({ name, open, onFold, children, row = false, className = ''
       type="button"
       aria-expanded={open}
       aria-label={children === undefined ? name : undefined}
-      title={`${ALT}+click to ${does} all under this\nShift+${ALT}+click to ${does} all in this view`}
+      title={`${ALT}+click to ${does} all below\nShift+${ALT}+click to ${does} all`}
       onMouseDown={hold}
       onKeyDown={press}
       onClick={(event) => onFold(!open, whichOf(event))}

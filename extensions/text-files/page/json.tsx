@@ -25,7 +25,7 @@ function Written({
   const lines = text.split('\n');
   return (
     <>
-      {!small && <p className="json-mistake">{`Line ${number} has a mistake: ${says}.`}</p>}
+      {!small && <p className="json-mistake">{`Syntax error on line ${number}: ${says}.`}</p>}
       <Lines
         count={lines.length}
         last={lines.length}

@@ -105,14 +105,14 @@ export default [
   {
     name: 'Menus',
     about:
-      'What opens from a button. The arrows go through it, and so do letters, Home and End. One with more than 10 choices starts with a search field, so you can type as soon as it opens.',
+      'Dropdown menu supporting arrow keys, type-ahead, Home, and End. Menus with more than 10 choices include a search field focused on open.',
     shown: (
       <Named
         rows={[
-          ['One of many', <Long key="long" />],
-          ['One of a few, or none', <Short key="short" />],
-          ['Any of some, under headings that tick all of theirs', <Filter key="filter" />],
-          ['Rows with menus of their own, and one that turns around', <Arrange key="arrange" />],
+          ['Single select (searchable)', <Long key="long" />],
+          ['Single select with clear option', <Short key="short" />],
+          ['Multi-select with group headings', <Filter key="filter" />],
+          ['Submenus and toggle row', <Arrange key="arrange" />],
         ]}
       />
     ),

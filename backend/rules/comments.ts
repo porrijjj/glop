@@ -16,9 +16,7 @@ export function commentProblems(comments: readonly Comment[]): string[] {
   return comments
     .toSorted((a, b) => byCharacter(a.id, b.id))
     .flatMap(({ id, answers }) =>
-      answers === undefined || first.has(answers)
-        ? []
-        : `Comment ${id}: comment ${answers}, which it answers, is not there`,
+      answers === undefined || first.has(answers) ? [] : `Comment ${id}: parent comment ${answers} was not found`,
     );
 }
 

@@ -25,9 +25,9 @@ glop comment lantern "Looks right"
 
 export default [
   {
-    name: 'Text with formatting',
+    name: 'Markdown',
     about:
-      'Descriptions, comments and documents are written in Markdown. Files stand where the text names them, and nothing in it can run.',
+      'Descriptions, comments, and documents support Markdown with inline file embeds. Raw HTML is shown as plain text.',
     shown: (
       <Markdown
         text={TEXT}

@@ -16,7 +16,7 @@ export const move: Changes<typeof calls.move> = (now, takes, all) => {
   if (saved.kind === 'assets') {
     if (!isCalled(takes.status, CANCELED))
       throw new Refused(
-        `${saved.text.name} is an asset, so its status follows from its files. It can only be canceled`,
+        `${saved.text.name} is an asset; its status is computed from its files and reviews and can only be set to canceled`,
       );
     cancel(now, saved, takes, all);
     return shownRecord(saved.id);

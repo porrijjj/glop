@@ -42,7 +42,7 @@ export const unplan: Changes<typeof calls.unplan> = (now, { name, stage: called 
   if (type?.optional.includes(stage) !== true)
     throw new Refused(`${title} is required for every ${type?.name ?? saved.text.type} and cannot be removed`);
   const part = [...saved.parts.values()].find(({ steps }) => steps.some((one) => one.stage === stage));
-  if (part) throw new Refused(`${part.name} goes through ${title}, so take it out of that part first`);
+  if (part) throw new Refused(`Part ${part.name} uses stage ${title}. Remove it from that part first`);
   const kept = takenOut(own, (step) => step === stage);
   const steps = saved.text.steps.filter((one) => one.stage !== stage);
   const isNew = saveSteps(now, own, steps, all);

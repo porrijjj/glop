@@ -15,15 +15,15 @@ function Try() {
           <Coming file={{ preview: null }} loading={loading} icon="shapes" />
         </div>
       </div>
-      <Button onClick={() => setLoading(!loading)}>{loading ? 'Finish' : 'Load again'}</Button>
+      <Button onClick={() => setLoading(!loading)}>{loading ? 'Finish' : 'Reload'}</Button>
     </div>
   );
 }
 
 export default [
   {
-    name: 'In the place of a file',
-    about: 'Until the file is there, its small picture stands for it. Without one, the icon of its type does.',
+    name: 'Loading preview',
+    about: 'Shows the file’s thumbnail while it loads, or its file type icon if no thumbnail is available.',
     shown: <Try />,
   },
 ] satisfies Topic[];

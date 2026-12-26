@@ -36,7 +36,7 @@ export function NewComment({ type, talk: { text, write, spot, hold, add, sending
     <div className="grid gap-2">
       <TextBox
         ref={box}
-        label={spot ? 'Comment on this spot' : 'Comment on the whole file'}
+        label={spot ? 'Comment on this spot' : 'Add a comment'}
         value={text}
         onChange={write}
         onSend={() => void send()}
@@ -74,7 +74,7 @@ interface PointProps extends Pick<Props, 'aim'> {
 /** Once there is a spot it says which, joined with an X that lets go of it. */
 function PointAt({ type, held, letGo, aim: { pointing, turn } }: PointProps) {
   if (use(useLookOf()(type))?.hint === undefined) return null;
-  const label = pointing ? 'Stop pointing (Esc)' : held === undefined ? 'Point at a spot' : 'Point at another spot';
+  const label = pointing ? 'Cancel (Esc)' : held === undefined ? 'Mark a spot' : 'Change spot';
   if (held === undefined) return <Button icon="target" label={label} on={pointing} onClick={turn} />;
   return (
     <Joined>

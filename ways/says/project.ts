@@ -87,7 +87,7 @@ export function toolsText({ tools, names }: Tools, { project }: Around, { name: 
   if (asked === undefined) return tools.map(({ id, use }) => `${id}: ${use}`);
   return tools.flatMap((tool) => [
     `${tool.id}: ${tool.name}`,
-    `Run it: ${['glop tool', tool.id, ...(tool.args === undefined ? [] : [tool.args])].join(' ')}`,
+    `Usage: ${['glop tool', tool.id, ...(tool.args === undefined ? [] : [tool.args])].join(' ')}`,
     ...fitLines(tool, new Words(project, names)),
     '',
     tool.use,
@@ -120,11 +120,15 @@ type You = typeof calls.you;
 export const youText = (
   { you, skills }: Given<You['gives']>,
   _around: undefined,
-  { name, color }: Taken<You>,
+  { name, color, project }: Taken<You>,
 ): string[] => [
   `You are ${you.name}`,
   ...(name === undefined && color === undefined
     ? []
-    : ['Projects where you are already on the team follow when you next write something there.']),
+    : [
+        project === undefined
+          ? 'Projects where you are already on the team update the next time you edit them.'
+          : 'Other projects where you are already on the team update the next time you edit them.',
+      ]),
   ...skills,
 ];

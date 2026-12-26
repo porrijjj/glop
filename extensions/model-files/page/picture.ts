@@ -21,7 +21,7 @@ function ask(model: Brought): Promise<Blob> {
   return new Promise<Blob>((resolve, reject) => {
     const fail = () => {
       end(); // the next one starts anew
-      reject(new Error("The small picture can't be drawn"));
+      reject(new Error('Could not generate thumbnail'));
     };
     own.addEventListener('message', ({ data }: MessageEvent<Blob | null>) => (data ? resolve(data) : fail()), {
       once: true,

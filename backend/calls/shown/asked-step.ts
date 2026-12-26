@@ -30,6 +30,6 @@ export function stepAsked(
   const key = id === undefined ? '' : keyOf(part === undefined ? { stage: id } : { stage: id, part });
   if (steps.has(key)) return key;
   const those = [...steps.values()].filter(({ step }) => step.part === part).map(({ step }) => titleOf(own, step));
-  const why = id === undefined ? 'Say the stage too' : `${name} has nothing planned there`;
+  const why = id === undefined ? 'Specify a stage as well' : `${name} has no step planned there`;
   throw new Refused(`${why}. Use ${those.join('; ')}`);
 }

@@ -15,7 +15,7 @@ const listen = (changed: () => void) => {
 /** `what` it can't show, such as a type of file. */
 export function tellFailure(what: string, { by, code }: Drawn, error: unknown): void {
   const why = error instanceof Error ? error.message : String(error);
-  failures = new Map(failures).set(code, `The extension ${by} can’t show ${what}. ${why}`);
+  failures = new Map(failures).set(code, `Extension ${by} couldn’t display ${what}. ${why}`);
   changes.dispatchEvent(new Event('change'));
 }
 

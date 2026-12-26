@@ -15,14 +15,14 @@ function Try({ words }: { words?: string }) {
 
 export default [
   {
-    name: 'Arrow',
+    name: 'Expand arrow',
     about:
-      'Opens and closes what is under it, and it stays that way. Alt+click does it for everything under it, and Shift+Alt+click for everything in the view.',
+      'Expands and collapses nested content and remembers whether it is open. Alt+click toggles all nested levels; Shift+Alt+click toggles the whole view.',
     shown: (
       <Named
         rows={[
-          ['Beside a record, which opens by itself', <Try key="alone" />],
-          ['With a heading that is no record', <Try key="words" words="Lanterns" />],
+          ['Beside a clickable record', <Try key="alone" />],
+          ['Combined with a plain heading', <Try key="words" words="Lanterns" />],
         ]}
       />
     ),

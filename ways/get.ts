@@ -14,7 +14,7 @@ async function read(answer: Response, address: string, most: number): Promise<Bu
   const pieces: AsyncIterable<Uint8Array> | null = answer.body;
   for await (const piece of pieces ?? []) {
     size += piece.length;
-    if (size > most) throw new Refused(`${address} is larger than ${most / 1_000_000} MB, so nothing of it is used`);
+    if (size > most) throw new Refused(`${address} exceeds the ${most / 1_000_000} MB size limit`);
     all.push(piece);
   }
   return Buffer.concat(all);
@@ -24,12 +24,12 @@ async function read(answer: Response, address: string, most: number): Promise<Bu
 export async function get(address: string, most: number): Promise<Buffer> {
   try {
     const answer = await fetch(address, { signal: AbortSignal.timeout(PATIENCE) });
-    if (!answer.url.startsWith('https:')) throw new Refused(`${address} leads to an address that isn't safe`);
-    if (HIDDEN.has(answer.status)) throw new Refused(`${address} isn't there, or not everybody may get it`);
-    if (!answer.ok) throw new Refused(`${address} can't be used: the website answers ${answer.status}`);
+    if (!answer.url.startsWith('https:')) throw new Refused(`${address} redirects to a non-HTTPS URL`);
+    if (HIDDEN.has(answer.status)) throw new Refused(`${address} was not found or requires authentication`);
+    if (!answer.ok) throw new Refused(`Could not download ${address} (HTTP ${answer.status})`);
     return await read(answer, address, most);
   } catch (error) {
     if (error instanceof Refused) throw error;
-    throw new Refused(`${address} can't be reached. Is there internet?`);
+    throw new Refused(`Could not reach ${address}. Verify your internet connection and try again`);
   }
 }

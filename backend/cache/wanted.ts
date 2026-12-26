@@ -9,10 +9,10 @@ export type Wanted = Project['extensions'][number];
 /** What to type. Only an address that belongs to the project is the same for everybody. */
 const howToGet = (id: string, from: string | undefined) =>
   from === undefined
-    ? 'This project has no address for it. Ask for its folder or address and run glop install with that'
+    ? 'No download URL is recorded in this project. Ask for its folder or URL and run glop install with it'
     : `Run glop install ${id} in this project to get it from ${from}`;
 
-const notInstalled = (id: string, from?: string) => `The extension ${id} isn't installed. ${howToGet(id, from)}`;
+const notInstalled = (id: string, from?: string) => `Extension ${id} is not installed. ${howToGet(id, from)}`;
 
 /** Why nobody here can use an extension of the project. None for one that is fine. */
 function whyNot({ id, version, from }: Wanted, found: InstalledExtension | undefined): string | undefined {
@@ -20,14 +20,14 @@ function whyNot({ id, version, from }: Wanted, found: InstalledExtension | undef
   const { name, why, version: own } = found;
   if (why !== undefined || own === undefined) return why;
   return isOlder(own, version)
-    ? `${name} ${own} is too old for this project, which needs ${version}. ${howToGet(id, from)}`
+    ? `${name} ${own} is older than required (${version}). ${howToGet(id, from)}`
     : undefined;
 }
 
 /** Why nobody can use an extension that something names while the project doesn't need it. */
 export const notNeeded = (id: string, installed: readonly InstalledExtension[]): string =>
   installed.some((one) => one.id === id)
-    ? `This project doesn't use the extension ${id}. Run glop install ${id} in this project to add it`
+    ? `This project does not use extension ${id}. Run glop install ${id} to add it`
     : notInstalled(id);
 
 /** An extension that the project needs. `why` says why nobody here can use it. */

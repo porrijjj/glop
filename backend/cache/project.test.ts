@@ -51,10 +51,10 @@ test('a file that another program keeps closed is a problem of its asset, until 
   const stop = keepClosed('base.txt');
   put(root, 'art/lantern-0/base.txt', 'other');
   open.look();
-  expect(open.ask(problems)).toContain("base.txt can't be opened (EBUSY)");
+  expect(open.ask(problems)).toContain('Could not open art/lantern-0/base.txt (EBUSY)');
   stop();
   open.look();
-  expect(open.ask(problems)).not.toContain("can't be opened");
+  expect(open.ask(problems)).not.toContain('Could not open');
 });
 
 test('everything that somebody changes in a record gives a new version', () => {

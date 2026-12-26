@@ -87,7 +87,7 @@ export class List {
     this.#view = view;
     const { tab, collection } = gathered;
     if (view.lines === 'days' && collection.order.kind !== 'date-time')
-      throw new Refused(`${tab.name} holds records, and only what happened to them can stand on a timeline`);
+      throw new Refused(`${tab.name} shows records; timeline view is only available for activity`);
     const usual = this.#sort(tab.sort?.by ?? 'at', tab.sort?.down);
     this.starts = { filters: gathered.startingFilters(), group: this.#group(), ...usual };
     // A property that is gone sorts nothing, so then it is as the tab starts

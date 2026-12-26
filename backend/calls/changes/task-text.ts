@@ -26,8 +26,8 @@ export const idsIn = ({ db, items }: Now, named: readonly string[], type: string
 
 function epicOf(now: Before, { type, name }: Task, named: readonly string[]): string | null {
   const [epic = null, ...others] = idsIn(now, named, 'epic');
-  if (epic !== null && type === 'epic') throw new Refused(`${name} is an epic, which can't be in another one`);
-  if (others.length > 0) throw new Refused('A task can be in only one epic');
+  if (epic !== null && type === 'epic') throw new Refused(`${name} is an epic and cannot sit under another epic`);
+  if (others.length > 0) throw new Refused('A task can belong to only one epic');
   return epic;
 }
 

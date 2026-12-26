@@ -22,7 +22,7 @@ export const fileType = z
     icon: iconName,
     /** In small letters, such as `.png` or `.level.json`. */
     endings: z.record(
-      z.string().regex(/^(?:\.[a-z0-9]+)+$/u, 'use a file ending such as .png, in lowercase'),
+      z.string().regex(/^(?:\.[a-z0-9]+)+$/u, 'use a lowercase file extension such as .png'),
       z.strictObject({
         /** Those have a name of their own, such as "Animated GIF". */
         name: text.exactOptional(),
@@ -43,7 +43,7 @@ export const fileType = z
     /** How it looks there. */
     style: inFolder.exactOptional(),
   })
-  .refine(({ page, style }) => page !== undefined || style === undefined, { error: 'a style needs a page' })
+  .refine(({ page, style }) => page !== undefined || style === undefined, { error: 'style requires page' })
   .refine(isInOneFolder, notInOneFolder);
 
 export interface FileType extends Omit<z.output<typeof fileType>, 'id' | 'page' | 'style'>, Entry, Drawing {

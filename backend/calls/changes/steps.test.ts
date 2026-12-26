@@ -68,7 +68,7 @@ test('a file that Git LFS has not downloaded is still the one that was handed in
   expect(step?.files[0]).not.toHaveProperty('url');
   expect((await asking.show({ name: CAKE })).problems).toEqual([]);
   const again = asking.handIn({ ...base, files: [place], by: 'ann' });
-  await expect(again).rejects.toThrow(`${place} isn't downloaded from Git LFS yet`);
+  await expect(again).rejects.toThrow(`${place} has not been downloaded from Git LFS yet`);
   expect(saved()).toEqual(before);
 
   expect((await lies(pointerTo('Rye bread, but newer')))?.workflow).toBe('changed');
@@ -81,7 +81,7 @@ test('nothing behind a link that leads out of the project is handed in or shown'
   const revision = await baked('Flour');
   const outside = linkOut(root, `${FOLDER}/out`);
   const before = saved();
-  const none = `There is no file ${FOLDER}/out/secret.txt`;
+  const none = `File not found: ${FOLDER}/out/secret.txt`;
   await expect(asking.handIn({ ...base, files: ['out/secret.txt'], by: 'ann' })).rejects.toThrow(none);
   const seen = { ...base, revision, validation: 'taste', outcome: 'pass', finding: 'Sweet' };
   await expect(asking.result({ ...seen, evidence: [`${FOLDER}/out/secret.txt`] })).rejects.toThrow(none);
@@ -115,7 +115,7 @@ test('what is said about a file stays with it until somebody says something else
   expect(await infoOf()).toMatchObject({ sources: [], unrecorded: ['tools'] });
   expect((await asking.resolve({ name: CAKE, comment: comment.id, by: 'ann' })).comment.file?.name).toBe('base.txt');
   const other = { ...first, fileInfo: { 'top.txt': { note: 'High' } } };
-  await expect(asking.handIn(other)).rejects.toThrow('top.txt is not among the files');
+  await expect(asking.handIn(other)).rejects.toThrow('top.txt is not in this hand-in');
 });
 
 test('somebody takes a step, also one with files from somebody else', async () => {
@@ -176,7 +176,12 @@ test.each([
   ['a result about other files', 'result', { ...taste, revision: '12345678' }, 'does not match the current hand-in'],
   ['a validation of something else', 'result', { ...taste, validation: 'smell' }, 'Use Taste'],
   ['a file that is not handed in', 'result', { ...taste, file: 'top.txt' }, 'has no file top.txt. Use base.txt'],
-  ['something to compare nothing with', 'result', { ...taste, against: 'base.txt' }, 'Only evidence can be compared'],
+  [
+    'something to compare nothing with',
+    'result',
+    { ...taste, against: 'base.txt' },
+    'Specify an evidence file to compare',
+  ],
   ['an approval that lacks a result', 'review', approval, 'Approval not saved: needs Taste'],
   ['an approval of their own work', 'review', { ...approval, by: 'ann', userType: undefined }, 'their own work'],
   ['a reviewer nobody knows', 'review', { ...approval, userType: undefined }, 'is a person or an agent'],
@@ -194,5 +199,5 @@ test('nobody judges files that changed since, or hands in what is not there', as
   await expect(asking.result({ ...base, revision, ...taste })).rejects.toThrow('Hand in the current files first');
   const top = { name: CAKE, part: 'top', by: 'ann' };
   await expect(asking.handIn({ ...top, files: ['gone.txt'] })).rejects.toThrow('gone.txt');
-  await expect(asking.handIn({ name: CAKE, files: ['idea.txt'], by: 'ann' })).rejects.toThrow('Say the part');
+  await expect(asking.handIn({ name: CAKE, files: ['idea.txt'], by: 'ann' })).rejects.toThrow('Specify a part');
 });

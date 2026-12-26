@@ -27,5 +27,5 @@ export const lacking = (
   all: readonly (Drawing & { readonly id: string; readonly name?: string })[],
 ): string[] =>
   all.flatMap(({ extension, id, name = id, missing }) =>
-    missing.map((why) => `The extension ${extension} can't show ${what} ${name}. ${why}`),
+    missing.map((why) => `Extension ${extension} cannot display ${what} ${name}. ${why}`),
   );

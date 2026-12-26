@@ -52,7 +52,7 @@ test.each([
 test.each(['.glop', '.glop/previews'])('%s is refused when it is a link, so nothing behind it is deleted', (place) => {
   mkdirSync(join(root, place, '..'), { recursive: true });
   const outside = linkOut(root, place);
-  expect(names).toThrow('is a link');
+  expect(names).toThrow('is a symlink');
   expect(existsSync(join(outside, 'secret.txt'))).toBe(true);
   remove(outside);
 });

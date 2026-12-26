@@ -165,13 +165,15 @@ test('what is wrong keeps everything from being converted', () => {
   const number = said.replace(/("sha256": "[0-9a-f]+")/u, '$1, "properties": { "size": 1.0 }');
   expect(converting('art/a3/asset.json', number)).toMatch(/a3\/asset.json: its files have 1.0 .* is written 1 /u);
   const reserved = readFileSync(join(root, 'art/a2/asset.json'), 'utf8').replaceAll(/"p0(?=[".])/gu, '"aux');
-  expect(converting('art/a2/asset.json', reserved)).toContain('a2/asset.json: the ID aux: Windows keeps this name');
+  expect(converting('art/a2/asset.json', reserved)).toContain(
+    'a2/asset.json: the ID aux: reserved file name on Windows',
+  );
   expect(converting('dashboard.json', '{ "format": 1, "port": 3 }')).toContain('properties: port');
   const tag = '{ "format": 1, "tags": [{ "id": "red", "name": "Red", "about": "Warm", "group": "color" }] }';
   expect(converting('tags.json', tag)).toContain('tags.json: Tag red: unknown tag group color');
   expect(converting('glop/notes.md', 'mine')).toContain('a folder glop of its own, with glop/notes.md in it');
   const team = readFileSync(join(root, 'team.json'), 'utf8').replaceAll('"bo"', '"a-nn"');
-  expect(converting('team.json', team)).toContain('asset.json: Ann could be ann or a-nn, so use one of these IDs');
+  expect(converting('team.json', team)).toContain('asset.json: Ann is ambiguous (ann or a-nn). Specify one by ID');
   expect(look(root).files.size).toBe(0);
   const somebody = () => {
     rmSync(join(root, 'art/a3/asset.json'));

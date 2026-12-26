@@ -17,7 +17,7 @@ const SAYS =
 
 /** Why nobody can use the file at this place yet. */
 export const notDownloaded = (place: string): string =>
-  `${place} isn't downloaded from Git LFS yet, so run git lfs pull first`;
+  `${place} has not been downloaded from Git LFS yet. Run git lfs pull first`;
 
 /** None for any other content. */
 export function pointerIn(content: Buffer): Pointer | undefined {

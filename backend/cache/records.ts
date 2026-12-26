@@ -129,8 +129,7 @@ export class Records {
     return nested(assets)
       .filter(({ ids }) => !ids.some(isDeleted))
       .map(
-        ({ folder, around }) =>
-          `${folder}: it is in ${around}, where another asset has its files, so move one of the two out`,
+        ({ folder, around }) => `${folder}: nested inside another asset folder (${around}). Move one of the assets out`,
       );
   }
 

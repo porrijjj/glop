@@ -34,7 +34,7 @@ export function commentHappening(
   const { id, at, order, who, text, files, answers, resolved, file, edited, deleted } = event;
   const about = step === undefined ? '' : ` on ${step}`;
   // Whoever resolved a comment still did, also when what they wrote with it is gone
-  const since = deleted && resolved === undefined ? ', now deleted' : '';
+  const since = deleted && resolved === undefined ? ' (deleted)' : '';
   return {
     id,
     at,

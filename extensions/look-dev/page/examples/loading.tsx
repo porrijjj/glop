@@ -17,16 +17,15 @@ function Try() {
           <Loading loading={loading} icon="image" small />
         </div>
       </div>
-      <Button onClick={() => setLoading(!loading)}>{loading ? 'Finish' : 'Load again'}</Button>
+      <Button onClick={() => setLoading(!loading)}>{loading ? 'Finish' : 'Reload'}</Button>
     </div>
   );
 }
 
 export default [
   {
-    name: 'While a file loads',
-    about:
-      'It shows only when it takes a moment, then long enough to be no blink, and fades away. How much is here takes the place of the icon.',
+    name: 'Loading indicator',
+    about: 'Appears after a short delay to avoid flickering, shows progress when available, and fades out smoothly.',
     shown: <Try />,
   },
 ] satisfies Topic[];

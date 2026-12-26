@@ -26,14 +26,14 @@ export function pathIn(saved: SavedAsset, place: string, root: string): string {
   if (isAbsolute(place)) {
     const own = join(root, saved.folder ?? '').replaceAll('\\', '/');
     anyFileAt(root, place);
-    throw new NotSaved(`${place} is not in ${own}, so put it there first`);
+    throw new NotSaved(`${place} is outside ${own}. Move it into that folder first`);
   }
   const isThere = (one: string) => hasFile(root, one);
   const path = place.startsWith(folder) && isThere(place) ? place.slice(folder.length) : place;
   if (!isThere(folder + path) && isThere(place))
-    throw new NotSaved(`${place} is not in ${saved.folder}, so put it there first`);
+    throw new NotSaved(`${place} is outside ${saved.folder}. Move it into that folder first`);
   fileAt(root, folder + path);
-  if (OWN.has(path)) throw new NotSaved(`${path} belongs to glop, so leave it out`);
+  if (OWN.has(path)) throw new NotSaved(`${path} is managed by glop and cannot be listed`);
   return path;
 }
 

@@ -62,7 +62,7 @@ export function Moment({ isWorking, onTurn }: MomentProps) {
   return (
     <span ref={around} className="flex">
       <Either
-        label="File"
+        label="File version"
         options={[
           { id: 'working', name: 'Working' },
           { id: 'handed-in', name: 'Handed in' },

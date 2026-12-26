@@ -32,7 +32,7 @@ export function App() {
     return <Start you={data.you}>{wanted === null ? NO_PROJECTS : `Project ${wanted} was not found.`}</Start>;
   }
   return project.state === 'missing' ? (
-    <Start you={data.you}>The folder of {project.name} isn’t there any more.</Start>
+    <Start you={data.you}>The folder for {project.name} could not be found.</Start>
   ) : (
     <Project id={project.id} name={project.name} you={data.you} />
   );

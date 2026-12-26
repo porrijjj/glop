@@ -50,13 +50,13 @@ export const knownSpot = z
     camera: z.strictObject({ position: point, target: point }).exactOptional(),
   })
   .refine((one) => (one.time ?? one.box ?? one.position) !== undefined, {
-    error: 'this points nowhere, so give a time, a box or a position, or leave it out',
+    error: 'spot must include a time, box, or position (or omit it)',
   })
   .refine((one) => one.time !== undefined || (one.until ?? one.clip) === undefined, {
-    error: 'until and clip need a time',
+    error: 'until and clip require time',
   })
   .refine((one) => one.position !== undefined || (one.object ?? one.camera) === undefined, {
-    error: 'object and camera need a position',
+    error: 'object and camera require position',
   });
 
 /** The file of an asset a comment is about, as it was then. */

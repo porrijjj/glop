@@ -52,7 +52,7 @@ export default [
   {
     name: 'Comments',
     about:
-      'Whoever wrote it leads, and its replies stand under it. It is the same in Activity and beside its file, and is answered and resolved in both.',
+      'Leads with the author, with replies nested below. Shared between Activity and the file viewer, with replying and resolving in both.',
     shown: (
       <div className="talk">
         <Try />

@@ -69,7 +69,7 @@ export function builtPage(folder: string): Page {
       const { pathname } = new URL(request.url ?? '/', 'http://127.0.0.1');
       const file = files.get(pathname === '/' ? `/${START}` : pathname);
       if (file === undefined) {
-        response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('There is nothing here.');
+        response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found.');
         return;
       }
       const content = await open(file);

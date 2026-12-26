@@ -34,26 +34,22 @@ export function wrongInSections(installed: Installed): readonly Wrong[] {
   const say = (named: string, owner: string, wrong: string): string[] => {
     if (owner === '' || uses.has(owner)) return [wrong];
     const isBroken = installed.extensions.some(({ id }) => id === owner); // which its own line says
-    return isBroken
-      ? []
-      : [
-          `refers to ${named}, which only works when the extension ${owner} is installed. That extension isn't installed here`,
-        ];
+    return isBroken ? [] : [`references ${named}, which requires extension ${owner} (not installed)`];
   };
   const ofSection = (named: string | undefined): string[] =>
     named === undefined || installed.sections.some(({ id }) => id === named)
       ? []
-      : say(named, extensionOf(named), `refers to unknown section ${named}. Use ${joined(idsOf(own))}`);
+      : say(named, extensionOf(named), `references unknown section ${named}. Use ${joined(idsOf(own))}`);
   const ofData = (named: string): string[] => {
     if (lists.has(named)) return [];
     const [owner = '', list] = named.split('.');
     const isOfExtension = list !== undefined && !lists.has(owner);
-    return say(named, isOfExtension ? owner : '', `refers to unknown data ${named}. Use ${joined(names)}`);
+    return say(named, isOfExtension ? owner : '', `references unknown data ${named}. Use ${joined(names)}`);
   };
   const ofProperty = (named: string): string[] => {
     const owner = extensionOf(named);
     if (owner === '' || properties.some(({ id }) => id === ids.property('', named))) return [];
-    return say(named, owner, `refers to ${named}, but the extension ${owner} has no such property`);
+    return say(named, owner, `references ${named}, which does not exist in extension ${owner}`);
   };
 
   return installed.sections
@@ -88,7 +84,7 @@ export function sameNames(installed: Installed, own: readonly OwnProperty[]): re
       .filter((other) => other.id !== id)
       .map((other): Wrong => [
         extension,
-        `Property ${name} (${id}) has the same name as ${said(other.id)}. Choose another name so people can tell them apart`,
+        `Property ${name} (${id}) has the same name as ${said(other.id)}. Use a unique name`,
       ]),
   );
 }

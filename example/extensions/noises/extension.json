@@ -2,7 +2,7 @@
   "id": "noises",
   "name": "Noises",
   "version": "0.0.0",
-  "about": "Make, change or review what belongs to Noises.",
+  "about": "Create, edit, and review sound assets in Noises.",
   "needs": [
     {
       "id": "glop",
@@ -24,7 +24,7 @@
     {
       "id": "loop",
       "name": "Loop",
-      "about": "Plays on and on in the background.",
+      "about": "Loops continuously in the background.",
       "stages": ["listen", "record", "mix", "perform"],
       "optional": ["listen", "record", "perform"],
       "approval": {
@@ -129,7 +129,7 @@
     },
     {
       "id": "apart",
-      "name": "Differs",
+      "name": "Variation",
       "proves": "Sounds different from the other footsteps and just as loud, so none stands out.",
       "types": ["single"],
       "stages": ["mix"],

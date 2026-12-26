@@ -3,8 +3,8 @@ import type { Topic } from '#extensions/look-dev/page/topic.tsx';
 
 export default [
   {
-    name: 'In place of a file',
-    about: 'When a file can’t be shown. It fills the place the file has.',
+    name: 'File placeholder',
+    about: 'Shown when a file cannot be displayed, filling its container.',
     shown: (
       <div className="three-across">
         <div className="sample-file">

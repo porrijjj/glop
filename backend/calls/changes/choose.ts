@@ -18,7 +18,7 @@ export function choose<Of extends Choice>(choices: readonly Of[], text: string, 
   const found = choices.find(({ id }) => id === text) ?? choices.find((one) => isCalled(text, one));
   if (found) return found;
   const names = joined(choices.map(({ name }) => name));
-  throw new Refused(`${text} is not ${what}${names === '' ? ', and there is none' : `. Use ${names}`}`, field);
+  throw new Refused(`${text} is not ${what}${names === '' ? ' (none available)' : `. Use ${names}`}`, field);
 }
 
 /** The one of these paths that somebody means, who can also name only its end as long as no other ends like it. */
@@ -49,6 +49,6 @@ export function valueOf(property: Property, value: Value): Value {
   if (kind === 'choice') return choose(choices, String(value), `a value of ${name}`).id;
   const isNumber = (kind === 'number' || kind === 'share') && String(value).trim() !== '';
   const saved = isNumber ? Number(value) : String(value);
-  if (!fits(property, saved)) throw new Refused(`${name} needs a ${kind}, not ${value}`);
+  if (!fits(property, saved)) throw new Refused(`${name} requires a ${kind}, not ${value}`);
   return saved;
 }

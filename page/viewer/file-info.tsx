@@ -44,7 +44,7 @@ export function FileInfo({ file, named = false, measured, draw, linkTo }: FileIn
   const at = facts.findIndex(({ kind }) => kind === 'bytes'); // all that says how large it is stands together
   const size = said([
     ['dimensions', 'Dimensions', width === undefined ? undefined : `${width} × ${height}`],
-    ['length', 'Length', seconds === undefined ? undefined : sayClock(seconds)],
+    ['length', 'Duration', seconds === undefined ? undefined : sayClock(seconds)],
   ]);
   const origins = [
     { id: 'sources', name: 'Sources', all: sources, unrecorded: unrecorded.includes('sources') },
@@ -75,14 +75,14 @@ const Origins = ({ name, all, unrecorded, linkTo }: OriginsProps) => (
   <section className="-mx-4 grid gap-3 border-t border-line px-4 pt-3">
     <div>
       <h4 className="mb-1 font-3">{name}</h4>
-      {all.length === 0 && <Quiet>{unrecorded ? NOT : 'Nothing from outside included'}</Quiet>}
+      {all.length === 0 && <Quiet>{unrecorded ? NOT : 'No external sources'}</Quiet>}
       <div className="grid gap-3">
         {all.map((origin) => (
           <OneOrigin key={JSON.stringify(origin)} origin={origin} linkTo={linkTo} />
         ))}
       </div>
     </div>
-    {all.length > 0 && unrecorded && <Quiet>{NOT} for this file itself</Quiet>}
+    {all.length > 0 && unrecorded && <Quiet>{NOT} for this file</Quiet>}
   </section>
 );
 

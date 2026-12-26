@@ -23,22 +23,22 @@ const isNumber = (origin: string) => origin === 'number' || origin === 'int';
 
 function smallest({ origin, minimum, inclusive }: z.core.$ZodRawIssue<z.core.$ZodIssueTooSmall>): string {
   if (isNumber(origin)) return inclusive === false ? `use more than ${minimum}` : `use ${minimum} or more`;
-  return minimum === 1 ? 'this is empty, so add something' : `this is too short, so use at least ${minimum}`;
+  return minimum === 1 ? 'cannot be empty' : `too short; use at least ${minimum}`;
 }
 
 function largest({ origin, maximum, inclusive }: z.core.$ZodRawIssue<z.core.$ZodIssueTooBig>): string {
   if (isNumber(origin)) return inclusive === false ? `use less than ${maximum}` : `use ${maximum} or less`;
-  return `this is too long, so use at most ${maximum}`;
+  return `too long; use at most ${maximum}`;
 }
 
 /** The words for what no format words itself. */
 export const inWords: z.core.$ZodErrorMap = (issue) => {
-  if (issue.input === undefined && issue.code !== 'custom') return 'it is missing';
+  if (issue.input === undefined && issue.code !== 'custom') return 'required field is missing';
   if (issue.code === 'invalid_type') return formOf(issue.expected);
   if (issue.code === 'invalid_value') return `use ${either(issue.values)}`;
   if (issue.code === 'too_small') return smallest(issue);
   if (issue.code === 'too_big') return largest(issue);
-  if (issue.code === 'unrecognized_keys') return `unknown field ${either(issue.keys)}, so remove it`;
+  if (issue.code === 'unrecognized_keys') return `unknown field ${either(issue.keys)}; remove it`;
   return issue.code === 'invalid_union' ? UNWORDED : undefined;
 };
 

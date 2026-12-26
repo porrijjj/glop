@@ -33,9 +33,7 @@ function refuseNested(root: string, folder: string, isDeleted: (asset: string) =
     .map((place) => posix.join(folder, posix.dirname(place)));
   const other = [...above, ...under].find((one) => isOwned(root, one, isDeleted));
   if (other === undefined) return;
-  throw new NotSaved(
-    `Another asset has its files in ${sayFolder(other)}, and no asset can be in the folder of another, so ${folder} can't be one`,
-  );
+  throw new NotSaved(`${folder} cannot be used because it overlaps with another asset folder (${sayFolder(other)})`);
 }
 
 /** Its place the way all are written. It can be there already, but only with files that no other asset has. */
@@ -47,10 +45,10 @@ export function homeFor(root: string, called: string, isDeleted: (asset: string)
   const names = folder.split('/');
   const above = names.map((_, at) => names.slice(0, at + 1).join('/'));
   const other = above.find((one) => isTaken(join(root, one)));
-  if (other !== undefined) throw new NotSaved(`${other} is not a folder, so use another one`);
-  if (!isLookedInto(root, folder)) throw new NotSaved(`glop never looks into ${folder}, so use another folder`);
+  if (other !== undefined) throw new NotSaved(`${other} is a file, not a folder. Choose a different path`);
+  if (!isLookedInto(root, folder)) throw new NotSaved(`${folder} is ignored by glop. Choose a different folder`);
   if (isOwned(root, folder, isDeleted))
-    throw new NotSaved(`Another asset has its files in ${folder}, so use another folder`);
+    throw new NotSaved(`${folder} is already used by another asset. Choose a different folder`);
   refuseNested(root, folder, isDeleted);
   return folder;
 }
@@ -62,7 +60,7 @@ export const nameFor = (folder: string): string => posix.basename(posix.normaliz
 export function homeBeside(root: string, called: string, other: string | undefined): string {
   const folder = homeFor(root, called, () => false);
   if (statSync(join(root, folder), { throwIfNoEntry: false }))
-    throw new NotSaved(`${folder} already exists, so use a new folder`);
+    throw new NotSaved(`${folder} already exists. Choose a new folder`);
   if (other === undefined) throw new NotSaved('Cannot find the folder of the original asset');
   return folder;
 }
@@ -73,9 +71,9 @@ export function whoseCopy(root: string, called: string): { folder: string; asset
   const markers = [...look(root).files.keys()].filter((place) => posix.basename(place) === MARKER);
   const own = markers.find((place) => place.toLowerCase() === `${folder}/${MARKER}`.toLowerCase());
   const asset = own === undefined ? undefined : assetIn(root, own);
-  if (own === undefined || asset === undefined) throw new NotSaved(`${folder} is not the folder of an asset`);
+  if (own === undefined || asset === undefined) throw new NotSaved(`${folder} is not an asset folder`);
   if (!markers.some((place) => place !== own && assetIn(root, place) === asset))
-    throw new NotSaved(`No other folder holds the same asset as ${folder}, so it does not look like a copy`);
+    throw new NotSaved(`No duplicate asset found for ${folder}; it does not appear to be a copy`);
   refuseNested(root, posix.dirname(own), () => false);
   return { folder: posix.dirname(own), asset };
 }

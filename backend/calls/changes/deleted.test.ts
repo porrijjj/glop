@@ -30,7 +30,7 @@ test('a deleted user is still named by their name, and nobody can choose them', 
   expect([names[bo]?.name, problems]).toEqual(['Bo', []]);
   expect((await asking.show({ name: bo })).row.name).toBe('Bo');
   expect((await asking.project()).users.map(({ name }) => name)).toEqual(['Ann']);
-  await expect(asking.assign({ name: LANTERN, stage: 'pack', user: bo })).rejects.toThrow('Nobody on the team');
+  await expect(asking.assign({ name: LANTERN, stage: 'pack', user: bo })).rejects.toThrow('No user on the team');
 });
 
 test('a task in a deleted epic says which one that was, and nothing else gets its ID', async () => {
@@ -41,15 +41,15 @@ test('a task in a deleted epic says which one that was, and nothing else gets it
     all.happened('tasks', path, { what: 'deleted' });
   });
   expect((await asking.show({ name: EGGS })).problems).toEqual([
-    `${EGGS} names epic Party, which was deleted, so name another or remove it.`,
+    `${EGGS} references deleted epic Party. Choose another or remove it.`,
   ]);
-  await expect(asking.add(party)).rejects.toThrow('was deleted, so use another');
-  await expect(asking.show({ name: 'Party' })).rejects.toThrow('Nothing is called');
+  await expect(asking.add(party)).rejects.toThrow(`belonged to deleted record Party`);
+  await expect(asking.show({ name: 'Party' })).rejects.toThrow('No record matching');
 });
 
 test('another asset can have the folder of a deleted one', async () => {
   const cake = { type: 'asset', name: 'Tart', assetType: 'cake', folder: 'art/lantern-0' };
-  await expect(asking.add(cake)).rejects.toThrow('Another asset has its files');
+  await expect(asking.add(cake)).rejects.toThrow('is already used by another asset');
   const { path = '' } = await asking.show({ name: LANTERN });
   await byHand((all) => {
     all.happened('assets', path, { what: 'deleted' });

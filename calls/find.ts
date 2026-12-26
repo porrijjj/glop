@@ -26,16 +26,11 @@ export const ignored = z.array(z.string()).exactOptional();
 /** What picks records. `choices` takes the same. */
 export const wanted = {
   ...inProject,
-  words: z.string().optional().describe('Words that must all match'),
-  tab: z
-    .string()
-    .optional()
-    .describe('Only what is in this tab, as PAGE/TAB, or in this section of a record, as ID/SECTION'),
+  words: z.string().optional().describe('Search terms (all must match)'),
+  tab: z.string().optional().describe('Limit to a tab (PAGE/TAB) or a record section (ID/SECTION)'),
   filters: filters
     .optional()
-    .describe(
-      'Only records with one of these choices, by their property, such as a status. Without it, those the tab starts with',
-    ),
+    .describe('Filter by property values, such as status. Defaults to the tab’s starting filters'),
 };
 
 const group = z.object({
@@ -84,7 +79,7 @@ const stretch = z.strictObject({
 
 export const find = call({
   kind: 'ask',
-  help: 'List epics, tasks and assets, or what happened to them',
+  help: 'List epics, tasks, assets, or activity',
   words: ['words...'],
   others: 'filters',
   onlyPage: ['folds', 'stretches', 'headings'],
@@ -95,16 +90,16 @@ export const find = call({
       .string()
       .optional()
       .describe('View to format for, such as list or board; only changes headings and nesting'),
-    group: grouping.optional().describe('A heading for each choice of this property, or none'),
-    sort: propertyId.optional().describe('Order them by this property'),
-    down: z.boolean().optional().describe('The highest or newest first'),
+    group: grouping.optional().describe('Group results by this property, or none'),
+    sort: propertyId.optional().describe('Sort results by this property'),
+    down: z.boolean().optional().describe('Sort descending (highest or newest first)'),
     folds: z
       .array(z.strictObject({ key, open: z.boolean(), all: z.boolean().optional() }))
       .optional()
       .describe(
         'What to fold or open, one after another. All means everything under it too, and an empty key is the whole list',
       ),
-    take: z.int().min(1).max(200).default(50).describe('How many under each heading, and never more than 200 in all'),
+    take: z.int().min(1).max(200).default(50).describe('Maximum results per group (at most 200 total)'),
     under: key.optional().describe('Continue listing under this heading only'),
     from: z
       .union([z.int().min(0), key, recordId])
@@ -113,7 +108,7 @@ export const find = call({
     stretches: z
       .array(stretch)
       .max(500)
-      .refine((all) => all.reduce((sum, { take }) => sum + take, 0) <= MOST, `ask for ${MOST} lines at most`)
+      .refine((all) => all.reduce((sum, { take }) => sum + take, 0) <= MOST, `request at most ${MOST} lines`)
       .optional()
       .describe('For the page: these lines instead of the first under each heading. Not together with under or from'),
     headings: z

@@ -19,7 +19,7 @@ interface Props {
 /** A filter that is on. */
 export const Chip = ({ name, icon, says, rows, onRemove }: Props) => (
   <span className="inline-flex max-w-chip rounded-2 bg-sunk">
-    <Menu look="chip" name={name} label={`Change ${lower(name)} filter`} rows={rows}>
+    <Menu look="chip" name={name} label={`Edit ${lower(name)} filter`} rows={rows}>
       <span className="truncate font-1">
         {icon !== undefined && <Icon name={icon} className="mr-1 text-soft" />}
         <span className="text-soft">{name}</span> <strong className="font-2">{says}</strong>

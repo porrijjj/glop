@@ -39,12 +39,12 @@ const NAME = `glop-${EXTENSION.id}`;
 const skill = (place: string) => join(home, place, 'skills', NAME);
 
 test('an agent finds the guide of an extension as long as that is installed', async () => {
-  expect(await run('install', folder)).toContain(`Agents find the skills glop and ${NAME} in `);
-  expect(await run('install', folder)).not.toContain('Agents'); // since nothing is new
+  expect(await run('install', folder)).toContain(`Installed agent skills glop and ${NAME} in `);
+  expect(await run('install', folder)).not.toContain('agent skill'); // since nothing is new
   const said = readFileSync(join(skill('.claude'), 'SKILL.md'), 'utf8');
   expect(said).toContain(`---\nname: ${NAME}\ndescription: "Bake \\"round\\" cakes: all."\n---\n`);
   expect(readFileSync(join(skill('.agents'), 'SKILL.md'), 'utf8')).toBe(said);
-  expect(await run('guide', 'cakes')).toMatch(/^Bake it\.\n\nThe other files it names are in .*guides$/u);
+  expect(await run('guide', 'cakes')).toMatch(/^Bake it\.\n\nReferenced files are in .*guides$/u);
   expect(await run('guide')).toMatch(/^Start here\.[^]*glop guide cakes/u);
   put(guides, 'extending.md', 'Write it.');
   expect(await run('guide', 'extending')).toMatch(/^Write it\./u);
@@ -58,16 +58,16 @@ test('agents get the skill of glop when somebody sets it up, and it stays away o
   const own = join(home, '.claude/skills/glop');
   await run('you');
   expect(existsSync(own)).toBe(false); // since nobody has said who they are
-  expect(await run('you', 'Ann')).toMatch(/^You are Ann\n[^]*Agents find the skill glop in /u);
+  expect(await run('you', 'Ann')).toMatch(/^You are Ann\n[^]*Installed agent skill glop in /u);
   expect(readFileSync(join(own, 'SKILL.md'), 'utf8')).toContain('glop guide');
   remove(own);
-  expect(await run('you', 'Zoe')).not.toContain('Agents');
+  expect(await run('you', 'Zoe')).not.toContain('agent skill');
   expect(existsSync(own)).toBe(false);
 });
 
 test('a skill of the same name that glop did not write stays as it is', async () => {
   put(skill('.claude'), 'SKILL.md', 'Mine');
-  expect(await run('install', folder)).toContain(`${NAME} was not created by glop, so it was left alone`);
+  expect(await run('install', folder)).toContain(`${NAME} because it was not created by glop`);
   await run('uninstall', 'cakes');
   expect(readFileSync(join(skill('.claude'), 'SKILL.md'), 'utf8')).toBe('Mine');
   expect(existsSync(skill('.agents'))).toBe(false);

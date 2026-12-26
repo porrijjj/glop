@@ -115,6 +115,6 @@ test('a file that says who you are is never written over while nobody can read i
   put(home, '.glop/you.json', `\u{FEFF}${said}`);
   expect((await bakery.you({ color: 'teal' })).you.id).toBe(you.id);
   put(home, '.glop/you.json', said.slice(5));
-  await expect(bakery.you({ name: 'Theo' })).rejects.toThrow("you.json can't be read: it is not JSON");
+  await expect(bakery.you({ name: 'Theo' })).rejects.toThrow('you.json: not valid JSON');
   expect(textsIn(home).text('.glop/you.json')).toBe(said.slice(5));
 });

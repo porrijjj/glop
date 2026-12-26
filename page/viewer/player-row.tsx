@@ -39,12 +39,12 @@ export function PlayerRow({ player, pins, aim, repeats, turnRepeat }: Props) {
       />
       <Clock seconds={seconds} follow={follow} />
       {repeat === 'never' ? (
-        <span className="text-soft">Too large to repeat</span>
+        <span className="text-soft">Too large to loop</span>
       ) : (
         <Button
           look="plain"
           icon="repeat"
-          label={repeat === 'gap' ? 'Repeat. The browser may leave a short gap.' : 'Repeat'}
+          label={repeat === 'gap' ? 'Loop (the browser may leave a short gap)' : 'Loop'}
           on={repeats}
           onClick={turnRepeat}
         />

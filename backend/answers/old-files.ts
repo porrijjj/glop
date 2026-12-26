@@ -16,8 +16,29 @@ const NOW: readonly (readonly [string, string])[] = [
   [': area does not allow', ': extension does not allow'],
 ];
 
-/** It asked people to change an asset whose stage is gone. */
-const STAGE_GONE = /is not in type ([^\s,]+), so remove it or use [^"\\]*/gu;
+/** Sentences with a name in them. */
+const SAID: readonly (readonly [RegExp, string])[] = [
+  // It asked people to change an asset whose stage is gone
+  [
+    /is not in type ([^\s,]+), so remove it or use [^"\\]*/gu,
+    'is not in asset type $1. Install a version of its extension that includes it',
+  ],
+  [
+    / names (\w+) ([^\s,]+), which does not exist, so fix the name or/gu,
+    ' references missing $1 $2. Fix the reference or',
+  ],
+  [/: comment (\S+), which it answers, is not there/gu, ': parent comment $1 was not found'],
+  [
+    / needs another name, because the glop command already uses (\w+) to say who did something/gu,
+    ' conflicts with the reserved glop option --$1. Choose another ID',
+  ],
+  [
+    /links need a stage with several files, so set holds to several or remove links/gu,
+    'links require holds to be set to several (or remove links)',
+  ],
+  [/ could be ([^,"]+), so use one of these IDs/gu, ' is ambiguous ($1). Specify one by ID'],
+  [/(inherited from [^,"]+), so put this step back/gu, '$1 and cannot be removed; restore this step'],
+];
 
 /** An asset between two steps was to do again, also when some of its stages had files. */
 const BETWEEN =
@@ -25,6 +46,6 @@ const BETWEEN =
 
 /** With the names of today. */
 export const readAnswers = (file: string): string =>
-  NOW.reduce((text, [before, after]) => text.replaceAll(before, after), readFileSync(file, 'utf8'))
-    .replaceAll(STAGE_GONE, 'is not in asset type $1. Install a version of its extension that includes it')
+  [...NOW, ...SAID]
+    .reduce((text, [before, after]) => text.replaceAll(before, after), readFileSync(file, 'utf8'))
     .replaceAll(BETWEEN, '$1"in progress"');

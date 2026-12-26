@@ -12,7 +12,7 @@ export function addedBefore({ items }: Now, id: string | undefined, type: string
   if (id === undefined) return undefined;
   const before = items.named(id);
   const gone = items.deleted(id);
-  if (gone !== undefined) throw new Refused(`${gone} had the ID ${id} and was deleted, so use another`);
+  if (gone !== undefined) throw new Refused(`ID ${id} belonged to deleted record ${gone} and cannot be reused`);
   if (before && (before.type !== type || before.name !== name))
     throw new Refused(`${before.name} already has the ID ${id}`);
   return before?.id;
@@ -20,7 +20,7 @@ export function addedBefore({ items }: Now, id: string | undefined, type: string
 
 export const add: Changes<typeof calls.add> = (now, takes, all) => {
   const { id, type, name, userType } = takes;
-  if (type !== 'user' && userType !== undefined) throw new Refused('Only a user is a person or an agent');
+  if (type !== 'user' && userType !== undefined) throw new Refused('Only users have a user type (person or agent)');
   const adds = () => {
     if (type === 'user') return addUser(now, takes, all);
     return type === 'asset' ? addAsset(now, takes, all) : addTask(now, { ...takes, type }, all);

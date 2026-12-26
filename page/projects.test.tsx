@@ -51,9 +51,9 @@ test('without a project the app starts with one in a folder somebody chooses, an
   answers.open = () => ({ project: null });
   const make = vi.spyOn(answers, 'init').mockReturnValue({ version: '1', project: 'harbor', name: 'harbor' });
   await press('Open project');
-  await soon(() => expect(page.textContent).toContain('games/harbor isn’t a project yet.'));
+  await soon(() => expect(page.textContent).toContain('games/harbor is not a glop project yet.'));
   expect(go).not.toHaveBeenCalled();
-  await press('Make it a project');
+  await press('Create project here');
   await soon(() => expect(go).toHaveBeenCalledWith('?project=harbor'));
   expect(make).toHaveBeenCalledWith({ project: 'chosen' });
 });

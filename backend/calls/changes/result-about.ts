@@ -12,7 +12,8 @@ type Takes = TakesOf<'result'>;
 function validationCalled({ type, asset, step, title, saved }: StepHere, { validation, evidence }: Takes) {
   const what = `a validation for ${title} of ${saved.text.name}`;
   const found = choose(validationsFor(type, asset, step), validation, what);
-  if (found.evidence && !evidence) throw new Refused(`${found.name} needs evidence, so name a file that shows it`);
+  if (found.evidence && !evidence)
+    throw new Refused(`${found.name} requires an evidence file. Pass one with --evidence`);
   return found.id;
 }
 

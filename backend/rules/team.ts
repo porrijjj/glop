@@ -27,7 +27,7 @@ function usersNamed(team: readonly User[], by: string): readonly User[] {
 /** What is wrong with a name that could be several users. Then it is none of them. */
 export function unclear(team: readonly User[], by: string): string[] {
   const all = usersNamed(team, by);
-  return all.length > 1 ? [`${by} could be ${all.map(({ id }) => id).join(' or ')}, so use one of these IDs`] : [];
+  return all.length > 1 ? [`${by} is ambiguous (${all.map(({ id }) => id).join(' or ')}). Specify one by ID`] : [];
 }
 
 /** The user of the team this names, or nobody. */

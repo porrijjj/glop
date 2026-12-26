@@ -18,11 +18,9 @@ export function Warnings({ notices, stopped }: Props) {
   return (
     <>
       {lost && (
-        <Old>
-          glop isn’t running. What you see may be out of date. This page will update on its own once glop is back.
-        </Old>
+        <Old>glop isn’t running. Data may be out of date and will refresh automatically when glop reconnects.</Old>
       )}
-      {!lost && (stopped ?? refused) && <Old>What you see may be out of date. {why}</Old>}
+      {!lost && (stopped ?? refused) && <Old>Data may be out of date. {why}</Old>}
       <Notices notices={[...notices, ...failures]} />
     </>
   );

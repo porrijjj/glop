@@ -81,11 +81,11 @@ async function get(
     return { ...(await installFrom(home, source.folder, world, { check, anew })), from: undefined };
   const done = await installZip(home, source, world, (extension) => {
     const { id, name, version = '' } = extension;
-    if (wanted && id !== wanted.id) throw new Refused(`${source.from} has the extension ${id}, and not ${wanted.id}`);
+    if (wanted && id !== wanted.id) throw new Refused(`${source.from} contains extension ${id}, expected ${wanted.id}`);
     if (wanted && isOlder(version, wanted.version))
-      throw new Refused(`${source.from} has ${name} ${version}, and this project needs ${wanted.version}`);
+      throw new Refused(`${source.from} provides ${name} ${version}, but this project requires ${wanted.version}`);
     check(extension, source.from);
-    world.tell(`Installing ${name} ${version}. Any code in it can do anything you can on this computer`);
+    world.tell(`Installing ${name} ${version}. Extensions run with your full permissions on this computer`);
   });
   return { ...done, folder: undefined, from: source.isElsewhere ? source.from : undefined };
 }
@@ -150,7 +150,7 @@ export async function install(here: Here, project: string | undefined, asked: As
   if (project !== undefined && wanted.length > 0) return getNeeded(here, project, { wanted, replaces }, world);
   if (said === undefined)
     throw new Refused(
-      `${project === undefined ? 'There is no project around here' : 'This project needs no extension yet'}, so name the folder or the address of one`,
+      `${project === undefined ? 'No glop project found here' : 'This project does not list any extensions yet'}. Pass a folder, ZIP file, or URL to install`,
     );
   const installing =
     knownAs(here.home, said) ?? (await get(here.home, said, world, guard(here, project, asked, world)));

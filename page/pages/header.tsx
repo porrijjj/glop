@@ -32,7 +32,7 @@ export function Header({ you, project, pages = NONE, page }: Props) {
         <UserMenu you={you} project={project?.id} />
         <HeaderMenu
           name={project?.name ?? PROJECTS}
-          does={project ? 'choose another project' : 'choose a project'}
+          does={project ? 'switch project' : 'select a project'}
           label={PROJECTS}
         >
           <ProjectMenu open={project && { id: project.id, href: project.home }} />
@@ -58,7 +58,7 @@ function OnlyPage({ page }: { page: Page }) {
 }
 
 const PageMenu = ({ pages, page }: { pages: readonly Page[]; page: Page }) => (
-  <HeaderMenu name={page.name} icon={page.icon ?? PLAIN} does="choose another page" label="Pages">
+  <HeaderMenu name={page.name} icon={page.icon ?? PLAIN} does="switch page" label="Pages">
     {pages.map((one) => (
       <PlaceRow
         key={one.id}

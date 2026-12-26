@@ -25,7 +25,7 @@ export function Beside({ list, name, isNarrow, beside, children }: Props) {
   const first = useFirst(isNarrow ? undefined : list.found);
   const open = on ?? (isNarrow ? undefined : first);
   const drawn = (record: RecordId) => (
-    <Guarded of={list.found} instead={<Says>This view can’t be shown.</Says>}>
+    <Guarded of={list.found} instead={<Says>Could not display this view.</Says>}>
       {beside(record)}
     </Guarded>
   );

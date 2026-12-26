@@ -33,7 +33,7 @@ function unknownChoices({ id, name, choices }: Property, named: readonly string[
   const known = new Set(['', ...choices.map((one) => one.id)]);
   return meant(id, named)
     .filter((one) => !known.has(one))
-    .map((one) => `names ${one}, which ${name} does not have`);
+    .map((one) => `uses unknown value ${one} for ${name}`);
 }
 
 type AroundViews = Parameters<typeof viewProblems>[1];
@@ -47,7 +47,7 @@ function problemsOf(tab: Tab, around: Around): string[] {
   const { data, group, splits, sort, columns, filter, picked } = tab;
   const collection = collections.all.get(data);
   if (data === '') return viewProblems(tab, around);
-  if (!collection) return [`shows ${data}, which is not available here. Fix the name or install its extension`];
+  if (!collection) return [`references ${data}, which is not available here. Fix the name or install its extension`];
   const properties = [...collection.properties, collection.order];
   const property = (id: string) => properties.find((one) => one.id === id);
   const named = [group, sort?.by, ...splits, ...filter.keys(), ...picked.keys()].filter((id) => id !== undefined);
@@ -55,7 +55,9 @@ function problemsOf(tab: Tab, around: Around): string[] {
   const chosen = [...filter, ...picked, ...(by && typeof columns === 'object' ? [[by.id, columns] as const] : [])];
   return [
     ...viewProblems(tab, around),
-    ...[...new Set(named)].filter((id) => !property(id)).map((id) => `names ${id}, which its records don't have`),
+    ...[...new Set(named)]
+      .filter((id) => !property(id))
+      .map((id) => `references property ${id}, which is not available for these records`),
     ...chosen.flatMap(([id, choices]) => {
       const one = property(id);
       const usable = choices.filter((choice) => !without.has(extensionOf(choice)));
@@ -77,10 +79,10 @@ export function defaultProblems(named: string | undefined, saved: readonly Saved
   if (named === undefined) return [];
   const [id, tab] = named.split('/');
   const page = saved.find((one) => one.id === id);
-  if (!page) return inFile(PAGES, [`default_page: unknown page ${id}. Use ${orOf(saved)}`]);
+  if (!page) return inFile(PAGES, [`default_page references unknown page ${id}. Use ${orOf(saved)}`]);
   return tab === undefined || page.tabs.some((one) => one.id === tab)
     ? []
-    : inFile(PAGES, [`default_page: ${page.name} has no tab ${tab}. Use ${orOf(page.tabs)}`]);
+    : inFile(PAGES, [`default_page references unknown tab ${tab} on page ${page.name}. Use ${orOf(page.tabs)}`]);
 }
 
 export function pageProblems(saved: readonly Saved[], { tabs, filters }: Written, around: Around): string[] {

@@ -89,7 +89,7 @@ export function prepared(
   if (isDone()) return Promise.resolve(knownMark(home, folder));
   return alone(home, `prepare-${id}`, {
     waits: () => {
-      world.tell(`Another glop is preparing ${name} right now; waiting for it to finish`);
+      world.tell(`Another glop process is preparing ${name}; waiting for it to finish`);
     },
     work: async () => {
       const mark = markOf(extension);

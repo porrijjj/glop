@@ -11,7 +11,7 @@ export const assign: Changes<typeof calls.assign> = (now, takes, all) => {
   const { saved } = changeable(now, takes.name);
   if (saved.kind === 'assets') return assignStep(now, takes, all);
   if ((takes.stage ?? takes.part) !== undefined)
-    throw new Refused(`${saved.text.name} is not an asset, so leave out the stage and part`);
+    throw new Refused(`${saved.text.name} is not an asset. Omit stage and part`);
   const to = takes.user === null ? null : userIn(now, takes.user);
   if ((taskNow(saved)?.assignee ?? null) !== to)
     all.happened('tasks', saved.place, {

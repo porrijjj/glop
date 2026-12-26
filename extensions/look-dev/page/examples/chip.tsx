@@ -16,8 +16,8 @@ function Try({ first }: { first: readonly string[] }) {
 
 export default [
   {
-    name: 'A filter that is on',
-    about: 'Beside Filter in a toolbar. A click on it changes what is chosen, and the X takes it away.',
+    name: 'Active filter',
+    about: 'Shown beside Filter in a toolbar. Click to edit the selection, or click × to remove it.',
     shown: (
       <div className="side-by-side wraps">
         <Try first={['Build', 'Paint']} />

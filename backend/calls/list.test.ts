@@ -40,7 +40,7 @@ test.each(['.env', '.git/config', 'glop/project.json', 'art'])(
 );
 
 test.each(['art/../.env', '/etc/passwd', 'C:/a.txt'])('nobody gets a file outside the project: %s', async (path) => {
-  await expect(new Asking(here, 'bakery').file({ path })).rejects.toThrow('use a path inside the project');
+  await expect(new Asking(here, 'bakery').file({ path })).rejects.toThrow('use a project-relative path');
 });
 
 const isListed = (path: string) => formats.task.safeParse({ ...taskNamed('Eggs'), files: [{ path }] }).success;
@@ -73,7 +73,7 @@ test('whoever watches hears of a change, and why nobody can look any more', asyn
   const now = await here.look('bakery');
   const second = await all.next();
   put(root, 'glop/project.json', JSON.stringify({ glop: '900.0.0' }));
-  await expect(here.look('bakery')).rejects.toThrow('needs glop 900.0.0');
+  await expect(here.look('bakery')).rejects.toThrow('requires glop 900.0.0');
   const third = await all.next();
   await all.return?.();
   put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Other', extensions }));
@@ -81,7 +81,7 @@ test('whoever watches hears of a change, and why nobody can look any more', asyn
   expect(second.value).toEqual({ project: 'bakery', version: expect.any(String) as unknown });
   // What was measured meanwhile makes a newer one
   expect(second.value).toSatisfy(({ version }: { version: string }) => numberOf(version) >= numberOf(now));
-  const why = expect.stringContaining('needs glop 900.0.0') as unknown;
+  const why = expect.stringContaining('requires glop 900.0.0') as unknown;
   expect(third.value).toEqual({ project: 'bakery', version: null, why });
   expect(first.value).not.toEqual(second.value);
 });
@@ -114,7 +114,7 @@ test('files whose type lacks one of its own stay listed, and a notice says why t
   const other = new Here([{ id: 'bakery', folder: own }], () => ({ ...others, types: lacking }), own);
   await other.look('bakery');
   const asking = new Asking(other, 'bakery');
-  const why = "The extension cakes can't show its files. File type recipe: there is no page/recipe.js";
+  const why = 'Extension cakes cannot display its files. File type recipe: there is no page/recipe.js';
   await expect.poll(async () => (await asking.project({})).notices).toContain(why);
   expect((await asking.project({})).fileTypes).toEqual([{ id: 'cakes/recipe', name: 'Recipe', icon: 'text' }]);
   expect((await asking.show({ name: 'Knead' })).row.cover).toMatchObject({ name: 'dough.txt', type: 'cakes/recipe' });

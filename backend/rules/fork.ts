@@ -13,7 +13,7 @@ export function forkProblems(type: AssetType, { fork }: Asset, steps: ReadonlyMa
     ...(type.stages.some((stage) => stage.id === fork.stage) ? [] : [`Fork: unknown stage ${fork.stage}`]),
     ...inherited.flatMap(([key, content]) => {
       const step = steps.get(key);
-      if (!step) return `${key}: inherited from ${fork.origin.name}, so put this step back`;
+      if (!step) return `${key}: inherited from ${fork.origin.name} and cannot be removed; restore this step`;
       if (contentOf(step) === content) return [];
       return `${key}: inherited from ${fork.origin.name}. Fork again at this stage to edit it.`;
     }),

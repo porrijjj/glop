@@ -46,7 +46,7 @@ test('somebody works on a task from its first day to its last', async () => {
 });
 
 test('whoever looks for something hears which folder nobody can look into', async () => {
-  const closed = "glop/tasks: it can't be opened";
+  const closed = 'glop/tasks: could not be opened';
   const open = shut(root, 'glop/tasks');
   try {
     const { text } = await run('find', 'plums');
@@ -58,7 +58,7 @@ test('whoever looks for something hears which folder nobody can look into', asyn
   }
   const openAll = shut(root, 'glop');
   try {
-    expect((await run('add', 'task', 'Buy plums', '--requested-by', 'Ann')).text).toContain("glop can't be opened");
+    expect((await run('add', 'task', 'Buy plums', '--requested-by', 'Ann')).text).toContain('glop cannot be accessed');
   } finally {
     openAll();
   }
@@ -107,19 +107,19 @@ test('whoever makes or reviews a step sees the files before it and what was said
   expect((await run('show', cake)).text).not.toContain('Approvals');
   await run('review', ...base, 'approved', 'Good.\nGlaze the edge later.', ...revision, ...theo);
   expect((await run('show', cake)).text).toMatch(
-    /\n\nEarlier approved steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass: Sweet\n\n/u,
+    /\n\nPrevious approved steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass: Sweet\n\n/u,
   );
   const step = ['show', cake, '--stage', 'bake', '--part'];
   expect((await run(...step, 'base')).text).toMatch(/\n {2}Files\n {4}art\/lantern-0\/base\.txt\n[^]*Sweet[^]*Good\./u);
   const { text: fresh } = await run(...step, 'lid', '--fresh');
   expect(fresh).toContain('art/lantern-0/base.txt');
   expect(fresh).not.toMatch(/Sweet|Good|Glaze|Needs/u);
-  expect((await run('hand-in', cake, 'lantern-0/base.txt')).text).toMatch(/\nbake waits for .*lid, bake/u);
+  expect((await run('hand-in', cake, 'lantern-0/base.txt')).text).toMatch(/\nbake is waiting for .*lid, bake/u);
   writeFileSync(join(root, 'art/lantern-0/base.txt'), 'Glazed');
   expect((await run(...step, 'base')).text).toContain('  Needs ');
   await run('hand-in', ...base, 'lantern-0/base.txt');
   const earlier =
-    /Earlier hand-ins\n {4}Revision \w{8} by Ann, .*\n {6}Files\n {8}art\/lantern-0\/base\.txt, which has changed\n/u;
+    /Previous hand-ins\n {4}Revision \w{8} by Ann, .*\n {6}Files\n {8}art\/lantern-0\/base\.txt \(changed\)\n/u;
   expect((await run(...step, 'base')).text).toMatch(new RegExp(`${earlier.source}[^]*Good`, 'u'));
   const { text: again } = await run(...step, 'base', '--fresh');
   expect(again).toMatch(earlier);
@@ -155,10 +155,10 @@ test('from a worktree, a path is the file there and never the one with that path
     .parse(JSON.parse(shown));
   expect(readFileSync(join(root, comment.files[0].path), 'utf8')).toBe('Burnt');
   const handIn = ['hand-in', 'lantern lantern-0', '--part', 'base'];
-  expect(await there(...handIn, 'lantern-0/base.txt')).toContain(`is not in ${main}, so put it there first`);
-  expect(await there(...handIn, 'base.txt')).toContain('There is no file');
+  expect(await there(...handIn, 'lantern-0/base.txt')).toContain(`is outside ${main}. Move it into that folder first`);
+  expect(await there(...handIn, 'base.txt')).toContain('File not found');
   expect(await there(...handIn, `${main}/base.txt`)).toContain('handed in');
-  expect(await there('file', 'lantern-0/base.txt')).toContain(`so use ${main}/base.txt`);
+  expect(await there('file', 'lantern-0/base.txt')).toContain(`Use ${main}/base.txt`);
   rmSync(oven, { recursive: true, force: true });
 });
 
@@ -172,8 +172,8 @@ test('a folder becomes a project once, and what is in it stays', async () => {
   expect((await init()).text).toContain('AGENTS.md is not UTF-8 text');
   expect(readFileSync(join(folder, 'AGENTS.md'))).toEqual(latin);
   writeFileSync(join(folder, 'AGENTS.md'), 'Be kind.\r\n');
-  expect((await init()).text).toContain('Harbor is a project now');
-  expect((await init()).text).toContain('There is a project in');
+  expect((await init()).text).toContain('Initialized project Harbor');
+  expect((await init()).text).toContain('A glop project already exists in');
   const added = await command(['add', 'task', 'Build a pier', '--requested-by', 'Ann'], inside, INSTALLED);
   const { text } = await command(['project'], inside, INSTALLED);
   const agents = readFileSync(join(folder, 'AGENTS.md'), 'utf8');
@@ -185,27 +185,27 @@ test('a folder becomes a project once, and what is in it stays', async () => {
 
 test('somebody says who they are outside of any project, and glop never signs for them by itself', async () => {
   const nowhere = { ...typed, folder: tmpdir(), env: {} };
-  expect((await command(['you'], nowhere, INSTALLED)).text).toContain('so give your name');
+  expect((await command(['you'], nowhere, INSTALLED)).text).toContain('Provide your name');
   expect((await command(['you', 'Theo'], nowhere, INSTALLED)).text).toContain('You are Theo');
   const { text } = await command(['comment', 'eggs', 'Six'], { ...nowhere, folder: root }, INSTALLED);
-  expect(text).toBe('Say who does this, with --by or GLOP_BY');
+  expect(text).toBe('Specify who made this change, with --by or GLOP_BY');
 });
 
 test.each([
-  [['add', 'task', 'Pie'], 'Say who asked for Pie, with --requested-by'],
+  [['add', 'task', 'Pie'], 'Specify who requested Pie, with --requested-by'],
   [['add', 'task', 'Pie', '--requested-by', 'Ann', '--descripton', 'Hot'], '--description, '],
-  [['add', 'user', 'Whisk'], 'Say whether Whisk is a person or an agent, with --user-type'],
+  [['add', 'user', 'Whisk'], 'Specify whether Whisk is a person or an agent, with --user-type'],
   [['assign', 'eggs', 'Whisk'], 'or add an agent with glop add user NAME --user-type agent'],
-  [['assign', 'lantern lantern-0', 'Ann'], 'Nobody can be assigned to Lantern lantern-0 as a whole now'],
+  [['assign', 'lantern lantern-0', 'Ann'], 'Cannot assign anyone to Lantern lantern-0 as a whole right now'],
   [['review', 'lantern lantern-0', 'approved', 'Good'], '--revision is missing'],
   [['find', '--status', 'Lost'], 'Lost is not a value of Status. Use '],
-  [['find', '--color', 'red'], 'Nothing here can be filtered by color. Use '],
-  [['find', '--group', 'color'], 'Nothing here can be grouped by color. Use '],
+  [['find', '--color', 'red'], 'Cannot filter by color. Use '],
+  [['find', '--group', 'color'], 'Cannot group by color. Use '],
   [['add', 'cake', 'Pie'], 'TYPE: use epic, task, asset, user. See glop help add'],
-  [['comment', 'eggs', ' '], 'TEXT: this is empty'],
-  [['paint', 'eggs'], 'There is no command paint'],
+  [['comment', 'eggs', ' '], 'TEXT: cannot be empty'],
+  [['paint', 'eggs'], 'Unknown command: paint'],
   [['tools', 'saw'], 'saw is not a tool. Use Mixer'],
-  [['show', 'eggs', '--project', '../gone'], 'There is no project in '],
+  [['show', 'eggs', '--project', '../gone'], 'No glop project found in '],
 ])('glop %j is refused', async (argv, why) => {
   const { isFine, text } = await run(...argv);
   expect(isFine).toBe(false);

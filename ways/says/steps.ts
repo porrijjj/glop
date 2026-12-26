@@ -31,7 +31,7 @@ function waitLine({ waiting }: Step, { asset, words }: Pick<About, 'asset' | 'wo
     const step = asset.steps.find((one) => one.id === id);
     return step ? nameOf(step, asset, words) : id;
   });
-  return names.length > 0 ? [`Waits for ${names.join('; ')}`] : [];
+  return names.length > 0 ? [`Waiting for ${names.join('; ')}`] : [];
 }
 
 /** `above` is the revision that already stands there, so a review says its own only when that is another one. */
@@ -46,7 +46,7 @@ const badLines = (results: readonly Result[]) => results.filter(({ outcome }) =>
 function handedIn(step: Step, about: About): string[] {
   const { revision, maker, files, attachments } = step;
   const { words } = about;
-  if (revision === undefined) return maker ? [`${words.who(maker)} works on it`] : [];
+  if (revision === undefined) return maker ? [`Assigned to ${words.who(maker)}`] : [];
   const names = [...files, ...attachments].map(({ path }) => path);
   return [`${shortOf(revision)} by ${words.who(maker)}: ${few(names, commandFor(about, step))}`];
 }
@@ -63,7 +63,7 @@ function openStep(step: Step, about: About): string[] {
     ...(review ? reviewLines(review, words, revision) : []),
     ...badLines(resultsOf(step)),
     ...needs,
-    ...(last ? ['About earlier files', ...reviewLines(last.review, words, revision), ...badLines(last.results)] : []),
+    ...(last ? ['From previous hand-in', ...reviewLines(last.review, words, revision), ...badLines(last.results)] : []),
   ];
   return [`${nameOf(step, asset, words)}: ${words.workflow(workflow)}`, ...own.flatMap((line) => inside(line))];
 }
@@ -93,8 +93,8 @@ function handInLines({ earlier }: Step, { handIns = [], words }: About): string[
   ]);
   const lost = earlier.filter(({ handIn }) => handIn === undefined).flatMap((one) => judged(one, words));
   return [
-    ...(all.length > 0 ? ['Earlier hand-ins', ...all.map((line) => `  ${line}`)] : []),
-    ...(lost.length > 0 ? ['About files whose hand-in is missing', ...lost.map((line) => `  ${line}`)] : []),
+    ...(all.length > 0 ? ['Previous hand-ins', ...all.map((line) => `  ${line}`)] : []),
+    ...(lost.length > 0 ? ['Reviews and results for missing hand-ins', ...lost.map((line) => `  ${line}`)] : []),
   ];
 }
 
@@ -106,7 +106,7 @@ function wholeStep(step: Step, about: About): string[] {
   const same = earlier.filter(({ handIn }) => handIn !== undefined && !handIns.some(({ id }) => id === handIn));
   const own = [
     ...(revision === undefined ? [] : [`Revision ${shortOf(revision)} by ${by}`]),
-    ...(revision === undefined && maker ? [`${by} works on it`] : []),
+    ...(revision === undefined && maker ? [`Assigned to ${by}`] : []),
     ...waitLine(step, about),
     ...listOf('Files', files),
     ...listOf('Attachments', attachments),
@@ -115,7 +115,7 @@ function wholeStep(step: Step, about: About): string[] {
     ...needs,
     ...(results.length > 0 ? ['Results', ...foundLines(results).map((line) => `  ${line}`)] : []),
     ...(review ? judged({ review, results: [] }, words, revision) : []),
-    ...(same.length > 0 ? ['Earlier reviews of these files'] : []),
+    ...(same.length > 0 ? ['Previous reviews of this revision'] : []),
     ...same.flatMap((one) => judged(one, words, revision)).map((line) => `  ${line}`),
     ...handInLines(step, about),
   ];
@@ -160,7 +160,7 @@ function stepsBefore(open: readonly Step[], about: About): string[] {
       )
       .flatMap((line) => inside(line));
   });
-  return lines.length > 0 ? ['Earlier approved steps', ...lines] : [];
+  return lines.length > 0 ? ['Previous approved steps', ...lines] : [];
 }
 
 /** Those it can't be approved without, once for all of its stages. */
@@ -215,7 +215,7 @@ export function assetBlocks(about: About, asked: string | undefined): string[][]
   const { canceled, steps } = asset;
   if (canceled && asked === undefined) {
     const { who, at, why } = canceled;
-    return [[`Canceled by ${words.who(who)}, ${dayOf(at)}: ${why}`, `Resume it with: glop resume ${id}`]];
+    return [[`Canceled by ${words.who(who)}, ${dayOf(at)}: ${why}`, `Resume with: glop resume ${id}`]];
   }
   const shown = steps.filter((step) => (asked === undefined ? step.open : step.id === asked));
   const others = Object.entries(

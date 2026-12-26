@@ -54,14 +54,14 @@ export function userIn(now: Before, called: string): string {
   const names = now.setup.team.map(({ name }) => name);
   const others = names.length > 0 ? `Use ${names.join(', ')}, or add` : 'Add';
   throw new Refused(
-    `Nobody on the team is called ${called}. ${others} an agent with glop add user NAME --user-type agent`,
+    `No user on the team is named ${called}. ${others} an agent with glop add user NAME --user-type agent`,
   );
 }
 
 /** A user, or the name of anyone who isn't on the team. */
 export function someone(now: Before, called: string): { user: string } | { name: string } {
   const user = userCalled(now, called);
-  if (!user && ID.test(called)) throw new Refused(`Nobody on the team has the ID ${called}`);
+  if (!user && ID.test(called)) throw new Refused(`No user on the team has ID ${called}`);
   return user ? { user: user.id } : { name: called };
 }
 
@@ -70,7 +70,7 @@ export const signedIfKnown = (now: Before, takes: Signed): { who?: Who } =>
   takes.by === undefined && takes.info === undefined ? {} : { who: signedBy(now, takes) };
 
 export function signedBy(now: Before, { by, info }: Signed): Who {
-  if (by === undefined) throw new Refused('Say who does this', 'by');
+  if (by === undefined) throw new Refused('Specify who made this change', 'by');
   const other = Object.keys(info ?? {}).find((id) => !KNOWN.includes(id));
   if (other !== undefined) throw new Refused(`Unknown info field ${other}. Use ${KNOWN.join(', ')}`);
   return { ...someone(now, by), ...(info && { info }) };
@@ -80,9 +80,9 @@ export function signedBy(now: Before, { by, info }: Signed): Who {
 export function userTypeOf({ setup }: Now, who: Who, said: User['type'] | undefined): User['type'] {
   const user = 'user' in who ? setup.team.find(({ id }) => id === who.user) : undefined;
   if (user && said !== undefined && said !== user.type)
-    throw new Refused(`${user.name} is already on the team as ${user.type}, so leave out user type`);
+    throw new Refused(`${user.name} is already on the team as ${user.type}. Omit --user-type`);
   const type = user?.type ?? said;
   if (type === undefined)
-    throw new Refused(`Say whether ${'name' in who ? who.name : who.user} is a person or an agent`, 'userType');
+    throw new Refused(`Specify whether ${'name' in who ? who.name : who.user} is a person or an agent`, 'userType');
   return type;
 }

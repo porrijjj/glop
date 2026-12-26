@@ -23,7 +23,7 @@ const PAUSE = 50;
 /** Another program takes in the same project, mostly for the first time. */
 export class StillReading extends Refused {
   constructor() {
-    super('Another glop is still reading this project, so try again in a moment');
+    super('Another glop process is still reading this project. Try again in a moment');
   }
 }
 
@@ -97,7 +97,7 @@ export async function onceRead<Of>(save: (fingerprints: Fingerprints) => Promise
       if (!(error instanceof Unread)) throw error;
       await fingerprints.read();
     }
-  throw new NotSaved('Nothing was saved because a large file keeps changing. Try again once it is finished');
+  throw new NotSaved('Nothing was saved because a file is still being written. Wait for it to finish and try again');
 }
 
 /** Looks at a project, and first reads the large files that records list. Until then everybody gets answers from what was known. */

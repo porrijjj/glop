@@ -11,7 +11,7 @@ type Shown = Pick<Given<(typeof calls.setPart)['gives']>, 'row' | 'part' | 'isNe
 
 const keptText = ({ kept }: Pick<Kept, 'kept'>): string[] =>
   kept.length > 0
-    ? [`Kept saved if you add it back later: hand-ins for ${kept.map(({ name }) => name).join('; ')}`]
+    ? [`Saved hand-ins kept in case you re-add this later: ${kept.map(({ name }) => name).join('; ')}`]
     : [];
 
 /** What was done, and then where the steps of the part stand. */
@@ -37,7 +37,7 @@ export const removePartText = (shown: Shown & Pick<Kept, 'kept'>, around: Around
 export const planText = (shown: Given<(typeof calls.plan)['gives']>, around: Around): string[] =>
   told(shown, around, (step) => {
     const waits = step?.waiting ?? [];
-    return `${shown.isNew ? 'planned' : 'unchanged'}${waits.length > 0 ? `, waits for ${waits.join(', ')}` : ''}`;
+    return `${shown.isNew ? 'planned' : 'unchanged'}${waits.length > 0 ? `, waiting for ${waits.join(', ')}` : ''}`;
   });
 export const unplanText = (shown: Kept, _around: Around, { stage }: { readonly stage: string }): string[] => [
   `${shown.row.name}, ${stage}: ${shown.isNew ? 'removed from plan' : 'was not planned'}`,

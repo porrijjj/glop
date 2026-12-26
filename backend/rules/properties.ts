@@ -71,10 +71,7 @@ export const addedProblems = (properties: readonly (Named & Pick<RecordProperty,
   }),
   ...properties
     .filter(({ id }) => WHO.has(id))
-    .map(
-      ({ id, name }) =>
-        `Property ${name} needs another name, because the glop command already uses ${id} to say who did something`,
-    ),
+    .map(({ id, name }) => `Property ${name} conflicts with the reserved glop option --${id}. Choose another ID`),
 ];
 
 interface Known {
@@ -94,10 +91,10 @@ export const valueProblems = (
     const extension = extensionOf(id);
     if (!property) {
       if (extension === '') return `properties.json has no property with ID ${id}`;
-      return isHere(extension) ? `The extension ${extension} has no property ${ownId(id)}` : [];
+      return isHere(extension) ? `Extension ${extension} has no property with ID ${ownId(id)}` : [];
     }
     const { name, kind, types, fixed } = property;
-    if (!types.includes(type)) return `Property ${name} is not for ${type}s, so remove it`;
+    if (!types.includes(type)) return `Property ${name} does not apply to ${type}s. Remove it`;
     if (fixed !== undefined || fits(property, value)) return [];
     return `${name}: ${quoted(value)} is not a valid ${kind} value`;
   });

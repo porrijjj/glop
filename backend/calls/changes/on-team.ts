@@ -27,7 +27,7 @@ export function refuseNamesake({ setup: { name, team } }: Now, you: You): void {
   const other = namesake(team, you);
   if (other)
     throw new Refused(
-      `Another user in ${name} is already named ${other.name}. Continue as them, or choose another name`,
+      `Another user in ${name} is already named ${other.name}. Select that existing user or choose a different name`,
     );
 }
 

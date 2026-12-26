@@ -28,8 +28,8 @@ const DEFLATED = 8;
 const LOCKED = 1;
 const RUNS = 0o111;
 
-const wrong = (why: string) => new NotSaved(`This ZIP can't be used: ${why}`);
-const damaged = () => wrong('it is damaged or incomplete');
+const wrong = (why: string) => new NotSaved(`Invalid ZIP file: ${why}`);
+const damaged = () => wrong('archive is corrupted or incomplete');
 
 /** Where the list of its files is said to be. */
 function endOf(zip: Buffer): number {
@@ -53,7 +53,7 @@ function contentOf(zip: Buffer, { name, method, packed, size, sum, at }: Row): B
   const start = at + FILE_SIZE + zip.readUInt16LE(at + 26) + zip.readUInt16LE(at + 28);
   const from = zip.subarray(start, start + packed);
   const content = method === STORED ? from : inflateRawSync(from, { maxOutputLength: Math.max(1, size) });
-  if (content.length !== size || crc32(content) !== sum) throw wrong(`${name} is damaged`);
+  if (content.length !== size || crc32(content) !== sum) throw wrong(`${name} is corrupted`);
   return content;
 }
 
@@ -63,8 +63,8 @@ function rowAt(zip: Buffer, at: number): Row & { readonly next: number } {
   const names = zip.readUInt16LE(at + 28);
   const name = zip.toString('utf8', at + ROW_SIZE, at + ROW_SIZE + names);
   const method = zip.readUInt16LE(at + 10);
-  if ((zip.readUInt16LE(at + 8) & LOCKED) !== 0) throw wrong('it has a password');
-  if (method !== STORED && method !== DEFLATED) throw wrong(`${name} is compressed in a way glop does not support`);
+  if ((zip.readUInt16LE(at + 8) & LOCKED) !== 0) throw wrong('password-protected archives are not supported');
+  if (method !== STORED && method !== DEFLATED) throw wrong(`${name} uses an unsupported compression method`);
   return {
     name,
     method,
@@ -80,13 +80,13 @@ function rowAt(zip: Buffer, at: number): Row & { readonly next: number } {
 function rowsOf(zip: Buffer): Row[] {
   const end = endOf(zip);
   const count = zip.readUInt16LE(end + 10);
-  if (count > MANY) throw wrong(`it has more than ${MANY} files`);
+  if (count > MANY) throw wrong(`contains more than ${MANY} files`);
   const rows: Row[] = [];
   let size = 0;
   for (let at = zip.readUInt32LE(end + 16); rows.length < count;) {
     const { next, ...row } = rowAt(zip, at);
     size += row.size;
-    if (size > LARGEST) throw wrong(`it holds more than ${LARGEST / 1_000_000} MB`);
+    if (size > LARGEST) throw wrong(`exceeds ${LARGEST / 1_000_000} MB uncompressed`);
     rows.push(row);
     at = next;
   }
@@ -113,6 +113,6 @@ function readable(zip: Buffer, row: Row): Buffer {
     return contentOf(zip, row);
   } catch (error) {
     if (error instanceof NotSaved) throw error;
-    throw wrong(`${row.name} is damaged`);
+    throw wrong(`${row.name} is corrupted`);
   }
 }

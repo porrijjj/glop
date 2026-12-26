@@ -15,7 +15,7 @@ test('a part is added, changed and removed, and comes back with what was handed 
   expect(await stepsOf()).toEqual(expect.arrayContaining([`${part}.bake`, `${part}.pack`]));
   put(root, 'art/lantern-0/cream.txt', 'Sweet');
   await asking.handIn({ ...cream, stage: 'bake', files: ['cream.txt'], by: 'ann' });
-  await expect(asking.removePart({ ...CAKE, part: 'base' })).rejects.toThrow('Crème is inside base');
+  await expect(asking.removePart({ ...CAKE, part: 'base' })).rejects.toThrow('Crème is nested inside base');
   await asking.setPart({ ...cream, rename: 'Icing', inside: null, stages: ['bake'] });
   expect(await stepsOf()).not.toContain(`${part}.pack`);
 
@@ -42,7 +42,7 @@ test('nothing is taken out that a step waits for, and an optional stage comes an
   const waits = { ...CAKE, part: 'top', stage: 'bake', after: ['candles.bake'] };
   expect((await asking.plan(waits)).isNew).toBe(true);
   expect((await asking.plan(waits)).isNew).toBe(false);
-  await expect(asking.removePart({ ...CAKE, part: 'Candles' })).rejects.toThrow('top, bake waits for Candles, bake');
+  await expect(asking.removePart({ ...CAKE, part: 'Candles' })).rejects.toThrow('top, bake depends on Candles, bake');
   await asking.plan({ ...waits, after: [] });
   await asking.removePart({ ...CAKE, part: 'Candles' });
 

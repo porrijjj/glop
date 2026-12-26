@@ -8,7 +8,7 @@ import { tellFailure } from '#page/viewer/failures.ts';
 import { OWN_VIEWS } from './own-views.ts';
 import type { GivenAlone, GivenView } from './view-code.ts';
 
-const failed = <Says>This view can’t be shown.</Says>;
+const failed = <Says>Could not display this view.</Says>;
 
 export function DrawnView({ view, ...given }: GivenView & { view: View }) {
   const { [view.id]: Own } = OWN_VIEWS;

@@ -58,7 +58,7 @@ test('a property that is added to an asset or a task takes only what fits, on th
   expect(ids.slice(ids.indexOf('priority')).slice(0, 2)).toEqual(['priority', 'flags/colors']);
 
   const wrong = (name: string, properties: object) => asking.set({ name, properties });
-  await expect(wrong(LANTERN, { 'flags/winds': 'many' })).rejects.toThrow('Winds needs a number');
+  await expect(wrong(LANTERN, { 'flags/winds': 'many' })).rejects.toThrow('Winds requires a number');
   await expect(wrong(EGGS, { winds: 3 })).rejects.toThrow('winds is not a property of a task. Use Priority, Colors');
   await expect(wrong(LANTERN, { priority: 3 })).rejects.toThrow('priority is not a property of an asset. Use Tags');
 });
@@ -66,7 +66,7 @@ test('a property that is added to an asset or a task takes only what fits, on th
 test('without its extension a value stays as it is, nobody can change it, and the rest of the record goes on', async () => {
   extensions = [...INSTALLED().extensions];
   await here.look('bakery');
-  const why = "The extension flags isn't installed";
+  const why = 'Extension flags is not installed';
   const { notices, properties } = await asking.project();
   expect(notices.filter((one) => one.includes('flags'))).toEqual([expect.stringContaining(why)]);
   expect(properties.map(({ id }) => id)).not.toContain('flags/colors');
@@ -86,13 +86,13 @@ test('a value is named when the project does not need its extension, or when tha
   const problems = async () => (await asking.show({ name: EGGS })).problems.join('\n');
   project('cakes');
   await here.look('bakery');
-  expect(await problems()).toContain('Run glop install flags in this project');
+  expect(await problems()).toContain('does not use extension flags. Run glop install flags');
   await asking.set({ name: EGGS, description: 'Six.' });
 
   project('cakes', 'flags');
   extensions = [...INSTALLED().extensions, { ...flags, properties: [] }];
   await here.look('bakery');
-  expect(await problems()).toContain('The extension flags has no property colors');
+  expect(await problems()).toContain('Extension flags has no property with ID colors');
 });
 
 test('a value that a record cannot have stays until somebody removes it, and stops nothing else', async () => {
@@ -106,7 +106,7 @@ test('a value that a record cannot have stays until somebody removes it, and sto
   const problems = async () => (await asking.show({ name: EGGS })).problems;
   const all = [
     'Priority: "high" is not a valid number value',
-    'Property Winds is not for tasks, so remove it',
+    'Property Winds does not apply to tasks. Remove it',
     'properties.json has no property with ID mood',
   ];
   expect((await problems()).toSorted()).toEqual(all);

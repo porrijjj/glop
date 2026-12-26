@@ -21,7 +21,7 @@ const ROWS: { name: string; pills: [Group, string][]; means: string }[] = [
       ['type', 'Still prop'],
       ['type', 'Moving prop'],
     ],
-    means: 'Which sort of asset it is.',
+    means: 'The asset type.',
   },
   {
     name: 'Tags',
@@ -29,7 +29,7 @@ const ROWS: { name: string; pills: [Group, string][]; means: string }[] = [
       ['tags', 'Metal'],
       ['tags', 'Handheld'],
     ],
-    means: 'What else is true of it, as many as fit.',
+    means: 'Additional labels applied to the asset.',
   },
   {
     name: 'Stage',
@@ -55,7 +55,7 @@ const ROWS: { name: string; pills: [Group, string][]; means: string }[] = [
       ['file', 'Video'],
       ['file', 'Sound'],
     ],
-    means: 'What kind of file a record holds.',
+    means: 'The format of files in a record.',
   },
   {
     name: 'Repo',
@@ -63,7 +63,7 @@ const ROWS: { name: string; pills: [Group, string][]; means: string }[] = [
       ['repo', 'pier-game'],
       ['repo', 'pier-tools'],
     ],
-    means: 'A new group introduced by a project, showing which repo a task belongs to.',
+    means: 'Custom pill group defined by a project, such as which repo a task belongs to.',
   },
   {
     name: 'Mixed groups',
@@ -72,7 +72,7 @@ const ROWS: { name: string; pills: [Group, string][]; means: string }[] = [
       ['tags', 'Metal'],
       ['stage', 'Build'],
     ],
-    means: 'Pills from different groups sit side by side on a card and stay easy to tell apart.',
+    means: 'Pills from different groups remain visually distinct side by side.',
   },
 ];
 
@@ -96,7 +96,7 @@ export default [
   {
     name: 'Pills',
     about:
-      'A pill is a short label from a fixed list, and every pill belongs to a group. The group sets the color and the icon on every page, and pointing at a pill shows its group’s name.',
+      'Short label from a fixed list. Each group sets one color and icon across all pages; hover over a pill to see its group.',
     shown: <Rows />,
   },
 ] satisfies Topic[];

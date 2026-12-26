@@ -9,7 +9,7 @@ import { idsIn, type Said } from './task-text.ts';
 /** What only an epic or a task can say. */
 const unfit = ({ requestedBy, mentions, branch, pullRequest }: Said) =>
   [
-    [requestedBy, 'somebody who asked for it'],
+    [requestedBy, 'a requester'],
     [mentions, 'mentions'],
     [branch, 'a branch'],
     [pullRequest, 'a pull request'],
@@ -18,7 +18,7 @@ const unfit = ({ requestedBy, mentions, branch, pullRequest }: Said) =>
 /** The same with what somebody says about it now. */
 export function assetWith(now: Now, here: ExtensionHere, text: Asset, said: Said): Asset {
   const what = unfit(said);
-  if (what !== undefined) throw new Refused(`${text.name} is an asset, and only an epic or a task has ${String(what)}`);
+  if (what !== undefined) throw new Refused(`${text.name} is an asset; only epics and tasks can have ${String(what)}`);
   const { rename, description, epics, properties } = said;
   return {
     ...text,

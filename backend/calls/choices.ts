@@ -26,7 +26,7 @@ export const choices: Answers<typeof definition> = (now, { properties = [], ...a
   const all = gathered.collection.properties.filter(({ kind }) => kind === 'choice');
   const own = properties.map((called) => {
     const property = calledIn(all, called);
-    if (!property) throw new Refused(`There are no choices for ${called} here`);
+    if (!property) throw new Refused(`No choices found for ${called}`);
     return property;
   });
   const declared = own.filter((property) => property.choices);

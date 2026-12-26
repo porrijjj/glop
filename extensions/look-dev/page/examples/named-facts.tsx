@@ -5,7 +5,7 @@ import { GROUPS } from './pill.tsx';
 export default [
   {
     name: 'Properties',
-    about: 'Every small fact about a record, each under its name and in as many columns as fit.',
+    about: 'Displays record properties in a responsive multi-column grid.',
     shown: (
       <Sheet
         facts={[
@@ -22,8 +22,8 @@ export default [
     ),
   },
   {
-    name: 'Facts to read',
-    about: 'A few of them, each beside its name, such as in File info.',
+    name: 'Key-value list',
+    about: 'Compact label-value pairs, as used in File info.',
     shown: (
       <Pairs
         facts={[

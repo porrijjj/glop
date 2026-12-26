@@ -114,7 +114,7 @@ export const file = shown.extend({
   leads: z.record(z.string(), path).exactOptional(),
 });
 
-const address = z.url({ protocol: /^https?$/u, error: 'use the address of a website' });
+const address = z.url({ protocol: /^https?$/u, error: 'use a valid http:// or https:// URL' });
 /** A source or a tool as somebody tells it: another file of the same asset, which brings what is known about it, or anything else by its name. */
 const told = z
   .strictObject({
@@ -136,7 +136,7 @@ const told = z
       .exactOptional(),
   })
   .refine((one) => (one.file === undefined ? one.name !== undefined : one.link === undefined), {
-    error: 'use either a file or a name, and a link only with a name',
+    error: 'provide either file or name (link can only be used with name)',
   });
 
 /** What somebody tells about a file. */

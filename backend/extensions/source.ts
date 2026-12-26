@@ -37,7 +37,7 @@ export const zipFrom = (address: string, { get }: World) => get(address, LARGEST
 
 /** Refuses any but the one with this fingerprint. */
 export function refuseOther(content: Buffer, sha256: string, why: string): void {
-  if (hashOf(content) !== sha256) throw new NotSaved(`${why}, so it was not used`);
+  if (hashOf(content) !== sha256) throw new NotSaved(`${why} (SHA-256 fingerprint did not match)`);
 }
 
 const GITHUB = /^(?:www\.)?github\.com$/u;
@@ -58,7 +58,8 @@ async function commitOf(repo: string, named: string | undefined, { get }: World)
   const tags = new Map(Array.from(said.matchAll(TAG), ([, commit = '', tag = '']) => [tag, commit]));
   if (named !== undefined) {
     const found = tags.get(named);
-    if (found === undefined) throw new NotSaved(`${repo} has no tag ${named}. Give an existing tag or a full commit`);
+    if (found === undefined)
+      throw new NotSaved(`Tag ${named} not found in ${repo}. Use an existing tag or full commit hash`);
     return found;
   }
   const [newest = ''] = [...tags.keys()]
@@ -76,12 +77,12 @@ async function commitOf(repo: string, named: string | undefined, { get }: World)
 function namedIn(address: string, said: string): string {
   if (said.includes('/'))
     throw new NotSaved(
-      `${address} doesn't end with a tag or a commit. If its tag is ${said}, type each / in it as %2F: ${said.replaceAll('/', '%2F')}`,
+      `${address} must end with a tag or commit hash. If the tag is ${said}, encode each / as %2F: ${said.replaceAll('/', '%2F')}`,
     );
   try {
     return decodeURIComponent(said);
   } catch {
-    throw new NotSaved(`${address} has a broken % code. Write a % in a tag as %25`);
+    throw new NotSaved(`${address} has invalid percent-encoding. Encode literal % in a tag as %25`);
   }
 }
 
@@ -93,15 +94,15 @@ async function fromElsewhere(address: string, world: World): Promise<Got> {
     const named = said === undefined ? said : namedIn(address, said);
     const repo = `https://github.com/${owner}/${name}`;
     const from = `${repo}/tree/${await commitOf(repo, named, world)}`;
-    tell(`Getting ${from}`);
+    tell(`Downloading ${from}`);
     return { zip: await zipFrom(`${from.replace('/tree/', '/archive/')}.zip`, world), from, isElsewhere: true };
   }
   const [, sha256] = url.hash.split('#sha256=');
   url.hash = '';
   const file = url.href;
   if (!url.pathname.toLowerCase().endsWith('.zip'))
-    throw new NotSaved(`${address} is neither a ZIP nor a repo such as https://github.com/OWNER/NAME`);
-  tell(`Getting ${file}`);
+    throw new NotSaved(`${address} is not a valid ZIP URL or repo URL such as https://github.com/OWNER/NAME`);
+  tell(`Downloading ${file}`);
   const zip = await zipFrom(file, world);
   if (sha256 !== undefined) refuseOther(zip, sha256, `${file} returned a different file than expected`);
   return { zip, from: `${file}#sha256=${hashOf(zip)}`, isElsewhere: true };
@@ -110,13 +111,12 @@ async function fromElsewhere(address: string, world: World): Promise<Got> {
 /** What somebody named, from the folder they are in. A folder is used where it is, so it has nothing to get. */
 export function sourceOf(said: string, folder: string, world: World): Promise<Got> | Got | { readonly folder: string } {
   if (/^https:/iu.test(said) && URL.canParse(said)) return fromElsewhere(said, world);
-  if (/^[a-z]{2,}:/iu.test(said))
-    throw new NotSaved(`${said} is not a supported address. Use an address starting with https://`);
+  if (/^[a-z]{2,}:/iu.test(said)) throw new NotSaved(`Unsupported URL: ${said}. Use an https:// URL`);
   const file = resolve(folder, said);
   const found = statSync(file, { throwIfNoEntry: false });
   if (found?.isDirectory() === true) return { folder: file };
   const [host = ''] = said.split('/');
   if (!found && GITHUB.test(host.toLowerCase())) return fromElsewhere(`https://${said}`, world);
-  if (found?.isFile() !== true) throw new NotSaved(`There is no folder or ZIP ${file}`);
+  if (found?.isFile() !== true) throw new NotSaved(`Folder or ZIP file not found: ${file}`);
   return { zip: readFileSync(file), from: file, isElsewhere: false };
 }

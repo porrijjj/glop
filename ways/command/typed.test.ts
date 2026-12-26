@@ -45,10 +45,10 @@ test.each([
 
 test.each([
   [() => typed('move', 'eggs'), 'Missing STATUS'],
-  [() => typed('show', 'old', 'eggs'), 'This command takes NAME; put quotes around spaces'],
+  [() => typed('show', 'old', 'eggs'), 'Expected NAME; put quotes around values with spaces'],
   [() => typed('show', 'eggs', '--all'), 'Unknown option: --all'],
-  [() => typed('set', 'eggs', '--branch', '--size'), '--branch needs a value'],
-  [() => typed('set', 'eggs', '--branch', 'a', '--branch', 'b'), '--branch takes one value'],
+  [() => typed('set', 'eggs', '--branch', '--size'), '--branch requires a value'],
+  [() => typed('set', 'eggs', '--branch', 'a', '--branch', 'b'), '--branch accepts only one value'],
 ])('a mistake says what to do', (type, why) => {
   expect(type).toThrow(why);
 });

@@ -4,5 +4,5 @@ const DAY = 86_400_000; // two computers rarely agree to the minute, and never d
 /** Why an event with this moment can't be right, if it can't. */
 export const tooEarly = (at: Date): string | undefined =>
   at.getTime() > Date.now() + DAY
-    ? `it is from ${at.toISOString().slice(0, 'YYYY-MM-DD'.length)}, so either its name or the clock of this computer is wrong. Correct that first`
+    ? `timestamp is in the future (${at.toISOString().slice(0, 'YYYY-MM-DD'.length)}). Fix the file name or your system clock first`
     : undefined;

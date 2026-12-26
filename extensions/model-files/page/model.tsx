@@ -19,7 +19,7 @@ export default {
   compares: true,
   fullScreen: true,
   hint: 'Click a point on the surface. Dragging still rotates the model.',
-  missed: 'Missed the model. Click on its surface.',
+  missed: 'Click directly on the model surface.',
   repeats: true,
   draw,
 } satisfies FileType;

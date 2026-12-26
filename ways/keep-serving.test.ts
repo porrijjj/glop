@@ -32,7 +32,7 @@ test('one glop opens the page for every command, and a browser is still let in a
   const glop = await start();
   expect(await start()).toBeNull();
   const opened = await say('open', home);
-  expect(await say('open', elsewhere)).toMatchObject({ refused: `There is no project in ${elsewhere}` });
+  expect(await say('open', elsewhere)).toMatchObject({ refused: `No glop project found in ${elsewhere}` });
   expect((await say('choose', elsewhere))?.id).toHaveLength(43);
   const { port } = servingOn(home);
   const cookie = await cookieFrom(String(opened?.address));

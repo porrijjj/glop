@@ -18,7 +18,7 @@ const isFrom = (place: string, { from, folder }: Known) =>
 /** Those that come with glop are always there, as they are. */
 export function refuseOwn(own: readonly InstalledExtension[], id: string | undefined): void {
   const found = own.find((one) => one.id === id);
-  if (found) throw new NotSaved(`${found.name} (${found.id}) comes with glop and cannot be replaced or uninstalled`);
+  if (found) throw new NotSaved(`${found.name} (${found.id}) is built into glop and cannot be replaced or uninstalled`);
 }
 
 /**
@@ -62,9 +62,9 @@ export function refuseAnother(
   const users = projectsWith(home, id, project);
   throw new NotSaved(
     [
-      `${now.name} ${now.version ?? `(${id})`} from ${known.from ?? known.folder} is installed, and ${place} has ${name} ${version}${isBack ? ', which is older' : ''}`,
-      `All projects on this computer share one ${id}${users.length === 0 ? '' : `, and these need it: ${users.join(', ')}`}`,
-      `To replace it for all of them, use ${command}`,
+      `${now.name} ${now.version ?? `(${id})`} is already installed from ${known.from ?? known.folder}; ${place} provides ${name} ${version}${isBack ? ' (older)' : ''}`,
+      `All projects on this computer share one copy of ${id}${users.length === 0 ? '' : ` (used by: ${users.join(', ')})`}`,
+      `To replace it for all projects, run ${command}`,
     ].join('\n'),
   );
 }

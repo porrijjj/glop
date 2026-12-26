@@ -67,9 +67,11 @@ test('nothing is changed by a glop that is too old, or while nobody can say whic
     });
   };
   const newer = JSON.stringify({ format: 9, glop: '99.10.0', new: true });
-  expect(saving(newer)).toThrow('This project needs glop 99.10.0 or newer, and this is');
-  expect(saving(`<<<<<<< one\n${newer}\n=======\n${says}\n>>>>>>> other\n`)).toThrow('Git left a conflict');
-  expect(saving(says.replace('{', '{"format":2,'))).toThrow('it has format 2, which this glop');
+  expect(saving(newer)).toThrow('This project requires glop 99.10.0 or newer (current: ');
+  expect(saving(`<<<<<<< one\n${newer}\n=======\n${says}\n>>>>>>> other\n`)).toThrow(
+    'contains Git merge conflict markers',
+  );
+  expect(saving(says.replace('{', '{"format":2,'))).toThrow('unsupported format version 2');
   put(root, places.PROJECT, says);
   expect(everything()).toEqual(before);
 });
@@ -129,7 +131,7 @@ test('an event comes after the last one, but nothing comes after one from the fu
   expect(events?.map((one) => one.id)).toEqual([expect.any(String), sample.said, 'wwwwwwwwww', id]);
   expect(Date.now() - Number(events?.at(-1)?.at)).toBeLessThan(60_000); // it still says when it really happened
   const late = movedLater(24 * 365, 'xxxxxxxxxx');
-  expect(moveMilk).toThrow(/^Nothing was saved because of .* the clock of this computer is wrong/u);
+  expect(moveMilk).toThrow(/^Nothing was saved because of .* timestamp is in the future/u);
   expect(milk().problems.map((one) => one.place)).toEqual([late]);
   rmSync(join(root, late));
 });
@@ -141,14 +143,14 @@ test('two changes that Git put together can break a rule, and glop can correct i
   const { value, problems } = milk();
   expect([value?.text.name, problems.map((one) => one.why)]).toEqual([
     'Buy milk lantern',
-    ['a pull request needs its branch too'],
+    ['a pull request also requires a branch'],
   ]);
   const edit = (words: Partial<formats.Task>) => () => {
     change(root, (all) => {
       all.edit(formats.task, place, (now) => ({ ...now, ...words }));
     });
   };
-  expect(edit({ about: 'Two.' })).toThrow('needs its branch');
+  expect(edit({ about: 'Two.' })).toThrow('also requires a branch');
   edit({ pull_request: null })();
   expect(readFileSync(join(root, place), 'utf8')).toBe(before);
 });
@@ -236,7 +238,7 @@ test('what is wrong is named, and hides nothing else', () => {
   put(root, 'glop/tasks/gone-zzzzzzzzzz/activity/20260102-100000-000-zzzzzzzzzz.json', '{}');
   put(root, 'art/copy/glop.json', readFileSync(join(root, 'art/lantern/glop.json'), 'utf8'));
   put(root, 'glop/tags/Foo Bar.json', readFileSync(join(root, places.tagGroupAt('lantern')), 'utf8'));
-  expect(() => places.partAt(sample.lantern.place, 'aux')).toThrow('Windows keeps this name for itself');
+  expect(() => places.partAt(sample.lantern.place, 'aux')).toThrow('reserved file name on Windows');
   put(root, 'glop/tasks/half-xxxxxxxxxx/task.json', readFileSync(join(root, eggs()), 'utf8'));
   const files = onDisk(root);
   const { tasks, problems } = outline(files);

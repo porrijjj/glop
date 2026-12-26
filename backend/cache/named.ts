@@ -35,9 +35,9 @@ export function recordNamed(db: Database, called: string, types?: readonly strin
   if (!first) {
     const other = exact ?? all.find(isNamed);
     if (other) throw new Refused(`${other[2]} is not ${types?.map(aRecord).join(' or ')}`);
-    throw new Refused([`Nothing is called ${called}`, ...shutNotices(db)].join('\n'));
+    throw new Refused([`No record matching ${called}`, ...shutNotices(db)].join('\n'));
   }
   if (others.length === 0) return first[0];
   const lines = found.slice(0, MOST).map(([, id, name]) => `${id} ${name}`);
-  throw new Refused([`${called} matches ${found.length}, so give the ID of one:`, ...lines].join('\n'));
+  throw new Refused([`${called} matches ${found.length} records. Specify one by ID:`, ...lines].join('\n'));
 }

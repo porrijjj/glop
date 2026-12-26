@@ -6,7 +6,7 @@ export default [
   {
     name: 'Progress',
     about:
-      'A number from 0 to 100%, shown as a bar. Point at it to see the percentage. It is blue until everything is done and then green, also when the percentage only rounds to 100.',
+      'Progress bar from 0 to 100%. Hover to see the percentage. Stays blue until 100% complete, then turns green.',
     shown: [0, 0.25, 0.75, 0.996, 1].map((value) => (
       <p key={value}>
         <Share value={value} name="Progress" />
@@ -14,8 +14,8 @@ export default [
     )),
   },
   {
-    name: 'Progress of an asset',
-    about: 'One piece for each stage, in the color of its workflow progress. Point at one to see which stage it is.',
+    name: 'Asset stage progress',
+    about: 'One segment per stage, colored by workflow progress. Hover over a segment to see its stage and status.',
     shown: (
       <Stages
         stages={STEP.map(({ name, tone = 'plain', weak = false }, i) => ({

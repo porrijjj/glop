@@ -3,8 +3,8 @@ import type { Topic } from '#extensions/look-dev/page/topic.tsx';
 
 export default [
   {
-    name: 'Sections of Details',
-    about: 'All of the same rank, with a line from edge to edge between them. The title stays while you are in one.',
+    name: 'Details sections',
+    about: 'Full-width sections of equal hierarchy with sticky titles.',
     shown: (
       <div className="scroll-try">
         <Section title="Description" first>

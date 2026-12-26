@@ -21,7 +21,7 @@ type State = 'ready' | 'reading' | 'missing';
 const REST = 2000;
 /** How much longer it rests after it couldn't look at all. */
 const CALMER = 10;
-const SAVED = "Your change was saved, so don't send it again, but it can't be shown right now";
+const SAVED = 'Your change was saved (do not repeat it), but the updated view could not be loaded right now';
 
 /** Whether an extension is another one now. When nobody can tell, a look says why. */
 function isOther(project: Project): boolean {
@@ -207,7 +207,7 @@ export class Here {
       else this.#measures.start(project, version);
       return await patiently(() => project.ask(saved.answer));
     } catch (error) {
-      if (error instanceof StillReading) throw new Refused(`${SAVED}, because another program keeps this project busy`);
+      if (error instanceof StillReading) throw new Refused(`${SAVED} because another program is using this project`);
       const why = refusalIn(error);
       if (why !== undefined) throw new Refused(`${SAVED}: ${why}`);
       throw new Refused(`${SAVED}: ${String(error)}`, undefined, { cause: error });
@@ -216,7 +216,7 @@ export class Here {
 
   #project(id: string): Project {
     const project = this.#open.get(id);
-    if (!project) throw new Refused(`There is no project ${id}`);
+    if (!project) throw new Refused(`Project not found: ${id}`);
     return project;
   }
 

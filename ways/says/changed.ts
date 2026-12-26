@@ -11,7 +11,7 @@ const LONG = 120;
 /** Only advice. Nothing is ever refused for being long. */
 function adviceOn(text: string | null | undefined): string[] {
   const many = text?.split(/\s+/u).length ?? 0;
-  return many > LONG ? [`That is ${many} words. About 80 is easier to start from.`] : [];
+  return many > LONG ? [`That is ${many} words. Aim for around 80 words to keep it concise.`] : [];
 }
 
 type Changed = Given<(typeof calls.set)['gives']>;

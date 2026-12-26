@@ -21,7 +21,8 @@ export const addPart: Changes<typeof calls.addPart> = (now, { name, part: called
 
 export const setPart: Changes<typeof calls.setPart> = (now, takes, all) => {
   const { name, part: called, rename, inside, stages } = takes;
-  if (rename === undefined && inside === undefined && stages === undefined) throw new Refused('Say what to change');
+  if (rename === undefined && inside === undefined && stages === undefined)
+    throw new Refused('Specify at least one field to update');
   const own = assetGoingOn(now, name);
   const { id, text } = partCalled(own, called);
   if (rename !== undefined) refuseTwice(own, rename, id);
@@ -43,7 +44,7 @@ export const removePart: Changes<typeof calls.removePart> = (now, { name, part: 
   const own = assetGoingOn(now, name);
   const { id, text } = partCalled(own, called);
   const within = [...own.saved.parts.values()].find(({ parent }) => parent === id);
-  if (within) throw new Refused(`${within.name} is inside ${text.name}, so move or remove that first`);
+  if (within) throw new Refused(`${within.name} is nested inside ${text.name}. Move or remove it first`);
   const kept = takenOut(own, (step) => step.startsWith(`${id}.`));
   const isNew = savePart(now, own, id, { ...text, deleted: true }, all);
   return (after) => ({ ...shownAsset(own.saved.id)(after), part: id, isNew, kept });

@@ -3,9 +3,8 @@ import type { Topic } from '#extensions/look-dev/page/topic.tsx';
 
 export default [
   {
-    name: 'The end of an event',
-    about:
-      'Its time, how somebody sent it, and a small button with everything else that is known. What nobody knows isn’t there.',
+    name: 'Event metadata',
+    about: 'Shows the timestamp, event note, and an info button for extra event details. Empty fields are omitted.',
     shown: (
       <div className="stack tight small">
         <EventLine at="2026-03-16T15:00:00Z" />

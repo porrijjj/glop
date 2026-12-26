@@ -9,5 +9,5 @@ export default {
   Inline,
   useFull,
   popup: 'low',
-  hint: 'Click a moment or drag across a range.',
+  hint: 'Click a point or drag to select a range.',
 } satisfies FileType;

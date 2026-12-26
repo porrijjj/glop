@@ -49,9 +49,9 @@ export function whyCode(place: string, code: string): string {
   if (code === 'ENOSPC') return 'the disk is full';
   if (code === 'EEXIST') return `${place} already exists`;
   if (['EPERM', 'EACCES', 'EBUSY'].includes(code))
-    return `${place} can't be opened or changed, probably because another program has it open`;
+    return `${place} cannot be accessed (another program may have it open)`;
   if (code === 'EISDIR') return `${place} is a folder, not a file`;
-  return `${place} can't be read or written (${code})`;
+  return `${place} cannot be read or written (${code})`;
 }
 
 const TRIES = 20;

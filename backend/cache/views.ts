@@ -69,18 +69,18 @@ function unknownViews(named: readonly string[], fitting: readonly View[], { uses
 /** What is wrong with the views of a tab, one sentence each. One that shows no records has a tab without any for itself. */
 export function viewProblems({ data, views: named = [] }: Tab, around: Around): string[] {
   const isAlone = data === '';
-  if (isAlone && named.length === 0) return ['has no data. Add data, or name a view without records in views'];
+  if (isAlone && named.length === 0) return ['is missing data. Add data, or specify a standalone view in views'];
   const fitting = around.views.filter((one) => hasRecords(one) !== isAlone);
   const others = around.views.filter((one) => named.includes(one.id) && !fitting.includes(one));
   return [
     ...unknownViews(named, fitting, around),
     ...others.map(({ id }) =>
       isAlone
-        ? `uses view ${id}, which shows records. Add data to say which ones`
-        : `uses view ${id}, which shows no records. Move it to its own tab without data`,
+        ? `uses view ${id}, which requires data. Add a data property`
+        : `uses standalone view ${id}, which does not show records. Move it to a tab without data`,
     ),
     ...(isAlone && fitting.filter(({ id }) => named.includes(id)).length > 1
-      ? ['has no data, so it can only have one view']
+      ? ['has no data and can only specify one view']
       : []),
   ];
 }

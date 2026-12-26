@@ -54,8 +54,8 @@ test('whoever wrote something can edit and delete it, and nobody else can', asyn
   const theirs = { name: EGGS, comment: String(answered.replies[0]?.id), ...byAnn };
   await asking.resolve({ ...one, ...byAnn });
   const before = saved();
-  await expect(asking.editComment({ ...theirs, text: 'Mine' })).rejects.toThrow('is not yours');
-  await expect(asking.deleteComment(theirs)).rejects.toThrow('is not yours');
+  await expect(asking.editComment({ ...theirs, text: 'Mine' })).rejects.toThrow('belongs to another user');
+  await expect(asking.deleteComment(theirs)).rejects.toThrow('belongs to another user');
   expect(saved()).toEqual(before);
   const { comment: edited } = await asking.editComment({ ...one, text: 'Goose eggs', ...byAnn });
   expect(edited).toMatchObject({ text: 'Goose eggs', edited: true, files: comment.files, resolved: true });
@@ -112,7 +112,7 @@ test('a comment sent twice is saved once, and nobody can use its ID for somethin
   const first = await asking.comment(sent);
   expect(await asking.comment(sent)).toMatchObject({ comment: first.comment });
   const others = [{ text: 'White ones' }, { files: ['notes/oven.txt', 'https://a.example/b'] }, { files: undefined }];
-  for (const other of others) await expect(asking.comment({ ...sent, ...other })).rejects.toThrow('already has the ID');
+  for (const other of others) await expect(asking.comment({ ...sent, ...other })).rejects.toThrow('is already in use');
 });
 
 test('a task keeps a copy of what is shown with a comment', async () => {
@@ -143,15 +143,15 @@ test('a comment on a file knows its step and what was in it, and says when that 
 });
 
 test.each([
-  ['nobody who says it', { by: undefined }, 'Say who does this'],
-  ['an ID that nobody has', { by: 'zzzzzzzzzz' }, 'Nobody on the team'],
+  ['nobody who says it', { by: undefined }, 'Specify who made this change'],
+  ['an ID that nobody has', { by: 'zzzzzzzzzz' }, 'No user on the team'],
   ['info that nothing has', { info: { account: 'a' } }, 'Unknown info field account'],
   ['a user', { name: ANN }, 'Ann is a user'],
-  ['a file that is not there', { files: ['notes/gone.txt'] }, 'There is no file notes/gone.txt'],
-  ['a file of Git', { files: ['.git/config'] }, 'belongs to Git'],
-  ['what glop makes for itself', { files: ['.glop/cache.db'] }, 'belongs to glop'],
-  ['a file behind a link', { files: ['notes/out/secret.txt'] }, 'There is no file notes/out/secret.txt'],
-  ['a file beside those of the asset', { name: LANTERN, files: ['notes/oven.txt'] }, 'is not in art/lantern-0'],
+  ['a file that is not there', { files: ['notes/gone.txt'] }, 'File not found: notes/gone.txt'],
+  ['a file of Git', { files: ['.git/config'] }, 'cannot reference files inside .git'],
+  ['what glop makes for itself', { files: ['.glop/cache.db'] }, 'cannot reference files inside .glop'],
+  ['a file behind a link', { files: ['notes/out/secret.txt'] }, 'File not found: notes/out/secret.txt'],
+  ['a file beside those of the asset', { name: LANTERN, files: ['notes/oven.txt'] }, 'is outside art/lantern-0'],
   ['a file nobody handed in', { name: LANTERN, on: { path: 'idea.txt' } }, 'has no file idea.txt'],
 ])('a comment is refused with %s, and nothing is saved', async (_, wrong, why) => {
   const before = saved();

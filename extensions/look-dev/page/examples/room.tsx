@@ -3,8 +3,8 @@ import type { Topic } from '#extensions/look-dev/page/topic.tsx';
 
 export default [
   {
-    name: 'Room',
-    about: 'The place of a view that scrolls, under a title and tabs that stay.',
+    name: 'Scroll container',
+    about: 'Scrollable content area below the fixed header and tabs.',
     shown: (
       <div className="framed tall">
         <Room>

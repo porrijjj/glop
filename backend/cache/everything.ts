@@ -47,7 +47,7 @@ export class Everything {
 
   #collection({ name, data }: Tab): Collection {
     const found = this.setup.collections.all.get(data);
-    if (!found) throw new Refused(`${name} has no records, so there is nothing to find in it`);
+    if (!found) throw new Refused(`${name} does not contain records`);
     return found;
   }
 
@@ -68,12 +68,12 @@ export class Everything {
     if (page) {
       const tab = page.tabs.find((one) => one.id === id);
       if (tab) return this.#gathered.get(place, () => this.#gather(tab));
-      throw new Refused(`${page.name} has no tab ${id}. Use ${page.tabs.map((one) => one.id).join(' or ')}`);
+      throw new Refused(`Unknown tab ${id} in ${page.name}. Use ${page.tabs.map((one) => one.id).join(' or ')}`);
     }
     const section = this.sections.find(({ tab }) => tab.id === id);
-    if (section && this.columns.item(owner) === undefined) throw new Refused(`There is no record ${owner}`);
+    if (section && this.columns.item(owner) === undefined) throw new Refused(`Record not found: ${owner}`);
     if (section) return this.section(owner, section);
-    throw new Refused(`There is no page ${owner}. Use ${this.pages.map((one) => one.id).join(' or ')}`);
+    throw new Refused(`Unknown page ${owner}. Use ${this.pages.map((one) => one.id).join(' or ')}`);
   }
 
   gathered({ tab, records }: Asked): Gathered {

@@ -55,7 +55,7 @@ export function madeOf(saved: SavedAsset, before: Step, { files, attachments = [
     Array.from(some, ([called, one]) => ({ ...elsewhere.get(called), ...known.get(called), ...one }));
   const link = attachments.find(isAddress);
   if (link !== undefined)
-    throw new NotSaved(`${link} is a web link, not an attachment, so hand it in as a main file or leave it out`);
+    throw new NotSaved(`${link} is a web link and cannot be an attachment. Hand it in as a main file or remove it`);
   const more = withoutLinks(rows(others));
   return { files: rows(own), ...(more.length > 0 && { attachments: more }), ...(note !== undefined && { note }) };
 }

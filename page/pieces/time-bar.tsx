@@ -62,7 +62,7 @@ export function TimeBar({ seconds, follow, seek, letGo, marks = NONE, point, wav
   return (
     <div
       {...(small && { 'aria-hidden': true })}
-      {...(wave && !small && { role: 'group', 'aria-label': 'Wave' })}
+      {...(wave && !small && { role: 'group', 'aria-label': 'Waveform' })}
       className={`flex-1 ${wave ? 'h-full' : 'h-control-1'} ${small ? 'above' : 'relative'}`}
     >
       <div
@@ -86,7 +86,13 @@ export function TimeBar({ seconds, follow, seek, letGo, marks = NONE, point, wav
   );
 }
 
-const SLIDER = { role: 'slider', tabIndex: 0, 'aria-label': 'Time', 'aria-valuemin': 0, 'aria-valuenow': 0 };
+const SLIDER = {
+  role: 'slider',
+  tabIndex: 0,
+  'aria-label': 'Playback position',
+  'aria-valuemin': 0,
+  'aria-valuenow': 0,
+};
 
 /** Keeps the bar at the moment without drawing it again, and goes on from there with the arrows. */
 function useMoment({ seconds, follow, seek }: Pick<Props, 'seconds' | 'follow' | 'seek'>) {

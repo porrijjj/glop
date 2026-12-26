@@ -11,6 +11,6 @@ export default {
   Inline,
   useFull,
   fullScreen: true,
-  hint: 'Click or drag on the frame, or mark the time bar.',
+  hint: 'Click or drag on the frame, or select a point on the time bar.',
   draw,
 } satisfies FileType;

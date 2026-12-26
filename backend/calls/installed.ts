@@ -17,7 +17,7 @@ function calledOn(home: string, id: string): InstalledExtension {
   const extension = all.find((one) => one.id === id);
   if (extension) return extension;
   const names = all.map((one) => one.id).join(', ');
-  throw new Refused(`${id} isn't installed${names === '' ? '' : `. Use ${names}`}`);
+  throw new Refused(`Extension ${id} is not installed${names === '' ? '' : `. Installed: ${names}`}`);
 }
 
 /** What an agent has to read. Without a name it is where to start, and the guides of glop itself are in `folder`. */
