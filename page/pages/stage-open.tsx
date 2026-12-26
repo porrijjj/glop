@@ -6,33 +6,52 @@ import type { Shown } from '#page/views/facts.tsx';
 import { Found } from '#page/views/found.tsx';
 import { Kept } from '#page/views/kept.tsx';
 import { PartsShelf } from '#page/views/parts-shelf.tsx';
-import { type Asset, type openAt } from '#page/views/steps.ts';
+import type { Asset, Stage, stepsAt } from '#page/views/steps.ts';
 import { StepFile } from './step-file.tsx';
 import { StepHolds } from './step-holds.tsx';
 
-interface Props extends NonNullable<ReturnType<typeof openAt>> {
+export interface Holds extends ReturnType<typeof stepsAt> {
   shown: Shown;
   asset: Asset;
+  stage: Stage;
   record: RecordId;
-  /** Where the page remembers what somebody did in the asset. */
+  /** Where the page remembers what somebody did in it. */
   place: string;
   /** Where the buttons of a file go. */
   above: Element | null;
 }
 
-export function StageOpen({ shown, asset, stage, whole, parts, sub, record, place, above }: Props) {
-  const at = `${place}/${String(stage.id)}/${sub}`;
-  const inRoom = (holds: ReactNode, kind: 'stage' | 'shelf') => (
-    <Room key={at} kind={kind}>
-      <Kept place={at} />
-      {holds}
-    </Room>
-  );
-  const several = stage.several === true;
-  if (sub === 'validations') return inRoom(<Found {...{ shown, asset, stage, whole, parts }} place={at} />, 'stage');
-  if (sub === 'parts') return inRoom(<PartsShelf {...{ record, parts, several }} place={at} />, 'shelf');
-  const hasFiles = stage.empty === undefined;
-  if (several || !hasFiles || !whole)
-    return inRoom(<StepHolds {...{ shown, asset, stage }} step={whole} place={at} />, hasFiles ? 'shelf' : 'stage');
-  return <StepFile key={at} {...{ record, place, above }} step={whole} />;
+interface InRoomProps {
+  kind: 'stage' | 'shelf';
+  place: string;
+  children: ReactNode;
 }
+
+const InRoom = ({ kind, place, children }: InRoomProps) => (
+  <Room kind={kind}>
+    <Kept place={place} />
+    {children}
+  </Room>
+);
+
+export function Main({ shown, asset, stage, whole, record, place, above }: Holds) {
+  const hasFiles = stage.empty === undefined;
+  if (stage.several !== true && hasFiles && whole) return <StepFile {...{ record, place, above }} step={whole} />;
+  return (
+    <InRoom kind={hasFiles ? 'shelf' : 'stage'} place={place}>
+      <StepHolds {...{ shown, asset, stage, place }} step={whole} />
+    </InRoom>
+  );
+}
+
+export const Validations = ({ shown, asset, stage, whole, parts, place }: Holds) => (
+  <InRoom kind="stage" place={place}>
+    <Found {...{ shown, asset, stage, whole, parts, place }} />
+  </InRoom>
+);
+
+export const Parts = ({ stage, parts, record, place }: Holds) => (
+  <InRoom kind="shelf" place={place}>
+    <PartsShelf {...{ record, parts, place }} several={stage.several === true} />
+  </InRoom>
+);

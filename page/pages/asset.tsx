@@ -6,9 +6,9 @@ import type { Known } from '#page/data/record.ts';
 import { Tabs } from '#page/pieces/tabs.tsx';
 import { stageIn } from '#page/views/facts.tsx';
 import { useShown } from '#page/views/record.tsx';
-import { openAt, type Asset } from '#page/views/steps.ts';
+import type { Asset } from '#page/views/steps.ts';
 import { Details } from './details.tsx';
-import { StageOpen } from './stage-open.tsx';
+import { DETAILS, openAt, saidOf } from './subtabs.ts';
 
 interface Props {
   known: Known;
@@ -33,9 +33,9 @@ export function AssetOpen({ known, asset, place, inside, to, toOrigin }: Props) 
         <Tabs
           look="stages"
           label="Details and stages"
-          open={open ? String(open.stage.id) : 'details'}
+          open={open ? String(open.stage.id) : DETAILS.id}
           tabs={[
-            { id: 'details', name: 'Details', href: to({ sub: 'details' }) },
+            { ...DETAILS, href: to({ sub: DETAILS.id }) },
             ...asset.stages.map((stage) => {
               const { name, says, tone } = stageIn(shown, stage);
               const id = String(stage.id);
@@ -49,11 +49,17 @@ export function AssetOpen({ known, asset, place, inside, to, toOrigin }: Props) 
         <>
           <Tabs
             label="Subtabs"
-            open={open.sub}
-            tabs={open.subs.map(({ id, name }) => ({ id, name, href: to({ sub: id === 'main' ? undefined : id }) }))}
+            open={open.sub.id}
+            tabs={open.subs.map((sub) => ({ id: sub.id, name: sub.name, href: to({ sub: saidOf(sub) }) }))}
             end={<span ref={setAbove} className="contents" />}
           />
-          <StageOpen {...open} {...{ shown, asset, place, above }} record={known.row.id} />
+          <open.sub.Code
+            key={open.at}
+            {...{ shown, asset, above }}
+            {...open.holds}
+            record={known.row.id}
+            place={`${place}/${open.at}`}
+          />
         </>
       ) : (
         <Details known={known} place={place} toOrigin={toOrigin} />
