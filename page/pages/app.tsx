@@ -1,10 +1,10 @@
 /** The page: which project it is about, and what it says until that is there. */
 import { useQuery } from '@tanstack/react-query';
 import { readProject } from '#page/data/address.ts';
-import { useConnection } from '#page/data/connection.ts';
+import { useConnection, useLost } from '#page/data/connection.ts';
 import type { Gives } from '#page/data/router.ts';
-import { Says } from '#page/pieces/says.tsx';
-import { NoAnswer } from './no-answer.tsx';
+import { Alone } from './alone.tsx';
+import { NOT_RUNNING } from './no-answer.tsx';
 import { Project } from './project.tsx';
 import { NO_PROJECTS } from './projects.tsx';
 import { SetUp } from './set-up.tsx';
@@ -16,6 +16,7 @@ const AGAIN = 2000;
 
 export function App() {
   const { ask } = useConnection();
+  const lost = useLost();
   const wanted = readProject();
   const choose = (projects: Projects) => (wanted === null ? projects[0] : projects.find(({ id }) => id === wanted));
   const { data, error } = useQuery({
@@ -23,8 +24,8 @@ export function App() {
     // Nothing says when a project comes, goes or is back, or that somebody has become another user in another window
     refetchInterval: AGAIN,
   });
-  if (error) return <Says>{error.message}</Says>;
-  if (!data) return <NoAnswer />;
+  if (error) return <Alone says={error.message} />;
+  if (!data) return lost ? <Alone says={NOT_RUNNING} /> : null;
   if (!data.you) return <SetUp />;
 
   const project = choose(data.projects);

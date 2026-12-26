@@ -862,6 +862,16 @@
 @utility no-scroll-bar {
   scrollbar-width: none;
 }
+/* What stands in the middle starts at `--top`, and never closer to the edge than this. It has the same room on both sides,
+   with a scroll bar as without. */
+@utility from-middle {
+  scrollbar-gutter: stable both-edges;
+  padding-top: max(var(--spacing-5), var(--top));
+}
+/* The row at the top of the window where the app has its buttons. There is none in a browser. */
+@utility window-row {
+  height: var(--window-top);
+}
 /* The page keeps the place itself when lines come in above. */
 @utility keeps-place {
   overflow-anchor: none;

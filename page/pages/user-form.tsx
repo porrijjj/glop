@@ -161,11 +161,11 @@ interface PickProps {
   children?: ReactNode;
 }
 
-/** One picture to choose, which the arrows of the keyboard do as well. */
+/** One picture to choose, which the arrows of the keyboard do as well. Alone, it has its place before it is there. */
 const Pick = ({ name, label, on, pick, face, children }: PickProps) => (
   <label
     title={label}
-    className={`relative flex items-center gap-2 rounded-2 ${children === undefined ? 'p-1' : 'px-2 py-1'} ${on ? 'bg-blue-wash' : 'hover:bg-sunk'}`}
+    className={`relative flex items-center gap-2 rounded-2 ${children === undefined ? 'min-h-row min-w-row p-1' : 'px-2 py-1'} ${on ? 'bg-blue-wash' : 'hover:bg-sunk'}`}
   >
     <input
       type="radio"

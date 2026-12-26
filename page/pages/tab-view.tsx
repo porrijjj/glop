@@ -1,7 +1,7 @@
 /** What is in a tab. */
 import type { Setup } from '#page/data/project.ts';
 import { useViews } from '#page/data/views.ts';
-import { Says } from '#page/pieces/says.tsx';
+import { SaysInMiddle } from '#page/pieces/middle.tsx';
 import { View, ViewAlone } from '#page/views/view.tsx';
 import { useTab } from './question.ts';
 import { RecordBeside } from './record-beside.tsx';
@@ -20,7 +20,7 @@ function Records({ page, tab }: Props) {
   const place = `${page}/${tab.id}`;
   const { list, offers } = useTab({ asks: place, place, keeps: place }, tab);
   const { found, error } = list;
-  if (!found || !offers) return error ? <Says>{error.message}</Says> : null;
+  if (!found || !offers) return error && <SaysInMiddle says={error.message} />;
   return (
     <View
       {...{ place, tab, offers }}

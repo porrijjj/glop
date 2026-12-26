@@ -51,4 +51,5 @@ export const RECORDS = [
   'tabs',
   'room',
   'says',
+  'middle',
 ];
