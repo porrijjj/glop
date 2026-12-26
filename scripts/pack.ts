@@ -1,10 +1,11 @@
 /** Packs glop with Electron, as the app in a folder or as one file that installs it. So far only for Windows. */
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build, type InlineConfig } from 'vite';
+import type { InlineConfig } from 'vite';
 import about from '#package.json' with { type: 'json' };
+import { versionOf } from '#ways/command/itself.ts';
 import { buildAll } from './build-all.ts';
 import { icon } from './icon.ts';
 import { APP, madeFrom } from './made.ts';
@@ -44,6 +45,12 @@ const configFor = (output: string) => ({
   appId: APP,
   productName: 'glop',
   electronVersion: about.devDependencies.electron,
+  // Those of its package, which npm checks by package-lock.json. Otherwise it would ask for them where it gets the file
+  electronDownload: {
+    checksums: JSON.parse(
+      readFileSync(fileURLToPath(import.meta.resolve('electron/checksums.json')), 'utf8'),
+    ) as object,
+  },
   directories: { output, buildResources: beside },
   electronLanguages: ['en-US'], // as all of glop is
   asar: false, // plain Node reads these files too
@@ -67,13 +74,10 @@ const configFor = (output: string) => ({
 export async function pack(as: 'app' | 'installer', from?: string): Promise<string> {
   if (process.platform !== 'win32') throw new Error('So far the app can only be made on Windows');
   for (const one of [files, beside]) rmSync(one, { recursive: true, force: true });
-  await buildAll(from);
-  await Promise.all([
-    build(part('main.ts', 'es', 'main.mjs', from)),
-    build(part('preload.ts', 'cjs', 'preload.cjs', from)),
-  ]);
+  await buildAll(from, [part('main.ts', 'es', 'main.mjs', from), part('preload.ts', 'cjs', 'preload.cjs', from)]);
   for (const one of ['command', 'extensions', 'page', 'THIRD-PARTY-NOTICES.txt'])
     cpSync(join(dist, one), join(files, one), { recursive: true });
+  cpSync(join(top, 'LICENSE'), join(files, 'LICENSE'));
   writeFileSync(
     join(files, 'package.json'),
     JSON.stringify({
@@ -86,6 +90,7 @@ export async function pack(as: 'app' | 'installer', from?: string): Promise<stri
   );
   mkdirSync(beside);
   writeFileSync(icons, await icon());
+  writeFileSync(join(beside, 'says.nsh'), `!define GLOP_SAYS "${versionOf(from)}"\n`);
   compile('command.cs', join(beside, 'glop.exe'));
   compile('on-path.cs', join(beside, 'on-path.exe'));
   const output = join(dist, as);

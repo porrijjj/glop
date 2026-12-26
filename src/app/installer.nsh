@@ -1,12 +1,18 @@
 ; What our installer for Windows does beside what electron-builder's does by itself. That one runs the uninstaller of the glop
-; it replaces, which then knows ${isUpdated}.
+; it replaces, which then knows ${isUpdated}. NSIS checks the whole file before it does anything, so a damaged download changes
+; nothing.
+
+; GLOP_SAYS, which is what this glop answers to `glop --version`
+!include says.nsh
 
 ; Before anything changes. Nothing is ended by force, or somebody could lose what they are writing. electron-builder's own way
 ; does that, and doesn't see a glop that runs without a window.
 !macro customCheckAppRunning
+  ; An agent in another app made with Electron can have started this one
+  System::Call 'kernel32::SetEnvironmentVariable(t "ELECTRON_RUN_AS_NODE", p 0)'
+  ; It is about the installed glop, also in a terminal where somebody uses another home folder
+  System::Call 'kernel32::SetEnvironmentVariable(t "GLOP_HOME", p 0)'
   ${if} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-    ; An agent in another app made with Electron can have started this one
-    System::Call 'kernel32::SetEnvironmentVariable(t "ELECTRON_RUN_AS_NODE", p 0)'
     ${do}
       nsExec::Exec /TIMEOUT=30000 `"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --quit`
       Pop $R0
@@ -33,6 +39,22 @@
 !macroend
 
 !macro customInstall
+  ; electron-builder keeps this installer for an updater, which glop doesn't have
+  Delete "$LOCALAPPDATA\${APP_INSTALLER_STORE_FILE}"
+  ${StdUtils.GetParentPath} $0 "$LOCALAPPDATA\${APP_INSTALLER_STORE_FILE}"
+  RMDir "$0" ; only when nothing else is in it
+
+  ; Its unpacking goes on when a file can't be written, such as on a full disk
+  nsExec::ExecToStack /TIMEOUT=60000 `"$INSTDIR\bin\glop.exe" --version`
+  Pop $0
+  Pop $1
+  ${if} $0 != 0
+  ${orIf} $1 != "${GLOP_SAYS}$\n"
+    MessageBox MB_OK|MB_ICONSTOP "glop was not installed completely. Your projects and settings are safe. Run the installer again to repair the installation." /SD IDOK
+    SetErrorLevel 2
+    Quit
+  ${endIf}
+
   nsExec::ExecToStack /OEM `"$INSTDIR\resources\on-path.exe" add "$INSTDIR\bin"`
   Pop $0
   Pop $1
