@@ -38,14 +38,14 @@ export interface Tab {
 const RECORDS = 'records';
 
 /** A tab as a layout has it, with the IDs its properties and choices have in the project. */
-export function tabFrom(saved: SavedTab | Section, owner: string, ids: Ids): Tab {
+export function tabFrom(saved: SavedTab | Section, ids: Ids): Tab {
   const { id, name, data = '', nest = [], group, sort, views, filter = {} } = saved;
-  const property = (own: string) => ids.property(owner, own);
+  const property = (own: string) => ids.property('', own);
   const mapped = (all: Readonly<Record<string, unknown>>) =>
     new Map(
       Object.entries(all).map(([own, choices]) => [
         property(own),
-        [choices].flat().map((choice) => ids.choice(owner, own, String(choice))),
+        [choices].flat().map((choice) => ids.choice('', own, String(choice))),
       ]),
     );
   const columns = 'columns' in saved ? saved.columns : undefined;
@@ -59,8 +59,7 @@ export function tabFrom(saved: SavedTab | Section, owner: string, ids: Ids): Tab
     picked: mapped('picked' in saved ? (saved.picked ?? {}) : {}),
     splits: nest.filter((one) => one !== RECORDS).map(property),
     nests: nest.includes(RECORDS),
-    columns:
-      typeof columns === 'object' ? columns.map((one) => ids.choice(owner, group ?? '', one)) : (columns ?? 'used'),
+    columns: typeof columns === 'object' ? columns.map((one) => ids.choice('', group ?? '', one)) : (columns ?? 'used'),
     ...(icon !== undefined && { icon }),
     ...(views && { views }),
     ...(options && { options }),

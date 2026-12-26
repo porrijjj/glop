@@ -27,7 +27,7 @@ export function typeFact({ types }: Now, path: string): Fact[] {
   return name === undefined ? [] : [{ id: 'type', name: 'File type', kind: 'file-type', value: name, ...look }];
 }
 
-/** What somebody recorded about it. Only what the area declares means anything. */
+/** What somebody recorded about it. Only what its extension declares means anything. */
 export function recordedFacts(
   { setup }: Now,
   { properties = {} }: Pick<ListedFile, 'properties'>,

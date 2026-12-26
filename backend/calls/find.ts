@@ -34,10 +34,10 @@ export const find: Answers<typeof definition> = (now, { tab, ...rest }) => {
   const types = typesOf(gathered);
   const { called } = gathered.collection;
   const isActivity = gathered.collection.types.includes('event');
-  // In a tab for some asset types everybody knows where they come from
-  const hasAreas = gathered.property('area') !== undefined && !gathered.tab.filter.has('asset-type');
+  // In a tab for some asset types everybody knows them
+  const saysType = !gathered.tab.filter.has('asset-type');
   const shown = isActivity
-    ? eventsIn(now, headings, lines, mentioned, { owner, hasAreas })
+    ? eventsIn(now, headings, lines, mentioned, { owner, saysType })
     : recordsIn(now, headings, lines, mentioned);
   for (const choices of list.uses.filters.values()) for (const choice of choices) mentioned.add(choice);
   return {

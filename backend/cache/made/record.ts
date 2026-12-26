@@ -8,7 +8,7 @@ import { commentProblems, threadsOf } from '#backend/rules/comments.ts';
 type Status = NonNullable<Own['row']['status']>;
 
 /** What only a task or only an asset can say. */
-interface Said extends Pick<Item, 'area' | 'row'>, Pick<Own, 'names' | 'origin'> {
+interface Said extends Pick<Item, 'row'>, Pick<Own, 'names' | 'origin'> {
   readonly type: string;
   readonly status: Status;
   /** The ID its status has in the project. */
@@ -23,13 +23,12 @@ interface Said extends Pick<Item, 'area' | 'row'>, Pick<Own, 'names' | 'origin'>
 export function recordItem(saved: SavedTask | SavedAsset, said: Said): Item {
   const { id, events } = saved;
   const { name, about } = saved.text;
-  const { area, type, status, choice, facts, words = [], row, names, origin, steps, problems } = said;
+  const { type, status, choice, facts, words = [], row, names, origin, steps, problems } = said;
   const [created, at] = [events.at(0), events.at(-1)].map((event) => event?.at.getTime());
   const comments = commentsOf(saved);
   return {
     id,
     kind: 'epics' in saved.text ? 'assets' : 'tasks',
-    area,
     type,
     record: id,
     name,

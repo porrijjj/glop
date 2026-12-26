@@ -23,7 +23,6 @@ const itemOf = (id: string, name: string, about: string | undefined) => ({
 const userItem = (user: User, kind: Kind & ('team' | 'left')): Item =>
   Object.assign(itemOf(user.id, user.name, user.about), {
     kind,
-    area: '',
     type: 'user',
     facts: { 'user-type': user.type },
     row: { ...(user.about !== undefined && { about: user.about }), face: pictureOf(user) },
@@ -65,7 +64,6 @@ export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['col
   const cover = coverAmong(files, folder, by);
   return Object.assign(itemOf(id, one.name, about), {
     kind,
-    area: extension.id,
     type: kind === 'validations' ? 'validation' : 'tool',
     facts: {
       'asset-type': one.types.map((type) => wholeId(extension.id, type)),

@@ -1,5 +1,5 @@
 /** The frame around every page: which page, which tab, and what somebody should know first. */
-import { usePlace } from '#page/data/address.ts';
+import { openIn, usePlace } from '#page/data/address.ts';
 import { useProject } from '#page/data/project.ts';
 import { Says } from '#page/pieces/says.tsx';
 import { BesideName } from './beside-name.tsx';
@@ -14,10 +14,9 @@ export function Frame({ stopped }: { stopped: { why?: string } | null }) {
   const { setup } = useProject();
   const place = usePlace();
   const { pages } = setup;
-  const page = pages.find(({ id }) => id === place.page) ?? pages[0];
-  const tab = page?.tabs.find(({ id }) => id === place.tab) ?? page?.tabs[0];
-
-  const home = useHome(pages, page, tab?.id);
+  const open = openIn(setup, place);
+  const { page, tab } = open;
+  const home = useHome(setup, open);
   return (
     <BesideName>
       <title>{[setup.name, page?.name].filter(Boolean).join(', ')}</title>
@@ -32,11 +31,7 @@ export function Frame({ stopped }: { stopped: { why?: string } | null }) {
         {page && tab ? (
           <TabView key={`${page.id}/${tab.id}`} page={page.id} tab={tab} />
         ) : (
-          <Says>
-            {page
-              ? `Page ${page.name} is not available. The extension that provides it may not be installed.`
-              : 'No assets or tasks yet. They appear here once saved.'}
-          </Says>
+          <Says>{`Page ${page?.name ?? ''} is not available. The extension that provides it may not be installed.`}</Says>
         )}
       </main>
       <Popup links={place.over ?? []} />

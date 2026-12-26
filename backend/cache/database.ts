@@ -7,15 +7,15 @@ export { isDamaged } from '#backend/files/sqlite.ts';
 export { isOfNoUse } from './ours.ts';
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
-const FORM = 18;
+const FORM = 24;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
  * for each value, so no property needs a column of its own. `changes` says which items each new version touched.
  *
- * `area` is empty for what belongs to none, and `record` is the one an event is about. `called` is the name in small
- * letters, `sort` puts names in order, and `said` has all the words of an item itself, in small letters too. `row` is what
- * else is shown of it. `own` is what others are worked out from, and `worked` what was worked out from others.
+ * `record` is the one an event is about. `called` is the name in small letters, `sort` puts names in order, and `said` has
+ * all the words of an item itself, in small letters too. `row` is what else is shown of it. `own` is what others are worked
+ * out from, and `worked` what was worked out from others.
  *
  * `names` says which record names which others in its file.
  *
@@ -31,7 +31,6 @@ const TABLES = `
     n integer primary key,
     id text not null unique,
     kind text not null,
-    area text not null,
     type text,
     record text,
     name text not null,
@@ -42,7 +41,7 @@ const TABLES = `
     own text,
     worked text not null
   ) strict;
-  create index items_in_order on items (kind, sort, id, area);
+  create index items_in_order on items (kind, sort, id);
   create index items_of_type on items (type, sort, id, name);
   create index items_by_words on items (kind, said, record);
   create index records_called on items (called, id) where kind <> 'activity';

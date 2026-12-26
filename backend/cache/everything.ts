@@ -3,7 +3,7 @@ import type { Collection } from './collections.ts';
 import type { Columns } from './columns.ts';
 import { Gathered } from './gathered.ts';
 import { Lately } from './lately.ts';
-import { type Page, pagesOf } from './pages.ts';
+import { type Opens, type Page, pagesOf } from './pages.ts';
 import { Refused } from './refused.ts';
 import type { Test } from './scope.ts';
 import { belongsTo, cutPlace, listsOf, type Section } from './sections.ts';
@@ -28,6 +28,7 @@ export class Everything {
   readonly columns: Columns;
   readonly setup: WholeSetup;
   readonly pages: readonly Page[];
+  readonly opens: Opens;
   /** The sections of a record that list something. */
   readonly sections: readonly Section[];
   /** What somebody has to correct in the pages and the sections. */
@@ -38,8 +39,9 @@ export class Everything {
     this.columns = columns;
     this.setup = setup;
     this.sections = listsOf(setup.sections, setup.collections);
-    const { pages, notices } = pagesOf(setup, (tab) => !this.#gather(tab).isEmpty);
+    const { pages, opens, notices } = pagesOf(setup);
     this.pages = pages;
+    this.opens = opens;
     this.notices = notices;
   }
 
@@ -78,7 +80,7 @@ export class Everything {
     if (tab !== undefined && !records) return this.#inPlace(tab);
     const all = tab === undefined ? undefined : this.#inPlace(tab);
     return this.#gathered.get(JSON.stringify([tab, records]), () => {
-      if (!records) return this.#gather(tabFrom(EVERYTHING, '', this.setup.collections.ids));
+      if (!records) return this.#gather(tabFrom(EVERYTHING, this.setup.collections.ids));
       const own = all ?? this.gathered({});
       const wanted = new Set(records);
       const here = new Set(own.items.filter((item) => wanted.has(this.columns.id(item))));

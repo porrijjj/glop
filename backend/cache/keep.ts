@@ -23,16 +23,15 @@ export class Keep {
   }
 
   /** Puts one in, in the place of the one that had its ID. */
-  put({ id, kind, area, type, record, name, order, words, facts, row, own }: Item): void {
+  put({ id, kind, type, record, name, order, words, facts, row, own }: Item): void {
     const known = this.#db.one('select n from items where id = ?', id);
     if (known !== undefined) this.#db.run('delete from facts where n = ?', known);
     if (own) this.#relations.put(id, { ...own, id, type });
     const item = this.#db.one(
-      `insert or replace into items values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning n`,
+      `insert or replace into items values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning n`,
       known ?? null,
       id,
       kind,
-      area,
       type ?? null,
       record,
       name,

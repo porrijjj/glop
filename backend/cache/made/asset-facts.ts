@@ -12,7 +12,6 @@ const plain = (
   tags: Facts,
 ): Facts => ({
   ...tags,
-  area: extension.id,
   'asset-type': asset.type,
   tags: [...[tags['tags'] ?? []].flat(), ...(asset.tags ?? []).map((tag) => ids.plain(extension.id, 'tags', tag))],
 });
@@ -22,14 +21,13 @@ export function factsOf(standing: Standing, here: ExtensionHere, setup: Setup): 
   const { asset, now } = standing;
   const { extension, tags, unknown } = here;
   const { ids } = setup.collections;
-  if (!now && unknown === undefined) return { area: extension.id, 'asset-type': asset.type };
+  if (!now && unknown === undefined) return { 'asset-type': asset.type };
   const groups = Object.entries(tagsByGroup(extension, asset, tags)).map(
     ([group, own]) =>
       [ids.property(extension.id, group), own.map((tag) => ids.choice(extension.id, group, tag))] as const,
   );
   if (!now) return plain(standing, here, setup, Object.fromEntries(groups));
   return {
-    area: extension.id,
     'asset-type': asset.type,
     ...Object.fromEntries(groups),
     stage: ids.choice(extension.id, 'stage', now.whole.stage),

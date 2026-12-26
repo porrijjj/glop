@@ -21,6 +21,7 @@ export const projectFor =
       pages: all.pages.map(({ id, name, icon, tabs }) =>
         Object.assign({ id, name, tabs: tabs.map((tab) => tabOf(tab, all)) }, icon !== undefined && { icon }),
       ),
+      opens: all.opens,
       sections: sectionsIn(all),
       types: typesOf(all),
       properties: setup.collections.properties.map((one) => propertyOf(one, now)),

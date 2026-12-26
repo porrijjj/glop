@@ -21,7 +21,7 @@ export const listsOf = (all: readonly Said[], { all: collections, ids }: Collect
   all.flatMap(({ data, by = [], from, types, ...section }) =>
     data !== undefined && collections.has(data)
       ? {
-          tab: { ...tabFrom({ ...section, data }, '', ids), isSection: true },
+          tab: { ...tabFrom({ ...section, data }, ids), isSection: true },
           by: by.map((property) => ids.property('', property)),
           from,
           types,

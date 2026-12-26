@@ -81,13 +81,25 @@ export const ofActivity: readonly Property[] = [
   }),
 ];
 
-export const typeOf = ({ id: extension, asset_types: types }: Extension): Property => ({
-  id: 'asset-type',
-  name: 'Asset type',
-  kind: 'choice',
-  icon: 'type',
-  choices: types.map(({ id, name, about }) => ({ id: wholeId(extension, id), name, about })),
-});
+/** Two extensions can have an asset type with one name. Those say which extension they are from. */
+export function typeOf(
+  { id: extension, name: owner, asset_types: types }: Extension,
+  { extensions }: Declared,
+): Property {
+  const named = extensions.flatMap((one) => one.asset_types.map(({ name }) => name.toLowerCase()));
+  const isShared = (name: string) => named.filter((other) => other === name.toLowerCase()).length > 1;
+  return {
+    id: 'asset-type',
+    name: 'Asset type',
+    kind: 'choice',
+    icon: 'type',
+    choices: types.map(({ id, name, about }) => ({
+      id: wholeId(extension, id),
+      name: isShared(name) ? `${name} (${owner})` : name,
+      about,
+    })),
+  };
+}
 
 export const stageOf = ({ stages, asset_types: types }: Extension): Property => ({
   id: 'stage',

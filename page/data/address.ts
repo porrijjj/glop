@@ -1,6 +1,7 @@
 /** The address says what is open: `?project=ID#/PAGE/TAB?on=RECORD&step=…&sub=…&over=LINK&over=LINK`. */
 import { useMemo, useSyncExternalStore } from 'react';
 import { path, recordId, stepId, type Path, type RecordId, type StepId } from '#calls/shapes/ids.ts';
+import { useProject, type Setup } from './project.ts';
 
 /** What is chosen inside an open record: its stage, and what is shown of it. */
 interface Inside {
@@ -121,10 +122,24 @@ export function withInside(place: Place, record: RecordId | null, change: Inside
   return { ...place, over: place.over?.map(inside) };
 }
 
-export const usePlace = () => {
+/** What an address without a page means is said by the project. */
+export function openIn({ pages, opens }: Pick<Setup, 'pages' | 'opens'>, place: Place) {
+  const named = pages.find(({ id }) => id === place.page);
+  const page = named ?? pages.find(({ id }) => id === opens.page);
+  const wanted = named ? place.tab : opens.tab;
+  return { page, tab: page?.tabs.find(({ id }) => id === wanted) ?? page?.tabs[0] };
+}
+
+/** With the page and tab that are open, also when the address names none, so every address made from it names them. */
+export function usePlace(): Place {
+  const { setup } = useProject();
   const hash = useSyncExternalStore(listen, () => location.hash);
-  return useMemo(() => readPlace(hash), [hash]);
-};
+  return useMemo(() => {
+    const place = readPlace(hash);
+    const { page, tab } = openIn(setup, place);
+    return { ...place, page: page?.id, tab: tab?.id };
+  }, [setup, hash]);
+}
 
 const listen = (changed: () => void) => {
   addEventListener('hashchange', changed);

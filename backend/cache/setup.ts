@@ -39,7 +39,7 @@ export interface WholeSetup extends Setup {
   readonly name: string;
   /** The extensions of the project, with the address of each that has one, and what somebody has to correct first. */
   readonly extensions: ReturnType<typeof neededBy>['extensions'];
-  readonly pages: NonNullable<Shared['pages']>['pages'];
+  readonly pages: NonNullable<Shared['pages']>;
   /** Those that a tab can have, in the order it offers them. */
   readonly views: InstalledHere['views'];
   /** Those that a record can have, in the order they stand in. */
@@ -80,7 +80,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
       ...tags,
       extensions: all,
     }),
-    pages: shared.pages?.pages ?? [],
+    pages: shared.pages ?? { pages: [] },
     views: viewsFor(installed, uses),
     sections,
     notices: [

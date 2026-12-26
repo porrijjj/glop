@@ -10,7 +10,7 @@ import type { Files } from './files.ts';
 import type { Mentioned } from './names.ts';
 import { whoIn } from './who.ts';
 
-/** An area says what is in it, and everything it saves is JSON. */
+/** An extension says what is in it, and everything it saves is JSON. */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it was read from JSON
 export const jsonOf = (data: object) => data as Record<string, NonNullable<Given<typeof result>['data']>>;
 

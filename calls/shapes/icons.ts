@@ -1,7 +1,7 @@
 /** The names of all icons, for whoever names one and for the page, which has a drawing for each. */
 import { z } from 'zod';
 
-/** Those a project or an area can choose for a group of pills. */
+/** Those a project or an extension can choose for a group of pills. */
 export const chosenIcon = z.enum([
   'type',
   'stage',

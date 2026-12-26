@@ -31,6 +31,6 @@ export function taskEvents({ id, text, events }: SavedTask, setup: Setup): Item[
   }
 
   return events.flatMap((event) =>
-    event.what === 'deleted' ? [] : eventItem({ id, area: '', type: text.type }, happening(event)),
+    event.what === 'deleted' ? [] : eventItem({ id, type: text.type }, happening(event)),
   );
 }

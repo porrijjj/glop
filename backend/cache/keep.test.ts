@@ -27,7 +27,6 @@ function anItem(id: string): Item {
   return {
     id,
     kind: 'tasks',
-    area: '',
     type,
     record: id,
     name,

@@ -54,7 +54,7 @@ const tab = z.object({
   first: z.string(),
   /** What the project says to the views of extensions here. Only they know what it means. */
   options: z.record(z.string(), z.unknown()).exactOptional(),
-  /** It is only about some records, so when it is empty there can still be others. */
+  /** It leaves out some records of the types it is about, so when it is empty there can still be others. */
   filtered: z.boolean(),
 });
 
@@ -120,6 +120,8 @@ export const project = call({
     you: user.nullable(),
     users: z.array(user),
     pages: z.array(z.object({ id: z.string(), name: z.string(), icon: iconName.exactOptional(), tabs: z.array(tab) })),
+    /** Where it opens. Without a tab, at the first one of the page. */
+    opens: z.object({ page: z.string(), tab: z.string().exactOptional() }),
     /** Those that Details can have, for every type of record, in the order they stand in. */
     sections: z.array(section),
     types: z.array(type),
@@ -150,7 +152,7 @@ export const project = call({
 
 /** One that an extension brings, with what it fits, such as a stage. */
 const fitting = {
-  area: choiceId,
+  extension: choiceId,
   properties: row.shape.properties,
   /** What explains it: the full path of each file, or the address of a link. */
   files: z.array(z.string()),

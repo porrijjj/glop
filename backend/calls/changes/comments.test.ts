@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
@@ -43,6 +43,9 @@ test('a comment is saved, answered, resolved and opened again', async () => {
 });
 
 test('what happened last counts, also after a clock that was an hour fast', async () => {
+  const noon = new Date().setHours(36, 0, 0, 0); // tomorrow, so it is the latest, and an hour more is still the same day
+  vi.useFakeTimers({ toFake: ['Date'], now: noon });
+  onTestFinished(() => void vi.useRealTimers());
   const { comment } = await asking.comment({ name: EGGS, text: 'Fresh?', ...byAnn });
   const { path } = await asking.show({ name: EGGS });
   const early = places.eventAt(String(path), new Date(Date.now() + 3_600_000), newId());
@@ -50,7 +53,7 @@ test('what happened last counts, also after a clock that was an hour fast', asyn
   const { comment: now } = await asking.reopen({ name: EGGS, comment: comment.id, ...byAnn });
   expect([now.resolved, now.replies.map((one) => one.resolved)]).toEqual([false, [true, false]]);
   expect(Date.now() - Date.parse(String(now.replies[1]?.at))).toBeLessThan(60_000); // it still says when it really was
-  const { lines } = await asking.find({ tab: 'overview/activity', view: 'timeline' });
+  const { lines } = await asking.find({ tab: 'work/activity', view: 'timeline' });
   expect(lines.slice(0, 2)).toMatchObject(
     ['Reopened comment', 'Resolved comment'].map((says) => ({ event: { says } })),
   );

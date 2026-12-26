@@ -15,6 +15,7 @@ interface Stage {
   readonly status?: string;
   readonly planned: number;
   readonly finished: number;
+  readonly started?: boolean;
 }
 interface Answer {
   readonly record: string;
@@ -57,6 +58,12 @@ function answersOf(name: string): Answer[] {
   return lines.map((one) => JSON.parse(one) as Answer).filter((one) => 'record' in one);
 }
 
+/** An asset between two steps was to do again, also when some of its stages had files. */
+const between = (status: string | null, stages: Answer['stages'] = {}) =>
+  status === 'to do' && Object.values(stages).some(({ started }) => started === true)
+    ? { status: 'in progress', 'status-category': 'in-progress' }
+    : { ...(status !== null && { status }) };
+
 /** What the old version answered, in the words of today. */
 function before(answers: readonly Answer[]) {
   const team = new Set(answers.filter(({ type }) => type === 'user').map(({ record }) => record.slice('team/'.length)));
@@ -70,7 +77,7 @@ function before(answers: readonly Answer[]) {
   };
   return Object.fromEntries(
     answers.map(({ record, type, status, properties, problems = [], stages = {}, ...one }) => {
-      const facts = Object.entries({ ...properties, ...(status !== null && { status }) }).flatMap(([id, value]) => {
+      const facts = Object.entries({ ...properties, ...between(status, stages) }).flatMap(([id, value]) => {
         const values = [value].flat<(Value | readonly Value[])[]>().map((own) => now[id]?.(own) ?? own);
         const isNothing = values.length === 0 || (COUNTS.has(id) && values[0] === 0);
         return isNothing ? [] : [[id === 'stages' ? 'stage' : id, values] as const];
@@ -98,7 +105,7 @@ interface Row {
 }
 
 /** What only the cache needs to know, and when something changed, which the old version took from the files. */
-const MORE = new Set(['area', 'at', 'created', 'mentions', 'origin', 'works']);
+const MORE = new Set(['at', 'created', 'mentions', 'origin', 'works']);
 
 /** What the cache says. */
 function after(db: Database) {

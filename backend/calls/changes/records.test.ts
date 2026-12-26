@@ -121,7 +121,7 @@ const user = { type: 'user', name: 'New', userType: 'agent' };
 const cake = { type: 'asset', name: 'New', assetType: 'cake', folder: 'art/new' };
 test.each([
   ['a task nobody asked for', { ...task, requestedBy: undefined }, 'Say who asked for New'],
-  ['a task with a folder', { ...task, folder: 'art/new' }, 'Only an asset has'],
+  ['a task with a folder', { ...task, folder: 'art/new' }, 'Only an asset can have'],
   ['a status that is not there', { ...task, status: 'gone' }, 'Use To do, Doing, Done'],
   ['a value that is not there', { ...task, properties: { priority: 'odd' } }, 'Use High, Low'],
   ['a text for a number', { ...task, properties: { eggs: 'some' } }, 'Eggs needs a number'],
@@ -129,7 +129,6 @@ test.each([
   ['an epic that is an asset', { ...task, epics: [LANTERN] }, 'is not an epic'],
   ['an asset without a type', { ...cake, assetType: undefined }, 'Choose an asset type'],
   ['a type that is not there', { ...cake, assetType: 'pie' }, 'Use Cake'],
-  ['an area that is not there', { ...cake, area: 'pies' }, 'Use Cakes'],
   ['an asset without a folder', { ...cake, folder: undefined }, 'Set the folder'],
   ['the folder of the project', { ...cake, folder: './' }, 'not the project folder itself'],
   ['a folder of glop', { ...cake, folder: 'Glop/new' }, 'never looks into'],

@@ -15,14 +15,13 @@ const MANY = 5000;
 interface Known {
   readonly id: string;
   readonly kind: Kind;
-  readonly area: string;
   /** The text that puts it in order. */
   readonly order: string;
 }
 
-type Row = [item: number, id: string, kind: Kind, area: string, order: string, length: number, hasCover: number];
+type Row = [item: number, id: string, kind: Kind, order: string, length: number, hasCover: number];
 
-const ROW = "n, id, kind, area, sort, length(name), row->'$.cover' is not null";
+const ROW = "n, id, kind, sort, length(name), row->'$.cover' is not null";
 
 const marks = (values: readonly unknown[]) => values.map(() => '?').join(', ');
 
@@ -46,18 +45,18 @@ export class Columns {
   /** Also of one that no list asked for, such as a user whose name is a heading. */
   id = (item: number): string =>
     this.#known[item]?.id ?? this.db.all<[string]>('select id from items where n = ?', item)[0]?.[0] ?? '';
-  area = (item: number): string => this.#known[item]?.area ?? '';
   order = (item: number): string => this.#known[item]?.order ?? '';
-  /** The item with an ID, if it is of a kind that a list asked for. */
-  item = (id: string): number | undefined => this.#items.get(id);
+  /** The item with an ID, also when no list asked for its kind yet. */
+  item = (id: string): number | undefined =>
+    this.#items.get(id) ?? this.db.all<[number]>('select n from items where id = ?', id)[0]?.[0];
 
   /** Which of some items has the longest name. */
   longestName = (items: Int32Array): number | undefined => this.#lengths.widest(items, (length) => length);
 
   hasCover = (item: number): boolean => this.#covers.has(item);
 
-  #know([item, id, kind, area, order, length, hasCover]: Row): void {
-    this.#known[item] = { id, kind, area, order };
+  #know([item, id, kind, order, length, hasCover]: Row): void {
+    this.#known[item] = { id, kind, order };
     this.#lengths.set(item, length);
     this.#items.set(id, item);
     if (hasCover === 1) this.#covers.add(item);
@@ -126,7 +125,7 @@ export class Columns {
   /** Reads one item again, or forgets one that is gone. */
   #again(item: number): void {
     const before = this.#known[item];
-    if (before && this.item(before.id) === item) this.#items.delete(before.id);
+    if (before && this.#items.get(before.id) === item) this.#items.delete(before.id);
     this.#known[item] = undefined;
     this.#covers.delete(item);
     const [row] = this.db.all<Row>(`select ${ROW} from items where n = ?`, item);

@@ -19,12 +19,12 @@ interface Thing {
 /** Those of all extensions, each with an ID that no other has. */
 function everyOne<Of extends Thing>({ setup }: Now, of: (extension: Extension) => readonly Of[]) {
   const all = Array.from(setup.withAssets.values()).flatMap(({ extension }) =>
-    of(extension).map((own) => ({ area: extension.id, own })),
+    of(extension).map((own) => ({ from: extension.id, own })),
   );
   const isTwice = (id: string) => all.filter(({ own }) => own.id === id).length > 1;
-  return all.map(({ area, own }) => {
+  return all.map(({ from, own }) => {
     const { id, name } = own;
-    return { id: isTwice(id) ? wholeId(area, id) : id, name, area, own };
+    return { id: isTwice(id) ? wholeId(from, id) : id, name, extension: from, own };
   });
 }
 
@@ -52,10 +52,10 @@ export const tools: Answers<typeof calls.tools> = (now, takes) => {
   );
   return {
     version: now.version,
-    tools: all.map(({ id, name, area, own: { id: own, use, args, files } }) => {
-      const properties = fits(now, `${area}.tools/${own}`, mentioned);
+    tools: all.map(({ id, name, extension, own: { id: own, use, args, files } }) => {
+      const properties = fits(now, `${extension}.tools/${own}`, mentioned);
       return Object.assign(
-        { id, name, area, use, properties, files: whereIn(now, area, files) },
+        { id, name, extension, use, properties, files: whereIn(now, extension, files) },
         args !== undefined && { args },
       );
     }),
@@ -72,9 +72,9 @@ export const validation: Answers<typeof calls.validation> = (now, takes) => {
   );
   return {
     version: now.version,
-    validations: all.map(({ id, name, area, own: { id: own, proves, required, evidence, files } }) => {
-      const properties = fits(now, `${area}.validations/${own}`, mentioned);
-      return { id, name, area, proves, required, evidence, properties, files: whereIn(now, area, files) };
+    validations: all.map(({ id, name, extension, own: { id: own, proves, required, evidence, files } }) => {
+      const properties = fits(now, `${extension}.validations/${own}`, mentioned);
+      return { id, name, extension, proves, required, evidence, properties, files: whereIn(now, extension, files) };
     }),
     names: mentioned.all(),
   };

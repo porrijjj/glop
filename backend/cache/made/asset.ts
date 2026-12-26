@@ -28,20 +28,19 @@ export function assetItem(
   const { now } = standing;
   const { ids } = setup.collections;
   const { id, category } = statusOfAsset(standing.asset, now?.whole);
-  const area = here.extension.id;
+  const { id: owner } = here.extension;
   const cover = coverOfAsset(standing, saved.folder, by);
-  const stages = stagesOf(standing, area, setup);
+  const stages = stagesOf(standing, owner, setup);
   return recordItem(saved, {
-    area,
     type: 'asset',
     status: { id, category },
-    choice: ids.choice(area, 'status', id),
+    choice: ids.choice(owner, 'status', id),
     facts: { ...addedFacts(properties, 'asset', setup), ...factsOf(standing, here, setup) },
     words: addedWords(properties, 'asset', setup),
     row: {
       ...(stages && { stages }),
       ...(cover && { cover }),
-      ...(fork && now && { fork: { name: fork.origin.name, stage: ids.choice(area, 'stage', fork.stage) } }),
+      ...(fork && now && { fork: { name: fork.origin.name, stage: ids.choice(owner, 'stage', fork.stage) } }),
     },
     names: { epics },
     ...(fork && now && { origin: fork.origin.id }),

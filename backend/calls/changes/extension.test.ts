@@ -3,9 +3,12 @@ import { afterEach, expect, test } from 'vitest';
 import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import { bakery } from '#backend/calls/sample.ts';
+import { WORK } from '#backend/files/first-page.ts';
+import { extensionIn } from '#backend/files/extension.ts';
 import { put } from '#backend/files/sample.ts';
 
 const CAKE = 'Lantern lantern-0';
+const ASSETS = { filters: { type: ['asset'] } };
 const TART = { type: 'asset', name: 'Tart', assetType: 'cake', folder: 'art/tart', by: 'ann' };
 let end = () => {};
 afterEach(() => {
@@ -29,9 +32,7 @@ test.each([
   async (other, wrong) => {
     const { asking } = bakeryWith(other);
     const why = `Cannot change assets of Cakes until this is fixed: ${wrong}`;
-    const { pages, notices } = await asking.project();
-    expect(notices.join('\n')).toContain(why);
-    expect(pages.map(({ id }) => id)).toContain('cakes');
+    expect((await asking.project()).notices.join('\n')).toContain(why);
     expect((await asking.show({ name: CAKE })).asset?.steps.length).toBeGreaterThan(0);
     await expect(asking.live({ name: CAKE, part: 'base', files: ['base.txt'] })).rejects.toThrow(why);
     await expect(asking.add(TART)).rejects.toThrow(why);
@@ -47,9 +48,9 @@ test.each([
   const { notices, extensions } = await asking.project();
   expect(notices.join('\n')).toContain(why);
   expect(extensions).toMatchObject([{ id: 'cakes', problems: [expect.stringContaining(why)] }]);
-  expect((await asking.find({ tab: 'cakes/assets' })).count).toBeGreaterThan(0);
+  expect((await asking.find(ASSETS)).count).toBeGreaterThan(0);
   const { row, files } = await asking.show({ name: CAKE });
-  expect(row).toMatchObject({ status: 'invalid', properties: { area: ['cakes'], 'asset-type': ['cakes/cake'] } });
+  expect(row).toMatchObject({ status: 'invalid', properties: { 'asset-type': ['cakes/cake'] } });
   expect(files?.length).toBeGreaterThan(0);
   await expect(asking.comment({ name: CAKE, text: 'Hi.', by: 'ann' })).rejects.toThrow(why);
   await expect(asking.add(TART)).rejects.toThrow(why);
@@ -116,9 +117,9 @@ test.each([[{}], [{ needs: [{ id: 'glop', version: '900.0.0' }] }]])(
     const { root, asking } = bakeryWith(other);
     const tabs = ['assets', 'activity'].map((data) => ({ id: data, name: data, data }));
     const page = { id: 'mine', name: 'Mine', filter: { 'asset-type': ['cakes/cake'] }, tabs };
-    put(root, 'glop/pages.json', JSON.stringify({ pages: ['cakes', page] }));
+    put(root, 'glop/pages.json', JSON.stringify({ pages: [page] }));
     expect((await asking.project()).notices.filter((one) => one.includes('pages.json'))).toEqual([]);
-    const { count } = await asking.find({ tab: 'cakes/assets' });
+    const { count } = await asking.find(ASSETS);
     expect((await asking.find({ tab: 'mine/assets' })).count).toBe(count);
     expect((await asking.find({ tab: 'mine/activity' })).count).toBeGreaterThan(count);
   },
@@ -181,11 +182,39 @@ test.each([
     mine({ data: 'assets' }).map((page) => Object.assign(page, { filter: { 'asset-type': 'cakes/pie' } })),
     'Page Mine names cakes/pie',
   ],
-  ['pages', ['menu'], 'Unknown page menu'],
   ['statuses', [{ id: 'raw', name: 'Raw', category: 'cold' }], 'statuses.0.category: use to-do, in-progress, done or'],
   ['properties', [{ id: 'by', name: 'Baker', types: ['task'], kind: 'text' }], 'Property Baker needs another name'],
 ])('a mistake that somebody made in %s by hand is named with its file: %j', async (file, saved, why) => {
   const { root, asking } = bakeryWith({});
   put(root, `glop/${file}.json`, JSON.stringify({ [file]: saved }));
   expect((await asking.project()).notices).toContainEqual(expect.stringContaining(`glop/${file}.json: ${why}`));
+});
+
+test.each([
+  ['mine/done', { page: 'mine', tab: 'done' }, []],
+  ['menu', { page: 'work' }, ['glop/pages.json: default_page: unknown page menu. Use work or mine']],
+  ['mine/menu', { page: 'work' }, ['glop/pages.json: default_page: Mine has no tab menu. Use all or done']],
+])('a project opens at the page it names, or at its first one when %s is not there', async (named, place, wrong) => {
+  const { root, asking } = bakeryWith({});
+  const own = [...mine({}), ...mine({ id: 'done', name: 'Done' })];
+  const [page] = mine({});
+  const pages = [WORK, { ...page, tabs: own.flatMap(({ tabs }) => tabs) }];
+  put(root, 'glop/pages.json', JSON.stringify({ default_page: named, pages }));
+  const { opens, notices } = await asking.project();
+  expect(opens).toEqual(place);
+  expect(notices.filter((one) => one.includes('pages.json'))).toEqual(wrong);
+});
+
+test('two asset types with one name say which extension they are from', async () => {
+  const pies = extensionIn('pies', '/made-up/pies', JSON.stringify({ ...EXTENSION, id: 'pies', name: 'Pies' }));
+  const made = bakery(() => ({ ...INSTALLED(), extensions: [installed({}), pies] }));
+  ({ end } = made);
+  const extensions = ['cakes', 'pies'].map((id) => ({ id, version: '0.0.0' }));
+  put(made.root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Bakery', extensions }));
+  const { properties } = await made.asking.project();
+  const named = [{ name: 'Cake (Cakes)' }, { name: 'Cake (Pies)' }];
+  expect(properties.find(({ name }) => name === 'Asset type')).toMatchObject({ choices: named });
+  await expect(made.asking.add(TART)).rejects.toThrow('so use cakes/cake or pies/cake');
+  const { row } = await made.asking.add({ ...TART, assetType: 'Cake (Pies)' });
+  expect(row).toMatchObject({ properties: { 'asset-type': ['pies/cake'] } });
 });
