@@ -19,7 +19,7 @@ function personCalled(here: Here, called: string) {
   const names = people.map(({ name }) => name).join(', ');
   throw new Refused(
     names === ''
-      ? 'No existing users found in any project on this computer'
+      ? 'No existing users found in projects opened or created in glop on this computer. Open a project first, or set up a new user with your name'
       : `No existing user named ${called}. Use ${names}`,
   );
 }

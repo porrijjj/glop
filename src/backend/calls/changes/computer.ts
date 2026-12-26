@@ -15,12 +15,21 @@ function opened(here: Here, project: string) {
   return { project: null };
 }
 
+/** An agent often can't write anywhere but in the project. That is there all the same, and gets on the list once somebody opens it. */
+function listed(here: Here, project: string): string {
+  try {
+    return here.remember(here.folder(project));
+  } catch {
+    return project;
+  }
+}
+
 export const ofComputer: Pick<Does<'change'>, 'open' | 'init' | 'you'> = {
   open: (here, { project }) => Promise.try(opened, here, project),
   init: (here, { project, name }) => {
     const chosen = here.chosen(project);
     begin(chosen ?? here.folder(project), name);
-    const id = chosen === undefined ? project : here.remember(chosen);
+    const id = chosen === undefined ? listed(here, project) : here.remember(chosen);
     return here.ask(id, ({ version, setup }) => ({ version, project: id, name: setup.name }));
   },
   you,
