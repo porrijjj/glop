@@ -23,15 +23,14 @@ interface Given {
 const knownIn = (before: Step) =>
   new Map([...(before.live ?? []).map(asFile), ...handedIn(before)].map((file) => [addressOf(file), file]));
 
-/** The files at these places while somebody still changes them, so nobody says how they are. */
+/** The files at these places, and the links, while somebody still changes them, so nobody says how they are. */
 export function liveOf(saved: SavedAsset, before: Step, places: readonly string[], root: string): Live {
   const known = knownIn(before);
-  const link = places.find(isAddress);
-  if (link !== undefined) throw new NotSaved(`${link} is a web link, not a live file, so leave it out`);
-  return [...new Set(places.map((place) => pathIn(saved, place, root)))].map((path) => {
-    const { name, note, sources, tools, properties } = known.get(path) ?? {};
+  const all = new Set(places.map((place) => (isAddress(place) ? place : pathIn(saved, place, root))));
+  return Array.from(all, (called) => {
+    const { name, note, sources, tools, properties } = known.get(called) ?? {};
     const said = Object.entries({ name, note, sources, tools, properties }).filter(([, one]) => one !== undefined);
-    return Object.assign({ path }, Object.fromEntries(said));
+    return Object.assign(isAddress(called) ? { link: called } : { path: called }, Object.fromEntries(said));
   });
 }
 

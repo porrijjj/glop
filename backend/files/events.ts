@@ -107,7 +107,7 @@ export const assetEvent = z.discriminatedUnion('what', [
   /** Who works on a step, or nobody any more. Whoever hands in its files is their maker. */
   event('assigned', { step, to: somebody.nullable() }),
   /** The files someone is still changing. They take the place of those named before. */
-  event('live', { step, follows, files: z.array(file).readonly() }),
+  event('live', { step, follows, files: z.array(z.union([link, file])).readonly() }),
   /** The files of a step, in place of all it had. */
   signed('handed in', {
     step,
