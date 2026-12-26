@@ -44,7 +44,7 @@ function pathOf(typed: string, { isFromAnywhere }: Form, { folder, root, worktre
 function refuseWild(all: readonly unknown[], folder: string, how: string): void {
   for (const one of all.map(String))
     if (/[*?]/u.test(one) && !one.includes('://') && !isFile(resolve(folder, one)))
-      throw new Mistyped(`No file called ${one}. For several files, ${how}`);
+      throw new Mistyped(`File not found: ${one}. Wildcards are not supported; ${how}`);
 }
 
 /** What a call takes, with the path of every file as the call knows it. */
@@ -69,7 +69,7 @@ export function withPaths(
       refuseWild(
         value,
         place.folder,
-        words.includes(option) ? 'name each one' : `repeat ${nameOf(field)} for each one`,
+        words.includes(option) ? 'list each file separately' : `repeat ${nameOf(field)} for each file`,
       );
       return [field, value.map(known)];
     }),

@@ -48,7 +48,7 @@ test.each([
   [() => typed('show', 'old', 'eggs'), 'Expected NAME; put quotes around values with spaces'],
   [
     () => typed('review', 'cake', 'approved', 'Good', '--evidence', 'a.png', 'b.png'),
-    'Expected NAME VERDICT FINDING; put quotes around values with spaces. For several files, repeat --evidence for each one',
+    'Expected NAME VERDICT FINDING; put quotes around values with spaces. To pass multiple files, repeat --evidence for each',
   ],
   [() => typed('show', 'eggs', '--all'), 'Unknown option: --all'],
   [() => typed('set', 'eggs', '--branch', '--size'), '--branch requires a value'],

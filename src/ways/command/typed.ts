@@ -46,7 +46,7 @@ class Reading {
       const why =
         names === '' ? `Unexpected argument: ${text}` : `Expected ${names}; put quotes around values with spaces`;
       // A shell makes several words of one with a wildcard
-      const again = this.#several === undefined ? '' : `. For several files, repeat ${this.#several} for each one`;
+      const again = this.#several === undefined ? '' : `. To pass multiple files, repeat ${this.#several} for each`;
       throw new Mistyped(`${why}${again}`);
     }
     const { field } = option;

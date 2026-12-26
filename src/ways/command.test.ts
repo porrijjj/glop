@@ -99,7 +99,7 @@ test('a file is handed in and judged from the folder somebody is in', async () =
   writeFileSync(join(root, photo), 'Bright');
   expect((await run(...step)).text).toContain(`Evidence: ${photo} (changed)\n`);
   const several = await run('comment', 'lantern lantern-0', 'Look', '--files', 'lantern-0/*.txt');
-  expect(several.text).toContain('For several files, repeat --files for each one');
+  expect(several.text).toContain('Wildcards are not supported; repeat --files for each file');
 });
 
 test('whoever makes or reviews a step sees the files before it and what was said about them', async () => {
