@@ -6,10 +6,18 @@ export const text = z.string().regex(/\S/u, 'this is empty, so write something')
 /** Windows can't have a file or folder with one of these names, whatever its ending. */
 const RESERVED = String.raw`(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[1-9¹²³])`;
 const KEPT_BY_WINDOWS = 'Windows keeps this name for itself, so use another';
-export const word = z
-  .string()
-  .regex(/^[a-z0-9][a-z0-9-]*$/u, 'use lowercase letters, digits, and hyphens')
-  .regex(new RegExp(`^(?!${RESERVED}$)`, 'u'), KEPT_BY_WINDOWS);
+const asWord = (start: z.ZodString) =>
+  start
+    .regex(/^[a-z0-9][a-z0-9-]*$/u, 'use lowercase letters, digits, and hyphens')
+    .regex(new RegExp(`^(?!${RESERVED}$)`, 'u'), KEPT_BY_WINDOWS);
+export const word = asWord(z.string());
+/** Where an extension names something that only it can have, so nobody has to say whose that is. */
+export const ownWord = asWord(
+  z.string().regex(/^[^/]*$/u, {
+    error: 'use only the ID, without EXTENSION/ before it, since an extension can only name its own here',
+    abort: true,
+  }),
+);
 /** What an extension brings, named from outside, such as `flags/banner`. */
 export const whole = z
   .string()
