@@ -1,4 +1,4 @@
-import type { ListedFile, Step } from './shapes.ts';
+import type { Asset, ListedFile, Step } from './shapes.ts';
 
 /** A file as an object, also where a list has only its path. */
 export const asFile = (file: string | ListedFile): ListedFile => (typeof file === 'string' ? { path: file } : file);
@@ -19,3 +19,9 @@ export const withoutLinks = <T extends ListedFile>(files: readonly T[]): Exclude
 /** The files that show what a report says. */
 export const evidenceOf = ({ report }: Step) =>
   [...(report?.results ?? []), ...(report?.review ? [report.review] : [])].flatMap((row) => row.evidence ?? []);
+
+/** Every file an asset lists, those together that somebody listed together. What was handed in comes first. */
+export const listsOf = ({ steps }: Pick<Asset, 'steps'>): { readonly step: Step; readonly files: ListedFile[] }[] =>
+  [handedIn, ({ live = [] }: Step) => live, evidenceOf].flatMap((filesOf) =>
+    steps.map((step) => ({ step, files: filesOf(step).map(asFile) })),
+  );
