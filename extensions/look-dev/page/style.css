@@ -1,0 +1,288 @@
+/* The few sizes only Look dev has. */
+.look-dev {
+  --topic: 230px; /* What a piece is for, beside its examples */
+  --named: 190px; /* An example with its label at the right */
+  --sample: 84px; /* An icon with its name under it */
+  --group: 104px; /* The name of a group of pills */
+  --pills: 168px; /* And its pills */
+  --sample-file: 132px; /* The place of a file */
+  --list: 320px; /* About as wide as a list starts */
+}
+
+/* A piece: what it is for, and its examples beside that. */
+.topic {
+  display: grid;
+  grid-template-columns: var(--topic) minmax(0, 1fr);
+  gap: var(--spacing-5) var(--spacing-6);
+  padding-block: var(--spacing-6);
+  border-top: var(--spacing-hair) solid var(--color-line);
+  &:first-child {
+    padding-top: var(--spacing-2);
+    border-top: 0;
+  }
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & > header > h2 {
+    font-size: var(--text-4);
+    font-weight: var(--font-weight-3);
+    line-height: var(--leading-1);
+    letter-spacing: var(--tracking-snug);
+  }
+  & > header > p {
+    margin-top: var(--spacing-1);
+    color: var(--color-soft);
+  }
+}
+.examples {
+  display: grid;
+  align-content: start;
+  gap: var(--spacing-4);
+}
+.named {
+  display: grid;
+  grid-template-columns: var(--named) minmax(0, 1fr);
+  gap: var(--spacing-4);
+  align-items: center;
+  @media (max-width: 760px) {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+  & > dd {
+    color: var(--color-soft);
+  }
+}
+
+/* How examples stand together. */
+.stack {
+  display: grid;
+  gap: var(--spacing-3);
+  &.tight {
+    gap: var(--spacing-2);
+  }
+  &.loose {
+    gap: var(--spacing-4);
+  }
+  &.narrow {
+    justify-items: start;
+  }
+  &.small {
+    font-size: var(--text-2);
+  }
+}
+.side-by-side {
+  display: flex;
+  gap: var(--spacing-2);
+  &.wraps {
+    flex-wrap: wrap;
+  }
+  &.loose {
+    gap: var(--spacing-3);
+  }
+}
+.three-across {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-3);
+  align-items: start;
+  width: 100%;
+}
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-5);
+}
+.titles {
+  display: grid;
+  gap: var(--spacing-2);
+  font-size: var(--text-4);
+  font-weight: var(--font-weight-2);
+  & > span {
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-2);
+  }
+}
+.icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3) var(--spacing-1);
+  & > li {
+    display: grid;
+    justify-items: center;
+    gap: var(--spacing-2);
+    width: var(--sample);
+    color: var(--color-soft);
+    font-size: var(--text-1);
+    text-align: center;
+  }
+  & .strong-icon {
+    color: var(--color-ink);
+  }
+}
+.pill-groups {
+  display: grid;
+  grid-template-columns: var(--group) var(--pills) minmax(0, 1fr);
+  gap: var(--spacing-1) var(--spacing-4);
+  align-items: baseline;
+  & > dt {
+    font-weight: var(--font-weight-2);
+  }
+  & > dd:nth-of-type(1) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-1);
+  }
+  & > dd:nth-of-type(2) {
+    color: var(--color-soft);
+  }
+}
+
+/* The place that a piece has elsewhere. */
+.framed {
+  display: flex;
+  border: var(--spacing-hair) solid var(--color-line);
+  border-radius: var(--radius-3);
+  &.low {
+    height: var(--spacing-title);
+  }
+  &.tall {
+    flex-direction: column;
+    height: var(--list);
+  }
+}
+.edge-try {
+  position: relative;
+  flex: none;
+  min-width: 140px;
+  max-width: 80%;
+  padding: var(--spacing-3);
+  border-right: var(--spacing-hair) solid var(--color-line);
+}
+.edge-says {
+  padding: var(--spacing-3);
+  color: var(--color-soft);
+}
+.line-in-room {
+  padding-block: var(--spacing-1);
+}
+.scroll-try {
+  height: 260px;
+  overflow: auto;
+  border: var(--spacing-hair) solid var(--color-line);
+  border-radius: var(--radius-2);
+}
+.sample-file {
+  height: var(--sample-file);
+  overflow: hidden;
+  border-radius: var(--radius-2);
+  &.deep {
+    position: relative;
+    background: var(--color-deep);
+  }
+}
+.named-file {
+  margin-top: var(--spacing-4);
+  padding: var(--spacing-3);
+  border-radius: var(--radius-2);
+  background: var(--color-deep);
+  color: var(--color-firm);
+  font-size: var(--text-2);
+}
+.small-picture {
+  width: var(--spacing-thumb);
+  height: var(--spacing-face);
+}
+.spots-place {
+  position: relative;
+  width: 100%;
+  & img {
+    display: block;
+    width: 100%;
+  }
+}
+.plays {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+.plays-bar,
+.plays-wave {
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+.plays-wave {
+  height: var(--sample);
+}
+.as-list {
+  max-width: var(--list);
+}
+.table-try {
+  border-top: var(--spacing-hair) solid var(--color-line);
+}
+.talk {
+  display: grid;
+  gap: var(--spacing-5);
+  max-width: var(--spacing-column);
+}
+.answer {
+  margin-top: var(--spacing-1);
+}
+.panel-says {
+  padding: var(--spacing-2);
+}
+.fold-try {
+  display: flex;
+  height: var(--spacing-control-1);
+}
+.under-it {
+  padding-bottom: var(--spacing-5);
+  color: var(--color-soft);
+}
+
+/* The styles by their names. */
+.bar {
+  display: block;
+  background: var(--color-blue-fill);
+}
+.box {
+  display: block;
+  width: var(--spacing-control-3);
+  height: var(--spacing-control-3);
+  border: var(--spacing-hair) solid var(--color-line);
+  background: var(--color-raised);
+}
+.swatches {
+  display: flex;
+}
+.swatch {
+  flex: 1;
+  height: var(--spacing-control-3);
+  padding: var(--spacing-1);
+  background: var(--color-page);
+  & > i {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-1);
+  }
+}
+.size {
+  display: block;
+}
+.style > dd {
+  color: var(--color-ink);
+  & > code {
+    font-family: var(--font-mono);
+    font-size: var(--text-2);
+  }
+  & > span {
+    margin-left: var(--spacing-2);
+    color: var(--color-soft);
+    font-size: var(--text-2);
+  }
+  & > p {
+    color: var(--color-soft);
+    font-size: var(--text-2);
+  }
+}

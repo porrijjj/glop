@@ -19,7 +19,7 @@ export function Frame({ stopped }: { stopped: { why?: string } | null }) {
 
   const home = useHome(pages, page, tab?.id);
   return (
-    <>
+    <BesideName>
       <title>{[setup.name, page?.name].filter(Boolean).join(', ')}</title>
       <Header project={setup.name} home={home} pages={pages} page={page} />
       {page && page.tabs.length > 1 ? (
@@ -40,7 +40,6 @@ export function Frame({ stopped }: { stopped: { why?: string } | null }) {
         )}
       </main>
       <Popup links={place.over ?? []} />
-      <BesideName />
-    </>
+    </BesideName>
   );
 }

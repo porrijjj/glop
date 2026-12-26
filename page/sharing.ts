@@ -1,5 +1,5 @@
 /**
- * How the code of extensions gets what `for-extensions.ts` promises them, together with the one React of the page. A page can
+ * How the code of extensions gets what `for-extensions.ts` promises them and what `for-pieces.ts` has besides, together with the one React of the page. A page can
  * only have one of each, so it has a file for each name, and says in itself which one that is.
  */
 import { createRequire } from 'node:module';
@@ -12,6 +12,7 @@ const FILES: Readonly<Record<string, string>> = {
   react: `${SHARES}react`,
   'react/jsx-runtime': `${SHARES}react/jsx-runtime`,
   'glop/page': join(import.meta.dirname, 'for-extensions.ts').replaceAll('\\', '/'),
+  'glop/pieces': join(import.meta.dirname, 'for-pieces.ts').replaceAll('\\', '/'),
 };
 export const SHARED: readonly string[] = Object.keys(FILES);
 

@@ -29,7 +29,7 @@ export const projectFor =
       ),
       views: setup.views.map((view) => {
         const { id, name, icon, lines, opens } = view;
-        return { id, name, icon, lines, opens, ...drawnBy(view) };
+        return { id, name, icon, lines, ...(opens && { opens }), ...drawnBy(view) };
       }),
       fileTypes: types.map((type) => fileTypeOf(type, now.wrongTypes)),
       notices: [...notices],

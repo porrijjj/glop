@@ -17,8 +17,11 @@ export const lacking = ({ shut, extensions }: Project): string[] => [
 
 /** How it is set up, with the names to use in other commands. */
 export function projectText(project: Project): string[] {
-  const { name, you, users, pages, properties, extensions, notices } = project;
-  const tabs = pages.flatMap((page) => page.tabs.map((tab) => `  ${page.id}/${tab.id}: ${page.name}, ${tab.name}`));
+  const { name, you, users, pages, properties, extensions, notices, views } = project;
+  const hasRecords = ({ first }: { first: string }) => views.find(({ id }) => id === first)?.lines !== 'none';
+  const tabs = pages.flatMap((page) =>
+    page.tabs.filter(hasRecords).map((tab) => `  ${page.id}/${tab.id}: ${page.name}, ${tab.name}`),
+  );
   return [
     name,
     ...(you === null ? [] : [`You are ${you.name}`]),

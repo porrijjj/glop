@@ -7,7 +7,7 @@ import { inFile } from './list-problems.ts';
 import type { Property } from './properties.ts';
 import { meant } from './scope.ts';
 import type { Tab } from './tabs.ts';
-import { lackingViews, unknownViews } from './views.ts';
+import { lackingViews, viewProblems } from './views.ts';
 
 interface Saved {
   readonly name: string;
@@ -33,7 +33,7 @@ function unknownChoices({ id, name, choices }: Property, named: readonly string[
     .map((one) => `names ${one}, which ${name} does not have`);
 }
 
-type AroundViews = Parameters<typeof unknownViews>[1];
+type AroundViews = Parameters<typeof viewProblems>[1];
 interface Around extends AroundViews {
   readonly collections: Collections;
   /** The pages that glop and the extensions bring, also those that nobody can use here. */
@@ -43,16 +43,17 @@ interface Around extends AroundViews {
 /** What a tab was given that means nothing here. */
 function problemsOf(tab: Tab, around: Around): string[] {
   const { collections, without } = around;
-  const { data, views = [], group, splits, sort, columns, filter, picked } = tab;
+  const { data, group, splits, sort, columns, filter, picked } = tab;
   const collection = collections.all.get(data);
-  if (!collection) return data === '' ? [] : [`shows ${data}, which is not available here. Install its extension`];
+  if (data === '') return viewProblems(tab, around);
+  if (!collection) return [`shows ${data}, which is not available here. Install its extension`];
   const properties = [...collection.properties, collection.order];
   const property = (id: string) => properties.find((one) => one.id === id);
   const named = [group, sort?.by, ...splits, ...filter.keys(), ...picked.keys()].filter((id) => id !== undefined);
   const by = group === undefined ? undefined : property(group);
   const chosen = [...filter, ...picked, ...(by && typeof columns === 'object' ? [[by.id, columns] as const] : [])];
   return [
-    ...unknownViews(views, around),
+    ...viewProblems(tab, around),
     ...[...new Set(named)].filter((id) => !property(id)).map((id) => `names ${id}, which its records don't have`),
     ...chosen.flatMap(([id, choices]) => {
       const one = property(id);

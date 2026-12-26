@@ -1,5 +1,5 @@
 /** Which views a tab offers. */
-import type { View } from '#backend/files/view.ts';
+import { hasRecords, type RecordView, type View } from '#backend/files/view.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
 import type { Collection } from './collections.ts';
@@ -15,6 +15,9 @@ interface Known {
 /** The view that the records of each type start in. */
 const STARTS = new Map(definitions.types.map(({ id, view = 'grid' }) => [id, view]));
 
+/** Those that show records. */
+export const recordViews = ({ views }: Known): readonly RecordView[] => views.filter(hasRecords);
+
 /**
  * The views a tab offers, and the one it starts with. It has those of an extension only when it names them, and one that
  * nobody here has is left out. Records of several types that start in different ones start in the grid.
@@ -22,9 +25,9 @@ const STARTS = new Map(definitions.types.map(({ id, view = 'grid' }) => [id, vie
 export function viewsOf(
   { views = [], filter, isSection }: Tab,
   { types }: Collection,
-  { views: all }: Known,
-): { readonly all: readonly View[]; readonly first: View } {
-  const known = isSection === true ? all.filter(({ opens }) => opens !== 'beside') : all;
+  all: Known,
+): { readonly all: readonly RecordView[]; readonly first: RecordView } {
+  const known = recordViews(all).filter(({ opens }) => isSection !== true || opens !== 'beside');
   const [named] = views.flatMap((id) => known.find((one) => one.id === id) ?? []);
   if (named) return { all: known.filter(({ id }) => views.includes(id)), first: named };
   const isActivity = types.includes('event');
@@ -35,6 +38,10 @@ export function viewsOf(
   if (!first) throw new Error('glop has no view of its own for this');
   return { all: own, first };
 }
+
+/** The view of a tab without records. None when the tab names no such view, or one that nobody here has. */
+export const viewAlone = ({ views = [] }: Tab, { views: all }: Known): View | undefined =>
+  all.find((one) => !hasRecords(one) && views.includes(one.id));
 
 interface Around extends Known {
   /** The extensions of the project that can be used here. */
@@ -50,12 +57,30 @@ export const lackingViews = (tabs: readonly Tab[], { views }: Known): string[] =
     views.filter(({ id }) => tabs.some((tab) => tab.views?.includes(id) === true)),
   );
 
-/** What is wrong with the views that a tab names, one sentence each. */
-export const unknownViews = (named: readonly string[], { uses, without, views }: Around): string[] =>
-  named
-    .filter((id) => !without.has(extensionOf(id)) && !views.some((one) => one.id === id))
-    .map((id) =>
-      isWhole(id) && !uses.has(extensionOf(id))
-        ? `uses view ${id}, which is not available here. Fix the name or install its extension`
-        : `uses unknown view ${id}. Use ${views.map((one) => one.id).join(', ')}`,
-    );
+function unknownViews(named: readonly string[], fitting: readonly View[], { uses, without, views }: Around): string[] {
+  const unknown = named.filter((id) => !without.has(extensionOf(id)) && !views.some((one) => one.id === id));
+  return unknown.map((id) =>
+    isWhole(id) && !uses.has(extensionOf(id))
+      ? `uses view ${id}, which is not available here. Fix the name or install its extension`
+      : `uses unknown view ${id}. Use ${fitting.map((one) => one.id).join(', ')}`,
+  );
+}
+
+/** What is wrong with the views of a tab, one sentence each. One that shows no records has a tab without any for itself. */
+export function viewProblems({ data, views: named = [] }: Tab, around: Around): string[] {
+  const isAlone = data === '';
+  if (isAlone && named.length === 0) return ['has no data. Add data, or name a view without records in views'];
+  const fitting = around.views.filter((one) => hasRecords(one) !== isAlone);
+  const others = around.views.filter((one) => named.includes(one.id) && !fitting.includes(one));
+  return [
+    ...unknownViews(named, fitting, around),
+    ...others.map(({ id }) =>
+      isAlone
+        ? `uses view ${id}, which shows records. Add data to say which ones`
+        : `uses view ${id}, which shows no records. Move it to its own tab without data`,
+    ),
+    ...(isAlone && fitting.filter(({ id }) => named.includes(id)).length > 1
+      ? ['has no data, so it can only have one view']
+      : []),
+  ];
+}

@@ -10,7 +10,6 @@
   "scripts": {
     "check": "node scripts/check.ts",
     "page": "vite page",
-    "look-dev": "vite example/look-dev",
     "build": "node scripts/build.ts",
     "glop": "node scripts/glop.ts",
     "serve": "node scripts/serve.ts",

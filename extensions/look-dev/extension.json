@@ -1,0 +1,38 @@
+{
+  "id": "look-dev",
+  "name": "Look dev",
+  "version": "0.0.0",
+  "about": "Shows every dashboard widget and what it is for, along with every size and color by name.",
+  "needs": [
+    {
+      "id": "glop",
+      "version": "0.0.0"
+    }
+  ],
+  "views": [
+    {
+      "id": "basics",
+      "name": "Basics",
+      "icon": "shapes",
+      "lines": "none",
+      "page": "page/basics.tsx",
+      "style": "page/style.css"
+    },
+    {
+      "id": "records",
+      "name": "Records",
+      "icon": "grid",
+      "lines": "none",
+      "page": "page/records.tsx",
+      "style": "page/style.css"
+    },
+    {
+      "id": "styles",
+      "name": "Styles",
+      "icon": "sliders",
+      "lines": "none",
+      "page": "page/styles.tsx",
+      "style": "page/style.css"
+    }
+  ]
+}

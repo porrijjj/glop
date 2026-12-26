@@ -88,12 +88,13 @@ export class Asking {
 
   /** Gives how many records there were, and the files that are wrong. */
   async everything(): Promise<{ records: number; wrong: string[] }> {
-    const { pages, users } = await this.project();
+    const { pages, users, views } = await this.project();
+    const alone = new Set(views.filter(({ lines }) => lines === 'none').map(({ id }) => id));
     await Promise.all([this.projects(), this.people(), this.faces({ name: '' }), this.tools(), this.validation()]);
     const found = new Set<string>(users.map(({ id }) => id));
     for (const page of pages)
-      for (const { id, views } of page.tabs)
-        for (const record of await this.tab(`${page.id}/${id}`, views)) found.add(record);
+      for (const { id, first, views: offered } of page.tabs)
+        if (!alone.has(first)) for (const record of await this.tab(`${page.id}/${id}`, offered)) found.add(record);
     const wrong: string[] = [];
     for (const record of found) wrong.push(...(await this.record(record)));
     return { records: found.size, wrong };

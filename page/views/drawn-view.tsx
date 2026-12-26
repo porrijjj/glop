@@ -1,32 +1,48 @@
 /** A view as whoever brings it draws it. */
-import { Suspense } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import type { View } from '#page/data/views.ts';
 import { Guarded } from '#page/pieces/guarded.ts';
 import { Says } from '#page/pieces/says.tsx';
 import { Brought } from '#page/viewer/brought.tsx';
 import { tellFailure } from '#page/viewer/failures.ts';
 import { OWN_VIEWS } from './own-views.ts';
-import type { GivenView } from './view-code.ts';
+import type { GivenAlone, GivenView } from './view-code.ts';
 
 const failed = <Says>This view can’t be shown.</Says>;
 
 export function DrawnView({ view, ...given }: GivenView & { view: View }) {
-  const { id, name, drawn } = view;
-  const { [id]: Own } = OWN_VIEWS;
+  const { [view.id]: Own } = OWN_VIEWS;
   return (
-    <Guarded
-      key={id}
-      of={given.list.found}
-      instead={failed}
-      onFail={(error) => drawn && tellFailure(`view ${name}`, drawn, error)}
-    >
+    <Watched view={view} of={given.list.found} given={given}>
       {Own && <Own {...given} />}
-      {drawn && (
+    </Watched>
+  );
+}
+
+/** One without records, which only extensions bring. */
+export const DrawnAlone = ({ view, ...given }: GivenAlone & { view: View }) => (
+  <Watched view={view} of={view} given={given} />
+);
+
+interface Props {
+  view: View;
+  /** What it shows. After it failed, something else is a reason to try it again. */
+  of: unknown;
+  given: GivenAlone;
+  /** One of glop, which has no code from an extension. */
+  children?: ReactNode;
+}
+
+function Watched({ view: { id, name, drawn }, of, given, children }: Props) {
+  return (
+    <Guarded key={id} of={of} instead={failed} onFail={(error) => drawn && tellFailure(`view ${name}`, drawn, error)}>
+      {drawn ? (
         <Suspense fallback={null}>
           <Brought drawn={drawn} given={given} />
         </Suspense>
+      ) : (
+        (children ?? failed)
       )}
-      {!Own && !drawn && failed}
     </Guarded>
   );
 }

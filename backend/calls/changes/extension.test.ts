@@ -15,8 +15,8 @@ afterEach(() => {
 /** A project on a computer whose extension says something else. */
 function bakeryWith(other: object) {
   const extensions = [installed(other)];
-  const { sections } = broughtBy(extensions, []);
-  const made = bakery(() => ({ ...INSTALLED(), extensions, sections }));
+  const { types } = INSTALLED();
+  const made = bakery(() => ({ ...broughtBy(extensions, []), extensions, types }));
   ({ end } = made);
   return made;
 }
@@ -141,6 +141,31 @@ test('a section of an extension lists what belongs to a record of its types', as
   expect(count).toBeGreaterThan(0);
   expect(await of('Ann')).toMatchObject({ name: 'Asked for', count });
   expect(await of(CAKE)).toBeUndefined();
+});
+
+test('a view without records has a tab for itself, and a tab that mixes this up is named', async () => {
+  const notes = { id: 'notes', name: 'Notes', icon: 'text', lines: 'none', page: 'page/notes.js' };
+  const { root, asking } = bakeryWith({ views: [notes, { ...notes, id: 'more' }] });
+  const tabs = [
+    { id: 'alone', name: 'Alone', views: ['cakes/notes'] },
+    { id: 'both', name: 'Both', data: 'tasks', views: ['cakes/notes', 'board'] },
+    { id: 'two', name: 'Two', views: ['cakes/notes', 'cakes/more'] },
+    { id: 'board', name: 'Board', views: ['board'] },
+    { id: 'empty', name: 'Empty' },
+  ];
+  put(root, 'glop/pages.json', JSON.stringify({ pages: [{ id: 'mine', name: 'Mine', tabs }] }));
+  const { pages, notices } = await asking.project();
+  expect(pages[0]?.tabs).toMatchObject([
+    { id: 'alone', views: ['cakes/notes'], first: 'cakes/notes' },
+    { id: 'both', views: ['board'], first: 'board' },
+    { id: 'two', first: 'cakes/notes' },
+  ]);
+  expect(notices.filter((one) => one.startsWith('glop/pages.json'))).toEqual([
+    'glop/pages.json: Tab Both uses view cakes/notes, which shows no records. Move it to its own tab without data',
+    'glop/pages.json: Tab Two has no data, so it can only have one view',
+    'glop/pages.json: Tab Board uses view board, which shows records. Add data to say which ones',
+    'glop/pages.json: Tab Empty has no data. Add data, or name a view without records in views',
+  ]);
 });
 
 const mine = (tab: object) => [{ id: 'mine', name: 'Mine', tabs: [{ id: 'all', name: 'All', data: 'tasks', ...tab }] }];

@@ -74,16 +74,9 @@ const mayImport = {
   // glop hands a type the bytes of its file, so it opens nothing. What draws it has only what every extension is promised.
   'extensions/*': ['#backend/files/type-code.ts', 'marked', 'zod'],
   'extensions/*/page': ['#page/for-extensions.ts', 'react', 'three', 'three/addons/**', 'zod'],
+  // It shows all pieces and every name in the stylesheet
+  'extensions/look-dev/page': ['#page/for-pieces.ts', '#page/style.css?raw', 'react'],
   'example/extensions/*/page': ['glop/page', 'react'],
-  'example/look-dev': [
-    '#calls/shapes/*',
-    '#page/pieces/*',
-    '#page/style.css?raw',
-    '@tailwindcss/vite',
-    '@vitejs/plugin-react',
-    'react',
-    'react-dom/client',
-  ],
   scripts: [
     '#.oxfmtrc.json',
     '#backend/**',
@@ -202,6 +195,8 @@ export default defineConfig({
         'page/viewer/file-place.tsx',
         'page/viewer/side-bar.tsx',
         'page/viewer/twin.tsx',
+        'extensions/look-dev/page/styles.tsx',
+        'extensions/look-dev/page/examples/edge.tsx',
       ],
       rules: { 'react/forbid-dom-props': ['error', { forbid: ['style'] }] },
     },
