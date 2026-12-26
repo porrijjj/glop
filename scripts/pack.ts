@@ -1,12 +1,12 @@
 /** Packs glop with Electron, as the app in a folder or as one file that installs it. So far only for Windows. */
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build, type InlineConfig } from 'vite';
+import type { InlineConfig } from 'vite';
 import about from '#package.json' with { type: 'json' };
+import { fill, ICON } from './beside.ts';
 import { buildAll } from './build-all.ts';
-import { icon } from './icon.ts';
 import { APP, madeFrom } from './made.ts';
 
 const top = join(import.meta.dirname, '..');
@@ -14,7 +14,6 @@ const dist = join(top, 'dist');
 const files = join(dist, 'app-files');
 /** What the packing takes from here, and what lies beside those files in the app. */
 const beside = join(dist, 'app-beside');
-const icons = join(beside, 'icon.ico');
 
 const part = (file: string, format: 'es' | 'cjs', name: string, from?: string): InlineConfig => ({
   configFile: false,
@@ -31,27 +30,31 @@ const part = (file: string, format: 'es' | 'cjs', name: string, from?: string): 
   },
 });
 
-/** With the compiler that every Windows has. */
-function compile(source: string, program: string): void {
-  const compiler = join(process.env['SystemRoot'] ?? '', 'Microsoft.NET/Framework64/v4.0.30319/csc.exe');
-  const words = ['-nologo', '-optimize', '-warnaserror', `-win32icon:${icons}`, `-out:${program}`];
-  const { status, stdout } = spawnSync(compiler, [...words, join(top, 'src/app', source)], { encoding: 'utf8' });
-  if (status !== 0) throw new Error(`Could not compile ${source}: ${stdout}`);
-}
-
 /** For electron-builder. */
 const configFor = (output: string) => ({
   appId: APP,
   productName: 'glop',
   electronVersion: about.devDependencies.electron,
+  // Those of its package, which npm checks by package-lock.json. Otherwise it would ask for them where it gets the file
+  electronDownload: {
+    checksums: JSON.parse(
+      readFileSync(fileURLToPath(import.meta.resolve('electron/checksums.json')), 'utf8'),
+    ) as object,
+  },
   directories: { output, buildResources: beside },
   electronLanguages: ['en-US'], // as all of glop is
   asar: false, // plain Node reads these files too
   npmRebuild: false, // it has no packages
+  afterPack: fileURLToPath(import.meta.resolve('./node.ts')),
+  electronFuses: { runAsNode: false }, // or it could start without a window when an agent in another such app starts it
   win: {
-    icon: icons,
-    extraFiles: [{ from: join(beside, 'glop.exe'), to: 'bin/glop.exe' }],
-    extraResources: [{ from: join(beside, 'on-path.exe'), to: 'on-path.exe' }],
+    icon: join(beside, ICON),
+    extraFiles: [
+      { from: join(beside, 'glop.exe'), to: 'bin/glop.exe' },
+      { from: join(beside, 'LICENSE'), to: 'LICENSE.node.txt' },
+    ],
+    // Not in `bin`, which is on the PATH, or it would take the place of a Node that somebody has
+    extraResources: ['node.exe', 'on-path.exe'].map((one) => ({ from: join(beside, one), to: one })),
   },
   nsis: {
     artifactName: 'install-glop.exe',
@@ -67,13 +70,10 @@ const configFor = (output: string) => ({
 export async function pack(as: 'app' | 'installer', from?: string): Promise<string> {
   if (process.platform !== 'win32') throw new Error('So far the app can only be made on Windows');
   for (const one of [files, beside]) rmSync(one, { recursive: true, force: true });
-  await buildAll(from);
-  await Promise.all([
-    build(part('main.ts', 'es', 'main.mjs', from)),
-    build(part('preload.ts', 'cjs', 'preload.cjs', from)),
-  ]);
+  await buildAll(from, [part('main.ts', 'es', 'main.mjs', from), part('preload.ts', 'cjs', 'preload.cjs', from)]);
   for (const one of ['command', 'extensions', 'page', 'THIRD-PARTY-NOTICES.txt'])
     cpSync(join(dist, one), join(files, one), { recursive: true });
+  cpSync(join(top, 'LICENSE'), join(files, 'LICENSE'));
   writeFileSync(
     join(files, 'package.json'),
     JSON.stringify({
@@ -84,10 +84,7 @@ export async function pack(as: 'app' | 'installer', from?: string): Promise<stri
       main: 'window/main.mjs',
     }),
   );
-  mkdirSync(beside);
-  writeFileSync(icons, await icon());
-  compile('command.cs', join(beside, 'glop.exe'));
-  compile('on-path.cs', join(beside, 'on-path.exe'));
+  await fill(beside, from);
   const output = join(dist, as);
   rmSync(output, { recursive: true, force: true });
   const says = join(beside, 'config.json');

@@ -12,9 +12,11 @@ export function helpOn(name: string | undefined): string {
   return own ? helpFor(name, own.call) : helpFor(...callNamed(name));
 }
 
+/** Which glop this is. The version stays the same for a while, and the commit doesn't. */
+export const versionOf = (commit?: string): string => (commit === undefined ? VERSION : `${VERSION} (${commit})`);
+
 /** None when somebody typed a command that does something. */
 export function itself(typed: string, name: string | undefined, commit?: string): string | undefined {
-  // The version stays the same for a while, and the commit doesn't
-  if (typed === '--version') return commit === undefined ? VERSION : `${VERSION} (${commit})`;
+  if (typed === '--version') return versionOf(commit);
   return HELP.has(typed) ? helpOn(name) : undefined;
 }

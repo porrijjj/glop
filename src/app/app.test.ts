@@ -5,7 +5,7 @@ import { basename, join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { servingOn } from '#backend/calls/at-home.ts';
 import { tell } from '#ways/tell.ts';
-import { command, crash, program, start } from './driven.ts';
+import { command, crash, node, program, start } from './driven.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'glop-'));
 const [project, other] = [join(home, 'Bakery'), join(home, 'Pier')];
@@ -79,7 +79,8 @@ test('the installer can close it and glop, and what somebody was writing is kept
     expect(await quit()).toBe(0);
     expect(readFileSync(join(home, '.glop/drafts.json'), 'utf8')).toContain('It rose twice.');
     // Windows refuses this for as long as any of it runs
-    await expect.poll(() => closeSync(openSync(program, 'a')), { timeout: 5000 }).toBeUndefined();
+    for (const one of [program, node])
+      await expect.poll(() => closeSync(openSync(one, 'a')), { timeout: 5000 }).toBeUndefined();
   } finally {
     await end();
   }

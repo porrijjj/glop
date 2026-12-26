@@ -22,7 +22,10 @@ export class Keeper {
     });
   }
 
-  start = (): void => startServing(this.#home, join(import.meta.dirname, '../command/glop.mjs'));
+  start = (): void => {
+    const script = join(import.meta.dirname, '../command/glop.mjs');
+    startServing(this.#home, [join(process.resourcesPath, 'node.exe'), script]);
+  };
 
   /** Whether there is one, as far as anybody knows. */
   get isThere(): boolean {
