@@ -35,12 +35,16 @@ export const pause = (time: number): Promise<void> =>
 /** A turn for everything else that is ready, such as whoever waited for the last one. */
 const turn = () => new Promise(setImmediate);
 
-/** Gives what does those with the same ID one after the other, in the order they came. */
+/**
+ * Gives what does those with the same ID one after the other, in the order they came. Each also waits until `isReady`, which
+ * goes on beside those before it. One that can't get ready ends at once, and never lets the next one begin too early.
+ */
 export function oneAtATime() {
   const last = new Map<string, Promise<unknown>>();
-  return <Of>(id: string, work: () => Promise<Of>): Promise<Of> => {
-    const mine = (last.get(id) ?? Promise.resolve()).then(work);
-    last.set(id, mine.then(turn, turn));
+  return <Of>(id: string, isReady: Promise<unknown>, work: () => Promise<Of>): Promise<Of> => {
+    const before = last.get(id);
+    const mine = Promise.all([isReady, before]).then(work);
+    last.set(id, Promise.allSettled([before, mine]).then(turn));
     return mine;
   };
 }
