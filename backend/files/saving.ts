@@ -12,6 +12,7 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  rmdirSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -97,9 +98,17 @@ const row = z.object({
     .string()
     .regex(/^\d+\.old$/u)
     .exactOptional(),
+  /** How many of the folders it is in were not there before, counted upwards from it. None when all were. */
+  made: z.int().min(1).exactOptional(),
   sha256: z.string(),
 });
 export type Row = z.infer<typeof row>;
+
+/** The folders a file is in, from the closest one upwards. */
+function foldersOf(place: string): string[] {
+  const names = place.split('/').slice(0, -1);
+  return names.map((_, at) => names.slice(0, names.length - at).join('/'));
+}
 
 function noteIn(text: string): readonly Row[] | undefined {
   try {
@@ -139,7 +148,8 @@ export class Saving {
     fill(this.#in(draft));
     yield this.#in(draft);
     if (!isNew) yield* kept(this.#at(place), this.#in(old));
-    return { place, draft, ...(!isNew && { old }), sha256: fingerprint(this.#in(draft)) };
+    const made = foldersOf(place).filter((folder) => !existsSync(this.#at(folder))).length;
+    return { place, draft, ...(!isNew && { old }), ...(made > 0 && { made }), sha256: fingerprint(this.#in(draft)) };
   }
 
   *note(rows: readonly Row[]): Flushing<void> {
@@ -174,19 +184,37 @@ export class Saving {
     );
   }
 
-  /** Undoes these, and returns why some could not be. What somebody has changed since stays as it is. */
+  /**
+   * Undoes these, and returns why some could not be. What somebody has changed since stays as it is, and so does a folder with
+   * anything else in it, or that was there before.
+   */
   undo(rows: readonly Row[]): string[] {
-    return rows.toReversed().flatMap(({ place, old, sha256 }) => {
-      const file = this.#at(place);
+    return rows.toReversed().flatMap((one) => {
       try {
-        if (!existsSync(file) || fingerprint(file) !== sha256) return [];
-        if (old === undefined) rmSync(file);
-        else moveTo(this.#in(old), file);
+        this.#takeBack(one);
+        this.#emptied(one);
         return [];
       } catch (error) {
-        return [whyNot(place, error)];
+        return [whyNot(one.place, error)];
       }
     });
+  }
+
+  #takeBack({ place, old, sha256 }: Row): void {
+    const file = this.#at(place);
+    if (!existsSync(file) || fingerprint(file) !== sha256) return;
+    if (old === undefined) rmSync(file);
+    else moveTo(this.#in(old), file);
+  }
+
+  /** Deletes the folders made for a file, as far as nothing is in them. */
+  #emptied({ place, made = 0 }: Row): void {
+    for (const folder of foldersOf(place).slice(0, made))
+      try {
+        rmdirSync(this.#at(folder));
+      } catch (error) {
+        if (codeOf(error) !== 'ENOENT') return; // it was stopped before it made this one, but maybe not the one around it
+      }
   }
 
   /** Forgets the note first, since without it the rest means nothing. */

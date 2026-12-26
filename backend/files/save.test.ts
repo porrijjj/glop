@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import * as formats from './formats.ts';
@@ -22,12 +22,15 @@ afterAll(() => {
   remove(root);
 });
 
-/** Every file of the project with its text. */
+/** Every file of the project with its text, and every folder. */
 const everything = () => {
-  const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter(
-    (one) => one.isFile() && !one.parentPath.includes(places.MADE),
+  const found = readdirSync(root, { recursive: true, withFileTypes: true }).filter(
+    (one) => !join(one.parentPath, one.name).includes(places.MADE),
   );
-  return files.map((one) => [one.name, readFileSync(join(one.parentPath, one.name), 'utf8')]);
+  return found.map((one) => [
+    one.name,
+    one.isFile() ? readFileSync(join(one.parentPath, one.name), 'utf8') : 'a folder',
+  ]);
 };
 
 const eggs = () => places.textOf('tasks', sample.eggs.place);
@@ -151,6 +154,7 @@ test('two changes that Git put together can break a rule, and glop can correct i
 });
 
 test('what a stopped program left halfway is undone by the next change', async () => {
+  mkdirSync(join(root, 'art/empty'));
   const before = everything();
   const program = `
     import fs from 'node:fs';
@@ -164,6 +168,7 @@ test('what a stopped program left halfway is undone by the next change', async (
     const formats = await import('#backend/files/formats.ts');
     const { change } = await import('#backend/files/save.ts');
     change(process.argv[1], (all) => {
+      all.copy(process.argv[1] + '/glop/project.json', 'art/empty/new/deep');
       all.edit(formats.task, process.argv[2], (now) => ({ ...now, about: 'Ten.' }));
       all.happened('tasks', process.argv[3], { what: 'moved', to: 'done' });
     });`;

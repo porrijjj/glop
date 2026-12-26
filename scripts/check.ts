@@ -3,11 +3,14 @@ import { spawn } from 'node:child_process';
 
 const CHECKS = ['oxlint', 'oxfmt --check', 'tsc', 'tsc -p page', 'vitest run', 'knip'];
 
+/** Without this, knip reserves 6 GB that it hardly uses, and that counts where memory is limited. */
+const env = { ...process.env, KNIP_DISABLE_RAW_TRANSFER: '1' };
+
 const run = (command: string) =>
   new Promise<boolean>((resolve) => {
     const start = performance.now();
     const output: Buffer[] = [];
-    const child = spawn(command, { shell: true }); // npm run puts the packages' programs on the PATH
+    const child = spawn(command, { shell: true, env }); // npm run puts the packages' programs on the PATH
     child.stdout.on('data', (data: Buffer) => output.push(data));
     child.stderr.on('data', (data: Buffer) => output.push(data));
     child.on('close', (code) => {

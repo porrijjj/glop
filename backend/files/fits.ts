@@ -1,8 +1,8 @@
 /** Whether this glop may change a project, by the text of its project.json. */
 import type { Change } from './change.ts';
 import { project } from './formats.ts';
-import { read, Unreadable } from './json.ts';
 import { PROJECT } from './places.ts';
+import { Problems } from './problems.ts';
 import { isBehind, OLDEST, whyTooOld } from './version.ts';
 import { NotSaved } from './write.ts';
 
@@ -16,13 +16,10 @@ export function refuseNewer(says: Says): void {
 
 /** Refuses while nobody can say which glop the project needs. */
 export function refuseUnknown(says: Says): void {
-  try {
-    read(project, says(), () => {});
-  } catch (error) {
-    if (!(error instanceof Unreadable) && !(error instanceof Error && 'code' in error)) throw error;
-    const reason = error instanceof Unreadable ? error.message.replaceAll('\n', ', ') : 'it is missing';
-    throw new NotSaved(`Nothing was saved because of ${PROJECT}: ${reason}`);
-  }
+  const problems = new Problems();
+  if (problems.read(project, { text: says }, PROJECT)) return;
+  const why = problems.all.find(({ isLost }) => isLost)?.why.replaceAll('\n', ', ');
+  throw new NotSaved(`Nothing was saved because of ${PROJECT}: ${why}`);
 }
 
 /** Has the project need a glop that understands what this change writes. */
