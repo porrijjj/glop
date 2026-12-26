@@ -23,8 +23,8 @@ export default [
           at="2026-03-12T22:00:00Z"
           note="Sent by Workbench 4"
           info={[
-            { id: 'app', name: 'App', value: 'Workbench 4' },
-            { id: 'ai', name: 'AI', value: 'Not recorded' },
+            { id: 'agent-harness', name: 'Agent harness', value: 'Workbench 4' },
+            { id: 'agent-model', name: 'Agent model', value: 'Not recorded' },
           ]}
           last
         />

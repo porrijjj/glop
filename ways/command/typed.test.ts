@@ -36,8 +36,8 @@ test.each([
   ],
   [
     'what else is known has names',
-    typed('move', 'eggs', 'done', '--info', 'ai=A=B'),
-    { name: 'eggs', status: 'done', info: { ai: 'A=B' } },
+    typed('move', 'eggs', 'done', '--info', 'agent-model=A=B'),
+    { name: 'eggs', status: 'done', info: { 'agent-model': 'A=B' } },
   ],
 ])('%s', (_, takes, wanted) => {
   expect(takes).toEqual(wanted);

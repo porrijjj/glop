@@ -1,4 +1,5 @@
 /** What everything is called from now on. The same old name always gives the same new one, so a conversion can run again. */
+import { RENAMED } from '#backend/rules/definitions.ts';
 import type { TaskEvent } from '#backend/files/events.ts';
 import { idFor } from '#backend/files/ids.ts';
 import { Unreadable } from '#backend/files/json.ts';
@@ -36,6 +37,10 @@ export class People {
 
   who = ({ by, info }: { readonly by: string; readonly info?: Readonly<Record<string, string>> }): Who => ({
     ...this.named(by),
-    ...(info && { info }),
+    ...(info && { info: renamed(info) }),
   });
 }
+
+/** What is known about an event, by the names of this version. */
+export const renamed = (info: Readonly<Record<string, string>>) =>
+  Object.fromEntries(Object.entries(info).map(([id, value]) => [RENAMED[id]?.id ?? id, value]));

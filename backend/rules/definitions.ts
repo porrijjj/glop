@@ -19,16 +19,24 @@ const said = types as Said & Pick<Definitions, 'types'>;
 /** An asset has nobody who works on all of it. It sits under whoever has something to do in one of its steps. */
 const BY_STEP: Child = { type: 'asset', saved: 'child', as: 'step-assignee', each: 'steps' };
 
+/** What this version calls some of what is worked out. Working and Free, for one, are no status of work. */
+export const RENAMED: Readonly<Record<string, { readonly id: string; readonly name?: string }>> = {
+  status: { id: 'user-status' },
+  app: { id: 'agent-harness', name: 'Agent harness' },
+  ai: { id: 'agent-model', name: 'Agent model' },
+  effort: { id: 'agent-effort', name: 'Agent effort' },
+};
+
 /**
  * What types.json says every record can be, and what is worked out for it. The old version reads the same file, so what only
- * this one knows is added here: who has a step to do, and that Working and Free are no status of work.
+ * this one knows is added here: who has a step to do, and other names.
  */
 export const definitions: Definitions = {
   ...said,
   parents: said.parents.map((way) =>
     way.id === 'assignee' ? Object.assign({}, way, { children: [...way.children, BY_STEP] }) : way,
   ),
-  calculated: said.calculated.map((one) => (one.how === 'busy' ? Object.assign({}, one, { id: 'user-status' }) : one)),
+  calculated: said.calculated.map((one) => Object.assign({}, one, RENAMED[one.id])),
   sections: said.sections.map((one) =>
     'by' in one && one.by.includes('assignee') ? Object.assign({}, one, { by: [...one.by, BY_STEP.as] }) : one,
   ),

@@ -36,6 +36,16 @@ test('a project is converted beside its old files, and again without a change', 
   expect(look(root)).toEqual(places);
 });
 
+test('what an agent ran in and with has its new names', () => {
+  const place = join(root, 'art/a2/asset.json');
+  const info = '"who": {"info": {"app": "Oven 4", "ai": "Baker 2"}, ';
+  writeFileSync(place, readFileSync(place, 'utf8').replaceAll('"who": {', info));
+  convertProject(root, AREAS);
+  const { files } = convert(readOld(root), AREAS);
+  const said = Array.from(files.values()).join('');
+  expect(said).toMatch(/"agent-harness": "Oven 4",\s+"agent-model": "Baker 2"/u);
+});
+
 test('a project keeps the pages that glop and each area with assets in it brought', () => {
   convertProject(root, AREAS);
   const said = readFileSync(join(root, 'glop/pages.json'), 'utf8');

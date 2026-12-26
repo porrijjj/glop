@@ -72,7 +72,7 @@ const steps: Step[] = [
     live: [file('lantern-working.png')],
     files: [file('lantern.png', 'in review')],
     revision: MARK,
-    maker: { user: 'modeler', info: { app: 'Workbench' } },
+    maker: { user: 'modeler', info: { 'agent-harness': 'Workbench' } },
     validations: [
       validation('outline', 'Outline', OUTLINE, 'fail', 'A quarter wider than the drawing.', 'The hook leans back.'),
       validation('grip', 'Grip', 'A gloved hand fits.', 'pass', 'Two fingers of room on each side.'),

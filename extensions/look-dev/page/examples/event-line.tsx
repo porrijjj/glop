@@ -13,7 +13,7 @@ export default [
           facts={[{ id: 'says', value: 'Handed in for review' }]}
           at="2026-03-16T15:00:00Z"
           note="Sent by Workbench 4"
-          info={[{ id: 'app', name: 'App', value: 'Workbench 4' }]}
+          info={[{ id: 'agent-harness', name: 'Agent harness', value: 'Workbench 4' }]}
         />
       </div>
     ),

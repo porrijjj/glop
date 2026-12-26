@@ -55,8 +55,8 @@ const properties: Property[] = [
   { id: 'open-work', name: 'Open work', kind: 'number' },
   { id: 'comments', name: 'Comments', kind: 'number' },
   naming('By', { icon: 'person', none: 'Unknown' }),
-  naming('App', { none: 'Not recorded' }),
-  { ...naming('AI', { none: 'Not recorded' }), id: 'ai' },
+  naming('Agent harness', { none: 'Not recorded' }),
+  naming('Agent model', { none: 'Not recorded' }),
   { id: 'at', name: 'Updated', kind: 'date-time' },
   { id: 'created', name: 'Created', kind: 'date-time' },
 ];

@@ -26,7 +26,7 @@ afterAll(() => {
 const LANTERN = 'Lantern lantern-0';
 const EGGS = 'Buy eggs lantern-0';
 const saved = () => [...look(root).files.keys()];
-const byAnn = { by: 'ann', info: { app: 'Oven' } };
+const byAnn = { by: 'ann', info: { 'agent-harness': 'Oven' } };
 
 test('a comment is saved, answered, resolved and opened again', async () => {
   const { comment } = await asking.comment({ name: EGGS, text: 'How many?', ...byAnn });
@@ -35,7 +35,11 @@ test('a comment is saved, answered, resolved and opened again', async () => {
   const resolved = await asking.resolve({ ...one, ...byAnn });
   await expect(asking.resolve({ ...one, ...byAnn })).rejects.toThrow('already resolved');
   const { comment: now } = await asking.reopen({ ...one, text: 'Or ten?', ...byAnn });
-  expect(comment).toMatchObject({ text: 'How many?', who: { user: ANN, info: { app: 'Oven' } }, resolved: false });
+  expect(comment).toMatchObject({
+    text: 'How many?',
+    who: { user: ANN, info: { 'agent-harness': 'Oven' } },
+    resolved: false,
+  });
   expect(resolved.comment.resolved).toBe(true);
   expect(now).toMatchObject({
     resolved: false,

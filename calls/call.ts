@@ -66,5 +66,5 @@ export const signed = {
   by: words
     .optional()
     .describe('Who does this: a user by their ID or name, or the name of anyone who is not on the team'),
-  info: z.record(propertyId, words).optional().describe('What else is known about that, such as the app'),
+  info: z.record(propertyId, words).optional().describe('What else is known about that, such as agent-harness'),
 };

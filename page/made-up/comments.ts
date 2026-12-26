@@ -12,7 +12,7 @@ const about = { step, path: anyPath.parse('files/picture.png'), name: 'Harbor at
 const said = (id: string, at: string, user: string) => ({
   id: commentId.parse(id),
   at: `2026-03-${at}:00.000Z`,
-  who: { user: recordId.parse(user), info: { [propertyId.parse('app')]: 'Codex' } },
+  who: { user: recordId.parse(user), info: { [propertyId.parse('agent-harness')]: 'Codex' } },
 });
 
 const first = (user: string): Comment[] => [

@@ -9,7 +9,7 @@ function Facts() {
     <span>
       <Button look="plain" icon="info" label="Event info" opens={{ id, kind: 'dialog', open: panel.open }} />
       <Panel id={id} label="Event info" kind="dialog" {...panel}>
-        <p className="panel-says">App: Claude Code</p>
+        <p className="panel-says">Agent harness: Claude Code</p>
       </Panel>
     </span>
   );

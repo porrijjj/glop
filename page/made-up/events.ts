@@ -3,7 +3,7 @@ import { filtersOf, fits, gathersOf, saidIn, type Asked } from './arrange.ts';
 import type { Whole } from './cut.ts';
 import type { Gathers, Happened, Row, World } from './world.ts';
 
-const MODELER = { user: 'modeler', info: { app: 'Workbench', ai: 'Sculptor 4' } };
+const MODELER = { user: 'modeler', info: { 'agent-harness': 'Workbench', 'agent-model': 'Sculptor 4' } };
 const IRIS = { user: 'iris', info: {} };
 const FINDING = 'Still a quarter wider than the drawing.\n\n- Narrow it at the top\n- Keep the hook';
 const NOTHING = { facts: [], sources: [], tools: [] };
@@ -68,9 +68,9 @@ function likeRows(world: World) {
   if (before) return before;
   const names = new Map(world.rows.map(({ id, name }) => [id, name]));
   const rows = world.events.map(({ id, at, record, says, text = '', who }): Row => {
-    const { app, ai } = who?.info ?? {};
+    const info = Object.entries(who?.info ?? {}).map(([one, value]) => [one, [value]] as const);
     const by = who && 'user' in who ? { by: [who.user] } : {};
-    const properties = { at, ...by, ...(app !== undefined && { app: [app] }), ...(ai !== undefined && { ai: [ai] }) };
+    const properties = { at, ...by, ...Object.fromEntries(info) };
     return { id, name: names.get(record) ?? record, type: 'event', about: `${says} ${text}`, properties };
   });
   known.set(world, rows);

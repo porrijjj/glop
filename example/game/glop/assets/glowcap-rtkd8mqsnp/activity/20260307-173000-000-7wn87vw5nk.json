@@ -3,9 +3,9 @@
   "who": {
     "user": "b2vvq95zqz",
     "info": {
-      "app": "Dockhand",
-      "ai": "Tern 4",
-      "effort": "Medium"
+      "agent-harness": "Dockhand",
+      "agent-model": "Tern 4",
+      "agent-effort": "Medium"
     }
   },
   "step": "gills.carve",

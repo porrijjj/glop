@@ -8,7 +8,7 @@ import type { Mentioned } from './names.ts';
 
 type Who = Given<typeof who>;
 
-/** Those that say how somebody was helped, such as the app that an agent ran in. */
+/** Those that say how somebody was helped, such as the harness of an agent. */
 const NOTED = definitions.calculated.flatMap(({ id, note }) => (note === undefined ? [] : [{ id, note }]));
 
 /** Only what somebody sent for a person needs a note. An agent did it itself, and nobody knows what a plain name is. */
