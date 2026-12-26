@@ -24,14 +24,13 @@ export const recordViews = ({ views }: Known): readonly RecordView[] => views.fi
  */
 export function viewsOf(
   { views = [], filter, isSection }: Tab,
-  { types }: Collection,
+  { types, happened }: Collection,
   all: Known,
 ): { readonly all: readonly RecordView[]; readonly first: RecordView } {
   const known = recordViews(all).filter(({ opens }) => isSection !== true || opens !== 'beside');
   const [named] = views.flatMap((id) => known.find((one) => one.id === id) ?? []);
   if (named) return { all: known.filter(({ id }) => views.includes(id)), first: named };
-  const isActivity = types.includes('event');
-  const own = known.filter(({ id, lines }) => !isWhole(id) && (lines === 'days') === isActivity);
+  const own = known.filter(({ id, lines }) => !isWhole(id) && (lines === 'days') === (happened === true));
   const starts = new Set(meant('type', filter.get('type') ?? types).map((type) => STARTS.get(type)));
   const usual = starts.size === 1 ? starts.values().next().value : 'grid';
   const first = own.find(({ id }) => id === usual) ?? own[0];

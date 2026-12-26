@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { chosenIcon } from '#calls/shapes/icons.ts';
 import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
+import { workTypes } from '#backend/rules/work.ts';
 import type { Entry } from './entries.ts';
 import { anyWord, text, whole, word } from './pieces.ts';
 
@@ -12,15 +13,13 @@ import { anyWord, text, whole, word } from './pieces.ts';
 const KINDS = ['text', 'number', 'share', 'date', 'choice'] as const;
 /** Which of them this is. None for one that an extension brings. */
 export const kindOfGlop = (kind: string) => KINDS.find((one) => one === kind);
-/** The types of records that say themselves what their properties are. */
-export const WITH_PROPERTIES = ['epic', 'task', 'asset'] as const;
 
 const choices = z.array(z.strictObject({ id: word, name: text })).min(1);
 const said = {
   id: word,
   name: text,
   /** The types of records that can have it. */
-  types: z.array(z.enum(WITH_PROPERTIES, `use ${WITH_PROPERTIES.join(', ')}`)).min(1),
+  types: z.array(z.enum(workTypes, `use ${workTypes.join(', ')}`)).min(1),
   /** One of glop, or one that an extension brings, such as `flags/stripes`. */
   kind: z.union([z.enum(KINDS), whole], `use ${KINDS.join(', ')}, or EXTENSION/ID if it comes from an extension`),
   icon: chosenIcon.exactOptional(),

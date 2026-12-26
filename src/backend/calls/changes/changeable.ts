@@ -17,7 +17,7 @@ export interface Named {
 /** None of it can be changed while nobody can read it, and nothing of an asset while something is wrong with its extension. */
 function savedIn(now: Now, record: StoredRecord): Named {
   const saved = savedRecord(now, record);
-  if (saved && 'parts' in saved) extensionFor(now, saved);
+  if (saved?.kind === 'assets') extensionFor(now, saved);
   if (saved) return { record, saved };
   throw new Refused(`${record.name} cannot be read. Fix this first: ${record.row.problems?.[0]}`);
 }
@@ -38,6 +38,6 @@ export function changeable(now: Now, name: string): Named {
 
 export function assetCalled(now: Now, name: string): SavedAsset {
   const { saved } = savedIn(now, now.items.record(recordNamed(now.db, name, ['asset'])));
-  if (!('parts' in saved)) throw new Error('an asset is never saved as a task');
+  if (saved.kind !== 'assets') throw new Error('an asset is never saved as a task');
   return saved;
 }

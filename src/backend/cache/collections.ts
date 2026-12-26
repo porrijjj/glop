@@ -28,6 +28,8 @@ export interface Collection {
   readonly kinds: readonly Kind[];
   /** The types its records can have. */
   readonly types: readonly string[];
+  /** They are what happened to records, and no records themselves. */
+  readonly happened?: true;
   /** The type whose words stand for all of them together, when there is one. */
   readonly called?: string;
   readonly properties: readonly Property[];
@@ -52,6 +54,7 @@ const activityOf = (named: Naming): Collection => ({
   name: 'activity',
   kinds: ['activity'],
   types: ['event'],
+  happened: true,
   properties: named(withCalculated(ofActivity, ['event'])),
   order: AT,
   shows: [],

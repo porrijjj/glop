@@ -1,6 +1,6 @@
 /** Where an asset can stand. The project says it for its tasks, and everything else about a status is the same for both. */
 import type { AssetStatus } from './asset.ts';
-import type { Category } from './category.ts';
+import { type Category, statusCategory } from './category.ts';
 import { definitions } from './definitions.ts';
 import type { Asset } from './shapes.ts';
 
@@ -17,10 +17,10 @@ export interface Status extends Look {
 }
 
 const looks = new Map<string, Look>(
-  definitions.calculated
-    .filter((property) => property.how === 'status-category')
-    .flatMap((property) => property.choices ?? [])
-    .map(({ id, tone, hollow }) => [id, { ...(tone && { tone }), ...(hollow && { hollow }) }]),
+  (statusCategory?.choices ?? []).map(({ id, tone, hollow }) => [
+    id,
+    { ...(tone && { tone }), ...(hollow && { hollow }) },
+  ]),
 );
 
 /** Its color and its look come from what it counts as, unless it says something else. */

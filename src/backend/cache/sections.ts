@@ -57,7 +57,12 @@ const IS_SHOWN = `exists (
 )`;
 
 /** Which items belong to a record. What happened to it does too, but there a reply stands with its comment. */
-export function belongsTo(record: string, { by, from }: Section, { kinds, types }: Collection, columns: Columns): Test {
+export function belongsTo(
+  record: string,
+  { by, from }: Section,
+  { kinds, happened }: Collection,
+  columns: Columns,
+): Test {
   const isIn = (condition: string, ...values: readonly string[]): Test => {
     const found = columns.found(condition, ...values);
     return (item) => found.has(item);
@@ -67,7 +72,7 @@ export function belongsTo(record: string, { by, from }: Section, { kinds, types 
     ...(from === undefined
       ? []
       : [isIn('id in (select value from json_each(?))', JSON.stringify(namedBy(columns, record, from)))]),
-    ...(types.includes('event') ? [isIn(`kind = 'activity' and record = ? and not ${IS_SHOWN}`, record)] : []),
+    ...(happened ? [isIn(`kind = 'activity' and record = ? and not ${IS_SHOWN}`, record)] : []),
   ]);
   return (item) => isAbout(item) && columns.id(item) !== record;
 }

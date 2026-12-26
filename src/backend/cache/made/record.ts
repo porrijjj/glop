@@ -22,14 +22,14 @@ interface Said extends Pick<Item, 'row'>, Pick<Own, 'names' | 'origin'> {
 }
 
 export function recordItem(saved: SavedTask | SavedAsset, said: Said): Item {
-  const { id, events } = saved;
+  const { id, kind, events } = saved;
   const { name, about } = saved.text;
   const { type, status, choice, facts, words = [], row, names, origin, steps, problems } = said;
   const [created, at] = [events.at(0), events.at(-1)].map((event) => event?.at.getTime());
   const comments = commentsOf(saved);
   return {
     id,
-    kind: 'epics' in saved.text ? 'assets' : 'tasks',
+    kind,
     type,
     record: id,
     name,

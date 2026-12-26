@@ -35,10 +35,13 @@ export const userItems = ({ team, left }: Setup): Item[] => [
   ...left.map((user) => userItem(user, 'left')),
 ];
 
+/** What the type of each is called in types.json. */
+const TYPES = { validations: 'validation', tools: 'tool' } as const;
+
 interface Help {
   /** Which record it is. */
   readonly id: string;
-  readonly kind: Kind & ('validations' | 'tools');
+  readonly kind: Kind & keyof typeof TYPES;
   readonly extension: Extension;
   readonly one: Validation | Tool;
 }
@@ -64,12 +67,12 @@ export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['col
   const cover = coverAmong(files, folder, by);
   return Object.assign(itemOf(id, one.name, about), {
     kind,
-    type: kind === 'validations' ? 'validation' : 'tool',
+    type: TYPES[kind],
     facts: {
       'asset-type': one.types.map((type) => wholeId(extension.id, type)),
       ...Object.fromEntries(groups),
       stage: choices('stage', one.stages),
-      type: kind === 'validations' ? 'validation' : 'tool',
+      type: TYPES[kind],
       ...('required' in one && { needed: one.required ? 'yes' : 'no', on: one.on }),
     },
     row: { about, ...(files.length > 0 && { folder, files }), ...(cover && { cover }) },

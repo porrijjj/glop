@@ -86,7 +86,7 @@ export class List {
     this.#gathered = gathered;
     this.#view = view;
     const { tab, collection } = gathered;
-    if (view.lines === 'days' && collection.order.kind !== 'date-time')
+    if (view.lines === 'days' && !collection.happened)
       throw new Refused(`${tab.name} shows records; timeline view is only available for activity`);
     const usual = this.#sort(tab.sort?.by ?? 'at', tab.sort?.down);
     this.starts = { filters: gathered.startingFilters(), group: this.#group(), ...usual };

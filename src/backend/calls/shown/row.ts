@@ -38,7 +38,8 @@ export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {
   const { collections } = now.setup;
   const properties = collections.properties.flatMap((property): [string, Value][] => {
     if (ELSEWHERE.has(property.id)) return [];
-    const all = facts.get(property.id) ?? [];
+    // What leads others is under itself there, and that goes without saying
+    const all = (facts.get(property.id) ?? []).filter((one) => one !== id);
     if (property.kind === 'choice') for (const choice of all) mentioned.add(String(choice));
     const value = valueOf(property, all, found);
     return value === undefined ? [] : [[property.id, value]];

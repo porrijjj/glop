@@ -28,7 +28,7 @@ export function nameOf({ byId, names, linkTo }: Shown, id: string) {
 }
 
 /** What a record says about itself. */
-export type Said = Pick<Row, 'id' | 'status' | 'properties'>;
+export type Said = Pick<Row, 'status' | 'properties'>;
 
 /** What stands at the start of the row of a record. */
 export function usePicture(
@@ -57,10 +57,10 @@ export function statusOf(shown: Shown, row: Stands) {
   return status ? { status } : {};
 }
 
-/** The choices a record has, without itself, which leads others and goes without saying. */
-const choicesIn = ({ id, properties }: Said, property: Property) => {
+/** The choices a record has. */
+const choicesIn = ({ properties }: Said, property: Property) => {
   const value = properties[property.id];
-  return Array.isArray(value) ? value.map(String).filter((choice) => choice !== String(id)) : [];
+  return Array.isArray(value) ? value.map(String) : [];
 };
 
 const pillsOf = ({ byId, names }: Shown, row: Said, { icon, color = '', ...property }: Property) =>
