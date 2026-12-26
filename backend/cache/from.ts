@@ -10,6 +10,7 @@ import type { Texts } from './texts.ts';
 
 /** What there is on this computer. A project only has what it uses. */
 export interface Installed extends Brought {
+  /** Those that come with glop too, which a project can also list. */
   readonly extensions: readonly InstalledExtension[];
 }
 /** Somebody can install something while a project is open. */

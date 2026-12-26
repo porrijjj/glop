@@ -2,6 +2,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
+import { extensionsIn, finding } from '#backend/extensions/file-types.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { WORK } from '#backend/files/first-page.ts';
 import { extensionIn } from '#backend/files/extension.ts';
@@ -78,6 +79,17 @@ test.each([
   expect(row).toMatchObject({ status: 'invalid' });
   expect(problems.join('\n')).toContain(why);
   expect(files?.length).toBeGreaterThan(0);
+});
+
+test('a project can list the extensions that come with glop, and nobody has to install them', async () => {
+  const own = extensionsIn(`${import.meta.dirname}/../../../extensions`);
+  const { root, asking, end: over } = bakery(() => finding(root, own)());
+  end = over;
+  const extensions = own.map(({ id, version }) => ({ id, version }));
+  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Bakery', extensions }));
+  const project = await asking.project();
+  expect(project.extensions).toEqual(own.map(({ id, name }) => ({ id, name, problems: [] })));
+  expect(project.notices.join('\n')).not.toContain('not installed');
 });
 
 test('an asset needs the fields that its extension requires', async () => {
