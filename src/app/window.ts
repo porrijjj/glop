@@ -13,6 +13,19 @@ async function openOutside(home: string, address: string): Promise<void> {
   if (!isOurs(home, address) && (protocol === 'https:' || protocol === 'http:')) await shell.openExternal(address);
 }
 
+/** A page that crashes again within this long would only go on doing so. */
+const SOON = 10_000;
+
+/** Loads the page again when its process has crashed, or the window would stay empty. */
+function keepUp({ webContents: page }: BrowserWindow): void {
+  let last = -SOON;
+  page.on('render-process-gone', () => {
+    const now = performance.now();
+    if (now - last > SOON) page.reload();
+    last = now;
+  });
+}
+
 export function makeWindow(home: string): BrowserWindow {
   setMenu();
   const window = new BrowserWindow({
@@ -37,6 +50,7 @@ export function makeWindow(home: string): BrowserWindow {
     window.setBackgroundColor(PAGE());
   });
   keepBar(window);
+  keepUp(window);
 
   const { webContents: page } = window;
   page.setWindowOpenHandler(({ url }) => {
