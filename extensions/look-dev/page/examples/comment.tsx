@@ -19,18 +19,17 @@ function Try() {
     setText(undefined);
   };
   return (
-    <Comment answer={{ resolved: last?.how === 'resolve', text, onChange: setText, onSend: send }}>
-      <CommentWords
-        kind="comment"
-        who={nameOf('Theo')}
-        text={<Markdown text="The hook still reads **thin** from the pier. Compare `lantern-front.png`." />}
-        line={{
-          facts: [{ id: 'file', value: 'lantern-front.png' }],
-          at: '2026-03-11T21:00:00Z',
-          edited: true,
-          info: [{ id: 'app', name: 'App', value: 'Workbench 4' }],
-        }}
-      />
+    <Comment
+      who={nameOf('Theo')}
+      text={<Markdown text="The hook still reads **thin** from the pier. Compare `lantern-front.png`." />}
+      line={{
+        facts: [{ id: 'file', value: 'lantern-front.png' }],
+        at: '2026-03-11T21:00:00Z',
+        edited: true,
+        info: [{ id: 'app', name: 'App', value: 'Workbench 4' }],
+      }}
+      answer={{ resolved: last?.how === 'resolve', text, onChange: setText, onSend: send }}
+    >
       <CommentWords
         kind="reply"
         who={nameOf('Prop maker')}

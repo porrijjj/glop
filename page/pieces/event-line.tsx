@@ -18,16 +18,13 @@ export interface EventLineProps {
   note?: string;
   /** Everything else that is known, behind a button. */
   info?: Info;
-  /** What can be done with it. */
-  does?: readonly Fact[];
 }
 
-export function EventLine({ facts = NONE, at, how, edited = false, note, info, does = NONE }: EventLineProps) {
+export function EventLine({ facts = NONE, at, how, edited = false, note, info }: EventLineProps) {
   const words = [
     { id: 'at', value: <Time at={at} {...(how && { how })} /> },
     ...(edited ? [{ id: 'edited', value: 'Edited' }] : []),
     ...(note === undefined ? [] : [{ id: 'note', value: note }]),
-    ...does,
   ];
   return <QuietLine facts={[...facts, ...words]} end={info && info.length > 0 && <EventInfo facts={info} />} />;
 }

@@ -22,7 +22,7 @@ interface Own {
   failed?: string;
 }
 
-interface Props {
+export interface CommentWordsProps {
   kind: Kind;
   /** The name of who wrote it. Left out when nobody knows. */
   who?: ReactNode;
@@ -35,20 +35,29 @@ interface Props {
   deleted?: boolean;
   /** Left out for what somebody else wrote. */
   own?: Own;
+  /** Whether somebody answers it now, and what starts that. Left out where nobody can. */
+  reply?: { isOpen: boolean; onStart: () => void };
 }
 
-export function CommentWords({ kind, who = 'Comment', did, text, files, line, deleted = false, own }: Props) {
+export function CommentWords({
+  kind,
+  who = 'Comment',
+  did,
+  text,
+  files,
+  line,
+  deleted = false,
+  own,
+  reply,
+}: CommentWordsProps) {
   const isOpen = own?.text !== undefined;
-  const around = useRefocus<HTMLDivElement>(deleted || isOpen);
+  // Nobody has any of their own in what is deleted
+  const around = useRefocus<HTMLDivElement>(!own);
   const { press, enter } = useEntered();
   const edit = () => {
     press();
     own?.onChange(own.says);
   };
-  const does = own && [
-    { id: 'edit', value: <Edit onClick={edit} />, whole: true },
-    { id: 'delete', value: <Delete kind={kind} own={own} />, whole: true },
-  ];
   return (
     <div ref={around} tabIndex={-1} className={kind === 'reply' ? 'beside-line mt-2' : ''}>
       {deleted ? (
@@ -67,20 +76,55 @@ export function CommentWords({ kind, who = 'Comment', did, text, files, line, de
           {files !== undefined && <div className="mt-2">{files}</div>}
           {!isOpen && (
             <div className="mt-1 text-2">
-              <EventLine {...line} {...(does && { does })} />
+              <EventLine {...line} />
             </div>
           )}
+          <Does kind={kind} onEdit={edit} {...(own && { own })} {...(reply && { reply })} />
         </>
       )}
     </div>
   );
 }
 
-const Edit = ({ onClick }: { onClick: () => void }) => (
-  <Button look="link" onClick={onClick}>
-    Edit
-  </Button>
-);
+interface DoesProps extends Pick<CommentWordsProps, 'kind' | 'own' | 'reply'> {
+  onEdit: () => void;
+}
+
+/** All that can be done with it, in one row. While somebody writes, only what ends that can be pressed. */
+function Does({ kind, own, reply, onEdit }: DoesProps) {
+  const isEditing = own?.text !== undefined;
+  const isThere = !isEditing && reply?.isOpen !== true;
+  if (!own && !reply) return null;
+  return (
+    <div className={isThere ? 'flex flex-wrap gap-3' : 'hidden'}>
+      {reply && <Opener name="Reply" isOpen={reply.isOpen} isThere={isThere} onClick={reply.onStart} />}
+      {own && <Opener name="Edit" isOpen={isEditing} isThere={isThere} onClick={onEdit} />}
+      {own && isThere && <Delete kind={kind} own={own} />}
+    </div>
+  );
+}
+
+interface OpenerProps {
+  name: string;
+  /** What it opened is still there. */
+  isOpen: boolean;
+  isThere: boolean;
+  onClick: () => void;
+}
+
+/** Opens a box to write in, and has the focus again once that is closed. */
+function Opener({ name, isOpen, isThere, onClick }: OpenerProps) {
+  const around = useRefocus<HTMLSpanElement>(isOpen);
+  return (
+    <span ref={around}>
+      {isThere && (
+        <Button look="link" onClick={onClick}>
+          {name}
+        </Button>
+      )}
+    </span>
+  );
+}
 
 /** Nothing brings it back on the page, so it asks first. */
 function Delete({ kind, own: { onDelete, sending = false, failed } }: { kind: Kind; own: Own }) {
