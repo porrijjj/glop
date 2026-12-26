@@ -163,8 +163,8 @@ test('a view without records has a tab for itself, and a tab that mixes this up 
   expect(notices.filter((one) => one.startsWith('glop/pages.json'))).toEqual([
     'glop/pages.json: Tab Both uses view cakes/notes, which shows no records. Move it to its own tab without data',
     'glop/pages.json: Tab Two has no data, so it can only have one view',
-    'glop/pages.json: Tab Board uses view board, which shows records, so add data to say which ones',
-    'glop/pages.json: Tab Empty has no data, so name the view it shows in views',
+    'glop/pages.json: Tab Board uses view board, which shows records. Add data to say which ones',
+    'glop/pages.json: Tab Empty has no data. Add data, or name a view without records in views',
   ]);
 });
 

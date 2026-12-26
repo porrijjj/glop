@@ -2,7 +2,7 @@
   "id": "look-dev",
   "name": "Look dev",
   "version": "0.0.0",
-  "about": "Shows every piece of glop's page with what it is for, and every size and color by its name.",
+  "about": "Shows every dashboard widget and what it is for, along with every size and color by name.",
   "needs": [
     {
       "id": "glop",

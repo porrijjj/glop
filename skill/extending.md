@@ -240,7 +240,7 @@ A tab shows the view only when the project names it. In `glop/pages.json`, add `
 
 ### A view without records
 
-A view can also show something else than records, such as a map of the harbor. Set its `lines` to `none` and leave out `opens`, `nests` and `widest`.
+A view can also show something other than records, such as a map of the harbor. Set `lines` to `none` and leave out `opens`, `nests`, and `widest`.
 
 It has a tab to itself. The project adds that tab in `glop/pages.json`, without `data`:
 
@@ -248,11 +248,11 @@ It has a tab to itself. The project adds that tab in `glop/pages.json`, without 
 { "id": "harbor", "name": "Harbor", "views": ["flags/harbor"] }
 ```
 
-Your view gets only `name`, `width` and `options`. Draw it in a `Room` from `glop/page`, which scrolls.
+Your view gets only `name`, `width`, and `options`. Wrap it in a `Room` from `glop/page` so it scrolls.
 
-### All widgets of glop
+### All glop widgets
 
-`glop/pieces` has every widget of the dashboard, such as cards, pills and menus. Unlike those in `glop/page`, they can change or go away with any new version of glop.
+`glop/pieces` has every widget on the dashboard, such as cards, pills, and menus. Unlike those in `glop/page`, they can change or be removed in any new version of glop.
 
 To see them all, add the Look dev page to `glop/pages.json`. It comes with glop, so there is nothing to install:
 

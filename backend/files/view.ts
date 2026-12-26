@@ -43,7 +43,7 @@ export const view = z
   })
   .refine(({ lines, opens, nests, widest }) => lines !== 'none' || (opens ?? nests ?? widest) === undefined, {
     path: ['lines'],
-    error: 'a view without records has no opens, nests or widest, so remove them',
+    error: 'a view without records cannot use opens, nests, or widest',
   })
   .refine(isInOneFolder, notInOneFolder);
 
