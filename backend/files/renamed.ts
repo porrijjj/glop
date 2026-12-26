@@ -1,8 +1,22 @@
 /** Lets what was said about a file follow it when somebody gives it another name. */
 import { addressOf } from '#backend/rules/files.ts';
 import { isSameFile } from '#backend/rules/revision.ts';
-import type { Result } from '#backend/rules/shapes.ts';
+import type { ListedFile, Result } from '#backend/rules/shapes.ts';
 import { asSameWork, type Files, filesOf, type Views } from './views.ts';
+
+/** What each file is called now that is still there under another name. A new name belongs to only one of those before. */
+export function renamedIn(before: readonly ListedFile[], now: readonly ListedFile[]): ReadonlyMap<string, string> {
+  const [old, kept] = [new Set(before.map(addressOf)), new Set(now.map(addressOf))];
+  const free = now.filter((file) => !old.has(addressOf(file)));
+  const next = new Map<string, string>();
+  for (const file of before) {
+    if (kept.has(addressOf(file))) continue;
+    const place = free.findIndex((other) => isSameFile(file, other));
+    const [other] = place < 0 ? [] : free.splice(place, 1);
+    if (other) next.set(addressOf(file), addressOf(other));
+  }
+  return next;
+}
 
 /** The names files had and have in all steps of an asset. */
 export class Names {
@@ -13,15 +27,8 @@ export class Names {
   /** `now` is the same work as `before`. */
   renamed(...views: readonly [before: Views, now: Views]): void {
     const [before = {}, now = {}] = asSameWork(...views)?.map(({ files }) => files) ?? [];
-    const names = new Set(filesOf(before).map(addressOf));
-    const free = filesOf(now).filter((file) => !names.has(addressOf(file)));
-    const kept = new Set(filesOf(now).map(addressOf));
-    for (const file of filesOf(before)) {
-      if (kept.has(addressOf(file))) continue;
-      const place = free.findIndex((other) => isSameFile(file, other));
-      const [next] = place < 0 ? [] : free.splice(place, 1);
-      if (!next) continue;
-      this.#next.set(addressOf(file), addressOf(next));
+    for (const [name, next] of renamedIn(filesOf(before), filesOf(now))) {
+      this.#next.set(name, next);
       this.#isNews = true;
     }
   }
