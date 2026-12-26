@@ -43,6 +43,7 @@ const [folder] = await packager({
   overwrite: true,
   prune: false, // it has no packages
   asar: false, // plain Node reads these files too
+  win32metadata: { CompanyName: 'glop' }, // or it says who made Electron
   electronVersion: about.devDependencies.electron,
 });
 rmSync(files, { recursive: true });
