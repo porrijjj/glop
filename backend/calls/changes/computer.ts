@@ -23,5 +23,5 @@ export const ofComputer: Pick<Does<'change'>, 'open' | 'init' | 'you'> = {
     const id = chosen === undefined ? project : here.remember(chosen);
     return here.ask(id, ({ version, setup }) => ({ version, project: id, name: setup.name }));
   },
-  you: (here, takes) => Promise.try(you, here, takes),
+  you,
 };

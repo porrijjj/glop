@@ -9,7 +9,7 @@ export const usePeople = () => useQuery(useConnection().ask.people.queryOptions(
 export const useFaces = (name: string) =>
   useQuery(useConnection().ask.faces.queryOptions({ name }, { placeholderData: keepPreviousData })).data?.faces;
 
-/** Nothing in a project changes with it, so glop tells no page of it, and this one asks again for all that says who you are. */
+/** Who you are is part of no project, so glop tells no page of it, and this one asks again for all that says it. */
 export function useBeing() {
   const { ask, queries } = useConnection();
   const { mutate, isPending, error } = useMutation(

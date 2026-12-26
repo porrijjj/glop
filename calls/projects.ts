@@ -77,6 +77,8 @@ export const you = call({
     as: words
       .optional()
       .describe('Continue as an existing person from a project (for example, on a second computer): their ID or name'),
+    /** The one they are in. If they are on its team, a new name or color is there at once. */
+    project: projectId.optional().describe('The project'),
   }),
   gives: z.object({
     you: user,

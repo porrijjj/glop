@@ -1,5 +1,6 @@
 /** Who somebody is on this computer: a name and a color of their own, or a user who is there already. */
 import { useState, type ReactNode } from 'react';
+import type { ProjectId } from '#calls/shapes/ids.ts';
 import { userColor, type Face as Shown, type User } from '#calls/shapes/records.ts';
 import { useBeing, useFaces } from '#page/data/you.ts';
 import { Button } from '#page/pieces/button.tsx';
@@ -26,23 +27,24 @@ interface Props {
   people: readonly Person[];
   /** The one it starts with first. Without any people, only their own name is left. */
   ways: readonly [Way, Way];
-  /** Who they are already. */
-  you?: User;
+  /** Who they are already, and the project they are in. */
+  known?: { you: User; project: ProjectId };
   onDone?: () => void;
   children: ReactNode;
 }
 
-export function UserForm({ labelledBy, people, ways, you, onDone, children }: Props) {
+export function UserForm({ labelledBy, people, ways, known, onDone, children }: Props) {
   const { be, sending, failed } = useBeing();
   const [picked, setPicked] = useState<string>(ways[0].id);
-  const [name, setName] = useState(you?.name ?? '');
-  const [color, setColor] = useState(() => userColor.safeParse(you?.face.color).data ?? anyColor());
+  const [name, setName] = useState(known?.you.name ?? '');
+  const [color, setColor] = useState(() => userColor.safeParse(known?.you.face.color).data ?? anyColor());
   const [as, setAs] = useState<string>();
   const way = ways.find(({ id }) => id === (people.length === 0 ? 'own' : picked));
   const isOwn = way?.id === 'own';
   const isReady = isOwn ? name.trim() !== '' : as !== undefined;
   const goOn = () => {
-    if (isReady && !sending) be(isOwn ? { name: name.trim(), color } : { as }, { onSuccess: () => onDone?.() });
+    if (isReady && !sending)
+      be(isOwn ? { name: name.trim(), color, project: known?.project } : { as }, { onSuccess: () => onDone?.() });
   };
   return (
     <form
@@ -101,7 +103,7 @@ function NameAndColor({ name, setName, color, setColor }: NameAndColorProps) {
             className="w-full outline-none"
           />
         </span>
-        <span className="text-soft">Others in a project see it.</span>
+        <span className="text-soft">Others see it in every project you write in.</span>
       </label>
       <fieldset className="text-2">
         <legend className="pb-1 font-2">Your color</legend>

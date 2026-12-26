@@ -30,7 +30,7 @@ export function UserMenu() {
 }
 
 function You({ close }: { close: () => void }) {
-  const { you } = useProject();
+  const { id: project, you } = useProject();
   const title = useId();
   const { data, error } = usePeople();
   if (error) return <Says>{error.message}</Says>;
@@ -45,7 +45,7 @@ function You({ close }: { close: () => void }) {
             { id: 'own', name: 'Edit', go: 'Save' },
             { id: 'known', name: 'Existing user', go: 'Switch' },
           ]}
-          you={you}
+          known={{ you, project }}
           onDone={close}
         >
           <p id={title} className="flex items-center gap-2 font-2">
