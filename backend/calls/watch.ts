@@ -52,10 +52,13 @@ class Versions {
 export async function* watch(
   here: Here,
   { project: only }: Taken<typeof definition>,
+  left?: AbortSignal,
 ): AsyncGenerator<Given<(typeof definition)['gives']>> {
   const versions = new Versions(here);
   const told = new Map<string, string>();
-  while (true) {
+  const isLeft = () => left?.aborted === true;
+  // Nothing else ends it while there is nothing to tell
+  while (!isLeft()) {
     const ids = only === undefined ? here.ids : [only];
     await Promise.race([Promise.all(ids.map((id) => versions.ask(id))), pause(PAUSE)]);
     for (const project of ids) {

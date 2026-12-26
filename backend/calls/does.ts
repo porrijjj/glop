@@ -33,10 +33,11 @@ type Answer<Of extends AnyCall> = Of['kind'] extends 'watch'
   ? AsyncIterable<Given<Of['gives']>>
   : Promise<Given<Of['gives']>>;
 
-/** What does each call of a kind, under the same name. */
+/** What does each call of a kind, under the same name. `left` says that whoever watches is gone. */
 export type Does<K extends Kind> = {
   readonly [Name in keyof All as All[Name]['kind'] extends K ? Name : never]: (
     here: Here,
     takes: Taken<All[Name]>,
+    left?: AbortSignal,
   ) => Answer<All[Name]>;
 };
