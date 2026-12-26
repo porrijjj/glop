@@ -1,7 +1,7 @@
 /** What can be wrong with what an extension brings for assets. Everything it names has to be there, and has to fit together. */
 import { asFile } from './files.ts';
 import { infoProblems } from './info.ts';
-import { byCharacter, duplicates, idsOf, joined } from './lists.ts';
+import { byCharacter, duplicates, idsOf, joined, orUse } from './lists.ts';
 import { schemaProblems } from './own-data.ts';
 import { propertyProblems } from './properties.ts';
 import type { Extension, Stage, Tool, Validation } from './shapes.ts';
@@ -47,8 +47,7 @@ function stageProblems(extension: Extension, stage: Stage): string[] {
 /** Whether a validation or tool names only what there is. */
 function unknownIn(extension: Extension, { name, types, stages, tags = [] }: Validation | Tool): string[] {
   const known = { types: idsOf(extension.asset_types), stages: idsOf(extension.stages), tags: idsOf(extension.tags) };
-  const noTag =
-    known.tags.length > 0 ? `, so use ${joined(known.tags)}` : `: ${extension.id} has no tags, so remove it`;
+  const allStages = [...new Set(known.stages)].toSorted(byCharacter);
   return [
     ...types
       .filter((type) => !known.types.includes(type))
@@ -57,9 +56,13 @@ function unknownIn(extension: Extension, { name, types, stages, tags = [] }: Val
       .filter((stage) => !known.stages.includes(stage))
       .map(
         (stage) =>
-          `${name}: unknown stage ${stage}, so use ${joined([...new Set(known.stages)].toSorted(byCharacter))}`,
+          `${name}: unknown stage ${stage}${orUse(allStages, `, because ${extension.id} has no stages. Add ${stage} to stages`)}`,
       ),
-    ...tags.filter((tag) => !known.tags.includes(tag)).map((tag) => `${name}: unknown tag ${tag}${noTag}`),
+    ...tags
+      .filter((tag) => !known.tags.includes(tag))
+      .map(
+        (tag) => `${name}: unknown tag ${tag}${orUse(known.tags, `, because ${extension.id} has no tags. Remove it`)}`,
+      ),
   ];
 }
 
@@ -97,7 +100,19 @@ export const rowProblems = (extension: Extension, row: Validation | Tool): strin
   ...unusableIn(extension, row),
 ];
 
+/** What only an asset can have, so without an asset type nothing uses it. */
+const OF_ASSETS = ['stages', 'validations', 'tools', 'tags', 'tag_groups', 'file_properties', 'data'] as const;
+
+function unusedIn(extension: Extension): string[] {
+  const unused = OF_ASSETS.filter((list) => Object.keys(extension[list] ?? {}).length > 0);
+  if (unused.length === 0) return [];
+  return [
+    `${extension.name} has no asset types, so nothing can use ${joined(unused)}. Add an asset type or remove them`,
+  ];
+}
+
 export function extensionProblems(extension: Extension): string[] {
+  if (extension.asset_types.length === 0) return unusedIn(extension);
   const { asset_types: types, stages, tags, validations, tools, file_properties: properties = [] } = extension;
   const rows = [...validations, ...tools];
   return [

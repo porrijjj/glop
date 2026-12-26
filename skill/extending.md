@@ -57,7 +57,7 @@ Add these lists to `extension.json` in any order:
 ```
 
 - A validation says what has to be true, clearly enough that two people reach the same result. Set `evidence` to ask for a file that shows it.
-- By default, a tag, validation, or tool applies to every matching asset type. Add `"types": ["banner"]` to limit it to the ones you name.
+- By default, a tag, validation, or tool applies to every matching asset type in your extension, never to asset types from another extension. Add `"types": ["banner"]` to limit it to the ones you name.
 - With `"tags": ["small"]`, a validation or tool applies only to assets with that tag. With `files`, it names pictures or texts that explain it.
 - With `"requires": ["size"]` in a stage, nobody can approve it until the asset has a tag from that group. With `"optional": ["sketch"]` in an asset type, its assets only have that stage when somebody plans it.
 - Keep each `id` once an asset uses it. You can change a `name` anytime.

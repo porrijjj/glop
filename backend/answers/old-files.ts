@@ -9,7 +9,9 @@ const NOW: readonly (readonly [string, string])[] = [
   ['tasks.json has no property', 'properties.json has no property'],
   ['from tags.json', 'from glop/tags'],
   ['name in team.json', 'name in glop/team'],
-  ['; this area has', '; this extension has'],
+  ['; this area has no tag groups, so remove it', ', because this extension has no tag groups. Remove it'],
+  [': cakes has no tags, so remove it', ', because cakes has no tags. Remove it'],
+  [': this project has no tags, so remove it', ', because this project has no tags. Remove it'],
   ['a file of this area', 'a file of this extension'],
   [': area does not allow', ': extension does not allow'],
 ];

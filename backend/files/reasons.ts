@@ -9,6 +9,7 @@ const FORMS: Readonly<Record<string, string>> = {
   int: 'a whole number',
   boolean: 'true or false',
   array: 'a list in [ ]',
+  tuple: 'a list in [ ]',
   object: 'fields in { }',
   record: 'fields in { }',
 };
@@ -56,14 +57,17 @@ const formsOf = (issues: readonly Issue[]): string[] =>
     return one.code === 'invalid_type' ? [FORMS[one.expected] ?? one.expected] : [];
   });
 
-/** What is really wrong where a value can have several forms: the mistakes in the one that is meant, or all the forms. */
+/** What is really wrong where a value can have several forms: the mistakes in the one that comes nearest, or all the forms. */
 function reasonsIn(issue: Issue, above: readonly PropertyKey[]): string[] {
   const path = [...above, ...issue.path];
   const at = (why: string) => [path.length > 0 ? `${path.join('.')}: ${why}` : why];
   if (issue.code !== 'invalid_union') return at(issue.message);
   if ('options' in issue && Array.isArray(issue.options)) return at(`use ${either(issue.options)}`);
-  const meant = issue.errors.filter((issues) => !isOther(issues));
-  if (meant.length === 1) return meant.flat().flatMap((one) => reasonsIn(one, path));
+  const [nearest, ...others] = issue.errors
+    .filter((issues) => !isOther(issues))
+    .toSorted((a, b) => a.length - b.length);
+  if (nearest && (others.length === 0 || issue.message === UNWORDED))
+    return nearest.flatMap((one) => reasonsIn(one, path));
   return at(issue.message === UNWORDED ? `use ${either([...new Set(formsOf([issue]))])}` : issue.message);
 }
 

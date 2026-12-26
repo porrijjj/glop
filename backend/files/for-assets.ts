@@ -1,28 +1,29 @@
 /** What an extension says about assets, in the lists at the top of its `extension.json`. */
 import { z } from 'zod';
 import { chosenIcon } from '#calls/shapes/icons.ts';
-import { anything, file, link, path, text, word } from './pieces.ts';
+import { anything, file, link, path, text, ownWord, word } from './pieces.ts';
 import { fileProperty } from './property.ts';
 import { command } from './run.ts';
 
 const isOnce = (all: readonly unknown[]) => new Set(all.map((one) => JSON.stringify(one))).size === all.length;
 const once = <Of extends z.ZodType>(one: Of) => z.array(one).refine(isOnce, 'this has something twice');
 const some = <Of extends z.ZodType>(one: Of) => z.array(one).min(1).refine(isOnce, 'this has something twice');
-const words = some(word);
+/** The IDs of some of its own stages, asset types, tags or tag groups. */
+const owns = some(ownWord);
 const named = { id: word, name: text };
 /** What a validation or a tool fits. Without `types` it is for every asset type with one of its stages. */
 const fits = {
-  types: words.exactOptional(),
-  stages: words,
-  tags: words.exactOptional(),
+  types: owns.exactOptional(),
+  stages: owns,
+  tags: owns.exactOptional(),
   files: once(z.union([path, link, file])).exactOptional(),
 };
 
 const assetType = z.strictObject({
   ...named,
   about: text,
-  stages: words,
-  optional: words.exactOptional(),
+  stages: owns,
+  optional: owns.exactOptional(),
   approval: z.strictObject({
     by: some(z.enum(['person', 'agent'])),
     open_results: z.enum(['allowed', 'block']),
@@ -34,7 +35,7 @@ const stage = z.strictObject({
   goal: text,
   done: text,
   holds: z.enum(['one', 'several']),
-  requires: words.exactOptional(),
+  requires: owns.exactOptional(),
 });
 const validation = z.strictObject({
   ...named,
@@ -53,7 +54,7 @@ const tool = z.strictObject({
   args: text.exactOptional(),
 });
 /** Without `types` it is for every asset type of the extension. */
-const tag = z.strictObject({ ...named, about: text, types: words.exactOptional(), group: word.exactOptional() });
+const tag = z.strictObject({ ...named, about: text, types: owns.exactOptional(), group: ownWord.exactOptional() });
 const tagGroup = z.strictObject({
   ...named,
   about: text,
