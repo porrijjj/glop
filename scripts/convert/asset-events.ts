@@ -7,7 +7,7 @@ import { assetComment } from './comment.ts';
 import { Grounds } from './grounds.ts';
 import { HandIns, timeOf } from './hand-ins.ts';
 import { eventId, type People } from './names.ts';
-import type { Line, OldAsset, OldComment, OldRecordOfAsset, OldStep } from './old.ts';
+import { isFromOrigin, type Line, type OldAsset, type OldComment, type OldRecordOfAsset, type OldStep } from './old.ts';
 import { Timeline, toldOf } from './timeline.ts';
 type Report = NonNullable<OldStep['report']>;
 type Result = Report['results'][number];
@@ -26,6 +26,8 @@ interface Reported {
   readonly at: number;
   /** When there was a result that the reviewer didn't see. */
   readonly later: number;
+  /** What tells that it happened to the origin of a fork. */
+  readonly happened: { readonly happened_at?: string };
 }
 
 interface SaidOfStep {
@@ -136,7 +138,11 @@ export class AssetEvents {
       const at = report.review ? timeOf({ report }) : end;
       const hand_in = handIn?.id ?? eventId(this.#id, key, 'unknown');
       const judged = { step: key, hand_in, ...grounds.of(key, handIn, report.revision, at) };
-      return { report, judged, revision: grounds.nameOf(key, report.revision), at, later: isNow ? end : at };
+      const happened = isFromOrigin(said, log, { step: key, report })
+        ? { happened_at: new Date(at).toISOString() }
+        : {};
+      const revision = grounds.nameOf(key, report.revision);
+      return { report, judged, revision, at, later: isNow ? end : at, happened };
     });
     return { step, reports, end };
   }
@@ -160,7 +166,7 @@ export class AssetEvents {
 
   /** The results its reviewer saw, the review, and then the results that came later. */
   #report(
-    { judged, revision, report, at, later }: Reported,
+    { judged, revision, report, at, later, happened }: Reported,
     n: string,
     told: Told,
     reviewed: Map<string, string>,
@@ -174,6 +180,7 @@ export class AssetEvents {
       const { who, ...rest } = result;
       const event = {
         what: 'validated',
+        ...(saw(result) && happened),
         ...(who && { who: this.#people.who(who) }),
         ...judged,
         ...(before && { follows: [before.id] }),
@@ -190,6 +197,7 @@ export class AssetEvents {
       const before = reviewed.get(about);
       const said = {
         what: 'reviewed',
+        ...happened,
         who: this.#people.who(who),
         ...judged,
         revision,
