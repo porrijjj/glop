@@ -14,17 +14,17 @@ export interface Drawn {
 const LATER = 5000;
 const loading = new Map<string, Promise<unknown>>();
 
-async function codeFrom({ by, code, style }: Drawn, load: Load): Promise<unknown> {
+async function codeFrom({ by, code, style }: Drawn, load: Load): Promise<never> {
   const [found] = await Promise.all([
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- without a default, `as` gets nothing
-    import(/* @vite-ignore */ code) as Promise<{ default: unknown }>,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- whoever writes it follows what `for-extensions.ts` says
+    import(/* @vite-ignore */ code) as Promise<{ default: never }>,
     style === undefined ? undefined : styled(by, style, load),
   ]);
   return found.default;
 }
 
 /** What `as` makes of its default export. It is the same promise each time, so `use` can wait for it. */
-export function codeOf<Of>(drawn: Drawn, load: Load, as: (given: unknown) => Of): Promise<Of> {
+export function codeOf<Of>(drawn: Drawn, load: Load, as: (given: never) => Of): Promise<Of> {
   const { code } = drawn;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an address is always loaded for the same purpose
   const known = loading.get(code) as Promise<Of> | undefined;

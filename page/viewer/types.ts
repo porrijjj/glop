@@ -23,8 +23,7 @@ const NONE = Promise.resolve<undefined>(void 0);
 function lookIn(all: Drawing | null, id: string): Promise<Look | undefined> {
   const drawn = all?.types.find((one) => one.id === id)?.drawn;
   if (!all || !drawn) return NONE;
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- whoever writes one follows what `for-extensions.ts` says
-  return codeOf(drawn, all.load, (type) => ({ ...(type as FileType), by: drawn.by }));
+  return codeOf(drawn, all.load, (type: FileType) => ({ ...type, by: drawn.by }));
 }
 
 /** Nothing for a type that only glop's backend knows. */
