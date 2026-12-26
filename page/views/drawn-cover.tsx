@@ -4,7 +4,7 @@ import type { Cover as File } from '#calls/shapes/files.ts';
 import type { FileTypeId } from '#calls/shapes/ids.ts';
 import { load } from '#page/data/load.ts';
 import { DrawnBy } from '#page/viewer/drawn-by.tsx';
-import { Thumb } from '#page/pieces/thumb.tsx';
+import { smallPlaces, Thumb } from '#page/pieces/thumb.tsx';
 import { useLookOf, type Look } from '#page/viewer/types.ts';
 import { absentOf, type Kind } from './absent-of.ts';
 import { LinkedCover } from './linked-cover.tsx';
@@ -23,7 +23,8 @@ export function DrawnCover({ type, otherwise, ...props }: Props & { type: FileTy
 
 function Drawn({ file, look, href, ...kind }: Props & { look: Look }) {
   const { Linked, Alive, behind, badge, draw, by } = look;
-  const Small = kind.place === 'row' ? look.Row : look.Small;
+  const { hasRoom, inside } = smallPlaces[kind.place];
+  const Small = hasRoom ? look.Small : look.Row;
   const box = useRef<HTMLSpanElement>(null);
   const { at, why, again, fail, near, isPointed } = useSmallPicture(file, look, box);
   const [alive, setAlive] = useState(false);
@@ -49,7 +50,7 @@ function Drawn({ file, look, href, ...kind }: Props & { look: Look }) {
             href={href}
             tabIndex={-1}
             aria-label={`Open ${file.name}`}
-            className={`absolute inset-0 z-beside ${kind.place === 'tile' ? '*:object-cover' : ''}`}
+            className={`absolute inset-0 z-beside ${inside}`}
           >
             <Alive file={file} load={load} there={() => setAlive(true)} />
           </a>
