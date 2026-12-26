@@ -12,14 +12,14 @@ export const result: Changes<typeof calls.result> = (now, takes, all) => {
   if (before) return before;
 
   const own = judgedStep(now, takes);
-  const { saved, key, names, results } = own;
+  const { saved, key, names, results, lastAbout } = own;
   const evidence = shownBy(own, takes, all);
   const { outcome, finding } = takes;
   const found = { ...aboutOf(own, takes), outcome, finding, ...(evidence.length > 0 && { evidence }) };
   const last = results.filter((one) => placeOf(one.result) === placeOf(found));
   if (last.length === 1 && last.every((one) => isSame(one.result, found))) return shownStep(saved.id, key, false);
 
-  const follows = last.map(({ id }) => id);
+  const follows = lastAbout(found);
   const event = {
     what: 'validated',
     ...signedIfKnown(now, takes),

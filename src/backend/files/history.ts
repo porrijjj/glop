@@ -1,6 +1,6 @@
 /** Works out how the steps of an asset stand from what happened to it, in the shapes the rules take. */
 import { addressOf } from '#backend/rules/files.ts';
-import { Last } from './branches.ts';
+import { apartIn, type Last, listing, withFiles } from './branches.ts';
 import type { AssetEvent } from './events.ts';
 import { Judgement, resultFrom, type Said, verdictFrom } from './judgement.ts';
 import { Names } from './renamed.ts';
@@ -93,7 +93,12 @@ export class History {
   }
 
   #step(key: string): StepNow {
-    const now = this.#steps.get(key) ?? { work: undefined, handIns: new Last(), live: new Last(), assigned: undefined };
+    const now = this.#steps.get(key) ?? {
+      work: undefined,
+      handIns: listing(),
+      live: listing(),
+      assigned: undefined,
+    };
     this.#steps.set(key, now);
     return now;
   }
@@ -160,6 +165,8 @@ export class History {
       handIn && {
         names: { step: key, hand_in: handIn.id, ...(Object.keys(builtOn).length > 0 && { built_on: builtOn }) },
         results: judgement?.last ?? [],
+        /** The results that the next one takes the place of. */
+        lastAbout: (result: Result) => judgement?.lastAbout(result) ?? [],
         /** The reviews that the next one takes the place of. */
         reviews: judgement?.lastReviews ?? [],
       }
@@ -194,7 +201,7 @@ export class History {
     if (!judgement) return undefined;
     const { results, review } = judgement.said;
     const revision = (now && today?.revisions.get(key)) ?? NO_REVISION;
-    const counts = review !== undefined && handIns?.apart === undefined;
+    const counts = review !== undefined && (!handIns || apartIn(handIns) === undefined);
     return { judgement, report: { revision, results, ...(counts && { review }) } };
   }
 
@@ -205,7 +212,7 @@ export class History {
   assignee(key: string): Step['maker'] {
     const { work, live, assigned } = this.#steps.get(key) ?? {};
     const placeOf = ({ id }: { readonly id: string }) => this.#places.get(id) ?? 0;
-    const [last] = [assigned, live?.withFiles.findLast(({ who: by }) => by), work?.handIn]
+    const [last] = [assigned, live && withFiles(live).findLast(({ who: by }) => by), work?.handIn]
       .filter((event) => event !== undefined)
       .toSorted((a, b) => placeOf(b) - placeOf(a));
     const who = last?.what === 'assigned' ? givenTo(last) : last?.who;
@@ -216,7 +223,7 @@ export class History {
   step(key: string, today?: Today): Omit<Step, 'stage'> {
     const { work, live: all } = this.#steps.get(key) ?? {};
     const handIn = work?.handIn;
-    const live = all?.withFiles.at(-1);
+    const live = all && withFiles(all).at(-1);
     const report = this.#shown(key, today)?.report;
     const maker = work?.maker ? whoOf(work.maker) : this.assignee(key);
     return {
@@ -232,13 +239,13 @@ export class History {
   /** What the next event of this kind has to name under `follows`. */
   last(what: 'handed in' | 'live', key: string): string[] {
     const step = this.#steps.get(key);
-    return ((what === 'live' ? step?.live : step?.handIns)?.all ?? []).map((one) => one.id);
+    return (what === 'live' ? step?.live : step?.handIns)?.ends ?? [];
   }
 
   /** What two branches did to a step without knowing of each other, until somebody says what counts. */
   problems(key: string): string[] {
     const { handIns, live } = this.#steps.get(key) ?? {};
-    const [files, working] = [handIns?.apart, live?.apart];
+    const [files, working] = [handIns && apartIn(handIns), live && apartIn(live)];
     return [
       ...(files === undefined ? [] : [`${key}: handed in ${files}, so hand in again with all that should stay`]),
       ...(working === undefined ? [] : [`${key}: live files were named ${working}, so name again all that are live`]),

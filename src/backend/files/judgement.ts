@@ -1,5 +1,6 @@
 /** Everything found about one hand-in together with what it was built on, and the review that counts for it. */
 import type { Report, Result } from '#backend/rules/shapes.ts';
+import { type Known, Last, replacedBy } from './branches.ts';
 import type { AssetEvent } from './events.ts';
 import type { Happened } from './read.ts';
 import type { Names } from './renamed.ts';
@@ -13,46 +14,69 @@ type Verdict = Omit<Review, 'validations'>;
 /** What a report says, without what it is about. */
 export type Said = Pick<Report, 'results' | 'review'>;
 
-interface Found {
-  /** The events that say this, in the same words. */
-  readonly ids: Set<string>;
-  result: Result;
-  /** What it took the place of. */
-  readonly follows: Set<Found>;
-}
-
 /** What a result is about. */
 export const placeOf = ({ validation, file, where }: Result) => JSON.stringify([validation, file, where]);
-
-/** Found again in the same words is no news. */
-export const isSame = (one: Result, other: Result) => {
-  const wordsOf = ({ outcome, finding, evidence, data }: Result) =>
-    JSON.stringify([placeOf(one), outcome, finding, evidence, data]);
-  return placeOf(one) === placeOf(other) && wordsOf(one) === wordsOf(other);
+const wordsOf = (result: Result) => {
+  const { outcome, finding, evidence, data } = result;
+  return JSON.stringify([placeOf(result), outcome, finding, evidence, data]);
 };
 
+/** Found again in the same words is no news. */
+export const isSame = (one: Result, other: Result) => wordsOf(one) === wordsOf(other);
+
 type Saw = ReadonlySet<string>;
-const isSeen = ({ ids }: Found, saw: Saw) => !ids.isDisjointFrom(saw);
+type Seen = ReadonlySet<Known<Found>>;
+interface Judged {
+  readonly id: string;
+  readonly follows: readonly string[];
+  /** Everything it says, to compare it with others. */
+  readonly words: string;
+}
+interface Found extends Judged {
+  readonly result: Result;
+}
+interface Listed extends Found {
+  /** All about the same. */
+  readonly last: Last<Found>;
+}
+interface Reviewed extends Judged {
+  readonly verdict: Verdict;
+  readonly saw: Saw;
+}
+
+/** Two people who say the same have still given two reviews. */
+const saidIn = ({ who, kind, verdict, finding, evidence, data }: Verdict) =>
+  JSON.stringify([who.by, kind, verdict, finding, evidence, data]);
+const isAlike = (one: Judged, other: Judged) => one.words === other.words;
+const areAlike = (all: readonly Judged[], others: readonly Judged[]) =>
+  all.every(({ words }, n) => words === others[n]?.words);
+
+/** One of each that say the same. */
+function once(all: Iterable<Known<Found>>): Known<Found>[] {
+  const each = new Map<string, Known<Found>>();
+  for (const one of all) if (!each.has(one.event.words)) each.set(one.event.words, one);
+  return [...each.values()];
+}
 
 /** What somebody saw in its place, or nothing when that was not there yet. */
-function asSeen(found: Found, saw: Saw): Found[] {
-  const all = new Set([found]);
+function asSeen(one: Known<Found>, saw: Seen): Known<Found>[] {
+  const all = new Set([one]);
   // It also goes on with what is added here, each only once, however often branches were put together
-  for (const one of all) if (!isSeen(one, saw)) for (const before of one.follows) all.add(before);
-  return [...all].filter((one) => isSeen(one, saw));
+  for (const each of all) if (!saw.has(each)) for (const other of replacedBy(each)) all.add(other);
+  return [...all].filter((each) => saw.has(each));
 }
 
 /**
  * Whether a review has ended because another result took the place of one that its reviewer saw, no matter which of the two
  * came first. Nothing else decides this, and every event stays, so another answer here needs no other files.
  */
-const hasEnded = (last: readonly Found[], saw: Saw) =>
-  last.some((found) => !isSeen(found, saw) && asSeen(found, saw).length > 0);
+const hasEnded = (last: readonly Known<Found>[], saw: Seen) =>
+  last.some((one) => !saw.has(one) && asSeen(one, saw).length > 0);
 
 /** The validations whose every result the reviewer saw. A result that is missing covers nothing. */
-function covered(all: readonly Found[], saw: Saw): string[] {
-  const unseen = new Set(all.filter((found) => !isSeen(found, saw)).map(({ result }) => result.validation));
-  return [...new Set(all.map(({ result }) => result.validation))].filter((id) => !unseen.has(id));
+function covered(all: readonly Known<Found>[], saw: Seen): string[] {
+  const unseen = new Set(all.filter((one) => !saw.has(one)).map(({ event }) => event.result.validation));
+  return [...new Set(all.map(({ event }) => event.result.validation))].filter((id) => !unseen.has(id));
 }
 
 export function resultFrom({
@@ -97,87 +121,116 @@ export function verdictFrom({
   };
 }
 
-interface Reviewed {
-  readonly id: string;
-  readonly verdict: Verdict;
-  readonly saw: Saw;
-  readonly isFollowed: boolean;
-}
-
 export class Judgement {
-  readonly #known = new Map<string, Found>();
-  /** Those that no other follows. Two about the same thing came from two branches, and both count. */
-  #last: readonly Found[] = [];
-  #reviews: readonly Reviewed[] = [];
+  readonly #results = new Map<string, Listed>();
+  /** By what they are about. The one of the last result is the last. */
+  readonly #places = new Map<string, Last<Found>>();
+  /** The results that count, until there is another. */
+  #counting: readonly Known<Found>[] | undefined;
+  #reviews: Reviewed[] = [];
+  #lastReviews = new Last<Reviewed>(isAlike);
 
   /** `follows` are the results it takes the place of. One about something else stays. */
   validated(id: string, result: Result, follows: readonly string[]): void {
-    const before = new Set(
-      follows.flatMap((one) => this.#known.get(one) ?? []).filter((one) => placeOf(one.result) === placeOf(result)),
-    );
-    const others = this.#last.filter((one) => !before.has(one));
-    const same = this.#last.find((one) => isSame(one.result, result));
-    const isNews = !same || this.#last.some((one) => one !== same && before.has(one));
-    const found = isNews ? { ids: new Set<string>(), result, follows: before } : same;
-    found.ids.add(id);
-    this.#known.set(id, found);
-    if (isNews) this.#last = [...others, found];
+    const place = placeOf(result);
+    const last = this.#places.get(place) ?? new Last<Found>(isAlike);
+    const found = { id, follows, words: wordsOf(result), result };
+    last.add({ ...found, follows: follows.filter((one) => (this.#results.get(one)?.last ?? last) === last) });
+    this.#places.delete(place); // so that it becomes the last one
+    this.#places.set(place, last);
+    this.#results.set(id, { ...found, last });
+    this.#counting = undefined;
   }
 
   /** `follows` are the reviews it takes the place of. */
   reviewed(id: string, verdict: Verdict, { saw, follows }: { readonly saw: Saw; readonly follows: readonly string[] }) {
-    const before = this.#reviews.map((one) => (follows.includes(one.id) ? { ...one, isFollowed: true } : one));
-    this.#reviews = [...before, { id, verdict, saw, isFollowed: false }];
+    const review = { id, follows, words: saidIn(verdict), verdict, saw };
+    this.#lastReviews.add(review);
+    this.#reviews.push(review);
   }
 
   /** Those that the next one has to follow. */
   get lastReviews(): string[] {
-    return this.#reviews.filter((one) => !one.isFollowed).map(({ id }) => id);
+    return this.#lastReviews.ends;
+  }
+
+  /** What the next result about the same has to follow. */
+  lastAbout(result: Result): string[] {
+    return this.#places.get(placeOf(result))?.ends ?? [];
+  }
+
+  /** The results that count. Two about the same thing came from two branches, and both do. */
+  get #last(): readonly Known<Found>[] {
+    this.#counting ??= [...this.#places.values()].flatMap(({ standing }) => once(standing));
+    return this.#counting;
   }
 
   /** The last one that no other follows and that hasn't ended. Of several, whoever asked for changes hasn't seen them made. */
-  get #counting(): Reviewed | undefined {
-    const all = this.#reviews.filter(({ isFollowed, saw }) => !isFollowed && !hasEnded(this.#last, saw));
+  get #review(): Reviewed | undefined {
+    const last = this.#last;
+    const all = this.#lastReviews.all.filter(({ saw }) => !hasEnded(last, this.#allSeen(saw)));
     return all.findLast(({ verdict }) => verdict.verdict === 'needs changes') ?? all.at(-1);
   }
 
   /** Lets it follow the names of the files. `isNow` says that it is about those the step has now. */
   rename(names: Names, isNow: boolean): void {
-    for (const found of new Set(this.#known.values())) found.result = names.inResult(found.result, isNow);
-    this.#reviews = this.#reviews.map((one) => ({ ...one, verdict: names.inEvidence(one.verdict) }));
+    const [before, reviews] = [[...this.#results.values()], this.#reviews];
+    const results = before.map((one) => {
+      const result = names.inResult(one.result, isNow);
+      return { ...one, result, words: wordsOf(result) };
+    });
+    const verdicts = reviews.map((one) => {
+      const verdict = names.inEvidence(one.verdict);
+      return { ...one, verdict, words: saidIn(verdict) };
+    });
+    if (areAlike(results, before) && areAlike(verdicts, reviews)) return;
+    // Under the new names others can say the same
+    this.#places.clear();
+    this.#results.clear();
+    this.#reviews = [];
+    this.#lastReviews = new Last<Reviewed>(isAlike);
+    for (const { id, result, follows } of results) this.validated(id, result, follows);
+    for (const { id, verdict, saw, follows } of verdicts) this.reviewed(id, verdict, { saw, follows });
   }
 
   /** What somebody saw who saw these. */
   seen(saw: Saw): Result[] {
-    return this.#seen(saw).map(({ result }) => result);
+    return this.#seen(this.#allSeen(saw)).map(({ event }) => event.result);
   }
 
-  #seen(saw: Saw): Found[] {
-    return [...new Set(this.#last.flatMap((one) => asSeen(one, saw)))];
+  /** Whoever saw one that says the same has seen it. */
+  #allSeen(saw: Saw): Seen {
+    const own = [...saw].flatMap((id) => this.#results.get(id)?.last.get(id) ?? []);
+    return new Set([...own, ...own.flatMap(({ twins }) => Array.from(twins))]);
   }
 
-  /** The results that count, each with the ID a next one there has to follow. */
+  #seen(saw: Seen): Known<Found>[] {
+    return once(this.#last.flatMap((one) => asSeen(one, saw)));
+  }
+
+  /** The results that count, each with its ID. */
   get last(): { readonly id: string; readonly result: Result }[] {
-    return this.#last.flatMap(({ ids, result }) => [...ids].slice(-1).map((id) => ({ id, result })));
+    return this.#last.map(({ event: { id, result } }) => ({ id, result }));
   }
 
   /** The results that count, and the review that does. */
   get said(): Said {
-    const review = this.#counting;
+    const [last, review] = [this.#last, this.#review];
     return {
-      results: this.#last.map(({ result }) => result),
-      ...(review && { review: { ...review.verdict, validations: covered(this.#last, review.saw) } }),
+      results: last.map(({ event }) => event.result),
+      ...(review && { review: { ...review.verdict, validations: covered(last, this.#allSeen(review.saw)) } }),
     };
   }
 
   /** Every review with its ID and the results its reviewer saw, or all but the one that counts. */
   reviewsBut(isShown: boolean): { readonly id: string; readonly report: Required<Said> }[] {
-    const shown = isShown ? this.#counting : undefined;
+    const shown = isShown ? this.#review : undefined;
     const others = this.#reviews.filter((one) => one !== shown);
     return others.map(({ id, verdict, saw }) => {
-      const seen = this.#seen(saw);
-      const review = { ...verdict, validations: covered(seen, saw) };
-      return { id, report: { results: seen.map(({ result }) => result), review } };
+      const all = this.#allSeen(saw);
+      const seen = this.#seen(all);
+      const review = { ...verdict, validations: covered(seen, all) };
+      return { id, report: { results: seen.map(({ event }) => event.result), review } };
     });
   }
 }
