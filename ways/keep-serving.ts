@@ -1,15 +1,8 @@
 /** Keeps the one server of this computer running for every project that somebody opens. */
-import {
-  isProject,
-  keepLog,
-  know,
-  knownOn,
-  type Serving,
-  servingElsewhere,
-  servingOn,
-} from '#backend/calls/at-home.ts';
+import { isProject, keepLog, knownOn, type Serving, servingElsewhere, servingOn } from '#backend/calls/at-home.ts';
 import { Here } from '#backend/calls/here.ts';
 import type { Page } from './page.ts';
+import { fresh } from './proof.ts';
 import { serve } from './server.ts';
 import { tell } from './tell.ts';
 import type { Does } from './told.ts';
@@ -69,9 +62,13 @@ export async function keepServing({ home, finds, page, rest = REST }: Options) {
     open: ({ folder }, glop) => {
       if (folder === undefined) return {}; // only whether there is one
       if (!isProject(folder)) return { refused: `There is no project in ${folder}` };
-      const project = know(home, folder);
-      here.add(project);
-      return { address: glop.open(`/?project=${encodeURIComponent(project.id)}`) };
+      return { address: glop.open(`/?project=${encodeURIComponent(here.remember(folder))}`) };
+    },
+    choose: ({ folder }) => {
+      if (folder === undefined) return {};
+      const id = fresh();
+      here.choose({ id, folder });
+      return { id };
     },
     end: (_, { server }, isSaid) => {
       server.close(); // so that whoever comes next can have the port at once

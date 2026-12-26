@@ -25,7 +25,7 @@ const start = () =>
   });
 
 /** Asks whoever answers now, as a command does. */
-const say = (what: 'open' | 'end', folder?: string) =>
+const say = (what: 'open' | 'choose' | 'end', folder?: string) =>
   tell(servingOn(home), what, folder === undefined ? {} : { folder });
 
 test('one glop opens the page for every command, and a browser is still let in after a new start', async () => {
@@ -33,6 +33,7 @@ test('one glop opens the page for every command, and a browser is still let in a
   expect(await start()).toBeNull();
   const opened = await say('open', home);
   expect(await say('open', elsewhere)).toMatchObject({ refused: `There is no project in ${elsewhere}` });
+  expect((await say('choose', elsewhere))?.id).toHaveLength(43);
   const { port } = servingOn(home);
   const cookie = await cookieFrom(String(opened?.address));
   expect(await askAt(port, '/', { headers: { cookie } })).toMatchObject({ code: 200, text: 'The page' });

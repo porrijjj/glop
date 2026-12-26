@@ -24,6 +24,16 @@ export const projects = call({
   }),
 });
 
+export const open = call({
+  kind: 'change',
+  help: 'Open a project, so it is the one that opens next time',
+  takes: z.strictObject({
+    project: projectId.describe('The project, or the ID of a folder somebody chose in the app'),
+  }),
+  /** Its ID from now on. None when there is no project in that folder yet, but `init` can make one there. */
+  gives: z.object({ project: projectId.nullable() }),
+});
+
 export const init = call({
   kind: 'change',
   help: 'Make a project out of this folder',
@@ -33,7 +43,8 @@ export const init = call({
     ...inProject,
     name: words.optional().describe('Project name. Uses the folder name if left out'),
   }),
-  gives: z.object({ version, name: z.string() }),
+  /** `project` is its ID from now on. */
+  gives: z.object({ version, project: projectId, name: z.string() }),
 });
 
 export const people = call({

@@ -6,12 +6,16 @@ import { z } from 'zod';
 import type { Serving } from '#backend/calls/at-home.ts';
 import { isSame, proofOf } from './proof.ts';
 
-/** `/open` gives an address that lets one browser in to the project in `folder`, and `/end` makes room for a newer glop. */
+/**
+ * `/open` gives an address that lets one browser in to the project in `folder`, `/choose` an ID with which the page can open
+ * that folder, and `/end` makes room for a newer glop.
+ */
 export const asked = z.strictObject({ folder: z.string().optional() });
 const answered = z.object({
   /** Which glop it is. */
   version: z.string(),
   address: z.string().optional(),
+  id: z.string().optional(),
   /** Why it didn't do it. */
   refused: z.string().optional(),
 });
@@ -43,7 +47,7 @@ async function send(port: number, what: string, content = '', headers: OutgoingH
 /** None when nobody is there, or another program. That one learns nothing it could use, and nobody believes it. */
 export async function tell(
   { port, secret }: Serving,
-  what: 'open' | 'end',
+  what: 'open' | 'choose' | 'end',
   asks: Asked = {},
 ): Promise<Answered | undefined> {
   try {

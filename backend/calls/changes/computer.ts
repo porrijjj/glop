@@ -1,12 +1,27 @@
 /** What changes something on this computer before there is anything in a project. */
 import { begin } from '#backend/files/begin.ts';
+import { isProject } from '#backend/files/look.ts';
+import { whyNoProject } from '#backend/files/why-no-project.ts';
+import { Refused } from '#backend/calls/refusal.ts';
 import type { Does } from '#backend/calls/does.ts';
+import type { Here } from '#backend/calls/here.ts';
 import { you } from './you.ts';
 
-export const ofComputer: Pick<Does<'change'>, 'init' | 'you'> = {
+function opened(here: Here, project: string) {
+  const folder = here.chosen(project) ?? here.folder(project);
+  if (isProject(folder)) return { project: here.remember(folder) };
+  const why = whyNoProject(folder);
+  if (why !== undefined) throw new Refused(why);
+  return { project: null };
+}
+
+export const ofComputer: Pick<Does<'change'>, 'open' | 'init' | 'you'> = {
+  open: (here, { project }) => Promise.try(opened, here, project),
   init: (here, { project, name }) => {
-    begin(here.folder(project), name);
-    return here.ask(project, ({ version, setup }) => ({ version, name: setup.name }));
+    const chosen = here.chosen(project);
+    begin(chosen ?? here.folder(project), name);
+    const id = chosen === undefined ? project : here.remember(chosen);
+    return here.ask(id, ({ version, setup }) => ({ version, project: id, name: setup.name }));
   },
   you: (here, takes) => Promise.try(you, here, takes),
 };
