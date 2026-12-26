@@ -1,6 +1,8 @@
 /** The top of every page: who you are, the project, which page this is, and the others. */
+import type { ProjectId } from '#calls/shapes/ids.ts';
+import type { User } from '#calls/shapes/records.ts';
 import { toAddress } from '#page/data/address.ts';
-import { useProject, type Setup } from '#page/data/project.ts';
+import type { Setup } from '#page/data/project.ts';
 import { Icon } from '#page/pieces/icon.tsx';
 import { HeaderMenu } from './header-menu.tsx';
 import { PlaceRow } from './place-row.tsx';
@@ -11,23 +13,29 @@ type Page = Setup['pages'][number];
 
 /** For a page that names no icon. */
 const PLAIN = 'grid';
+const PROJECTS = 'Projects';
 
 interface Props {
-  project: string;
-  /** Where it leads in the list of projects. */
-  home: string;
-  pages: readonly Page[];
-  page: Page | undefined;
+  you: User;
+  /** The one that is open, and where it leads in the list of projects. Nothing after this without one. */
+  project?: { id: ProjectId; name: string; home: string };
+  pages?: readonly Page[];
+  page?: Page | undefined;
 }
 
-export function Header({ project, home, pages, page }: Props) {
-  const { id } = useProject();
+const NONE: readonly Page[] = [];
+
+export function Header({ you, project, pages = NONE, page }: Props) {
   return (
     <header className="flex-none px-side pt-3 pb-2 text-2 font-2">
       <div className="flex min-h-control-2 flex-wrap items-center gap-2">
-        <UserMenu />
-        <HeaderMenu name={project} does="choose another project" label="Projects">
-          <ProjectMenu open={{ id, href: home }} />
+        <UserMenu you={you} project={project?.id} />
+        <HeaderMenu
+          name={project?.name ?? PROJECTS}
+          does={project ? 'choose another project' : 'choose a project'}
+          label={PROJECTS}
+        >
+          <ProjectMenu open={project && { id: project.id, href: project.home }} />
         </HeaderMenu>
         {page && (
           <span aria-hidden className="font-1 text-soft">

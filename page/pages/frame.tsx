@@ -11,7 +11,7 @@ import { TabView } from './tab-view.tsx';
 import { Warnings } from './warnings.tsx';
 
 export function Frame({ stopped }: { stopped: { why?: string } | null }) {
-  const { setup } = useProject();
+  const { id: project, setup, you } = useProject();
   const place = usePlace();
   const { pages } = setup;
   const open = openIn(setup, place);
@@ -20,7 +20,7 @@ export function Frame({ stopped }: { stopped: { why?: string } | null }) {
   return (
     <BesideName>
       <title>{[setup.name, page?.name].filter(Boolean).join(', ')}</title>
-      <Header project={setup.name} home={home} pages={pages} page={page} />
+      <Header you={you} project={{ id: project, name: setup.name, home }} pages={pages} page={page} />
       {page && page.tabs.length > 1 ? (
         <PageTabs key={page.id} page={page} open={tab?.id} />
       ) : (

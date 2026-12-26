@@ -65,7 +65,7 @@ test('the menu tells projects with the same name apart, and glop remembers the o
   const menu = '[popover][aria-label="Projects"]';
   await soon(() => expect(page.querySelector(menu)).not.toBeNull());
   page.querySelector(menu)?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
-  const rows = () => [...page.querySelectorAll(`${menu} nav > div > div > *`)].map(({ textContent }) => textContent);
+  const rows = () => [...page.querySelectorAll(`${menu} nav > div > *`)].map(({ textContent }) => textContent);
   await soon(() => expect(rows()).toEqual(['Saltportgames/saltport', 'Saltportgames/two', 'HarborFolder not found']));
   const links = page.querySelectorAll<HTMLElement>(`${menu} a`);
   expect(links).toHaveLength(2);

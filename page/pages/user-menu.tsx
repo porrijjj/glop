@@ -1,6 +1,7 @@
 /** Who you are on this computer, and how to change that or be somebody else. */
 import { useId } from 'react';
-import { useProject } from '#page/data/project.ts';
+import type { ProjectId } from '#calls/shapes/ids.ts';
+import type { User } from '#calls/shapes/records.ts';
 import { usePeople } from '#page/data/you.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Face } from '#page/pieces/face.tsx';
@@ -10,8 +11,13 @@ import { UserForm } from './user-form.tsx';
 
 const LABEL = 'Your user';
 
-export function UserMenu() {
-  const { you } = useProject();
+interface Props {
+  you: User;
+  /** The one that is open, where a change shows at once. */
+  project: ProjectId | undefined;
+}
+
+export function UserMenu({ you, project }: Props) {
   const id = useId();
   const panel = useOpen();
   return (
@@ -23,14 +29,17 @@ export function UserMenu() {
         opens={{ id, kind: 'dialog', open: panel.open }}
       />
       <Panel id={id} label={LABEL} kind="dialog" {...panel}>
-        <You close={() => document.querySelector<HTMLElement>(`#${CSS.escape(id)}`)?.hidePopover()} />
+        <You
+          you={you}
+          project={project}
+          close={() => document.querySelector<HTMLElement>(`#${CSS.escape(id)}`)?.hidePopover()}
+        />
       </Panel>
     </span>
   );
 }
 
-function You({ close }: { close: () => void }) {
-  const { id: project, you } = useProject();
+function You({ you, project, close }: Props & { close: () => void }) {
   const title = useId();
   const { data, error } = usePeople();
   if (error) return <Says>{error.message}</Says>;

@@ -6,17 +6,20 @@ import { PlaceRow } from './place-row.tsx';
 
 type Opening = ReturnType<typeof useOpening>;
 
+export const NO_PROJECTS = 'No projects yet.';
+
 interface Props {
   /** The one that is open, and where its row leads. */
-  open?: { id: string; href: string };
-  pick: Opening['pick'];
+  open?: { id: string; href: string } | undefined;
 }
 
-export function Projects({ open, pick }: Props) {
+export function ProjectMenu({ open }: Props) {
   const projects = useProjects();
+  const opening = useOpening();
   const isTwice = (name: string) => projects.filter((one) => one.name === name).length > 1;
-  return projects.length === 0 ? null : (
-    <div>
+  return (
+    <div className="max-w-glance">
+      {projects.length === 0 && <p className="px-2 py-1 text-soft">{NO_PROJECTS}</p>}
       {projects.map(({ id, name, folder, state }) => {
         const isMissing = state === 'missing';
         const under = [...(isMissing ? ['Folder not found'] : []), ...(isTwice(name) ? [folder] : [])];
@@ -28,27 +31,17 @@ export function Projects({ open, pick }: Props) {
             under={under.length > 0 ? under.join(': ') : undefined}
             href={isMissing ? undefined : isOpen ? open.href : addressOf(id)}
             isOpen={isOpen}
-            onGo={isOpen ? undefined : () => void pick(id)}
+            onGo={isOpen ? undefined : () => void opening.pick(id)}
           />
         );
       })}
-    </div>
-  );
-}
-
-/** What the menu at the top of the page has in it. */
-export function ProjectMenu({ open }: Required<Pick<Props, 'open'>>) {
-  const opening = useOpening();
-  return (
-    <div className="max-w-glance">
-      <Projects open={open} pick={opening.pick} />
       {opening.choose && <hr className="my-1 border-line" />}
       <InFolder {...opening} />
     </div>
   );
 }
 
-/** One in a folder that somebody chooses, and what came of it. Where the page starts, its buttons are what there is to do. */
+/** One in a folder that somebody chooses, and what came of it. In place of a page, its buttons are what there is to do. */
 export function InFolder({ choose, empty, make, failed, isStart = false }: Opening & { isStart?: boolean }) {
   const inMiddle = isStart ? 'justify-center text-center' : '';
   return (

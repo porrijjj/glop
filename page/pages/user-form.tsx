@@ -27,8 +27,8 @@ interface Props {
   people: readonly Person[];
   /** The one it starts with first. Without any people, only their own name is left. */
   ways: readonly [Way, Way];
-  /** Who they are already, and the project they are in. */
-  known?: { you: User; project: ProjectId };
+  /** Who they are already, and the project they are in, if any. */
+  known?: { you: User; project: ProjectId | undefined };
   onDone?: () => void;
   children: ReactNode;
 }
