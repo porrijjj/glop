@@ -72,6 +72,18 @@ test('nobody counts as somebody else because the file of a user cannot be read',
   });
 });
 
+test('whoever uses this computer is told which file keeps them from writing', async () => {
+  const says = { name: 'Buy eggs lantern-0', text: 'Brown?', by: 'Theo' };
+  const { you } = await asking.you({ name: 'Theo' });
+  await asking.comment(says);
+  const place = places.userAt(you.id);
+  await newer(place, async () => {
+    await expect(asking.comment(says)).rejects.toThrow(
+      `Nothing was saved because of ${place}: requires a newer version`,
+    );
+  });
+});
+
 test('a record that cannot be read is not taken for another one', async () => {
   await newer(ASSET, async () => {
     await expect(asking.set({ name: 'Buy eggs lantern-0', mentions: ['Lantern lantern 0'] })).rejects.toThrow(

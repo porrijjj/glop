@@ -1,6 +1,7 @@
 /** Finds folders with the files of assets, for a new one. */
 import { lstatSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
+import { saysIn } from './change.ts';
 import { marker } from './formats.ts';
 import { isLookedInto, look, textsIn } from './look.ts';
 import { path as listable } from './pieces.ts';
@@ -70,8 +71,8 @@ export function whoseCopy(root: string, called: string): { folder: string; asset
   const folder = posix.normalize(called).replace(/\/$/u, '');
   const markers = [...look(root).files.keys()].filter((place) => posix.basename(place) === MARKER);
   const own = markers.find((place) => place.toLowerCase() === `${folder}/${MARKER}`.toLowerCase());
-  const asset = own === undefined ? undefined : assetIn(root, own);
-  if (own === undefined || asset === undefined) throw new NotSaved(`${folder} is not an asset folder`);
+  if (own === undefined) throw new NotSaved(`${folder} is not an asset folder`);
+  const { asset } = saysIn(marker, own, textsIn(root).text(own));
   if (!markers.some((place) => place !== own && assetIn(root, place) === asset))
     throw new NotSaved(`No duplicate asset found for ${folder}; it does not appear to be a copy`);
   refuseNested(root, posix.dirname(own), () => false);
