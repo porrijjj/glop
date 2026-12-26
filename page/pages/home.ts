@@ -1,4 +1,4 @@
-/** Where the project's name leads. */
+/** Where the open project leads in the list of all projects. */
 import { useEffect } from 'react';
 import { openIn, toAddress, usePlace } from '#page/data/address.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
