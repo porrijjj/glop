@@ -85,7 +85,7 @@ async function get(
     if (wanted && isOlder(version, wanted.version))
       throw new Refused(`${source.from} has ${name} ${version}, and this project needs ${wanted.version}`);
     check(extension, source.from);
-    world.tell(`Installing ${name} ${version}. Its tools and file types run code that can do anything you can do`);
+    world.tell(`Installing ${name} ${version}. Any code in it can do anything you can do on this computer`);
   });
   return { ...done, folder: undefined, from: source.isElsewhere ? source.from : undefined };
 }
