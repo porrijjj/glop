@@ -1,5 +1,5 @@
-/** Asks for the colors of code. Until they are there, and when there are none, it is only words. */
-import { useEffect, useState } from 'react';
+/** Asks for the colors of code. When there are none, it is only words. */
+import { useEffect, useState, type RefObject } from 'react';
 import type { Asked, Colored } from './color.ts';
 import { KINDS, type Piece } from './kinds.ts';
 
@@ -16,6 +16,11 @@ function thread(): Worker {
   if (worker) return worker;
   worker = new Worker(new URL('color.ts', import.meta.url), { type: 'module' });
   worker.addEventListener('message', ({ data: { id, lines } }: MessageEvent<Colored>) => hears.get(id)?.(lines));
+  worker.addEventListener('error', () => {
+    worker?.terminate();
+    worker = undefined;
+    for (const told of hears.values()) told([]);
+  });
   return worker;
 }
 
@@ -37,17 +42,38 @@ function ask(name: string, text: string, told: (lines: Colored['lines']) => void
   };
 }
 
-const NONE: Colored['lines'] = [];
+/** A text. When it has colors, also how long each piece of a line is and which kind it is, for as many lines as are done. */
+export interface Words {
+  readonly text: string;
+  readonly colors?: Colored['lines'];
+}
 
-/** How long each piece of a line is and which kind it is, for as many lines as are done. */
-export function useColors(name: string, text: string): Colored['lines'] {
-  const [done, set] = useState({ text, lines: NONE });
-  useEffect(
-    () =>
-      ask(name, text, (lines) => set((was) => ({ text, lines: was.text === text ? [...was.lines, ...lines] : lines }))),
-    [name, text],
-  );
-  return done.text === text ? done.lines : NONE;
+export interface Sight {
+  /** How much of a text is above the lower edge of what is in sight, from 0 to 1. */
+  readonly share: number;
+}
+
+/** The words before stay until all that is in sight of the new ones has its colors, so nobody sees them without. */
+export function useColors(
+  name: string,
+  text: string | undefined,
+  isColored: boolean,
+  now?: RefObject<Sight>,
+): Words | undefined {
+  const [done, set] = useState<Words>();
+  useEffect(() => {
+    if (text === undefined || !isColored) return () => {};
+    let colors: Colored['lines'] = [];
+    const count = text.split('\n').length;
+    return ask(name, text, (lines) => {
+      colors = [...colors, ...lines];
+      const isEnd = lines.length === 0;
+      if (!isEnd && colors.length < count * (now?.current.share ?? 0)) return;
+      set((was) => (was?.text === text && (was.colors?.length ?? 0) > colors.length ? was : { text, colors }));
+    });
+  }, [name, text, isColored, now]);
+  if (isColored) return done;
+  return text === undefined ? undefined : { text };
 }
 
 /** The pieces of a line. */

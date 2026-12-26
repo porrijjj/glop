@@ -31,17 +31,24 @@ const HERE_SMALL: Steps = { ...HERE, seen: LEAVES };
 
 /** How far the last one in a place got. */
 class Last {
-  #phase: Phase = 'quiet';
+  #phase: Phase;
   readonly phase = () => this.#phase;
+  constructor(before: Phase = 'quiet') {
+    this.#phase = before;
+  }
   readonly keep = (phase: Phase) => {
     this.#phase = phase;
   };
 }
 const LastContext = createContext<Last | null>(null);
 
-/** Around a place where one `Loading` can follow another, such as that of a file on that of its type. The ring goes on then. */
+/**
+ * Around a place where one `Loading` can follow another, such as that of a file on that of its type. The ring goes on then,
+ * also into such a place that comes later in here.
+ */
 export function LoadingPlace({ children }: { children: ReactNode }) {
-  const [last] = useState(() => new Last());
+  const before = use(LastContext);
+  const [last] = useState(() => new Last(before?.phase()));
   return <LastContext value={last}>{children}</LastContext>;
 }
 

@@ -37,6 +37,9 @@ function Dialog({ links, last }: { links: readonly Link[]; last: Link }) {
   // Until the size of the next one is known, it is as wide as before and as high as most
   const [kept, keep] = useState(size);
   if (size !== null && size !== kept) keep(size);
+  // The size of a file is known without drawing it, so what is under it stays until then
+  const isUnder = size === null && kept !== null && last.kind === 'file' && links.length > 1;
+  const shown = links.length - (isUnder ? 2 : 1);
   useLayoutEffect(() => {
     const { current } = dialog;
     const closed = () => current?.open === false && closeLink(); // by the browser itself
@@ -53,21 +56,22 @@ function Dialog({ links, last }: { links: readonly Link[]; last: Link }) {
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape and a click beside it close any popup
     <dialog
       ref={dialog}
-      aria-labelledby={titleId(links.length - 1)}
+      aria-labelledby={titleId(shown)}
       onKeyDown={escape}
       onCancel={(event) => {
         event.preventDefault();
         closeLink();
       }}
       onClick={({ target, currentTarget }) => target === currentTarget && closeLink()}
-      className={`over-page flex-col overflow-hidden rounded-3 bg-page text-ink shadow-2 backdrop:bg-veil open:flex ${size ?? (kept === null ? 'popup opacity-none' : `${kept} popup-coming`)}`}
+      className={`over-page flex-col overflow-hidden rounded-3 bg-page text-ink shadow-2 backdrop:bg-veil open:flex ${size ?? (kept === null ? 'popup opacity-none' : isUnder ? kept : `${kept} popup-coming`)}`}
     >
       {links.map((link, i) => (
-        <Activity key={nameLink(link)} mode={i === links.length - 1 ? 'visible' : 'hidden'}>
+        <Activity key={nameLink(link)} mode={i === shown ? 'visible' : 'hidden'}>
           <Layer link={link} before={links[i - 1]} title={titleId(i)} onHere={setHere} />
         </Activity>
       ))}
-      <Loading loading={size === null} icon="file" clear>
+      {/* A file says itself that it is coming, in its own place */}
+      <Loading loading={size === null && last.kind !== 'file'} icon="file" clear>
         {null}
       </Loading>
     </dialog>
