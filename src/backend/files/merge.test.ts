@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { COMMENTS } from './merge.comments.ts';
 import { ROWS } from './merge.rows.ts';
 import { HOME, MADE } from './places.ts';
@@ -39,6 +39,11 @@ const commit = (branch: string, files: ReadonlyMap<string, string>, begin = '') 
   `commit refs/heads/${branch}\ncommitter Ann <ann@example.com> now\n${data(branch)}${begin}` +
   Array.from(files, ([place, text]) => `M 644 inline ${place}\n${data(text)}`).join('');
 
+/** The order of what two people did follows from their clocks, so each has one that is set here, the other's a minute later. */
+const START = Date.now();
+const CLOCKS = { one: START + 60_000, other: START + 120_000 };
+vi.useFakeTimers({ toFake: ['Date'], now: START });
+
 samples.addProject(root);
 const all = samples.fill(root, (made) => {
   made.keep(HOME, 'the project');
@@ -51,6 +56,7 @@ beforeAll(() => {
   const main = filesNow();
   const texts = textsOf([...main.keys()]);
   const work = (branch: 'one' | 'other') => {
+    vi.setSystemTime(CLOCKS[branch]);
     for (const { row, sample } of all) row[branch](sample);
     const now = filesNow();
     const changed = [...now.keys()].filter((place) => now.get(place) !== main.get(place));
@@ -75,6 +81,7 @@ beforeAll(() => {
   merged = samples.lookAt(root);
 }, 60_000);
 afterAll(() => {
+  vi.useRealTimers();
   samples.remove(root);
 });
 
