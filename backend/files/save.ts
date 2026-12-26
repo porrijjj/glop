@@ -44,18 +44,23 @@ type Work<Of> = (change: Change, changes: number | undefined) => Of;
 
 function* saving<Of>(root: string, work: Work<Of>, patience: number, fingerprints?: Fingerprints): Flushing<Of> {
   const lock = new Lock(root, patience);
+  let isChanged = true; // until it is known that nothing was
   try {
     const says = () => readFileSync(join(root, PROJECT), 'utf8');
     refuseNewer(says);
     const isSettled = settle(root);
+    isChanged = isSettled;
     refuseUnknown(says);
     const all = new Change(root, fingerprints?.of);
     const result = known(fingerprints, () => work(all, isSettled ? undefined : lock.changes));
     needOldest(says, all);
-    yield* writeAll(root, all.copies, all.writes);
+    if (all.copies.length + all.writes.length > 0) {
+      isChanged = true;
+      yield* writeAll(root, all.copies, all.writes);
+    }
     return result;
   } finally {
-    lock.letGo();
+    lock.letGo(isChanged);
   }
 }
 

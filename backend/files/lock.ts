@@ -100,9 +100,10 @@ export class Lock {
     }
   }
 
-  letGo(): void {
+  /** Whoever changed nothing isn't counted, or everybody else would look at all files again for nothing. */
+  letGo(isChanged = true): void {
     try {
-      count(this.#database, this.changes + 1);
+      if (isChanged) count(this.#database, this.changes + 1);
     } finally {
       this.#database.close();
     }

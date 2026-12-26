@@ -16,11 +16,12 @@ const markOf = ({ project, statuses, properties, users, tags }: Shared): string 
 
 /**
  * Gives the version of what is there now. None when somebody took in something since the files were seen, so that nothing
- * newer is ever taken out again.
+ * newer is ever taken out again. When that is all that was seen, there is nothing left to do.
  */
 export const takingIn = (db: Database, root: string, installed: Installed, seen?: Seen): Steps<string | undefined> =>
   db.changing(function* newer() {
-    return seen && versionOf(db) !== seen.since ? undefined : yield* allOf(db, root, installed, seen);
+    const isOlder = seen !== undefined && versionOf(db) !== seen.since;
+    return isOlder && seen.events ? undefined : yield* allOf(db, root, installed, seen, isOlder);
   });
 export const takeIn = (...from: Parameters<typeof takingIn>): string | undefined => atOnce(takingIn(...from));
 
@@ -30,9 +31,16 @@ const hashOfInstalled = (installed: Installed): string => hashOf(JSON.stringify(
 export const isOtherInstalled = (db: Database, root: string, installed: Installed): boolean =>
   note(db, 'installed') !== hashOfInstalled(installed) || isAnyBroughtChanged(db, root, installed);
 
-function* allOf(db: Database, root: string, installed: Installed, seen: Seen | undefined): Steps<string> {
+function* allOf(
+  db: Database,
+  root: string,
+  installed: Installed,
+  seen: Seen | undefined,
+  isOlder: boolean,
+): Steps<string | undefined> {
   if (seen?.events) yield* compared(db, root, seen.events);
   const texts = new Texts(root, db, seen);
+  if (isOlder && texts.changed.size > 0) return undefined;
   texts.refuseTooNew();
   const media = new Media(root, installed, db, seen?.contents);
   const before = sourcesIn(db);
@@ -42,6 +50,7 @@ function* allOf(db: Database, root: string, installed: Installed, seen: Seen | u
   const shut = JSON.stringify([...texts.shut]);
   const isOtherShut = note(db, 'shut') !== shut;
   if (!isNew && !isOtherShut && texts.changed.size === 0 && ![...before.values()].some(isOld)) return versionOf(db);
+  if (isOlder) return undefined;
 
   const { value, problems } = readShared(texts);
   const setup = setupOf(value, installed);

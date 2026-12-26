@@ -21,8 +21,6 @@ type State = 'ready' | 'reading' | 'missing';
 const REST = 2000;
 /** How much longer it rests after it couldn't look at all. */
 const CALMER = 10;
-/** For how long a change waits for those of others. */
-const LONGEST = 30_000;
 const SAVED = "Your change was saved, so don't send it again, but it can't be shown right now";
 
 /** Whether an extension is another one now. When nobody can tell, a look says why. */
@@ -185,9 +183,7 @@ export class Here {
     // It gets in line before anything else, so that the last one to come is saved last. Only one that has to read a large
     // file first gets in line again after that, because nobody else waits for it meanwhile
     const saved = await onceRead((fingerprints) =>
-      this.#inLine(id, look, () =>
-        patiently(() => this.#seen.save(this.#project(id), folder, work, fingerprints), LONGEST),
-      ),
+      this.#inLine(id, look, () => this.#seen.save(this.#project(id), folder, work, fingerprints)),
     );
     const project = this.#project(id);
     // From here on it is saved, so nothing may do that again

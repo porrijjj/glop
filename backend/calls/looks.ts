@@ -8,10 +8,12 @@ import type { Fingerprints } from '#backend/files/fingerprints.ts';
 import { changesOf } from '#backend/files/lock.ts';
 import { eventsAside, lookAgain, lookAside } from '#backend/files/look.ts';
 import { changeAside, settleFirst } from '#backend/files/save.ts';
-import { besideLarge, inTurns } from './patience.ts';
+import { besideLarge, inTurns, patiently } from './patience.ts';
 
 /** How often it looks again because somebody took in something newer meanwhile. */
 const TRIES = 3;
+/** For how long a change waits for those of others. */
+const LONGEST = 30_000;
 
 interface Looked extends Seen {
   /** How often a glop had changed the project before. */
@@ -72,16 +74,35 @@ export class Looks {
 
   /**
    * Changes a project right after a look at it, while everything else goes on. It looks again only when a glop has changed
-   * something since. Once this gives something, that is saved, so only `follow` may be tried again from then on.
+   * something since, and lets others change the project meanwhile. After a few times it no longer does, so that its turn
+   * comes. Once this gives something, that is saved, so only `follow` may be tried again from then on.
    */
-  save<Of>(project: Project, folder: string, work: Work<Of>, fingerprints?: Fingerprints): Promise<Saved<Of>> {
+  async save<Of>(project: Project, folder: string, work: Work<Of>, fingerprints?: Fingerprints): Promise<Saved<Of>> {
+    for (let tries = 1; ; tries += 1) {
+      const isLast = tries === TRIES;
+      const saved = await patiently(() => this.#save(project, folder, work, { fingerprints, isLast }), LONGEST);
+      if (saved) return saved;
+      await patiently(() => this.aside(project, folder));
+    }
+  }
+
+  /** None when somebody else has changed something since the last look, and nothing was saved. */
+  #save<Of>(
+    project: Project,
+    folder: string,
+    work: Work<Of>,
+    { fingerprints, isLast }: { readonly fingerprints: Fingerprints | undefined; readonly isLast: boolean },
+  ): Promise<Saved<Of> | null> {
     this.#goOn();
     const last = this.#seen.get(project.id);
     return changeAside(
       folder,
       (all, changes) => {
         const seen = last?.changes === changes ? last : undefined;
-        if (!seen) project.look();
+        if (!seen) {
+          if (!isLast) return null;
+          project.look();
+        }
         const answer = project.askOnce((now) => {
           all.refuseShut(now.shut); // or the work is refused for what only seems to be missing
           const saved = work(now, all);
