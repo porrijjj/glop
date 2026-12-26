@@ -29,3 +29,10 @@ export const joined = (names: Iterable<string>): string => [...names].join(', ')
 /** How a sentence about something unknown ends: with what to use instead, or with `none` when there is nothing. */
 export const orUse = (known: readonly string[], none: string): string =>
   known.length > 0 ? `, so use ${joined(known)}` : none;
+
+export interface Named {
+  readonly id: string;
+  readonly name: string;
+}
+/** What nothing else beside this one can be called: its ID, and its name as one. */
+export const wordsFor = ({ id, name }: Named): string[] => [id, name.toLowerCase().replaceAll(' ', '-')];

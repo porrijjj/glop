@@ -1,6 +1,7 @@
 /** The properties records have by themselves, and those that extensions and the project declare for them. */
 import { definitions } from '#backend/rules/definitions.ts';
 import type { Formats } from '#backend/rules/formats.ts';
+import { OF_ASSETS, OF_TASKS, OF_WORK } from '#backend/rules/own-properties.ts';
 import { OWN } from '#backend/rules/pills.ts';
 import type { Extension, Tag, TagGroup } from '#backend/rules/shapes.ts';
 import { INVALID, statusLike } from '#backend/rules/statuses.ts';
@@ -21,13 +22,13 @@ export interface Declared {
 export const NAME: Property = { id: 'name', name: 'Name', kind: 'text' };
 export const AT: Property = { id: 'at', name: 'When', kind: 'date-time' };
 export const DATES: readonly Property[] = [
-  { id: 'at', name: 'Updated', kind: 'date-time' },
-  { id: 'created', name: 'Created', kind: 'date-time' },
+  { id: 'at', name: OF_WORK.at, kind: 'date-time' },
+  { id: 'created', name: OF_WORK.created, kind: 'date-time' },
 ];
 
 export const statusOf = (choices: readonly Choice[]): Property => ({
   id: 'status',
-  name: 'Status',
+  name: OF_WORK.status,
   kind: 'choice',
   choices,
 });
@@ -38,6 +39,8 @@ const from = (id: string, name: string, more: Partial<Property> = {}): Property 
   names: true,
   ...more,
 });
+
+const ofTask = (id: keyof typeof OF_TASKS, more?: Partial<Property>) => from(id, OF_TASKS[id], more);
 
 /** The properties that records of these types can have besides those of glop. */
 export const addedTo = ({ properties }: Declared, ...types: readonly string[]): readonly Added[] =>
@@ -51,11 +54,11 @@ export const ofStatuses = ({ statuses }: Declared): Property =>
 
 /** What only epics and tasks have. */
 export const ofTasks = (declared: Declared): Property[] => [
-  from('assignee', 'Assignee', { from: 'user' }),
-  from('requested-by', 'Requested by', { who: true, none: 'No requester' }),
+  ofTask('assignee', { from: 'user' }),
+  ofTask('requested-by', { who: true, none: 'No requester' }),
   ...addedTo(declared, 'epic', 'task'),
-  from('branch', 'Branch'),
-  { id: 'pull-request', name: 'Pull request', kind: 'link' },
+  ofTask('branch'),
+  { id: 'pull-request', name: OF_TASKS['pull-request'], kind: 'link' },
 ];
 
 export const ofTeam: readonly Property[] = [
@@ -91,7 +94,7 @@ export function typeOf(
   const isShared = (name: string) => named.filter((other) => other === name.toLowerCase()).length > 1;
   return {
     id: 'asset-type',
-    name: 'Asset type',
+    name: OF_ASSETS['asset-type'],
     kind: 'choice',
     icon: 'type',
     choices: types.map(({ id, name, about }) => ({
@@ -104,7 +107,7 @@ export function typeOf(
 
 export const stageOf = ({ stages, asset_types: types }: Extension): Property => ({
   id: 'stage',
-  name: 'Stage',
+  name: OF_ASSETS.stage,
   kind: 'choice',
   icon: 'stage',
   color: OWN.stage,
@@ -134,7 +137,7 @@ export const ofTags = (groups: readonly TagGroup[], tags: readonly Tag[]): Prope
 export const YES_OR_NO: readonly Property[] = [
   {
     id: 'needed',
-    name: 'Requirement',
+    name: OF_ASSETS.needed,
     kind: 'choice',
     icon: 'requirement',
     color: OWN.requirement,
@@ -145,7 +148,7 @@ export const YES_OR_NO: readonly Property[] = [
   },
   {
     id: 'on',
-    name: 'Runs on',
+    name: OF_ASSETS.on,
     kind: 'choice',
     icon: 'scope',
     choices: [

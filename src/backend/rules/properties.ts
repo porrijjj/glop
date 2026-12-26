@@ -1,12 +1,15 @@
 import { definitions } from './definitions.ts';
-import { duplicates } from './lists.ts';
+import { duplicates, wordsFor } from './lists.ts';
+import { OF_ASSETS, OF_TASKS, OF_WORK } from './own-properties.ts';
 import type { Property } from './shapes.ts';
 import { extensionOf, ownId } from './whole-ids.ts';
 
-const calculatedFor = (...types: string[]) =>
-  definitions.calculated
-    .filter(({ for: only }) => only === undefined || types.some((type) => type in only))
-    .map((property) => property.id);
+/** What nothing else can be called: the IDs of these properties, and their names as one. */
+function taken(own: Readonly<Record<string, string>>, ...types: readonly string[]): ReadonlySet<string> {
+  const calculated = definitions.calculated.filter(({ for: only }) => !only || types.some((type) => type in only));
+  const all = [...calculated, ...Object.entries({ ...OF_WORK, ...own }).map(([id, name]) => ({ id, name }))];
+  return new Set(all.flatMap(wordsFor));
+}
 
 /** A property that a project or an extension adds to records. */
 export interface RecordProperty extends Property {
@@ -17,19 +20,10 @@ export interface RecordProperty extends Property {
 }
 
 /** What every epic and task has a property for, so nobody can add another one with that ID. */
-const taskProperties: ReadonlySet<string> = new Set(
-  ['status', 'assignee', 'epic', 'requested-by', 'branch', 'pull-request', 'at', 'created'].concat(
-    calculatedFor('epic', 'task'),
-  ),
-);
+const taskProperties = taken(OF_TASKS, 'epic', 'task');
 
-/** What every asset, validation and tool has a property for, by ID and by name, so no tag group can be called that. */
-export const assetProperties: ReadonlySet<string> = new Set(
-  ['status', 'area', 'asset-type', 'tags', 'stage', 'stages', 'at', 'updated', 'created'].concat(
-    ['needed', 'requirement', 'on', 'runs-on'],
-    calculatedFor('asset'),
-  ),
-);
+/** What every asset, validation and tool has a property for, so no tag group can be called that. */
+export const assetProperties = taken(OF_ASSETS, 'asset');
 
 /** The year has four digits, from 0001. */
 const isDate = (text: string) => {

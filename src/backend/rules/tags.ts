@@ -1,5 +1,6 @@
 /** The tags of extensions and projects. Those of a project are only for its assets: no stage, validation or status depends on one. */
-import { duplicates, idsOf, joined, orUse } from './lists.ts';
+import { duplicates, idsOf, joined, type Named, orUse, wordsFor } from './lists.ts';
+import { OF_ASSETS } from './own-properties.ts';
 import { assetProperties } from './properties.ts';
 import type { Asset, AssetType, Extension, GroupWithTags, Tag, TagGroup } from './shapes.ts';
 
@@ -12,7 +13,7 @@ interface Declared<T extends Tag = Tag> {
 /** Every tag that names no group is in this one, whoever declares it. */
 const TAGS: TagGroup = {
   id: 'tags',
-  name: 'Tags',
+  name: OF_ASSETS.tags,
   about: '',
   icon: 'tag',
   several: true,
@@ -29,13 +30,6 @@ export const choicesOf = (declared: Declared): GroupWithTags[] =>
 export function unknownGroup(id: string, { tag_groups = [] }: Declared, owner: 'extension' | 'project'): string {
   return `unknown tag group ${id}${orUse(idsOf(tag_groups), `, because this ${owner} has no tag groups. Remove it`)}`;
 }
-
-interface Named {
-  readonly id: string;
-  readonly name: string;
-}
-/** What nothing else beside this tag or tag group can be called: its ID, and its name as one. */
-const wordsFor = ({ id, name }: Named) => [id, name.toLowerCase().replaceAll(' ', '-')];
 
 /** What is wrong with the tags and tag groups an extension or a project declares. */
 export function declaredProblems(declared: Declared, owner: 'extension' | 'project'): string[] {
