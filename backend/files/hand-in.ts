@@ -1,11 +1,12 @@
 /** What somebody made for a step of an asset, the way it is saved. */
 import { isDeepStrictEqual } from 'node:util';
 import { addressOf, asFile, handedIn, isAddress, withoutLinks } from '#backend/rules/files.ts';
-import type { Step } from '#backend/rules/shapes.ts';
+import type { ListedFile, Step } from '#backend/rules/shapes.ts';
 import type { AssetEvent } from './events.ts';
 import { listedWithAsset, pathIn } from './asset-files.ts';
 import type { Change } from './change.ts';
 import type { SavedAsset } from './read.ts';
+import { renamedIn } from './renamed.ts';
 import { NotSaved } from './write.ts';
 
 type Live = Extract<AssetEvent, { what: 'live' }>['files'];
@@ -23,6 +24,13 @@ interface Given {
 const knownIn = (before: Step) =>
   new Map([...(before.live ?? []).map(asFile), ...handedIn(before)].map((file) => [addressOf(file), file]));
 
+/** The same for files that were handed in with another name, by the one they have now. It is found like for their results. */
+function knownElsewhere(before: Step, now: readonly ListedFile[]) {
+  const all = new Map(withoutLinks(handedIn(before)).map((file) => [file.path, file]));
+  const alone = Array.from(all.values(), ({ path, sha256 }) => ({ path, sha256 }));
+  return new Map(Array.from(renamedIn(alone, now), ([name, next]) => [next, all.get(name)]));
+}
+
 /** The files at these places, and the links, while somebody still changes them, so nobody says how they are. */
 export function liveOf(saved: SavedAsset, before: Step, places: readonly string[], root: string): Live {
   const known = knownIn(before);
@@ -37,18 +45,19 @@ export function liveOf(saved: SavedAsset, before: Step, places: readonly string[
 /** The files at these places, as they are now. */
 export function madeOf(saved: SavedAsset, before: Step, { files, attachments = [], note }: Given, all: Change): Made {
   const known = knownIn(before);
-  const rows = (places: readonly string[]) => {
-    const listed = new Map(
+  const listed = (places: readonly string[]) =>
+    new Map(
       [...new Set(places)].map((place) => listedWithAsset(saved, place, all)).map((one) => [addressOf(one), one]),
     );
-    return Array.from(listed, ([called, one]) => ({ ...known.get(called), ...one }));
-  };
+  const [own, others] = [listed(files), listed(attachments)];
+  const elsewhere = knownElsewhere(before, [...own.values(), ...others.values()]);
+  const rows = (some: typeof own) =>
+    Array.from(some, ([called, one]) => ({ ...elsewhere.get(called), ...known.get(called), ...one }));
   const link = attachments.find(isAddress);
   if (link !== undefined)
     throw new NotSaved(`${link} is a web link, not an attachment, so hand it in as a main file or leave it out`);
-  const main = rows(files);
-  const others = withoutLinks(rows(attachments));
-  return { files: main, ...(others.length > 0 && { attachments: others }), ...(note !== undefined && { note }) };
+  const more = withoutLinks(rows(others));
+  return { files: rows(own), ...(more.length > 0 && { attachments: more }), ...(note !== undefined && { note }) };
 }
 
 /** Whether somebody named exactly these before. */

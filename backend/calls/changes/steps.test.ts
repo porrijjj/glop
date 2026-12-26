@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { bakery } from '#backend/calls/sample.ts';
 import { newId } from '#backend/files/ids.ts';
 import { look } from '#backend/files/look.ts';
-import { linkOut, put, remove } from '#backend/files/sample.ts';
+import { linkOut, put, remove, rename } from '#backend/files/sample.ts';
 
 const { root, asking, end } = bakery();
 const CAKE = 'Lantern lantern-0';
@@ -72,6 +72,13 @@ test('what is said about a file stays with it until somebody says something else
   expect((await infoOf()).sources).toMatchObject([
     { name: 'Flour', license: { copy: `${FOLDER}/recipe/license.txt` } },
   ]);
+  rename(root, `${FOLDER}/base.txt`, `${FOLDER}/batter.txt`);
+  await asking.live({ ...base, files: ['batter.txt'] });
+  await asking.handIn({ ...base, files: ['batter.txt'], by: 'ann' });
+  const renamed = await asking.file({ path: `${FOLDER}/batter.txt`, name: CAKE });
+  expect(renamed.file).toMatchObject({ name: 'Batter', info: { sources: [{ name: 'Flour' }] } });
+  rename(root, `${FOLDER}/batter.txt`, `${FOLDER}/base.txt`);
+  await asking.handIn({ ...base, files, by: 'ann' });
   const { comment } = await asking.comment({ name: CAKE, text: 'Too wet', on: { path: 'base.txt' }, by: 'ann' });
   expect(comment.file?.name).toBe('Batter');
   await asking.handIn({ ...first, fileInfo: { 'base.txt': { sources: 'none' } } });
