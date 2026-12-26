@@ -27,7 +27,7 @@ const NONE: readonly Page[] = [];
 
 export function Header({ you, project, pages = NONE, page }: Props) {
   return (
-    <header className="flex-none px-side pt-3 pb-2 text-2 font-2">
+    <header className="window-bar flex-none pt-3 pb-2 text-2 font-2">
       <div className="flex min-h-control-2 flex-wrap items-center gap-2">
         <UserMenu you={you} project={project?.id} />
         <HeaderMenu

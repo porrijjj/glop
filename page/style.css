@@ -222,9 +222,26 @@
   }
 }
 
+/* In the app the page is the top of the window too, with the buttons of the system in one of its corners. How much is left
+   beside them is in `titlebar-area`, which a browser doesn't know. */
+:root {
+  --window-top: env(titlebar-area-height, 0px);
+  --window-left: env(titlebar-area-x, 0px);
+  --window-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+}
+
 @layer base {
   * {
     min-width: 0;
+  }
+  /* What opens over the top of the window is there to be used */
+  dialog,
+  [popover] {
+    app-region: no-drag; /* Nor anywhere else until it is closed, since a click there closes it */
+  }
+  /* A popup can stay open for long, so the window can still be moved above it */
+  dialog::backdrop {
+    app-region: initial; /* `none` would be the same as `no-drag` */
   }
   body {
     background: var(--color-page);
@@ -240,6 +257,23 @@
   }
 }
 
+/* Where the window can be moved, whatever is on the page. The system takes what is pressed there, never the page. */
+@utility window-top {
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--window-top);
+  app-region: drag;
+  pointer-events: none;
+}
+/* A row at the top of the window, beside the buttons of the system. What can be pressed in it doesn't move the window. */
+@utility window-bar {
+  min-height: var(--window-top);
+  padding-right: max(var(--spacing-side), var(--window-right));
+  padding-left: max(var(--spacing-side), var(--window-left));
+  & :is(a, button) {
+    app-region: no-drag;
+  }
+}
 /* The size of an icon, on whatever holds it. */
 @utility icon-* {
   --size: --value(--icon-*);
@@ -965,9 +999,10 @@
 /* What opens over the page, as large as what it shows needs: to read, to look at or only a text. */
 @utility over-page {
   --spacing-side: var(--spacing-5);
+  --tall: min(90%, 100% - 2 * var(--window-top)); /* Never under the buttons of the system */
   margin: auto;
   max-width: none;
-  max-height: 90%;
+  max-height: var(--tall);
   @media (max-width: 675px) {
     --spacing-side: var(--spacing-3);
   }
@@ -977,7 +1012,7 @@
 }
 @utility popup-large {
   width: min(1240px, 96%);
-  height: 90%;
+  height: var(--tall);
 }
 @utility popup-text {
   width: min(calc(var(--spacing-column) + 2 * var(--spacing-side) + var(--spacing-4)), 96%);
@@ -985,15 +1020,15 @@
 /* A file with words is as high as any other, and one that is only heard needs less. */
 @utility popup-column {
   @apply popup-text;
-  height: 90%;
+  height: var(--tall);
 }
 @utility popup-low {
   width: min(1240px, 96%);
-  height: min(90%, 460px);
+  height: min(var(--tall), 460px);
 }
 /* Until it is known what the next one needs. */
 @utility popup-coming {
-  min-height: 90%;
+  min-height: var(--tall);
 }
 /* The title of a record, in a row as high as one line of it needs. Several lines have the same room around them. */
 @utility title-lines {

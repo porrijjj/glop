@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
@@ -7,6 +7,9 @@ import * as places from '#backend/files/places.ts';
 import { ANN, linkOut, put, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
+
+// Always noon, so that an hour later is the same day at any time this runs
+vi.useFakeTimers({ toFake: ['Date'], now: new Date().setHours(12, 0, 0, 0) });
 
 const { root } = new RandomProject(1);
 let outside: string;
@@ -91,9 +94,6 @@ test('nothing gives the words or the files of a deleted comment any more', async
 });
 
 test('what happened last counts, also after a clock that was an hour fast', async () => {
-  const noon = new Date().setHours(36, 0, 0, 0); // tomorrow, so it is the latest, and an hour more is still the same day
-  vi.useFakeTimers({ toFake: ['Date'], now: noon });
-  onTestFinished(() => void vi.useRealTimers());
   const { comment } = await asking.comment({ name: EGGS, text: 'Fresh?', ...byAnn });
   const { path } = await asking.show({ name: EGGS });
   const early = places.eventAt(String(path), new Date(Date.now() + 3_600_000), newId());
