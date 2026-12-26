@@ -103,13 +103,17 @@ export interface Given {
 /** For how long the other window can take to save what somebody is writing. */
 const LONG = 20_000;
 
-/** Closes the app that runs and the glop behind it, for the installer. */
-export async function quitOthers(home: string): Promise<void> {
+/** How `--quit` ends when the other window is still open, since somebody wants to keep it. The installer knows this number. */
+const STILL_OPEN = 3;
+
+/** Closes the app that runs and the glop behind it, for the installer. Gives how that ended. */
+export async function quitOthers(home: string): Promise<number> {
   const last = performance.now() + LONG;
   // Only one can have this, so once we do, the other one is gone
   while (!app.requestSingleInstanceLock({ quits: process.pid } satisfies Given)) {
-    if (performance.now() > last) return;
+    if (performance.now() > last) return STILL_OPEN;
     await pause(PAUSE);
   }
   await tell(servingOn(home), 'end');
+  return 0;
 }

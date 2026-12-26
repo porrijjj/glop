@@ -53,8 +53,6 @@ function begin(): void {
 }
 
 app.setPath('userData', join(home, '.glop/app'));
-if (quit === true) {
-  await quitOthers(home);
-  app.quit();
-} else if (app.requestSingleInstanceLock({ named } satisfies Given)) app.once('ready', begin); // which is only once this file has run
+if (quit === true) app.exit(await quitOthers(home));
+else if (app.requestSingleInstanceLock({ named } satisfies Given)) app.once('ready', begin); // which is only once this file has run
 else app.quit();
