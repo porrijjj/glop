@@ -3,12 +3,13 @@ import type { KeyboardEvent } from 'react';
 
 /** The keys that open the menu of a button. */
 export const openBy =
-  (id: string, ...keys: readonly string[]) =>
+  (...keys: readonly string[]) =>
   (event: KeyboardEvent<HTMLButtonElement>) => {
     if (!keys.includes(event.key)) return;
     event.preventDefault();
     event.stopPropagation(); // or the menu this row is in would walk on
-    document.querySelector<HTMLElement>(`#${CSS.escape(id)}`)?.showPopover({ source: event.currentTarget });
+    const { currentTarget: button } = event;
+    if (button.popoverTargetElement?.matches(':popover-open') === false) button.click();
   };
 
 const fieldOf = (menu: Element) => menu.querySelector<HTMLInputElement>(':scope > div input');

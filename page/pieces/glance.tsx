@@ -64,7 +64,18 @@ export function Glance({ draw, children }: { draw: (record: string) => ReactNode
 
 function Beside({ on, onClose, children }: { on: HTMLElement; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => box.current?.showPopover({ source: on }), [on]);
+  const gone = useEffectEvent(onClose);
+  useLayoutEffect(() => {
+    // Not with the `source` of `showPopover`: an extension of the browser can put itself around that and lose it
+    on.style.setProperty('anchor-name', '--glance');
+    box.current?.showPopover();
+    const seen = new IntersectionObserver((names) => names.at(-1)?.isIntersecting === false && gone());
+    seen.observe(on);
+    return () => {
+      seen.disconnect();
+      on.style.removeProperty('anchor-name');
+    };
+  }, [on]);
   // It goes before anything else that Escape closes
   const close = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== 'Escape') return;
