@@ -1,5 +1,4 @@
 /** All there is to know about a record, in sections of the same rank, whatever its type is. */
-import { useCallback, useState } from 'react';
 import type { RecordId } from '#calls/shapes/ids.ts';
 import type { Known } from '#page/data/record.ts';
 import { Room } from '#page/pieces/room.tsx';
@@ -8,6 +7,7 @@ import { DrawnSection, hasDrawn } from '#page/views/drawn-section.tsx';
 import { Kept } from '#page/views/kept.tsx';
 import { useShown } from '#page/views/record.tsx';
 import { hasList } from '#page/views/section-code.ts';
+import { useAllHere } from './all-here.ts';
 import { drawList, listIn } from './sections-listed.tsx';
 
 interface Props {
@@ -21,7 +21,7 @@ interface Props {
 export function Details({ known, place, toOrigin }: Props) {
   const shown = useShown()(known.names);
   const { row, sections, files = [] } = known;
-  const { areHere, onHere } = useHere(sections.flatMap(({ id, count }) => (count > 0 ? id : [])));
+  const { areHere, onHere } = useAllHere(sections.flatMap(({ id, count }) => (count > 0 ? id : [])));
   const given = { record: row, files, shown, known, toOrigin };
   // One with nothing in it isn't there
   const all = shown.byId.setup.sections.flatMap((section) => {
@@ -42,14 +42,4 @@ export function Details({ known, place, toOrigin }: Props) {
       </div>
     </Room>
   );
-}
-
-/** Whether each of these has been here once, so all of them are drawn together the first time. */
-function useHere(ids: readonly string[]) {
-  const [here, setHere] = useState<readonly string[]>([]);
-  const [were, setWere] = useState(false);
-  const areHere = were || ids.every((id) => here.includes(id));
-  if (areHere && !were) setWere(true);
-  const onHere = useCallback((id: string) => setHere((all) => (all.includes(id) ? all : [...all, id])), []);
-  return { areHere, onHere };
 }

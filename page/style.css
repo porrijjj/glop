@@ -989,6 +989,10 @@
   width: min(1240px, 96%);
   height: min(90%, 460px);
 }
+/* Until it is known what the next one needs. */
+@utility popup-coming {
+  min-height: 90%;
+}
 /* The title of a record, in a row as high as one line of it needs. Several lines have the same room around them. */
 @utility title-lines {
   padding-block: calc((var(--spacing-title) - 1lh) / 2 - var(--spacing-1));

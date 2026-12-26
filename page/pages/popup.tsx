@@ -2,17 +2,20 @@
  * What is open over the page. There is one popup, and it shows the last link of the address. Those under it stay as they
  * are, only hidden, so going back shows each as it was left.
  */
-import { Activity, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useAskAhead } from '#page/data/ahead.ts';
 import { closeLink, nameLink, placeOver, type Link } from '#page/data/address.ts';
 import { memory } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
+import { Loading } from '#page/pieces/loading.tsx';
 import { FileOver } from './file-over.tsx';
 import { PartOver } from './part-over.tsx';
-import { useSize } from './popup-size.ts';
+import { HereContext, useSize } from './popup-size.ts';
 import { RecordOver } from './record-over.tsx';
 
 export function Popup({ links }: { links: readonly Link[] }) {
   const { id } = useProject();
+  useAskAhead();
   // One that is closed starts anew when it is opened again
   const open = useRef<string[]>([]);
   useEffect(() => {
@@ -29,8 +32,9 @@ export function Popup({ links }: { links: readonly Link[] }) {
 
 function Dialog({ links, last }: { links: readonly Link[]; last: Link }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const size = useSize(last);
-  // Until the size of the next one is known, it keeps the one it has
+  const [here, setHere] = useState<string>();
+  const size = useSize(last, here);
+  // Until the size of the next one is known, it is as wide as before and as high as most
   const [kept, keep] = useState(size);
   if (size !== null && size !== kept) keep(size);
   useLayoutEffect(() => {
@@ -56,13 +60,16 @@ function Dialog({ links, last }: { links: readonly Link[]; last: Link }) {
         closeLink();
       }}
       onClick={({ target, currentTarget }) => target === currentTarget && closeLink()}
-      className={`over-page flex-col overflow-hidden rounded-3 bg-page text-ink shadow-2 backdrop:bg-veil open:flex ${size ?? kept ?? 'popup opacity-none'}`}
+      className={`over-page flex-col overflow-hidden rounded-3 bg-page text-ink shadow-2 backdrop:bg-veil open:flex ${size ?? (kept === null ? 'popup opacity-none' : `${kept} popup-coming`)}`}
     >
       {links.map((link, i) => (
         <Activity key={nameLink(link)} mode={i === links.length - 1 ? 'visible' : 'hidden'}>
-          <Layer link={link} before={links[i - 1]} title={titleId(i)} />
+          <Layer link={link} before={links[i - 1]} title={titleId(i)} onHere={setHere} />
         </Activity>
       ))}
+      <Loading loading={size === null} icon="file" clear>
+        {null}
+      </Loading>
     </dialog>
   );
 }
@@ -77,7 +84,17 @@ function escape(event: KeyboardEvent) {
   closeLink();
 }
 
-function Layer({ link, before, title }: { link: Link; before: Link | undefined; title: string }) {
+interface LayerProps {
+  link: Link;
+  before: Link | undefined;
+  title: string;
+  /** Told the place of what is as high as all it holds, each time that shows. */
+  onHere: (place: string) => void;
+}
+
+function Layer({ link, before, title, onHere }: LayerProps) {
+  const name = placeOver(link);
+  const tell = useCallback(() => onHere(name), [onHere, name]);
   const layer = useRef<HTMLDivElement>(null);
   const focus = useRef<Element>(null);
   useLayoutEffect(() => {
@@ -93,7 +110,9 @@ function Layer({ link, before, title }: { link: Link; before: Link | undefined; 
       {link.kind === 'file' ? (
         <FileOver link={link} before={before} title={title} />
       ) : link.kind === 'record' ? (
-        <RecordOver link={link} before={before} title={title} />
+        <HereContext value={tell}>
+          <RecordOver link={link} before={before} title={title} />
+        </HereContext>
       ) : (
         <PartOver link={link} before={before} title={title} />
       )}
