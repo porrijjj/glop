@@ -6,6 +6,7 @@ import { stageCalled } from '#backend/calls/changes/step-called.ts';
 import { titleOf } from '#backend/calls/changes/asset-here.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
+import { toUse } from '#backend/rules/lists.ts';
 import type { AssetHere } from './saved.ts';
 
 export interface Called {
@@ -31,5 +32,5 @@ export function stepAsked(
   if (steps.has(key)) return key;
   const those = [...steps.values()].filter(({ step }) => step.part === part).map(({ step }) => titleOf(own, step));
   const why = id === undefined ? 'Specify a stage as well' : `${name} has no step planned there`;
-  throw new Refused(`${why}. Use ${those.join('; ')}`);
+  throw new Refused(`${why}${toUse(those, '; ')}`);
 }

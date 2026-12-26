@@ -5,7 +5,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
 import type { Asset } from '#backend/files/formats.ts';
 import { neededIn } from '#backend/rules/asset-type.ts';
-import { joined } from '#backend/rules/lists.ts';
+import { toUse } from '#backend/rules/lists.ts';
 import type { AssetType } from '#backend/rules/shapes.ts';
 import { usable } from './checked.ts';
 
@@ -32,7 +32,7 @@ export function assetTypeCalled(now: Now, called: string): Found {
     ({ type, name }) => isCalled(called, { id: type.id, name }) || isCalled(called, { id: type.own, name: type.name }),
   );
   if (!found) {
-    const why = `${called} is not an asset type here. Use ${joined(kinds.map(({ name }) => name))}`;
+    const why = `${called} is not an asset type here${toUse(kinds.map(({ name }) => name))}`;
     throw new Refused([why, ...without].join('\n'));
   }
   if (others.length > 0) {

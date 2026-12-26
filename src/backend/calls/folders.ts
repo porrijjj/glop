@@ -2,6 +2,7 @@
 import { nameIn, whyOtherIn } from '#backend/files/in-any.ts';
 import { know, knownOn } from '#backend/files/known.ts';
 import { isProject } from '#backend/files/look.ts';
+import { toUse } from '#backend/rules/lists.ts';
 import { Refused } from './refusal.ts';
 
 export interface Folder {
@@ -63,7 +64,7 @@ export class Folders {
 
   of(id: string): string {
     const folder = this.#all.get(id);
-    if (folder === undefined) throw new Refused(`Unknown project ${id}. Use ${this.ids.join(' or ')}`);
+    if (folder === undefined) throw new Refused(`Unknown project ${id}${toUse(this.ids, ' or ')}`);
     return folder;
   }
 
