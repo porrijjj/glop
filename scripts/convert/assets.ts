@@ -8,7 +8,7 @@ import { wholeId } from '#backend/rules/whole-ids.ts';
 import { AssetEvents } from './asset-events.ts';
 import type { HandIns } from './hand-ins.ts';
 import { assetId, eventId, type People } from './names.ts';
-import type { OldAsset, OldRecordOfAsset, OldStep } from './old.ts';
+import { isFromOrigin, type OldRecordOfAsset, type OldStep } from './old.ts';
 
 const planOf = (steps: readonly OldStep[]) =>
   steps.map(({ stage, after, data }) => ({
@@ -24,14 +24,20 @@ export interface Converted {
   readonly left: number;
 }
 
-/** A fork names what it has of its origin. What isn't there as it was names a hand-in that nobody has. */
-const inheritedFrom = (id: string, { fork, steps }: OldAsset, handIns: ReadonlyMap<string, HandIns>) =>
+/** A fork names what it has of its origin. What isn't there any more, also not as an earlier one, names a hand-in that nobody has. */
+const inheritedFrom = (
+  id: string,
+  { said: { fork, steps }, said, log, reviews }: OldRecordOfAsset,
+  handIns: ReadonlyMap<string, HandIns>,
+) =>
   Object.fromEntries(
     Object.entries(fork?.inherited ?? {}).map(([key, content]) => {
       const step = steps.find((one) => keyOf(one) === key);
       const isSame = step !== undefined && oldContentOf(step) === content;
       if (isSame && !step.files) return [key, null];
-      return [key, (isSame ? handIns.get(key)?.now?.id : undefined) ?? eventId(id, key, 'inherited')];
+      const own = handIns.get(key);
+      const given = reviews.find((one) => one.step === key && isFromOrigin(said, log, one));
+      return [key, (isSame ? own?.now : given && own?.of(given))?.id ?? eventId(id, key, 'inherited')];
     }),
   );
 
@@ -60,7 +66,7 @@ export function convertAsset(
         ? {
             ...fork,
             origin: { ...fork.origin, id: assetId(`${said.area}.${fork.origin.id}`) },
-            inherited: inheritedFrom(id, said, handIns),
+            inherited: inheritedFrom(id, old, handIns),
           }
         : null,
     },

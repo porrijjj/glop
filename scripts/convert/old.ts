@@ -62,10 +62,10 @@ interface Judged {
   readonly step: string;
   readonly report?: OldStep['report'] | undefined;
 }
-/** A fork also has the last review of each step that it was given, from before there was a fork. */
-function isFromOrigin({ fork }: OldAsset, [first]: readonly Line[], { step, report }: Judged): boolean {
+/** A fork also has the last review of each step that it was given, from before there was a fork, or at most from that moment. */
+export function isFromOrigin({ fork }: OldAsset, [first]: readonly Line[], { step, report }: Judged): boolean {
   const at = report?.review?.at;
-  return at !== undefined && step in (fork?.inherited ?? {}) && (!first || Date.parse(at) < Date.parse(first.at));
+  return at !== undefined && step in (fork?.inherited ?? {}) && (!first || Date.parse(at) <= Date.parse(first.at));
 }
 
 function assetsIn(root: string, files: readonly string[]): Map<string, Undated<OldRecordOfAsset>> {
