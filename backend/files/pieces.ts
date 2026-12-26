@@ -14,7 +14,7 @@ export const word = asWord(z.string());
 /** Where an extension names something that only it can have, so nobody has to say whose that is. */
 export const ownWord = asWord(
   z.string().regex(/^[^/]*$/u, {
-    error: 'use only the ID, without EXTENSION/ before it, since an extension can only name its own here',
+    error: 'use only the ID, not EXTENSION/ID, since only IDs from this extension are allowed here',
     abort: true,
   }),
 );
