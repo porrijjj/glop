@@ -81,6 +81,7 @@ export class Looks {
         const seen = last?.changes === changes ? last : undefined;
         if (!seen) project.look();
         const answer = project.askOnce((now) => {
+          all.refuseShut(now.shut); // or the work is refused for what only seems to be missing
           const saved = work(now, all);
           all.refuseShut(now.shut);
           return saved;

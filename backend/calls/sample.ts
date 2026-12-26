@@ -11,6 +11,7 @@ import { Here } from './here.ts';
 export { EXTENSION, INSTALLED } from '#backend/cache/sample-extension.ts';
 export { zipOf } from '#backend/extensions/sample.ts';
 export { newProject, put, remove } from '#backend/files/sample.ts';
+export { shut } from '#backend/files/sample-shut.ts';
 
 /** The one that brings the asset types, in a folder of its own and with files that its validation shows. */
 export const extensionAt = (folder: string, files: string[]): InstalledExtension => {

@@ -138,6 +138,8 @@ export const project = call({
     ),
     /** What somebody should correct, one sentence each. */
     notices: z.array(z.string()),
+    /** Those of them about a folder that nobody can look into, so something can be missing from every answer. */
+    shut: z.array(z.string()),
     /** All that it needs, each with what somebody has to correct about it, which is among the notices too. */
     extensions: z.array(z.object({ id: z.string(), name: z.string(), problems: z.array(z.string()) })),
   }),

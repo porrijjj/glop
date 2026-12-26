@@ -2,6 +2,7 @@
 import { plain, wordsIn } from '#backend/rules/names.ts';
 import { aRecord } from '#backend/rules/nesting.ts';
 import type { Database } from './database.ts';
+import { shutNotices } from './notices.ts';
 import { Refused } from './refused.ts';
 
 type Row = readonly [item: number, id: string, name: string, type: string | null];
@@ -33,7 +34,8 @@ export function recordNamed(db: Database, called: string, types?: readonly strin
   const [first, ...others] = found;
   if (!first) {
     const other = exact ?? all.find(isNamed);
-    throw new Refused(other ? `${other[2]} is not ${types?.map(aRecord).join(' or ')}` : `Nothing is called ${called}`);
+    if (other) throw new Refused(`${other[2]} is not ${types?.map(aRecord).join(' or ')}`);
+    throw new Refused([`Nothing is called ${called}`, ...shutNotices(db)].join('\n'));
   }
   if (others.length === 0) return first[0];
   const lines = found.slice(0, MOST).map(([, id, name]) => `${id} ${name}`);

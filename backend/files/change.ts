@@ -40,9 +40,12 @@ export class Change {
     return [...this.#writes.values()];
   }
 
-  /** Refuses to save anything where nobody can look, since it would be saved as if nothing was there. */
+  /**
+   * Refuses to save anything where nobody can look, since it would be saved as if nothing was there. Without the folder of
+   * glop itself, nothing can be.
+   */
   refuseShut(shut: ReadonlyMap<string, string>): void {
-    for (const { place } of [...this.writes, ...this.copies])
+    for (const { place } of [{ place: places.HOME }, ...this.writes, ...this.copies])
       for (const [folder, code] of shut) if (places.isIn(place, folder)) throw refusedIn(folder, code);
   }
 

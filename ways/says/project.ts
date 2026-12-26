@@ -7,11 +7,13 @@ type Choices = Given<(typeof calls.choices)['gives']>;
 
 const namesOf = (all: readonly { readonly name: string }[]) => all.map(({ name }) => name).join(', ');
 
-/** For whoever looks at records while something is wrong with an extension, since theirs then say less than they could. */
-export const wrongExtensions = ({ extensions }: Project): string[] =>
-  extensions
+/** For whoever looks at records while some can be missing, or say less than they could. */
+export const lacking = ({ shut, extensions }: Project): string[] => [
+  ...shut.map((notice) => `Notice: ${notice}`),
+  ...extensions
     .filter(({ problems }) => problems.length > 0)
-    .map(({ name }) => `Notice: Extension ${name} has problems. Run glop project for details`);
+    .map(({ name }) => `Notice: Extension ${name} has problems. Run glop project for details`),
+];
 
 /** How it is set up, with the names to use in other commands. */
 export function projectText(project: Project): string[] {
