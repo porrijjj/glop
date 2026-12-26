@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import type { IconName } from '#calls/shapes/icons.ts';
 
-const FOLDER = join(import.meta.dirname, '../extensions');
+const FOLDER = join(import.meta.dirname, '../../extensions');
 
 /** The file at `/drawn/EXTENSION/MARK/PATH`. The mark is only there to load what changed, which Vite does by itself. */
 const fileAt = (address: string) => {

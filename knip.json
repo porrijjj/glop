@@ -1,9 +1,9 @@
 {
   "entry": [
-    "app/{main,preload}.ts",
-    "calls/**/*.ts",
-    "page/main.tsx",
-    "page/for-extensions.ts",
+    "src/app/{main,preload}.ts",
+    "src/calls/**/*.ts",
+    "src/page/main.tsx",
+    "src/page/for-extensions.ts",
     "extensions/*/*.ts",
     "extensions/*/page/{image,video,sound,model,text,code,json,table,markdown}.tsx",
     "extensions/*/page/{draw,color}.ts",
@@ -11,7 +11,7 @@
     "extensions/*/page/*.eval.ts"
   ],
   "ignoreDependencies": ["@types/debug"],
-  "project": ["**/*.{ts,tsx}", "page/**/*.css"],
+  "project": ["**/*.{ts,tsx}", "src/page/**/*.css"],
   "vitest": { "config": ["vitest.config.ts", "vitest.app.config.ts"] },
-  "vite": { "config": ["page/vite.config.ts", "scripts/vite.config.ts"] }
+  "vite": { "config": ["src/page/vite.config.ts", "scripts/vite.config.ts"] }
 }

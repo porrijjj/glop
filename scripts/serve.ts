@@ -24,7 +24,7 @@ const glop = await keepServing({
 });
 if (glop) {
   vite = await createServer({
-    configFile: resolve(import.meta.dirname, '../page/vite.config.ts'),
+    configFile: resolve(import.meta.dirname, '../src/page/vite.config.ts'),
     server: { middlewareMode: true, ws: { server: glop.server } },
   });
   console.log('Now run glop open in a project.');

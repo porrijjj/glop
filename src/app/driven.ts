@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { spawn } from '#backend/calls/at-home.ts';
 
 const { platform, arch, env } = process;
-const packed = join(import.meta.dirname, `../dist/app/glop-${platform}-${arch}`);
+const packed = join(import.meta.dirname, `../../dist/app/glop-${platform}-${arch}`);
 const PROGRAMS: Readonly<Record<string, string>> = { win32: 'glop.exe', darwin: 'glop.app/Contents/MacOS/glop' };
 const program = join(packed, PROGRAMS[platform] ?? 'glop');
 

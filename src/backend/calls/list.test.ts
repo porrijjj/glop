@@ -160,7 +160,7 @@ test('a document finds the files it shows by the paths written there, as far as 
   const picture = 'pictures/dark%20dough.png';
   const text = `![Dough](${picture}) ![](secret.png) ![](../../../.env) [the plan](plan.md#today) [a site](https://example.com)`;
   put(root, `${place}/files/notes.md`, text);
-  const { types } = finding(root, extensionsIn(`${import.meta.dirname}/../../extensions`))();
+  const { types } = finding(root, extensionsIn(`${import.meta.dirname}/../../../extensions`))();
   const own = new Here([{ id: 'bakery', folder: root }], () => ({ ...INSTALLED(), types }), root);
   try {
     await own.look('bakery');

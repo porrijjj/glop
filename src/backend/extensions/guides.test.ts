@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { z } from 'zod';
 import { extensionIn } from '#backend/files/extension.ts';
 
-const said = readFileSync(new URL('../../skill/extending.md', import.meta.url), 'utf8');
+const said = readFileSync(new URL('../../../skill/extending.md', import.meta.url), 'utf8');
 const [smallest = '', ...later] = Array.from(said.matchAll(/^```json\n([^]*?)^```$/gmu), ([, text = '']) => text);
 /** The other blocks are for a project. */
 const fields = later.filter((text) => text.startsWith('"'));

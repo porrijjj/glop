@@ -1,10 +1,10 @@
 {
-  "extends": "../tsconfig.json",
+  "extends": "../../tsconfig.json",
   "compilerOptions": {
     "lib": ["es2025", "dom", "dom.iterable", "esnext.disposable"],
     "jsx": "react-jsx",
     "types": ["node", "vite/client"]
   },
-  "include": ["../app/**/*.ts", "**/*.ts", "**/*.tsx", "../extensions/**/*.ts", "../extensions/**/*.tsx"],
+  "include": ["../app/**/*.ts", "**/*.ts", "**/*.tsx", "../../extensions/**/*.ts", "../../extensions/**/*.tsx"],
   "exclude": []
 }

@@ -1,4 +1,4 @@
-/** Makes the types of every saved file from the JSON schemas. `npm run formats` writes them to backend/rules/formats.ts. */
+/** Makes the types of every saved file from the JSON schemas. `npm run formats` writes them to src/backend/rules/formats.ts. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { format } from 'oxfmt';

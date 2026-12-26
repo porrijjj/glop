@@ -5,11 +5,17 @@
   "license": "MIT",
   "type": "module",
   "imports": {
-    "#*": "./*"
+    "#*": "./src/*",
+    "#extensions/*": "./extensions/*",
+    "#schema/*": "./schema/*",
+    "#scripts/*": "./scripts/*",
+    "#.oxfmtrc.json": "./.oxfmtrc.json",
+    "#package.json": "./package.json",
+    "#types.json": "./types.json"
   },
   "scripts": {
     "check": "node scripts/check.ts",
-    "page": "vite page",
+    "page": "vite src/page",
     "build": "node scripts/build.ts",
     "app": "node scripts/app.ts",
     "test-app": "vitest run --config vitest.app.config.ts",

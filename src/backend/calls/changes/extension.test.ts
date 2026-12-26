@@ -82,7 +82,7 @@ test.each([
 });
 
 test('a project can list the extensions that come with glop, and nobody has to install them', async () => {
-  const own = extensionsIn(`${import.meta.dirname}/../../../extensions`);
+  const own = extensionsIn(`${import.meta.dirname}/../../../../extensions`);
   const { root, asking, end: over } = bakery(() => finding(root, own)());
   end = over;
   const extensions = own.map(({ id, version }) => ({ id, version }));

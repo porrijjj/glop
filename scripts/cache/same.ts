@@ -35,7 +35,7 @@ interface OldEvent {
   readonly by?: string;
 }
 
-const SHEET = join(import.meta.dirname, '../../backend/answers/sheet/records');
+const SHEET = join(import.meta.dirname, '../../src/backend/answers/sheet/records');
 const COUNTS = new Set(['comments', 'open-work']);
 
 /** What a record is called now. */

@@ -16,7 +16,7 @@ const files = join(dist, 'app-files');
 
 const part = (file: string, format: 'es' | 'cjs', name: string): InlineConfig => ({
   configFile: false,
-  root: join(top, 'app'),
+  root: join(top, 'src/app'),
   publicDir: false,
   ssr: { noExternal: true, external: ['electron'] },
   build: {

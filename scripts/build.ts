@@ -8,7 +8,7 @@ import { notices, shipping } from './licenses.ts';
 const top = join(import.meta.dirname, '..');
 const { files, plugin } = shipping();
 await Promise.all([
-  build({ configFile: join(top, 'page/vite.config.ts'), plugins: [plugin] }),
+  build({ configFile: join(top, 'src/page/vite.config.ts'), plugins: [plugin] }),
   build({ configFile: join(import.meta.dirname, 'vite.config.ts'), plugins: [plugin] }),
   buildOwn(join(top, 'dist/extensions'), [plugin]),
 ]);
