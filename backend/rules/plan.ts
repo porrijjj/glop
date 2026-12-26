@@ -84,7 +84,7 @@ function stepContentProblems(step: Step, asset: Asset, stages: readonly Stage[])
       ? [`${key}: stage ${stage} holds only one live file, so list only one file in live`]
       : []),
     ...(own && own.links !== true && [...files, ...live].some(isLink)
-      ? [`${key}: stage ${stage} can't hold links, so hand in a file instead${elsewhere('')}`]
+      ? [`${key}: stage ${stage} can't hold links, so use a file instead${elsewhere('')}`]
       : []),
     ...(attachments.some(isLink)
       ? [`${key}: attachments can't hold links, so attach a file instead${elsewhere('the files of ')}`]

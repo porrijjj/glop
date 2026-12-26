@@ -46,7 +46,9 @@ const naming = (file: typeof path | typeof anyPath) =>
     ...onStep,
     files: z
       .array(file)
-      .describe('Live files you are still changing, replacing previous ones, or none. Not reviewed until handed in'),
+      .describe(
+        'Live files you are still changing, replacing previous ones, or none. May include web links when the stage allows them. Not reviewed until handed in',
+      ),
   });
 
 export const live = call({
