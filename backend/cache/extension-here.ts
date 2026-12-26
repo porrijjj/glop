@@ -3,7 +3,7 @@ import type { ForAssets } from '#backend/files/for-assets.ts';
 import { type AssetTypes, assetTypesOf } from '#backend/rules/asset-type.ts';
 import { besideExtension, type ProjectTags } from '#backend/rules/tags.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
-import { type InstalledExtension, notHere, type Wanted, type WantedHere, wantedOf } from './wanted.ts';
+import { type InstalledExtension, type Wanted, type WantedHere, wantedOf } from './wanted.ts';
 
 /** An extension with the tags that the project adds to it. */
 export interface ExtensionHere {
@@ -22,7 +22,7 @@ const whyFixed =
   (why: string) =>
     `Cannot change assets of ${name} until this is fixed: ${why}`;
 
-const withoutRules = (id: string, name: string): ForAssets => ({
+export const withoutRules = (id: string, name: string): ForAssets => ({
   id,
   name,
   asset_types: [],
@@ -86,14 +86,15 @@ export function neededBy(
   };
 }
 
-/** That of an asset whose extension the project doesn't even need. */
-function strange(id: string): ExtensionHere {
-  const unknown = notHere(id);
+/** That of an asset whose extension the project doesn't even need, or that brings no asset types. */
+function strange(id: string, unknown: string): ExtensionHere {
   return { extension: withoutRules(id, id), types: NO_TYPES, tags: NO_TAGS, problems: [unknown], unknown };
 }
 
-/** Finds the extension of an asset type, whatever an asset says there. */
-export const extensionIn = (all: ReadonlyMap<string, ExtensionHere>) => (type: string) => {
-  const id = extensionOf(type);
-  return all.get(id) ?? strange(id);
-};
+/** Finds the extension of an asset type, whatever an asset says there. `why` says why nobody here can use one. */
+export const extensionIn =
+  (all: ReadonlyMap<string, ExtensionHere>, why: (id: string) => string | undefined) => (type: string) => {
+    const id = extensionOf(type);
+    const without = `The extension ${id} has no asset types. Add them to its extension.json, or ask its author to add them`;
+    return all.get(id) ?? strange(id, why(id) ?? without);
+  };

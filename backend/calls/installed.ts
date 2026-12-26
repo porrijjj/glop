@@ -1,6 +1,6 @@
 /** What adds to glop on this computer, once it is installed. */
 import { firstGuide, guideOf, ownGuide } from '#backend/extensions/guides.ts';
-import { extensionsIn, finding, wrongFiles } from '#backend/extensions/file-types.ts';
+import { extensionsIn, finding } from '#backend/extensions/file-types.ts';
 import { findExtensions, placesOn } from '#backend/extensions/installed.ts';
 import { uninstall } from '#backend/extensions/installing.ts';
 import { refuseOwn } from '#backend/extensions/replacing.ts';
@@ -9,7 +9,7 @@ import { takeSkill, writeSkills } from '#backend/extensions/skills.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { Refused } from './refusal.ts';
 
-export { extensionsIn, findExtensions, finding, placesOn, runTool, takeSkill, writeSkills, wrongFiles };
+export { extensionsIn, findExtensions, finding, placesOn, runTool, takeSkill, writeSkills };
 
 /** An extension on this computer by its ID. */
 function calledOn(home: string, id: string): InstalledExtension {

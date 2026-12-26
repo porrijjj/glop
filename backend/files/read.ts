@@ -136,6 +136,10 @@ const wordOf = (place: string) => word.safeParse(nameOf(place)).data;
 export const nameIn = (root: string): string | undefined =>
   new Problems().read(formats.project, textsIn(root), places.PROJECT)?.name;
 
+/** The properties that a project adds to records, the same way. */
+export const propertiesIn = (root: string): formats.Properties['properties'] =>
+  new Problems().read(formats.properties, textsIn(root), places.PROPERTIES)?.properties ?? [];
+
 /** The ID of the user whose file this is. */
 export const userOf = (place: string): string | undefined =>
   place.startsWith(`${places.TEAM}/`) ? idIn(nameOf(place) ?? '') : undefined;

@@ -109,7 +109,7 @@ test('everybody gets the version of a repo that the project was given', async ()
   expect(await run('install', REPO)).toContain(
     `This project needs Pies 1.10.0 (pies) from now on, from ${REPO}/tree/${NEW}`,
   );
-  expect(told).toEqual([`Getting ${REPO}/tree/${NEW}`, expect.stringContaining('can do anything you can do')]);
+  expect(told).toEqual([`Getting ${REPO}/tree/${NEW}`, expect.stringContaining('can do anything you can')]);
   expect(await run('extensions')).toBe(`Pies 1.10.0 (pies) from ${REPO}/tree/${NEW}`);
   web.clear();
   const other = bakery();

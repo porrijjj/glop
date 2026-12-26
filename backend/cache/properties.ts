@@ -47,7 +47,7 @@ export interface Property {
 /** Whoever declares a property: an extension by its ID, or glop and the project with an empty name. */
 type Owner = string;
 
-const sameName = (name: string) => name.toLowerCase();
+export const sameName = (name: string) => name.toLowerCase();
 
 /**
  * The IDs of properties and choices in the whole project. Two extensions can use one name for the same thing and different

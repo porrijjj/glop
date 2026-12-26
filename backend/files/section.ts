@@ -71,6 +71,9 @@ export interface Section extends Partial<Omit<Listed, 'id' | 'name' | 'log'>>, E
   readonly name: string;
   /** The one that is the log of the record, which only glop has. */
   readonly log?: true;
+  /** The section it stands right after or before. */
+  readonly after?: string;
+  readonly before?: string;
   readonly types?: readonly string[];
   readonly properties?: readonly string[];
 }

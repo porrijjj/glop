@@ -313,7 +313,7 @@ export default function Signals({ record }) {
 - `after` or `before` names the section yours stands next to: `problems`, `description`, `open-work`, `work`, `direct-reports`, `mentions`, `properties`, or `activity`, or one from an extension such as `flags/signals`. Without either, yours comes last.
 - Your code receives `record`, `files`, and `shown`. `record` has `id`, `name`, and `properties`, and `shown` is passed to widgets from `glop/page`, such as `RecordLink`.
 - A section can also list records without any code. Leave out `page`, `style` and `properties`, and say what it lists as in a tab of `glop/pages.json`. `by` names the properties that lead to the record: `"data": "work", "by": ["requested-by"], "types": ["user"]` lists everything that a user asked for.
-- If a project does not have the section's `data` or `properties`, the section is left out without a warning.
+- If a project does not have the section's `data` or `properties`, the section is left out without a warning. `glop extensions` warns only about names that can't work here, not about properties a project might define itself.
 - If something goes wrong, only this section fails.
 
 ## Properties
