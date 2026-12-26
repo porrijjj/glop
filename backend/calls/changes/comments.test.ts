@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
@@ -43,6 +43,9 @@ test('a comment is saved, answered, resolved and opened again', async () => {
 });
 
 test('what happened last counts, also after a clock that was an hour fast', async () => {
+  const noon = new Date().setHours(36, 0, 0, 0); // tomorrow, so it is the latest, and an hour more is still the same day
+  vi.useFakeTimers({ toFake: ['Date'], now: noon });
+  onTestFinished(() => void vi.useRealTimers());
   const { comment } = await asking.comment({ name: EGGS, text: 'Fresh?', ...byAnn });
   const { path } = await asking.show({ name: EGGS });
   const early = places.eventAt(String(path), new Date(Date.now() + 3_600_000), newId());
