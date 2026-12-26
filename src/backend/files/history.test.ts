@@ -186,6 +186,27 @@ test('whoever asked for changes has the last word until a review follows theirs'
   expect(verdictAfter({ ...review, results: [], follows: ['1'] })).toBe('approved');
 });
 
+const salty = {
+  what: 'validated',
+  step: 'bake',
+  hand_in: '0',
+  validation: 'taste',
+  outcome: 'fail',
+  finding: 'Too salty.',
+} as const;
+
+/** The outcomes that count after these events. */
+const outcomes = (...events: readonly AssetEvent[]) => {
+  const { report } = after(handIn('bake', ANN, file('base.txt', 'a')), ...events).step('bake');
+  return report?.results.map((one) => one.outcome);
+};
+
+test('two people who find the same are answered by one result, whoever was first', () => {
+  const better = (number: number) => ({ ...salty, outcome: 'pass', finding: 'Good.', follows: [`${number}`] }) as const;
+  expect([outcomes(salty, salty, better(2)), outcomes(salty, better(1), salty)]).toEqual([['pass'], ['pass']]);
+  expect(outcomes(salty, better(1), { ...salty, follows: ['2'] })).toEqual(['fail']); // found by somebody who knew of both
+});
+
 const allowed = (path: string) => assetEvent.safeParse(handIn('bake', ANN, file(path, 'a'))).success;
 
 test('a name that some system has no file for is refused', () => {
