@@ -2,11 +2,12 @@
 import type { Ref } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useRemovingLibrary } from '#page/data/adding-library.ts';
-import { useInstalled, type Listed, type OneLibrary } from '#page/data/settings.ts';
+import type { Installed, Listed, OneLibrary } from '#page/data/settings.ts';
 import { Entries, More } from '#page/pieces/entry.tsx';
 import { WebLink } from '#page/pieces/web-link.tsx';
 import { ExtensionSection } from './extension-list.tsx';
-import { ListedRow, type Notes, type SetNotes } from './extension-rows.tsx';
+import { deedOf, ListedRow, standingOf, type Notes, type SetNotes } from './extension-rows.tsx';
+import { Facts } from './facts.tsx';
 import { Failed } from './updates.tsx';
 
 export interface AroundRows {
@@ -19,6 +20,8 @@ interface LibraryProps extends AroundRows {
   one: OneLibrary;
   /** What it lists, or what was searched of that. */
   found: readonly Listed[];
+  /** What is on this computer and what the project needs. */
+  all: readonly Installed[];
   first: boolean;
   /** Whether why nobody can read it is said already, for all of them at once. */
   isSaid: boolean;
@@ -27,7 +30,7 @@ interface LibraryProps extends AroundRows {
   ref: Ref<HTMLElement> | undefined;
 }
 
-export function LibrarySection({ one, found, first, isSaid, onRemoved, ref, ...rest }: LibraryProps) {
+export function LibrarySection({ one, found, all, first, isSaid, onRemoved, ref, notes, ...rest }: LibraryProps) {
   const { id, name = id, repo, isBuiltIn, why } = one;
   const { remove, isRemoving, failed } = useRemovingLibrary(onRemoved);
   const last = { name: 'Remove library', asks: whetherToRemove(name), onChoose: () => remove({ library: id }) };
@@ -36,13 +39,36 @@ export function LibrarySection({ one, found, first, isSaid, onRemoved, ref, ...r
       ref={ref}
       title={name}
       more={!isBuiltIn && <More name={name} deeds={[]} last={last} off={isRemoving} />}
-      under={<WebLink href={repo}>{repo.replace('https://', '')}</WebLink>}
+      under={
+        <span className="text-soft">
+          <Facts
+            all={[
+              <WebLink key="repo" href={repo}>
+                {repo.replace('https://', '')}
+              </WebLink>,
+              isRemoving ? deedOf.leave.running : undefined,
+            ]}
+          />
+        </span>
+      }
       first={first}
     >
-      <Failed why={failed} />
-      <Failed why={isSaid ? undefined : why} />
+      <Failed why={failed ?? (isSaid ? undefined : why)} />
       {why === undefined && found.length === 0 && <p className="text-soft">This library has no extensions yet.</p>}
-      {found.length > 0 && <Rows library={id} all={found} {...rest} />}
+      {found.length > 0 && (
+        <Entries>
+          {found.map((listed) => (
+            <ListedRow
+              key={listed.id}
+              library={id}
+              one={listed}
+              standing={standingOf(listed, all)}
+              note={notes[listed.id]}
+              {...rest}
+            />
+          ))}
+        </Entries>
+      )}
     </ExtensionSection>
   );
 }
@@ -53,24 +79,3 @@ const whetherToRemove = (name: string) => (
     <p className="text-soft">Installed extensions won’t be removed.</p>
   </>
 );
-
-/** What one library lists. */
-function Rows({ library, all, project, notes, setNotes }: AroundRows & { library: string; all: readonly Listed[] }) {
-  const { data } = useInstalled(project);
-  /** One from a folder or a file doesn't say its repo, and still is the one with this ID. */
-  const isInstalled = ({ id, repo }: Listed) =>
-    data?.extensions.some((one) => one.isHere && one.id === id && (one.repo ?? repo) === repo) === true;
-  return (
-    <Entries>
-      {all.map((one) => (
-        <ListedRow
-          key={one.id}
-          one={one}
-          isInstalled={isInstalled(one)}
-          note={notes[one.id]}
-          {...{ library, project, setNotes }}
-        />
-      ))}
-    </Entries>
-  );
-}

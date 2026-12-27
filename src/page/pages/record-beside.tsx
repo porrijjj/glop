@@ -8,7 +8,7 @@ import { Icon } from '#page/pieces/icon.tsx';
 import { RecordTitle } from '#page/views/record-title.tsx';
 import { AssetOpen } from './asset.tsx';
 import { Details } from './details.tsx';
-import { NoAnswer } from './no-answer.tsx';
+import { NoAnswer, TitleComing } from './no-answer.tsx';
 
 interface Props {
   record: RecordId;
@@ -33,7 +33,7 @@ export function RecordBeside({ record, back }: Props) {
             <Icon name="left" label={`Back to ${back.name}`} />
           </a>
         )}
-        <h2>{known && <RecordTitle row={known.row} names={known.names} />}</h2>
+        <h2>{known ? <RecordTitle row={known.row} names={known.names} /> : !error && !lost && <TitleComing />}</h2>
       </header>
       {known ? <Beside key={known.row.id} known={known} /> : <NoAnswer gone={error !== null && 'record'} />}
     </>

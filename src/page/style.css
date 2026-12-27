@@ -117,6 +117,12 @@
       rotate: 1turn;
     }
   }
+  --animate-pulse: pulse 1.8s ease-in-out infinite; /* Skeleton pulse */
+  @keyframes pulse {
+    50% {
+      opacity: 50%;
+    }
+  }
   /* Surfaces and borders: backgrounds, dividers, and backdrops. */
   --color-page: light-dark(#fff, #18191a); /* Page background */
   --color-raised: light-dark(#fff, #1f2122); /* Cards, buttons, and menus */

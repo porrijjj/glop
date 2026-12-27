@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useConnection, whyNot } from './connection.ts';
+import { failureOf, type Doing } from './failure.ts';
 import type { Gives } from './router.ts';
 import { showTheme } from './theme.ts';
 import { askAgain, forgetUpdate } from './updates.ts';
@@ -77,6 +78,7 @@ export function useListed() {
     listedAs: (one: Installed) => listedIn(data?.libraries ?? [], one),
     why,
     isSure: data !== undefined && why === undefined,
+    isReading: data === undefined && error === null,
   };
 }
 
@@ -85,23 +87,33 @@ export function useDoing(project: ProjectId | undefined) {
   const connection = useConnection();
   const { ask, queries } = connection;
   const after = { onSettled: () => askAgain(connection) };
-  const [install, add, leave, uninstall] = [
-    useMutation(ask.installListed.mutationOptions(after)),
-    useMutation(ask.addExtension.mutationOptions(after)),
-    useMutation(ask.leaveExtension.mutationOptions(after)),
-    useMutation(ask.uninstallExtension.mutationOptions(after)),
+  const its = {
+    install: useMutation(ask.installListed.mutationOptions(after)),
+    add: useMutation(ask.addExtension.mutationOptions(after)),
+    leave: useMutation(ask.leaveExtension.mutationOptions(after)),
+    uninstall: useMutation(ask.uninstallExtension.mutationOptions(after)),
+  };
+  const { install, add, leave, uninstall } = its;
+  const all: readonly (readonly [Doing, (typeof its)[keyof typeof its]])[] = [
+    ['install', install],
+    ['add', add],
+    ['leave', leave],
+    ['uninstall', uninstall],
   ];
-  const all = [install, add, leave, uninstall];
-  const error = all.find((one) => one.error)?.error;
+  const [failure] = all.flatMap(([of, { error }]) => (error ? failureOf(of, error) : []));
+  const forget = () => {
+    for (const [, one] of all) one.reset();
+  };
   const from = (id: string, work: () => unknown) => () => {
-    for (const one of all) one.reset();
+    forget();
     forgetUpdate(queries, id);
     work();
   };
   return {
-    isInstalling: install.isPending,
-    isBusy: all.some((one) => one.isPending),
-    failed: error ? whyNot(error) : undefined,
+    running: all.find(([, { isPending }]) => isPending)?.[0],
+    failure,
+    /** Why the last one failed no longer matters, since somebody updates it now. */
+    forget,
     /** `told` hears why its tools can't run yet. */
     install: (library: string, id: string, told: (why: string | undefined) => void) =>
       from(id, () => install.mutate({ library, id, project }, { onSuccess: ({ why }) => told(why) })),

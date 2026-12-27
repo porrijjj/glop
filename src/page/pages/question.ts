@@ -45,5 +45,5 @@ export function useTab(where: Where, tab: Tab) {
   const question = useQuestion(where, tab);
   const list = useList(question, where.place);
   const offers = useOffers(where.asks, question.filters);
-  return { list, offers };
+  return { list, offers, view: question.view };
 }

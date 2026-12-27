@@ -14,6 +14,13 @@ type FileLink = Extract<Link, { kind: 'file' }>;
 const LARGE = 'popup-large';
 const sizes: Readonly<Record<NonNullable<FileType['popup']>, string>> = { text: 'popup-column', low: 'popup-low' };
 
+/** Until its size is known, it is as wide as the one before and as high as most. The first one is only there once that takes long. */
+export function sizeSoFar({ kind }: Link, before: string | null, isSlow: boolean): string {
+  if (before !== null) return `${before} popup-coming`;
+  if (!isSlow) return 'popup opacity-none';
+  return kind === 'file' ? LARGE : 'popup popup-coming';
+}
+
 /** Told by what is as high as all it holds, once that is there. */
 export const HereContext = createContext<(() => void) | null>(null);
 

@@ -1,12 +1,19 @@
 /** An extension that the open project needs and that isn't on this computer. */
-import { useEffect, useRef } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useDoing, type InLibrary, type Installed } from '#page/data/settings.ts';
-import { Button } from '#page/pieces/button.tsx';
-import { Entry, More } from '#page/pieces/entry.tsx';
+import { Block, Skeleton } from '#page/pieces/skeleton.tsx';
 import { WebLink } from '#page/pieces/web-link.tsx';
-import { type Moved, openRepo, type SetNotes, telling, usedBy, whatsNew, Wrong } from './extension-rows.tsx';
-import { Facts } from './facts.tsx';
+import { ExtensionRow } from './extension-row.tsx';
+import {
+  deedOf,
+  type Moved,
+  openRepo,
+  type SetNotes,
+  telling,
+  usedBy,
+  useMoving,
+  whatsNew,
+} from './extension-rows.tsx';
 
 interface Props {
   one: Installed;
@@ -14,6 +21,8 @@ interface Props {
   listed: InLibrary | undefined;
   /** Whether every library says what it lists. Until then nobody knows that none has it. */
   isSure: boolean;
+  /** Whether they are still being read. */
+  isReading: boolean;
   project: ProjectId | undefined;
   moved: Moved;
   setNotes: SetNotes;
@@ -21,39 +30,38 @@ interface Props {
 
 const ofNobody = (id: string) => `Not in a trusted library. To install it anyway, run glopper install ${id}.`;
 
-export function MissingRow({ one, listed, isSure, project, moved, setNotes }: Props) {
+export function MissingRow({ one, listed, isSure, isReading, project, moved, setNotes }: Props) {
   const { id, isUsed } = one;
-  const row = useRef<HTMLLIElement>(null);
-  useEffect(() => moved.arrive(id, row.current), [id, moved]);
-  const { install, leave, isInstalling, isBusy, failed } = useDoing(project);
+  const { row, moving } = useMoving(id, moved);
+  const { install, leave, running, failure } = useDoing(project);
   const repo = one.repo ?? listed?.repo;
   const address = one.repo ?? one.from;
-  const problems = listed || !isSure ? [] : [one.problems[0] ?? ofNobody(id)];
-  const moving = (work: () => void) => () => {
-    moved.leave(id);
-    work();
-  };
   const link =
     listed || address === undefined ? undefined : <WebLink href={address}>{address.replace('https://', '')}</WebLink>;
   return (
-    <Entry
+    <ExtensionRow
       ref={row}
       name={listed?.name ?? one.name}
       says={listed?.about}
-      quiet={<Facts all={[listed?.by, link, usedBy(one)]} />}
-      notice={<Wrong problems={problems} note={undefined} failed={failed} />}
-    >
-      {listed && (
-        <Button look="main" off={isBusy} onClick={moving(install(listed.library, id, telling(id, setNotes)))}>
-          {isInstalling ? 'Installing…' : 'Install'}
-        </Button>
-      )}
-      <More
-        name={listed?.name ?? one.name}
-        off={isBusy}
-        deeds={[...(listed ? [whatsNew(listed.repo)] : []), ...(repo === undefined ? [] : [openRepo(repo)])]}
-        last={isUsed ? { name: 'Remove from project', onChoose: moving(leave(id)) } : undefined}
-      />
-    </Entry>
+      facts={[listed?.by, link, usedBy(one)]}
+      problems={listed || !isSure ? [] : [one.problems[0] ?? ofNobody(id)]}
+      failure={failure}
+      running={running}
+      isBusy={running !== undefined}
+      deeds={
+        listed
+          ? [{ ...deedOf.install, look: 'main', onChoose: moving(install(listed.library, id, telling(id, setNotes))) }]
+          : []
+      }
+      instead={isReading && <ButtonComing />}
+      links={[...(listed ? [whatsNew(listed.repo)] : []), ...(repo === undefined ? [] : [openRepo(repo)])]}
+      last={isUsed ? { ...deedOf.leave, onChoose: moving(leave(id)) } : undefined}
+    />
   );
 }
+
+const ButtonComing = () => (
+  <Skeleton>
+    <Block size="h-control-2 w-share" />
+  </Skeleton>
+);

@@ -1,13 +1,10 @@
-/** One extension in Settings, in the same shape wherever it is listed: what it is, the one thing to do now, and the rest behind the dots. */
+/** The extensions that are on this computer, and those that a library lists. */
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useDoing, type Installed, type Listed } from '#page/data/settings.ts';
-import { useNewer, useUpdate } from '#page/data/updates.ts';
-import { Button } from '#page/pieces/button.tsx';
-import { Entry, More } from '#page/pieces/entry.tsx';
-import { Problems } from '#page/pieces/notice.tsx';
-import { Facts } from './facts.tsx';
-import { Failed, UpdateExtension } from './updates.tsx';
+import { useNewer, useUpdate, useUpdates, useUpdatingAll } from '#page/data/updates.ts';
+import { ExtensionRow, type Deed } from './extension-row.tsx';
+import { UPDATING } from './updates.tsx';
 
 /** Why the tools of an extension can't run yet, by its ID. Only installing it says so. */
 export type Notes = Readonly<Record<string, string | undefined>>;
@@ -28,20 +25,45 @@ export const openRepo = (repo: string) => ({ name: 'Open repo', href: repo });
 /** What names one that is missing. */
 export const usedBy = ({ usedBy: names }: Installed) => (names === undefined ? undefined : `Used by ${names}`);
 
-interface NoticeProps {
-  problems?: readonly string[];
-  note: string | undefined;
-  failed: string | undefined;
+/** A row that goes to another section is made anew there, and takes back the focus it had. One that is gone hands it on. */
+export class Moved {
+  #id: string | undefined;
+  #beside: Element | null | undefined;
+  readonly leave = (id: string, row: HTMLElement | null) => {
+    this.#id = id;
+    const all = [...(row?.closest('dialog')?.querySelectorAll('li') ?? [])];
+    const at = all.findIndex((one) => one === row);
+    this.#beside = all[at + 1] ?? all[at - 1];
+  };
+  readonly arrive = (id: string, row: HTMLElement | null) => {
+    if (this.#id === id) this.#focus(row);
+  };
+  /** Told which are there now. */
+  readonly are = (ids: readonly string[]) => {
+    if (this.#id !== undefined && !ids.includes(this.#id)) this.#focus(this.#beside);
+  };
+  #focus(row: Element | null | undefined) {
+    this.#id = undefined;
+    if (document.activeElement === document.body) row?.querySelector('button')?.focus();
+  }
 }
 
-export function Wrong({ problems, note, failed }: NoticeProps) {
-  const all = [...(problems ?? []), ...(note === undefined ? [] : [note])];
-  return (
-    <>
-      {all.length > 0 && <Problems problems={all} />}
-      <Failed why={failed} />
-    </>
-  );
+export const deedOf = {
+  add: { does: 'add', name: 'Add to project', running: 'Adding…' },
+  install: { does: 'install', name: 'Install', running: 'Installing…' },
+  leave: { does: 'leave', name: 'Remove from project', running: 'Removing…' },
+  uninstall: { does: 'uninstall', name: 'Uninstall', running: 'Uninstalling…' },
+} as const satisfies Record<string, Pick<Deed, 'does' | 'name' | 'running'>>;
+
+/** Its row, and what goes to another section from there. */
+export function useMoving(id: string, moved: Moved) {
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => moved.arrive(id, row.current), [id, moved]);
+  const moving = (work: () => void) => () => {
+    moved.leave(id, row.current);
+    work();
+  };
+  return { row, moving };
 }
 
 interface InstalledProps {
@@ -53,67 +75,48 @@ interface InstalledProps {
   moved: Moved;
 }
 
-/** A row that goes to the other section is made anew there, so it takes back the focus it had. */
-export class Moved {
-  #id: string | undefined;
-  readonly leave = (id: string) => {
-    this.#id = id;
-  };
-  readonly arrive = (id: string, row: HTMLElement | null) => {
-    if (this.#id !== id) return;
-    this.#id = undefined;
-    if (document.activeElement === document.body) row?.querySelector('button')?.focus();
-  };
-}
-
 export function InstalledRow({ one, listed, note, project, moved }: InstalledProps) {
-  const { id, name, version, about, problems, isUsed, isMissing } = one;
+  const { id, name, version, about, problems, isUsed, isMissing, isUsable } = one;
   const repo = one.repo ?? listed?.repo;
-  const row = useRef<HTMLLIElement>(null);
-  useEffect(() => moved.arrive(id, row.current), [id, moved]);
+  const { row, moving } = useMoving(id, moved);
   const doing = useDoing(project);
-  const update = useUpdate(id, project);
-  const isBusy = doing.isBusy || update.isBusy;
-  const moving = (work: () => void) => () => {
-    moved.leave(id);
-    work();
-  };
+  const update = useUpdate(project);
+  const isUpdatingAll = useUpdatingAll();
   const newest = useNewer().find((other) => other.id === id);
+  const { isUpdating, failure } = useUpdates()(newest ?? { id });
   const newer = isMissing ? undefined : newest; // the project has to have it first
-  const add =
-    !isUsed && project !== undefined ? { name: 'Add to project', onChoose: moving(doing.add(id)) } : undefined;
+  const deeds: Deed[] = [];
+  if (newer)
+    deeds.push({
+      does: 'update',
+      name: `Update to ${newer.version}`,
+      running: UPDATING,
+      look: 'main',
+      onChoose: () => {
+        doing.forget();
+        update(newer);
+      },
+    });
+  if (!isUsed && isUsable && project !== undefined)
+    deeds.push({ ...deedOf.add, ...(isMissing && { look: 'main' }), onChoose: moving(doing.add(id)) });
   return (
-    <Entry
+    <ExtensionRow
       ref={row}
       name={name}
       says={about ?? listed?.about}
-      quiet={<Facts all={[version, listed?.by, placeOf(one), usedBy(one)]} />}
-      notice={<Wrong problems={problems} note={note} failed={doing.failed ?? update.failed} />}
-    >
-      {newer ? (
-        <UpdateExtension id={id} project={project} to={newer.version} off={doing.isBusy} />
-      ) : (
-        add && (
-          <Button look={isMissing ? 'main' : 'usual'} off={isBusy} onClick={add.onChoose}>
-            {add.name}
-          </Button>
-        )
-      )}
-      <More
-        name={name}
-        off={isBusy}
-        deeds={[
-          ...(newer && add ? [add] : []),
-          ...(newer ? [whatsNew(newer.repo)] : []),
-          ...(repo === undefined ? [] : [openRepo(repo)]),
-        ]}
-        last={
-          isUsed
-            ? { name: 'Remove from project', onChoose: moving(doing.leave(id)) }
-            : { name: 'Uninstall', onChoose: doing.uninstall(id), asks: whetherToUninstall(one) }
-        }
-      />
-    </Entry>
+      facts={[version, listed?.by, placeOf(one), usedBy(one)]}
+      problems={note === undefined ? problems : [...problems, note]}
+      failure={doing.failure ?? failure}
+      running={isUpdating ? 'update' : doing.running}
+      isBusy={isUpdating || isUpdatingAll || doing.running !== undefined}
+      deeds={deeds}
+      links={[...(newer ? [whatsNew(newer.repo)] : []), ...(repo === undefined ? [] : [openRepo(repo)])]}
+      last={
+        isUsed
+          ? { ...deedOf.leave, onChoose: moving(doing.leave(id)) }
+          : { ...deedOf.uninstall, onChoose: moving(doing.uninstall(id)), asks: whetherToUninstall(one) }
+      }
+    />
   );
 }
 
@@ -128,29 +131,43 @@ const whetherToUninstall = ({ name, others }: Installed): ReactNode => (
 export const telling = (id: string, setNotes: SetNotes) => (why: string | undefined) =>
   setNotes((before) => ({ ...before, [id]: why === undefined ? undefined : `Tools unavailable: ${why}` }));
 
+/** Whether it is on this computer, or why it can't be installed, such as when the project has another one with this ID. */
+export function standingOf({ id, repo }: Pick<Listed, 'id' | 'repo'>, all: readonly Installed[]) {
+  const known = all.find((one) => one.id === id);
+  // One from a folder or a file doesn't say its repo, and still is the one with this ID
+  const isSame =
+    (known?.repo ?? (known?.isHere === true ? repo : known?.from) ?? repo).toLowerCase() === repo.toLowerCase();
+  return { isInstalled: known?.isHere === true && isSame, taken: isSame ? undefined : known?.taken };
+}
+
 interface ListedProps {
   /** The ID of the one that lists it. */
   library: string;
   one: Listed;
-  isInstalled: boolean;
+  standing: ReturnType<typeof standingOf>;
   note: string | undefined;
   project: ProjectId | undefined;
   setNotes: SetNotes;
 }
 
-export function ListedRow({ library, one, isInstalled, note, project, setNotes }: ListedProps) {
+export function ListedRow({ library, one, standing, note, project, setNotes }: ListedProps) {
   const { id, name, about, by, repo } = one;
-  const { install, isInstalling, isBusy, failed } = useDoing(project);
+  const { isInstalled, taken } = standing;
+  const { install, running, failure } = useDoing(project);
+  const can = !isInstalled && taken === undefined;
+  const known = isInstalled ? note : taken;
   return (
-    <Entry name={name} says={about} quiet={by} notice={<Wrong note={isInstalled ? note : undefined} failed={failed} />}>
-      {isInstalled ? (
-        <span className="text-soft">Installed</span>
-      ) : (
-        <Button off={isBusy} onClick={install(library, id, telling(id, setNotes))}>
-          {isInstalling ? 'Installing…' : 'Install'}
-        </Button>
-      )}
-      <More name={name} off={isBusy} deeds={[whatsNew(repo), openRepo(repo)]} />
-    </Entry>
+    <ExtensionRow
+      name={name}
+      says={about}
+      facts={[by]}
+      problems={known === undefined ? [] : [known]}
+      failure={failure}
+      running={running}
+      isBusy={running !== undefined}
+      deeds={can ? [{ ...deedOf.install, onChoose: install(library, id, telling(id, setNotes)) }] : []}
+      links={[whatsNew(repo), openRepo(repo)]}
+      instead={isInstalled ? <span className="text-soft">Installed</span> : undefined}
+    />
   );
 }

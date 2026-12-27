@@ -2,6 +2,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useConnection, whyNot } from './connection.ts';
+import { isFinal } from './refused.ts';
 
 /** So long nobody types before it is read, in ms. */
 const PAUSE = 600;
@@ -51,6 +52,8 @@ export function useAddingLibrary(onAdded: (library: string) => void) {
     /** The address that says something else than somebody saw, so it wasn't added. */
     changed: data?.isAdded === false ? variables?.address : undefined,
     failed: error ? whyNot(error) : undefined,
+    /** Whether trying it again can't change that. */
+    isFinal: error !== null && isFinal(error),
     reset,
   };
 }

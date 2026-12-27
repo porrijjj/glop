@@ -1,10 +1,10 @@
 /** The extensions of the open project, first those it is missing, and then the others on this computer. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useInstalled, useListed } from '#page/data/settings.ts';
 import { Entries } from '#page/pieces/entry.tsx';
 import { Says } from '#page/pieces/says.tsx';
-import { ExtensionSection, SearchOver } from './extension-list.tsx';
+import { ExtensionSection, SearchOver, SectionComing } from './extension-list.tsx';
 import { hasWords, InstalledRow, Moved, type Notes, type SetNotes } from './extension-rows.tsx';
 import { MissingRow } from './missing-row.tsx';
 import { Failed } from './updates.tsx';
@@ -19,7 +19,8 @@ export function Extensions({ project, notes, setNotes }: Props) {
   const [words, setWords] = useState('');
   const [moved] = useState(() => new Moved());
   const { data, error } = useInstalled(project);
-  const { listedAs, why, isSure } = useListed();
+  const { listedAs, why, isSure, isReading } = useListed();
+  useEffect(() => moved.are(data?.extensions.map(({ id }) => id) ?? []), [data, moved]);
   const found = data?.extensions
     .map((one) => {
       const its = listedAs(one);
@@ -33,7 +34,7 @@ export function Extensions({ project, notes, setNotes }: Props) {
     <Entries>
       {all.map(({ one, listed }) =>
         one.isMissing && !one.isHere ? (
-          <MissingRow key={one.id} {...{ one, listed, isSure, project, moved, setNotes }} />
+          <MissingRow key={one.id} {...{ one, listed, isSure, isReading, project, moved, setNotes }} />
         ) : (
           <InstalledRow key={one.id} note={notes[one.id]} {...{ one, listed, project, moved }} />
         ),
@@ -49,8 +50,8 @@ export function Extensions({ project, notes, setNotes }: Props) {
     <>
       <SearchOver label="Search extensions" words={words} setWords={setWords}>
         <Failed why={error?.message ?? (isUnsure ? why : undefined)} />
-        {!found && !error && <Entries loading icon="shapes" />}
       </SearchOver>
+      {!found && !error && <SectionComing />}
       {found?.length === 0 && <Says>{words.trim() === '' ? 'No extensions.' : 'No matching extensions.'}</Says>}
       {project === undefined ? (
         <div className="px-side pt-4 pb-5 text-2">{rowsOf(found)}</div>

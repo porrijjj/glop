@@ -7,6 +7,7 @@ import { Button } from '#page/pieces/button.tsx';
 import { Face } from '#page/pieces/face.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
 import { Says } from '#page/pieces/says.tsx';
+import { Block, Skeleton } from '#page/pieces/skeleton.tsx';
 import { UserForm } from './user-form.tsx';
 
 const LABEL = 'User';
@@ -43,7 +44,7 @@ function You({ you, project, close }: Props & { close: () => void }) {
   const title = useId();
   const { data, error } = usePeople();
   if (error) return <Says>{error.message}</Says>;
-  if (!data) return null;
+  if (!data) return <YouComing />;
   return (
     <div className="p-2">
       <div className="w-glance max-w-full">
@@ -66,3 +67,17 @@ function You({ you, project, close }: Props & { close: () => void }) {
     </div>
   );
 }
+
+const YouComing = () => (
+  <div className="p-2">
+    <div className="w-glance max-w-full">
+      <Skeleton>
+        <div className="grid gap-4">
+          <Block size="h-face w-menu" />
+          <Block size="h-control-2 w-menu" />
+          <Block size="h-control-2 w-full" />
+        </div>
+      </Skeleton>
+    </div>
+  </div>
+);

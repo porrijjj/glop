@@ -22,6 +22,7 @@ export const BASICS: Sections = {
   buttons: ['button', 'joined', 'either'],
   fields: ['text-box', 'search'],
   entries: ['entry'],
+  skeletons: ['skeleton'],
   overlays: ['menu', 'panel', 'fold', 'edge'],
   messages: ['notice', 'says', 'middle'],
 };

@@ -28,7 +28,7 @@ export default function LoadingFiles() {
   return (
     <Topic
       name="Loading"
-      about="Appears only when loading takes a moment to avoid flicker, sized to the file so the layout does not shift."
+      about="Only for a file or picture that replaces its preview. Appears only when loading takes a moment to avoid flicker, sized to the file so the layout does not shift. Everything else uses a skeleton."
     >
       <Example name="Progress ring" about="Spins while a file loads and shows progress when the file size is known.">
         <Captioned

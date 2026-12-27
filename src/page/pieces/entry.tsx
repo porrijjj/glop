@@ -1,14 +1,12 @@
 import { useId, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Button } from './button.tsx';
-import type { IconName } from './icons.ts';
-import { Loading } from './loading.tsx';
 import { Panel, useOpen } from './panel.tsx';
 import { start, walk } from './walk.ts';
 
 interface Props {
-  name: string;
+  name: ReactNode;
   /** What it is for, in its own words, on one line. */
-  says?: string | undefined;
+  says?: ReactNode;
   /** Small facts about it. */
   quiet?: ReactNode;
   /** What went wrong with it, or what to know, in the place where it happened. */
@@ -33,18 +31,10 @@ export const Entry = ({ name, says, quiet, notice, children, ref }: Props) => (
   </li>
 );
 
-interface EntriesProps {
-  loading?: boolean;
-  /** What is coming. */
-  icon?: IconName;
-  children?: ReactNode;
-}
-
-/** The list around them, with room for the ring until they are there. In little room, what can be done stands under each. */
-export const Entries = ({ loading = false, icon = 'list', children }: EntriesProps) => (
-  <div className={`entries relative ${loading ? 'min-h-ring' : ''}`}>
+/** The list around them. In little room, what can be done stands under each. */
+export const Entries = ({ children }: { children?: ReactNode }) => (
+  <div className="entries">
     <ul>{children}</ul>
-    <Loading loading={loading} icon={icon} clear />
   </div>
 );
 

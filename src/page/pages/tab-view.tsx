@@ -2,6 +2,7 @@
 import type { Setup } from '#page/data/project.ts';
 import { useViews } from '#page/data/views.ts';
 import { SaysInMiddle } from '#page/pieces/middle.tsx';
+import { ViewComing } from '#page/views/view-coming.tsx';
 import { View, ViewAlone } from '#page/views/view.tsx';
 import { useTab } from './question.ts';
 import { RecordBeside } from './record-beside.tsx';
@@ -18,9 +19,11 @@ export function TabView({ page, tab }: Props) {
 
 function Records({ page, tab }: Props) {
   const place = `${page}/${tab.id}`;
-  const { list, offers } = useTab({ asks: place, place, keeps: place }, tab);
+  const { list, offers, view } = useTab({ asks: place, place, keeps: place }, tab);
+  const views = useViews(tab.views);
   const { found, error } = list;
-  if (!found || !offers) return error && <SaysInMiddle says={error.message} />;
+  if (error && !found) return <SaysInMiddle says={error.message} />;
+  if (!found || !offers) return <ViewComing view={views.find(({ id }) => id === view)} />;
   return (
     <View
       {...{ place, tab, offers }}

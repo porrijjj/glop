@@ -2,8 +2,9 @@
 import { useId, useRef, useState, type Ref } from 'react';
 import { useAddingLibrary, useFound } from '#page/data/adding-library.ts';
 import { Button } from '#page/pieces/button.tsx';
-import { Loading } from '#page/pieces/loading.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
+import { Bar, Skeleton } from '#page/pieces/skeleton.tsx';
+import { deedOf } from './extension-rows.tsx';
 import { Failed } from './updates.tsx';
 
 const ADD = 'Add library';
@@ -50,7 +51,8 @@ export function AddLibrary({ onAdded, ref }: Props) {
 
 function Form({ adding }: { adding: ReturnType<typeof useAddingLibrary> }) {
   const [typed, setTyped] = useState('');
-  const { address, found, isReading, failed, read } = useFound(typed);
+  const { address, found: now, isReading, failed, read } = useFound(typed);
+  const found = adding.isFinal ? undefined : now;
   return (
     <form
       aria-label={ADD}
@@ -63,16 +65,17 @@ function Form({ adding }: { adding: ReturnType<typeof useAddingLibrary> }) {
     >
       <Address
         value={typed}
-        onChange={(now) => {
-          setTyped(now);
+        off={adding.isAdding}
+        onChange={(value) => {
+          setTyped(value);
           adding.reset();
         }}
       />
       <div>
-        <div aria-live="polite" className={`relative not-empty:mb-3 ${isReading ? 'min-h-ring' : ''}`}>
+        <div aria-live="polite" className="not-empty:mb-3">
           {found && <Found name={found.name} extensions={found.extensions} isChanged={adding.changed === address} />}
           <Failed why={adding.failed ?? failed} />
-          <Loading loading={isReading} icon="layers" clear />
+          {isReading && <FoundComing />}
         </div>
         <p className="text-1 text-soft">Only add libraries you trust.</p>
       </div>
@@ -86,14 +89,21 @@ function Form({ adding }: { adding: ReturnType<typeof useAddingLibrary> }) {
           off={!found}
           onClick={() => found && !adding.isAdding && adding.add({ address, seen: found.seen })}
         >
-          {ADD}
+          {adding.isAdding ? deedOf.add.running : ADD}
         </Button>
       </span>
     </form>
   );
 }
 
-const Address = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
+interface AddressProps {
+  value: string;
+  onChange: (value: string) => void;
+  /** Nobody writes in it while what it names is being added. */
+  off: boolean;
+}
+
+const Address = ({ value, onChange, off }: AddressProps) => (
   <span className="field flex min-h-control-2 items-center rounded-2 border border-line bg-raised px-3">
     <input
       type="text"
@@ -103,6 +113,7 @@ const Address = ({ value, onChange }: { value: string; onChange: (value: string)
       aria-label="GitHub repo URL"
       placeholder="https://github.com/OWNER/NAME"
       value={value}
+      readOnly={off}
       onChange={(event) => onChange(event.target.value)}
       className="w-full outline-none"
     />
@@ -115,6 +126,17 @@ interface FoundProps {
   /** Whether it was something else when somebody wanted to add it. */
   isChanged: boolean;
 }
+
+const FoundComing = () => (
+  <Skeleton>
+    <div className="grid gap-1">
+      <Bar />
+      <span className="text-1">
+        <Bar length="long" />
+      </span>
+    </div>
+  </Skeleton>
+);
 
 const Found = ({ name, extensions, isChanged }: FoundProps) => (
   <div className="grid gap-1 wrap-anywhere">

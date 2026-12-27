@@ -60,6 +60,7 @@ export * from './pieces/says.tsx';
 export * from './pieces/search.tsx';
 export * from './pieces/section.tsx';
 export * from './pieces/shelf.tsx';
+export * from './pieces/skeleton.tsx';
 export * from './pieces/spots.tsx';
 export * from './pieces/status.tsx';
 export * from './pieces/table.tsx';

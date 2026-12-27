@@ -28,7 +28,7 @@ export function PartOver({ link, before, title }: Props) {
       {!gone && data && step ? (
         <Files known={data} step={step} place={placeOver(link)} />
       ) : (
-        <NoAnswer gone={gone && 'part'} />
+        <NoAnswer gone={gone && 'part'} isPicture />
       )}
     </>
   );

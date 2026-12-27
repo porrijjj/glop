@@ -1,7 +1,9 @@
 /** What Extensions and Library are made of, so both have the same room: the search, and sections with rows. */
 import type { ReactNode, Ref } from 'react';
+import { Entries } from '#page/pieces/entry.tsx';
 import { Search } from '#page/pieces/search.tsx';
 import { Section } from '#page/pieces/section.tsx';
+import { Bar, EntryComing, Skeleton, TitleBar } from '#page/pieces/skeleton.tsx';
 
 interface SearchProps {
   label: string;
@@ -26,7 +28,7 @@ export const SearchOver = ({ label, words, setWords, beside, children }: SearchP
 );
 
 interface Props {
-  title: string;
+  title: ReactNode;
   /** What can be done with all of it, at the end of the line of its title. */
   more?: ReactNode;
   /** Where it is from, right under its title. */
@@ -46,4 +48,17 @@ export const ExtensionSection = ({ title, more, under, first, children, ref }: P
   >
     <div className="grid gap-3 pt-1 text-2">{children}</div>
   </Section>
+);
+
+/** A section of them that isn't there yet. */
+export const SectionComing = ({ under = false }: { under?: boolean }) => (
+  <Skeleton>
+    <ExtensionSection title={<TitleBar />} under={under ? <Bar /> : undefined} first>
+      <Entries>
+        <EntryComing />
+        <EntryComing />
+        <EntryComing />
+      </Entries>
+    </ExtensionSection>
+  </Skeleton>
 );

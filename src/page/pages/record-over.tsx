@@ -5,7 +5,7 @@ import { useLinks } from '#page/views/named.ts';
 import { RecordTitle } from '#page/views/record-title.tsx';
 import { AssetOpen } from './asset.tsx';
 import { Details } from './details.tsx';
-import { NoAnswer } from './no-answer.tsx';
+import { NoAnswer, TitleComing } from './no-answer.tsx';
 import { PopupTitle } from './popup-title.tsx';
 
 interface Props {
@@ -23,7 +23,7 @@ export function RecordOver({ link, before, title }: Props) {
   return (
     <>
       <PopupTitle id={title} before={before} open={(asset?.stages.length ?? 0) > 0}>
-        {data && !error && <RecordTitle row={data.row} names={data.names} />}
+        {error ? null : data ? <RecordTitle row={data.row} names={data.names} /> : <TitleComing />}
       </PopupTitle>
       {error || !data ? (
         <NoAnswer gone={error !== null && 'record'} />

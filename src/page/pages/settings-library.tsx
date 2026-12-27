@@ -1,22 +1,18 @@
 /** What can be installed: a section for each library. Adding one is trusting it. */
 import { useRef, useState } from 'react';
-import { useLibraries, whyAll, type OneLibrary } from '#page/data/settings.ts';
-import { Entries } from '#page/pieces/entry.tsx';
+import { useInstalled, useLibraries, whyAll, type OneLibrary } from '#page/data/settings.ts';
+import { Problems } from '#page/pieces/notice.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { AddLibrary } from './add-library.tsx';
-import { SearchOver } from './extension-list.tsx';
+import { SearchOver, SectionComing } from './extension-list.tsx';
 import { hasWords } from './extension-rows.tsx';
 import { LibrarySection, type AroundRows } from './library-section.tsx';
-import { Failed } from './updates.tsx';
 
 export function Library({ project, notes, setNotes }: AroundRows) {
   const [words, setWords] = useState('');
   const [added, setAdded] = useState<string>();
   const adder = useRef<HTMLSpanElement>(null);
-  const { data, error } = useLibraries();
-  const same = whyAll(data?.libraries ?? []);
-  const isSearching = words.trim() !== '';
-  const libraries = data?.libraries.map(search(words)).filter(({ found }) => !isSearching || found.length > 0);
+  const { libraries, here, isComing, wrong, same } = useFoundIn(project, words);
   return (
     <>
       <SearchOver
@@ -37,23 +33,43 @@ export function Library({ project, notes, setNotes }: AroundRows) {
         }
       >
         <p className="text-soft">Extensions run with full access on this computer.</p>
-        <Failed why={error?.message ?? data?.why} />
-        <Failed why={same} />
-        {!data && !error && <Entries loading icon="layers" />}
+        {wrong.length > 0 && <Problems problems={wrong} />}
       </SearchOver>
-      {libraries?.map(({ one, found }, i) => (
+      {isComing && <SectionComing under />}
+      {libraries.map(({ one, found }, i) => (
         <LibrarySection
           key={one.id}
           ref={one.id === added ? show : undefined}
           first={i === 0}
           isSaid={same !== undefined}
           onRemoved={() => adder.current?.querySelector('button')?.focus()}
+          all={here}
           {...{ one, found, project, notes, setNotes }}
         />
       ))}
-      {isSearching && libraries?.length === 0 && same === undefined && <Says>No matching extensions.</Says>}
+      {words.trim() !== '' && !isComing && libraries.length === 0 && wrong.length === 0 && (
+        <Says>No matching extensions.</Says>
+      )}
     </>
   );
+}
+
+/** The libraries with what somebody looks for in them, and what is wrong with all of them. */
+function useFoundIn(project: AroundRows['project'], words: string) {
+  const { data, error } = useLibraries();
+  // Without these a row would say for a moment that what is here can be installed
+  const { data: here, error: noneHere } = useInstalled(project);
+  const isHere = data !== undefined && (here !== undefined || noneHere !== null);
+  const same = whyAll(data?.libraries ?? []);
+  const all = isHere ? data.libraries.map(search(words)) : [];
+  return {
+    libraries: words.trim() === '' ? all : all.filter(({ found }) => found.length > 0),
+    here: here?.extensions ?? [],
+    isComing: !isHere && !error,
+    wrong: [...new Set([error?.message ?? data?.why, same].filter((one) => one !== undefined))],
+    /** Why none of them can be read, when that is the same for all. */
+    same,
+  };
 }
 
 /** What of a library somebody looks for. */

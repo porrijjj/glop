@@ -7,10 +7,10 @@ import { useAskAhead } from '#page/data/ahead.ts';
 import { nameLink, placeOver, type Link } from '#page/data/address.ts';
 import { memory } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
-import { Loading } from '#page/pieces/loading.tsx';
+import { useMoment } from '#page/pieces/skeleton.tsx';
 import { Opened } from './opened.tsx';
 import { PopupFrame } from './popup-frame.tsx';
-import { useSize } from './popup-size.ts';
+import { sizeSoFar, useSize } from './popup-size.ts';
 
 export function Popup({ links }: { links: readonly Link[] }) {
   const { id } = useProject();
@@ -35,23 +35,18 @@ function Dialog({ links, last }: { links: readonly Link[]; last: Link }) {
   // Until the size of the next one is known, it is as wide as before and as high as most
   const [kept, keep] = useState(size);
   if (size !== null && size !== kept) keep(size);
+  // What comes at once shows only when all of it is there, and anything else says that it is coming
+  const isSlow = useMoment(size === null);
   // The size of a file is known without drawing it, so what is under it stays until then
-  const isUnder = size === null && kept !== null && last.kind === 'file' && links.length > 1;
+  const isUnder = size === null && !isSlow && kept !== null && last.kind === 'file' && links.length > 1;
   const shown = links.length - (isUnder ? 2 : 1);
   return (
-    <PopupFrame
-      title={titleId(shown)}
-      size={size ?? (kept === null ? 'popup opacity-none' : isUnder ? kept : `${kept} popup-coming`)}
-    >
+    <PopupFrame title={titleId(shown)} size={size ?? (isUnder ? kept : sizeSoFar(last, kept, isSlow))}>
       {links.map((link, i) => (
         <Activity key={nameLink(link)} mode={i === shown ? 'visible' : 'hidden'}>
           <Layer link={link} before={links[i - 1]} title={titleId(i)} onHere={setHere} />
         </Activity>
       ))}
-      {/* A file says itself that it is coming, in its own place */}
-      <Loading loading={size === null && last.kind !== 'file'} icon="file" clear>
-        {null}
-      </Loading>
     </PopupFrame>
   );
 }
