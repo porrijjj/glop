@@ -6,7 +6,7 @@ import { checked } from './checked.ts';
 import { Mistyped } from './mistyped.ts';
 import { commandFor, type Option, optionsOf } from './options.ts';
 import { withPaths } from './paths.ts';
-import { signed } from './signed.ts';
+import { namedIn, signed } from './signed.ts';
 import type { Terminal } from './terminal.ts';
 import { takesFrom } from './typed.ts';
 
@@ -43,8 +43,7 @@ export function asked(name: string, call: AnyCall, argv: readonly string[], { fo
     takesFrom({ ...options, named: [...options.named, ...OWN] }, argv, input),
   );
   const { shape } = call.takes;
-  const { by, info } = signed(takes, env);
-  const who = { ...('by' in shape && { by }), ...('info' in shape && { info }) };
+  const who = 'info' in shape ? signed(takes, env) : 'by' in shape ? namedIn(takes, env) : {};
   return {
     folder: typeof project === 'string' ? resolve(folder, project) : undefined,
     isJson: json === true,

@@ -17,8 +17,8 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 
 ## Getting started
 
-1. Identify yourself by setting `GLOPPER_BY` to your name or passing `--by NAME` to commands that make changes. Agents also set `GLOPPER_INFO` with event details, such as `agent-model=NAME, agent-effort=NAME`.
-   If you are an agent on the team, this guide starts with your description. Follow it, and only edit a user's description when a person asks: `glopper set NAME --description TEXT`.
+1. Identify yourself by setting `GLOPPER_BY` to your name (or passing `--by NAME` to commands). Agents also set `GLOPPER_INFO` with event details, such as `agent-model=NAME, agent-effort=NAME`.
+   Once `GLOPPER_BY` is set, every `glopper guide` (including `making`, `reviewing`, and extension guides) starts with your agent's description. Run `glopper guide` again and follow the instructions at the top. Only edit a user's description when a person asks: `glopper set NAME --description TEXT`.
 2. Run `glopper project` to view the project configuration, statuses, and properties.
 3. Run `glopper find` to list the work, and `glopper show NAME` to see everything about one task or asset, including its open comments. Read those before you start.
 4. Run `glopper help COMMAND` for help on any command.
@@ -30,7 +30,7 @@ An agent user represents a role with its own instructions (such as Reviewer or W
 - Reuse a matching team user; several agents can share one at once.
 - Keep it across agent models, harnesses, and chats (`GLOPPER_INFO` records those per event).
 - Subagents use the user for their role (usually their parent's, or another like Reviewer).
-- Add one only for a new role or work that must stay separate.
+- Add one only for a new role or work that must stay separate, and set its instructions with `--description TEXT`.
 
 ## Next guides
 

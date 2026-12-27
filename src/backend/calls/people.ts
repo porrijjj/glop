@@ -3,8 +3,8 @@ import { pictureOf } from '#backend/cache/made/picture.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import type { Problem } from '#backend/files/problems.ts';
 import { teamIn } from '#backend/files/team.ts';
-import { knownOn, triedYou, type You, youOn } from '#backend/files/you.ts';
-import { agentNamed, type User } from '#backend/rules/team.ts';
+import { knownOn, type You, youOn } from '#backend/files/you.ts';
+import type { User } from '#backend/rules/team.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import { face, userColor } from '#calls/shapes/records.ts';
@@ -20,7 +20,7 @@ export const shownUser = ({ id, name, type: userType, color }: Drawn) => ({
   face: face.parse(pictureOf({ id, name, type: userType, ...(color !== undefined && { color }) })),
 });
 
-const shownYou = (you: You | undefined) => (you ? shownUser({ ...you, type: 'person' }) : null);
+export const shownYou = (you: You | undefined) => (you ? shownUser({ ...you, type: 'person' }) : null);
 
 export const projects = (here: Here): Promise<Given<(typeof calls.projects)['gives']>> =>
   Promise.resolve(here.whyLost()).then((why) => ({
@@ -28,22 +28,6 @@ export const projects = (here: Here): Promise<Given<(typeof calls.projects)['giv
     projects: here.all(),
     notices: why === undefined ? [] : [why],
   }));
-
-/**
- * The users of a project, and the one who uses this computer. Once that one is on the team, they are called what they are
- * called there. `by` can name an agent, who works on the computer of somebody else.
- */
-export function teamAndYou(team: readonly User[], home: string, by: string | undefined) {
-  const users = team.map(shownUser);
-  const { you, why } = triedYou(home);
-  const agent = by === undefined ? undefined : agentNamed(team, by);
-  return {
-    users,
-    you: users.find(({ id }) => id === you?.id) ?? shownYou(you),
-    whyNoYou: why,
-    ...(agent && { agent: { name: agent.name, isDescribed: agent.about !== undefined } }),
-  };
-}
 
 /**
  * Each only once: whoever uses this computer the way it knows them, since a new name is here before it is there. All others as

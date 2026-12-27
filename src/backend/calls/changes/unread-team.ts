@@ -19,10 +19,11 @@ export function refuseLost(called: string, lost: readonly Problem[]): void {
   if (why !== undefined) throw new Refused(why);
 }
 
+/** The files of users in a project that nobody can read. */
+export const lostUsers = ({ setup: { lost } }: Pick<Now, 'setup'>): readonly Problem[] =>
+  lost.filter(({ place }) => userOf(place) !== undefined);
+
 /** The same for the team of a project. */
-export const refuseUnread = ({ setup: { lost } }: Now, called: string): void => {
-  refuseLost(
-    called,
-    lost.filter(({ place }) => userOf(place) !== undefined),
-  );
+export const refuseUnread = (now: Now, called: string): void => {
+  refuseLost(called, lostUsers(now));
 };

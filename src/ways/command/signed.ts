@@ -15,13 +15,19 @@ function infoIn(text: string): Record<string, string> {
   );
 }
 
+/** Who somebody works as: what was typed, or else what was set for this terminal. */
+export function namedIn(takes: Readonly<Record<string, unknown>>, env: Env): Record<string, unknown> {
+  const by = takes['by'] ?? env['GLOPPER_BY'] ?? '';
+  return by === '' ? {} : { by };
+}
+
 /**
- * Who does something: what was typed, then what was set for this terminal, then what can be found out. Nothing is guessed,
- * so without a name nothing else is said either.
+ * Who does something that is saved, with what was typed about it, then what was set for this terminal, then what can be
+ * found out. Nothing is guessed, so without a name nothing else is said either.
  */
 export function signed(takes: Readonly<Record<string, unknown>>, env: Env): Record<string, unknown> {
-  const by = takes['by'] ?? env['GLOPPER_BY'] ?? '';
-  if (by === '') return {};
+  const { by } = namedIn(takes, env);
+  if (by === undefined) return {};
   const typed = takes['info'];
   const info = { ...signsIn(env), ...infoIn(env['GLOPPER_INFO'] ?? ''), ...(typeof typed === 'object' && typed) };
   return { by, ...(Object.keys(info).length > 0 && { info }) };

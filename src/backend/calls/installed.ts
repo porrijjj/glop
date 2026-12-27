@@ -21,6 +21,12 @@ function calledOn(home: string, id: string): InstalledExtension {
   throw new Refused(`Extension ${id} is not installed${names === '' ? '' : `. Installed: ${names}`}`);
 }
 
+function guideCalled(home: string, folder: string, name: string | undefined): string {
+  if (name !== undefined) return ownGuide(folder, name) ?? guideOf(calledOn(home, name));
+  const { extensions, why } = triedExtensions(home);
+  return firstGuide(folder, extensions, why);
+}
+
 interface Reader {
   /** The folder of the project they are in. */
   readonly project: string | undefined;
@@ -28,12 +34,13 @@ interface Reader {
   readonly by: string | undefined;
 }
 
-/** What an agent has to read. Without a name it is where to start, and the guides of Glopper itself are in `folder`. */
+/**
+ * What an agent has to read, after what it should follow. Without a name it is where to start, and the guides of Glopper
+ * itself are in `folder`.
+ */
 export function guide(home: string, folder: string, name: string | undefined, { project, by }: Reader): string {
-  if (name !== undefined) return ownGuide(folder, name) ?? guideOf(calledOn(home, name));
-  const { extensions, why } = triedExtensions(home);
-  const first = project === undefined || by === undefined ? undefined : firstFor(project, by);
-  return [...(first === undefined ? [] : [first, '---']), firstGuide(folder, extensions, why)].join('\n\n');
+  const first = project === undefined || by === undefined ? undefined : firstFor(project, by, home);
+  return [...(first === undefined ? [] : [first, '---']), guideCalled(home, folder, name)].join('\n\n');
 }
 
 /** The projects that need it go on needing it, since it is still installed on the computers of others. */
