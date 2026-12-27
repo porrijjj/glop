@@ -856,13 +856,14 @@
     grid-auto-columns: minmax(var(--spacing-column-alone), 1fr);
   }
 }
-/* Its scroll bar stands in the room beside the column. */
+/* Its scroll bar stands in the room beside the column. It reaches further out than its cards, or it would cut off the
+   ring around one. */
 @utility column-room {
   scrollbar-width: thin;
   scrollbar-color: var(--color-scroll) transparent;
   scrollbar-gutter: stable;
-  margin-right: calc(-1 * var(--spacing-3));
-  padding-right: var(--spacing-1);
+  margin: calc(-1 * var(--spacing-1)) calc(-1 * var(--spacing-3)) 0 calc(-1 * var(--spacing-1));
+  padding: var(--spacing-1) var(--spacing-1) 0;
 }
 /* A row that goes on fades out at that end. */
 @utility fades {
