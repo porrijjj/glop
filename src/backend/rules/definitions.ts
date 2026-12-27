@@ -20,7 +20,7 @@ const said = types as Said & Pick<Definitions, 'types'>;
 const BY_STEP: Child = { type: 'asset', saved: 'child', as: 'step-assignee', each: 'steps' };
 
 /** What this version calls some of what is worked out. Working and Free, for one, are no status of work. */
-export const RENAMED: Readonly<Record<string, { readonly id: string; readonly name?: string }>> = {
+const RENAMED: Readonly<Record<string, { readonly id: string; readonly name?: string }>> = {
   status: { id: 'user-status' },
   app: { id: 'agent-harness', name: 'Agent harness' },
   ai: { id: 'agent-model', name: 'Agent model' },

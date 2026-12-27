@@ -69,7 +69,7 @@ const extension = z
         });
   });
 export type SavedExtension = z.infer<typeof extension>;
-export const extensionFormat = saved(FORMAT, extension);
+const extensionFormat = saved(FORMAT, extension);
 
 /** An extension on this computer. */
 export interface InstalledExtension extends ForPage {
