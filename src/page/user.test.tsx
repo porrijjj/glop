@@ -59,21 +59,34 @@ test('your new name shows in every window', async () => {
   expect(here.isOpen()).toBe(false);
 });
 
+/** Becomes the other user in this window. */
+async function become({ page, press, openYou }: ReturnType<typeof openWindow>) {
+  await openYou();
+  await press('Switch user');
+  page.querySelector<HTMLElement>('header [name="person"]')?.click();
+  await press('Switch');
+}
+
 test('what is written and not sent is in every window of whoever writes it, and nobody else sees it', async () => {
   const { here, other } = await windows();
   const words = () =>
     [here, other].map(({ page }) => page.querySelector<HTMLTextAreaElement>('dialog textarea')?.value);
-  const become = async () => {
-    await here.openYou();
-    await here.press('Switch user');
-    here.page.querySelector<HTMLElement>('header [name="person"]')?.click();
-    await here.press('Switch');
-  };
   await soon(() => expect(words()).toEqual(['', '']));
   write(other.page.querySelector('dialog textarea'), 'Hang it higher.');
   await soon(() => expect(words()).toEqual(['Hang it higher.', 'Hang it higher.']));
-  await become();
+  await become(here);
   await soon(() => expect([here.you(), other.you(), ...words()]).toEqual(['User, Iris', 'User, Iris', '', '']));
-  await become();
+  await become(here);
   await soon(() => expect(words()).toEqual(['Hang it higher.', 'Hang it higher.']));
+});
+
+test('a list of your own work is that of whoever you are now, in every window', async () => {
+  sessionStorage.setItem('glopper:saltport:filters:tasks/all', '{"assignee":["me"],"status":["done"]}');
+  dispatchEvent(new StorageEvent('storage')); // or the page would go on with what it read before
+  onTestFinished(() => sessionStorage.clear());
+  const { here, other } = await windows();
+  const counts = () => [here, other].map(({ page }) => /\d+ of \d+ tasks/u.exec(page.textContent)?.[0]);
+  await soon(() => expect(counts()).toEqual(['2 of 17 tasks', '2 of 17 tasks']));
+  await become(here);
+  await soon(() => expect(counts()).toEqual(['1 of 17 tasks', '1 of 17 tasks']));
 });
