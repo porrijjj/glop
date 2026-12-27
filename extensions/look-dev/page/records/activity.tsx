@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { CommentWords, EventLine, InSectionContext, NewComment, Timeline } from '#page/for-pieces.ts';
+import { CommentWords, InSectionContext, NewComment, Timeline } from '#page/for-pieces.ts';
 import { Remark, saidOf } from '#extensions/look-dev/page/sample/comments.tsx';
 import { LANTERN_LOG } from '#extensions/look-dev/page/sample/events.ts';
 import { FILES } from '#extensions/look-dev/page/sample/files.ts';
-import { Example, Named, Topic } from '#extensions/look-dev/page/topic.tsx';
+import { Example, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 const [said, resolved] = saidOf(FILES.lantern, [
   {
@@ -19,43 +19,18 @@ function Write() {
   return <NewComment label="Write a comment" text={text} onChange={setText} onSend={() => setText('')} />;
 }
 
-const Small = () => (
-  <>
-    <Example
-      name="Changed or deleted"
-      about="A deleted comment leaves its place, so the replies to it still make sense."
-    >
-      <div className="talk">
-        <CommentWords
-          kind="comment"
-          who="Theo"
-          text="The hook holds now."
-          line={{ at: '2026-03-11T21:30:00Z', edited: true }}
-        />
-        <CommentWords kind="comment" line={{ at: '2026-03-11T21:00:00Z' }} deleted />
-      </div>
-    </Example>
-    <Example
-      name="Small facts"
-      about="The line under what happened. The button at its end opens what else is known, such as the app an agent ran in."
-    >
-      <Named
-        rows={[
-          ['Only when', <EventLine key="when" at="2026-03-16T15:00:00Z" />],
-          [
-            'With everything',
-            <EventLine
-              key="all"
-              facts={[{ id: 'says', value: 'lantern-front.png' }]}
-              at="2026-03-16T15:00:00Z"
-              note="Sent by Workbench 4"
-              info={[{ id: 'agent-harness', name: 'Agent harness', value: 'Workbench 4' }]}
-            />,
-          ],
-        ]}
+const Left = () => (
+  <Example name="Changed or deleted" about="A deleted comment leaves its place, so the replies to it still make sense.">
+    <div className="talk">
+      <CommentWords
+        kind="comment"
+        who="Theo"
+        text="The hook holds now."
+        line={{ at: '2026-03-11T21:30:00Z', edited: true }}
       />
-    </Example>
-  </>
+      <CommentWords kind="comment" line={{ at: '2026-03-11T21:00:00Z' }} deleted />
+    </div>
+  </Example>
 );
 
 export default function Activity() {
@@ -79,11 +54,11 @@ export default function Activity() {
       >
         <div className="talk">
           <Write />
-          {said && <Remark said={said} about="lantern-front.png" />}
+          {said && <Remark said={said} about="lantern-front.webp" />}
           {resolved && <Remark said={resolved} about={undefined} />}
         </div>
       </Example>
-      <Small />
+      <Left />
     </Topic>
   );
 }

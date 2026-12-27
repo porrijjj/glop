@@ -4,7 +4,7 @@ import { FILES } from '#extensions/look-dev/page/sample/files.ts';
 import { Open } from '#extensions/look-dev/page/sample/viewing.tsx';
 import { Example, Topic } from '#extensions/look-dev/page/topic.tsx';
 
-const { boat, boatNow, lantern, crate, outline, market, gullSketch } = FILES;
+const { boat, boatBuilt, lantern, footstep, outline, gull } = FILES;
 
 const PLAIN = [
   fileOf({ path: 'sketch/lantern-layers.psd', type: null, url: 'layers', bytes: 2_516_582 }),
@@ -16,9 +16,9 @@ function ByProgress() {
   const at = (name: string) => workflow.find((one) => one.name === name)?.id;
   const all: [File, string][] = [
     [outline, 'Needs changes'],
-    [market, 'In review'],
+    [boat, 'In review'],
     [lantern, 'Done'],
-    [gullSketch, 'Done'],
+    [gull, 'Done'],
   ];
   return (
     <Grouped
@@ -36,7 +36,7 @@ export default function SeveralFiles() {
   return (
     <Topic name="Several files" about="Files that belong together stand on a shelf. A click opens one in the viewer.">
       <Example name="Shelf" about="First a picture of each, then the names of those without one." wide>
-        <Files files={[{ ...lantern, comments: 2 }, boat, crate, ...PLAIN]} />
+        <Files files={[{ ...lantern, comments: 2 }, boat, footstep, ...PLAIN]} />
       </Example>
       <Example name="By workflow progress" about="In a stage with several files, so what needs work comes first." wide>
         <ByProgress />
@@ -46,7 +46,7 @@ export default function SeveralFiles() {
         about="Any two can stand side by side. Images and 3D models can also be split by a line, or laid over each other."
         wide
       >
-        <Open file={boat} other={{ own: 'Sketch', name: 'Build', file: boatNow, way: 'split' }} />
+        <Open file={boat} other={{ own: 'Sketch', name: 'Build', file: boatBuilt, way: 'split' }} />
       </Example>
     </Topic>
   );

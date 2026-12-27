@@ -13,18 +13,18 @@ export default function OneFile() {
         name="Small"
         about="On a card, on a tile, and at the start of a row. Without a picture, it’s the icon of its type."
       >
-        <Small file={FILES.market} />
+        <Small file={FILES.boat} />
       </Example>
       <Example name="A badge" about="Says what the picture alone doesn’t, such as that it moves when you point at it.">
         <div className="framed-picture">
-          <Thumb preview={FILES.gullSketch.preview} icon="image" badge="GIF" />
+          <Thumb preview={FILES.gull.preview} icon="image" badge="GIF" />
         </div>
       </Example>
       <Example name="In a text" about="Between the words of a document or a description.">
-        <Within file={FILES.market} />
+        <Within file={FILES.boat} />
       </Example>
       <Example name="Full" about="In the viewer, which is the same for every type of file." wide>
-        <Open file={FILES.market} />
+        <Open file={FILES.boat} />
       </Example>
     </Topic>
   );

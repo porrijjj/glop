@@ -1,9 +1,9 @@
 /** The texts in the examples. */
-import notes from '#example/game/assets/props/lantern/sketch/notes.md?url&no-inline';
-import sizes from '#example/game/assets/props/barrel-stack/sketch/sizes.txt?url&no-inline';
-import stackPy from '#example/game/assets/props/barrel-stack/sketch/stack.py?url&no-inline';
-import stackJson from '#example/game/assets/props/barrel-stack/sketch/stack.json?url&no-inline';
-import planks from '#example/game/assets/props/barrel-stack/sketch/planks.csv?url&no-inline';
+import notes from '#extensions/look-dev/page/files/notes.md?url&no-inline';
+import sizes from '#extensions/look-dev/page/files/sizes.txt?url&no-inline';
+import stackPy from '#extensions/look-dev/page/files/stack.py?url&no-inline';
+import stackJson from '#extensions/look-dev/page/files/stack.json?url&no-inline';
+import planks from '#extensions/look-dev/page/files/planks.csv?url&no-inline';
 import { fileOf } from './file-of.ts';
 import { PICTURES } from './pictures.ts';
 
@@ -12,8 +12,8 @@ export const DOCUMENTS = {
     path: 'sketch/lantern-notes.md',
     type: 'markdown',
     url: notes,
-    bytes: 366,
-    shows: { 'lantern.png': PICTURES.lantern, 'colours.png': PICTURES.lanternColors },
+    bytes: 367,
+    shows: { 'lantern.webp': PICTURES.lantern, 'colors.webp': PICTURES.colors },
   }),
   sizes: fileOf({ path: 'sketch/sizes.txt', type: 'text', url: sizes, bytes: 92 }),
   stackPy: fileOf({ path: 'sketch/stack.py', type: 'code', url: stackPy, bytes: 847 }),

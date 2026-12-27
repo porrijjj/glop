@@ -77,5 +77,5 @@ export const HARBOR_LOG = logOf([
     whom: 'maker',
     status: 'to-do',
   },
-  { id: 'glowcap', at: '2026-03-11T15:00:00Z', who: IRIS, record: 'glowcap', says: 'Moved to Done', status: 'done' },
+  { id: 'toy', at: '2026-03-11T15:00:00Z', who: IRIS, record: 'toy', says: 'Moved to Done', status: 'done' },
 ]);

@@ -193,6 +193,9 @@
     display: flex !important; /* The page takes the buttons away from all else that only shows */
   }
 }
+.of-types {
+  margin-top: var(--spacing-4);
+}
 .some-room {
   max-width: var(--some);
 }

@@ -114,7 +114,7 @@ export function logOf(events: readonly Happened[]): Listed {
         .map((event, at) => ({ key: `${day}/${event.id}`, under: day, at, depth: 0, children: 0, open: true, event })),
     ),
     about: Object.fromEntries(
-      ['lantern', 'boat', 'glowcap'].map((id) => [id, { cover: recordOf(id).cover, assetType: 'still' }]),
+      ['lantern', 'boat', 'toy'].map((id) => [id, { cover: recordOf(id).cover, assetType: 'still' }]),
     ),
     names,
   });

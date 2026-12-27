@@ -85,8 +85,8 @@ const mayImport = {
     'three/addons/**',
     'zod',
   ],
-  // It shows all pieces, every name in the stylesheet, and files of the example, which so aren't there twice
-  'extensions/look-dev/page': ['#example/game/assets/**', '#page/for-pieces.ts', '#page/style.css?raw', 'react'],
+  // It shows all pieces and every name in the stylesheet
+  'extensions/look-dev/page': ['#page/for-pieces.ts', '#page/style.css?raw', 'react'],
   'example/extensions/*/page': ['glopper/page', 'react'],
   'src/app': [
     '#backend/calls/**',

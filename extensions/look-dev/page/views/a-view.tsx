@@ -17,7 +17,7 @@ const LISTS = {
     { choice: 'in-progress', records: ['boat'] },
     { choice: 'in-review', records: ['narrow'] },
     { choice: 'needs-changes', records: ['lantern'] },
-    { choice: 'done', records: ['glowcap'] },
+    { choice: 'done', records: ['toy'] },
   ]),
 };
 type Id = keyof typeof LISTS;

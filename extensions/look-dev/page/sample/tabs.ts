@@ -3,13 +3,13 @@ import { listOf } from './lists.ts';
 
 const WORK = ['epic', 'task', 'asset'];
 const COLUMNS = ['status', 'progress', 'assignee', 'priority', 'place', 'due', 'at'];
-export const FEW = ['lantern', 'narrow', 'boat', 'glowcap', 'rope'];
+export const FEW = ['lantern', 'narrow', 'boat', 'toy', 'rope'];
 
 /** Under each status, with the tasks of an epic below it. */
 const BY_STATUS = [
   { choice: 'in-progress', records: ['pier', '-hook', 'boat'] },
   { choice: 'to-do', records: ['cage', 'barrels', 'rope'] },
-  { choice: 'done', records: ['glowcap', 'gulls'], open: false },
+  { choice: 'done', records: ['toy', 'gulls'], open: false },
 ];
 const byStatus = { types: WORK, group: 'status' };
 

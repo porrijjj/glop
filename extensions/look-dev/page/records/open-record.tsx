@@ -35,7 +35,7 @@ const Title = () => (
 
 function Details() {
   const shown = useShown()(names);
-  const files = [FILES.lantern, FILES.lanternColors];
+  const files = [FILES.lantern, FILES.colors];
   return (
     <div className="framed details-room">
       <Title />

@@ -11,7 +11,7 @@ const LAMP = {
   site: 'lamps.example',
 };
 const pictured = fileOf({ ...LAMP, preview: FILES.lantern.preview });
-const signed = fileOf({ ...LAMP, icon: FILES.lanternColors.preview });
+const signed = fileOf({ ...LAMP, icon: FILES.colors.preview });
 const bare = fileOf(LAMP);
 
 export default function WebLinks() {

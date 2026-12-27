@@ -2,7 +2,7 @@
 import { row, type Row } from '#page/for-pieces.ts';
 import { FILES } from './files.ts';
 
-const { boat, glowcapSketch, gullSketch, lantern, outline } = FILES;
+const { boat, boatBuilt, gull, lantern, outline } = FILES;
 
 const user = (
   id: string,
@@ -122,12 +122,12 @@ const ROWS = row.array().parse([
     properties: { stage: ['build'], 'asset-type': ['still'], comments: 1, at: '2026-03-09T12:10:00Z' },
   },
   {
-    id: 'glowcap',
+    id: 'toy',
     type: 'asset',
-    name: 'Glowcap',
+    name: 'Toy boat',
     status: 'done',
-    about: 'A mushroom that lights the way back from the shore.',
-    cover: glowcapSketch,
+    about: 'A small copy of the fishing boat for the window of the market.',
+    cover: boatBuilt,
     stages: stagesOf('done', 'done', 'done'),
     properties: { stage: ['paint'], 'asset-type': ['still'], at: '2026-03-07T15:00:00Z' },
   },
@@ -155,7 +155,7 @@ const ROWS = row.array().parse([
     name: 'Dock gull',
     status: 'invalid',
     about: 'Gliding gull used around the harbor pier and fish market.',
-    cover: gullSketch,
+    cover: gull,
     problems: { first: 'Could not read reviews.json.', count: 1 },
     properties: { 'asset-type': ['moving'], at: '2026-03-04T11:00:00Z' },
   },
