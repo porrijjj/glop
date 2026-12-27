@@ -1,4 +1,4 @@
-import type { KeyboardEventHandler, ReactNode } from 'react';
+import type { KeyboardEventHandler, MouseEventHandler, ReactNode } from 'react';
 import type { Face as Shown } from '#calls/shapes/records.ts';
 import { looks, ON } from './button-looks.ts';
 import { Face } from './face.tsx';
@@ -36,7 +36,7 @@ export interface ButtonProps {
   off?: boolean;
   /** Where a row has little of it. */
   room?: keyof typeof tighter;
-  onClick?: () => void;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
   /** What it opens, and whether that is open now. */
   opens?: { id: string; kind: 'menu' | 'dialog'; open: boolean };
   onKeyDown?: KeyboardEventHandler<HTMLButtonElement>;

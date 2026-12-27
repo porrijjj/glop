@@ -71,6 +71,7 @@ export const lineIcon = z.enum([
   'target',
   'copy',
   'gear',
+  'more',
   'update',
 ]);
 

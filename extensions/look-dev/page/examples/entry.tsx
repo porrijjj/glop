@@ -1,30 +1,29 @@
-import { Button, Entries, Entry, Notice, WebLink } from '#page/for-pieces.ts';
+import { Button, Entries, Entry, More, Notice } from '#page/for-pieces.ts';
 import type { Topic } from '#extensions/look-dev/page/topic.tsx';
+
+const nothing = () => {};
+const repo = { name: 'Open repo', href: 'https://example.com/flags' };
 
 export default [
   {
     name: 'Settings list',
-    about: 'Rows in a settings screen with details on the left and actions at the end of the row.',
+    about: 'Rows in a settings screen with details on the left, and one button and a menu at the end of the row.',
     shown: (
       <Entries>
-        <Entry
-          name="Flags"
-          says="Make and review flags."
-          quiet={
-            <>
-              Version 1.2.0 · <WebLink href="https://example.com/flags">example.com/flags</WebLink>
-            </>
-          }
-        >
-          <Button look="main">Update</Button>
-          <Button>Remove from project</Button>
+        <Entry name="Flags" says="Make and review flags." quiet="1.2.0 · Bakers">
+          <Button look="main">Update to 1.3.0</Button>
+          <More name="Flags" deeds={[repo]} last={{ name: 'Remove from project', onChoose: nothing }} />
         </Entry>
         <Entry
           name="Props"
-          quiet="Version 0.4.0"
+          quiet="0.4.0"
           notice={<Notice tone="red">Could not reach https://example.com/props</Notice>}
         >
-          <Button>Uninstall</Button>
+          <More
+            name="Props"
+            deeds={[]}
+            last={{ name: 'Uninstall', onChoose: nothing, asks: <p>Uninstall Props from this computer?</p> }}
+          />
         </Entry>
       </Entries>
     ),

@@ -1,28 +1,32 @@
-/** One extension in Settings: what it is, where it is from, and what can be done with it. */
+/** One extension in Settings, in the same shape wherever it is listed: what it is, the one thing to do now, and the rest behind the dots. */
 import type { ReactNode } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
-import { useDoing, useNewer, type Installed, type Listed } from '#page/data/settings.ts';
+import { useDoing, useNewer, type Installed, type Listed, type Newer } from '#page/data/settings.ts';
 import { Button } from '#page/pieces/button.tsx';
-import { Entry } from '#page/pieces/entry.tsx';
+import { Entry, More } from '#page/pieces/entry.tsx';
 import { Problems } from '#page/pieces/notice.tsx';
-import { Facts, newerFacts, RepoLink } from './facts.tsx';
-import { Failed, UpdateExtension } from './updates.tsx';
+import { Facts } from './facts.tsx';
+import { Failed } from './updates.tsx';
 
 /** `library` is the ID of the one that lists it. */
 export type InLibrary = Listed & { library: string };
 /** Why the tools of an extension can't run yet, by its ID. */
 export type Notes = Readonly<Record<string, string | undefined>>;
+type Doing = ReturnType<typeof useDoing>;
 
 interface Shared {
   project: ProjectId | undefined;
   setNotes: (change: (before: Notes) => Notes) => void;
 }
 
-function placeOf({ repo, from, isLinked }: Installed): ReactNode {
-  if (repo !== undefined) return <RepoLink repo={repo} />;
-  if (from === undefined) return undefined;
-  return isLinked ? `Linked from ${from}` : `Installed from ${from}`;
-}
+/** Where one is from that has no repo. The place itself is there when you point at it. */
+const placeOf = ({ from, isLinked }: Installed) =>
+  from === undefined ? undefined : (
+    <span title={from}>{isLinked ? 'Linked from a folder' : 'Installed from a ZIP file'}</span>
+  );
+
+const updateTo = ({ version }: Newer) => `Update to ${version}`;
+const openRepo = (repo: string | undefined) => (repo === undefined ? [] : [{ name: 'Open repo', href: repo }]);
 
 interface InstalledProps extends Shared {
   one: Installed;
@@ -32,21 +36,17 @@ interface InstalledProps extends Shared {
 }
 
 export function InstalledRow({ one, listed, note, project, setNotes }: InstalledProps) {
-  const { id, name, version, about, problems, isHere, isUsed, others } = one;
+  const { id, name, version, about, repo, problems, isHere, isUsed } = one;
   const doing = useDoing(project);
   const newer = useNewer().find((other) => other.id === id);
   const all = [...problems, ...(note === undefined ? [] : [note])];
-  const own = version === undefined ? undefined : `Version ${version}`;
+  const canAdd = !isUsed && project !== undefined;
+  const update = newer && { name: updateTo(newer), onChoose: doing.update(id) };
   return (
     <Entry
       name={name}
       says={about ?? listed?.about}
-      quiet={
-        <>
-          <Facts all={[own, ...(newer ? newerFacts(newer.version, newer.repo) : []), listed?.by, placeOf(one)]} />
-          {!isUsed && others.length > 0 && <span className="block">Used in {others.join(', ')}</span>}
-        </>
-      }
+      quiet={<Facts all={[version, listed?.by, placeOf(one)]} />}
       notice={
         <>
           {all.length > 0 && <Problems problems={all} />}
@@ -54,45 +54,58 @@ export function InstalledRow({ one, listed, note, project, setNotes }: Installed
         </>
       }
     >
-      {isHere && newer && <UpdateExtension newer={newer} doing={doing} />}
-      {!isHere && listed && <Install one={listed} doing={doing} setNotes={setNotes} />}
-      {isUsed ? (
-        <Button off={doing.isBusy} onClick={doing.leave(id)}>
-          Remove from project
+      {canAdd ? (
+        <Button off={doing.isBusy} onClick={doing.add(id)}>
+          {doing.isUpdating ? 'Updating…' : 'Add to project'}
         </Button>
-      ) : (
-        <>
-          {project !== undefined && (
-            <Button off={doing.isBusy} onClick={doing.add(id)}>
-              Add to project
-            </Button>
-          )}
-          <Button off={doing.isBusy} onClick={doing.uninstall(id)}>
-            Uninstall
+      ) : isHere ? (
+        update && (
+          <Button look="main" off={doing.isBusy} onClick={update.onChoose}>
+            {doing.isUpdating ? 'Updating…' : update.name}
           </Button>
-        </>
+        )
+      ) : (
+        listed && <Install one={listed} doing={doing} setNotes={setNotes} />
       )}
+      <More
+        name={name}
+        off={doing.isBusy}
+        deeds={[
+          ...(canAdd && update ? [update] : []),
+          ...(newer ? [{ name: 'What’s new', href: `${newer.repo}/releases` }] : []),
+          ...openRepo(repo ?? listed?.repo),
+        ]}
+        last={
+          isUsed
+            ? { name: 'Remove from project', onChoose: doing.leave(id) }
+            : { name: 'Uninstall', onChoose: doing.uninstall(id), asks: whetherToUninstall(one) }
+        }
+      />
     </Entry>
   );
 }
 
+const whetherToUninstall = ({ name, others }: Installed): ReactNode => (
+  <>
+    <p>Uninstall {name} from this computer?</p>
+    {others.length > 0 && <p className="text-soft">Used in {others.join(', ')}</p>}
+  </>
+);
+
 export function AvailableRow({ one, project, setNotes }: Shared & { one: InLibrary }) {
   const doing = useDoing(project);
+  const { name, about, by, repo } = one;
   return (
-    <Entry
-      name={one.name}
-      says={one.about}
-      quiet={<Facts all={[one.by, <RepoLink key="repo" repo={one.repo} />]} />}
-      notice={<Failed why={doing.failed} />}
-    >
+    <Entry name={name} says={about} quiet={by} notice={<Failed why={doing.failed} />}>
       <Install one={one} doing={doing} setNotes={setNotes} />
+      <More name={name} off={doing.isBusy} deeds={openRepo(repo)} />
     </Entry>
   );
 }
 
 interface InstallProps extends Pick<Shared, 'setNotes'> {
   one: InLibrary;
-  doing: ReturnType<typeof useDoing>;
+  doing: Doing;
 }
 
 const Install = ({ one: { library, id }, doing: { install, isInstalling, isBusy }, setNotes }: InstallProps) => (

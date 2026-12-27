@@ -662,6 +662,11 @@
     flip-block flip-inline;
   margin: var(--spacing-1) 0;
 }
+/* The same for a button at the right end of a row, so it stays under that row. */
+@utility hangs-end {
+  @apply hangs;
+  position-area: bottom span-left;
+}
 /* The menu of a row opens beside it, and under it when neither side has room. */
 @utility hangs-beside {
   inset: auto;
@@ -688,7 +693,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--spacing-2) var(--spacing-4);
-  @container (max-width: 560px) {
+  @container (max-width: 400px) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
