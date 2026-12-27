@@ -22,7 +22,7 @@
     {"id": "assignee", "parent": "user", "children": [
       {"type": "epic", "as": "assignee"},
       {"type": "task", "as": "assignee"},
-      {"type": "asset", "as": "step-assignee", "each": "steps"}
+      {"type": "asset", "as": "assignee", "each": "steps"}
     ]}
   ],
   "workflow": [
@@ -37,6 +37,7 @@
   "calculated": [
     {"id": "type", "name": "Type", "kind": "choice", "names": true, "how": "type"},
     {"id": "epic", "name": "Epic", "kind": "choice", "names": true, "how": "parents", "for": {"epic": "epic", "task": "epic", "asset": "epic"}},
+    {"id": "assignee", "name": "Assignee", "kind": "choice", "names": true, "how": "parents", "for": {"epic": "assignee", "task": "assignee", "asset": "assignee", "event": "record"}, "before": "requested-by"},
     {"id": "user-status", "name": "Status", "kind": "choice", "how": "busy", "for": {"user": "assignee"}, "choices": [
       {"id": "working", "name": "Working", "tone": "blue"},
       {"id": "free", "name": "Free", "tone": "plain"}
@@ -62,7 +63,7 @@
     {"id": "agent-effort", "name": "Agent effort", "kind": "choice", "names": true, "none": "Unknown", "how": "info", "for": {"event": "info"}}
   ],
   "sections": [
-    {"id": "open-work", "name": "Open work", "data": "work", "by": ["assignee", "step-assignee"], "filter": {"status-category": "open"}, "group": "status-category", "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
+    {"id": "open-work", "name": "Open work", "data": "work", "by": ["assignee"], "filter": {"status-category": "open"}, "group": "status-category", "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
     {"id": "work", "name": "Work", "data": "work", "by": ["epic"], "group": "status-category", "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
     {"id": "direct-reports", "name": "Direct reports", "data": "team", "by": ["manager"], "nest": ["records"], "views": ["grid", "table"], "sort": "name"},
     {"id": "mentions", "name": "Assets", "data": "work", "from": "mentions", "views": ["grid", "table"], "sort": "-at"},

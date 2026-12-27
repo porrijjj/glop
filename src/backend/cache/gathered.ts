@@ -5,7 +5,7 @@ import type { Column } from './column.ts';
 import type { Columns } from './columns.ts';
 import type { Fact } from './database.ts';
 import { ordered, ranked } from './order.ts';
-import { type Choice, isStatus, type Property } from './properties.ts';
+import { type Choice, isOfUsers, isStatus, ME, type Property } from './properties.ts';
 import { every, has, meant, type Test } from './scope.ts';
 import type { Tab } from './tabs.ts';
 
@@ -22,6 +22,15 @@ const leadOf = ({ id }: Property) => (LEADS.includes(id) ? LEADS.indexOf(id) : L
 /** A choice, with the item it is when it stands for a record. */
 export type Option = Choice & { readonly item?: number };
 
+interface More {
+  /** Leaves only some of them, such as those that a record has under it. */
+  readonly belongs?: readonly Test[];
+  /** What stands inside others, such as replies in a comment. */
+  readonly within?: ReadonlyMap<number, readonly number[]> | undefined;
+  /** The ID of whoever asks, if anybody knows. */
+  readonly me?: string | undefined;
+}
+
 export class Gathered {
   readonly columns: Columns;
   readonly tab: Tab;
@@ -29,28 +38,17 @@ export class Gathered {
   #items: readonly number[] | undefined;
   readonly #isOne: Test;
   readonly #within: ReadonlyMap<number, readonly number[]>;
+  readonly #me: string | undefined;
   readonly #options = new Map<string, readonly Option[]>();
   readonly #used = new Map<string, ReadonlyMap<Fact, number>>();
 
-  /**
-   * `belongs` leaves only some of them, such as those that a record has under it. `within` has what stands inside others,
-   * such as replies in a comment.
-   */
-  constructor(
-    columns: Columns,
-    collection: Collection,
-    tab: Tab,
-    belongs: readonly Test[] = [],
-    within: ReadonlyMap<number, readonly number[]> = new Map(),
-  ) {
+  constructor(columns: Columns, collection: Collection, tab: Tab, { belongs = [], within = new Map(), me }: More = {}) {
     this.columns = columns;
     this.tab = tab;
     this.collection = collection;
     this.#within = within;
-    this.#isOne = every([
-      ...Array.from(tab.filter, ([property, choices]) => this.has(property, meant(property, choices))),
-      ...belongs,
-    ]);
+    this.#me = me;
+    this.#isOne = every([...Array.from(tab.filter, ([property, choices]) => this.has(property, choices)), ...belongs]);
   }
 
   /** All of them, in order. */
@@ -68,11 +66,21 @@ export class Gathered {
     return this.columns.inOrder(this.collection.kinds);
   }
 
-  column = (property: string): Column => this.columns.column(property, this.collection.kinds);
+  column = (property: string): Column =>
+    this.property(property)?.ofRecord
+      ? this.columns.ofRecords(property)
+      : this.columns.column(property, this.collection.kinds);
+
+  /** The choices a filter names, as the records say them. Whoever asks and their own name are one user. */
+  meant(property: string, choices: readonly string[]): string[] {
+    const own = this.property(property);
+    const all = meant(property, choices);
+    return own && isOfUsers(own) ? all.map((choice) => (choice === ME.id ? (this.#me ?? choice) : choice)) : all;
+  }
 
   /** Whether it has one of these choices, or something that stands inside it does. */
   has(property: string, choices: readonly string[]): Test {
-    const isOne = has(this.column(property), choices);
+    const isOne = has(this.column(property), this.meant(property, choices));
     return this.#within.size === 0 ? isOne : (item) => isOne(item) || (this.#within.get(item)?.some(isOne) ?? false);
   }
 
@@ -180,6 +188,7 @@ export class Gathered {
   known(property: Property, id: string): Option | undefined {
     const listed = [...this.options(property), ...this.unused(property)].find((option) => option.id === id);
     if (listed || property.choices) return listed;
+    if (id === ME.id && isOfUsers(property)) return ME;
     const { from } = property;
     const [row] = this.columns.db.all<[string, number]>(
       "select name, n from items where id = ? and kind not in ('activity', 'deleted') and type = coalesce(?, type)",
@@ -212,13 +221,19 @@ export class Gathered {
   filterable(property: Property, types: readonly string[] = []): string[] {
     const used = this.used(property);
     const only = this.tab.filter.get(property.id);
-    const allowed = only && new Set(meant(property.id, only));
+    const allowed = only && new Set(this.meant(property.id, only));
     const isUsed = (choice: string) =>
       types.length === 0 ||
       !this.#typesOf(property, choice) ||
       this.items.some(every([this.has(property.id, [choice]), this.has(TYPE, types)]));
     const own = this.options(property).filter(({ id }) => used.has(id) && (allowed?.has(id) ?? true) && isUsed(id));
     return [...own.map(({ id }) => id), ...(used.has('') ? [''] : [])];
+  }
+
+  /** Whether one can filter it by whoever asks, who comes before all names, also while no item has them. */
+  isForMe(property: Property): boolean {
+    const only = this.tab.filter.get(property.id);
+    return isOfUsers(property) && (!only || this.meant(property.id, only).some((id) => [ME.id, this.#me].includes(id)));
   }
 
   /** The asset types a choice goes with, when it doesn't go with any. */

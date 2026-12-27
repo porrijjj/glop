@@ -43,7 +43,7 @@ export function assetItem(
       ...(cover && { cover }),
       ...(fork && now && { fork: { name: fork.origin.name, stage: ids.choice(owner, 'stage', fork.stage) } }),
     },
-    names: { epics, 'step-assignee': workersIn(steps, category) },
+    names: { epics, assignee: workersIn(steps, category) },
     ...(fork && now && { origin: fork.origin.id }),
     ...(steps && { steps }),
     problems: [...told(problems), ...standing.problems],

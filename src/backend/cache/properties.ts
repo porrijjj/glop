@@ -38,6 +38,8 @@ export interface Property {
   readonly from?: string;
   /** Each of its choices is a user, or a name of somebody else. */
   readonly who?: true;
+  /** Nothing in the list says it itself, only the record that each thing happened to. */
+  readonly ofRecord?: true;
   /** The property it wants to stand right after or before, for one that an extension brings. */
   readonly after?: string;
   readonly before?: string;
@@ -48,6 +50,12 @@ export interface Property {
 /** Whether it says where a record stands, as a dot and a name. What a status counts as is only words. */
 export const isStatus = ({ names, choices = [] }: Property): boolean =>
   names !== true && choices.some(({ tone }) => tone !== undefined);
+
+/** Whoever asks, in every filter for a user. It is never an ID, since those are longer and have no vowels. */
+export const ME = { id: 'me', name: 'Me' } as const;
+
+/** Whether its values are users, so one of them can be whoever asks. */
+export const isOfUsers = ({ from, who }: Property): boolean => from === 'user' || who === true;
 
 /** Whoever declares a property: an extension by its ID, or Glopper and the project with an empty name. */
 type Owner = string;
@@ -201,8 +209,9 @@ const FIRST = ['type', 'status', 'user-status', 'status-category', 'epic'];
 type Calculated = (typeof definitions.calculated)[number];
 
 /** A calculated property without what only Glopper itself has to know about it. */
-function calculated(property: Calculated): Property {
-  const { id, name, kind, names, none, how } = property;
+function calculated(property: Calculated, types: readonly string[]): Property {
+  const { id, name, kind, names, none, how, before } = property;
+  const isOfRecord = types.some((type) => property.for?.[type] === 'record');
   const parent = definitions.parents.find((way) => how === 'parents' && way.id === id)?.parent;
   const choices =
     how === 'type' ? definitions.types.map((type) => ({ id: type.id, name: type.name })) : property.choices;
@@ -216,13 +225,15 @@ function calculated(property: Calculated): Property {
     ...(parent !== undefined && { from: parent }),
     ...(how === 'asked' && !choices && { from: 'user' }),
     ...(how === 'who' && { who: true }),
+    ...(before !== undefined && { before }),
+    ...(isOfRecord && { ofRecord: true }),
   };
 }
 
 /** The properties of some types of record, with those that are worked out for them. */
 export function withCalculated(own: readonly Property[], types: readonly string[]): Property[] {
   const isFor = (property: Calculated) => !property.for || types.some((type) => type in (property.for ?? {}));
-  const all = [...own, ...definitions.calculated.filter(isFor).map(calculated)];
+  const all = [...own, ...definitions.calculated.filter(isFor).map((one) => calculated(one, types))];
   return placed([
     ...FIRST.flatMap((id) => all.filter((property) => property.id === id)),
     ...inOrder(all.filter(({ id }) => !FIRST.includes(id))),

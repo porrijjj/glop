@@ -22,6 +22,8 @@ export interface Asked {
   readonly tab?: string | undefined;
   /** Only these records. */
   readonly records?: readonly string[] | undefined;
+  /** The ID of whoever asks, when anybody knows. The same tab can have other records for each. */
+  readonly me?: string | undefined;
 }
 
 export class Everything {
@@ -51,43 +53,43 @@ export class Everything {
     return found;
   }
 
-  #gather(tab: Tab, belongs: readonly Test[] = []): Gathered {
-    return new Gathered(this.columns, this.#collection(tab), tab, belongs);
+  #gather(tab: Tab, me: string | undefined, belongs: readonly Test[] = []): Gathered {
+    return new Gathered(this.columns, this.#collection(tab), tab, { belongs, me });
   }
 
   /** What belongs to a record in a section of Details. */
-  section(record: string, section: Section): Gathered {
-    return this.#gathered.get(`${record}/${section.tab.id}`, () => {
+  section(record: string, section: Section, me: string | undefined): Gathered {
+    return this.#gathered.get(JSON.stringify([`${record}/${section.tab.id}`, me]), () => {
       const collection = this.#collection(section.tab);
       const replies = collection.happened ? repliesIn(this.columns, record) : undefined;
       const belongs = belongsTo(record, section, collection, this.columns, replies);
-      return new Gathered(this.columns, collection, section.tab, [belongs], replies);
+      return new Gathered(this.columns, collection, section.tab, { belongs: [belongs], within: replies, me });
     });
   }
 
-  #inPlace(place: string): Gathered {
+  #inPlace(place: string, me: string | undefined): Gathered {
     const [owner, id] = cutPlace(place, this.sections);
     const page = this.pages.find((one) => one.id === owner);
     if (page) {
       const tab = page.tabs.find((one) => one.id === id);
-      if (tab) return this.#gathered.get(place, () => this.#gather(tab));
+      if (tab) return this.#gathered.get(JSON.stringify([place, me]), () => this.#gather(tab, me));
       throw new Refused(`Unknown tab ${id} in ${page.name}. Use ${page.tabs.map((one) => one.id).join(' or ')}`);
     }
     const section = this.sections.find(({ tab }) => tab.id === id);
     if (section && this.columns.item(owner) === undefined) throw new Refused(`Record not found: ${owner}`);
-    if (section) return this.section(owner, section);
+    if (section) return this.section(owner, section, me);
     throw new Refused(unknownPage(owner, this.pages));
   }
 
-  gathered({ tab, records }: Asked): Gathered {
-    if (tab !== undefined && !records) return this.#inPlace(tab);
-    const all = tab === undefined ? undefined : this.#inPlace(tab);
-    return this.#gathered.get(JSON.stringify([tab, records]), () => {
-      if (!records) return this.#gather(tabFrom(EVERYTHING, this.setup.collections.ids));
-      const own = all ?? this.gathered({});
+  gathered({ tab, records, me }: Asked): Gathered {
+    if (tab !== undefined && !records) return this.#inPlace(tab, me);
+    const all = tab === undefined ? undefined : this.#inPlace(tab, me);
+    return this.#gathered.get(JSON.stringify([tab, me, records ?? null]), () => {
+      if (!records) return this.#gather(tabFrom(EVERYTHING, this.setup.collections.ids), me);
+      const own = all ?? this.gathered({ me });
       const wanted = new Set(records);
       const here = new Set(own.items.filter((item) => wanted.has(this.columns.id(item))));
-      return this.#gather(own.tab, [(item) => here.has(item)]);
+      return this.#gather(own.tab, me, [(item) => here.has(item)]);
     });
   }
 }

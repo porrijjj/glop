@@ -54,7 +54,6 @@ export const ofStatuses = ({ statuses }: Declared): Property =>
 
 /** What only epics and tasks have. */
 export const ofTasks = (declared: Declared): Property[] => [
-  ofTask('assignee', { from: 'user' }),
   ofTask('requested-by', { who: true, none: 'No requester' }),
   ...addedTo(declared, 'epic', 'task'),
   ofTask('branch'),

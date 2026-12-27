@@ -4,6 +4,7 @@ import type { Change } from '#backend/files/change.ts';
 import type { You } from '#backend/files/you.ts';
 import type { AnyCall, Given, Kind, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
+import type { Me } from './agent.ts';
 import type { Here } from './here.ts';
 
 export type All = typeof calls;
@@ -11,8 +12,13 @@ export type All = typeof calls;
 /** What a call takes, apart from its project. */
 export type TakesOf<Name extends keyof All> = Omit<Taken<All[Name]>, 'project'>;
 
+/** A project as it is for whoever asks about it. */
+export interface Asking extends Now {
+  readonly me: Me;
+}
+
 /** Answers from one version of a project. */
-export type Answers<Of extends AnyCall> = (now: Now, takes: Omit<Taken<Of>, 'project'>) => Given<Of['gives']>;
+export type Answers<Of extends AnyCall> = (now: Asking, takes: Omit<Taken<Of>, 'project'>) => Given<Of['gives']>;
 
 /** A project as it is right before a change, and the user of this computer, once they have said who they are. */
 export interface Before extends Now {

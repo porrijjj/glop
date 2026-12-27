@@ -64,7 +64,7 @@ const activityOf = (named: Naming): Collection => ({
 function workWith(types: readonly string[], status: Property, own: readonly Property[], shows: readonly string[]) {
   const properties = withCalculated([status, ...own, ...DATES], types);
   const known = new Set(idsOf(properties));
-  const all = [status.id, ...shows, 'progress', 'open-work', 'comments', 'at'];
+  const all = [status.id, 'assignee', ...shows, 'progress', 'open-work', 'comments', 'at'];
   return { types, properties, order: NAME, shows: all.filter((id) => known.has(id)) };
 }
 
@@ -136,7 +136,7 @@ function workOf(all: readonly Collection[]): Collection {
 }
 
 function tasksOf(declared: Declared, named: Naming): Collection {
-  const shows = ['assignee', ...onCards(addedTo(declared, 'epic', 'task'))];
+  const shows = [...onCards(addedTo(declared, 'epic', 'task'))];
   const all = workWith(['epic', 'task'], ofStatuses(declared), ofTasks(declared), shows);
   return { name: 'tasks', kinds: ['tasks'], called: 'task', ...all, properties: named(all.properties) };
 }

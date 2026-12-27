@@ -3,8 +3,9 @@ import type { Filters, Gathered } from '#backend/cache/gathered.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { toUse } from '#backend/rules/lists.ts';
 import { allCalled, isCalled } from '#backend/rules/names.ts';
-import type { Property } from '#backend/cache/properties.ts';
+import { isOfUsers, ME, type Property } from '#backend/cache/properties.ts';
 import { meant as choicesMeant } from '#backend/cache/scope.ts';
+import type { Me } from './agent.ts';
 import { noneOf } from './none.ts';
 
 interface Asked {
@@ -44,14 +45,28 @@ export function calledIn<Of extends Named>(all: readonly Of[], called: string): 
 export class Meaning {
   readonly ignored: string[] = [];
   readonly #gathered: Gathered;
+  readonly #me: Me;
 
-  constructor(gathered: Gathered) {
+  constructor(gathered: Gathered, me: Me) {
     this.#gathered = gathered;
+    this.#me = me;
+  }
+
+  /** Whoever asks can only be looked for when somebody knows who that is. */
+  #refuseNobody(filters: readonly Filters[]): void {
+    const isAsked = filters.some((all) =>
+      Array.from(all).some(([id, choices]) => {
+        const property = this.#gathered.property(id);
+        return property !== undefined && isOfUsers(property) && choices.includes(ME.id);
+      }),
+    );
+    if (isAsked && this.#me.why !== undefined) this.ignored.push(this.#me.why);
   }
 
   /** The ID of a choice. An empty one is for having none. Several can go by one name, such as those that are open. */
   #choice(property: Property, called: string): string {
     if (called === '') return called;
+    if (isOfUsers(property) && isCalled(called, ME)) return ME.id;
     const options = this.#gathered.options(property);
     const found = calledIn(options, called) ?? calledIn(this.#gathered.unused(property), called);
     if (found) return found.id;
@@ -106,6 +121,8 @@ export class Meaning {
   of({ filters, group, sort }: Asked): Asked {
     const own = filters && this.#filters(filters);
     if (own) this.#letGo(own);
+    const { tab } = this.#gathered;
+    this.#refuseNobody([tab.filter, own ?? tab.picked]);
     return {
       filters: own,
       group: group === undefined ? group : this.#group(group),

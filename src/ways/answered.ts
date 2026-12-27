@@ -23,7 +23,8 @@ export async function answered(here: Here, name: Name, { project, takes, isJson 
       ? undefined
       : {
           project: await does.project(here, calls.project.takes.parse({ project })),
-          find: (list) => does.find(here, calls.find.takes.parse({ project, ...list })),
+          find: (list) =>
+            does.find(here, calls.find.takes.parse({ project, ...('me' in takes && { me: takes.me }), ...list })),
         };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `says` has the same type as the call with this name
   const text = says[name] as (answer: object, around: Around | undefined, takes: object) => Promise<readonly string[]>;

@@ -240,6 +240,10 @@ test('an agent starts with its description, and nobody else reads anything of it
 
 test('somebody says who they are outside of any project, and Glopper never signs for them by itself', async () => {
   const nowhere = { ...typed, folder: tmpdir(), env: {} };
+  const own = async (env: Record<string, string>) =>
+    (await command(['find', '--assignee', 'me'], { ...nowhere, folder: root, env }, INSTALLED)).text;
+  expect(await own({})).toContain('Glopper does not know who you are yet');
+  expect(await own({ GLOPPER_BY: 'Bakr' })).toContain('Bakr is not on this project');
   expect((await command(['you'], nowhere, INSTALLED)).text).toContain('Provide your name');
   expect((await command(['you', 'Theo'], nowhere, INSTALLED)).text).toContain('You are Theo');
   const { text } = await command(['comment', 'eggs', 'Six'], { ...nowhere, folder: root }, INSTALLED);
