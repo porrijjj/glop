@@ -21,7 +21,7 @@ export function refuseMoved(needs: readonly Wanted[], id: string, place: string)
   const known = needs.find((one) => one.id === id);
   if (known?.from !== undefined && isElsewhere(known, place))
     throw new Refused(
-      `${whyNeeded(id, known.from)}. To switch this project to the new one, run glopper uninstall ${id} --from-project first`,
+      `${whyNeeded(id, known.from)}. To switch to the new repo, run glopper uninstall ${id} --from-project first`,
     );
 }
 

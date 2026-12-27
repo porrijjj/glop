@@ -172,7 +172,7 @@ test('an update never changes where a project gets an extension, and says that s
   gets('1.1.0');
   const before = JSON.parse(needed()) as unknown;
   expect(await why()).toContain(
-    'This project gets Pies from github.com/strangers/pies, but yours is from github.com/bakers/pies.',
+    'This project expects Pies from github.com/strangers/pies, but yours is from github.com/bakers/pies.',
   );
   expect(await here.ask('bakery', ({ setup }) => setup.without.size)).toBe(0);
   release('1.3.0');

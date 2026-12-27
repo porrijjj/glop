@@ -47,7 +47,7 @@ function whyOther(wanted: Wanted, found: InstalledExtension | undefined): Senten
     two &&
     within(
       wayOut.takeOther(wanted.id),
-      (way) => `This project gets ${found.name} from ${two.its}, but yours is from ${two.own}. ${way}`,
+      (way) => `This project expects ${found.name} from ${two.its}, but yours is from ${two.own}. ${way}`,
     )
   );
 }
