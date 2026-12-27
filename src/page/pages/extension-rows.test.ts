@@ -10,15 +10,21 @@ const deeds: Deed[] = [
   { ...deedOf.add, onChoose: nothing },
 ];
 const why = 'Pies 2.0.0 requires Glopper 900.0.0 or newer';
-const row = (more: { failure?: Failure }) => {
-  const { wrong, first } = leftOf({ failure: undefined, problems: ['Pies has no guide'], deeds, ...more });
+const row = (...failures: Failure[]) => {
+  const { wrong, first } = leftOf({ failures, problems: ['Pies has no guide'], deeds });
   return [...wrong, first?.name];
 };
 
+const never: Failure = { of: 'update', why, isFinal: true };
+
 test('a row says one thing that is wrong, and keeps no button for what can never work', () => {
-  expect(row({})).toEqual(['Pies has no guide', 'Update to 2.0.0']);
-  expect(row({ failure: { of: 'update', why, isFinal: false } })).toEqual([why, 'Update to 2.0.0']);
-  expect(row({ failure: { of: 'update', why, isFinal: true } })).toEqual([why, 'Add to project']);
+  expect(row()).toEqual(['Pies has no guide', 'Update to 2.0.0']);
+  expect(row({ of: 'update', why, isFinal: false })).toEqual([why, 'Update to 2.0.0']);
+  expect(row(never)).toEqual([why, 'Add to project']);
+  expect(row({ of: 'uninstall', why: 'The disk is full', isFinal: false }, never)).toEqual([
+    'The disk is full',
+    'Add to project',
+  ]);
 });
 
 test('one in a library can be installed unless another one with its ID is in the way', () => {

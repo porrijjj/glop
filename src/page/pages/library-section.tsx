@@ -1,20 +1,14 @@
 /** One library: what it lists, and how to take it off. */
 import type { Ref } from 'react';
-import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useRemovingLibrary } from '#page/data/adding-library.ts';
 import type { Installed, Listed, OneLibrary } from '#page/data/settings.ts';
 import { Entries, More } from '#page/pieces/entry.tsx';
+import { useRefocus } from '#page/pieces/refocus.ts';
 import { WebLink } from '#page/pieces/web-link.tsx';
 import { ExtensionSection } from './extension-list.tsx';
-import { deedOf, ListedRow, standingOf, type Notes, type SetNotes } from './extension-rows.tsx';
+import { deedOf, ListedRow, standingOf, type AroundRows } from './extension-rows.tsx';
 import { Facts } from './facts.tsx';
 import { Failed } from './updates.tsx';
-
-export interface AroundRows {
-  project: ProjectId | undefined;
-  notes: Notes;
-  setNotes: SetNotes;
-}
 
 interface LibraryProps extends AroundRows {
   one: OneLibrary;
@@ -33,12 +27,19 @@ interface LibraryProps extends AroundRows {
 export function LibrarySection({ one, found, all, first, isSaid, onRemoved, ref, notes, ...rest }: LibraryProps) {
   const { id, name = id, repo, isBuiltIn, why } = one;
   const { remove, isRemoving, failed } = useRemovingLibrary(onRemoved);
+  const more = useRefocus<HTMLSpanElement>(isRemoving);
   const last = { name: 'Remove library', asks: whetherToRemove(name), onChoose: () => remove({ library: id }) };
   return (
     <ExtensionSection
       ref={ref}
       title={name}
-      more={!isBuiltIn && <More name={name} deeds={[]} last={last} off={isRemoving} />}
+      more={
+        !isBuiltIn && (
+          <span ref={more}>
+            <More name={name} deeds={[]} last={last} off={isRemoving} />
+          </span>
+        )
+      }
       under={
         <span className="text-soft">
           <Facts

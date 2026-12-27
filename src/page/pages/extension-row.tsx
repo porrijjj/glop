@@ -27,7 +27,8 @@ interface Props {
   facts?: readonly ReactNode[];
   /** What is known to be wrong. A failure takes its place, since that is newer. */
   problems?: readonly string[];
-  failure: Failure | undefined;
+  /** What went wrong, the newest first. Only that shows, and what can never work stays away for all of them. */
+  failures: readonly (Failure | undefined)[];
   /** What goes on with it right now. */
   running: Doing | undefined;
   /** Whether nothing else can be done with it meanwhile. */
@@ -48,16 +49,18 @@ export const canWork = (failure: Failure | undefined, does: Doing) =>
 
 const NONE: readonly never[] = [];
 
-type Own = Pick<Props, 'problems' | 'failure' | 'deeds' | 'last'>;
+type Own = Pick<Props, 'problems' | 'failures' | 'deeds' | 'last'>;
 
 /** The one thing it says, and what is left that can still work. */
-export function leftOf({ problems = NONE, failure, deeds, last }: Own) {
-  const [first, ...others] = deeds.filter(({ does }) => canWork(failure, does));
+export function leftOf({ problems = NONE, failures, deeds, last }: Own) {
+  const canStill = ({ does }: Deed) => failures.every((failure) => canWork(failure, does));
+  const [first, ...others] = deeds.filter(canStill);
+  const newest = failures.find((one) => one !== undefined);
   return {
-    wrong: failure ? [failure.why] : problems,
+    wrong: newest ? [newest.why] : problems,
     first,
     others,
-    last: last && canWork(failure, last.does) ? last : undefined,
+    last: last && canStill(last) ? last : undefined,
   };
 }
 

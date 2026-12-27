@@ -45,7 +45,7 @@ export function MissingRow({ one, listed, isSure, isReading, project, moved, set
       says={listed?.about}
       facts={[listed?.by, link, usedBy(one)]}
       problems={listed || !isSure ? [] : [one.problems[0] ?? ofNobody(id)]}
-      failure={failure}
+      failures={[failure]}
       running={running}
       isBusy={running !== undefined}
       deeds={

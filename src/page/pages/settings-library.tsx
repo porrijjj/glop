@@ -5,8 +5,8 @@ import { Problems } from '#page/pieces/notice.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { AddLibrary } from './add-library.tsx';
 import { SearchOver, SectionComing } from './extension-list.tsx';
-import { hasWords } from './extension-rows.tsx';
-import { LibrarySection, type AroundRows } from './library-section.tsx';
+import { hasWords, type AroundRows } from './extension-rows.tsx';
+import { LibrarySection } from './library-section.tsx';
 
 export function Library({ project, notes, setNotes }: AroundRows) {
   const [words, setWords] = useState('');

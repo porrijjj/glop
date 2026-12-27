@@ -10,6 +10,12 @@ import { UPDATING } from './updates.tsx';
 export type Notes = Readonly<Record<string, string | undefined>>;
 export type SetNotes = (change: (before: Notes) => Notes) => void;
 
+export interface AroundRows {
+  project: ProjectId | undefined;
+  notes: Notes;
+  setNotes: SetNotes;
+}
+
 export const hasWords = (words: string, ...texts: readonly (string | undefined)[]) =>
   texts.join('\n').toLowerCase().includes(words.trim().toLowerCase());
 
@@ -106,7 +112,7 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
       says={about ?? listed?.about}
       facts={[version, listed?.by, placeOf(one), usedBy(one)]}
       problems={note === undefined ? problems : [...problems, note]}
-      failure={doing.failure ?? failure}
+      failures={[doing.failure, failure]}
       running={isUpdating ? 'update' : doing.running}
       isBusy={isUpdating || isUpdatingAll || doing.running !== undefined}
       deeds={deeds}
@@ -162,7 +168,7 @@ export function ListedRow({ library, one, standing, note, project, setNotes }: L
       says={about}
       facts={[by]}
       problems={known === undefined ? [] : [known]}
-      failure={failure}
+      failures={[failure]}
       running={running}
       isBusy={running !== undefined}
       deeds={can ? [{ ...deedOf.install, onChoose: install(library, id, telling(id, setNotes)) }] : []}
