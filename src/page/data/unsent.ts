@@ -9,7 +9,10 @@ import { isRefused } from './refused.ts';
 import type { Router } from './router.ts';
 
 /** An open box can be empty, or only have a spot yet. Then there is nothing to keep. */
-export type Draft = { readonly [Name in 'id' | 'text' | 'spot']?: Kept[Name] | undefined };
+export type Draft = { readonly [Name in 'id' | 'text' | 'spot']?: Kept[Name] | undefined } & {
+  /** Each of those that stand here as one. */
+  readonly ids?: readonly DraftId[];
+};
 
 type Client = Pick<TRPCClient<Router>, 'drafts' | 'keepDraft'>;
 
@@ -21,7 +24,12 @@ interface Known {
 }
 /** Those that several windows wrote without knowing of each other stand one below the other. */
 const knownIn = (all: readonly Kept[]): Known => ({
-  draft: { id: all[0]?.id, text: all.map(({ text }) => text).join('\n\n'), spot: all.find(({ spot }) => spot)?.spot },
+  draft: {
+    id: all[0]?.id,
+    ids: all.map(({ id }) => id),
+    text: all.map(({ text }) => text).join('\n\n'),
+    spot: all.find(({ spot }) => spot)?.spot,
+  },
   was: all.map(({ from }) => from),
 });
 
@@ -94,7 +102,7 @@ export class Unsent {
     return () => this.#changes.removeEventListener('change', changed);
   };
 
-  change(place: string, part: Omit<Draft, 'id'>): void {
+  change(place: string, part: Omit<Draft, 'id' | 'ids'>): void {
     const { id = newId(), text, spot } = this.get(place) ?? {};
     this.#put(place, { id, text, spot, ...part });
   }
