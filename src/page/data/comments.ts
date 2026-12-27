@@ -128,6 +128,8 @@ export function useReply(
   const { other, answerWith } = useOther(place);
   // One that somebody resolved can be reopened, so what is written for it stays that
   const question = asks.find((one) => one?.id === other && (one?.isOpen === true || (resolved && !deleted)))?.id;
+  /** What is written is an answer, also once nobody can send it any more. */
+  const answers = question !== undefined || (deleted === true && other !== undefined);
   const { send, ...sent } = useSending(place);
   const reply = (words: string) =>
     send((draft) =>
@@ -145,7 +147,7 @@ export function useReply(
     answerWith();
     if (text?.trim() === '') write();
   };
-  return { ...sent, text, write, start, other: question, answerWith, leave, reply };
+  return { ...sent, text, write, start, answers, other: question, answerWith, leave, reply };
 }
 
 /** Resolves a comment, or reopens it. What somebody writes there stays. */

@@ -87,7 +87,7 @@ export default function Activity() {
       </Example>
       <Example
         name="Questions"
-        about="Each option shows who chose it, and the last box lists anyone who has not answered. Click an option to choose it, or click again to remove your answer; options are disabled once the question ends. Hover to see all names."
+        about="Each option shows who chose it, and the last box lists anyone who has not answered. Click an option to choose it, Other… to answer in your own words, or your choice again to remove it; options are disabled once the question ends. Hover to see all names."
       >
         <div className="talk">
           {asked.map((one) => (

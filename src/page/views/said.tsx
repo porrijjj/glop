@@ -26,7 +26,7 @@ interface Props {
 export function Said({ shown, record, comment, facts }: Props) {
   const { resolved, replies } = comment;
   const asks = [comment, ...replies].map(({ question }) => question);
-  const { text, write, start, other, leave, failed, sending, reply } = useReply(record, comment, asks);
+  const { text, write, start, answers, other, leave, failed, sending, reply } = useReply(record, comment, asks);
   const settling = useSettling(record, comment);
   const words = useWords({ shown, record, said: comment, facts });
   const asked = (question: Reply['question'], answering: Answering) =>
@@ -38,7 +38,7 @@ export function Said({ shown, record, comment, facts }: Props) {
       writes={{
         resolved,
         text,
-        answers: other !== undefined,
+        answers,
         onChange: write,
         onStart: start,
         onSend: (written) => void reply(written),

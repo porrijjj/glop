@@ -10,7 +10,7 @@ interface Writes {
   resolved: boolean;
   /** What is written so far. None while nobody replies. It stays when the comment is resolved or deleted, and can't be sent then. */
   text: string | undefined;
-  /** They answer a question with Other, so the box stands under its options and not at the end. */
+  /** They answer a question with Other, so the box stands under its options, as long as those are there, and not at the end. */
   answers?: boolean;
   onChange: (text?: string) => void;
   /** Opens the box at the end. */
@@ -63,7 +63,7 @@ export function Comment({ children, question, writes, ...words }: Props) {
 function useBox(writes: Writes | undefined, deleted = false) {
   const { press, enter } = useEntered();
   const isOpen = writes?.text !== undefined;
-  const isAnswer = writes?.answers === true;
+  const isAnswer = writes?.answers === true && !deleted;
   const box = writes && isOpen && <Replying ref={enter} {...writes} text={writes.text ?? ''} deleted={deleted} />;
   const onStart = () => {
     press();
@@ -104,25 +104,26 @@ interface ReplyingProps extends Writes {
   deleted: boolean;
 }
 
-function Replying({ ref, resolved, text, onChange, onSend, sending = false, failed, deleted }: ReplyingProps) {
+function Replying({ ref, resolved, answers, text, onChange, onSend, sending = false, failed, deleted }: ReplyingProps) {
   const send = () => {
     if (!sending && text.trim() !== '') onSend(text.trim());
   };
-  const settled = resolved ? 'This comment was resolved. Reopen it to send your reply.' : undefined;
+  const what = answers === true ? 'answer' : 'reply';
+  const settled = resolved ? `This comment was resolved. Reopen it to send your ${what}.` : undefined;
   return (
     <div className="mt-2">
       <WordsBox
         ref={ref}
-        label="Reply"
+        label={answers === true ? 'Write your answer' : 'Reply'}
         text={text}
         onChange={onChange}
         onSend={send}
         untouched={text.trim() === ''}
         sending={sending}
-        lost={deleted ? `This comment was deleted, so your reply cannot be sent. ${COPY}` : settled}
+        lost={deleted ? `This comment was deleted, so your ${what} cannot be sent. ${COPY}` : settled}
         {...(failed !== undefined && { failed })}
       >
-        <Button onClick={send}>Reply</Button>
+        <Button onClick={send}>{answers === true ? 'Answer' : 'Reply'}</Button>
       </WordsBox>
     </div>
   );

@@ -17,7 +17,7 @@ interface Props {
 export function ReplyEvent({ shown, place, event, thread }: Props) {
   const { record, deleted: gone, question } = event;
   const { comment, resolved, deleted, first } = thread;
-  const { text, write, start, other, leave, failed, sending, reply } = useReplyUnder(place, event, thread);
+  const { text, write, start, answers, other, leave, failed, sending, reply } = useReplyUnder(place, event, thread);
   const settling = useSettling(record, { id: comment, resolved });
   return (
     <ReplyUnder
@@ -27,7 +27,7 @@ export function ReplyEvent({ shown, place, event, thread }: Props) {
       writes={{
         resolved,
         text,
-        answers: other !== undefined,
+        answers,
         onChange: write,
         onStart: start,
         onSend: (written) => void reply(written),
