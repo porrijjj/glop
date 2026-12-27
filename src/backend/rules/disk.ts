@@ -16,16 +16,20 @@ export interface Found {
 
 type Here = ReadonlyMap<string, Found>;
 
-/** That a file is gone, or says something else than when it was recorded. Nothing when only Git changed how its lines end. */
+/** That a file is gone, or isn't the one it was recorded as. */
 function lostIn({ path, sha256 }: { readonly path: string; readonly sha256: string }, found: Here): string[] {
   const file = found.get(path);
   if (!file) return [`missing file ${path}`];
-  return file.sha256 === sha256 || file.lineEndings.includes(sha256)
-    ? []
-    : [`${path} does not match the recorded revision`];
+  if (file.sha256 === sha256) return [];
+  // Git can change them on the way
+  if (file.lineEndings.includes(sha256))
+    return [
+      `only the line endings of ${path} changed. Add -text for its folder in .gitattributes, then restore the file from Git.`,
+    ];
+  return [`${path} does not match the recorded revision`];
 }
 
-/** The evidence of these results that no longer shows what somebody saw. */
+/** The evidence of these results that isn't what somebody recorded. */
 export const lostEvidence = (results: readonly Result[], found: Here): string[] => [
   ...new Set(withoutLinks(results.flatMap(({ evidence = [] }) => evidence)).flatMap((file) => lostIn(file, found))),
 ];
@@ -35,14 +39,7 @@ export const fileProblems = (asset: Asset, revisions: ReadonlyMap<string, string
   withoutOldReports(asset, revisions).steps.flatMap((step) => {
     const key = keyOf(step);
     const files = [...handedIn(step), ...evidenceOf(step)];
-    const problems = withoutLinks(files).flatMap((file) => {
-      const { path, sha256 } = file;
-      const now = found.get(path);
-      // Git can change them on the way
-      if (now && now.sha256 !== sha256 && now.lineEndings.includes(sha256))
-        return `only the line endings of ${path} changed. Add -text for its folder in .gitattributes, then restore the file from Git.`;
-      return lostIn(file, found);
-    });
+    const problems = withoutLinks(files).flatMap((file) => lostIn(file, found));
     const copies = files.flatMap(licenseCopies).filter((path) => !found.has(path));
     return [...problems, ...copies.map((path) => `missing file ${path}`)].map((problem) => `${key}: ${problem}`);
   });
