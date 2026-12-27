@@ -4,10 +4,11 @@ import type { ProjectId } from '#calls/shapes/ids.ts';
 import { settingsAt } from '#page/data/address.ts';
 import { useDoing, useNewer, useNewGlopper, type Newer } from '#page/data/settings.ts';
 import { Button } from '#page/pieces/button.tsx';
-import { Entry } from '#page/pieces/entry.tsx';
+import { Entries, Entry } from '#page/pieces/entry.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
+import { Facts, newerFacts } from './facts.tsx';
 import { SETTINGS } from './popup-title.tsx';
-import { Failed, UpdateExtension, UpdateGlopper } from './updates.tsx';
+import { Failed, GLOPPER, UpdateExtension, UpdateGlopper } from './updates.tsx';
 
 export const HeaderEnd = ({ project }: { project: ProjectId | undefined }) => (
   <span className="ml-auto flex gap-1">
@@ -35,16 +36,22 @@ function Updates({ project }: { project: ProjectId | undefined }) {
     <span>
       <Button look="plain" icon="update" label={LABEL} opens={{ id, kind: 'dialog', open: panel.open }} />
       <Panel id={id} label={LABEL} kind="dialog" {...panel}>
-        <ul className="w-glance max-w-full p-2">
-          {glopper && (
-            <Entry name="Glopper" quiet={`Version ${glopper.version}`} notice={<Failed why={glopper.why} />}>
-              <UpdateGlopper />
-            </Entry>
-          )}
-          {extensions.map((one) => (
-            <NewerRow key={one.id} newer={one} project={project} />
-          ))}
-        </ul>
+        <div className="w-glance max-w-full p-2">
+          <Entries>
+            {glopper && (
+              <Entry
+                name="Glopper"
+                quiet={<Facts all={newerFacts(glopper.version, GLOPPER)} />}
+                notice={<Failed why={glopper.why} />}
+              >
+                <UpdateGlopper />
+              </Entry>
+            )}
+            {extensions.map((one) => (
+              <NewerRow key={one.id} newer={one} project={project} />
+            ))}
+          </Entries>
+        </div>
       </Panel>
     </span>
   );
@@ -53,7 +60,11 @@ function Updates({ project }: { project: ProjectId | undefined }) {
 function NewerRow({ newer, project }: { newer: Newer; project: ProjectId | undefined }) {
   const doing = useDoing(project);
   return (
-    <Entry name={newer.name} quiet={`Version ${newer.version}`} notice={<Failed why={doing.failed} />}>
+    <Entry
+      name={newer.name}
+      quiet={<Facts all={newerFacts(newer.version, newer.repo)} />}
+      notice={<Failed why={doing.failed} />}
+    >
       <UpdateExtension newer={newer} doing={doing} />
     </Entry>
   );

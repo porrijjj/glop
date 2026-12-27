@@ -679,6 +679,19 @@
   position-area: bottom span-right;
   margin: var(--spacing-1) 0;
 }
+/* Things with a name, and what can be done with each at the end of its row, or under all of them where there is little room. */
+@utility entries {
+  container-type: inline-size;
+}
+@utility entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-4);
+  @container (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* What was found, a row for each: its name, and the words beside it, or under it where there is little room. */
 @utility findings {
   container-type: inline-size;

@@ -1,4 +1,4 @@
-import { Button, Entry, Notice, WebLink } from '#page/for-pieces.ts';
+import { Button, Entries, Entry, Notice, WebLink } from '#page/for-pieces.ts';
 import type { Topic } from '#extensions/look-dev/page/topic.tsx';
 
 export default [
@@ -6,7 +6,7 @@ export default [
     name: 'Entries',
     about: 'Items in a settings list, with their actions at the end of the row.',
     shown: (
-      <ul>
+      <Entries>
         <Entry
           name="Flags"
           says="Make and review flags."
@@ -26,7 +26,7 @@ export default [
         >
           <Button>Uninstall</Button>
         </Entry>
-      </ul>
+      </Entries>
     ),
   },
 ] satisfies Topic[];

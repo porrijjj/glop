@@ -1,11 +1,11 @@
 /** One extension in Settings: what it is, where it is from, and what can be done with it. */
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useDoing, useNewer, type Installed, type Listed } from '#page/data/settings.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Entry } from '#page/pieces/entry.tsx';
 import { Problems } from '#page/pieces/notice.tsx';
-import { RepoLink } from './repo-link.tsx';
+import { Facts, newerFacts, RepoLink } from './facts.tsx';
 import { Failed, UpdateExtension } from './updates.tsx';
 
 /** `library` is the ID of the one that lists it. */
@@ -17,18 +17,6 @@ interface Shared {
   project: ProjectId | undefined;
   setNotes: (change: (before: Notes) => Notes) => void;
 }
-
-/** Small facts in one line. */
-const Facts = ({ all }: { all: readonly ReactNode[] }) =>
-  all
-    .filter((one) => one !== undefined)
-    .map((one, i) => (
-      // oxlint-disable-next-line react/no-array-index-key -- they never change their order
-      <Fragment key={i}>
-        {i > 0 && ' · '}
-        {one}
-      </Fragment>
-    ));
 
 function placeOf({ repo, from, isLinked }: Installed): ReactNode {
   if (repo !== undefined) return <RepoLink repo={repo} />;
@@ -44,7 +32,7 @@ interface InstalledProps extends Shared {
 }
 
 export function InstalledRow({ one, listed, note, project, setNotes }: InstalledProps) {
-  const { id, name, version, about, problems, isHere, isUsed } = one;
+  const { id, name, version, about, problems, isHere, isUsed, others } = one;
   const doing = useDoing(project);
   const newer = useNewer().find((other) => other.id === id);
   const all = [...problems, ...(note === undefined ? [] : [note])];
@@ -53,7 +41,12 @@ export function InstalledRow({ one, listed, note, project, setNotes }: Installed
     <Entry
       name={name}
       says={about ?? listed?.about}
-      quiet={<Facts all={[own, listed?.by, placeOf(one), newer && `Version ${newer.version} is ready`]} />}
+      quiet={
+        <>
+          <Facts all={[own, ...(newer ? newerFacts(newer.version, newer.repo) : []), listed?.by, placeOf(one)]} />
+          {!isUsed && others.length > 0 && <span className="block">Used in {others.join(', ')}</span>}
+        </>
+      }
       notice={
         <>
           {all.length > 0 && <Problems problems={all} />}

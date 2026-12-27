@@ -11,3 +11,8 @@ export const nameIn = (root: string): string | undefined => new Problems().read(
 
 /** Why this Glopper can't use it. */
 export const whyOtherIn = (root: string): string | undefined => whyOther(() => textsIn(root).text(PROJECT));
+
+const EXTENSIONS = { says: z.looseObject({ extensions: z.array(z.looseObject({ id: z.string() })) }) };
+/** The IDs of the extensions it uses. */
+export const extensionsIn = (root: string): string[] =>
+  new Problems().read(EXTENSIONS, textsIn(root), PROJECT)?.extensions.map(({ id }) => id) ?? [];

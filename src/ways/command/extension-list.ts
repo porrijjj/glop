@@ -33,20 +33,24 @@ async function fromLibraries(terminal: Terminal, installed: readonly Extension[]
   ];
 }
 
+const asked = z.strictObject({
+  available: z.boolean().optional().describe('Also list updates and extensions available from your libraries'),
+});
+
 export const extensionList: Own = {
   call: call({
     kind: 'ask',
-    help: 'List installed and built-in extensions, updates, and extensions available from your libraries',
-    takes: z.strictObject({}),
+    help: 'List installed extensions and built-in extensions',
+    takes: asked,
     gives: z.null(),
   }),
-  does: async ({ terminal, finds, around: project }) => {
+  does: async ({ terminal, finds, around: project, takes }) => {
     const { home, own } = terminal;
     const [all, places] = [findExtensions(home)(), placesOn(home)];
     const wrong = wrongAround(home, own, { installed: finds(), project });
     const lines = all.map((one) => listed(one, `from ${places.get(one.id) ?? one.folder}`, wrong(one.id)));
     const ours = own.map((one) => listed(one, '(built-in)', wrong(one.id)));
-    const others = await fromLibraries(terminal, all);
+    const others = asked.parse(takes).available === true ? await fromLibraries(terminal, all) : [];
     return [...(lines.length > 0 ? lines : ['No extensions installed']), ...ours, ...others].join('\n');
   },
 };

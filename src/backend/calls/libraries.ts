@@ -5,7 +5,6 @@ import { isSameRepo, nameOf, repo } from '#backend/files/repo.ts';
 import type { Here } from './here.ts';
 import { refusalIn, Refused } from './refusal.ts';
 
-export { OURS } from '#backend/files/libraries.ts';
 export { Outside } from './outside.ts';
 
 type Around = Pick<Here, 'home' | 'outside'>;

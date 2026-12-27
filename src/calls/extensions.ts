@@ -35,6 +35,8 @@ export const installed = call({
         /** The project can need one that isn't on this computer. */
         isHere: z.boolean(),
         isUsed: z.boolean(),
+        /** The names of the other projects on this computer that use it. */
+        others: z.array(z.string()),
         /** What somebody has to correct, one sentence each. */
         problems: z.array(z.string()),
       }),

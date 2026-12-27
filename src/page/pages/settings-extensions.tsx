@@ -1,7 +1,7 @@
 /** The extensions of the open project, of this computer and of its libraries. */
 import { useState } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
-import { useInstalled, useLibraries, type Installed } from '#page/data/settings.ts';
+import { useInstalled, useLibraries, whyAll, type Installed } from '#page/data/settings.ts';
 import { Entries } from '#page/pieces/entry.tsx';
 import { Notice } from '#page/pieces/notice.tsx';
 import { Says } from '#page/pieces/says.tsx';
@@ -28,8 +28,11 @@ function useAll(project: ProjectId | undefined, words: string) {
     .filter(({ one, listed: its }) => hasWords(words, one.name, one.id, one.about, its?.about, its?.by));
   const known = new Set(data?.extensions.map(({ id }) => id));
   const available = listed?.filter((one) => !known.has(one.id) && hasWords(words, one.name, one.id, one.about, one.by));
-  const lost = [...(said?.libraries.flatMap(({ why }) => why ?? []) ?? []), ...(unread ? [unread.message] : [])];
-  return { installed, available: data && available, lost: [...new Set(lost)], error };
+  const all = said?.libraries ?? [];
+  const same = whyAll(all);
+  const own = all.flatMap(({ id, why }) => (why === undefined ? [] : [`${id}: ${why}`]));
+  const lost = [...(same === undefined ? own : [same]), ...(unread ? [unread.message] : [])];
+  return { installed, available: data && available, lost, error };
 }
 
 export function Extensions({ project }: { project: ProjectId | undefined }) {

@@ -109,3 +109,9 @@ export function useDoing(project: ProjectId | undefined) {
     uninstall: (id: string) => from(() => uninstall.mutate({ id })),
   };
 }
+
+/** Why none of them can be read, when that is the same for all, so it is said once. */
+export function whyAll(all: readonly { why?: string }[]): string | undefined {
+  const [first] = all;
+  return all.every(({ why }) => why === first?.why) ? first?.why : undefined;
+}

@@ -4,7 +4,6 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { know } from '#backend/calls/at-home.ts';
 import { findExtensions } from '#backend/calls/installed.ts';
 import { Here } from '#backend/calls/here.ts';
-import { OURS } from '#backend/calls/libraries.ts';
 import { bakery, EXTENSION, INSTALLED, newProject, put, putProject, remove, zipOf } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 
@@ -27,10 +26,8 @@ afterEach(() => {
   [home, folder].forEach(remove);
 });
 
-/** The library that Glopper knows lists nothing here. */
-const EMPTY = Buffer.from(JSON.stringify({ format: 1, name: 'Glopper', extensions: [] }));
 const get = (address: string) => {
-  const file = address === `${OURS}/raw/HEAD/library.json` ? EMPTY : web.get(address);
+  const file = web.get(address);
   return file ? Promise.resolve(file) : Promise.reject(new Error(`Nobody expected ${address}`));
 };
 const finds = () => ({ ...INSTALLED(), extensions: findExtensions(home)(), types: [] });

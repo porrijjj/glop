@@ -2,9 +2,10 @@
 import { useNewGlopper, useSettings } from '#page/data/settings.ts';
 import { isTheme, type Theme } from '#page/data/theme.ts';
 import { Either } from '#page/pieces/either.tsx';
-import { Entry } from '#page/pieces/entry.tsx';
+import { Entries, Entry } from '#page/pieces/entry.tsx';
 import { Section } from '#page/pieces/section.tsx';
-import { Failed, UpdateGlopper } from './updates.tsx';
+import { Facts, newerFacts } from './facts.tsx';
+import { Failed, GLOPPER, UpdateGlopper } from './updates.tsx';
 
 const THEMES: readonly { id: Theme; name: string }[] = [
   { id: 'system', name: 'System' },
@@ -31,15 +32,15 @@ export function General() {
         </div>
       </Section>
       <Section title="Glopper" first={false}>
-        <ul>
+        <Entries>
           <Entry
             name={`Version ${version ?? ''}`}
-            quiet={update ? `Version ${update.version} is ready` : undefined}
+            quiet={update ? <Facts all={newerFacts(update.version, GLOPPER)} /> : undefined}
             notice={<Failed why={update?.why} />}
           >
             {update && <UpdateGlopper />}
           </Entry>
-        </ul>
+        </Entries>
       </Section>
     </>
   );
