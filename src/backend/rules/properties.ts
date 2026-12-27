@@ -59,9 +59,11 @@ const WHO = new Set(['by', 'info']);
 /** What is wrong with those that a project or an extension adds to records. */
 export const addedProblems = (properties: readonly (Named & Pick<RecordProperty, 'types'>)[]): string[] => [
   ...propertyProblems(properties),
-  ...properties.flatMap(({ id, name, types }) => {
+  ...properties.flatMap(({ id, types }) => {
     const has = types.filter((type) => (type === 'asset' ? ASSET_IDS : TASK_IDS).has(id));
-    return has.length === 0 ? [] : `Property ${name}: reserved name (every ${has.at(-1)} already has ${id})`;
+    return has.length === 0
+      ? []
+      : `Property ID ${id} is reserved because every ${has.at(-1)} already has it. Choose another ID`;
   }),
   ...properties
     .filter(({ id }) => WHO.has(id))

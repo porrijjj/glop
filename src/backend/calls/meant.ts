@@ -34,7 +34,7 @@ export function calledIn<Of extends Named>(all: readonly Of[], called: string): 
   const found = new Map(allCalled(all, called).map((one) => [one.id, one]));
   if (found.size < 2) return found.values().next().value;
   const ids = [...found.keys()];
-  const more = ids.length > MOST ? ` or one of ${ids.length - MOST} more` : '';
+  const more = ids.length > MOST ? `, and ${ids.length - MOST} more` : '';
   throw new Refused(
     `${called} matches ${ids.length} results. Specify one by ID: ${ids.slice(0, MOST).join(', ')}${more}`,
   );
