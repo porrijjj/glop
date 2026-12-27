@@ -12,9 +12,8 @@ interface Props {
   one: Installed;
   /** The same in a library. Only such a one has a button, since the address in a project can be from anybody. */
   listed: InLibrary | undefined;
-  /** Why nobody can tell what the libraries list. */
-  why: string | undefined;
-  isLoading: boolean;
+  /** Whether every library says what it lists. Until then nobody knows that none has it. */
+  isSure: boolean;
   project: ProjectId | undefined;
   moved: Moved;
   setNotes: SetNotes;
@@ -23,14 +22,14 @@ interface Props {
 const ofNobody = (id: string) =>
   `This extension is not in a library you trust. To install it anyway, run glopper install ${id}`;
 
-export function MissingRow({ one, listed, why, isLoading, project, moved, setNotes }: Props) {
+export function MissingRow({ one, listed, isSure, project, moved, setNotes }: Props) {
   const { id, isUsed } = one;
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => moved.arrive(id, row.current), [id, moved]);
   const { install, leave, isInstalling, isBusy, failed } = useDoing(project);
   const repo = one.repo ?? listed?.repo;
   const address = one.repo ?? one.from;
-  const problems = listed || isLoading ? [] : [why ?? one.problems[0] ?? ofNobody(id)];
+  const problems = listed || !isSure ? [] : [one.problems[0] ?? ofNobody(id)];
   const moving = (work: () => void) => () => {
     moved.leave(id);
     work();

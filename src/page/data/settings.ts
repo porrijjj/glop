@@ -77,7 +77,7 @@ export function useListed() {
   return {
     listedAs: (one: Installed) => listedIn(data?.libraries ?? [], one),
     why,
-    isLoading: !data && !error,
+    isSure: data !== undefined && why === undefined,
   };
 }
 

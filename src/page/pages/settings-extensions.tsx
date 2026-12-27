@@ -19,7 +19,7 @@ export function Extensions({ project, notes, setNotes }: Props) {
   const [words, setWords] = useState('');
   const [moved] = useState(() => new Moved());
   const { data, error } = useInstalled(project);
-  const { listedAs, ...libraries } = useListed();
+  const { listedAs, why, isSure } = useListed();
   const found = data?.extensions
     .map((one) => {
       const its = listedAs(one);
@@ -27,11 +27,13 @@ export function Extensions({ project, notes, setNotes }: Props) {
     })
     .filter(({ one, listed: its }) => hasWords(words, one.name, one.id, one.about, its?.name, its?.about, its?.by))
     .toSorted((a, b) => a.name.localeCompare(b.name));
+  /** Whether what a library lists could still change what a row says. */
+  const isUnsure = found?.some(({ one, listed }) => one.isMissing && !one.isHere && !listed) === true;
   const rowsOf = (all: typeof found = []) => (
     <Entries>
       {all.map(({ one, listed }) =>
         one.isMissing && !one.isHere ? (
-          <MissingRow key={one.id} {...{ one, listed, project, moved, setNotes }} {...libraries} />
+          <MissingRow key={one.id} {...{ one, listed, isSure, project, moved, setNotes }} />
         ) : (
           <InstalledRow key={one.id} note={notes[one.id]} {...{ one, listed, project, moved }} />
         ),
@@ -46,7 +48,7 @@ export function Extensions({ project, notes, setNotes }: Props) {
   return (
     <>
       <SearchOver label="Search extensions" words={words} setWords={setWords}>
-        <Failed why={error?.message} />
+        <Failed why={error?.message ?? (isUnsure ? why : undefined)} />
         {!found && !error && <Entries loading icon="shapes" />}
       </SearchOver>
       {found?.length === 0 && <Says>{words.trim() === '' ? 'No extensions.' : 'No matching extensions.'}</Says>}
