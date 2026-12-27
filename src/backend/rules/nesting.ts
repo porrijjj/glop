@@ -6,7 +6,7 @@ type Way = (typeof definitions.parents)[number];
 type Child = Way['children'][number];
 
 /** A record as other files can name it. The type is missing while its file can't be read. */
-interface Known {
+export interface Known {
   readonly type?: string;
   readonly name: string;
   readonly isDeleted?: boolean;
@@ -37,6 +37,28 @@ interface Link {
   readonly parent: string;
 }
 
+/** Why nothing can name this one, if so. `what` is what it has to be. */
+function whyMissing({ name }: Known, named: string, found: Known | undefined, what: string): string | undefined {
+  if (!found) return `${name} references missing ${what} ${named}. Fix the reference or remove it.`;
+  return found.isDeleted === true
+    ? `${name} references deleted ${found.type === undefined ? what : nameOf(found.type)} ${found.name}. Choose another or remove it.`
+    : undefined;
+}
+
+/** Why a record can't have this one for a property that holds records of these types. One that nobody can read could be any. */
+export function whyNotHeld(
+  own: Known,
+  named: string,
+  found: Known | undefined,
+  { called, of }: { readonly called: string; readonly of: readonly string[] },
+): string | undefined {
+  const [only = '', ...others] = of;
+  const name = `${called} on ${own.name}`;
+  const why = whyMissing({ name }, named, found, others.length === 0 ? nameOf(only) : 'record');
+  if (why !== undefined || found?.type === undefined || of.includes(found.type)) return why;
+  return `${name}: ${found.name} is ${aRecord(found.type)}. Choose ${of.map(aRecord).join(' or ')} instead, or remove it.`;
+}
+
 /** What one name in one field comes to: a link, or what is wrong with it. */
 function read(
   at: string,
@@ -49,13 +71,12 @@ function read(
   if (!first || own.type === undefined) return []; // nobody knows what it could sit under
   const wanted = first.way.parent;
   const found = known.get(named);
-  if (!found) return `${own.name} references missing ${nameOf(wanted)} ${named}. Fix the reference or remove it.`;
-  if (found.isDeleted === true)
-    return `${own.name} references deleted ${nameOf(found.type ?? wanted)} ${found.name}. Choose another or remove it.`;
-  const type = found.type ?? wanted;
+  const why = whyMissing(own, named, found, nameOf(wanted));
+  if (why !== undefined) return why;
+  const { type = wanted, name } = found ?? own;
   const fit = ways.find(({ way, child }) => way.parent === type && child.type === own.type);
   if (!fit)
-    return `${own.name} cannot sit under ${found.name} because ${aRecord(type)} cannot hold ${aRecord(own.type)}, so pick an allowed parent or remove it.`;
+    return `${own.name} cannot sit under ${name} because ${aRecord(type)} cannot hold ${aRecord(own.type)}, so pick an allowed parent or remove it.`;
   return { way: fit.way.id, child: at, parent: named };
 }
 

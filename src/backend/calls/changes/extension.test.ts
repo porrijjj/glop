@@ -187,13 +187,21 @@ test('a view without records has a tab for itself, and a tab that mixes this up 
   ]);
 });
 
-const GROUP = { about: null, icon: null, several: false, deleted: false };
-/** The file for one of its lists, and what it says besides its format. A tag group has one of its own. */
+const GROUP = { format: 1, about: null, icon: null, several: false, deleted: false };
+/** The file for one of its lists, and what it says. A tag group has one of its own. */
 const savedIn = (list: string, saved: object): readonly [file: string, says: object] =>
-  list === 'tags' ? ['tags/look.json', Object.assign({}, GROUP, saved)] : [`${list}.json`, { [list]: saved }];
+  list === 'tags'
+    ? ['tags/look.json', Object.assign({}, GROUP, saved)]
+    : [`${list}.json`, { format: list === 'properties' ? 2 : 1, [list]: saved }];
 const RAW = { id: 'raw', name: 'Raw', category: 'to-do' };
 const RED = { id: 'red', name: 'Red', about: 'Like a cherry.' };
-const OVEN = { id: 'oven', name: 'Oven', types: ['asset'], kind: 'choice', choices: [{ id: 'top', name: 'Top' }] };
+const OVEN = {
+  id: 'oven',
+  name: 'Oven',
+  types: { asset: 'saved' },
+  kind: 'choice',
+  choices: [{ id: 'top', name: 'Top' }],
+};
 const mine = (tab: object) => [{ id: 'mine', name: 'Mine', tabs: [{ id: 'all', name: 'All', data: 'tasks', ...tab }] }];
 test.each([
   ['pages', mine({ icon: 'ladle' }), 'Tab All: unknown icon ladle'],
@@ -211,7 +219,7 @@ test.each([
   ['statuses', [{ id: 'raw', name: 'Raw', category: 'cold' }], 'statuses.0.category: use to-do, in-progress, done or'],
   [
     'properties',
-    [{ id: 'by', name: 'Baker', types: ['task'], kind: 'text' }],
+    [{ id: 'by', name: 'Baker', types: { task: 'saved' }, kind: 'text' }],
     'Property Baker conflicts with the reserved glopper option --by',
   ],
   ['properties', [{ ...OVEN, id: 'info' }], 'Property Oven conflicts with the reserved glopper option --info'],
@@ -229,7 +237,7 @@ test.each([
 ])('a mistake that somebody made in %s by hand is named with its file: %j', async (list, saved, why) => {
   const { root, asking } = bakeryWith({});
   const [file, says] = savedIn(list, saved);
-  put(root, `glopper/${file}`, JSON.stringify({ format: 1, ...says }));
+  put(root, `glopper/${file}`, JSON.stringify({ ...says }));
   const { notices } = await asking.project();
   expect(notices.filter((one) => one.startsWith(`glopper/${list}`)).join('\n')).toContain(`: ${why}`);
 });

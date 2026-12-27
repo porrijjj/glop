@@ -9,40 +9,74 @@ import { workTypes } from '#backend/rules/work.ts';
 import type { Entry } from './entries.ts';
 import { anyWord, text, whole, word } from './pieces.ts';
 
-/** How Glopper saves, sorts and filters a value. */
-const KINDS = ['text', 'number', 'share', 'date', 'choice'] as const;
+/** What a value of a file can be. */
+const PLAIN = ['text', 'number', 'share', 'date'] as const;
+/** What a value of a record can be. */
+const KINDS = [...PLAIN, 'date-time', 'choice', 'link', 'user', 'record'] as const;
 /** Which of them this is. None for one that an extension brings. */
 export const kindOfGlopper = (kind: string) => KINDS.find((one) => one === kind);
 
 const choices = z.array(z.strictObject({ id: word, name: text })).min(1);
+const TYPES = `use ${workTypes.join(', ')}`;
+const type = z.enum(workTypes, TYPES);
 const said = {
   id: word,
   name: text,
-  /** The types of records that can have it. */
-  types: z.array(z.enum(workTypes, `use ${workTypes.join(', ')}`)).min(1),
+  /** The types of records that can have it, each with where its value comes from. */
+  types: z
+    .partialRecord(type, z.literal('saved', 'use "saved"'), {
+      error: ({ code }) =>
+        code === 'invalid_type' ? 'use an object mapping each type to "saved", such as { "task": "saved" }' : TYPES,
+    })
+    .refine((types) => Object.keys(types).length > 0, {
+      error: 'include at least one type, such as { "task": "saved" }',
+      when: ({ issues }) => issues.length === 0,
+    }),
+  /** Those of them that can have several values. */
+  several: z.array(type).min(1).exactOptional(),
   /** One of Glopper, or one that an extension brings, such as `flags/stripes`. */
-  kind: z.union([z.enum(KINDS), whole], `use ${KINDS.join(', ')}, or EXTENSION/ID if it comes from an extension`),
+  kind: z
+    .string()
+    .refine(
+      (kind) => kindOfGlopper(kind) !== undefined || whole.safeParse(kind).success,
+      `use ${KINDS.join(', ')}, or EXTENSION/ID if it comes from an extension`,
+    ),
   icon: chosenIcon.exactOptional(),
   choices: choices.exactOptional(),
+  /** The types of records that it can name. */
+  of: z.array(type).min(1).exactOptional(),
+  /** Whether it can also have the name of somebody who isn't on the team. */
+  others: z.literal(true).exactOptional(),
 };
+const own = z.strictObject(said);
+const brought = z.strictObject({ ...said, after: anyWord.exactOptional(), before: anyWord.exactOptional() });
+type Said = z.output<typeof own>;
 
-interface Said {
-  readonly kind: string;
-  readonly icon?: unknown;
-  readonly choices?: unknown;
+/** What only goes with one kind, and whether that needs it. */
+const ONLY = [
+  { field: 'choices', kind: 'choice', isNeeded: true },
+  { field: 'of', kind: 'record', isNeeded: true },
+  { field: 'others', kind: 'user', isNeeded: false },
+  { field: 'icon', kind: 'choice', isNeeded: false },
+] as const;
+
+function check({ value, issues }: z.core.ParsePayload<Said>): void {
+  const refuse = (field: string, message: string) =>
+    issues.push({ code: 'custom', input: value, path: [field], message });
+  for (const { field, kind, isNeeded } of ONLY) {
+    const isThere = value[field] !== undefined;
+    if (isThere && value.kind !== kind) refuse(field, `only allowed when kind is ${kind}; remove it or change kind`);
+    if (!isThere && isNeeded && value.kind === kind) refuse(field, `required when kind is ${kind}`);
+  }
+  const strange = value.several?.find((one) => !Object.hasOwn(value.types, one));
+  if (strange !== undefined) refuse('several', `${strange} is not in types; add it to types or remove it from several`);
 }
-const hasChoices = (one: Said) => (one.kind === 'choice') === (one.choices !== undefined);
-const needsChoices = { path: ['choices'], error: 'required when kind is choice, and not allowed otherwise' };
-const hasPills = (one: Said) => one.icon === undefined || one.kind === 'choice';
-const needsPills = { path: ['icon'], error: 'only choice properties can have an icon' };
 
-export const property = z.strictObject(said).refine(hasChoices, needsChoices).refine(hasPills, needsPills);
+export const property = own.check(check);
 
 /** One that an extension brings stands right after or before the one it names, such as `priority` or `flags/stripes`. */
-export const broughtProperty = z
-  .strictObject({ ...said, after: anyWord.exactOptional(), before: anyWord.exactOptional() })
-  .refine(hasChoices, needsChoices)
-  .refine(hasPills, needsPills)
+export const broughtProperty = brought
+  .check(check)
   .refine((one) => one.after === undefined || one.before === undefined, {
     path: ['before'],
     error: 'use after or before, not both',
@@ -63,8 +97,11 @@ export type OwnProperty = z.output<typeof property>;
 export interface BroughtProperty extends Omit<z.output<typeof broughtProperty>, 'id'>, Entry {}
 export interface PropertyKind extends Omit<z.output<typeof propertyKind>, 'id' | 'page' | 'style'>, Entry, Drawing {}
 
+/** The types of records that can have it. */
+export const typesOf = ({ types }: Pick<OwnProperty, 'types'>): string[] => Object.keys(types);
+
 /** What an extension says of each property of its files. */
 export const fileProperty = z.discriminatedUnion('kind', [
-  z.strictObject({ id: word, name: text, kind: z.enum(['text', 'number', 'share', 'date']) }),
+  z.strictObject({ id: word, name: text, kind: z.enum(PLAIN) }),
   z.strictObject({ id: word, name: text, kind: z.literal('choice'), icon: chosenIcon.exactOptional(), choices }),
 ]);

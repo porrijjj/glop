@@ -63,7 +63,7 @@ export const pageProblems = (
   ...duplicates(sections, 'section'),
   ...duplicates(propertyKinds, 'property kind'),
   // Its tabs can name each of its properties and tag groups without the extension in front
-  ...addedProblems(properties.map((one) => Object.assign({}, one, { types: workTypes }))),
+  ...addedProblems(properties.map(({ id, name, choices = [] }) => ({ id, name, choices, types: workTypes }))),
   ...properties
     .filter(({ id }) => groups.some((group) => group.id === id))
     .map(({ id, name }) => `Property ${name}: conflicts with tag group ID ${id}. Use another ID`),

@@ -2,8 +2,6 @@
 import { Refused } from '#backend/cache/refused.ts';
 import { calledIn } from '#backend/calls/meant.ts';
 import { joined, toUse } from '#backend/rules/lists.ts';
-import { fits } from '#backend/rules/properties.ts';
-import type { Property } from '#backend/rules/shapes.ts';
 
 interface Choice {
   readonly id: string;
@@ -41,14 +39,4 @@ export function given(value: Given, property: Choice, several: boolean): Value[]
   if (all.length > 1 && !several)
     throw new Refused(`${property.name} takes only one value, not ${joined(all.map(String))}`);
   return all;
-}
-
-/** What is saved as a value of a property, which a command always gets as text. */
-export function valueOf(property: Property, value: Value): Value {
-  const { name, kind, choices = [] } = property;
-  if (kind === 'choice') return choose(choices, String(value), `a value of ${name}`).id;
-  const isNumber = (kind === 'number' || kind === 'share') && String(value).trim() !== '';
-  const saved = isNumber ? Number(value) : String(value);
-  if (!fits(property, saved)) throw new Refused(`${name} requires a ${kind}, not ${value}`);
-  return saved;
 }

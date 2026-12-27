@@ -12,7 +12,7 @@ export { isOfNoUse } from './ours.ts';
 export const cacheOf = (root: string): string => join(folderFor(root), 'cache.db');
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
-const FORM = 40;
+const FORM = 41;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
@@ -22,7 +22,8 @@ const FORM = 40;
  * all the words of an item itself, in small letters too. `row` is what else is shown of it. `own` is what others are worked
  * out from, and `worked` what was worked out from others.
  *
- * `names` says which record names which others in its file.
+ * `names` says which record names which others in its file, and `refers` which ones it only holds for a property, without
+ * sitting under them.
  *
  * `texts` has the saved files of the project, without a text for one that nothing is made from, and `compared` the real size
  * and date of events when somebody last made sure that they still say the same. `media` is what is
@@ -63,6 +64,8 @@ const TABLES = `
   create index facts_of_item on facts (n);
   create table names (id text not null, named text not null, primary key (id, named)) strict, without rowid;
   create index names_of_named on names (named, id);
+  create table refers (id text not null, named text not null, primary key (id, named)) strict, without rowid;
+  create index refers_of_named on refers (named, id);
   create table texts (place text primary key, size integer not null, changed real not null, text text) strict;
   create table compared (place text primary key, size integer not null, changed real not null) strict;
   create table media (place text primary key, size integer, changed real, found text) strict;

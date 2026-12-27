@@ -9,8 +9,10 @@ import type { Property } from './properties.ts';
 const AROUND = 4;
 
 const lengthOf = (value: Fact) => String(value).length;
+/** After any date there is, so that each takes some room and several take it together. */
+const LATEST = 9e15;
 /** The earliest takes the most room, since only a date of another year shows its year. */
-const earlier = (value: Fact) => -new Date(value).getTime();
+const earlier = (value: Fact) => LATEST - new Date(value).getTime();
 
 /** How much room each value of a property takes. */
 function roomsOf(column: Column, property: Property, gathered: Gathered): readonly number[] {

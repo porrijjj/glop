@@ -1,8 +1,9 @@
 /** What only several records together can say: what sits under what, how much of it is done, and who has what to do. */
 import { calculate, openWork, type Row, type Rows } from '#backend/rules/calculated.ts';
+import { ID } from '#backend/files/ids.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import { leadsBack, turns, walk } from '#backend/rules/graph.ts';
-import { nest, type Parents } from '#backend/rules/nesting.ts';
+import { type Known, nest, type Parents, whyNotHeld } from '#backend/rules/nesting.ts';
 import type { Facts, Own } from './item.ts';
 
 export interface Told extends Own {
@@ -50,6 +51,21 @@ const parentsIn = (type: string | undefined, parents: Parents = {}): Facts =>
     }),
   );
 
+/** The users and records that a record holds for its properties, and what is wrong with the others. */
+function heldBy({ refers = [] }: Told, own: Known, known: ReadonlyMap<string, Known>) {
+  const refused: string[] = [];
+  const facts = refers.map(({ property, called, of, others, all }) => {
+    const held = all.filter((named) => {
+      if (others && !known.has(named) && !ID.test(named)) return true; // the name of somebody else
+      const why = whyNotHeld(own, named, known.get(named), { called, of });
+      if (why !== undefined) refused.push(why);
+      return why === undefined;
+    });
+    return [property, held] as const;
+  });
+  return { facts: Object.fromEntries(facts.filter(([, held]) => held.length > 0)), refused };
+}
+
 /** Of the records that are wanted. The others have to be all that these name, and all that name them. */
 export function workedOut(records: ReadonlyMap<string, Told>, wanted: ReadonlySet<string>): Map<string, Worked> {
   const known = new Map(
@@ -71,13 +87,16 @@ export function workedOut(records: ReadonlyMap<string, Told>, wanted: ReadonlySe
   return new Map(
     Array.from(values, ([id, own]) => {
       const origin = origins.get(id);
+      const [told, itself] = [records.get(id), known.get(id)];
+      const held = told && itself ? heldBy(told, itself, known) : { facts: {}, refused: [] };
       const facts = {
+        ...held.facts,
         ...said(own),
-        ...parentsIn(records.get(id)?.type, under.get(id)),
+        ...parentsIn(told?.type, under.get(id)),
         works: works.get(id)?.slice(0, FEW) ?? [],
         ...(origin !== undefined && { origin }),
       };
-      return [id, { facts, refused: refused.get(id) ?? [] }];
+      return [id, { facts, refused: [...(refused.get(id) ?? []), ...held.refused] }];
     }),
   );
 }

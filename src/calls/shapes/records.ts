@@ -32,13 +32,9 @@ export const name = z.object({
 /** Every record an answer mentions anywhere, by its ID. In a list also those its filters name. */
 export const names = z.record(z.string(), name);
 
-/** By the kind of its property: text and a date as text, a number or a share as a number, and choices always as a list. */
-export const value = z.union([
-  z.string(),
-  z.number(),
-  z.array(choiceId),
-  z.object({ name: z.string(), link: z.string() }),
-]);
+const oneValue = z.union([z.string(), z.number(), z.object({ name: z.string(), link: z.string() })]);
+/** By the kind of its property: text and a date as text, and a number or a share as a number. Choices are always a list. */
+export const value = z.union([oneValue, z.array(choiceId), z.object({ several: z.array(oneValue) })]);
 
 /** A stage of an asset. One without `workflow` is optional and not planned. */
 export const stage = z.object({
@@ -72,6 +68,7 @@ export const row = name.extend({
 export type Face = z.infer<typeof face>;
 export type User = z.infer<typeof user>;
 export type Name = z.infer<typeof name>;
+export type OneValue = z.infer<typeof oneValue>;
 export type Value = z.infer<typeof value>;
 export type Stage = z.infer<typeof stage>;
 export type Row = z.infer<typeof row>;

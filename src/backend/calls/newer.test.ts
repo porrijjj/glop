@@ -11,7 +11,7 @@ const all = [...onDisk(root).places.keys()];
 const placeOf = (...parts: readonly string[]) => all.find((place) => parts.every((part) => place.includes(part))) ?? '';
 const ASSET = placeOf('/assets/', 'asset.json');
 const EGGS = placeOf('/buy-eggs', 'task.json');
-const PRICE = { id: 'price', name: 'Price', types: ['task', 'asset'], kind: 'text' };
+const PRICE = { id: 'price', name: 'Price', types: { task: 'saved', asset: 'saved' }, kind: 'text' };
 beforeAll(() => {
   put(root, places.PROPERTIES, JSON.stringify({ format: formats.properties.number, properties: [PRICE] }));
   put(root, places.tagGroupAt('speed'), JSON.stringify({ format: formats.tagGroup.number, ...SPEED }));

@@ -102,7 +102,7 @@
   "widget": "A small display unit used to build a view, such as a card, list row, table row, pill or player.",
   "pill": "A short label from a fixed list, organized into groups such as asset type, tag, tag group, stage, requirement, runs on, file type, or a new group a project introduces for its tasks or assets. Each group has one color and one icon shared by all of its choices on every page.",
   "property": "One named fact about a record, such as its status, asset type, assignee or updated date. Used for filtering, grouping, sorting, table columns and the Properties section of Details. Projects and extensions can add more to epics, tasks and assets.",
-  "property kind": "What sort of value a property holds, such as text, a number, a date, or a choice. Extensions can add property kinds that draw values their own way.",
+  "property kind": "What type of value a property holds, such as text, a number, a date, a link, a choice, a user, or another record. Extensions can add property kinds that display values their own way.",
   "calculated property": "A property computed automatically rather than edited by hand, such as Progress, Open work, or Type. Works like any other property.",
   "collection": "A group of records that belong together, such as assets or tasks.",
   "record": "The base of everything in Glopper, such as an epic, task, asset, user, validation, or tool. A view draws each record as a card, a list row, or a table row.",

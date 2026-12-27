@@ -11,10 +11,10 @@ const choices = [
 ];
 beforeAll(() => {
   const properties = [
-    { id: 'priority', name: 'Priority', types: ['epic', 'task'], kind: 'choice', choices },
-    { id: 'eggs', name: 'Eggs', types: ['task'], kind: 'number' },
+    { id: 'priority', name: 'Priority', types: { epic: 'saved', task: 'saved' }, kind: 'choice', choices },
+    { id: 'eggs', name: 'Eggs', types: { task: 'saved' }, kind: 'number' },
   ];
-  put(root, 'glopper/properties.json', JSON.stringify({ format: 1, properties }));
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
   put(root, 'notes/oven.txt', 'Hot');
 });
 afterAll(end);

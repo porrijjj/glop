@@ -71,8 +71,8 @@ test('one that is too old or broken is not missing, and nobody says so of any wh
 
 test('records that name one count before the pages and properties that do', () => {
   lists({ id: 'cakes', version: '1.0.0' });
-  const properties = [{ id: 'paint', name: 'Paint', types: ['task'], kind: 'flags/stripes' }];
-  put(root, 'glopper/properties.json', JSON.stringify({ format: 1, properties }));
+  const properties = [{ id: 'paint', name: 'Paint', types: { task: 'saved' }, kind: 'flags/stripes' }];
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
   expect(missing()).toEqual([['flags', '1 property']]);
   page({ views: ['list', 'flags/pennants'], filter: { branch: ['ideas/new'], 'asset-type': ['maps/island'] } });
   expect(missing()).toEqual([

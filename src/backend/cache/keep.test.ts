@@ -23,6 +23,8 @@ function anItem(id: string): Item {
   const names = isUser
     ? some('manager', IDS.slice(0, 3))
     : { ...some('assignee', IDS), ...(type === 'asset' ? some('epics', IDS) : some('epic', IDS)) };
+  const held = [random.one([...IDS, 'gone']), random.one(IDS)];
+  const refers = [{ property: 'keeps', called: 'Keeps', of: ['user', 'asset'], others: false, all: held }];
   const status = isUser ? {} : { status: { id: category, category }, at, detail: { comments } };
   return {
     id,
@@ -34,7 +36,7 @@ function anItem(id: string): Item {
     words: [],
     facts: {},
     row: {},
-    own: { name, row: status, names, ...(type === 'asset' && some('origin', IDS)) },
+    own: { name, row: status, names, ...(type === 'asset' && some('origin', IDS)), ...(!isUser && { refers }) },
   };
 }
 

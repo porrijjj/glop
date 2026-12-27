@@ -15,7 +15,7 @@ import { isOlder, VERSION } from './version.ts';
 
 export const EXTENSION = 'extension.json';
 /** It rises when an `extension.json` that somebody wrote already would stop being valid or mean something else. `needs` says the rest. */
-const FORMAT = 1;
+const FORMAT = 2;
 const GLOPPER = 'glopper';
 /** The guides that Glopper brings, which people read by these names. */
 export const OWN_GUIDES: readonly string[] = ['start', 'making', 'reviewing', 'extending'];

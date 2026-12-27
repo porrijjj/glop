@@ -2,7 +2,13 @@
 import type { Drawing } from '#backend/files/drawn.ts';
 import { entriesFor } from '#backend/files/entries.ts';
 import { PROJECT, PROPERTIES } from '#backend/files/places.ts';
-import { type BroughtProperty, kindOfGlopper, type OwnProperty, type PropertyKind } from '#backend/files/property.ts';
+import {
+  type BroughtProperty,
+  kindOfGlopper,
+  type OwnProperty,
+  type PropertyKind,
+  typesOf,
+} from '#backend/files/property.ts';
 import { isLostIn, type Shared, unread } from '#backend/files/read.ts';
 import { takenBy } from '#backend/rules/lists.ts';
 import type { RecordProperty } from '#backend/rules/properties.ts';
@@ -43,7 +49,6 @@ export interface AddedProperties {
   readonly isStrange: (extension: string) => boolean;
 }
 
-type Said = Pick<BroughtProperty | OwnProperty, 'id' | 'name' | 'types'>;
 type Kind = Pick<Added, 'kind' | 'drawing' | 'fixed'>;
 
 /** Without the extension of its kind, a value stays as it is and is shown as text. */
@@ -81,24 +86,25 @@ export function addedBy(
   const kinds = kindsFor(installed, uses);
   const isTaken = takenBy(groups);
   const notices: Notice[] = [];
-  const added = (one: OwnProperty | BroughtProperty, isOwn: boolean): Added => {
-    const { is, notice, extension = '' } = kindOf(one, kinds, whyWithout);
-    // Of an extension that the project needs, something else says already that it is missing
-    if (isOwn && notice !== undefined && !without.has(extension)) notices.push(notice);
-    return { ...one, ...is };
-  };
   /** A tag group of assets keeps its ID and its name, so nobody has to tell the two apart. */
-  const withoutTaken = <Of extends Said>(one: Of): Of => {
-    if (!one.types.includes('asset') || isTaken(one).length === 0) return one;
+  const typesLeft = (one: OwnProperty): string[] => {
+    const types = typesOf(one);
+    if (!types.includes('asset') || isTaken(one).length === 0) return types;
     notices.push({
       name: one.name,
       why: 'conflicts with an asset tag group ID or name. Use a different ID and name',
     });
-    return { ...one, types: one.types.filter((type) => type !== 'asset') };
+    return types.filter((type) => type !== 'asset');
+  };
+  const added = (one: OwnProperty | BroughtProperty, isOwn: boolean): Added => {
+    const { is, notice, extension = '' } = kindOf(one, kinds, whyWithout);
+    // Of an extension that the project needs, something else says already that it is missing
+    if (isOwn && notice !== undefined && !without.has(extension)) notices.push(notice);
+    return { ...one, types: isOwn ? typesLeft(one) : typesOf(one), ...is };
   };
   return {
     all: [
-      ...own.map((one) => added(withoutTaken(one), true)),
+      ...own.map((one) => added(one, true)),
       ...entriesFor(installed.properties, uses).map((one) => added(one, false)),
     ],
     whyWithout,

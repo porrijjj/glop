@@ -10,7 +10,7 @@ import { setupOf } from './setup.ts';
 
 /** What the extension that brings its asset types says. */
 export const EXTENSION = {
-  format: 1,
+  format: 2,
   id: 'cakes',
   name: 'Cakes',
   version: '1.2.0',

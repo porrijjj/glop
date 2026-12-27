@@ -36,6 +36,8 @@ export interface Property {
   readonly choices?: readonly Choice[];
   /** The type of record that each of its choices is. */
   readonly from?: string;
+  /** The types of records that it can name, when what records say are all choices there are. */
+  readonly of?: readonly string[];
   /** Each of its choices is a user, or a name of somebody else. */
   readonly who?: true;
   /** Nothing in the list says it itself, only the record that each thing happened to. */

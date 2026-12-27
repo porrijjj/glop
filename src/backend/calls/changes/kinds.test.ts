@@ -1,0 +1,76 @@
+/** What a property holds that is a user, a record, a link or a moment, and what happens when that changes later. */
+import { afterAll, expect, test } from 'vitest';
+import { bakery, put } from '#backend/calls/sample.ts';
+import * as formats from '#backend/files/formats.ts';
+import * as places from '#backend/files/places.ts';
+import { fill } from '#backend/files/sample.ts';
+
+const EGGS = 'Buy eggs lantern-0';
+const LANTERN = 'Lantern lantern-0';
+const { root, here, asking, end } = bakery();
+afterAll(end);
+put(
+  root,
+  'glopper/properties.json',
+  JSON.stringify({
+    format: 2,
+    properties: [
+      { id: 'crew', name: 'Crew', types: { task: 'saved', asset: 'saved' }, several: ['task'], kind: 'user' },
+      { id: 'thanks', name: 'Thanks', types: { task: 'saved' }, several: ['task'], kind: 'user', others: true },
+      { id: 'shown', name: 'Display', types: { task: 'saved' }, kind: 'record', of: ['asset'] },
+      { id: 'read', name: 'Read', types: { task: 'saved' }, several: ['task'], kind: 'link' },
+      { id: 'starts', name: 'Starts', types: { task: 'saved' }, kind: 'date-time' },
+    ],
+  }),
+);
+
+const give = async (properties: Readonly<Record<string, string | string[]>>, name = EGGS) =>
+  (await asking.set({ name, properties })).row.properties;
+const idOf = async (name: string) => String((await asking.show({ name })).row.id);
+const problems = async () => (await asking.show({ name: EGGS })).problems;
+
+test('a property takes users, records, links and moments however somebody names them, and nothing else', async () => {
+  await asking.add({ type: 'user', name: 'Rosa', userType: 'person', description: 'Bakes.' });
+  await asking.add({ type: 'user', name: 'Otto', userType: 'person', description: 'Sells.' });
+  const [rosa, otto, lantern] = await Promise.all(['Rosa', 'Otto', LANTERN].map(idOf));
+  expect(await give({ crew: ['rosa', 'Otto', 'Rosa'], thanks: ['Otto', 'Aunt May'], shown: LANTERN })).toMatchObject({
+    crew: [rosa, otto],
+    thanks: [otto, 'Aunt May'],
+    shown: [lantern],
+  });
+  const read = ['https://a.example/recipes/round%20cake', 'https://a.example/pulls/12'] as const;
+  expect(await give({ read: [...read], starts: '2026-03-12T20:00+01:00' })).toMatchObject({
+    read: {
+      several: [
+        { name: 'round cake', link: read[0] },
+        { name: '#12', link: read[1] },
+      ],
+    },
+    starts: '2026-03-12T19:00:00.000Z',
+  });
+  expect((await asking.find({ filters: { crew: ['Otto'], shown: [LANTERN] } })).count).toBe(1);
+
+  await expect(give({ crew: 'Aunt May' })).rejects.toThrow('No user on the team is named Aunt May');
+  await expect(give({ crew: ['Rosa', 'Otto'] }, LANTERN)).rejects.toThrow('Crew takes only one value, not Rosa, Otto');
+  await expect(give({ shown: 'Rosa' })).rejects.toThrow('Rosa is not an asset');
+  await expect(give({ read: 'https://me:secret@localhost' })).rejects.toThrow('Read: URL must not include a username');
+  await expect(give({ starts: '2026-02-30 20:00' })).rejects.toThrow('Starts requires a date and time (such as');
+});
+
+test('a record that is deleted later is named as a problem until somebody removes it, and a user who left stays', async () => {
+  const [rosa = '', otto] = await Promise.all(['Rosa', 'Otto'].map(idOf));
+  const { path = '' } = await asking.show({ name: LANTERN });
+  fill(root, (all) => {
+    all.edit(formats.user, places.newUser('Rosa', rosa), (now) => ({ ...now, deleted: true }));
+    all.happened('assets', path, { what: 'deleted' });
+  });
+  await here.look('bakery');
+  expect(await problems()).toEqual([
+    `Display on ${EGGS} references deleted asset ${LANTERN}. Choose another or remove it.`,
+  ]);
+  const { properties } = (await asking.show({ name: EGGS })).row;
+  expect(properties).toMatchObject({ crew: [rosa, otto] });
+  expect(properties).not.toHaveProperty('shown');
+  await asking.set({ name: EGGS, properties: { shown: null } });
+  expect(await problems()).toEqual([]);
+});

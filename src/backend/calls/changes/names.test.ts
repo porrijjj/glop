@@ -42,7 +42,7 @@ test('an exact ID wins over a name, and a name that several have is answered wit
     installed({
       tag_groups: [groupOf('feel', 'Mood'), groupOf('mood', 'Paint')],
       tags: [...EXTENSION.tags, tagIn('warm', 'Red', 'feel'), tagIn('ruby', 'Red', 'mood')],
-      properties: [{ id: 'coat', name: 'Paint', types: ['asset'], kind: 'text' }],
+      properties: [{ id: 'coat', name: 'Paint', types: { asset: 'saved' }, kind: 'text' }],
     }),
   );
   const give = async (properties: Readonly<Record<string, string>>) =>
@@ -93,7 +93,7 @@ test('an asset type goes by its exact ID before a name like it, and two users wi
 const choiceOf = (id: string, name: string, type: string, names: Readonly<Record<string, string>>) => ({
   id,
   name,
-  types: [type],
+  types: { [type]: 'saved' },
   kind: 'choice',
   choices: Object.entries(names).map(([own, called]) => ({ id: own, name: called })),
 });
@@ -105,7 +105,7 @@ test('two properties or choices with one name stay two, also beside the stage of
     choiceOf('dear', 'Priority', 'task', { y: 'Very' }),
     choiceOf('scene', 'Stage', 'asset', { hall: 'Hall' }),
   ];
-  put(root, 'glopper/properties.json', JSON.stringify({ format: 1, properties }));
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
   await here.look('bakery');
   const { row } = await asking.set({ name: EGGS, properties: { level: 'c', soon: 'x', dear: 'y' } });
   expect(row.properties).toMatchObject({ level: ['c'], soon: ['x'], dear: ['y'] });

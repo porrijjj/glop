@@ -61,7 +61,7 @@ export const statuses = saved(
       .min(1),
   }),
 );
-export const properties = saved(1, z.strictObject({ properties: z.array(property) }));
+export const properties = saved(2, z.strictObject({ properties: z.array(property) }));
 
 const data = z.string().regex(/^(?:[a-z0-9-]+\.)?[a-z0-9-]+$/u, 'use NAME or EXTENSION.NAME');
 const choice = z.union([z.string(), z.number()]);

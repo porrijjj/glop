@@ -8,12 +8,26 @@ import type { Fact } from './database.ts';
  */
 export type Kind = 'tasks' | 'assets' | 'team' | 'validations' | 'tools' | 'activity' | 'left' | 'deleted';
 
+/** The users or records that a property holds. */
+export interface Refers {
+  /** The ID and the name of the property in the project. */
+  readonly property: string;
+  readonly called: string;
+  /** What each of them has to be. */
+  readonly of: readonly string[];
+  /** Whether it can also be the name of somebody who isn't on the team. */
+  readonly others: boolean;
+  readonly all: readonly string[];
+}
+
 /** What a record says that others are worked out from. */
 export interface Own {
   readonly name: string;
   readonly row: Omit<Row, 'id' | 'type'>;
   /** The records its file names, by the field that does. */
   readonly names: Readonly<Record<string, string | readonly string[]>>;
+  /** What it says for each property that holds users or records, without sitting under any of them. */
+  readonly refers?: readonly Refers[];
   /** Whether it is wrong to name it, because somebody deleted it. */
   readonly isDeleted?: true;
   /** The asset it is a fork of. */
