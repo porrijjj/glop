@@ -27,7 +27,7 @@ export default function SettingsList() {
       name="Settings list"
       about="Settings rows with details on the left and an action button and menu on the right."
     >
-      <Example name="Section" about="A link to the source goes right under the title." wide>
+      <Example name="Section" about="An optional link appears directly under the section heading." wide>
         <div className="framed sections">
           <Section title="Bakers" under={<WebLink href={HERE}>example.com/bakers</WebLink>} first>
             <Entries>
@@ -37,7 +37,7 @@ export default function SettingsList() {
           </Section>
         </div>
       </Example>
-      <Example name="Row error" about="The error goes under the row it is about.">
+      <Example name="Row error" about="Appears directly below the affected row.">
         <Entries>
           <Props failed="Could not reach https://example.com/props" />
         </Entries>
