@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Tasks: what every task of a project shares, in tasks.json. The tasks are the other JSON files in the same folder",
+  "title": "Tasks: what every task of a project shares",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "statuses"],

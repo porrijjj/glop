@@ -11,7 +11,7 @@ type Properties = NonNullable<Formats['tasks']['properties']>;
 const forTasks = (properties: Properties = []) =>
   properties.map((one) => Object.assign({ types: ['epic', 'task'] }, one));
 
-/** What is wrong with what the old tasks.json says for all tasks of a project. */
+/** What is wrong with the lists of a project for its tasks. */
 export const tasksProblems = ({ statuses, properties }: Formats['tasks']): string[] => [
   ...duplicates(statuses, 'status'),
   ...addedProblems(forTasks(properties)),

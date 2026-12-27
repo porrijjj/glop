@@ -62,7 +62,7 @@
       }
     },
     "calculated": {
-      "description": "The properties nobody writes, in the order they are worked out by calculate.py. From there each is a property like any other.",
+      "description": "The properties nobody writes, in the order they are worked out. From there each is a property like any other.",
       "type": "array", "minItems": 1,
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "name", "kind", "how"],

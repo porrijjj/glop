@@ -1,4 +1,4 @@
-/** Files that others need to be shown, such as the texture of a model. */
+/** Files that others need to be shown, such as the pictures of a model. */
 import { closeSync, fstatSync, openSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { contentOf } from './content.ts';

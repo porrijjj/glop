@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Tags: the tags a project adds to those of its areas, in tags.json beside its dashboard.json. Every asset of the project can have them",
+  "title": "Tags: the tags a project adds to those of its areas. Every asset of the project can have them",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "tags"],

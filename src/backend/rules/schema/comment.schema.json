@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Comment on a task, an epic or an asset, in a file of its own named after its ID: comments/TASK/ID.json in the folder of the tasks, or comments/ID.json beside asset.json. Written by glop.py",
+  "title": "Comment on a task, an epic or an asset",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "at"],

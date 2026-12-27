@@ -5,7 +5,7 @@ import { folderFor } from '#backend/files/lock.ts';
 
 /**
  * The folders there are, and what a picture in each ends with. `previews` are the small ones of files, which the page draws
- * once, under the fingerprint of the file. When that needs others, such as the texture of a model, one of those comes after
+ * once, under the fingerprint of the file. When that needs others, such as the pictures of a model, one of those comes after
  * it. `websites` are those that a website has for a link, just as they came.
  */
 const ENDINGS = { previews: '.webp', websites: '' };
