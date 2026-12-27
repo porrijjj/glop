@@ -58,8 +58,7 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
     more: [
       {
         name: 'Display options',
-        about:
-          'Rendering, lighting, and grid settings apply to all 3D models. Object visibility applies only to this file.',
+        about: 'Rendering and Scene settings apply to all 3D models. Object visibility applies only to this file.',
         file: FILES.model,
         side: 'options',
       },

@@ -42,7 +42,7 @@ export default function NothingToShow() {
       </Example>
       <Example
         name="View error"
-        about="An extension view failed to load. Only that view is affected, so you can switch to another."
+        about="An extension view could not be displayed. Only that view is affected, so you can switch to another."
         wide
       >
         <Tab name="View error" start={FAILS} views={['grid', 'map']} />
