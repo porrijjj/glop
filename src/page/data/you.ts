@@ -9,6 +9,9 @@ export const usePeople = () => useQuery(useConnection().ask.people.queryOptions(
 export const useFaces = (name: string) =>
   useQuery(useConnection().ask.faces.queryOptions({ name }, { placeholderData: keepPreviousData })).data?.faces;
 
+/** What says something about a project comes from one version of it. Updates and libraries don't, and would ask websites. */
+const isOfVersion = (data: unknown) => typeof data === 'object' && data !== null && 'version' in data;
+
 /** Who you are is part of no project, so Glopper tells no page of it, and this one asks again for all that can say it or filter by it. */
 export function useBeing() {
   const { ask, queries } = useConnection();
@@ -18,7 +21,7 @@ export function useBeing() {
         await queries.cancelQueries({ queryKey: ask.projects.queryKey() }); // an answer from before
         queries.setQueryData(ask.projects.queryKey({}), (known) => known && { ...known, you });
         queries.removeQueries({ queryKey: ['more'] }); // they are for one version, which is still the same
-        void queries.invalidateQueries();
+        void queries.invalidateQueries({ predicate: ({ state }) => isOfVersion(state.data) });
       },
     }),
   );
