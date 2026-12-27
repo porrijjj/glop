@@ -16,7 +16,7 @@ export function choosing(home: string, window: BrowserWindow) {
     if (folder === undefined) return null;
     last = folder;
     const told = await tell(servingOn(home), 'choose', { folder });
-    if (told?.id === undefined) return { why: 'Glopper is not running. Reload the window or reopen the app.' };
+    if (told?.id === undefined) return { why: 'Connection lost. Reload the window or reopen the app.' };
     return { id: told.id, folder };
   };
 }

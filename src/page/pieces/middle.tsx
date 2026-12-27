@@ -16,7 +16,7 @@ export function Middle({ whole = false, children }: Props) {
   return (
     <div ref={place} className="relative flex min-h-0 flex-1 flex-col">
       {whole && <div className="window-row flex-none" />}
-      <div className="keeps-place from-middle min-h-0 flex-1 overflow-auto px-side pb-5">
+      <div className="keeps-place ends-clear from-middle min-h-0 flex-1 overflow-auto px-side pb-5">
         <div className="mx-auto max-w-words">{children}</div>
       </div>
     </div>

@@ -15,7 +15,7 @@ const wait = (tries: number) => Math.min(250 * 2 ** tries, 2000);
 
 /** Why something could not be sent. Whatever is sent has an ID or says all of it, so Glopper never does it twice. */
 export const whyNot = (error: { readonly message: string }) =>
-  error instanceof TRPCClientError && !isRefused(error) ? 'Could not reach Glopper. Try again.' : error.message;
+  error instanceof TRPCClientError && !isRefused(error) ? 'Connection lost. Try again.' : error.message;
 
 export function connect(address: string) {
   const socket = createWSClient({

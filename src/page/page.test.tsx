@@ -258,6 +258,12 @@ async function* once(until: Promise<void>) {
 }
 const says = (words: string) => soon(() => expect(document.body.textContent).toContain(words));
 
+/** It is only said when it lasts. */
+const soonSays = (words: string) =>
+  later(() => {
+    expect(document.body.textContent).toContain(`Can’t refresh${words}`);
+  });
+
 test('what may be old is said, and Glopper is asked again by itself', async () => {
   fastClock();
   const { promise, resolve } = Promise.withResolvers<void>();
@@ -265,26 +271,25 @@ test('what may be old is said, and Glopper is asked again by itself', async () =
   open('#/tasks/all');
   await says('This project needs a newer Glopper');
   resolve();
-  await says('Data may be out of date. The folder can’t be read');
+  await soonSays('The folder can’t be read');
   vi.mocked(does.watch).mockImplementation(watch);
-  await later(() => expect(document.body.textContent).not.toContain('may be out of date'));
+  await later(() => expect(document.body.textContent).not.toContain('Can’t refresh'));
   vi.mocked(does.find).mockRejectedValue(new Refused('This list can’t be read'));
   glopper.add('New');
-  await says('Data may be out of date. This list can’t be read');
+  await soonSays('This list can’t be read');
   vi.mocked(does.find).mockImplementation(find);
   glopper.add('Newer');
-  await soon(() => expect(document.body.textContent).not.toContain('may be out of date'));
+  await later(() => expect(document.body.textContent).not.toContain('Can’t refresh'));
 });
 
-test('a record that is opened while Glopper isn’t running says so, and comes once it is back', async () => {
+test('a record that is opened while Glopper can’t be reached says so, and comes once it is back', async () => {
   layOut();
   const port = Number(new URL(calls).port);
   open('#/tasks/all');
   await shows('Task 1');
   stop();
-  await says('Glopper isn’t running');
   location.hash = `#/tasks/all?over=record/${second}`;
-  await soon(() => expect(layer()?.textContent).toContain('Glopper isn’t running'));
+  await soon(() => expect(layer()?.textContent).toContain('Connection lost'));
   expect(document.querySelector('dialog')?.className).not.toContain('opacity-none');
   const { end } = await glopper.start(port);
   ends.push(end);

@@ -8,4 +8,4 @@ const named = (name: string) => {
 };
 
 export const PAGE = named('page');
-export const INK = named('ink');
+export const SOFT = named('soft');

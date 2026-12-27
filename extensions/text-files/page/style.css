@@ -33,7 +33,7 @@
   max-height: var(--tallest);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--room-above, var(--spacing-5)) var(--spacing-side) var(--spacing-5);
+  padding: var(--room-above, var(--spacing-5)) var(--spacing-side) calc(var(--spacing-5) + var(--covered, 0px));
   background: var(--color-raised);
   font-size: var(--text-4);
 }
@@ -61,6 +61,7 @@
   background: var(--color-raised);
 }
 .text-rows {
+  padding-bottom: var(--covered, 0px); /* What a toast covers */
   overflow: auto;
   overscroll-behavior: contain;
 }

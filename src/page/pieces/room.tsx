@@ -20,7 +20,7 @@ const kinds = {
   cards: 'keeps-width px-side pb-6',
   /** A table, which reaches all edges. Its rows bring their own room. */
   table: '',
-  /** A board, whose columns end at the bottom of the window. In a very low one it scrolls instead. */
+  /** A board, whose columns end at the bottom of the window, and scroll clear of a toast. In a very low one it scrolls instead. */
   board: 'board-room px-side pb-2',
   /** A column of a board. Its scroll bar stands in the room between two of them. */
   column: 'column-room overflow-x-hidden',
@@ -59,7 +59,10 @@ export function Room({ kind = 'usual', children }: Props) {
     );
   }
   return (
-    <div ref={setRoom} className={`keeps-place relative min-h-0 flex-1 overflow-auto ${kinds[kind]}`}>
+    <div
+      ref={setRoom}
+      className={`keeps-place relative min-h-0 flex-1 overflow-auto ${kinds[kind]} ${kind === 'board' ? '' : 'ends-clear'}`}
+    >
       {/* Grows with anything in it, which is how a list notices that something above it did */}
       <div className={inside[kind]}>
         <RoomContext value={room}>

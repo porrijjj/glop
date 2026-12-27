@@ -82,7 +82,7 @@ export const Works = ({ records, more }: WorksProps) => (
       {records.map(({ id, status, ...record }) => (
         <li key={id} className="flex items-baseline gap-2">
           {/* The name gives way, and its status is always there in full */}
-          <span className="cut-short font-2">
+          <span className="cut-short holds-ring font-2">
             <RecordName {...record} />
           </span>
           <span className="flex-none">

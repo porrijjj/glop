@@ -6,7 +6,7 @@ import { SETTINGS } from './popup-title.tsx';
 import { Updates } from './update-list.tsx';
 
 export const HeaderEnd = ({ project }: { project: ProjectId | undefined }) => (
-  <span className="ml-auto flex gap-1">
+  <span className="ml-auto flex flex-none gap-1 text-soft">
     <Updates project={project} />
     <Button
       look="plain"

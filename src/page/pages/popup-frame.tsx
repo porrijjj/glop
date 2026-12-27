@@ -1,6 +1,7 @@
 /** The frame of the popup, whatever is in it: how it opens, what closes it, and that the page behind it waits. */
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { closeLink } from '#page/data/address.ts';
+import { Toasts } from '#page/pieces/toast.tsx';
 
 interface Props {
   /** The ID of its title. */
@@ -38,6 +39,7 @@ export function PopupFrame({ title, size, children }: Props) {
       className={`over-page flex-col overflow-hidden rounded-3 bg-page text-ink shadow-2 backdrop:bg-veil open:flex ${size}`}
     >
       {children}
+      <Toasts />
     </dialog>
   );
 }

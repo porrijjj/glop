@@ -1,28 +1,17 @@
-import { useLayoutEffect, useRef } from 'react';
-import { Notices } from '#page/for-pieces.ts';
+import { WarningsButton } from '#page/for-pieces.ts';
 import { ASSETS } from '#extensions/look-dev/page/sample/tabs.ts';
 import { type Has, Tab } from '#extensions/look-dev/page/sample/whole.tsx';
-import { Example, Topic } from '#extensions/look-dev/page/topic.tsx';
+import { Captioned, Example, Open, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 const NONE: Has = { ...ASSETS, records: [] };
 const NO_MATCH: Has = { ...ASSETS, filters: { stage: ['sketch'], tags: ['metal'] } };
 const FAILS: Has = { ...ASSETS, view: 'map' };
 const VIEWS = ['list', 'grid', 'table', 'board'];
 
-/** The line of the page about it, open from the start, so what to do is there to read. */
-function Missing() {
-  const place = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => place.current?.querySelector('details')?.setAttribute('open', ''), []);
-  return (
-    <div ref={place} className="framed top-of-page">
-      <Notices
-        notices={[
-          'Extension flags is not installed. No download URL saved. Ask for its folder or URL, then run glopper install with it.',
-        ]}
-      />
-    </div>
-  );
-}
+const WARNINGS = [
+  'Extension flags is not installed. No download URL saved. Ask for its folder or URL, then run glopper install with it.',
+  'Tab Banners references flags/banner, which requires extension flags.',
+];
 
 export default function NothingToShow() {
   return (
@@ -49,10 +38,19 @@ export default function NothingToShow() {
       </Example>
       <Example
         name="Missing extension"
-        about="A warning bar at the top of the page that expands to show what to do. Until the extension is installed, its views and file types are unavailable."
-        wide
+        about="Opens from the warnings button beside the page name and explains what to do. Until the extension is installed, its views and file types are unavailable."
       >
-        <Missing />
+        <Captioned
+          of={[
+            ['Warnings button', <WarningsButton key="button" warnings={WARNINGS} />],
+            [
+              'Open',
+              <Open key="open">
+                <WarningsButton warnings={WARNINGS} />
+              </Open>,
+            ],
+          ]}
+        />
       </Example>
     </Topic>
   );

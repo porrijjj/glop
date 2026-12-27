@@ -274,7 +274,7 @@
 /* A row at the top of the window, beside the buttons of the system. What can be pressed in it doesn't move the window. */
 @utility window-bar {
   min-height: var(--window-top);
-  padding-right: max(var(--spacing-side), var(--window-right));
+  padding-right: max(var(--spacing-side), var(--window-right) + var(--spacing-2));
   padding-left: max(var(--spacing-side), var(--window-left));
   & :is(a, button) {
     app-region: no-drag;
@@ -856,13 +856,14 @@
     grid-auto-columns: minmax(var(--spacing-column-alone), 1fr);
   }
 }
-/* Its scroll bar stands in the room beside the column. */
+/* Its scroll bar stands in the room beside the column. It reaches further out than its cards, or it would cut off the
+   ring around one. */
 @utility column-room {
   scrollbar-width: thin;
   scrollbar-color: var(--color-scroll) transparent;
   scrollbar-gutter: stable;
-  margin-right: calc(-1 * var(--spacing-3));
-  padding-right: var(--spacing-1);
+  margin: calc(-1 * var(--spacing-1)) calc(-1 * var(--spacing-3)) 0 calc(-1 * var(--spacing-1));
+  padding: var(--spacing-1) var(--spacing-1) 0;
 }
 /* A row that goes on fades out at that end. */
 @utility fades {
@@ -891,6 +892,11 @@
   --ring-at: calc(-1 * var(--spacing-thick));
   outline-offset: var(--ring-at);
 }
+/* For what cuts off words at its side: it reaches further out than a link in it, or it would cut off the ring around that. */
+@utility holds-ring {
+  margin-inline: calc(-1 * var(--spacing-1));
+  padding-inline: var(--spacing-1);
+}
 @utility no-scroll-bar {
   scrollbar-width: none;
 }
@@ -907,6 +913,50 @@
 /* The page keeps the place itself when lines come in above. */
 @utility keeps-place {
   overflow-anchor: none;
+}
+/* What scrolls goes on by as much as the toasts cover, so its end is never under them. */
+@utility ends-clear {
+  &::after {
+    content: '';
+    display: block;
+    height: var(--covered, 0px);
+  }
+}
+/* What the page says about all of itself. It lies over everything around it, and what is beside it can still be pressed. */
+@utility toasts {
+  position: fixed;
+  z-index: var(--z-index-over);
+  inset: auto var(--spacing-3) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+/* The others make room for one that comes or goes. */
+@utility toast {
+  max-width: min(100%, var(--spacing-words));
+  min-height: 0;
+  padding-bottom: var(--spacing-3);
+  pointer-events: auto;
+  interpolate-size: allow-keywords;
+  transition-duration: var(--transition-duration-fade);
+  transition-property: height, opacity, translate;
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: none;
+  }
+}
+@utility toast-coming {
+  @starting-style {
+    @apply toast-away;
+  }
+}
+@utility toast-leaving {
+  @apply toast-away;
+}
+@utility toast-away {
+  height: 0;
+  opacity: var(--opacity-none);
+  translate: 0 var(--spacing-3);
 }
 /* How far something is that plays, as a share in `--now`. A wave has no line, since its bars say it. */
 @utility time-line {

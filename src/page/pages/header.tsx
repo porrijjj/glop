@@ -1,19 +1,13 @@
 /** The top of every page: who you are, the project, which page this is, and the others. */
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import type { User } from '#calls/shapes/records.ts';
-import { toAddress } from '#page/data/address.ts';
-import type { Setup } from '#page/data/project.ts';
-import { Icon } from '#page/pieces/icon.tsx';
 import { HeaderEnd } from './header-end.tsx';
 import { HeaderMenu } from './header-menu.tsx';
-import { PlaceRow } from './place-row.tsx';
+import { type Page, PageMenu } from './page-menu.tsx';
 import { ProjectMenu } from './projects.tsx';
 import { UserMenu } from './user-menu.tsx';
+import { Warnings } from './warnings.tsx';
 
-type Page = Setup['pages'][number];
-
-/** For a page that names no icon. */
-const PLAIN = 'grid';
 const PROJECTS = 'Projects';
 
 interface Props {
@@ -22,53 +16,35 @@ interface Props {
   project?: { id: ProjectId; name: string; home: string };
   pages?: readonly Page[];
   page?: Page | undefined;
+  /** What is wrong in the project. */
+  notices?: readonly string[];
 }
 
-const NONE: readonly Page[] = [];
+const NONE: readonly never[] = [];
 
-export function Header({ you, project, pages = NONE, page }: Props) {
+export function Header({ you, project, pages = NONE, page, notices = NONE }: Props) {
   return (
-    <header className="window-bar flex-none pt-3 pb-2 text-2 font-2">
-      <div className="flex min-h-control-2 flex-wrap items-center gap-2">
-        <UserMenu you={you} project={project?.id} />
-        <HeaderMenu
-          name={project?.name ?? PROJECTS}
-          does={project ? 'switch project' : 'select a project'}
-          label={PROJECTS}
-        >
-          <ProjectMenu open={project && { id: project.id, href: project.home }} />
-        </HeaderMenu>
-        {page && (
-          <span aria-hidden className="font-1 text-soft">
-            /
-          </span>
-        )}
-        {page && (pages.length > 1 ? <PageMenu pages={pages} page={page} /> : <OnlyPage page={page} />)}
-        <HeaderEnd project={project?.id} />
-      </div>
+    <header className="window-bar flex flex-none items-center gap-2 py-1 text-2 font-2">
+      <UserMenu you={you} project={project?.id} />
+      <HeaderMenu
+        name={project?.name ?? PROJECTS}
+        does={project ? 'switch project' : 'select a project'}
+        label={PROJECTS}
+      >
+        <ProjectMenu open={project && { id: project.id, href: project.home }} />
+      </HeaderMenu>
+      {page && (
+        <span aria-hidden className="font-1 text-soft">
+          /
+        </span>
+      )}
+      {page && (
+        <span className="flex max-w-2/5 flex-none">
+          <PageMenu pages={pages} page={page} />
+        </span>
+      )}
+      <Warnings inProject={notices} />
+      <HeaderEnd project={project?.id} />
     </header>
   );
 }
-
-function OnlyPage({ page }: { page: Page }) {
-  return (
-    <span className="flex items-center gap-2 px-2 py-1 whitespace-nowrap">
-      <Icon name={page.icon ?? PLAIN} />
-      {page.name}
-    </span>
-  );
-}
-
-const PageMenu = ({ pages, page }: { pages: readonly Page[]; page: Page }) => (
-  <HeaderMenu name={page.name} icon={page.icon ?? PLAIN} does="switch page" label="Pages">
-    {pages.map((one) => (
-      <PlaceRow
-        key={one.id}
-        name={one.name}
-        icon={one.icon ?? PLAIN}
-        href={toAddress({ page: one.id })}
-        isOpen={one === page}
-      />
-    ))}
-  </HeaderMenu>
-);

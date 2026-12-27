@@ -1,5 +1,5 @@
 /** How everything stands here: a tab has sections, and a section has examples, each with what it is beside it. */
-import { useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useNear } from '#page/for-pieces.ts';
 
 interface Props {
@@ -72,6 +72,24 @@ export const Captioned = ({
     ))}
   </div>
 );
+
+/**
+ * Menus and popovers stand here as they open, but in the page, where they stay. Their button only shows, or it would open and
+ * close them for real.
+ */
+export function Open({ children }: { children: ReactNode }) {
+  const place = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    place.current?.querySelector('button')?.setAttribute('inert', '');
+    const own = place.current?.querySelector('[popover]');
+    own?.dispatchEvent(new ToggleEvent('beforetoggle', { newState: 'open', oldState: 'closed' }));
+  }, []);
+  return (
+    <div ref={place} className="stays-open">
+      {children}
+    </div>
+  );
+}
 
 /** Its place, and what is in it once that comes near the screen, so a tab opens at once whatever is in it. */
 export function Soon({ children, size }: { children: ReactNode; size: 'file' | 'text' }) {

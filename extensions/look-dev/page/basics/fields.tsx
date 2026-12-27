@@ -37,7 +37,7 @@ export default function Fields() {
         <Write />
       </Example>
       <Example name="Send error" about="Keeps the user’s draft intact and displays the error message below the input.">
-        <Write failed="Glopper isn’t running." />
+        <Write failed="Connection lost. Try again." />
       </Example>
     </Topic>
   );

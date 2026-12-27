@@ -42,7 +42,7 @@ test('somebody who has only the app sees a project, in one window that nothing e
     const address = await page('location.href');
     const high = `[navigator.windowControlsOverlay.getTitlebarAreaRect(), document.querySelector('header').getBoundingClientRect()]`;
     expect(await page(`${high}.map(({ height }) => height).join()`), 'the buttons of the window and the header').toBe(
-      '55,55',
+      '40,40',
     );
     expect(await page('[typeof require, typeof process, ...Object.keys(glopper)]')).toEqual([
       'undefined',

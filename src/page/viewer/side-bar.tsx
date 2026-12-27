@@ -49,7 +49,9 @@ export function SideBar({ open, kept: { turnTo, room, keepRoom }, children }: Pr
               <Button look="plain" icon="close" label={`Close ${says}`} onClick={() => turnTo()} />
             </span>
           </header>
-          <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">{open.shows}</div>
+          <div className="ends-clear min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
+            {open.shows}
+          </div>
         </aside>
       )}
     </div>

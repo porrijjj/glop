@@ -59,7 +59,7 @@ export function Sheet({ stage, n, says, does = 'turns', point: tell, className }
       onClick={(event) => {
         if (!isClick(event)) event.preventDefault(); // somebody turned it, and it may stand in a link
       }}
-      className={`${lookOfPointer[does]} ${className}`}
+      className={`ring-inside ${lookOfPointer[does]} ${className}`}
     />
   );
 }

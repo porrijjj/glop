@@ -6,7 +6,7 @@ import type { Gives } from '#page/data/router.ts';
 import { Alone } from './alone.tsx';
 import { ForFiles } from './for-files.tsx';
 import { Frame } from './frame.tsx';
-import { NOT_RUNNING } from './no-answer.tsx';
+import { LOST } from './no-answer.tsx';
 import { Start } from './start.tsx';
 
 type Projects = Gives<'projects'>;
@@ -29,7 +29,7 @@ export function Project({ id, name, you }: Props) {
       </ProjectContext>
     );
   }
-  if (lost && !error) return <Alone says={NOT_RUNNING} />;
+  if (lost && !error) return <Alone says={LOST} />;
   const why = error?.message ?? stopped?.why;
   // The app begins with the last project, so there has to be a way to the others from here
   if (why !== undefined) return <Start you={you}>{why}</Start>;
