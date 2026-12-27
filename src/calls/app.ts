@@ -19,8 +19,14 @@ export interface App {
   readonly showInFolder: (url: string) => Promise<void>;
   /** Tells `hear` which update there is, now and whenever that changes. None is null. Gives what ends that. */
   readonly onUpdate: (hear: (update: Update | null) => void) => () => void;
-  /** Puts the update in the place of this Glopper, which then opens here again. It only works right after a click or a key. */
-  readonly restartToUpdate: () => void;
+  /**
+   * Puts the update in the place of this Glopper, which then opens here again. It only works right after a click or a key.
+   * `first` is what has to be done before, and gives the IDs of the extensions that the new one has to update. It ends when
+   * this Glopper stays, such as to keep what somebody is writing.
+   */
+  readonly restartToUpdate: (first?: Promise<readonly string[]>) => Promise<void>;
+  /** The IDs that the Glopper before this one left to update. It gives them only once. */
+  readonly unfinished: () => Promise<readonly string[]>;
   /**
    * Says that Glopper doesn't have what somebody wrote here, so the window can't close yet. `why` is what Glopper said
    * about it.

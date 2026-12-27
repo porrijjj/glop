@@ -1,17 +1,15 @@
-/** What Settings shows and changes on this computer: the theme, the extensions, and what is new. */
+/** What Settings shows and changes on this computer: the theme and the extensions. */
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
-import type { Update } from '#calls/app.ts';
+import { useEffect } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useConnection, whyNot } from './connection.ts';
 import type { Gives } from './router.ts';
 import { showTheme } from './theme.ts';
+import { askAgain, forgetUpdate } from './updates.ts';
 
 export type Installed = Gives<'installed'>['extensions'][number];
 export type Listed = Gives<'libraries'>['libraries'][number]['extensions'][number];
-export type Newer = Gives<'updates'>['updates'][number];
 
-const HOUR = 60 * 60_000;
 /** Whoever asks says in its own place when there is no answer. */
 const TOLD = { meta: { told: true } };
 
@@ -54,59 +52,34 @@ export const useInstalled = (project: ProjectId | undefined) =>
 /** Nothing says when a library lists something new, so it asks each time they are shown. */
 export const useLibraries = () => useQuery(useConnection().ask.libraries.queryOptions({}, { staleTime: 0, ...TOLD }));
 
-/** The newer versions of extensions. None while nobody can tell, such as without a connection to the internet. */
-export function useNewer(): readonly Newer[] {
-  const { ask } = useConnection();
-  return (
-    useQuery(ask.updates.queryOptions({}, { staleTime: HOUR, refetchInterval: HOUR, ...TOLD })).data?.updates ?? NONE
-  );
-}
-const NONE: readonly Newer[] = [];
-
-/** The newer Glopper that is ready. Only the app has one. */
-export function useNewGlopper(): Update | null {
-  const [update, setUpdate] = useState<Update | null>(null);
-  useEffect(() => window.glopper?.onUpdate(setUpdate), []);
-  return update;
-}
-
-/** What somebody does with one extension. All that says something about extensions is asked again after it. */
+/** What somebody does with one extension, besides updating it. */
 export function useDoing(project: ProjectId | undefined) {
-  const { ask, queries } = useConnection();
-  const after = {
-    onSettled: async () => {
-      await Promise.all(
-        [ask.installed, ask.updates, ask.project].map(({ queryKey }) =>
-          queries.invalidateQueries({ queryKey: queryKey() }),
-        ),
-      );
-    },
-  };
-  const [install, update, add, leave, uninstall] = [
+  const connection = useConnection();
+  const { ask, queries } = connection;
+  const after = { onSettled: () => askAgain(connection) };
+  const [install, add, leave, uninstall] = [
     useMutation(ask.installListed.mutationOptions(after)),
-    useMutation(ask.updateExtension.mutationOptions(after)),
     useMutation(ask.addExtension.mutationOptions(after)),
     useMutation(ask.leaveExtension.mutationOptions(after)),
     useMutation(ask.uninstallExtension.mutationOptions(after)),
   ];
-  const all = [install, update, add, leave, uninstall];
+  const all = [install, add, leave, uninstall];
   const error = all.find((one) => one.error)?.error;
-  const from = (work: () => unknown) => () => {
+  const from = (id: string, work: () => unknown) => () => {
     for (const one of all) one.reset();
+    forgetUpdate(queries, id);
     work();
   };
   return {
     isInstalling: install.isPending,
-    isUpdating: update.isPending,
     isBusy: all.some((one) => one.isPending),
     failed: error ? whyNot(error) : undefined,
     /** `told` hears why its tools can't run yet. */
     install: (library: string, id: string, told: (why: string | undefined) => void) =>
-      from(() => install.mutate({ library, id, project }, { onSuccess: ({ why }) => told(why) })),
-    update: (id: string) => from(() => update.mutate({ id, project })),
-    add: (id: string) => from(() => project !== undefined && add.mutate({ id, project })),
-    leave: (id: string) => from(() => project !== undefined && leave.mutate({ id, project })),
-    uninstall: (id: string) => from(() => uninstall.mutate({ id })),
+      from(id, () => install.mutate({ library, id, project }, { onSuccess: ({ why }) => told(why) })),
+    add: (id: string) => from(id, () => project !== undefined && add.mutate({ id, project })),
+    leave: (id: string) => from(id, () => project !== undefined && leave.mutate({ id, project })),
+    uninstall: (id: string) => from(id, () => uninstall.mutate({ id })),
   };
 }
 

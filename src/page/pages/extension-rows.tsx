@@ -1,12 +1,13 @@
 /** One extension in Settings, in the same shape wherever it is listed: what it is, the one thing to do now, and the rest behind the dots. */
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
-import { useDoing, useNewer, type Installed, type Listed } from '#page/data/settings.ts';
+import { useDoing, type Installed, type Listed } from '#page/data/settings.ts';
+import { useNewer, useUpdate } from '#page/data/updates.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Entry, More } from '#page/pieces/entry.tsx';
 import { Problems } from '#page/pieces/notice.tsx';
 import { Facts } from './facts.tsx';
-import { Failed } from './updates.tsx';
+import { Failed, UpdateExtension } from './updates.tsx';
 
 /** Why the tools of an extension can't run yet, by its ID. Only installing it says so. */
 export type Notes = Readonly<Record<string, string | undefined>>;
@@ -46,35 +47,57 @@ interface InstalledProps {
   listed: Listed | undefined;
   note: string | undefined;
   project: ProjectId | undefined;
+  moved: Moved;
 }
 
-export function InstalledRow({ one, listed, note, project }: InstalledProps) {
+/** A row that goes to the other section is made anew there, so it takes back the focus it had. */
+export class Moved {
+  #id: string | undefined;
+  readonly leave = (id: string) => {
+    this.#id = id;
+  };
+  readonly arrive = (id: string, row: HTMLElement | null) => {
+    if (this.#id !== id) return;
+    this.#id = undefined;
+    if (document.activeElement === document.body) row?.querySelector('button')?.focus();
+  };
+}
+
+export function InstalledRow({ one, listed, note, project, moved }: InstalledProps) {
   const { id, name, version, about, problems, isUsed } = one;
   const repo = one.repo ?? listed?.repo;
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => moved.arrive(id, row.current), [id, moved]);
   const doing = useDoing(project);
+  const update = useUpdate(id, project);
+  const isBusy = doing.isBusy || update.isBusy;
+  const moving = (work: () => void) => () => {
+    moved.leave(id);
+    work();
+  };
   const newer = useNewer().find((other) => other.id === id);
-  const add = !isUsed && project !== undefined ? { name: 'Add to project', onChoose: doing.add(id) } : undefined;
+  const add =
+    !isUsed && project !== undefined ? { name: 'Add to project', onChoose: moving(doing.add(id)) } : undefined;
   return (
     <Entry
+      ref={row}
       name={name}
       says={about ?? listed?.about}
-      quiet={<Facts all={[version, listed?.by, placeOf(one), isUsed ? 'In this project' : undefined]} />}
-      notice={<Wrong problems={problems} note={note} failed={doing.failed} />}
+      quiet={<Facts all={[version, listed?.by, placeOf(one)]} />}
+      notice={<Wrong problems={problems} note={note} failed={doing.failed ?? update.failed} />}
     >
       {newer ? (
-        <Button look="main" off={doing.isBusy} onClick={doing.update(id)}>
-          {doing.isUpdating ? 'Updating…' : `Update to ${newer.version}`}
-        </Button>
+        <UpdateExtension id={id} project={project} to={newer.version} off={doing.isBusy} />
       ) : (
         add && (
-          <Button off={doing.isBusy} onClick={add.onChoose}>
+          <Button off={isBusy} onClick={add.onChoose}>
             {add.name}
           </Button>
         )
       )}
       <More
         name={name}
-        off={doing.isBusy}
+        off={isBusy}
         deeds={[
           ...(newer && add ? [add] : []),
           ...(newer ? [whatsNew(newer.repo)] : []),
@@ -82,7 +105,7 @@ export function InstalledRow({ one, listed, note, project }: InstalledProps) {
         ]}
         last={
           isUsed
-            ? { name: 'Remove from project', onChoose: doing.leave(id) }
+            ? { name: 'Remove from project', onChoose: moving(doing.leave(id)) }
             : { name: 'Uninstall', onChoose: doing.uninstall(id), asks: whetherToUninstall(one) }
         }
       />

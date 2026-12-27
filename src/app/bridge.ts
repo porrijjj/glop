@@ -6,6 +6,8 @@ export const SHOW = 'show-in-folder';
 /** What the page asks for, and what it is told whenever that changes: whether there is an update. */
 export const UPDATE = 'update';
 export const RESTART = 'restart-to-update';
+/** Which extensions it still has to update after that. */
+export const UNFINISHED = 'unfinished';
 /** What the page says when it doesn't want to go. */
 export const UNKEPT = 'unkept';
 /** What the page says when its zoom may have changed. */

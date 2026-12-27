@@ -1,4 +1,4 @@
-import { useId, useState, type MouseEvent, type ReactNode } from 'react';
+import { useId, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Button } from './button.tsx';
 import type { IconName } from './icons.ts';
 import { Loading } from './loading.tsx';
@@ -15,11 +15,12 @@ interface Props {
   notice?: ReactNode;
   /** The one button for what somebody would do with it now, and `More` for the rest. */
   children?: ReactNode;
+  ref?: Ref<HTMLLIElement> | undefined;
 }
 
 /** Something with a name in a list that is only read, with what can be done with it at the end of its row. It stands in `Entries`. */
-export const Entry = ({ name, says, quiet, notice, children }: Props) => (
-  <li className="grid gap-3 border-line py-3 text-2 not-first:border-t first:pt-0 last:pb-0">
+export const Entry = ({ name, says, quiet, notice, children, ref }: Props) => (
+  <li ref={ref} className="grid gap-3 border-line py-3 text-2 not-first:border-t first:pt-0 last:pb-0">
     <div className="entry">
       <div className="grid min-w-0 gap-1">
         <span className="font-2 wrap-anywhere">{name}</span>

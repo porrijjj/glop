@@ -1,10 +1,18 @@
-/** What the app leaves for the next one while it is replaced: where somebody was, and which version they should have then. */
+/**
+ * What the app leaves for the next one while it is replaced: where somebody was, which version they should have then, and the
+ * IDs of the extensions that are left to update.
+ */
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { app } from 'electron';
 import { z } from 'zod';
 
-const before = z.object({ version: z.string(), search: z.string(), hash: z.string() });
+export const before = z.object({
+  version: z.string(),
+  search: z.string(),
+  hash: z.string(),
+  unfinished: z.array(z.string()),
+});
 export type Before = Readonly<z.infer<typeof before>>;
 
 const file = () => join(app.getPath('userData'), 'update.json');

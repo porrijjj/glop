@@ -1,6 +1,7 @@
 /** What Glopper looks like on this computer, and which one it is. */
-import { useNewGlopper, useSettings } from '#page/data/settings.ts';
+import { useSettings } from '#page/data/settings.ts';
 import { isTheme, type Theme } from '#page/data/theme.ts';
+import { useNewGlopper } from '#page/data/updates.ts';
 import { Either } from '#page/pieces/either.tsx';
 import { Entries, Entry } from '#page/pieces/entry.tsx';
 import { Section } from '#page/pieces/section.tsx';

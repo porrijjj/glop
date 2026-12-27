@@ -4,9 +4,8 @@ import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useInstalled, useLibraries, whyAll, type Listed } from '#page/data/settings.ts';
 import { Entries } from '#page/pieces/entry.tsx';
 import { Says } from '#page/pieces/says.tsx';
-import { Search } from '#page/pieces/search.tsx';
-import { Section } from '#page/pieces/section.tsx';
 import { WebLink } from '#page/pieces/web-link.tsx';
+import { ExtensionSection, SearchOver } from './extension-list.tsx';
 import { hasWords, ListedRow, type Notes, type SetNotes } from './extension-rows.tsx';
 import { Failed } from './updates.tsx';
 
@@ -29,8 +28,7 @@ export function Library({ project, notes, setNotes }: Props) {
     .filter(({ found }) => !isSearching || found.length > 0);
   return (
     <>
-      <div className="grid gap-3 px-side pt-4 text-2">
-        <Search label="Search the library" value={words} onChange={setWords} />
+      <SearchOver label="Search the library" words={words} setWords={setWords}>
         <p className="text-soft">
           Extensions run with your full permissions on this computer. A library is a public GitHub repo listing
           extensions. Only add libraries you trust, using glopper add-library.
@@ -38,20 +36,18 @@ export function Library({ project, notes, setNotes }: Props) {
         <Failed why={error?.message ?? data?.why} />
         <Failed why={same} />
         {!data && !error && <Entries loading icon="layers" />}
-      </div>
+      </SearchOver>
       {libraries?.map(({ one: { id, name = id, repo, why }, found }, i) => (
-        <Section key={id} title={name} first={i === 0}>
-          <div className="grid gap-4 text-2">
-            <span className="text-1">
-              <WebLink href={repo}>{repo.replace('https://', '')}</WebLink>
-            </span>
-            <Failed why={why} />
-            {why === undefined && found.length === 0 && (
-              <p className="text-soft">This library has no extensions yet.</p>
-            )}
-            {found.length > 0 && <Rows library={id} all={found} {...{ project, notes, setNotes }} />}
-          </div>
-        </Section>
+        <ExtensionSection
+          key={id}
+          title={name}
+          under={<WebLink href={repo}>{repo.replace('https://', '')}</WebLink>}
+          first={i === 0}
+        >
+          <Failed why={why} />
+          {why === undefined && found.length === 0 && <p className="text-soft">This library has no extensions yet.</p>}
+          {found.length > 0 && <Rows library={id} all={found} {...{ project, notes, setNotes }} />}
+        </ExtensionSection>
       ))}
       {isSearching && libraries?.length === 0 && same === undefined && <Says>No matching extensions.</Says>}
     </>

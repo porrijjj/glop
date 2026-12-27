@@ -9,8 +9,8 @@ import { app, type BrowserWindow, ipcMain } from 'electron';
 import { NsisUpdater } from 'electron-updater';
 import { VERSION } from '#backend/calls/at-home.ts';
 import type { Update } from '#calls/app.ts';
-import { type Before, leaveBefore, takeBefore } from './before.ts';
-import { RESTART, UPDATE } from './bridge.ts';
+import { before as shape, type Before, leaveBefore, takeBefore } from './before.ts';
+import { RESTART, UNFINISHED, UPDATE } from './bridge.ts';
 import { isPage } from './ours.ts';
 
 /** The app starts first. */
@@ -94,7 +94,7 @@ class Updates {
     this.#its.checkForUpdates().then((found) => found?.downloadPromise?.catch(quiet), quiet);
   };
 
-  async restart(): Promise<void> {
+  async restart(unfinished: Before['unfinished']): Promise<void> {
     if (!this.#ready || this.#isRestarting) return;
     const { version, file } = this.#ready;
     if (!existsSync(file)) {
@@ -105,7 +105,7 @@ class Updates {
     this.#isRestarting = true;
     const { search, hash } = new URL(this.#asking.window.webContents.getURL());
     if (await this.#asking.close()) {
-      leaveBefore({ version, search, hash });
+      leaveBefore({ version, search, hash, unfinished });
       this.#its.once('error', () => {
         app.relaunch(); // Windows didn't start it
       });
@@ -121,8 +121,15 @@ export function keepUpdated(asking: Asking): Before | undefined {
   ipcMain.on(UPDATE, ({ sender, senderFrame }) => {
     if (isPage(asking.home, senderFrame)) sender.send(UPDATE, updates?.said ?? null);
   });
-  ipcMain.on(RESTART, ({ senderFrame }) => {
-    if (isPage(asking.home, senderFrame)) void updates?.restart();
+  ipcMain.handle(RESTART, async ({ senderFrame }, left: unknown) => {
+    if (isPage(asking.home, senderFrame)) await updates?.restart(shape.shape.unfinished.parse(left));
+  });
+  let unfinished = before?.unfinished ?? [];
+  ipcMain.handle(UNFINISHED, ({ senderFrame }) => {
+    if (!isPage(asking.home, senderFrame)) return [];
+    const now = unfinished;
+    unfinished = [];
+    return now;
   });
   if (updates) {
     setTimeout(updates.look, FIRST);

@@ -19,6 +19,9 @@ import { command, crash, node, program, start, updates } from './driven.ts';
 import { feed } from './feed.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'glopper-'));
+/** What the page is asked for: the link to a task, and where somebody writes a comment. */
+const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
+const box = `document.querySelector('textarea')`;
 const [project, other] = [join(home, 'Bakery'), join(home, 'Pier')];
 afterAll(async () => {
   await tell(servingOn(home), 'end');
@@ -48,6 +51,7 @@ test('somebody who has only the app sees a project, in one window that nothing e
       'showInFolder',
       'onUpdate',
       'restartToUpdate',
+      'unfinished',
       'unkept',
     ]);
 
@@ -78,8 +82,6 @@ test('somebody who has only the app sees a project, in one window that nothing e
 test('the installer can close it and Glopper, and what somebody was writing is kept, also when Glopper has just crashed', async () => {
   const { run, quit, end } = await start(home, project);
   const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
-  const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
-  const box = `document.querySelector('textarea')`;
   try {
     await expect.poll(() => page(`${link} !== undefined`)).toBe(true);
     await page(`${link}.click()`);
@@ -118,7 +120,6 @@ test('the installer can also close them while nobody can read where Glopper is',
 test('a link of Glopper opens in the window however somebody presses it, and a page that crashed comes back', async () => {
   const { run, end } = await start(home, project);
   const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
-  const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
   try {
     await expect.poll(() => page(`${link} !== undefined`)).toBe(true);
     const address = await page('location.href');
@@ -141,12 +142,10 @@ test('a link of Glopper opens in the window however somebody presses it, and a p
   }
 });
 
-test('an update is only installed after a click, keeps what somebody writes, and the app opens where they were', async () => {
+test('an update is only installed after a click, keeps what somebody writes and what is left to update, and the app opens where they were', async () => {
   const [version, github] = ['900.0.0', await feed(home, '900.0.0')];
   writeFileSync(updates, 'provider: github\nowner: porrijjj\nrepo: glopper\nupdaterCacheDirName: updates\n');
   const told = `new Promise((done) => { const end = glopper.onUpdate((one) => one && (done(one), end())); })`;
-  const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
-  const box = `document.querySelector('textarea')`;
   const { run, ended, end } = await start(home, project);
   const page = (code: string, isPressed = true) =>
     run(
@@ -165,11 +164,14 @@ test('an update is only installed after a click, keeps what somebody writes, and
     await expect.poll(() => page(`${box} !== null`, false)).toBe(true);
     hash = await page('location.hash', false);
     expect(existsSync(join(home, 'installed.txt')), 'nobody clicked yet').toBe(false);
-    await page(`${box}.focus(); document.execCommand('insertText', false, 'Rye next.'); glopper.restartToUpdate()`);
+    await page(
+      `${box}.focus(); document.execCommand('insertText', false, 'Rye next.'); glopper.restartToUpdate(Promise.resolve(['flags'])); true`,
+    );
     expect(await ended()).toBe(0);
     await expect.poll(() => existsSync(join(home, 'installed.txt'))).toBe(true);
     expect(readFileSync(join(home, 'installed.txt'), 'utf8')).toBe('--updated --force-run');
     expect(readFileSync(join(home, '.glopper/drafts.json'), 'utf8')).toContain('Rye next.');
+    expect(readFileSync(join(home, '.glopper/app/update.json'), 'utf8')).toContain('"unfinished":["flags"]');
   } finally {
     await end();
   }

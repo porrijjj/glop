@@ -20,7 +20,10 @@ async function open(
   const make = vi.spyOn(does, 'init').mockResolvedValue({ version: '1', project: 'harbor', name: 'harbor' });
   const { calls, end } = await glopper.start();
   onTestFinished(end);
-  vi.stubGlobal('glopper', chooseFolder && { chooseFolder, onUpdate: () => () => {} });
+  vi.stubGlobal(
+    'glopper',
+    chooseFolder && { chooseFolder, onUpdate: () => () => {}, unfinished: () => Promise.resolve([]) },
+  );
   const go = vi.spyOn(location, 'assign').mockReturnValue();
   location.hash = '';
   const page = document.createElement('div');
