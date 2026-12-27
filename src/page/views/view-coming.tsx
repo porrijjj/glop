@@ -24,7 +24,7 @@ export function ViewComing({ view }: { view: View | undefined }) {
   );
 }
 
-const some = [1, 2, 3, 4, 5, 6];
+const some = Array.from({ length: 10 }, (_, i) => i);
 
 function Shape({ view, width }: { view: View | undefined; width: number }) {
   const { across, look } = columnsIn(width);
@@ -39,8 +39,8 @@ function Shape({ view, width }: { view: View | undefined; width: number }) {
   if (view?.id === 'table' || view?.lines === 'days') return <Rows />;
   return (
     <Room kind="cards">
-      <div className={`grid items-start pt-4 ${look}`}>
-        {some.slice(0, across).map((one) => (
+      <div className={`grid items-start gap-y-4 pt-4 ${look}`}>
+        {some.slice(0, 2 * across).map((one) => (
           <Card key={one} />
         ))}
       </div>
@@ -50,7 +50,7 @@ function Shape({ view, width }: { view: View | undefined; width: number }) {
 
 const Rows = () => (
   <div className="grid gap-1 px-side pt-2 text-2">
-    {some.map((one) => (
+    {some.slice(0, 6).map((one) => (
       <div key={one} className="flex min-h-row items-center gap-2 py-1">
         <Block size="icon-4" />
         <div className="flex-1">
@@ -70,6 +70,10 @@ const Card = () => (
     <div className="mt-1">
       <Bar length="whole" />
       <Bar length="usual" />
+    </div>
+    <div className="-mx-3 mt-3 border-t border-line px-3 pt-3">
+      <Bar />
+      <Bar length="short" />
     </div>
   </div>
 );

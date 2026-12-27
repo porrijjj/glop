@@ -7,7 +7,7 @@ import { Button } from '#page/pieces/button.tsx';
 import { Face } from '#page/pieces/face.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
 import { Says } from '#page/pieces/says.tsx';
-import { Block, Skeleton } from '#page/pieces/skeleton.tsx';
+import { Bar, Block, Skeleton } from '#page/pieces/skeleton.tsx';
 import { UserForm } from './user-form.tsx';
 
 const LABEL = 'User';
@@ -44,40 +44,57 @@ function You({ you, project, close }: Props & { close: () => void }) {
   const title = useId();
   const { data, error } = usePeople();
   if (error) return <Says>{error.message}</Says>;
-  if (!data) return <YouComing />;
   return (
     <div className="p-2">
       <div className="w-glance max-w-full">
-        <UserForm
-          labelledBy={title}
-          people={data.people.filter((one) => one.id !== you.id)}
-          ways={[
-            { id: 'own', name: 'Edit', go: 'Save' },
-            { id: 'known', name: 'Switch user', go: 'Switch' },
-          ]}
-          known={{ you, project }}
-          onDone={close}
-        >
-          <p id={title} className="flex items-center gap-2 font-2">
-            <Face face={you.face} alone />
-            <span className="truncate">{you.name}</span>
-          </p>
-        </UserForm>
+        {data ? (
+          <UserForm
+            labelledBy={title}
+            people={data.people.filter((one) => one.id !== you.id)}
+            ways={[
+              { id: 'own', name: 'Edit', go: 'Save' },
+              { id: 'known', name: 'Switch user', go: 'Switch' },
+            ]}
+            known={{ you, project }}
+            onDone={close}
+          >
+            <Own you={you} id={title} />
+          </UserForm>
+        ) : (
+          <div className="grid gap-4">
+            <Own you={you} />
+            <FormComing />
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-const YouComing = () => (
-  <div className="p-2">
-    <div className="w-glance max-w-full">
-      <Skeleton>
-        <div className="grid gap-4">
-          <Block size="h-face w-menu" />
-          <Block size="h-control-2 w-menu" />
-          <Block size="h-control-2 w-full" />
-        </div>
-      </Skeleton>
+const Own = ({ you: { name, face }, id }: { you: User; id?: string }) => (
+  <p id={id} className="flex items-center gap-2 font-2">
+    <Face face={face} alone />
+    <span className="truncate">{name}</span>
+  </p>
+);
+
+const FormComing = () => (
+  <Skeleton>
+    <div className="grid gap-4">
+      <Block size="h-control-2 w-menu" />
+      <div className="grid gap-1">
+        <Bar length="short" />
+        <Block size="h-control-2 w-full" />
+        <Bar length="whole" />
+        <Bar length="long" />
+      </div>
+      <div className="grid gap-1">
+        <Bar length="short" />
+        <Block size="h-control-2 w-full" />
+      </div>
+      <span className="justify-self-end">
+        <Block size="h-control-2 w-share" />
+      </span>
     </div>
-  </div>
+  </Skeleton>
 );
