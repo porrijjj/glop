@@ -78,7 +78,7 @@ export function addedBy(
   };
   /** A tag group of assets keeps its ID and its name, so nobody has to tell the two apart. */
   const withoutTaken = <Of extends Said>(one: Of): Of => {
-    if (!one.types.includes('asset') || !isTaken(one)) return one;
+    if (!one.types.includes('asset') || isTaken(one).length === 0) return one;
     notices.push(`Property ${one.name}: conflicts with an asset tag group ID or name. Use a different ID and name`);
     return { ...one, types: one.types.filter((type) => type !== 'asset') };
   };

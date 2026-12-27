@@ -30,7 +30,7 @@ export const choicesOf = (declared: Declared): GroupWithTags[] =>
 export const unknownGroup = (id: string, { tag_groups = [] }: Declared): string =>
   `unknown tag group ${id}${orUse(idsOf(tag_groups), ', because this extension has no tag groups. Remove it')}`;
 
-const isBuiltIn = takenBy(assetProperties);
+const builtIn = takenBy(assetProperties);
 
 /** What is wrong with the tags and tag groups an extension declares. */
 export function declaredProblems(declared: Declared): string[] {
@@ -46,9 +46,10 @@ export function declaredProblems(declared: Declared): string[] {
       .filter((group) => !tags.some((tag) => tag.group === group.id))
       .map((group) => `Tag group ${group.id} has no tags, so give it at least one or remove it`),
     ...tag_groups.flatMap((group) => {
-      const taken = isBuiltIn(group);
-      return taken
-        ? `Tag group ${group.id}: ${group[taken]} is already a built-in property, so use another ID and name`
+      const taken = builtIn(group);
+      const said = taken.map((what) => `${what} ${what === 'ID' ? group.id : group.name}`).join(' and ');
+      return taken.length > 0
+        ? `Tag group ${group.id} cannot use ${said}, reserved for built-in properties. Choose another ${taken.join(' and ')}`
         : [];
     }),
   ];
@@ -108,22 +109,27 @@ export interface ProjectTags extends Required<Declared> {
 
 /**
  * What the extension already has a tag or tag group for stays its own, so nobody has to tell two apart that have the same ID
- * or the same name in one place. A tag group that is left out takes its tags along.
+ * or the same name in one place. A tag group that is left out takes its tags along. What is wrong with the tags of the
+ * project by themselves is left out too, and `declaredProblems` says it.
  */
 export function besideExtension(extension: Extension, project: Declared): { own: ProjectTags; notices: string[] } {
   const isSameTag = takenBy(extension.tags.map(inGroups(extension)));
   const isSameGroup = takenBy(extension.tag_groups ?? []);
   const withGroup = inGroups(project);
-  const tagIsTaken = (tag: Tag) => isSameTag(withGroup(tag)) !== undefined;
-  const groupIsTaken = (group: TagGroup) => isSameGroup(group) !== undefined;
+  const tagIsTaken = (tag: Tag) => isSameTag(withGroup(tag)).length > 0;
+  const groupIsTaken = (group: TagGroup) => isSameGroup(group).length > 0;
   const groups = project.tag_groups ?? [];
-  const tag_groups = groups.filter((group) => !groupIsTaken(group));
+  const tag_groups = groups.filter((group) => !groupIsTaken(group) && builtIn(group).length === 0);
   const shown = new Set([TAGS.id, ...idsOf(tag_groups)]);
-  const tags = project.tags.filter((tag) => !tagIsTaken(tag) && shown.has(tag.group ?? TAGS.id));
+  const every = idsOf(project.tags);
+  const tags = project.tags.filter(
+    (tag, at) => every.indexOf(tag.id) === at && !tagIsTaken(tag) && shown.has(tag.group ?? TAGS.id),
+  );
+  const kept = new Set(idsOf(tags));
   const notice = (what: string, name: string) =>
     `${extension.name}: left out ${what} ${name} from glopper/tags. ${extension.name} already has one with that ID or name, so change its ID and name.`;
   return {
-    own: { tag_groups, tags, leftOut: idsOf(project.tags.filter((tag) => !tags.includes(tag))) },
+    own: { tag_groups, tags, leftOut: every.filter((id) => !kept.has(id)) },
     notices: [
       ...groups.filter(groupIsTaken).map((group) => notice('tag group', group.name)),
       ...project.tags.filter(tagIsTaken).map((tag) => notice('tag', tag.name)),

@@ -96,7 +96,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     views: viewsFor(installed, uses),
     sections,
     notices: [
-      ...listProblems({ statuses, properties: own }, { ofProperties, ofTags: notices }),
+      ...listProblems({ statuses, properties: own, tags }, { ofProperties, ofTags: notices }),
       ...extensions.flatMap(({ problems }) => problems),
       ...lacking('section', sections),
       ...lacking('property kind', kindsFor(installed, uses)),
