@@ -4,8 +4,8 @@ import { entriesFor } from '#backend/files/entries.ts';
 import { PROJECT, PROPERTIES } from '#backend/files/places.ts';
 import { type BroughtProperty, kindOfGlopper, type OwnProperty, type PropertyKind } from '#backend/files/property.ts';
 import { isLostIn, type Shared, unread } from '#backend/files/read.ts';
+import { takenBy } from '#backend/rules/lists.ts';
 import type { RecordProperty } from '#backend/rules/properties.ts';
-import { isTakenBy } from '#backend/rules/tags.ts';
 import { extensionOf, ownId } from '#backend/rules/whole-ids.ts';
 import { type InstalledHere, kindsFor } from './for-page.ts';
 import { notNeeded } from './wanted.ts';
@@ -55,7 +55,7 @@ type Why = AddedProperties['whyWithout'];
 export function addedBy(
   own: readonly OwnProperty[],
   installed: InstalledHere,
-  { uses, without, groups, lost }: Here & { readonly groups: Parameters<typeof isTakenBy>[0] },
+  { uses, without, groups, lost }: Here & { readonly groups: Parameters<typeof takenBy>[0] },
 ): AddedProperties & { readonly notices: readonly string[] } {
   const isStrange = (extension: string) => !uses.has(extension) && !without.has(extension);
   const whyNoOwn = isLostIn(lost, PROPERTIES) ? unread('Properties are', PROPERTIES) : undefined;
@@ -68,7 +68,7 @@ export function addedBy(
     return uses.has(extension) ? undefined : whyNot(extension);
   };
   const kinds = kindsFor(installed, uses);
-  const isTaken = isTakenBy(groups);
+  const isTaken = takenBy(groups);
   const notices: string[] = [];
   const added = (one: OwnProperty | BroughtProperty, isOwn: boolean): Added => {
     const { is, notice, extension = '' } = kindOf(one, kinds, whyWithout);
@@ -76,7 +76,7 @@ export function addedBy(
     if (isOwn && notice !== undefined && !without.has(extension)) notices.push(notice);
     return { ...one, ...is };
   };
-  /** A tag group of assets keeps its word, so that never means two things. */
+  /** A tag group of assets keeps its ID and its name, so nobody has to tell the two apart. */
   const withoutTaken = <Of extends Said>(one: Of): Of => {
     if (!one.types.includes('asset') || !isTaken(one)) return one;
     notices.push(`Property ${one.name}: conflicts with an asset tag group ID or name. Use a different ID and name`);

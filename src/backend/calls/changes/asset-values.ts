@@ -1,9 +1,9 @@
 /** What somebody says about the tags and the other properties of an asset. */
 import type { Now } from '#backend/cache/now.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
+import { calledIn } from '#backend/calls/meant.ts';
 import type { Asset } from '#backend/files/formats.ts';
 import { idsOf } from '#backend/rules/lists.ts';
-import { isCalled } from '#backend/rules/names.ts';
 import type { GroupWithTags } from '#backend/rules/shapes.ts';
 import { choicesOf } from '#backend/rules/tags.ts';
 import { choose, type Given, given } from './choose.ts';
@@ -17,22 +17,21 @@ const groupsFor = ({ types, tags }: ExtensionHere, type: string): GroupWithTags[
   return choicesOf({ tag_groups: [...own.tag_groups, ...tags.tag_groups], tags: [...fit, ...tags.tags] });
 };
 
-/** Also by the ID that the whole project has for it, which is what the page knows. */
-function groupCalled(
-  { setup }: Now,
-  extension: string,
-  groups: readonly GroupWithTags[],
-  called: string,
-): GroupWithTags | undefined {
+/** What somebody can mean beside a property that has the same name, with the ID that the whole project has for it. */
+function groupCalled({ setup }: Now, extension: string, groups: readonly GroupWithTags[], called: string) {
   const { ids } = setup.collections;
-  return groups.find(
-    ({ group }) => ids.property(extension, group.id) === called || group.id === called || isCalled(called, group),
-  );
+  const own = groups.map((one) => ({ id: ids.property(extension, one.group.id), name: one.group.name, one }));
+  const others = setup.properties.all.filter(({ types }) => types.includes('asset'));
+  const isExact = [...own, ...others].some(({ id }) => id === called);
+  const exact = isExact ? undefined : groups.find(({ group }) => group.id === called);
+  if (exact) return exact;
+  const found = calledIn<{ readonly id: string; readonly name: string }>([...own, ...others], called);
+  return own.find((one) => one === found)?.one;
 }
 
 /**
  * Its tags with those somebody chose for some groups, each in the list of whoever declares it, and its other properties. A
- * tag group keeps its word.
+ * tag group keeps its ID and its name.
  */
 export function assetValues(now: Now, here: ExtensionHere, text: Asset, said: Readonly<Record<string, Given>>) {
   const { ids } = now.setup.collections;

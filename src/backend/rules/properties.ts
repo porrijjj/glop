@@ -1,14 +1,13 @@
 import { definitions } from './definitions.ts';
-import { duplicates, wordsFor } from './lists.ts';
+import { duplicates, idsOf, type Named as Row } from './lists.ts';
 import { OF_ASSETS, OF_TASKS, OF_WORK } from './own-properties.ts';
 import type { Property } from './shapes.ts';
 import { extensionOf, ownId } from './whole-ids.ts';
 
-/** What nothing else can be called: the IDs of these properties, and their names as one. */
-function taken(own: Readonly<Record<string, string>>, ...types: readonly string[]): ReadonlySet<string> {
+/** The properties that records of these types have by themselves. */
+function builtIn(own: Readonly<Record<string, string>>, ...types: readonly string[]): readonly Row[] {
   const calculated = definitions.calculated.filter(({ for: only }) => !only || types.some((type) => type in only));
-  const all = [...calculated, ...Object.entries({ ...OF_WORK, ...own }).map(([id, name]) => ({ id, name }))];
-  return new Set(all.flatMap(wordsFor));
+  return [...calculated, ...Object.entries({ ...OF_WORK, ...own }).map(([id, name]) => ({ id, name }))];
 }
 
 /** A property that a project or an extension adds to records. */
@@ -19,11 +18,12 @@ export interface RecordProperty extends Property {
   readonly fixed?: string;
 }
 
-/** What every epic and task has a property for, so nobody can add another one with that ID. */
-const taskProperties = taken(OF_TASKS, 'epic', 'task');
+/** What every asset, validation and tool has a property for, so no tag group can have its ID or its name. */
+export const assetProperties = builtIn(OF_ASSETS, 'asset');
 
-/** What every asset, validation and tool has a property for, so no tag group can be called that. */
-export const assetProperties = taken(OF_ASSETS, 'asset');
+/** Nobody can add another property with one of these IDs. */
+const TASK_IDS = new Set(idsOf(builtIn(OF_TASKS, 'epic', 'task')));
+const ASSET_IDS = new Set(idsOf(assetProperties));
 
 /** The year has four digits, from 0001. */
 const isDate = (text: string) => {
@@ -60,7 +60,7 @@ const WHO = new Set(['by', 'info']);
 export const addedProblems = (properties: readonly (Named & Pick<RecordProperty, 'types'>)[]): string[] => [
   ...propertyProblems(properties),
   ...properties.flatMap(({ id, name, types }) => {
-    const has = types.filter((type) => (type === 'asset' ? assetProperties : taskProperties).has(id));
+    const has = types.filter((type) => (type === 'asset' ? ASSET_IDS : TASK_IDS).has(id));
     return has.length === 0 ? [] : `Property ${name}: reserved name (every ${has.at(-1)} already has ${id})`;
   }),
   ...properties

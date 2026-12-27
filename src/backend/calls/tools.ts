@@ -1,7 +1,6 @@
 /** What the extensions of a project bring to make its assets with and to check them. */
-import { isCalled } from '#backend/rules/names.ts';
 import type { Now } from '#backend/cache/now.ts';
-import { Refused } from '#backend/cache/refused.ts';
+
 import { wholeId } from '#backend/rules/whole-ids.ts';
 import type { calls } from '#calls/list.ts';
 import { choose } from './changes/choose.ts';
@@ -31,11 +30,6 @@ function everyOne<Of extends Thing>({ setup }: Now, of: (extension: Extension) =
 /** All of them, or the one that somebody calls like this. */
 function called<Of extends Thing>(all: readonly Of[], name: string | undefined, what: string): readonly Of[] {
   if (name === undefined) return all;
-  const found = all.filter((one) => isCalled(name, one));
-  if (found.length > 1 && !found.some(({ id }) => id === name))
-    throw new Refused(
-      `${name} matches ${found.length} results. Specify one by ID: ${found.map(({ id }) => id).join(', ')}`,
-    );
   return [choose(all, name, what)];
 }
 
