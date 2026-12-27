@@ -41,7 +41,7 @@ function updater(): NsisUpdater {
 }
 
 const why = (version: string) =>
-  `Glopper was not updated to ${version}. Try again, or download it from https://github.com/porrijjj/glopper/releases`;
+  `Could not update Glopper to ${version}. Try again, or download it from https://github.com/porrijjj/glopper/releases`;
 
 interface Asking {
   readonly home: string;

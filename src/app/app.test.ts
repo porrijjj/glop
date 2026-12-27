@@ -182,7 +182,7 @@ test('an update is only installed after a click, keeps what somebody writes, and
     await expect.poll(() => there('location.hash')).toBe(hash);
     await expect.poll(() => there(`${box}?.value`)).toContain('Rye next.');
     expect(await there(`${told}.then(({ version, why }) => version + ': ' + why)`)).toContain(
-      `${version}: Glopper was not updated`,
+      `${version}: Could not update Glopper`,
     );
   } finally {
     rmSync(updates);

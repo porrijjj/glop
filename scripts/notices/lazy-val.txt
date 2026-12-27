@@ -1,5 +1,5 @@
 lazy-val, by Vladimir Krivosheev: https://github.com/develar/lazy-val
-Its package.json names the MIT License. Neither the package nor that address has its text, which is this one:
+Its package.json declares the MIT License. Neither the package nor the URL above includes the license text, which is reproduced below:
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
