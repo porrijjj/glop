@@ -203,7 +203,7 @@ const Opened = () => (
   <>
     <Example
       name="Open menus"
-      about="The first has a check mark for the one that is chosen, and a search because it has more than 10 choices. In the second, In progress is a group, and choosing it chooses all in it."
+      about="The first marks the selected option and includes search because it has more than 10 choices. In the second, In progress is a group that selects all statuses inside it."
     >
       <Captioned
         of={[
@@ -222,10 +222,10 @@ const Opened = () => (
         ]}
       />
     </Example>
-    <Example name="Popover" about="A few facts or a small form at the button that opens it.">
+    <Example name="Popover" about="Compact details or a small form anchored to the button that opens it.">
       <Captioned
         of={[
-          ['Its button', <Facts key="button" />],
+          ['Trigger button', <Facts key="button" />],
           ['Open', <OpenFacts key="open" />],
         ]}
       />
@@ -241,7 +241,7 @@ export default function Overlays() {
     >
       <Example
         name="Menus"
-        about="Open one with a click or the arrow keys. The arrows and letters move in it, and Escape closes it."
+        about="Open with a click or the arrow keys. Navigate with arrows or by typing, and press Escape to close."
       >
         <Named
           rows={[

@@ -38,18 +38,15 @@ export default function PageLayout() {
   return (
     <Topic
       name="Page layout"
-      about="The tabs and the toolbar stay in place, and only what is below them scrolls. Every view fits the room it is in, not the window."
+      about="Tabs and toolbar stay fixed while the content below scrolls. Every view adapts to its container, not the window."
     >
       <Example
         name="Tabs"
-        about="Always one row. When they don’t all fit, that end fades and gets an arrow. Drag the row or press the arrow to see the others."
+        about="Always stays on one row. Overflowing edges fade and show a scroll arrow; drag the row or click the arrow to reveal more."
       >
         <Many />
       </Example>
-      <Example
-        name="Narrow container"
-        about="A tab in the width of a phone. The toolbar gets smaller, and cards stand two in a row."
-      >
+      <Example name="Narrow container" about="A phone-width tab: the toolbar compacts and cards arrange two per row.">
         <div className="little-room">
           <Tab name="Narrow container" start={FOUR} views={['list', 'grid']} />
         </div>

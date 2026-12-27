@@ -61,7 +61,7 @@ export default function Values() {
         </div>
       </Example>
       <OneOfEach />
-      <Example name="Property grid" about="Everything about one task, as in its Properties section.">
+      <Example name="Property grid" about="All properties for one task, as shown in its Properties section.">
         <Sheet
           facts={[
             { id: 'epic', name: 'Epic', value: <RecordLink shown={shown} row={recordOf('pier')} /> },

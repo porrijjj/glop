@@ -28,25 +28,22 @@ export default function LoadingFiles() {
   return (
     <Topic
       name="Loading"
-      about="Shown only when loading takes a moment, so a fast file never flickers, and as large as the file, so nothing moves when it arrives."
+      about="Appears only when loading takes a moment to avoid flicker, sized to the file so the layout does not shift."
     >
-      <Example
-        name="Progress ring"
-        about="Turns while a file loads, and says how much of it is there when that is known."
-      >
+      <Example name="Progress ring" about="Spins while a file loads and shows progress when the file size is known.">
         <Captioned
           of={[
-            ['Size not known', ring({})],
-            ['Size known', ring({ share: 0.42 })],
-            ['Thumbnail', ring({ small: true }), 'Only the icon, without a ring'],
+            ['Unknown size', ring({})],
+            ['Known size', ring({ share: 0.42 })],
+            ['Thumbnail', ring({ small: true }), 'Icon only, no ring'],
           ]}
         />
       </Example>
-      <Example name="Loading placeholder" about="What stands behind the ring until the file is there.">
+      <Example name="Loading placeholder" about="Shown behind the progress ring until the file loads.">
         <Captioned
           of={[
-            ['With a thumbnail', coming(boat.preview)],
-            ['Without one', coming(null)],
+            ['With thumbnail', coming(boat.preview)],
+            ['Without thumbnail', coming(null)],
           ]}
         />
         <span>

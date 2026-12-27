@@ -190,8 +190,8 @@ const known = new Set(TOPICS.flatMap(({ groups }) => groups));
 
 /** What only this page adds to what the stylesheet says about a group. */
 const MORE: Readonly<Record<string, string>> = {
-  'Layout and sizing': 'Each bar is an eighth of the real width, so you can compare them.',
-  'Layers and limits': 'A layer with a higher number lies above one with a lower number.',
+  'Layout and sizing': 'Bars are drawn at one-eighth scale for comparison.',
+  'Layers and limits': 'Higher layer numbers appear above lower ones.',
 };
 
 const Groups = ({ of }: { of: readonly Group[] }) =>

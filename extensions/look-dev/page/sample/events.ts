@@ -19,6 +19,8 @@ const RESULTS = [
     outcome: 'fail',
     finding: 'The hook is a quarter thinner than in the drawing.',
     evidence: [FILES.outline],
+    who: IRIS,
+    at: '2026-03-12T19:50:00Z',
   },
   {
     validation: 'colors',
@@ -26,6 +28,8 @@ const RESULTS = [
     outcome: 'pass',
     finding: 'All four materials match the sheet.',
     evidence: [],
+    who: MAKER,
+    at: '2026-03-12T16:00:00Z',
   },
 ];
 

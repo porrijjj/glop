@@ -22,27 +22,27 @@ export default function Groups() {
   return (
     <Topic
       name="Groups"
-      about="Records can stand under a heading for each status, location, or other fixed choice. The heading looks like that value everywhere else. Its arrow collapses the group."
+      about="Groups records under a heading for each status, location, or other fixed property, styled like that value elsewhere. Click the arrow to collapse a group."
     >
-      <Example name="By status" about="The heading is a status, with its dot. Done is collapsed here." wide>
+      <Example name="By status" about="Each heading shows the status and its dot. Done is collapsed here." wide>
         <Whole name="By status" start={BY_STATUS} />
       </Example>
-      <Example name="By location" about="The heading is a pill, as for every other property that has pills." wide>
+      <Example name="By location" about="Each heading appears as a pill, as for any pill property." wide>
         <Whole name="By location" start={BY_PLACE} />
       </Example>
       <Example
         name="By epic"
-        about="The heading is a record, so a click on its name opens it and only the arrow collapses the group. The records without an epic stand last, under plain text."
+        about="Each heading is a record: click its name to open it, or the arrow to collapse the group. Records without an epic appear last under a plain heading."
         wide
       >
         <Whole name="By epic" start={BY_EPIC} />
       </Example>
-      <Example name="In a list" about="In a list and a table, an epic is a normal row above its tasks.">
+      <Example name="In a list" about="An epic appears as a normal row above its nested tasks.">
         <div className="as-list">
           <Whole name="In a list" start={IN_LIST} />
         </div>
       </Example>
-      <Example name="On a board" about="Columns can’t be collapsed, so their headings have no arrow." wide>
+      <Example name="On a board" about="Board columns cannot be collapsed, so headings have no arrow." wide>
         <Whole name="On a board" start={COLUMNS} />
       </Example>
     </Topic>

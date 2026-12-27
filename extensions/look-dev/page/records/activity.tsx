@@ -54,11 +54,11 @@ export default function Activity() {
   return (
     <Topic
       name="Activity and comments"
-      about="Everything that happened to a record, newest first. What somebody wrote starts with who it was, and everything else is one short line."
+      about="All events on a record, newest first. Comments and reviews lead with who wrote them; other events appear as single lines."
     >
       <Example
         name="Activity"
-        about="Each dot has the color of the status at that moment. A review also has the results its reviewer saw. Open Results to read them."
+        about="Each dot shows the status at that time. Reviews also include the validation results the reviewer saw; expand Results to read them."
         wide
       >
         <InSectionContext value>
@@ -67,7 +67,7 @@ export default function Activity() {
       </Example>
       <Example
         name="Comments"
-        about="The same in Activity and beside a file: the box for a new comment, then each comment with its replies. The first one is open, and the second one is resolved."
+        about="Identical in Activity and beside a file: the comment box at the top, followed by comments and replies. The first comment is open; the second is resolved."
       >
         <div className="talk">
           <Write />
@@ -77,7 +77,7 @@ export default function Activity() {
       </Example>
       <Example
         name="Edited and deleted"
-        about="An edited comment says so after its date. A deleted one leaves a line, so its replies still make sense."
+        about="Edited comments show “Edited” after the date. Deleted comments leave a placeholder so replies keep their context."
       >
         <Left />
       </Example>

@@ -13,17 +13,17 @@ export default function OneRecord() {
   return (
     <Topic
       name="Record layouts"
-      about="The same record in each size. The larger it is, the more it says, always in this order: title, text, picture, status, pills, and small facts."
+      about="The same record at each size, showing more as space allows. Always in this order: title, text, thumbnail, status, pills, and small facts."
     >
       <Example
         name="Name"
-        about="In a text, in properties, and in tables. Hover for its card, or click to open the record."
+        about="Used in text, properties, and tables. Hover to preview its card, or click to open the record."
       >
         <p>
           <RecordLink shown={shown} row={lantern} />
         </p>
       </Example>
-      <Example name="List row" about="Picture, name, and status. The date is there because the list is sorted by it.">
+      <Example name="List row" about="Thumbnail, name, and status. The date appears because the list is sorted by it.">
         <div className="as-list">
           <Whole name="List row" start={IN_LIST} />
         </div>
@@ -31,7 +31,7 @@ export default function OneRecord() {
       <Example name="Table row" about="One property in each column." wide>
         <Whole name="Table row" start={IN_TABLE} />
       </Example>
-      <Example name="Card" about="In grids, on boards, and when you hover over a name.">
+      <Example name="Card" about="Used in grids, on boards, and in hover previews.">
         <div className="card-alone">
           <RecordCard shown={shown} row={lantern} />
         </div>

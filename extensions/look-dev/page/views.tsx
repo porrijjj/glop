@@ -9,7 +9,7 @@ export default function Views() {
     <Sections
       of={VIEWS}
       from={sections}
-      note="Everything here works, except that records don’t open: they are only made up."
+      note="Interactive examples using sample data; clicking records does not open them."
     />
   );
 }

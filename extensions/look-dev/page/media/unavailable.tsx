@@ -30,7 +30,7 @@ export default function Unavailable() {
       >
         <Small file={fileOf({ path: 'sketch/lantern-layers.psd', type: null })} />
       </Example>
-      <Example name="Unreadable" about="The file is there, but it is damaged.">
+      <Example name="Unreadable" about="The file exists, but Glopper cannot read it.">
         <InSmall
           draw={(place) => (
             <Thumb
@@ -42,10 +42,10 @@ export default function Unavailable() {
           )}
         />
       </Example>
-      <Example name="On a shelf" about="Only their names stand below the other files, each with the reason." wide>
+      <Example name="On a shelf" about="Listed by filename below the other files, each with the reason." wide>
         <Files files={[FILES.lantern, gone, changed, away]} />
       </Example>
-      <Example name="Full" about="The reason stands where the file would be." wide>
+      <Example name="Full" about="Shows the reason in place of the file." wide>
         <Open file={gone} />
       </Example>
     </Topic>

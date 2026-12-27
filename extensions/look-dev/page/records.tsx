@@ -9,7 +9,7 @@ export default function Records() {
     <Sections
       of={RECORDS}
       from={sections}
-      note="Everything here works, except that records don’t open: they are only made up."
+      note="Interactive examples using sample data; clicking records does not open them."
     />
   );
 }

@@ -27,12 +27,12 @@ export default function WebLinks() {
         <Small file={signed} />
       </Example>
       <Example
-        name="Without either"
-        about="Shows a globe and the site name when the page has no image and the site no icon."
+        name="No preview or icon"
+        about="Shows a globe icon and the site name when neither a preview image nor a site icon is available."
       >
         <Small file={bare} />
       </Example>
-      <Example name="Full" about="Shows what the page says about itself. The button opens the page in a new tab." wide>
+      <Example name="Full" about="Shows the page title and preview image. The button opens the page externally." wide>
         <Open file={pictured} />
       </Example>
     </Topic>

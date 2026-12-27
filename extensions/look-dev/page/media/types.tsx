@@ -51,7 +51,7 @@ export default function Types() {
   return (
     <Topic
       name="File types"
-      about="A file is a thumbnail in lists and on cards, stands inline in a document, and opens in full. Extensions provide the file types. Pick one to see it in each size, followed by what only that type has."
+      about="Files appear as thumbnails on cards and in lists, inline in documents, and in full view. Extensions provide file types; select one to see each size and its type-specific features."
     >
       <div className="of-types" onClickCapture={pick}>
         <Tabs

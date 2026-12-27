@@ -40,11 +40,11 @@ export default function OpenRecord() {
   return (
     <Topic
       name="Record detail"
-      about="What you see when you open a record, the same beside a list and in a popup. An asset with stages has a tab for each of them after Details."
+      about="Shown beside a list or in a popup when you open a record. Staged assets add one tab per stage after Details."
     >
       <Example
         name="Details"
-        about="One section below the other, and each heading stays at the top while you scroll through it. A section with nothing in it isn’t there."
+        about="Stacked sections whose headings stay pinned while you scroll. Empty sections are hidden."
         wide
       >
         <div className="framed">
@@ -53,7 +53,7 @@ export default function OpenRecord() {
       </Example>
       <Example
         name="Staged asset"
-        about="The line below each stage has the color of its progress: Sketch is done, Build is in progress, and Paint is waiting, so its name is dimmed. The file fills the rest, with its buttons at the right end of the tabs."
+        about="Each stage underline shows its workflow progress: Sketch is done, Build is in progress, and Paint is waiting (dimmed). The file fills the rest, with its action buttons at the right end of the subtab row."
         wide
       >
         <Stages />

@@ -38,7 +38,7 @@ function rowOf(id: string) {
     const of = propertyOf('stage')?.choices?.find((one) => String(one.id) === String(stage.id))?.name ?? '';
     return { name: of, says, tone, weak };
   });
-  const words = all.map((one) => `${one.name.toLowerCase()} ${one.says.toLowerCase()}`).join(', ');
+  const words = all.map((one) => `${one.name} ${one.says.toLowerCase()}`).join(', ');
   return [`${name}: ${words}`, <Stages key={id} stages={all} />] as const;
 }
 
@@ -74,7 +74,7 @@ export default function Statuses() {
       </Example>
       <Example
         name="Asset progress"
-        about="One bar for each stage of an asset, in the color of its workflow progress. Hover for the name of the stage."
+        about="One segment per stage, colored by workflow progress. Hover to see the stage name."
       >
         <Named rows={['boat', 'lantern', 'narrow'].map(rowOf)} />
       </Example>

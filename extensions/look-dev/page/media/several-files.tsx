@@ -23,8 +23,8 @@ const BADGES: readonly (readonly [name: string, file: File])[] = [
   ['Video', turn],
   ['3D model', model],
   ['Animated 3D model', handle],
-  ['Sound, with its length', footstep],
-  ['Web link, which opens on its own site', site],
+  ['Sound (with duration)', footstep],
+  ['Web link (opens externally)', site],
 ];
 
 function ByProgress() {
@@ -63,7 +63,7 @@ export default function SeveralFiles() {
       </Example>
       <Example
         name="Media badges"
-        about="A small label in the corner says what the picture alone can’t. Rows are too small for one."
+        about="A corner badge shows what the thumbnail alone cannot. Rows are too small to show one."
         wide
       >
         <Tiles>

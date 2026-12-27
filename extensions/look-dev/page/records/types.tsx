@@ -20,18 +20,18 @@ export default function Types() {
   return (
     <Topic
       name="Cards by type"
-      about="Every type has the same card. The icon before the title says what it is, and the project settings say which properties it shows."
+      about="All types share the same card layout. The icon before the title identifies the type, and project settings choose which properties appear."
     >
       <Example
         name="Work"
-        about="An epic with a bar for all of its work, a task, and an asset with one bar for each stage."
+        about="An epic with an overall progress bar, a task, and an asset with a segmented stage bar."
         wide
       >
         <Cards of={['pier', 'hook', 'lantern']} />
       </Example>
       <Example
         name="Users"
-        about="In place of an icon and a picture, a user has their initials in their own color and the names of their open work. People are round, agents are square."
+        about="Users show colored initials instead of an icon and thumbnail, along with their open work. People are round; agents are square."
         wide
       >
         <Cards of={['theo', 'maker']} />
@@ -39,12 +39,16 @@ export default function Types() {
           <Whole name="Users" start={USERS} />
         </div>
       </Example>
-      <Example name="Validations and tools" about="What extensions bring for the stages of an asset." wide>
+      <Example
+        name="Validations and tools"
+        about="Validations and tools provided by extensions for an asset’s stages."
+        wide
+      >
         <Cards of={['outline', 'turntable']} />
       </Example>
       <Example
         name="Edge cases"
-        about="An asset forked from another one, with a badge after its name. A task with a very long title and text. An asset without a picture."
+        about="A forked asset with a badge after its name, a task with a long title and description, and an asset without a thumbnail."
         wide
       >
         <Cards of={['narrow', 'bracket', 'rope']} />

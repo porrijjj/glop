@@ -61,17 +61,17 @@ const still = (tell: (at: number) => void) => {
 };
 
 const Player = () => (
-  <Example name="Media player" about="Everything that plays has the same controls. Starting one stops any other.">
+  <Example name="Media player" about="All playable media shares these controls. Starting one stops any other.">
     <Named
       rows={[
         ['Play', <PlayButton key="play" does="play" press={nothing} />],
-        ['Pause, to go on from here', <PlayButton key="pause" does="pause" press={nothing} />],
+        ['Pause (resumes from here)', <PlayButton key="pause" does="pause" press={nothing} />],
         [
-          'Stop, on cards and tiles, where it always starts over',
+          'Stop (cards and tiles always restart from the beginning)',
           <PlayButton key="stop" does="stop" press={nothing} />,
         ],
         [
-          'Position, which you can drag',
+          'Playback position (draggable)',
           <div key="bar" className="plays-bar">
             <TimeBar seconds={5} follow={still} seek={nothing} letGo={nothing} />
           </div>,
@@ -91,8 +91,8 @@ export default function OpenFile() {
         name="Pinned comments"
         about={
           <>
-            Each numbered pin on the file belongs to the comment with that number. To add one, press{' '}
-            <Icon name="target" label="Mark a spot" /> beside the text box, then click a point or drag over an area.
+            Each numbered pin matches the comment with that number. To add one, click{' '}
+            <Icon name="target" label="Mark a spot" /> beside the text box, then click a point or drag over a region.
           </>
         }
         wide
