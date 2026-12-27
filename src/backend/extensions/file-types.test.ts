@@ -114,7 +114,7 @@ function glb(says: object): Buffer {
   return Buffer.concat([head, inside]);
 }
 
-test('a model can only be handed in with every texture it names', () => {
+test('a model can only be handed in with every picture it names', () => {
   const images = [{ uri: 'dark%20wood.png' }, { uri: 'data:image/png;base64,' }, { bufferView: 0 }];
   put(folder, 'lamp.glb', glb({ images, buffers: [{ byteLength: 4 }] }));
   put(folder, 'dark wood.png', 'a picture');

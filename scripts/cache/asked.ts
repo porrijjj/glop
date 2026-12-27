@@ -1,11 +1,10 @@
 import { Asking } from '#backend/calls/ask-all.ts';
 import { finding } from '#backend/extensions/file-types.ts';
 import { Here } from '#backend/calls/here.ts';
-import { installedOf } from '#scripts/convert/sample.ts';
 import { own } from '#scripts/own.ts';
-import { open } from './open.ts';
+import { installedOf, open } from './open.ts';
 
-/** Asks about everything in the converted project, which has something of every kind. */
+/** Asks about everything in the project, which has something of every kind. */
 export async function askedAbout(name: string) {
   const folder = open(name);
   const installed = { ...finding(folder, own)(), extensions: installedOf(name) };

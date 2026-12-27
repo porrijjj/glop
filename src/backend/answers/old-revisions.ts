@@ -1,6 +1,6 @@
 /**
  * The old version had the names of files in a revision, so a renamed file had to be reviewed again. This turns its revisions
- * into those of today. It goes away with the conversion and the old answer sheet.
+ * into those of today. It goes away with the answer sheet.
  */
 import { Invalid } from '#backend/rules/invalid.ts';
 import { planOf, withMissing } from '#backend/rules/plan.ts';
@@ -23,13 +23,13 @@ const withNamesIn = (step: Step): Step =>
 const withNames = (asset: Asset): Asset => ({ ...asset, steps: asset.steps.map(withNamesIn) });
 
 /** What a step hands in, as a fork remembered it. */
-export const oldContentOf = (step: Step): string => contentOf(withNamesIn(step));
+const oldContentOf = (step: Step): string => contentOf(withNamesIn(step));
 
 /** Of every step, also of those it still has to go through. Nothing that is handed in is about those. */
 const revisionsIn = (type: AssetType, asset: Asset): ReadonlyMap<string, string> =>
   new Map([withMissing(type, asset), asset].flatMap((one) => Array.from(revisionsOf(planOf(type, one)))));
 
-export const oldRevisions = (type: AssetType, asset: Asset): ReadonlyMap<string, string> =>
+const oldRevisions = (type: AssetType, asset: Asset): ReadonlyMap<string, string> =>
   revisionsIn(type, withNames(asset));
 
 /** The same, which can be the asset itself or what was said about it, with a new revision wherever it has one of the old ones. */

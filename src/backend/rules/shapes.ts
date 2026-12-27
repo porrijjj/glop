@@ -1,4 +1,4 @@
-/** Short names for what the rules talk about, taken from the formats of the saved files. */
+/** Short names for what the rules talk about, taken from their schemas. */
 import type { Formats } from './formats.ts';
 
 type Old = Formats['area'];

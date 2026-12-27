@@ -7,11 +7,9 @@
   "imports": {
     "#*": "./src/*",
     "#extensions/*": "./extensions/*",
-    "#schema/*": "./schema/*",
     "#scripts/*": "./scripts/*",
     "#.oxfmtrc.json": "./.oxfmtrc.json",
-    "#package.json": "./package.json",
-    "#types.json": "./types.json"
+    "#package.json": "./package.json"
   },
   "scripts": {
     "check": "node scripts/check.ts",
