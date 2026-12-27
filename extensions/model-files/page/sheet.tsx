@@ -22,6 +22,12 @@ interface SheetProps {
 /** How far the pointer may move in a click, which turns nothing. */
 const CLICK = 4;
 
+/** Somebody began to drag before it was there, so it turns from where the pointer is now. */
+function takeOver({ currentTarget, pointerId, pointerType, clientX, clientY }: PointerEvent): void {
+  const where = { pointerId, pointerType, clientX, clientY };
+  currentTarget.dispatchEvent(new PointerEvent('pointerdown', { ...where, button: 0, buttons: 1, bubbles: true }));
+}
+
 export function Sheet({ stage, n, says, does = 'turns', point: tell, className }: SheetProps) {
   const open = useCallback(
     (canvas: HTMLCanvasElement | null) => (canvas ? stage.open(n, canvas) : undefined),
@@ -45,6 +51,9 @@ export function Sheet({ stage, n, says, does = 'turns', point: tell, className }
       onDragStart={(event) => event.preventDefault()}
       onPointerDown={(event) => {
         from.current = { x: event.clientX, y: event.clientY };
+      }}
+      onPointerMove={(event) => {
+        if (does === 'opens' && from.current === null && event.buttons === 1) takeOver(event);
       }}
       onPointerUp={letGo}
       onClick={(event) => {

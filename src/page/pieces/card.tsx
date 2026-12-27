@@ -4,6 +4,7 @@ import { Absent } from './absent.tsx';
 import { Foot, type FootProps } from './facts.tsx';
 import { Marks, RecordName, TypeIcon, type Sign } from './record-name.tsx';
 import { Status } from './status.tsx';
+import { wholeLink } from './whole-link.ts';
 
 interface Props {
   name: string;
@@ -30,7 +31,7 @@ export function Card({ name, href, sign, fork, about, problem, middle, progress,
       className={`ring-by-link relative isolate overflow-hidden rounded-3 border bg-raised p-3 text-2 wrap-anywhere shadow-1 ${problem ? 'border-red-fill' : 'border-line hover:border-line-strong'}`}
     >
       <h3 className="text-4 leading-1 font-2 tracking-snug">
-        <a href={href} className="covers flex items-baseline gap-2">
+        <a {...wholeLink} href={href} className="covers flex items-baseline gap-2">
           <span className="above flex-none">
             <TypeIcon {...sign} />
           </span>
