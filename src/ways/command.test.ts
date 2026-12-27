@@ -246,7 +246,7 @@ test('somebody says who they are outside of any project, and Glopper never signs
   expect(await own({ GLOPPER_BY: 'Bakr' })).toContain('Bakr is not on this project');
   expect((await command(['you'], nowhere, INSTALLED)).text).toContain('Provide your name');
   expect((await command(['you', 'Theo'], nowhere, INSTALLED)).text).toContain('You are Theo');
-  const whose = 'Notice: me is Theo here. Set GLOPPER_BY';
+  const whose = 'Notice: me is Theo. Set GLOPPER_BY';
   expect(await own({ CLAUDECODE: '1' })).toContain(whose);
   for (const env of [{}, { CLAUDECODE: '1', GLOPPER_BY: 'Ann' }]) expect(await own(env)).not.toContain(whose);
   const { text } = await command(['comment', 'eggs', 'Six'], { ...nowhere, folder: root }, INSTALLED);

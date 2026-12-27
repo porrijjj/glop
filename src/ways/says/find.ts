@@ -50,7 +50,7 @@ export function listLines({ groups, lines, names }: Found, { project }: Around, 
 /** For an agent that got the work of somebody else, since it hasn't said who it is. */
 const whoseText = ({ names }: Found, { project: { you }, isUnnamed }: Around): string[] =>
   isUnnamed && you && 'me' in names
-    ? [`Notice: me is ${you.name} here. Set GLOPPER_BY to your name to use your own`]
+    ? [`Notice: me is ${you.name}. Set GLOPPER_BY to your name to filter as another user`]
     : [];
 
 export function findText(found: Found, around: Around, { tab }: Taken<typeof calls.find>): string[] {
