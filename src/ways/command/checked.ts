@@ -7,7 +7,8 @@ type Issue = z.core.$ZodIssue;
 
 function messageOf(issue: Issue): string {
   if (issue.code === 'invalid_value') return `use ${issue.values.join(', ')}`;
-  return issue.code === 'invalid_type' ? `use a ${issue.expected}` : issue.message;
+  if (issue.code !== 'invalid_type') return issue.message;
+  return `use ${/^[aeiou]/u.test(issue.expected) ? 'an' : 'a'} ${issue.expected}`;
 }
 
 const isObject = (value: unknown): value is Readonly<Record<PropertyKey, unknown>> =>

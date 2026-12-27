@@ -32,7 +32,7 @@ test.each([
     ],
   ],
   [
-    'what is said about a file is JSON, or the file that has it, also for an address with a sign of its own',
+    'what is said about a file is JSON, or the file that has it, also when an address or that file has such a sign of its own',
     typed(
       'handIn',
       'cake',
@@ -41,11 +41,17 @@ test.each([
       'a.png={"note": "a=b"}',
       '--file-info',
       'https://a.example/?b=c=d.json',
+      '--file-info',
+      'b.png=e=f.json',
     ),
     {
       name: 'cake',
       files: ['a.png'],
-      fileInfo: { 'a.png': { note: 'a=b' }, 'https://a.example/?b=c': { note: 'd.json' } },
+      fileInfo: {
+        'a.png': { note: 'a=b' },
+        'https://a.example/?b=c': { note: 'd.json' },
+        'b.png': { note: 'e=f.json' },
+      },
     },
   ],
   [

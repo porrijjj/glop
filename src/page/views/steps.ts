@@ -51,9 +51,11 @@ function namesFrom(shown: Shown, { steps, stages, parts }: Asset, from: Step, id
 export const waitsFor = (shown: Shown, asset: Asset, from: Step) =>
   `Waiting for ${and(namesFrom(shown, asset, from, from.waiting))} to finish.`;
 
-/** Why what was found no longer counts: the steps it is built on that changed since, or else its own files. */
-export function changedSince(shown: Shown, asset: Asset, from: Step): string {
-  const [first = 'Files', ...others] = namesFrom(shown, asset, from, from.newer);
+/** Why what was found no longer counts: its own files, those of steps it is built on, or the plan. */
+export function changedSince(shown: Shown, asset: Asset, from: Step): string | undefined {
+  const files = from.newer.includes(from.id) ? ['Files'] : namesFrom(shown, asset, from, from.newer);
+  const [first, ...others] = [...files, ...(from.replanned ? [files.length > 0 ? 'the plan' : 'The plan'] : [])];
+  if (first === undefined) return undefined;
   return others.length > 0
     ? `Changed after this report: ${[first, ...others].join(', ')}. Review again.`
     : `${first} changed after this report. Review again.`;

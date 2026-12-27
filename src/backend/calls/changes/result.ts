@@ -1,5 +1,6 @@
 import type { Changes } from '#backend/calls/does.ts';
 import { isSame, placeOf } from '#backend/files/judgement.ts';
+import { whoOf } from '#backend/files/who.ts';
 import type { calls } from '#calls/list.ts';
 import { judgedStep, shownBy } from './judged.ts';
 import { aboutOf } from './result-about.ts';
@@ -15,14 +16,18 @@ export const result: Changes<typeof calls.result> = (now, takes, all) => {
   const { saved, key, names, results, lastAbout } = own;
   const evidence = shownBy(own, takes, all);
   const { outcome, finding } = takes;
+  const signed = signedIfKnown(now, takes);
   const found = { ...aboutOf(own, takes), outcome, finding, ...(evidence.length > 0 && { evidence }) };
   const last = results.filter((one) => placeOf(one.result) === placeOf(found));
-  if (last.length === 1 && last.every((one) => isSame(one.result, found))) return shownStep(saved.id, key, false);
+  const by = signed.who && whoOf(signed.who).by;
+  // The same from somebody else is news
+  if (last.length === 1 && last.every(({ result: one }) => isSame(one, found) && one.who?.by === by))
+    return shownStep(saved.id, key, false);
 
   const follows = lastAbout(found);
   const event = {
     what: 'validated',
-    ...signedIfKnown(now, takes),
+    ...signed,
     ...names,
     ...(follows.length > 0 && { follows }),
     ...found,

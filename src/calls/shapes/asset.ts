@@ -46,8 +46,13 @@ const step = z.object({
   before: z.array(stepId),
   /** The steps that have to be done first. */
   waiting: z.array(stepId),
-  /** The steps it is built on whose files changed since somebody last said something about it, so that no longer counts. */
+  /**
+   * The steps whose files changed since somebody last said something about it, so that no longer counts: itself, or those it
+   * is built on.
+   */
   newer: z.array(stepId),
+  /** The plan builds it on other steps since then, which ends what was said just the same. */
+  replanned: z.boolean(),
   /** Something can be done on it now. */
   open: z.boolean(),
   /** What it still needs, one sentence each, also while it waits. */
@@ -72,8 +77,6 @@ const step = z.object({
   review: review.exactOptional(),
   /** What the review found about the files as they are, in the same words as a validation. None while there is no such review. */
   outcome: z.enum(['pass', 'fail']).exactOptional(),
-  /** Something was found, but about earlier files, so it needs to be reviewed again. */
-  outdated: z.boolean(),
   /**
    * Every other review it had, the newest first, each with the results its reviewer saw and the ID of the hand-in it is about.
    * Without that, the hand-in is missing.

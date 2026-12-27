@@ -167,6 +167,7 @@ test('what was said before is saved only once', async () => {
   expect((await asking.result({ ...tasted, id: undefined })).isNew).toBe(false);
   expect((await asking.handIn({ ...base, files: ['base.txt'], by: 'ann' })).isNew).toBe(false);
   expect(saved()).toEqual(before);
+  expect((await asking.result({ ...tasted, id: undefined, by: 'Theo' })).isNew).toBe(true); // somebody else found it too
 });
 
 const finding = 'Fine';
