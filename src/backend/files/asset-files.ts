@@ -1,11 +1,11 @@
 /** Finds files of an asset. They stay in its folder, and only a fingerprint says how each of them was. */
-import { isAbsolute, join } from 'node:path';
+import { basename, isAbsolute, join } from 'node:path';
 import { isAddress } from '#backend/rules/files.ts';
 import { ATTRIBUTES } from './attributes.ts';
 import type { Change } from './change.ts';
 import { anyFileAt, fileAt, hasFile, placeInside } from './file-at.ts';
 import { realPlace } from './inside.ts';
-import { MARKER } from './places.ts';
+import { formerly, MARKER } from './places.ts';
 import type { SavedAsset } from './read.ts';
 import { NotSaved } from './write.ts';
 
@@ -54,7 +54,11 @@ export function listedWithAsset(
 const EVIDENCE = 'evidence';
 
 /** A file that shows what somebody saw. One from outside the folder of the asset is copied into it, and never over another. */
-export function evidenceWith(saved: SavedAsset, place: string, all: Change): { path: string; sha256: string } {
+export function evidenceWith(
+  saved: SavedAsset,
+  place: string,
+  all: Change,
+): { path: string; sha256: string; name?: string } {
   const { root } = all;
   const folder = folderOf(saved);
   const inside = placeInside(root, place);
@@ -67,5 +71,10 @@ export function evidenceWith(saved: SavedAsset, place: string, all: Change): { p
     return { path, sha256: all.fingerprint(join(root, folder + path)) };
   }
   const file = anyFileAt(root, place);
-  return { path: all.copy(file, folder + EVIDENCE).slice(folder.length), sha256: all.fingerprint(file) };
+  const into = folder + EVIDENCE;
+  return {
+    path: all.copy(file, into).slice(folder.length),
+    sha256: all.fingerprint(file),
+    ...formerly(into, basename(file)),
+  };
 }

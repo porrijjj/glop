@@ -3,6 +3,7 @@
  *
  * All places are written from the project's folder, with `/`.
  */
+import { parse } from 'node:path';
 import { called, idIn } from './ids.ts';
 import { Unreadable } from './json.ts';
 import { word } from './pieces.ts';
@@ -63,6 +64,38 @@ export const eventsOf = (record: string): string => `${record}/${EVENTS}`;
  * shows it. So two people can add a file with the same name. An asset keeps its own in its folder.
  */
 export const filesOf = (record: string, id: string): string => `${record}/files/${id}`;
+
+/**
+ * Git on Windows refuses the whole project when one path in it is longer than 260 characters, and that counts the folders
+ * the project is in. So the place of a copied file leaves about 110 of them for those. Its folder takes up to 91 in a task.
+ */
+const LONGEST = 150;
+/** A name that isn't longer always stays as it is. */
+const SHORT = 40;
+/** What comes after a dot is only an ending when it is short. */
+const LONGEST_ENDING = 12;
+
+/** Whether a file in this folder can keep its name, or enough of a long one. */
+export const hasRoom = (folder: string, file: string): boolean =>
+  folder.length + 1 + Math.min(file.length, SHORT) <= LONGEST;
+
+/** What a copy of a file is called in this folder: as before, or the start of that with the same ending when it is too long. */
+export function nameIn(folder: string, file: string, number?: number): string {
+  const { name, ext } = parse(file);
+  const room = Math.max(SHORT, LONGEST - folder.length - 1);
+  const more = number === undefined ? '' : `-${number}`;
+  const whole = `${name}${more}${ext}`;
+  if (whole.length <= room) return whole;
+  const isEnding = ext.length <= LONGEST_ENDING;
+  const end = isEnding ? more + ext : more;
+  // Never half of a letter, nor what Windows drops at the end of a name
+  const start = (isEnding ? name : file).slice(0, room - end.length).replaceAll(/[\p{Cs} .]+$/gu, '');
+  return start + end;
+}
+
+/** The name a copied file had, for whoever reads it, when the one it has in this folder is shorter. */
+export const formerly = (folder: string, file: string): { name?: string } =>
+  nameIn(folder, file) === file ? {} : { name: file };
 
 /** When an event happened and its ID are its name, so all of them in order of their names are in the order they happened. */
 export function eventAt(record: string, at: Date, id: string): string {

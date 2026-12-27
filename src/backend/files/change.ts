@@ -154,12 +154,15 @@ export class Change {
     return id;
   }
 
-  /** Copies a file into a folder of the project and returns its place. A different file with that name keeps it, and this one gets a number. */
+  /**
+   * Copies a file into a folder of the project and returns its place. A different file with that name keeps it, and this one
+   * gets a number. A name that is too long for Git gets shorter.
+   */
   copy(source: string, folder: string): string {
-    const { name, ext } = parse(source);
+    const { base } = parse(source);
     const made = this.fingerprint(source);
     for (let n = 1; ; n += 1) {
-      const place = `${folder}/${n > 1 ? `${name}-${n}` : name}${ext}`;
+      const place = `${folder}/${places.nameIn(folder, base, n > 1 ? n : undefined)}`;
       const pending = this.copies.find((one) => one.place.toLowerCase() === place.toLowerCase());
       const there = pending?.source ?? join(this.root, place);
       if (!existsSync(there)) {

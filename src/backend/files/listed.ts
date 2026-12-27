@@ -1,5 +1,5 @@
 /** Lists files of the project with a record. */
-import { isAbsolute } from 'node:path';
+import { basename, isAbsolute } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { isAddress } from '#backend/rules/files.ts';
 import { listedWithAsset } from './asset-files.ts';
@@ -7,7 +7,7 @@ import type { Change } from './change.ts';
 import type { TaskEvent } from './events.ts';
 import { anyFileAt, placeInside } from './file-at.ts';
 import { newId } from './ids.ts';
-import { filesOf } from './places.ts';
+import { filesOf, formerly, hasRoom } from './places.ts';
 import type { SavedAsset, SavedTask } from './read.ts';
 
 /** The folders that each of these places is in, below the last one that all of them are in. */
@@ -23,14 +23,15 @@ function foldersOf(all: readonly string[]): Map<string, string[]> {
  * Files that somebody shows with a task. It gets a copy of its own of each, in the folder of the event with this ID. There
  * they lie to each other as they did, so a document still finds the pictures it shows. Those from outside of the project
  * only do so when all of them are below one of them, since the name of any other folder could say whose computer it was.
- * A place is from the folder of the project, a full path or an address.
+ * A place is from the folder of the project, a full path or an address. One whose folders are too long for Git lies without
+ * them, and one with a shorter name than it had says that one.
  */
 function listedWithTask(
   { place: record }: SavedTask,
   all: readonly string[],
   id: string,
   change: Change,
-): ({ link: string } | { path: string })[] {
+): ({ link: string } | { path: string; name?: string })[] {
   const places = all.map((place) => (isAddress(place) ? place : (placeInside(change.root, place) ?? place)));
   const files = places.filter((place) => !isAddress(place));
   const inside = foldersOf(files.filter((place) => !isAbsolute(place)));
@@ -39,8 +40,11 @@ function listedWithTask(
   return places.map((place) => {
     if (isAddress(place)) return { link: place };
     const own = inside.get(place) ?? (areBelowOne ? outside.get(place) : undefined) ?? [];
-    const folder = [filesOf(record, id), ...own].join('/');
-    return { path: change.copy(anyFileAt(change.root, place), folder).slice(record.length + 1) };
+    const deep = [filesOf(record, id), ...own].join('/');
+    const name = basename(place);
+    const folder = hasRoom(deep, name) ? deep : filesOf(record, id);
+    const path = change.copy(anyFileAt(change.root, place), folder).slice(record.length + 1);
+    return Object.assign({ path }, formerly(folder, name));
   });
 }
 
