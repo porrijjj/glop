@@ -114,5 +114,8 @@
   "guide": "What an agent reads before it works with Glopper or with an extension, shown by Glopper guide. It can lead to other files beside it.",
   "program": "Something that a tool of an extension starts and that Glopper gets for it, in the exact version the extension names. Extensions that name the same one share it.",
   "file type": "A file format Glopper can display, such as an image or video. Added by an extension along with its file extensions and rendering code.",
-  "extension point": "A place in Glopper that extensions can add to, such as file types, views, sections and properties. Each one is a list in extension.json."
+  "extension point": "A place in Glopper that extensions can add to, such as file types, views, sections and properties. Each one is a list in extension.json.",
+  "library": "A public GitHub repo that lists extensions people can install from Settings. One is built into Glopper, and people can add others.",
+  "missing extension": "An extension a project needs that is not installed on this computer or not added to the project.",
+  "skeleton": "Gray placeholder shapes matching the size of loading content so the layout does not shift."
 }
