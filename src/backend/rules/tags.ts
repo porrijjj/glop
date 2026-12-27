@@ -39,19 +39,23 @@ const ofAssets = takenBy(assetProperties);
 const ofProject: Reserved = (group) =>
   ofExtension(group).filter((what) => what === 'ID' || ofAssets(group).includes(what));
 
-function reservedProblem(group: TagGroup, reserved: Reserved, isHidden: boolean): string[] {
-  const taken = reserved(group);
+/** `fileOf` finds the file of a tag group that has one of its own, which is named after its ID. */
+function reservedProblem(group: TagGroup, taken: ReturnType<Reserved>, fileOf?: (id: string) => string): string[] {
   if (taken.length === 0) return [];
   const said = taken.map((what) => `${what} ${what === 'ID' ? group.id : group.name}`).join(' and ');
   const whose = taken.includes('ID') ? 'Tag group' : `Tag group ${group.id}:`;
   const why = taken.length > 1 ? 'are reserved for built-in properties' : 'is reserved for a built-in property';
-  const another = `Choose another ${taken.join(' and ')}`;
-  return [`${whose} ${said} ${why}${isHidden ? `, so its tags are hidden. ${another} to show them` : `. ${another}`}`];
+  if (!fileOf) return [`${whose} ${said} ${why}. Choose another ${taken.join(' and ')}`];
+  const another = taken.map((what) => (what === 'ID' ? `rename ${fileOf(group.id)}` : 'choose another name'));
+  const how = another.join(' and ');
+  return [
+    `${whose} ${said} ${why}, so its tags are hidden. ${how.charAt(0).toUpperCase()}${how.slice(1)} to show them`,
+  ];
 }
 
-/** What is wrong with the tags and tag groups an extension or the project declares. */
-export function declaredProblems(declared: Declared, by: 'extension' | 'project'): string[] {
-  const reserved = by === 'project' ? ofProject : ofExtension;
+/** What is wrong with the tags and tag groups an extension declares, or a project, where each tag group has a file. */
+export function declaredProblems(declared: Declared, fileOf?: (id: string) => string): string[] {
+  const reserved = fileOf ? ofProject : ofExtension;
   const { tags, tag_groups = [] } = declared;
   const known = new Set(idsOf(tag_groups));
   return [
@@ -63,7 +67,7 @@ export function declaredProblems(declared: Declared, by: 'extension' | 'project'
     ...tag_groups
       .filter((group) => !tags.some((tag) => tag.group === group.id))
       .map((group) => `Tag group ${group.id} has no tags, so give it at least one or remove it`),
-    ...tag_groups.flatMap((group) => reservedProblem(group, reserved, by === 'project')),
+    ...tag_groups.flatMap((group) => reservedProblem(group, reserved(group), fileOf)),
   ];
 }
 

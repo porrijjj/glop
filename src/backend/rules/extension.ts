@@ -119,7 +119,7 @@ export function extensionProblems(extension: Extension): string[] {
     ...duplicates(stages, 'stage'),
     ...duplicates(validations, 'validation'),
     ...duplicates(tools, 'tool'),
-    ...declaredProblems(extension, 'extension'),
+    ...declaredProblems(extension),
     ...types.flatMap((type) => typeProblems(extension, type)),
     ...stages.flatMap((stage) => stageProblems(extension, stage)),
     ...tags.flatMap((tag) =>

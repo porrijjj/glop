@@ -143,6 +143,6 @@ test('a choice keeps its own ID, whatever stands before it, and a project can na
     place: ['sea'],
   });
   expect((await asking.project()).notices.join('\n')).toContain(
-    'so its tags are hidden. Choose another ID to show them',
+    'so its tags are hidden. Rename glopper/tags/stage.json to show them',
   );
 });

@@ -25,7 +25,8 @@ export const extensionProperties = builtIn({ ...OF_ASSETS, ...OF_VALIDATIONS }, 
 
 /** Nobody can add another property with one of these IDs. */
 const TASK_IDS = new Set(idsOf(builtIn(OF_TASKS, 'epic', 'task')));
-const ASSET_IDS = new Set(idsOf(extensionProperties));
+const ASSET_IDS = new Set(idsOf(assetProperties));
+const VALIDATION_IDS = new Set(Object.keys(OF_VALIDATIONS));
 
 /** The year has four digits, from 0001. */
 const isDate = (text: string) => {
@@ -67,6 +68,9 @@ export const addedProblems = (properties: readonly (Named & Pick<RecordProperty,
       ? []
       : `Property ID ${id} is reserved because every ${has.at(-1)} already has it. Choose another ID`;
   }),
+  ...properties
+    .filter(({ id, types }) => VALIDATION_IDS.has(id) && types.includes('asset'))
+    .map(({ id }) => `Property ID ${id} is reserved for a built-in property. Choose another ID`),
   ...properties
     .filter(({ id }) => WHO.has(id))
     .map(({ id, name }) => `Property ${name} conflicts with the reserved glopper option --${id}. Choose another ID`),
