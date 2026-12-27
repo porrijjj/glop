@@ -19,9 +19,6 @@ the original software.
 
 3. This notice may not be removed or altered from any source distribution.
 
-SpiderBanner, by JasonFriday13: https://nsis.sourceforge.io/SpiderBanner_plug-in
-WinShell, by Anders: https://nsis.sourceforge.io/WinShell_plug-in
-
 StdUtils plug-in for NSIS. Copyright (C) 2004-2018 LoRd_MuldeR
 https://github.com/lordmulder/stdutils
 

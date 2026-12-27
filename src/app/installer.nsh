@@ -8,6 +8,7 @@
 !include whole.nsh
 ; For what is inside a shortcut
 !include Win\COM.nsh
+!include Win\Propkey.nsh
 
 ; Each is a program of Glopper that this one holds until the old Glopper is gone, so that nobody can start it: no app,
 ; agent or terminal
@@ -121,6 +122,50 @@ Var heldApp
     SetErrorLevel 2
     Quit
   ${endIf}
+!macroend
+
+; Gives a shortcut the name by which Windows knows the app, so its windows stand at its icon in the taskbar
+!macro sayApp SHORTCUT ID
+  System::Store S
+  !insertmacro ComHlpr_CreateInProcInstance ${CLSID_ShellLink} ${IID_IShellLink} R0 ""
+  ${if} $R0 P<> 0
+    ${IUnknown::QueryInterface} $R0 '("${IID_IPersistFile}", .R1)'
+    ${IUnknown::QueryInterface} $R0 '("${IID_IPropertyStore}", .R2)'
+    ${if} $R1 P<> 0
+    ${andIf} $R2 P<> 0
+      ${IPersistFile::Load} $R1 '("${SHORTCUT}", 2).R3' ; 2 to read and write it
+      ${if} $R3 == 0
+        System::Call '*${SYSSTRUCT_PROPERTYKEY}(${PKEY_AppUserModel_ID})p.R4'
+        System::Call '*(&w${NSIS_MAX_STRLEN} "${ID}")p.R5'
+        System::Call '*(&i2 ${VT_LPWSTR}, &i6 0, p R5, p 0)p.R6'
+        ${IPropertyStore::SetValue} $R2 '($R4, $R6)'
+        ${IPropertyStore::Commit} $R2 ""
+        ${IPersistFile::Save} $R1 '("${SHORTCUT}", 1)'
+        System::Free $R6
+        System::Free $R5
+        System::Free $R4
+      ${endIf}
+    ${endIf}
+    !insertmacro ComHlpr_SafeRelease $R2
+    !insertmacro ComHlpr_SafeRelease $R1
+    ${IUnknown::Release} $R0 ""
+  ${endIf}
+  System::Store L
+!macroend
+
+; Takes a shortcut out of the taskbar and the start menu, where somebody can have pinned it
+!macro unpin SHORTCUT
+  System::Store S
+  System::Call 'shell32::SHCreateItemFromParsingName(w "${SHORTCUT}", p 0, g "{43826D1E-E718-42EE-BC55-A1E261C37BFE}", *p 0 .R0)'
+  ${if} $R0 P<> 0
+    !insertmacro ComHlpr_CreateInProcInstance ${CLSID_StartMenuPin} ${IID_IStartMenuPinnedList} R1 ""
+    ${if} $R1 P<> 0
+      ${IStartMenuPinnedList::RemoveFromList} $R1 '($R0)'
+      ${IUnknown::Release} $R1 ""
+    ${endIf}
+    ${IUnknown::Release} $R0 ""
+  ${endIf}
+  System::Store L
 !macroend
 
 ; Windows takes `glopper` and `Glopper` for one name, so electron-builder leaves a shortcut with the old spelling alone. This

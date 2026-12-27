@@ -91,7 +91,8 @@ export async function pack(as: 'app' | 'installer', from?: string): Promise<stri
   writeFileSync(says, JSON.stringify(configFor(output)));
   const builder = fileURLToPath(import.meta.resolve('electron-builder/cli.js'));
   const target = as === 'app' ? 'dir' : 'nsis';
-  const words = [builder, '--win', target, '--publish', 'never', '--projectDir', files, '--config', says];
+  const before = ['--import', import.meta.resolve('./installer-parts.ts')];
+  const words = [...before, builder, '--win', target, '--publish', 'never', '--projectDir', files, '--config', says];
   const { status } = spawnSync(process.execPath, words, { stdio: 'inherit' });
   if (status !== 0) throw new Error('electron-builder failed');
   for (const one of [files, BESIDE]) rmSync(one, { recursive: true });
