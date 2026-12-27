@@ -36,7 +36,7 @@ export function LibrarySection({ one, found, all, first, isSaid, onRemoved, ref,
       more={
         !isBuiltIn && (
           <span ref={more}>
-            <More name={name} deeds={[]} last={last} off={isRemoving} />
+            <More name={name} deeds={[]} last={[last]} off={isRemoving} />
           </span>
         )
       }

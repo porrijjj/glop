@@ -117,11 +117,13 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
       isBusy={isUpdating || isUpdatingAll || doing.running !== undefined}
       deeds={deeds}
       links={[...(newer ? [whatsNew(newer.repo)] : []), ...(repo === undefined ? [] : [openRepo(repo)])]}
-      last={
-        isUsed && !isOther
-          ? { ...deedOf.leave, onChoose: moving(doing.leave(id)) }
-          : { ...deedOf.uninstall, onChoose: moving(doing.uninstall(id)), asks: whetherToUninstall(one) }
-      }
+      last={[
+        ...(isUsed ? [{ ...deedOf.leave, onChoose: moving(doing.leave(id)) }] : []),
+        // The project uses another one than this
+        ...(isUsed && !isOther
+          ? []
+          : [{ ...deedOf.uninstall, onChoose: moving(doing.uninstall(id)), asks: whetherToUninstall(one) }]),
+      ]}
     />
   );
 }

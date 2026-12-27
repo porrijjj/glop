@@ -69,7 +69,7 @@ export function MissingRow({ one, listed, isSure, isReading, project, moved, set
         )
       }
       links={[...(listed ? [whatsNew(listed.repo)] : []), ...(repo === undefined ? [] : [openRepo(repo)])]}
-      last={isUsed ? { ...deedOf.leave, onChoose: moving(leave(id)) } : undefined}
+      last={isUsed ? [{ ...deedOf.leave, onChoose: moving(leave(id)) }] : []}
     />
   );
 }
