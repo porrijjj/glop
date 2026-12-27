@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { realPath } from '#backend/files/real-path.ts';
 import { isOlder } from '#backend/files/version.ts';
 import { NotSaved } from '#backend/files/write.ts';
 
@@ -108,13 +109,13 @@ async function fromElsewhere(address: string, world: World): Promise<Got> {
   return { zip, from: `${file}#sha256=${hashOf(zip)}`, isElsewhere: true };
 }
 
-/** What somebody named, from the folder they are in. A folder is used where it is, so it has nothing to get. */
+/** What somebody named, from the folder they are in. A folder is used where it really is, so it has nothing to get. */
 export function sourceOf(said: string, folder: string, world: World): Promise<Got> | Got | { readonly folder: string } {
   if (/^https:/iu.test(said) && URL.canParse(said)) return fromElsewhere(said, world);
   if (/^[a-z]{2,}:/iu.test(said)) throw new NotSaved(`Unsupported URL: ${said}. Use an https:// URL`);
   const file = resolve(folder, said);
   const found = statSync(file, { throwIfNoEntry: false });
-  if (found?.isDirectory() === true) return { folder: file };
+  if (found?.isDirectory() === true) return { folder: realPath(file) };
   const [host = ''] = said.split('/');
   if (!found && GITHUB.test(host.toLowerCase())) return fromElsewhere(`https://${said}`, world);
   if (found?.isFile() !== true) throw new NotSaved(`Folder or ZIP file not found: ${file}`);

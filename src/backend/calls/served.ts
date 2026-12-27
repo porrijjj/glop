@@ -61,7 +61,7 @@ export function forDrawing(here: Here, id: string, place: string): string | unde
   );
   if (!drawing) return undefined;
   const [folders, at] = [new Folders('', [{ id, folder: drawing.folder() }]), `${placeOfExtension(id)}/${place}`];
-  return folders.mark(at, () => false) && folders.file(at);
+  return typeof folders.mark(at, () => false) === 'object' ? folders.file(at) : undefined;
 }
 
 /**

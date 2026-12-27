@@ -3,7 +3,7 @@
  * changed.
  */
 import { isDeepStrictEqual } from 'node:util';
-import { Folders, placeOfExtension, UNKNOWN } from '#backend/files/folders.ts';
+import { Folders, placeOfExtension } from '#backend/files/folders.ts';
 import type { Mark } from '#backend/files/look.ts';
 import type { Found } from '#backend/rules/disk.ts';
 import { isAddress } from '#backend/rules/files.ts';
@@ -18,8 +18,14 @@ interface Seen {
   readonly found?: Found;
 }
 
+/** The mark of a file that nobody can open right now. None is like this, so the next look tries again. */
+const UNKNOWN: Mark = { size: -1, changed: 0 };
+
 /** Nobody looks at what is behind a link. */
 const ELSEWHERE: Seen = { mark: undefined };
+
+const notOpen = (place: string, code: string) =>
+  new Invalid([`Could not open ${place} (${code}). Close it in other programs and try again`]);
 
 export const isSame = (a: Mark | undefined, b: Mark | undefined): boolean =>
   a?.size === b?.size && a?.changed === b?.changed;
@@ -33,10 +39,8 @@ export function isAnyBroughtChanged(db: Database, root: string, { extensions }: 
   );
   return rows.some(([place, size, changed]) => {
     const before = size === null || changed === null ? undefined : { size, changed };
-    return !isSame(
-      before,
-      folders.mark(place, (now) => isSame(before, now)),
-    );
+    const now = folders.mark(place, (one) => isSame(before, one));
+    return !isSame(before, typeof now === 'string' ? UNKNOWN : now);
   });
 }
 
@@ -45,6 +49,8 @@ export class Media {
   readonly contents: Contents;
   readonly #before: ReadonlyMap<string, Seen>;
   readonly #now = new Map<string, Seen>();
+  /** Why nobody can open some of them right now. */
+  readonly #closed = new Map<string, string>();
   #asked = new Set<string>();
 
   constructor(root: string, { extensions }: Installed, db: Database, contents = new Contents()) {
@@ -69,7 +75,9 @@ export class Media {
     const known = this.#now.get(place);
     if (known) return known;
     const before = this.#before.get(place);
-    const mark = this.#folders.mark(place, (now) => isSame(before?.mark, now));
+    const now = this.#folders.mark(place, (one) => isSame(before?.mark, one));
+    if (typeof now === 'string') this.#closed.set(place, now);
+    const mark = typeof now === 'string' ? UNKNOWN : now;
     const seen = before && isSame(before.mark, mark) ? before : { mark };
     this.#now.set(place, seen);
     return seen;
@@ -93,6 +101,8 @@ export class Media {
     this.#asked.add(place);
     const file = this.#folders.file(place);
     if (!mark || found || file === undefined) return found;
+    const why = this.#closed.get(place);
+    if (why !== undefined) throw notOpen(place, why); // it could lie anywhere
     try {
       const read = this.contents.of(file, mark);
       if (!read) return undefined;
@@ -101,8 +111,8 @@ export class Media {
       return read.found;
     } catch (error) {
       if (!(error instanceof Error && 'code' in error)) throw error;
-      this.#now.set(place, { mark: UNKNOWN }); // so the next look tries again
-      throw new Invalid([`Could not open ${place} (${String(error.code)}). Close it in other programs and try again`]);
+      this.#now.set(place, { mark: UNKNOWN });
+      throw notOpen(place, String(error.code));
     }
   }
 
