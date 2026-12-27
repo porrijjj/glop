@@ -12,7 +12,7 @@ interface Group extends Partial<Look> {
   readonly name: string;
 }
 
-const COLORS = ['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime'];
+export const COLORS = ['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime'] as const;
 /** The same in every project, so no other group gets one while there are enough, not even where these aren't shown. */
 export const OWN = { stage: 'violet', requirement: 'teal', fileType: 'pink', tags: 'gray' } as const;
 /** For a property that names none: the plain ones first. */

@@ -1,5 +1,5 @@
 /** The tags of extensions and projects. Those of a project are only for its assets: no stage, validation or status depends on one. */
-import { duplicates, idsOf, joined, type Named, orUse, wordsFor } from './lists.ts';
+import { duplicates, idsOf, joined, type Named, orUse, takenBy } from './lists.ts';
 import { OF_ASSETS } from './own-properties.ts';
 import { assetProperties } from './properties.ts';
 import type { Asset, AssetType, Extension, GroupWithTags, Tag, TagGroup } from './shapes.ts';
@@ -27,12 +27,13 @@ export const byGroup = <T extends Tag>({ tags, tag_groups = [] }: Declared<T>): 
 export const choicesOf = (declared: Declared): GroupWithTags[] =>
   byGroup(declared).filter(({ tags }) => tags.length > 0);
 
-export function unknownGroup(id: string, { tag_groups = [] }: Declared, owner: 'extension' | 'project'): string {
-  return `unknown tag group ${id}${orUse(idsOf(tag_groups), `, because this ${owner} has no tag groups. Remove it`)}`;
-}
+export const unknownGroup = (id: string, { tag_groups = [] }: Declared): string =>
+  `unknown tag group ${id}${orUse(idsOf(tag_groups), ', because this extension has no tag groups. Remove it')}`;
 
-/** What is wrong with the tags and tag groups an extension or a project declares. */
-export function declaredProblems(declared: Declared, owner: 'extension' | 'project'): string[] {
+const isBuiltIn = takenBy(assetProperties);
+
+/** What is wrong with the tags and tag groups an extension declares. */
+export function declaredProblems(declared: Declared): string[] {
   const { tags, tag_groups = [] } = declared;
   const known = new Set(idsOf(tag_groups));
   return [
@@ -40,16 +41,16 @@ export function declaredProblems(declared: Declared, owner: 'extension' | 'proje
     ...duplicates(tag_groups, 'tag group'),
     ...tags
       .filter((tag) => tag.group !== undefined && !known.has(tag.group))
-      .map((tag) => `Tag ${tag.id}: ${unknownGroup(tag.group ?? '', declared, owner)}`),
+      .map((tag) => `Tag ${tag.id}: ${unknownGroup(tag.group ?? '', declared)}`),
     ...tag_groups
       .filter((group) => !tags.some((tag) => tag.group === group.id))
       .map((group) => `Tag group ${group.id} has no tags, so give it at least one or remove it`),
-    ...tag_groups
-      .filter((group) => wordsFor(group).some((word) => assetProperties.has(word)))
-      .map(
-        (group) =>
-          `Tag group ${group.id}: ${assetProperties.has(group.id) ? group.id : group.name} is already a built-in property, so use another ID and name`,
-      ),
+    ...tag_groups.flatMap((group) => {
+      const taken = isBuiltIn(group);
+      return taken
+        ? `Tag group ${group.id}: ${group[taken]} is already a built-in property, so use another ID and name`
+        : [];
+    }),
   ];
 }
 
@@ -94,10 +95,10 @@ export function tagProblems(type: AssetType, { tags = [] }: Asset): string[] {
   ];
 }
 
-/** Whether another one goes by the same word as one of these. */
-export const isTakenBy = (rows: readonly Named[]): ((row: Named) => boolean) => {
-  const taken = new Set(rows.flatMap(wordsFor));
-  return (row) => wordsFor(row).some((word) => taken.has(word));
+/** Each tag with the name of its group in its own, since only those of one group stand side by side. */
+const inGroups = ({ tag_groups = [] }: Declared) => {
+  const names = new Map([TAGS, ...tag_groups].map(({ id, name }) => [id, name]));
+  return ({ id, name, group = TAGS.id }: Tag): Named => ({ id, name: `${names.get(group) ?? group}/${name}` });
 };
 
 /** The tags of a project as one extension can show them beside its own. */
@@ -106,12 +107,15 @@ export interface ProjectTags extends Required<Declared> {
 }
 
 /**
- * What the extension already has a tag or tag group for stays its own, so one word never means two things. A tag group that
- * is left out takes its tags along.
+ * What the extension already has a tag or tag group for stays its own, so nobody has to tell two apart that have the same ID
+ * or the same name in one place. A tag group that is left out takes its tags along.
  */
 export function besideExtension(extension: Extension, project: Declared): { own: ProjectTags; notices: string[] } {
-  const tagIsTaken = isTakenBy(extension.tags);
-  const groupIsTaken = isTakenBy(extension.tag_groups ?? []);
+  const isSameTag = takenBy(extension.tags.map(inGroups(extension)));
+  const isSameGroup = takenBy(extension.tag_groups ?? []);
+  const withGroup = inGroups(project);
+  const tagIsTaken = (tag: Tag) => isSameTag(withGroup(tag)) !== undefined;
+  const groupIsTaken = (group: TagGroup) => isSameGroup(group) !== undefined;
   const groups = project.tag_groups ?? [];
   const tag_groups = groups.filter((group) => !groupIsTaken(group));
   const shown = new Set([TAGS.id, ...idsOf(tag_groups)]);

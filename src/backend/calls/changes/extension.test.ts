@@ -245,3 +245,28 @@ test('two asset types with one name say which extension they are from', async ()
   const { row } = await made.asking.add({ ...TART, assetType: 'Cake (Pies)' });
   expect(row).toMatchObject({ properties: { 'asset-type': ['pies/cake'] } });
 });
+
+const tagIn = (id: string, name: string, group: string) => ({ id, name, about: 'A look.', types: ['cake'], group });
+const groupOf = (id: string, name: string) => ({ id, name, about: 'How it looks.' });
+test('an exact ID wins over a name, and a name that several have is answered with their IDs', async () => {
+  const { root, here, asking } = bakeryWith({
+    tag_groups: [groupOf('feel', 'Mood'), groupOf('mood', 'Paint')],
+    tags: [...EXTENSION.tags, tagIn('warm', 'Red', 'feel'), tagIn('ruby', 'Red', 'mood')],
+    properties: [{ id: 'coat', name: 'Paint', types: ['asset'], kind: 'text' }],
+  });
+  const give = async (properties: Readonly<Record<string, string>>) =>
+    (await asking.set({ name: CAKE, properties })).row.properties;
+  expect(await give({ mood: 'Red' })).toMatchObject({ mood: ['ruby'] });
+  expect(await give({ Mood: 'Red' })).toMatchObject({ mood: ['ruby'], feel: ['warm'] });
+  const several = 'Paint matches 2 results. Specify one by ID: mood, cakes/coat';
+  await expect(give({ Paint: 'Red' })).rejects.toThrow(several);
+
+  await expect(give({ tags: 'Red' })).rejects.toThrow('Red is not a tag of Tags. Use Small');
+  const tags = [{ id: 'cherry', name: 'Red', about: 'Like a cherry.' }];
+  const saved = { format: 1, name: 'Tags', about: null, icon: null, several: true, tags, deleted: false };
+  put(root, 'glopper/tags/tags.json', JSON.stringify(saved));
+  await here.look('bakery');
+  expect(await give({ tags: 'Red' })).toMatchObject({ tags: ['cherry'], mood: ['ruby'], feel: ['warm'] });
+  expect((await asking.find({ filters: { Mood: ['Red'] } })).count).toBe(1);
+  await expect(asking.find({ sort: 'Paint' })).rejects.toThrow(several);
+});

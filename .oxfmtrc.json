@@ -4,10 +4,9 @@
   "ignorePatterns": [
     "**/*.md",
     "src/glossary.json",
-    "src/backend/rules/schema/",
     "src/backend/rules/types.json",
     "package-lock.json",
-    "src/backend/answers/sheet/",
+    "src/backend/cases/questions/",
     "example/game/"
   ]
 }

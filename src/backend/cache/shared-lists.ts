@@ -1,6 +1,6 @@
 /** The tags and the users of a project, in the shapes the rules take. Each is by its name. */
 import type { Shared } from '#backend/files/read.ts';
-import type { Formats } from '#backend/rules/formats.ts';
+import type { Tag, TagGroup } from '#backend/rules/shapes.ts';
 import type { User } from '#backend/rules/team.ts';
 import { sortKey } from './order.ts';
 
@@ -24,9 +24,7 @@ const groupOf = ({
   Object.assign({ id, name, about: about ?? name }, icon === null ? {} : { icon }, several ? { several } : {});
 
 /** Its tags and tag groups, in the shape an extension gives them. */
-export function tagsOf(
-  groups: Shared['tags'],
-): Pick<Formats['tags'], 'tags'> & Required<Pick<Formats['tags'], 'tag_groups'>> {
+export function tagsOf(groups: Shared['tags']): { tags: Tag[]; tag_groups: TagGroup[] } {
   const all = byName(groups);
   return {
     tags: all.flatMap(({ id, tags }) =>

@@ -38,5 +38,12 @@ export interface Named {
   readonly id: string;
   readonly name: string;
 }
-/** What nothing else beside this one can be called: its ID, and its name as one. */
-export const wordsFor = ({ id, name }: Named): string[] => [id, name.toLowerCase().replaceAll(' ', '-')];
+const asOne = (name: string) => name.toLowerCase().replaceAll(' ', '-');
+/** What another one has in common with one of these: its ID or its name, or nothing. An ID can look like the name of another. */
+export function takenBy(rows: readonly Named[]): (row: Named) => 'id' | 'name' | undefined {
+  const [ids, names] = [new Set(idsOf(rows)), new Set(rows.map(({ name }) => asOne(name)))];
+  return ({ id, name }) => {
+    if (ids.has(id)) return 'id';
+    return names.has(asOne(name)) ? 'name' : undefined;
+  };
+}

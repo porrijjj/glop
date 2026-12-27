@@ -1,8 +1,13 @@
-import type { Formats } from './formats.ts';
 import { byCharacter } from './lists.ts';
 
 /** All that the rules ask of a comment. */
-type Comment = Pick<Formats['comment'], 'answers' | 'resolved'> & { readonly id: string };
+interface Comment {
+  readonly id: string;
+  /** The comment it replies to. */
+  readonly answers?: string;
+  /** What a reply says about its thread. */
+  readonly resolved?: boolean;
+}
 
 interface Thread<Of> {
   readonly comment: Of;

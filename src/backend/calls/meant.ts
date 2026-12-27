@@ -1,9 +1,10 @@
 /** Finds what somebody means by the names they filter, group and sort by. The page has their IDs already. */
 import type { Filters, Gathered } from '#backend/cache/gathered.ts';
-import { isCalled } from '#backend/rules/names.ts';
+import { Refused } from '#backend/cache/refused.ts';
+import { toUse } from '#backend/rules/lists.ts';
+import { allCalled, isCalled } from '#backend/rules/names.ts';
 import type { Property } from '#backend/cache/properties.ts';
 import { meant as choicesMeant } from '#backend/cache/scope.ts';
-import { toUse } from '#backend/rules/lists.ts';
 import { noneOf } from './none.ts';
 
 interface Asked {
@@ -17,6 +18,7 @@ interface Named {
 }
 
 const NONE = { id: 'none', name: 'none' };
+
 /** More would not help anybody to choose. */
 const MOST = 20;
 
@@ -27,9 +29,16 @@ export const instead = (all: readonly Named[]) => {
   return `${toUse(names)}${more > 0 ? ` or one of ${more} more` : ''}`;
 };
 
-/** The page gives an ID, so that is looked for first. */
-export const calledIn = <Of extends Named>(all: readonly Of[], called: string): Of | undefined =>
-  all.find(({ id }) => id === called) ?? all.find((one) => isCalled(called, one));
+/** An exact ID wins. A name that several have is refused with their IDs, so nobody gets another one than they mean. */
+export function calledIn<Of extends Named>(all: readonly Of[], called: string): Of | undefined {
+  const found = new Map(allCalled(all, called).map((one) => [one.id, one]));
+  if (found.size < 2) return found.values().next().value;
+  const ids = [...found.keys()];
+  const more = ids.length > MOST ? `, and ${ids.length - MOST} more` : '';
+  throw new Refused(
+    `${called} matches ${ids.length} results. Specify one by ID: ${ids.slice(0, MOST).join(', ')}${more}`,
+  );
+}
 
 /** Collects what means nothing here, in a sentence each. */
 export class Meaning {

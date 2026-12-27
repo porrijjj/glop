@@ -2,9 +2,9 @@
 import { Refused } from '#backend/cache/refused.ts';
 import type { Added } from '#backend/cache/record-properties.ts';
 import type { Setup } from '#backend/cache/setup.ts';
+import { calledIn } from '#backend/calls/meant.ts';
 import type { Task } from '#backend/files/formats.ts';
 import { toUse } from '#backend/rules/lists.ts';
-import { isCalled } from '#backend/rules/names.ts';
 import { aRecord } from '#backend/rules/nesting.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { type Given, given, valueOf } from './choose.ts';
@@ -18,7 +18,7 @@ interface For {
 /** One whose extension is missing, or that nobody can read, stays as it is, since nobody here knows what it can be. */
 function propertyCalled({ all, whyWithout }: Setup['properties'], called: string, { type, others = [] }: For): Added {
   const known = all.filter(({ types }) => types.includes(type));
-  const found = known.find(({ id }) => id === called) ?? known.find((one) => isCalled(called, one));
+  const found = calledIn(known, called);
   const why = found ? found.fixed : whyWithout(extensionOf(called));
   if (why !== undefined) throw new Refused(`Cannot change ${found?.name ?? called} until this is fixed: ${why}`);
   if (found) return found;
@@ -33,7 +33,8 @@ function strayCalled(
   values: Task['properties'],
   type: string,
 ) {
-  const { id, types = [] } = all.find((one) => one.id === called || isCalled(called, one)) ?? { id: called };
+  const here = all.filter((one) => one.types.includes(type) || Object.hasOwn(values, one.id));
+  const { id, types = [] } = calledIn(here, called) ?? { id: called };
   const isKnown = types.includes(type) || whyWithout(extensionOf(id)) !== undefined;
   return Object.hasOwn(values, id) && !isKnown ? id : undefined;
 }

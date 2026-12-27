@@ -1,0 +1,49 @@
+/** What the cache has of a made-up project after taking it in: a line for each record and event. */
+import { join } from 'node:path';
+import { Database } from '#backend/cache/database.ts';
+import { takeIn } from '#backend/cache/take-in.ts';
+import { finding } from '#backend/extensions/file-types.ts';
+import { folderFor } from '#backend/files/lock.ts';
+import { own } from '#scripts/own.ts';
+import { installedOf, open } from './open.ts';
+
+interface Item {
+  readonly n: number;
+  readonly id: string;
+  readonly type: string | null;
+  readonly name: string;
+  readonly sort: string;
+  readonly row: string;
+  readonly worked: string;
+}
+const COLUMNS =
+  "select json_object('n', n, 'id', id, 'type', type, 'name', name, 'sort', sort, 'row', row, 'worked', worked)";
+
+interface Row {
+  readonly problems?: readonly string[];
+  readonly stages?: readonly object[];
+  readonly text?: string;
+}
+
+function lineOf(db: Database, { n, id, type, name, sort, row, worked }: Item): string {
+  const facts: Record<string, (string | number)[]> = {};
+  const all = 'select property, value from facts where n = ? order by property, place';
+  for (const [property, value] of db.all<[string, string | number]>(all, n)) (facts[property] ??= []).push(value);
+  const { problems = [], stages, text } = JSON.parse(row) as Row;
+  const { refused } = JSON.parse(worked) as { readonly refused: readonly string[] };
+  const at = type === 'event' ? sort : undefined;
+  return JSON.stringify({ id, type, name, at, text, facts, stages, problems: [...refused, ...problems] });
+}
+
+/** `isSettled` says whether taking it in again found nothing new. */
+export function takenIn(name: string) {
+  const root = open(name);
+  const installed = { ...finding(root, own)(), extensions: installedOf(name) };
+  const db = new Database(join(folderFor(root), 'cache.db')); // where whoever asks about the project finds it
+  const version = takeIn(db, root, installed);
+  const items = db.all<[string]>(`${COLUMNS} from items order by id`).map(([one]) => JSON.parse(one) as Item);
+  const text = items.map((item) => `${lineOf(db, item)}\n`).join('');
+  const isSettled = takeIn(db, root, installed) === version;
+  db.close();
+  return { text, isSettled };
+}

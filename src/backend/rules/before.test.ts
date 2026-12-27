@@ -24,7 +24,6 @@ const BAKERY: Extension = {
 const [CAKE] = assetTypesOf(BAKERY).values();
 if (!CAKE) throw new Error('the extension has a type');
 const before = beforeOf(CAKE, {
-  format: 6,
   id: 'cake',
   name: 'Cake',
   type: 'bakery/cake',

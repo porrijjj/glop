@@ -1,6 +1,6 @@
 /** Finds what somebody means among the choices there are, however they write it. */
-import { isCalled } from '#backend/rules/names.ts';
 import { Refused } from '#backend/cache/refused.ts';
+import { calledIn } from '#backend/calls/meant.ts';
 import { joined, toUse } from '#backend/rules/lists.ts';
 import { fits } from '#backend/rules/properties.ts';
 import type { Property } from '#backend/rules/shapes.ts';
@@ -15,7 +15,7 @@ export type Given = Value | readonly Value[] | null;
 
 /** `what` is what they choose, such as a status, and `field` what the call has it as, when somebody could mean another one. */
 export function choose<Of extends Choice>(choices: readonly Of[], text: string, what: string, field?: string): Of {
-  const found = choices.find(({ id }) => id === text) ?? choices.find((one) => isCalled(text, one));
+  const found = calledIn(choices, text);
   if (found) return found;
   const instead = toUse(choices.map(({ name }) => name)) || ' (none available)';
   throw new Refused(`${text} is not ${what}${instead}`, field);

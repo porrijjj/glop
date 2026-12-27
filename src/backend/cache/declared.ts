@@ -1,18 +1,18 @@
 /** The properties records have by themselves, and those that extensions and the project declare for them. */
 import { definitions } from '#backend/rules/definitions.ts';
-import type { Formats } from '#backend/rules/formats.ts';
 import { OF_ASSETS, OF_TASKS, OF_WORK } from '#backend/rules/own-properties.ts';
 import { OWN } from '#backend/rules/pills.ts';
 import type { Extension, Tag, TagGroup } from '#backend/rules/shapes.ts';
 import { INVALID, statusLike } from '#backend/rules/statuses.ts';
 import { byGroup } from '#backend/rules/tags.ts';
+import type { Status } from '#backend/rules/tasks.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
 import type { Choice, Property } from './properties.ts';
 import type { Added } from './record-properties.ts';
 
 /** What the shared files of a project declare. */
 export interface Declared {
-  readonly statuses: Formats['tasks']['statuses'];
+  readonly statuses: readonly Status[];
   readonly properties: readonly Added[];
   readonly tags: readonly Tag[];
   readonly tag_groups: readonly TagGroup[];

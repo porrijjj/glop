@@ -10,7 +10,7 @@ const ADDRESS = '#calls/shapes/address.ts';
 const mayImport = {
   'src/calls': ['zod'],
   'src/backend/rules': [ICONS, 'ajv/dist/2020.js', 'node:crypto', 'node:zlib'], // the last two only count, and open nothing
-  'src/backend/answers': ['#backend/rules/**', 'node:*'],
+  'src/backend/cases': ['#backend/rules/**', 'node:*'],
   'src/backend/files': ['#package.json', ADDRESS, ICONS, '#backend/rules/**', 'node:*', 'zod'],
   'src/backend/cache': [ICONS, '#backend/files/**', '#backend/rules/**', 'node:*'],
   'src/backend/extensions': ['#backend/files/**', '#backend/rules/**', 'node:*', 'zod'],
@@ -175,7 +175,6 @@ export default defineConfig({
   jsPlugins: ['eslint-plugin-better-tailwindcss'],
   settings: { 'better-tailwindcss': { entryPoint: 'src/page/style.css' } },
   options: { typeAware: true, denyWarnings: true, reportUnusedDisableDirectives: 'error' },
-  ignorePatterns: ['src/backend/rules/formats.ts'],
   rules: {
     ...only('A folder without a row', []),
     'import/no-cycle': 'error',
@@ -269,9 +268,9 @@ export default defineConfig({
         ]),
       ),
     },
-    // They read our own schemas and answers, whose form is known
+    // They read our own files, whose form is known
     {
-      files: ['scripts/**', 'src/backend/answers/**', 'src/page/**/*.test.ts'],
+      files: ['scripts/**', 'src/backend/cases/**', 'src/page/**/*.test.ts'],
       rules: { 'typescript/no-unsafe-type-assertion': 'off' },
     },
   ],

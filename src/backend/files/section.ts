@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import { definitions } from '#backend/rules/definitions.ts';
-import type { Formats } from '#backend/rules/formats.ts';
+import type { SectionOfRecords } from '#backend/rules/definitions.ts';
 import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
 import { type Entry, placed } from './entries.ts';
 import { tab } from './formats.ts';
@@ -65,9 +65,8 @@ export const section = z
   })
   .refine(isInOneFolder, notInOneFolder);
 
-type Listed = Formats['types']['sections'][number];
 /** Without `data` and `page` it is one of Glopper, whose code is in the page already. */
-export interface Section extends Partial<Omit<Listed, 'id' | 'name' | 'log'>>, Entry, Drawing {
+export interface Section extends Partial<Omit<SectionOfRecords, 'id' | 'name' | 'log'>>, Entry, Drawing {
   readonly name: string;
   /** The one that is the log of the record, which only Glopper has. */
   readonly log?: true;

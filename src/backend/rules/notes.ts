@@ -8,7 +8,7 @@ export const tagsNeeded = ({ unchosen }: Pick<StepWorkflow, 'unchosen'>): string
   unchosen.map(({ group }) => `needs a tag for ${group.name}`);
 
 /** What a maker or reviewer should know about a step besides its workflow progress. */
-export function notesOn(
+function notesOn(
   type: AssetType,
   asset: Asset,
   { step, workflow, waiting, reopened, unchosen }: StepWorkflow,

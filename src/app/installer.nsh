@@ -6,6 +6,8 @@
 !include says.nsh
 ; GLOPPER_NEEDS, the room it needs on a disk while it is installed, and `compareAll`, which compares each of its files
 !include whole.nsh
+; For what is inside a shortcut
+!include Win\COM.nsh
 
 ; Each is a program of Glopper that this one holds until the old Glopper is gone, so that nobody can start it: no app,
 ; agent or terminal
@@ -121,14 +123,29 @@ Var heldApp
   ${endIf}
 !macroend
 
-; Windows takes `glopper` and `Glopper` for one name, and electron-builder leaves a shortcut alone whose name is the same for
-; Windows. So one that is there gets its name and its description again. One that somebody deleted stays away
+; Windows takes `glopper` and `Glopper` for one name, so electron-builder leaves a shortcut with the old spelling alone. This
+; gives it the new one, also in its description, and keeps everything somebody set in it, such as a hotkey. It does
+; nothing to one that is spelled right, and one that somebody deleted stays away
 !macro respell SHORTCUT
-  ${if} ${FileExists} "${SHORTCUT}"
+  FindFirst $R0 $R1 "${SHORTCUT}"
+  FindClose $R0
+  ${if} $R1 != ""
+  ${andIf} $R1 S!= "${SHORTCUT_NAME}.lnk"
     Rename "${SHORTCUT}" "${SHORTCUT}"
-    CreateShortCut "${SHORTCUT}" "$appExe" "" "$appExe" 0 "" "" "${APP_DESCRIPTION}"
+    !insertmacro ComHlpr_CreateInProcInstance ${CLSID_ShellLink} ${IID_IShellLink} R0 ""
+    ${if} $R0 P<> 0
+      ${IUnknown::QueryInterface} $R0 '("${IID_IPersistFile}", .R1)'
+      ${if} $R1 P<> 0
+        ${IPersistFile::Load} $R1 '("${SHORTCUT}", 2).R2' ; 2 to read and write it
+        ${if} $R2 == 0 ; otherwise it would be saved empty
+          ${IShellLink::SetDescription} $R0 '("${APP_DESCRIPTION}")'
+          ${IPersistFile::Save} $R1 '("${SHORTCUT}", 1)'
+        ${endIf}
+        ${IUnknown::Release} $R1 ""
+      ${endIf}
+      ${IUnknown::Release} $R0 ""
+    ${endIf}
     ClearErrors
-    WinShell::SetLnkAUMI "${SHORTCUT}" "${APP_ID}"
   ${endIf}
 !macroend
 

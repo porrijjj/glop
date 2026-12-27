@@ -3,8 +3,8 @@ import type { Property } from '#backend/cache/properties.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { choices as definition } from '#calls/choices.ts';
 import { meantBy, tabCalled } from './asked.ts';
-import type { Answers } from './does.ts';
 import { calledIn } from './meant.ts';
+import type { Answers } from './does.ts';
 import { Mentioned } from './shown/names.ts';
 
 /** The choices to filter by. What goes with other asset types than those picked is left out, unless it is on itself. */
