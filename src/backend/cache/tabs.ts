@@ -1,12 +1,24 @@
 /** What a tab gathers and how it starts. A section of Details is one too, which gathers what belongs to a record. */
-import type { Formats } from '#backend/rules/formats.ts';
+import type { Filter, SectionOfRecords } from '#backend/rules/definitions.ts';
 import { type IconName, iconName } from '#calls/shapes/icons.ts';
 import type { Ids } from './properties.ts';
 
-type Page = Exclude<NonNullable<Formats['layout']['pages']>[number], string>;
-export type SavedTab = Page['tabs'][number];
-type Section = Omit<Formats['types']['sections'][number], 'log' | 'views' | 'sort'> &
-  Partial<Pick<SavedTab, 'views' | 'sort'>>;
+/** A tab as pages.json has it. */
+export interface SavedTab {
+  readonly id: string;
+  readonly name: string;
+  readonly icon?: string;
+  readonly views?: readonly string[];
+  readonly data?: string;
+  readonly nest?: readonly string[];
+  readonly filter?: Filter;
+  readonly picked?: Readonly<Record<string, readonly string[]>>;
+  readonly sort?: string;
+  readonly group?: string;
+  readonly columns?: 'all' | 'used' | readonly string[];
+  readonly options?: Readonly<Record<string, unknown>>;
+}
+type Section = Omit<SectionOfRecords, 'log' | 'views' | 'sort'> & Partial<Pick<SavedTab, 'views' | 'sort'>>;
 
 export interface Tab {
   readonly id: string;

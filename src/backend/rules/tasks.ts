@@ -1,31 +1,39 @@
 /** What can be said about the tasks of a project from one file alone. Whether what a task names is there is in nesting.ts. */
 import { asFile } from './files.ts';
-import type { Formats } from './formats.ts';
+import type { Category } from './category.ts';
 import { infoProblems } from './info.ts';
-import { duplicates } from './lists.ts';
-import { addedProblems, valueProblems } from './properties.ts';
+import type { Named } from './lists.ts';
+import type { Files } from './shapes.ts';
 
-type Properties = NonNullable<Formats['tasks']['properties']>;
+/** A status that a project has for its epics and tasks. */
+export interface Status extends Named {
+  readonly category: Category;
+  readonly hollow?: true;
+}
 
-/** Before, a property was for every epic and task, and nobody had to say so. */
-const forTasks = (properties: Properties = []) =>
-  properties.map((one) => Object.assign({ types: ['epic', 'task'] }, one));
+/** An epic or a task. */
+export interface Task {
+  readonly type: 'epic' | 'task';
+  readonly name: string;
+  readonly about?: string;
+  readonly status: string;
+  readonly requested_by: string;
+  readonly assignee?: string;
+  readonly branch?: string;
+  readonly pull_request?: string;
+  readonly properties?: Readonly<Record<string, unknown>>;
+  readonly epic?: string;
+  readonly mentions?: readonly string[];
+  readonly files?: Files;
+}
 
-/** What is wrong with the lists of a project for its tasks. */
-export const tasksProblems = ({ statuses, properties }: Formats['tasks']): string[] => [
-  ...duplicates(statuses, 'status'),
-  ...addedProblems(forTasks(properties)),
-];
-
-/** The same for the values of a task there. */
-export const oldValueProblems = ({ properties }: Formats['tasks'], { type, properties: values }: Formats['task']) =>
-  valueProblems(values ?? {}, { type, properties: forTasks(properties), isHere: () => true });
+interface Statuses {
+  readonly statuses: readonly Status[];
+  readonly whyNoStatus?: string | undefined;
+}
 
 /** What nobody can use a task with. `whyNoStatus` is set while nobody can read which statuses there are. */
-export const taskProblems = (
-  { statuses, whyNoStatus }: Pick<Formats['tasks'], 'statuses'> & { readonly whyNoStatus?: string | undefined },
-  task: Formats['task'],
-): string[] => [
+export const taskProblems = ({ statuses, whyNoStatus }: Statuses, task: Task): string[] => [
   ...(statuses.some((status) => status.id === task.status)
     ? []
     : [whyNoStatus ?? `statuses.json has no status with ID ${task.status}`]),

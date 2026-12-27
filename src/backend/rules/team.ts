@@ -1,13 +1,15 @@
 import { crc32 } from 'node:zlib';
-import schema from './schema/team.schema.json' with { type: 'json' };
-import type { Formats } from './formats.ts';
-import { duplicates } from './lists.ts';
+import type { Named } from './lists.ts';
+import { COLORS } from './pills.ts';
 
-type Named = Formats['team']['team'][number];
-/** `about` is left out while nobody has said what they do. */
-export type User = Omit<Named, 'about'> & Partial<Pick<Named, 'about'>>;
-
-const COLORS = schema.properties.team.items.properties.color.enum;
+/** A person or an agent on the team. */
+export interface User extends Named {
+  readonly type: 'person' | 'agent';
+  readonly manager?: string;
+  readonly color?: (typeof COLORS)[number];
+  /** Left out while nobody has said what they do. */
+  readonly about?: string;
+}
 
 /** A letter without its case. Through its capital ẞ and ß are the same, and ı without a dot stays another letter than i. */
 const folded = (letter: string) => (letter === 'ı' ? letter : letter.toLowerCase().toUpperCase().toLowerCase());
@@ -48,14 +50,6 @@ export function isSame(team: readonly User[], one: string, other: string): boole
   const [first, second] = [userNamed(team, one), userNamed(team, other)];
   return first || second ? first?.id === second?.id : plain(one) === plain(other);
 }
-
-export const teamProblems = ({ team }: Formats['team']): string[] => [
-  ...duplicates(team, 'user'),
-  ...duplicates(
-    team.map((user) => ({ id: plain(user.name) })),
-    'name in glopper/team',
-  ),
-];
 
 /** The first letters of the first two words, or the first two of a single word. A letter keeps the marks written on it. */
 function lettersOf(name: string): string {

@@ -34,8 +34,7 @@ function stageProblems(extension: Extension, stage: Stage): string[] {
       ? [`Stage ${id}: links require holds to be set to several (or remove links)`]
       : []),
     ...requires.flatMap((group) => {
-      if (!idsOf(extension.tag_groups ?? []).includes(group))
-        return `Stage ${id}: ${unknownGroup(group, extension, 'extension')}`;
+      if (!idsOf(extension.tag_groups ?? []).includes(group)) return `Stage ${id}: ${unknownGroup(group, extension)}`;
       const tags = extension.tags.filter((tag) => tag.group === group);
       if (types.length === 0 || tags.length === 0) return []; // said above and with the tag groups
       if (tags.some((tag) => tag.types.some((type) => types.includes(type)))) return [];
@@ -120,7 +119,7 @@ export function extensionProblems(extension: Extension): string[] {
     ...duplicates(stages, 'stage'),
     ...duplicates(validations, 'validation'),
     ...duplicates(tools, 'tool'),
-    ...declaredProblems(extension, 'extension'),
+    ...declaredProblems(extension),
     ...types.flatMap((type) => typeProblems(extension, type)),
     ...stages.flatMap((stage) => stageProblems(extension, stage)),
     ...tags.flatMap((tag) =>

@@ -2,7 +2,7 @@
 import { calculate, openWork, type Row, type Rows } from '#backend/rules/calculated.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import { leadsBack, turns, walk } from '#backend/rules/graph.ts';
-import { type Naming, nest, type Parents } from '#backend/rules/nesting.ts';
+import { nest, type Parents } from '#backend/rules/nesting.ts';
 import type { Facts, Own } from './item.ts';
 
 export interface Told extends Own {
@@ -16,18 +16,6 @@ export interface Worked {
   /** What is wrong with the names in its file. */
   readonly refused: readonly string[];
 }
-
-/** Every file names a record by its ID alone, and an asset says itself which epics it is in. */
-const NAMING: Naming = {
-  ways: definitions.parents.map((way) =>
-    Object.assign({}, way, {
-      children: way.children.map((child) =>
-        child.saved === 'parent' ? { ...child, saved: 'child', as: 'epics' } : child,
-      ),
-    }),
-  ),
-  linkTo: (_type, named) => named,
-};
 
 /** How much of the open work of a user is named. How much there is, is a property. */
 const FEW = 3;
@@ -70,7 +58,7 @@ export function workedOut(records: ReadonlyMap<string, Told>, wanted: ReadonlySe
       { name, isDeleted, ...(type !== undefined && { type }) },
     ]),
   );
-  const { under, refused } = nest(known, new Map(Array.from(records, ([id, { names }]) => [id, names])), NAMING);
+  const { under, refused } = nest(known, new Map(Array.from(records, ([id, { names }]) => [id, names])));
   const rows: Rows = new Map(
     Array.from(records, ([id, { type, row }]): [string, Row] => [
       id,

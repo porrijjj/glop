@@ -27,12 +27,11 @@ export const byGroup = <T extends Tag>({ tags, tag_groups = [] }: Declared<T>): 
 export const choicesOf = (declared: Declared): GroupWithTags[] =>
   byGroup(declared).filter(({ tags }) => tags.length > 0);
 
-export function unknownGroup(id: string, { tag_groups = [] }: Declared, owner: 'extension' | 'project'): string {
-  return `unknown tag group ${id}${orUse(idsOf(tag_groups), `, because this ${owner} has no tag groups. Remove it`)}`;
-}
+export const unknownGroup = (id: string, { tag_groups = [] }: Declared): string =>
+  `unknown tag group ${id}${orUse(idsOf(tag_groups), ', because this extension has no tag groups. Remove it')}`;
 
-/** What is wrong with the tags and tag groups an extension or a project declares. */
-export function declaredProblems(declared: Declared, owner: 'extension' | 'project'): string[] {
+/** What is wrong with the tags and tag groups an extension declares. */
+export function declaredProblems(declared: Declared): string[] {
   const { tags, tag_groups = [] } = declared;
   const known = new Set(idsOf(tag_groups));
   return [
@@ -40,7 +39,7 @@ export function declaredProblems(declared: Declared, owner: 'extension' | 'proje
     ...duplicates(tag_groups, 'tag group'),
     ...tags
       .filter((tag) => tag.group !== undefined && !known.has(tag.group))
-      .map((tag) => `Tag ${tag.id}: ${unknownGroup(tag.group ?? '', declared, owner)}`),
+      .map((tag) => `Tag ${tag.id}: ${unknownGroup(tag.group ?? '', declared)}`),
     ...tag_groups
       .filter((group) => !tags.some((tag) => tag.group === group.id))
       .map((group) => `Tag group ${group.id} has no tags, so give it at least one or remove it`),

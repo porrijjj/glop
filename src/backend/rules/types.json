@@ -1,10 +1,9 @@
 {
-  "format": 1,
   "types": [
-    {"id": "epic", "name": "Epic", "article": "an", "many": "epics", "icon": "layers", "picture": "cover", "link": "tasks/ID", "comments": true},
-    {"id": "task", "name": "Task", "article": "a", "many": "tasks", "icon": "task", "picture": "cover", "link": "tasks/ID", "comments": true},
-    {"id": "asset", "name": "Asset", "article": "an", "many": "assets", "icon": "shapes", "picture": "cover", "link": "AREA.assets/ID", "view": "list", "comments": true, "opens": "stages"},
-    {"id": "user", "name": "User", "article": "a", "many": "users", "icon": "person", "picture": "face", "link": "team/ID", "types": [
+    {"id": "epic", "name": "Epic", "article": "an", "many": "epics", "icon": "layers", "picture": "cover", "comments": true},
+    {"id": "task", "name": "Task", "article": "a", "many": "tasks", "icon": "task", "picture": "cover", "comments": true},
+    {"id": "asset", "name": "Asset", "article": "an", "many": "assets", "icon": "shapes", "picture": "cover", "view": "list", "comments": true},
+    {"id": "user", "name": "User", "article": "a", "many": "users", "icon": "person", "picture": "face", "types": [
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}
     ]},
@@ -14,16 +13,16 @@
   ],
   "parents": [
     {"id": "epic", "parent": "epic", "children": [
-      {"type": "task", "saved": "child", "as": "epic"},
-      {"type": "asset", "saved": "parent", "as": "assets"}
+      {"type": "task", "as": "epic"},
+      {"type": "asset", "as": "epics"}
     ]},
     {"id": "manager", "parent": "user", "children": [
-      {"type": "user", "saved": "child", "as": "manager"}
+      {"type": "user", "as": "manager"}
     ]},
     {"id": "assignee", "parent": "user", "children": [
-      {"type": "epic", "saved": "child", "as": "assignee"},
-      {"type": "task", "saved": "child", "as": "assignee"},
-      {"type": "asset", "saved": "child", "as": "step-assignee", "each": "steps"}
+      {"type": "epic", "as": "assignee"},
+      {"type": "task", "as": "assignee"},
+      {"type": "asset", "as": "step-assignee", "each": "steps"}
     ]}
   ],
   "workflow": [

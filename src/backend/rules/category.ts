@@ -1,8 +1,7 @@
 import { definitions } from './definitions.ts';
-import type { Formats } from './formats.ts';
 
 /** What a status counts as, whatever it is called: To do, In progress, Done or Canceled. */
-export type Category = Formats['tasks']['statuses'][number]['category'];
+export type Category = 'to-do' | 'in-progress' | 'done' | 'canceled';
 
 /** What types.json says of the status category: which types of record have one, its choices and their groups. */
 export const statusCategory = definitions.calculated.find(({ how }) => how === 'status-category');

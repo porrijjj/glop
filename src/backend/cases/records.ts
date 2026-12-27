@@ -1,0 +1,48 @@
+/** What the rules say about epics and tasks, and about records together. */
+import { calculate, openWork, type Row } from '#backend/rules/calculated.ts';
+import { commentProblems, threadsOf } from '#backend/rules/comments.ts';
+import { idsOf } from '#backend/rules/lists.ts';
+import { nest, type Parents } from '#backend/rules/nesting.ts';
+import { valueProblems } from '#backend/rules/properties.ts';
+import { taskProblems } from '#backend/rules/tasks.ts';
+
+type Properties = Parameters<typeof valueProblems>[1]['properties'];
+type Known = Parameters<typeof nest>[0] extends ReadonlyMap<string, infer Of> ? Of : never;
+type Comment = Parameters<typeof commentProblems>[0][number];
+
+type TaskCase = Parameters<typeof taskProblems>[0] & {
+  properties: Properties;
+  task: Parameters<typeof taskProblems>[1];
+};
+export const task = ({ statuses, properties, task: one }: TaskCase) => [
+  ...taskProblems({ statuses }, one),
+  ...valueProblems(one.properties ?? {}, { type: one.type, properties, isHere: () => true }),
+];
+
+/** What each record comes under. `known` has the type and name of every one, without a type while its file can't be read. */
+export function under(one: {
+  known: Record<string, [string | null, string]>;
+  files: Record<string, Record<string, string | string[]>>;
+}) {
+  const known = Object.entries(one.known).map(([id, [type, name]]): [string, Known] => [
+    id,
+    type === null ? { name } : { type, name },
+  ]);
+  const found = nest(new Map(known), new Map(Object.entries(one.files)));
+  return { under: Object.fromEntries(found.under), refused: Object.fromEntries(found.refused) };
+}
+
+export function calculated(one: { rows: Record<string, Omit<Row, 'id'>>; under: Record<string, Parents> }) {
+  const rows = new Map(Object.entries(one.rows).map(([id, row]) => [id, { id, ...row }]));
+  const above = new Map(Object.entries(one.under));
+  return { values: Object.fromEntries(calculate(rows, above)), openWork: Object.fromEntries(openWork(rows, above)) };
+}
+
+export function comments(all: readonly Comment[]) {
+  const threads = threadsOf(all).map(({ comment, resolved, replies }) => ({
+    id: comment.id,
+    resolved,
+    replies: idsOf(replies),
+  }));
+  return { threads, problems: commentProblems(all) };
+}
