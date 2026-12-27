@@ -201,7 +201,7 @@ test.each([
   ['pages', mine({ views: ['pies/shelf'] }), 'Tab All uses view pies/shelf, which is not available here'],
   ['pages', mine({ group: 'taste' }), 'Tab All references property taste, which is not available for these records'],
   ['pages', mine({ filter: { status: 'eaten' } }), 'Tab All uses unknown value eaten for Status'],
-  ['pages', mine({ picked: { branch: ['me'] } }), 'Tab All uses me for Branch, which is not about users'],
+  ['pages', mine({ picked: { branch: ['me'] } }), 'Tab All uses me for Branch, which is not a user property'],
   ['pages', mine({ filter: { status: true } }), 'pages.0.tabs.0.filter.status: use text in quotes, a number or a list'],
   [
     'pages',

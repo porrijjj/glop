@@ -32,7 +32,7 @@ const iconProblems = ({ name, icon, tabs }: Saved): string[] => [
 function unknownChoices(property: Property, named: readonly string[]): string[] {
   const { id, name, choices } = property;
   const isWhoeverAsks = named.includes(ME.id) && choices?.some((one) => one.id === ME.id) !== true;
-  if (isWhoeverAsks && !isOfUsers(property)) return [`uses ${ME.id} for ${name}, which is not about users`];
+  if (isWhoeverAsks && !isOfUsers(property)) return [`uses ${ME.id} for ${name}, which is not a user property`];
   if (choices === undefined) return [];
   const known = new Set(['', ...choices.map((one) => one.id)]);
   return meant(id, named)

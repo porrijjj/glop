@@ -32,7 +32,7 @@ export const wanted = {
   filters: filters
     .optional()
     .describe(
-      'Filter by property values, such as status. For a user, me means you. Defaults to the tab’s starting filters',
+      'Filter by property values, such as status. Use me for the current user in user filters. Defaults to the tab’s starting filters',
     ),
 };
 

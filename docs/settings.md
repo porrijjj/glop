@@ -32,7 +32,7 @@ Each page contains one or more tabs, and each tab displays records in one or mor
 - `default_page` sets where the project opens: a page ID, or a page and tab (`page/tab`). If omitted, Glopper opens the first tab of the first page.
 - `filter` defines which records belong on the tab and cannot be removed in the dashboard.
 - `picked` sets the filters the tab starts with, which can be changed in the dashboard. Each takes a list, such as `{ "status": ["in-review"] }`.
-- Use `me` in either one for the current user, such as `"filter": { "assignee": "me" }` for a tab that shows everyone their own work. It works for any property that holds users.
+- Use `me` in `filter` or `picked` for the current user. For example, `"filter": { "assignee": "me" }` shows each user their own work. It works for any user property.
 - Extensions can add custom [views](guides/extending.md#views).
 
 ## Statuses
