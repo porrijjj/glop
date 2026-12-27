@@ -6,6 +6,7 @@ import {
   type File,
   file as shape,
   filesOf,
+  FileTile,
   InText,
   type Kept,
   load,
@@ -15,7 +16,7 @@ import {
   Viewer,
   useProject,
 } from '#page/for-pieces.ts';
-import { HERE, Soon } from '#extensions/look-dev/page/topic.tsx';
+import { Captioned, HERE, Soon } from '#extensions/look-dev/page/topic.tsx';
 import { saidOf, useTalk } from './comments.tsx';
 import { names } from './records.ts';
 
@@ -48,7 +49,7 @@ function useKept(start: Partial<Start>): Kept {
   };
 }
 
-interface OpenProps {
+export interface OpenProps {
   file: File;
   comments?: Parameters<typeof saidOf>[1];
   /** The side bar that is open at first, as the viewer calls it. */
@@ -100,29 +101,46 @@ function useDrawn(file: File): File {
   return picture === undefined ? file : { ...file, preview: shape.shape.preview.parse(picture) };
 }
 
+/** What it does in each of its small places, where that isn't the same. */
+export interface SmallSays {
+  card?: string;
+  tile?: string;
+  row?: string;
+}
+type PlaceName = keyof SmallSays;
+
+/** The three small places a file has, with whatever stands in them. */
+export const InSmall = ({ draw, says }: { draw: (place: PlaceName) => ReactNode; says?: SmallSays | undefined }) => (
+  <Captioned
+    of={[
+      ['Card', <Frame key="card">{draw('card')}</Frame>, says?.card],
+      ['Tile', <Frame key="tile">{draw('tile')}</Frame>, says?.tile],
+      [
+        'Row',
+        <div key="row" className="small-picture">
+          {draw('row')}
+        </div>,
+        says?.row,
+      ],
+    ]}
+  />
+);
+const Frame = ({ children }: { children: ReactNode }) => <div className="framed-picture">{children}</div>;
+
 /** On a card, on a tile and at the start of a row. */
-export function Small({ file }: { file: File }) {
+export function Small({ file, says }: { file: File; says?: SmallSays | undefined }) {
   const drawn = useDrawn(file);
   return (
-    <div className="looks">
-      <Look name="Card">
-        <Cover file={drawn} place="card" href={HERE} />
-      </Look>
-      <Look name="Tile">
-        <Cover file={drawn} place="tile" href={HERE} />
-      </Look>
-      <Look name="Row" isSmall>
-        <Cover file={drawn} place="row" />
-      </Look>
-    </div>
+    <InSmall
+      draw={(place) => <Cover file={drawn} place={place} {...(place !== 'row' && { href: HERE })} />}
+      says={says}
+    />
   );
 }
 
-const Look = ({ name, isSmall = false, children }: { name: string; isSmall?: boolean; children: ReactNode }) => (
-  <figure>
-    <div className={isSmall ? 'small-picture' : 'framed-picture'}>{children}</div>
-    <figcaption>{name}</figcaption>
-  </figure>
+/** On a shelf, with a name that says what it is an example of. */
+export const OnShelf = ({ file, name }: { file: File; name: string }) => (
+  <FileTile file={useDrawn(file)} name={name} href={HERE} />
 );
 
 /** As a part of a text. */

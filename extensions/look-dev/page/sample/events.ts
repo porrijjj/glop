@@ -1,4 +1,5 @@
 /** What happened to the records in the examples. */
+import type { Row } from '#page/for-pieces.ts';
 import { FILES } from './files.ts';
 import { logOf } from './lists.ts';
 
@@ -10,15 +11,6 @@ const MAKER = {
   note: 'Sent by Workbench 4',
 };
 
-const REVIEW = {
-  id: 'review',
-  at: '2026-03-12T20:00:00Z',
-  who: IRIS,
-  record: 'lantern',
-  says: 'Paint: needs changes',
-  workflow: 'needs changes',
-  text: 'The brass is right. The hook still reads thin from the pier.',
-};
 /** What its reviewer saw. */
 const RESULTS = [
   {
@@ -37,8 +29,19 @@ const RESULTS = [
   },
 ];
 
-export const LANTERN_LOG = logOf([
-  { ...REVIEW, results: RESULTS },
+const REVIEW = {
+  id: 'review',
+  at: '2026-03-12T20:00:00Z',
+  who: IRIS,
+  record: 'lantern',
+  says: 'Paint: needs changes',
+  workflow: 'needs changes',
+  text: 'The brass is right. The hook still reads thin from the pier.',
+  results: RESULTS,
+};
+
+const EVENTS = [
+  REVIEW,
   {
     id: 'handed-in',
     at: '2026-03-12T16:10:00Z',
@@ -47,19 +50,6 @@ export const LANTERN_LOG = logOf([
     says: 'Paint: in review',
     workflow: 'in review',
   },
-  {
-    id: 'started',
-    at: '2026-03-11T09:00:00Z',
-    who: MAKER,
-    record: 'lantern',
-    says: 'Paint: in progress',
-    workflow: 'in progress',
-  },
-  { id: 'created', at: '2026-03-11T08:30:00Z', who: THEO, record: 'lantern', says: 'Created', status: 'to-do' },
-]);
-
-export const HARBOR_LOG = logOf([
-  REVIEW,
   {
     id: 'boat',
     at: '2026-03-12T14:30:00Z',
@@ -78,4 +68,22 @@ export const HARBOR_LOG = logOf([
     status: 'to-do',
   },
   { id: 'toy', at: '2026-03-11T15:00:00Z', who: IRIS, record: 'toy', says: 'Moved to Done', status: 'done' },
-]);
+  {
+    id: 'started',
+    at: '2026-03-11T09:00:00Z',
+    who: MAKER,
+    record: 'lantern',
+    says: 'Paint: in progress',
+    workflow: 'in progress',
+  },
+  { id: 'created', at: '2026-03-10T08:30:00Z', who: THEO, record: 'lantern', says: 'Created', status: 'to-do' },
+];
+
+export const HARBOR_LOG = logOf(EVENTS);
+
+/** What happened to one of them. Somebody made it, at least. */
+export function logFor({ id, properties }: Row) {
+  const own = EVENTS.filter(({ record }) => record === id);
+  const at = String(new Map<string, unknown>(Object.entries(properties)).get('at'));
+  return logOf(own.length > 0 ? own : [{ id: 'made', at, who: THEO, record: id, says: 'Created', status: 'to-do' }]);
+}

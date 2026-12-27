@@ -1,24 +1,27 @@
-/** The lists in the examples of views: the same few records, as each view wants them. */
-import { listOf } from './lists.ts';
+/** The tabs in the examples of views: the same few records, as each view wants them. */
+import type { Has } from './whole.tsx';
 
-const WORK = ['epic', 'task', 'asset'];
-const COLUMNS = ['status', 'progress', 'assignee', 'priority', 'place', 'due', 'at'];
-export const FEW = ['lantern', 'narrow', 'boat', 'toy', 'rope'];
+const COLUMNS = ['status', 'assignee', 'due', 'at'];
+const TASKS = ['hook', 'cage', 'barrels', 'gulls', 'bracket'];
+const FEW = ['lantern', 'boat', 'narrow', 'toy', 'rope'];
+const WORK = { types: ['epic', 'task'], records: ['pier', ...TASKS], nests: true } as const;
 
-/** Under each status, with the tasks of an epic below it. */
-const BY_STATUS = [
-  { choice: 'in-progress', records: ['pier', '-hook', 'boat'] },
-  { choice: 'to-do', records: ['cage', 'barrels', 'rope'] },
-  { choice: 'done', records: ['toy', 'gulls'], open: false },
-];
-const byStatus = { types: WORK, group: 'status' };
+export const ASSETS = { view: 'grid', types: ['asset'], records: FEW } satisfies Has;
 
-export const LIST = listOf({ ...byStatus, view: 'list' }, BY_STATUS);
-export const GRID = listOf({ view: 'grid', types: ['asset'] }, [{ records: FEW }]);
-export const TABLE = listOf({ ...byStatus, view: 'table', columns: COLUMNS }, BY_STATUS);
-export const BOARD = listOf({ view: 'board', types: ['task'], group: 'status' }, [
-  { choice: 'to-do', records: ['cage', 'barrels'] },
-  { choice: 'in-progress', records: ['hook'] },
-  { choice: 'in-review', records: ['bracket'] },
-  { choice: 'done', records: ['gulls'] },
-]);
+export const LIST: Has = { ...WORK, view: 'list', group: 'status' };
+export const GRID: Has = { ...ASSETS, records: ['lantern', 'boat', 'toy'] };
+export const TABLE: Has = {
+  view: 'table',
+  types: ['epic', 'task', 'asset'],
+  records: ['pier', ...TASKS, ...FEW],
+  nests: true,
+  group: 'status',
+  columns: COLUMNS,
+};
+export const BOARD: Has = {
+  view: 'board',
+  types: ['task'],
+  records: ['hook', 'cage', 'bracket'],
+  group: 'status',
+  always: ['to-do', 'in-progress', 'in-review', 'done'],
+};

@@ -17,7 +17,14 @@ export const fileOf = ({ path, type, info, ...known }: Given) =>
     ...known,
     info: {
       facts: [
-        { id: 'type', name: 'File type', kind: 'file-type', value: type ?? 'File' },
+        {
+          id: 'type',
+          name: 'File type',
+          kind: 'file-type',
+          value: type ?? 'Other file',
+          icon: 'file-type',
+          color: 'pink',
+        },
         ...(typeof known['bytes'] === 'number'
           ? [{ id: 'size', name: 'Size', kind: 'bytes', value: known['bytes'] }]
           : []),

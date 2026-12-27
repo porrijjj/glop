@@ -109,7 +109,7 @@
   /* Checklist markers: text checkboxes used in Markdown task lists (variation selector prevents colored emoji rendering). */
   --list-style-type-checked: '☑\fe0e  '; /* Completed checkbox */
   --list-style-type-unchecked: '☐\fe0e  '; /* Unchecked checkbox */
-  /* Motion: transition durations and animations. */
+  /* Timing: transition durations and animations. */
   --transition-duration-fade: 170ms; /* Placeholder fade-out duration */
   --animate-turn: turn 0.9s linear infinite; /* Loading spinner rotation */
   @keyframes turn {

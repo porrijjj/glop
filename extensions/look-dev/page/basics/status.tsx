@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
 import { Share, Stages, Status } from '#page/for-pieces.ts';
+import { recordOf } from '#extensions/look-dev/page/sample/records.ts';
+import { propertyOf, WORKFLOW } from '#extensions/look-dev/page/sample/setup.ts';
 import { Example, Named, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 type One = ComponentProps<typeof Status> & { means: string };
@@ -28,6 +30,18 @@ const List = ({ all }: { all: readonly One[] }) => (
   <Named rows={all.map(({ means, ...status }) => [means, <Status key={status.name} {...status} />])} />
 );
 
+/** How far an asset is, with the same in words. */
+function rowOf(id: string) {
+  const { name, stages = [] } = recordOf(id);
+  const all = stages.map((stage) => {
+    const { name: says = '', tone = 'plain', weak = false } = WORKFLOW.find((one) => one.id === stage.workflow) ?? {};
+    const of = propertyOf('stage')?.choices?.find((one) => String(one.id) === String(stage.id))?.name ?? '';
+    return { name: of, says, tone, weak };
+  });
+  const words = all.map((one) => `${one.name.toLowerCase()} ${one.says.toLowerCase()}`).join(', ');
+  return [`${name}: ${words}`, <Stages key={id} stages={all} />] as const;
+}
+
 export default function Statuses() {
   return (
     <Topic
@@ -50,21 +64,19 @@ export default function Statuses() {
         name="Progress bar"
         about="Shows overall completion in blue, turning green once finished. Hover for the exact percentage."
       >
-        {[0.25, 0.75, 1].map((value) => (
-          <p key={value}>
-            <Share value={value} name="Progress" />
-          </p>
-        ))}
-      </Example>
-      <Example name="Asset progress" about="One segment per stage, colored by that stage’s workflow progress.">
-        <Stages
-          stages={STEP.map(({ name, tone = 'plain', weak = false }, i) => ({
-            name: `Stage ${i + 1}`,
-            says: name,
-            tone,
-            weak,
-          }))}
+        <Named
+          rows={[
+            ['A quarter done', <Share key="some" value={0.25} name="Progress" />],
+            ['Nearly done', <Share key="most" value={0.9} name="Progress" />],
+            ['All done', <Share key="all" value={1} name="Progress" />],
+          ]}
         />
+      </Example>
+      <Example
+        name="Asset progress"
+        about="One bar for each stage of an asset, in the color of its workflow progress. Hover for the name of the stage."
+      >
+        <Named rows={['boat', 'lantern', 'narrow'].map(rowOf)} />
       </Example>
     </Topic>
   );

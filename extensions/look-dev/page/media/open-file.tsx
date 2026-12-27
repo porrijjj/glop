@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type Pin, PinButton, Viewer } from '#page/for-pieces.ts';
+import { Icon, type Pin, PinButton, PlayButton, TimeBar, Viewer } from '#page/for-pieces.ts';
 import { FILES } from '#extensions/look-dev/page/sample/files.ts';
 import { Open, useOpen } from '#extensions/look-dev/page/sample/viewing.tsx';
 import { Example, Named, Topic } from '#extensions/look-dev/page/topic.tsx';
@@ -54,6 +54,33 @@ const Alone = ({ pin, chosen = false }: { pin: Pin; chosen?: boolean }) => (
   <PinButton pin={pin} chosen={chosen} choose={() => {}} />
 );
 
+const nothing = () => {};
+const still = (tell: (at: number) => void) => {
+  tell(2);
+  return nothing;
+};
+
+const Player = () => (
+  <Example name="Media player" about="Everything that plays has the same controls. Starting one stops any other.">
+    <Named
+      rows={[
+        ['Play', <PlayButton key="play" does="play" press={nothing} />],
+        ['Pause, to go on from here', <PlayButton key="pause" does="pause" press={nothing} />],
+        [
+          'Stop, on cards and tiles, where it always starts over',
+          <PlayButton key="stop" does="stop" press={nothing} />,
+        ],
+        [
+          'Position, which you can drag',
+          <div key="bar" className="plays-bar">
+            <TimeBar seconds={5} follow={still} seek={nothing} letGo={nothing} />
+          </div>,
+        ],
+      ]}
+    />
+  </Example>
+);
+
 export default function OpenFile() {
   return (
     <Topic
@@ -62,7 +89,12 @@ export default function OpenFile() {
     >
       <Example
         name="Pinned comments"
-        about="Comments link to numbered pins on the file. Select Mark spot to click a point or drag a region; click the file name in the corner to open File info."
+        about={
+          <>
+            Each numbered pin on the file belongs to the comment with that number. To add one, press{' '}
+            <Icon name="target" label="Mark a spot" /> beside the text box, then click a point or drag over an area.
+          </>
+        }
         wide
       >
         <InPlace />
@@ -83,6 +115,7 @@ export default function OpenFile() {
       >
         <Open file={file} side="info" />
       </Example>
+      <Player />
     </Topic>
   );
 }

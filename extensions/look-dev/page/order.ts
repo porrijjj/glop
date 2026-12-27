@@ -26,25 +26,23 @@ export const BASICS: Sections = {
 };
 
 export const MEDIA: Sections = {
-  'one-file': ['thumb'],
-  'open-file': ['spots'],
+  types: ['thumb'],
+  'open-file': ['spots', 'play-button', 'time-bar'],
   'several-files': ['shelf'],
   loading: ['loading', 'coming'],
-  types: ['play-button', 'time-bar'],
   'web-links': ['website'],
   unavailable: ['absent'],
 };
 
 export const RECORDS: Sections = {
-  'one-record': ['record-name', 'face', 'glance', 'card', 'facts', 'row', 'table'],
-  types: [],
+  'one-record': ['record-name', 'glance', 'card', 'facts', 'row', 'table'],
+  types: ['face'],
   'open-record': ['section'],
   activity: ['timeline', 'event-line', 'comment', 'comment-words', 'finding'],
   problems: [],
 };
 
 export const VIEWS: Sections = {
-  switching: [],
   layouts: [],
   toolbar: ['chip'],
   groups: ['heading'],

@@ -135,7 +135,6 @@ const SETUP = project.gives.parse({
         { id: 'sketch', name: 'Sketch' },
         { id: 'build', name: 'Build' },
         { id: 'paint', name: 'Paint' },
-        { id: 'rehearse', name: 'Rehearse' },
       ],
     },
     {
@@ -194,6 +193,8 @@ const SETUP = project.gives.parse({
     { id: 'table', name: 'Table', icon: 'table', lines: 'groups', opens: 'over' },
     { id: 'board', name: 'Board', icon: 'board', lines: 'columns', opens: 'over' },
     { id: 'timeline', name: 'Timeline', icon: 'clock', lines: 'days', opens: 'over' },
+    // Nothing draws this one, so it can only fail
+    { id: 'map', name: 'Map', icon: 'pin', lines: 'groups', opens: 'over' },
   ],
   fileTypes: [],
   notices: [],
@@ -217,4 +218,15 @@ export const view = (id: string): Setup['views'][number] => {
   if (!found) throw new Error(`There is no view ${id}`);
   return found;
 };
-export const VIEWS = SETUP.views;
+export const TYPES = SETUP.types;
+export const WORKFLOW = SETUP.workflow;
+export const propertyOf = (id: string) => SETUP.properties.find((one) => one.id === id);
+/** How a status is called and looks. */
+export const statusOf = (status: string) => {
+  const {
+    name = '',
+    tone = 'plain',
+    hollow = false,
+  } = propertyOf('status')?.choices?.find(({ id }) => String(id) === status) ?? {};
+  return { name, tone, hollow };
+};

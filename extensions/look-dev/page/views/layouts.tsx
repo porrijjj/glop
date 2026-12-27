@@ -1,45 +1,45 @@
+import { InSectionContext, Timeline } from '#page/for-pieces.ts';
 import { HARBOR_LOG } from '#extensions/look-dev/page/sample/events.ts';
 import { BOARD, GRID, LIST, TABLE } from '#extensions/look-dev/page/sample/tabs.ts';
-import { Whole } from '#extensions/look-dev/page/sample/whole.tsx';
+import { Whole, WithRecord } from '#extensions/look-dev/page/sample/whole.tsx';
 import { Example, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 export default function Layouts() {
   return (
     <Topic
       name="View layouts"
-      about="Tabs offer each applicable layout in this fixed order; extensions can add custom views."
+      about="A tab can show its records in each of these, always offered in this order. Switching keeps the search, the filters, the groups, and the order. Extensions can add views of their own."
     >
       <Example
         name="List"
-        about="Best for working through records one by one. The only view that shows the open record in a split layout beside the list."
+        about="Best for working through records one by one. The only view with the open record beside it. In a narrow place only one of the two shows."
+        wide
       >
-        <div className="as-list">
-          <Whole name="List" list={LIST} open="boat" />
-        </div>
+        <WithRecord name="List" start={LIST} />
       </Example>
-      <Example name="Grid" about="Card grid best for browsing and finding records visually." wide>
-        <Whole name="Grid" list={GRID} />
+      <Example name="Grid" about="Best for finding records by their picture." wide>
+        <Whole name="Grid" start={GRID} />
       </Example>
       <Example
         name="Table"
-        about="Columnar layout for comparing properties across records, with sticky headers and click-to-sort columns."
+        about="Best for comparing properties. Click a column heading to sort by it. The headings stay in place while you scroll."
         wide
       >
-        <Whole name="Table" list={TABLE} />
+        <Whole name="Table" start={TABLE} scrolls />
       </Example>
       <Example
         name="Board"
-        about="Column view grouped by a property such as status, keeping configured empty columns visible."
+        about="Best for seeing how work moves. One column for each status or other property, and a board can keep a column that is empty, such as Done."
         wide
       >
-        <Whole name="Board" list={BOARD} />
+        <Whole name="Board" start={BOARD} />
       </Example>
-      <Example
-        name="Timeline"
-        about="Chronological activity feed grouped by day, newest first, leading with the affected record."
-        wide
-      >
-        <Whole name="Timeline" list={HARBOR_LOG} />
+      <Example name="Timeline" about="What happened, newest first, under a heading for each day." wide>
+        <div className="whole pads">
+          <InSectionContext value>
+            <Timeline list={HARBOR_LOG} place="look-dev/timeline" />
+          </InSectionContext>
+        </div>
       </Example>
     </Topic>
   );

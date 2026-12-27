@@ -13,6 +13,10 @@
 .topic {
   padding-block: var(--spacing-6);
   border-top: var(--spacing-hair) solid var(--color-line);
+  .quiet + & {
+    padding-top: var(--spacing-5);
+    border-top: 0;
+  }
   &:first-child {
     padding-top: var(--spacing-2);
     border-top: 0;
@@ -77,9 +81,6 @@
   &.tight {
     gap: var(--spacing-2);
   }
-  &.loose {
-    gap: var(--spacing-4);
-  }
   &.narrow {
     justify-items: start;
   }
@@ -92,9 +93,6 @@
   gap: var(--spacing-2);
   &.wraps {
     flex-wrap: wrap;
-  }
-  &.loose {
-    gap: var(--spacing-3);
   }
 }
 .three-across {
@@ -143,16 +141,20 @@
     flex-direction: column;
     height: calc(var(--list) / 2);
   }
-  &.tall-file,
-  &.details-room {
+  &.tall-file {
     flex-direction: column;
     height: var(--some);
     overflow: hidden;
   }
 }
-.details-scroll {
-  min-height: 0;
-  overflow: auto;
+.top-of-page {
+  display: block;
+  align-self: start;
+  padding-bottom: var(--spacing-3);
+}
+.details {
+  flex: 1;
+  min-width: 0;
 }
 .open-title {
   display: flex;
@@ -176,23 +178,30 @@
   border-bottom: var(--spacing-hair) solid var(--color-line);
 }
 
-/* A whole view. It is only to look at, and what can be pressed in it is a part of what it looks like. */
+/* A whole view, as high as what is in it, so nothing in it scrolls but where that is what it shows. */
 .whole {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  height: var(--little);
-  overflow: hidden;
+  container-type: inline-size; /* rows of a list are as wide as whatever holds the list */
+  overflow: clip;
   border: var(--spacing-hair) solid var(--color-line);
   border-radius: var(--radius-3);
-  &.low {
-    height: auto;
-    max-height: var(--little);
+  &.scrolls {
+    height: var(--little);
   }
-  & button {
-    /* The page hides buttons in all that only shows, in a layer that no selector of an extension can win against. */
-    display: flex !important;
+  &.pads {
+    padding: var(--spacing-2) var(--spacing-side) var(--spacing-4);
   }
+}
+/* The line under a toolbar is the frame's own when nothing comes after it. */
+.toolbar-alone {
+  margin-bottom: calc(-1 * var(--spacing-hair));
+}
+.as-high {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 .of-types {
   margin-top: var(--spacing-4);
@@ -218,12 +227,21 @@
 .looks {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--spacing-4);
+  & > figure {
+    max-width: var(--list);
+  }
   & figcaption {
     margin-top: var(--spacing-1);
+    max-width: 200px;
     color: var(--color-soft);
     font-size: var(--text-1);
+    & > strong {
+      display: block;
+      color: var(--color-ink);
+      font-weight: var(--font-weight-2);
+    }
   }
 }
 .framed-picture {
@@ -250,14 +268,18 @@
   padding: var(--spacing-3);
   color: var(--color-soft);
 }
-.line-in-room {
-  padding-block: var(--spacing-1);
-}
 .sample-file {
   position: relative;
+  width: 200px;
   height: var(--sample-file);
   overflow: hidden;
   border-radius: var(--radius-2);
+  background: var(--color-deep);
+  & > img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
 }
 .small-picture {
   width: var(--spacing-thumb);
@@ -279,11 +301,22 @@
 }
 .fold-try {
   display: flex;
-  height: var(--spacing-control-1);
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: var(--spacing-control-2);
+  & > p {
+    width: 100%;
+    padding-left: calc(2 * var(--spacing-arrow));
+  }
 }
-.under-it {
-  padding-bottom: var(--spacing-5);
-  color: var(--color-soft);
+.stays-open {
+  & > button {
+    display: none;
+  }
+  & > [popover] {
+    display: block;
+    position: static;
+  }
 }
 
 /* The styles by their names. */
@@ -298,8 +331,62 @@
   border: var(--spacing-hair) solid var(--color-line);
   background: var(--color-raised);
 }
+.scaled {
+  height: var(--icon-2);
+}
+.filled {
+  background: var(--color-blue-fill);
+}
+.gap,
+.layer {
+  display: flex;
+}
+.layer {
+  isolation: isolate;
+  & > .box {
+    position: relative;
+  }
+  & > .filled {
+    margin: var(--spacing-3) 0 0 calc(-1 * var(--spacing-5));
+  }
+}
+.clamped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+}
+.faded {
+  display: inline-block;
+  border: var(--spacing-hair) dashed var(--color-line-strong);
+}
+.spinner {
+  display: block;
+  width: var(--spacing-control-3);
+  height: var(--spacing-control-3);
+  border: var(--spacing-strip) solid var(--color-line);
+  border-top-color: var(--color-blue-fill);
+  border-radius: var(--radius-full);
+}
+.fading {
+  animation-name: fading;
+  animation-iteration-count: infinite;
+}
+/* A twelfth of it is the time of one fade, and it waits a little before the next. */
+@keyframes fading {
+  0%,
+  42% {
+    opacity: 1;
+  }
+  50.333%,
+  91.667% {
+    opacity: 0;
+  }
+}
 .swatches {
   display: flex;
+  overflow: hidden;
+  border: var(--spacing-hair) solid var(--color-line);
+  border-radius: var(--radius-1);
 }
 .swatch {
   flex: 1;

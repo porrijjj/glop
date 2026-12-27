@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from 'react';
-import { Button, ButtonLink, Either, Joined, Menu, one, Resettable } from '#page/for-pieces.ts';
+import { Button, Either, Joined, Menu, one, Resettable } from '#page/for-pieces.ts';
 import { Example, Named, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 function Toggle({ start }: { start: boolean }) {
@@ -72,8 +72,6 @@ const ALONE = [
   ],
   ['Icon button', <Button key="icon" icon="refresh" label="Refresh" />],
   ['Borderless icon button', <Button key="bare" look="plain" icon="close" label="Close" />],
-  ['External link icon button', <ButtonLink key="out" icon="open" label="Open link" href="https://example.com" />],
-  ['Download icon button', <ButtonLink key="save" icon="download" label="Download" href="picture.png" download />],
   [
     'Compact and icon-only sizes',
     <span key="room" className="side-by-side">

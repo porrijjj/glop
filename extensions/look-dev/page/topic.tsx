@@ -20,7 +20,7 @@ export const Topic = ({ name, about, children }: Props) => (
 );
 
 interface ExampleProps extends Omit<Props, 'about'> {
-  about?: string;
+  about?: ReactNode;
   /** It needs all the room from side to side, so what it is stands above it. */
   wide?: boolean;
 }
@@ -46,6 +46,25 @@ export const Named = ({ rows }: { rows: readonly (readonly [label: string, examp
       </div>
     ))}
   </dl>
+);
+
+/** The same thing in several ways, each with what it is under it. */
+export const Captioned = ({
+  of,
+}: {
+  of: readonly (readonly [name: string, example: ReactNode, says?: string | undefined])[];
+}) => (
+  <div className="looks">
+    {of.map(([name, example, says]) => (
+      <figure key={name}>
+        {example}
+        <figcaption>
+          <strong>{name}</strong>
+          {says !== undefined && <span>{says}</span>}
+        </figcaption>
+      </figure>
+    ))}
+  </div>
 );
 
 /** Its place, and what is in it once that comes near the screen, so a tab opens at once whatever is in it. */

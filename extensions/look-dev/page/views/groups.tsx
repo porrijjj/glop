@@ -1,73 +1,49 @@
-import { useState } from 'react';
-import { ColumnHeading, GroupHeading, Pill, Status } from '#page/for-pieces.ts';
-import { GROUPS, signOf } from '#extensions/look-dev/page/sample/looks.ts';
-import { listOf } from '#extensions/look-dev/page/sample/lists.ts';
-import { Whole } from '#extensions/look-dev/page/sample/whole.tsx';
-import { Example, HERE, Topic } from '#extensions/look-dev/page/topic.tsx';
+import { type Has, Whole } from '#extensions/look-dev/page/sample/whole.tsx';
+import { Example, Topic } from '#extensions/look-dev/page/topic.tsx';
 
-const pier = { id: 'pier', href: HERE, sign: signOf('epic') };
-
-function Headings() {
-  const [closed, setClosed] = useState<readonly string[]>(['Done']);
-  const fold = (name: string) => ({
-    name,
-    open: !closed.includes(name),
-    onFold: (open: boolean) => setClosed(open ? closed.filter((one) => one !== name) : [...closed, name]),
-  });
-  const under = (name: string) => !closed.includes(name) && <p className="under-it">What is in this group</p>;
-  return (
-    <div>
-      <GroupHeading {...fold('In progress')} count={2} first>
-        <Status name="In progress" tone="blue" size="around" />
-      </GroupHeading>
-      {under('In progress')}
-      <GroupHeading {...fold('Metal')} count={3} first={false}>
-        <Pill name="Metal" group={GROUPS.tags} />
-      </GroupHeading>
-      {under('Metal')}
-      <GroupHeading {...fold('No epic')} count={4} first={false} />
-      {under('No epic')}
-      <GroupHeading {...fold('Light the whole pier')} record={pier} count={6} first={false} />
-      {under('Light the whole pier')}
-    </div>
-  );
-}
-
-const BY_EPIC = listOf({ view: 'list', types: ['epic', 'task'], group: 'epic' }, [
-  { choice: 'pier', records: ['hook', 'cage'], isRecord: true },
-  { choice: '', records: ['barrels', 'gulls'] },
-]);
+const TASKS = { view: 'grid', types: ['task'] } as const;
+const BY_STATUS: Has = {
+  ...TASKS,
+  records: ['hook', 'cage', 'barrels', 'gulls'],
+  group: 'status',
+  closed: ['status:done'],
+};
+const BY_PLACE: Has = { ...TASKS, records: ['hook', 'cage', 'barrels'], group: 'place' };
+const BY_EPIC: Has = {
+  view: 'grid',
+  types: ['epic', 'task'],
+  records: ['pier', 'hook', 'cage', 'barrels'],
+  group: 'epic',
+};
+const IN_LIST: Has = { ...BY_EPIC, view: 'list' };
+const COLUMNS: Has = { ...BY_EPIC, view: 'board' };
 
 export default function Groups() {
   return (
     <Topic
       name="Groups"
-      about="Records can be grouped under headings for any fixed-choice property, styled the same way that value appears elsewhere."
+      about="Records can stand under a heading for each status, location, or other fixed choice. The heading looks like that value everywhere else. Its arrow collapses the group."
     >
-      <Example
-        name="Card group headings"
-        about="Group headings for statuses, pills, plain text, and parent records (click a record’s name to open it)."
-      >
-        <Headings />
+      <Example name="By status" about="The heading is a status, with its dot. Done is collapsed here." wide>
+        <Whole name="By status" start={BY_STATUS} />
+      </Example>
+      <Example name="By location" about="The heading is a pill, as for every other property that has pills." wide>
+        <Whole name="By location" start={BY_PLACE} />
       </Example>
       <Example
-        name="Board column headings"
-        about="Board columns cannot be collapsed, so their headings omit the disclosure arrow."
+        name="By epic"
+        about="The heading is a record, so a click on its name opens it and only the arrow collapses the group. The records without an epic stand last, under plain text."
+        wide
       >
-        <div className="three-across">
-          <ColumnHeading name="To do" count={4}>
-            <Status name="To do" size="around" />
-          </ColumnHeading>
-          <ColumnHeading name="Light the whole pier" record={pier} count={6} />
-        </div>
+        <Whole name="By epic" start={BY_EPIC} />
       </Example>
-      <Example
-        name="Nested list rows"
-        about="Parent records appear as standard collapsible rows above their nested children."
-      >
+      <Example name="In a list" about="In a list and a table, an epic is a normal row above its tasks.">
         <div className="as-list">
-          <Whole name="By epic" size="low" list={BY_EPIC} />
+          <Whole name="In a list" start={IN_LIST} />
         </div>
+      </Example>
+      <Example name="On a board" about="Columns can’t be collapsed, so their headings have no arrow." wide>
+        <Whole name="On a board" start={COLUMNS} />
       </Example>
     </Topic>
   );

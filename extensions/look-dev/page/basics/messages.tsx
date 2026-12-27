@@ -1,23 +1,19 @@
-import { Middle, Notice, Problems, Says } from '#page/for-pieces.ts';
+import { Middle, Notice, Says } from '#page/for-pieces.ts';
 import { Example, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 export default function Messages() {
   return (
-    <Topic name="Feedback" about="System notices and empty views that explain what happened and any action to take.">
+    <Topic name="Feedback" about="Says what happened, right where it happened, and what to do about it.">
       <Example
         name="Notice"
-        about="Banner placed above the affected content. Multiple problems are combined into a single list."
+        about="Stands above what it is about. Plain for a hint, green for a success, amber for a warning, and red for a failure."
       >
         <Notice tone="plain">No open comments on this step.</Notice>
         <Notice tone="green">Front outline matches the lantern sketch.</Notice>
         <Notice tone="amber">Files changed after this report. Review again.</Notice>
         <Notice tone="red">Could not load the lantern.</Notice>
-        <Problems problems={['Could not read reviews.json.', 'The stage “colour” is not known.']} />
       </Example>
-      <Example name="Empty view" about="Shown in place of records when a tab or filtered view has nothing to display.">
-        <Says>No matching tasks.</Says>
-      </Example>
-      <Example name="Empty page" about="Centered message used when an entire screen has no content to show.">
+      <Example name="Empty page" about="In the middle, when there is nothing on the whole page.">
         <div className="framed low-room">
           <Middle>
             <Says>No projects yet.</Says>

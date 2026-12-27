@@ -22,7 +22,7 @@ interface Words {
   /** Where it points. Left out when it is about the whole file. */
   spot?: Record<string, unknown>;
   resolved?: boolean;
-  reply?: { who: Words['who']; text: string };
+  reply?: { who: Words['who']; text: string; resolves?: true };
 }
 
 /** An ID has no zero, no one and no vowel. */
@@ -44,6 +44,7 @@ export const saidOf = (file: File, all: readonly Words[]): Said[] =>
               at: `2026-03-1${i + 1}T21:30:00Z`,
               who: { user: reply.who, info: {} },
               text: reply.text,
+              ...(reply.resolves && { resolved: true }),
             },
           ]
         : [],
@@ -56,10 +57,10 @@ const DID = { resolve: 'resolved this', reopen: 'reopened this' };
 export function Remark({ said, about }: { said: Said; about: string | undefined }) {
   const shown = useShown()(names);
   const [text, setText] = useState<string>();
-  const [answers, setAnswers] = useState<{ n: number; how: Answer; text: string }[]>([]);
+  const [answers, setAnswers] = useState<{ at: string; how: Answer; text: string }[]>([]);
   const last = answers.findLast(({ how }) => how !== 'reply')?.how;
   const send = (how: Answer, words: string) => {
-    setAnswers([...answers, { n: answers.length, how, text: words }]);
+    setAnswers([...answers, { at: new Date().toISOString(), how, text: words }]);
     setText(undefined);
   };
   return (
@@ -79,18 +80,19 @@ export function Remark({ said, about }: { said: Said; about: string | undefined 
           key={reply.id}
           kind="reply"
           who={reply.who && <ByWhom shown={shown} who={reply.who} />}
+          {...(reply.resolved === true && { did: DID.resolve })}
           text={reply.text}
           line={{ at: reply.at }}
         />
       ))}
       {answers.map((one) => (
         <CommentWords
-          key={one.n}
+          key={one.at}
           kind="reply"
           who="You"
           {...(one.how !== 'reply' && { did: DID[one.how] })}
           text={one.text}
-          line={{ at: said.at }}
+          line={{ at: one.at }}
         />
       ))}
     </Comment>

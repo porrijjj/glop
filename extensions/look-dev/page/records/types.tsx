@@ -1,5 +1,6 @@
 import { RecordCard, useShown } from '#page/for-pieces.ts';
 import { names, recordOf } from '#extensions/look-dev/page/sample/records.ts';
+import { type Has, Whole } from '#extensions/look-dev/page/sample/whole.tsx';
 import { Example, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 function Cards({ of }: { of: readonly string[] }) {
@@ -13,30 +14,39 @@ function Cards({ of }: { of: readonly string[] }) {
   );
 }
 
+const USERS: Has = { view: 'list', types: ['user'], records: ['iris', 'theo', 'maker'] };
+
 export default function Types() {
   return (
     <Topic
       name="Cards by type"
-      about="Every type uses the same card layout. A leading icon identifies the type, and project settings configure which properties appear."
+      about="Every type has the same card. The icon before the title says what it is, and the project settings say which properties it shows."
     >
       <Example
         name="Work"
-        about="Epics with a progress bar, tasks, and assets with a segmented stage progress bar."
+        about="An epic with a bar for all of its work, a task, and an asset with one bar for each stage."
         wide
       >
         <Cards of={['pier', 'hook', 'lantern']} />
       </Example>
-      <Example name="Users" about="People and agents shown alongside their open work." wide>
-        <Cards of={['theo', 'maker']} />
-      </Example>
       <Example
-        name="Validations and tools"
-        about="Validation and tool cards defined by extensions for asset stages."
+        name="Users"
+        about="In place of an icon and a picture, a user has their initials in their own color and the names of their open work. People are round, agents are square."
         wide
       >
+        <Cards of={['theo', 'maker']} />
+        <div className="as-list">
+          <Whole name="Users" start={USERS} />
+        </div>
+      </Example>
+      <Example name="Validations and tools" about="What extensions bring for the stages of an asset." wide>
         <Cards of={['outline', 'turntable']} />
       </Example>
-      <Example name="Edge cases" about="Fork badge, wrapped long titles, and assets without a thumbnail." wide>
+      <Example
+        name="Edge cases"
+        about="An asset forked from another one, with a badge after its name. A task with a very long title and text. An asset without a picture."
+        wide
+      >
         <Cards of={['narrow', 'bracket', 'rope']} />
       </Example>
     </Topic>

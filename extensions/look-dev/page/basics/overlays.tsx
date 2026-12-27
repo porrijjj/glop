@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Button,
   Choose,
@@ -7,12 +7,13 @@ import {
   Menu,
   type MenuRows,
   one,
+  Pairs,
   Panel,
   saysOf,
   several,
   useOpen,
 } from '#page/for-pieces.ts';
-import { Example, Named, Topic } from '#extensions/look-dev/page/topic.tsx';
+import { Captioned, Example, Named, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 const CLIPS = [
   'Idle',
@@ -50,6 +51,16 @@ const STATUSES = [
   { id: 'done', name: 'Done', status: { tone: 'green' } },
 ] as const;
 const TYPES = named(['Still prop', 'Moving prop']);
+
+function Statuses() {
+  const [picked, setPicked] = useState<string[]>(['in review']);
+  const rows = several({ options: STATUSES, picked, onPick: setPicked, every: 'All statuses' });
+  return (
+    <Menu name="All statuses" rows={rows}>
+      All statuses
+    </Menu>
+  );
+}
 
 function Filter() {
   const [statuses, setStatuses] = useState<string[]>(['in review']);
@@ -113,6 +124,17 @@ function Arrange() {
   );
 }
 
+const FACTS = (
+  <div className="panel-says">
+    <Pairs
+      facts={[
+        { id: 'harness', name: 'Agent harness', value: 'Workbench 4' },
+        { id: 'model', name: 'Agent model', value: 'Heron 2' },
+      ]}
+    />
+  </div>
+);
+
 function Facts() {
   const id = useId();
   const panel = useOpen();
@@ -120,20 +142,46 @@ function Facts() {
     <span>
       <Button look="plain" icon="info" label="Event info" opens={{ id, kind: 'dialog', open: panel.open }} />
       <Panel id={id} label="Event info" kind="dialog" {...panel}>
-        <p className="panel-says">Agent harness: Claude Code</p>
+        {FACTS}
       </Panel>
     </span>
   );
 }
 
-function Folds({ words }: { words?: string }) {
+/** Menus and popovers stand here as they open, but in the page, where they stay. */
+function Open({ children }: { children: ReactNode }) {
+  const place = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const own = place.current?.querySelector('[popover]');
+    own?.dispatchEvent(new ToggleEvent('beforetoggle', { newState: 'open', oldState: 'closed' }));
+  }, []);
+  return (
+    <div ref={place} className="stays-open">
+      {children}
+    </div>
+  );
+}
+
+const nothing = () => {};
+const OpenFacts = () => (
+  <Open>
+    <Panel id={useId()} label="Event info" kind="dialog" open onToggle={nothing} onBeforeToggle={nothing}>
+      {FACTS}
+    </Panel>
+  </Open>
+);
+
+/** What is under it opens and closes with it. */
+function Folds({ name, under, link }: { name: string; under: string; link?: string }) {
   const [open, setOpen] = useState(true);
   return (
-    <span className="fold-try">
-      <Fold name="Lanterns" open={open} onFold={setOpen}>
-        {words}
+    <div className="fold-try">
+      <Fold {...{ name, open }} onFold={setOpen}>
+        {link === undefined ? name : undefined}
       </Fold>
-    </span>
+      {link !== undefined && <a href={link}>{name}</a>}
+      {open && <p>{under}</p>}
+    </div>
   );
 }
 
@@ -151,6 +199,40 @@ function Drag() {
   );
 }
 
+const Opened = () => (
+  <>
+    <Example
+      name="Open menus"
+      about="The first has a check mark for the one that is chosen, and a search because it has more than 10 choices. In the second, In progress is a group, and choosing it chooses all in it."
+    >
+      <Captioned
+        of={[
+          [
+            'Single select',
+            <Open key="one">
+              <Long />
+            </Open>,
+          ],
+          [
+            'Multi-select with groups',
+            <Open key="several">
+              <Statuses />
+            </Open>,
+          ],
+        ]}
+      />
+    </Example>
+    <Example name="Popover" about="A few facts or a small form at the button that opens it.">
+      <Captioned
+        of={[
+          ['Its button', <Facts key="button" />],
+          ['Open', <OpenFacts key="open" />],
+        ]}
+      />
+    </Example>
+  </>
+);
+
 export default function Overlays() {
   return (
     <Topic
@@ -159,7 +241,7 @@ export default function Overlays() {
     >
       <Example
         name="Menus"
-        about="Supports full keyboard navigation and automatically adds a search input when there are more than 10 choices."
+        about="Open one with a click or the arrow keys. The arrows and letters move in it, and Escape closes it."
       >
         <Named
           rows={[
@@ -170,17 +252,18 @@ export default function Overlays() {
           ]}
         />
       </Example>
-      <Example name="Popover" about="Lightweight popover anchored to the button that triggers it.">
-        <Facts />
-      </Example>
+      <Opened />
       <Example
         name="Arrow"
         about="Disclosure button to expand or collapse nested content. Hold Alt to toggle all descendants, or Shift+Alt for the entire view."
       >
         <Named
           rows={[
-            ['Beside a clickable row', <Folds key="alone" />],
-            ['With a plain heading', <Folds key="words" words="Lanterns" />],
+            [
+              'Beside a clickable row',
+              <Folds key="alone" name="Harbor lantern" under="Iron hook" link="#/props/assets/lantern" />,
+            ],
+            ['With a plain heading', <Folds key="words" name="Lanterns" under="Harbor lantern" />],
           ]}
         />
       </Example>

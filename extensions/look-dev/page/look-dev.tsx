@@ -32,8 +32,16 @@ export function LookDev({ children }: { children: ReactNode }) {
 }
 
 /** The sections of a tab, in their order. `from` has the files in its folder. */
-export const Sections = ({ of, from }: { of: object; from: Readonly<Record<string, ComponentType>> }) => (
+interface SectionsProps {
+  of: object;
+  from: Readonly<Record<string, ComponentType>>;
+  /** What somebody has to know about all of them. */
+  note?: string;
+}
+
+export const Sections = ({ of, from, note }: SectionsProps) => (
   <LookDev>
+    {note !== undefined && <p className="quiet">{note}</p>}
     {Object.keys(of).map((section) => {
       const Shown = Object.entries(from).find(([file]) => file.endsWith(`/${section}.tsx`))?.[1];
       return Shown && <Shown key={section} />;

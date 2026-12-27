@@ -3,6 +3,7 @@ import footstep from '#extensions/look-dev/page/files/footstep.wav?url&no-inline
 import handle from '#extensions/look-dev/page/files/handle.glb?url&no-inline';
 import lantern from '#extensions/look-dev/page/files/lantern.glb?url&no-inline';
 import turn from '#extensions/look-dev/page/files/turn.webm?url&no-inline';
+import turnStill from '#extensions/look-dev/page/files/turn.webp?url&no-inline';
 import { fileOf } from './file-of.ts';
 
 /** How loud the sound is all along. */
@@ -52,10 +53,18 @@ const WAVE = [
 
 export const PLAYED = {
   model: fileOf({ path: 'build/lantern.glb', type: 'model', url: lantern, bytes: 20_416 }),
-  handle: fileOf({ path: 'rehearse/handle.glb', type: 'model', url: handle, bytes: 6940, moves: true }),
-  turn: fileOf({ path: 'paint/boat-turn.webm', type: 'video', url: turn, bytes: 23_482, width: 320, height: 240 }),
+  handle: fileOf({ path: 'build/handle.glb', type: 'model', url: handle, bytes: 7276, moves: true }),
+  turn: fileOf({
+    path: 'build/boat-turn.webm',
+    type: 'video',
+    url: turn,
+    preview: turnStill,
+    bytes: 23_482,
+    width: 320,
+    height: 240,
+  }),
   footstep: fileOf({
-    path: 'mix/pier-footstep.wav',
+    path: 'build/pier-footstep.wav',
     type: 'sound',
     url: footstep,
     bytes: 7724,

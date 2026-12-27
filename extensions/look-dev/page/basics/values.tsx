@@ -1,11 +1,12 @@
-import { Pairs, Pill, Sheet, Time, Value, WebLink } from '#page/for-pieces.ts';
+import { Pairs, Pill, RecordLink, Sheet, Time, useShown, Value, WebLink } from '#page/for-pieces.ts';
 import { GROUPS } from '#extensions/look-dev/page/sample/looks.ts';
+import { names, recordOf } from '#extensions/look-dev/page/sample/records.ts';
 import { Example, Named, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 const YEAR = new Date().getFullYear();
 
-const pills = (group: keyof typeof GROUPS, ...names: readonly string[]) => (
-  <Value value={{ kind: 'pills', pills: names.map((name) => ({ id: name, name, group: GROUPS[group] })) }} />
+const pills = (group: keyof typeof GROUPS, ...all: readonly string[]) => (
+  <Value value={{ kind: 'pills', pills: all.map((name) => ({ id: name, name, group: GROUPS[group] })) }} />
 );
 
 const OneOfEach = () => (
@@ -15,8 +16,6 @@ const OneOfEach = () => (
         rows={[
           ['Text', <Value key="text" value={{ kind: 'text', text: 'Drawn by hand' }} />],
           ['Number', <Value key="number" value={{ kind: 'number', number: 12_400 }} />],
-          ['Share', <Value key="share" value={{ kind: 'share', share: 0.4, name: 'Progress' }} />],
-          ['Status', <Value key="status" value={{ kind: 'status', status: { name: 'Done', tone: 'green' } }} />],
           [
             'External link',
             <WebLink key="link" href="https://example.com/pier">
@@ -43,6 +42,7 @@ const OneOfEach = () => (
 );
 
 export default function Values() {
+  const shown = useShown()(names);
   return (
     <Topic
       name="Property values"
@@ -61,13 +61,15 @@ export default function Values() {
         </div>
       </Example>
       <OneOfEach />
-      <Example name="Property grid" about="Multi-column key-value layout used in the Properties section.">
+      <Example name="Property grid" about="Everything about one task, as in its Properties section.">
         <Sheet
           facts={[
-            { id: 'type', name: 'Asset type', value: pills('type', 'Still prop') },
-            { id: 'tags', name: 'Tags', value: pills('tags', 'Metal', 'Handheld') },
-            { id: 'due', name: 'Due', value: <Time at={`${YEAR}-03-16`} /> },
-            { id: 'copies', name: 'Copies', value: <Value value={{ kind: 'number', number: 24 }} /> },
+            { id: 'epic', name: 'Epic', value: <RecordLink shown={shown} row={recordOf('pier')} /> },
+            { id: 'assignee', name: 'Assignee', value: <RecordLink shown={shown} row={recordOf('maker')} /> },
+            { id: 'priority', name: 'Priority', value: pills('priority', 'High') },
+            { id: 'place', name: 'Location', value: pills('place', 'Pier') },
+            { id: 'due', name: 'Due', value: <Time at="2026-03-15" /> },
+            { id: 'comments', name: 'Comments', value: <Value value={{ kind: 'number', number: 2 }} /> },
           ]}
         />
       </Example>
