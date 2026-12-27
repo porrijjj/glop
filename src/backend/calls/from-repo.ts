@@ -14,11 +14,10 @@ export function ownIn({ home, installed }: Here): readonly InstalledExtension[] 
   return installed.extensions.filter(({ folder }) => !folders.has(folder));
 }
 
-/** The newest version from its repo, when `check` lets it in. */
+/** The newest version from its repo, when `check` lets it in. `project` is the open one. */
 export const fromRepo = (
   here: Here,
-  repo: string,
-  id: string,
+  { repo, id, project }: { readonly repo: string; readonly id: string; readonly project: string | undefined },
   check: (one: InstalledExtension, from: string) => void,
 ) =>
   here.outside.inLine(async (world) => {
@@ -32,7 +31,7 @@ export const fromRepo = (
         });
       const own = ownIn(here);
       refuseOwn(own, id);
-      refuseTaken(here.home, own, one, { inSettings: true });
+      refuseTaken(here.home, own, one, { project: project === undefined ? undefined : here.folder(project) });
       check(one, from);
     });
     writeSkills(here.home);

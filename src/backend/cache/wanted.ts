@@ -32,13 +32,14 @@ function whyNot(
   whyUnknown: string | undefined,
 ): string | undefined {
   if (!found) return whyUnknown ?? notInstalled(id, from);
-  const { name, why, version: own } = found;
+  const { name, why, version: own, origin } = found;
   if (why !== undefined || own === undefined) return why;
   if (!isOlder(own, version)) return undefined;
-  const needs = `This project needs ${name} ${version}, but you have ${own}`;
+  const needs = `This project needs ${name} ${version}, but`;
+  if (origin === 'Glopper') return `${needs} Glopper comes with ${own}. ${wayOut.updateGlopper}`;
   return from === undefined
-    ? `${needs}, and there is no download link for it. ${wayOut.askForNewer}`
-    : `${needs}. ${wayOut.update}`;
+    ? `${needs} you have ${own}, and there is no download link for it. ${wayOut.askForNewer}`
+    : `${needs} you have ${own}. ${origin === 'GitHub' ? wayOut.update : wayOut.askWhoGave(name)}`;
 }
 
 /** Why nobody can use an extension that something names while the project doesn't need it. */

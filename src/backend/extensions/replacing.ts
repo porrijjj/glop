@@ -2,9 +2,10 @@
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { isOlder } from '#backend/files/version.ts';
 import { NotSaved } from '#backend/files/write.ts';
+import { goesFirst } from '#backend/rules/way-out.ts';
 import { ownersOf, takenFrom } from './endings.ts';
 import { findExtensions, type Known, list } from './installed.ts';
-import { projectsWith } from './needing.ts';
+import { projectsWith, uses } from './needing.ts';
 
 /** The same for every version from there. Only a repo on GitHub has its version behind `/tree/`. */
 const sourceIn = (from: string) =>
@@ -26,22 +27,23 @@ export function refuseOwn(own: readonly InstalledExtension[], id: string | undef
 
 /**
  * Refuses one that wants what another has, so that nobody wonders which of them shows a file. What it has already, no other
- * has, so a new version of it keeps that.
+ * has, so a new version of it keeps that. `settings` is for Settings, with the project that is open there.
  */
 export function refuseTaken(
   home: string,
   own: readonly InstalledExtension[],
   extension: InstalledExtension,
-  { inSettings = false } = {},
+  settings?: { readonly project: string | undefined },
 ): void {
   const taken = takenFrom(extension, ownersOf([...own, ...findExtensions(home)()]));
   if (taken.length === 0) return;
   const inWay = [...new Set(taken.map(({ by }) => by))].filter((by) => !own.includes(by));
   const called = `${extension.name} ${extension.version ?? ''}`;
-  if (inSettings) {
+  if (settings) {
     const why = taken.map(({ by, ending }) => `${by.name} already handles ${ending} files`).join(' and ');
-    const names = inWay.map(({ name }) => name).join(' and ');
-    const first = names === '' ? '' : ` Uninstall ${names} in Settings > Extensions first.`;
+    const namesOf = (some: typeof inWay) => some.map(({ name }) => name);
+    const used = inWay.filter(({ id }) => settings.project !== undefined && uses(settings.project, id));
+    const first = inWay.length === 0 ? '' : ` ${goesFirst(namesOf(inWay), namesOf(used))}.`;
     throw new NotSaved(`${called} can’t be installed because ${why}.${first}`, { isFinal: true });
   }
   throw new NotSaved(
@@ -81,11 +83,13 @@ export function refuseAnother(
   const users = projectsWith(home, id, project);
   if (command === undefined) {
     const by = users.length === 0 ? '' : ` (used by ${users.join(', ')})`;
+    const isUsed = project !== undefined && users.includes(project);
+    const first = goesFirst(['it'], isUsed ? ['it'] : []);
     const source = (known.from ?? known.folder).replaceAll(/^https:\/\/|(?:\/tree\/|#sha256=).*$/gu, '');
     throw new NotSaved(
       isFrom(place, known)
-        ? `${now.name} ${now.version ?? ''} is already installed, which is newer than ${version}. Uninstall it in Settings > Extensions first if you want the older version.`
-        : `${now.name} is already installed from ${source}${by}. Uninstall it in Settings > Extensions first to install this one.`,
+        ? `${now.name} ${now.version ?? ''} is already installed, which is newer than ${version}. ${first} if you want the older version.`
+        : `${now.name} is already installed from ${source}${by}. ${first}${isUsed ? '' : ' to install this one'}.`,
       { isFinal: true },
     );
   }

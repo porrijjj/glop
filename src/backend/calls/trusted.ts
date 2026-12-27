@@ -27,7 +27,7 @@ export async function installListed(here: Here, asked: { library: string; id: st
   const { library, id, project } = asked;
   const { repo } = await listedIn(here, library, id);
   if (project !== undefined) await refuseElsewhere(here, project, { id, repo });
-  const installing = await fromRepo(here, repo, id, (extension, place) => {
+  const installing = await fromRepo(here, { repo, id, project }, (extension, place) => {
     const folder = project === undefined ? undefined : here.folder(project);
     refuseAnother(here.home, { extension, place }, { project: folder });
   });
@@ -45,7 +45,7 @@ export async function update(here: Here, { id, project }: { id: string; project?
       isFinal: true,
     });
   const before = here.installed.extensions.find(({ folder }) => folder === known.folder)?.version;
-  const installing = await fromRepo(here, repo, id, ({ name, version = '' }) => {
+  const installing = await fromRepo(here, { repo, id, project }, ({ name, version = '' }) => {
     if (before !== undefined && !isOlder(before, version))
       throw new Refused(`${repo} only has ${name} ${version}, and you already have ${before}.`, undefined, {
         isFinal: true,

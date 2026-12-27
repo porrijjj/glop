@@ -9,7 +9,7 @@ import { PROJECT } from '#backend/files/places.ts';
 const NEEDS = z.looseObject({ extensions: z.array(z.looseObject({ id: z.string() })) });
 
 /** Only what a project says itself. One that nobody can read right now is no reason to stop. */
-function uses(project: string, id: string): boolean {
+export function uses(project: string, id: string): boolean {
   try {
     const { data } = NEEDS.safeParse(parsed(readFileSync(join(project, PROJECT), 'utf8')));
     return data?.extensions.some((one) => one.id === id) === true;

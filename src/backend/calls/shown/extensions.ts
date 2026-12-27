@@ -7,7 +7,7 @@ import { repoIn } from '#backend/files/repo.ts';
 import type { Does } from '#backend/calls/does.ts';
 import { ownIn } from '#backend/calls/from-repo.ts';
 import type { Here } from '#backend/calls/here.ts';
-import { extensionsFor, whyNeeded } from '#backend/calls/missing.ts';
+import { extensionsFor, whyNeeded, whyTaken } from '#backend/calls/missing.ts';
 import { wrongAround } from '#backend/calls/wrong-around.ts';
 
 type Asks = Does<'ask'>;
@@ -54,12 +54,13 @@ export const installed: Asks['installed'] = async (here, { project }) => {
     const { id, why, problems } = extension;
     const its = needed.find((other) => other.id === id);
     const place = { ...saidBy(extension), ...placeOf(one.from, one.folder) };
+    const standing = inProject(id);
     const taken = 'repo' in place && {
-      taken: `${extension.name} is already installed from ${place.repo.replace('https://', '')}. Uninstall it first.`,
+      taken: whyTaken(extension.name, place.repo, standing.isUsed),
     };
     const own = [...(why === undefined ? [] : [why]), ...problems, ...wrong(id), ...(its?.problems ?? [])];
     const can = { isUsable: why === undefined, ...taken };
-    return [{ id, ...place, isHere: true, ...can, ...inProject(id), others: others(id), problems: [...new Set(own)] }];
+    return [{ id, ...place, isHere: true, ...can, ...standing, others: others(id), problems: [...new Set(own)] }];
   });
   const lost = [...new Set([...needed, ...missing].map(({ id }) => id))]
     .filter((id) => !all.extensions.some((one) => one.id === id))

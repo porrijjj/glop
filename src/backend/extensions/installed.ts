@@ -6,6 +6,7 @@ import { EXTENSION, extensionIn, type InstalledExtension, nothingIn } from '#bac
 import { ListAtHome } from '#backend/files/list-at-home.ts';
 import { word } from '#backend/files/pieces.ts';
 import { MADE } from '#backend/files/places.ts';
+import { repoIn } from '#backend/files/repo.ts';
 import { whyNot } from '#backend/files/saving.ts';
 import { NotSaved } from '#backend/files/write.ts';
 
@@ -56,12 +57,13 @@ function lookAt(id: string, folder: string): string | InstalledExtension {
 export function reading(): (all: readonly Known[]) => readonly InstalledExtension[] {
   const read = new Map<string, { readonly content: string; readonly extension: InstalledExtension }>();
   return (all) =>
-    all.map(({ id, folder }) => {
+    all.map(({ id, folder, from }) => {
       const content = lookAt(id, folder);
       if (typeof content !== 'string') return content;
       const before = read.get(id);
       if (before?.content === content && before.extension.folder === folder) return before.extension;
-      const extension = extensionIn(id, folder, content);
+      const origin = repoIn(from) === undefined ? 'elsewhere' : 'GitHub';
+      const extension: InstalledExtension = { ...extensionIn(id, folder, content), origin };
       read.set(id, { content, extension });
       return extension;
     });
