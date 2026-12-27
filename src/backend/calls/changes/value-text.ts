@@ -23,8 +23,12 @@ function userOf(now: Before, { others }: Added, called: string): string {
   return 'user' in found ? found.user : found.name;
 }
 
-/** What a sentence calls the kinds that aren't words. */
-const NEEDS: Partial<Record<Added['kind'], string>> = { 'date-time': 'date and time, such as 2026-03-12 20:00' };
+/** What a sentence says of the kinds whose name alone doesn't tell how to write a value. */
+const NEEDS: Partial<Record<Added['kind'], string>> = {
+  share: 'number from 0 to 1',
+  date: 'date (such as 2026-03-12)',
+  'date-time': 'date and time (such as 2026-03-12 20:00)',
+};
 
 /** It has the ID of a choice, a user or a record, however somebody names it. */
 export function valueOf(now: Before, property: Added, value: Value): Value {

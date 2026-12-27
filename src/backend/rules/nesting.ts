@@ -53,9 +53,10 @@ export function whyNotHeld(
   { called, of }: { readonly called: string; readonly of: readonly string[] },
 ): string | undefined {
   const [only = '', ...others] = of;
-  const why = whyMissing(own, named, found, others.length === 0 ? nameOf(only) : 'record');
+  const name = `${called} on ${own.name}`;
+  const why = whyMissing({ name }, named, found, others.length === 0 ? nameOf(only) : 'record');
   if (why !== undefined || found?.type === undefined || of.includes(found.type)) return why;
-  return `${own.name} cannot have ${found.name} as ${called}, because that is ${aRecord(found.type)}. Choose ${of.map(aRecord).join(' or ')} or remove it.`;
+  return `${name}: ${found.name} is ${aRecord(found.type)}. Choose ${of.map(aRecord).join(' or ')} instead, or remove it.`;
 }
 
 /** What one name in one field comes to: a link, or what is wrong with it. */

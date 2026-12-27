@@ -17,7 +17,7 @@ put(
     properties: [
       { id: 'crew', name: 'Crew', types: { task: 'saved', asset: 'saved' }, several: ['task'], kind: 'user' },
       { id: 'thanks', name: 'Thanks', types: { task: 'saved' }, several: ['task'], kind: 'user', others: true },
-      { id: 'shown', name: 'Shown on', types: { task: 'saved' }, kind: 'record', of: ['asset'] },
+      { id: 'shown', name: 'Display', types: { task: 'saved' }, kind: 'record', of: ['asset'] },
       { id: 'read', name: 'Read', types: { task: 'saved' }, several: ['task'], kind: 'link' },
       { id: 'starts', name: 'Starts', types: { task: 'saved' }, kind: 'date-time' },
     ],
@@ -54,7 +54,7 @@ test('a property takes users, records, links and moments however somebody names 
   await expect(give({ crew: ['Rosa', 'Otto'] }, LANTERN)).rejects.toThrow('Crew takes only one value, not Rosa, Otto');
   await expect(give({ shown: 'Rosa' })).rejects.toThrow('Rosa is not an asset');
   await expect(give({ read: 'https://me:secret@localhost' })).rejects.toThrow('Read: URL must not include a username');
-  await expect(give({ starts: '2026-02-30 20:00' })).rejects.toThrow('Starts requires a date and time, such as');
+  await expect(give({ starts: '2026-02-30 20:00' })).rejects.toThrow('Starts requires a date and time (such as');
 });
 
 test('a record that is deleted later is named as a problem until somebody removes it, and a user who left stays', async () => {
@@ -65,7 +65,9 @@ test('a record that is deleted later is named as a problem until somebody remove
     all.happened('assets', path, { what: 'deleted' });
   });
   await here.look('bakery');
-  expect(await problems()).toEqual([`${EGGS} references deleted asset ${LANTERN}. Choose another or remove it.`]);
+  expect(await problems()).toEqual([
+    `Display on ${EGGS} references deleted asset ${LANTERN}. Choose another or remove it.`,
+  ]);
   const { properties } = (await asking.show({ name: EGGS })).row;
   expect(properties).toMatchObject({ crew: [rosa, otto] });
   expect(properties).not.toHaveProperty('shown');

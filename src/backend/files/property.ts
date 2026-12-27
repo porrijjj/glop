@@ -25,10 +25,11 @@ const said = {
   /** The types of records that can have it, each with where its value comes from. */
   types: z
     .partialRecord(type, z.literal('saved', 'use "saved"'), {
-      error: ({ code }) => (code === 'invalid_type' ? 'use types of records, such as { "task": "saved" }' : TYPES),
+      error: ({ code }) =>
+        code === 'invalid_type' ? 'use an object mapping each type to "saved", such as { "task": "saved" }' : TYPES,
     })
     .refine((types) => Object.keys(types).length > 0, {
-      error: 'cannot be empty',
+      error: 'include at least one type, such as { "task": "saved" }',
       when: ({ issues }) => issues.length === 0,
     }),
   /** Those of them that can have several values. */
@@ -64,11 +65,11 @@ function check({ value, issues }: z.core.ParsePayload<Said>): void {
     issues.push({ code: 'custom', input: value, path: [field], message });
   for (const { field, kind, isNeeded } of ONLY) {
     const isThere = value[field] !== undefined;
-    if (isThere && value.kind !== kind) refuse(field, `not allowed unless kind is ${kind}`);
+    if (isThere && value.kind !== kind) refuse(field, `only allowed when kind is ${kind}; remove it or change kind`);
     if (!isThere && isNeeded && value.kind === kind) refuse(field, `required when kind is ${kind}`);
   }
   const strange = value.several?.find((one) => !Object.hasOwn(value.types, one));
-  if (strange !== undefined) refuse('several', `${strange} is not in types`);
+  if (strange !== undefined) refuse('several', `${strange} is not in types; add it to types or remove it from several`);
 }
 
 export const property = own.check(check);

@@ -125,7 +125,8 @@ export const valueProblems = (
     if (!types.includes(type)) return `Property ${name} does not apply to ${type}s. Remove it`;
     if (fixed !== undefined) return [];
     const all: unknown[] = [value].flat();
-    if (all.length > 1 && !several.includes(type)) return `${name} takes only one value, not ${all.length}`;
+    if (all.length > 1 && !several.includes(type))
+      return `${name} can only have one value, but has ${all.length}. Keep one and remove the rest.`;
     return all
       .filter((one) => !fits(property, one))
       .map((one) => `${name}: ${kind === 'link' ? wrongAddress(one) : `${quoted(one)} is not a valid ${kind} value`}`);

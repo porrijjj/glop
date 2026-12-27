@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { nameOf, Pairs, Pill, RecordLink, Sheet, Time, useShown, Value } from '#page/for-pieces.ts';
 import { GROUPS } from '#extensions/look-dev/page/sample/looks.ts';
 import { names, recordOf } from '#extensions/look-dev/page/sample/records.ts';
@@ -20,7 +19,41 @@ const DATES = {
   all: ['12', '26'].map((day) => ({ id: day, kind: 'time', at: `${YEAR}-03-${day}` }) as const),
 } as const;
 
-const OneOfEach = ({ named }: { named: (...ids: readonly string[]) => ReactNode }) => (
+function Names({ shown }: { shown: ReturnType<ReturnType<typeof useShown>> }) {
+  const named = (...ids: readonly string[]) => (
+    <Value value={{ kind: 'records', records: ids.map((id) => Object.assign({ id }, nameOf(shown, id))) }} />
+  );
+  return (
+    <>
+      <Example
+        name="Users and records"
+        about="Click a user or record name to open it. Names outside the team appear as plain text."
+      >
+        <Named
+          rows={[
+            ['User', named('maker')],
+            ['Not on the team', named('Aunt May')],
+            ['Record', named('lantern')],
+          ]}
+        />
+      </Example>
+      <Example
+        name="Several values"
+        about="A property that can have several values shows them in the order they were set."
+      >
+        <Named
+          rows={[
+            ['Users', named('maker', 'Aunt May')],
+            ['Links', <Value key="links" value={LINKS} />],
+            ['Dates', <Value key="dates" value={DATES} />],
+          ]}
+        />
+      </Example>
+    </>
+  );
+}
+
+const OneOfEach = () => (
   <>
     <Example name="Plain values">
       <Named
@@ -29,27 +62,6 @@ const OneOfEach = ({ named }: { named: (...ids: readonly string[]) => ReactNode 
           ['Number', <Value key="number" value={{ kind: 'number', number: 12_400 }} />],
           ['Share', <Value key="share" value={{ kind: 'share', share: 0.4, name: 'Share' }} />],
           ['External link', <Value key="link" value={linkTo('The pier in winter', 'pier')} />],
-        ]}
-      />
-    </Example>
-    <Example name="Users and records" about="Click a name to open it. Someone who isn’t on the team is plain text.">
-      <Named
-        rows={[
-          ['User', named('maker')],
-          ['Not on the team', named('Aunt May')],
-          ['Record', named('lantern')],
-        ]}
-      />
-    </Example>
-    <Example
-      name="Several values"
-      about="A property that can have several values shows them in the order they were set."
-    >
-      <Named
-        rows={[
-          ['Users', named('maker', 'Aunt May')],
-          ['Links', <Value key="links" value={LINKS} />],
-          ['Dates', <Value key="dates" value={DATES} />],
         ]}
       />
     </Example>
@@ -71,9 +83,6 @@ const OneOfEach = ({ named }: { named: (...ids: readonly string[]) => ReactNode 
 
 export default function Values() {
   const shown = useShown()(names);
-  const named = (...ids: readonly string[]) => (
-    <Value value={{ kind: 'records', records: ids.map((id) => Object.assign({ id }, nameOf(shown, id))) }} />
-  );
   return (
     <Topic
       name="Property values"
@@ -91,7 +100,8 @@ export default function Values() {
           <Pill name="Metal" group={GROUPS.tags} />
         </div>
       </Example>
-      <OneOfEach named={named} />
+      <OneOfEach />
+      <Names shown={shown} />
       <Example name="Property grid" about="All properties for one task, as shown in its Properties section.">
         <Sheet
           facts={[

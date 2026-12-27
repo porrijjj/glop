@@ -3,7 +3,7 @@
   "id": "flags",
   "name": "Flags",
   "version": "0.0.0",
-  "about": "Shows flags stored as a list of colors, records as pennants, the priority of a task as signal flags, and flag colors, a crew and a flagship as properties.",
+  "about": "Draws flags, shows records as pennants and task priority as signal flags, and adds Flag colors, Crew, and Flagship properties.",
   "needs": [{ "id": "glopper", "version": "0.0.0" }],
   "file_types": [
     {

@@ -340,11 +340,11 @@ A property's `kind` says what its values are:
 |---|---|
 | `text`, `number` | Any text or number. |
 | `share` | A number from 0 to 1, shown as a bar. |
-| `date`, `date-time` | A day, or a day with a time. |
-| `choice` | One of the property's `choices`. |
-| `link` | A web address. |
-| `user` | Someone on the team. Add `"others": true` to also allow the names of people who are not on it. |
-| `record` | An epic, a task, or an asset. `of` lists which of these it can be, such as `"of": ["asset"]`. |
+| `date`, `date-time` | A date, such as `2026-03-12`, or a date and time. In a command, type `2026-03-12 20:00` in your local time. The file saves it in UTC, such as `2026-03-12T19:00:00.000Z`. |
+| `choice` | One of the property's `choices`, each an `{ "id", "name" }` object. The property's optional `icon` goes on all of its pills. |
+| `link` | A web URL (`http://` or `https://`). |
+| `user` | A user on the team. Add `"others": true` to also allow names outside the team. |
+| `record` | An epic, task, or asset. Requires `of` to name which types are allowed, such as `"of": ["asset"]`. |
 
 It can also be a property kind from an extension, which draws the value its own way. Save this one as `flags/page/stripes.js`:
 
@@ -374,8 +374,8 @@ And this as `flags/page/stripes.css`:
 ```
 
 - Outside your extension, use the full ID: `glopper set TASK --flags/colors "crimson gold"`.
-- `types` says which records can have the property: `epic`, `task`, or `asset`. `saved` means that people and agents set its value.
-- `several` lists the types that can have more than one value, such as `"several": ["task"]`. To set them, repeat the option: `--crew Iris --crew Theo`.
+- `types` maps each type (`epic`, `task`, or `asset`) that can have the property to `"saved"`, meaning people and agents set its value.
+- `several` lists which of those `types` can hold more than one value, such as `"several": ["task"]`. Repeat the option to set multiple values: `--crew Iris --crew Theo`.
 - `as` sets how Glopper saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
 - `after` or `before` names the property yours stands next to. Without either, yours comes after the others.
 - **A project defines its own properties the same way in `glopper/properties.json`,** without `after` and `before`: `{ "format": 2, "properties": [...] }`. They can have a kind from your extension too: `"kind": "flags/stripes"`.
