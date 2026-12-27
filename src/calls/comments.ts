@@ -19,10 +19,6 @@ const said = (file: typeof path) => ({
     .refine((all) => new Set(all).size === all.length, 'options must be unique')
     .optional()
     .describe('Add an answer option to ask a question, such as "👍 lgtm" (up to 5 options, max 40 characters each)'),
-  other: z
-    .literal(true)
-    .optional()
-    .describe('Add an Other option so users can answer in their own words (requires --options)'),
   for: z
     .array(words)
     .min(1, 'provide at least one user or omit this option')
@@ -34,7 +30,6 @@ interface Said {
   text?: string | undefined;
   files?: readonly unknown[] | undefined;
   options?: readonly string[] | undefined;
-  other?: true | undefined;
   for?: readonly string[] | undefined;
 }
 /** Something is said, and a question says both what somebody can answer and who should. */
@@ -45,7 +40,7 @@ const whole = <Of extends z.ZodType<Said>>(shape: Of) =>
       error: 'specify who must answer with --for when using --options',
       path: ['for'],
     })
-    .refine((one) => (one.for ?? one.other) === undefined || one.options !== undefined, {
+    .refine((one) => one.for === undefined || one.options !== undefined, {
       error: 'a question requires at least one option (use --options)',
       path: ['options'],
     });
@@ -167,7 +162,7 @@ export const answer = call({
   takes: z.strictObject({
     ...asked,
     ...drafted,
-    option: words.describe('Option to choose, or "other" if the question allows it'),
+    option: words.describe('Option to choose, or "other"'),
     text: words.optional().describe('Your answer in Markdown, posted as a reply (only with "other")'),
   }),
   gives,

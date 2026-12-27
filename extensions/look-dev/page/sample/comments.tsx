@@ -1,16 +1,7 @@
 /** What people say in the examples. Somebody can answer it, and it is gone with the tab. */
 import { useState } from 'react';
-import {
-  type Answer,
-  ByWhom,
-  Comment,
-  comment,
-  CommentWords,
-  type File,
-  Markdown,
-  type Talk,
-  useShown,
-} from '#page/for-pieces.ts';
+import { ByWhom, Comment, comment, CommentWords, type File, Markdown, type Talk, useShown } from '#page/for-pieces.ts';
+import { Asked, type Asks, OTHER } from './question.tsx';
 import { names } from './records.ts';
 
 type Said = Talk['comments'][number];
@@ -53,27 +44,58 @@ export const saidOf = (file: File, all: readonly Words[]): Said[] =>
 
 const DID = { resolve: 'resolved this', reopen: 'reopened this' };
 
-/** One of them with its replies. */
-export function Remark({ said, about }: { said: Said; about: string | undefined }) {
-  const shown = useShown()(names);
+/** What somebody does with one here. */
+function useAnswers(isResolved: boolean) {
   const [text, setText] = useState<string>();
-  const [answers, setAnswers] = useState<{ at: string; how: Answer; text: string }[]>([]);
-  const last = answers.findLast(({ how }) => how !== 'reply')?.how;
-  const send = (how: Answer, words: string) => {
-    setAnswers([...answers, { at: new Date().toISOString(), how, text: words }]);
-    setText(undefined);
+  const onChange = (words?: string) => setText(words);
+  const [replies, setReplies] = useState<{ at: string; did?: keyof typeof DID; text?: string }[]>([]);
+  const [chosen, setChosen] = useState<string>();
+  const [answers, setAnswers] = useState(false);
+  const last = replies.findLast(({ did }) => did)?.did;
+  const resolved = last === undefined ? isResolved : last === 'resolve';
+  const add = (one: Omit<(typeof replies)[number], 'at'>) =>
+    setReplies([...replies, { at: new Date().toISOString(), ...one }]);
+  /** Opens the box, or moves it with what is in it. */
+  const write = (asAnswer: boolean) => {
+    setAnswers(asAnswer);
+    onChange(text ?? '');
   };
+  const choose = (option?: string) => {
+    setChosen(option);
+    setAnswers(false);
+    if (text === '') onChange();
+  };
+  const onSend = (words: string) => {
+    if (answers) setChosen(OTHER);
+    add({ text: words });
+    onChange();
+  };
+  const settle = { onPress: () => add({ did: resolved ? 'reopen' : 'resolve' }), failed: undefined };
+  return {
+    replies,
+    question: { chosen, choose, open: !resolved, onOther: () => write(true) },
+    writes: { resolved, text, answers, onChange, onStart: () => write(false), onSend, settle },
+  };
+}
+
+interface RemarkProps {
+  said: Said;
+  about: string | undefined;
+  /** What it asks. Left out when that is nothing. */
+  asks?: Asks;
+}
+
+/** One of them with its replies. */
+export function Remark({ said, about, asks }: RemarkProps) {
+  const shown = useShown()(names);
+  const { replies, question, writes } = useAnswers(said.resolved);
   return (
     <Comment
       who={said.who && <ByWhom shown={shown} who={said.who} />}
       text={<Markdown text={said.text ?? ''} />}
       line={{ at: said.at, ...(about !== undefined && { facts: [{ id: 'about', value: about }] }) }}
-      answer={{
-        resolved: last === undefined ? said.resolved : last === 'resolve',
-        text,
-        onChange: setText,
-        onSend: send,
-      }}
+      {...(asks && { question: (answering) => <Asked {...asks} {...answering} {...question} /> })}
+      writes={writes}
     >
       {said.replies.map((reply) => (
         <CommentWords
@@ -85,12 +107,12 @@ export function Remark({ said, about }: { said: Said; about: string | undefined 
           line={{ at: reply.at }}
         />
       ))}
-      {answers.map((one) => (
+      {replies.map((one) => (
         <CommentWords
           key={one.at}
           kind="reply"
           who="You"
-          {...(one.how !== 'reply' && { did: DID[one.how] })}
+          {...(one.did && { did: DID[one.did] })}
           text={one.text}
           line={{ at: one.at }}
         />

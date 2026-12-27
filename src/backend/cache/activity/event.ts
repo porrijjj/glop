@@ -11,8 +11,8 @@ type Commented = Extract<AssetEvent, { what: 'commented' }>;
 /** A question as it is now, with whoever chose each option. */
 interface Question extends Asked {
   readonly options: readonly { readonly text: string; readonly by: readonly string[] }[];
-  /** Whoever says something else, in a reply. Left out where nobody can. */
-  readonly other?: readonly string[];
+  /** Whoever says something else, in a reply. */
+  readonly other: readonly string[];
 }
 
 /** What there is to know about a comment besides its words and files. */

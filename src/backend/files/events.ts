@@ -43,12 +43,10 @@ const said = {
   answers: id.exactOptional(),
   /** Resolves the comment it answers, or reopens it. */
   resolved: z.boolean().exactOptional(),
-  /** Asks these users to choose one of its options. */
+  /** Asks these users to choose one of its options, or Other. */
   question: z
     .strictObject({
       options: z.array(text).min(1).readonly(),
-      /** Whether they can also say something else, in a reply. */
-      other: z.literal(true).exactOptional(),
       for: z.array(id).min(1).readonly(),
     })
     .exactOptional(),

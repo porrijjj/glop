@@ -23,7 +23,7 @@ export function questionOf({ comment }: EventRow, mentioned: Mentioned): Pick<Co
       stands,
       missing: missing.map(mentioned.add),
       options: options.map(({ text, by }) => ({ text, by: by.map(mentioned.add) })),
-      ...(other && { other: other.map(mentioned.add) }),
+      other: other.map(mentioned.add),
       isOpen,
     },
   };

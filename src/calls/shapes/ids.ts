@@ -80,12 +80,12 @@ export const mark = z
   .brand<'Fingerprint'>();
 /** What somebody writes. Nothing but spaces is a mistake, never a way to leave it out. */
 export const words = z.string().regex(/\S/u, 'cannot be empty or only spaces');
-/** One option of a question, short enough for a button. */
+/** One option of a question, short enough for a button. Every question has Other besides. */
 export const option = words
   .trim()
   .regex(/^\P{Cc}*$/u, 'an option must be a single line')
   .max(40, 'use at most 40 characters per option')
-  .regex(/^(?!\P{L}*other\P{L}*$)/iu, 'Other cannot be passed as an option. Use --other instead');
+  .regex(/^(?!\P{L}*other\P{L}*$)/iu, 'Other is always available, so leave it out');
 /** A moment, in the form of ISO 8601 and in UTC. */
 export const moment = z.string();
 /** From 0 to 1. */

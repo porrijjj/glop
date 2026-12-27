@@ -126,7 +126,8 @@ export function useReply(
   const { mutateAsync: answer } = useMutation(ask.answer.mutationOptions());
   const { write, text } = useDraftOf(place, deleted === true || resolved);
   const { other, answerWith } = useOther(place);
-  const question = asks.find((one) => one?.isOpen === true && one.id === other)?.id;
+  // One that somebody resolved can be reopened, so what is written for it stays that
+  const question = asks.find((one) => one?.id === other && (one?.isOpen === true || (resolved && !deleted)))?.id;
   const { send, ...sent } = useSending(place);
   const reply = (words: string) =>
     send((draft) =>

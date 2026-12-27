@@ -3,6 +3,7 @@ import type { Question as Asks } from '#calls/shapes/activity.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
 import { useAnswer } from '#page/data/comments.ts';
 import { useProject } from '#page/data/project.ts';
+import type { Answering } from '#page/pieces/comment.tsx';
 import { Question } from '#page/pieces/question.tsx';
 import { nameOf, type Shown } from './facts.tsx';
 import { namedIn } from './named.ts';
@@ -17,15 +18,13 @@ interface OtherProps {
   leave: () => void;
 }
 
-interface Props extends OtherProps {
-  /** Before the box opens. */
-  opening: () => void;
+interface Props extends OtherProps, Answering {
   shown: Shown;
   record: RecordId;
   question: Asks;
 }
 
-export function Asked({ shown, record, question, other, start, leave, opening }: Props) {
+export function Asked({ shown, record, question, other, start, leave, opening, box }: Props) {
   const { id, stands, missing, options, other: others, isOpen } = question;
   const { you } = useProject();
   const { press, failed } = useAnswer(record, id);
@@ -40,9 +39,8 @@ export function Asked({ shown, record, question, other, start, leave, opening }:
     };
     return { text, by: named(by), on, onPress };
   });
-  const isOther = others?.includes(you.id) === true;
-  const more = others && {
-    text: 'Other…',
+  const isOther = others.includes(you.id);
+  const something = {
     by: named(others),
     on: isOther || isWriting,
     onPress: () => {
@@ -56,7 +54,9 @@ export function Asked({ shown, record, question, other, start, leave, opening }:
   const property = shown.byId.properties.get('question');
   return (
     <Question
-      options={more ? [...offers, more] : offers}
+      options={offers}
+      other={something}
+      box={isWriting && box}
       open={isOpen}
       {...(property &&
         missing.length > 0 && {

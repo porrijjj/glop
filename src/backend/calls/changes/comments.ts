@@ -25,7 +25,7 @@ const answer =
       if (thread.resolved === resolved)
         throw new Refused(`Comment ${answers} is already ${resolved ? 'resolved' : 'open'}`);
       if (thread.resolved && resolved === undefined)
-        throw new Refused(`Comment ${answers} is resolved. Use glopper reopen before replying`);
+        throw new Refused(`Comment ${answers} is resolved. Reopen it first`);
       return {};
     });
   };

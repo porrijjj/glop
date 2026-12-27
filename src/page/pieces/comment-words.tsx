@@ -37,8 +37,11 @@ export interface CommentWordsProps {
   own?: Own;
   /** What somebody can answer with one click, and who has. */
   question?: ReactNode;
-  /** Whether somebody replies to it now, and what starts that, which is left out once it is resolved. Left out where nobody can. */
-  reply?: { isOpen: boolean; onStart?: () => void };
+  /**
+   * Whether somebody writes a reply to it now, which can be an answer to a question, and what starts one that isn't. That is
+   * left out once it is resolved. Left out where nobody can reply.
+   */
+  reply?: { isOpen: boolean; isAnswer: boolean; onStart?: () => void };
   /** Resolves a comment, or reopens it, and why the last try failed. */
   settle?: { resolved: boolean; onPress: () => void; failed: string | undefined };
 }
@@ -95,15 +98,20 @@ interface DoesProps extends Pick<CommentWordsProps, 'kind' | 'own' | 'reply' | '
   onEdit?: () => void;
 }
 
-/** All that can be done with it, in one row. While somebody writes, only what ends that can be pressed, and Resolve beside a reply. */
+/**
+ * All that can be done with it, in one row. While somebody writes, only what ends that can be pressed, and Resolve. Reply can
+ * be too beside an answer, and then what they wrote goes on as a reply.
+ */
 export function Does({ kind, own, reply, settle, onEdit }: DoesProps) {
   const isEditing = own?.text !== undefined;
   const isThere = !isEditing && reply?.isOpen !== true;
   if (!own && !reply?.onStart && !settle) return null;
-  const isShown = isThere || (settle !== undefined && !isEditing);
+  const isReplying = reply?.isOpen === true && !reply.isAnswer;
+  const canReply = reply?.onStart !== undefined && !isEditing && !isReplying;
+  const isShown = isThere || canReply || (settle !== undefined && !isEditing);
   return (
     <div className={isShown ? 'flex flex-wrap gap-3' : 'hidden'}>
-      {reply?.onStart && <Opener name="Reply" isOpen={reply.isOpen} isThere={isThere} onClick={reply.onStart} />}
+      {reply?.onStart && <Opener name="Reply" isOpen={isReplying} isThere={canReply} onClick={reply.onStart} />}
       {settle && <Settle {...settle} isKept={!reply?.onStart && reply?.isOpen === true} />}
       {own && onEdit && <Opener name="Edit" isOpen={isEditing} isThere={isThere} onClick={onEdit} />}
       {own && isThere && <Delete kind={kind} own={own} />}
@@ -185,6 +193,8 @@ interface BoxProps extends Pick<ComponentProps<typeof TextBox>, 'label' | 'sendi
   /** Without anything it closes the box. */
   onChange: (text?: string) => void;
   onSend: () => void;
+  /** Nothing would be lost without the box, so Escape closes it. */
+  untouched: boolean;
   /** Why nothing can be sent from it any more. Only its words are left then. */
   lost: string | undefined;
   /** What sends it. */
@@ -195,7 +205,7 @@ interface BoxProps extends Pick<ComponentProps<typeof TextBox>, 'label' | 'sendi
 export const COPY = 'Copy your text if you want to keep it.';
 
 /** Where somebody answers what was said, or changes it. It keeps what they wrote also when that is deleted meanwhile. */
-export function WordsBox({ ref, text, onChange, lost, failed, children, ...box }: BoxProps) {
+export function WordsBox({ ref, text, onChange, untouched, lost, failed, children, ...box }: BoxProps) {
   const why = lost ?? failed;
   return (
     <div className="grid gap-2">
@@ -203,6 +213,7 @@ export function WordsBox({ ref, text, onChange, lost, failed, children, ...box }
         ref={ref}
         value={text}
         onChange={onChange}
+        onEscape={untouched ? () => onChange() : undefined}
         {...box}
         locked={lost !== undefined}
         {...(why !== undefined && { failed: why })}
@@ -240,6 +251,7 @@ function Editing({ ref, kind, says, text, onChange, onSave, sending = false, fai
         text={text}
         onChange={onChange}
         onSend={save}
+        untouched={text === says}
         sending={sending}
         lost={deleted ? `This ${kind} was deleted, so your changes cannot be saved. ${COPY}` : undefined}
         {...(failed !== undefined && { failed })}

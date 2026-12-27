@@ -91,6 +91,7 @@ export { Notices } from './pages/warnings.tsx';
 export { Beside } from './views/beside.tsx';
 export { DrawnView } from './views/drawn-view.tsx';
 export { Cover } from './views/cover.tsx';
+export { nameOf } from './views/facts.tsx';
 export { Files, FileTile } from './views/files.tsx';
 export { useForViewer } from './views/for-viewer.tsx';
 export { Grouped } from './views/grouped.tsx';

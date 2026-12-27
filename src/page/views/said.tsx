@@ -2,7 +2,7 @@
 import type { Comment as Known, Reply } from '#calls/shapes/activity.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
 import { useReply, useSettling } from '#page/data/comments.ts';
-import { Comment } from '#page/pieces/comment.tsx';
+import { Comment, type Answering } from '#page/pieces/comment.tsx';
 import type { Fact } from '#page/pieces/facts.tsx';
 import { saySpot } from '#page/viewer/spot-words.ts';
 import type { Shown } from './facts.tsx';
@@ -29,15 +29,16 @@ export function Said({ shown, record, comment, facts }: Props) {
   const { text, write, start, other, leave, failed, sending, reply } = useReply(record, comment, asks);
   const settling = useSettling(record, comment);
   const words = useWords({ shown, record, said: comment, facts });
-  const asked = (question: Reply['question'], opening: () => void) =>
-    question && <Asked {...{ shown, record, question, other, start, leave, opening }} />;
+  const asked = (question: Reply['question'], answering: Answering) =>
+    question && <Asked {...{ shown, record, question, other, start, leave, ...answering }} />;
   return (
     <Comment
       {...words}
-      question={(opening) => asked(comment.question, opening)}
+      question={(answering) => asked(comment.question, answering)}
       writes={{
         resolved,
         text,
+        answers: other !== undefined,
         onChange: write,
         onStart: start,
         onSend: (written) => void reply(written),
@@ -46,9 +47,9 @@ export function Said({ shown, record, comment, facts }: Props) {
         settle: { onPress: () => void settling.press(), failed: settling.failed },
       }}
     >
-      {(opening) =>
+      {(answering) =>
         replies.map((one) => (
-          <ReplyWords key={one.id} shown={shown} record={record} said={one} question={asked(one.question, opening)} />
+          <ReplyWords key={one.id} shown={shown} record={record} said={one} question={asked(one.question, answering)} />
         ))
       }
     </Comment>

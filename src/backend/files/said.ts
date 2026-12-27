@@ -16,7 +16,7 @@ const CHANGES: Readonly<Record<OfComment, true>> = {
 
 /** Whether somebody can choose that. A comment that asks nothing, or isn't there any more, offers nothing. */
 const offers = (question: Said['question'], option: string | null): boolean =>
-  option === null ? question?.other === true : question?.options.includes(option) === true;
+  question !== undefined && (option === null || question.options.includes(option));
 
 /** The same for all answers that one user has given to a question. */
 const answerOf = ({ comment, who }: Pick<Answered, 'comment' | 'who'>) => `${comment} ${calledOf(who)}`;

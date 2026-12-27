@@ -72,7 +72,7 @@
   "pull request": "The pull request that brings a task's changes into main.",
   "comment": "Something a user writes on an epic, task, or asset, or on a file or spot in an asset. Others can reply to it while it is open, resolve it, and reopen it. Only the user who wrote it can edit or delete it.",
   "question": "A comment or reply asking one or more users to choose from preset options. It stays awaiting until every named user still on the team answers, or becomes unanswered if cleared or its comment is resolved first. A reply is never an answer.",
-  "option": "A selectable answer offered by a question, chosen with one click. A question can also offer Other for an answer in a user's own words.",
+  "option": "A selectable answer offered by a question, chosen with one click. Every question also has Other, for an answer in a user's own words.",
   "answer": "The option a user chose for a question, shown as their picture on it. Each user has one answer and can change or remove it. Anyone can answer, though a question only awaits the users it names.",
   "spot": "Where a comment points inside a file, such as a location, a time, or both.",
   "task": "One unit of work, in a file of its own. It can sit under an epic, and mention assets it is about.",

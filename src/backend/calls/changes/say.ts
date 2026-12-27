@@ -19,7 +19,6 @@ export interface Said {
   readonly text?: string | undefined;
   readonly files?: readonly string[] | undefined;
   readonly options?: readonly string[] | undefined;
-  readonly other?: true | undefined;
   readonly for?: readonly string[] | undefined;
   readonly id?: string | undefined;
   /** What it was written as. */
@@ -52,10 +51,9 @@ function sentBefore(
 export function say(now: Before, takes: Said, all: Change, answering: Answering, about: (one: Named) => About) {
   const one = changeable(now, takes.name, hasComments);
   const { record, saved } = one;
-  const { text, files, options, other, for: users = [], draft } = takes;
+  const { text, files, options, for: users = [], draft } = takes;
   const question = options && {
     options,
-    ...(other && { other }),
     for: [...new Set(users.map((user) => userIn(now, user)))],
   };
   const wanted = draft !== undefined && text !== undefined ? sentAs({ id: draft, text }) : takes.id;

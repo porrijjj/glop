@@ -1,9 +1,10 @@
 /** The options of a question, each with whoever chose it, and after them whoever has not answered. */
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, KeyboardEvent, ReactNode, Ref } from 'react';
 import { looks, ON } from './button-looks.ts';
 import { Face } from './face.tsx';
 import { besideIt } from './glance.tsx';
 import { RecordName } from './record-name.tsx';
+import { useRefocus } from './refocus.ts';
 
 type Somebody = ComponentProps<typeof RecordName>;
 
@@ -18,6 +19,10 @@ interface Option {
 
 export interface QuestionProps {
   options: readonly Option[];
+  /** Something else, in their own words. Every question has it. */
+  other: Omit<Option, 'text'>;
+  /** Where you write those, right under the options, while that is open. */
+  box?: ReactNode;
   /** Whether anybody can still choose, or change what they chose. */
   open: boolean;
   /** Those who have not answered, under what that is called now. None once everyone has. */
@@ -26,44 +31,68 @@ export interface QuestionProps {
   failed?: string | undefined;
 }
 
-export const Question = ({ options, open, others, failed }: QuestionProps) => (
-  <fieldset aria-label="Answer options" className="flex flex-wrap gap-2">
-    {options.map(({ text, by, on, onPress }) => (
-      <button
-        key={text}
-        type="button"
-        aria-pressed={on}
-        aria-disabled={!open}
-        aria-label={saying(text, ', chosen by ', by)}
-        onClick={open ? onPress : undefined}
-        {...listOf(by)}
-        className={`${BOX} ${open ? `cursor-pointer ${on ? ON : looks.usual}` : `${OFF} ${on ? 'text-blue' : ''}`}`}
-      >
-        <Inside look={on ? ON : looks.usual} off={!open} by={by}>
-          {text}
-        </Inside>
-      </button>
-    ))}
-    {others && (
-      <span
-        role="note"
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the keyboard gets to the list of names with it
-        tabIndex={0}
-        aria-label={saying(others.name, ': ', others.who)}
-        {...listOf(others.who)}
-        className={`${BOX} ${OFF}`}
-      >
-        <Inside look={looks.usual} off by={others.who}>
-          {others.name}
-        </Inside>
-      </span>
-    )}
-    {failed !== undefined && (
-      <p role="alert" className="w-full text-2 text-red">
-        {failed}
-      </p>
-    )}
-  </fieldset>
+export function Question({ options, other, box, open, others, failed }: QuestionProps) {
+  const isWriting = Boolean(box);
+  const opener = useRefocus<HTMLButtonElement>(isWriting);
+  /** Out of a box with words, which stay. Without any it has closed by itself. */
+  const escape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    opener.current?.focus();
+  };
+  return (
+    <>
+      <fieldset aria-label="Answer options" className="flex flex-wrap gap-2">
+        {options.map((option) => (
+          <Choice key={option.text} {...option} open={open} />
+        ))}
+        <Choice ref={opener} {...other} text="Other…" open={open} />
+        {others && (
+          <span
+            role="note"
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the keyboard gets to the list of names with it
+            tabIndex={0}
+            aria-label={saying(others.name, ': ', others.who)}
+            {...listOf(others.who)}
+            className={`${BOX} ${OFF}`}
+          >
+            <Inside look={looks.usual} off by={others.who}>
+              {others.name}
+            </Inside>
+          </span>
+        )}
+        {failed !== undefined && (
+          <p role="alert" className="w-full text-2 text-red">
+            {failed}
+          </p>
+        )}
+      </fieldset>
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape leaves the box in it */}
+      {isWriting && <div onKeyDown={escape}>{box}</div>}
+    </>
+  );
+}
+
+interface ChoiceProps extends Option {
+  ref?: Ref<HTMLButtonElement>;
+  open: boolean;
+}
+
+const Choice = ({ ref, text, by, on, onPress, open }: ChoiceProps) => (
+  <button
+    ref={ref}
+    type="button"
+    aria-pressed={on}
+    aria-disabled={!open}
+    aria-label={saying(text, ', chosen by ', by)}
+    onClick={open ? onPress : undefined}
+    {...listOf(by)}
+    className={`${BOX} ${open ? `cursor-pointer ${on ? ON : looks.usual}` : `${OFF} ${on ? 'text-blue' : ''}`}`}
+  >
+    <Inside look={on ? ON : looks.usual} off={!open} by={by}>
+      {text}
+    </Inside>
+  </button>
 );
 
 const BOX = 'relative inline-flex min-h-control-2 max-w-full items-center gap-2 rounded-2 px-3 py-1 text-2 font-2';

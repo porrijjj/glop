@@ -37,7 +37,7 @@ const filesOf = ({ files = [] }: Pick<Comment, 'files'>) => files.map(({ path })
 
 /** What somebody can answer, and who has. */
 function optionsIn({ options, other }: NonNullable<Reply['question']>, words: Words): string {
-  const all = [...options, ...(other ? [{ text: 'Other', by: other }] : [])].map(({ text, by }) =>
+  const all = [...options, { text: 'Other', by: other }].map(({ text, by }) =>
     by.length === 0 ? text : `${text} (${by.map(words.record).join(', ')})`,
   );
   return `Options: ${all.join(' | ')}`;

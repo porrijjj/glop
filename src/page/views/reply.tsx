@@ -22,11 +22,12 @@ export function ReplyEvent({ shown, place, event, thread }: Props) {
   return (
     <ReplyUnder
       {...(question && {
-        question: (opening) => <Asked {...{ shown, record, question, other, start, leave, opening }} />,
+        question: (answering) => <Asked {...{ shown, record, question, other, start, leave, ...answering }} />,
       })}
       writes={{
         resolved,
         text,
+        answers: other !== undefined,
         onChange: write,
         onStart: start,
         onSend: (written) => void reply(written),

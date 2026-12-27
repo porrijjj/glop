@@ -16,18 +16,18 @@ function answering(now: Before, takes: Takes) {
   const user = userIn(now, calledOf(event.who));
   if (one.cleared) throw new Refused(`Question ${id} was cleared and can no longer be answered`);
   if (first.deleted) throw new Refused(`Comment ${thread} was deleted`);
-  if (resolved) throw new Refused(`Comment ${thread} is resolved. Use glopper reopen before answering`);
+  if (resolved) throw new Refused(`Comment ${thread} is resolved. Reopen it first`);
   if (!question.isOpen) throw new Refused(`None of the users asked in question ${id} are still on the team`);
   return { ...found, before: one.answered?.find(({ by }) => by === user)?.option };
 }
 
-/** Whoever chooses it says in a reply what they mean. Only some questions offer it. */
+/** Every question has it. Whoever chooses it says in a reply what they mean. */
 const OTHER = { id: 'other', name: 'Other' };
 
 export const answer: Changes<typeof calls.answer> = (now, takes, all) => {
-  const { saved, before, options, other, thread, event, shown } = answering(now, takes);
+  const { saved, before, options, thread, event, shown } = answering(now, takes);
   const { option: called, text, ...rest } = takes;
-  const named = [...options.map((option) => ({ id: option, name: option })), ...(other ? [OTHER] : [])];
+  const named = [...options.map((option) => ({ id: option, name: option })), OTHER];
   const found = calledIn(named, called);
   if (!found) throw new Refused(`Unknown option ${called}${instead(named)}`);
   const option = found === OTHER ? null : found.id;

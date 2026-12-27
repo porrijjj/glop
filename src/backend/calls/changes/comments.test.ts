@@ -40,7 +40,7 @@ test('a comment is saved, answered, resolved and opened again', async () => {
   await asking.reply({ ...one, text: 'Six', by: 'Theo' });
   const resolved = await asking.resolve({ ...one, ...byAnn });
   await expect(asking.resolve({ ...one, ...byAnn })).rejects.toThrow('already resolved');
-  await expect(asking.reply({ ...one, text: 'Ten', by: 'Theo' })).rejects.toThrow('Use glopper reopen');
+  await expect(asking.reply({ ...one, text: 'Ten', by: 'Theo' })).rejects.toThrow('Reopen it first');
   const { comment: now } = await asking.reopen({ ...one, text: 'Or ten?', ...byAnn });
   expect(comment).toMatchObject({
     text: 'How many?',
@@ -143,7 +143,7 @@ const stands = ({ question }: { question?: Question }) => [
 test('a question waits until everyone it is for has chosen an option, whatever others choose or reply', async () => {
   await asking.add({ type: 'user', name: 'Mia', userType: 'person' });
   const mia = await idOf('Mia');
-  const asked = { options: ['👍 lgtm', 'Too sweet'], other: true, for: ['Ann', 'Mia'] } as const;
+  const asked = { options: ['👍 lgtm', 'Too sweet'], for: ['Ann', 'Mia'] } as const;
   const { comment } = await asking.comment({ name: EGGS, text: 'Ship it?', ...asked, by: 'Baker' });
   const one = { name: EGGS, comment: comment.id };
   const answer = async (by: string, option: string, text?: string) =>
@@ -174,7 +174,7 @@ test('a question waits until everyone it is for has chosen an option, whatever o
   const { comment: taken } = await asking.deleteAnswer({ ...one, by: 'Ann' });
   expect([stands(taken)[1], taken.replies.length]).toEqual([[ANN], 2]);
   await asking.resolve({ ...one, by: 'Mia' });
-  await expect(answer('Ann', '👍 lgtm')).rejects.toThrow('Use glopper reopen');
+  await expect(answer('Ann', '👍 lgtm')).rejects.toThrow('Reopen it first');
   expect(stands((await asking.reopen({ ...one, by: 'Mia' })).comment)[0]).toBe('awaiting');
 });
 
@@ -194,11 +194,10 @@ test('whoever asked finds what still waits, and only they can stop waiting', asy
   };
   await asking.answer({ ...second, option: 'No', by: 'Ann' });
   expect(await found({ awaiting: ['Ann'], question: ['awaiting'] })).toContain(comment.id);
-  await expect(asking.answer({ ...one, option: 'other', text: 'Later', by: 'Ann' })).rejects.toThrow('Yes, No');
   await expect(asking.clearQuestion({ ...one, by: 'Ann' })).rejects.toThrow('only clear your own');
   await expect(asking.clearQuestion({ ...second, by: 'Baker' })).rejects.toThrow('is not awaiting');
   const { comment: cleared } = await asking.clearQuestion({ ...one, by: 'Baker' });
-  expect(stands(cleared)).toEqual(['unanswered', [ANN], [[], []], undefined]);
+  expect(stands(cleared)).toEqual(['unanswered', [ANN], [[], []], []]);
   await expect(asking.answer({ ...one, option: 'Yes', by: 'Ann' })).rejects.toThrow('was cleared');
   expect(await found({ question: ['unanswered'] })).toEqual([comment.id]);
   expect(await found({ question: ['answered'] })).toContain(second.comment);

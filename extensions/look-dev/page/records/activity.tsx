@@ -21,6 +21,16 @@ const [said, resolved] = saidOf(FILES.lantern, [
   },
 ]);
 
+const ASKS = { options: { '👍 Looks good': ['theo'], 'Even thicker': [] }, missing: ['maker'] };
+const asked = saidOf(FILES.lantern, [
+  {
+    who: 'theo',
+    text: 'Is the hook thick enough now?',
+    reply: { who: 'maker', text: 'I can still add 1 mm.' },
+  },
+  { who: 'theo', text: 'Should the hook be brass too?', resolved: true },
+]);
+
 function Write() {
   const [text, setText] = useState('');
   return <NewComment label="Write a comment" text={text} onChange={setText} onSend={() => setText('')} />;
@@ -73,6 +83,16 @@ export default function Activity() {
           <Write />
           {said && <Remark said={said} about="lantern-front.webp" />}
           {resolved && <Remark said={resolved} about={undefined} />}
+        </div>
+      </Example>
+      <Example
+        name="Questions"
+        about="Each option shows who chose it, and the last box lists anyone who has not answered. Click an option to choose it, or click again to remove your answer; options are disabled once the question ends. Hover to see all names."
+      >
+        <div className="talk">
+          {asked.map((one) => (
+            <Remark key={one.id} said={one} about={undefined} asks={ASKS} />
+          ))}
         </div>
       </Example>
       <Example

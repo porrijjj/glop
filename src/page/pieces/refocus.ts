@@ -25,7 +25,8 @@ export function useEntered() {
       pressed.current = true;
     },
     enter: (box: HTMLTextAreaElement | null) => {
-      if (box && pressed.current) {
+      if (!box) return; // the one that goes when it opens somewhere else
+      if (pressed.current) {
         box.focus();
         box.setSelectionRange(box.value.length, box.value.length);
       }

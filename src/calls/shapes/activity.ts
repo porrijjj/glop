@@ -77,8 +77,8 @@ const question = z.object({
   /** Of those it is for: whoever has not answered. None once it is answered. */
   missing: z.array(recordId),
   options: z.array(z.object({ text: z.string(), by: z.array(recordId) })),
-  /** Whoever says something else, in a reply. Left out where nobody can. */
-  other: z.array(recordId).exactOptional(),
+  /** Whoever says something else, in a reply. */
+  other: z.array(recordId),
   /** Whether anybody can answer it, or change their answer. */
   isOpen: z.boolean(),
 });

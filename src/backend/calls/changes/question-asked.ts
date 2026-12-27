@@ -27,7 +27,6 @@ export function asked(now: Before, takes: Takes) {
     one,
     question,
     options: one.question.options,
-    other: one.question.other,
     first,
     resolved,
     thread,

@@ -10,8 +10,10 @@ interface Writes {
   resolved: boolean;
   /** What is written so far. None while nobody replies. It stays when the comment is resolved or deleted, and can't be sent then. */
   text: string | undefined;
+  /** They answer a question with Other, so the box stands under its options and not at the end. */
+  answers?: boolean;
   onChange: (text?: string) => void;
-  /** Opens the box. */
+  /** Opens the box at the end. */
   onStart: () => void;
   onSend: (text: string) => void;
   /** The last one is on its way, so nothing else can be sent. */
@@ -22,9 +24,15 @@ interface Writes {
   settle?: Omit<NonNullable<CommentWordsProps['settle']>, 'resolved'>;
 }
 
-/** Something in which the box can be opened too. It gets what says so right before, or the box wouldn't have the focus. */
-type Opens = ReactNode | ((opening: () => void) => ReactNode);
-const drawn = (one: Opens, opening: () => void) => (typeof one === 'function' ? one(opening) : one);
+/** For what can have the box under its options. */
+export interface Answering {
+  /** Says so right before it opens there, or it wouldn't have the focus. */
+  opening: () => void;
+  /** None while nobody answers with Other. */
+  box: ReactNode;
+}
+type Opens = ReactNode | ((answering: Answering) => ReactNode);
+const drawn = (one: Opens, answering: Answering) => (typeof one === 'function' ? one(answering) : one);
 
 interface Props extends Omit<CommentWordsProps, 'kind' | 'reply' | 'settle' | 'question'> {
   question?: Opens;
@@ -35,35 +43,37 @@ interface Props extends Omit<CommentWordsProps, 'kind' | 'reply' | 'settle' | 'q
 }
 
 export function Comment({ children, question, writes, ...words }: Props) {
-  const { reply, settle, box, opening } = useBox(writes, words.deleted);
+  const { reply, settle, answering, atEnd } = useBox(writes, words.deleted);
   return (
     <div className="wrap-anywhere">
       <CommentWords
         {...words}
         kind="comment"
-        question={drawn(question, opening)}
+        question={drawn(question, answering)}
         {...(reply && { reply })}
         {...(settle && { settle })}
       />
-      {drawn(children, opening)}
-      {box}
+      {drawn(children, answering)}
+      {atEnd}
     </div>
   );
 }
 
-/** The usual Reply and Resolve, and the box that Reply opens. */
+/** The usual Reply and Resolve, and the one box, which stands at the end or under the options of a question. */
 function useBox(writes: Writes | undefined, deleted = false) {
   const { press, enter } = useEntered();
   const isOpen = writes?.text !== undefined;
+  const isAnswer = writes?.answers === true;
+  const box = writes && isOpen && <Replying ref={enter} {...writes} text={writes.text ?? ''} deleted={deleted} />;
   const onStart = () => {
     press();
     writes?.onStart();
   };
   return {
-    opening: press,
-    reply: writes && { isOpen, ...(!writes.resolved && { onStart }) },
+    answering: { opening: press, box: isAnswer && box },
+    atEnd: !isAnswer && box,
+    reply: writes && { isOpen, isAnswer, ...(!writes.resolved && { onStart }) },
     settle: writes?.settle && { ...writes.settle, resolved: writes.resolved },
-    box: writes && isOpen && <Replying ref={enter} {...writes} text={writes.text ?? ''} deleted={deleted} />,
   };
 }
 
@@ -78,12 +88,12 @@ interface UnderProps {
 
 /** Only what answers it, where the words are drawn by something else, as in the activity of several records. */
 export function ReplyUnder({ question, writes, gone = false, deleted = false }: UnderProps) {
-  const { reply, settle, box, opening } = useBox(writes, deleted);
+  const { reply, settle, answering, atEnd } = useBox(writes, deleted);
   return (
     <>
-      {!gone && question !== undefined && <div className="mt-2">{drawn(question, opening)}</div>}
+      {!gone && question !== undefined && <div className="mt-2">{drawn(question, answering)}</div>}
       {!gone && !deleted && reply && <Does kind="comment" reply={reply} {...(settle && { settle })} />}
-      {box}
+      {atEnd}
     </>
   );
 }
@@ -94,7 +104,6 @@ interface ReplyingProps extends Writes {
   deleted: boolean;
 }
 
-/** Under the last reply, where the new one will stand. */
 function Replying({ ref, resolved, text, onChange, onSend, sending = false, failed, deleted }: ReplyingProps) {
   const send = () => {
     if (!sending && text.trim() !== '') onSend(text.trim());
@@ -108,6 +117,7 @@ function Replying({ ref, resolved, text, onChange, onSend, sending = false, fail
         text={text}
         onChange={onChange}
         onSend={send}
+        untouched={text.trim() === ''}
         sending={sending}
         lost={deleted ? `This comment was deleted, so your reply cannot be sent. ${COPY}` : settled}
         {...(failed !== undefined && { failed })}
