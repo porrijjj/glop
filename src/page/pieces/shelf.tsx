@@ -1,6 +1,7 @@
 /** Files side by side, each small with its name. */
 import type { ReactNode } from 'react';
 import { Icon } from './icon.tsx';
+import { wholeLink } from './whole-link.ts';
 
 export const Tiles = ({ children }: { children: ReactNode }) => <div className="tiles">{children}</div>;
 
@@ -25,7 +26,7 @@ export const Tile = ({ name, href, away, comments = 0, children }: Props) => (
       {href === undefined ? (
         name
       ) : (
-        <a href={href} title={away} {...(away !== undefined && out)} className="covers rounded-2">
+        <a {...wholeLink} href={href} title={away} {...(away !== undefined && out)} className="covers rounded-2">
           {name}
         </a>
       )}

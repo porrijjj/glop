@@ -3,6 +3,7 @@ import { Absent } from './absent.tsx';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
 import { Loading } from './loading.tsx';
+import { wholeLink } from './whole-link.ts';
 
 /** Where a file stands in small, and all that is different there. */
 interface SmallPlace {
@@ -73,6 +74,25 @@ export function Thumb({ behind = '', absent, badge, place = 'card', instead, chi
     </span>
   );
 }
+
+interface OverProps extends Required<Pick<Props, 'place'>> {
+  href: string;
+  says: string;
+  children: ReactNode;
+}
+
+/** What stands over the picture while it comes alive. It lies over the link of the card or the tile, so it brings that along. */
+export const Over = ({ href, says, place, children }: OverProps) => (
+  <a
+    {...wholeLink}
+    href={href}
+    tabIndex={-1}
+    aria-label={says}
+    className={`absolute inset-0 z-beside ${smallPlaces[place].inside}`}
+  >
+    {children}
+  </a>
+);
 
 /** A word or a sign in the corner of a file. */
 export const Badge = ({ children }: { children: ReactNode }) => (
