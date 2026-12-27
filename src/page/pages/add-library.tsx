@@ -1,5 +1,5 @@
 /** Adds a library: the address of its repo, what that lists, and only then the button. Nothing but this field gives an address. */
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type Ref } from 'react';
 import { useAddingLibrary, useFound } from '#page/data/adding-library.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Loading } from '#page/pieces/loading.tsx';
@@ -8,7 +8,13 @@ import { Failed } from './updates.tsx';
 
 const ADD = 'Add library';
 
-export function AddLibrary({ onAdded }: { onAdded: (library: string) => void }) {
+interface Props {
+  onAdded: (library: string) => void;
+  /** Around its button. */
+  ref: Ref<HTMLSpanElement>;
+}
+
+export function AddLibrary({ onAdded, ref }: Props) {
   const id = useId();
   const { open, onBeforeToggle, onToggle } = useOpen();
   const panel = useRef<HTMLDivElement>(null);
@@ -17,7 +23,7 @@ export function AddLibrary({ onAdded }: { onAdded: (library: string) => void }) 
     onAdded(library);
   });
   return (
-    <>
+    <span ref={ref}>
       <Button opens={{ id, kind: 'dialog', open }}>{ADD}</Button>
       <Panel
         id={id}
@@ -38,7 +44,7 @@ export function AddLibrary({ onAdded }: { onAdded: (library: string) => void }) 
           </div>
         </div>
       </Panel>
-    </>
+    </span>
   );
 }
 

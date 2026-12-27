@@ -55,10 +55,11 @@ export function useAddingLibrary(onAdded: (library: string) => void) {
   };
 }
 
-export function useRemovingLibrary() {
+export function useRemovingLibrary(onRemoved: () => void) {
   const { ask, queries } = useConnection();
   const { mutate, error, isPending } = useMutation(
     ask.removeLibrary.mutationOptions({
+      onSuccess: onRemoved,
       onSettled: () => queries.invalidateQueries({ queryKey: ask.libraries.queryKey() }),
     }),
   );

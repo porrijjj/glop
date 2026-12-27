@@ -20,12 +20,16 @@ interface LibraryProps extends AroundRows {
   /** What it lists, or what was searched of that. */
   found: readonly Listed[];
   first: boolean;
+  /** Whether why nobody can read it is said already, for all of them at once. */
+  isSaid: boolean;
+  /** Hears once it is taken off, so the focus isn't lost with it. */
+  onRemoved: () => void;
   ref: Ref<HTMLElement> | undefined;
 }
 
-export function LibrarySection({ one, found, first, ref, ...rest }: LibraryProps) {
+export function LibrarySection({ one, found, first, isSaid, onRemoved, ref, ...rest }: LibraryProps) {
   const { id, name = id, repo, isBuiltIn, why } = one;
-  const { remove, isRemoving, failed } = useRemovingLibrary();
+  const { remove, isRemoving, failed } = useRemovingLibrary(onRemoved);
   const last = { name: 'Remove library', asks: whetherToRemove(name), onChoose: () => remove({ library: id }) };
   return (
     <ExtensionSection
@@ -36,7 +40,7 @@ export function LibrarySection({ one, found, first, ref, ...rest }: LibraryProps
       first={first}
     >
       <Failed why={failed} />
-      <Failed why={why} />
+      <Failed why={isSaid ? undefined : why} />
       {why === undefined && found.length === 0 && <p className="text-soft">This library has no extensions yet.</p>}
       {found.length > 0 && <Rows library={id} all={found} {...rest} />}
     </ExtensionSection>

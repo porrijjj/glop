@@ -1,6 +1,6 @@
 /** What can be installed: a section for each library. Adding one is trusting it. */
-import { useState } from 'react';
-import { useLibraries, whyAll } from '#page/data/settings.ts';
+import { useRef, useState } from 'react';
+import { useLibraries, whyAll, type OneLibrary } from '#page/data/settings.ts';
 import { Entries } from '#page/pieces/entry.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { AddLibrary } from './add-library.tsx';
@@ -12,15 +12,11 @@ import { Failed } from './updates.tsx';
 export function Library({ project, notes, setNotes }: AroundRows) {
   const [words, setWords] = useState('');
   const [added, setAdded] = useState<string>();
+  const adder = useRef<HTMLSpanElement>(null);
   const { data, error } = useLibraries();
   const same = whyAll(data?.libraries ?? []);
   const isSearching = words.trim() !== '';
-  const libraries = (same === undefined ? data?.libraries : [])
-    ?.map((one) => ({
-      one,
-      found: one.extensions.filter(({ id, name, about, by }) => hasWords(words, name, id, about, by)),
-    }))
-    .filter(({ found }) => !isSearching || found.length > 0);
+  const libraries = data?.libraries.map(search(words)).filter(({ found }) => !isSearching || found.length > 0);
   return (
     <>
       <SearchOver
@@ -32,6 +28,7 @@ export function Library({ project, notes, setNotes }: AroundRows) {
         }}
         beside={
           <AddLibrary
+            ref={adder}
             onAdded={(library) => {
               setWords(''); // which could hide it
               setAdded(library);
@@ -39,10 +36,7 @@ export function Library({ project, notes, setNotes }: AroundRows) {
           />
         }
       >
-        <p className="text-soft">
-          Extensions run with your full permissions on this computer. A library is a public GitHub repo listing
-          extensions.
-        </p>
+        <About />
         <Failed why={error?.message ?? data?.why} />
         <Failed why={same} />
         {!data && !error && <Entries loading icon="layers" />}
@@ -52,6 +46,8 @@ export function Library({ project, notes, setNotes }: AroundRows) {
           key={one.id}
           ref={one.id === added ? show : undefined}
           first={i === 0}
+          isSaid={same !== undefined}
+          onRemoved={() => adder.current?.querySelector('button')?.focus()}
           {...{ one, found, project, notes, setNotes }}
         />
       ))}
@@ -60,4 +56,16 @@ export function Library({ project, notes, setNotes }: AroundRows) {
   );
 }
 
+/** What of a library somebody looks for. */
+const search = (words: string) => (one: OneLibrary) => ({
+  one,
+  found: one.extensions.filter(({ id, name, about, by }) => hasWords(words, name, id, about, by)),
+});
+
 const show = (section: HTMLElement | null) => section?.scrollIntoView();
+
+const About = () => (
+  <p className="text-soft">
+    Extensions run with your full permissions on this computer. A library is a public GitHub repo listing extensions.
+  </p>
+);
