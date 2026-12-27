@@ -23,11 +23,11 @@ const kinds = {
   /** A board, whose columns end at the bottom of the window. In a very low one it scrolls instead. */
   board: 'board-room px-side pt-4 pb-2',
   /** A column of a board. Its scroll bar stands in the room between two of them. */
-  column: 'column-room',
+  column: 'column-room overflow-x-hidden',
   /** The sections of a record, which bring their own room. */
   sections: 'sections-room',
   /** The list beside a record, whose rows reach further out than their words. */
-  list: 'list-room pt-2 pb-3 text-2',
+  list: 'list-room overflow-x-hidden pt-2 pb-3 text-2',
 };
 
 interface Props {
