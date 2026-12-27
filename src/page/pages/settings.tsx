@@ -28,6 +28,12 @@ interface Props {
 export function Settings({ tab, before, title, project }: Props) {
   const open = TABS.find(({ id }) => id === tab)?.id ?? 'general';
   const [notes, setNotes] = useState<Notes>({});
+  // Never in the address, so no link opens the form
+  const [isAdding, setAdding] = useState(false);
+  const addLibrary = () => {
+    setAdding(true);
+    location.hash = settingsAt('library');
+  };
   return (
     <>
       <PopupTitle id={title} before={before} open>
@@ -36,8 +42,10 @@ export function Settings({ tab, before, title, project }: Props) {
       <Tabs label={SETTINGS} tabs={TABS.map(({ id, name }) => ({ id, name, href: settingsAt(id) }))} open={open} />
       <div key={open} className="min-h-0 flex-1 overflow-auto">
         {open === 'general' && <General />}
-        {open === 'extensions' && <Extensions {...{ project, notes, setNotes }} />}
-        {open === 'library' && <Library {...{ project, notes, setNotes }} />}
+        {open === 'extensions' && <Extensions {...{ project, notes, setNotes, addLibrary }} />}
+        {open === 'library' && (
+          <Library {...{ project, notes, setNotes }} isAdding={isAdding} onAdding={() => setAdding(false)} />
+        )}
       </div>
     </>
   );

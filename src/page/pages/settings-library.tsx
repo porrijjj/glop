@@ -8,7 +8,14 @@ import { hasWords, type AroundRows } from './extension-rows.tsx';
 import { LibrarySection } from './library-section.tsx';
 import { LibraryFailed } from './with-retry.tsx';
 
-export function Library({ project, notes, setNotes }: AroundRows) {
+interface Props extends AroundRows {
+  /** Whether somebody came here to add one. */
+  isAdding: boolean;
+  /** Hears that the form for that is open. */
+  onAdding: () => void;
+}
+
+export function Library({ project, notes, setNotes, isAdding, onAdding }: Props) {
   const [words, setWords] = useState('');
   const [added, setAdded] = useState<string>();
   const adder = useRef<HTMLSpanElement>(null);
@@ -25,6 +32,8 @@ export function Library({ project, notes, setNotes }: AroundRows) {
         beside={
           <AddLibrary
             ref={adder}
+            isAsked={isAdding}
+            onOpened={onAdding}
             onAdded={(library) => {
               setWords(''); // which could hide it
               setAdded(library);

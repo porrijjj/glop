@@ -1,5 +1,5 @@
 /** Adds a library: the address of its repo, what that lists, and only then the button. Nothing but this field gives an address. */
-import { useId, useRef, useState, type Ref } from 'react';
+import { useEffect, useId, useRef, useState, type Ref } from 'react';
 import { useAddingLibrary, useFound } from '#page/data/adding-library.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
@@ -8,15 +8,19 @@ import { deedOf } from './extension-rows.tsx';
 import { Failed } from './updates.tsx';
 import { WithRetry } from './with-retry.tsx';
 
-const ADD = 'Add library';
+export const ADD = 'Add library';
 
 interface Props {
   onAdded: (library: string) => void;
+  /** Whether somebody came here with a button to add one. */
+  isAsked: boolean;
+  /** Hears that the form is open. */
+  onOpened: () => void;
   /** Around its button. */
   ref: Ref<HTMLSpanElement>;
 }
 
-export function AddLibrary({ onAdded, ref }: Props) {
+export function AddLibrary({ onAdded, isAsked, onOpened, ref }: Props) {
   const id = useId();
   const { open, onBeforeToggle, onToggle } = useOpen();
   const panel = useRef<HTMLDivElement>(null);
@@ -24,9 +28,20 @@ export function AddLibrary({ onAdded, ref }: Props) {
     panel.current?.closest<HTMLElement>('[popover]')?.hidePopover();
     onAdded(library);
   });
+  const own = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    // The same as a press, so it lies at its button and gives the focus back to it
+    const isOpen = panel.current !== null;
+    if (!isAsked || isOpen) return;
+    const button = own.current?.querySelector('button');
+    button?.focus();
+    button?.click();
+  }, [isAsked]);
   return (
     <span ref={ref}>
-      <Button opens={{ id, kind: 'dialog', open }}>{ADD}</Button>
+      <span ref={own} className="contents">
+        <Button opens={{ id, kind: 'dialog', open }}>{ADD}</Button>
+      </span>
       <Panel
         id={id}
         label={ADD}
@@ -36,8 +51,10 @@ export function AddLibrary({ onAdded, ref }: Props) {
         onBeforeToggle={onBeforeToggle}
         onToggle={(event) => {
           onToggle(event);
-          if (event.newState === 'open') event.currentTarget.querySelector('input')?.focus();
-          else adding.reset();
+          if (event.newState === 'open') {
+            event.currentTarget.querySelector('input')?.focus();
+            onOpened();
+          } else adding.reset();
         }}
       >
         <div ref={panel} className="p-2">

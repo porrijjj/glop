@@ -13,9 +13,11 @@ interface Props {
   project: ProjectId | undefined;
   notes: Notes;
   setNotes: SetNotes;
+  /** Goes to where somebody adds a library. */
+  addLibrary: () => void;
 }
 
-export function Extensions({ project, notes, setNotes }: Props) {
+export function Extensions({ project, notes, setNotes, addLibrary }: Props) {
   const [words, setWords] = useState('');
   const [moved] = useState(() => new Moved());
   const { data, error } = useInstalled(project);
@@ -34,7 +36,7 @@ export function Extensions({ project, notes, setNotes }: Props) {
     <Entries>
       {all.map(({ one, listed }) =>
         one.isMissing && !one.isHere ? (
-          <MissingRow key={one.id} {...{ one, listed, isSure, isReading, project, moved, setNotes }} />
+          <MissingRow key={one.id} {...{ one, listed, isSure, isReading, project, moved, setNotes, addLibrary }} />
         ) : (
           <InstalledRow key={one.id} note={notes[one.id]} {...{ one, listed, project, moved }} />
         ),

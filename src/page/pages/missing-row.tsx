@@ -2,7 +2,8 @@
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useDoing, type InLibrary, type Installed } from '#page/data/settings.ts';
 import { SkeletonBox, Skeleton } from '#page/pieces/skeleton.tsx';
-import { WebLink } from '#page/pieces/web-link.tsx';
+import { Button } from '#page/pieces/button.tsx';
+import { ADD } from './add-library.tsx';
 import { ExtensionRow } from './extension-row.tsx';
 import {
   deedOf,
@@ -26,25 +27,27 @@ interface Props {
   project: ProjectId | undefined;
   moved: Moved;
   setNotes: SetNotes;
+  /** For one that no library lists. */
+  addLibrary: () => void;
 }
 
-const ofNobody = (id: string) => `Not in a trusted library. To install it anyway, run glopper install ${id}.`;
+/** The address stands there as it is, since anybody can write one into a project. */
+const ofNobody = (id: string, address: string = id) =>
+  `${address.replace('https://', '')} is not in any of your libraries.`;
 
-export function MissingRow({ one, listed, isSure, isReading, project, moved, setNotes }: Props) {
+export function MissingRow({ one, listed, isSure, isReading, project, moved, setNotes, addLibrary }: Props) {
   const { id, isUsed } = one;
   const { row, moving } = useMoving(id, moved);
   const { install, leave, running, failure } = useDoing(project);
   const repo = one.repo ?? listed?.repo;
   const address = one.repo ?? one.from;
-  const link =
-    listed || address === undefined ? undefined : <WebLink href={address}>{address.replace('https://', '')}</WebLink>;
   return (
     <ExtensionRow
       ref={row}
       name={listed?.name ?? one.name}
       says={listed?.about}
-      facts={[listed?.by, link, usedBy(one)]}
-      problems={listed || !isSure ? [] : [one.problems[0] ?? ofNobody(id)]}
+      facts={[listed?.by, usedBy(one)]}
+      problems={listed || !isSure ? [] : [one.problems[0] ?? ofNobody(id, address)]}
       failures={[failure]}
       running={running}
       isBusy={running !== undefined}
@@ -53,7 +56,18 @@ export function MissingRow({ one, listed, isSure, isReading, project, moved, set
           ? [{ ...deedOf.install, look: 'main', onChoose: moving(install(listed.library, id, telling(id, setNotes))) }]
           : []
       }
-      instead={isReading && <ButtonComing />}
+      instead={
+        isReading ? (
+          <ButtonComing />
+        ) : (
+          !listed &&
+          isSure && (
+            <Button off={running !== undefined} onClick={addLibrary}>
+              {ADD}
+            </Button>
+          )
+        )
+      }
       links={[...(listed ? [whatsNew(listed.repo)] : []), ...(repo === undefined ? [] : [openRepo(repo)])]}
       last={isUsed ? { ...deedOf.leave, onChoose: moving(leave(id)) } : undefined}
     />
