@@ -38,7 +38,8 @@ export const find: Answers<typeof definition> = (now, { tab, ...rest }) => {
   const shown = happened
     ? eventsIn(now, headings, lines, mentioned, { owner, saysType })
     : recordsIn(now, headings, lines, mentioned);
-  for (const choices of list.uses.filters.values()) for (const choice of choices) mentioned.add(choice);
+  for (const filters of [gathered.tab.filter, list.uses.filters])
+    for (const choice of Array.from(filters.values()).flat()) mentioned.add(choice);
   return {
     version: now.version,
     count: list.items.length,

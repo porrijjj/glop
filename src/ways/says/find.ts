@@ -47,7 +47,13 @@ export function listLines({ groups, lines, names }: Found, { project }: Around, 
   });
 }
 
+/** For an agent that got the work of somebody else, since it hasn't said who it is. */
+const whoseText = ({ names }: Found, { project: { you }, isUnnamed }: Around): string[] =>
+  isUnnamed && you && 'me' in names
+    ? [`Notice: me is ${you.name} here. Set GLOPPER_BY to your name to use your own`]
+    : [];
+
 export function findText(found: Found, around: Around, { tab }: Taken<typeof calls.find>): string[] {
   const lines = listLines(found, around, tab);
-  return [...lacking(around.project), ...(lines.length > 0 ? lines : ['Nothing found.'])];
+  return [...lacking(around.project), ...whoseText(found, around), ...(lines.length > 0 ? lines : ['Nothing found.'])];
 }

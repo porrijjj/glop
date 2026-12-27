@@ -11,10 +11,11 @@ interface Asked {
   readonly project: string | undefined;
   readonly takes: object;
   readonly isJson: boolean;
+  readonly isUnnamed: boolean;
 }
 
 /** Does what a command asks for, and says it. */
-export async function answered(here: Here, name: Name, { project, takes, isJson }: Asked): Promise<string> {
+export async function answered(here: Here, name: Name, { project, takes, isJson, isUnnamed }: Asked): Promise<string> {
   const answer: object = await doing(name)(here, takes);
   if ('ignored' in answer && Array.isArray(answer.ignored)) throw new Mistyped(answer.ignored.join('\n'));
   if (isJson) return JSON.stringify(answer, undefined, 2);
@@ -22,6 +23,7 @@ export async function answered(here: Here, name: Name, { project, takes, isJson 
     project === undefined
       ? undefined
       : {
+          isUnnamed,
           project: await does.project(here, calls.project.takes.parse({ project })),
           find: (list) =>
             does.find(here, calls.find.takes.parse({ project, ...('me' in takes && { me: takes.me }), ...list })),

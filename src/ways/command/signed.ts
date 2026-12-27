@@ -21,6 +21,10 @@ export function namedIn(takes: Readonly<Record<string, unknown>>, env: Env): Rec
   return by === '' ? {} : { by };
 }
 
+/** Whether an agent hasn't said who it is, so it would pass for the user of this computer. */
+export const isUnnamed = (env: Env): boolean =>
+  namedIn({}, env)['by'] === undefined && Object.keys(signsIn(env)).length > 0;
+
 /**
  * Who does something that is saved, with what was typed about it, then what was set for this terminal, then what can be
  * found out. Nothing is guessed, so without a name nothing else is said either.

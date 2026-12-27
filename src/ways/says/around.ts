@@ -8,6 +8,8 @@ export type Found = Given<(typeof calls.find)['gives']>;
 
 export interface Around {
   readonly project: Project;
+  /** An agent asks and hasn't said who it is. */
+  readonly isUnnamed: boolean;
   /** Asks for a list, such as what belongs to a record. */
   readonly find: (asked: {
     readonly tab: string;
