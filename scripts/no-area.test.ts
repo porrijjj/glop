@@ -1,12 +1,12 @@
 /** Glopper knows no area. What they make has no word in it, and only the types of files are its own. */
-import { readdirSync, readFileSync } from 'node:fs';
+import { type Dirent, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
 const FOLDERS = [
   'src/calls',
-  'guides',
+  'docs',
   'src/ways',
   'src/backend/cache',
   'src/backend/calls',
@@ -16,10 +16,12 @@ const FOLDERS = [
 ];
 const WORDS = /mesh|music|vfx|texture|rigging/iu;
 
+const isText = (one: Dirent) => one.isFile() && !one.name.endsWith('.webp');
+
 test('nothing in Glopper names what only an area knows', () => {
   const files = FOLDERS.flatMap((folder) =>
     readdirSync(join(ROOT, folder), { recursive: true, withFileTypes: true })
-      .filter((one) => one.isFile())
+      .filter(isText)
       .map((one) => join(one.parentPath, one.name)),
   );
   expect(files.length).toBeGreaterThan(300);
