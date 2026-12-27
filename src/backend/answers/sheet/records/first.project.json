@@ -490,7 +490,7 @@
 "project/art/a9/p0.ideas1.txt": {"text":"p0.ideas1.txt 2","at":1767380400},
 "project/art/a9/p1.ideas.txt": {"text":"p1.ideas.txt 2","at":1767380400},
 "project/art/a9/p1.pack.live.txt": {"text":"live","at":1767380400},
-"project/glopper/.gitattributes": {"text":"# glopper: the files of the project keep their line endings, and with them their fingerprints\n* -text\n"},
+"project/glopper/.gitattributes": {"text":"# Glopper: the files of the project keep their line endings, and with them their fingerprints\n* -text\n"},
 "project/glopper/assets/asset-0-dqd6kz4mgk/activity/20260102-070000-000-j5h5nmcc5c.json": {"text":"{\n  \"format\": 1,\n  \"what\": \"created\"\n}\n"},
 "project/glopper/assets/asset-0-dqd6kz4mgk/activity/20260102-070000-001-bdjgnn8ncg.json": {"text":"{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"It leans to the left.\"\n}\n"},
 "project/glopper/assets/asset-0-dqd6kz4mgk/activity/20260102-095959-999-j9mtqs5crg.json": {"text":"{\n  \"format\": 1,\n  \"what\": \"handed in\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"step\": \"ideas\",\n  \"files\": [\n    {\n      \"path\": \"ideas.txt\",\n      \"sha256\": \"894dc5b49618504afc61a2ce1905548e3f04431c01eaaf7e53de347904114b70\",\n      \"tools\": [\n        {\n          \"name\": \"Oven\",\n          \"version\": \"2\"\n        }\n      ]\n    },\n    {\n      \"path\": \"ideas1.txt\",\n      \"sha256\": \"375442a2d6074946dd6794f575cae6b5a0d23d0dfc5f444675604d9abfbad5ef\",\n      \"name\": \"The ideas1.txt\",\n      \"note\": \"Good.\"\n    },\n    {\n      \"path\": \"ideas2.txt\",\n      \"sha256\": \"e2fd7e305c567e6c3d20f255e6de50c09b28821a29834cd57b43e434e2dd1de7\"\n    }\n  ]\n}\n"},

@@ -20,7 +20,7 @@
   "shelf": "A group of file thumbnails that open in a popup when clicked, split into sections by workflow progress on Main and Parts.",
   "info": "The facts tracked for a file: its note, sources, tools, license, extension properties, and file details. Opened from the file's name in the viewer. For an event, info holds extra details omitted from its line, such as the agent harness and agent model.",
   "source": "Outside material included in a file, or another file of the asset it was built from.",
-  "author": "The person or organization outside the project who created a source or tool. Different from a maker, who works on the asset inside glopper.",
+  "author": "The person or organization outside the project who created a source or tool. Different from a maker, who works on the asset inside Glopper.",
   "license": "The terms under which a source or tool may be used. Glopper records licenses for reference and never judges them.",
   "credit": "An attribution line required by a source's or tool's license.",
   "note": "A short sentence explaining why a file is there, what a reviewer needs to know about a step, or how a source or tool was used.",

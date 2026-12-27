@@ -1,4 +1,4 @@
-/** glopper knows no area. What they make has no word in it, and only the types of files are its own. */
+/** Glopper knows no area. What they make has no word in it, and only the types of files are its own. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -16,7 +16,7 @@ const FOLDERS = [
 ];
 const WORDS = /mesh|music|vfx|texture|rigging/iu;
 
-test('nothing in glopper names what only an area knows', () => {
+test('nothing in Glopper names what only an area knows', () => {
   const files = FOLDERS.flatMap((folder) =>
     readdirSync(join(ROOT, folder), { recursive: true, withFileTypes: true })
       .filter((one) => one.isFile())

@@ -491,7 +491,7 @@
 "project/art/a9/p0.ideas1.txt": {"text":"p0.ideas1.txt 2","at":1767380400},
 "project/art/a9/p1.ideas.txt": {"text":"p1.ideas.txt 2","at":1767380400},
 "project/art/a9/p1.pack.live.txt": {"text":"live","at":1767380400},
-"project/glopper/.gitattributes": {"text":"# glopper: the files of the project keep their line endings, and with them their fingerprints\n* -text\n"},
+"project/glopper/.gitattributes": {"text":"# Glopper: the files of the project keep their line endings, and with them their fingerprints\n* -text\n"},
 "project/glopper/assets/asset-0-dqd6kz4mgk/activity/20260102-070000-000-j5h5nmcc5c.json": {"text":"{\n  \"format\": 1,\n  \"what\": \"created\"\n}\n"},
 "project/glopper/assets/asset-0-dqd6kz4mgk/activity/20260102-070000-001-bdjgnn8ncg.json": {"text":"{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"It leans to the left.\"\n}\n"},
 "project/glopper/assets/asset-0-dqd6kz4mgk/activity/20260104-000000-000-5mrsc33tvm.json": {"text":"{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"Good.\"\n}\n"},
