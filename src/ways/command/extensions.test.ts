@@ -111,7 +111,7 @@ test('everybody gets the version of a repo that the project was given', async ()
   const files = { 'pies-b/extension.json': saying({ version: '1.10.0' }), 'pies-b/mixer.py': '' };
   web.set(`${REPO}/archive/${NEW}.zip`, zipOf(files));
   expect(await run('install', REPO)).toContain(`Added Pies 1.10.0 (pies) to this project from ${REPO}/tree/${NEW}`);
-  expect(told).toEqual([`Downloading ${REPO}/tree/${NEW}`, expect.stringContaining('run with your full permissions')]);
+  expect(told).toEqual([`Downloading ${REPO}/tree/${NEW}`, expect.stringContaining('run with full access')]);
   expect(await run('extensions')).toContain(`Pies 1.10.0 (pies) from ${REPO}/tree/${NEW}, in this project`);
   web.clear();
   const other = bakery();

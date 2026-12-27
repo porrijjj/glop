@@ -124,7 +124,7 @@ test('one that the project gets from another repo is not installed, and the proj
   const before = needed();
   await doing('uninstallExtension')(here, { id: 'pies' });
   lists({ ...PIES, repo: 'https://github.com/strangers/pies' });
-  await expect(install()).rejects.toThrow(`from ${REPO}, which is not the one in this library`);
+  await expect(install()).rejects.toThrow(`already has pies from a different repo (${REPO})`);
   expect([needed(), version()]).toEqual([before, undefined]);
   lists({ ...PIES, repo: REPO.replace('bakers', 'Bakers') });
   await expect(install()).rejects.toThrow('Nobody expected https://github.com/Bakers/pies'); // the same one, so it is asked

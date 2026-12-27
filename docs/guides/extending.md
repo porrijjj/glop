@@ -158,7 +158,7 @@ export default {
 }
 ```
 
-- **Extension code runs with your full permissions.** Only install extensions from sources you trust.
+- **Extension code runs with full access on this computer.** Only install extensions from sources you trust.
 - **A `backend` that never finishes holds up Glopper** for every project, so read only as much of a file as you need.
 - The longest file ending wins, so `.flag.json` matches before `.json`. An extension cannot be installed if another one already uses the same file ending.
 - A file type works only in projects that use your extension. In other projects, Glopper shows those files as if your extension were not installed.

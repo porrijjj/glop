@@ -19,7 +19,7 @@ async function refuseElsewhere(here: Here, project: string, { id, repo }: { id: 
   const its = repoIn(known);
   if (its !== undefined && isSameRepo(its, repo)) return;
   const place = its ?? known.replace(/#sha256=.*$/u, '');
-  throw new Refused(`This project already uses extension ${id} from ${place}, which is not the one in this library`);
+  throw new Refused(`This project already has ${id} from a different repo (${place})`);
 }
 
 /** Installs one that a library lists. The open project needs it from then on. */

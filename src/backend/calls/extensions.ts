@@ -85,7 +85,7 @@ async function get(
     if (wanted && isOlder(version, wanted.version))
       throw new Refused(`${source.from} provides ${name} ${version}, but this project requires ${wanted.version}`);
     check(extension, source.from);
-    world.tell(`Installing ${name} ${version}. Extensions run with your full permissions on this computer`);
+    world.tell(`Installing ${name} ${version}. Extensions run with full access on this computer`);
   });
   return { ...done, folder: undefined, from: source.isElsewhere ? source.from : undefined };
 }
