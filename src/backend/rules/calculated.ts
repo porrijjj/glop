@@ -3,7 +3,7 @@
  * assets from others, so this takes all records together.
  */
 import { type Category, isOver } from './category.ts';
-import { definitions, type Source } from './definitions.ts';
+import { definitions, type ValueFrom } from './definitions.ts';
 import { fitsIn } from './filters.ts';
 import { byCharacter } from './lists.ts';
 import type { Parents } from './nesting.ts';
@@ -67,7 +67,7 @@ const CODE: Readonly<Record<string, Work>> = {
 };
 
 type Said = Readonly<Record<string, string | undefined>>;
-type Among = Extract<Source, { readonly count: unknown }>['count'];
+type Among = Extract<ValueFrom, { readonly count: unknown }>['count'];
 
 const said = ({ workflow, resolved }: Held): Said => ({ workflow, resolved: String(resolved === true) });
 
@@ -83,22 +83,22 @@ function among(from: Among): (about: About) => readonly Said[] {
 }
 
 /** How to work out a property from there. None for what a file says or something else works out. */
-function workFor(id: string, source: Source): Work | undefined {
-  if (source === 'itself') return ({ row }) => [row.id];
-  if (typeof source === 'object') {
-    if ('code' in source) return CODE[source.code];
-    if ('count' in source) {
-      const all = among(source.count);
+function workFor(id: string, from: ValueFrom): Work | undefined {
+  if (from === 'itself') return ({ row }) => [row.id];
+  if (typeof from === 'object') {
+    if ('code' in from) return CODE[from.code];
+    if ('count' in from) {
+      const all = among(from.count);
       return (about) => all(about).length;
     }
-    if ('share' in source) {
-      const [all, isFinished] = [among(source.share), fitsIn(source.share.done)];
+    if ('share' in from) {
+      const [all, isFinished] = [among(from.share), fitsIn(from.share.done)];
       return (about) => {
         const counted = all(about);
         return counted.length === 0 ? undefined : counted.filter(isFinished).length / counted.length;
       };
     }
-    if ('info' in source || 'through' in source.values) return undefined;
+    if ('info' in from || 'through' in from.values) return undefined;
   }
   // What it sits under is looked up for all records at once, since one of them can be missing or lead back to itself
   if (definitions.parents.every((way) => way.id !== id)) return undefined;
@@ -114,8 +114,8 @@ const WORKS: ReadonlyMap<string | undefined, Works> = new Map(
   definitions.types.map(({ id: type }) => [
     type,
     definitions.properties.flatMap(({ id, types }) => {
-      const source = types[type];
-      const work = source === undefined ? undefined : workFor(id, source);
+      const from = types[type];
+      const work = from === undefined ? undefined : workFor(id, from);
       return work ? [[id, work] as const] : [];
     }),
   ]),

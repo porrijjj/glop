@@ -2,7 +2,6 @@
 import { z } from 'zod';
 import { duplicates } from '#backend/rules/lists.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
-import { workTypes } from '#backend/rules/work.ts';
 import { type FileType, fileType } from './file-type.ts';
 import { type BroughtProperty, broughtProperty, type PropertyKind, propertyKind } from './property.ts';
 import { type Section, section, SECTIONS } from './section.ts';
@@ -63,7 +62,7 @@ export const pageProblems = (
   ...duplicates(sections, 'section'),
   ...duplicates(propertyKinds, 'property kind'),
   // Its tabs can name each of its properties and tag groups without the extension in front
-  ...addedProblems(properties.map(({ id, name, choices = [] }) => ({ id, name, choices, types: workTypes }))),
+  ...addedProblems(properties.map(({ id, name, choices = [] }) => ({ id, name, choices }))),
   ...properties
     .filter(({ id }) => groups.some((group) => group.id === id))
     .map(({ id, name }) => `Property ${name}: conflicts with tag group ID ${id}. Use another ID`),

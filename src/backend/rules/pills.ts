@@ -15,12 +15,14 @@ interface Group extends Partial<Look> {
 export const COLORS = ['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime'] as const;
 const PLAIN = 'gray';
 /** By the property. The same in every project, so no other group gets one while there are enough, not even where these aren't shown. */
-export const OWN: Readonly<Record<string, string>> = {
+export const OWN = {
   stage: 'violet',
   needed: 'teal',
   'file-type': 'pink',
   tags: PLAIN,
-};
+} as const;
+const COLOR_OF: ReadonlyMap<string, string> = new Map(Object.entries(OWN));
+export const ownColorOf = (property: string): string | undefined => COLOR_OF.get(property);
 /** For a property that names none: the plain ones first. */
 const ICONS: readonly IconName[] = [...plainIcon.options, ...chosenIcon.options.toReversed()];
 
