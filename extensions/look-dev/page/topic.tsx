@@ -36,11 +36,17 @@ export const Example = ({ name, about, wide = false, children }: ExampleProps) =
   </section>
 );
 
+interface NamedProps {
+  rows: readonly (readonly [label: string, example: ReactNode])[];
+  /** They get higher and lower while somebody tries them. */
+  grows?: boolean;
+}
+
 /** Examples with what each is beside it. */
-export const Named = ({ rows }: { rows: readonly (readonly [label: string, example: ReactNode])[] }) => (
+export const Named = ({ rows, grows = false }: NamedProps) => (
   <dl className="stack">
     {rows.map(([label, example]) => (
-      <div key={label} className="named">
+      <div key={label} className={grows ? 'named grows' : 'named'}>
         <dt>{example}</dt>
         <dd>{label}</dd>
       </div>

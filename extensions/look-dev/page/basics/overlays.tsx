@@ -148,10 +148,14 @@ function Facts() {
   );
 }
 
-/** Menus and popovers stand here as they open, but in the page, where they stay. */
+/**
+ * Menus and popovers stand here as they open, but in the page, where they stay. Their button only shows, or it would open and
+ * close them for real.
+ */
 function Open({ children }: { children: ReactNode }) {
   const place = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    place.current?.querySelector(':scope > button')?.setAttribute('inert', '');
     const own = place.current?.querySelector('[popover]');
     own?.dispatchEvent(new ToggleEvent('beforetoggle', { newState: 'open', oldState: 'closed' }));
   }, []);
@@ -258,6 +262,7 @@ export default function Overlays() {
         about="Disclosure button to expand or collapse nested content. Hold Alt to toggle all descendants, or Shift+Alt for the entire view."
       >
         <Named
+          grows
           rows={[
             [
               'Beside a clickable row',

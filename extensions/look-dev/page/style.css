@@ -69,6 +69,15 @@
   @media (max-width: 760px) {
     grid-template-columns: 120px minmax(0, 1fr);
   }
+  /* What opens and closes stays where it is, and its label beside its first line. */
+  &.grows {
+    align-items: start;
+    & > dd {
+      display: grid;
+      align-items: center;
+      min-height: var(--spacing-control-2);
+    }
+  }
   & > dd {
     color: var(--color-soft);
   }
@@ -300,19 +309,15 @@
   padding: var(--spacing-2);
 }
 .fold-try {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template: minmax(var(--spacing-control-2), auto) / auto minmax(0, 1fr);
   align-items: center;
-  min-height: var(--spacing-control-2);
   & > p {
-    width: 100%;
+    grid-column: 1 / -1;
     padding-left: calc(2 * var(--spacing-arrow));
   }
 }
 .stays-open {
-  & > button {
-    display: none;
-  }
   & > [popover] {
     display: block;
     position: static;
