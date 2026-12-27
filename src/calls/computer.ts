@@ -1,9 +1,12 @@
 /** What Glopper can do on this computer, whatever the project. */
 import {
+  addLibrary,
   installed,
   installListed,
   leaveExtension,
   libraries,
+  library,
+  removeLibrary,
   uninstallExtension,
   updateExtension,
   updates,
@@ -22,6 +25,9 @@ export const ofComputer = {
   installed,
   updates,
   libraries,
+  library,
+  addLibrary,
+  removeLibrary,
   installListed,
   updateExtension,
   addExtension,

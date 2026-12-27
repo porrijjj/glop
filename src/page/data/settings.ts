@@ -8,7 +8,8 @@ import { showTheme } from './theme.ts';
 import { askAgain, forgetUpdate } from './updates.ts';
 
 export type Installed = Gives<'installed'>['extensions'][number];
-export type Listed = Gives<'libraries'>['libraries'][number]['extensions'][number];
+export type OneLibrary = Gives<'libraries'>['libraries'][number];
+export type Listed = OneLibrary['extensions'][number];
 /** With the ID of the library that lists it. */
 export type InLibrary = Listed & { readonly library: string };
 
@@ -54,14 +55,12 @@ export const useInstalled = (project: ProjectId | undefined) =>
 /** Nothing says when a library lists something new, so it asks each time they are shown. */
 export const useLibraries = () => useQuery(useConnection().ask.libraries.queryOptions({}, { staleTime: 0, ...TOLD }));
 
-type Libraries = Gives<'libraries'>['libraries'];
-
 /**
  * An extension as a library lists it. Another one can have the same ID, so one whose address is known also has to be from
  * the same repo.
  */
 export function listedIn(
-  libraries: Libraries,
+  libraries: readonly Pick<OneLibrary, 'id' | 'extensions'>[],
   { id, repo, from, isHere }: Pick<Installed, 'id' | 'repo' | 'from' | 'isHere'>,
 ): InLibrary | undefined {
   const isUnknown = !isHere && repo === undefined && from === undefined;

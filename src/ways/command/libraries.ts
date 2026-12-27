@@ -1,6 +1,6 @@
-/** The commands for libraries. Only a terminal has them, since whoever adds one trusts everything it lists. */
+/** The commands for libraries. Whoever adds one trusts everything it lists. */
 import { z } from 'zod';
-import { addLibrary, librariesFor, Outside, removeLibrary } from '#backend/calls/libraries.ts';
+import { addLibrary, count, librariesFor, Outside, removeLibrary } from '#backend/calls/libraries.ts';
 import { call } from '#calls/call.ts';
 import type { Own } from './own.ts';
 import type { Terminal } from './terminal.ts';
@@ -8,8 +8,6 @@ import type { Terminal } from './terminal.ts';
 const address = z.strictObject({
   address: z.string().min(1).describe('Repo URL such as https://github.com/OWNER/NAME'),
 });
-
-const count = (all: readonly unknown[]) => `${all.length} ${all.length === 1 ? 'extension' : 'extensions'}`;
 
 type Known = Awaited<ReturnType<typeof librariesFor>>[number];
 const line = (one: Known) =>

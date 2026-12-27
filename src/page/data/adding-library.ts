@@ -1,0 +1,66 @@
+/** Adds a library in two steps, so nobody trusts what they haven't seen, and takes one off. */
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useConnection, whyNot } from './connection.ts';
+
+/** So long nobody types before it is read, in ms. */
+const PAUSE = 600;
+
+/** What is at the address in a field right now. */
+export function useFound(typed: string) {
+  const { ask } = useConnection();
+  const [address, setAddress] = useState('');
+  const now = typed.trim();
+  useEffect(() => {
+    const timer = setTimeout(() => setAddress(now), PAUSE);
+    return () => clearTimeout(timer);
+  }, [now]);
+  const { data, error, isFetching } = useQuery(
+    ask.library.queryOptions(
+      { address },
+      { enabled: address !== '', staleTime: 0, gcTime: 0, meta: { told: true } }, // it can say something else the next time
+    ),
+  );
+  const isRead = address === now && !isFetching;
+  return {
+    address,
+    isReading: address === now && isFetching,
+    found: isRead ? data : undefined,
+    failed: isRead && error ? whyNot(error) : undefined,
+    /** Doesn't wait for the pause. */
+    read: () => setAddress(now),
+  };
+}
+
+/** `onAdded` hears its ID. */
+export function useAddingLibrary(onAdded: (library: string) => void) {
+  const { ask, queries } = useConnection();
+  const { mutate, data, variables, error, isPending, reset } = useMutation(
+    ask.addLibrary.mutationOptions({
+      onSuccess: async ({ isAdded, ...found }, { address }) => {
+        if (isAdded) {
+          onAdded(found.id);
+          await queries.invalidateQueries({ queryKey: ask.libraries.queryKey() });
+        } else queries.setQueryData(ask.library.queryKey({ address }), found);
+      },
+    }),
+  );
+  return {
+    add: mutate,
+    isAdding: isPending,
+    /** The address that says something else than somebody saw, so it wasn't added. */
+    changed: data?.isAdded === false ? variables?.address : undefined,
+    failed: error ? whyNot(error) : undefined,
+    reset,
+  };
+}
+
+export function useRemovingLibrary() {
+  const { ask, queries } = useConnection();
+  const { mutate, error, isPending } = useMutation(
+    ask.removeLibrary.mutationOptions({
+      onSettled: () => queries.invalidateQueries({ queryKey: ask.libraries.queryKey() }),
+    }),
+  );
+  return { remove: mutate, isRemoving: isPending, failed: error ? whyNot(error) : undefined };
+}

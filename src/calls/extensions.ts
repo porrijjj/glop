@@ -1,9 +1,13 @@
-/** What adds to Glopper on this computer, for the page. It names an extension only by its ID, and never says where to get one. */
+/**
+ * What adds to Glopper on this computer, for the page. It names an extension only by its ID, and never says where to get
+ * one. Only for a library that somebody wants to add does it give an address.
+ */
 import { z } from 'zod';
 import { call } from './call.ts';
 import { projectId, words } from './shapes/ids.ts';
 
 const id = words.describe('Extension ID');
+const libraryId = words.describe('Library ID, as OWNER/NAME');
 const open = projectId.optional().describe('The project that somebody has open');
 const web = z.url({ protocol: /^https$/u });
 
@@ -57,6 +61,8 @@ export const updates = call({
   }),
 });
 
+const listed = z.array(z.object({ id: z.string(), name: z.string(), by: z.string(), about: z.string(), repo: web }));
+
 export const libraries = call({
   kind: 'ask',
   help: 'List extension libraries on this computer and the extensions in them',
@@ -68,9 +74,9 @@ export const libraries = call({
         repo: web,
         /** The rest is only there when somebody could read it. */
         name: z.string().exactOptional(),
-        extensions: z.array(
-          z.object({ id: z.string(), name: z.string(), by: z.string(), about: z.string(), repo: web }),
-        ),
+        extensions: listed,
+        /** Whether it came with Glopper, so nobody can remove it. */
+        isBuiltIn: z.boolean(),
         why: z.string().exactOptional(),
       }),
     ),
@@ -79,10 +85,41 @@ export const libraries = call({
   }),
 });
 
+const address = words.describe('Repo URL such as https://github.com/OWNER/NAME');
+/** What it lists right now. */
+const found = z.object({
+  id: z.string(),
+  name: z.string(),
+  extensions: listed,
+  /** Stands for all of it, so nobody adds another than they saw. */
+  seen: z.string(),
+});
+
+export const library = call({
+  kind: 'ask',
+  help: 'Read an extension library before adding it',
+  takes: z.strictObject({ address }),
+  gives: found,
+});
+
+export const addLibrary = call({
+  kind: 'change',
+  help: 'Add an extension library. When it has changed since it was read, it is not added',
+  takes: z.strictObject({ address, seen: words.describe('What `library` gave as `seen`') }),
+  gives: found.extend({ isAdded: z.boolean() }),
+});
+
+export const removeLibrary = call({
+  kind: 'change',
+  help: 'Remove an extension library. Extensions already installed from it remain installed',
+  takes: z.strictObject({ library: libraryId }),
+  gives: z.object({}),
+});
+
 export const installListed = call({
   kind: 'change',
   help: 'Install an extension from a library',
-  takes: z.strictObject({ library: words.describe('Library ID, as OWNER/NAME'), id, project: open }),
+  takes: z.strictObject({ library: libraryId, id, project: open }),
   gives: now,
 });
 

@@ -20,6 +20,10 @@ export class Outside {
   library = (address: string): Promise<Library> =>
     this.#libraries.get(address, () => libraryAt(address, this.#world.get));
 
+  /** As it is right now, for whoever decides whether to trust it. */
+  libraryNow = (address: string): Promise<Library> =>
+    this.#libraries.again(address, () => libraryAt(address, this.#world.get));
+
   newest = (repo: string): ReturnType<typeof newestOf> =>
     this.#newest.get(repo, () => newestOf(repo, this.#world.get, SOON));
 

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 interface Props {
   title: string;
@@ -9,12 +9,13 @@ interface Props {
   /** The first has no line above it. */
   first: boolean;
   children: ReactNode;
+  ref?: Ref<HTMLElement> | undefined;
 }
 
 /** One part of Details, from edge to edge. All have the same rank, and the title stays while you are in it. */
-export const Section = ({ title, beside, under, first, children }: Props) => (
+export const Section = ({ title, beside, under, first, children, ref }: Props) => (
   // Some of the room over the title is not the header's, which would lie over the ring of what stands above it
-  <section aria-label={title} className={`pt-2 ${first ? '' : 'border-t border-line'}`}>
+  <section ref={ref} aria-label={title} className={`pt-2 ${first ? '' : 'border-t border-line'}`}>
     <header className="sticky top-0 z-above grid gap-1 bg-page px-side pt-4 pb-1">
       <div className="flex items-baseline gap-3">
         <h3 className="text-4 font-3 tracking-snug">{title}</h3>

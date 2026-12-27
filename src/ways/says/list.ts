@@ -33,6 +33,9 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   installed: null, // `glopper extensions` and `glopper libraries` say all of this
   updates: null,
   libraries: null,
+  library: null, // `glopper add-library` reads it too
+  addLibrary: null,
+  removeLibrary: null,
   installListed: null, // a command can install from anywhere
   updateExtension: null,
   addExtension: null,

@@ -1,11 +1,14 @@
 /** The libraries that somebody trusts, and what each lists. */
 import type { Library } from '#backend/extensions/library.ts';
-import { distrust, librariesOn, OURS, trust } from '#backend/files/libraries.ts';
+import { hashOf } from '#backend/extensions/source.ts';
+import { distrust, isBuiltIn, librariesOn, OURS, trust } from '#backend/files/libraries.ts';
 import { isSameRepo, nameOf, repo } from '#backend/files/repo.ts';
 import type { Here } from './here.ts';
 import { refusalIn, Refused } from './refusal.ts';
 
 export { Outside } from './outside.ts';
+
+export const count = (all: readonly unknown[]) => `${all.length} ${all.length === 1 ? 'extension' : 'extensions'}`;
 
 type Around = Pick<Here, 'home' | 'outside'>;
 
@@ -47,10 +50,39 @@ export async function addLibrary({ home, outside }: Around, said: string) {
   return { library, isNew: trust(home, library.address) };
 }
 
+/** What a repo lists, before anybody trusts it. `seen` stands for all of it. */
+export async function newLibrary({ home, outside }: Around, said: string) {
+  const library = await outside.libraryNow(addressIn(said));
+  if (librariesOn(home).all.some((one) => isSameRepo(one, library.address)))
+    throw new Refused(`Already added ${library.name}: ${count(library.extensions)}`);
+  return { library, seen: hashOf(Buffer.from(JSON.stringify(library))) };
+}
+
+/** The same for the page. */
+export const shownLibrary = ({ library: { id, name, extensions }, seen }: Awaited<ReturnType<typeof newLibrary>>) => ({
+  id,
+  name,
+  extensions,
+  seen,
+});
+
+/** Adds it only when it still says what somebody has seen. */
+export async function addSeen(around: Around, said: string, seen: string) {
+  const now = await newLibrary(around, said);
+  return { ...now, isAdded: now.seen === seen && trust(around.home, now.library.address) };
+}
+
+/** Takes one off by its ID. */
+export function removeKnown(home: string, library: string): void {
+  const address = librariesOn(home).all.find((one) => nameOf(one) === library);
+  if (address === undefined) throw new Refused(`${library} is not in your libraries`);
+  removeLibrary(home, address);
+}
+
 /** Gives its address. */
 export function removeLibrary(home: string, said: string): string {
   const address = addressIn(said);
-  if (isSameRepo(address, OURS)) throw new Refused(`${OURS} is a built-in library and cannot be removed`);
+  if (isBuiltIn(address)) throw new Refused(`${OURS} is a built-in library and cannot be removed`);
   if (!distrust(home, address)) throw new Refused(`${address} is not in your libraries`);
   return address;
 }

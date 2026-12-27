@@ -22,4 +22,10 @@ export class Said<Of> {
     });
     return said.answer;
   }
+
+  /** Asks now, whatever is remembered. */
+  again(address: string, ask: () => Promise<Of>): Promise<Of> {
+    this.#all.delete(address);
+    return this.get(address, ask);
+  }
 }

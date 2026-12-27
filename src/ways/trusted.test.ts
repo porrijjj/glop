@@ -55,6 +55,7 @@ function release(version: string, says: object = {}, files: Readonly<Record<stri
 }
 const version = () => findExtensions(home)()[0]?.version;
 const needed = () => readFileSync(join(project.root, 'glopper/project.json'), 'utf8');
+const trusted = () => readFileSync(join(home, '.glopper/libraries.json'), 'utf8');
 const install = (more = {}) => doing('installListed')(here, { library, id: 'pies', project: 'bakery', ...more });
 const update = () => doing('updateExtension')(here, { id: 'pies', project: 'bakery' });
 
@@ -68,6 +69,30 @@ test('the page installs what a trusted library lists, and nothing else', async (
   await install();
   expect(version()).toBe('1.2.0');
   expect(needed()).toContain(`${REPO}/tree/120`);
+});
+
+test('the page adds a library only as somebody has seen it, and takes off only one that was added', async () => {
+  const other = 'https://github.com/strangers/library';
+  const says = (name: string) =>
+    web.set(`${other}/raw/HEAD/library.json`, JSON.stringify({ format: 1, name, extensions: [PIES] }));
+  const read = (address: string) => doing('library')(here, { address });
+  const add = (seen: string) => doing('addLibrary')(here, { address: other, seen });
+  const before = trusted();
+  await expect(read('https://example.com/strangers/library')).rejects.toThrow('is not a repo URL');
+  await expect(read(other)).rejects.toThrow('Nobody expected');
+  await expect(read(`${LIBRARY}.git`)).rejects.toThrow('Already added Bakers: 1 extension');
+  says('Strangers');
+  const { seen } = await read(other);
+  expect(trusted()).toEqual(before);
+  says('Other strangers');
+  const now = await add(seen);
+  expect(now).toMatchObject({ isAdded: false, name: 'Other strangers' });
+  expect(trusted()).toEqual(before);
+  expect(await add(now.seen)).toMatchObject({ isAdded: true });
+  expect(trusted()).toContain(other);
+  await expect(doing('removeLibrary')(here, { library: other })).rejects.toThrow('is not in your libraries');
+  await doing('removeLibrary')(here, { library: 'strangers/library' });
+  expect(trusted()).toEqual(before);
 });
 
 test.each([
