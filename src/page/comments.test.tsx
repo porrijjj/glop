@@ -93,10 +93,15 @@ test('what was saved is in no box any more when nobody heard of it, and what was
 test('of different words that two windows wrote while Glopper was away, only those that were not sent are left', async () => {
   const { one, other, saved, end, back } = await windows();
   end();
-  // Before the page knows, it can still send something to nobody, and then it says so instead of sending it again
+  // Before the page knows, it can still send something to nobody, and then it says so instead of sending it again. What
+  // isn't here yet says so at once
+  const before = location.hash;
+  location.hash = `${before}&over=record/${EXAMPLE.harbor}`;
   await soon(() => {
-    for (const { textContent } of document.body.children) expect(textContent).toContain('Glopper isn’t running');
+    for (const { textContent } of document.body.children) expect(textContent).toContain('Connection lost');
   });
+  location.hash = before;
+  await soon(() => expect(document.body.textContent).not.toContain('Connection lost'));
   write(one, 'From here');
   enter(one);
   write(other, 'From there');
@@ -114,11 +119,11 @@ test('a comment that was lost on its way still says so when what another window 
   });
   write(one, 'From here');
   enter(one);
-  await soon(() => expect(wrong(one)).toBe('Could not reach Glopper. Try again.'));
+  await soon(() => expect(wrong(one)).toBe('Connection lost. Try again.'));
   write(other, 'From there');
   await back();
   const both = 'From there\n\nFrom here';
   await soon(() => expect(says(one, other)).toEqual([both, both]));
-  expect(wrong(one)).toBe('Could not reach Glopper. Try again.');
+  expect(wrong(one)).toBe('Connection lost. Try again.');
   expect([...saved.values()]).toEqual([]);
 });
