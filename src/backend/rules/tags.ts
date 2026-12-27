@@ -1,6 +1,5 @@
 /** The tags of extensions and projects. Those of a project are only for its assets: no stage, validation or status depends on one. */
 import { duplicates, idsOf, joined, type Named, orUse, takenBy } from './lists.ts';
-import { OF_ASSETS } from './own-properties.ts';
 import { assetProperties, extensionProperties } from './properties.ts';
 import type { Asset, AssetType, Extension, GroupWithTags, Tag, TagGroup } from './shapes.ts';
 
@@ -11,13 +10,7 @@ interface Declared<T extends Tag = Tag> {
 }
 
 /** Every tag that names no group is in this one, whoever declares it. */
-const TAGS: TagGroup = {
-  id: 'tags',
-  name: OF_ASSETS.tags,
-  about: '',
-  icon: 'tag',
-  several: true,
-};
+const TAGS: TagGroup = { id: 'tags', name: 'Tags', about: '', icon: 'tag', several: true };
 
 /** The tags of each group, first those without one. */
 export const byGroup = <T extends Tag>({ tags, tag_groups = [] }: Declared<T>): GroupWithTags<T>[] =>

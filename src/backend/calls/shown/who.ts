@@ -1,7 +1,7 @@
 import type { EventRow } from '#backend/cache/stored.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { userWith } from '#backend/cache/setup.ts';
-import { definitions } from '#backend/rules/definitions.ts';
+import { infoProperties } from '#backend/rules/event-info.ts';
 import type { Given } from '#calls/call.ts';
 import type { who } from '#calls/shapes/activity.ts';
 import type { Mentioned } from './names.ts';
@@ -9,7 +9,7 @@ import type { Mentioned } from './names.ts';
 type Who = Given<typeof who>;
 
 /** Those that say how somebody was helped, such as the harness of an agent. */
-const NOTED = definitions.calculated.flatMap(({ id, note }) => (note === undefined ? [] : [{ id, note }]));
+const NOTED = infoProperties.flatMap(({ id, note }) => (note === undefined ? [] : [{ id, note }]));
 
 /** Only what somebody sent for a person needs a note. An agent did it itself, and nobody knows what a plain name is. */
 export function whoIn({ setup }: Now, saved: NonNullable<EventRow['who']>, mentioned: Mentioned): Who {

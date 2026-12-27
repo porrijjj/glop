@@ -1,4 +1,5 @@
 /** What is wrong with the pages of a project. People write them by hand, so each mistake is said in one sentence, with its file. */
+import { meant } from '#backend/rules/filters.ts';
 import { PAGES } from '#backend/files/places.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
@@ -6,7 +7,6 @@ import { iconName, noIcon } from '#calls/shapes/icons.ts';
 import type { Collections } from './collections.ts';
 import { inFile } from './list-problems.ts';
 import { isOfUsers, ME, type Property } from './properties.ts';
-import { meant } from './scope.ts';
 import type { Tab } from './tabs.ts';
 import { lackingViews, viewProblems } from './views.ts';
 

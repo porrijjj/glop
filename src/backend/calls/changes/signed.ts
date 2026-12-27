@@ -6,7 +6,7 @@ import type { TaskEvent } from '#backend/files/events.ts';
 import { ID } from '#backend/files/ids.ts';
 import type { You } from '#backend/files/you.ts';
 import type { Before } from '#backend/calls/does.ts';
-import { definitions } from '#backend/rules/definitions.ts';
+import { infoProperties } from '#backend/rules/event-info.ts';
 import { isCalled, namesake, unclear, type User, userNamed } from '#backend/rules/team.ts';
 import { refuseUnread } from './unread-team.ts';
 
@@ -18,7 +18,7 @@ interface Signed {
 }
 
 /** What can be known about it. */
-const KNOWN = definitions.calculated.filter(({ how }) => how === 'info').map(({ id }) => id);
+const KNOWN = infoProperties.map(({ id }) => id);
 
 /** Refuses your own name when it is also that of somebody else here. */
 function refuseTwo({ setup: { name, team } }: Before, { id, name: own }: You, called: string): void {

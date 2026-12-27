@@ -178,6 +178,7 @@ const SETUP = project.gives.parse({
     { id: 'progress', name: 'Progress', kind: 'share', none: 'No progress' },
     { id: 'comments', name: 'Comments', kind: 'number', none: 'No comments' },
     { id: 'at', name: 'Updated', kind: 'date-time', none: 'No updated' },
+    { id: 'when', name: 'When', kind: 'date-time', none: 'No when' },
   ],
   workflow: [
     { id: 'needs changes', name: 'Needs changes', tone: 'red' },

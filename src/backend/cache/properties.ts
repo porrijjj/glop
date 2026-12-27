@@ -2,7 +2,6 @@
 import type { Drawing } from '#backend/files/drawn.ts';
 import { placed } from '#backend/files/entries.ts';
 import type { Category } from '#backend/rules/category.ts';
-import { definitions } from '#backend/rules/definitions.ts';
 import { extensionOf, isWhole, ownId, wholeId } from '#backend/rules/whole-ids.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
 
@@ -184,7 +183,15 @@ function joined(one: Property, second: Property): Property {
 }
 
 /** Its name, what a record is and where it stands come first. Its dates come last. */
-const PLACES: Readonly<Record<string, number>> = { name: 0, type: 0, status: 1, 'user-status': 1, at: 5, created: 5 };
+const PLACES: Readonly<Record<string, number>> = {
+  name: 0,
+  type: 0,
+  status: 1,
+  'user-status': 1,
+  at: 5,
+  created: 5,
+  when: 5,
+};
 const COUNTED: ReadonlySet<string> = new Set(['progress', 'open-work', 'comments']);
 const placeOf = ({ id }: Property) => PLACES[id] ?? 3;
 /** One that names another stands beside that. */
@@ -205,39 +212,3 @@ export const countedLast = (all: readonly Property[]) => {
   const place = (property: Property) => (COUNTED.has(property.id) ? 4 : placeOf(property));
   return inOrder(all, place);
 };
-
-const FIRST = ['type', 'status', 'user-status', 'status-category', 'epic'];
-
-type Calculated = (typeof definitions.calculated)[number];
-
-/** A calculated property without what only Glopper itself has to know about it. */
-function calculated(property: Calculated, types: readonly string[]): Property {
-  const { id, name, kind, names, none, how, before } = property;
-  const isOfRecord = types.some((type) => property.for?.[type] === 'record');
-  const parent = definitions.parents.find((way) => how === 'parents' && way.id === id)?.parent;
-  const choices =
-    how === 'type' ? definitions.types.map((type) => ({ id: type.id, name: type.name })) : property.choices;
-  return {
-    id,
-    name,
-    kind,
-    ...(names && { names }),
-    ...(none !== undefined && { none }),
-    ...(choices && { choices }),
-    ...(parent !== undefined && { from: parent }),
-    ...(how === 'asked' && !choices && { from: 'user' }),
-    ...(how === 'who' && { who: true }),
-    ...(before !== undefined && { before }),
-    ...(isOfRecord && { ofRecord: true }),
-  };
-}
-
-/** The properties of some types of record, with those that are worked out for them. */
-export function withCalculated(own: readonly Property[], types: readonly string[]): Property[] {
-  const isFor = (property: Calculated) => !property.for || types.some((type) => type in (property.for ?? {}));
-  const all = [...own, ...definitions.calculated.filter(isFor).map((one) => calculated(one, types))];
-  return placed([
-    ...FIRST.flatMap((id) => all.filter((property) => property.id === id)),
-    ...inOrder(all.filter(({ id }) => !FIRST.includes(id))),
-  ]);
-}

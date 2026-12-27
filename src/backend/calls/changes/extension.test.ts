@@ -220,10 +220,10 @@ test.each([
   [
     'properties',
     [{ id: 'by', name: 'Baker', types: { task: 'saved' }, kind: 'text' }],
-    'Property Baker conflicts with the reserved glopper option --by',
+    'Property ID by is reserved for a built-in property',
   ],
   ['properties', [{ ...OVEN, id: 'info' }], 'Property Oven conflicts with the reserved glopper option --info'],
-  ['properties', [{ ...OVEN, id: 'stage' }], 'Property ID stage is reserved because every asset already has it'],
+  ['properties', [{ ...OVEN, id: 'stage' }], 'Property ID stage is reserved for a built-in property'],
   ['properties', [{ ...OVEN, id: 'lantern-0' }], 'Property Oven: conflicts with an asset tag group ID or name'],
   ['properties', [OVEN, { ...OVEN, name: 'Stove' }], 'Duplicate property: oven'],
   [

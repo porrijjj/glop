@@ -3,7 +3,7 @@ import { calculate, openWork, type Row, type Rows } from '#backend/rules/calcula
 import { ID } from '#backend/files/ids.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import { leadsBack, turns, walk } from '#backend/rules/graph.ts';
-import { type Known, nest, type Parents, whyNotHeld } from '#backend/rules/nesting.ts';
+import { type Known, nest, whyNotHeld } from '#backend/rules/nesting.ts';
 import type { Facts, Own } from './item.ts';
 
 export interface Told extends Own {
@@ -21,7 +21,7 @@ export interface Worked {
 /** How much of the open work of a user is named. How much there is, is a property. */
 const FEW = 3;
 
-const numbers = new Set(definitions.calculated.filter(({ kind }) => kind === 'number').map(({ id }) => id));
+const numbers = new Set(definitions.properties.filter(({ kind }) => kind === 'number').map(({ id }) => id));
 
 /** Nobody looks for the records with none of something, so that is the same as saying nothing. */
 const said = (values: Facts): Facts =>
@@ -37,19 +37,6 @@ function originsOf(records: ReadonlyMap<string, Told>, refuse: (id: string, why:
   }
   return origins;
 }
-
-/** The ways to sit under a record that nothing calculates a property from. */
-const PLAIN = definitions.parents.filter(({ id }) => !definitions.calculated.some((property) => property.id === id));
-
-/** What a record sits under, by the field that says so. */
-const parentsIn = (type: string | undefined, parents: Parents = {}): Facts =>
-  Object.fromEntries(
-    PLAIN.flatMap(({ id, children }) => {
-      const field = children.find((child) => child.type === type)?.as;
-      const own = parents[id];
-      return field !== undefined && own ? [[field, own] as const] : [];
-    }),
-  );
 
 /** The users and records that a record holds for its properties, and what is wrong with the others. */
 function heldBy({ refers = [] }: Told, own: Known, known: ReadonlyMap<string, Known>) {
@@ -92,7 +79,6 @@ export function workedOut(records: ReadonlyMap<string, Told>, wanted: ReadonlySe
       const facts = {
         ...held.facts,
         ...said(own),
-        ...parentsIn(told?.type, under.get(id)),
         works: works.get(id)?.slice(0, FEW) ?? [],
         ...(origin !== undefined && { origin }),
       };

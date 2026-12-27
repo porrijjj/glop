@@ -22,8 +22,8 @@ export const updated = (seen?: SeenFile): Fact[] => (seen ? [dateFact('updated',
 
 export function typeFact({ types }: Now, path: string): Fact[] {
   const name = typeNameOf(types, path) ?? (isAddress(path) ? 'Web page' : 'Other file');
-  const look = { icon: 'file-type', color: OWN.fileType } as const;
-  return [{ id: 'type', name: 'File type', kind: 'file-type', value: name, ...look }];
+  const color = OWN['file-type'] ?? '';
+  return [{ id: 'type', name: 'File type', kind: 'file-type', value: name, icon: 'file-type', color }];
 }
 
 /** What somebody recorded about it. Only what its extension declares means anything. */

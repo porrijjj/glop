@@ -86,7 +86,7 @@ export function eventItem(owner: Owner, happening: Happening): Item {
       ...(owner.assetType !== undefined && { 'asset-type': owner.assetType }),
       ...(more.comment?.question && factsOf(more.comment.question)),
       ...(who && { by: calledOf(who) }),
-      ...(isLate && { at: at.getTime() }),
+      ...(isLate && { when: at.getTime() }),
     },
     row: filled<unknown>({ who, text, ...(isLate && { at: at.toISOString() }), ...more }),
   };

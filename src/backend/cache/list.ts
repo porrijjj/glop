@@ -6,7 +6,7 @@ import { ordered } from './order.ts';
 import { Column } from './column.ts';
 import { isStatus, type Property } from './properties.ts';
 import { Refused } from './refused.ts';
-import { every, meant } from './scope.ts';
+import { every } from './scope.ts';
 import { widestOf } from './widest.ts';
 import { hasWords } from './words.ts';
 
@@ -150,7 +150,8 @@ export class List {
     if (own && chosen !== NONE) return own.id;
     if (this.#view.lines !== 'columns') return NONE;
     // Several types of record with statuses of their own have only the status category in common
-    const isMixed = collection.kinds.length > 1 && meant('type', tab.filter.get('type') ?? []).length !== 1;
+    const isMixed =
+      collection.kinds.length > 1 && this.#gathered.meant('type', tab.filter.get('type') ?? []).length !== 1;
     const status = collection.properties.find(isStatus);
     const usual = tab.splits[0] ?? tab.group ?? (isMixed ? CATEGORY : status?.id);
     const needed = this.#gathered.choosable(usual) ?? status;

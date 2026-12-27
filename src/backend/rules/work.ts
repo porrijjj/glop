@@ -2,10 +2,9 @@
  * Work is every record with a status category. types.json says which types have one, and everything else follows from that:
  * work has dates, a place under what it belongs to, and a share in the progress of that.
  */
-import { statusCategory } from './category.ts';
 import { definitions } from './definitions.ts';
 
-const counted = statusCategory?.for ?? {};
+const counted = definitions.properties.find(({ id }) => id === 'status-category')?.types ?? {};
 
 /** The types of record that are work, in order. */
 export const workTypes: readonly string[] = definitions.types.map(({ id }) => id).filter((id) => id in counted);
