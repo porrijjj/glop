@@ -22,13 +22,13 @@ type Library = Awaited<ReturnType<typeof librariesFor>>[number];
 
 /** What one library lists, or why nobody can tell. */
 function libraryLines(library: Library, known: ReadonlySet<string>): string[] {
-  if ('why' in library) return [`Library ${library.address}`, `  ${library.why}`];
+  if ('why' in library) return [`Library: ${library.address}`, `  ${library.why}`];
   const { name: title, address, extensions } = library;
   const rows = extensions.flatMap(({ id, name, by, about, repo }) => [
     `  ${name} (${id}) by ${by}, ${repo}${known.has(id) ? ', installed' : ''}`,
     `    ${about}`,
   ]);
-  return [`Library ${title} (${address})`, ...(rows.length > 0 ? rows : ['  This library has no extensions yet'])];
+  return [`Library: ${title} (${address})`, ...(rows.length > 0 ? rows : ['  This library has no extensions yet'])];
 }
 
 /** What can be updated, and what each library lists. Why nobody can reach any of them is said once. */
