@@ -1,5 +1,6 @@
 /** The records an answer mentions, so whoever shows it can name them without asking again. */
 import type { Now } from '#backend/cache/now.ts';
+import { ME } from '#backend/cache/properties.ts';
 import type { Given } from '#calls/call.ts';
 import type { names } from '#calls/shapes/records.ts';
 
@@ -19,12 +20,12 @@ export class Mentioned {
     return id;
   };
 
-  /** Those the project has. Any other ID is all that is known, or already a name. */
+  /** Those the project has, and whoever asks. Any other ID is all that is known, or already a name. */
   all(): Names {
     const { items } = this.#now;
     const found = items.numbers(this.#ids);
     items.fetch(found.values());
-    return Object.fromEntries(
+    const records = Object.fromEntries(
       Array.from(found, ([id, item]): [string, Names[string]] => {
         const { type, name, row } = items.record(item);
         const [status] = items.facts(item).get('status') ?? [];
@@ -39,5 +40,6 @@ export class Mentioned {
         ];
       }),
     );
+    return this.#ids.has(ME.id) ? { ...records, [ME.id]: { name: ME.name } } : records;
   }
 }

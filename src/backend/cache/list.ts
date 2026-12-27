@@ -223,7 +223,7 @@ export class List {
   #isAskedFor({ id }: Property, option: Option): boolean {
     const leaves = (property: string, isFine: (choices: ReadonlySet<string>) => boolean) =>
       [this.#gathered.tab.filter, this.uses.filters].every((filters) => {
-        const choices = new Set(meant(property, filters.get(property) ?? []));
+        const choices = new Set(this.#gathered.meant(property, filters.get(property) ?? []));
         return choices.size === 0 || isFine(choices);
       });
     if (!leaves(id, (choices) => choices.has(option.id))) return false;

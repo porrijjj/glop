@@ -59,8 +59,13 @@ interface Calculated extends Named {
     | 'asked'
     | 'who'
     | 'info';
-  /** The types of records that have it, each with where it looks. Without it, every type has it. */
+  /**
+   * The types of records that have it, each with where it looks. An event that looks at its `record` has what that says now.
+   * Without it, every type has it.
+   */
   readonly for?: Readonly<Record<string, string>>;
+  /** The property it stands right before, where a record has that too. */
+  readonly before?: string;
   /** The value it has while an environment variable is set. */
   readonly signs?: Readonly<Record<string, string>>;
   readonly note?: string;

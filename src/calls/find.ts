@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { call, inProject, version } from './call.ts';
+import { call, inProject, me, version } from './call.ts';
 import { event } from './shapes/activity.ts';
 import { cover } from './shapes/files.ts';
 import { choiceId, propertyId, recordId, typeId } from './shapes/ids.ts';
@@ -26,11 +26,14 @@ export const ignored = z.array(z.string()).exactOptional();
 /** What picks records. `choices` takes the same. */
 export const wanted = {
   ...inProject,
+  me,
   words: z.string().optional().describe('Search terms (all must match)'),
   tab: z.string().optional().describe('Limit to a tab (PAGE/TAB) or a record section (ID/SECTION)'),
   filters: filters
     .optional()
-    .describe('Filter by property values, such as status. Defaults to the tab’s starting filters'),
+    .describe(
+      'Filter by property values, such as status. Use me for the current user in user filters. Defaults to the tab’s starting filters',
+    ),
 };
 
 const group = z.object({

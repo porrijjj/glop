@@ -38,6 +38,18 @@ export function firstFor(root: string, by: string, home: string): string | undef
   return `You are ${agent.name}, an agent on this project's team. Follow your description below:\n\n${agent.about.trim()}`;
 }
 
+/** Whoever asks: their ID, or why nobody can tell. */
+export type Me = { readonly id: string; readonly why?: undefined } | { readonly id?: undefined; readonly why: string };
+
+/** Whoever works as `by`, or else the user of this computer. They need not be on the team yet. */
+export function meIn({ setup }: Pick<Now, 'setup'>, home: string, by: string | undefined): Me {
+  const { you, why = 'Glopper does not know who you are yet. Set up your user with glopper you NAME' } = triedYou(home);
+  if (by === undefined) return you ? { id: you.id } : { why };
+  const nobody = whyNobody({ team: setup.team, lost: lostUsers({ setup }) }, by, you);
+  const id = userNamed(setup.team, by)?.id ?? you?.id;
+  return nobody === undefined && id !== undefined ? { id } : { why: nobody ?? why };
+}
+
 /**
  * The users of a project, and the one who uses this computer. Once that one is on the team, they are called what they are
  * called there. `by` can name an agent, who works on the computer of somebody else. `notices` say what is wrong with any of it.

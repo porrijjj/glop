@@ -5,9 +5,9 @@ import type { Shown } from '#backend/cache/lists.ts';
 import { recordNamed } from '#backend/cache/named.ts';
 import { cutPlace } from '#backend/cache/sections.ts';
 import { recordViews, viewsOf } from '#backend/cache/views.ts';
-import type { Now } from '#backend/cache/now.ts';
 import type { Taken } from '#calls/call.ts';
 import type { find } from '#calls/find.ts';
+import type { Asking } from './does.ts';
 import { calledIn, instead, Meaning } from './meant.ts';
 
 export type Asked = Omit<Taken<typeof find>, 'project'>;
@@ -19,8 +19,9 @@ const filtersIn = (filters: Asked['filters']) =>
 export function meantBy(
   gathered: Gathered,
   { filters, group, sort }: Partial<Pick<Asked, 'filters' | 'group' | 'sort'>>,
+  me: Asking['me'],
 ) {
-  const meaning = new Meaning(gathered);
+  const meaning = new Meaning(gathered, me);
   return { ...meaning.of({ filters: filtersIn(filters), group, sort }), ignored: meaning.ignored };
 }
 
@@ -32,17 +33,17 @@ interface Found extends Shown {
 }
 
 /** A tab, or a section of a record, which somebody can name like everywhere else. */
-export function tabCalled({ all, db, items }: Now, tab: string | undefined): string | undefined {
+export function tabCalled({ all, db, items }: Asking, tab: string | undefined): string | undefined {
   const [owner, id] = cutPlace(tab ?? '', all.sections);
   if (all.pages.some((page) => page.id === owner) || !all.sections.some((one) => one.tab.id === id)) return tab;
   return `${items.record(recordNamed(db, owner)).id}/${id}`;
 }
 
 /** The list that somebody asked for, with what it is made from. */
-export function shownFor({ all, lists, setup }: Now, asked: Asked): Found {
+export function shownFor({ all, lists, setup, me }: Asking, asked: Asked): Found {
   const { tab, words, view, records, folds = [], down, keep } = asked;
-  const gathered = all.gathered({ tab, records });
-  const { ignored, ...meant } = meantBy(gathered, asked);
+  const gathered = all.gathered({ tab, records, me: me.id });
+  const { ignored, ...meant } = meantBy(gathered, asked, me);
   const views = recordViews(setup);
   const named = view === undefined ? undefined : calledIn(views, view);
   if (view !== undefined && !named) ignored.push(`Unknown view ${view}${instead(views)}`);
@@ -50,5 +51,5 @@ export function shownFor({ all, lists, setup }: Now, asked: Asked): Found {
   const chosen = { view: { lines, nests, widest }, words, down, keep, ...meant };
   const folded: Fold[] = folds.map(({ key, open, all: every }) => ({ key, open, all: every }));
   const [owner] = cutPlace(tab ?? '', all.sections);
-  return { ...lists.show({ tab, records }, chosen, folded), gathered, ignored, owner };
+  return { ...lists.show({ tab, records, me: me.id }, chosen, folded), gathered, ignored, owner };
 }

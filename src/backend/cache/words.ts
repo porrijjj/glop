@@ -14,9 +14,9 @@ function hasWord(word: string, gathered: Gathered, columns: Columns): Test {
     word,
   );
   const isFit = ({ name }: Option) => name.toLowerCase().includes(word);
-  // The status category says nothing more than the status, so nobody looks for it
+  // The status category says nothing more than the status, so nobody looks for it, or for what only the record says
   const chosen = properties
-    .filter(({ id, kind }) => kind === 'choice' && id !== 'status-category')
+    .filter(({ id, kind, ofRecord }) => kind === 'choice' && id !== 'status-category' && !ofRecord)
     .map((property) => [property.id, gathered.options(property).filter(isFit)] as const)
     .filter(([, fit]) => fit.length > 0);
   return some([

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { call, inProject, record, version } from './call.ts';
+import { call, inProject, me, record, version } from './call.ts';
 import { asset, handIn } from './shapes/asset.ts';
 import { file } from './shapes/files.ts';
 import { path, stepId, words } from './shapes/ids.ts';
@@ -11,6 +11,7 @@ export const show = call({
   words: ['name'],
   takes: z.strictObject({
     ...inProject,
+    me,
     name: record,
     stage: words.optional().describe('Show a stage in full (ID or name)'),
     part: words.optional().describe('Show a part instead of the whole asset (ID or name)'),

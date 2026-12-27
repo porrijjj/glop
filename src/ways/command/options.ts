@@ -85,11 +85,13 @@ function optionOf(field: string, shape: Shape, isNeeded: boolean): Option {
 }
 
 const REST = '...';
+/** Nobody types these: the project is the one around somebody, and `me` whoever they work as. */
+const KNOWN = ['project', 'me'];
 
 export function optionsOf({ takes, fromTerminal = takes, words = [], others, onlyPage = [] }: AnyCall): Options {
   const { properties = {}, required = [] } = z.toJSONSchema(fromTerminal, { io: 'input' });
   const all = Object.entries(properties)
-    .filter(([field]) => field !== 'project' && !onlyPage.includes(field)) // the project is the one around somebody
+    .filter(([field]) => ![...KNOWN, ...onlyPage].includes(field))
     .map(([field, shape]) => optionOf(field, isShape(shape) ? shape : {}, required.includes(field)));
   const order = words.map((word) => word.replace(REST, ''));
   return {

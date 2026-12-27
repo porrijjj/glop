@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'vitest';
 import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import { ANN, put } from '#backend/files/sample.ts';
+import { beOn } from '#backend/files/you.ts';
 import { bakery } from './sample.ts';
 
 const EGGS = 'Buy eggs lantern-0';
@@ -61,4 +62,38 @@ test('a filter goes when its choice is gone, or can never fit the asset type bes
   expect(await left({ paint: ['red'] })).toEqual({});
   const pie = { 'asset-type': ['cakes/pie'] };
   expect(await left({ ...pie, paint: ['blue'], tags: ['small'] })).toEqual({ ...pie, paint: ['blue'] });
+});
+
+test('me is whoever asks, in a tab and in every filter for a user', async () => {
+  const { root, here, asking } = withPies();
+  const tab = { id: 'own', name: 'Own', data: 'work', filter: { assignee: 'me' } };
+  const activity = { id: 'log', name: 'Log', data: 'activity' };
+  const pages = [{ id: 'mine', name: 'Mine', tabs: [tab, activity] }];
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages }));
+  await here.look('bakery');
+  const bo = (await asking.add({ type: 'user', name: 'Bo', userType: 'person', by: 'Ann' })).row.id;
+  const base = { name: LANTERN, stage: 'bake', by: 'Ann' };
+  const { row: eggs } = await asking.assign({ name: EGGS, user: 'Ann', by: 'Ann' });
+  await asking.assign({ ...base, part: 'base', user: 'Bo' });
+  const { row: lantern } = await asking.assign({ ...base, part: 'top', user: 'Ann' });
+  const own = (asked: object = {}) =>
+    Promise.all(
+      [eggs, lantern].map(async ({ id }) => (await asking.find({ tab: 'mine/own', records: [id], ...asked })).count),
+    );
+  const be = (id: string, name: string) => beOn(root, () => ({ id, name, color: 'teal' }));
+  be(ANN, 'Ann');
+  expect([await own(), await own({ me: 'Bo' })]).toEqual([
+    [1, 1],
+    [0, 1],
+  ]);
+  be(bo, 'Bo');
+  expect(await own()).toEqual([0, 1]);
+
+  const log = async (...assignee: string[]) => (await asking.find({ tab: 'mine/log', filters: { assignee } })).count;
+  const before = await log('me');
+  expect([await log(bo), await log('me', bo)]).toEqual([before, before]);
+  await asking.add({ type: 'task', name: 'Buy flour', requestedBy: 'Ann', assignee: 'Bo', by: 'Ann' });
+  expect(await log('me')).toBeGreaterThan(before);
+  const { choices } = await asking.choices({ tab: 'mine/log', properties: ['assignee', 'awaiting', 'kind'] });
+  expect(Object.values(choices).map(([first]) => String(first))).toEqual(['me', 'me', 'moved']);
 });

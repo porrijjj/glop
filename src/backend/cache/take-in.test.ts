@@ -29,6 +29,7 @@ const everything = (own: Database) => ({
 const TABS = [
   { id: 'work', name: 'Work', data: 'work', group: 'status', nest: ['epic', 'records'] },
   { id: 'activity', name: 'Activity', data: 'activity', group: 'by' },
+  { id: 'assigned', name: 'Assigned', data: 'activity', group: 'assignee' },
 ];
 
 /** Two lists the way they look, with their headings. */

@@ -3,14 +3,18 @@
  * next, but asking it for every list would take a hundred times as long.
  */
 import { byCharacter } from '#backend/rules/lists.ts';
+import { ColumnOfRecords } from './column-of-records.ts';
 import { Column } from './column.ts';
 import type { Database, Fact, Value } from './database.ts';
 import type { Kind } from './item.ts';
 import { changedSince, versionOf } from './notes.ts';
-import { Numbers } from './numbers.ts';
+import { NOTHING, Numbers } from './numbers.ts';
 
 /** With more changes than this, loading everything again takes no longer. */
 const MANY = 5000;
+
+/** What something can happen to. */
+const WORK: readonly Kind[] = ['assets', 'tasks'];
 
 interface Known {
   readonly id: string;
@@ -36,6 +40,10 @@ export class Columns {
   /** By the kinds in them, with a space between. */
   #columns = new Map<string, Map<string, Column>>();
   #inOrder = new Map<string, readonly number[]>();
+  /** The ID of the record that each event is about, once somebody asks for something that only the record says. */
+  #about: Column | undefined;
+  /** What the records say, by the property. Made again after each change. */
+  readonly #ofRecords = new Map<string, Column>();
 
   constructor(db: Database) {
     this.db = db;
@@ -96,6 +104,28 @@ export class Columns {
     return column;
   }
 
+  /** What the tasks and assets say for a property that things happened to. */
+  ofRecords(property: string): Column {
+    const known = this.#ofRecords.get(property);
+    if (known) return known;
+    this.inOrder(WORK); // so each of them is known by its ID
+    const about = (this.#about ??= this.#records());
+    const items = about.values.map((id) => this.#items.get(String(id)));
+    const column = new ColumnOfRecords(this.column(property, WORK), (item) => items[about.first(item) ?? NOTHING]);
+    this.#ofRecords.set(property, column);
+    return column;
+  }
+
+  #recordOf = (event: number): string =>
+    this.db.all<[string]>('select record from items where n = ?', event)[0]?.[0] ?? '';
+
+  #records(): Column {
+    const about = new Column();
+    for (const [item, id] of this.db.all<[number, string]>("select n, record from items where kind = 'activity'"))
+      about.add(item, id);
+    return about;
+  }
+
   /** The items that a condition in SQL is true for. */
   found(condition: string, ...values: readonly Value[]): ReadonlySet<number> {
     return new Set(this.db.all<[number]>(`select n from items where ${condition}`, ...values).map(([item]) => item));
@@ -105,6 +135,7 @@ export class Columns {
   refresh(): string {
     const now = versionOf(this.db);
     if (now === this.#version) return now;
+    this.#ofRecords.clear();
     const changed = changedSince(this.db, this.#version);
     if (!changed || changed.length > MANY) this.#forget();
     else for (const item of changed) this.#again(item);
@@ -120,6 +151,7 @@ export class Columns {
     this.#covers.clear();
     this.#columns = new Map();
     this.#inOrder = new Map();
+    this.#about = undefined;
   }
 
   /** Reads one item again, or forgets one that is gone. */
@@ -130,6 +162,8 @@ export class Columns {
     this.#covers.delete(item);
     const [row] = this.db.all<Row>(`select ${ROW} from items where n = ?`, item);
     if (row) this.#know(row);
+    this.#about?.forget(item);
+    if (row?.[2] === 'activity') this.#about?.add(item, this.#recordOf(item));
     const facts = this.db.all<[string, Fact]>('select property, value from facts where n = ? order by place', item);
     for (const [kinds, columns] of this.#columns) {
       for (const column of columns.values()) column.forget(item);

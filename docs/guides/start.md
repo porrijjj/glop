@@ -42,6 +42,7 @@ A task about anything else needs no other guide.
 
 ## Tasks
 
+- Find your work with `glopper find --assignee me`.
 - Assign yourself with `glopper assign` when you start, update the status with `glopper move`, and unassign yourself when you stop.
 - Keep a task's description about what is wanted. Do not turn it into a report. Put what you did or found in a comment.
 - Use `glopper add task` to track follow-up work, and specify who requested it.
@@ -51,7 +52,7 @@ A task about anything else needs no other guide.
 - Keep comments to a few sentences: what changed, what you decided, or what you need. Leave out what `glopper show` already says.
 - Attach a screenshot with `--files` when helpful.
 - Ask a question only when you need an answer to continue: `glopper comment NAME TEXT --options "👍 lgtm" --options "Needs work" --for USER` (also works on `glopper reply`). Other is always included, so do not add it as an option.
-- Find questions you asked with `glopper find --tab YOU/activity --question awaiting` (or `answered`), and questions awaiting you with `glopper find --tab PAGE/activity --awaiting YOU`. Answer with `glopper answer NAME COMMENT OPTION`.
+- Find questions you asked with `glopper find --tab YOU/activity --question awaiting` (or `answered`), and questions awaiting you with `glopper find --tab PAGE/activity --awaiting me`. Answer with `glopper answer NAME COMMENT OPTION`.
 - Read the reply if someone chose Other. A plain reply is not an answer: read it, and if it settles the question (or it no longer matters), run `glopper clear-question` and move on—or ask a new question if you still need an answer.
 - Resolve the comment once you have acted on the answer.
 - Reply with `glopper reply`, and resolve a comment only after addressing it. Reopen a resolved comment with `glopper reopen` before replying.

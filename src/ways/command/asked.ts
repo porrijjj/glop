@@ -29,6 +29,14 @@ const OWN: readonly Option[] = [
   { ...ANY, field: 'json', isFlag: true },
 ];
 
+/** Whoever somebody works as, for a call that has a use for that. A list can have a property `by`, so there only `env` says it. */
+function whoIn(shape: AnyCall['takes']['shape'], takes: Parameters<typeof signed>[0], env: Terminal['env']) {
+  if ('info' in shape) return signed(takes, env);
+  if ('by' in shape) return namedIn(takes, env);
+  const { by } = namedIn({}, env);
+  return 'me' in shape && by !== undefined ? { me: by } : {};
+}
+
 /** `folder` is that of the project, when somebody names it. */
 export function asked(name: string, call: AnyCall, argv: readonly string[], { folder, env, input }: Terminal) {
   const options = optionsOf(call);
@@ -46,7 +54,7 @@ export function asked(name: string, call: AnyCall, argv: readonly string[], { fo
     }),
   );
   const { shape } = call.takes;
-  const who = 'info' in shape ? signed(takes, env) : 'by' in shape ? namedIn(takes, env) : {};
+  const who = whoIn(shape, takes, env);
   return {
     folder: typeof project === 'string' ? resolve(folder, project) : undefined,
     isJson: json === true,
