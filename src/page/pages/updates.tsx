@@ -17,4 +17,10 @@ export function UpdateGlopper() {
   );
 }
 
+export const AllUpdated = () => (
+  <div className="w-glance max-w-full p-2">
+    <Notice tone="green">All up to date.</Notice>
+  </div>
+);
+
 export const Failed = ({ why }: { why: string | undefined }) => why !== undefined && <Notice tone="red">{why}</Notice>;

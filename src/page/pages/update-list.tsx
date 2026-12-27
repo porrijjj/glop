@@ -14,10 +14,10 @@ import {
 import { Button } from '#page/pieces/button.tsx';
 import { Entries, Entry } from '#page/pieces/entry.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
-import { useRefocus } from '#page/pieces/refocus.ts';
+import { handsFocusTo, useRefocus } from '#page/pieces/refocus.ts';
 import { canWork } from './extension-row.tsx';
 import { Facts, WhatsNew } from './facts.tsx';
-import { Failed, GLOPPER, UpdateGlopper, UPDATING } from './updates.tsx';
+import { AllUpdated, Failed, GLOPPER, UpdateGlopper, UPDATING } from './updates.tsx';
 
 const LABEL = 'Updates';
 
@@ -25,18 +25,28 @@ interface Props {
   project: ProjectId | undefined;
 }
 
-/** Only there while something can be updated. */
+/** Once it is closed for good, the button beside it has the focus. */
+const toNext = handsFocusTo((around) =>
+  around.parentElement?.parentElement?.querySelector<HTMLElement>(':scope > button'),
+);
+
+/** Only there while something can be updated, and then until somebody closes it. */
 export function Updates({ project }: Props) {
   const id = useId();
   const panel = useOpen();
   const [glopper, extensions] = [useNewGlopper(), useNewer()];
   useUnfinished(useUpdateAll(project));
-  if (!glopper && extensions.length === 0) return null;
+  const isDone = !glopper && extensions.length === 0;
+  const around = useRefocus<HTMLSpanElement>(isDone, panel.open);
+  // Whoever has it open sees that it worked, and closes it
+  if (isDone && !panel.open) return null;
   return (
-    <span>
-      <Button look="plain" icon="update" label={LABEL} opens={{ id, kind: 'dialog', open: panel.open }} />
+    <span ref={around}>
+      <span ref={toNext} className="contents">
+        <Button look="plain" icon="update" label={LABEL} opens={{ id, kind: 'dialog', open: panel.open }} />
+      </span>
       <Panel id={id} label={LABEL} kind="dialog" {...panel}>
-        <List glopper={glopper} extensions={extensions} project={project} />
+        {isDone ? <AllUpdated /> : <List glopper={glopper} extensions={extensions} project={project} />}
       </Panel>
     </span>
   );
