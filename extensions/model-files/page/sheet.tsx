@@ -40,6 +40,9 @@ export function Sheet({ stage, n, says, does = 'turns', point: tell, className }
       role="img"
       tabIndex={0}
       aria-label={says}
+      // It may stand in a link, which a browser would drag away instead of turning the model
+      draggable
+      onDragStart={(event) => event.preventDefault()}
       onPointerDown={(event) => {
         from.current = { x: event.clientX, y: event.clientY };
       }}

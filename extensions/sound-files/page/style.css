@@ -13,10 +13,10 @@
   height: 100%;
   padding-block: var(--spacing-1);
 }
-/* What can be pressed on a card lies over the link of that. */
+/* What can be pressed on a card or a tile lies over the link of that, which on a tile comes after it. */
 .sound-card {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-index-beside);
   width: 100%;
   height: 100%;
   padding-block: var(--spacing-2);
