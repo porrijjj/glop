@@ -120,6 +120,7 @@ function useFull(given: Given): Full {
         : { icon: 'actual', label: 'Actual size', press: () => lens.actual(), off: whole },
     ],
     seen: () => lens.seen,
+    goBack: (was) => lens.goBack(seen.safeParse(was).data),
   };
 }
 

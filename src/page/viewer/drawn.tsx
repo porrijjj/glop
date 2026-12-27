@@ -1,5 +1,5 @@
 /** An open file as its type draws it, or two that are seen as one, with everything the viewer adds to that. */
-import { useEffect, useEffectEvent, useMemo, type ComponentProps } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, type ComponentProps } from 'react';
 import { DrawnBy } from '#page/viewer/drawn-by.tsx';
 import type { Full } from '#page/pieces/file-type.ts';
 import { Buttons } from './buttons.tsx';
@@ -23,8 +23,9 @@ export function Drawn(props: Props) {
   const { comments, spot } = talk ?? {};
   const pins = useMemo(() => pinsOf(comments, spot, aim.chosen), [comments, spot, aim.chosen]);
   // oxlint-disable-next-line react/hooks -- another type is opened anew, so it is always the same one here
-  const { view, buttons: own, options, player, seen } = look.useFull(givenTo(props, pins, isRepeating));
-  useWhenLeft(sight, seen);
+  const full = look.useFull(givenTo(props, pins, isRepeating));
+  const { view, buttons: own, options, player } = full;
+  useWhenLeft(sight, buttons.hasScreen, full);
   useHears(hears, player?.clips?.names, options !== undefined);
   const asOne = files.length === 2;
   const canFill = look.fullScreen === true;
@@ -51,8 +52,21 @@ export function Drawn(props: Props) {
   );
 }
 
-function useWhenLeft({ whenLeft }: Sight, seen: Full['seen']) {
-  const ask = useEffectEvent(() => seen?.());
+/** What somebody zoomed or turned in full screen is only for there, also when they leave the file from it. */
+function useWhenLeft({ whenLeft }: Sight, hasScreen: boolean, { seen, goBack }: Full) {
+  const before = useRef<{ readonly seen: unknown }>(null);
+  const goBackFrom = useEffectEvent(() => {
+    if (before.current) goBack?.(before.current.seen);
+  });
+  const ask = useEffectEvent(() => {
+    goBackFrom();
+    return seen?.();
+  });
+  const turn = useEffectEvent((isFull: boolean) => {
+    goBackFrom();
+    before.current = isFull ? { seen: seen?.() } : null;
+  });
+  useLayoutEffect(() => turn(hasScreen), [hasScreen]);
   useEffect(() => whenLeft(() => ask()), [whenLeft]);
 }
 

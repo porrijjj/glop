@@ -120,6 +120,11 @@ export interface Full {
   readonly player?: Player;
   /** From where somebody sees it now, to come back to. The viewer asks when they leave. */
   readonly seen?: () => unknown;
+  /**
+   * Shows it from where it was seen before full screen, which is what `seen` gave then. Only for a type that people can zoom
+   * or turn. Nothing else goes back, such as the moment it is at.
+   */
+  readonly goBack?: (seen: unknown) => void;
 }
 
 export interface FileType {
