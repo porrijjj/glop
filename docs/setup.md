@@ -23,13 +23,13 @@ This also adds a small skill to `.agents/skills` and `.claude/skills` in your ho
 
 ## Settings
 
-Select the gear at the top right of the app to change the theme and to manage extensions and libraries. These settings apply to every project on this computer. You can also change the theme with `glopper settings --theme dark` (or `light` or `system`).
+Click the gear icon at the top right to switch the theme or manage extensions and libraries. These settings apply across all projects on this computer. You can also set the theme from a terminal with `glopper settings --theme dark` (or `light` or `system`).
 
 Next: [Quick start](quick-start.md)
 
 ## Update
 
-The app checks for a new version in the background. When one is ready, an update icon appears next to the gear. Select it, then select **Restart to update**.
+The app looks for new versions in the background. When an update is available, an update icon appears next to the gear. Click it, then click **Restart to update**.
 
 To update from source instead, open a terminal in the `glopper` folder and run:
 

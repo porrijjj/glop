@@ -4,7 +4,7 @@ import { isTheme, type Theme } from '#page/data/theme.ts';
 import { Either } from '#page/pieces/either.tsx';
 import { Entries, Entry } from '#page/pieces/entry.tsx';
 import { Section } from '#page/pieces/section.tsx';
-import { Facts, newerFacts } from './facts.tsx';
+import { Facts, WhatsNew } from './facts.tsx';
 import { Failed, GLOPPER, UpdateGlopper } from './updates.tsx';
 
 const THEMES: readonly { id: Theme; name: string }[] = [
@@ -35,7 +35,11 @@ export function General() {
         <Entries>
           <Entry
             name={`Version ${version ?? ''}`}
-            quiet={update ? <Facts all={newerFacts(update.version, GLOPPER)} /> : undefined}
+            quiet={
+              update ? (
+                <Facts all={[`Version ${update.version} available`, <WhatsNew key="new" repo={GLOPPER} />]} />
+              ) : undefined
+            }
             notice={<Failed why={update?.why} />}
           >
             {update && <UpdateGlopper />}

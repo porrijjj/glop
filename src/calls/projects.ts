@@ -97,9 +97,9 @@ export const you = call({
 
 export const settings = call({
   kind: 'change',
-  help: 'Change the settings of Glopper on this computer',
+  help: 'Change Glopper settings on this computer',
   takes: z.strictObject({
-    theme: theme.describe('Light, dark, or the same as your system'),
+    theme: theme.describe('Color theme: light, dark, or system'),
   }),
   gives: z.object({ theme }),
 });

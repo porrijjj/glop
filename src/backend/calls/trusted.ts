@@ -30,7 +30,7 @@ export async function update(here: Here, { id, project }: { id: string; project?
   if (!known) throw new Refused(`Extension ${id} is not installed`);
   const repo = repoIn(known.from);
   if (repo === undefined)
-    throw new Refused(`Extension ${id} was not installed from a GitHub repo, so it cannot be updated here`);
+    throw new Refused(`Extension ${id} was not installed from a GitHub repo and cannot be updated here`);
   const before = here.installed.extensions.find(({ folder }) => folder === known.folder)?.version;
   const installing = await fromRepo(here, repo, id, ({ name, version = '' }) => {
     if (before !== undefined && !isOlder(before, version))

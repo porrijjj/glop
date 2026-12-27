@@ -21,7 +21,7 @@ export const libraries: Readonly<Record<string, Own>> = {
   libraries: {
     call: call({
       kind: 'ask',
-      help: 'List the libraries that extensions can be installed from in the app',
+      help: 'List extension libraries available in the app',
       takes: z.strictObject({}),
       gives: z.null(),
     }),
@@ -30,20 +30,20 @@ export const libraries: Readonly<Record<string, Own>> = {
   'add-library': {
     call: call({
       kind: 'change',
-      help: 'Add a library, so its extensions can be installed in the app. Only add one from people you trust',
+      help: 'Add an extension library for installing extensions in the app. Only add libraries you trust',
       words: ['address'],
       takes: address,
       gives: z.null(),
     }),
     does: async ({ terminal, takes }) => {
       const { library, isNew } = await addLibrary(outsideOf(terminal), address.parse(takes).address);
-      return `${isNew ? 'Added' : 'Already have'} ${library.name}: ${count(library.extensions)}`;
+      return `${isNew ? 'Added' : 'Already added'} ${library.name}: ${count(library.extensions)}`;
     },
   },
   'remove-library': {
     call: call({
       kind: 'change',
-      help: 'Remove a library. Extensions installed from it stay installed',
+      help: 'Remove an extension library. Extensions already installed from it remain installed',
       words: ['address'],
       takes: address,
       gives: z.null(),

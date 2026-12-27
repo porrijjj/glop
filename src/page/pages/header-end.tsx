@@ -6,7 +6,7 @@ import { useDoing, useNewer, useNewGlopper, type Newer } from '#page/data/settin
 import { Button } from '#page/pieces/button.tsx';
 import { Entries, Entry } from '#page/pieces/entry.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
-import { Facts, newerFacts } from './facts.tsx';
+import { Facts, WhatsNew } from './facts.tsx';
 import { SETTINGS } from './popup-title.tsx';
 import { Failed, GLOPPER, UpdateExtension, UpdateGlopper } from './updates.tsx';
 
@@ -41,7 +41,7 @@ function Updates({ project }: { project: ProjectId | undefined }) {
             {glopper && (
               <Entry
                 name="Glopper"
-                quiet={<Facts all={newerFacts(glopper.version, GLOPPER)} />}
+                quiet={<Facts all={[`Version ${glopper.version}`, <WhatsNew key="new" repo={GLOPPER} />]} />}
                 notice={<Failed why={glopper.why} />}
               >
                 <UpdateGlopper />
@@ -62,7 +62,7 @@ function NewerRow({ newer, project }: { newer: Newer; project: ProjectId | undef
   return (
     <Entry
       name={newer.name}
-      quiet={<Facts all={newerFacts(newer.version, newer.repo)} />}
+      quiet={<Facts all={[`Version ${newer.version}`, <WhatsNew key="new" repo={newer.repo} />]} />}
       notice={<Failed why={doing.failed} />}
     >
       <UpdateExtension newer={newer} doing={doing} />

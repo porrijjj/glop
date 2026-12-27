@@ -23,7 +23,7 @@ export const fromRepo = (
 ) =>
   here.outside.inLine(async (world) => {
     const source = await sourceOf(repo, here.home, world);
-    if ('folder' in source) throw new Refused(`${repo} is not a repo`);
+    if ('folder' in source) throw new Refused(`${repo} is not a valid GitHub repo URL`);
     const { from } = source;
     const { extension, why } = await installZip(here.home, source, world, (one) => {
       if (one.id !== id) throw new Refused(`${repo} contains extension ${one.id}, expected ${id}`);

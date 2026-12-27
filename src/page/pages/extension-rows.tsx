@@ -21,7 +21,7 @@ interface Shared {
 function placeOf({ repo, from, isLinked }: Installed): ReactNode {
   if (repo !== undefined) return <RepoLink repo={repo} />;
   if (from === undefined) return undefined;
-  return isLinked ? `Used from the folder ${from}` : `Installed from ${from}`;
+  return isLinked ? `Linked from ${from}` : `Installed from ${from}`;
 }
 
 interface InstalledProps extends Shared {
@@ -99,7 +99,7 @@ const Install = ({ one: { library, id }, doing: { install, isInstalling, isBusy 
   <Button
     off={isBusy}
     onClick={install(library, id, (why) =>
-      setNotes((before) => ({ ...before, [id]: why === undefined ? undefined : `Its tools can’t run yet. ${why}` })),
+      setNotes((before) => ({ ...before, [id]: why === undefined ? undefined : `Tools unavailable: ${why}` })),
     )}
   >
     {isInstalling ? 'Installing…' : 'Install'}

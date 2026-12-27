@@ -17,7 +17,7 @@ const now = z.object({
 
 export const installed = call({
   kind: 'ask',
-  help: 'List the extensions on this computer and in a project',
+  help: 'List extensions installed on this computer and used by the current project',
   takes: z.strictObject({ project: open }),
   gives: z.object({
     extensions: z.array(
@@ -46,7 +46,7 @@ export const installed = call({
 
 export const updates = call({
   kind: 'ask',
-  help: 'List newer versions of the installed extensions',
+  help: 'List available updates for installed extensions',
   takes: z.strictObject({}),
   gives: z.object({
     updates: z.array(z.object({ id: z.string(), name: z.string(), version: z.string(), repo: web })),
@@ -55,7 +55,7 @@ export const updates = call({
 
 export const libraries = call({
   kind: 'ask',
-  help: 'List the libraries on this computer and the extensions in them',
+  help: 'List extension libraries on this computer and the extensions in them',
   takes: z.strictObject({}),
   gives: z.object({
     libraries: z.array(
@@ -98,7 +98,7 @@ export const addExtension = call({
 
 export const leaveExtension = call({
   kind: 'change',
-  help: 'Remove an extension from a project. It stays installed',
+  help: 'Remove an extension from a project while keeping it installed',
   takes: z.strictObject({ id, project: projectId.describe('The project') }),
   gives: z.object({}),
 });

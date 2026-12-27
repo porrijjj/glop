@@ -38,7 +38,7 @@ const uninstalling = z.strictObject({
   fromProject: z
     .boolean()
     .optional()
-    .describe('Only remove it from the current project. It stays installed on this computer'),
+    .describe('Remove the extension only from the current project, keeping it installed on this computer'),
 });
 
 type Installing = Awaited<ReturnType<typeof install>>['installed'][number];
@@ -59,7 +59,7 @@ async function leaving({ terminal, finds, around }: Typed, extension: string): P
   const here = hereWith(project, finds, terminal.home);
   try {
     await leave(here, project, extension);
-    return `Removed ${extension} from this project. It stays installed on this computer`;
+    return `Removed ${extension} from this project. It remains installed on this computer`;
   } finally {
     here.close();
   }

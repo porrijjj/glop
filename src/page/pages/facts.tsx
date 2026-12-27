@@ -17,12 +17,13 @@ export const Facts = ({ all }: { all: readonly ReactNode[] }) =>
 /** A repo by its address, as people write it. */
 export const RepoLink = ({ repo }: { repo: string }) => <WebLink href={repo}>{repo.replace('https://', '')}</WebLink>;
 
-/** A version that something can be updated to, and what is new in it. */
+/** Where to read what is new in a version. */
+export const WhatsNew = ({ repo }: { repo: string }) => <WebLink href={`${repo}/releases`}>What’s new</WebLink>;
+
+/** A version that something can be updated to, right after the one that is here. */
 export const newerFacts = (version: string, repo: string): readonly ReactNode[] => [
   <span key="version" className="whitespace-nowrap">
-    {version} is ready
+    {version} available
   </span>,
-  <WebLink key="new" href={`${repo}/releases`}>
-    What’s new
-  </WebLink>,
+  <WhatsNew key="new" repo={repo} />,
 ];

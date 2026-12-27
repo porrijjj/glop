@@ -14,7 +14,7 @@ const format = saved(
     extensions: z
       .array(z.object({ id: word, name: short, by: short, about: text.max(1000), repo }))
       .max(5000)
-      .refine((all) => new Set(all.map(({ id }) => id)).size === all.length, 'lists two extensions with the same id'),
+      .refine((all) => new Set(all.map(({ id }) => id)).size === all.length, 'contains duplicate extension IDs'),
   }),
 );
 /** `id` is OWNER/NAME of its repo. */

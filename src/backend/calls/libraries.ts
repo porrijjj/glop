@@ -26,7 +26,7 @@ export const librariesFor = ({ home, outside }: Around) =>
 /** One that a trusted library lists. `library` is its ID, so nobody can name another address. */
 export async function listedIn({ home, outside }: Around, library: string, id: string) {
   const address = librariesOn(home).all.find((one) => nameOf(one) === library);
-  if (address === undefined) throw new Refused(`${library} is not one of your libraries`);
+  if (address === undefined) throw new Refused(`${library} is not in your libraries`);
   const listed = (await outside.library(address)).extensions.find((one) => one.id === id);
   if (!listed) throw new Refused(`${library} does not list extension ${id}`);
   return listed;
@@ -50,7 +50,7 @@ export async function addLibrary({ home, outside }: Around, said: string) {
 /** Gives its address. */
 export function removeLibrary(home: string, said: string): string {
   const address = addressIn(said);
-  if (isSameRepo(address, OURS)) throw new Refused(`${OURS} comes with Glopper and cannot be removed`);
-  if (!distrust(home, address)) throw new Refused(`${address} is not one of your libraries`);
+  if (isSameRepo(address, OURS)) throw new Refused(`${OURS} is a built-in library and cannot be removed`);
+  if (!distrust(home, address)) throw new Refused(`${address} is not in your libraries`);
   return address;
 }

@@ -14,8 +14,7 @@ export function Libraries() {
     <Section title="Libraries" first>
       <div className="grid gap-4 text-2">
         <p className="text-soft">
-          A library is a public repo with a list of extensions. Only add one from people you trust, with glopper
-          add-library.
+          A library is a public GitHub repo listing extensions. Only add libraries you trust, using glopper add-library.
         </p>
         <Failed why={error?.message ?? data?.why} />
         <Failed why={same} />

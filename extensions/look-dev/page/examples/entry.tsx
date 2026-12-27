@@ -3,8 +3,8 @@ import type { Topic } from '#extensions/look-dev/page/topic.tsx';
 
 export default [
   {
-    name: 'Entries',
-    about: 'Items in a settings list, with their actions at the end of the row.',
+    name: 'Settings list',
+    about: 'Rows in a settings screen with details on the left and actions at the end of the row.',
     shown: (
       <Entries>
         <Entry

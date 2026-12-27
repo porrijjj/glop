@@ -60,8 +60,8 @@ const update = () => doing('updateExtension')(here, { id: 'pies', project: 'bake
 
 test('the page installs what a trusted library lists, and nothing else', async () => {
   release('1.2.0');
-  await expect(install({ library: 'strangers/library' })).rejects.toThrow('is not one of your libraries');
-  await expect(install({ library: LIBRARY })).rejects.toThrow('is not one of your libraries');
+  await expect(install({ library: 'strangers/library' })).rejects.toThrow('is not in your libraries');
+  await expect(install({ library: LIBRARY })).rejects.toThrow('is not in your libraries');
   await expect(install({ id: 'cakes' })).rejects.toThrow('does not list extension cakes');
   await expect(install({ id: REPO })).rejects.toThrow('does not list extension');
   expect(asked).toEqual([]);
@@ -78,7 +78,7 @@ test.each([
   ['a repo behind a folder', { repo: 'https://github.com/bakers/..' }],
 ])('a library that leads to %s is refused', async (_, other) => {
   lists({ ...PIES, ...other });
-  await expect(install()).rejects.toThrow('use the address of a repo');
+  await expect(install()).rejects.toThrow('use a repo URL');
   expect(asked).toHaveLength(1);
 });
 
