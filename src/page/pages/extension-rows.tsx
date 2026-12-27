@@ -135,7 +135,10 @@ const whetherToUninstall = ({ name, others }: Installed): ReactNode => (
 
 /** Keeps why the tools of an extension can't run yet, or that they can. */
 export const telling = (id: string, setNotes: SetNotes) => (why: string | undefined) =>
-  setNotes((before) => ({ ...before, [id]: why === undefined ? undefined : `Tools unavailable: ${why}` }));
+  setNotes((before) => ({
+    ...before,
+    [id]: why === undefined ? undefined : `The extension was installed, but its tools couldn’t be set up: ${why}`,
+  }));
 
 /** Whether it is on this computer, or why it can't be installed, such as when the project has another one with this ID. */
 export function standingOf({ id, repo }: Pick<Listed, 'id' | 'repo'>, all: readonly Installed[]) {

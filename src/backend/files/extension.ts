@@ -124,7 +124,7 @@ function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | unde
   // With its version, since the one that is here already can still work
   const own = [data?.name, version.safeParse(data?.version).data].filter((one) => one !== undefined).join(' ');
   return data && needs !== undefined && isOlder(VERSION, needs)
-    ? { name: data.name, why: `${own} requires Glopper ${needs} or newer (current: ${VERSION}). Update Glopper` }
+    ? { name: data.name, why: `${own} needs Glopper ${needs} or newer, and you have ${VERSION}. Update Glopper first.` }
     : undefined;
 }
 
@@ -154,7 +154,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   }
   const said = readable();
   const all = problems.all.map(({ why }) => why);
-  if (!said) return { ...none, why: `Could not read extension ${id}. Fix ${place}: ${all.join('\n')}` };
+  if (!said) return { ...none, why: `Could not read extension ${id} (${place}): ${all.join('\n')}` };
   if (said.id !== id) return { ...none, why: `${folder} now contains extension ${said.id} instead of ${id}` };
   const { name, version: its, about: when, guide, prepare = [], programs = {} } = said;
   const brings = broughtForAssets(said);

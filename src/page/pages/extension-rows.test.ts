@@ -9,7 +9,7 @@ const deeds: Deed[] = [
   { does: 'update', name: 'Update to 2.0.0', running: '', onChoose: nothing },
   { ...deedOf.add, onChoose: nothing },
 ];
-const why = 'Pies 2.0.0 requires Glopper 900.0.0 or newer';
+const why = 'Pies 2.0.0 needs Glopper 900.0.0 or newer';
 const row = (...failures: Failure[]) => {
   const { wrong, first } = leftOf({ failures, problems: ['Pies has no guide'], deeds });
   return [...wrong, first?.name];

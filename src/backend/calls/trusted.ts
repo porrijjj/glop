@@ -3,7 +3,7 @@
  * library that somebody trusts, and an update is from where they installed it.
  */
 import { list } from '#backend/extensions/installed.ts';
-import { refuseAnother, replacing } from '#backend/extensions/replacing.ts';
+import { refuseAnother } from '#backend/extensions/replacing.ts';
 import { isSameRepo, repoIn } from '#backend/files/repo.ts';
 import { isOlder } from '#backend/files/version.ts';
 import { need } from './extensions.ts';
@@ -29,7 +29,7 @@ export async function installListed(here: Here, asked: { library: string; id: st
   if (project !== undefined) await refuseElsewhere(here, project, { id, repo });
   const installing = await fromRepo(here, repo, id, (extension, place) => {
     const folder = project === undefined ? undefined : here.folder(project);
-    refuseAnother(here.home, { extension, place }, { project: folder, command: replacing(repo) });
+    refuseAnother(here.home, { extension, place }, { project: folder });
   });
   if (project !== undefined) await need(here, project, installing);
   return shown(installing);
@@ -41,17 +41,15 @@ export async function update(here: Here, { id, project }: { id: string; project?
   if (!known) throw new Refused(`Extension ${id} is not installed`);
   const repo = repoIn(known.from);
   if (repo === undefined)
-    throw new Refused(`Extension ${id} was not installed from a GitHub repo and cannot be updated here`, undefined, {
+    throw new Refused(`${id} wasn’t installed from GitHub, so it can’t be updated here.`, undefined, {
       isFinal: true,
     });
   const before = here.installed.extensions.find(({ folder }) => folder === known.folder)?.version;
   const installing = await fromRepo(here, repo, id, ({ name, version = '' }) => {
     if (before !== undefined && !isOlder(before, version))
-      throw new Refused(
-        `${repo} provides ${name} ${version}, which is not newer than the installed version (${before})`,
-        undefined,
-        { isFinal: true },
-      );
+      throw new Refused(`${repo} only has ${name} ${version}, and you already have ${before}.`, undefined, {
+        isFinal: true,
+      });
   });
   if (project !== undefined && (await here.ask(project, ({ setup }) => setup.extensions)).some((one) => one.id === id))
     await need(here, project, installing);

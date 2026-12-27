@@ -2,6 +2,7 @@
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { Project } from '#backend/files/formats.ts';
 import { isOlder } from '#backend/files/version.ts';
+import { wayOut } from '#backend/rules/way-out.ts';
 
 export type Wanted = Project['extensions'][number];
 
@@ -16,15 +17,13 @@ export interface AllInstalled {
 }
 
 /** Why nobody can get one. */
-export const NO_ADDRESS = 'No download URL saved. Ask for its folder or URL';
+export const NO_ADDRESS = `This project doesn’t include a download link for this extension. ${wayOut.ask}`;
 
-/** What to type. Only an address that belongs to the project is the same for everybody. */
-const howToGet = (id: string, from: string | undefined) =>
+/** Only an address that belongs to the project is the same for everybody. */
+const notInstalled = (id: string, from?: string) =>
   from === undefined
-    ? `${NO_ADDRESS}, then run glopper install with it`
-    : `Run glopper install ${id} in this project to get it from ${from}`;
-
-const notInstalled = (id: string, from?: string) => `Extension ${id} is not installed. ${howToGet(id, from)}`;
+    ? `Extension ${id} isn’t installed, and this project doesn’t include a download link for it. ${wayOut.ask}`
+    : `Extension ${id} isn’t installed. ${wayOut.install}`;
 
 /** Why nobody here can use an extension of the project. None for one that is fine. */
 function whyNot(
@@ -35,23 +34,26 @@ function whyNot(
   if (!found) return whyUnknown ?? notInstalled(id, from);
   const { name, why, version: own } = found;
   if (why !== undefined || own === undefined) return why;
-  return isOlder(own, version)
-    ? `${name} ${own} is older than required (${version}). ${howToGet(id, from)}`
-    : undefined;
+  if (!isOlder(own, version)) return undefined;
+  const needs = `This project needs ${name} ${version}, but you have ${own}`;
+  return from === undefined
+    ? `${needs}, and there is no download link for it. ${wayOut.askForNewer}`
+    : `${needs}. ${wayOut.update}`;
 }
-
-/** What to type for one that is on this computer already. */
-const howToAdd = (id: string) => `Run glopper install ${id} to add it`;
 
 /** Why nobody can use an extension that something names while the project doesn't need it. */
 export const notNeeded = (id: string, { extensions, whyUnknown }: AllInstalled): string =>
   extensions.some((one) => one.id === id)
-    ? `Extension ${id} is not added to this project. ${howToAdd(id)}`
+    ? `Extension ${id} isn’t added to this project yet. ${wayOut.add}`
     : (whyUnknown ?? notInstalled(id));
 
 /** What to type for one that a project is missing, wherever it is. */
 export const howToFix = (id: string, isHere: boolean, from: string | undefined): string =>
-  isHere ? howToAdd(id) : notInstalled(id, from);
+  isHere
+    ? `Run glopper install ${id} to add it`
+    : from === undefined
+      ? notInstalled(id)
+      : `Run glopper install ${id} in this project to get it from ${from}`;
 
 /** An extension that the project needs. `why` says why nobody here can use it. */
 export interface WantedHere extends Wanted {

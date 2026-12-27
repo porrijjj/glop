@@ -32,8 +32,8 @@ interface Props {
 }
 
 /** The address stands there as it is, since anybody can write one into a project. */
-const ofNobody = (id: string, address: string = id) =>
-  `${address.replace('https://', '')} is not in any of your libraries.`;
+const ofNobody = (address: string | undefined) =>
+  `This extension${address === undefined ? '' : ` from ${address.replace('https://', '')}`} isn’t in any of your libraries.`;
 
 export function MissingRow({ one, listed, isSure, isReading, project, moved, setNotes, addLibrary }: Props) {
   const { id, isUsed } = one;
@@ -47,7 +47,7 @@ export function MissingRow({ one, listed, isSure, isReading, project, moved, set
       name={listed?.name ?? one.name}
       says={listed?.about}
       facts={[listed?.by, usedBy(one)]}
-      problems={listed || !isSure ? [] : [one.problems[0] ?? ofNobody(id, address)]}
+      problems={listed || !isSure ? [] : [one.problems[0] ?? ofNobody(address)]}
       failures={[failure]}
       running={running}
       isBusy={running !== undefined}

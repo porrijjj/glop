@@ -27,10 +27,12 @@ export const fromRepo = (
     const { from } = source;
     const { extension, why } = await installZip(here.home, source, world, (one) => {
       if (one.id !== id)
-        throw new Refused(`${repo} contains extension ${one.id}, expected ${id}`, undefined, { isFinal: true });
+        throw new Refused(`${repo} contains extension ${one.id} instead of ${id}, so it wasn’t installed.`, undefined, {
+          isFinal: true,
+        });
       const own = ownIn(here);
       refuseOwn(own, id);
-      refuseTaken(here.home, own, one);
+      refuseTaken(here.home, own, one, { inSettings: true });
       check(one, from);
     });
     writeSkills(here.home);

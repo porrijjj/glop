@@ -67,8 +67,8 @@ test('the page installs what a trusted library lists, and nothing else', async (
   release('1.2.0');
   await expect(install({ library: 'strangers/library' })).rejects.toThrow('is not in your libraries');
   await expect(install({ library: LIBRARY })).rejects.toThrow('is not in your libraries');
-  await expect(install({ id: 'cakes' })).rejects.toThrow('does not list extension cakes');
-  await expect(install({ id: REPO })).rejects.toThrow('does not list extension');
+  await expect(install({ id: 'cakes' })).rejects.toThrow('no longer includes extension cakes');
+  await expect(install({ id: REPO })).rejects.toThrow('no longer includes extension');
   expect(asked).toEqual([]);
   await install();
   expect(version()).toBe('1.2.0');
@@ -82,7 +82,7 @@ test('the page adds a library only as somebody has seen it, and takes off only o
   const read = (address: string) => doing('library')(here, { address });
   const add = (seen: string) => doing('addLibrary')(here, { address: other, seen });
   const before = trusted();
-  await expect(read('https://example.com/strangers/library')).rejects.toThrow('is not a GitHub repo URL');
+  await expect(read('https://example.com/strangers/library')).rejects.toThrow('isn’t a GitHub repo link');
   await expect(read(other)).rejects.toThrow('Nobody expected');
   await expect(read(`${LIBRARY}.git`)).rejects.toThrow('Bakers is already added.');
   says('Strangers');
@@ -124,7 +124,7 @@ test.each([
 });
 
 test.each([
-  ['is another one', { id: 'cakes' }, {}, 'contains extension cakes, expected pies'],
+  ['is another one', { id: 'cakes' }, {}, 'contains extension cakes instead of pies'],
   ['writes outside of its folder', {}, { '../../out.txt': 'Hi' }, 'use a relative path inside the folder'],
 ])('one that %s changes nothing', async (_, says, files, why) => {
   release('1.2.0', says, files);
@@ -151,7 +151,7 @@ test('the page hears whether trying again can help, and why what is here can sti
   await install();
   release('2.0.0', { needs: [{ id: 'glopper', version: '900.0.0' }] });
   const failing = update();
-  await expect(failing).rejects.toThrow('Pies 2.0.0 requires Glopper 900.0.0 or newer');
+  await expect(failing).rejects.toThrow('Pies 2.0.0 needs Glopper 900.0.0 or newer');
   await expect(failing).rejects.toMatchObject({ isFinal: true });
   const [pies] = (await doing('installed')(here, { project: 'bakery' })).extensions;
   expect(pies).toMatchObject({ version: '1.2.0', isUsable: true, problems: [] });
@@ -162,9 +162,9 @@ test('an update is only ever newer, from where it was installed, and the old one
   await install();
   lists({ ...PIES, repo: 'https://github.com/strangers/pies' }); // which can't take over what is installed
   release('1.3.0', { version: '1.1.0' });
-  await expect(update()).rejects.toThrow('not newer than the installed version (1.2.0)');
+  await expect(update()).rejects.toThrow('and you already have 1.2.0');
   release('1.3.0', { id: 'cakes' });
-  await expect(update()).rejects.toThrow('expected pies');
+  await expect(update()).rejects.toThrow('instead of pies');
   web.clear();
   await expect(update()).rejects.toThrow('Nobody expected');
   expect(version()).toBe('1.2.0');

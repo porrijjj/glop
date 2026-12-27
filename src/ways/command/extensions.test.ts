@@ -70,7 +70,7 @@ const own = () => {
 test('an extension in a folder counts from its first day on, and so does each change of it', async () => {
   expect(await run('install', folder)).toContain('missing extension.json');
   say({ needs: [{ id: 'glopper', version: '900.0.0' }] });
-  expect(await run('install', folder)).toContain('Pies 1.2.0 requires Glopper 900.0.0');
+  expect(await run('install', folder)).toContain('Pies 1.2.0 needs Glopper 900.0.0');
   expect(await run('extensions')).toMatch(
     /^Missing: cakes, used by 1 asset\n {2}Extension cakes [^\n]+\nNo extensions installed$/u,
   );
@@ -85,7 +85,7 @@ test('an extension in a folder counts from its first day on, and so does each ch
   here.close();
   expect(await run('install', folder)).not.toContain('to this project');
   say({ version: '1.1.0' });
-  expect(await run('project')).toContain('Pies 1.1.0 is older than required (1.2.0)');
+  expect(await run('project')).toContain('This project needs Pies 1.2.0, but you have 1.1.0');
   expect(await run('uninstall', 'pies')).toContain('was not modified');
   expect(await run('uninstall', 'pies')).toContain('is not installed');
   web.set('https://example.com/cakes.zip', zipOf({ 'extension.json': JSON.stringify(EXTENSION), 'mixer.py': '' }));
@@ -96,7 +96,7 @@ test('an extension in a folder counts from its first day on, and so does each ch
   ];
   putProject(project.root, { extensions: needs });
   const some = await run('install');
-  expect(some).toContain('Extension pies is not installed. No download URL saved');
+  expect(some).toContain('Extension pies isn’t installed, and this project doesn’t include a download link');
   expect(some).toContain('Installed Cakes 1.2.0 (cakes)'); // though the first one could not be
 });
 
@@ -121,7 +121,7 @@ test('everybody gets the version of a repo that the project was given', async ()
   web.set(`${REPO}/archive/${NEW}.zip`, zipOf(files));
   await run('uninstall', 'pies');
   expect(own()).toEqual([]);
-  expect(await run('project')).toContain(`Run glopper install pies in this project to get it from ${REPO}/tree/${NEW}`);
+  expect(await run('project')).toContain('Extension pies isn’t installed. Run glopper install pies to install it.');
   const before = needed();
   expect(await run('install')).toContain('Installed Pies 1.10.0 (pies)');
   expect(await run('install')).toContain('pies is already installed');

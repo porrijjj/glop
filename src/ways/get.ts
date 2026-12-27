@@ -31,12 +31,12 @@ export async function get(address: string, most: number, patience = PATIENCE): P
     const answer = await fetch(address, { signal: AbortSignal.timeout(patience) });
     if (!answer.url.startsWith('https:')) throw new Refused(`${address} redirects to a non-HTTPS URL`);
     if (GITHUB.test(address) && !ON_GITHUB.test(answer.url)) throw new Refused(`${address} redirects away from GitHub`);
-    if (HIDDEN.has(answer.status)) throw new Refused(`${address} was not found or is private`);
+    if (HIDDEN.has(answer.status)) throw new Refused(`Couldn’t find ${address}. It may be private or no longer exist.`);
     if (!answer.ok) throw new Refused(`Could not download ${address} (HTTP ${answer.status})`);
     return await read(answer, address, most);
   } catch (error) {
     if (error instanceof Refused) throw error;
     const website = GITHUB.test(address) ? 'GitHub' : address;
-    throw new Refused(`Could not reach ${website}. Verify your internet connection and try again`);
+    throw new Refused(`Couldn’t reach ${website}. Make sure you’re connected to the internet and try again.`);
   }
 }

@@ -31,7 +31,7 @@ export async function listedIn({ home, outside }: Around, library: string, id: s
   const address = librariesOn(home).all.find((one) => nameOf(one) === library);
   if (address === undefined) throw new Refused(`${library} is not in your libraries`);
   const listed = (await outside.library(address, { retries: true })).extensions.find((one) => one.id === id);
-  if (!listed) throw new Refused(`${library} does not list extension ${id}`, undefined, { isFinal: true });
+  if (!listed) throw new Refused(`${library} no longer includes extension ${id}.`, undefined, { isFinal: true });
   return listed;
 }
 
@@ -41,7 +41,7 @@ function addressIn(said: string): string {
     said.replace(/^(?:https:\/\/)?(?:www\.)?(?=github\.com\/)/iu, 'https://').replace(/(?:\.git)?\/?$/u, ''),
   );
   if (data === undefined)
-    throw new Refused(`${said} is not a GitHub repo URL (use https://github.com/OWNER/NAME)`, undefined, {
+    throw new Refused(`${said} isn’t a GitHub repo link. Use a link like https://github.com/OWNER/NAME.`, undefined, {
       isFinal: true,
     });
   return data;

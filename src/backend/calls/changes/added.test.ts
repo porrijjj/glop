@@ -66,7 +66,7 @@ test('a property that is added to an asset or a task takes only what fits, on th
 test('without its extension a value stays as it is, nobody can change it, and the rest of the record goes on', async () => {
   extensions = [...INSTALLED().extensions];
   await here.look('bakery');
-  const why = 'Extension flags is not installed';
+  const why = 'Extension flags isn’t installed';
   const { notices, properties } = await asking.project();
   expect(notices.filter((one) => one.includes('flags'))).toEqual([expect.stringContaining(why)]);
   expect(properties.map(({ id }) => id)).not.toContain('flags/colors');
@@ -86,7 +86,7 @@ test('a value is named when the project does not need its extension, or when tha
   const problems = async () => (await asking.show({ name: EGGS })).problems.join('\n');
   project('cakes');
   await here.look('bakery');
-  expect(await problems()).toContain('Extension flags is not added to this project. Run glopper install flags');
+  expect(await problems()).toContain('Extension flags isn’t added to this project yet. Open Settings');
   await asking.set({ name: EGGS, description: 'Six.' });
 
   project('cakes', 'flags');

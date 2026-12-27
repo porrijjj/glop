@@ -55,7 +55,7 @@ export const installed: Asks['installed'] = async (here, { project }) => {
     const its = needed.find((other) => other.id === id);
     const place = { ...saidBy(extension), ...placeOf(one.from, one.folder) };
     const taken = 'repo' in place && {
-      taken: `${extension.name} is already installed from ${place.repo}. Uninstall it first.`,
+      taken: `${extension.name} is already installed from ${place.repo.replace('https://', '')}. Uninstall it first.`,
     };
     const own = [...(why === undefined ? [] : [why]), ...problems, ...wrong(id), ...(its?.problems ?? [])];
     const can = { isUsable: why === undefined, ...taken };
@@ -66,7 +66,7 @@ export const installed: Asks['installed'] = async (here, { project }) => {
     .map((id): Shown => {
       const its = needed.find((one) => one.id === id);
       const standing = inProject(id);
-      const why = its?.from === undefined ? [`${NO_ADDRESS}.`] : [];
+      const why = its?.from === undefined ? [NO_ADDRESS] : [];
       const problems = standing.isMissing ? why : [...(its?.problems ?? [])]; // or nobody can tell what is here
       const place = its?.from === undefined ? { isLinked: false } : placeOf(its.from, '');
       const taken = its?.from === undefined ? {} : { taken: whyNeeded(id, its.from) };
