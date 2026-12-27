@@ -147,7 +147,7 @@ function parsed(text: string, name: string, more = ''): unknown {
 /** What is said about one of several, as JSON or as the name of a file with it. */
 function parsedPair(text: string, name: string, { input, file }: From): unknown {
   if (text === INPUT) return parsed(input(), name);
-  if (text === '') throw new Mistyped(`${name} is missing. Pass JSON or a JSON file name`);
+  if (text === '') throw new Mistyped(`${name} requires a value. Pass JSON or a JSON file path`);
   if (!text.startsWith('{')) return parsed(file(text), text);
   const again = `. If your shell strips quotes, save the JSON to a file and pass ${name}=info.json`;
   return parsed(text, name, `: ${text}${again}`);

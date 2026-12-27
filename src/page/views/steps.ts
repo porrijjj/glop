@@ -54,7 +54,7 @@ export const waitsFor = (shown: Shown, asset: Asset, from: Step) =>
 /** Why what was found no longer counts: its own files, those of steps it is built on, or the plan. */
 export function changedSince(shown: Shown, asset: Asset, from: Step): string | undefined {
   const files = from.newer.includes(from.id) ? ['Files'] : namesFrom(shown, asset, from, from.newer);
-  const [first, ...others] = [...files, ...(from.replanned ? ['The plan'] : [])];
+  const [first, ...others] = [...files, ...(from.replanned ? [files.length > 0 ? 'the plan' : 'The plan'] : [])];
   if (first === undefined) return undefined;
   return others.length > 0
     ? `Changed after this report: ${[first, ...others].join(', ')}. Review again.`
