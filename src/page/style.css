@@ -892,6 +892,11 @@
   --ring-at: calc(-1 * var(--spacing-thick));
   outline-offset: var(--ring-at);
 }
+/* For what cuts off words at its side: it reaches further out than a link in it, or it would cut off the ring around that. */
+@utility holds-ring {
+  margin-inline: calc(-1 * var(--spacing-1));
+  padding-inline: var(--spacing-1);
+}
 @utility no-scroll-bar {
   scrollbar-width: none;
 }

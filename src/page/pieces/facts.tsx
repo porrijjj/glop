@@ -77,7 +77,7 @@ function OneFact({ name, value, goesOn, after }: Fact & { after: ReactNode }) {
     );
   return (
     <span className="inline-flex max-w-full items-baseline">
-      <span className="cut-short">
+      <span className="cut-short holds-ring">
         {name !== undefined && `${name} `}
         {value}
       </span>
