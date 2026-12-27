@@ -26,6 +26,15 @@ export const describedText = (
   { description }: { readonly description?: string | null | undefined },
 ): string[] => [...recordText(changed, around), ...adviceOn(description)];
 
+/** What was wrong and isn't saved again, one line each. */
+export const leftOutText = ({ leftOut }: Pick<Given<(typeof calls.fork)['gives']>, 'leftOut'>): string[] =>
+  leftOut.map(({ file, why }) => `Skipped${file === undefined ? '' : ` for ${file}`}: ${why}`);
+/** An asset that begins with what another one has. */
+export const secondText = (changed: Given<(typeof calls.fork)['gives']>, around: Around): string[] => [
+  ...recordText(changed, around),
+  ...leftOutText(changed),
+];
+
 /** The comment as it is now, with its replies. */
 export const commentText = (
   { comment }: Given<(typeof calls.comment)['gives']>,

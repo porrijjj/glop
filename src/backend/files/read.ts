@@ -8,7 +8,7 @@ import { type Files, type Found, type FoundAsset, textsIn } from './look.ts';
 import { word } from './pieces.ts';
 import * as places from './places.ts';
 import { saidNow } from './said.ts';
-import { notOpen, type Problem, Problems } from './problems.ts';
+import { type LeftOut, notOpen, type Problem, Problems } from './problems.ts';
 
 /** An event with its ID and the moment it happened. The name of its file says both, unless the event itself knows better when. */
 export type Happened<Event> = Event & { readonly id: string; readonly at: Date };
@@ -30,6 +30,11 @@ export const isDeleted = ({ events }: SavedTask | SavedAsset): boolean => events
 
 export type SavedTask = Saved<'tasks', formats.Task, TaskEvent>;
 export interface SavedAsset extends Saved<'assets', formats.Asset, AssetEvent> {
+  /**
+   * The wrong values that are in its files and in nothing here, each with the ID of the event it is in. Whatever is written
+   * from here into a new file has to name those it lacks.
+   */
+  readonly leftOut?: readonly (LeftOut & { readonly event: string | undefined })[];
   readonly parts: ReadonlyMap<string, formats.Part>;
   readonly folder: string | undefined;
   /** As in `FoundAsset`. */
@@ -66,6 +71,7 @@ const inFolder = (all: Iterable<string>, folder: string) => [...all].filter((pla
 
 class Reader {
   readonly problems = new Problems();
+  readonly leftOut: NonNullable<SavedAsset['leftOut']>[number][] = [];
   readonly #files: Files;
 
   constructor(files: Files) {
@@ -73,7 +79,9 @@ class Reader {
   }
 
   one<Of>(format: Format<Of>, place: string): Of | undefined {
-    return this.problems.read(format, this.#files, place);
+    return this.problems.read(format, this.#files, place, (one) => {
+      this.leftOut.push({ ...one, event: places.eventNamed(place)?.id });
+    });
   }
 
   /** Every file by the ID that `named` finds in its place. */
@@ -184,5 +192,5 @@ export function readAsset(files: Files, found: FoundAsset): Read<SavedAsset | un
   const events = saidNow(reader.events(assetEvent, found));
   const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), wordOf);
   reader.shut(found);
-  return reader.read(text && { kind: 'assets', id, place, text, parts, events, folder, shut });
+  return reader.read(text && { kind: 'assets', id, place, text, parts, events, folder, shut, leftOut: reader.leftOut });
 }

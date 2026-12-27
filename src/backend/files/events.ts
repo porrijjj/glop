@@ -3,9 +3,9 @@
  * has nothing to say about. `formats.ts` says what the number is.
  */
 import { z } from 'zod';
-import { address } from '#calls/shapes/address.ts';
 import { saved } from './json.ts';
 import {
+  about,
   anything,
   evidence,
   file,
@@ -160,7 +160,7 @@ export const assetEvent = saved(
       follows,
       validation: word,
       outcome: z.enum(['pass', 'fail', 'open']),
-      file: z.union([address, path]).exactOptional(),
+      file: about.exactOptional(),
       where: text.exactOptional(),
       evidence: z.array(evidence).min(1).readonly().exactOptional(),
     }),

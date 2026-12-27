@@ -2,7 +2,7 @@
 import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
-import { recordText } from './changed.ts';
+import { leftOutText, recordText } from './changed.ts';
 import { commandFor, few, shortOf } from './cut.ts';
 import { nameOf, stepLines } from './steps.ts';
 import { Words } from './words.ts';
@@ -31,11 +31,13 @@ export const assignText = (shown: Given<(typeof calls.assign)['gives']>, around:
   );
 };
 
-export const liveText = (shown: Shown, around: Around): string[] =>
-  told(shown, around, (step) => {
+export function liveText(shown: Given<(typeof calls.live)['gives']>, around: Around): string[] {
+  const [first = '', ...others] = told(shown, around, (step) => {
     const names = step?.live.map(({ path }) => path) ?? [];
     return `${names.length > 0 ? `live files ${few(names, step ? commandFor(shown.row, step) : '')}` : 'no live files'}${shown.isNew ? '' : ' (unchanged)'}`;
   });
+  return [first, ...leftOutText(shown), ...others];
+}
 
 export function handInText(shown: Given<(typeof calls.handIn)['gives']>, around: Around): string[] {
   const { isNew, left } = shown;
@@ -43,7 +45,8 @@ export function handInText(shown: Given<(typeof calls.handIn)['gives']>, around:
     const revision = step?.revision === undefined ? '' : `, revision ${shortOf(step.revision)}`;
     return `${isNew ? 'handed in' : 'already handed in'}${revision}`;
   });
-  return [first, ...(left.length > 0 ? [`No longer handed in: ${left.join(', ')}`] : []), ...others];
+  const gone = left.length > 0 ? [`No longer handed in: ${left.join(', ')}`] : [];
+  return [first, ...gone, ...leftOutText(shown), ...others];
 }
 
 export const resultText = (

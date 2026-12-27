@@ -25,6 +25,8 @@ export class Inherited {
   readonly #saved: SavedAsset;
   /** Files of the first asset that the second one gets. */
   readonly #files: ReturnType<typeof filesIn>[number][] = [];
+  /** The events of the first asset that the second one gets. */
+  readonly told = new Set<string>();
 
   /** `steps` are finished, and so is everything they are built on. */
   constructor(current: CurrentAsset, saved: SavedAsset, steps: readonly Step[]) {
@@ -35,13 +37,18 @@ export class Inherited {
   }
 
   /** What the files were made from, also through others, as far as the second asset doesn't get it. */
-  get madeFrom(): MadeFrom {
+  get behind(): ReturnType<CurrentAsset['ever']['behind']> {
     const { ever, history } = this.#current;
     const { now } = history.names;
     const called = ({ path = '', sha256 = '' }) => `${sha256} ${now(path)}`;
     const own = new Set(this.#files.map(called));
-    const missing = ever.behind(this.#files).filter(({ file }) => !own.has(called(file)));
-    return missing
+    return ever.behind(this.#files).filter(({ file }) => !own.has(called(file)));
+  }
+
+  /** The same, the way it is saved. */
+  get madeFrom(): MadeFrom {
+    const { now } = this.#current.history.names;
+    return this.behind
       .toSorted((a, b) => a.at.getTime() - b.at.getTime())
       .map(({ at, file }) => {
         const { note: _, properties: _own, ...said } = withOrigins(file, now);
@@ -98,6 +105,7 @@ export class Inherited {
     );
     if (!found) throw new Error(`nothing was ${what}`);
     this.#files.push(...filesIn(found));
+    this.told.add(found.id);
     return found;
   }
 }

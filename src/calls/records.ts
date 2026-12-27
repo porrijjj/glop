@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
+import { leftOut } from './shapes/files.ts';
 import { allOf, newRecordId, path, stepId, words } from './shapes/ids.ts';
 import { names, row, userType } from './shapes/records.ts';
 
@@ -62,6 +63,9 @@ export const add = call({
   gives,
 });
 
+/** What it has, except for what is wrong there. */
+const givesSecond = gives.extend({ leftOut: z.array(leftOut) });
+
 /** An asset that begins with what another one has. */
 const second = {
   called: words.optional().describe('Asset name. Uses the folder name if left out'),
@@ -80,7 +84,7 @@ export const fork = call({
     ...second,
     ...signed,
   }),
-  gives,
+  gives: givesSecond,
 });
 
 export const newId = call({
@@ -92,7 +96,7 @@ export const newId = call({
     folder: path.describe('Copied asset folder path, relative to the project folder'),
     ...second,
   }),
-  gives,
+  gives: givesSecond,
 });
 
 export const set = call({

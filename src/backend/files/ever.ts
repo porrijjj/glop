@@ -20,17 +20,21 @@ export function filesIn(event: AssetEvent | TaskEvent): readonly Listed[] {
 /** A file as somebody listed it, and when. */
 interface Before {
   readonly at: Date;
+  /** The ID of the event. None for one that a fork only knows from its origin. */
+  readonly event?: string;
   readonly file: Exclude<Listed, { link: string }>;
 }
 
 interface Told {
   readonly at: Date;
+  readonly event?: string;
   readonly files: readonly Listed[];
   /** Only a hand-in says all there is to say about a file. */
   readonly isHandIn: boolean;
 }
 const toldBy = (event: Placed<AssetEvent>): Told => ({
   at: event.at,
+  event: event.id,
   files: filesIn(event),
   isHandIn: event.what === 'handed in',
 });
@@ -67,9 +71,9 @@ export class Ever {
     return new Set(this.#last.keys());
   }
 
-  #add({ at, files, isHandIn }: Told): void {
+  #add({ files, isHandIn, ...from }: Told): void {
     for (const file of withoutLinks(files))
-      if (isHandIn || !this.#last.has(file.path)) this.#last.set(file.path, { at, file });
+      if (isHandIn || !this.#last.has(file.path)) this.#last.set(file.path, { ...from, file });
     for (const origin of files.flatMap(originsOf)) {
       const before = this.#last.get(origin.path ?? '');
       if (before) this.#named.set(origin, before);

@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
-import { fileInfo } from './shapes/files.ts';
+import { fileInfo, leftOut } from './shapes/files.ts';
 import { allOf, anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
 import { names, row, userType } from './shapes/records.ts';
 
@@ -41,6 +41,9 @@ const gives = z.object({
   names,
 });
 
+/** What was wrong in what was said about its files before. */
+const lacking = { leftOut: z.array(leftOut) };
+
 const naming = (file: typeof path) =>
   z.strictObject({
     ...onStep,
@@ -55,7 +58,7 @@ export const live = call({
   words: ['name', 'files...'],
   takes: naming(path),
   fromTerminal: naming(anyPath),
-  gives,
+  gives: gives.extend(lacking),
 });
 
 const handingIn = (file: typeof path) =>
@@ -87,6 +90,7 @@ export const handIn = call({
   gives: gives.extend({
     /** What was handed in before and no longer is. */
     left: z.array(path),
+    ...lacking,
   }),
 });
 

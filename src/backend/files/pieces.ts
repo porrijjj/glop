@@ -1,6 +1,6 @@
 /** What several formats of saved files have in common. */
 import { z } from 'zod';
-import { address } from '#calls/shapes/address.ts';
+import { address, alone } from '#calls/shapes/address.ts';
 import { ID } from './ids.ts';
 
 export const text = z.string().regex(/\S/u, 'cannot be empty');
@@ -47,6 +47,12 @@ export const path = reachable
   .regex(/^(?!\.?\/)(?!.*\/\.?(?:\/|$))(?!\.$)/su, 'write this path without . or empty folder names')
   .regex(new RegExp(`^(?!(?:.*/)?${RESERVED} *(?:[./]|$))`, 'isu'), KEPT_BY_WINDOWS)
   .regex(/^(?!.*[<>"|?*])(?!.*[ .](?:\/|$))/su, 'invalid file name on Windows; choose another');
+/** A file or a link that something is about. What it says about that still counts when nobody can tell where it is. */
+export const about = z.string().check(({ value, issues }) => {
+  const { error } = (value.includes('://') ? address : path).safeParse(value);
+  const [first] = error?.issues ?? [];
+  if (first) issues.push({ code: 'custom', input: value, message: first.message, ...alone });
+});
 export const step = z.string().regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u, 'use STAGE or PART.STAGE');
 export const anything = z.record(z.string(), z.json());
 const value = z.union([z.string(), z.number()]);
@@ -93,6 +99,7 @@ const origin = z
   })
   .refine((one) => (one.path === undefined ? one.name !== undefined : one.link === undefined), {
     error: 'provide either path or name (link can only be used with name)',
+    ...alone,
   });
 
 const said = {

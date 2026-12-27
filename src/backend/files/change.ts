@@ -5,7 +5,7 @@ import { ATTRIBUTES, keepingLineEndings } from './attributes.ts';
 import { tooEarly } from './clock.ts';
 import * as formats from './formats.ts';
 import { fingerprint, newId } from './ids.ts';
-import { type Format, read, Unreadable, written, writtenApart } from './json.ts';
+import { type Format, read, Unreadable, written, writtenAfter, writtenApart } from './json.ts';
 import { type AnyEvent, kinds, type Says } from './kinds.ts';
 import * as places from './places.ts';
 import { type Copy, NotSaved, refusedIn, type Write } from './write.ts';
@@ -120,10 +120,11 @@ export class Change {
     return { place, content: textOf(place, before), before };
   }
 
-  /** Changes a text, beginning with what it says now. What is wrong with that can be corrected here, but not left. */
+  /** Changes a text, beginning with what it says now. What is wrong with that stays as it is, unless this corrects it. */
   edit<Of extends object>(format: Format<Of>, place: string, change: (now: Of) => Of): void {
     const { before, content: now } = this.#writes.get(place) ?? this.#saved(place);
-    const content = writtenApart(format, change(saysIn(format, place, now)));
+    const says = saysIn(format, place, now);
+    const content = writtenAfter(format, says, change(says));
     if (content !== now) this.#writes.set(place, { place, content, before });
   }
 

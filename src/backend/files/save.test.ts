@@ -153,7 +153,7 @@ test('an event comes after the last one, but nothing comes after one from the fu
   rmSync(join(root, late));
 });
 
-test('two changes that Git put together can break a rule, and Glopper can correct it', () => {
+test('two changes that Git put together can break a rule, which stops no other change and can be corrected', () => {
   const place = places.textOf('tasks', sample.milk.place);
   const before = readFileSync(join(root, place), 'utf8');
   put(root, place, before.replace('"pull_request": null', '"pull_request": "https://example.org/pull/3"'));
@@ -167,9 +167,12 @@ test('two changes that Git put together can break a rule, and Glopper can correc
       all.edit(formats.task, place, (now) => ({ ...now, ...words }));
     });
   };
-  expect(edit({ about: 'Two.' })).toThrow('also requires a branch');
-  edit({ pull_request: null })();
+  const broken = readFileSync(join(root, place), 'utf8');
+  edit({ name: 'Buy oat milk' })();
+  expect(readFileSync(join(root, place), 'utf8')).toBe(broken.replace('Buy milk lantern', 'Buy oat milk'));
+  edit({ name: 'Buy milk lantern', pull_request: null })();
   expect(readFileSync(join(root, place), 'utf8')).toBe(before);
+  expect(edit({ pull_request: 'https://example.org/pull/3' })).toThrow('also requires a branch');
 });
 
 test('what a stopped program left halfway is undone by the next change', async () => {

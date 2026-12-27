@@ -3,7 +3,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { Mentioned } from '#backend/calls/shown/names.ts';
 import { rowOf } from '#backend/calls/shown/row.ts';
 import type { Given } from '#calls/call.ts';
-import type { set } from '#calls/records.ts';
+import type { fork, set } from '#calls/records.ts';
 
 type Shown = Given<(typeof set)['gives']>;
 
@@ -15,3 +15,8 @@ export const shownRecord =
     const row = rowOf(after, recordNamed(after.db, id), mentioned);
     return { version: after.version, row, names: mentioned.all() };
   };
+
+/** The same for one that begins with what another has, with what was wrong there. */
+export const withLeftOut =
+  (id: string, leftOut: Given<(typeof fork)['gives']>['leftOut']) =>
+  (after: Now): Given<(typeof fork)['gives']> => ({ ...shownRecord(id)(after), leftOut });

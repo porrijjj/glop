@@ -42,8 +42,13 @@ export function liveOf(saved: SavedAsset, before: Step, places: readonly string[
   });
 }
 
-/** The files at these places, as they are now. */
-export function madeOf(saved: SavedAsset, before: Step, { files, attachments = [], note }: Given, all: Change): Made {
+/** The files at these places, as they are now, and the names under which something was said about each before. */
+export function madeOf(
+  saved: SavedAsset,
+  before: Step,
+  { files, attachments = [], note }: Given,
+  all: Change,
+): { made: Made; named: Map<string, string[]> } {
   const known = knownIn(before);
   const listed = (places: readonly string[]) =>
     new Map(
@@ -57,7 +62,12 @@ export function madeOf(saved: SavedAsset, before: Step, { files, attachments = [
   if (link !== undefined)
     throw new NotSaved(`${link} is a web link and cannot be an attachment. Hand it in as a main file or remove it`);
   const more = withoutLinks(rows(others));
-  return { files: rows(own), ...(more.length > 0 && { attachments: more }), ...(note !== undefined && { note }) };
+  const named = [...own.keys(), ...others.keys()].map((called): [string, string[]] => {
+    const former = elsewhere.get(called)?.path;
+    return [called, former === undefined ? [called] : [called, former]];
+  });
+  const made = { files: rows(own), ...(more.length > 0 && { attachments: more }), ...(note !== undefined && { note }) };
+  return { made, named: new Map(named) };
 }
 
 /** Whether somebody named exactly these before. */

@@ -22,7 +22,7 @@ function why({ input }: { readonly input?: unknown }): string {
 
 /** Marks a rule about one value alone. A saved file is used without such a value, while one between fields only gets a line. */
 export const ALONE = 'alone';
-const alone = { params: { [ALONE]: true } };
+export const alone = { params: { [ALONE]: true } };
 
 export const address = z.string().refine(isAddress, { error: why, ...alone });
 /** That of a pull request, which ends in its number. One that is no address at all is told only that. */

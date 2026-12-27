@@ -150,6 +150,13 @@ export const fileInfo = z.strictObject({
   properties: z.record(propertyId, z.union([words, z.number()])).exactOptional(),
 });
 
+/** A wrong value that was saved before, so nothing new has it. */
+export const leftOut = z.object({
+  /** The file it was said about. */
+  file: z.string().exactOptional(),
+  why: z.string(),
+});
+
 export type Since = z.infer<typeof since>;
 export type Cover = z.infer<typeof cover>;
 export type FileInfo = z.infer<typeof fileInfo>;
