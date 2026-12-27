@@ -260,9 +260,11 @@ To see them all, add the Look dev page to `glopper/pages.json`. It comes with Gl
 {
   "id": "look-dev", "name": "Look dev", "icon": "shown",
   "tabs": [
+    { "id": "styles", "name": "Styles", "views": ["look-dev/styles"] },
     { "id": "basics", "name": "Basics", "views": ["look-dev/basics"] },
+    { "id": "media", "name": "Media", "views": ["look-dev/media"] },
     { "id": "records", "name": "Records", "views": ["look-dev/records"] },
-    { "id": "styles", "name": "Styles", "views": ["look-dev/styles"] }
+    { "id": "views", "name": "Views", "views": ["look-dev/views"] }
   ]
 }
 ```

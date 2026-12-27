@@ -1,0 +1,10 @@
+{
+  "name": "Barrel stack",
+  "unit": "cm",
+  "barrel": { "height": 56, "width": 51, "hoops": 3, "bung": true },
+  "barrels": [
+    { "at": [-26.5, 0, 0], "turned": 12, "lies": false },
+    { "at": [26.5, 0, 0], "turned": -30, "lies": false },
+    { "at": [0, 54, 0], "turned": 75, "lies": true }
+  ]
+}

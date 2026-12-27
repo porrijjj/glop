@@ -109,7 +109,7 @@
   /* Checklist markers: text checkboxes used in Markdown task lists (variation selector prevents colored emoji rendering). */
   --list-style-type-checked: '☑\fe0e  '; /* Completed checkbox */
   --list-style-type-unchecked: '☐\fe0e  '; /* Unchecked checkbox */
-  /* Motion: transition durations and animations. */
+  /* Timing: transition durations and animations. */
   --transition-duration-fade: 170ms; /* Placeholder fade-out duration */
   --animate-turn: turn 0.9s linear infinite; /* Loading spinner rotation */
   @keyframes turn {
@@ -772,10 +772,9 @@
 }
 /* Its rows are as wide with a scroll bar as without, and what you see behind one ends right before the bar. */
 @utility list-room {
-  overflow-x: hidden;
   padding-left: calc(var(--spacing-side) - var(--spacing-2));
   & > div:has([data-index]) {
-    width: calc(100cqw - 2 * var(--spacing-side) + var(--spacing-4));
+    width: calc(100cqw - var(--spacing-side));
   }
   &::-webkit-scrollbar {
     width: var(--spacing-2);
@@ -835,7 +834,6 @@
 }
 /* Its scroll bar stands in the room beside the column. */
 @utility column-room {
-  overflow-x: hidden;
   scrollbar-width: thin;
   scrollbar-color: var(--color-scroll) transparent;
   scrollbar-gutter: stable;

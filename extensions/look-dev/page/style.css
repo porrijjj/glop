@@ -3,25 +3,23 @@
   --topic: 230px; /* What a piece is for, beside its examples */
   --named: 190px; /* An example with its label at the right */
   --sample: 84px; /* An icon with its name under it */
-  --group: 104px; /* The name of a group of pills */
-  --pills: 168px; /* And its pills */
   --sample-file: 132px; /* The place of a file */
-  --list: 320px; /* About as wide as a list starts */
+  --list: 320px; /* About as wide as a list starts, and as a card gets */
+  --little: 420px; /* A view in little room, and how high one with a few records is */
+  --some: 640px; /* A view in less room, and how high an open record is */
 }
 
-/* A piece: what it is for, and its examples beside that. */
+/* A section: its name and what it is for, and its examples under that. */
 .topic {
-  display: grid;
-  grid-template-columns: var(--topic) minmax(0, 1fr);
-  gap: var(--spacing-5) var(--spacing-6);
   padding-block: var(--spacing-6);
   border-top: var(--spacing-hair) solid var(--color-line);
+  .quiet + & {
+    padding-top: var(--spacing-5);
+    border-top: 0;
+  }
   &:first-child {
     padding-top: var(--spacing-2);
     border-top: 0;
-  }
-  @media (max-width: 760px) {
-    grid-template-columns: minmax(0, 1fr);
   }
   & > header > h2 {
     font-size: var(--text-4);
@@ -30,14 +28,38 @@
     letter-spacing: var(--tracking-snug);
   }
   & > header > p {
+    max-width: var(--spacing-column);
     margin-top: var(--spacing-1);
     color: var(--color-soft);
   }
 }
-.examples {
+
+/* An example: what it is, and the real thing beside it, or under it when that needs all the room. */
+.example {
+  display: grid;
+  grid-template-columns: var(--topic) minmax(0, 1fr);
+  gap: var(--spacing-3) var(--spacing-6);
+  margin-top: var(--spacing-6);
+  &.wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & > header > h3 {
+    font-weight: var(--font-weight-3);
+  }
+  & > header > p {
+    max-width: var(--spacing-column);
+    color: var(--color-soft);
+    font-size: var(--text-2);
+  }
+}
+.shown {
   display: grid;
   align-content: start;
   gap: var(--spacing-4);
+  min-width: 0;
 }
 .named {
   display: grid;
@@ -46,6 +68,15 @@
   align-items: center;
   @media (max-width: 760px) {
     grid-template-columns: 120px minmax(0, 1fr);
+  }
+  /* What opens and closes stays where it is, and its label beside its first line. */
+  &.grows {
+    align-items: start;
+    & > dd {
+      display: grid;
+      align-items: center;
+      min-height: var(--spacing-control-2);
+    }
   }
   & > dd {
     color: var(--color-soft);
@@ -58,9 +89,6 @@
   gap: var(--spacing-3);
   &.tight {
     gap: var(--spacing-2);
-  }
-  &.loose {
-    gap: var(--spacing-4);
   }
   &.narrow {
     justify-items: start;
@@ -75,9 +103,6 @@
   &.wraps {
     flex-wrap: wrap;
   }
-  &.loose {
-    gap: var(--spacing-3);
-  }
 }
 .three-across {
   display: grid;
@@ -85,23 +110,15 @@
   gap: var(--spacing-3);
   align-items: start;
   width: 100%;
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .names {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-2) var(--spacing-5);
-}
-.titles {
-  display: grid;
-  gap: var(--spacing-2);
-  font-size: var(--text-4);
-  font-weight: var(--font-weight-2);
-  & > span {
-    display: flex;
-    align-items: baseline;
-    gap: var(--spacing-2);
-  }
 }
 .icons {
   display: flex;
@@ -120,23 +137,6 @@
     color: var(--color-ink);
   }
 }
-.pill-groups {
-  display: grid;
-  grid-template-columns: var(--group) var(--pills) minmax(0, 1fr);
-  gap: var(--spacing-1) var(--spacing-4);
-  align-items: baseline;
-  & > dt {
-    font-weight: var(--font-weight-2);
-  }
-  & > dd:nth-of-type(1) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-1);
-  }
-  & > dd:nth-of-type(2) {
-    color: var(--color-soft);
-  }
-}
 
 /* The place that a piece has elsewhere. */
 .framed {
@@ -146,10 +146,124 @@
   &.low {
     height: var(--spacing-title);
   }
-  &.tall {
+  &.low-room {
     flex-direction: column;
-    height: var(--list);
+    height: calc(var(--list) / 2);
   }
+  &.tall-file {
+    flex-direction: column;
+    height: var(--some);
+    overflow: hidden;
+  }
+}
+.top-of-page {
+  display: block;
+  align-self: start;
+  padding-bottom: var(--spacing-3);
+}
+.details {
+  flex: 1;
+  min-width: 0;
+}
+.open-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-side) var(--spacing-2);
+  font-size: var(--text-4);
+  font-weight: var(--font-weight-3);
+}
+.under {
+  margin-top: var(--spacing-3);
+}
+.above-file {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-1);
+  min-height: var(--spacing-title);
+  padding-inline: var(--spacing-2);
+  border-bottom: var(--spacing-hair) solid var(--color-line);
+}
+
+/* A whole view, as high as what is in it, so nothing in it scrolls but where that is what it shows. */
+.whole {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size; /* rows of a list are as wide as whatever holds the list */
+  overflow: clip;
+  border: var(--spacing-hair) solid var(--color-line);
+  border-radius: var(--radius-3);
+  &.scrolls {
+    height: var(--little);
+  }
+  &.pads {
+    padding: var(--spacing-2) var(--spacing-side) var(--spacing-4);
+  }
+}
+/* The line under a toolbar is the frame's own when nothing comes after it. */
+.toolbar-alone {
+  margin-bottom: calc(-1 * var(--spacing-hair));
+}
+.as-high {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.of-types {
+  margin-top: var(--spacing-4);
+}
+.some-room {
+  max-width: var(--some);
+}
+.little-room {
+  max-width: var(--little);
+}
+
+/* What isn't there before it is near the screen has about its room. */
+.soon {
+  &.file {
+    min-height: var(--little);
+  }
+  &.text {
+    min-height: var(--sample-file);
+  }
+}
+
+/* A file in small, in each of its places. */
+.looks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--spacing-4);
+  & > figure {
+    max-width: var(--list);
+  }
+  & figcaption {
+    margin-top: var(--spacing-1);
+    max-width: 200px;
+    color: var(--color-soft);
+    font-size: var(--text-1);
+    & > strong {
+      display: block;
+      color: var(--color-ink);
+      font-weight: var(--font-weight-2);
+    }
+  }
+}
+.framed-picture {
+  position: relative;
+  width: 200px;
+  overflow: hidden;
+  border-radius: var(--radius-2);
+}
+.card-alone {
+  max-width: var(--list);
+}
+.quiet {
+  color: var(--color-soft);
 }
 .edge-try {
   position: relative;
@@ -163,82 +277,51 @@
   padding: var(--spacing-3);
   color: var(--color-soft);
 }
-.line-in-room {
-  padding-block: var(--spacing-1);
-}
-.scroll-try {
-  height: 260px;
-  overflow: auto;
-  border: var(--spacing-hair) solid var(--color-line);
-  border-radius: var(--radius-2);
-}
 .sample-file {
+  position: relative;
+  width: 200px;
   height: var(--sample-file);
   overflow: hidden;
   border-radius: var(--radius-2);
-  &.deep {
-    position: relative;
-    background: var(--color-deep);
-  }
-}
-.named-file {
-  margin-top: var(--spacing-4);
-  padding: var(--spacing-3);
-  border-radius: var(--radius-2);
   background: var(--color-deep);
-  color: var(--color-firm);
-  font-size: var(--text-2);
+  & > img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
 }
 .small-picture {
   width: var(--spacing-thumb);
   height: var(--spacing-face);
 }
-.spots-place {
-  position: relative;
-  width: 100%;
-  & img {
-    display: block;
-    width: 100%;
-  }
-}
-.plays {
+.plays-bar {
   display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
-}
-.plays-bar,
-.plays-wave {
-  display: flex;
-  flex: 1;
-  align-items: center;
-}
-.plays-wave {
-  height: var(--sample);
 }
 .as-list {
   max-width: var(--list);
-}
-.table-try {
-  border-top: var(--spacing-hair) solid var(--color-line);
 }
 .talk {
   display: grid;
   gap: var(--spacing-5);
   max-width: var(--spacing-column);
 }
-.answer {
-  margin-top: var(--spacing-1);
-}
 .panel-says {
   padding: var(--spacing-2);
 }
 .fold-try {
-  display: flex;
-  height: var(--spacing-control-1);
+  display: grid;
+  grid-template: minmax(var(--spacing-control-2), auto) / auto minmax(0, 1fr);
+  align-items: center;
+  & > p {
+    grid-column: 1 / -1;
+    padding-left: calc(2 * var(--spacing-arrow));
+  }
 }
-.under-it {
-  padding-bottom: var(--spacing-5);
-  color: var(--color-soft);
+.stays-open {
+  & > [popover] {
+    display: block;
+    position: static;
+  }
 }
 
 /* The styles by their names. */
@@ -253,8 +336,62 @@
   border: var(--spacing-hair) solid var(--color-line);
   background: var(--color-raised);
 }
+.scaled {
+  height: var(--icon-2);
+}
+.filled {
+  background: var(--color-blue-fill);
+}
+.gap,
+.layer {
+  display: flex;
+}
+.layer {
+  isolation: isolate;
+  & > .box {
+    position: relative;
+  }
+  & > .filled {
+    margin: var(--spacing-3) 0 0 calc(-1 * var(--spacing-5));
+  }
+}
+.clamped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+}
+.faded {
+  display: inline-block;
+  border: var(--spacing-hair) dashed var(--color-line-strong);
+}
+.spinner {
+  display: block;
+  width: var(--spacing-control-3);
+  height: var(--spacing-control-3);
+  border: var(--spacing-strip) solid var(--color-line);
+  border-top-color: var(--color-blue-fill);
+  border-radius: var(--radius-full);
+}
+.fading {
+  animation-name: fading;
+  animation-iteration-count: infinite;
+}
+/* A twelfth of it is the time of one fade, and it waits a little before the next. */
+@keyframes fading {
+  0%,
+  42% {
+    opacity: 1;
+  }
+  50.333%,
+  91.667% {
+    opacity: 0;
+  }
+}
 .swatches {
   display: flex;
+  overflow: hidden;
+  border: var(--spacing-hair) solid var(--color-line);
+  border-radius: var(--radius-1);
 }
 .swatch {
   flex: 1;

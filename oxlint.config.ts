@@ -233,7 +233,7 @@ export default defineConfig({
         'src/page/viewer/side-bar.tsx',
         'src/page/viewer/twin.tsx',
         'extensions/look-dev/page/styles.tsx',
-        'extensions/look-dev/page/examples/edge.tsx',
+        'extensions/look-dev/page/basics/overlays.tsx',
         'extensions/text-files/page/{chunks,lines,table}.tsx',
       ],
       rules: { 'react/forbid-dom-props': ['error', { forbid: ['style'] }] },
