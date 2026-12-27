@@ -14,7 +14,7 @@ function epicOf(now: Before, { type, name }: Task, named: readonly string[]): st
 }
 
 /** The same with what somebody says about it now. */
-export function taskWith(now: Before, text: Task, said: Said): Task {
+export function taskWith(now: Before, text: Task, said: Said, id?: string): Task {
   const { rename, description, epics, mentions, branch, pullRequest, properties, requestedBy } = said;
   return {
     ...text,
@@ -26,7 +26,10 @@ export function taskWith(now: Before, text: Task, said: Said): Task {
     ...(pullRequest !== undefined && { pull_request: pullRequest }),
     ...(mentions && { mentions: idsIn(now, mentions, 'asset') }),
     ...(properties && {
-      properties: valuesWith(now, text.properties, Object.entries(properties), { type: text.type }),
+      properties: valuesWith(now, text.properties, Object.entries(properties), {
+        type: text.type,
+        itself: { id, name: text.name },
+      }),
     }),
   };
 }

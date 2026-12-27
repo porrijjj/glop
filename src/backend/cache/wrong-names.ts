@@ -1,5 +1,5 @@
 /** What the author of an extension can't see in its own file: names in it that nothing has, and those that others have too. */
-import { kindOfGlopper, type OwnProperty } from '#backend/files/property.ts';
+import type { OwnProperty } from '#backend/files/property.ts';
 import { idsOf, joined } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
 import { collectionsOf } from './collections.ts';
@@ -76,7 +76,7 @@ export function wrongInSections(installed: Installed): readonly Wrong[] {
 export function wrongKinds(installed: Installed): readonly Wrong[] {
   const say = sayIn(installed);
   return installed.properties
-    .filter(({ kind }) => !kindOfGlopper(kind) && installed.propertyKinds.every(({ id }) => id !== kind))
+    .filter(({ kind }) => isWhole(kind) && installed.propertyKinds.every(({ id }) => id !== kind))
     .flatMap(({ extension, name, kind }) => {
       const owner = extensionOf(kind);
       const named = `property kind ${kind}`;

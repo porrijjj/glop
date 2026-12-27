@@ -6,7 +6,7 @@
  * that are saved already would stop being valid or mean something else. `edition.ts` says what else has to happen then.
  */
 import { z } from 'zod';
-import { address } from '#calls/shapes/address.ts';
+import { address, pullRequest } from '#calls/shapes/address.ts';
 import { chosenIcon } from '#calls/shapes/icons.ts';
 import { EDITION } from './edition.ts';
 import { saved } from './json.ts';
@@ -151,7 +151,7 @@ export const task = saved(
         .string()
         .regex(/^(?![/~.-])(?!.*\.\.)[^\s\\:]+$/u, 'use a valid Git branch name')
         .nullable(),
-      pull_request: address.regex(/\/\d+$/u, 'use a valid pull request URL').nullable(),
+      pull_request: pullRequest.nullable(),
       mentions: z.array(id),
       files: z.array(z.union([link, file])).readonly(),
       properties: valuesOfRecord,

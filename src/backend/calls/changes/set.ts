@@ -15,6 +15,6 @@ export const set: Changes<typeof calls.set> = (now, { name, ...said }, all) => {
   if (user !== null) return shownRecord(user);
   const { saved } = changeable(now, name);
   if (saved.kind === 'assets') setAsset(now, saved, said, all);
-  else all.edit(formats.task, textOf('tasks', saved.place), (text) => taskWith(now, text, said));
+  else all.edit(formats.task, textOf('tasks', saved.place), (text) => taskWith(now, text, said, saved.id));
   return shownRecord(saved.id);
 };

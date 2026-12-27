@@ -35,19 +35,23 @@ export interface Collection {
   readonly properties: readonly Property[];
   /** What its items are in order of by themselves: their names, or when they happened. */
   readonly order: Property;
-  /** Those a card and a table show, in order. */
+  /** Those a card shows, in order. */
   readonly shows: readonly string[];
+  /** Those that only a table shows too. */
+  readonly inTable?: readonly string[];
   /** What a table calls the description, when it is a column of its own. */
   readonly column?: string;
 }
 
 const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id);
 
-/** Of those that somebody adds, a card and a table show what looks the same on each: a pill, a user, a date or a bar. */
-const onCards = (added: readonly Property[]) =>
-  idsOf(
-    added.filter((one) => ['date', 'choice', 'share'].includes(one.kind) && (one.names !== true || isOfUsers(one))),
-  );
+const isOnCards = (one: Property) =>
+  ['date', 'choice', 'share'].includes(one.kind) && (one.names !== true || isOfUsers(one));
+/** Of those that somebody adds, a card shows what looks the same on each: a pill, a user, a date or a bar. */
+const onCards = (added: readonly Property[]) => idsOf(added.filter(isOnCards));
+/** A table has room for records, links and moments as well. */
+const onlyInTable = (added: readonly Property[]) =>
+  idsOf(added.filter((one) => ['date-time', 'choice', 'link'].includes(one.kind) && !isOnCards(one)));
 
 /** Gives properties the IDs they have in the project. */
 type Naming = (all: readonly Property[]) => Property[];
@@ -80,6 +84,7 @@ function assetsOf(extension: Extension, declared: Declared, named: Naming, added
     name: 'assets',
     kinds: ['assets'],
     ...workWith(['asset'], status, [type, ...named(tags), stage, ...added], [stage.id, ...onCards(added)]),
+    inTable: onlyInTable(added),
   };
 }
 
@@ -116,12 +121,15 @@ function helpOf(extension: Extension, declared: Declared, named: Naming): Collec
   ];
 }
 
-const showsOf = (all: readonly Collection[]) => [...new Set(all.flatMap((one) => one.shows))];
+const showsOf = (all: readonly Collection[]) => ({
+  shows: [...new Set(all.flatMap((one) => one.shows))],
+  inTable: [...new Set(all.flatMap(({ inTable = [] }) => inTable))],
+});
 
 /** Those of every extension as one. */
 function every(all: readonly Collection[]): Collection[] {
   const [first] = all;
-  return first ? [{ ...first, properties: together(all.map((one) => one.properties)), shows: showsOf(all) }] : [];
+  return first ? [{ ...first, properties: together(all.map((one) => one.properties)), ...showsOf(all) }] : [];
 }
 
 /** Everything that is open, done or canceled. An asset is work too while nobody has its extension. */
@@ -133,14 +141,15 @@ function workOf(all: readonly Collection[]): Collection {
     types: workTypes,
     properties: together(own.map((one) => one.properties)),
     order: NAME,
-    shows: showsOf(own),
+    ...showsOf(own),
   };
 }
 
 function tasksOf(declared: Declared, named: Naming): Collection {
-  const shows = [...onCards(addedTo(declared, 'epic', 'task'))];
-  const all = workWith(['epic', 'task'], ofStatuses(declared), ofTasks(declared), shows);
-  return { name: 'tasks', kinds: ['tasks'], called: 'task', ...all, properties: named(all.properties) };
+  const added = addedTo(declared, 'epic', 'task');
+  const all = workWith(['epic', 'task'], ofStatuses(declared), ofTasks(declared), onCards(added));
+  const inTable = onlyInTable(added);
+  return { name: 'tasks', kinds: ['tasks'], called: 'task', ...all, inTable, properties: named(all.properties) };
 }
 
 const teamOf = (named: Naming): Collection => ({

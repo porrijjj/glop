@@ -16,6 +16,9 @@ const KINDS = [...PLAIN, 'date-time', 'choice', 'link', 'user', 'record'] as con
 /** Which of them this is. None for one that an extension brings. */
 export const kindOfGlopper = (kind: string) => KINDS.find((one) => one === kind);
 
+const isKind = (kind: string) => kindOfGlopper(kind) !== undefined || whole.safeParse(kind).success;
+const NO_KIND = `use ${KINDS.join(', ')}, or EXTENSION/ID if it comes from an extension`;
+
 const choices = z.array(z.strictObject({ id: word, name: text })).min(1);
 const TYPES = `use ${workTypes.join(', ')}`;
 const type = z.enum(workTypes, TYPES);
@@ -35,12 +38,7 @@ const said = {
   /** Those of them that can have several values. */
   several: z.array(type).min(1).exactOptional(),
   /** One of Glopper, or one that an extension brings, such as `flags/stripes`. */
-  kind: z
-    .string()
-    .refine(
-      (kind) => kindOfGlopper(kind) !== undefined || whole.safeParse(kind).success,
-      `use ${KINDS.join(', ')}, or EXTENSION/ID if it comes from an extension`,
-    ),
+  kind: z.string().refine(isKind, NO_KIND),
   icon: chosenIcon.exactOptional(),
   choices: choices.exactOptional(),
   /** The types of records that it can name. */
@@ -60,13 +58,22 @@ const ONLY = [
   { field: 'icon', kind: 'choice', isNeeded: false },
 ] as const;
 
+const lacks = (kind: string) => `required when kind is ${kind}`;
+
+/** Why nobody can tell what its values have to be, although its file can be read. The problems of that file say it too. */
+export function whyUnusable(one: Said): string | undefined {
+  if (!isKind(one.kind)) return `kind: ${NO_KIND}`;
+  const lacking = ONLY.find(({ field, kind, isNeeded }) => isNeeded && kind === one.kind && one[field] === undefined);
+  return lacking && `${lacking.field}: ${lacks(one.kind)}`;
+}
+
 function check({ value, issues }: z.core.ParsePayload<Said>): void {
   const refuse = (field: string, message: string) =>
     issues.push({ code: 'custom', input: value, path: [field], message });
   for (const { field, kind, isNeeded } of ONLY) {
     const isThere = value[field] !== undefined;
     if (isThere && value.kind !== kind) refuse(field, `only allowed when kind is ${kind}; remove it or change kind`);
-    if (!isThere && isNeeded && value.kind === kind) refuse(field, `required when kind is ${kind}`);
+    if (!isThere && isNeeded && value.kind === kind) refuse(field, lacks(kind));
   }
   const strange = value.several?.find((one) => !Object.hasOwn(value.types, one));
   if (strange !== undefined) refuse('several', `${strange} is not in types; add it to types or remove it from several`);

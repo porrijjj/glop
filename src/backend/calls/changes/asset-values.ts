@@ -34,7 +34,13 @@ function groupCalled({ setup }: Now, extension: string, groups: readonly GroupWi
  * Its tags with those somebody chose for some groups, each in the list of whoever declares it, and its other properties. A
  * tag group keeps its ID and its name.
  */
-export function assetValues(now: Before, here: ExtensionHere, text: Asset, said: Readonly<Record<string, Given>>) {
+export function assetValues(
+  now: Before,
+  here: ExtensionHere,
+  text: Asset,
+  said: Readonly<Record<string, Given>>,
+  asset?: string,
+) {
   const { ids } = now.setup.collections;
   const { id: extension } = here.extension;
   const groups = groupsFor(here, text.type);
@@ -59,6 +65,10 @@ export function assetValues(now: Before, here: ExtensionHere, text: Asset, said:
   return {
     tags: all.filter((tag) => !isOurs(tag)),
     project_tags: all.filter(isOurs),
-    properties: valuesWith(now, text.properties, others, { type: 'asset', others: names }),
+    properties: valuesWith(now, text.properties, others, {
+      type: 'asset',
+      others: names,
+      itself: { id: asset, name: text.name },
+    }),
   };
 }

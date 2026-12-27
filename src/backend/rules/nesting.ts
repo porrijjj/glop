@@ -45,6 +45,10 @@ function whyMissing({ name }: Known, named: string, found: Known | undefined, wh
     : undefined;
 }
 
+/** Why a record can't have itself for a property that holds records. */
+export const holdsItself = (called: string, name: string): string =>
+  `${name} cannot reference itself in ${called}. Choose another or remove it.`;
+
 /** Why a record can't have this one for a property that holds records of these types. One that nobody can read could be any. */
 export function whyNotHeld(
   own: Known,
@@ -52,6 +56,7 @@ export function whyNotHeld(
   found: Known | undefined,
   { called, of }: { readonly called: string; readonly of: readonly string[] },
 ): string | undefined {
+  if (found === own) return holdsItself(called, own.name);
   const [only = '', ...others] = of;
   const name = `${called} on ${own.name}`;
   const why = whyMissing({ name }, named, found, others.length === 0 ? nameOf(only) : 'record');

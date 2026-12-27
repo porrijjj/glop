@@ -20,7 +20,16 @@ function why({ input }: { readonly input?: unknown }): string {
     : `${text} is not a valid web URL`;
 }
 
-export const address = z.string().refine(isAddress, { error: why });
+/** Marks a rule about one value alone. A saved file is used without such a value, while one between fields only gets a line. */
+export const ALONE = 'alone';
+const alone = { params: { [ALONE]: true } };
+
+export const address = z.string().refine(isAddress, { error: why, ...alone });
+/** That of a pull request, which ends in its number. One that is no address at all is told only that. */
+export const pullRequest = address.refine((text) => !isAddress(text) || /\/\d+$/u.test(text), {
+  error: 'use a valid pull request URL',
+  ...alone,
+});
 
 /** The same for a text that can also be the path of a file, which never has this sign. */
 export const orPath = <Text extends z.ZodType<string, string>>(path: Text) =>

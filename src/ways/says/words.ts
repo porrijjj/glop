@@ -62,7 +62,8 @@ export class Words {
     if (typeof value === 'object') return 'link' in value ? value.link : '';
     const kind = this.property(property)?.kind;
     if (kind === 'share') return percent(Number(value));
-    return kind === 'date' || kind === 'date-time' ? dayOf(String(value)) : String(value);
+    if (kind === 'date-time') return momentOf(String(value));
+    return kind === 'date' ? dayOf(String(value)) : String(value);
   }
 
   who(who: Who | undefined): string {
