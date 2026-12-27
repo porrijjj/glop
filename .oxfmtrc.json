@@ -3,7 +3,7 @@
   "singleQuote": true,
   "ignorePatterns": [
     "**/*.md",
-    "glossary.json",
+    "src/glossary.json",
     "src/backend/rules/schema/",
     "src/backend/rules/types.json",
     "package-lock.json",

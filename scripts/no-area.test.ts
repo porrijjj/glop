@@ -23,7 +23,7 @@ test('nothing in glopper names what only an area knows', () => {
       .map((one) => join(one.parentPath, one.name)),
   );
   expect(files.length).toBeGreaterThan(300);
-  const found = [...files, join(ROOT, 'glossary.json'), join(ROOT, 'README.md')].filter((file) =>
+  const found = [...files, join(ROOT, 'src/glossary.json'), join(ROOT, 'README.md')].filter((file) =>
     WORDS.test(readFileSync(file, 'utf8')),
   );
   expect(found).toEqual([]);
