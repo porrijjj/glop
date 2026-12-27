@@ -23,12 +23,12 @@ export default function OneRecord() {
   const shown = useShown()(names);
   return (
     <Topic
-      name="One record, every size"
-      about="The same asset wherever it stands. The more room there is, the more it says, always in the same order: name, words, picture, status, pills, and small facts."
+      name="Record layouts"
+      about="The same record across inline references, rows, and cards. Larger layouts reveal more metadata while keeping the same order: title, text, preview, status, pills, and compact facts."
     >
       <Example
         name="Name"
-        about="In a text, a property, or a table. Point at it for its card, and click to open the record."
+        about="Inline record link used in text, properties, and tables. Hover for a preview card, or click to open the record."
       >
         <p>
           <RecordLink shown={shown} row={lantern} />
@@ -39,17 +39,17 @@ export default function OneRecord() {
           <Whole name="One in a list" size="low" list={IN_LIST} />
         </div>
       </Example>
-      <Example name="Table row" about="The same facts as columns." wide>
+      <Example name="Table row" about="Displays the record’s properties across aligned table columns." wide>
         <Whole name="One in a table" size="low" list={IN_TABLE} />
       </Example>
-      <Example name="Card" about="Also what shows when you point at a name.">
+      <Example name="Card" about="Full card used in grids, on boards, and as the hover preview for record links.">
         <div className="card-alone">
           <RecordCard shown={shown} row={lantern} />
         </div>
       </Example>
       <Example
         name="Users"
-        about="Two letters on a color of their own: a circle for a person, a rounded square for an agent."
+        about="Initials avatar on a user’s assigned color: circular for people, rounded square for agents."
       >
         <div className="names">
           {(['iris', 'theo', 'maker'] as const).map((id) => (

@@ -10,7 +10,7 @@ const pills = (group: keyof typeof GROUPS, ...names: readonly string[]) => (
 
 const OneOfEach = () => (
   <>
-    <Example name="Everything else">
+    <Example name="Plain values">
       <Named
         rows={[
           ['Text', <Value key="text" value={{ kind: 'text', text: 'Drawn by hand' }} />],
@@ -18,7 +18,7 @@ const OneOfEach = () => (
           ['Share', <Value key="share" value={{ kind: 'share', share: 0.4, name: 'Progress' }} />],
           ['Status', <Value key="status" value={{ kind: 'status', status: { name: 'Done', tone: 'green' } }} />],
           [
-            'Link to another website',
+            'External link',
             <WebLink key="link" href="https://example.com/pier">
               The pier in winter
             </WebLink>,
@@ -26,16 +26,16 @@ const OneOfEach = () => (
         ]}
       />
     </Example>
-    <Example name="Dates and times" about="Shows the year only when it isn’t this one. Point at one for all of it.">
+    <Example
+      name="Dates and times"
+      about="Omits the current year to stay compact. Hover to view the full date and time."
+    >
       <Named
         rows={[
           ['Date', <Time key="day" at={`${YEAR}-03-12`} />],
           ['Date and time', <Time key="moment" at={`${YEAR}-03-12T20:00:00Z`} />],
-          [
-            'Only the time, under the heading of a day',
-            <Time key="clock" at={`${YEAR}-03-12T20:00:00Z`} how="clock" />,
-          ],
-          ['Another year', <Time key="year" at="2024-03-12" />],
+          ['Time only (under date heading)', <Time key="clock" at={`${YEAR}-03-12T20:00:00Z`} how="clock" />],
+          ['Different year', <Time key="year" at="2024-03-12" />],
         ]}
       />
     </Example>
@@ -45,12 +45,12 @@ const OneOfEach = () => (
 export default function Values() {
   return (
     <Topic
-      name="Values"
-      about="What is known about something looks the same on cards, in tables, and in Properties. Only a value from a fixed list is a pill."
+      name="Property values"
+      about="Record metadata renders the same way on cards, in tables, and in Properties. Only choices from a fixed list appear as pills."
     >
       <Example
         name="Pills"
-        about="A short label from a fixed list. Its group gives the color and icon. Point at one to see the group."
+        about="Compact label for a choice from a fixed list, styled with its group’s color and icon. Hover to see the group name."
       >
         <div className="side-by-side wraps">
           <Pill name="Still prop" group={GROUPS.type} />
@@ -61,7 +61,7 @@ export default function Values() {
         </div>
       </Example>
       <OneOfEach />
-      <Example name="Several with their names" about="In columns, as in Properties.">
+      <Example name="Property grid" about="Multi-column key-value layout used in the Properties section.">
         <Sheet
           facts={[
             { id: 'type', name: 'Asset type', value: pills('type', 'Still prop') },
@@ -71,7 +71,7 @@ export default function Values() {
           ]}
         />
       </Example>
-      <Example name="In little room" about="One under another, as in File info.">
+      <Example name="Compact key-value list" about="Stacked label-and-value rows for narrow spaces such as File info.">
         <Pairs
           facts={[
             { id: 'size', name: 'Size', value: '1.2 MB' },

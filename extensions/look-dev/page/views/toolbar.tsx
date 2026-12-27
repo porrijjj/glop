@@ -49,14 +49,14 @@ export default function ToolbarOfViews() {
   return (
     <Topic
       name="Toolbar"
-      about="The same row above every view, always in this order: search, Filter, the filters that are on, the count, Arrange, and the view switch."
+      about="Single-row bar above every view in a fixed order: search, Filter, active filters, record count, Arrange, and view switcher."
     >
-      <Example name="With room" wide>
+      <Example name="Full width" wide>
         <Tools />
       </Example>
       <Example
-        name="In less room"
-        about="It never wraps. The filters become a number on Filter, and the buttons lose their words."
+        name="Compact"
+        about="Never wraps to a second row; active filters collapse into a count on Filter, and buttons switch to icons only."
         wide
       >
         <div className="some-room">
@@ -66,7 +66,7 @@ export default function ToolbarOfViews() {
           <Tools />
         </div>
       </Example>
-      <Example name="A filter that is on" about="Click it to choose others, or take it away.">
+      <Example name="Active filter" about="Click an active filter chip to adjust its selections or remove it.">
         <OnFilter />
       </Example>
     </Topic>

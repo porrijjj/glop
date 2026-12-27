@@ -57,12 +57,12 @@ const Alone = ({ pin, chosen = false }: { pin: Pin; chosen?: boolean }) => (
 export default function OpenFile() {
   return (
     <Topic
-      name="What every open file has"
-      about="One side bar holds the comments, the file info, and the display options, one at a time and never over the file. Drag its edge to resize it."
+      name="File viewer"
+      about="Every open file shares one resizable sidebar for Comments, File info, and Display options, shown one at a time without covering the file."
     >
       <Example
-        name="Comments on a spot"
-        about="Each has the number of its pin. Choose Mark spot, then click for a point or drag for an area. The name in the corner opens File info."
+        name="Pinned comments"
+        about="Comments link to numbered pins on the file. Select Mark spot to click a point or drag a region; click the file name in the corner to open File info."
         wide
       >
         <InPlace />
@@ -71,15 +71,16 @@ export default function OpenFile() {
         <Named
           rows={[
             ['Open', <Alone key="open" pin={pinOf('open', '1', 'Too thin.')} />],
-            ['Chosen', <Alone key="chosen" pin={pinOf('chosen', '1', 'Too thin.')} chosen />],
-            [
-              'Resolved, only while its comment is chosen',
-              <Alone key="done" pin={pinOf('done', '3', 'Lower.', true)} />,
-            ],
+            ['Selected', <Alone key="chosen" pin={pinOf('chosen', '1', 'Too thin.')} chosen />],
+            ['Resolved (while selected)', <Alone key="done" pin={pinOf('done', '3', 'Lower.', true)} />],
           ]}
         />
       </Example>
-      <Example name="File info" about="What is known about the file, where it is from, and what made it." wide>
+      <Example
+        name="File info"
+        about="Displays the file’s note, format metadata, sources, licenses, and tools used to create it."
+        wide
+      >
         <Open file={file} side="info" />
       </Example>
     </Topic>

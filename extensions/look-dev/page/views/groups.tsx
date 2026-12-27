@@ -42,15 +42,18 @@ export default function Groups() {
   return (
     <Topic
       name="Groups"
-      about="Every view can stand under headings, one for each value of a property. A heading looks like that value does everywhere else."
+      about="Records can be grouped under headings for any fixed-choice property, styled the same way that value appears elsewhere."
     >
       <Example
-        name="Above cards"
-        about="A status, a pill, plain words, and a record, which opens with a click on its name."
+        name="Card group headings"
+        about="Group headings for statuses, pills, plain text, and parent records (click a record’s name to open it)."
       >
         <Headings />
       </Example>
-      <Example name="Above a column" about="A column doesn’t fold, so it has no arrow.">
+      <Example
+        name="Board column headings"
+        about="Board columns cannot be collapsed, so their headings omit the disclosure arrow."
+      >
         <div className="three-across">
           <ColumnHeading name="To do" count={4}>
             <Status name="To do" size="around" />
@@ -58,7 +61,10 @@ export default function Groups() {
           <ColumnHeading name="Light the whole pier" record={pier} count={6} />
         </div>
       </Example>
-      <Example name="In a list" about="A record that others belong to is a row like any other.">
+      <Example
+        name="Nested list rows"
+        about="Parent records appear as standard collapsible rows above their nested children."
+      >
         <div className="as-list">
           <Whole name="By epic" size="low" list={BY_EPIC} />
         </div>

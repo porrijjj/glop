@@ -18,15 +18,15 @@ export default function WebLinks() {
   return (
     <Topic
       name="Web links"
-      about="A page on another website stands beside files, but opens there. Nobody can comment on it."
+      about="External web pages appear alongside files and open outside Glopper. Comments are not supported on web links."
     >
-      <Example name="With a picture" about="The one the website has for it.">
+      <Example name="With preview image" about="Displays the preview image provided by the linked page.">
         <Small file={pictured} />
       </Example>
-      <Example name="With an icon" about="That of the website, and its name.">
+      <Example name="With site icon" about="Shows the site’s favicon and site name when no preview image is available.">
         <Small file={signed} />
       </Example>
-      <Example name="With neither">
+      <Example name="Fallback">
         <Small file={bare} />
       </Example>
       <Example name="Full" wide>

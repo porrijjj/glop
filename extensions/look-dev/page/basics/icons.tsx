@@ -14,11 +14,14 @@ const All = ({ names, size }: { names: readonly IconName[]; size: 2 | 3 }) => (
 
 export default function Icons() {
   return (
-    <Topic name="Icons" about="Each icon has one meaning everywhere. Extensions and projects use them by these names.">
-      <Example name="Actions, types, and views" wide>
+    <Topic
+      name="Icons"
+      about="Shared icon set where each icon carries one meaning. Extensions and projects reference icons by these names."
+    >
+      <Example name="UI icons" wide>
         <All names={iconName.options.filter((name) => !isGroupIcon(name))} size={3} />
       </Example>
-      <Example name="Pill groups" about="Drawn for the small size inside a pill." wide>
+      <Example name="Pill groups" about="Simplified icons designed to stay legible at small sizes inside pills." wide>
         <All names={iconName.options.filter(isGroupIcon)} size={2} />
       </Example>
     </Topic>

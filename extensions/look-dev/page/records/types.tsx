@@ -16,19 +16,27 @@ function Cards({ of }: { of: readonly string[] }) {
 export default function Types() {
   return (
     <Topic
-      name="Every type of record"
-      about="All types share one card. The icon before the name says the type, and the project says what each of them shows."
+      name="Cards by type"
+      about="Every type uses the same card layout. A leading icon identifies the type, and project settings configure which properties appear."
     >
-      <Example name="Work" about="An epic with its progress, a task, and an asset with a piece for each stage." wide>
+      <Example
+        name="Work"
+        about="Epics with a progress bar, tasks, and assets with a segmented stage progress bar."
+        wide
+      >
         <Cards of={['pier', 'hook', 'lantern']} />
       </Example>
-      <Example name="Users" about="A person and an agent, with the work they have open." wide>
+      <Example name="Users" about="People and agents shown alongside their open work." wide>
         <Cards of={['theo', 'maker']} />
       </Example>
-      <Example name="Validations and tools" about="What extensions bring for the stages of assets." wide>
+      <Example
+        name="Validations and tools"
+        about="Validation and tool cards defined by extensions for asset stages."
+        wide
+      >
         <Cards of={['outline', 'turntable']} />
       </Example>
-      <Example name="Special cases" about="A fork, a very long name, and an asset without a picture." wide>
+      <Example name="Edge cases" about="Fork badge, wrapped long titles, and assets without a thumbnail." wide>
         <Cards of={['narrow', 'bracket', 'rope']} />
       </Example>
     </Topic>

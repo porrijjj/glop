@@ -11,10 +11,10 @@ function Toggle({ start }: { start: boolean }) {
   );
 }
 
-const LIGHTS = ['Daylight', 'Dusk light'].map((name) => ({ id: name, name }));
+const LIGHTS = ['Daylight', 'Dusk'].map((name) => ({ id: name, name }));
 
 function Light() {
-  const [light, setLight] = useState('Dusk light');
+  const [light, setLight] = useState('Dusk');
   return (
     <Resettable what="light" onReset={light === 'Daylight' ? undefined : () => setLight('Daylight')}>
       <Menu icon="filter" name="Light" rows={one({ options: LIGHTS, picked: light, onPick: setLight })}>
@@ -98,18 +98,21 @@ export default function Buttons() {
   return (
     <Topic
       name="Buttons"
-      about="Blue is for the main thing to do, only once in a form, and for a button that is on. All others stay neutral."
+      about="Use blue for the single primary action in a form and for active toggle buttons. Keep all other buttons neutral."
     >
-      <Example name="One button">
+      <Example name="Button styles">
         <Named rows={ALONE} />
       </Example>
-      <Example name="Joined" about="Buttons that belong together, such as a menu and what resets it.">
+      <Example
+        name="Joined"
+        about="Connected button group for related actions, such as a filter or Arrange button paired with its reset button."
+      >
         <Named
           rows={[
             [
               'Two buttons',
               <Joined key="two">
-                <Button icon="sliders">Dusk light</Button>
+                <Button icon="sliders">Dusk</Button>
                 <Button icon="close" label="Clear value" />
               </Joined>,
             ],
@@ -118,8 +121,8 @@ export default function Buttons() {
         />
       </Example>
       <Example
-        name="One of a few"
-        about="All choices are in sight, and exactly one is on. For more than four or five, use a menu."
+        name="Segmented control"
+        about="Mutually exclusive options shown side by side. Use a menu instead when there are more than four or five options."
       >
         <Choice label="Comparison" options={LOOKS} />
         <Choice label="View" options={VIEWS} />

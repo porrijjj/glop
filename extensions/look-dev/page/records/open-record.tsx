@@ -94,19 +94,19 @@ function Stages() {
 export default function OpenRecord() {
   return (
     <Topic
-      name="One open record"
-      about="The same beside a list and over the page. Everything known about a record is in Details, and an asset has a tab for each of its stages too."
+      name="Record detail"
+      about="Uses the same layout beside a list or inside a popup. Details holds all metadata and activity, while staged assets add a tab per stage."
     >
       <Example
         name="Details"
-        about="Sections of the same rank, from edge to edge. The name of a section stays in sight while you scroll in it. One with nothing in it isn’t there."
+        about="Full-width sections of equal rank with sticky headings. Empty sections are hidden."
         wide
       >
         <Details />
       </Example>
       <Example
-        name="An asset with stages"
-        about="The line under a stage has the color of its workflow progress. A stage with nothing to see is dimmed. Its file fills the room, with its buttons at the end of the second row."
+        name="Staged asset"
+        about="Stage tabs carry an underline colored by workflow progress and dim when empty. The active file fills the viewer space with actions aligned at the right end of the subtab row."
         wide
       >
         <Stages />

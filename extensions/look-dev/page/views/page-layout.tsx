@@ -15,30 +15,30 @@ const TABS = [
   ['star', 'Release'],
 ] as const;
 
-export default function Places() {
+export default function PageLayout() {
   return (
     <Topic
-      name="Where a view stands"
-      about="Tabs and toolbar stay, and only what is under them scrolls. A view asks for the room of its place, never for that of the window."
+      name="Page layout"
+      about="Tabs and toolbar stay pinned while only the content below scrolls. Views adapt to their container width rather than the window width."
     >
       <Example
         name="Tabs"
-        about="One row, whatever happens. While there is more to one side, that end fades and has an arrow."
+        about="Always stays on a single row, fading overflowing edges with scroll arrows when tabs exceed the available width."
         wide
       >
         <Tabs label="Example" open="board" tabs={TABS.map(([icon, name]) => ({ id: icon, name, icon, href: HERE }))} />
       </Example>
       <Example
-        name="In little room"
-        about="The grid from above, as wide as a phone. Lists, grids, tables, and boards always use all the room there is."
+        name="Narrow container"
+        about="Full-width views (list, grid, table, and board) fill their container and adapt down to phone width."
       >
         <div className="little-room">
           <Whole name="In little room" list={GRID} />
         </div>
       </Example>
       <Example
-        name="To read"
-        about="A timeline or a document stands in one column of the same width everywhere, in the middle of its place. So does this page."
+        name="Reading column"
+        about="Reading views such as timelines, documents, and Look dev sit in a centered single column of fixed maximum width."
         wide
       >
         <div className="framed low-room">

@@ -25,9 +25,12 @@ export default function Text() {
   return (
     <Topic
       name="Text"
-      about="Descriptions, comments, reviews, and documents are Markdown. Its lines end where they are easy to read, however wide the place is."
+      about="Descriptions, comments, reviews, and documents render as Markdown, capped to a comfortable reading width regardless of container size."
     >
-      <Example name="Markdown" about="HTML in it shows as it is written.">
+      <Example
+        name="Markdown"
+        about="Supports standard Markdown formatting and inline file embeds. Raw HTML is shown as plain text."
+      >
         <Markdown text={TEXT} linkTo={() => HERE} />
       </Example>
     </Topic>

@@ -20,7 +20,10 @@ function Write() {
 }
 
 const Left = () => (
-  <Example name="Changed or deleted" about="A deleted comment leaves its place, so the replies to it still make sense.">
+  <Example
+    name="Edited and deleted"
+    about="Edited comments show an Edited label; deleted comments leave a placeholder so replies keep their context."
+  >
     <div className="talk">
       <CommentWords
         kind="comment"
@@ -36,12 +39,12 @@ const Left = () => (
 export default function Activity() {
   return (
     <Topic
-      name="What happened"
-      about="Everything about one record, the newest first. Whatever somebody wrote leads with who it was, and anything else is one quiet line."
+      name="Activity and comments"
+      about="Reverse-chronological log for one record. Written events lead with their author, while status and field changes appear as compact single lines."
     >
       <Example
         name="Activity"
-        about="The dot has the color of the status at that time. A review holds the results its reviewer saw, closed at first."
+        about="Each dot reflects the status at that moment. Reviews include a collapsible list of the results seen by the reviewer."
         wide
       >
         <InSectionContext value>
@@ -50,7 +53,7 @@ export default function Activity() {
       </Example>
       <Example
         name="Comments"
-        about="The same here and beside a file, with replies under it. The box for a new one stands above all others."
+        about="Shared comment thread used in Activity and the file viewer, with replies nested below and the new-comment box at the top."
       >
         <div className="talk">
           <Write />

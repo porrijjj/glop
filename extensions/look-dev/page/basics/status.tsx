@@ -32,25 +32,31 @@ export default function Statuses() {
   return (
     <Topic
       name="Status and progress"
-      about="Four colors say where work stands: gray for to do, blue for in progress, green for over, and red for what has to be fixed."
+      about="Four colors communicate status everywhere: gray for To do, blue for In progress, green for Done or Canceled, and red for problems that need fixing."
     >
-      <Example name="Record status" about="Where a task or an asset stands. A hollow dot tells apart two of one color.">
+      <Example
+        name="Record status"
+        about="Status of a task, epic, or asset. A hollow dot distinguishes a second status sharing the same color."
+      >
         <List all={RECORD} />
       </Example>
       <Example
         name="Workflow progress"
-        about="How far one step of an asset is. A lighter shade tells apart two of one color, and the dot is always full."
+        about="Progress of an individual asset step. Always uses a filled dot, with a lighter shade distinguishing a second value of the same color."
       >
         <List all={STEP} />
       </Example>
-      <Example name="Progress bar" about="Blue until all of it is done. Point at it for the percentage.">
+      <Example
+        name="Progress bar"
+        about="Shows overall completion in blue, turning green once finished. Hover for the exact percentage."
+      >
         {[0.25, 0.75, 1].map((value) => (
           <p key={value}>
             <Share value={value} name="Progress" />
           </p>
         ))}
       </Example>
-      <Example name="Asset progress" about="One piece for each stage, in the color of its workflow progress.">
+      <Example name="Asset progress" about="One segment per stage, colored by that stage’s workflow progress.">
         <Stages
           stages={STEP.map(({ name, tone = 'plain', weak = false }, i) => ({
             name: `Stage ${i + 1}`,

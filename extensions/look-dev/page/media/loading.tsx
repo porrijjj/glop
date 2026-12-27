@@ -8,9 +8,12 @@ export default function LoadingFiles() {
   return (
     <Topic
       name="Loading"
-      about="The ring comes after a moment, so nothing flickers when a file is there at once. Nothing on the page moves when it comes."
+      about="Delayed loading indicator that avoids flicker on fast loads and preserves layout while media loads."
     >
-      <Example name="Ring" about="Shows how much is there when that is known.">
+      <Example
+        name="Progress ring"
+        about="Displays determinate progress when file size is known, or spins while indeterminate."
+      >
         <div className="three-across">
           <div className="sample-file">
             <Loading loading={loading} icon="shapes" />
@@ -23,7 +26,10 @@ export default function LoadingFiles() {
           </div>
         </div>
       </Example>
-      <Example name="Large file" about="Its small picture stands in its place until then, or the icon of its type.">
+      <Example
+        name="Loading placeholder"
+        about="Keeps the thumbnail or file type icon visible until the full file finishes loading."
+      >
         <div className="three-across">
           <div className="sample-file">
             <Coming file={{ preview: FILES.boat.preview }} loading={loading} icon="shapes" />

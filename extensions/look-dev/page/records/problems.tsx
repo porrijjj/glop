@@ -11,13 +11,10 @@ const [earlier] = saidOf(FILES.lantern, [{ who: 'theo', text: 'The glass still t
 export default function WhenWrong() {
   const shown = useShown()(names);
   return (
-    <Topic
-      name="When something is wrong"
-      about="A record always stays where people look for it, and says what somebody has to correct."
-    >
+    <Topic name="Record problems" about="Broken records remain visible in place and explain what needs to be fixed.">
       <Example
-        name="A file that can’t be read"
-        about="The record shows what is still known. Its Details start with the whole list."
+        name="Unreadable file"
+        about="Displays whatever metadata is still available, with the full list of problems at the top of Details."
       >
         <div className="card-alone">
           <RecordCard shown={shown} row={recordOf('gull')} />
@@ -31,12 +28,12 @@ export default function WhenWrong() {
         </div>
         <Problems problems={['Could not read reviews.json.', 'The stage “colour” is not known.']} />
       </Example>
-      <Example name="A missing asset" about="A task names one that the project doesn’t have." wide>
+      <Example name="Missing asset" about="Shown when a task references an asset that is not in the project." wide>
         <Lost names={['Pier bollard']} />
       </Example>
       <Example
-        name="A file that changed"
-        about="A comment stays when its file is replaced, and says that it was about an earlier one."
+        name="Changed file"
+        about="Comments remain visible after their file is replaced, labeled to show they refer to an earlier file."
       >
         {earlier && <Remark said={earlier} about="Previous file" />}
       </Example>

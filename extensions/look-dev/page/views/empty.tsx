@@ -9,17 +9,17 @@ const failing = { ...view('grid'), id: 'nobody/knows' };
 
 export default function NothingToShow() {
   return (
-    <Topic
-      name="When there is nothing to show"
-      about="The view says so where its records would be, and the toolbar stays."
-    >
+    <Topic name="Empty and error views" about="Keeps the toolbar accessible while explaining why no records are shown.">
       <Example name="No records yet">
         <Empty found={none(0).found} tab={TAB} />
       </Example>
-      <Example name="Nothing matches" about="There are some, but the search or the filters leave none.">
+      <Example name="No matches" about="Shown when records exist but none match the current search or filters.">
         <Empty found={none(12).found} tab={TAB} />
       </Example>
-      <Example name="A view that fails" about="Only this view, so people can still choose another one.">
+      <Example
+        name="View error"
+        about="Isolates rendering errors to the failing view so users can switch to another view."
+      >
         <DrawnView
           view={failing}
           list={none(1)}
@@ -32,8 +32,8 @@ export default function NothingToShow() {
         />
       </Example>
       <Example
-        name="A missing extension"
-        about="Stands at the top of the page. Its views and file types are gone until somebody installs it."
+        name="Missing extension"
+        about="Top-of-page banner warning that an extension’s views and file types are unavailable until it is installed."
       >
         <Problems problems={['Extension flags is not installed.']} />
       </Example>

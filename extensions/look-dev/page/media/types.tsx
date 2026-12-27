@@ -20,41 +20,41 @@ interface Sample extends Pick<OpenProps, 'comments'> {
 
 const SAMPLES: Readonly<Record<string, Sample>> = {
   image: {
-    about: 'Comments point at a spot or an area.',
+    about: 'Supports comments pinned to a point or dragged region.',
     file: FILES.boat,
     within: true,
     comments: [
       { who: 'theo', text: 'Make the bow a little higher.', spot: { box: [0.05, 0.66, 0.2, 0.24] } },
       { who: 'iris', text: 'The mast stands right here.', spot: { box: [0.32, 0.3, 0, 0] } },
     ],
-    more: [{ name: 'One that moves', says: 'On a card it moves while you point at it.', file: FILES.flap }],
+    more: [{ name: 'Animated image', says: 'Plays on hover when shown on a card.', file: FILES.flap }],
   },
   model: {
-    about: 'Drag to turn it and scroll to zoom. Comments point at a place on its surface.',
+    about: 'Interactive 3D viewer: drag to orbit and scroll to zoom. Comments pin directly to points on the surface.',
     file: FILES.model,
     within: true,
     more: [
       {
         name: 'Display options',
-        says: 'How all models are drawn, and which objects of this one show.',
+        says: 'Controls global shading settings for all 3D models and visibility of individual objects in this file.',
         file: FILES.model,
         side: 'options',
       },
       {
-        name: 'One that moves',
-        says: 'It plays like a video, and one with several animations has a menu for them.',
+        name: 'Animated model',
+        says: 'Plays with standard media controls and provides an animation menu when multiple animations exist.',
         file: FILES.handle,
       },
       {
-        name: 'Compared',
-        says: 'Both turn together.',
+        name: 'Model comparison',
+        says: 'Synchronizes camera rotation and zoom across both 3D models.',
         file: FILES.model,
         other: { own: 'Whole', name: 'Handle', file: FILES.handle, way: 'beside' },
       },
     ],
   },
   sound: {
-    about: 'Comments point at a moment or a stretch.',
+    about: 'Waveform player supporting comments pinned to a timestamp or time range.',
     file: FILES.footstep,
     within: true,
     plays: true,
@@ -64,18 +64,18 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
     ],
   },
   video: {
-    about: 'Comments point at a moment, and at a spot in the picture too.',
+    about: 'Video player supporting comments pinned to a timestamp or time range, optionally with a spot on the frame.',
     file: FILES.turn,
     within: true,
     comments: [
       { who: 'iris', text: 'The stripe is hard to see from this side.', spot: { time: 1, box: [0.3, 0.4, 0.2, 0.15] } },
     ],
   },
-  markdown: { about: 'A document, with the files it names between its words.', file: FILES.notes },
-  text: { about: 'Plain text, as it is written.', file: FILES.sizes },
-  code: { about: 'In the colors of its language and with line numbers.', file: FILES.stackPy },
-  json: { about: 'Its parts open and close.', file: FILES.stackJson },
-  table: { about: 'Rows and columns, with the names of the columns always in sight.', file: FILES.planks },
+  markdown: { about: 'Formatted Markdown document with referenced files embedded inline.', file: FILES.notes },
+  text: { about: 'Displays raw text without formatting.', file: FILES.sizes },
+  code: { about: 'Syntax-highlighted source code with line numbers.', file: FILES.stackPy },
+  json: { about: 'Formatted JSON viewer with collapsible objects and arrays.', file: FILES.stackJson },
+  table: { about: 'Scrollable tabular view with sticky column headers.', file: FILES.planks },
 };
 
 const nothing = () => {};
@@ -86,8 +86,8 @@ const still = (tell: (at: number) => void) => {
 
 const Player = () => (
   <Example
-    name="Player"
-    about="The same for everything that plays. Only one plays at a time, and on a card it stops instead of pausing."
+    name="Media player"
+    about="Shared playback controls for all playable media. Only one player runs at a time, and card previews stop rather than pause."
   >
     <div className="side-by-side loose">
       <PlayButton does="play" press={nothing} />
@@ -102,11 +102,11 @@ const Player = () => (
 
 const OfType = ({ sample: { about, file, within, plays, comments, more } }: { sample: Sample }) => (
   <>
-    <Example name="Small">
+    <Example name="Thumbnail">
       <Small file={file} />
     </Example>
     {within && (
-      <Example name="In a text">
+      <Example name="Inline">
         <Within file={file} />
       </Example>
     )}
@@ -138,7 +138,7 @@ export default function Types() {
   return (
     <Topic
       name="File types"
-      about="Extensions bring them, and each has the same looks. What a type has besides them comes after those."
+      about="File types are provided by extensions and share the standard thumbnail, inline, and full views, followed by any type-specific features."
     >
       <div className="of-types" onClickCapture={pick}>
         <Tabs
@@ -149,7 +149,7 @@ export default function Types() {
       </div>
       {sample && <OfType key={picked} sample={sample} />}
       {open && !sample && (
-        <Example name={open.name} about="From an extension of this project. There is no example of it here.">
+        <Example name={open.name} about="Added by a project extension. No built-in preview example is available here.">
           <Icon name={open.icon} />
         </Example>
       )}

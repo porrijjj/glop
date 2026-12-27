@@ -34,16 +34,27 @@ function ByProgress() {
 
 export default function SeveralFiles() {
   return (
-    <Topic name="Several files" about="Files that belong together stand on a shelf. A click opens one in the viewer.">
-      <Example name="Shelf" about="First a picture of each, then the names of those without one." wide>
+    <Topic
+      name="File shelves and comparison"
+      about="Related files appear together on a shelf and open in the full viewer when clicked."
+    >
+      <Example
+        name="Shelf"
+        about="Shows visual thumbnails first, followed by a compact list of files without thumbnails."
+        wide
+      >
         <Files files={[{ ...lantern, comments: 2 }, boat, footstep, ...PLAIN]} />
       </Example>
-      <Example name="By workflow progress" about="In a stage with several files, so what needs work comes first." wide>
+      <Example
+        name="Grouped by workflow progress"
+        about="Groups multi-file stages by workflow progress so files needing attention appear first."
+        wide
+      >
         <ByProgress />
       </Example>
       <Example
-        name="Two compared"
-        about="Any two can stand side by side. Images and 3D models can also be split by a line, or laid over each other."
+        name="Comparison"
+        about="Compares any two files side by side. Images and 3D models also support split-divider and overlay modes."
         wide
       >
         <Open file={boat} other={{ own: 'Sketch', name: 'Build', file: boatBuilt, way: 'split' }} />

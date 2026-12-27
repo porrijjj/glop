@@ -3,40 +3,40 @@ import { BOARD, GRID, LIST, TABLE } from '#extensions/look-dev/page/sample/tabs.
 import { Whole } from '#extensions/look-dev/page/sample/whole.tsx';
 import { Example, Topic } from '#extensions/look-dev/page/topic.tsx';
 
-export default function EachView() {
+export default function Layouts() {
   return (
     <Topic
-      name="Every view"
-      about="A tab offers those that fit its records, always in this order. An extension can bring others."
+      name="View layouts"
+      about="Tabs offer each applicable layout in this fixed order; extensions can add custom views."
     >
       <Example
         name="List"
-        about="To go through records one by one. It is the only one that shows the open record beside it."
+        about="Best for working through records one by one. The only view that shows the open record in a split layout beside the list."
       >
         <div className="as-list">
           <Whole name="List" list={LIST} open="boat" />
         </div>
       </Example>
-      <Example name="Grid" about="To find something by how it looks." wide>
+      <Example name="Grid" about="Card grid best for browsing and finding records visually." wide>
         <Whole name="Grid" list={GRID} />
       </Example>
       <Example
         name="Table"
-        about="To compare facts. A click on a column sorts by it, and the names stay in sight."
+        about="Columnar layout for comparing properties across records, with sticky headers and click-to-sort columns."
         wide
       >
         <Whole name="Table" list={TABLE} />
       </Example>
       <Example
         name="Board"
-        about="To see what stands where. Its columns are what the tab is grouped by, and an empty one stays."
+        about="Column view grouped by a property such as status, keeping configured empty columns visible."
         wide
       >
         <Whole name="Board" list={BOARD} />
       </Example>
       <Example
         name="Timeline"
-        about="Only for activity. The newest is first, under its day, with the record it is about."
+        about="Chronological activity feed grouped by day, newest first, leading with the affected record."
         wide
       >
         <Whole name="Timeline" list={HARBOR_LOG} />

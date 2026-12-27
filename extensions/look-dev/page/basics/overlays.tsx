@@ -151,37 +151,43 @@ function Drag() {
   );
 }
 
-export default function Opening() {
+export default function Overlays() {
   return (
     <Topic
-      name="What opens and moves"
-      about="A menu is for choosing, and a panel for a few facts. Both close with Escape or a click beside them."
+      name="Overlays and controls"
+      about="Menus present selectable options, while popovers show compact details or forms. Both dismiss on Escape or an outside click."
     >
-      <Example name="Menus" about="They go by keyboard too. One with more than 10 choices starts with a search field.">
+      <Example
+        name="Menus"
+        about="Supports full keyboard navigation and automatically adds a search input when there are more than 10 choices."
+      >
         <Named
           rows={[
-            ['One choice', <Long key="long" />],
-            ['One choice or none', <Short key="short" />],
-            ['Several choices, some under a heading', <Filter key="filter" />],
-            ['Menus in a menu, and a row that switches', <Arrange key="arrange" />],
+            ['Single select', <Long key="long" />],
+            ['Single select (optional)', <Short key="short" />],
+            ['Multi-select with groups', <Filter key="filter" />],
+            ['Nested menus and toggle', <Arrange key="arrange" />],
           ]}
         />
       </Example>
-      <Example name="Panel" about="Opens beside its button.">
+      <Example name="Popover" about="Lightweight popover anchored to the button that triggers it.">
         <Facts />
       </Example>
       <Example
         name="Arrow"
-        about="Shows or hides what is under it. Alt takes everything further down along, and Shift+Alt the whole view."
+        about="Disclosure button to expand or collapse nested content. Hold Alt to toggle all descendants, or Shift+Alt for the entire view."
       >
         <Named
           rows={[
-            ['Beside something with a click of its own', <Folds key="alone" />],
-            ['With a heading that does nothing else', <Folds key="words" words="Lanterns" />],
+            ['Beside a clickable row', <Folds key="alone" />],
+            ['With a plain heading', <Folds key="words" words="Lanterns" />],
           ]}
         />
       </Example>
-      <Example name="Edge" about="Drag it or use the arrow keys. A double-click brings the usual size back.">
+      <Example
+        name="Edge"
+        about="Draggable resize handle with arrow-key support. Double-click to restore the default width."
+      >
         <Drag />
       </Example>
     </Topic>

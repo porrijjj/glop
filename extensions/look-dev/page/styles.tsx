@@ -96,7 +96,7 @@ const TOPICS = [
   {
     name: 'Color',
     about:
-      'Each color has a meaning, and a light and a dark value. Colors say something, so nothing is colored only to look nice.',
+      'Semantic color tokens with light and dark values. Use colors for their assigned meaning rather than decoration.',
     groups: [
       'Surfaces and borders',
       'Text and icons',
@@ -108,20 +108,25 @@ const TOPICS = [
   },
   {
     name: 'Text',
-    about: 'Few sizes and weights, so what matters most is easy to see.',
+    about: 'A small scale of font sizes and weights to establish clear visual hierarchy.',
     groups: ['Typography', 'Checklist markers'],
   },
   {
-    name: 'Size and space',
-    about: 'The same few steps everywhere, so things line up. Take the nearest one.',
+    name: 'Spacing and sizing',
+    about:
+      'Fixed spacing and control size tokens so layouts align consistently. Pick the nearest token rather than custom pixel values.',
     groups: ['Spacing', 'Control heights', 'Icons', 'Layout and sizing'],
   },
   {
-    name: 'Edges and depth',
-    about: 'A line parts two things on one level. A shadow says that something lies above the page.',
+    name: 'Elevation and borders',
+    about: 'Use borders to separate adjacent surfaces and shadows for floating layers above the page.',
     groups: ['Border radius', 'Borders and dividers', 'Shadows', 'Layers and limits'],
   },
-  { name: 'Motion', about: 'Short, and only where something opens or changes.', groups: ['Motion'] },
+  {
+    name: 'Motion',
+    about: 'Brief transitions used sparingly when elements open, close, or update.',
+    groups: ['Motion'],
+  },
 ];
 const known = new Set(TOPICS.flatMap(({ groups }) => groups));
 

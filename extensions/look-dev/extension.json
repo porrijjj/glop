@@ -3,7 +3,7 @@
   "id": "look-dev",
   "name": "Look dev",
   "version": "0.0.0",
-  "about": "Shows all dashboard widgets along with layout sizes and color tokens.",
+  "about": "Reference for Glopper’s design tokens, UI widgets, media viewers, records, and views.",
   "needs": [
     {
       "id": "glopper",

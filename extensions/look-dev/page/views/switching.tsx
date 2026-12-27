@@ -23,16 +23,16 @@ const LISTS = {
 type Id = keyof typeof LISTS;
 const isOne = (id: string): id is Id => id in LISTS;
 
-export default function AView() {
+export default function Switching() {
   const [picked, setPicked] = useState<Id>('table');
   return (
     <Topic
-      name="What a view is"
-      about="One way to show the records of a tab. Changing it keeps the search, the filters, the groups, and the order."
+      name="View switching"
+      about="Displays a tab’s records in different layouts while preserving search, filters, grouping, and sort order."
     >
       <Example
-        name="The same records another way"
-        about="Switch between them here. A click on a record is only for real pages."
+        name="Interactive switcher"
+        about="Try switching layouts here. Clicking records to open them is disabled in this preview."
         wide
       >
         <span>

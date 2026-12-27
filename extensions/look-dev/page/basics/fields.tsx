@@ -24,16 +24,19 @@ function Write({ failed }: { failed?: string }) {
 
 export default function Fields() {
   return (
-    <Topic name="Fields" about="Where people write. What is written stays until it is sent or taken away.">
-      <Example name="Search" about="Says what it looks through while it is empty.">
+    <Topic
+      name="Inputs"
+      about="Text input controls for search, comments, and forms. Draft text is preserved until submitted or cleared."
+    >
+      <Example name="Search" about="Placeholder text names the collection being searched.">
         <div className="as-list">
           <Find />
         </div>
       </Example>
-      <Example name="Text" about="Enter sends it, and Shift+Enter starts a new line.">
+      <Example name="Text" about="Multiline text box. Press Enter to submit and Shift+Enter for a new line.">
         <Write />
       </Example>
-      <Example name="When it can’t be sent" about="The text stays, with the reason under it.">
+      <Example name="Send error" about="Keeps the user’s draft intact and displays the error message below the input.">
         <Write failed="Glopper isn’t running." />
       </Example>
     </Topic>
