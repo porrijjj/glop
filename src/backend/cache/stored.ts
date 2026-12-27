@@ -3,6 +3,7 @@ import { type Database, unpacked } from './database.ts';
 import type { Happening } from './activity/event.ts';
 import type { Found } from '#backend/rules/disk.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
+import type { Sentence } from '#backend/rules/sentence.ts';
 import type { CoverFile } from './made/cover.ts';
 import type { Worked } from './worked-out.ts';
 
@@ -30,7 +31,7 @@ interface Shows {
   };
   /** The IDs of the extensions that it names, whether or not anybody has them. */
   readonly extensions?: readonly string[];
-  readonly problems?: readonly string[];
+  readonly problems?: readonly Sentence[];
   readonly cover?: CoverFile;
   /** What a validation or a tool lists. The files of any other record are in its saved ones. */
   readonly files?: readonly (ListedFile | string)[];

@@ -1,6 +1,7 @@
 /** Writes several files as one: all of them, or none. */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { inTerminal, onPage, type Sentence } from '#backend/rules/sentence.ts';
 import type { Flushing } from './flushed.ts';
 import { staysInside } from './inside.ts';
 import { sayFolder } from './places.ts';
@@ -11,9 +12,12 @@ export class NotSaved extends Error {
   override name = 'NotSaved';
   /** Whether it stays so, however often somebody asks for the same. */
   readonly isFinal: boolean;
+  /** The same for a command. */
+  readonly typed: string;
 
-  constructor(message: string, options: { readonly cause?: unknown; readonly isFinal?: boolean } = {}) {
-    super(message, options);
+  constructor(why: Sentence, options: { readonly cause?: unknown; readonly isFinal?: boolean } = {}) {
+    super(onPage(why), options);
+    this.typed = inTerminal(why);
     this.isFinal = options.isFinal === true;
   }
 }

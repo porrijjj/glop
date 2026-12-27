@@ -18,7 +18,7 @@ export interface Standing extends Pick<CurrentAsset, 'history' | 'ever' | 'today
   readonly recorded: Asset;
   /** None while it breaks a rule. */
   readonly now: { readonly steps: ReadonlyMap<string, StepWorkflow>; readonly whole: AssetStatus } | undefined;
-  readonly problems: readonly string[];
+  readonly problems: Readonly<ReturnType<typeof saidProblems>>;
 }
 
 interface FilesNow {
@@ -46,8 +46,7 @@ export function standingOf(
   const { types, unknown } = here;
   const { asset: recorded, ...known } = currentAsset(types.get(saved.text.type), saved, setup.team);
   const wrong = saidProblems(saved.text, here, setup);
-  if (unknown !== undefined)
-    return { ...known, asset: recorded, recorded, now: undefined, problems: [...new Set([unknown, ...wrong])] };
+  if (unknown !== undefined) return { ...known, asset: recorded, recorded, now: undefined, problems: wrong };
   const { found, closed = [] } = filesOf(recorded, saved.folder, media);
   if (closed.length > 0)
     return {
@@ -58,7 +57,7 @@ export function standingOf(
       problems: [...branchProblems(recorded, known.history), ...wrong, ...closed],
     };
   const asset = found ? asOnDisk(recorded, found) : recorded;
-  const problems = [
+  const problems: ReturnType<typeof saidProblems> = [
     ...branchProblems(recorded, known.history),
     ...(found ? turnedProblems(recorded, found) : []),
     ...wrong,

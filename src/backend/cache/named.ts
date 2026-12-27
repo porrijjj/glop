@@ -1,6 +1,7 @@
 /** Finds a record by what somebody calls it. */
 import { plain, wordsIn } from '#backend/rules/names.ts';
 import { aRecord } from '#backend/rules/nesting.ts';
+import { type Sentence, within } from '#backend/rules/sentence.ts';
 import type { Database } from './database.ts';
 import type { Kind } from './item.ts';
 import { shutNotices } from './notices.ts';
@@ -20,8 +21,8 @@ const isOne = (types: readonly string[] | undefined, [, , , type, kind]: Row) =>
   types === undefined || (type === null ? COULD_BE[kind] : [type])?.some((one) => types.includes(one)) === true;
 
 /** What to say of one that nobody can read. */
-export const whyUnread = ({ name, row }: Pick<StoredRecord, 'name' | 'row'>): string =>
-  `${name} cannot be read. Fix this first: ${row.problems?.[0]}`;
+export const whyUnread = ({ name, row }: Pick<StoredRecord, 'name' | 'row'>): Sentence =>
+  within(row.problems?.[0] ?? '', (why) => `${name} cannot be read. Fix this first: ${why}`);
 
 /** The number of the one record with this ID or name, or of the only one that has all these words in them. */
 export function recordNamed(db: Database, called: string, types?: readonly string[]): number {

@@ -3,13 +3,14 @@ import { PROPERTIES, STATUSES, tagGroupAt, TAGS } from '#backend/files/places.ts
 import type { Properties, Statuses } from '#backend/files/formats.ts';
 import { duplicates } from '#backend/rules/lists.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
+import { type Sentence, within } from '#backend/rules/sentence.ts';
 import { declaredProblems } from '#backend/rules/tags.ts';
 
 export const inFile = (place: string, all: readonly string[]): string[] => all.map((why) => `${place}: ${why}`);
 
 interface Noticed {
   /** About properties whose kind or name can't be used. */
-  readonly ofProperties: readonly string[];
+  readonly ofProperties: readonly { readonly name: string; readonly why: Sentence }[];
   /** About tags of the project that an extension already has. */
   readonly ofTags: readonly string[];
 }
@@ -18,8 +19,9 @@ interface Noticed {
 export const listProblems = (
   { statuses, properties, tags }: Statuses & Properties & { readonly tags: Parameters<typeof declaredProblems>[0] },
   { ofProperties, ofTags }: Noticed,
-): string[] => [
+): Sentence[] => [
   ...inFile(STATUSES, duplicates(statuses, 'status')),
-  ...inFile(PROPERTIES, [...addedProblems(properties), ...ofProperties]),
+  ...inFile(PROPERTIES, addedProblems(properties)),
+  ...ofProperties.map(({ name, why }) => within(why, (one) => `${PROPERTIES}: Property ${name}: ${one}`)),
   ...inFile(TAGS, [...declaredProblems(tags, tagGroupAt), ...ofTags]),
 ];

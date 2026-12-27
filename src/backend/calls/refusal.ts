@@ -11,6 +11,10 @@ export const refusalIn = (error: unknown): string | undefined =>
     ? error.message
     : undefined;
 
+/** The same for a command. */
+export const typedIn = (error: unknown): string | undefined =>
+  error instanceof Refused || error instanceof NotSaved ? error.typed : refusalIn(error);
+
 /** Whether asking for the same again can't change that, such as when it needs a newer Glopper. */
 export const isFinal = (error: unknown): boolean =>
   (error instanceof Refused || error instanceof NotSaved) && error.isFinal;

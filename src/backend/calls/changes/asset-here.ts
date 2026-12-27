@@ -6,7 +6,7 @@ import { type CurrentAsset, currentAsset } from '#backend/files/current.ts';
 import { keyOf, withMissing } from '#backend/rules/plan.ts';
 import type { AssetType } from '#backend/rules/shapes.ts';
 import { assetCalled } from './changeable.ts';
-import { type ExtensionHere, extensionFor } from './checked.ts';
+import { type ExtensionHere, extensionFor, notFit } from './checked.ts';
 import { nameOf } from './signed.ts';
 
 type SavedAsset = ReturnType<typeof assetCalled>;
@@ -23,7 +23,7 @@ export interface AssetHere extends CurrentAsset {
   /** Where its steps stand. None while it breaks a rule. */
   readonly stands: NonNullable<Standing['now']>['steps'] | undefined;
   /** What is wrong with it. */
-  readonly problems: readonly string[];
+  readonly problems: Standing['problems'];
 }
 
 interface Current extends Pick<AssetHere, 'saved' | 'here'> {
@@ -64,7 +64,7 @@ function withSteps(now: Now, { saved, here, type, current }: Current): AssetHere
   const look = (file: string) => fileAt(now.db, file)?.found;
   const { now: standing, problems } = standingOf(saved, { ...here, setup: now.setup }, { look });
   if (!type || !current.today)
-    throw new Refused(`${saved.text.name} has no plan. Fix this first: ${problems.join('\n')}`);
+    throw notFit({ problems }, (why) => `${saved.text.name} has no plan. Fix this first: ${why}`);
   return { ...current, saved, here, type, look, stands: standing?.steps, problems };
 }
 

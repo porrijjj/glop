@@ -4,6 +4,7 @@ import { extensionsIn } from '#backend/cache/missing.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import { commentsOf } from '#backend/files/now.ts';
 import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
+import { type Sentence } from '#backend/rules/sentence.ts';
 import { commentProblems, threadsOf } from '#backend/rules/comments.ts';
 
 type Status = NonNullable<Own['row']['status']>;
@@ -19,7 +20,7 @@ interface Said extends Pick<Item, 'row'>, Pick<Own, 'names' | 'origin'> {
   readonly words?: readonly string[];
   /** How far each step is, with the user who works on it. */
   readonly steps?: readonly { readonly workflow: string; readonly by?: string }[];
-  readonly problems: readonly string[];
+  readonly problems: readonly Sentence[];
 }
 
 export function recordItem(saved: SavedTask | SavedAsset, said: Said): Item {

@@ -3,6 +3,7 @@ import { type FileType, wrongWith } from '#backend/files/file-type.ts';
 import type { Look } from '#backend/files/look.ts';
 import { sayFolder } from '#backend/files/places.ts';
 import { notOpen } from '#backend/files/problems.ts';
+import { onPage, type Sentence } from '#backend/rules/sentence.ts';
 import { type Database, unpacked } from './database.ts';
 import { told } from './made/unreadable.ts';
 import { newVersion, note, setNote } from './notes.ts';
@@ -17,7 +18,7 @@ interface Wrong {
 export const wrongTypes = (db: Database): Wrong[] => unpacked<Wrong[]>(note(db, 'wrong-types') ?? '[]');
 
 /** What was found while the project was taken in. */
-export const saidNotices = (db: Database): string[] => unpacked<string[]>(note(db, 'notices') ?? '[]');
+export const saidNotices = (db: Database): Sentence[] => unpacked<Sentence[]>(note(db, 'notices') ?? '[]');
 
 /** What nobody could look into when the project was taken in, with the code the system gave. */
 export const shutIn = (db: Database): Look['shut'] => new Map(unpacked<[string, string][]>(note(db, 'shut') ?? '[]'));
@@ -26,7 +27,9 @@ export const shutIn = (db: Database): Look['shut'] => new Map(unpacked<[string, 
 export function shutNotices(db: Database): string[] {
   const all = Array.from(shutIn(db), ([folder, code]) => ({ place: sayFolder(folder), why: notOpen(code) }));
   const said = new Set(told(all));
-  return saidNotices(db).filter((notice) => said.has(notice));
+  return saidNotices(db)
+    .map(onPage)
+    .filter((notice) => said.has(notice));
 }
 
 /** `used` are the types of files here that nobody could measure until now, and those that lack a file. */

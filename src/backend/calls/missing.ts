@@ -5,7 +5,10 @@ import { wayOut } from '#backend/rules/way-out.ts';
 import type { Here } from './here.ts';
 
 export const extensionsFor = (here: Here, project: string) =>
-  here.ask(project, (now) => ({ needed: now.setup.extensions, missing: missingIn(now, here.installed) }));
+  here.ask(project, (now) => ({
+    needed: now.setup.extensions.map((one) => ({ ...one, problems: one.problems.map(now.say) })),
+    missing: missingIn(now, here.installed),
+  }));
 
 /** Why one with this ID can't be installed from anywhere else, since the project says where all who work on it get it. */
 export const whyNeeded = (id: string, from: string) =>

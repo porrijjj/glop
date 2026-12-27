@@ -8,7 +8,7 @@ import * as formats from '#backend/files/formats.ts';
 import { PROJECT } from '#backend/files/places.ts';
 import { isOlder } from '#backend/files/version.ts';
 import type { Here } from './here.ts';
-import { refusalIn, Refused } from './refusal.ts';
+import { Refused, typedIn } from './refusal.ts';
 
 export interface Installing {
   readonly extension: InstalledExtension;
@@ -117,7 +117,7 @@ async function getNeeded(
       const asked = guard(here, project, { said: one.id, replaces }, world);
       installed.push({ ...(await get(here.home, one.from, world, asked, one)), isNew: false });
     } catch (error) {
-      const why = refusalIn(error);
+      const why = typedIn(error);
       if (why === undefined) throw error;
       missing.push(why); // and the next one can still be installed
     }

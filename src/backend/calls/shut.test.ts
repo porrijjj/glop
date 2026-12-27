@@ -15,7 +15,8 @@ afterAll(() => {
 });
 const add = (name: string) => (all: Change) => all.record('tasks', taskNamed(name), { what: 'created', to: 'to-do' });
 const names = ({ db }: Now) => db.all<[string]>("select name from items where kind <> 'activity'").flat();
-const problems = ({ db, notices }: Now) => [...notices, ...db.all<[string]>('select row from items').flat()].join();
+const problems = ({ db, notices, say }: Now) =>
+  [...notices.map(say), ...db.all<[string]>('select row from items').flat()].join();
 const lookAt = async (project: Project, folder = root) => {
   await new Looks().aside(project, folder);
   return { names: project.ask(names), problems: project.ask(problems) };

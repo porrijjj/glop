@@ -38,7 +38,7 @@ export interface Setup {
    */
   readonly uses: ReadonlySet<string>;
   /** The extensions of the project that nobody here can use, by their ID, with the reason. */
-  readonly without: ReadonlyMap<string, string>;
+  readonly without: ReturnType<typeof neededBy>['without'];
 }
 export interface WholeSetup extends Setup {
   readonly name: string;
@@ -50,7 +50,7 @@ export interface WholeSetup extends Setup {
   /** Those that a record can have, in the order they stand in. */
   readonly sections: InstalledHere['sections'];
   /** What somebody has to correct, one sentence each. */
-  readonly notices: readonly string[];
+  readonly notices: ReturnType<typeof listProblems>;
 }
 
 /** Anyone who is or was on the team. */

@@ -10,6 +10,8 @@ import { saidNotices, shutIn, shutNotices, wrongTypes } from './notices.ts';
 import { Pictures } from './pictures.ts';
 import { type WholeSetup, setupIn } from './setup.ts';
 
+type Notices = ReturnType<typeof saidNotices>;
+
 /** Everything as it is in one version. */
 export interface Now {
   /** What the project is called in addresses. */
@@ -20,6 +22,8 @@ export interface Now {
   readonly types: From['types'];
   /** The IDs of those that can't be used, so the page shows no file of them. */
   readonly wrongTypes: ReadonlySet<string>;
+  /** What a sentence says to whoever asks here, which is the page or a command. */
+  readonly say: (said: Notices[number]) => string;
   readonly setup: WholeSetup;
   readonly all: Everything;
   readonly lists: Lists;
@@ -30,7 +34,7 @@ export interface Now {
   readonly fromWebsites: Pictures;
   readonly folders: Folders;
   /** What somebody has to correct, one sentence each. */
-  readonly notices: readonly string[];
+  readonly notices: Readonly<Notices>;
   /** Those of them about what nobody could look into. */
   readonly shutNotices: readonly string[];
   /** What nobody could look into, so nothing can be saved there. */
@@ -40,10 +44,11 @@ export interface Now {
 interface Named {
   readonly id: string;
   readonly root: string;
+  readonly say: Now['say'];
 }
 
 /** What was taken in last, which is `version`. */
-export function nowOf(version: string, columns: Columns, installed: Installed, { id, root }: Named): Now {
+export function nowOf(version: string, columns: Columns, installed: Installed, { id, root, say }: Named): Now {
   const { db } = columns;
   columns.refresh();
   const setup = setupIn(db, installed);
@@ -54,6 +59,7 @@ export function nowOf(version: string, columns: Columns, installed: Installed, {
     id,
     version,
     db,
+    say,
     previews: new Pictures(root, 'previews'),
     fromWebsites: new Pictures(root, 'websites'),
     folders: new Folders(root, installed.extensions),

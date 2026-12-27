@@ -1,6 +1,7 @@
 import { definitions } from './definitions.ts';
 import { duplicates, idsOf, type Named as Row } from './lists.ts';
 import { OF_ASSETS, OF_TASKS, OF_VALIDATIONS, OF_WORK } from './own-properties.ts';
+import type { Sentence } from './sentence.ts';
 import type { Property } from './shapes.ts';
 import { extensionOf, ownId } from './whole-ids.ts';
 
@@ -15,7 +16,7 @@ export interface RecordProperty extends Property {
   /** The types of records that can have it. */
   readonly types: readonly string[];
   /** Why nobody can change its values, such as that what they have to be isn't known here. */
-  readonly fixed?: string;
+  readonly fixed?: Sentence;
 }
 
 /** What every asset has a property for. */
