@@ -14,17 +14,20 @@ const said = (file: typeof path) => ({
     .describe('Project file paths or web URLs to attach to the comment'),
   options: z
     .array(option)
-    .min(1, 'provide at least one option or omit this one')
+    .min(1, 'provide at least one option, or omit this flag')
     .max(5, 'use at most 5 options')
-    .refine((all) => new Set(all).size === all.length, 'each option must have different text')
+    .refine((all) => new Set(all).size === all.length, 'options must be unique')
     .optional()
-    .describe('Ask a question with this answer to choose, such as "👍 lgtm" (up to 5, at most 40 characters each)'),
-  other: z.literal(true).optional().describe('Also let people answer with words of their own, as Other'),
+    .describe('Add an answer option to ask a question, such as "👍 lgtm" (up to 5 options, max 40 characters each)'),
+  other: z
+    .literal(true)
+    .optional()
+    .describe('Add an Other option so users can answer in their own words (requires --options)'),
   for: z
     .array(words)
     .min(1, 'provide at least one user or omit this option')
     .optional()
-    .describe('User on the team who has to answer. Required with options'),
+    .describe('Team user who needs to answer (required with --options)'),
 });
 
 interface Said {
@@ -39,11 +42,11 @@ const whole = <Of extends z.ZodType<Said>>(shape: Of) =>
   shape
     .refine((one) => (one.text ?? one.files) !== undefined, { error: 'provide comment text or at least one file' })
     .refine((one) => one.options === undefined || one.for !== undefined, {
-      error: 'name who has to answer when you offer options',
+      error: 'specify who must answer with --for when using --options',
       path: ['for'],
     })
     .refine((one) => (one.for ?? one.other) === undefined || one.options !== undefined, {
-      error: 'a question needs at least one option',
+      error: 'a question requires at least one option (use --options)',
       path: ['options'],
     });
 
@@ -164,15 +167,15 @@ export const answer = call({
   takes: z.strictObject({
     ...asked,
     ...drafted,
-    option: words.describe('One of its options, or other where it offers that'),
-    text: words.optional().describe('What you say instead, in Markdown. It is added as a reply. Only with other'),
+    option: words.describe('Option to choose, or "other" if the question allows it'),
+    text: words.optional().describe('Your answer in Markdown, posted as a reply (only with "other")'),
   }),
   gives,
 });
 
 export const deleteAnswer = call({
   kind: 'change',
-  help: 'Take back your answer to a question',
+  help: 'Remove your answer to a question',
   words: ['name', 'comment'],
   takes: z.strictObject(asked),
   gives,
@@ -180,7 +183,7 @@ export const deleteAnswer = call({
 
 export const clearQuestion = call({
   kind: 'change',
-  help: 'Stop waiting for an answer to your own question, which leaves it unanswered',
+  help: 'Stop awaiting answers to your own question, marking it unanswered',
   words: ['name', 'comment'],
   takes: z.strictObject(asked),
   gives,

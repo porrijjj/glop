@@ -50,11 +50,11 @@ A task about anything else needs no other guide.
 
 - Keep comments to a few sentences: what changed, what you decided, or what you need. Leave out what `glopper show` already says.
 - Attach a screenshot with `--files` when helpful.
-- Ask a question only when you need an answer to continue. Give it options and name who has to answer: `glopper comment NAME TEXT --options "👍 lgtm" --options "Needs work" --for USER` (also works on `glopper reply`). Add `--other` when the options may not cover every answer.
-- Find the questions you asked with `glopper find --tab YOU/activity --question awaiting` (or `answered`), and those that wait for you in the project's activity with `glopper find --tab PAGE/activity --awaiting YOU`. Answer one with `glopper answer NAME COMMENT OPTION`.
-- When someone chose Other, read their reply. When someone only replied, that is not an answer: read it, and if it settles your question, or the question no longer matters, stop waiting with `glopper clear-question` and go on. Ask a new question if you still need an answer.
-- Once you have acted on an answer, resolve the comment.
-- Reply with `glopper reply`, and resolve a comment only after addressing it. A resolved comment takes no replies until you reopen it with `glopper reopen`.
+- Ask a question only when you need an answer to continue: `glopper comment NAME TEXT --options "👍 lgtm" --options "Needs work" --for USER` (also works on `glopper reply`). Add `--other` when preset options may not cover every answer.
+- Find questions you asked with `glopper find --tab YOU/activity --question awaiting` (or `answered`), and questions awaiting you with `glopper find --tab PAGE/activity --awaiting YOU`. Answer with `glopper answer NAME COMMENT OPTION`.
+- Read the reply if someone chose Other. A plain reply is not an answer: read it, and if it settles the question (or it no longer matters), run `glopper clear-question` and move on—or ask a new question if you still need an answer.
+- Resolve the comment once you have acted on the answer.
+- Reply with `glopper reply`, and resolve a comment only after addressing it. Reopen a resolved comment with `glopper reopen` before replying.
 - Edit your own comment with `glopper edit-comment`, or delete it with `glopper delete-comment`.
 
 ## Writing extensions

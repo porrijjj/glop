@@ -27,7 +27,7 @@ export interface QuestionProps {
 }
 
 export const Question = ({ options, open, others, failed }: QuestionProps) => (
-  <fieldset aria-label="Options" className="flex flex-wrap gap-2">
+  <fieldset aria-label="Answer options" className="flex flex-wrap gap-2">
     {options.map(({ text, by, on, onPress }) => (
       <button
         key={text}

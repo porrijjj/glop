@@ -55,7 +55,7 @@
       {"id": "answered", "name": "Answered"},
       {"id": "unanswered", "name": "Unanswered"}
     ]},
-    {"id": "awaiting", "name": "Awaiting", "kind": "choice", "names": true, "none": "Nobody", "how": "asked", "for": {"event": "comment"}},
+    {"id": "awaiting", "name": "Awaiting user", "kind": "choice", "names": true, "none": "Nobody", "how": "asked", "for": {"event": "comment"}},
     {"id": "by", "name": "By", "kind": "choice", "names": true, "all": "Everyone", "none": "Unknown", "how": "who", "for": {"event": "by"}},
     {"id": "agent-harness", "name": "Agent harness", "kind": "choice", "names": true, "how": "info", "for": {"event": "info"}, "note": "Sent by {}", "signs": {"CLAUDECODE": "Claude Code", "CODEX_SANDBOX_NETWORK_DISABLED": "Codex", "GEMINI_CLI": "Gemini CLI"}},
     {"id": "agent-model", "name": "Agent model", "kind": "choice", "names": true, "how": "info", "for": {"event": "info"}},

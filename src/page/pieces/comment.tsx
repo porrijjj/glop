@@ -99,7 +99,7 @@ function Replying({ ref, resolved, text, onChange, onSend, sending = false, fail
   const send = () => {
     if (!sending && text.trim() !== '') onSend(text.trim());
   };
-  const settled = resolved ? 'This comment was resolved, so your reply cannot be sent. Reopen it to reply.' : undefined;
+  const settled = resolved ? 'This comment was resolved. Reopen it to send your reply.' : undefined;
   return (
     <div className="mt-2">
       <WordsBox

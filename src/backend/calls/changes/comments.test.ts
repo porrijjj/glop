@@ -155,7 +155,7 @@ test('a question waits until everyone it is for has chosen an option, whatever o
   expect(stands(await answer('Baker', 'too sweet'))).toEqual(['awaiting', [ANN, mia], [[], [baker]], []]);
   await answer('Mia', '👍 lgtm');
   await expect(asking.answer({ ...one, option: 'Too salty', by: 'Ann' })).rejects.toThrow('Too sweet, Other');
-  await expect(asking.answer({ ...one, option: 'other', by: 'Ann' })).rejects.toThrow('Say what you mean');
+  await expect(asking.answer({ ...one, option: 'other', by: 'Ann' })).rejects.toThrow('Provide text');
   const said = await answer('Ann', 'other', 'Only with sugar');
   expect(stands(said)).toEqual(['answered', [], [[mia], [baker]], [ANN]]);
   expect(said.replies.at(-1)).toMatchObject({ text: 'Only with sugar', who: { user: ANN } });
@@ -234,7 +234,7 @@ test('a comment on a file knows its step and what was in it, and says when that 
 test.each([
   ['nobody who says it', { by: undefined }, 'Specify who made this change'],
   ['an ID that nobody has', { by: 'zzzzzzzzzz' }, 'No user on the team'],
-  ['options for nobody', { options: ['Yes'] }, 'name who has to answer'],
+  ['options for nobody', { options: ['Yes'] }, 'specify who must answer'],
   ['a question for somebody who is not on the team', { options: ['Yes'], for: ['Theo'] }, 'No user on the team'],
   ['info that nothing has', { info: { account: 'a' } }, 'Unknown info field account'],
   ['a user', { name: ANN }, 'Ann is a user'],
