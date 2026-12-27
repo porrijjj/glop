@@ -14,9 +14,9 @@ interface Props {
   file: File;
   kept: Pick<Kept, 'side' | 'turnTo' | 'comparison' | 'keepComparison'>;
   talk: Talk | undefined;
-  /** What gets the whole screen, and whether it has it now. */
-  box: Element | null;
+  /** Whether the file has the whole screen, and what gives it that or takes it back. */
   hasScreen: boolean;
+  turn: () => void;
   /** Where they stand. */
   at: Element | null;
   /** Those of its type. */
@@ -29,9 +29,8 @@ interface Props {
   asOne?: boolean;
 }
 
-export function Buttons({ file, kept, talk, box, hasScreen, at, own, options, optionsAt, canFill, asOne }: Props) {
+export function Buttons({ file, kept, talk, hasScreen, turn, at, own, options, optionsAt, canFill, asOne }: Props) {
   const around = useRefocus<HTMLSpanElement>(hasScreen, at !== null);
-  const turn = () => void (hasScreen ? document.exitFullscreen() : box?.requestFullscreen());
   const all = (
     <>
       {asOne === true && (

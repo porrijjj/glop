@@ -1,9 +1,10 @@
 /** One file with everything around it, the same for every type of file, or two that are compared. */
-import { useState, useSyncExternalStore, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
+import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
 import { useAim } from './aim.ts';
 import { besideOf, type Beside } from './beside.tsx';
 import { FirstTools } from './compare.tsx';
 import { FileTitle } from './file-title.tsx';
+import { useFullScreen } from './full-screen.ts';
 import { useLearned } from './learned.ts';
 import { ShownFile } from './shown-file.tsx';
 import { SideBar } from './side-bar.tsx';
@@ -42,7 +43,7 @@ function Opened(props: Props) {
   const [own, setOwn] = useState<HTMLElement | null>(null);
   const [optionsAt, setOptionsAt] = useState<HTMLElement | null>(null);
   const { hears, ...learned } = useLearned();
-  const hasScreen = useHasScreen(box);
+  const { hasScreen, turn } = useFullScreen(box);
   const aim = useAim(talk, kept);
   const hasHeader = framed || hasScreen;
   const at = hasHeader ? own : above;
@@ -69,7 +70,7 @@ function Opened(props: Props) {
         <ShownFile
           {...{ files, iconOf, corner, kept, load, linkTo, shelf, gone, near, hears, talk, aim }}
           wheel={!framed || hasScreen}
-          buttons={{ box, hasScreen, at, optionsAt }}
+          buttons={{ hasScreen, turn, at, optionsAt }}
         />
       </SideBar>
     </section>
@@ -83,10 +84,3 @@ function escape(event: KeyboardEvent, letGo: (() => void) | undefined) {
   event.preventDefault();
   letGo();
 }
-
-const listen = (changed: () => void) => {
-  document.addEventListener('fullscreenchange', changed);
-  return () => document.removeEventListener('fullscreenchange', changed);
-};
-const useHasScreen = (box: Element | null) =>
-  useSyncExternalStore(listen, () => box !== null && document.fullscreenElement === box);
