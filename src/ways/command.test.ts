@@ -239,7 +239,7 @@ test.each([
   [['add', 'task', 'Pie'], 'Specify who requested Pie, with --requested-by'],
   [['add', 'task', 'Pie', '--requested-by', 'Ann', '--descripton', 'Hot'], '--description, '],
   [['add', 'user', 'Whisk'], 'Specify whether Whisk is a person or an agent, with --user-type'],
-  [['assign', 'eggs', 'Whisk'], 'or add an agent with glopper add user NAME --user-type agent'],
+  [['assign', 'eggs', 'Whisk'], 'or add one only for a new role with glopper add user NAME --user-type agent'],
   [['assign', 'lantern lantern-0', 'Ann'], 'Cannot assign anyone to Lantern lantern-0 as a whole right now'],
   [['review', 'lantern lantern-0', 'approved', 'Good'], '--revision is missing'],
   [['find', '--status', 'Lost'], 'Lost is not a value of Status. Use '],
