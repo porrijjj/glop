@@ -219,11 +219,11 @@ test.each([
 });
 
 test('one that a newer Glopper knows is refused by its format, whatever else it says', async () => {
-  say({ format: 2, id: 'pies', stages: 'new' });
+  say({ format: 3, id: 'pies', stages: 'new' });
   expect(await run('install', folder)).toContain('requires a newer version of Glopper; update Glopper');
   say({});
   await run('install', folder);
-  say({ format: 2, stages: 'new' });
+  say({ format: 3, stages: 'new' });
   expect(await run('extensions')).toContain('Could not read extension pies: requires a newer version of Glopper');
 });
 

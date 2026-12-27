@@ -57,6 +57,8 @@ export class Words {
 
   value(property: string, value: Value): string {
     if (Array.isArray(value)) return value.map((one) => this.choice(property, one)).join(', ');
+    if (typeof value === 'object' && 'several' in value)
+      return value.several.map((one) => this.value(property, one)).join(', ');
     if (typeof value === 'object') return 'link' in value ? value.link : '';
     const kind = this.property(property)?.kind;
     if (kind === 'share') return percent(Number(value));

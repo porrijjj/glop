@@ -56,7 +56,7 @@ export type ListedFile = Linked | Placed;
 /** One that nothing is known about can be its path alone. */
 export type Files = readonly (string | ListedFile)[];
 
-/** One of the fields that a project or an extension adds. */
+/** What an extension adds to files. */
 export interface Property extends Named {
   readonly kind: 'text' | 'number' | 'share' | 'date' | 'choice';
   readonly icon?: IconName;

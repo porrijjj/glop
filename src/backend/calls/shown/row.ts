@@ -23,12 +23,13 @@ export function valueOf(
   facts: readonly Fact[],
   { row: { links } }: StoredRecord,
 ): Value | undefined {
-  const [first] = facts;
-  if (first === undefined) return undefined;
-  if (kind === 'choice') return facts.map(String);
-  if (kind === 'date-time') return dateOf(first);
-  const link = links?.[id];
-  return kind === 'link' && link !== undefined ? { name: String(first), link } : first;
+  if (kind === 'choice') return facts.length > 0 ? facts.map(String) : undefined;
+  const all = facts.map((fact, at) => {
+    if (kind === 'date-time') return dateOf(fact);
+    const link = links?.[id]?.[at];
+    return kind === 'link' && link !== undefined ? { name: String(fact), link } : fact;
+  });
+  return all.length > 1 ? { several: all } : all[0];
 }
 
 export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {

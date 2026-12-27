@@ -5,7 +5,7 @@ import type { Read, SavedAsset } from '#backend/files/read.ts';
 import { statusOfAsset } from '#backend/rules/statuses.ts';
 import { factsOf, stagesOf, stepsOf, workersIn } from './asset-facts.ts';
 import { type Choosing, coverOfAsset } from './cover.ts';
-import { addedFacts, addedWords } from './property-facts.ts';
+import { addedFacts, addedLinks, addedRefers, addedWords } from './property-facts.ts';
 import { recordItem } from './record.ts';
 import type { Standing } from './standing.ts';
 import { isLost, told } from './unreadable.ts';
@@ -39,11 +39,13 @@ export function assetItem(
     facts: { ...addedFacts(properties, 'asset', setup), ...factsOf(standing, here, setup) },
     words: addedWords(properties, 'asset', setup),
     row: {
+      ...addedLinks(properties, 'asset', setup),
       ...(stages && { stages }),
       ...(cover && { cover }),
       ...(fork && now && { fork: { name: fork.origin.name, stage: ids.choice(owner, 'stage', fork.stage) } }),
     },
     names: { epics, assignee: workersIn(steps, category) },
+    refers: addedRefers(properties, 'asset', setup),
     ...(fork && now && { origin: fork.origin.id }),
     ...(steps && { steps }),
     problems: [...told(problems), ...standing.problems],

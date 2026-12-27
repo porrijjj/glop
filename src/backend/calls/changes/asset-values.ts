@@ -1,6 +1,7 @@
 /** What somebody says about the tags and the other properties of an asset. */
 import type { Now } from '#backend/cache/now.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
+import type { Before } from '#backend/calls/does.ts';
 import { calledIn } from '#backend/calls/meant.ts';
 import type { Asset } from '#backend/files/formats.ts';
 import { idsOf } from '#backend/rules/lists.ts';
@@ -33,7 +34,7 @@ function groupCalled({ setup }: Now, extension: string, groups: readonly GroupWi
  * Its tags with those somebody chose for some groups, each in the list of whoever declares it, and its other properties. A
  * tag group keeps its ID and its name.
  */
-export function assetValues(now: Now, here: ExtensionHere, text: Asset, said: Readonly<Record<string, Given>>) {
+export function assetValues(now: Before, here: ExtensionHere, text: Asset, said: Readonly<Record<string, Given>>) {
   const { ids } = now.setup.collections;
   const { id: extension } = here.extension;
   const groups = groupsFor(here, text.type);
@@ -58,6 +59,6 @@ export function assetValues(now: Now, here: ExtensionHere, text: Asset, said: Re
   return {
     tags: all.filter((tag) => !isOurs(tag)),
     project_tags: all.filter(isOurs),
-    properties: valuesWith(now.setup, text.properties, others, { type: 'asset', others: names }),
+    properties: valuesWith(now, text.properties, others, { type: 'asset', others: names }),
   };
 }

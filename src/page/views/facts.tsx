@@ -1,6 +1,6 @@
 /** The properties of a record, as every view shows them. */
 import { recordId, type RecordId } from '#calls/shapes/ids.ts';
-import type { Row, Stage } from '#calls/shapes/records.ts';
+import type { OneValue, Row, Stage } from '#calls/shapes/records.ts';
 import type { Names } from '#page/data/lines.ts';
 import type { FootProps } from '#page/pieces/facts.tsx';
 import { useSeen } from '#page/pieces/looks.ts';
@@ -77,31 +77,41 @@ const recordsOf = (shown: Shown, row: Said, property: Property) =>
     return Object.assign({ id }, sign ? nameOf(shown, id) : { name });
   });
 
+/** What tells one of several values from the others, since none is there twice. */
+const idOf = (value: OneValue) => String(typeof value === 'object' ? value.link : value);
+
 /** What a record has for a property. None when there is nothing to say, such as no comments. */
 export function valueOf(shown: Shown, row: Said, property: Property): Drawn | null {
-  const plain = plainOf(shown, row, property);
-  const value = row.properties[property.id];
-  if (!plain || !property.drawn || (typeof value !== 'string' && typeof value !== 'number')) return plain;
-  const instead = <Value value={plain} />;
-  return {
-    kind: 'drawn',
-    drawn: <DrawnValue drawn={property.drawn} name={property.name} value={value} instead={instead} />,
-  };
-}
-
-/** The same without the kinds of extensions. */
-function plainOf(shown: Shown, row: Said, property: Property): Drawn | null {
-  const { id, name, kind, color } = property;
   if (isStatus(property)) {
     const status = standsIn(shown, row, property);
     return status ? { kind: 'status', status } : null;
   }
-  const value = row.properties[id];
-  if (value === undefined || value === '' || (value === 0 && kind !== 'share')) return null;
+  const value = row.properties[property.id];
+  if (value === undefined || value === '' || (value === 0 && property.kind !== 'share')) return null;
+  if (Array.isArray(value)) return chosenIn(shown, row, property);
+  if (typeof value !== 'object' || !('several' in value)) return oneOf(property, value);
+  return { kind: 'several', all: value.several.map((one) => Object.assign({ id: idOf(one) }, oneOf(property, one))) };
+}
+
+/** One value that isn't a choice. The kind of an extension draws it its own way. */
+function oneOf({ name, kind, drawn }: Property, value: OneValue): Drawn {
+  const plain = plainOf({ name, kind }, value);
+  if (!drawn || typeof value === 'object') return plain;
+  return {
+    kind: 'drawn',
+    drawn: <DrawnValue drawn={drawn} name={name} value={value} instead={<Value value={plain} />} />,
+  };
+}
+
+function plainOf({ name, kind }: Pick<Property, 'name' | 'kind'>, value: OneValue): Drawn {
   if (typeof value === 'number')
     return kind === 'share' ? { kind, share: value, name } : { kind: 'number', number: value };
   if (typeof value === 'string') return kind === 'text' ? { kind, text: value } : { kind: 'time', at: value };
-  if (!Array.isArray(value)) return { kind: 'link', name: value.name, href: value.link };
+  return { kind: 'link', name: value.name, href: value.link };
+}
+
+function chosenIn(shown: Shown, row: Said, property: Property): Drawn | null {
+  const { color } = property;
   if (choicesIn(row, property).length === 0) return null;
   return color === undefined
     ? { kind: 'records', records: recordsOf(shown, row, property) }

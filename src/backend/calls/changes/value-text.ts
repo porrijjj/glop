@@ -1,0 +1,42 @@
+/** What is saved as a value of a property that a project or an extension adds. A command always gets it as text. */
+import type { Added } from '#backend/cache/record-properties.ts';
+import { Refused } from '#backend/cache/refused.ts';
+import type { Before } from '#backend/calls/does.ts';
+import { fits, wrongAddress } from '#backend/rules/properties.ts';
+import { choose, type Value } from './choose.ts';
+import { idsIn } from './said.ts';
+import { someone, userIn } from './signed.ts';
+
+const MOMENT = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:\d{2})?$/iu;
+
+/** Without a time zone it is the time of this computer. */
+function momentOf(text: string): string {
+  const [, day = '', clock, zone = ''] = MOMENT.exec(text.trim()) ?? [];
+  const at = new Date(`${day}T${clock}${zone.toUpperCase()}`);
+  // A day that a month doesn't have would become one of the next month
+  return fits({ kind: 'date' }, day) && !Number.isNaN(at.getTime()) ? at.toISOString() : '';
+}
+
+function userOf(now: Before, { others }: Added, called: string): string {
+  if (others !== true) return userIn(now, called);
+  const found = someone(now, called);
+  return 'user' in found ? found.user : found.name;
+}
+
+/** What a sentence calls the kinds that aren't words. */
+const NEEDS: Partial<Record<Added['kind'], string>> = { 'date-time': 'date and time, such as 2026-03-12 20:00' };
+
+/** It has the ID of a choice, a user or a record, however somebody names it. */
+export function valueOf(now: Before, property: Added, value: Value): Value {
+  const { name, kind, choices = [], of = [] } = property;
+  const text = String(value);
+  if (kind === 'choice') return choose(choices, text, `a value of ${name}`).id;
+  if (kind === 'record') return idsIn(now, [text], ...of)[0] ?? text;
+  if (kind === 'user' && text.trim() !== '') return userOf(now, property, text);
+  const isNumber = (kind === 'number' || kind === 'share') && text.trim() !== '';
+  const saved = isNumber ? Number(value) : kind === 'date-time' ? momentOf(text) : text;
+  if (fits(property, saved)) return saved;
+  throw new Refused(
+    kind === 'link' ? `${name}: ${wrongAddress(text)}` : `${name} requires a ${NEEDS[kind] ?? kind}, not ${value}`,
+  );
+}

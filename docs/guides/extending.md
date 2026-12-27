@@ -8,7 +8,7 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 
 ```json
 {
-  "format": 1, "id": "flags", "name": "Flags", "version": "0.1.0",
+  "format": 2, "id": "flags", "name": "Flags", "version": "0.1.0",
   "about": "Make, change or review flags. Use it for every banner in a game.",
   "needs": [{ "id": "glopper", "version": "0.0.0" }],
   "asset_types": [{
@@ -324,7 +324,8 @@ An extension can add properties to epics, tasks, and assets. This example adds t
 
 ```json
 "properties": [{
-  "id": "colors", "name": "Flag colors", "types": ["epic", "task", "asset"],
+  "id": "colors", "name": "Flag colors",
+  "types": { "epic": "saved", "task": "saved", "asset": "saved" },
   "kind": "flags/stripes", "after": "priority"
 }],
 "property_kinds": [{
@@ -333,7 +334,19 @@ An extension can add properties to epics, tasks, and assets. This example adds t
 }]
 ```
 
-A property's `kind` can be `text`, `number`, `share` (from 0 to 1), `date`, or `choice` (with a list of `choices`). It can also be a property kind from an extension, which draws the value its own way. Save this one as `flags/page/stripes.js`:
+A property's `kind` says what its values are:
+
+| Kind | Value |
+|---|---|
+| `text`, `number` | Any text or number. |
+| `share` | A number from 0 to 1, shown as a bar. |
+| `date`, `date-time` | A day, or a day with a time. |
+| `choice` | One of the property's `choices`. |
+| `link` | A web address. |
+| `user` | Someone on the team. Add `"others": true` to also allow the names of people who are not on it. |
+| `record` | An epic, a task, or an asset. `of` lists which of these it can be, such as `"of": ["asset"]`. |
+
+It can also be a property kind from an extension, which draws the value its own way. Save this one as `flags/page/stripes.js`:
 
 ```js
 import { createElement as draw } from 'react';
@@ -361,10 +374,11 @@ And this as `flags/page/stripes.css`:
 ```
 
 - Outside your extension, use the full ID: `glopper set TASK --flags/colors "crimson gold"`.
-- `types` says which records can have the property: `epic`, `task`, or `asset`.
+- `types` says which records can have the property: `epic`, `task`, or `asset`. `saved` means that people and agents set its value.
+- `several` lists the types that can have more than one value, such as `"several": ["task"]`. To set them, repeat the option: `--crew Iris --crew Theo`.
 - `as` sets how Glopper saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
 - `after` or `before` names the property yours stands next to. Without either, yours comes after the others.
-- **A project defines its own properties the same way in `glopper/properties.json`,** without `after` and `before`: `{ "format": 1, "properties": [...] }`. They can have a kind from your extension too: `"kind": "flags/stripes"`.
+- **A project defines its own properties the same way in `glopper/properties.json`,** without `after` and `before`: `{ "format": 2, "properties": [...] }`. They can have a kind from your extension too: `"kind": "flags/stripes"`.
 - If your code fails, the plain value is shown.
 - Without your extension, its values stay saved, but nobody can see or change them. A project's own property with one of your kinds shows its values as plain text.
 

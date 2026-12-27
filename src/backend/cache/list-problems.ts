@@ -1,6 +1,7 @@
 /** What is wrong with the lists of a project. People write them by hand, so each mistake is said in one sentence, with its file. */
 import { PROPERTIES, STATUSES, tagGroupAt, TAGS } from '#backend/files/places.ts';
 import type { Properties, Statuses } from '#backend/files/formats.ts';
+import { typesOf } from '#backend/files/property.ts';
 import { duplicates } from '#backend/rules/lists.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
 import { type Sentence, within } from '#backend/rules/sentence.ts';
@@ -21,7 +22,10 @@ export const listProblems = (
   { ofProperties, ofTags }: Noticed,
 ): Sentence[] => [
   ...inFile(STATUSES, duplicates(statuses, 'status')),
-  ...inFile(PROPERTIES, addedProblems(properties)),
+  ...inFile(
+    PROPERTIES,
+    addedProblems(properties.map(({ id, name, choices = [], ...one }) => ({ id, name, choices, types: typesOf(one) }))),
+  ),
   ...ofProperties.map(({ name, why }) => within(why, (one) => `${PROPERTIES}: Property ${name}: ${one}`)),
   ...inFile(TAGS, [...declaredProblems(tags, tagGroupAt), ...ofTags]),
 ];

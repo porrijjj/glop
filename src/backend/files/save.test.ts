@@ -239,10 +239,10 @@ test('programs that save at the same moment lose nothing', async () => {
     for (let n = 0; n < 10; n += 1)
       change(process.argv[1], (all) => {
         all.edit(formats.properties, 'glopper/properties.json', ({ properties }) => ({
-          properties: [...properties, { id: 'p' + properties.length, name: 'P', types: ['task'], kind: 'text' }],
+          properties: [...properties, { id: 'p' + properties.length, name: 'P', types: { task: 'saved' }, kind: 'text' }],
         }));
       });`;
-  put(root, places.PROPERTIES, '{ "format": 1, "properties": [] }');
+  put(root, places.PROPERTIES, '{ "format": 2, "properties": [] }');
   const run = () => running(program);
   expect(await Promise.all([run(), run(), run(), run()])).toEqual([0, 0, 0, 0]);
   expect(readShared(onDisk(root)).value.properties?.properties).toHaveLength(40);

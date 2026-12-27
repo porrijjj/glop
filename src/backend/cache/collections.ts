@@ -21,7 +21,7 @@ import {
   YES_OR_NO,
 } from './declared.ts';
 import type { Kind } from './item.ts';
-import { countedLast, Ids, isStatus, type Property, together, withCalculated } from './properties.ts';
+import { countedLast, Ids, isOfUsers, isStatus, type Property, together, withCalculated } from './properties.ts';
 
 export interface Collection {
   readonly name: string;
@@ -43,9 +43,11 @@ export interface Collection {
 
 const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id);
 
-/** Of those that somebody adds, a card and a table show what looks the same on each: a pill, a date or a bar. */
+/** Of those that somebody adds, a card and a table show what looks the same on each: a pill, a user, a date or a bar. */
 const onCards = (added: readonly Property[]) =>
-  idsOf(added.filter(({ kind }) => ['date', 'choice', 'share'].includes(kind)));
+  idsOf(
+    added.filter((one) => ['date', 'choice', 'share'].includes(one.kind) && (one.names !== true || isOfUsers(one))),
+  );
 
 /** Gives properties the IDs they have in the project. */
 type Naming = (all: readonly Property[]) => Property[];

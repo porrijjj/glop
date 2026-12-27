@@ -24,6 +24,11 @@
   "files": [],
 
   "properties": {
+    "flags/crew": [
+      "n2jvrdrb7r",
+      "b2vvq95zqz"
+    ],
+    "flags/flagship": "mp9hv2g74n",
     "milestone": "level-2",
     "priority": "must",
     "place": "pier",

@@ -2,6 +2,7 @@ import { definitions } from './definitions.ts';
 import { duplicates, idsOf, type Named as Row } from './lists.ts';
 import { OF_ASSETS, OF_TASKS, OF_VALIDATIONS, OF_WORK } from './own-properties.ts';
 import type { Sentence } from './sentence.ts';
+import { address } from '#calls/shapes/address.ts';
 import type { Property } from './shapes.ts';
 import { extensionOf, ownId } from './whole-ids.ts';
 
@@ -12,9 +13,16 @@ function builtIn(own: Readonly<Record<string, string>>, ...types: readonly strin
 }
 
 /** A property that a project or an extension adds to records. */
-export interface RecordProperty extends Property {
+export interface RecordProperty extends Omit<Property, 'kind'> {
+  readonly kind: Property['kind'] | 'date-time' | 'link' | 'user' | 'record';
   /** The types of records that can have it. */
   readonly types: readonly string[];
+  /** Those of them that can have several values. */
+  readonly several?: readonly string[];
+  /** The types of records that it can name. */
+  readonly of?: readonly string[];
+  /** Whether it can also have the name of somebody who isn't on the team. */
+  readonly others?: true;
   /** Why nobody can change its values, such as that what they have to be isn't known here. */
   readonly fixed?: Sentence;
 }
@@ -36,16 +44,31 @@ const isDate = (text: string) => {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
 };
 
-const FITS: Readonly<Record<Property['kind'], (value: unknown, property: Property) => boolean>> = {
+const isMoment = (text: string) => {
+  const at = new Date(text);
+  return !Number.isNaN(at.getTime()) && at.toISOString() === text;
+};
+const isText = (value: unknown) => typeof value === 'string' && value.trim() !== '';
+
+type Holds = Pick<RecordProperty, 'kind' | 'choices'>;
+const FITS: Readonly<Record<Holds['kind'], (value: unknown, property: Holds) => boolean>> = {
   choice: (value, { choices = [] }) => choices.some((choice) => choice.id === value),
   number: Number.isFinite,
   share: (value) => typeof value === 'number' && value >= 0 && value <= 1,
   date: (value) => typeof value === 'string' && isDate(value),
-  text: (value) => typeof value === 'string' && value.trim() !== '',
+  'date-time': (value) => typeof value === 'string' && isMoment(value),
+  link: (value) => address.safeParse(value).success,
+  text: isText,
+  // Whether there is such a user or record, only all records together can say
+  user: isText,
+  record: isText,
 };
 
-/** Whether a property can have this value. A date is written like 2026-01-31. */
-export const fits = (property: Property, value: unknown): boolean => FITS[property.kind](value, property);
+/** Whether a property can have this value. A date is written like 2026-01-31, and a moment like 2026-01-31T12:00:00.000Z. */
+export const fits = (property: Holds, value: unknown): boolean => FITS[property.kind](value, property);
+
+/** Why an address can't be one, without saying a password in it again. */
+export const wrongAddress = (value: unknown): string => address.safeParse(value).error?.issues[0]?.message ?? '';
 
 /** A value as a sentence shows it. */
 export const quoted = (value: unknown): string => JSON.stringify(value);
@@ -98,8 +121,12 @@ export const valueProblems = (
         ? `properties.json has no property with ID ${id}`
         : `Extension ${extension} has no property with ID ${ownId(id)}`;
     }
-    const { name, kind, types, fixed } = property;
+    const { name, kind, types, several = [], fixed } = property;
     if (!types.includes(type)) return `Property ${name} does not apply to ${type}s. Remove it`;
-    if (fixed !== undefined || fits(property, value)) return [];
-    return `${name}: ${quoted(value)} is not a valid ${kind} value`;
+    if (fixed !== undefined) return [];
+    const all: unknown[] = [value].flat();
+    if (all.length > 1 && !several.includes(type)) return `${name} takes only one value, not ${all.length}`;
+    return all
+      .filter((one) => !fits(property, one))
+      .map((one) => `${name}: ${kind === 'link' ? wrongAddress(one) : `${quoted(one)} is not a valid ${kind} value`}`);
   });

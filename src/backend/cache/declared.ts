@@ -42,9 +42,16 @@ const from = (id: string, name: string, more: Partial<Property> = {}): Property 
 
 const ofTask = (id: keyof typeof OF_TASKS, more?: Partial<Property>) => from(id, OF_TASKS[id], more);
 
+/** One that somebody adds, the way lists know it. A user or a record is a choice there, and what records say are all there are. */
+function listed(added: Added): Property {
+  const { types: _types, several: _several, others, kind, of, ...one } = added;
+  if (kind === 'user') return { ...one, kind: 'choice', names: true, ...(others ? { who: true } : { from: 'user' }) };
+  return kind === 'record' ? { ...one, kind: 'choice', names: true, ...(of && { of }) } : { ...one, kind };
+}
+
 /** The properties that records of these types can have besides those of Glopper. */
-export const addedTo = ({ properties }: Declared, ...types: readonly string[]): readonly Added[] =>
-  properties.filter((one) => types.some((type) => one.types.includes(type)));
+export const addedTo = ({ properties }: Declared, ...types: readonly string[]): readonly Property[] =>
+  properties.filter((one) => types.some((type) => one.types.includes(type))).map(listed);
 
 export const ofStatuses = ({ statuses }: Declared): Property =>
   statusOf([

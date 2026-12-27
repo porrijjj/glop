@@ -58,9 +58,10 @@ Setting `hollow` draws the status dot as a ring to distinguish it from another s
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "properties": [{
-    "id": "priority", "name": "Priority", "types": ["epic", "task"], "kind": "choice", "icon": "flag",
+    "id": "priority", "name": "Priority", "kind": "choice", "icon": "flag",
+    "types": { "epic": "saved", "task": "saved" },
     "choices": [{ "id": "must", "name": "Must have" }, { "id": "nice", "name": "Nice to have" }]
   }]
 }

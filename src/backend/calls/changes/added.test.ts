@@ -15,15 +15,21 @@ const flags = extensionIn(
   'flags',
   '/made-up/flags',
   JSON.stringify({
-    format: 1,
+    format: 2,
     id: 'flags',
     name: 'Flags',
     version: '1.0.0',
     about: 'Shows flags.',
     needs: [{ id: 'glopper', version: VERSION }],
     properties: [
-      { id: 'colors', name: 'Colors', types: ['task', 'asset'], kind: 'flags/stripes', after: 'priority' },
-      { id: 'winds', name: 'Winds', types: ['asset'], kind: 'number' },
+      {
+        id: 'colors',
+        name: 'Colors',
+        types: { task: 'saved', asset: 'saved' },
+        kind: 'flags/stripes',
+        after: 'priority',
+      },
+      { id: 'winds', name: 'Winds', types: { asset: 'saved' }, kind: 'number' },
     ],
     property_kinds: [{ id: 'stripes', as: 'text', page: 'page/stripes.js' }],
   }),
@@ -36,10 +42,10 @@ const project = (...ids: readonly string[]) => {
 };
 beforeAll(() => {
   const properties = [
-    { id: 'priority', name: 'Priority', types: ['task'], kind: 'number' },
-    { id: 'paint', name: 'Paint', types: ['asset'], kind: 'flags/stripes' },
+    { id: 'priority', name: 'Priority', types: { task: 'saved' }, kind: 'number' },
+    { id: 'paint', name: 'Paint', types: { asset: 'saved' }, kind: 'flags/stripes' },
   ];
-  put(root, 'glopper/properties.json', JSON.stringify({ format: 1, properties }));
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
   project('cakes', 'flags');
 });
 afterAll(end);

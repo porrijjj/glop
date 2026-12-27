@@ -21,14 +21,14 @@ const terminal = {
 };
 
 test.each([
-  ['"edition": 0', 'was saved with an older version of Glopper'],
+  ['"edition": 1', 'was saved with an older version of Glopper'],
   ['"glopper": "0.0.0"', 'was saved with an older version of Glopper'],
-  ['"edition": 2', 'requires a newer version of Glopper. Update Glopper'],
+  ['"edition": 3', 'requires a newer version of Glopper. Update Glopper'],
 ])('nothing is ever written in a project that says %s, and the others work', async (says, why) => {
   const folder = newProject();
   putProject(folder, { name: 'Other' });
   const file = join(folder, 'glopper/project.json');
-  const before = readFileSync(file, 'utf8').replace('"edition": 1', says);
+  const before = readFileSync(file, 'utf8').replace('"edition": 2', says);
   writeFileSync(file, before);
   const both = [
     { id: 'other', folder },

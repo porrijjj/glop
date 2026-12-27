@@ -33,6 +33,9 @@
   ],
 
   "properties": {
+    "flags/crew": [
+      "mnq2whrbbs"
+    ],
     "flags/colors": "crimson gold",
     "milestone": "level-2",
     "priority": "must",
