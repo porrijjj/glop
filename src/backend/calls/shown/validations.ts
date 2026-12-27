@@ -1,7 +1,6 @@
 import { handedIn } from '#backend/rules/files.ts';
 import { reviewOutcome, validationOutcome } from '#backend/rules/outcomes.ts';
 import { keyOf } from '#backend/rules/plan.ts';
-import { currentReport } from '#backend/rules/revision.ts';
 import type { StepWorkflow } from '#backend/rules/steps.ts';
 import { resultsFor, validationsFor } from '#backend/rules/validations.ts';
 import type { Reports } from './reports.ts';
@@ -29,18 +28,16 @@ function reopenedIn(found: StepWorkflow): Pick<Step, 'reopened'> {
   return { reopened: { why: unrun.length > 0 ? 'no result' : 'not seen', validations: again } };
 }
 
-/** What was found about a step, and whether that still counts. */
+/** What was found about a step. */
 export function foundOf(own: AssetHere, found: StepWorkflow, reports: Reports) {
-  const { step, revision } = found;
+  const { step } = found;
   const review = step.report?.review;
   const validations = validationsOf(own, found, reports);
   const outcome = reviewOutcome(found);
-  const hasSaid = review !== undefined || validations.some(({ results }) => results.length > 0);
   return {
     validations,
     ...(review && { review: reports.review(keyOf(step), review) }),
     ...(outcome && { outcome }),
-    outdated: hasSaid && !currentReport(step, revision),
     ...reopenedIn(found),
   };
 }

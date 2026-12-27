@@ -8,7 +8,7 @@ import type { Report, Result, Step } from '#backend/rules/shapes.ts';
 import type { Happened } from './read.ts';
 import { givenTo, whoOf } from './who.ts';
 import { printsOf, type Views, viewsOf } from './views.ts';
-import { type HandIn, type Makers, makersOf, type Work, Works } from './works.ts';
+import { type HandIn, type Makers, makersOf, type Since, type Work, Works } from './works.ts';
 
 type Event<What extends AssetEvent['what']> = Happened<Extract<AssetEvent, { what: What }>>;
 type Live = Event<'live'>;
@@ -235,17 +235,14 @@ export class History {
     return who && whoOf(who);
   }
 
-  /**
-   * The steps it is built on whose files changed since somebody last said something about it. `isEdited` says that one has other
-   * files than were handed in. None when nothing was said.
-   */
-  newerThan(key: string, below: readonly string[], isEdited: (step: string) => boolean): string[] {
+  /** What changed since somebody last said something about a step. Nothing when nothing was said. */
+  changedSince(key: string, below: readonly string[], isEdited: (step: string) => boolean): Since {
     const judgements = this.#steps.get(key)?.work?.judgements;
     const now = this.#builtOn(below);
     const last = judgements?.get(this.#works.groundOf(now)) ?? [...(judgements?.values() ?? [])].at(-1);
-    if (!last) return [];
-    const others = new Set(this.#works.otherIn(last.builtOn, now));
-    return below.filter((step) => others.has(step) || isEdited(step));
+    if (!last) return { newer: [], replanned: false };
+    if (isEdited(key)) return { newer: [key], replanned: false };
+    return this.#works.since(last.builtOn, now, { below, isEdited });
   }
 
   /** What a step has besides its plan. */

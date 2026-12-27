@@ -33,11 +33,12 @@ interface Props {
 /** What keeps each of its steps from being reviewed, or asks for it again. */
 export function Before({ shown, asset, steps }: Props) {
   const all = steps.flatMap(({ step, of }) => {
-    const { waiting, reopened, outdated, newer } = step;
+    const { waiting, reopened } = step;
+    const changed = changedSince(shown, asset, step);
     return [
       ...(waiting.length > 0 ? [{ tone: 'plain', says: waitsFor(shown, asset, step) }] : []),
       ...(reopened ? [{ tone: 'amber', says: backInReview(step, reopened) }] : []),
-      ...(outdated || newer.length > 0 ? [{ tone: 'amber', says: changedSince(shown, asset, step) }] : []),
+      ...(changed === undefined ? [] : [{ tone: 'amber', says: changed }]),
     ].map(({ tone, says }) => ({
       id: `${step.id} ${says}`,
       tone,

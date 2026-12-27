@@ -30,7 +30,7 @@ test('what is over keeps the revision it had, whatever happened to its parts and
   const { whole } = await wholeNow();
   expect(whole?.revision).not.toBe(revision);
   expect(whole?.review?.revision).toBe(revision);
-  expect(whole).toMatchObject({ newer: ['base.bake'], outdated: true });
+  expect(whole).toMatchObject({ newer: ['base.bake'], replanned: false });
 
   await handIn('new/whole.txt');
   await asking.addPart({ name: CAKE.name, part: 'Wick', stages: ['bake'] });
@@ -40,4 +40,12 @@ test('what is over keeps the revision it had, whatever happened to its parts and
     { revision: edited },
   ]);
   expect(next?.earlier).toMatchObject([{ review: { revision } }]);
+});
+
+test('a step whose plan changed says so, and not that files did', async () => {
+  const said = { verdict: 'needs changes', finding: 'Too flat', by: 'Theo', userType: 'person' } as const;
+  await asking.review({ ...CAKE, ...said, revision: await handIn('last/whole.txt') });
+  expect((await wholeNow()).whole).toMatchObject({ newer: [], replanned: false });
+  await asking.removePart({ name: CAKE.name, part: 'base' });
+  expect((await wholeNow()).whole).toMatchObject({ newer: [], replanned: true });
 });

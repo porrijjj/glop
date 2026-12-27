@@ -30,10 +30,6 @@ function isEdited({ asset, recorded }: AssetHere, key: string): boolean {
   return now?.files !== undefined && then !== undefined && contentOf(now) !== contentOf(then);
 }
 
-/** While its own files are others too, that is what to know first. */
-const newerThan = (own: AssetHere, key: string) =>
-  isEdited(own, key) ? [] : own.history.newerThan(key, own.today?.below.get(key) ?? [], (step) => isEdited(own, step));
-
 /**
  * What a review would be refused for. Nothing that was found about earlier files counts for that. With `isFresh` it says
  * nothing about validations, since that would give away what others found.
@@ -65,7 +61,7 @@ export function stepOf(
     workflow,
     before: [...before],
     waiting: [...waiting],
-    newer: newerThan(own, key),
+    ...own.history.changedSince(key, own.today?.below.get(key) ?? [], (one) => isEdited(own, one)),
     open: !asset.canceled && workflow !== 'waiting' && workflow !== 'done',
     needs: needsOf(own, found, isFresh),
     inherited: asset.fork?.inherited[key] !== undefined,

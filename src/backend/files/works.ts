@@ -13,6 +13,14 @@ export type HandIn = Happened<Extract<AssetEvent, { what: 'handed in' }>>;
 /** The hand-ins of the steps that something is built on, by their ID. */
 type BuiltOn = Readonly<Record<string, string>>;
 
+/** Why what was said about a step no longer counts. */
+export interface Since {
+  /** The steps whose files changed, which is only the step itself when its own did. */
+  readonly newer: string[];
+  /** The plan builds it on other steps. */
+  readonly replanned: boolean;
+}
+
 /** Handing it in again with renamed files doesn't make it another one. */
 export interface Work {
   readonly step: string;
@@ -108,11 +116,25 @@ export class Works {
 
   #heldBy = (id: string) => this.#known.get(id)?.holds ?? id;
 
-  /** The steps that something was built on with other files than now. */
-  otherIn = (then: BuiltOn, now: BuiltOn): string[] =>
-    Object.keys(now).filter((step) => this.#heldBy(then[step] ?? '') !== this.#heldBy(now[step] ?? ''));
+  /**
+   * What is different from what a step was built on. Only a plan can add one or take one away. `below` are the steps it is
+   * built on now, and `isEdited` says that one has other files than were handed in.
+   */
+  since(
+    then: BuiltOn,
+    now: BuiltOn,
+    { below, isEdited }: { readonly below: readonly string[]; readonly isEdited: (step: string) => boolean },
+  ): Since {
+    const isOther = (id: string | undefined, before: string | undefined) =>
+      id !== undefined && before !== undefined && this.#heldBy(id) !== this.#heldBy(before);
+    return {
+      newer: below.filter((step) => isEdited(step) || isOther(now[step], then[step])),
+      replanned:
+        Object.keys(now).some((step) => !(step in then)) || Object.keys(then).some((step) => !below.includes(step)),
+    };
+  }
 
-  /** The same for hand-ins that hold the same. One that is missing is like no other. */
+  /** What a step was built on, the same for hand-ins that hold the same. One that is missing is like no other. */
   groundOf = (builtOn: BuiltOn = {}): string =>
     JSON.stringify(
       Object.entries(builtOn)

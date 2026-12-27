@@ -35,11 +35,22 @@ const namesOf = (ids: readonly string[], { asset, words }: Known) =>
     })
     .join('; ');
 
-/** The steps it waits for, or those that changed since somebody last said something about it, if there are any. */
-function othersLine({ waiting, newer }: Step, known: Known): string[] {
-  if (waiting.length > 0) return [`Waiting for ${namesOf(waiting, known)}`];
-  return newer.length > 0 ? [`Changed after the last report: ${namesOf(newer, known)}`] : [];
+const isChanged = ({ newer, replanned }: Step) => newer.length > 0 || replanned;
+
+/** The steps it waits for, and what changed since somebody last said something about it. */
+function othersLines({ id, waiting, newer, replanned }: Step, known: Known): string[] {
+  const isOwn = newer.includes(id);
+  return [
+    ...(waiting.length > 0 ? [`Waiting for ${namesOf(waiting, known)}`] : []),
+    ...(isOwn ? ['Files changed after the last report'] : []),
+    ...(newer.length > 0 && !isOwn ? [`Changed after the last report: ${namesOf(newer, known)}`] : []),
+    ...(replanned ? ['The plan changed after the last report'] : []),
+  ];
 }
+
+/** What was found about a step, under a name of its own once that no longer counts. */
+const foundIn = (step: Step, lines: readonly string[]): string[] =>
+  isChanged(step) && lines.length > 0 ? ['Before this change', ...lines.flatMap((line) => inside(line))] : [...lines];
 
 /** `above` is the revision that already stands there, so a review says its own only when that is another one. */
 function reviewLines({ revision, who, at, verdict, finding }: Review, words: Words, above: string | undefined) {
@@ -68,9 +79,8 @@ function openStep(step: Step, about: About): string[] {
     ...handedIn(step, about),
     ...(live.length > 0 ? [`Live files: ${few(paths, commandFor(about, step))}`] : []),
     ...(note === undefined ? [] : [`Note: ${note}`]),
-    ...(review ? reviewLines(review, words, revision) : []),
-    ...badLines(resultsOf(step), words),
-    ...othersLine(step, about),
+    ...othersLines(step, about),
+    ...foundIn(step, [...(review ? reviewLines(review, words, revision) : []), ...badLines(resultsOf(step), words)]),
     ...needs,
     ...(last
       ? ['From previous hand-in', ...reviewLines(last.review, words, revision), ...badLines(last.results, words)]
@@ -118,14 +128,16 @@ function wholeStep(step: Step, about: About): string[] {
   const own = [
     ...(revision === undefined ? [] : [`Revision ${shortOf(revision)} by ${by}`]),
     ...(revision === undefined && maker ? [`Assigned to ${by}`] : []),
-    ...othersLine(step, about),
+    ...othersLines(step, about),
     ...listOf('Files', files),
     ...listOf('Attachments', attachments),
     ...listOf('Live files', live),
     ...(note === undefined ? [] : [`Note: ${note}`]),
     ...needs,
-    ...(results.length > 0 ? ['Results', ...foundLines(results, words).map((line) => `  ${line}`)] : []),
-    ...(review ? judged({ review, results: [] }, words, revision) : []),
+    ...foundIn(step, [
+      ...(results.length > 0 ? ['Results', ...foundLines(results, words).map((line) => `  ${line}`)] : []),
+      ...(review ? judged({ review, results: [] }, words, revision) : []),
+    ]),
     ...(same.length > 0 ? ['Previous reviews of this revision'] : []),
     ...same.flatMap((one) => judged(one, words, revision)).map((line) => `  ${line}`),
     ...handInLines(step, about),
@@ -215,7 +227,7 @@ function helpLines(steps: readonly Step[]): string[] {
 /** Where one step stands, with what it needs next. */
 export const stepLines = (id: string, step: Step, asset: Asset, words: Words): string[] => [
   `${nameOf(step, asset, words)}: ${words.workflow(step.workflow)}`,
-  ...othersLine(step, { asset, words }).flatMap((line) => inside(line)),
+  ...othersLines(step, { asset, words }).flatMap((line) => inside(line)),
   ...step.needs.flatMap((line) => inside(line)),
   ...toChoose(id, asset, words),
 ];
