@@ -28,7 +28,7 @@ export const savedRecord = (now: Now, record: StoredRecord): SavedTask | SavedAs
   record.row.place === undefined || record.type === undefined ? undefined : readIn(now, record);
 
 /** An asset with where it stands. */
-export interface AssetHere extends Pick<Standing, 'history' | 'ever'> {
+export interface AssetHere extends Pick<Standing, 'history' | 'ever' | 'today'> {
   /** Every file it lists now. */
   readonly files: readonly ListedFile[];
   readonly saved: SavedAsset;
@@ -67,19 +67,16 @@ function assetIn(now: Now, record: StoredRecord): AssetHere | undefined {
   const type = here.types.get(saved.text.type);
   if (!type) return undefined;
   const look = (file: string) => fileAt(now.db, file)?.found;
-  const { asset, recorded, history, ever, now: standing } = standingOf(saved, { ...here, setup: now.setup }, { look });
+  const { now: standing, problems: _, ...own } = standingOf(saved, { ...here, setup: now.setup }, { look });
   if (!standing) return undefined;
   const earlier = earlierReviews(type, saved, now.setup.team);
   const { steps, whole } = standing;
   return {
+    ...own,
     saved,
     here,
     type,
-    asset,
-    recorded,
-    history,
-    ever,
-    files: listsOf(asset).flatMap(({ files }) => files),
+    files: listsOf(own.asset).flatMap(({ files }) => files),
     steps,
     stages: whole.stages,
     earlier,

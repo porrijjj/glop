@@ -6,7 +6,7 @@ import { Markdown } from '#page/pieces/markdown.tsx';
 import type { Shown } from './facts.tsx';
 import { Files } from './files.tsx';
 import type { Opened } from './folds.ts';
-import { outcomes, proofOf } from './results.tsx';
+import { Behind, outcomes } from './results.tsx';
 import { waitedFor, madeFor, type Step } from './steps.ts';
 import { ByReviewer } from './who.tsx';
 
@@ -42,20 +42,18 @@ function aboutOf({ where, file }: Seen, { step, of }: Named) {
   return joined([of, where, name ?? (file === undefined ? undefined : `Replaced file: ${file.name}`)]);
 }
 
-/** One of several says its own outcome and words. Nothing when there is nothing more to say than its row does. */
+/** One of several says its own outcome and words. */
 function resultOf(shown: Shown, result: Seen, named: Named, isOneOfSeveral: boolean, place: string) {
   const about = aboutOf(result, named);
-  const proof = proofOf(shown, result, place);
-  if (!isOneOfSeveral && about === '' && proof === undefined) return [];
-  return [
+  return (
     <Result
       key={place}
       {...(isOneOfSeveral && { outcome: outcomes[result.outcome], says: saysBehind(result.finding) })}
       {...(about !== '' && { about })}
     >
-      {proof}
-    </Result>,
-  ];
+      <Behind shown={shown} result={result} place={place} />
+    </Result>
+  );
 }
 
 /** What was found about the files as they are. */
@@ -67,7 +65,7 @@ export const ran = (shown: Shown, steps: readonly Named[], opened: Opened, place
       if (outcome === undefined) return [];
       const isSeveral = results.length > 1;
       const worst = results.find((one) => one.outcome === outcome);
-      const behind = results.flatMap((one, i) =>
+      const behind = results.map((one, i) =>
         resultOf(shown, one, { step }, isSeveral, `${place}/${step.id}/${id}/${i}`),
       );
       const row = (
@@ -134,7 +132,7 @@ export function notYet(shown: Shown, steps: readonly Named[], opened: Opened, pl
       one.step.validations
         .filter((validation) => validation.id === id)
         .flatMap(({ results }) =>
-          results.flatMap((r, i) => resultOf(shown, r, one, true, `${place}/${one.step.id}/${id}/${i}`)),
+          results.map((r, i) => resultOf(shown, r, one, true, `${place}/${one.step.id}/${id}/${i}`)),
         ),
     );
     return rowOf(id, name, own, behind, proves);

@@ -1,19 +1,10 @@
-import { Refused } from '#backend/cache/refused.ts';
 import type { Changes } from '#backend/calls/does.ts';
-import { approvalProblems } from '#backend/rules/notes.ts';
 import type { calls } from '#calls/list.ts';
+import { refuseUnearned } from './approvable.ts';
 import { judgedStep, shownBy } from './judged.ts';
 import { shownStep } from './shown-step.ts';
 import { signedBy, userTypeOf } from './signed.ts';
-import type { StepHere } from './step-called.ts';
 import { addEvent, sentBefore } from './step-event.ts';
-
-/** An approval that leaves the step where it is only looks like one. */
-function refuseIdle({ type, key }: StepHere, { now, asset, problems }: ReturnType<typeof addEvent>): void {
-  const found = now?.steps.get(key);
-  const why = found?.step.report?.review ? approvalProblems(type, asset, found) : problems;
-  if (why.length > 0) throw new Refused(`Approval not saved: ${why.join(', ')}`);
-}
 
 export const review: Changes<typeof calls.review> = (now, takes, all) => {
   const who = signedBy(now, takes);
@@ -36,6 +27,6 @@ export const review: Changes<typeof calls.review> = (now, takes, all) => {
     ...(evidence.length > 0 && { evidence }),
   } as const;
   const after = addEvent(now, own, { event, id: takes.id, fresh: evidence }, all);
-  if (verdict === 'approved') refuseIdle(own, after);
+  if (verdict === 'approved') refuseUnearned(own, after);
   return shownStep(saved.id, key, true);
 };

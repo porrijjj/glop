@@ -1,5 +1,5 @@
 /** What a reviewer saw, behind one arrow. Each result starts with its outcome and what it is about. */
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import type { Result as Seen } from '#calls/shapes/activity.ts';
 import { Findings, Result } from '#page/pieces/finding.tsx';
 import { Markdown } from '#page/pieces/markdown.tsx';
@@ -7,6 +7,7 @@ import type { Tone } from '#page/pieces/tone.ts';
 import { Against } from './against.tsx';
 import type { Shown } from './facts.tsx';
 import { Files } from './files.tsx';
+import { ByRecorder } from './who.tsx';
 
 interface Props {
   shown: Shown;
@@ -37,24 +38,25 @@ export const Results = ({ shown, results, fold, place }: Props) => (
             </div>
           }
         >
-          {proofOf(shown, result, `${place}/${i}`)}
+          <Behind shown={shown} result={result} place={`${place}/${i}`} />
         </Result>
       );
     })}
   </Findings>
 );
 
-/** The files that show it: first what was compared, each beside its reference, and then the rest. Nothing without any. */
-export function proofOf(shown: Shown, { evidence, compared = [] }: Seen, place: string): ReactNode {
+/** The files that show it: first what was compared, each beside its reference, and then the rest. Whoever recorded it comes last. */
+export function Behind({ shown, result, place }: { shown: Shown; result: Seen; place: string }) {
+  const { evidence, compared = [], who, at } = result;
   const beside = new Set(compared.flatMap(({ reference, files }) => [reference, ...files]).map(({ path }) => path));
   const rest = evidence.filter(({ path }) => !beside.has(path));
-  if (evidence.length === 0) return undefined;
   return (
     <>
       {compared.map((one) => (
         <Against key={one.reference.path} shown={shown} {...one} place={`${place}/${one.reference.path}`} />
       ))}
       {rest.length > 0 && <Files files={rest} />}
+      <ByRecorder shown={shown} who={who} at={at} />
     </>
   );
 }

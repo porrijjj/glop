@@ -46,6 +46,8 @@ const step = z.object({
   before: z.array(stepId),
   /** The steps that have to be done first. */
   waiting: z.array(stepId),
+  /** The steps it is built on whose files changed since somebody last said something about it, so that no longer counts. */
+  newer: z.array(stepId),
   /** Something can be done on it now. */
   open: z.boolean(),
   /** What it still needs, one sentence each, also while it waits. */

@@ -24,19 +24,28 @@ const madeOf = ({ step, revision }: StepWorkflow, by: StepWorkflow['step']['make
   };
 };
 
+/** Whether a step has other files now than were handed in for it. */
+function isEdited({ asset, recorded }: AssetHere, key: string): boolean {
+  const [now, then] = [asset, recorded].map(({ steps }) => steps.find((one) => keyOf(one) === key));
+  return now?.files !== undefined && then !== undefined && contentOf(now) !== contentOf(then);
+}
+
+/** While its own files are others too, that is what to know first. */
+const newerThan = (own: AssetHere, key: string) =>
+  isEdited(own, key) ? [] : own.history.newerThan(key, own.today?.below.get(key) ?? [], (step) => isEdited(own, step));
+
 /**
  * What a review would be refused for. Nothing that was found about earlier files counts for that. With `isFresh` it says
  * nothing about validations, since that would give away what others found.
  */
-function needsOf({ type, asset, recorded }: AssetHere, found: StepWorkflow, isFresh: boolean): string[] {
+function needsOf(own: AssetHere, found: StepWorkflow, isFresh: boolean): string[] {
   const { report: _, ...step } = found.step;
-  const [now, then] = [asset, recorded].map(({ steps }) => steps.find((one) => keyOf(one) === keyOf(step)));
-  const isOther = now?.files !== undefined && then !== undefined && contentOf(now) !== contentOf(then);
+  const { type, asset } = own;
   const isCurrent = currentReport(found.step, found.revision) !== undefined;
   const needs = isFresh
     ? tagsNeeded(standing(type, asset, step, found.revision))
     : approvalProblems(type, asset, isCurrent ? found : { ...found, step });
-  return [...(isOther ? ['hand in the current files first'] : []), ...needs].map(sentence);
+  return [...(isEdited(own, keyOf(step)) ? ['hand in the current files first'] : []), ...needs].map(sentence);
 }
 
 /** `stage` is its stage by the ID that has in the project, and `before` the steps whose approvals matter to it. */
@@ -56,6 +65,7 @@ export function stepOf(
     workflow,
     before: [...before],
     waiting: [...waiting],
+    newer: newerThan(own, key),
     open: !asset.canceled && workflow !== 'waiting' && workflow !== 'done',
     needs: needsOf(own, found, isFresh),
     inherited: asset.fork?.inherited[key] !== undefined,

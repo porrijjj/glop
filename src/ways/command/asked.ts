@@ -5,7 +5,7 @@ import type { AnyCall } from '#calls/call.ts';
 import { checked } from './checked.ts';
 import { Mistyped } from './mistyped.ts';
 import { commandFor, type Option, optionsOf } from './options.ts';
-import { withPaths } from './paths.ts';
+import { jsonIn, withPaths } from './paths.ts';
 import { namedIn, signed } from './signed.ts';
 import type { Terminal } from './terminal.ts';
 import { takesFrom } from './typed.ts';
@@ -40,7 +40,10 @@ export function asked(name: string, call: AnyCall, argv: readonly string[], { fo
     }
   };
   const { project, json, ...takes } = typed(() =>
-    takesFrom({ ...options, named: [...options.named, ...OWN] }, argv, input),
+    takesFrom({ ...options, named: [...options.named, ...OWN] }, argv, {
+      input,
+      file: (file) => jsonIn(folder, file),
+    }),
   );
   const { shape } = call.takes;
   const who = 'info' in shape ? signed(takes, env) : 'by' in shape ? namedIn(takes, env) : {};

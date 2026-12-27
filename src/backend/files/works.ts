@@ -106,11 +106,17 @@ export class Works {
     return handIn ? contentOf(handIn) : id;
   }
 
+  #heldBy = (id: string) => this.#known.get(id)?.holds ?? id;
+
+  /** The steps that something was built on with other files than now. */
+  otherIn = (then: BuiltOn, now: BuiltOn): string[] =>
+    Object.keys(now).filter((step) => this.#heldBy(then[step] ?? '') !== this.#heldBy(now[step] ?? ''));
+
   /** The same for hand-ins that hold the same. One that is missing is like no other. */
   groundOf = (builtOn: BuiltOn = {}): string =>
     JSON.stringify(
       Object.entries(builtOn)
         .toSorted(([a], [b]) => byCharacter(a, b))
-        .map(([step, id]) => [step, this.#known.get(id)?.holds ?? id]),
+        .map(([step, id]) => [step, this.#heldBy(id)]),
     );
 }

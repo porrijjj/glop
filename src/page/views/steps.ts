@@ -35,9 +35,9 @@ export function stepsAt(asset: Asset, stage: Stage) {
   return { whole: here.find(({ part }) => part === undefined), parts };
 }
 
-/** What `from` waits for. What both share goes without saying. */
-export function waitsFor(shown: Shown, { steps, stages, parts }: Asset, from: Step) {
-  const names = from.waiting.map((wanted) => {
+/** What other steps are called beside `from`. What both share goes without saying. */
+function namesFrom(shown: Shown, { steps, stages, parts }: Asset, from: Step, ids: readonly string[]): string[] {
+  return ids.map((wanted) => {
     const step = steps.find(({ id }) => id === wanted);
     const at = stages.find(({ id }) => id === step?.stage);
     if (!step || !at) return wanted;
@@ -46,7 +46,17 @@ export function waitsFor(shown: Shown, { steps, stages, parts }: Asset, from: St
     if (part === undefined || from.part === step.part) return stage;
     return from.stage === step.stage ? part : `${part} (${stage})`;
   });
-  return `Waiting for ${and(names)} to finish.`;
+}
+
+export const waitsFor = (shown: Shown, asset: Asset, from: Step) =>
+  `Waiting for ${and(namesFrom(shown, asset, from, from.waiting))} to finish.`;
+
+/** Why what was found no longer counts: the steps it is built on that changed since, or else its own files. */
+export function changedSince(shown: Shown, asset: Asset, from: Step): string {
+  const [first = 'Files', ...others] = namesFrom(shown, asset, from, from.newer);
+  return others.length > 0
+    ? `Changed after this report: ${[first, ...others].join(', ')}. Review again.`
+    : `${first} changed after this report. Review again.`;
 }
 
 /** An approval that no longer covers everything it has to. */

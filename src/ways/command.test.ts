@@ -68,6 +68,12 @@ test('whoever looks for something hears which folder nobody can look into', asyn
 
 test('a file is handed in and judged from the folder somebody is in', async () => {
   const base = ['lantern lantern-0', '--part', 'base'];
+  writeFileSync(join(root, 'art/info.json'), '\uFEFF{"tools": [{"name": "Öfchen"}]}');
+  await run('hand-in', ...base, 'lantern-0/base.txt', '--file-info', 'lantern-0/base.txt=info.json');
+  expect((await run('file', 'art/lantern-0/base.txt')).text).toContain('Öfchen');
+  writeFileSync(join(root, 'art/info.json'), '\uFEFF{}', 'utf16le');
+  const other = await run('hand-in', ...base, 'lantern-0/base.txt', '--file-info', 'lantern-0/base.txt=info.json');
+  expect(other.text).toContain('info.json is not UTF-8 text');
   const info = 'lantern-0/base.txt={"tools": [{"name": "Oven"}]}';
   const { text } = await run('hand-in', ...base, 'lantern-0/base.txt', '--file-info', info);
   expect((await run('file', 'art/lantern-0/base.txt')).text).toContain('Oven');
@@ -119,7 +125,7 @@ test('whoever makes or reviews a step sees the files before it and what was said
   expect((await run('show', cake)).text).not.toContain('Approvals');
   await run('review', ...base, 'approved', 'Good.\nGlaze the edge later.', ...revision, ...theo);
   expect((await run('show', cake)).text).toMatch(
-    /\n\nPrevious approved steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass \(art\/lantern-0\/base\.txt\): Sweet\n\n/u,
+    /\n\nPrevious approved steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass \(art\/lantern-0\/base\.txt, by Ann\): Sweet\n\n/u,
   );
   const step = ['show', cake, '--stage', 'bake', '--part'];
   expect((await run(...step, 'base')).text).toMatch(/\n {2}Files\n {4}art\/lantern-0\/base\.txt\n[^]*Sweet[^]*Good\./u);
@@ -133,7 +139,7 @@ test('whoever makes or reviews a step sees the files before it and what was said
   const earlier =
     /Previous hand-ins\n {4}Revision \w{8} by Ann, .*\n {6}Files\n {8}art\/lantern-0\/base\.txt \(changed\)\n/u;
   expect((await run(...step, 'base')).text).toMatch(
-    new RegExp(`${earlier.source}[^]*Good[^]*base\\.txt \\(changed\\)\\): Sweet`, 'u'),
+    new RegExp(`${earlier.source}[^]*Good[^]*base\\.txt \\(changed\\), by Ann\\): Sweet`, 'u'),
   );
   const { text: again } = await run(...step, 'base', '--fresh');
   expect(again).toMatch(earlier);

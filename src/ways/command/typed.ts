@@ -7,6 +7,14 @@ const NOTHING = new Set(['none', 'nobody']);
 /** Stands for the text that comes in, which so needs no quotes. */
 const INPUT = '-';
 
+/** What a value can come from besides what was typed. */
+interface From {
+  /** Reads the text that comes in. */
+  readonly input: () => string;
+  /** Reads a file that somebody names in place of JSON. */
+  readonly file: (name: string) => string;
+}
+
 /** What was typed for one value of a call. */
 interface Said {
   readonly field: string;
@@ -87,12 +95,18 @@ class Reading {
       if (this.#words >= this.#options.words.length) this.#between = name;
       return;
     }
-    // An address can have such a sign of its own
-    const at = pairs.isJson ? text.search(/=(?:\s*\{|-$)/u) : text.indexOf('=');
+    const at = signIn(text, pairs);
     if (at < 1) throw new Mistyped(`Invalid ${name} value: ${text}. Use ${pairs.isJson ? 'FILE=JSON' : 'NAME=VALUE'}`);
     const under = text.slice(0, at).trim();
     this.#add({ field, under, form: pairs }, text.slice(at + 1).trim(), `${name} ${under}`);
   }
+}
+
+/** Where the name of a file ends and what is said about it begins. An address can have such a sign of its own. */
+function signIn(text: string, { isJson }: Form): number {
+  if (!isJson) return text.indexOf('=');
+  const json = text.search(/=\s*\{/u);
+  return json < 0 ? text.lastIndexOf('=') : json;
 }
 
 /** Sorts what was typed. */
@@ -121,15 +135,23 @@ const isLike = (choice: string, said: string) =>
 /** A text such as 007 is no number. */
 const numberIn = (text: string) => (String(Number(text)) === text ? Number(text) : text);
 
-function parsed(text: string, name: string): unknown {
+function parsed(text: string, name: string, more = ''): unknown {
   try {
     return JSON.parse(text);
   } catch {
-    throw new Mistyped(`${name} must be valid JSON: ${text}`);
+    throw new Mistyped(`${name} must be valid JSON${more}`);
   }
 }
 
-function valueOf({ field, under, form, texts }: Said, input: () => string): unknown {
+/** What is said about one of several, as JSON or as the name of a file with it. */
+function parsedPair(text: string, name: string, { input, file }: From): unknown {
+  if (text === INPUT) return parsed(input(), name);
+  if (!text.startsWith('{')) return parsed(file(text), text);
+  const again = `. If your shell strips quotes, save the JSON to a file and pass ${name}=info.json`;
+  return parsed(text, name, `: ${text}${again}`);
+}
+
+function valueOf({ field, under, form, texts }: Said, from: From): unknown {
   const { isFlag, isJson, isAlsoText, isMany, isNothing, isNumber, oneOf } = form;
   if (isFlag) return true;
   const [first = '', ...others] = texts;
@@ -138,25 +160,24 @@ function valueOf({ field, under, form, texts }: Said, input: () => string): unkn
     if (isMany && under === undefined) return [];
   }
   const values = texts.map((text) => {
-    const said = text === INPUT ? input() : text;
-    if (isJson && !(isAlsoText && !said.trimStart().startsWith('{')))
-      return parsed(said, `${nameOf(field)} ${under ?? ''}`.trim());
+    if (isJson && under !== undefined) return parsedPair(text, `${nameOf(field)} ${under}`, from);
+    const said = text === INPUT ? from.input() : text;
+    if (isJson && !(isAlsoText && !said.trimStart().startsWith('{'))) return parsed(said, nameOf(field), `: ${said}`);
     const known = oneOf?.find((one) => isLike(one, said));
     return known ?? (isNumber ? numberIn(said) : said);
   });
   return isMany ? values : values[0];
 }
 
-/** `input` reads the text that comes in. */
-export function takesFrom(options: Options, argv: readonly string[], input: () => string): Record<string, unknown> {
+export function takesFrom(options: Options, argv: readonly string[], from: From): Record<string, unknown> {
   const said = read(options, argv);
   const lacking = options.words.find(({ field, isNeeded }) => isNeeded && !said.some((one) => one.field === field));
   if (lacking) throw new Mistyped(`Missing ${wordFor(lacking.field)}`);
   const takes: Record<string, unknown> = {};
   for (const [field, all] of Map.groupBy(said, (one) => one.field)) {
     const [one] = all;
-    if (one?.under === undefined) takes[field] = one && valueOf(one, input);
-    else takes[field] = Object.fromEntries(all.map((each) => [each.under, valueOf(each, input)]));
+    if (one?.under === undefined) takes[field] = one && valueOf(one, from);
+    else takes[field] = Object.fromEntries(all.map((each) => [each.under, valueOf(each, from)]));
   }
   return takes;
 }

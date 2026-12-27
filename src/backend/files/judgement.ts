@@ -14,15 +14,17 @@ type Verdict = Omit<Review, 'validations'>;
 /** What a report says, without what it is about. */
 export type Said = Pick<Report, 'results' | 'review'>;
 
+/** What somebody found, whenever that was. */
+type Saying = Omit<Result, 'at'>;
 /** What a result is about. */
-export const placeOf = ({ validation, file, where }: Result) => JSON.stringify([validation, file, where]);
-const wordsOf = (result: Result) => {
+export const placeOf = ({ validation, file, where }: Saying) => JSON.stringify([validation, file, where]);
+const wordsOf = (result: Saying) => {
   const { outcome, finding, evidence, data } = result;
   return JSON.stringify([placeOf(result), outcome, finding, evidence, data]);
 };
 
 /** Found again in the same words is no news. */
-export const isSame = (one: Result, other: Result) => wordsOf(one) === wordsOf(other);
+export const isSame = (one: Saying, other: Saying) => wordsOf(one) === wordsOf(other);
 
 /** What a review needs to count. */
 export interface Needed {
@@ -86,6 +88,7 @@ function covered(all: readonly Known<Found>[], saw: Seen): string[] {
 }
 
 export function resultFrom({
+  at,
   validation,
   file,
   where,
@@ -96,6 +99,7 @@ export function resultFrom({
   data,
 }: Event<'validated'>): Result {
   return {
+    at: at.toISOString(),
     validation,
     ...(file !== undefined && { file }),
     ...(where !== undefined && { where }),
@@ -128,6 +132,8 @@ export function verdictFrom({
 }
 
 export class Judgement {
+  /** The hand-ins it was built on when this was first said, by their steps. */
+  readonly builtOn: Readonly<Record<string, string>>;
   readonly #results = new Map<string, Listed>();
   /** By what they are about. The one of the last result is the last. */
   readonly #places = new Map<string, Last<Found>>();
@@ -135,6 +141,10 @@ export class Judgement {
   #counting: readonly Known<Found>[] | undefined;
   #reviews: Reviewed[] = [];
   #lastReviews = new Last<Reviewed>(isAlike);
+
+  constructor(builtOn: Readonly<Record<string, string>> = {}) {
+    this.builtOn = builtOn;
+  }
 
   /** `follows` are the results it takes the place of. One about something else stays. */
   validated(id: string, result: Result, follows: readonly string[]): void {
@@ -161,7 +171,7 @@ export class Judgement {
   }
 
   /** What the next result about the same has to follow. */
-  lastAbout(result: Result): string[] {
+  lastAbout(result: Saying): string[] {
     return this.#places.get(placeOf(result))?.ends ?? [];
   }
 
