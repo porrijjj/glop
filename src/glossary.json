@@ -63,7 +63,7 @@
   "requested by": "The user, or anyone else such as another project, that asked for a task, not who builds it.",
   "assignee": "The person or agent currently working on an epic, task, or asset step, different from who requested it. For an epic or task, chosen from the project's team. For an asset step, whoever was assigned to it, set its live files, or handed in most recently.",
   "team": "The project's list of people and agents who work on it, along with what each one does. A task's assignee is chosen from the team.",
-  "user": "A person or agent that works on the project.",
+  "user": "A person or an agent role on the project's team. An agent user represents a role with its own instructions (such as Reviewer or Writer), kept across agent models, harnesses, and chats.",
   "agent harness": "The program an agent ran in for an event, such as Claude Code or Codex.",
   "agent model": "The AI model an agent used for an event, identified by name and version.",
   "agent effort": "The reasoning effort setting used by an agent for an event, using its harness's label (for example, High).",

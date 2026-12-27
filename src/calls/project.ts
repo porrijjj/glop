@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { call, inProject, version } from './call.ts';
+import { call, inProject, version, worksAs } from './call.ts';
 import { tool, validation as provable } from './shapes/asset.ts';
 import { iconName } from './shapes/icons.ts';
 import { choiceId, fileTypeId, propertyId, typeId, words, workflowId } from './shapes/ids.ts';
@@ -109,10 +109,12 @@ const type = z.object({
 export const project = call({
   kind: 'ask',
   help: 'Show project configuration, tabs, properties, and notices',
-  takes: z.strictObject(inProject),
+  takes: z.strictObject({ ...inProject, by: worksAs }),
   gives: z.object({
     version,
     name: z.string(),
+    /** The agent on the team that `by` names, and whether it has a description to follow. */
+    agent: z.object({ name: z.string(), isDescribed: z.boolean() }).exactOptional(),
     /**
      * The user of this computer, the way this project has them. None until `you` has been told. They are on the team, and so
      * among `users`, from the first thing they write here on.

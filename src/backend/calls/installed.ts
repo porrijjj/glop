@@ -7,6 +7,7 @@ import { refuseOwn } from '#backend/extensions/replacing.ts';
 import { runTool } from '#backend/extensions/running.ts';
 import { takeSkill, writeSkills } from '#backend/extensions/skills.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
+import { firstFor } from './agent.ts';
 import { Refused } from './refusal.ts';
 
 export { extensionsIn, findExtensions, finding, placesOn, runTool, takeSkill, writeSkills };
@@ -20,11 +21,19 @@ function calledOn(home: string, id: string): InstalledExtension {
   throw new Refused(`Extension ${id} is not installed${names === '' ? '' : `. Installed: ${names}`}`);
 }
 
+interface Reader {
+  /** The folder of the project they are in. */
+  readonly project: string | undefined;
+  /** Whom they work as. */
+  readonly by: string | undefined;
+}
+
 /** What an agent has to read. Without a name it is where to start, and the guides of Glopper itself are in `folder`. */
-export function guide(home: string, folder: string, name: string | undefined): string {
+export function guide(home: string, folder: string, name: string | undefined, { project, by }: Reader): string {
   if (name !== undefined) return ownGuide(folder, name) ?? guideOf(calledOn(home, name));
   const { extensions, why } = triedExtensions(home);
-  return firstGuide(folder, extensions, why);
+  const first = project === undefined || by === undefined ? undefined : firstFor(project, by);
+  return [...(first === undefined ? [] : [first, '---']), firstGuide(folder, extensions, why)].join('\n\n');
 }
 
 /** The projects that need it go on needing it, since it is still installed on the computers of others. */

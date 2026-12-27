@@ -61,6 +61,9 @@ export const atStep = {
   part: words.optional().describe('Part ID or name. Omit for the whole asset'),
 };
 
+/** For what tells an agent what to follow. */
+export const worksAs = words.optional().describe('User to act as: ID or name');
+
 /** Every change says who makes it. */
 export const signed = {
   by: words.optional().describe('Author of this change: a user ID or name, or any name outside the team'),

@@ -4,13 +4,13 @@ import type { Change } from '#backend/files/change.ts';
 import { newId } from '#backend/files/ids.ts';
 import { addUser as addFile } from '#backend/files/team.ts';
 import { namesake } from '#backend/rules/team.ts';
-import { inProject, signed } from '#calls/call.ts';
+import { signed } from '#calls/call.ts';
 import { newUser } from '#calls/records.ts';
 import { refuseUnread } from './unread-team.ts';
 
 type Takes = TakesOf<'add'>;
 
-const OWN: ReadonlySet<string> = new Set(Object.keys({ ...inProject, ...newUser, ...signed }));
+const OWN: ReadonlySet<string> = new Set(Object.keys({ ...newUser, ...signed }));
 
 /** Puts somebody on the team. Gives their ID. */
 export function addUser(now: Before, takes: Takes, all: Change): string {

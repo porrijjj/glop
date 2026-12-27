@@ -199,6 +199,34 @@ test('a folder becomes a project once, and what is in it stays', async () => {
   expect(agents).toMatch(/^Be kind\.\r\n\r\nThis project uses Glopper.*\r\n$/u);
 });
 
+test('an agent starts with its description, and nobody else reads anything of it', async () => {
+  mkdirSync(elsewhere, { recursive: true });
+  writeFileSync(join(elsewhere, 'start.md'), 'Start here.');
+  const as = async (by: string | undefined, ...argv: string[]) =>
+    (
+      await command(
+        argv,
+        { ...typed, folder: root, guides: elsewhere, env: { GLOPPER_BY: by, GLOPPER_INFO: 'agent-effort=High' } },
+        INSTALLED,
+      )
+    ).text;
+  await as('Ann', 'add', 'user', 'Baker', '--user-type', 'agent');
+  expect(await as('Baker', 'guide')).toBe('Start here.'); // nobody has said what it does
+  await as('Ann', 'set', 'Baker', '--description', 'Ask **Theo** before you bake.');
+  expect(await as('baker', 'guide')).toMatch(
+    /^You are Baker, [^]*Ask \*\*Theo\*\* before you bake\.\n\n---\n\nStart here\.$/u,
+  );
+  expect(await as('baker', 'project')).toContain('You are Baker. Follow your description: glopper show "Baker"');
+  await as('Ann', 'set', 'Ann', '--description', 'Bakes on Sundays.');
+  for (const by of ['Ann', 'Somebody', undefined]) expect(await as(by, 'guide')).toBe('Start here.');
+  expect(await as('Ann', 'set', 'Baker', '--branch', 'oven')).toContain('only the description can be changed');
+  expect(await as('Ann', 'set', 'Baker')).toBe('Specify at least one field to update');
+  const broken = join(root, 'glopper/team/broken-2222222222.json');
+  writeFileSync(broken, '{');
+  expect(await as('Bakr', 'guide')).toMatch(/^Could not determine whether Bakr is on the team[^]*Start here\.$/u);
+  rmSync(broken);
+});
+
 test('somebody says who they are outside of any project, and Glopper never signs for them by itself', async () => {
   const nowhere = { ...typed, folder: tmpdir(), env: {} };
   expect((await command(['you'], nowhere, INSTALLED)).text).toContain('Provide your name');
@@ -211,7 +239,7 @@ test.each([
   [['add', 'task', 'Pie'], 'Specify who requested Pie, with --requested-by'],
   [['add', 'task', 'Pie', '--requested-by', 'Ann', '--descripton', 'Hot'], '--description, '],
   [['add', 'user', 'Whisk'], 'Specify whether Whisk is a person or an agent, with --user-type'],
-  [['assign', 'eggs', 'Whisk'], 'or add an agent with glopper add user NAME --user-type agent'],
+  [['assign', 'eggs', 'Whisk'], 'or add one only for a new role with glopper add user NAME --user-type agent'],
   [['assign', 'lantern lantern-0', 'Ann'], 'Cannot assign anyone to Lantern lantern-0 as a whole right now'],
   [['review', 'lantern lantern-0', 'approved', 'Good'], '--revision is missing'],
   [['find', '--status', 'Lost'], 'Lost is not a value of Status. Use '],

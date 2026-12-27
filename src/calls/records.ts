@@ -17,7 +17,9 @@ const said = {
   description: words
     .nullable()
     .optional()
-    .describe('Description in Markdown (what is wanted, what the asset is for, or the user’s role)'),
+    .describe(
+      "Description in Markdown (what is wanted, what the asset is for, or a user's role and instructions for an agent)",
+    ),
   epics: allOf(record).optional().describe('Epics this record belongs to (a task can belong to only one)'),
   mentions: allOf(record).optional().describe('Assets referenced by a task or epic'),
   branch: words.nullable().optional().describe('Git branch for a task or epic'),
@@ -95,7 +97,7 @@ export const newId = call({
 
 export const set = call({
   kind: 'change',
-  help: 'Edit an epic, task, or asset',
+  help: "Edit an epic, task, or asset, or a user's description",
   words: ['name'],
   others: 'properties',
   takes: z.strictObject({
