@@ -1,6 +1,6 @@
 /** The properties records have by themselves, and those that extensions and the project declare for them. */
 import { definitions } from '#backend/rules/definitions.ts';
-import { OF_ASSETS, OF_TASKS, OF_WORK } from '#backend/rules/own-properties.ts';
+import { OF_ASSETS, OF_TASKS, OF_VALIDATIONS, OF_WORK } from '#backend/rules/own-properties.ts';
 import { OWN } from '#backend/rules/pills.ts';
 import type { Extension, Tag, TagGroup } from '#backend/rules/shapes.ts';
 import { INVALID, statusLike } from '#backend/rules/statuses.ts';
@@ -137,7 +137,7 @@ export const ofTags = (groups: readonly TagGroup[], tags: readonly Tag[]): Prope
 export const YES_OR_NO: readonly Property[] = [
   {
     id: 'needed',
-    name: OF_ASSETS.needed,
+    name: OF_VALIDATIONS.needed,
     kind: 'choice',
     icon: 'requirement',
     color: OWN.requirement,
@@ -148,7 +148,7 @@ export const YES_OR_NO: readonly Property[] = [
   },
   {
     id: 'on',
-    name: OF_ASSETS.on,
+    name: OF_VALIDATIONS.on,
     kind: 'choice',
     icon: 'scope',
     choices: [

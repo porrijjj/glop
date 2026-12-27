@@ -117,3 +117,32 @@ test('two properties or choices with one name stay two, also beside the stage of
   expect(cake.row.properties).toMatchObject({ scene: ['hall'], stage: ['bake'] });
   expect(await countOf('stage', 'bake')).toBeGreaterThan(0);
 });
+
+const lookOf = (...tags: readonly string[]) => ({
+  tag_groups: [groupOf('look', 'Look')],
+  tags: tags.map((id) => tagIn(id, 'Red', 'look')),
+});
+test('a choice keeps its own ID, whatever stands before it, and a project can name a tag group like what only validations have', async () => {
+  const other = { ...EXTENSION, id: 'pies', name: 'Pies', ...lookOf('ruby', 'red') };
+  const { root, here, asking } = bakeryOf(
+    installed(lookOf('red')),
+    extensionIn('pies', '/made-up/pies', JSON.stringify(other)),
+  );
+  const pie = { ...TART, assetType: 'pies/cake' };
+  expect((await asking.add({ ...pie, properties: { look: 'red' } })).row.properties).toMatchObject({ look: ['red'] });
+  expect((await asking.set({ name: 'Tart', properties: { look: 'ruby' } })).row.properties).toMatchObject({
+    look: ['ruby'],
+  });
+
+  const tags = [{ id: 'sea', name: 'Sea', about: 'At sea.' }];
+  const place = { format: 1, name: 'Runs on', about: null, icon: null, several: false, tags, deleted: false };
+  put(root, 'glopper/tags/place.json', JSON.stringify(place));
+  put(root, 'glopper/tags/stage.json', JSON.stringify({ ...place, name: 'Scene', tags: [{ ...tags[0], id: 'land' }] }));
+  await here.look('bakery');
+  expect((await asking.set({ name: 'Tart', properties: { place: 'sea' } })).row.properties).toMatchObject({
+    place: ['sea'],
+  });
+  expect((await asking.project()).notices.join('\n')).toContain(
+    'so its tags are hidden. Choose another ID to show them',
+  );
+});

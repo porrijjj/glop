@@ -11,6 +11,5 @@ export const OF_ASSETS = {
   'asset-type': 'Asset type',
   tags: 'Tags',
   stage: 'Stage',
-  needed: 'Requirement',
-  on: 'Runs on',
 } as const;
+export const OF_VALIDATIONS = { needed: 'Requirement', on: 'Runs on' } as const;

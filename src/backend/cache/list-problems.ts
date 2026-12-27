@@ -21,5 +21,5 @@ export const listProblems = (
 ): string[] => [
   ...inFile(STATUSES, duplicates(statuses, 'status')),
   ...inFile(PROPERTIES, [...addedProblems(properties), ...ofProperties]),
-  ...inFile(TAGS, [...declaredProblems(tags), ...ofTags]),
+  ...inFile(TAGS, [...declaredProblems(tags, 'project'), ...ofTags]),
 ];

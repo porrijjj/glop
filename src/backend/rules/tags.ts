@@ -1,7 +1,7 @@
 /** The tags of extensions and projects. Those of a project are only for its assets: no stage, validation or status depends on one. */
 import { duplicates, idsOf, joined, type Named, orUse, takenBy } from './lists.ts';
 import { OF_ASSETS } from './own-properties.ts';
-import { assetProperties } from './properties.ts';
+import { assetProperties, extensionProperties } from './properties.ts';
 import type { Asset, AssetType, Extension, GroupWithTags, Tag, TagGroup } from './shapes.ts';
 
 /** What an extension or a project declares. */
@@ -30,10 +30,28 @@ export const choicesOf = (declared: Declared): GroupWithTags[] =>
 export const unknownGroup = (id: string, { tag_groups = [] }: Declared): string =>
   `unknown tag group ${id}${orUse(idsOf(tag_groups), ', because this extension has no tag groups. Remove it')}`;
 
-const builtIn = takenBy(assetProperties);
+/** What no tag group can have, because one of Glopper's own properties has it. */
+type Reserved = ReturnType<typeof takenBy>;
+/** The tag groups of an extension stand beside every property that its assets, validations and tools have. */
+const ofExtension = takenBy(extensionProperties);
+const ofAssets = takenBy(assetProperties);
+/** Those of a project are only on assets, where nobody can confuse a name with what only validations have. An ID has to be one thing everywhere. */
+const ofProject: Reserved = (group) =>
+  ofExtension(group).filter((what) => what === 'ID' || ofAssets(group).includes(what));
 
-/** What is wrong with the tags and tag groups an extension declares. */
-export function declaredProblems(declared: Declared): string[] {
+function reservedProblem(group: TagGroup, reserved: Reserved, isHidden: boolean): string[] {
+  const taken = reserved(group);
+  if (taken.length === 0) return [];
+  const said = taken.map((what) => `${what} ${what === 'ID' ? group.id : group.name}`).join(' and ');
+  const whose = taken.includes('ID') ? 'Tag group' : `Tag group ${group.id}:`;
+  const why = taken.length > 1 ? 'are reserved for built-in properties' : 'is reserved for a built-in property';
+  const another = `Choose another ${taken.join(' and ')}`;
+  return [`${whose} ${said} ${why}${isHidden ? `, so its tags are hidden. ${another} to show them` : `. ${another}`}`];
+}
+
+/** What is wrong with the tags and tag groups an extension or the project declares. */
+export function declaredProblems(declared: Declared, by: 'extension' | 'project'): string[] {
+  const reserved = by === 'project' ? ofProject : ofExtension;
   const { tags, tag_groups = [] } = declared;
   const known = new Set(idsOf(tag_groups));
   return [
@@ -45,15 +63,7 @@ export function declaredProblems(declared: Declared): string[] {
     ...tag_groups
       .filter((group) => !tags.some((tag) => tag.group === group.id))
       .map((group) => `Tag group ${group.id} has no tags, so give it at least one or remove it`),
-    ...tag_groups.flatMap((group) => {
-      const taken = builtIn(group);
-      if (taken.length === 0) return [];
-      const said = taken.map((what) => `${what} ${what === 'ID' ? group.id : group.name}`).join(' and ');
-      const whose = taken.includes('ID') ? 'Tag group' : `Tag group ${group.id}:`;
-      const reserved =
-        taken.length > 1 ? 'are reserved for built-in properties' : 'is reserved for a built-in property';
-      return `${whose} ${said} ${reserved}. Choose another ${taken.join(' and ')}`;
-    }),
+    ...tag_groups.flatMap((group) => reservedProblem(group, reserved, by === 'project')),
   ];
 }
 
@@ -121,7 +131,7 @@ export function besideExtension(extension: Extension, project: Declared): { own:
   const tagIsTaken = (tag: Tag) => isSameTag(withGroup(tag)).length > 0;
   const groupIsTaken = (group: TagGroup) => isSameGroup(group).length > 0;
   const groups = project.tag_groups ?? [];
-  const tag_groups = groups.filter((group) => !groupIsTaken(group) && builtIn(group).length === 0);
+  const tag_groups = groups.filter((group) => !groupIsTaken(group) && ofProject(group).length === 0);
   const shown = new Set([TAGS.id, ...idsOf(tag_groups)]);
   const every = idsOf(project.tags);
   const tags = project.tags.filter(
