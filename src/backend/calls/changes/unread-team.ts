@@ -5,14 +5,18 @@ import type { Problem } from '#backend/files/problems.ts';
 import { userOf } from '#backend/files/read.ts';
 
 /** `lost` are the files of users that nobody can read. Any of them can be theirs. */
-export function refuseLost(called: string, lost: readonly Problem[]): void {
-  if (lost.length === 0) return;
+export function whyLost(called: string, lost: readonly Problem[]): string | undefined {
+  if (lost.length === 0) return undefined;
   const lines = lost.map(({ place, why }) => `${place}: ${why}`);
-  throw new Refused(
-    [`Could not determine whether ${called} is on the team because the following could not be read:`, ...lines].join(
-      '\n',
-    ),
-  );
+  return [
+    `Could not determine whether ${called} is on the team because the following could not be read:`,
+    ...lines,
+  ].join('\n');
+}
+
+export function refuseLost(called: string, lost: readonly Problem[]): void {
+  const why = whyLost(called, lost);
+  if (why !== undefined) throw new Refused(why);
 }
 
 /** The same for the team of a project. */

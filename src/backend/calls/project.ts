@@ -12,14 +12,15 @@ import { typesOf } from './shown/types.ts';
 /** `home` is the folder of whoever uses this computer. */
 export const projectFor =
   (home: string): Answers<typeof definition> =>
-  (now) => {
+  (now, { by }) => {
     const { all, notices, setup, types, version } = now;
-    const { users, you, whyNoYou } = teamAndYou(setup.team, home);
+    const { users, you, agent, whyNoYou } = teamAndYou(setup.team, home, by);
     return {
       version,
       name: setup.name,
       users,
       you,
+      ...(agent && { agent }),
       pages: all.pages.map(({ id, name, icon, tabs }) =>
         Object.assign({ id, name, tabs: tabs.map((tab) => tabOf(tab, all)) }, icon !== undefined && { icon }),
       ),

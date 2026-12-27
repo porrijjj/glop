@@ -15,16 +15,23 @@ export const lacking = ({ shut, extensions }: Project): string[] => [
     .map(({ name }) => `Notice: Extension ${name} has problems. Run glopper project for details`),
 ];
 
+/** An agent works on the computer of somebody else, so it is told who it is instead. */
+function whoText({ agent, you }: Project): string[] {
+  if (!agent) return you === null ? [] : [`You are ${you.name}`];
+  const { name, isDescribed } = agent;
+  return [`You are ${name}${isDescribed ? `. Follow your description: glopper show "${name}"` : ''}`];
+}
+
 /** How it is set up, with the names to use in other commands. */
 export function projectText(project: Project): string[] {
-  const { name, you, users, pages, properties, extensions, notices, views } = project;
+  const { name, users, pages, properties, extensions, notices, views } = project;
   const hasRecords = ({ first }: { first: string }) => views.find(({ id }) => id === first)?.lines !== 'none';
   const tabs = pages.flatMap((page) =>
     page.tabs.filter(hasRecords).map((tab) => `  ${page.id}/${tab.id}: ${page.name}, ${tab.name}`),
   );
   return [
     name,
-    ...(you === null ? [] : [`You are ${you.name}`]),
+    ...whoText(project),
     ...(users.length > 0 ? [`Users: ${namesOf(users)}`] : []),
     ...(extensions.length > 0 ? [`Extensions: ${namesOf(extensions)}`] : []),
     'Tabs (for glopper find --tab)',

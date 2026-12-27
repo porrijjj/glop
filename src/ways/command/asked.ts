@@ -42,7 +42,9 @@ export function asked(name: string, call: AnyCall, argv: readonly string[], { fo
   const { project, json, ...takes } = typed(() =>
     takesFrom({ ...options, named: [...options.named, ...OWN] }, argv, input),
   );
-  const who = 'by' in call.takes.shape ? signed(takes, env) : {};
+  const { shape } = call.takes;
+  const { by, info } = signed(takes, env);
+  const who = { ...('by' in shape && { by }), ...('info' in shape && { info }) };
   return {
     folder: typeof project === 'string' ? resolve(folder, project) : undefined,
     isJson: json === true,

@@ -4,7 +4,7 @@ import { sortKey } from '#backend/cache/order.ts';
 import type { Problem } from '#backend/files/problems.ts';
 import { teamIn } from '#backend/files/team.ts';
 import { knownOn, triedYou, type You, youOn } from '#backend/files/you.ts';
-import type { User } from '#backend/rules/team.ts';
+import { agentNamed, type User } from '#backend/rules/team.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import { face, userColor } from '#calls/shapes/records.ts';
@@ -29,11 +29,20 @@ export const projects = (here: Here): Promise<Given<(typeof calls.projects)['giv
     notices: why === undefined ? [] : [why],
   }));
 
-/** The users of a project, and the one who uses this computer. Once that one is on the team, they are called what they are called there. */
-export function teamAndYou(team: readonly User[], home: string) {
+/**
+ * The users of a project, and the one who uses this computer. Once that one is on the team, they are called what they are
+ * called there. `by` can name an agent, who works on the computer of somebody else.
+ */
+export function teamAndYou(team: readonly User[], home: string, by: string | undefined) {
   const users = team.map(shownUser);
   const { you, why } = triedYou(home);
-  return { users, you: users.find(({ id }) => id === you?.id) ?? shownYou(you), whyNoYou: why };
+  const agent = by === undefined ? undefined : agentNamed(team, by);
+  return {
+    users,
+    you: users.find(({ id }) => id === you?.id) ?? shownYou(you),
+    whyNoYou: why,
+    ...(agent && { agent: { name: agent.name, isDescribed: agent.about !== undefined } }),
+  };
 }
 
 /**

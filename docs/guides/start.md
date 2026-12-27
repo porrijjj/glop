@@ -18,6 +18,7 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 ## Getting started
 
 1. Identify yourself by setting `GLOPPER_BY` to your name or passing `--by NAME` to commands that make changes. Agents also set `GLOPPER_INFO` with event details, such as `agent-model=NAME, agent-effort=NAME`.
+   If you are an agent on the team, this guide then starts with your description. Follow it. It belongs to the user, so change yours or another's only when a person asks: `glopper set NAME --description TEXT`.
 2. Run `glopper project` to view the project configuration, statuses, and properties.
 3. Run `glopper find` to list the work, and `glopper show NAME` to see everything about one task or asset, including its open comments. Read those before you start.
 4. Run `glopper help COMMAND` for help on any command.

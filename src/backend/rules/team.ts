@@ -38,6 +38,12 @@ export function userNamed(team: readonly User[], by: string): User | undefined {
   return all.length === 1 ? all[0] : undefined;
 }
 
+/** The agent of the team this names. Nobody for a person. */
+export function agentNamed(team: readonly User[], by: string): User | undefined {
+  const user = userNamed(team, by);
+  return user?.type === 'agent' ? user : undefined;
+}
+
 /** Whether this is the name of somebody, however it is written. */
 export const isCalled = ({ name }: Pick<User, 'name'>, by: string): boolean => plain(name) === plain(by);
 

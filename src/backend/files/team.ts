@@ -37,6 +37,12 @@ export function addUser(all: Change, id: string, said: Pick<formats.User, 'name'
   all.add(formats.user, places.newUser(said.name, id), { ...said, manager: null, color: null, deleted: false });
 }
 
+/** Gives a user another description, or none. */
+export function describeUser(all: Change, id: string, about: string | null): void {
+  const place = filesIn(all.root).find(([one]) => one === id)?.[1];
+  if (place !== undefined) all.edit(formats.user, place, (now) => ({ ...now, about }));
+}
+
 /**
  * Puts the user of this computer on the team. Their file is called only by their ID, so two branches that both add them
  * have the same one. Somebody who was on the team before gets back the file they had.

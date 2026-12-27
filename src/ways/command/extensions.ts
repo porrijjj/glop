@@ -7,7 +7,7 @@ import { install } from '#backend/calls/extensions.ts';
 import { findExtensions, guide, placesOn, remove, runTool, takeSkill, writeSkills } from '#backend/calls/installed.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { wrongAround } from '#backend/calls/wrong-around.ts';
-import { call } from '#calls/call.ts';
+import { call, worksAs } from '#calls/call.ts';
 import type { Own } from './own.ts';
 
 const some = z.string().min(1);
@@ -23,6 +23,14 @@ const address = z.strictObject({
     .describe(
       'Replace an installed extension (from another source, or an older or same version) for all projects on this computer',
     ),
+});
+const guided = z.strictObject({
+  id: some
+    .optional()
+    .describe(
+      'Extension ID, making or reviewing for assets, or extending to write an extension. Omit for the main guide',
+    ),
+  by: worksAs,
 });
 const id = z.strictObject({ id: some.describe('Extension ID (run glopper extensions to list)') });
 
@@ -89,17 +97,13 @@ export const extensions: Readonly<Record<string, Own>> = {
       kind: 'ask',
       help: 'Read the Glopper guide or an extension guide. Agents start here',
       words: ['id'],
-      takes: z.strictObject({
-        id: some
-          .optional()
-          .describe(
-            'Extension ID, making or reviewing for assets, or extending to write an extension. Omit for the main guide',
-          ),
-      }),
+      takes: guided,
       gives: z.null(),
     }),
-    does: ({ terminal: { home, guides }, takes }) =>
-      Promise.resolve(guide(home, guides, 'id' in takes ? String(takes.id) : undefined)),
+    does: ({ terminal: { home, guides }, around: project, takes }) => {
+      const { id: name, by } = guided.parse(takes);
+      return Promise.resolve(guide(home, guides, name, { project, by }));
+    },
   },
   tool: {
     call: call({
