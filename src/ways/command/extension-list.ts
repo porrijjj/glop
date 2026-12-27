@@ -1,6 +1,6 @@
-/** The command that lists the extensions of this computer, and what libraries have beside them. */
+/** The command that lists the extensions of this computer, and what libraries have list. */
 import { z } from 'zod';
-import { findExtensions, placesOn, type remove } from '#backend/calls/installed.ts';
+import { findExtensions, placesOn, type remove, usedIn } from '#backend/calls/installed.ts';
 import { librariesFor } from '#backend/calls/libraries.ts';
 import { updatesFor } from '#backend/calls/updates.ts';
 import { wrongAround } from '#backend/calls/wrong-around.ts';
@@ -18,18 +18,33 @@ export const wrongIn = ({ why, problems }: Extension) => [...(why === undefined 
 const listed = (one: Extension, whence: string, files: readonly string[] = []) =>
   [`${called(one)} ${whence}`, ...wrongIn(one), ...files].join('\n').replaceAll('\n', '\n  ');
 
-/** What can be updated, and what libraries list that isn't installed yet. Nothing of it when nobody can reach GitHub. */
+type Library = Awaited<ReturnType<typeof librariesFor>>[number];
+
+/** What one library lists, or why nobody can tell. */
+function libraryLines(library: Library, known: ReadonlySet<string>): string[] {
+  if ('why' in library) return [`Library ${library.address}`, `  ${library.why}`];
+  const { name: title, address, extensions } = library;
+  const rows = extensions.flatMap(({ id, name, by, about, repo }) => [
+    `  ${name} (${id}) by ${by}, ${repo}${known.has(id) ? ', installed' : ''}`,
+    `    ${about}`,
+  ]);
+  return [`Library ${title} (${address})`, ...(rows.length > 0 ? rows : ['  This library has no extensions yet'])];
+}
+
+/** What can be updated, and what each library lists. Why nobody can reach any of them is said once. */
 async function fromLibraries(terminal: Terminal, installed: readonly Extension[]): Promise<string[]> {
   const outside = outsideOf(terminal);
   const [{ updates, why }, all] = await Promise.all([updatesFor(outside, installed), librariesFor(outside)]);
   const known = new Set([...installed, ...terminal.own].map((one) => one.id));
-  const available = all.flatMap((one) => ('why' in one ? [] : one.extensions)).filter((one) => !known.has(one.id));
-  const lost = [...why, ...all.flatMap((one) => ('why' in one ? [one.why] : []))];
+  const reasons = new Set(all.map((one) => ('why' in one ? one.why : undefined)));
+  const [same] = reasons.size === 1 ? reasons : [];
+  const lost = new Set([...why, ...(same === undefined ? [] : [same])]);
+  const isNew = all.some((one) => !('why' in one) && one.extensions.some(({ id }) => !known.has(id)));
   return [
     ...updates.map((one) => `${one.name} ${one.version} is available. To update, run glopper install ${one.repo}`),
-    ...(available.length > 0 ? ['Available (glopper install URL)'] : []),
-    ...available.map(({ id, name, by, about, repo }) => `  ${name} (${id}) by ${by}, ${repo}\n    ${about}`),
-    ...[...new Set(lost)].map((one) => `Notice: ${one}`),
+    ...(same === undefined ? all.flatMap((one) => libraryLines(one, known)) : []),
+    ...(isNew ? ['To install one, run glopper install URL'] : []),
+    ...Array.from(lost, (one) => `Notice: ${one}`),
   ];
 }
 
@@ -48,7 +63,12 @@ export const extensionList: Own = {
     const { home, own } = terminal;
     const [all, places] = [findExtensions(home)(), placesOn(home)];
     const wrong = wrongAround(home, own, { installed: finds(), project });
-    const lines = all.map((one) => listed(one, `from ${places.get(one.id) ?? one.folder}`, wrong(one.id)));
+    const used = new Set(project === undefined ? [] : usedIn(project));
+    const whence = ({ id, folder }: Extension) =>
+      `from ${places.get(id) ?? folder}${used.has(id) ? ', in this project' : ''}`;
+    const lines = all
+      .toSorted((a, b) => Number(used.has(b.id)) - Number(used.has(a.id)) || a.name.localeCompare(b.name))
+      .map((one) => listed(one, whence(one), wrong(one.id)));
     const ours = own.map((one) => listed(one, '(built-in)', wrong(one.id)));
     const others = asked.parse(takes).available === true ? await fromLibraries(terminal, all) : [];
     return [...(lines.length > 0 ? lines : ['No extensions installed']), ...ours, ...others].join('\n');

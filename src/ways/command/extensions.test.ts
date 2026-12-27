@@ -51,7 +51,7 @@ const terminal = {
 };
 const run = async (...argv: string[]) => (await command(argv, { ...terminal, folder: project.root, home }, finds)).text;
 /** What the list says under the extension, since none of these brings the file of its tool. */
-const LOST = '\n  Tool mixer: missing ./mixer.py';
+const LOST = ', in this project\n  Tool mixer: missing ./mixer.py';
 /** What the extension says. */
 const saying = (other: object) => JSON.stringify({ ...EXTENSION, id: 'pies', name: 'Pies', ...other });
 /** A ZIP of it, with the file of its tool. */
@@ -110,7 +110,7 @@ test('everybody gets the version of a repo that the project was given', async ()
   web.set(`${REPO}/archive/${NEW}.zip`, zipOf(files));
   expect(await run('install', REPO)).toContain(`Added Pies 1.10.0 (pies) to this project from ${REPO}/tree/${NEW}`);
   expect(told).toEqual([`Downloading ${REPO}/tree/${NEW}`, expect.stringContaining('run with your full permissions')]);
-  expect(await run('extensions')).toBe(`Pies 1.10.0 (pies) from ${REPO}/tree/${NEW}`);
+  expect(await run('extensions')).toContain(`Pies 1.10.0 (pies) from ${REPO}/tree/${NEW}, in this project`);
   web.clear();
   const other = bakery();
   const there = await command(['install', 'pies'], { ...terminal, folder: other.root, home }, finds);
@@ -232,7 +232,7 @@ test('an extension that nobody can read hides no other and can be taken off', as
   await run('install', cakes);
   rmSync(join(folder, 'extension.json'));
   mkdirSync(join(folder, 'extension.json'));
-  expect(await run('extensions')).toMatch(/pies from [^]*Could not read extension pies: .*is a folder[^]*Cakes/u);
+  expect(await run('extensions')).toMatch(/Cakes[^]*Could not read extension pies: .*is a folder/u);
   expect(await run('uninstall', 'pies')).toContain('Uninstalled pies');
   remove(cakes);
 });
