@@ -62,12 +62,13 @@ export function commented(
   return all.happened(saved.kind, saved.place, { ...said, ...(files && { files }) }, id);
 }
 
-/** Whether a comment that is saved shows exactly the files at these places, as they are now. */
+/** Whether a comment that is saved shows exactly the files at these places, as they are now, and asks the same. */
 export function showsSame(
   saved: Saved,
-  { id, files = [] }: { readonly id: string; readonly files?: readonly unknown[] },
-  places: readonly string[] = [],
+  { id, files = [], question }: Pick<Said, 'question'> & { readonly id: string; readonly files?: readonly unknown[] },
+  now: { readonly files?: readonly string[] | undefined; readonly question?: Said['question'] | undefined },
   all: Change,
 ): boolean {
-  return isDeepStrictEqual(files, listedWith(saved, places, id, all));
+  const listed = listedWith(saved, now.files ?? [], id, all);
+  return isDeepStrictEqual([files, question], [listed, now.question]);
 }

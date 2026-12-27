@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { call, inProject, record, signed, version } from './call.ts';
 import { comment as written, knownSpot, spot } from './shapes/activity.ts';
-import { anyPath, commentId, draftId, mark, path, recordId, stepId, words } from './shapes/ids.ts';
+import { anyPath, commentId, draftId, mark, path, recordId, option, stepId, words } from './shapes/ids.ts';
 
 /** `file` is what can be named to show with it. */
 const said = (file: typeof path) => ({
@@ -12,8 +12,38 @@ const said = (file: typeof path) => ({
     .min(1, 'provide at least one file or omit this option')
     .optional()
     .describe('Project file paths or web URLs to attach to the comment'),
+  options: z
+    .array(option)
+    .min(1, 'provide at least one option, or omit this flag')
+    .max(5, 'use at most 5 options')
+    .refine((all) => new Set(all).size === all.length, 'options must be unique')
+    .optional()
+    .describe('Add an answer option to ask a question, such as "👍 lgtm" (up to 5 options, max 40 characters each)'),
+  for: z
+    .array(words)
+    .min(1, 'provide at least one user or omit this option')
+    .optional()
+    .describe('Team user who needs to answer (required with --options)'),
 });
-const saysNothing = { error: 'provide comment text or at least one file' };
+
+interface Said {
+  text?: string | undefined;
+  files?: readonly unknown[] | undefined;
+  options?: readonly string[] | undefined;
+  for?: readonly string[] | undefined;
+}
+/** Something is said, and a question says both what somebody can answer and who should. */
+const whole = <Of extends z.ZodType<Said>>(shape: Of) =>
+  shape
+    .refine((one) => (one.text ?? one.files) !== undefined, { error: 'provide comment text or at least one file' })
+    .refine((one) => one.options === undefined || one.for !== undefined, {
+      error: 'specify who must answer with --for when using --options',
+      path: ['for'],
+    })
+    .refine((one) => one.for === undefined || one.options !== undefined, {
+      error: 'a question requires at least one option (use --options)',
+      path: ['options'],
+    });
 
 const fileOfAsset = z.strictObject({
   path: path.describe('Asset file path, or file name if unique'),
@@ -24,9 +54,9 @@ const fileOfAsset = z.strictObject({
 
 const once = {
   id: commentId.optional().describe('Optional idempotency ID so retries do not duplicate the comment'),
-  /** What is saved has an ID made from this and the words, so the same ones are saved once, whichever window sends them. */
-  draft: draftId.optional().describe('Draft these words are from'),
 };
+/** What is saved has an ID made from this and the words, so the same ones are saved once, whichever window sends them. */
+const drafted = { draft: draftId.optional().describe('Draft these words are from') };
 const onlyPage = ['draft'] as const;
 
 const answering = {
@@ -41,8 +71,8 @@ const answering = {
 const gives = z.object({ version, comment: written });
 
 const commenting = (file: typeof path) =>
-  z
-    .strictObject({
+  whole(
+    z.strictObject({
       ...inProject,
       name: record,
       ...said(file),
@@ -51,9 +81,10 @@ const commenting = (file: typeof path) =>
         .optional()
         .describe('Asset file path, or file name if unique'),
       ...once,
+      ...drafted,
       ...signed,
-    })
-    .refine((one) => (one.text ?? one.files) !== undefined, saysNothing);
+    }),
+  );
 
 export const comment = call({
   kind: 'change',
@@ -65,8 +96,7 @@ export const comment = call({
   gives,
 });
 
-const replying = (file: typeof path) =>
-  z.strictObject({ ...answering, ...said(file) }).refine((one) => (one.text ?? one.files) !== undefined, saysNothing);
+const replying = (file: typeof path) => whole(z.strictObject({ ...answering, ...drafted, ...said(file) }));
 
 export const reply = call({
   kind: 'change',
@@ -82,7 +112,6 @@ export const resolve = call({
   kind: 'change',
   help: 'Resolve a comment',
   words: ['name', 'comment', 'text'],
-  onlyPage,
   takes: z.strictObject({ ...answering, text: words.optional().describe('Optional note on what changed') }),
   gives,
 });
@@ -91,7 +120,6 @@ export const reopen = call({
   kind: 'change',
   help: 'Reopen a comment',
   words: ['name', 'comment', 'text'],
-  onlyPage,
   takes: z.strictObject({ ...answering, text: words.optional().describe('Optional note on why it was reopened') }),
   gives,
 });
@@ -105,7 +133,7 @@ export const editComment = call({
   onlyPage,
   takes: z.strictObject({
     ...own,
-    draft: once.draft,
+    ...drafted,
     text: words.describe('Replacement comment text in Markdown. Attached files are kept'),
   }),
   gives,
@@ -116,6 +144,43 @@ export const deleteComment = call({
   help: 'Delete your own comment or reply',
   words: ['name', 'comment'],
   takes: z.strictObject(own),
+  gives,
+});
+
+const asked = {
+  ...inProject,
+  name: record,
+  comment: commentId.describe('ID of the comment or reply that asks the question'),
+  ...signed,
+};
+
+export const answer = call({
+  kind: 'change',
+  help: 'Answer a question with one of its options, or change your answer',
+  words: ['name', 'comment', 'option', 'text'],
+  onlyPage,
+  takes: z.strictObject({
+    ...asked,
+    ...drafted,
+    option: words.describe('Option to choose, or "other"'),
+    text: words.optional().describe('Your answer in Markdown, posted as a reply (only with "other")'),
+  }),
+  gives,
+});
+
+export const deleteAnswer = call({
+  kind: 'change',
+  help: 'Remove your answer to a question',
+  words: ['name', 'comment'],
+  takes: z.strictObject(asked),
+  gives,
+});
+
+export const clearQuestion = call({
+  kind: 'change',
+  help: 'Stop awaiting answers to your own question, marking it unanswered',
+  words: ['name', 'comment'],
+  takes: z.strictObject(asked),
   gives,
 });
 

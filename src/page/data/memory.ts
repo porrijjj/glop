@@ -5,7 +5,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import { find } from '#calls/find.ts';
-import { recordId } from '#calls/shapes/ids.ts';
+import { commentId, draftId, recordId } from '#calls/shapes/ids.ts';
 import { useProject } from './project.ts';
 
 const { filters, folds, group, sort, under } = find.takes.shape;
@@ -113,11 +113,15 @@ export const memory = {
   moment: visit('moment', z.enum(['working', 'handed-in'])),
   /** The chosen comment on a file. */
   chosen: visit('chosen', z.string()),
+  /** Under which event of a list somebody writes each reply, by the place of its draft. */
+  replying: visit('replying', z.record(z.string(), z.object({ event: z.string(), draft: draftId }))),
 
   /** Of a tab, or of a section wherever it is. */
   view: good('view', z.string()),
   group: good('group', group.unwrap()),
   order: good('order', z.object({ by: sort.unwrap(), down: z.boolean() })),
+  /** The question that a reply answers with Other, at the place of its draft. */
+  other: good('other', z.object({ question: commentId, draft: draftId })),
   listWidth: good('list-width', z.number()),
   /** How files of a type are drawn, one choice for all of them. Only that type knows the form of its own. */
   display: good('display', z.record(z.string(), z.unknown())),

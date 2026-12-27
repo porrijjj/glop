@@ -1,4 +1,5 @@
 /** What somebody said in a comment or a reply. You can change your own there, with the same words you have started. */
+import type { ReactNode } from 'react';
 import type { Reply } from '#calls/shapes/activity.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
 import { useIsYours, useOwnComment } from '#page/data/comments.ts';
@@ -17,16 +18,25 @@ interface Props {
   facts?: readonly Fact[];
 }
 
-export function ReplyWords(props: Props) {
+interface ReplyProps extends Props {
+  question: ReactNode;
+}
+
+export function ReplyWords({ question, ...props }: ReplyProps) {
   const { resolved } = props.said;
   return (
-    <CommentWords kind="reply" {...useWords(props)} {...(resolved !== undefined && { did: DID[`${resolved}`] })} />
+    <CommentWords
+      kind="reply"
+      {...useWords(props)}
+      {...(resolved !== undefined && { did: DID[`${resolved}`] })}
+      question={question}
+    />
   );
 }
 const DID = { true: 'resolved this', false: 'reopened this' };
 
 /** What the piece for it gets. */
-export function useWords({ shown, record, said, facts = NONE }: Props): Omit<CommentWordsProps, 'kind'> {
+export function useWords({ shown, record, said, facts = NONE }: Props): Omit<CommentWordsProps, 'kind' | 'question'> {
   const { who, text, files, at, edited, deleted = false } = said;
   const own = useOwn(record, said);
   // Whoever resolves or reopens a comment without a word has written nothing. What is deleted may still be in the middle of a change

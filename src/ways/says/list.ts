@@ -58,6 +58,9 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   reopen: commentText,
   editComment: commentText,
   deleteComment: (answer, around) => commentText(answer, around, {}),
+  answer: (answer, around, { text }) => commentText(answer, around, text === undefined ? {} : { text }),
+  deleteAnswer: (answer, around) => commentText(answer, around, {}),
+  clearQuestion: (answer, around) => commentText(answer, around, {}),
   drafts: null, // only the page has a place to write them
   keepDraft: null,
   watch: null, // the page needs it, and a command is over once it has answered

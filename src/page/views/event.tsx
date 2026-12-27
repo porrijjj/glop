@@ -6,10 +6,13 @@ import { Event } from '#page/pieces/timeline.tsx';
 import { dotOf, isWritten, What, Written } from './event-words.tsx';
 import { usePicture, type Shown } from './facts.tsx';
 import { namedIn } from './named.ts';
+import { ReplyEvent } from './reply.tsx';
 import { ByWhom, moreAbout } from './who.tsx';
 
 interface Props {
   shown: Shown;
+  /** Where the list is. */
+  place: string;
   event: Happened;
   /** What stands beside the record it is about. */
   beside: About[Happened['record']] | undefined;
@@ -18,9 +21,9 @@ interface Props {
   fold: ComponentProps<typeof Written>['fold'];
 }
 
-export function RecordEvent({ shown, event, beside, last, fold }: Props) {
+export function RecordEvent({ shown, place, event, beside, last, fold }: Props) {
   const { names, linkTo } = shown;
-  const { at, who, edited, record: id } = event;
+  const { at, who, record: id, edited, deleted, thread } = event;
   const record = names[id];
   const own = usePicture(shown, { ...record, ...(beside?.cover && { cover: beside.cover }) });
   const written = isWritten(event);
@@ -46,6 +49,8 @@ export function RecordEvent({ shown, event, beside, last, fold }: Props) {
       ]}
       at={at}
       {...(edited && { edited })}
+      {...(thread &&
+        (written || deleted) && { reply: <ReplyEvent shown={shown} place={place} event={event} thread={thread} /> })}
       {...(who && moreAbout(shown, who))}
     >
       {written ? <Written shown={shown} event={event} fold={fold} /> : undefined}

@@ -24,7 +24,7 @@ export function Timeline({ list, place, ofOne = false }: Props) {
     const event = eventOf(line);
     if (!line || !event) return null;
     const props = { shown, event, last, fold: opened(line.key) };
-    return ofOne ? <OwnEvent {...props} /> : <RecordEvent {...props} beside={about[event.record]} />;
+    return ofOne ? <OwnEvent {...props} /> : <RecordEvent {...props} place={place} beside={about[event.record]} />;
   };
   return (
     <Room kind="read">

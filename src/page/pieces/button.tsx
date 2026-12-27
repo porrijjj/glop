@@ -1,18 +1,10 @@
 import type { KeyboardEventHandler, ReactNode } from 'react';
 import type { Face as Shown } from '#calls/shapes/records.ts';
+import { looks, ON } from './button-looks.ts';
 import { Face } from './face.tsx';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
 
-/** `main` is the one thing to do here, `plain` has no edge, `chip` is part of a filter that is on, and `link` and `inside` stand among words. */
-const looks = {
-  usual: 'min-h-control-2 rounded-2 border border-line bg-raised text-2 hover:bg-sunk',
-  main: 'min-h-control-2 rounded-2 border border-transparent bg-blue-wash text-2 text-blue hover:bg-point-on',
-  plain: 'min-h-control-2 rounded-2 border border-transparent text-2 hover:bg-sunk',
-  chip: 'min-h-control-2 rounded-2 border border-transparent text-2 hover:bg-deep',
-  inside: '-my-1 ml-1 min-h-control-1 rounded-2 text-2 text-ink hover:bg-sunk',
-  link: 'min-h-control-1 text-1 text-blue hover:underline',
-};
 const rooms = {
   usual: 'px-3 py-1',
   main: 'px-3 py-1',
@@ -25,8 +17,6 @@ const rooms = {
 const tighter = { tight: 'px-2 py-1', tightest: 'px-1 py-1' };
 /** One that ends in an arrow has less room after it. */
 const ARROW = 'py-1 pr-2 pl-3';
-/** One that is on is blue, whatever look it has. */
-const ON = 'min-h-control-2 rounded-2 border border-transparent bg-blue-wash text-2 text-blue';
 /** One whose menu is open looks as if you still pointed at it. */
 const OPEN = 'bg-sunk';
 

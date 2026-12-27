@@ -53,7 +53,7 @@ export class Meaning {
   #choice(property: Property, called: string): string {
     if (called === '') return called;
     const options = this.#gathered.options(property);
-    const found = calledIn(options, called);
+    const found = calledIn(options, called) ?? calledIn(this.#gathered.unused(property), called);
     if (found) return found.id;
     if ([NONE, { id: '', name: noneOf(property) }].some((none) => isCalled(called, none))) return '';
     if (choicesMeant(property.id, [called])[0] === called)
@@ -73,7 +73,7 @@ export class Meaning {
     return new Map(own);
   }
 
-  /** A filter that no longer fits the others is let go as a whole, so what it says is nowhere. */
+  /** A filter that can't fit the others is let go as a whole, so what it says is nowhere. */
   #letGo(filters: Filters): void {
     if (this.ignored.length > 0) return;
     const kept = this.#gathered.fitting(filters);

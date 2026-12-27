@@ -1,0 +1,57 @@
+/** What becomes of a question: its answers, and that whoever asked it no longer waits for them. */
+import { Refused } from '#backend/cache/refused.ts';
+import type { Before, Changes } from '#backend/calls/does.ts';
+import { calledIn, instead } from '#backend/calls/meant.ts';
+import { calledOf } from '#backend/files/who.ts';
+import type { calls } from '#calls/list.ts';
+import { asked, type Takes } from './question-asked.ts';
+import { say } from './say.ts';
+import { userIn } from './signed.ts';
+
+/** Only a user on the team has a picture to put on an option. */
+function answering(now: Before, takes: Takes) {
+  const found = asked(now, takes);
+  const { one, first, question, resolved, thread, event } = found;
+  const { comment: id } = takes;
+  const user = userIn(now, calledOf(event.who));
+  if (one.cleared) throw new Refused(`Question ${id} was cleared and can no longer be answered`);
+  if (first.deleted) throw new Refused(`Comment ${thread} was deleted`);
+  if (resolved) throw new Refused(`Comment ${thread} is resolved. Reopen it first`);
+  if (!question.isOpen) throw new Refused(`None of the users asked in question ${id} are still on the team`);
+  return { ...found, before: one.answered?.find(({ by }) => by === user)?.option };
+}
+
+/** Every question has it. Whoever chooses it says in a reply what they mean. */
+const OTHER = { id: 'other', name: 'Other' };
+
+export const answer: Changes<typeof calls.answer> = (now, takes, all) => {
+  const { saved, before, options, thread, event, shown } = answering(now, takes);
+  const { option: called, text, ...rest } = takes;
+  const named = [...options.map((option) => ({ id: option, name: option })), OTHER];
+  const found = calledIn(named, called);
+  if (!found) throw new Refused(`Unknown option ${called}${instead(named)}`);
+  const option = found === OTHER ? null : found.id;
+  if (option === null && text === undefined) throw new Refused('Provide text when answering with other');
+  if (option !== null && text !== undefined)
+    throw new Refused('Text is only allowed with other. Use glopper reply to say more');
+  if (text !== undefined) say(now, { ...rest, text }, all, { answers: thread }, () => ({}));
+  if (option !== before) all.happened(saved.kind, saved.place, { what: 'answered', ...event, option });
+  return shown;
+};
+
+export const deleteAnswer: Changes<typeof calls.deleteAnswer> = (now, takes, all) => {
+  const { saved, before, event, shown } = answering(now, takes);
+  if (before === undefined) throw new Refused(`You have not answered question ${takes.comment}`);
+  all.happened(saved.kind, saved.place, { what: 'answer deleted', ...event });
+  return shown;
+};
+
+export const clearQuestion: Changes<typeof calls.clearQuestion> = (now, takes, all) => {
+  const { saved, one, question, event, shown } = asked(now, takes);
+  const { comment: id } = takes;
+  if (one.who?.by !== calledOf(event.who))
+    throw new Refused(`Question ${id} was asked by another user. You can only clear your own questions`);
+  if (question.stands !== 'awaiting') throw new Refused(`Question ${id} is not awaiting an answer`);
+  all.happened(saved.kind, saved.place, { what: 'question cleared', ...event });
+  return shown;
+};

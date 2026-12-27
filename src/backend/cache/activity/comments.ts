@@ -1,10 +1,14 @@
 /** What people and agents said about a record. Each reply is an event of its own. */
 import type { AssetEvent, TaskEvent } from '#backend/files/events.ts';
-import type { Placed } from '#backend/files/read.ts';
+import { commentsOf } from '#backend/files/now.ts';
+import type { Placed, SavedAsset, SavedTask } from '#backend/files/read.ts';
+import { type Asked, questionsIn } from '#backend/rules/comments.ts';
 import { addressOf, asFile, handedIn } from '#backend/rules/files.ts';
 import type { Asset } from '#backend/rules/shapes.ts';
+import type { Setup } from '#backend/cache/setup.ts';
 import type { Happening } from './event.ts';
 
+type Answered = Placed<Extract<AssetEvent | TaskEvent, { what: 'answered' }>>;
 export type Commented = Placed<Extract<AssetEvent | TaskEvent, { what: 'commented' }>>;
 
 /** What an asset calls its files now, by their path. Only those it gave a name. */
@@ -15,21 +19,53 @@ export const fileNames = ({ steps }: Asset): ReadonlyMap<string, string> =>
       .flatMap((file) => (file.name === undefined ? [] : [[addressOf(file), file.name]])),
   );
 
+type Asks = NonNullable<NonNullable<Happening['comment']>['question']>;
+
+/** Every question that a record has, by the ID of the comment or the reply that asks it. */
+export function questionsOf(saved: SavedAsset | SavedTask, { team }: Pick<Setup, 'team'>): ReadonlyMap<string, Asks> {
+  const comments = commentsOf(saved);
+  const asked: ReadonlyMap<string, Asked> = questionsIn(comments, new Set(team.map(({ id }) => id)));
+  return new Map(
+    comments.flatMap(({ id, question, answered = [] }): [string, Asks][] => {
+      const now = asked.get(id);
+      if (!now || !question) return [];
+      const chosen = Map.groupBy(answered, ({ option }) => option);
+      const byWhom = (option: string | null) => (chosen.get(option) ?? []).map(({ by }) => by);
+      const options = question.options.map((text) => ({ text, by: byWhom(text) }));
+      return [[id, { ...now, options, other: byWhom(null) }]];
+    }),
+  );
+}
+
+/** One quiet line outside the activity of its own record, where the question itself shows it. */
+export function answerHappening(
+  { id, at, order, who, option }: Answered,
+  comment: string,
+  then: Pick<Happening, 'status' | 'workflow'>,
+): Happening {
+  return { id, at, order, who, kind: 'comment', says: `Answered: ${option ?? 'Other'}`, answered: comment, ...then };
+}
+
 function wordFor({ answers, resolved }: Commented): string {
   if (answers === undefined) return 'Comment';
   if (resolved === undefined) return 'Reply';
   return resolved ? 'Resolved comment' : 'Reopened comment';
 }
 
-/**
- * `then` is where the record stood, or the step with the file it is about. `step` is the name of that, and `name` the one of the
- * file.
- */
+/** What is known about a comment that it doesn't say itself. */
+interface About {
+  /** The name of the step with the file it is about. */
+  readonly step?: string | undefined;
+  /** The name of that file. */
+  readonly name?: string | undefined;
+  readonly question?: Asks | undefined;
+}
+
+/** `then` is where the record stood, or that step. */
 export function commentHappening(
   event: Commented,
-  step: string | undefined,
   then: Pick<Happening, 'status' | 'workflow'>,
-  name?: string,
+  { step, name, question }: About,
 ): Happening {
   const { id, at, order, who, text, files, answers, resolved, file, edited, deleted } = event;
   const about = step === undefined ? '' : ` on ${step}`;
@@ -51,6 +87,7 @@ export function commentHappening(
       ...(resolved !== undefined && { resolved }),
       ...(edited && { edited }),
       ...(deleted && { deleted }),
+      ...(question && { question }),
       ...(file && { file: { ...file, ...(name !== undefined && { name }) } }),
     },
   };

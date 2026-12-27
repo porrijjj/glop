@@ -40,14 +40,14 @@ export function tabCalled({ all, db, items }: Now, tab: string | undefined): str
 
 /** The list that somebody asked for, with what it is made from. */
 export function shownFor({ all, lists, setup }: Now, asked: Asked): Found {
-  const { tab, words, view, records, folds = [], down } = asked;
+  const { tab, words, view, records, folds = [], down, keep } = asked;
   const gathered = all.gathered({ tab, records });
   const { ignored, ...meant } = meantBy(gathered, asked);
   const views = recordViews(setup);
   const named = view === undefined ? undefined : calledIn(views, view);
   if (view !== undefined && !named) ignored.push(`Unknown view ${view}${instead(views)}`);
   const { lines, nests, widest } = named ?? viewsOf(gathered.tab, gathered.collection, setup).first;
-  const chosen = { view: { lines, nests, widest }, words, down, ...meant };
+  const chosen = { view: { lines, nests, widest }, words, down, keep, ...meant };
   const folded: Fold[] = folds.map(({ key, open, all: every }) => ({ key, open, all: every }));
   const [owner] = cutPlace(tab ?? '', all.sections);
   return { ...lists.show({ tab, records }, chosen, folded), gathered, ignored, owner };

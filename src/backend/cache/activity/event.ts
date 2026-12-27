@@ -3,13 +3,22 @@ import { filled, type Item } from '#backend/cache/item.ts';
 import type { AssetEvent } from '#backend/files/events.ts';
 import { calledOf } from '#backend/files/who.ts';
 import { addressOf, asFile } from '#backend/rules/files.ts';
+import type { Asked } from '#backend/rules/comments.ts';
 import type { ListedFile, Result } from '#backend/rules/shapes.ts';
 
 type Commented = Extract<AssetEvent, { what: 'commented' }>;
 
+/** A question as it is now, with whoever chose each option. */
+interface Question extends Asked {
+  readonly options: readonly { readonly text: string; readonly by: readonly string[] }[];
+  /** Whoever says something else, in a reply. */
+  readonly other: readonly string[];
+}
+
 /** What there is to know about a comment besides its words and files. */
 interface Said extends Pick<Commented, 'answers' | 'resolved' | 'edited' | 'deleted'> {
   readonly id: string;
+  readonly question?: Question;
   /** With the name the asset gives it now, if it still lists it with one. */
   readonly file?: NonNullable<Commented['file']> & { readonly name?: string };
 }
@@ -38,6 +47,8 @@ export interface Happening {
   /** The files those are about, with what is recorded about them. */
   readonly beside?: readonly ListedFile[];
   readonly comment?: Said;
+  /** Of an answer to a question: the comment that this is in, also when a reply asks it. */
+  readonly answered?: string;
 }
 
 /** What somebody made for a step. */
@@ -51,6 +62,11 @@ export interface Owner {
   /** Only of an asset. */
   readonly assetType?: string;
 }
+
+const factsOf = ({ stands, missing }: Question) => ({
+  question: stands,
+  ...(stands === 'awaiting' && { awaiting: missing }),
+});
 
 export function eventItem(owner: Owner, happening: Happening): Item {
   const { id, at, order, kind, says, who, text, ...more } = happening;
@@ -68,6 +84,7 @@ export function eventItem(owner: Owner, happening: Happening): Item {
       kind,
       type: owner.type, // an event goes by what it is about
       ...(owner.assetType !== undefined && { 'asset-type': owner.assetType }),
+      ...(more.comment?.question && factsOf(more.comment.question)),
       ...(who && { by: calledOf(who) }),
       ...(isLate && { at: at.getTime() }),
     },

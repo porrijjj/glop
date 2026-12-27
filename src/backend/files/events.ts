@@ -43,6 +43,13 @@ const said = {
   answers: id.exactOptional(),
   /** Resolves the comment it answers, or reopens it. */
   resolved: z.boolean().exactOptional(),
+  /** Asks these users to choose one of its options, or Other. */
+  question: z
+    .strictObject({
+      options: z.array(text).min(1).readonly(),
+      for: z.array(id).min(1).readonly(),
+    })
+    .exactOptional(),
 };
 interface Said {
   readonly [field: string]: unknown;
@@ -73,6 +80,16 @@ const commentEdited = signed('comment edited', { comment: id, text });
 /** Whoever wrote a comment has taken it back. Its words stay only in the event that made it. */
 const commentDeleted = signed('comment deleted', { comment: id });
 
+/**
+ * Somebody chose an option of the question in a comment. Only the last one they chose counts. None is Other, and what
+ * they mean is in a reply.
+ */
+const answered = signed('answered', { comment: id, option: text.nullable() });
+/** Somebody has taken back what they chose. */
+const answerDeleted = signed('answer deleted', { comment: id });
+/** Whoever asked no longer waits for an answer. */
+const questionCleared = signed('question cleared', { comment: id });
+
 /** The record stays with everything that happened to it, and nobody sees it any more. */
 const deleted = event('deleted', {});
 
@@ -85,6 +102,9 @@ export const taskEvent = saved(
     commentOnTask,
     commentEdited,
     commentDeleted,
+    answered,
+    answerDeleted,
+    questionCleared,
     deleted,
   ]),
 );
@@ -159,6 +179,9 @@ export const assetEvent = saved(
     commentOnAsset,
     commentEdited,
     commentDeleted,
+    answered,
+    answerDeleted,
+    questionCleared,
     deleted,
   ]),
 );
@@ -167,14 +190,21 @@ export const assetEvent = saved(
 export type SavedTaskEvent = z.infer<typeof taskEvent.says>;
 export type SavedAssetEvent = z.infer<typeof assetEvent.says>;
 
-/** What became of a comment since. A deleted one has no words and no files any more. */
+/** What became of a comment since. A deleted one has no words, no files and no question any more. */
 interface Since {
   readonly edited?: true;
   readonly deleted?: true;
+  /** Of its question. */
+  readonly cleared?: true;
 }
-/** As it is known once everything is read, where each comment is as it is now. `said.ts` works that out. */
+/** What only changes something said before. */
+export type OfComment = 'comment edited' | 'comment deleted' | 'answer deleted' | 'question cleared';
+/**
+ * As it is known once everything is read, where each comment is as it is now, and of all that somebody chose for a question
+ * only the answer they have now is left. `said.ts` works that out.
+ */
 type Known<Event extends { what: string }> =
-  | Exclude<Event, { what: 'commented' | 'comment edited' | 'comment deleted' }>
+  | Exclude<Event, { what: 'commented' | OfComment }>
   | (Extract<Event, { what: 'commented' }> & Since);
 export type TaskEvent = Known<SavedTaskEvent>;
 export type AssetEvent = Known<SavedAssetEvent>;

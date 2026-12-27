@@ -1,6 +1,6 @@
 /** What the rules say about epics and tasks, and about records together. */
 import { calculate, openWork, type Row } from '#backend/rules/calculated.ts';
-import { commentProblems, threadsOf } from '#backend/rules/comments.ts';
+import { commentProblems, questionsIn, threadsOf } from '#backend/rules/comments.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import { nest, type Parents } from '#backend/rules/nesting.ts';
 import { valueProblems } from '#backend/rules/properties.ts';
@@ -46,3 +46,6 @@ export function comments(all: readonly Comment[]) {
   }));
   return { threads, problems: commentProblems(all) };
 }
+
+export const questions = ({ team, comments: all }: { team: readonly string[]; comments: readonly Comment[] }) =>
+  Object.fromEntries(questionsIn(all, new Set(team)));

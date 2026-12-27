@@ -12,6 +12,23 @@ import { whoIn } from './who.ts';
 
 type Comment = Given<typeof shape>;
 
+/** What it asks, as far as it is a question. */
+export function questionOf({ comment }: EventRow, mentioned: Mentioned): Pick<Comment, 'question'> {
+  const { id, question } = comment ?? {};
+  if (id === undefined || !question) return {};
+  const { stands, missing, isOpen, options, other } = question;
+  return {
+    question: {
+      id,
+      stands,
+      missing: missing.map(mentioned.add),
+      options: options.map(({ text, by }) => ({ text, by: by.map(mentioned.add) })),
+      other: other.map(mentioned.add),
+      isOpen,
+    },
+  };
+}
+
 /** What a comment and a reply have in common. */
 function saidIn(now: Now, { record, order, row }: StoredEvent, mentioned: Mentioned) {
   const { who, text, files = [], comment: { edited, deleted } = {} } = row;
@@ -23,6 +40,7 @@ function saidIn(now: Now, { record, order, row }: StoredEvent, mentioned: Mentio
     ...(files.length > 0 && { files: files.map((file) => shown.show(file)) }),
     ...(edited && { edited }),
     ...(deleted && { deleted }),
+    ...questionOf(row, mentioned),
   };
 }
 

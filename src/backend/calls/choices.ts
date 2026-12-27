@@ -9,10 +9,9 @@ import { Mentioned } from './shown/names.ts';
 
 /** The choices to filter by. What goes with other asset types than those picked is left out, unless it is on itself. */
 function choicesOf(gathered: Gathered, property: Property, filters: Filters): string[] {
-  const types = filters.get('asset-type') ?? [];
-  const fit = gathered.filterable(property).filter((id) => gathered.fits(property, id, types));
-  const offered = new Set([...fit, ...(filters.get(property.id) ?? [])]);
-  const all = [...gathered.inMenu(property).map(({ id }) => id), ''];
+  const on = filters.get(property.id) ?? [];
+  const offered = new Set([...gathered.filterable(property, filters.get('asset-type')), ...on]);
+  const all = [...gathered.inMenu(property, on).map(({ id }) => id), ''];
   return all.filter((id) => offered.has(id));
 }
 

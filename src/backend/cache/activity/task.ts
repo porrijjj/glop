@@ -3,20 +3,25 @@ import type { Item } from '#backend/cache/item.ts';
 import { type Setup, userWith } from '#backend/cache/setup.ts';
 import { calledOf } from '#backend/files/who.ts';
 import type { SavedTask } from '#backend/files/read.ts';
-import { commentHappening } from './comments.ts';
+import { answerHappening, commentHappening, questionsOf } from './comments.ts';
 import { eventItem, type Happening } from './event.ts';
 
 type Event = SavedTask['events'][number];
 
-export function taskEvents({ id, text, events }: SavedTask, setup: Setup): Item[] {
+export function taskEvents(saved: SavedTask, setup: Setup): Item[] {
+  const { id, text, events } = saved;
   const { statuses, collections } = setup;
   const nameOf = (status: string) => statuses.find((one) => one.id === status)?.name ?? status;
   const idOf = (own: string) => collections.ids.choice('', 'status', own);
   // With a wrong clock somebody can say something before it was there
   let status = events.flatMap((event) => (event.what === 'created' ? idOf(event.to) : []))[0] ?? '';
 
+  const questions = questionsOf(saved, setup);
+  const threads = new Map(events.flatMap((event) => (event.what === 'commented' ? [[event.id, event.answers]] : [])));
   function happening(event: Exclude<Event, { what: 'deleted' }>): Happening {
-    if (event.what === 'commented') return commentHappening(event, undefined, { status });
+    if (event.what === 'commented') return commentHappening(event, { status }, { question: questions.get(event.id) });
+    if (event.what === 'answered')
+      return answerHappening(event, threads.get(event.comment) ?? event.comment, { status });
     const { who, at, order, what, to } = event;
     const own = { id: event.id, at, order, ...(who && { who }) };
     if (what === 'assigned') {

@@ -1,5 +1,6 @@
 /** All that a tab gathers, before anybody searches or filters, and what one can filter, group and sort it by. */
 import type { Collection } from './collections.ts';
+import { ID } from '#backend/files/ids.ts';
 import type { Column } from './column.ts';
 import type { Columns } from './columns.ts';
 import type { Fact } from './database.ts';
@@ -27,14 +28,25 @@ export class Gathered {
   readonly collection: Collection;
   #items: readonly number[] | undefined;
   readonly #isOne: Test;
+  readonly #within: ReadonlyMap<number, readonly number[]>;
   readonly #options = new Map<string, readonly Option[]>();
   readonly #used = new Map<string, ReadonlyMap<Fact, number>>();
 
-  /** `belongs` leaves only some of them, such as those that a record has under it. */
-  constructor(columns: Columns, collection: Collection, tab: Tab, belongs: readonly Test[] = []) {
+  /**
+   * `belongs` leaves only some of them, such as those that a record has under it. `within` has what stands inside others,
+   * such as replies in a comment.
+   */
+  constructor(
+    columns: Columns,
+    collection: Collection,
+    tab: Tab,
+    belongs: readonly Test[] = [],
+    within: ReadonlyMap<number, readonly number[]> = new Map(),
+  ) {
     this.columns = columns;
     this.tab = tab;
     this.collection = collection;
+    this.#within = within;
     this.#isOne = every([
       ...Array.from(tab.filter, ([property, choices]) => this.has(property, meant(property, choices))),
       ...belongs,
@@ -57,7 +69,12 @@ export class Gathered {
   }
 
   column = (property: string): Column => this.columns.column(property, this.collection.kinds);
-  has = (property: string, choices: readonly string[]): Test => has(this.column(property), choices);
+
+  /** Whether it has one of these choices, or something that stands inside it does. */
+  has(property: string, choices: readonly string[]): Test {
+    const isOne = has(this.column(property), choices);
+    return this.#within.size === 0 ? isOne : (item) => isOne(item) || (this.#within.get(item)?.some(isOne) ?? false);
+  }
 
   property(id: string | undefined): Property | undefined {
     const { order, properties } = this.collection;
@@ -95,17 +112,19 @@ export class Gathered {
     return known;
   }
 
-  /**
-   * One that nobody declared stands last with its ID, such as an asset type while its extension is missing. What only goes
-   * with asset types that the tab leaves out isn't there.
-   */
-  #declared(property: Property, all: readonly Choice[]): readonly Option[] {
-    const { id } = property;
+  /** What only goes with asset types that the tab leaves out isn't there. */
+  #possible({ id, choices = [] }: Property): readonly Choice[] {
     const only = this.tab.filter.get(TYPE);
-    const choices = all.filter((choice) => {
+    return choices.filter((choice) => {
       const types = id === TYPE ? [choice.id] : choice.types;
       return !only || !types || types.some((type) => only.includes(type));
     });
+  }
+
+  /** One that nobody declared stands last with its ID, such as an asset type while its extension is missing. */
+  #declared(property: Property): readonly Option[] {
+    const { id } = property;
+    const choices = this.#possible(property);
     const known = new Set<Fact>(['', ...choices.map((choice) => choice.id)]);
     const others = [...this.used(property).keys()].filter((value) => !known.has(value)).map(String);
     return [
@@ -117,7 +136,7 @@ export class Gathered {
   #choicesOf(property: Property): readonly Option[] {
     const { id, choices, from } = property;
     const { db } = this.columns;
-    if (choices) return this.#declared(property, choices);
+    if (choices) return this.#declared(property);
     // Whatever the items of the collection say, which can be a record too. A tab may gather none that says it
     const column = this.column(id);
     const used = column.used();
@@ -146,40 +165,79 @@ export class Gathered {
     return ordered(Array.from(named.keys()), (i) => places[i], false).flatMap((i) => named[i] ?? []);
   }
 
-  /** The choices in the order a menu has them. Statuses stand under the status category they belong to. */
-  inMenu(property: Property): readonly Option[] {
-    const options = this.options(property);
+  /** What no item has now, as far as there is a list of it: what is only there while it is used, and everyone on the team. */
+  unused(property: Property): readonly Option[] {
+    const used = new Set(this.options(property).map(({ id }) => id));
+    const all: readonly Option[] = property.who
+      ? this.columns.db
+          .all<[string, string, number]>("select id, name, n from items where kind = 'team' order by sort, id")
+          .map(([id, name, item]) => ({ id, name, item }))
+      : this.#possible(property);
+    return all.filter(({ id }) => !used.has(id));
+  }
+
+  /** A choice, whether an item has it or not. None once nobody can know it any more, such as a tag that was deleted. */
+  known(property: Property, id: string): Option | undefined {
+    const listed = [...this.options(property), ...this.unused(property)].find((option) => option.id === id);
+    if (listed || property.choices) return listed;
+    const { from } = property;
+    const [row] = this.columns.db.all<[string, number]>(
+      "select name, n from items where id = ? and kind not in ('activity', 'deleted') and type = coalesce(?, type)",
+      id,
+      from ?? null,
+    );
+    if (row) return { id, name: row[0], item: row[1] };
+    return from === undefined && !ID.test(id) ? { id, name: id } : undefined; // only a text, which is its own name
+  }
+
+  /**
+   * The choices in the order a menu has them, also those that are `on` while no item has them. Statuses stand under the
+   * status category they belong to.
+   */
+  inMenu(property: Property, on: readonly string[] = []): readonly Option[] {
+    const own = this.options(property);
+    const more = on.filter((id) => own.every((option) => option.id !== id));
+    const all = [...own, ...more.flatMap((id) => this.known(property, id) ?? [])];
+    const places = new Map(property.choices?.map(({ id }, place) => [id, place]));
+    const placeOf = ({ id }: Option) => places.get(id) ?? places.size;
+    const options = more.length > 0 ? all.toSorted((a, b) => placeOf(a) - placeOf(b)) : own;
     const above = isStatus(property) ? this.choosable(CATEGORY)?.choices : undefined;
     return above ? above.flatMap(({ id }) => options.filter(({ category }) => category === id)) : options;
   }
 
-  /** The choices one can filter by, which are those that some item has. An empty one is for having none. */
-  filterable(property: Property): string[] {
+  /**
+   * The choices one can filter by, which are those that some item has. An empty one is for having none. Of what goes with
+   * asset types, an item of one of these `types` has to have it, if there are any.
+   */
+  filterable(property: Property, types: readonly string[] = []): string[] {
     const used = this.used(property);
     const only = this.tab.filter.get(property.id);
     const allowed = only && new Set(meant(property.id, only));
-    const own = this.options(property).filter(({ id }) => used.has(id) && (allowed?.has(id) ?? true));
+    const isUsed = (choice: string) =>
+      types.length === 0 ||
+      !this.#typesOf(property, choice) ||
+      this.items.some(every([this.has(property.id, [choice]), this.has(TYPE, types)]));
+    const own = this.options(property).filter(({ id }) => used.has(id) && (allowed?.has(id) ?? true) && isUsed(id));
     return [...own.map(({ id }) => id), ...(used.has('') ? [''] : [])];
   }
 
-  /** Whether a choice of asset type leaves this one. A choice that goes with some types says so. */
-  fits(property: Property, choice: string, types: readonly string[]): boolean {
-    const own = property.choices?.find(({ id }) => id === choice)?.types;
-    if (property.id === TYPE || types.length === 0 || !own) return true;
-    const isOne = every([this.has(property.id, [choice]), this.has(TYPE, types)]);
-    return own.some((type) => types.includes(type)) && this.items.some(isOne);
-  }
+  /** The asset types a choice goes with, when it doesn't go with any. */
+  #typesOf = ({ id, choices }: Property, choice: string) =>
+    id === TYPE ? undefined : choices?.find((one) => one.id === choice)?.types;
 
-  /** The filters that mean something here. A choice nobody knows any more is let go, and so is one that no longer fits. */
+  /**
+   * The filters that mean something here. One that no item matches stays. Only a choice that nobody knows any more is let go,
+   * and one that goes with none of the asset types picked beside it.
+   */
   fitting(filters: Filters): Filters {
     const types = filters.get(TYPE) ?? [];
     const kept = Array.from(filters, ([id, choices]): [string, string[]] => {
       const property = this.choosable(id);
       if (!property) return [id, []];
-      const known = new Set(this.options(property).map((option) => option.id));
-      if (this.used(property).has('')) known.add('');
-      const own = meant(id, choices).filter((choice) => known.has(choice) && this.fits(property, choice, types));
-      return [id, own];
+      const fits = (choice: string) =>
+        types.length === 0 || (this.#typesOf(property, choice)?.some((type) => types.includes(type)) ?? true);
+      const isKnown = (choice: string) => choice === '' || this.known(property, choice) !== undefined;
+      return [id, meant(id, choices).filter((choice) => isKnown(choice) && fits(choice))];
     });
     return new Map(kept.filter(([, choices]) => choices.length > 0));
   }

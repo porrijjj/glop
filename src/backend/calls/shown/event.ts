@@ -1,10 +1,10 @@
 /** Something that happened, the way Activity shows it. */
 import type { Now } from '#backend/cache/now.ts';
-import { eventAt } from '#backend/cache/stored.ts';
+import { eventAt, eventNamed, repliesTo, type StoredEvent } from '#backend/cache/stored.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import type { Given } from '#calls/call.ts';
 import type { event } from '#calls/shapes/activity.ts';
-import { commentOf } from './comment.ts';
+import { commentOf, questionOf } from './comment.ts';
 import { filesOf } from './files-of.ts';
 import type { Mentioned } from './names.ts';
 import { resultOf } from './results.ts';
@@ -12,13 +12,33 @@ import { whoIn } from './who.ts';
 
 type Event = Given<typeof event>;
 
-/** `owner` is the record whose own activity this is in. There a comment has its replies. Anywhere else each is an event itself. */
+/** The comment that a reply is about, or itself. */
+const firstOf = (now: Now, found: StoredEvent): StoredEvent | undefined =>
+  found.row.comment?.answers === undefined ? found : eventNamed(now.db, found.record, found.row.comment.answers);
+
+const isSaid = ({ row: { text, files, comment } }: StoredEvent) => (text ?? files) !== undefined && !comment?.deleted;
+
+function threadOf(now: Now, first: StoredEvent | undefined): Event['thread'] {
+  const { id: comment, answers, deleted } = first?.row.comment ?? {};
+  if (!first || comment === undefined || answers !== undefined) return undefined;
+  const replies = repliesTo(now.db, first.record, comment);
+  const newest = replies.findLast(isSaid) ?? first;
+  const resolved = replies.findLast(({ row }) => row.comment?.resolved !== undefined)?.row.comment?.resolved ?? false;
+  return { comment, resolved, ...(deleted && { deleted }), first: first.id, newest: newest.id };
+}
+
+/**
+ * `owner` is the record whose own activity this is in. There a comment has its replies. Anywhere else each is an event itself,
+ * and only a question has its whole thread too, so whoever asked can see there what else was said.
+ */
 export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: string): Event {
   const found = eventAt(now.db, item);
   const { id, record, name, order, row } = found;
   const { who, whom, status, workflow, text, files = [], made, results, beside = [] } = row;
-  const comment = record === owner ? commentOf(now, found, mentioned) : undefined;
-  const { edited } = row.comment ?? {};
+  const first = row.comment && firstOf(now, found);
+  const comment = first && (record === owner || row.comment?.question) ? commentOf(now, first, mentioned) : undefined;
+  const thread = record === owner ? undefined : threadOf(now, first);
+  const { edited, deleted } = row.comment ?? {};
   const shown = filesOf(now, record, [...files, ...beside, ...(results ?? []).flatMap((one) => one.evidence ?? [])]);
   const validations = [...now.setup.withAssets.values()].flatMap(({ extension }) => extension.validations);
   const around = { now, files: shown, validations, mentioned };
@@ -31,11 +51,15 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
     ...(whom !== undefined && { whom: mentioned.add(whom) }),
     ...(status !== undefined && { status }),
     ...(workflow !== undefined && { workflow }),
-    ...(comment
-      ? { comment }
+    ...(comment && { comment }),
+    ...(comment && record === owner
+      ? {}
       : {
           ...(text !== undefined && { text }),
           ...(edited && { edited }),
+          ...(deleted && { deleted }),
+          ...(thread && { thread }),
+          ...questionOf(row, mentioned),
           ...(files.length > 0 && { files: files.map((file) => shown.show(file, { isProof: results !== undefined })) }),
         }),
     ...(made && {

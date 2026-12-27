@@ -24,13 +24,14 @@ function madeLine({ record, made }: Event): string[] {
 /** Something that happened, under its day. `isOwn` says that all of the list is about one record, so none is named. */
 export function eventLines(event: Event, words: Words, isOwn: boolean): string[] {
   const { at, who, record, says, text, files = [], results = [], comment } = event;
-  if (comment) return commentLines(comment, words);
+  if (comment && isOwn) return commentLines(comment, words);
   const about = isOwn ? '' : `${words.record(record)}: `;
   const by = who ? ` (${words.who(who)})` : '';
   return [
     `${clockOf(at)} ${about}${says}${by}`,
-    ...(text === undefined ? [] : inside(text)),
-    ...[...madeLine(event), ...files.map(fileIn)].flatMap((line) => inside(line)),
+    ...(comment ? inside(commentLines(comment, words).join('\n')) : []), // which has its words and files
+    ...(comment || text === undefined ? [] : inside(text)),
+    ...[...madeLine(event), ...(comment ? [] : files.map(fileIn))].flatMap((line) => inside(line)),
     ...results.flatMap((one) => inside(resultLine(one, words))),
   ];
 }

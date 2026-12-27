@@ -99,6 +99,12 @@ export class Unsent {
     this.#put(place, { id, text, spot, ...part });
   }
 
+  /** Opens the box there, with what somebody has started if there is anything, and says which draft that is. */
+  open(place: string): DraftId | undefined {
+    if (this.get(place)?.text === undefined) this.change(place, { text: '' });
+    return this.get(place)?.id;
+  }
+
   /** So Glopper has what is about to be sent as one draft. */
   gather(place: string): void {
     this.#sent.add(this.get(place)?.text);

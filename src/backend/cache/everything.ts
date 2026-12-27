@@ -6,7 +6,7 @@ import { Lately } from './lately.ts';
 import { type Opens, type Page, pagesOf, unknownPage } from './pages.ts';
 import { Refused } from './refused.ts';
 import type { Test } from './scope.ts';
-import { belongsTo, cutPlace, listsOf, type Section } from './sections.ts';
+import { belongsTo, cutPlace, listsOf, repliesIn, type Section } from './sections.ts';
 import type { WholeSetup } from './setup.ts';
 import { type Tab, tabFrom } from './tabs.ts';
 
@@ -57,9 +57,12 @@ export class Everything {
 
   /** What belongs to a record in a section of Details. */
   section(record: string, section: Section): Gathered {
-    return this.#gathered.get(`${record}/${section.tab.id}`, () =>
-      this.#gather(section.tab, [belongsTo(record, section, this.#collection(section.tab), this.columns)]),
-    );
+    return this.#gathered.get(`${record}/${section.tab.id}`, () => {
+      const collection = this.#collection(section.tab);
+      const replies = collection.happened ? repliesIn(this.columns, record) : undefined;
+      const belongs = belongsTo(record, section, collection, this.columns, replies);
+      return new Gathered(this.columns, collection, section.tab, [belongs], replies);
+    });
   }
 
   #inPlace(place: string): Gathered {

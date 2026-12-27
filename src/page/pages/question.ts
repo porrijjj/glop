@@ -1,5 +1,6 @@
 /** A tab with all it needs: what was chosen in it, as far as it still fits, and otherwise what it starts with. */
 import { usePlace } from '#page/data/address.ts';
+import { useKept } from '#page/data/replying.ts';
 import { useOffers } from '#page/data/choices.ts';
 import { useList } from '#page/data/lines.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
@@ -30,13 +31,14 @@ function useQuestion({ asks, place, keeps }: Where, tab: Tab) {
   const [chosen] = useMemory(memory.view, keeps);
   const [words] = useMemory(memory.search, place);
   const [filters] = useMemory(memory.filters, place);
+  const keep = useKept(place);
   const [folds] = useMemory(memory.folds, place);
   const [group] = useMemory(memory.group, keeps);
   const [order] = useMemory(memory.order, keeps);
   const view = viewOf(useViews(tab.views), tab, chosen, on !== undefined);
   // A column doesn't fold, so what is folded in the other views is all there on a board
   const folded = view?.lines === 'columns' ? undefined : folds;
-  return { tab: asks, view: view?.id, words, filters, folds: folded, group, sort: order?.by, down: order?.down };
+  return { tab: asks, view: view?.id, words, filters, keep, folds: folded, group, sort: order?.by, down: order?.down };
 }
 
 export function useTab(where: Where, tab: Tab) {
