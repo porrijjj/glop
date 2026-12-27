@@ -41,7 +41,7 @@ function useSeen(): boolean {
 interface Props {
   /** Another one beside it says already that something is coming. */
   silent?: boolean;
-  /** Made of `Bar` and `Block`, in what will be around the real thing. */
+  /** Made of `SkeletonLine` and `SkeletonBox`, in what will be around the real thing. */
   children: ReactNode;
 }
 
@@ -63,25 +63,25 @@ export function Skeleton({ silent = false, children }: Props) {
 const lengths = { short: 'w-1/5', usual: 'w-1/3', long: 'w-3/5', whole: 'w-full' };
 
 /** A line of words, as high as words are there. */
-export const Bar = ({ length = 'usual' }: { length?: keyof typeof lengths }) => (
+export const SkeletonLine = ({ length = 'usual' }: { length?: keyof typeof lengths }) => (
   <span className="flex h-lh items-center">
     <span className={`h-2 rounded-1 bg-deep ${lengths[length]}`} />
   </span>
 );
 
 /** The title of a `Section`, which is only as wide as its words. */
-export const TitleBar = () => (
+export const SkeletonTitle = () => (
   <span className="block w-menu">
-    <Bar length="long" />
+    <SkeletonLine length="long" />
   </span>
 );
 
 /** Anything else, such as a button. `size` is the class that says how large it is. */
-export const Block = ({ size }: { size: string }) => <span className={`block rounded-2 bg-deep ${size}`} />;
+export const SkeletonBox = ({ size }: { size: string }) => <span className={`block rounded-2 bg-deep ${size}`} />;
 
 /** A row of `Entries`. */
 export const EntryComing = () => (
-  <Entry name={<Bar />} says={<Bar length="long" />} quiet={<Bar length="short" />}>
-    <Block size="h-control-2 w-share" />
+  <Entry name={<SkeletonLine />} says={<SkeletonLine length="long" />} quiet={<SkeletonLine length="short" />}>
+    <SkeletonBox size="h-control-2 w-share" />
   </Entry>
 );

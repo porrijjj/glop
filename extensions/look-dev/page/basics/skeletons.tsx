@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bar, Block, Button, Entries, Entry, EntryComing, Skeleton } from '#page/for-pieces.ts';
+import { SkeletonLine, SkeletonBox, Button, Entries, Entry, EntryComing, Skeleton } from '#page/for-pieces.ts';
 import { Captioned, Example, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 const Flags = () => (
@@ -19,22 +19,22 @@ const FlagsComing = () => (
 );
 
 const Shapes = () => (
-  <Example name="Shapes" about="Bars are lines of text. Blocks are everything else.">
+  <Example name="Shapes" about="Lines stand in for text. Boxes stand in for everything else.">
     <Captioned
       of={[
         [
-          'Bar',
-          <div key="bar" className="w-menu">
+          'Line',
+          <div key="line" className="w-menu">
             <Skeleton>
-              <Bar length="whole" />
-              <Bar length="long" />
+              <SkeletonLine length="whole" />
+              <SkeletonLine length="long" />
             </Skeleton>
           </div>,
         ],
         [
-          'Block',
-          <Skeleton key="block">
-            <Block size="h-control-2 w-share" />
+          'Box',
+          <Skeleton key="box">
+            <SkeletonBox size="h-control-2 w-share" />
           </Skeleton>,
         ],
       ]}
@@ -47,9 +47,9 @@ export default function Skeletons() {
   return (
     <Topic
       name="Skeleton"
-      about="Stands in for any part of the interface that is loading, in the same shape and size, so nothing moves when it is there. Appears only when loading takes a moment."
+      about="Matches the shape and size of loading content so the layout does not shift. Appears only when loading takes a moment."
     >
-      <Example name="Settings row" about="A placeholder is made from the piece it stands in for." wide>
+      <Example name="Settings row" about="Mirrors the layout of the loaded row." wide>
         <Captioned
           of={[
             [

@@ -1,7 +1,7 @@
 /** An extension that the open project needs and that isn't on this computer. */
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useDoing, type InLibrary, type Installed } from '#page/data/settings.ts';
-import { Block, Skeleton } from '#page/pieces/skeleton.tsx';
+import { SkeletonBox, Skeleton } from '#page/pieces/skeleton.tsx';
 import { WebLink } from '#page/pieces/web-link.tsx';
 import { ExtensionRow } from './extension-row.tsx';
 import {
@@ -62,6 +62,6 @@ export function MissingRow({ one, listed, isSure, isReading, project, moved, set
 
 const ButtonComing = () => (
   <Skeleton>
-    <Block size="h-control-2 w-share" />
+    <SkeletonBox size="h-control-2 w-share" />
   </Skeleton>
 );

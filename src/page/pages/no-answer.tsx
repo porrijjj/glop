@@ -3,7 +3,7 @@ import { useLost } from '#page/data/connection.ts';
 import { Room } from '#page/pieces/room.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { Section } from '#page/pieces/section.tsx';
-import { Bar, Block, Skeleton, TitleBar } from '#page/pieces/skeleton.tsx';
+import { SkeletonLine, SkeletonBox, Skeleton, SkeletonTitle } from '#page/pieces/skeleton.tsx';
 
 export const NOT_RUNNING = 'Glopper isn’t running. This page will reconnect automatically when Glopper starts.';
 
@@ -27,7 +27,7 @@ export function NoAnswer({ gone = false, isPicture = false }: Props) {
   return (
     <div className="flex min-h-0 flex-1 p-3">
       <Skeleton>
-        <Block size="size-full" />
+        <SkeletonBox size="size-full" />
       </Skeleton>
     </div>
   );
@@ -36,15 +36,15 @@ export function NoAnswer({ gone = false, isPicture = false }: Props) {
 /** The sections of Details. */
 export const DetailsComing = () => (
   <Skeleton>
-    <Section title={<TitleBar />} first>
-      <Bar length="whole" />
-      <Bar length="whole" />
-      <Bar length="long" />
+    <Section title={<SkeletonTitle />} first>
+      <SkeletonLine length="whole" />
+      <SkeletonLine length="whole" />
+      <SkeletonLine length="long" />
     </Section>
-    <Section title={<TitleBar />} first={false}>
-      <Bar />
-      <Bar />
-      <Bar />
+    <Section title={<SkeletonTitle />} first={false}>
+      <SkeletonLine />
+      <SkeletonLine />
+      <SkeletonLine />
     </Section>
   </Skeleton>
 );
@@ -53,7 +53,7 @@ export const DetailsComing = () => (
 export const TitleComing = () => (
   <span className="title-lines flex w-list max-w-full text-4 leading-1">
     <Skeleton silent>
-      <Bar length="long" />
+      <SkeletonLine length="long" />
     </Skeleton>
   </span>
 );

@@ -3,7 +3,7 @@ import { useId, useRef, useState, type Ref } from 'react';
 import { useAddingLibrary, useFound } from '#page/data/adding-library.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
-import { Bar, Skeleton } from '#page/pieces/skeleton.tsx';
+import { SkeletonLine, Skeleton } from '#page/pieces/skeleton.tsx';
 import { deedOf } from './extension-rows.tsx';
 import { Failed } from './updates.tsx';
 
@@ -130,9 +130,9 @@ interface FoundProps {
 const FoundComing = () => (
   <Skeleton>
     <div className="grid gap-1">
-      <Bar />
+      <SkeletonLine />
       <span className="text-1">
-        <Bar length="long" />
+        <SkeletonLine length="long" />
       </span>
     </div>
   </Skeleton>

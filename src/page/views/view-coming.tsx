@@ -1,7 +1,7 @@
 /** A tab whose records aren't there yet, in the shape of the view it is in. */
 import type { View } from '#page/data/views.ts';
 import { Room } from '#page/pieces/room.tsx';
-import { Bar, Block, Skeleton } from '#page/pieces/skeleton.tsx';
+import { SkeletonLine, SkeletonBox, Skeleton } from '#page/pieces/skeleton.tsx';
 import { columnsIn, useWidth } from './lay-out.ts';
 import { ListSide } from './list-side.tsx';
 
@@ -12,9 +12,9 @@ export function ViewComing({ view }: { view: View | undefined }) {
       <Skeleton>
         <div className="flex h-full flex-col">
           <div className="toolbar flex flex-none items-center gap-2">
-            <Block size="h-control-2 w-search" />
+            <SkeletonBox size="h-control-2 w-search" />
             <span className="ml-auto">
-              <Block size="h-control-2 w-share" />
+              <SkeletonBox size="h-control-2 w-share" />
             </span>
           </div>
           {width !== null && <Shape view={view} width={width} />}
@@ -52,10 +52,10 @@ const Rows = () => (
   <div className="grid gap-1 px-side pt-2 text-2">
     {some.slice(0, 6).map((one) => (
       <div key={one} className="flex min-h-row items-center gap-2 py-1">
-        <Block size="icon-4" />
+        <SkeletonBox size="icon-4" />
         <div className="flex-1">
-          <Bar length="long" />
-          <Bar length="short" />
+          <SkeletonLine length="long" />
+          <SkeletonLine length="short" />
         </div>
       </div>
     ))}
@@ -65,15 +65,15 @@ const Rows = () => (
 const Card = () => (
   <div className="rounded-3 border border-line p-3 text-2">
     <span className="text-4 leading-1">
-      <Bar length="long" />
+      <SkeletonLine length="long" />
     </span>
     <div className="mt-1">
-      <Bar length="whole" />
-      <Bar length="usual" />
+      <SkeletonLine length="whole" />
+      <SkeletonLine length="usual" />
     </div>
     <div className="-mx-3 mt-3 border-t border-line px-3 pt-3">
-      <Bar />
-      <Bar length="short" />
+      <SkeletonLine />
+      <SkeletonLine length="short" />
     </div>
   </div>
 );

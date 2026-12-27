@@ -3,7 +3,7 @@ import type { ReactNode, Ref } from 'react';
 import { Entries } from '#page/pieces/entry.tsx';
 import { Search } from '#page/pieces/search.tsx';
 import { Section } from '#page/pieces/section.tsx';
-import { Bar, EntryComing, Skeleton, TitleBar } from '#page/pieces/skeleton.tsx';
+import { SkeletonLine, EntryComing, Skeleton, SkeletonTitle } from '#page/pieces/skeleton.tsx';
 
 interface SearchProps {
   label: string;
@@ -53,7 +53,7 @@ export const ExtensionSection = ({ title, more, under, first, children, ref }: P
 /** A section of them that isn't there yet. */
 export const SectionComing = ({ under = false }: { under?: boolean }) => (
   <Skeleton>
-    <ExtensionSection title={<TitleBar />} under={under ? <Bar /> : undefined} first>
+    <ExtensionSection title={<SkeletonTitle />} under={under ? <SkeletonLine /> : undefined} first>
       <Entries>
         <EntryComing />
         <EntryComing />
