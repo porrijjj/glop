@@ -3,10 +3,7 @@ import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { isInside } from './inside.ts';
 import type { Mark } from './look.ts';
-import { asked } from './shut.ts';
-
-/** Of a file that nobody may look at. None is like this, so whoever opens it finds out why. */
-export const UNKNOWN: Mark = { size: -1, changed: 0 };
+import { type Answer, asked } from './shut.ts';
 
 const EXTENSIONS = '.glopper/extensions/';
 /**
@@ -45,13 +42,17 @@ export class Folders {
     return lies && join(...lies);
   }
 
-  /** Its size and date. None when it isn't there, or when a link leads out of the folder. One that `isKnown` was looked at before. */
-  mark(place: string, isKnown: (mark: Mark) => boolean): Mark | undefined {
+  /**
+   * Its size and date. None when it isn't there, or when a link leads out of the folder. One that `isKnown` was looked at
+   * before. While nobody can tell where it really is, it is the code that the system gave.
+   */
+  mark(place: string, isKnown: (mark: Mark) => boolean): Answer<Mark> {
     const lies = this.#find(place);
-    const file = lies && asked(() => statSync(join(...lies)));
-    if (typeof file === 'string') return UNKNOWN;
-    if (!lies || file?.isFile() !== true) return undefined;
-    const mark = { size: file.size, changed: file.mtimeMs };
-    return isKnown(mark) || isInside(...lies) ? mark : undefined;
+    if (!lies) return undefined;
+    return asked(() => {
+      const file = statSync(join(...lies));
+      const mark = { size: file.size, changed: file.mtimeMs };
+      return file.isFile() && (isKnown(mark) || isInside(...lies)) ? mark : undefined;
+    });
   }
 }

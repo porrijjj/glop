@@ -1,8 +1,8 @@
 /** The projects that somebody opened or made on this computer, the last one first. */
-import { realpathSync } from 'node:fs';
 import { basename } from 'node:path';
 import { z } from 'zod';
 import { ListAtHome } from './list-at-home.ts';
+import { realPath } from './real-path.ts';
 
 /** Its ID is in the addresses of the page, so it stays the same. Two checkouts of one project have two. */
 const known = z.strictObject({ id: z.string().min(1), folder: z.string().min(1) });
@@ -29,7 +29,7 @@ function idFor(folder: string, others: readonly Known[]): string {
  * and its ID is one that none of the `others` has.
  */
 export function know(home: string, folder: string, others: readonly Known[] = []): Known {
-  const own = realpathSync.native(folder); // however somebody wrote it
+  const own = realPath(folder); // however somebody wrote it
   const isIt = (one: Known) => one.folder === own;
   const {
     saved: [last],

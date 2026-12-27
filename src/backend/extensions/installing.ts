@@ -1,5 +1,5 @@
 /** Installs an extension on this computer, and takes it off again. */
-import { existsSync, readdirSync, realpathSync, rmSync, statSync, utimesSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { EXTENSION, extensionIn, idIn, type InstalledExtension } from '#backend/files/extension.ts';
 import { newId } from '#backend/files/ids.ts';
@@ -89,14 +89,13 @@ async function trying(home: string, extension: InstalledExtension, world: World,
 /** Can refuse it before anything of it is written or runs. */
 type Check = (extension: InstalledExtension, folder: string) => void;
 
-/** From now on it is used from this folder, however somebody wrote that. What was prepared there stays, unless it is `anew`. */
+/** From now on it is used from this folder. What was prepared there stays, unless it is `anew`. */
 export async function installFrom(
   home: string,
-  named: string,
+  folder: string,
   world: World,
   { check, anew }: { readonly check: Check; readonly anew: boolean },
 ) {
-  const folder = realpathSync.native(named);
   const extension = usable(folder, contentIn(folder), folder);
   check(extension, folder);
   const { why, done } = await trying(home, extension, world, anew);

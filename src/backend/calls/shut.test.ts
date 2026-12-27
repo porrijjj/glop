@@ -5,7 +5,7 @@ import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import type { Change } from '#backend/files/change.ts';
 import { shut } from '#backend/files/sample-shut.ts';
-import { remove, taskNamed } from '#backend/files/sample.ts';
+import { fill, remove, taskNamed } from '#backend/files/sample.ts';
 import { change } from '#backend/files/save.ts';
 import { Looks } from './looks.ts';
 
@@ -16,8 +16,8 @@ afterAll(() => {
 const add = (name: string) => (all: Change) => all.record('tasks', taskNamed(name), { what: 'created', to: 'to-do' });
 const names = ({ db }: Now) => db.all<[string]>("select name from items where kind <> 'activity'").flat();
 const problems = ({ db, notices }: Now) => [...notices, ...db.all<[string]>('select row from items').flat()].join();
-const lookAt = async (project: Project) => {
-  await new Looks().aside(project, root);
+const lookAt = async (project: Project, folder = root) => {
+  await new Looks().aside(project, folder);
   return { names: project.ask(names), problems: project.ask(problems) };
 };
 
@@ -74,6 +74,24 @@ test('nobody is told that the files of an asset are gone while nobody can open t
   project.look();
   expect(project.ask(problems)).not.toContain('could not be opened');
   expect(await closed()).toContain('art/lantern-0: could not be opened');
+  project.close();
+  remove(other);
+});
+
+test('a file that nobody may read is only a problem of the asset that lists it', async () => {
+  const other = new RandomProject(1).root;
+  fill(other, add('Butter'));
+  const file = 'art/lantern-0/base.txt';
+  const open = shut(other, file);
+  const project = new Project('bakery', other, INSTALLED);
+  try {
+    const now = await lookAt(project, other);
+    expect(now.names).toContain('Butter');
+    expect(now.problems).toContain(`Could not open ${file}`);
+  } finally {
+    open();
+  }
+  expect((await lookAt(project, other)).problems).not.toContain('Could not open');
   project.close();
   remove(other);
 });
