@@ -156,7 +156,7 @@ export class History {
     const work = this.#works.about(step, id);
     const { judgements } = work;
     const ground = this.#works.groundOf(builtOn);
-    const judgement = judgements.get(ground) ?? new Judgement();
+    const judgement = judgements.get(ground) ?? new Judgement(builtOn);
     change(judgement, work === this.#steps.get(step)?.work);
     judgements.delete(ground); // so that it becomes the last one
     judgements.set(ground, judgement);
@@ -233,6 +233,19 @@ export class History {
       .toSorted((a, b) => placeOf(b) - placeOf(a));
     const who = last?.what === 'assigned' ? givenTo(last) : last?.who;
     return who && whoOf(who);
+  }
+
+  /**
+   * The steps it is built on whose files changed since somebody last said something about it. `isEdited` says that one has other
+   * files than were handed in. None when nothing was said.
+   */
+  newerThan(key: string, below: readonly string[], isEdited: (step: string) => boolean): string[] {
+    const judgements = this.#steps.get(key)?.work?.judgements;
+    const now = this.#builtOn(below);
+    const last = judgements?.get(this.#works.groundOf(now)) ?? [...(judgements?.values() ?? [])].at(-1);
+    if (!last) return [];
+    const others = new Set(this.#works.otherIn(last.builtOn, now));
+    return below.filter((step) => others.has(step) || isEdited(step));
   }
 
   /** What a step has besides its plan. */

@@ -12,7 +12,7 @@ import { asOnDisk, lookFor, type OnDisk, lostProblems, missingProblems, turnedPr
 
 type Asset = CurrentAsset['asset'];
 
-export interface Standing extends Pick<CurrentAsset, 'history' | 'ever'> {
+export interface Standing extends Pick<CurrentAsset, 'history' | 'ever' | 'today'> {
   /** With its files as they are now, and as they were handed in. */
   readonly asset: Asset;
   readonly recorded: Asset;
@@ -44,32 +44,35 @@ export function standingOf(
   media: Pick<Media, 'look'>,
 ): Standing {
   const { types, unknown } = here;
-  const { asset: recorded, history, ever } = currentAsset(types.get(saved.text.type), saved, setup.team);
+  const { asset: recorded, ...known } = currentAsset(types.get(saved.text.type), saved, setup.team);
   const wrong = saidProblems(saved.text, here, setup);
   if (unknown !== undefined)
-    return { asset: recorded, recorded, history, ever, now: undefined, problems: [...new Set([unknown, ...wrong])] };
+    return { ...known, asset: recorded, recorded, now: undefined, problems: [...new Set([unknown, ...wrong])] };
   const { found, closed = [] } = filesOf(recorded, saved.folder, media);
   if (closed.length > 0)
     return {
+      ...known,
       asset: recorded,
       recorded,
-      history,
-      ever,
       now: undefined,
-      problems: [...branchProblems(recorded, history), ...wrong, ...closed],
+      problems: [...branchProblems(recorded, known.history), ...wrong, ...closed],
     };
   const asset = found ? asOnDisk(recorded, found) : recorded;
-  const problems = [...branchProblems(recorded, history), ...(found ? turnedProblems(recorded, found) : []), ...wrong];
+  const problems = [
+    ...branchProblems(recorded, known.history),
+    ...(found ? turnedProblems(recorded, found) : []),
+    ...wrong,
+  ];
   try {
     const type = typeWith(types, asset.type);
-    const steps = workflowOf(type, asset, setup.team, ever.paths);
+    const steps = workflowOf(type, asset, setup.team, known.ever.paths);
     const whole = assetStatus(type, asset, steps);
     const revisions = new Map(Array.from(steps, ([key, step]) => [key, step.revision]));
     problems.push(...(found ? missingProblems(type, asset, revisions, found) : lostProblems(asset, saved.shut)));
-    return { asset, recorded, history, ever, now: { steps, whole }, problems };
+    return { ...known, asset, recorded, now: { steps, whole }, problems };
   } catch (error) {
     if (error instanceof Invalid)
-      return { asset, recorded, history, ever, now: undefined, problems: [...problems, ...error.problems] };
+      return { ...known, asset, recorded, now: undefined, problems: [...problems, ...error.problems] };
     throw error;
   }
 }

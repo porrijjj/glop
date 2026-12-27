@@ -25,13 +25,20 @@ export interface About {
 export const nameOf = ({ stage, part }: Step, { parts }: Asset, words: Words): string =>
   [parts.find(({ id }) => id === part)?.name ?? part ?? [], words.choice('stage', stage)].flat().join(', ');
 
-/** The steps it waits for, if there are any. */
-function waitLine({ waiting }: Step, { asset, words }: Pick<About, 'asset' | 'words'>): string[] {
-  const names = waiting.map((id) => {
-    const step = asset.steps.find((one) => one.id === id);
-    return step ? nameOf(step, asset, words) : id;
-  });
-  return names.length > 0 ? [`Waiting for ${names.join('; ')}`] : [];
+type Known = Pick<About, 'asset' | 'words'>;
+
+const namesOf = (ids: readonly string[], { asset, words }: Known) =>
+  ids
+    .map((id) => {
+      const step = asset.steps.find((one) => one.id === id);
+      return step ? nameOf(step, asset, words) : id;
+    })
+    .join('; ');
+
+/** The steps it waits for, or those that changed since somebody last said something about it, if there are any. */
+function othersLine({ waiting, newer }: Step, known: Known): string[] {
+  if (waiting.length > 0) return [`Waiting for ${namesOf(waiting, known)}`];
+  return newer.length > 0 ? [`Changed after the last report: ${namesOf(newer, known)}`] : [];
 }
 
 /** `above` is the revision that already stands there, so a review says its own only when that is another one. */
@@ -63,6 +70,7 @@ function openStep(step: Step, about: About): string[] {
     ...(note === undefined ? [] : [`Note: ${note}`]),
     ...(review ? reviewLines(review, words, revision) : []),
     ...badLines(resultsOf(step), words),
+    ...othersLine(step, about),
     ...needs,
     ...(last
       ? ['From previous hand-in', ...reviewLines(last.review, words, revision), ...badLines(last.results, words)]
@@ -110,7 +118,7 @@ function wholeStep(step: Step, about: About): string[] {
   const own = [
     ...(revision === undefined ? [] : [`Revision ${shortOf(revision)} by ${by}`]),
     ...(revision === undefined && maker ? [`Assigned to ${by}`] : []),
-    ...waitLine(step, about),
+    ...othersLine(step, about),
     ...listOf('Files', files),
     ...listOf('Attachments', attachments),
     ...listOf('Live files', live),
@@ -207,7 +215,7 @@ function helpLines(steps: readonly Step[]): string[] {
 /** Where one step stands, with what it needs next. */
 export const stepLines = (id: string, step: Step, asset: Asset, words: Words): string[] => [
   `${nameOf(step, asset, words)}: ${words.workflow(step.workflow)}`,
-  ...waitLine(step, { asset, words }).flatMap((line) => inside(line)),
+  ...othersLine(step, { asset, words }).flatMap((line) => inside(line)),
   ...step.needs.flatMap((line) => inside(line)),
   ...toChoose(id, asset, words),
 ];

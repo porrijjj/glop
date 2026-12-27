@@ -128,6 +128,8 @@ export function verdictFrom({
 }
 
 export class Judgement {
+  /** The hand-ins it was built on when this was first said, by their steps. */
+  readonly builtOn: Readonly<Record<string, string>>;
   readonly #results = new Map<string, Listed>();
   /** By what they are about. The one of the last result is the last. */
   readonly #places = new Map<string, Last<Found>>();
@@ -135,6 +137,10 @@ export class Judgement {
   #counting: readonly Known<Found>[] | undefined;
   #reviews: Reviewed[] = [];
   #lastReviews = new Last<Reviewed>(isAlike);
+
+  constructor(builtOn: Readonly<Record<string, string>> = {}) {
+    this.builtOn = builtOn;
+  }
 
   /** `follows` are the results it takes the place of. One about something else stays. */
   validated(id: string, result: Result, follows: readonly string[]): void {

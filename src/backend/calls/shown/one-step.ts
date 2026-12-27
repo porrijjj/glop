@@ -15,10 +15,10 @@ interface Shown {
   readonly mentioned: Mentioned;
 }
 
-/** Leaves out every other step, but for those it waits for and those whose approvals matter to it. */
+/** Leaves out every other step, but for those it waits for, those that changed since and those whose approvals matter to it. */
 function onlyStep(asset: Asset, id: string): Asset {
-  const { before = [], waiting = [] } = asset.steps.find((step) => step.id === id) ?? {};
-  const kept = new Set([id, ...before, ...waiting]);
+  const { before = [], waiting = [], newer = [] } = asset.steps.find((step) => step.id === id) ?? {};
+  const kept = new Set([id, ...before, ...waiting, ...newer]);
   return { ...asset, steps: asset.steps.filter((step) => kept.has(step.id)) };
 }
 

@@ -30,6 +30,7 @@ test('what is over keeps the revision it had, whatever happened to its parts and
   const { whole } = await wholeNow();
   expect(whole?.revision).not.toBe(revision);
   expect(whole?.review?.revision).toBe(revision);
+  expect(whole).toMatchObject({ newer: ['base.bake'], outdated: true });
 
   await handIn('new/whole.txt');
   await asking.addPart({ name: CAKE.name, part: 'Wick', stages: ['bake'] });
