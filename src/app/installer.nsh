@@ -237,6 +237,10 @@ Var heldApp
   ${ifNot} ${isUpdated}
     nsExec::Exec `"$INSTDIR\resources\on-path.exe" remove "$INSTDIR\bin"`
     Pop $0
-    RMDir /r "$LOCALAPPDATA\glopper-updater" ; an update that was downloaded
+    !searchparse "${APP_INSTALLER_STORE_FILE}" "" UPDATES "\"
+    !if "${UPDATES}" == ""
+      !error "Without its name, everything in the folder around it would be deleted."
+    !endif
+    RMDir /r "$LOCALAPPDATA\${UPDATES}" ; an update that was downloaded
   ${endIf}
 !macroend

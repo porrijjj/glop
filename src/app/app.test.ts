@@ -143,7 +143,7 @@ test('a link of Glopper opens in the window however somebody presses it, and a p
 
 test('an update is only installed after a click, keeps what somebody writes, and the app opens where they were', async () => {
   const [version, github] = ['900.0.0', await feed(home, '900.0.0')];
-  writeFileSync(updates, 'provider: github\nowner: porrijjj\nrepo: glopper\nupdaterCacheDirName: glopper-updater\n');
+  writeFileSync(updates, 'provider: github\nowner: porrijjj\nrepo: glopper\nupdaterCacheDirName: updates\n');
   const told = `new Promise((done) => { const end = glopper.onUpdate((one) => one && (done(one), end())); })`;
   const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
   const box = `document.querySelector('textarea')`;

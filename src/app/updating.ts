@@ -2,7 +2,7 @@
  * Gets a newer Glopper as soon as there is one, and puts it in the place of this one once somebody says so. Whatever goes
  * wrong before that is tried again the next time, without a word.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app, type BrowserWindow, ipcMain } from 'electron';
@@ -18,10 +18,14 @@ const FIRST = 5000;
 const EACH = 4 * 60 * 60 * 1000;
 
 /** Where it looks. The build puts this file only into an app that gets installed, so no other one updates itself. */
-const FROM = 'app-update.yml';
+const FROM = join(process.resourcesPath, 'app-update.yml');
 
-/** Where it keeps what it downloads. */
-const KEPT = join(process.env['LOCALAPPDATA'] ?? app.getPath('temp'), 'glopper-updater/pending');
+/** Where it keeps what it downloads, in the folder that the same file names. */
+function kept(): string | undefined {
+  const folder = /^updaterCacheDirName: ([\w-]+)$/mu.exec(readFileSync(FROM, 'utf8'))?.[1];
+  const local = process.env['LOCALAPPDATA'];
+  return folder === undefined || local === undefined ? undefined : join(local, folder, 'pending');
+}
 
 /** Otherwise it would make an ID for this computer and tell it with every question. */
 const NOBODY = '00000000-0000-0000-0000-000000000000';
@@ -71,7 +75,8 @@ class Updates {
     });
     // The installer of this one is still there after an update, and is large
     its.on('update-not-available', () => {
-      rm(KEPT, { recursive: true, force: true }).catch(quiet);
+      const folder = kept();
+      if (folder !== undefined) rm(folder, { recursive: true, force: true }).catch(quiet);
     });
   }
 
@@ -112,7 +117,7 @@ class Updates {
 /** Gives what the app before this one left. */
 export function keepUpdated(asking: Asking): Before | undefined {
   const before = takeBefore();
-  const updates = existsSync(join(process.resourcesPath, FROM)) ? new Updates(updater(), asking, before) : undefined;
+  const updates = existsSync(FROM) ? new Updates(updater(), asking, before) : undefined;
   ipcMain.on(UPDATE, ({ sender, senderFrame }) => {
     if (isPage(asking.home, senderFrame)) sender.send(UPDATE, updates?.said ?? null);
   });
