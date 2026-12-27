@@ -24,7 +24,7 @@ function refuseLost({ type, key, saved, look }: StepHere, { now, asset }: After)
   const lost = lostEvidence(resultsFor(validationsFor(type, asset, step), step), found);
   if (lost.length > 0)
     throw new Refused(
-      [...lost.map((one) => `${key}: ${one}`), 'Restore the file, or record the result again first'].join('\n'),
+      [...lost.map((one) => `${key}: ${one}`), 'Restore the file or record a new result before approving'].join('\n'),
     );
 }
 

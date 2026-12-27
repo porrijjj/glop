@@ -204,9 +204,7 @@ test('an approval needs results for the files as they are now, with the evidence
 
   await asking.result({ ...tasted, revision });
   put(root, `${FOLDER}/evidence/tasting.txt`, 'Sour\n');
-  await expect(approve()).rejects.toThrow(
-    /tasting\.txt does not match the recorded revision\n.*record the result again/u,
-  );
+  await expect(approve()).rejects.toThrow(/tasting\.txt does not match the recorded revision\n.*record a new result/u);
   put(root, `${FOLDER}/evidence/tasting.txt`, 'Sweet\r\n'); // as Git can leave it
   await expect(approve()).rejects.toThrow(
     /only the line endings of .*tasting\.txt changed.*restore the file from Git/u,

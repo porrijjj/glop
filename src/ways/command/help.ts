@@ -31,7 +31,7 @@ function usageOf(name: string, call: AnyCall): string {
 const helpOf = ({ help, isMany, oneOf, isNeeded, pairs }: Option) =>
   [
     help,
-    ...(pairs?.isJson === true ? ['JSON can also be the name of a JSON file, such as info.json'] : []),
+    ...(pairs?.isJson === true ? ['Can also be a JSON file path, such as info.json'] : []),
     ...(oneOf ? [`One of ${oneOf.join(', ')}`] : []),
     ...(isMany ? ['Can be repeated'] : []),
     ...(isNeeded ? ['Required'] : []),

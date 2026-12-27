@@ -147,7 +147,7 @@ function parsed(text: string, name: string, more = ''): unknown {
 function parsedPair(text: string, name: string, { input, file }: From): unknown {
   if (text === INPUT) return parsed(input(), name);
   if (!text.startsWith('{')) return parsed(file(text), text);
-  const again = `. If your shell removes the quotes, save the JSON in a file and use ${name}=info.json`;
+  const again = `. If your shell strips quotes, save the JSON to a file and pass ${name}=info.json`;
   return parsed(text, name, `: ${text}${again}`);
 }
 

@@ -81,7 +81,7 @@ test.each([
   ],
   [
     () => typed('handIn', 'cake', 'a.png', '--file-info', 'a.png={note: Good}'), // what Windows PowerShell leaves of it
-    'save the JSON in a file and use --file-info a.png=info.json',
+    'save the JSON to a file and pass --file-info a.png=info.json',
   ],
   [() => typed('show', 'eggs', '--all'), 'Unknown option: --all'],
   [() => typed('set', 'eggs', '--branch', '--size'), '--branch requires a value'],

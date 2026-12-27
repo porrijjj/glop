@@ -9,8 +9,8 @@ type Result = Given<typeof result>;
 
 /** What a validation found, where, and who says so when that is known. */
 export function resultLine({ name, outcome, finding, where, file, who }: Result, words: Words): string {
-  const place = [where ?? [], file ? fileIn(file) : []].flat().join(', ');
-  return `${name}${who ? ` by ${words.who(who)}` : ''}, ${outcome}${place === '' ? '' : ` (${place})`}: ${finding}`;
+  const about = [where ?? [], file ? fileIn(file) : [], who ? `by ${words.who(who)}` : []].flat().join(', ');
+  return `${name}, ${outcome}${about === '' ? '' : ` (${about})`}: ${finding}`;
 }
 
 /** The files somebody made, in one line. The key of a step is its stage, after the part it belongs to if it has one. */
