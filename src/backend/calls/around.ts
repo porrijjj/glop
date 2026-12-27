@@ -2,6 +2,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { Finds } from '#backend/cache/from.ts';
 import { projectAround } from '#backend/files/around.ts';
 import { isProject } from '#backend/files/look.ts';
+import { inTerminal } from '#backend/rules/sentence.ts';
 import { Here } from './here.ts';
 
 export { worktreeAround } from '#backend/files/around.ts';
@@ -19,6 +20,8 @@ export function needed(project: string | undefined): string {
   return project;
 }
 
-/** Only this project, or none. */
+/** Only this project, or none, for a command. */
 export const hereWith = (project: string | undefined, finds: Finds, home: string): Here =>
-  new Here(project === undefined ? [] : [{ id: project, folder: project }], finds, home);
+  new Here(project === undefined ? [] : [{ id: project, folder: project }], finds, home, {
+    say: inTerminal,
+  });

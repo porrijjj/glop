@@ -2,6 +2,7 @@
 import type { ForAssets } from '#backend/files/for-assets.ts';
 import { type AssetTypes, assetTypesOf } from '#backend/rules/asset-type.ts';
 import { besideExtension, type ProjectTags } from '#backend/rules/tags.ts';
+import { type Sentence, within } from '#backend/rules/sentence.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { type AllInstalled, type Wanted, type WantedHere, wantedOf } from './wanted.ts';
 
@@ -12,15 +13,15 @@ export interface ExtensionHere {
   readonly types: AssetTypes;
   readonly tags: ProjectTags;
   /** Why nobody can change its assets, one sentence each. */
-  readonly problems: readonly string[];
+  readonly problems: readonly Sentence[];
   /** Set while nobody can use its extension: why nobody knows where its assets stand. Then it has a name and no rules. */
-  readonly unknown?: string;
+  readonly unknown?: Sentence;
 }
 
 const whyFixed =
   ({ name }: Pick<ForAssets, 'name'>) =>
-  (why: string) =>
-    `Cannot change assets of ${name} until this is fixed: ${why}`;
+  (why: Sentence): Sentence =>
+    within(why, (one) => `Cannot change assets of ${name} until this is fixed: ${one}`);
 
 export const withoutRules = (id: string, name: string): ForAssets => ({
   id,
@@ -73,9 +74,12 @@ export function neededBy(
   const wanted = wantedOf(needs, installed);
   const all = wanted.map((one) => {
     const { here, notices = [] } = extensionOfWanted(one, tags) ?? {};
-    const { found, why, ...needed } = one;
-    const problems = here?.problems ?? (why === undefined ? (found?.problems ?? []) : [why]);
-    return { here, notices, extension: Object.assign(needed, { name: found?.name ?? one.id, problems }) };
+    const { found, why, whyOther, ...needed } = one;
+    const own = here?.problems ?? (why === undefined ? (found?.problems ?? []) : [why]);
+    // One that is too old says it already
+    const problems = whyOther === undefined || why !== undefined ? own : [...own, whyOther];
+    const isOther = whyOther !== undefined;
+    return { here, notices, extension: Object.assign(needed, { name: found?.name ?? one.id, problems, isOther }) };
   });
   return {
     extensions: all.map(({ extension }) => extension),
@@ -87,13 +91,13 @@ export function neededBy(
 }
 
 /** That of an asset whose extension the project doesn't even need, or that brings no asset types. */
-function strange(id: string, unknown: string): ExtensionHere {
+function strange(id: string, unknown: Sentence): ExtensionHere {
   return { extension: withoutRules(id, id), types: NO_TYPES, tags: NO_TAGS, problems: [unknown], unknown };
 }
 
 /** Finds the extension of an asset type, whatever an asset says there. `why` says why nobody here can use one. */
 export const extensionIn =
-  (all: ReadonlyMap<string, ExtensionHere>, why: (id: string) => string | undefined) => (type: string) => {
+  (all: ReadonlyMap<string, ExtensionHere>, why: (id: string) => Sentence | undefined) => (type: string) => {
     const id = extensionOf(type);
     const without = `Extension ${id} defines no asset types. Add them to extension.json or contact its author`;
     return all.get(id) ?? strange(id, why(id) ?? without);

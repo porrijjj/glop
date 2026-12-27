@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { hereWith } from '#backend/calls/around.ts';
 import { findExtensions, placesOn, type remove, usedIn } from '#backend/calls/installed.ts';
 import { extensionsFor } from '#backend/calls/missing.ts';
-import { refusalIn } from '#backend/calls/refusal.ts';
+import { typedIn } from '#backend/calls/refusal.ts';
 import { wrongAround } from '#backend/calls/wrong-around.ts';
 import { call } from '#calls/call.ts';
 import { fromLibraries } from './available.ts';
@@ -27,7 +27,7 @@ async function missingFrom({ around, finds, terminal }: Typed): Promise<{ missin
   try {
     return { missing: (await extensionsFor(here, around)).missing, lost: [] };
   } catch (error) {
-    const why = refusalIn(error);
+    const why = typedIn(error);
     if (why === undefined) throw error;
     return { missing: [], lost: [`Notice: ${why}`] };
   } finally {

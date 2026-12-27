@@ -22,7 +22,7 @@ export function assetTypeCalled(now: Now, called: string): Found {
   const without = [...now.setup.without.values()];
   if (all.every(({ unknown }) => unknown !== undefined)) {
     const none = 'This project has no extension with asset types yet. Add one with glopper install';
-    throw new Refused(without.length > 0 ? without.join('\n') : none);
+    throw new Refused(without.length > 0 ? without : none);
   }
   const { choices = [] } = now.setup.collections.properties.find(({ id }) => id === 'asset-type') ?? {};
   const names = new Map(choices.map(({ id, name }) => [id, name]));
@@ -34,7 +34,7 @@ export function assetTypeCalled(now: Now, called: string): Found {
   const [found, ...others] = own.length > 0 ? own : allCalled(shown, called).map(({ one }) => one);
   if (!found) {
     const why = `${called} is not an asset type here${toUse(shown.map(({ name }) => name))}`;
-    throw new Refused([why, ...without].join('\n'));
+    throw new Refused([why, ...without]);
   }
   if (others.length > 0) {
     const whole = idsOf([found, ...others]).join(' or ');

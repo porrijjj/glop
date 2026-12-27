@@ -5,7 +5,7 @@ import { NotSaved } from '#backend/files/write.ts';
 import { goesFirst } from '#backend/rules/way-out.ts';
 import { ownersOf, takenFrom } from './endings.ts';
 import { findExtensions, type Known, list } from './installed.ts';
-import { projectsWith, uses } from './needing.ts';
+import { holds, projectsWith } from './needing.ts';
 
 /** The same for every version from there. Only a repo on GitHub has its version behind `/tree/`. */
 const sourceIn = (from: string) =>
@@ -15,6 +15,9 @@ const sourceIn = (from: string) =>
 
 const isFrom = (place: string, { from, folder }: Known) =>
   from === undefined ? place === folder : sourceIn(place) === sourceIn(from);
+
+const isHeld = (project: string | undefined, known: Known | undefined) =>
+  project !== undefined && known !== undefined && holds(project, known);
 
 /** Those that come with Glopper are always there, as they are. */
 export function refuseOwn(own: readonly InstalledExtension[], id: string | undefined): void {
@@ -42,7 +45,13 @@ export function refuseTaken(
   if (settings) {
     const why = taken.map(({ by, ending }) => `${by.name} already handles ${ending} files`).join(' and ');
     const namesOf = (some: typeof inWay) => some.map(({ name }) => name);
-    const used = inWay.filter(({ id }) => settings.project !== undefined && uses(settings.project, id));
+    const all = list.read(home);
+    const used = inWay.filter(({ id }) =>
+      isHeld(
+        settings.project,
+        all.find((one) => one.id === id),
+      ),
+    );
     const first = inWay.length === 0 ? '' : ` ${goesFirst(namesOf(inWay), namesOf(used))}.`;
     throw new NotSaved(`${called} can’t be installed because ${why}.${first}`, { isFinal: true });
   }
@@ -83,7 +92,7 @@ export function refuseAnother(
   const users = projectsWith(home, id, project);
   if (command === undefined) {
     const by = users.length === 0 ? '' : ` (used by ${users.join(', ')})`;
-    const isUsed = project !== undefined && users.includes(project);
+    const isUsed = isHeld(project, known);
     const first = goesFirst(['it'], isUsed ? ['it'] : []);
     const source = (known.from ?? known.folder).replaceAll(/^https:\/\/|(?:\/tree\/|#sha256=).*$/gu, '');
     throw new NotSaved(

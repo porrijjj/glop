@@ -8,6 +8,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
 import { fileAt } from '#backend/cache/stored.ts';
+import { inLines, onPage, within } from '#backend/rules/sentence.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 
 export type { ExtensionHere };
@@ -25,16 +26,20 @@ export function checkAsset(
   );
   const look = (file: string) => known.get(file) ?? fileAt(db, file)?.found;
   const standsAs = (saved: SavedAsset) => standingOf(saved, { ...here, setup }, { look });
-  const wrongBefore = before ? standsAs(before).problems : [];
+  const wrongBefore = before ? standsAs(before).problems.map(onPage) : [];
   const stands = standsAs(after);
-  const wrong = stands.problems.filter((problem) => !wrongBefore.includes(problem));
-  if (wrong.length > 0) throw new Refused(wrong.join('\n'));
+  const wrong = stands.problems.filter((problem) => !wrongBefore.includes(onPage(problem)));
+  if (wrong.length > 0) throw new Refused(wrong);
   return stands;
 }
 
+/** Refuses an asset for what is wrong with it. */
+export const notFit = ({ problems }: Pick<Standing, 'problems'>, words: (why: string) => string): Refused =>
+  new Refused(within(inLines(problems), words));
+
 /** Nobody knows what its assets have to be while something is wrong with an extension. */
 export function usable(here: ExtensionHere): ExtensionHere {
-  if (here.problems.length > 0) throw new Refused(here.problems.join('\n'));
+  if (here.problems.length > 0) throw new Refused(here.problems);
   return here;
 }
 

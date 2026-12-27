@@ -82,7 +82,7 @@ interface InstalledProps {
 }
 
 export function InstalledRow({ one, listed, note, project, moved }: InstalledProps) {
-  const { id, name, version, about, problems, isUsed, isMissing, isUsable } = one;
+  const { id, name, version, about, problems, isUsed, isOther, isMissing, isUsable } = one;
   const repo = one.repo ?? listed?.repo;
   const { row, moving } = useMoving(id, moved);
   const doing = useDoing(project);
@@ -117,11 +117,13 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
       isBusy={isUpdating || isUpdatingAll || doing.running !== undefined}
       deeds={deeds}
       links={[...(newer ? [whatsNew(newer.repo)] : []), ...(repo === undefined ? [] : [openRepo(repo)])]}
-      last={
-        isUsed
-          ? { ...deedOf.leave, onChoose: moving(doing.leave(id)) }
-          : { ...deedOf.uninstall, onChoose: moving(doing.uninstall(id)), asks: whetherToUninstall(one) }
-      }
+      last={[
+        ...(isUsed ? [{ ...deedOf.leave, onChoose: moving(doing.leave(id)) }] : []),
+        // The project uses another one than this
+        ...(isUsed && !isOther
+          ? []
+          : [{ ...deedOf.uninstall, onChoose: moving(doing.uninstall(id)), asks: whetherToUninstall(one) }]),
+      ]}
     />
   );
 }

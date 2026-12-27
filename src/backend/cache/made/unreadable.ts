@@ -4,6 +4,7 @@ import type { Problem } from '#backend/files/problems.ts';
 import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
 import type { Item, Kind } from '#backend/cache/item.ts';
 import { sortKey } from '#backend/cache/order.ts';
+import { type Sentence } from '#backend/rules/sentence.ts';
 import { INVALID } from '#backend/rules/statuses.ts';
 
 /** The words that its folder was called after. */
@@ -21,7 +22,7 @@ export const told = (problems: readonly Problem[]): string[] => problems.map(({ 
 interface Known {
   readonly name: string | undefined;
   readonly kind: Kind;
-  readonly problems: readonly string[];
+  readonly problems: readonly Sentence[];
 }
 
 export function unreadable(found: Found, { name = wordsOf(found) || found.id, kind, problems }: Known): Item {

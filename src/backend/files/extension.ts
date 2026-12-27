@@ -79,8 +79,8 @@ export interface InstalledExtension extends ForPage {
   readonly name: string;
   readonly version: string | undefined;
   readonly about: string | undefined;
-  /** Where it came from, which decides how somebody gets a newer one. Settings can only update what is from GitHub. */
-  readonly origin: 'Glopper' | 'GitHub' | 'elsewhere';
+  /** Where it came from, which decides how somebody gets a newer one. Settings can only update what is from a repo on GitHub. */
+  readonly origin: 'Glopper' | 'elsewhere' | { readonly repo: string };
   /** What an agent reads first, from its folder. */
   readonly guide: string | undefined;
   /** What it brings to make assets with. None when it has no asset types, or when nobody can use it. */

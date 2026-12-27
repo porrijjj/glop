@@ -41,9 +41,10 @@ export const installed: Asks['installed'] = async (here, { project }) => {
   const others = usedIn(here, project);
   const inProject = (id: string) => {
     const lacking = missing.find((one) => one.id === id);
-    const isUsed = needed.some((one) => one.id === id);
+    const its = needed.find((one) => one.id === id);
     return {
-      isUsed,
+      isUsed: its !== undefined,
+      isOther: its?.isOther === true,
       isMissing: lacking !== undefined,
       ...(lacking?.usedBy !== undefined && { usedBy: lacking.usedBy }),
     };
@@ -56,7 +57,7 @@ export const installed: Asks['installed'] = async (here, { project }) => {
     const place = { ...saidBy(extension), ...placeOf(one.from, one.folder) };
     const standing = inProject(id);
     const taken = 'repo' in place && {
-      taken: whyTaken(extension.name, place.repo, standing.isUsed),
+      taken: whyTaken(extension.name, place.repo, standing.isUsed && !standing.isOther),
     };
     const own = [...(why === undefined ? [] : [why]), ...problems, ...wrong(id), ...(its?.problems ?? [])];
     const can = { isUsable: why === undefined, ...taken };
@@ -68,7 +69,7 @@ export const installed: Asks['installed'] = async (here, { project }) => {
       const its = needed.find((one) => one.id === id);
       const standing = inProject(id);
       const why = its?.from === undefined ? [NO_ADDRESS] : [];
-      const problems = standing.isMissing ? why : [...(its?.problems ?? [])]; // or nobody can tell what is here
+      const problems = standing.isMissing ? why : (its?.problems ?? []); // or nobody can tell what is here
       const place = its?.from === undefined ? { isLinked: false } : placeOf(its.from, '');
       const taken = its?.from === undefined ? {} : { taken: whyNeeded(id, its.from) };
       const own = { id, name: id, isHere: false, isUsable: false, others: [], problems };

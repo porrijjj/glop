@@ -3,6 +3,7 @@ import { lookFor } from '#backend/cache/made/on-disk.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { lostEvidence } from '#backend/rules/disk.ts';
 import { approvalProblems } from '#backend/rules/notes.ts';
+import { inLines, within } from '#backend/rules/sentence.ts';
 import { resultsFor, validationsFor } from '#backend/rules/validations.ts';
 import type { checkAsset } from './checked.ts';
 import type { StepHere } from './step-called.ts';
@@ -13,7 +14,7 @@ type After = ReturnType<typeof checkAsset>;
 function refuseIdle({ type, key }: StepHere, { now, asset, problems }: After): void {
   const found = now?.steps.get(key);
   const why = found?.step.report?.review ? approvalProblems(type, asset, found) : problems;
-  if (why.length > 0) throw new Refused(`Approval not saved: ${why.join(', ')}`);
+  if (why.length > 0) throw new Refused(within(inLines(why, ', '), (one) => `Approval not saved: ${one}`));
 }
 
 /** It counts on what the results of its step show, so their evidence has to be what somebody recorded. */

@@ -32,6 +32,12 @@ function isOther(project: Project): boolean {
   }
 }
 
+interface HereOptions {
+  readonly isThorough?: boolean;
+  readonly outside?: Outside;
+  readonly say?: ConstructorParameters<typeof Project>[3];
+}
+
 export class Here {
   readonly #folders: Folders;
   readonly #finds: Finds;
@@ -52,16 +58,18 @@ export class Here {
   readonly home: string;
   /** What the page can get from GitHub. */
   readonly outside: Outside;
+  readonly #say: ConstructorParameters<typeof Project>[3];
 
-  /** `isThorough` says how it looks at the files. */
+  /** `isThorough` says how it looks at the files, and `say` who asks, which is the page without it. */
   constructor(
     folders: readonly Folder[],
     finds: Finds,
     home: string,
-    { isThorough = false, outside = NOWHERE }: { readonly isThorough?: boolean; readonly outside?: Outside } = {},
+    { isThorough = false, outside = NOWHERE, say }: HereOptions = {},
   ) {
     this.#seen = new Looks({ isThorough });
     this.outside = outside;
+    this.#say = say;
     this.home = home;
     this.#folders = new Folders(folders);
     this.#finds = finds;
@@ -157,7 +165,7 @@ export class Here {
     try {
       this.#folders.refuseMissing(id);
       this.#refuseOther(id);
-      project ??= new Project(id, folder, this.#finds);
+      project ??= new Project(id, folder, this.#finds, this.#say);
       const last = known?.version();
       const version = await this.#seen.aside(project, folder, known ? undefined : (share) => this.#read.set(id, share));
       due.end(began, version !== last);

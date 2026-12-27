@@ -37,7 +37,7 @@ interface Props {
   deeds: readonly Deed[];
   links: readonly { name: string; href: string }[];
   /** What takes it away. */
-  last?: Deed | undefined;
+  last?: readonly Deed[];
   /** In the place of the button when there is none. */
   instead?: ReactNode;
   ref?: Ref<HTMLLIElement>;
@@ -52,7 +52,7 @@ const NONE: readonly never[] = [];
 type Own = Pick<Props, 'problems' | 'failures' | 'deeds' | 'last'>;
 
 /** The one thing it says, and what is left that can still work. */
-export function leftOf({ problems = NONE, failures, deeds, last }: Own) {
+export function leftOf({ problems = NONE, failures, deeds, last = NONE }: Own) {
   const canStill = ({ does }: Deed) => failures.every((failure) => canWork(failure, does));
   const [first, ...others] = deeds.filter(canStill);
   const newest = failures.find((one) => one !== undefined);
@@ -60,14 +60,14 @@ export function leftOf({ problems = NONE, failures, deeds, last }: Own) {
     wrong: newest ? [newest.why] : problems,
     first,
     others,
-    last: last && canStill(last) ? last : undefined,
+    last: last.filter(canStill),
   };
 }
 
 export function ExtensionRow({ name, says, facts = NONE, isBusy, running, ...rest }: Props) {
   const { links, instead, ref } = rest;
   const { wrong, first, others, last } = leftOf(rest);
-  const behind = [...others, ...(last ? [last] : [])].find(({ does }) => does === running);
+  const behind = [...others, ...last].find(({ does }) => does === running);
   const buttons = useRefocus<HTMLSpanElement>(isBusy);
   const failed = rest.failures.some((one) => one !== undefined);
   // What went wrong stands under the row, which can be past the edge of the window for whoever pressed it

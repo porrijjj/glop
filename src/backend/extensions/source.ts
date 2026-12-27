@@ -81,7 +81,10 @@ async function commitOf(repo: string, named: string | undefined, { get }: World)
     return found;
   }
   const newest = newestIn(tags);
-  if (!newest) throw new NotSaved(`${repo} hasn’t published a version tag yet (such as v1.2.0).`);
+  if (!newest) {
+    const page = `${repo} hasn’t published a version tag yet (such as v1.2.0).`;
+    throw new NotSaved({ page, typed: `${page} Add /tree/COMMIT to install a specific commit.` });
+  }
   return newest.commit;
 }
 

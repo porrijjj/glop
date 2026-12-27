@@ -6,7 +6,7 @@ import { hereWith, needed } from '#backend/calls/around.ts';
 import { install } from '#backend/calls/extensions.ts';
 import { guide, remove, runTool, takeSkill, writeSkills } from '#backend/calls/installed.ts';
 import { Refused } from '#backend/calls/refusal.ts';
-import { leave } from '#backend/calls/changes/extensions.ts';
+import { leave } from '#backend/calls/need.ts';
 import { call, worksAs } from '#calls/call.ts';
 import { called, extensionList, wrongIn } from './extension-list.ts';
 import type { Own, Typed } from './own.ts';

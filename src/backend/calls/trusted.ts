@@ -4,21 +4,19 @@
  */
 import { list } from '#backend/extensions/installed.ts';
 import { refuseAnother } from '#backend/extensions/replacing.ts';
-import { isSameRepo, repoIn } from '#backend/files/repo.ts';
+import { isFromElsewhere, repoIn } from '#backend/files/repo.ts';
 import { isOlder } from '#backend/files/version.ts';
-import { need } from './extensions.ts';
 import { fromRepo, shown } from './from-repo.ts';
 import type { Here } from './here.ts';
 import { listedIn } from './libraries.ts';
 import { whyNeeded } from './missing.ts';
+import { need } from './need.ts';
 import { Refused } from './refusal.ts';
 
 /** The project says where all who work on it get an extension, and a click in a library doesn't change that. */
 async function refuseElsewhere(here: Here, project: string, { id, repo }: { id: string; repo: string }) {
   const known = (await here.ask(project, ({ setup }) => setup.extensions)).find((one) => one.id === id)?.from;
-  if (known === undefined) return;
-  const its = repoIn(known);
-  if (its !== undefined && isSameRepo(its, repo)) return;
+  if (known === undefined || !isFromElsewhere(known, repo)) return;
   throw new Refused(whyNeeded(id, known), undefined, { isFinal: true });
 }
 
@@ -35,7 +33,7 @@ export async function installListed(here: Here, asked: { library: string; id: st
   return shown(installing);
 }
 
-/** Every project on this computer has the new version at once, and the open one needs it from then on when it needs this extension. */
+/** Every project on this computer has the new version at once, and the open one needs it from then on when it gets this extension from there. */
 export async function update(here: Here, { id, project }: { id: string; project?: string | undefined }) {
   const known = list.read(here.home).find((one) => one.id === id);
   if (!known) throw new Refused(`Extension ${id} is not installed`);

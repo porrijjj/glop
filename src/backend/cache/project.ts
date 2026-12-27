@@ -1,8 +1,7 @@
 /** A project as the cache knows it, open for as many questions as somebody has. */
-import { join } from 'node:path';
-import { folderFor } from '#backend/files/lock.ts';
+import { onPage } from '#backend/rules/sentence.ts';
 import { Columns } from './columns.ts';
-import { Database, deleteCache, isDamaged, isOfNoUse, type Steps } from './database.ts';
+import { cacheOf, Database, deleteCache, isDamaged, isOfNoUse, type Steps } from './database.ts';
 import type { Finds, Seen } from './from.ts';
 import { forget, keepWebsites, measuring, type Website } from './measuring.ts';
 import { isEmpty, versionOf } from './notes.ts';
@@ -42,15 +41,17 @@ export class Project {
   readonly #root: string;
   readonly #place: string;
   readonly #finds: Finds;
+  readonly #say: Now['say'];
   #cache: Cache;
   #now: Now | undefined;
 
-  /** `id` is what it is called in addresses. */
-  constructor(id: string, root: string, finds: Finds) {
+  /** `id` is what it is called in addresses, and `say` is for whoever asks. */
+  constructor(id: string, root: string, finds: Finds, say: Now['say'] = onPage) {
     this.id = id;
     this.#root = root;
-    this.#place = join(folderFor(root), 'cache.db');
+    this.#place = cacheOf(root);
     this.#finds = finds;
+    this.#say = say;
     try {
       this.#cache = opened(this.#place);
     } catch (error) {
@@ -144,7 +145,7 @@ export class Project {
     const { db, columns } = this.#cache;
     const version = versionOf(db);
     if (this.#now?.version !== version)
-      this.#now = nowOf(version, columns, this.#finds(), { id: this.id, root: this.#root });
+      this.#now = nowOf(version, columns, this.#finds(), { id: this.id, root: this.#root, say: this.#say });
     return this.#now;
   }
 }

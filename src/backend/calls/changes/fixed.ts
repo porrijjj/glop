@@ -7,12 +7,13 @@ import { licenseCopies } from '#backend/rules/info.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { ListedFile, Step } from '#backend/rules/shapes.ts';
+import { notFit } from './checked.ts';
 import { type AssetHere, planned, titleOf } from './asset-here.ts';
 
 /** Its steps before a stage, which stay as they are. Each has to be done, with everything it was built on. */
 export function fixedBefore(own: AssetHere, stage: string): Step[] {
-  const { type, saved, stands, today, problems } = own;
-  if (!stands) throw new Refused(`Correct this first in ${saved.text.name}: ${problems.join('\n')}`);
+  const { type, saved, stands, today } = own;
+  if (!stands) throw notFit(own, (why) => `Correct this first in ${saved.text.name}: ${why}`);
   const stages = idsOf(type.stages);
   const before = new Set(stages.slice(0, stages.indexOf(stage)));
   const steps = planned(own);

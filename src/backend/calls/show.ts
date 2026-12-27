@@ -24,7 +24,7 @@ export const show: Answers<typeof definition> = (now, { name, stage, part, fresh
     ...(row.about !== undefined && { about: row.about }),
     ...(place !== undefined && { path: place }),
     sections: sectionsOf(now, found),
-    problems: [...refused, ...(row.problems ?? [])],
+    problems: [...refused, ...(row.problems ?? []).map(now.say)],
     ...(files.length > 0 && { files }),
     ...askedOf(now, { record: found, own, asset, mentioned }, { stage, part, fresh }),
     names: mentioned.all(),

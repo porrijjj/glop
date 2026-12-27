@@ -6,6 +6,7 @@ import { calledIn } from '#backend/calls/meant.ts';
 import type { Task } from '#backend/files/formats.ts';
 import { toUse } from '#backend/rules/lists.ts';
 import { aRecord } from '#backend/rules/nesting.ts';
+import { within } from '#backend/rules/sentence.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { type Given, given, valueOf } from './choose.ts';
 
@@ -20,7 +21,8 @@ function propertyCalled({ all, whyWithout }: Setup['properties'], called: string
   const known = all.filter(({ types }) => types.includes(type));
   const found = calledIn(known, called);
   const why = found ? found.fixed : whyWithout(extensionOf(called));
-  if (why !== undefined) throw new Refused(`Cannot change ${found?.name ?? called} until this is fixed: ${why}`);
+  if (why !== undefined)
+    throw new Refused(within(why, (one) => `Cannot change ${found?.name ?? called} until this is fixed: ${one}`));
   if (found) return found;
   const instead = toUse([...others, ...known.map((one) => one.name)]) || ' (none defined)';
   throw new Refused(`${called} is not a property of ${aRecord(type)}${instead}`, 'properties');

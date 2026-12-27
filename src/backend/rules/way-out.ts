@@ -1,16 +1,32 @@
-/**
- * What to do about an extension that a project can't use. The page and the command show the same sentences, and only the page
- * has Settings. So they are written for the page, and `forTerminal` alone says what to type instead.
- */
-const IN_SETTINGS = 'Open Settings > Extensions to';
+/** What to do about an extension that a project can't use: in Settings for the page, and what to type for the command. */
+import type { Sentence } from './sentence.ts';
+
+const inSettings = (what: string) => `Open Settings > Extensions to ${what} it.`;
+const UPDATE = 'Run glopper install to update it.';
+const asking = (what: string): Sentence => ({
+  page: `Ask whoever added it where to get ${what}.`,
+  typed: `Ask whoever added it where to get ${what}, then install it with glopper install.`,
+});
 
 export const wayOut = {
-  install: `${IN_SETTINGS} install it.`,
-  add: `${IN_SETTINGS} add it.`,
-  update: `${IN_SETTINGS} update it.`,
-  ask: 'Ask whoever added it where to get it.',
-  askForNewer: 'Ask whoever added it where to get the newer version.',
-  askWhoGave: (name: string) => `Ask whoever gave you ${name} for a newer version.`,
+  install: (id: string): Sentence => ({
+    page: inSettings('install'),
+    typed: `Run glopper install ${id} to install it.`,
+  }),
+  add: (id: string): Sentence => ({ page: inSettings('add'), typed: `Run glopper install ${id} to add it.` }),
+  update: { page: inSettings('update'), typed: UPDATE },
+  ask: asking('it'),
+  askForNewer: asking('the newer version'),
+  /** The command then says what to type to get the one of the project in its place. */
+  askWhoGave: (name: string): Sentence => ({
+    page: `Ask whoever gave you ${name} for a newer version.`,
+    typed: UPDATE,
+  }),
+  /** For the one that the project gets from another repo. */
+  takeOther: (id: string): Sentence => ({
+    page: 'To switch, uninstall yours and install the project’s extension in Settings > Extensions.',
+    typed: `To replace yours for all projects on this computer, run glopper install ${id} --replace.`,
+  }),
   updateGlopper: 'Update Glopper.',
   /** In Settings itself. An extension that the open project uses can only be uninstalled once it is removed from there. */
   uninstall: (isUsed: boolean) => (isUsed ? 'Remove it from this project, then uninstall it.' : 'Uninstall it first.'),
@@ -23,18 +39,3 @@ export function goesFirst(all: readonly string[], used: readonly string[]): stri
   const then = used.length === all.length ? same : all.join(' and ');
   return `In Settings > Extensions, remove ${used.join(' and ')} from this project and uninstall ${then} first`;
 }
-
-const typed: readonly (readonly [RegExp, string])[] = [
-  [
-    /(Extension (\S+) isn’t [^.]+\.) Open Settings > Extensions to (install|add) it\./gu,
-    '$1 Run glopper install $2 to $3 it.',
-  ],
-  [/Open Settings > Extensions to update it\./gu, 'Run glopper install to update it.'],
-  // It then says what to type to get the one of the project in its place
-  [/(, but you have \S+\.) Ask whoever gave you .+? for a newer version\./gu, '$1 Run glopper install to update it.'],
-  [/(Ask whoever added it where to get [^.]+)\./gu, '$1, then install it with glopper install.'],
-  [/(hasn’t published a version tag yet [^)]+\)\.)/gu, '$1 Add /tree/COMMIT to install a specific commit.'],
-];
-
-export const forTerminal = (text: string): string =>
-  typed.reduce((said, [inApp, command]) => said.replace(inApp, command), text);

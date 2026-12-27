@@ -62,7 +62,8 @@ export function reading(): (all: readonly Known[]) => readonly InstalledExtensio
       if (typeof content !== 'string') return content;
       const before = read.get(id);
       if (before?.content === content && before.extension.folder === folder) return before.extension;
-      const origin = repoIn(from) === undefined ? 'elsewhere' : 'GitHub';
+      const repo = repoIn(from);
+      const origin = repo === undefined ? 'elsewhere' : { repo };
       const extension: InstalledExtension = { ...extensionIn(id, folder, content), origin };
       read.set(id, { content, extension });
       return extension;

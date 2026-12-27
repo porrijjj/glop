@@ -57,21 +57,24 @@ interface Deed {
 interface MoreProps {
   /** What all of it is about. */
   name: string;
-  /** The last one takes something away, so it stands under a line. None of them has no dots either. */
+  /** With none of either there are no dots. */
   deeds: readonly Deed[];
-  last?: Deed | undefined;
+  /** Those that take something away, so they stand under a line. */
+  last?: readonly Deed[];
   off?: boolean;
 }
+
+const NONE: readonly never[] = [];
 
 const ROW =
   'flex min-h-control-2 w-full cursor-pointer items-center rounded-2 px-2 text-left whitespace-nowrap outline-none hover:bg-sunk focus-visible:bg-sunk';
 
 /** What else can be done with it, behind three dots at the end of its row. */
-export function More({ name, deeds, last, off = false }: MoreProps) {
+export function More({ name, deeds, last = NONE, off = false }: MoreProps) {
   const id = useId();
   const { open, onToggle, onBeforeToggle } = useOpen();
   const [asking, setAsking] = useState<Deed>();
-  if (deeds.length === 0 && !last) return null;
+  if (deeds.length === 0 && last.length === 0) return null;
   return (
     <>
       <Button look="plain" icon="more" label="More actions" off={off} opens={{ id, kind: 'menu', open }} />
@@ -96,8 +99,10 @@ export function More({ name, deeds, last, off = false }: MoreProps) {
             {deeds.map((deed) => (
               <Row key={deed.name} deed={deed} ask={setAsking} />
             ))}
-            {deeds.length > 0 && last && <hr className="my-1 border-line" />}
-            {last && <Row deed={last} ask={setAsking} />}
+            {deeds.length > 0 && last.length > 0 && <hr className="my-1 border-line" />}
+            {last.map((deed) => (
+              <Row key={deed.name} deed={deed} ask={setAsking} />
+            ))}
           </>
         )}
       </Panel>

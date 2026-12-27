@@ -39,6 +39,8 @@ export const installed = call({
         /** The project can need one that isn't on this computer. */
         isHere: z.boolean(),
         isUsed: z.boolean(),
+        /** Whether the project gets one with this ID from another repo, so this one can go and the project stays as it is. */
+        isOther: z.boolean(),
         /** Whether the project needs it and can't use it: one that isn't here, or one that it names and doesn't list. */
         isMissing: z.boolean(),
         /** What names it then, such as `4 assets`. */

@@ -8,9 +8,10 @@ const NO_MATCH: Has = { ...ASSETS, filters: { stage: ['sketch'], tags: ['metal']
 const FAILS: Has = { ...ASSETS, view: 'map' };
 const VIEWS = ['list', 'grid', 'table', 'board'];
 
+/** Word for word what `wanted.ts` and `setting-problems.ts` of the backend say. An extension can't import from there. */
 const WARNINGS = [
-  'Extension flags is not installed. No download URL saved. Ask for its folder or URL, then run glopper install with it.',
-  'Tab Banners references flags/banner, which requires extension flags.',
+  'Extension flags isn’t installed, and this project doesn’t include a download link for it. Ask whoever added it where to get it.',
+  'glopper/pages.json: Tab Banners references property fabric, which is not available for these records',
 ];
 
 export default function NothingToShow() {

@@ -47,7 +47,7 @@ export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {
   const [status] = facts.get('status') ?? [];
   const [origin] = facts.get('origin') ?? [];
   const works = (facts.get('works') ?? []).map(String);
-  const problems = [...refused, ...(own.problems ?? [])];
+  const problems = [...refused, ...(own.problems ?? []).map(now.say)];
   const cover = own.cover && coverOf(now, own.cover);
   const isWhole = [...collections.all.values()].some(
     (one) => one.column !== undefined && one.types.includes(type ?? ''),

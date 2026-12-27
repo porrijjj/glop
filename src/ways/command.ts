@@ -3,8 +3,7 @@
  * decides nothing.
  */
 import { hereWith } from '#backend/calls/around.ts';
-import { refusalIn, Refused } from '#backend/calls/refusal.ts';
-import { forTerminal } from '#backend/calls/way-out.ts';
+import { Refused, typedIn } from '#backend/calls/refusal.ts';
 import { HELP, helpOn, itself } from './command/itself.ts';
 import { Mistyped } from './command/mistyped.ts';
 import { answered } from './answered.ts';
@@ -43,10 +42,10 @@ export async function command(argv: readonly string[], terminal: Terminal, finds
     const answer = await answerFor(argv, terminal, finds);
     return typeof answer === 'number'
       ? { isFine: answer === 0, code: answer, text: '' }
-      : { isFine: true, code: 0, text: forTerminal(answer) };
+      : { isFine: true, code: 0, text: answer };
   } catch (error) {
-    const why = error instanceof Mistyped ? error.message : refusalIn(error);
+    const why = error instanceof Mistyped ? error.message : typedIn(error);
     if (why === undefined) throw error;
-    return { isFine: false, code: 1, text: forTerminal(why) };
+    return { isFine: false, code: 1, text: why };
   }
 }

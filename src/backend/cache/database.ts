@@ -1,13 +1,18 @@
 /** The only file that knows how the cache is kept. It can be deleted at any time, and is then made again. */
 import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
+import { folderFor } from '#backend/files/lock.ts';
 import { markOf, NotOurs } from './ours.ts';
 
 export { isDamaged } from '#backend/files/sqlite.ts';
 export { isOfNoUse } from './ours.ts';
 
+/** Where that of a project is. */
+export const cacheOf = (root: string): string => join(folderFor(root), 'cache.db');
+
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
-const FORM = 39;
+const FORM = 40;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row

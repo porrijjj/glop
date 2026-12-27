@@ -10,6 +10,13 @@ import { extensionOf, ownId } from '#backend/rules/whole-ids.ts';
 import { type InstalledHere, kindsFor } from './for-page.ts';
 import { notNeeded } from './wanted.ts';
 
+type Sentence = ReturnType<typeof notNeeded>;
+/** What is wrong with a property of the project. */
+interface Notice {
+  readonly name: string;
+  readonly why: Sentence;
+}
+
 export interface Added extends RecordProperty {
   /** The property it stands right after or before. */
   readonly after?: string;
@@ -23,7 +30,7 @@ interface Here {
   /** Those that can be used, by their ID. */
   readonly uses: ReadonlySet<string>;
   /** Why nobody here can use the others that it needs. */
-  readonly without: ReadonlyMap<string, string>;
+  readonly without: ReadonlyMap<string, Sentence>;
   /** The shared files that nobody can read. */
   readonly lost: Shared['lost'];
 }
@@ -31,7 +38,7 @@ interface Here {
 export interface AddedProperties {
   readonly all: readonly Added[];
   /** Why nobody here can use an extension that a value names, or the project's own properties without one. None for one that is here. */
-  readonly whyWithout: (extension: string) => string | undefined;
+  readonly whyWithout: (extension: string) => Sentence | undefined;
   /** Whether nothing else says that this extension is missing, since the project doesn't need it. */
   readonly isStrange: (extension: string) => boolean;
 }
@@ -47,7 +54,11 @@ function kindOf({ kind, name }: { kind: string; name: string }, kinds: readonly 
   if (found) return { is: { kind: found.as, drawing: found } satisfies Kind };
   const extension = extensionOf(kind);
   const wrong = why(extension) ?? `Extension ${extension} has no property kind ${ownId(kind)}`;
-  return { is: { kind: 'text', fixed: wrong } satisfies Kind, notice: `Property ${name}: ${wrong}`, extension };
+  return {
+    is: { kind: 'text', fixed: wrong } satisfies Kind,
+    notice: { name, why: wrong },
+    extension,
+  };
 }
 type Why = AddedProperties['whyWithout'];
 
@@ -56,7 +67,7 @@ export function addedBy(
   own: readonly OwnProperty[],
   installed: InstalledHere,
   { uses, without, groups, lost }: Here & { readonly groups: Parameters<typeof takenBy>[0] },
-): AddedProperties & { readonly notices: readonly string[] } {
+): AddedProperties & { readonly notices: readonly Notice[] } {
   const isStrange = (extension: string) => !uses.has(extension) && !without.has(extension);
   const whyNoOwn = isLostIn(lost, PROPERTIES) ? unread('Properties are', PROPERTIES) : undefined;
   const whyNot = (extension: string) =>
@@ -69,7 +80,7 @@ export function addedBy(
   };
   const kinds = kindsFor(installed, uses);
   const isTaken = takenBy(groups);
-  const notices: string[] = [];
+  const notices: Notice[] = [];
   const added = (one: OwnProperty | BroughtProperty, isOwn: boolean): Added => {
     const { is, notice, extension = '' } = kindOf(one, kinds, whyWithout);
     // Of an extension that the project needs, something else says already that it is missing
@@ -79,7 +90,10 @@ export function addedBy(
   /** A tag group of assets keeps its ID and its name, so nobody has to tell the two apart. */
   const withoutTaken = <Of extends Said>(one: Of): Of => {
     if (!one.types.includes('asset') || isTaken(one).length === 0) return one;
-    notices.push(`Property ${one.name}: conflicts with an asset tag group ID or name. Use a different ID and name`);
+    notices.push({
+      name: one.name,
+      why: 'conflicts with an asset tag group ID or name. Use a different ID and name',
+    });
     return { ...one, types: one.types.filter((type) => type !== 'asset') };
   };
   return {
