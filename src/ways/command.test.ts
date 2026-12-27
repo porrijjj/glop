@@ -191,7 +191,7 @@ test('a folder becomes a project once, and what is in it stays', async () => {
   expect((await init()).text).toContain('A Glopper project already exists in');
   expect(readFileSync(join(root, '.glopper/projects.json'), 'utf8')).toContain('-new"');
   const added = await command(['add', 'task', 'Build a pier', '--requested-by', 'Ann'], inside, INSTALLED);
-  const { text } = await command(['project'], inside, INSTALLED);
+  const { text } = await command(['project'], { ...inside, env: {} }, INSTALLED);
   const agents = readFileSync(join(folder, 'AGENTS.md'), 'utf8');
   rmSync(folder, { recursive: true, force: true });
   expect(added.text).toContain('Build a pier (Task, To do)');
@@ -218,12 +218,17 @@ test('an agent starts with its description, and nobody else reads anything of it
   );
   expect(await as('baker', 'project')).toContain('You are Baker. Follow your description: glopper show "Baker"');
   await as('Ann', 'set', 'Ann', '--description', 'Bakes on Sundays.');
-  for (const by of ['Ann', 'Somebody', undefined]) expect(await as(by, 'guide')).toBe('Start here.');
+  for (const by of ['Ann', undefined]) expect(await as(by, 'guide')).toBe('Start here.');
+  const nobody = "Notice: Somebody is not on this project's team. Team users: ";
+  expect(await as('Somebody', 'guide')).toMatch(new RegExp(`^${nobody}.*\\n\\n---\\n\\nStart here\\.$`, 'u'));
+  expect(await as('Somebody', 'project')).toContain(nobody);
   expect(await as('Ann', 'set', 'Baker', '--branch', 'oven')).toContain('only the description can be changed');
   expect(await as('Ann', 'set', 'Baker')).toBe('Specify at least one field to update');
   const broken = join(root, 'glopper/team/broken-2222222222.json');
   writeFileSync(broken, '{');
-  expect(await as('Bakr', 'guide')).toMatch(/^Could not determine whether Bakr is on the team[^]*Start here\.$/u);
+  expect(await as('Bakr', 'guide')).toMatch(
+    /^Notice: Could not determine whether Bakr is on the team[^]*Start here\.$/u,
+  );
   rmSync(broken);
 });
 
@@ -239,7 +244,10 @@ test.each([
   [['add', 'task', 'Pie'], 'Specify who requested Pie, with --requested-by'],
   [['add', 'task', 'Pie', '--requested-by', 'Ann', '--descripton', 'Hot'], '--description, '],
   [['add', 'user', 'Whisk'], 'Specify whether Whisk is a person or an agent, with --user-type'],
-  [['assign', 'eggs', 'Whisk'], 'or add one only for a new role with glopper add user NAME --user-type agent'],
+  [
+    ['assign', 'eggs', 'Whisk'],
+    'or add one only for a new role with glopper add user NAME --user-type agent --description TEXT',
+  ],
   [['assign', 'lantern lantern-0', 'Ann'], 'Cannot assign anyone to Lantern lantern-0 as a whole right now'],
   [['review', 'lantern lantern-0', 'approved', 'Good'], '--revision is missing'],
   [['find', '--status', 'Lost'], 'Lost is not a value of Status. Use '],

@@ -1,10 +1,29 @@
-/** What an agent on the team should follow in a project. */
+/** Whom somebody works as in a project, and what an agent on the team should follow there. */
+import type { Now } from '#backend/cache/now.ts';
+import type { Problem } from '#backend/files/problems.ts';
 import { teamIn } from '#backend/files/team.ts';
-import { agentNamed, unclear, type User, userNamed } from '#backend/rules/team.ts';
-import { whyLost } from './changes/unread-team.ts';
+import { triedYou } from '#backend/files/you.ts';
+import { agentNamed, isCalled, unclear, type User, userNamed } from '#backend/rules/team.ts';
+import { lostUsers, whyLost } from './changes/unread-team.ts';
+import { shownUser, shownYou } from './people.ts';
 
-/** What it reads first. It says why when nobody can tell what that is, since the agent would never know. */
-export function firstFor(root: string, by: string): string | undefined {
+interface Team {
+  readonly team: readonly User[];
+  /** The files of users that nobody can read. */
+  readonly lost: readonly Problem[];
+}
+
+/** Why a name stands for nobody on the team. That of whoever uses this computer joins with their first change, so it is fine. */
+function whyNobody({ team, lost }: Team, by: string, you?: Pick<User, 'id' | 'name'>): string | undefined {
+  const [why] = unclear(team, by);
+  if (why !== undefined) return why;
+  if (userNamed(team, by) || (you && (you.id === by || isCalled(you, by)))) return undefined;
+  const names = team.length === 0 ? '' : `. Team users: ${team.map(({ name }) => name).join(', ')}`;
+  return whyLost(by, lost) ?? `${by} is not on this project's team${names}`;
+}
+
+/** What somebody reads before any guide, who works as `by` in the project in this folder. */
+export function firstFor(root: string, by: string, home: string): string | undefined {
   const { users, lost } = teamIn(root);
   const team = Array.from(users, ([id, { name, type, about }]): User => ({
     id,
@@ -12,10 +31,28 @@ export function firstFor(root: string, by: string): string | undefined {
     type,
     ...(about !== null && { about }),
   }));
-  const [why] = unclear(team, by);
-  if (why !== undefined) return why;
-  if (!userNamed(team, by)) return whyLost(by, lost);
+  const why = whyNobody({ team, lost }, by, triedYou(home).you);
+  if (why !== undefined) return `Notice: ${why}`;
   const agent = agentNamed(team, by);
   if (agent?.about === undefined) return undefined;
   return `You are ${agent.name}, an agent on this project's team. Follow your description below:\n\n${agent.about.trim()}`;
+}
+
+/**
+ * The users of a project, and the one who uses this computer. Once that one is on the team, they are called what they are
+ * called there. `by` can name an agent, who works on the computer of somebody else. `notices` say what is wrong with any of it.
+ */
+export function teamAndYou({ setup }: Pick<Now, 'setup'>, home: string, by: string | undefined) {
+  const { team } = setup;
+  const users = team.map(shownUser);
+  const { you: own, why } = triedYou(home);
+  const you = users.find(({ id }) => id === own?.id) ?? shownYou(own);
+  const agent = by === undefined ? undefined : agentNamed(team, by);
+  const nobody = by === undefined ? undefined : whyNobody({ team, lost: lostUsers({ setup }) }, by, own);
+  return {
+    users,
+    you,
+    notices: [why, nobody].filter((one) => one !== undefined),
+    ...(agent && { agent: { name: agent.name, isDescribed: agent.about !== undefined } }),
+  };
 }

@@ -1,7 +1,7 @@
 import { definitions } from '#backend/rules/definitions.ts';
 import type { project as definition } from '#calls/project.ts';
 import type { Answers } from './does.ts';
-import { teamAndYou } from './people.ts';
+import { teamAndYou } from './agent.ts';
 import { drawnBy } from './shown/drawn.ts';
 import { fileTypeOf } from './shown/file-type.ts';
 import { propertyOf } from './shown/property.ts';
@@ -14,7 +14,7 @@ export const projectFor =
   (home: string): Answers<typeof definition> =>
   (now, { by }) => {
     const { all, notices, setup, types, version } = now;
-    const { users, you, agent, whyNoYou } = teamAndYou(setup.team, home, by);
+    const { users, you, agent, notices: aboutYou } = teamAndYou(now, home, by);
     return {
       version,
       name: setup.name,
@@ -36,7 +36,7 @@ export const projectFor =
         return { id, name, icon, lines, ...(opens && { opens }), ...drawnBy(view) };
       }),
       fileTypes: types.map((type) => fileTypeOf(type, now.wrongTypes)),
-      notices: [...(whyNoYou === undefined ? [] : [whyNoYou]), ...notices],
+      notices: [...aboutYou, ...notices],
       shut: [...now.shutNotices],
       extensions: setup.extensions.map(({ id, name, problems }) => ({ id, name, problems: [...problems] })),
     };

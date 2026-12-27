@@ -68,7 +68,7 @@ It is easy to forget which version got approved. Glopper saves every review and 
 
 ## Task board &nbsp;<img src="docs/images/slime-card.svg" height="44" alt="">
 
-Work gets lost across chats, and every new chat starts from zero. Glopper puts your tasks, files, and comments in one place that both you and your agents can look up.
+Work gets lost across chats, and every new chat starts from zero. Glopper keeps tasks grouped into epics alongside files and comments, in one place you and your agents can look up. Each AI agent on the team can also have a role with its own instructions.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/board-phone-dark.webp">
