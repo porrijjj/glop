@@ -1,4 +1,4 @@
-/** What glop knows about a file. */
+/** What glopper knows about a file. */
 import { useQuery } from '@tanstack/react-query';
 import type { Link } from './address.ts';
 import { useConnection, type Connection } from './connection.ts';

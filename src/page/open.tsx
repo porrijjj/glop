@@ -6,7 +6,7 @@ import { reach } from './data/reach.ts';
 import { App } from './pages/app.tsx';
 import { ReachContext } from './pieces/again.ts';
 
-/** Draws the page in here, with what glop answers at this address. Gives back how to close it. */
+/** Draws the page in here, with what glopper answers at this address. Gives back how to close it. */
 export function openPage(page: Element, calls: string) {
   const connection = connect(calls);
   const root = createRoot(page);

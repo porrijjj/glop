@@ -18,8 +18,9 @@ const sizes: Readonly<Record<NonNullable<FileType['popup']>, string>> = { text: 
 export const HereContext = createContext<(() => void) | null>(null);
 
 /**
- * How large the popup is for what it shows. An asset and a part have all the room there is, and what is only something to read is
- * as wide as a text. Null until that is known, unless glop isn't running. `here` is the place of what last said it is there.
+ * How large the popup is for what it shows. An asset and a part have all the room there is, and what is only something
+ * to read is as wide as a text. Null until that is known, unless glopper isn't running. `here` is the place of what
+ * last said it is there.
  */
 export function useSize(link: Link, here: string | undefined): string | null {
   const record = useRecordSize(link.kind === 'record' ? link : undefined, here);

@@ -128,7 +128,7 @@ const draft = z.strictObject({
 });
 /** Which window wrote it, and how often that one had written before. */
 const turn = z.strictObject({ window: words, turn: z.number() });
-/** One that glop has. */
+/** One that glopper has. */
 const kept = draft.extend({ from: turn });
 export type Draft = z.infer<typeof kept>;
 

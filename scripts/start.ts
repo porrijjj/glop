@@ -7,20 +7,20 @@ import { browse } from '#ways/open.ts';
 import { run } from '#ways/run.ts';
 import { commit } from './made.ts';
 
-interface Glop {
+interface Glopper {
   /** The folder of whoever uses this computer. */
   readonly home: string;
   /** The folder with the built page. */
   readonly page: string;
-  /** The folder of the guides that glop brings. */
+  /** The folder of the guides that glopper brings. */
   readonly guides: string;
   /** The folder of the extensions that come with it. */
   readonly own: string;
-  /** Starts a glop that answers the page and goes on by itself. */
+  /** Starts a glopper that answers the page and goes on by itself. */
   readonly start: () => void;
 }
 
-export async function start({ home, page, guides, own: folder, start: starts }: Glop): Promise<void> {
+export async function start({ home, page, guides, own: folder, start: starts }: Glopper): Promise<void> {
   const own = extensionsIn(folder);
   const { isFine, code, text } = await command(
     process.argv.slice(2),

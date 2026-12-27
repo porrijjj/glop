@@ -1,4 +1,4 @@
-/** Opens the page of a project, and starts a glop that answers it when there is none. */
+/** Opens the page of a project, and starts a glopper that answers it when there is none. */
 import { closeSync, openSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -6,7 +6,7 @@ import { isNewerThan, servingOn, spawn } from '#backend/calls/at-home.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { type Answered, tell } from './tell.ts';
 
-const LOG = '.glop/serve.log';
+const LOG = '.glopper/serve.log';
 /** For how long somebody waits until it has started. */
 const PATIENCE = 15_000;
 const PAUSE = 100;
@@ -24,7 +24,10 @@ export async function onceStarted(home: string, ...asks: Asks): Promise<Answered
   return undefined;
 }
 
-/** An address that lets one browser in, once. Without a folder it is that of no project. `start` starts a glop that goes on by itself. */
+/**
+ * An address that lets one browser in, once. Without a folder it is that of no project. `start` starts a glopper that
+ * goes on by itself.
+ */
 export async function addressFor(home: string, folder: string | undefined, start: () => void): Promise<string> {
   const serving = servingOn(home);
   const known = await tell(serving, 'open', { folder });
@@ -33,7 +36,9 @@ export async function addressFor(home: string, folder: string | undefined, start
   if (!known || isOld) start();
   const answer = known && !isOld ? known : await onceStarted(home, 'open', { folder });
   if (!answer)
-    throw new Refused(`Could not open the dashboard because glop failed to start. See ${join(home, LOG)} for details`);
+    throw new Refused(
+      `Could not open the dashboard because glopper failed to start. See ${join(home, LOG)} for details`,
+    );
   const { address, refused } = answer;
   if (address === undefined) throw new Refused(refused ?? 'Could not open the dashboard');
   return address;
@@ -42,9 +47,12 @@ export async function addressFor(home: string, folder: string | undefined, start
 /** What this command was started with. */
 const itself = () => [process.execPath, ...process.execArgv, process.argv[1] ?? ''] as const;
 
-/** Starts `glop serve` apart from this one. What goes wrong there is in a file, from its last start on. `glop` starts the command. */
-export function startServing(home: string, glop: readonly [node: string, ...words: string[]] = itself()): void {
-  const [node, ...words] = glop;
+/**
+ * Starts `glopper serve` apart from this one. What goes wrong there is in a file, from its last start on. `glopper`
+ * starts the command.
+ */
+export function startServing(home: string, glopper: readonly [node: string, ...words: string[]] = itself()): void {
+  const [node, ...words] = glopper;
   const log = openSync(join(home, LOG), 'w');
   // From the home folder, or nobody could move or delete the one somebody is in
   spawn(node, [...words, 'serve'], {

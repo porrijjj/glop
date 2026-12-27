@@ -19,8 +19,8 @@ const judging = (file: typeof path) => ({
   ...onStep,
   revision: z
     .string()
-    .regex(/^[0-9a-f]{8,64}$/iu, 'use the revision from glop show, or its first 8 hex characters')
-    .describe('Revision inspected, as glop show prints it, or its first 8 characters'),
+    .regex(/^[0-9a-f]{8,64}$/iu, 'use the revision from glopper show, or its first 8 hex characters')
+    .describe('Revision inspected, as glopper show prints it, or its first 8 characters'),
   finding: words.describe('What was seen or measured, in Markdown'),
   evidence: z
     .array(file)

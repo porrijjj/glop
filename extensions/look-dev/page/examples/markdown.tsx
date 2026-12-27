@@ -13,7 +13,7 @@ const TEXT = `Keep the iron hook under **600 triangles**, so twenty brackets can
 > Measured at noon, with \`night: false\`.
 
 \`\`\`
-glop comment lantern "Looks right"
+glopper comment lantern "Looks right"
 \`\`\`
 
 | Part | Triangles |

@@ -36,17 +36,17 @@ const start = () =>
 const say = (what: 'open' | 'choose' | 'wait' | 'leave' | 'end', folder?: string) =>
   tell(servingOn(home), what, folder === undefined ? {} : { folder });
 
-test('one glop opens the page for every command, and a browser is still let in after a new start', async () => {
-  const glop = await start();
+test('one glopper opens the page for every command, and a browser is still let in after a new start', async () => {
+  const glopper = await start();
   expect(await start()).toBeNull();
   const opened = await say('open', home);
-  expect(await say('open', elsewhere)).toMatchObject({ refused: `No glop project found in ${elsewhere}` });
+  expect(await say('open', elsewhere)).toMatchObject({ refused: `No glopper project found in ${elsewhere}` });
   expect((await say('choose', elsewhere))?.id).toHaveLength(43);
   const { port } = servingOn(home);
   const cookie = await cookieFrom(String(opened?.address));
   expect(await askAt(port, '/', { headers: { cookie } })).toMatchObject({ code: 200, text: 'The page' });
   await say('end');
-  await glop?.over;
+  await glopper?.over;
   const next = await start();
   expect(await askAt(port, '/', { headers: { cookie } })).toMatchObject({ code: 200, text: 'The page' });
   await say('end');
@@ -69,21 +69,21 @@ test('whoever waits for its end hears of it only when somebody ended it', async 
 
 test('it goes on while a page is open, and ends once nobody has one', async () => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
-  const glop = await start();
+  const glopper = await start();
   const socket = await openPage(String((await say('open', home))?.address));
   vi.advanceTimersByTime(HOUR);
   expect(await say('open')).toBeDefined();
   socket.close();
   await once(socket, 'close');
-  await vi.waitUntil(() => glop?.isWatched() === false);
+  await vi.waitUntil(() => glopper?.isWatched() === false);
   vi.advanceTimersByTime(HOUR);
-  await glop?.over;
+  await glopper?.over;
   expect(await say('open')).toBeUndefined();
 });
 
 test('it ends soon after the app was closed, unless somebody else has a page or is about to', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  const glop = await start();
+  const glopper = await start();
   const close = async () => {
     await say('leave');
     vi.advanceTimersByTime(HOUR);
@@ -95,7 +95,7 @@ test('it ends soon after the app was closed, unless somebody else has a page or 
   expect(await close(), 'while a page is open').toBeDefined();
   socket.close();
   await once(socket, 'close');
-  await vi.waitUntil(() => glop?.isWatched() === false);
+  await vi.waitUntil(() => glopper?.isWatched() === false);
   expect(await close()).toBeUndefined();
-  await glop?.over;
+  await glopper?.over;
 });

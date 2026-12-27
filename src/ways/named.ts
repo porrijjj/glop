@@ -15,5 +15,5 @@ export const commands = Object.fromEntries(Object.entries(calls).filter(([name])
 export function callNamed(typed: string) {
   const name = Object.keys(commands).find((one) => commandFor(one) === typed);
   if (name !== undefined && isCommand(name)) return [name, calls[name]] as const;
-  throw new Mistyped(`Unknown command: ${typed}. Run glop help for available commands`);
+  throw new Mistyped(`Unknown command: ${typed}. Run glopper help for available commands`);
 }

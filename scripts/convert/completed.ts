@@ -33,7 +33,7 @@ function commentsOf({ place, comments }: Said, root: string, { problems, notices
   });
   const before = commentProblems(comments);
   const lost = commentProblems(kept).filter((why) => !before.includes(why));
-  notices.push(...lost.map((why) => `${place}: ${why}. It is kept, and glop names it as a problem`));
+  notices.push(...lost.map((why) => `${place}: ${why}. It is kept, and glopper names it as a problem`));
   return kept;
 }
 

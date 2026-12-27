@@ -28,8 +28,8 @@ export function useProject() {
 const AGAIN = 2000;
 
 /**
- * Hears of every change, and of how far glop is with reading it the first time. `stopped` is there while glop says nothing
- * of changes or can't read them although it can be reached, and holds the reason if there is one.
+ * Hears of every change, and of how far glopper is with reading it the first time. `stopped` is there while glopper
+ * says nothing of changes or can't read them although it can be reached, and holds the reason if there is one.
  */
 export function useSetup(project: ProjectId) {
   const { ask, refresh } = useConnection();

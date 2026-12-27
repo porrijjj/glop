@@ -1,4 +1,7 @@
-/** For tests: glop itself, about a copy of the example with as many more tasks as wanted. Nothing else in the page knows the backend. */
+/**
+ * For tests: glopper itself, about a copy of the example with as many more tasks as wanted. Nothing else in the page
+ * knows the backend.
+ */
 import { putCopies, takeCopies } from '#backend/cache/sample-copies.ts';
 import { Here } from '#backend/calls/here.ts';
 import { newId } from '#backend/files/ids.ts';
@@ -8,7 +11,10 @@ import { copyExample } from '#scripts/example.ts';
 import { served } from './served.ts';
 import { beNobody, beTheo } from './you.ts';
 
-/** What answers each call. A test can put something else in its place before glop starts, such as an answer that comes late. */
+/**
+ * What answers each call. A test can put something else in its place before glopper starts, such as an answer that
+ * comes late.
+ */
 export { does } from '#backend/calls/list.ts';
 export { Refused } from '#backend/calls/refusal.ts';
 
@@ -44,9 +50,9 @@ const PAGES = [
 ];
 
 /** With this many tasks more than the example has, Task 1 the newest. Whoever uses this computer is Theo. */
-export async function glopWith(count = 0) {
+export async function glopperWith(count = 0) {
   const { root, home, finds, remove } = copyExample({ isDrawn: false });
-  put(root, 'glop/pages.json', JSON.stringify({ format: 1, pages: PAGES }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: PAGES }));
   beTheo(home);
   const here = new Here([{ id: project, folder: root }], finds, home);
   await here.look(project);

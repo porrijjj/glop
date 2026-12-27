@@ -9,9 +9,9 @@ ${CLEARS}, and - to read text from standard input.
   --project FOLDER  Use a different project instead of the current folder
   --json            Output the full response as JSON
   --help            Show help for a command
-  --version         Print the glop version
+  --version         Print the glopper version
 
-Agents set GLOP_BY to their name and GLOP_INFO to additional event details, such as "agent-model=NAME, agent-effort=NAME".`;
+Agents set GLOPPER_BY to their name and GLOPPER_INFO to additional event details, such as "agent-model=NAME, agent-effort=NAME".`;
 
 /** So that what stands beside them starts at one line. */
 function columns(rows: readonly (readonly [string, string])[]): string[] {
@@ -58,10 +58,10 @@ export function helpFor(name: string, call: AnyCall): string {
     ...named.filter((option) => option !== others).map(lineOf),
   ];
   const more = [...words, ...named].some(isClearable) ? ['', CLEARS] : [];
-  return [`glop ${usageOf(name, call)}`, `${call.help}.`, '', ...columns(rows), ...more].join('\n');
+  return [`glopper ${usageOf(name, call)}`, `${call.help}.`, '', ...columns(rows), ...more].join('\n');
 }
 
 export const helpForAll = (calls: Readonly<Record<string, AnyCall>>): string =>
-  ['glop manages epics, tasks, and assets in a project.']
+  ['glopper manages epics, tasks, and assets in a project.']
     .concat('', columns(Object.entries(calls).map(([name, call]) => [usageOf(name, call), call.help])), '', GENERAL)
     .join('\n');

@@ -38,7 +38,7 @@ function isWelcome(
   else if (!isRead && !takes.isAllowed(request, pathname)) refuse(response, 405, 'Method not allowed.');
   else if (pathname !== '/open' || !guard.letIn(searchParams.get('key') ?? '', response)) {
     if (guard.isIn(request)) return true;
-    refuse(response, 403, 'This link can only be used once. Run glop open again.');
+    refuse(response, 403, 'This link can only be used once. Run glopper open again.');
   }
   return false;
 }
@@ -74,7 +74,7 @@ export async function serve(here: Here, { page, does = {}, port: wanted = 0, sec
       if (response.headersSent) response.destroy(); // mostly somebody who left before the end of a file
       else {
         console.error(request.url, error);
-        refuse(response, 500, 'glop encountered an unexpected error. See the server output for details.');
+        refuse(response, 500, 'glopper encountered an unexpected error. See the server output for details.');
       }
     });
   });

@@ -7,7 +7,7 @@ import { servingOn } from '#backend/calls/at-home.ts';
 import { tell } from '#ways/tell.ts';
 import { command, crash, node, program, start } from './driven.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'glop-'));
+const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 const [project, other] = [join(home, 'Bakery'), join(home, 'Pier')];
 afterAll(async () => {
   await tell(servingOn(home), 'end');
@@ -30,7 +30,7 @@ test('somebody who has only the app sees a project, in one window that nothing e
     expect(await page(`${high}.map(({ height }) => height).join()`), 'the buttons of the window and the header').toBe(
       '55,55',
     );
-    expect(await page('[typeof require, typeof process, ...Object.keys(glop)]')).toEqual([
+    expect(await page('[typeof require, typeof process, ...Object.keys(glopper)]')).toEqual([
       'undefined',
       'undefined',
       'chooseFolder',
@@ -45,12 +45,12 @@ test('somebody who has only the app sees a project, in one window that nothing e
     }`);
     await expect.poll(() => run('opened')).toEqual(['https://example.com/_blank', 'https://example.com/']);
     await run(`globalThis.chosen = ${JSON.stringify(other)}`);
-    expect(await page('glop.chooseFolder().then(({ folder }) => folder)')).toBe(other);
+    expect(await page('glopper.chooseFolder().then(({ folder }) => folder)')).toBe(other);
 
-    const [listed = ''] = globSync('glop/tasks/**/Rye bröd.txt', { cwd: project });
+    const [listed = ''] = globSync('glopper/tasks/**/Rye bröd.txt', { cwd: project });
     const at = new URL(String(address)).searchParams.get('project');
-    for (const path of ['glop/project.json', listed.replaceAll('\\', '/')])
-      await page(`glop.showInFolder(${JSON.stringify(encodeURI(`/files/${at}/${path}`))})`);
+    for (const path of ['glopper/project.json', listed.replaceAll('\\', '/')])
+      await page(`glopper.showInFolder(${JSON.stringify(encodeURI(`/files/${at}/${path}`))})`);
     expect(await run('shown')).toEqual([join(project, listed)]);
 
     expect(await again()).toBe(0);
@@ -62,7 +62,7 @@ test('somebody who has only the app sees a project, in one window that nothing e
   }
 });
 
-test('the installer can close it and glop, and what somebody was writing is kept, also when glop has just crashed', async () => {
+test('the installer can close it and glopper, and what somebody was writing is kept, also when glopper has just crashed', async () => {
   const { run, quit, end } = await start(home, project);
   const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
   const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
@@ -77,7 +77,7 @@ test('the installer can close it and glop, and what somebody was writing is kept
       .poll(() => page(`${box}.focus(); document.execCommand('insertText', false, 'It rose twice.')`))
       .toBe(true);
     expect(await quit()).toBe(0);
-    expect(readFileSync(join(home, '.glop/drafts.json'), 'utf8')).toContain('It rose twice.');
+    expect(readFileSync(join(home, '.glopper/drafts.json'), 'utf8')).toContain('It rose twice.');
     // Windows refuses this for as long as any of it runs
     for (const one of [program, node])
       await expect.poll(() => closeSync(openSync(one, 'a')), { timeout: 5000 }).toBeUndefined();
@@ -86,9 +86,9 @@ test('the installer can close it and glop, and what somebody was writing is kept
   }
 });
 
-test('the installer can also close them while nobody can read where glop is', async () => {
+test('the installer can also close them while nobody can read where glopper is', async () => {
   const { run, quit, end } = await start(home, project);
-  const file = join(home, '.glop/serve.json');
+  const file = join(home, '.glopper/serve.json');
   const says = readFileSync(file);
   try {
     await expect.poll(() => run(`inPage('document.body.innerText')`)).toContain('Bake bread');
@@ -102,7 +102,7 @@ test('the installer can also close them while nobody can read where glop is', as
   }
 });
 
-test('a link of glop opens in the window however somebody presses it, and a page that crashed comes back', async () => {
+test('a link of glopper opens in the window however somebody presses it, and a page that crashed comes back', async () => {
   const { run, end } = await start(home, project);
   const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
   const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;

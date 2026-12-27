@@ -22,9 +22,11 @@ type Text<Of extends AnyCall> = (
 /** Those without a text are no commands. */
 export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   projects: null, // a command only knows the one around it
-  open: null, // `glop open` also opens the page
-  init: ({ name }) => [`Initialized project ${name}. Project files are in glop/, and AGENTS.md points agents to glop`],
-  people: null, // `glop you --as` says who there is
+  open: null, // `glopper open` also opens the page
+  init: ({ name }) => [
+    `Initialized project ${name}. Project files are in glopper/, and AGENTS.md points agents to glopper`,
+  ],
+  people: null, // `glopper you --as` says who there is
   faces: null, // only the page can show a picture
   you: youText,
   project: projectText,

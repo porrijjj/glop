@@ -24,7 +24,7 @@ test('it is time to look once the system says so, and otherwise only after a min
   look();
   vi.advanceTimersByTime(50_000);
   expect(isDue()).toBe(false);
-  put(own.root, '.glop/cache.txt', 'ours');
+  put(own.root, '.glopper/cache.txt', 'ours');
   await new Promise((resolve) => {
     setTimeout(resolve, 100);
   });

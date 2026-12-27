@@ -229,7 +229,7 @@ export const ROWS: readonly Row[] = [
     },
     is: ['red', 'blue'],
   },
-  { name: 'two tasks with the same name', one: newTask, other: newTask, after: named('glop/tasks'), is: 4 },
+  { name: 'two tasks with the same name', one: newTask, other: newTask, after: named('glopper/tasks'), is: 4 },
   {
     name: 'two parts',
     one: newPart('lid'),

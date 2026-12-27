@@ -1,4 +1,4 @@
-/** Makes what the app has beside glop itself: its icon, the programs of its command and what its installer needs. */
+/** Makes what the app has beside glopper itself: its icon, the programs of its command and what its installer needs. */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -25,8 +25,8 @@ function compile(source: string, program: string): void {
 export async function fill(from?: string): Promise<void> {
   mkdirSync(BESIDE);
   writeFileSync(join(BESIDE, ICON), await icon());
-  writeFileSync(join(BESIDE, 'says.nsh'), `!define GLOP_SAYS "${versionOf(from)}"\n`);
+  writeFileSync(join(BESIDE, 'says.nsh'), `!define GLOPPER_SAYS "${versionOf(from)}"\n`);
   await putNode(BESIDE);
-  compile('command.cs', 'glop.exe');
+  compile('command.cs', 'glopper.exe');
   compile('on-path.cs', 'on-path.exe');
 }

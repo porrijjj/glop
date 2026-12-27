@@ -37,11 +37,11 @@ for (const [n, task] of COPIED.entries())
     all.filter((_, i) => i % COPIED.length === n),
   );
 
-const glop = await serve(here, { page });
-const endVite = await startVite(glop.server);
+const glopper = await serve(here, { page });
+const endVite = await startVite(glopper.server);
 process.once('SIGINT', () => {
-  glop.end();
+  glopper.end();
   here.close();
   void endVite().then(remove);
 });
-console.log(glop.open(`/?project=${PROJECT}`));
+console.log(glopper.open(`/?project=${PROJECT}`));

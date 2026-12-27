@@ -6,7 +6,7 @@
   "about": "Shows 3D models in single-file glTF (.glb) format.",
   "needs": [
     {
-      "id": "glop",
+      "id": "glopper",
       "version": "0.0.0"
     }
   ],

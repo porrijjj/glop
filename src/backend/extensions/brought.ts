@@ -1,4 +1,4 @@
-/** What extensions bring to the page, with everything glop has to know to use it. */
+/** What extensions bring to the page, with everything glopper has to know to use it. */
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Drawing } from '#backend/files/drawn.ts';
@@ -38,7 +38,10 @@ const NOTHING = {};
 
 type Brings = InstalledExtension;
 
-/** Two extensions can use one ID for different things, so it names both. Only a type of file that comes with glop has a name of its own, such as `image`. */
+/**
+ * Two extensions can use one ID for different things, so it names both. Only a type of file that comes with glopper has
+ * a name of its own, such as `image`.
+ */
 export function typesIn({ id: extension, folder, version, fileTypes }: Brings, isOwn: boolean): FileType[] {
   return fileTypes.map((type) => {
     const { backend, page, style } = type;
@@ -74,7 +77,9 @@ const drawnIn = <Of extends InstalledExtension['views' | 'sections' | 'propertyK
     }),
   );
 
-/** All there is: what glop brings itself, and what each extension does. Those that come with glop are its `own`. */
+/**
+ * All there is: what glopper brings itself, and what each extension does. Those that come with glopper are its `own`.
+ */
 export function broughtBy(all: readonly Brings[], own: readonly Brings[]): Brought {
   const views = all.flatMap((one) => drawnIn(one, 'View', one.views));
   const sections = all.flatMap((one) => drawnIn(one, 'Section', one.sections));

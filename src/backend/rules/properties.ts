@@ -53,7 +53,7 @@ export const propertyProblems = (properties: readonly Named[]): string[] => [
   ...properties.flatMap((property) => duplicates(property.choices ?? [], `${property.id} choice`)),
 ];
 
-/** What a file says about who did something. Each is an option of the glop command, as every property is. */
+/** What a file says about who did something. Each is an option of the glopper command, as every property is. */
 const WHO = new Set(['by', 'info']);
 
 /** What is wrong with those that a project or an extension adds to records. */
@@ -65,7 +65,7 @@ export const addedProblems = (properties: readonly (Named & Pick<RecordProperty,
   }),
   ...properties
     .filter(({ id }) => WHO.has(id))
-    .map(({ id, name }) => `Property ${name} conflicts with the reserved glop option --${id}. Choose another ID`),
+    .map(({ id, name }) => `Property ${name} conflicts with the reserved glopper option --${id}. Choose another ID`),
 ];
 
 interface Known {

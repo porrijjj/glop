@@ -3,7 +3,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { App } from '#calls/app.ts';
 import { type Answer, CHOOSE, SHOW, UNKEPT, ZOOMED } from './bridge.ts';
 
-contextBridge.exposeInMainWorld('glop', {
+contextBridge.exposeInMainWorld('glopper', {
   chooseFolder: () =>
     ipcRenderer.invoke(CHOOSE).then((answer: Answer) => {
       if (answer !== null && 'why' in answer) throw new Error(answer.why);

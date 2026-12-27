@@ -30,7 +30,7 @@ static class OnPath {
     return string.Equals(Plain(one), Plain(other), StringComparison.OrdinalIgnoreCase);
   }
 
-  // Every other folder stays as it is written, also an empty one. It comes first, since it only holds `glop`.
+  // Every other folder stays as it is written, also an empty one. It comes first, since it only holds `glopper`.
   public static string With(string path, string folder) {
     if (path.Split(';').Any(one => IsSame(one, folder))) return path;
     return path == "" ? folder : folder + ";" + path;
@@ -55,7 +55,7 @@ static class OnPath {
       from one in path.Split(';')
       where one.Trim() != "" && !IsSame(one, folder)
       from ending in new[] { ".exe", ".cmd", ".bat", ".ps1", "" }
-      let file = Plain(one) + "\\glop" + ending
+      let file = Plain(one) + "\\glopper" + ending
       where File.Exists(file)
       select file;
   }

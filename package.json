@@ -1,5 +1,5 @@
 {
-  "name": "@porrijjj/glop",
+  "name": "glopper",
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
@@ -20,7 +20,7 @@
     "app": "node scripts/app.ts",
     "installer": "node scripts/installer.ts",
     "test-app": "vitest run --config vitest.app.config.ts",
-    "glop": "node scripts/glop.ts",
+    "glopper": "node scripts/glopper.ts",
     "serve": "node scripts/serve.ts",
     "fix": "oxlint --fix && oxfmt",
     "formats": "vitest run scripts/formats.test.ts --update"
@@ -70,5 +70,5 @@
   "engines": {
     "node": ">=24.15"
   },
-  "//": "We develop on the Node that Electron brings, and an installed glop runs in it, so update both together, also in scripts/node.ts"
+  "//": "We develop on the Node that Electron brings, and an installed glopper runs in it, so update both together, also in scripts/node.ts"
 }

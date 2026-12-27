@@ -8,8 +8,9 @@ import { becomes } from './becomes.ts';
 import { tell } from './on-team.ts';
 
 /**
- * Nobody is on the team of a project before they write something there. Whoever says it for the first time sets glop up, so
- * that is when agents get its skill. Somebody who deletes that afterwards doesn't want it, so it never comes back from here.
+ * Nobody is on the team of a project before they write something there. Whoever says it for the first time sets glopper
+ * up, so that is when agents get its skill. Somebody who deletes that afterwards doesn't want it, so it never comes
+ * back from here.
  */
 export async function you(here: Here, takes: Taken<typeof definition>): Promise<Given<(typeof definition)['gives']>> {
   const { name, color, project } = takes;

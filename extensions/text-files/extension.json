@@ -6,7 +6,7 @@
   "about": "Shows plain text, code, tables, and Markdown documents with inline files.",
   "needs": [
     {
-      "id": "glop",
+      "id": "glopper",
       "version": "0.0.0"
     }
   ],

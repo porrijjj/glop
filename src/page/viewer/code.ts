@@ -17,7 +17,7 @@ export interface Bring {
   readonly reach: Reach;
 }
 
-/** Glop can be back before anybody asks, so only code that fails twice in a row is broken. */
+/** Glopper can be back before anybody asks, so only code that fails twice in a row is broken. */
 const MOST = 2;
 const loading = new Map<string, Promise<unknown>>();
 const there = new Map<string, unknown>();
@@ -31,13 +31,13 @@ async function once({ by, code, style }: Drawn, load: Load): Promise<never> {
   return found.default;
 }
 
-/** While glop is away it waits. Broken code stays so, since only another address brings another one. */
+/** While glopper is away it waits. Broken code stays so, since only another address brings another one. */
 async function codeFrom(drawn: Drawn, { load, reach }: Bring): Promise<never> {
   for (let failed = 0; ;)
     try {
       return await once(drawn, load);
     } catch (error) {
-      failed = (await reach('glop')) ? 0 : failed + 1;
+      failed = (await reach('glopper')) ? 0 : failed + 1;
       if (failed >= MOST) throw error;
     }
 }

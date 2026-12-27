@@ -15,7 +15,7 @@ export const EXTENSION = {
   name: 'Cakes',
   version: '1.2.0',
   about: 'Bake cakes.',
-  needs: [{ id: 'glop', version: VERSION }],
+  needs: [{ id: 'glopper', version: VERSION }],
   stages: ['bake', 'pack'].map((id) => ({
     id,
     name: id,

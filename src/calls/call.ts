@@ -1,4 +1,4 @@
-/** How one thing that glop can do is defined, and what many of them share. */
+/** How one thing that glopper can do is defined, and what many of them share. */
 import { z } from 'zod';
 import { projectId, propertyId, words } from './shapes/ids.ts';
 
@@ -44,7 +44,7 @@ export type Given<Of extends z.ZodType> = z.input<Of>;
 /** What a call was given, checked. */
 export type Taken<Of extends AnyCall> = z.output<Of['takes']>;
 
-/** Another text after each change that glop has taken in. It is only ever compared for being the same. */
+/** Another text after each change that glopper has taken in. It is only ever compared for being the same. */
 export const version = z.string();
 
 /** What somebody reads who follows the definition. */

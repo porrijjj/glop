@@ -9,10 +9,10 @@ import { workTypes } from '#backend/rules/work.ts';
 import type { Entry } from './entries.ts';
 import { anyWord, text, whole, word } from './pieces.ts';
 
-/** How glop saves, sorts and filters a value. */
+/** How glopper saves, sorts and filters a value. */
 const KINDS = ['text', 'number', 'share', 'date', 'choice'] as const;
 /** Which of them this is. None for one that an extension brings. */
-export const kindOfGlop = (kind: string) => KINDS.find((one) => one === kind);
+export const kindOfGlopper = (kind: string) => KINDS.find((one) => one === kind);
 
 const choices = z.array(z.strictObject({ id: word, name: text })).min(1);
 const said = {
@@ -20,7 +20,7 @@ const said = {
   name: text,
   /** The types of records that can have it. */
   types: z.array(z.enum(workTypes, `use ${workTypes.join(', ')}`)).min(1),
-  /** One of glop, or one that an extension brings, such as `flags/stripes`. */
+  /** One of glopper, or one that an extension brings, such as `flags/stripes`. */
   kind: z.union([z.enum(KINDS), whole], `use ${KINDS.join(', ')}, or EXTENSION/ID if it comes from an extension`),
   icon: chosenIcon.exactOptional(),
   choices: choices.exactOptional(),
@@ -51,7 +51,7 @@ export const broughtProperty = z
 export const propertyKind = z
   .strictObject({
     id: word,
-    /** The kind of glop that its values are saved, sorted and filtered as. */
+    /** The kind of glopper that its values are saved, sorted and filtered as. */
     as: z.enum(['text', 'number', 'date']),
     /** The JavaScript that draws a value. */
     page: inFolder,

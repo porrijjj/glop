@@ -36,7 +36,7 @@ export function asked(name: string, call: AnyCall, argv: readonly string[], { fo
     try {
       return read();
     } catch (error) {
-      throw error instanceof Mistyped ? new Mistyped(`${error.message}. See glop help ${commandFor(name)}`) : error;
+      throw error instanceof Mistyped ? new Mistyped(`${error.message}. See glopper help ${commandFor(name)}`) : error;
     }
   };
   const { project, json, ...takes } = typed(() =>

@@ -1,6 +1,7 @@
 /**
- * The `glop` command that people get. `npm run build` makes one file of it, with everything it needs, since Node takes most of
- * its time to start for finding and reading many files. The page and the extensions that come with it lie beside its folder.
+ * The `glopper` command that people get. `npm run build` makes one file of it, with everything it needs, since Node
+ * takes most of its time to start for finding and reading many files. The page and the extensions that come with it lie
+ * beside its folder.
  */
 import { join } from 'node:path';
 import { startServing } from '#ways/open.ts';

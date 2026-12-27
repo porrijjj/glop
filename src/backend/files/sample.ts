@@ -38,7 +38,7 @@ const assetNamed = (name: string): formats.Asset => ({
   fork: null,
 });
 
-export const newProject = (): string => mkdtempSync(join(tmpdir(), 'glop-'));
+export const newProject = (): string => mkdtempSync(join(tmpdir(), 'glopper-'));
 export const remove = (root: string): void => {
   rmSync(root, { recursive: true, force: true, maxRetries: 5 });
 };

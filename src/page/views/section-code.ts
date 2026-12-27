@@ -1,4 +1,7 @@
-/** What draws a section of Details, and all that it gets. It is the same for those of glop and for those of extensions. */
+/**
+ * What draws a section of Details, and all that it gets. It is the same for those of glopper and for those of
+ * extensions.
+ */
 import type { ComponentType } from 'react';
 import type { File } from '#calls/shapes/files.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
@@ -16,7 +19,7 @@ export interface GivenSection {
   readonly files: readonly File[];
   /** What the pieces for records need. */
   readonly shown: Shown;
-  /** Everything glop knows of the record. */
+  /** Everything glopper knows of the record. */
   readonly known: Known;
   /** Where the record it was forked from opens. */
   readonly toOrigin: (record: RecordId) => string;

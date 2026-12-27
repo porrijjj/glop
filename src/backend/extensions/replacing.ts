@@ -15,10 +15,11 @@ const sourceIn = (from: string) =>
 const isFrom = (place: string, { from, folder }: Known) =>
   from === undefined ? place === folder : sourceIn(place) === sourceIn(from);
 
-/** Those that come with glop are always there, as they are. */
+/** Those that come with glopper are always there, as they are. */
 export function refuseOwn(own: readonly InstalledExtension[], id: string | undefined): void {
   const found = own.find((one) => one.id === id);
-  if (found) throw new NotSaved(`${found.name} (${found.id}) is built into glop and cannot be replaced or uninstalled`);
+  if (found)
+    throw new NotSaved(`${found.name} (${found.id}) is built into glopper and cannot be replaced or uninstalled`);
 }
 
 /**
@@ -33,13 +34,13 @@ export function refuseTaken(home: string, own: readonly InstalledExtension[], ex
     [
       `${extension.name} ${extension.version ?? ''} cannot be installed alongside your current extensions`,
       ...taken.map(({ by, ending }) => `${by.name} (${by.id}) already handles ${ending}`),
-      ...inWay.map(({ id, name }) => `To uninstall ${name} from this computer, run glop uninstall ${id}`),
+      ...inWay.map(({ id, name }) => `To uninstall ${name} from this computer, run glopper uninstall ${id}`),
     ].join('\n'),
   );
 }
 
 /** What to type to get one in any case, however it is called there. */
-export const replacing = (said: string): string => `glop install ${/\s/u.test(said) ? `"${said}"` : said} --replace`;
+export const replacing = (said: string): string => `glopper install ${/\s/u.test(said) ? `"${said}"` : said} --replace`;
 
 export interface Next {
   readonly extension: InstalledExtension;

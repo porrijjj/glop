@@ -9,7 +9,7 @@ function infoIn(text: string): Record<string, string> {
   return Object.fromEntries(
     text.split(/,\s*(?=[^,=]+=)/u).map((pair) => {
       const at = pair.indexOf('=');
-      if (at < 1) throw new Mistyped(`Invalid GLOP_INFO value: ${pair}. Use NAME=VALUE`);
+      if (at < 1) throw new Mistyped(`Invalid GLOPPER_INFO value: ${pair}. Use NAME=VALUE`);
       return [pair.slice(0, at).trim(), pair.slice(at + 1).trim()];
     }),
   );
@@ -20,9 +20,9 @@ function infoIn(text: string): Record<string, string> {
  * so without a name nothing else is said either.
  */
 export function signed(takes: Readonly<Record<string, unknown>>, env: Env): Record<string, unknown> {
-  const by = takes['by'] ?? env['GLOP_BY'] ?? '';
+  const by = takes['by'] ?? env['GLOPPER_BY'] ?? '';
   if (by === '') return {};
   const typed = takes['info'];
-  const info = { ...signsIn(env), ...infoIn(env['GLOP_INFO'] ?? ''), ...(typeof typed === 'object' && typed) };
+  const info = { ...signsIn(env), ...infoIn(env['GLOPPER_INFO'] ?? ''), ...(typeof typed === 'object' && typed) };
   return { by, ...(Object.keys(info).length > 0 && { info }) };
 }

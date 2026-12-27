@@ -10,7 +10,7 @@ afterAll(end);
 const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
 const terminal = {
   home: root,
-  env: { GLOP_BY: 'Ann' },
+  env: { GLOPPER_BY: 'Ann' },
   input: () => '',
   tell: () => {},
   get: () => Promise.reject(new Error('Nothing here needs the internet')),
@@ -21,13 +21,13 @@ const terminal = {
 };
 
 test.each([
-  ['"edition": 0', 'was saved with an older version of glop'],
-  ['"glop": "0.0.0"', 'was saved with an older version of glop'],
-  ['"edition": 2', 'requires a newer version of glop. Update glop'],
+  ['"edition": 0', 'was saved with an older version of glopper'],
+  ['"glopper": "0.0.0"', 'was saved with an older version of glopper'],
+  ['"edition": 2', 'requires a newer version of glopper. Update glopper'],
 ])('nothing is ever written in a project that says %s, and the others work', async (says, why) => {
   const folder = newProject();
   putProject(folder, { name: 'Other' });
-  const file = join(folder, 'glop/project.json');
+  const file = join(folder, 'glopper/project.json');
   const before = readFileSync(file, 'utf8').replace('"edition": 1', says);
   writeFileSync(file, before);
   const both = [
@@ -47,6 +47,6 @@ test.each([
   await expect(here.look('other')).rejects.toThrow(why);
   expect(here.all().map(({ name }) => name)).toEqual(['Other', 'Bakery']);
   expect(await here.ask('bakery', ({ setup }) => setup.name)).toBe('Bakery');
-  expect(readdirSync(folder, { recursive: true })).toEqual(['glop', join('glop', 'project.json')]);
+  expect(readdirSync(folder, { recursive: true })).toEqual(['glopper', join('glopper', 'project.json')]);
   expect(readFileSync(file, 'utf8')).toBe(before);
 });

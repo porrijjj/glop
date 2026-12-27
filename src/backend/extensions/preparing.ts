@@ -76,7 +76,7 @@ async function runSteps(home: string, extension: InstalledExtension, world: Worl
 
 /**
  * Runs what its tools need once, and gives a mark for it. What was prepared with the same mark stays as it is, unless it has
- * to be done `anew`. Only one glop at a time prepares an extension.
+ * to be done `anew`. Only one glopper at a time prepares an extension.
  */
 export function prepared(
   home: string,
@@ -89,7 +89,7 @@ export function prepared(
   if (isDone()) return Promise.resolve(knownMark(home, folder));
   return alone(home, `prepare-${id}`, {
     waits: () => {
-      world.tell(`Another glop process is preparing ${name}; waiting for it to finish`);
+      world.tell(`Another glopper process is preparing ${name}; waiting for it to finish`);
     },
     work: async () => {
       const mark = markOf(extension);

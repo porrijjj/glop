@@ -31,7 +31,7 @@ export function placeOf(root: string, file: string): string {
   return place.startsWith('..') || isAbsolute(place) ? basename(file) : place;
 }
 
-/** Why the system refused something, in words for people. None for a mistake in glop itself. */
+/** Why the system refused something, in words for people. None for a mistake in glopper itself. */
 export function whyRefused(root: string, error: unknown): string | undefined {
   if (!(error instanceof Error)) return undefined;
   if ('errcode' in error) return isBusy(error) ? 'another program is changing the project' : error.message;
@@ -170,7 +170,7 @@ export class Saving {
   /** Whether a change of several files has begun and not ended. */
   isNoted = (): boolean => existsSync(this.#in(NOTE));
 
-  /** What a program that was stopped wanted to do, if it had begun. None when glop can't have written that. */
+  /** What a program that was stopped wanted to do, if it had begun. None when glopper can't have written that. */
   noted(): readonly Row[] | undefined {
     if (!this.isNoted()) return [];
     const rows = noteIn(readFileSync(this.#in(NOTE), 'utf8'));

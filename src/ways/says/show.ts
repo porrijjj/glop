@@ -30,7 +30,7 @@ async function sectionLines(id: string, { id: section, name, lost = [] }: Sectio
   const tab = `${id}/${section}`;
   const lines = listLines(await around.find({ tab, take: SOME }), around);
   return [
-    `${name} (glop find --tab ${tab})`,
+    `${name} (glopper find --tab ${tab})`,
     ...[...lines, ...lost.map((one) => `${one} is missing`)].flatMap((line) => inside(line)),
   ];
 }
@@ -54,7 +54,7 @@ async function openComments(id: string, around: Around, step: string | undefined
   return [
     ...(shown.length > 0 ? ['Open comments'] : []),
     ...shown.flatMap((one) => commentLines(one, words)).flatMap((line) => inside(line)),
-    ...(others > 0 ? [`${count(others, 'more comment')}: glop find --tab ${tab} --kind comment`] : []),
+    ...(others > 0 ? [`${count(others, 'more comment')}: glopper find --tab ${tab} --kind comment`] : []),
   ];
 }
 
@@ -90,7 +90,7 @@ export async function showText(
     listed.length > 0 ? ['Files', ...listed] : [],
     ...lists,
     hasComments(shown, around) && !isFresh ? await openComments(row.id, around, step) : [],
-    isFresh ? afterLooking(one ? commandFor(row, one) : `glop show ${row.id}`) : [],
+    isFresh ? afterLooking(one ? commandFor(row, one) : `glopper show ${row.id}`) : [],
   ];
   // With an empty line between two of them
   const texts = blocks.filter((block) => block.length > 0).map((block) => block.join('\n'));

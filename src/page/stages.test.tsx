@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, onTestFinished, test } from 'vitest';
-import { EXAMPLE, glopWith } from '#page/testing/glop.ts';
+import { EXAMPLE, glopperWith } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
 import { openPage } from './open.tsx';
 
@@ -16,9 +16,9 @@ test('a stage says where its files stand, what was found, which tag it needs and
     sessionStorage.clear();
     dispatchEvent(new StorageEvent('storage')); // so the page lets go of what it held of it
   });
-  const glop = await glopWith();
-  onTestFinished(glop.close);
-  const { calls, end } = await glop.start();
+  const glopper = await glopperWith();
+  onTestFinished(glopper.close);
+  const { calls, end } = await glopper.start();
   onTestFinished(end);
   goTo(EXAMPLE.lantern, 'sketch');
   const page = document.createElement('div');

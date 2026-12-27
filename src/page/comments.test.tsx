@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { does, EXAMPLE, glopWith } from '#page/testing/glop.ts';
+import { does, EXAMPLE, glopperWith } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
 import { openPage } from './open.tsx';
 
@@ -25,13 +25,13 @@ const says = (...boxes: readonly Box[]) => boxes.map((box) => box()?.value);
 /** Two windows in which the same is written, and all that is saved from there. */
 async function windows() {
   document.body.replaceChildren();
-  const glop = await glopWith();
-  onTestFinished(glop.close);
+  const glopper = await glopperWith();
+  onTestFinished(glopper.close);
   const saved = new Map<string, string | undefined>();
   const { comment } = does;
   const commenting = vi.spyOn(does, 'comment');
   onTestFinished(() => commenting.mockRestore());
-  const { port, calls, end } = await glop.start();
+  const { port, calls, end } = await glopper.start();
   onTestFinished(end);
   commenting.mockImplementation(async (here, question) => {
     const answer = await comment(here, question);
@@ -42,7 +42,15 @@ async function windows() {
   await soon(() => expect(says(one, other)).toEqual(['', '']));
   write(one, 'Hang it higher.');
   await soon(() => expect(says(other)).toEqual(['Hang it higher.']));
-  return { one, other, saved, calls, end, commenting, back: async () => onTestFinished((await glop.start(port)).end) };
+  return {
+    one,
+    other,
+    saved,
+    calls,
+    end,
+    commenting,
+    back: async () => onTestFinished((await glopper.start(port)).end),
+  };
 }
 
 test('a comment that two windows send at once is saved once', async () => {
@@ -66,7 +74,7 @@ test('what was saved is in no box any more when nobody heard of it, and what was
   expect([...saved.values()]).toEqual(['Hang it higher.']);
 });
 
-test('of different words that two windows wrote while glop was away, only those that were not sent are left', async () => {
+test('of different words that two windows wrote while glopper was away, only those that were not sent are left', async () => {
   const { one, other, saved, end, back } = await windows();
   end();
   write(one, 'From here');

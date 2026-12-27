@@ -1,4 +1,7 @@
-/** Makes everything people get, in `dist`: the page, the command with its guides, the extensions that come with glop, and the notices of all code in them. */
+/**
+ * Makes everything people get, in `dist`: the page, the command with its guides, the extensions that come with glopper,
+ * and the notices of all code in them.
+ */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build, type InlineConfig } from 'vite';

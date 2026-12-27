@@ -6,17 +6,20 @@ import { isOlder } from '#backend/files/version.ts';
 export type Wanted = Project['extensions'][number];
 
 export interface AllInstalled {
-  /** Those that come with glop too, which a project can also list. */
+  /** Those that come with glopper too, which a project can also list. */
   readonly extensions: readonly InstalledExtension[];
-  /** Why nobody can tell what somebody installed. Then only those that come with glop are here, and everything else works. */
+  /**
+   * Why nobody can tell what somebody installed. Then only those that come with glopper are here, and everything else
+   * works.
+   */
   readonly whyUnknown?: string;
 }
 
 /** What to type. Only an address that belongs to the project is the same for everybody. */
 const howToGet = (id: string, from: string | undefined) =>
   from === undefined
-    ? 'No download URL is recorded in this project. Ask for its folder or URL and run glop install with it'
-    : `Run glop install ${id} in this project to get it from ${from}`;
+    ? 'No download URL is recorded in this project. Ask for its folder or URL and run glopper install with it'
+    : `Run glopper install ${id} in this project to get it from ${from}`;
 
 const notInstalled = (id: string, from?: string) => `Extension ${id} is not installed. ${howToGet(id, from)}`;
 
@@ -37,7 +40,7 @@ function whyNot(
 /** Why nobody can use an extension that something names while the project doesn't need it. */
 export const notNeeded = (id: string, { extensions, whyUnknown }: AllInstalled): string =>
   extensions.some((one) => one.id === id)
-    ? `This project does not use extension ${id}. Run glop install ${id} to add it`
+    ? `This project does not use extension ${id}. Run glopper install ${id} to add it`
     : (whyUnknown ?? notInstalled(id));
 
 /** An extension that the project needs. `why` says why nobody here can use it. */

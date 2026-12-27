@@ -32,7 +32,7 @@ test('every answer is as its definition says, whatever happens to the project', 
   expect(asking.read).toStrictEqual(asking.answers);
 }, 30_000);
 
-test.each(['.env', '.git/config', 'glop/project.json', 'art'])(
+test.each(['.env', '.git/config', 'glopper/project.json', 'art'])(
   'nobody gets a file that no record lists: %s',
   async (path) => {
     await expect(new Asking(here, 'bakery').file({ path })).rejects.toThrow(`No record lists ${path}`);
@@ -72,8 +72,8 @@ test('whoever watches hears of a change, and why nobody can look any more', asyn
   putProject(root, { name: 'Other', extensions });
   const now = await here.look('bakery');
   const second = await all.next();
-  put(root, 'glop/project.json', JSON.stringify({ format: 9, edition: 900 }));
-  await expect(here.look('bakery')).rejects.toThrow('requires a newer version of glop');
+  put(root, 'glopper/project.json', JSON.stringify({ format: 9, edition: 900 }));
+  await expect(here.look('bakery')).rejects.toThrow('requires a newer version of glopper');
   const third = await all.next();
   await all.return?.();
   putProject(root, { name: 'Other', extensions });
@@ -81,7 +81,7 @@ test('whoever watches hears of a change, and why nobody can look any more', asyn
   expect(second.value).toEqual({ project: 'bakery', version: expect.any(String) as unknown });
   // What was measured meanwhile makes a newer one
   expect(second.value).toSatisfy(({ version }: { version: string }) => numberOf(version) >= numberOf(now));
-  const why = expect.stringContaining('requires a newer version of glop') as unknown;
+  const why = expect.stringContaining('requires a newer version of glopper') as unknown;
   expect(third.value).toEqual({ project: 'bakery', version: null, why });
   expect(first.value).not.toEqual(second.value);
 });

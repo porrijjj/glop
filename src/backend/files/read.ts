@@ -83,7 +83,7 @@ class Reader {
     const found = new Map<string, string[]>();
     for (const place of all) {
       const id = named(place);
-      if (id === undefined) this.problems.lose(place, 'unexpected file name in glop folder; move it elsewhere');
+      if (id === undefined) this.problems.lose(place, 'unexpected file name in glopper folder; move it elsewhere');
       else found.set(id, [...(found.get(id) ?? []), place]);
     }
     return Array.from(this.problems.apart(found)).flatMap(([id, place]) => {

@@ -14,7 +14,7 @@ const names = ({ db }: Now) => db.all<[string]>("select name from items where ki
 
 /** Keeps the cache busy like another program that takes in a large project. Gives how to stop. */
 function busy(): () => void {
-  const db = new Database(`${root}/.glop/cache.db`);
+  const db = new Database(`${root}/.glopper/cache.db`);
   const steps = db.changing(function* rest() {
     yield 0;
     yield 1;

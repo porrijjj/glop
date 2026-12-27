@@ -10,7 +10,7 @@ export interface Form {
   readonly isNumber: boolean;
   /** Names a file, so it can be typed from the folder somebody is in. */
   readonly isPath: boolean;
-  /** Names one that somebody has, wherever it is, and not one that glop knows already. */
+  /** Names one that somebody has, wherever it is, and not one that glopper knows already. */
   readonly isFromAnywhere: boolean;
   /** Has fields of its own, so it is typed as JSON. */
   readonly isJson: boolean;

@@ -71,9 +71,10 @@ const mayImport = {
     '@tanstack/react-query',
     'react',
   ],
-  // Lets the page's own tests ask glop itself
+  // Lets the page's own tests ask glopper itself
   'src/page/testing': ['#backend/**', '#calls/**', '#scripts/example.ts', '#ways/**', 'node:*'],
-  // glop hands a type the bytes of its file, so it opens nothing. What draws it has only what every extension is promised.
+  // glopper hands a type the bytes of its file, so it opens nothing. What draws it has only what every extension is
+  // promised.
   'extensions/*': ['#backend/files/type-code.ts', 'marked', 'zod'],
   'extensions/*/page': [
     '#page/for-extensions.ts',
@@ -86,7 +87,7 @@ const mayImport = {
   ],
   // It shows all pieces and every name in the stylesheet
   'extensions/look-dev/page': ['#page/for-pieces.ts', '#page/style.css?raw', 'react'],
-  'example/extensions/*/page': ['glop/page', 'react'],
+  'example/extensions/*/page': ['glopper/page', 'react'],
   'src/app': [
     '#backend/calls/**',
     '#calls/app.ts',
@@ -160,10 +161,10 @@ const UNNAMED = {
   message: 'Use a name from style.css. Ask before adding one.',
 };
 
-/** How the page reaches glop and what it keeps in the browser. Only `src/page/data` does either. */
+/** How the page reaches glopper and what it keeps in the browser. Only `src/page/data` does either. */
 const OUTSIDE = ['fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'indexedDB'];
 
-/** The page's own tests get their answers from glop itself. */
+/** The page's own tests get their answers from glopper itself. */
 const inTests = (folder: string) =>
   folder.startsWith('src/page/')
     ? ['vitest', 'node:*', 'react-dom', 'react-dom/client', '#page/testing/*']

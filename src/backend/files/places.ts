@@ -7,7 +7,7 @@ import { called, idIn } from './ids.ts';
 import { Unreadable } from './json.ts';
 import { word } from './pieces.ts';
 
-export const HOME = 'glop';
+export const HOME = 'glopper';
 const EVENTS = 'activity';
 
 export type Kind = 'tasks' | 'assets';
@@ -20,9 +20,9 @@ export const PAGES = `${HOME}/pages.json`;
 export const TEAM = `${HOME}/team`;
 export const TAGS = `${HOME}/tags`;
 /** In the folder with an asset's own files, which can be anywhere. */
-export const MARKER = 'glop.json';
+export const MARKER = 'glopper.json';
 /** What can be made again at any time. Git leaves it out. */
-export const MADE = '.glop';
+export const MADE = '.glopper';
 
 export const recordsIn = (kind: Kind): string => `${HOME}/${kind}`;
 /** What only records of one kind have. */

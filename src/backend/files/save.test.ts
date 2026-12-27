@@ -57,7 +57,7 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY])(
   },
 );
 
-test('nothing is changed in a project that another glop saved, or while nobody can read what it says', () => {
+test('nothing is changed in a project that another glopper saved, or while nobody can read what it says', () => {
   const says = readFileSync(join(root, places.PROJECT), 'utf8');
   const before = everything();
   const saving = (project: string) => () => {
@@ -67,18 +67,20 @@ test('nothing is changed in a project that another glop saved, or while nobody c
     });
   };
   const newer = JSON.stringify({ format: 9, edition: 9, new: true });
-  expect(saving(newer)).toThrow('This project requires a newer version of glop');
+  expect(saving(newer)).toThrow('This project requires a newer version of glopper');
   expect(saving(`<<<<<<< one\n${newer}\n=======\n${says}\n>>>>>>> other\n`)).toThrow(
     'contains Git merge conflict markers',
   );
-  expect(saving(says.replace('"format": 1', '"format": 2'))).toThrow('project.json: requires a newer version of glop');
+  expect(saving(says.replace('"format": 1', '"format": 2'))).toThrow(
+    'project.json: requires a newer version of glopper',
+  );
   put(root, places.PROJECT, says);
   expect(everything()).toEqual(before);
 });
 
 test.each([
-  ['"format": 2', 'requires a newer version of glop; update glop'],
-  ['"format": 0', 'uses an older format that this version of glop cannot read'],
+  ['"format": 2', 'requires a newer version of glopper; update glopper'],
+  ['"format": 0', 'uses an older format that this version of glopper cannot read'],
   ['"other": 1', 'missing format; expected format 1'],
 ])('a file with %s is refused for that alone, and nothing else is', (says, why) => {
   const place = places.textOf('tasks', sample.milk.place);
@@ -92,18 +94,18 @@ test.each([
 });
 
 test('a change that fails halfway is undone', () => {
-  put(root, 'glop/tags/blocked', 'a file where a folder has to be');
+  put(root, 'glopper/tags/blocked', 'a file where a folder has to be');
   const before = everything();
   const save = () => {
     change(root, (all) => {
       all.edit(formats.task, eggs(), about('Ten.'));
       addUser(all, 'Bo');
-      all.add(formats.marker, 'glop/tags/blocked/glop.json', { asset: sample.lantern.id });
+      all.add(formats.marker, 'glopper/tags/blocked/glopper.json', { asset: sample.lantern.id });
     });
   };
   expect(save).toThrow('Nothing was saved');
   expect(everything()).toEqual(before);
-  rmSync(join(root, 'glop/tags/blocked'));
+  rmSync(join(root, 'glopper/tags/blocked'));
 });
 
 test('nothing takes the place of what somebody else changed by hand at the same time', () => {
@@ -151,7 +153,7 @@ test('an event comes after the last one, but nothing comes after one from the fu
   rmSync(join(root, late));
 });
 
-test('two changes that Git put together can break a rule, and glop can correct it', () => {
+test('two changes that Git put together can break a rule, and glopper can correct it', () => {
   const place = places.textOf('tasks', sample.milk.place);
   const before = readFileSync(join(root, place), 'utf8');
   put(root, place, before.replace('"pull_request": null', '"pull_request": "https://example.org/pull/3"'));
@@ -185,7 +187,7 @@ test('what a stopped program left halfway is undone by the next change', async (
     const formats = await import('#backend/files/formats.ts');
     const { change } = await import('#backend/files/save.ts');
     change(process.argv[1], (all) => {
-      all.copy(process.argv[1] + '/glop/project.json', 'art/empty/new/deep');
+      all.copy(process.argv[1] + '/glopper/project.json', 'art/empty/new/deep');
       all.edit(formats.task, process.argv[2], (now) => ({ ...now, about: 'Ten.' }));
       all.happened('tasks', process.argv[3], { what: 'moved', to: 'done' });
     });`;
@@ -236,7 +238,7 @@ test('programs that save at the same moment lose nothing', async () => {
     import { change } from '#backend/files/save.ts';
     for (let n = 0; n < 10; n += 1)
       change(process.argv[1], (all) => {
-        all.edit(formats.properties, 'glop/properties.json', ({ properties }) => ({
+        all.edit(formats.properties, 'glopper/properties.json', ({ properties }) => ({
           properties: [...properties, { id: 'p' + properties.length, name: 'P', types: ['task'], kind: 'text' }],
         }));
       });`;
@@ -248,13 +250,13 @@ test('programs that save at the same moment lose nothing', async () => {
 
 test('what is wrong is named, and hides nothing else', () => {
   const conflict = '<<<<<<< one\n{}\n=======\n{}\n>>>>>>> other\n';
-  put(root, 'glop/team/bo-zzzzzzzzzz.json', conflict);
-  put(root, `glop/tasks/copy-${sample.milk.id}/task.json`, readFileSync(join(root, eggs()), 'utf8'));
-  put(root, 'glop/tasks/gone-zzzzzzzzzz/activity/20260102-100000-000-zzzzzzzzzz.json', '{}');
-  put(root, 'art/copy/glop.json', readFileSync(join(root, 'art/lantern/glop.json'), 'utf8'));
-  put(root, 'glop/tags/Foo Bar.json', readFileSync(join(root, places.tagGroupAt('lantern')), 'utf8'));
+  put(root, 'glopper/team/bo-zzzzzzzzzz.json', conflict);
+  put(root, `glopper/tasks/copy-${sample.milk.id}/task.json`, readFileSync(join(root, eggs()), 'utf8'));
+  put(root, 'glopper/tasks/gone-zzzzzzzzzz/activity/20260102-100000-000-zzzzzzzzzz.json', '{}');
+  put(root, 'art/copy/glopper.json', readFileSync(join(root, 'art/lantern/glopper.json'), 'utf8'));
+  put(root, 'glopper/tags/Foo Bar.json', readFileSync(join(root, places.tagGroupAt('lantern')), 'utf8'));
   expect(() => places.partAt(sample.lantern.place, 'aux')).toThrow('reserved file name on Windows');
-  put(root, 'glop/tasks/half-xxxxxxxxxx/task.json', readFileSync(join(root, eggs()), 'utf8'));
+  put(root, 'glopper/tasks/half-xxxxxxxxxx/task.json', readFileSync(join(root, eggs()), 'utf8'));
   const files = onDisk(root);
   const { tasks, problems } = outline(files);
   const half = [tasks.get('xxxxxxxxxx')].filter((found) => found !== undefined);
@@ -262,20 +264,20 @@ test('what is wrong is named, and hides nothing else', () => {
   expect(problems.map((one) => one.place).toSorted()).toEqual(
     [
       sample.milk.place,
-      `glop/tasks/copy-${sample.milk.id}`,
-      'glop/tasks/gone-zzzzzzzzzz',
-      'art/copy/glop.json',
-      'art/lantern/glop.json',
+      `glopper/tasks/copy-${sample.milk.id}`,
+      'glopper/tasks/gone-zzzzzzzzzz',
+      'art/copy/glopper.json',
+      'art/lantern/glopper.json',
     ].toSorted(),
   );
   expect([...tasks.keys()].toSorted()).toEqual([sample.eggs.id, 'xxxxxxxxxx'].toSorted());
   expect(half.flatMap((found) => readTask(files, found).problems).map((one) => one.place)).toEqual([
-    'glop/tasks/half-xxxxxxxxxx',
+    'glopper/tasks/half-xxxxxxxxxx',
   ]);
   expect(read(sample).asset?.folder).toBeUndefined();
   expect(shared.problems.filter((one) => one.why.includes('conflict')).map((one) => one.place)).toEqual([
-    'glop/team/bo-zzzzzzzzzz.json',
+    'glopper/team/bo-zzzzzzzzzz.json',
   ]);
-  expect(shared.problems.map((one) => one.place)).toContain('glop/tags/Foo Bar.json');
+  expect(shared.problems.map((one) => one.place)).toContain('glopper/tags/Foo Bar.json');
   expect([...shared.value.users.keys()]).toContain(ANN);
 });

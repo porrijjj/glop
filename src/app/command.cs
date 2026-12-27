@@ -1,5 +1,5 @@
-// The `glop` command of an installed glop on Windows. It starts the one in the app with what somebody typed, as it is: a
-// script would cut a text at its first line break. It has only what every Windows can compile.
+// The `glopper` command of an installed glopper on Windows. It starts the one in the app with what somebody typed, as
+// it is: a script would cut a text at its first line break. It has only what every Windows can compile.
 using System;
 using System.IO;
 using System.Linq;
@@ -81,7 +81,7 @@ static class Command {
   static int Main() {
     string app = Path.GetDirectoryName(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location));
     string node = Path.Combine(app, @"resources\node.exe");
-    string script = Path.Combine(app, @"resources\app\command\glop.mjs");
+    string script = Path.Combine(app, @"resources\app\command\glopper.mjs");
     Console.CancelKeyPress += (_, press) => press.Cancel = true; // Node hears it too, and ends by itself
     Start start = new Start();
     start.Size = Marshal.SizeOf(start);
@@ -90,8 +90,8 @@ static class Command {
     start.Input = GetStdHandle(-10);
     start.Output = GetStdHandle(-11);
     start.Error = GetStdHandle(-12);
-    // .NET has copies of those, and a server that Node starts would keep them open: whoever reads what `glop open` prints
-    // would wait until that server ends. So Node gets these three by name, and one that isn't there is left out
+    // .NET has copies of those, and a server that Node starts would keep them open: whoever reads what `glopper open`
+    // prints would wait until that server ends. So Node gets these three by name, and one that isn't there is left out
     IntPtr[] given = new[] { start.Input, start.Output, start.Error }.Distinct()
       .Where(one => SetHandleInformation(one, 1, 1)).ToArray();
     start.Flags = UsesHandles;

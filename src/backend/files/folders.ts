@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { isInside } from './inside.ts';
 import type { Mark } from './look.ts';
 
-const EXTENSIONS = '.glop/extensions/';
+const EXTENSIONS = '.glopper/extensions/';
 /**
- * What the place of each file of an extension begins with. Nobody can list a file of glop, so no record can say that one of a
- * project comes from an extension.
+ * What the place of each file of an extension begins with. Nobody can list a file of glopper, so no record can say that
+ * one of a project comes from an extension.
  */
 export const placeOfExtension = (id: string): string => EXTENSIONS + id;
 /** The ID of its extension and its path from there, as in `cakes/files/good.png`. None for a file of a project. */

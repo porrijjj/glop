@@ -47,7 +47,7 @@ export function homeFor(root: string, called: string, isDeleted: (asset: string)
   const above = names.map((_, at) => names.slice(0, at + 1).join('/'));
   const other = above.find((one) => isTaken(join(root, one)));
   if (other !== undefined) throw new NotSaved(`${other} is a file, not a folder. Choose a different path`);
-  if (!isLookedInto(root, folder)) throw new NotSaved(`${folder} is ignored by glop. Choose a different folder`);
+  if (!isLookedInto(root, folder)) throw new NotSaved(`${folder} is ignored by glopper. Choose a different folder`);
   if (isOwned(root, folder, isDeleted))
     throw new NotSaved(`${folder} is already used by another asset. Choose a different folder`);
   refuseNested(root, folder, isDeleted);
@@ -57,7 +57,10 @@ export function homeFor(root: string, called: string, isDeleted: (asset: string)
 /** What an asset is called whose files are in this folder, until somebody gives it a name. */
 export const nameFor = (folder: string): string => posix.basename(posix.normalize(folder));
 
-/** The same for files that glop copies from the folder of another asset. It is a new one, so nothing in it can be in the way. */
+/**
+ * The same for files that glopper copies from the folder of another asset. It is a new one, so nothing in it can be in
+ * the way.
+ */
 export function homeBeside(root: string, called: string, other: string | undefined): string {
   const folder = homeFor(root, called, () => false);
   if (statSync(join(root, folder), { throwIfNoEntry: false }))

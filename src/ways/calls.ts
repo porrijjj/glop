@@ -14,7 +14,7 @@ export function answerCalls(server: Server, here: Here, guard: Guard, { hasSocke
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MOST });
   server.on('upgrade', (request, socket, head) => {
     if (hasSockets === true && request.url !== '/calls') return;
-    // Nobody else hears of what goes wrong in here, and then all of glop would stop
+    // Nobody else hears of what goes wrong in here, and then all of glopper would stop
     socket.on('error', () => socket.destroy());
     try {
       if (

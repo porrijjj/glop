@@ -1,7 +1,7 @@
 /**
- * Every piece of the page, for extensions that show them or want more than `for-extensions.ts` has. Their code gets it as
- * `glop/pieces`, which is only loaded once some code asks for it. Nothing here is promised: with any new version of glop a
- * piece can be another one or be gone.
+ * Every piece of the page, for extensions that show them or want more than `for-extensions.ts` has. Their code gets it
+ * as `glopper/pieces`, which is only loaded once some code asks for it. Nothing here is promised: with any new version
+ * of glopper a piece can be another one or be gone.
  */
 export { type IconName, iconName } from '#calls/shapes/icons.ts';
 export * from './pieces/absent.tsx';

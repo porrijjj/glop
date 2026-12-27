@@ -4,7 +4,7 @@ import { inWords, reasons } from './reasons.ts';
 
 /** What a kind of file has to say. */
 export interface Format<Of> {
-  /** How this glop reads it, which the file says first, as its `format`. None to read what a file says in any. */
+  /** How this glopper reads it, which the file says first, as its `format`. None to read what a file says in any. */
   readonly number?: number;
   readonly says: z.ZodType<Of>;
 }
@@ -14,7 +14,10 @@ export const saved = <Of>(number: number, says: Of) => ({ number, says });
 /** Nobody can use this file. The message says why, in a line for each reason. */
 export class Unreadable extends Error {
   override name = 'Unreadable';
-  /** Set when another glop saved it, or can have done so since it says no format. Then it can be fine, so nobody should delete it. */
+  /**
+   * Set when another glopper saved it, or can have done so since it says no format. Then it can be fine, so nobody
+   * should delete it.
+   */
   readonly format: 'other' | 'none' | undefined;
 
   constructor(message: string, { format, ...options }: ErrorOptions & { readonly format?: 'other' | 'none' } = {}) {
@@ -52,15 +55,15 @@ export function withoutNumber(value: unknown, number: number): unknown {
   if (typeof format !== 'number' || !Number.isInteger(format)) throw new Unreadable('format must be a whole number');
   throw new Unreadable(
     format > number
-      ? 'requires a newer version of glop; update glop'
-      : 'uses an older format that this version of glop cannot read',
+      ? 'requires a newer version of glopper; update glopper'
+      : 'uses an older format that this version of glopper cannot read',
     { format: 'other' },
   );
 }
 
 /**
  * What a file says. A rule between two fields only goes to `broken`, because Git can put two changes that were right into one
- * file that breaks it. Nobody could correct that with glop if the file could not be read.
+ * file that breaks it. Nobody could correct that with glopper if the file could not be read.
  */
 export function read<Of>({ number, says }: Format<Of>, content: string, broken: (why: string) => void): Of {
   const said = parsed(content);

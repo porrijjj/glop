@@ -1,4 +1,6 @@
-/** The commands for what adds to glop. Only a terminal has them, so no page or project can ever install something. */
+/**
+ * The commands for what adds to glopper. Only a terminal has them, so no page or project can ever install something.
+ */
 import { z } from 'zod';
 import { hereWith } from '#backend/calls/around.ts';
 import { install } from '#backend/calls/extensions.ts';
@@ -22,7 +24,7 @@ const address = z.strictObject({
       'Replace an installed extension (from another source, or an older or same version) for all projects on this computer',
     ),
 });
-const id = z.strictObject({ id: some.describe('Extension ID (run glop extensions to list)') });
+const id = z.strictObject({ id: some.describe('Extension ID (run glopper extensions to list)') });
 
 type Extension = ReturnType<typeof remove>['extension'];
 const called = ({ id: own, name, version }: Extension) => (version === undefined ? own : `${name} ${version} (${own})`);
@@ -85,7 +87,7 @@ export const extensions: Readonly<Record<string, Own>> = {
   guide: {
     call: call({
       kind: 'ask',
-      help: 'Read the glop guide or an extension guide. Agents start here',
+      help: 'Read the glopper guide or an extension guide. Agents start here',
       words: ['id'],
       takes: z.strictObject({
         id: some
@@ -102,11 +104,11 @@ export const extensions: Readonly<Record<string, Own>> = {
   tool: {
     call: call({
       kind: 'change',
-      help: 'Run a tool in the current folder. Extra arguments are passed to the tool; use glop hand-in to hand in the output',
+      help: 'Run a tool in the current folder. Extra arguments are passed to the tool; use glopper hand-in to hand in the output',
       words: ['id', 'args...'],
       takes: z.strictObject({
-        id: some.describe('Tool ID (run glop tools to list)'),
-        args: z.array(z.string()).optional().describe('Arguments for the tool. See glop tools ID or pass --help'),
+        id: some.describe('Tool ID (run glopper tools to list)'),
+        args: z.array(z.string()).optional().describe('Arguments for the tool. See glopper tools ID or pass --help'),
       }),
       gives: z.null(),
     }),

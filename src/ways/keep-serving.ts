@@ -44,7 +44,9 @@ function abandoned(isWatched: () => boolean, rest: number): Promise<void> {
   return promise;
 }
 
-/** Starts it where a page would look for it, or somewhere else when another program is there. None when a glop is. */
+/**
+ * Starts it where a page would look for it, or somewhere else when another program is there. None when a glopper is.
+ */
 async function started(here: Here, home: string, options: Omit<Parameters<typeof serve>[1], keyof Serving>) {
   for (let at = servingOn(home); ;)
     try {
@@ -56,7 +58,9 @@ async function started(here: Here, home: string, options: Omit<Parameters<typeof
     }
 }
 
-/** Those who want to hear that somebody ends this glop. Whoever hears nothing knows that it stopped in another way. */
+/**
+ * Those who want to hear that somebody ends this glopper. Whoever hears nothing knows that it stopped in another way.
+ */
 class Waiters {
   readonly #told = Promise.withResolvers<void>();
   /** Each resolves once one of them has heard it. */
@@ -82,11 +86,11 @@ export async function keepServing({ home, finds, page, rest = REST }: Options) {
   const waiters = new Waiters();
   let leaving: NodeJS.Timeout | undefined;
   const does: Does = {
-    open: ({ folder }, glop) => {
+    open: ({ folder }, glopper) => {
       clearTimeout(leaving);
-      if (folder === undefined) return { address: glop.open() };
-      if (!isProject(folder)) return { refused: `No glop project found in ${folder}` };
-      return { address: glop.open(`/?project=${encodeURIComponent(here.remember(folder))}`) };
+      if (folder === undefined) return { address: glopper.open() };
+      if (!isProject(folder)) return { refused: `No glopper project found in ${folder}` };
+      return { address: glopper.open(`/?project=${encodeURIComponent(here.remember(folder))}`) };
     },
     find: async ({ at = '' }) => ({ file: await fileFor(here, at) }),
     choose: ({ folder }) => {
@@ -104,23 +108,23 @@ export async function keepServing({ home, finds, page, rest = REST }: Options) {
         }, MOMENT);
       return {};
     },
-    wait: (_, _glop, isSaid) => waiters.add(isSaid),
+    wait: (_, _glopper, isSaid) => waiters.add(isSaid),
     end: (_, { server }, isSaid) => {
       server.close(); // so that whoever comes next can have the port at once
       void Promise.all([isSaid, waiters.tell()]).then(() => end());
       return {};
     },
   };
-  const glop = await started(here, home, { page, does });
-  if (!glop) {
+  const glopper = await started(here, home, { page, does });
+  if (!glopper) {
     here.close();
     return null;
   }
   const stop = async () => {
-    await Promise.race([ended, abandoned(glop.isWatched, rest)]);
+    await Promise.race([ended, abandoned(glopper.isWatched, rest)]);
     clearTimeout(leaving);
-    glop.end();
+    glopper.end();
     here.close();
   };
-  return { ...glop, over: stop() };
+  return { ...glopper, over: stop() };
 }

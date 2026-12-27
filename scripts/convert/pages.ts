@@ -1,6 +1,6 @@
 /**
- * Converts the pages of a project. glop and each area brought pages of their own. Now a project has only the pages it wrote
- * itself, so it gets those it showed, with everything where it was.
+ * Converts the pages of a project. glopper and each area brought pages of their own. Now a project has only the pages
+ * it wrote itself, so it gets those it showed, with everything where it was.
  */
 import { WORK } from '#backend/files/first-page.ts';
 import * as formats from '#backend/files/formats.ts';

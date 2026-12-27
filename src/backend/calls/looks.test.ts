@@ -52,7 +52,7 @@ test('a change knows what another program saved right before it, and what it sav
 test('a change that a program left halfway is undone before anybody sees it', async () => {
   const project = new Project('bakery', root, INSTALLED);
   try {
-    const place = 'glop/tasks/half-hhhhhhhhhh/task.json';
+    const place = 'glopper/tasks/half-hhhhhhhhhh/task.json';
     putHalf(root, place, JSON.stringify(taskNamed('Half')));
     expect([...look(root).files.keys()]).toContain(place);
     await new Looks().aside(project, root);
@@ -63,7 +63,7 @@ test('a change that a program left halfway is undone before anybody sees it', as
   }
 });
 
-test('an event corrected by hand is found by the first look of the glop that answers the page, and then by all', async () => {
+test('an event corrected by hand is found by the first look of the glopper that answers the page, and then by all', async () => {
   const project = new Project('bakery', root, INSTALLED);
   const first = (looks: Looks) => looks.aside(project, root, () => {});
   try {

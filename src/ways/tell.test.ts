@@ -11,9 +11,9 @@ const SECRET = 'a'.repeat(43);
 const ADDRESS = 'http://127.0.0.1:1/open?key=1';
 const { here, end } = bakery();
 const page = { send: () => {} };
-const glop = await serve(here, { page, secret: SECRET, does: { open: () => ({ address: ADDRESS }) } });
+const glopper = await serve(here, { page, secret: SECRET, does: { open: () => ({ address: ADDRESS }) } });
 
-/** Another program that listens where glop was, and answers as glop would. */
+/** Another program that listens where glopper was, and answers as glopper would. */
 const heard: IncomingHttpHeaders[] = [];
 const other = createServer((request, response) => {
   heard.push(request.headers);
@@ -27,15 +27,15 @@ beforeAll(async () => {
 });
 afterAll(() => {
   other.close();
-  glop.end();
+  glopper.end();
   end();
 });
 
 const post = (headers: Readonly<Record<string, string>> = {}, content = '{}') =>
-  askAt(glop.port, '/open', { method: 'POST', headers, content });
+  askAt(glopper.port, '/open', { method: 'POST', headers, content });
 /** The headers of a command that knows this secret. */
 async function proving(secret: string, content = '{}') {
-  const { text: once } = await askAt(glop.port, '/once', { method: 'POST' });
+  const { text: once } = await askAt(glopper.port, '/once', { method: 'POST' });
   return { once, proof: proofOf(secret, 'open', once, content) };
 }
 
@@ -56,8 +56,8 @@ test('only who knows the secret can ask for something, each time anew, and no pa
   expect(await post()).toMatchObject({ code: 405 });
   expect(await post(await proving('b'.repeat(43)))).toMatchObject({ code: 405 });
   expect(await post(await proving(SECRET), '{"folder":"/"}')).toMatchObject({ code: 405 });
-  const own = { ...(await proving(SECRET)), origin: `http://127.0.0.1:${glop.port}` };
+  const own = { ...(await proving(SECRET)), origin: `http://127.0.0.1:${glopper.port}` };
   expect(await post(own)).toMatchObject({ code: 405 });
-  const site = { ...(await proving(SECRET)), host: `site.example:${glop.port}` };
+  const site = { ...(await proving(SECRET)), host: `site.example:${glopper.port}` };
   expect(await post(site)).toMatchObject({ code: 403 });
 });

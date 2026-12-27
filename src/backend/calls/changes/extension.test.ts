@@ -42,8 +42,11 @@ test.each([
 
 test.each([
   [{ stages: 'bake' }, 'Could not read extension cakes. Fix /made-up/cakes/extension.json: stages'],
-  [{ needs: [{ id: 'glop', version: '900.0.0' }], stages: 'new' }, 'Cakes requires glop 900.0.0 or newer (current: '],
-  [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: needs can only list glop'],
+  [
+    { needs: [{ id: 'glopper', version: '900.0.0' }], stages: 'new' },
+    'Cakes requires glopper 900.0.0 or newer (current: ',
+  ],
+  [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: needs can only list glopper'],
 ])('without an extension that works, its assets stay, and nobody changes them: %j', async (other, why) => {
   const { asking } = bakeryWith(other);
   const { notices, extensions } = await asking.project();
@@ -81,7 +84,7 @@ test.each([
   expect(files?.length).toBeGreaterThan(0);
 });
 
-test('a project can list the extensions that come with glop, and nobody has to install them', async () => {
+test('a project can list the extensions that come with glopper, and nobody has to install them', async () => {
   const own = extensionsIn(`${import.meta.dirname}/../../../../extensions`);
   const { root, asking, end: over } = bakery(() => finding(root, own)());
   end = over;
@@ -111,29 +114,29 @@ test.each([
   await expect(asking.add(TART)).rejects.toThrow(why);
 });
 
-test('an icon that glop does not have is named, and what asked for it is still shown', async () => {
+test('an icon that glopper does not have is named, and what asked for it is still shown', async () => {
   const { root, asking } = bakeryWith({});
   const tabs = [{ id: 'all', name: 'All', icon: 'ladle', data: 'tasks', group: 'status', sort: 'name' }];
   put(
     root,
-    'glop/pages.json',
+    'glopper/pages.json',
     JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', icon: 'spoon', tabs }] }),
   );
   const { pages, notices } = await asking.project();
-  expect(notices.filter((one) => one.startsWith('glop/pages.json'))).toEqual([
+  expect(notices.filter((one) => one.startsWith('glopper/pages.json'))).toEqual([
     expect.stringMatching(/Page Mine: .*spoon/u),
     expect.stringMatching(/Tab All: .*ladle/u),
   ]);
   expect(pages).toMatchObject([{ name: 'Mine', tabs: [{ name: 'All' }] }]);
 });
 
-test.each([[{}], [{ needs: [{ id: 'glop', version: '900.0.0' }] }]])(
+test.each([[{}], [{ needs: [{ id: 'glopper', version: '900.0.0' }] }]])(
   'a page of the project for some asset types has all of their assets, also while nobody can use their extension: %j',
   async (other) => {
     const { root, asking } = bakeryWith(other);
     const tabs = ['assets', 'activity'].map((data) => ({ id: data, name: data, data }));
     const page = { id: 'mine', name: 'Mine', filter: { 'asset-type': ['cakes/cake'] }, tabs };
-    put(root, 'glop/pages.json', JSON.stringify({ format: 1, pages: [page] }));
+    put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [page] }));
     expect((await asking.project()).notices.filter((one) => one.includes('pages.json'))).toEqual([]);
     const { count } = await asking.find(ASSETS);
     expect((await asking.find({ tab: 'mine/assets' })).count).toBe(count);
@@ -170,18 +173,18 @@ test('a view without records has a tab for itself, and a tab that mixes this up 
     { id: 'board', name: 'Board', views: ['board'] },
     { id: 'empty', name: 'Empty' },
   ];
-  put(root, 'glop/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
   const { pages, notices } = await asking.project();
   expect(pages[0]?.tabs).toMatchObject([
     { id: 'alone', views: ['cakes/notes'], first: 'cakes/notes' },
     { id: 'both', views: ['board'], first: 'board' },
     { id: 'two', first: 'cakes/notes' },
   ]);
-  expect(notices.filter((one) => one.startsWith('glop/pages.json'))).toEqual([
-    'glop/pages.json: Tab Both uses standalone view cakes/notes, which does not show records. Move it to a tab without data',
-    'glop/pages.json: Tab Two has no data and can only specify one view',
-    'glop/pages.json: Tab Board uses view board, which requires data. Add a data property',
-    'glop/pages.json: Tab Empty is missing data. Add data, or specify a standalone view in views',
+  expect(notices.filter((one) => one.startsWith('glopper/pages.json'))).toEqual([
+    'glopper/pages.json: Tab Both uses standalone view cakes/notes, which does not show records. Move it to a tab without data',
+    'glopper/pages.json: Tab Two has no data and can only specify one view',
+    'glopper/pages.json: Tab Board uses view board, which requires data. Add a data property',
+    'glopper/pages.json: Tab Empty is missing data. Add data, or specify a standalone view in views',
   ]);
 });
 
@@ -202,28 +205,28 @@ test.each([
   [
     'properties',
     [{ id: 'by', name: 'Baker', types: ['task'], kind: 'text' }],
-    'Property Baker conflicts with the reserved glop option --by',
+    'Property Baker conflicts with the reserved glopper option --by',
   ],
 ])('a mistake that somebody made in %s by hand is named with its file: %j', async (file, saved, why) => {
   const { root, asking } = bakeryWith({});
-  put(root, `glop/${file}.json`, JSON.stringify({ format: 1, [file]: saved }));
-  expect((await asking.project()).notices).toContainEqual(expect.stringContaining(`glop/${file}.json: ${why}`));
+  put(root, `glopper/${file}.json`, JSON.stringify({ format: 1, [file]: saved }));
+  expect((await asking.project()).notices).toContainEqual(expect.stringContaining(`glopper/${file}.json: ${why}`));
 });
 
 test.each([
   ['mine/done', { page: 'mine', tab: 'done' }, []],
-  ['menu', { page: 'work' }, ['glop/pages.json: default_page references unknown page menu. Use work or mine']],
+  ['menu', { page: 'work' }, ['glopper/pages.json: default_page references unknown page menu. Use work or mine']],
   [
     'mine/menu',
     { page: 'work' },
-    ['glop/pages.json: default_page references unknown tab menu on page Mine. Use all or done'],
+    ['glopper/pages.json: default_page references unknown tab menu on page Mine. Use all or done'],
   ],
 ])('a project opens at the page it names, or at its first one when %s is not there', async (named, place, wrong) => {
   const { root, asking } = bakeryWith({});
   const own = [...mine({}), ...mine({ id: 'done', name: 'Done' })];
   const [page] = mine({});
   const pages = [WORK, { ...page, tabs: own.flatMap(({ tabs }) => tabs) }];
-  put(root, 'glop/pages.json', JSON.stringify({ format: 1, default_page: named, pages }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, default_page: named, pages }));
   const { opens, notices } = await asking.project();
   expect(opens).toEqual(place);
   expect(notices.filter((one) => one.includes('pages.json'))).toEqual(wrong);

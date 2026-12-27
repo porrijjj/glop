@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, onTestFinished, test } from 'vitest';
-import { EXAMPLE, glopWith } from '#page/testing/glop.ts';
+import { EXAMPLE, glopperWith } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
 import { openPage } from './open.tsx';
 
@@ -40,9 +40,9 @@ async function windows() {
   onTestFinished(() => {
     document.body.replaceChildren();
   });
-  const glop = await glopWith();
-  onTestFinished(glop.close);
-  const { calls, end } = await glop.start();
+  const glopper = await glopperWith();
+  onTestFinished(glopper.close);
+  const { calls, end } = await glopper.start();
   onTestFinished(end);
   return { here: openWindow(calls), other: openWindow(calls) };
 }

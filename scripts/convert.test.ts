@@ -46,9 +46,9 @@ test('what an agent ran in and with has its new names', () => {
   expect(said).toMatch(/"agent-harness": "Oven 4",\s+"agent-model": "Baker 2"/u);
 });
 
-test('a project keeps the pages that glop and each area with assets in it brought', () => {
+test('a project keeps the pages that glopper and each area with assets in it brought', () => {
   convertProject(root, AREAS);
-  const said = readFileSync(join(root, 'glop/pages.json'), 'utf8');
+  const said = readFileSync(join(root, 'glopper/pages.json'), 'utf8');
   const { pages } = JSON.parse(said) as { readonly pages: readonly { readonly id: string }[] };
   const cakes = { id: 'cakes', icon: 'star', filter: { 'asset-type': ['cakes/cake', 'cakes/biscuit'] } };
   expect([pages[0]?.id, pages.at(-1)?.id]).toEqual(['overview', 'tasks']);
@@ -116,10 +116,10 @@ test('an earlier conversion that says something else is refused, down to a pictu
   convertProject(root, AREAS);
   const picture = String([...look(root).files.keys()].find((place) => place.endsWith('shot.png')));
   put(root, picture, 'a pic');
-  expect(() => convertProject(root, AREAS)).toThrow(`for example in ${picture}. Delete glop/ if`);
+  expect(() => convertProject(root, AREAS)).toThrow(`for example in ${picture}. Delete glopper/ if`);
   put(root, picture, 'a picture');
   put(root, 'tasks/new.json', shown());
-  expect(() => convertProject(root, AREAS)).toThrow('Delete glop/ if');
+  expect(() => convertProject(root, AREAS)).toThrow('Delete glopper/ if');
 });
 
 /** What the converter says while a file has this text. */
@@ -152,7 +152,7 @@ function withResults(place: string, change: (results: readonly unknown[]) => rea
 test('what is wrong keeps everything from being converted', () => {
   expect(converting('art/a2/asset.json', '{')).toContain("can't be read");
   expect(converting('tasks/activity.jsonl', '{}\n{\n')).toContain('activity.jsonl, line 2: it can');
-  expect(converting('tasks/launch.json', '{ "version": 1 }')).toContain('is not a file of glop');
+  expect(converting('tasks/launch.json', '{ "version": 1 }')).toContain('is not a file of glopper');
   expect(converting('tasks/half.json', '{ "format": 5 }')).toContain(
     "half.json: it must have required property 'name'",
   );
@@ -171,7 +171,7 @@ test('what is wrong keeps everything from being converted', () => {
   expect(converting('dashboard.json', '{ "format": 1, "port": 3 }')).toContain('properties: port');
   const tag = '{ "format": 1, "tags": [{ "id": "red", "name": "Red", "about": "Warm", "group": "color" }] }';
   expect(converting('tags.json', tag)).toContain('tags.json: Tag red: unknown tag group color');
-  expect(converting('glop/notes.md', 'mine')).toContain('a folder glop of its own, with glop/notes.md in it');
+  expect(converting('glopper/notes.md', 'mine')).toContain('a folder glopper of its own, with glopper/notes.md in it');
   const team = readFileSync(join(root, 'team.json'), 'utf8').replaceAll('"bo"', '"a-nn"');
   expect(converting('team.json', team)).toContain('asset.json: Ann is ambiguous (ann or a-nn). Specify one by ID');
   expect(look(root).files.size).toBe(0);

@@ -6,7 +6,7 @@
   "about": "Shows all dashboard widgets along with layout sizes and color tokens.",
   "needs": [
     {
-      "id": "glop",
+      "id": "glopper",
       "version": "0.0.0"
     }
   ],

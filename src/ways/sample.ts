@@ -18,7 +18,7 @@ export async function askAt(port: number, path: string, { method = 'GET', header
   return { code: response.statusCode, headers: response.headers, text: await text(response) };
 }
 
-/** The cookie that a browser keeps from an address of glop. */
+/** The cookie that a browser keeps from an address of glopper. */
 export async function cookieFrom(address: string): Promise<string> {
   const { port, pathname, search } = new URL(address);
   const { headers } = await askAt(Number(port), pathname + search);

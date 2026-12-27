@@ -62,7 +62,7 @@ const foldersIn = (folder: string) =>
     ? readdirSync(folder, { withFileTypes: true }).flatMap((one) => (one.isDirectory() ? join(folder, one.name) : []))
     : [];
 
-/** Deletes the versions that were replaced, and what a glop left that was stopped halfway. */
+/** Deletes the versions that were replaced, and what a glopper left that was stopped halfway. */
 function tidy(home: string): void {
   const kept = new Set(list.read(home).map(({ folder }) => folder));
   for (const folder of foldersIn(allIn(home)).flatMap(foldersIn))
@@ -105,9 +105,9 @@ export async function installFrom(
 }
 
 /**
- * Puts it into a folder of glop first. Nobody works on it there, so one with problems, or without a file it names, is refused.
- * One whose tools can't be prepared doesn't take the place of another, but it is better than none, since its assets can be
- * shown.
+ * Puts it into a folder of glopper first. Nobody works on it there, so one with problems, or without a file it names,
+ * is refused. One whose tools can't be prepared doesn't take the place of another, but it is better than none, since
+ * its assets can be shown.
  */
 export async function installZip(
   home: string,

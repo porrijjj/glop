@@ -6,7 +6,7 @@
   "about": "Plays sounds and shows their waveform.",
   "needs": [
     {
-      "id": "glop",
+      "id": "glopper",
       "version": "0.0.0"
     }
   ],

@@ -28,13 +28,16 @@ import {
   word,
 } from './pieces.ts';
 
-/** Nobody ever deletes a file of glop. Git could take a new one for it and mix what both say, so it stays and only says that. */
+/**
+ * Nobody ever deletes a file of glopper. Git could take a new one for it and mix what both say, so it stays and only
+ * says that.
+ */
 const deleted = z.boolean();
 
 export const project = saved(
   1,
   z.strictObject({
-    /** What a glop has to know to use the project at all. */
+    /** What a glopper has to know to use the project at all. */
     edition: z.literal(EDITION),
     name: text,
     /** Each with the oldest version that works here, and with the address that always gives one that does, if it has any. */
@@ -195,7 +198,10 @@ export const asset = saved(
 /** A part of an asset. Its file is called after its ID. */
 export const part = saved(1, z.strictObject({ name: text, parent: word.nullable(), steps: plan, deleted }));
 
-/** The only file of glop in the folder with an asset's own files. It says whose they are. Only that of a deleted one can become another's. */
+/**
+ * The only file of glopper in the folder with an asset's own files. It says whose they are. Only that of a deleted one
+ * can become another's.
+ */
 export const marker = saved(1, z.strictObject({ asset: id }));
 
 type Says<Of extends { readonly says: z.ZodType }> = z.infer<Of['says']>;

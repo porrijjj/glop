@@ -6,7 +6,7 @@
   "about": "Make, edit, or review 3D props.",
   "needs": [
     {
-      "id": "glop",
+      "id": "glopper",
       "version": "0.0.0"
     }
   ],

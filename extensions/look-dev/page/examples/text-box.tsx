@@ -25,7 +25,7 @@ export default [
       <Named
         rows={[
           ['Empty', <Try key="empty" />],
-          ['Send failed', <Try key="failed" failed="glop isn’t running." />],
+          ['Send failed', <Try key="failed" failed="glopper isn’t running." />],
         ]}
       />
     ),

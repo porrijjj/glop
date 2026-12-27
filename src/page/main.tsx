@@ -5,7 +5,7 @@ import { openPage } from './open.tsx';
 const setPixel = () => document.documentElement.style.setProperty('--pixel', `${1 / devicePixelRatio}px`);
 setPixel();
 addEventListener('resize', setPixel);
-if (window.glop) stayInOne();
+if (window.glopper) stayInOne();
 
 const page = document.querySelector('#page');
 if (page) openPage(page, `ws://${location.host}/calls`);

@@ -16,7 +16,7 @@ export default function list({ file }: { readonly file: string }): void {
     .map((path) => ({ path: path.slice(app.length + 1), size: statSync(path).size }));
   const size = all.reduce((sum, one) => sum + one.size, 0);
   const lines = [
-    `!define GLOP_NEEDS ${Math.ceil((size * TIMES) / MEGABYTE)} ; megabytes`,
+    `!define GLOPPER_NEEDS ${Math.ceil((size * TIMES) / MEGABYTE)} ; megabytes`,
     '!macro compareAll',
     ...all.map((one) => `  !insertmacro compare "${one.path.replaceAll('$', '$$$$')}" ${one.size}`),
     '!macroend',

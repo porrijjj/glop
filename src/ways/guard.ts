@@ -12,7 +12,7 @@ const cookieIn = ({ headers }: IncomingMessage, name: string) =>
     .find((one) => one.startsWith(`${name}=`))
     ?.slice(name.length + 1);
 
-/** Of a page of glop itself, or typed by somebody. Every browser says which. */
+/** Of a page of glopper itself, or typed by somebody. Every browser says which. */
 const OURS = [undefined, 'same-origin', 'none'];
 
 export class Guard {
@@ -27,7 +27,7 @@ export class Guard {
   /** With the same secret, a browser that was let in still is after a new start. */
   constructor(port: number, secret: string) {
     this.#host = `127.0.0.1:${port}`;
-    this.#cookie = `glop-${port}`;
+    this.#cookie = `glopper-${port}`;
     this.#kept = proofOf(secret, 'browser');
   }
 
@@ -73,7 +73,7 @@ export class Guard {
     });
     // Sent on by the page itself, because a browser leaves out the cookie when a link from somewhere else led here
     response.end(
-      `<!doctype html><title>glop</title><meta http-equiv="refresh" content="0;url=${new URL(to, `http://${this.#host}`).href}">`,
+      `<!doctype html><title>glopper</title><meta http-equiv="refresh" content="0;url=${new URL(to, `http://${this.#host}`).href}">`,
     );
     return true;
   }

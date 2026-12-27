@@ -11,8 +11,8 @@ const SHARES = 'shares:';
 const FILES: Readonly<Record<string, string>> = {
   react: `${SHARES}react`,
   'react/jsx-runtime': `${SHARES}react/jsx-runtime`,
-  'glop/page': join(import.meta.dirname, 'for-extensions.ts').replaceAll('\\', '/'),
-  'glop/pieces': join(import.meta.dirname, 'for-pieces.ts').replaceAll('\\', '/'),
+  'glopper/page': join(import.meta.dirname, 'for-extensions.ts').replaceAll('\\', '/'),
+  'glopper/pieces': join(import.meta.dirname, 'for-pieces.ts').replaceAll('\\', '/'),
 };
 export const SHARED: readonly string[] = Object.keys(FILES);
 

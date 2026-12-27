@@ -13,7 +13,7 @@ export interface Notice {
 
 const saved = (file: string) => readFileSync(join(import.meta.dirname, 'notices', `${file}.txt`), 'utf8');
 
-/** What the installer is made of beside glop. No file here says whose that is. */
+/** What the installer is made of beside glopper. No file here says whose that is. */
 export const installers = (): Notice => ({
   name: 'NSIS and its plug-ins, in the installer',
   license: 'zlib and LGPL-2.1',

@@ -23,7 +23,7 @@ const colorOf = (kind: Kind) => `#${KINDS.indexOf(kind).toString(16).padStart(6,
 const kindOf = (token: ThemedToken) => Number.parseInt(token.color?.slice(1) ?? '0', 16);
 
 const theme = {
-  name: 'glop',
+  name: 'glopper',
   fg: colorOf('plain'),
   bg: '#ffffff',
   settings: SCOPES.map(([kind, scope]) => ({ scope: [...scope], settings: { foreground: colorOf(kind) } })),

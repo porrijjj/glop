@@ -1,4 +1,4 @@
-/** Makes one file of the `glop` command, with its guides beside it, since agents open those themselves. */
+/** Makes one file of the `glopper` command, with its guides beside it, since agents open those themselves. */
 import { defineConfig } from 'vite';
 import { madeFrom } from './made.ts';
 
@@ -13,6 +13,6 @@ export default defineConfig({
     outDir: '../dist/command',
     emptyOutDir: true,
     // By this name Node knows what it is, wherever it lies
-    rolldownOptions: { output: { entryFileNames: 'glop.mjs', codeSplitting: false } },
+    rolldownOptions: { output: { entryFileNames: 'glopper.mjs', codeSplitting: false } },
   },
 });

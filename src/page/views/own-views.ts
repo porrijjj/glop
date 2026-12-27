@@ -1,4 +1,4 @@
-/** The views of glop. An extension names a file for this. */
+/** The views of glopper. An extension names a file for this. */
 import { Board } from './board.tsx';
 import { Grid } from './grid.tsx';
 import { List } from './list.tsx';

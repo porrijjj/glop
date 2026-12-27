@@ -138,7 +138,7 @@ test('the words of a reply that was saved can still resolve the comment', async 
 test('a task keeps a copy of what is shown with a comment', async () => {
   const { comment } = await asking.comment({ name: EGGS, files: ['notes/oven.txt', 'https://a.example/b'], ...byAnn });
   expect(comment.files).toMatchObject([{ name: 'oven.txt', bytes: 3 }, { link: 'https://a.example/b' }]);
-  expect(comment.files?.[0]?.path).toMatch(/^glop\/tasks\/.+\/files\/\w+\/oven\.txt$/u);
+  expect(comment.files?.[0]?.path).toMatch(/^glopper\/tasks\/.+\/files\/\w+\/oven\.txt$/u);
 });
 
 /** Where the copies of these files are, in the folder of their comment. */
@@ -169,7 +169,7 @@ test.each([
   ['a user', { name: ANN }, 'Ann is a user'],
   ['a file that is not there', { files: ['notes/gone.txt'] }, 'File not found: notes/gone.txt'],
   ['a file of Git', { files: ['.git/config'] }, 'cannot reference files inside .git'],
-  ['what glop makes for itself', { files: ['.glop/cache.db'] }, 'cannot reference files inside .glop'],
+  ['what glopper makes for itself', { files: ['.glopper/cache.db'] }, 'cannot reference files inside .glopper'],
   ['a file behind a link', { files: ['notes/out/secret.txt'] }, 'File not found: notes/out/secret.txt'],
   ['a file beside those of the asset', { name: LANTERN, files: ['notes/oven.txt'] }, 'is outside art/lantern-0'],
   ['a file nobody handed in', { name: LANTERN, on: { path: 'idea.txt' } }, 'has no file idea.txt'],

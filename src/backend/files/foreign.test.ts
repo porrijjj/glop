@@ -83,8 +83,8 @@ test.each([
 });
 
 test('nothing is saved through a link that leads out of it', () => {
-  rmSync(join(root, 'glop/tags'), { recursive: true, force: true });
-  const behind = linkOut(root, 'glop/tags');
+  rmSync(join(root, 'glopper/tags'), { recursive: true, force: true });
+  const behind = linkOut(root, 'glopper/tags');
   const save = () => {
     change(root, (all) => {
       addTags(all, 'size');

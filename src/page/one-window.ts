@@ -1,4 +1,6 @@
-/** The app has one window. So whatever opens a link of glop in another one in a browser does what a click does there. */
+/**
+ * The app has one window. So whatever opens a link of glopper in another one in a browser does what a click does there.
+ */
 function asClick(event: MouseEvent): void {
   const isElsewhere = event.button === 1 || (event.button === 0 && (event.ctrlKey || event.metaKey || event.shiftKey));
   const link = event.target instanceof Element ? event.target.closest('a') : null;

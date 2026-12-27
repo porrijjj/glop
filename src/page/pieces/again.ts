@@ -6,8 +6,8 @@ import { createContext, use, useEffect, useEffectEvent, useState } from 'react';
 import type { Cover } from '#calls/shapes/files.ts';
 import { didNotLoad } from './elsewhere.ts';
 
-/** Waits until files can be reached, those of glop or those on other websites. Gives whether they couldn't be. */
-export type Reach = (from: 'glop' | 'elsewhere') => Promise<boolean>;
+/** Waits until files can be reached, those of glopper or those on other websites. Gives whether they couldn't be. */
+export type Reach = (from: 'glopper' | 'elsewhere') => Promise<boolean>;
 export const ReachContext = createContext<Reach>(() => Promise.resolve(false));
 
 interface Tried {
@@ -25,7 +25,7 @@ export interface Again extends Pick<Tried, 'again'> {
   fail: () => void;
 }
 
-/** Glop can be back before anybody asks, so only a file that fails twice in a row is damaged. */
+/** Glopper can be back before anybody asks, so only a file that fails twice in a row is damaged. */
 const MOST = 2;
 
 export function useAgain({ url, link }: Pick<Cover, 'url' | 'link'>): Again {
@@ -34,7 +34,7 @@ export function useAgain({ url, link }: Pick<Cover, 'url' | 'link'>): Again {
   const tried: Tried = last.url === url ? last : { ...last, url, failed: 0, now: 'loads' };
   const { again, failed, now } = tried;
   const isAsking = now === 'asks';
-  const from = link === undefined ? 'glop' : 'elsewhere';
+  const from = link === undefined ? 'glopper' : 'elsewhere';
   const decide = useEffectEvent((wasAway: boolean) => {
     if (!wasAway && failed >= MOST) {
       set({ ...tried, now: 'damaged' });

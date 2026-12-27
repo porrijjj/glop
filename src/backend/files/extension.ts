@@ -16,11 +16,11 @@ import { isOlder, VERSION } from './version.ts';
 export const EXTENSION = 'extension.json';
 /** It rises when an `extension.json` that somebody wrote already would stop being valid or mean something else. `needs` says the rest. */
 const FORMAT = 1;
-const GLOP = 'glop';
-/** The guides that glop brings, which people read by these names. */
+const GLOPPER = 'glopper';
+/** The guides that glopper brings, which people read by these names. */
 export const OWN_GUIDES: readonly string[] = ['start', 'making', 'reviewing', 'extending'];
 
-/** A program that glop gets when a tool needs it. `file` is the one to start in the ZIP at that address. */
+/** A program that glopper gets when a tool needs it. `file` is the one to start in the ZIP at that address. */
 const packed = z.strictObject({ get: address, sha256: hash, file: path }).exactOptional();
 const program = z.strictObject({
   version,
@@ -32,17 +32,17 @@ const program = z.strictObject({
   'linux-arm64': packed,
 });
 
-const ONLY_GLOP = 'needs can only list glop; extension dependencies are not supported yet';
+const ONLY_GLOPPER = 'needs can only list glopper; extension dependencies are not supported yet';
 
 const about = {
-  id: word.refine((id) => id !== GLOP && !OWN_GUIDES.includes(id), 'reserved by glop; choose another ID'),
+  id: word.refine((id) => id !== GLOPPER && !OWN_GUIDES.includes(id), 'reserved by glopper; choose another ID'),
   name: text,
   version,
   /** When to use it, for an agent that looks for something to help. */
   about: text.max(1000, 'use at most 1000 characters'),
-  /** The oldest version of glop that knows all it says. */
-  needs: z.tuple([z.strictObject({ id: z.literal(GLOP, ONLY_GLOP), version })], {
-    error: ({ code }) => (code === 'too_big' ? ONLY_GLOP : undefined),
+  /** The oldest version of glopper that knows all it says. */
+  needs: z.tuple([z.strictObject({ id: z.literal(GLOPPER, ONLY_GLOPPER), version })], {
+    error: ({ code }) => (code === 'too_big' ? ONLY_GLOPPER : undefined),
   }),
 };
 const extension = z
@@ -107,22 +107,22 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   problems: [],
 });
 
-/** Only this, since anything else can be newer than this glop. */
+/** Only this, since anything else can be newer than this glopper. */
 const NEEDS = z.looseObject({ name: text, needs: z.array(z.looseObject({ id: z.string(), version })) });
 
-/** What it says in the format of this glop, which comes before every field in it. */
+/** What it says in the format of this glopper, which comes before every field in it. */
 const inOurs = (content: string) => withoutNumber(parsed(content), FORMAT);
 
-/** One that only a newer glop understands, whatever else is in it. */
+/** One that only a newer glopper understands, whatever else is in it. */
 function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | undefined {
   const { data } = NEEDS.safeParse(inOurs(content));
-  const needs = data?.needs.find(({ id }) => id === GLOP)?.version;
+  const needs = data?.needs.find(({ id }) => id === GLOPPER)?.version;
   return data && needs !== undefined && isOlder(VERSION, needs)
-    ? { name: data.name, why: `${data.name} requires glop ${needs} or newer (current: ${VERSION}). Update glop` }
+    ? { name: data.name, why: `${data.name} requires glopper ${needs} or newer (current: ${VERSION}). Update glopper` }
     : undefined;
 }
 
-/** What the extension in `from` calls itself. None when glop can't use that. */
+/** What the extension in `from` calls itself. None when glopper can't use that. */
 export function idIn(content: string, from: string): string | undefined {
   try {
     return z.looseObject({ id: about.id }).safeParse(inOurs(content)).data?.id;

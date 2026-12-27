@@ -70,7 +70,7 @@ export const logAt = (folder: string): string => join(folder, 'activity.jsonl');
 export const logIn = (folder: string): Formats['activity'][] =>
   linesOf(folder).map(({ value }) => value as Formats['activity']);
 
-/** Each file of glop in a folder, by its name. */
+/** Each file of glopper in a folder, by its name. */
 export const allIn = (folder: string): [id: string, file: string][] =>
   existsSync(folder)
     ? readdirSync(folder)

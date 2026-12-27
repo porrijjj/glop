@@ -19,7 +19,7 @@ function uses(project: string, id: string): boolean {
   }
 }
 
-/** `project` is the one that somebody is in, which glop can still know nothing of. */
+/** `project` is the one that somebody is in, which glopper can still know nothing of. */
 export function projectsWith(home: string, id: string, project: string | undefined): string[] {
   const projects = new Set([
     ...(project === undefined ? [] : [project]),
