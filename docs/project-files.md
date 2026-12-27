@@ -2,15 +2,15 @@
 
 | Folder | What it holds |
 |---|---|
-| `glopper/` | Tasks, assets, team and settings as text files. Commit it to Git. |
-| Any other folder | The files of your assets, wherever you like, such as `assets/props/lantern/`. |
-| `AGENTS.md` | A note that points agents to Glopper. `glopper init` adds it. |
-| `.glopper/` | A cache that Glopper makes again by itself. Git ignores it. |
+| `glopper/` | Tasks, assets, team, and settings stored as text files. Commit this folder to Git. |
+| Any other folder | Your asset files, placed wherever you prefer, such as `assets/props/lantern/`. |
+| `AGENTS.md` | A line pointing AI agents to Glopper. Added by `glopper init`. |
+| `.glopper/` | Cache files that Glopper regenerates automatically. Ignored by Git. |
 
-Edit only the [settings](settings.md) yourself. Everything else in `glopper/` changes through the app or the `glopper` command.
+Edit only the [settings](settings.md) files by hand. Everything else in `glopper/` is updated through the app or the `glopper` command.
 
 ## Branches and merges
 
-Each task and asset has a folder of its own, and every comment, hand-in and review is a file of its own. So when two people work on two branches, Git keeps what both did.
+Each task and asset has its own folder, and every comment, hand-in, and review is saved in its own file. Because changes land in separate files, parallel work on two branches merges in Git without overwriting each other.
 
-If both change the details of the same task or asset, such as its priority, Git can report a conflict in its `task.json` or `asset.json`. Glopper shows that record as Invalid until you resolve it.
+A merge conflict can happen in `task.json` or `asset.json` only when both branches edit details of the same record, such as its priority. Glopper marks that record as Invalid until you resolve the conflict.

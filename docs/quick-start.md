@@ -1,6 +1,6 @@
 # Quick start
 
-You need an [installed Glopper](setup.md). In your project's folder:
+Make sure you have [installed Glopper](setup.md) first. Open a terminal in your project folder and run these commands (replace `"Your name"` with the name you set up):
 
 ```sh
 glopper init                                         # start a Glopper project in this folder
@@ -8,22 +8,22 @@ glopper add task "Build the pier" --requested-by "Your name"
 glopper open                                         # open the dashboard in your browser
 ```
 
-You can also open the folder in the app.
+You can also open the folder directly in the Glopper desktop app instead of running `glopper open`.
 
-`glopper init` also adds a line to `AGENTS.md` that points agents to `glopper guide`.
+`glopper init` also adds a line to `AGENTS.md` that tells AI agents to run `glopper guide`.
 
 ## Add an extension
 
-Assets need an extension, which brings their asset types and stages.
+Assets require an extension to define their asset types and stages. Pass a local folder path, a ZIP file, or a repository URL in place of `FOLDER`:
 
 ```sh
 glopper install FOLDER                               # a folder, a ZIP file or the address of a repo
 ```
 
-To try it, use one of the three in [example/extensions](../example/extensions): `flags`, `noises` or `props`. To write your own, see [Writing an extension](guides/extending.md).
+To try one right away, use any of the three examples in [example/extensions](../example/extensions): `flags`, `noises`, or `props`. To create your own, see [Writing an extension](guides/extending.md).
 
 ## Command help
 
-`glopper help` lists every command, and `glopper help COMMAND` explains one.
+Run `glopper help` to list every command, or `glopper help COMMAND` for help on a specific command.
 
-For a full project, look at [example/game](../example/game).
+See [example/game](../example/game) for a complete example project.

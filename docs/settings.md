@@ -1,18 +1,18 @@
 # Pages and settings
 
-These files in `glopper/` are yours to edit. Run `glopper project` afterward to list any mistakes. Keep the `format` number at the top of each file.
+You can edit these files in `glopper/` directly. Run `glopper project` afterward to list any problems. Keep the `format` number at the top of each file unchanged.
 
-| File | What it sets |
+| File | What it configures |
 |---|---|
 | `project.json` | The project's name. |
-| `pages.json` | Pages, their tabs, and where the project opens. |
-| `statuses.json` | The statuses of epics and tasks. |
-| `properties.json` | Your own properties for epics, tasks and assets. |
-| `tags/` | Your own tags, one file for each group. |
+| `pages.json` | Pages, their tabs, and which page opens first. |
+| `statuses.json` | Statuses for epics and tasks. |
+| `properties.json` | Custom properties for epics, tasks, and assets. |
+| `tags/` | Custom tags, with one file per tag group. |
 
 ## Pages and tabs
 
-A page has tabs, and each tab shows records in one or more views. This one is a board of tasks with a high priority:
+Each page contains one or more tabs, and each tab displays records in one or more views. This example defines a task board filtered to high-priority tasks (using a custom `priority` property like the one under **Properties** below):
 
 ```json
 {
@@ -29,13 +29,13 @@ A page has tabs, and each tab shows records in one or more views. This one is a 
 }
 ```
 
-- `default_page` is where the project opens: a page, or a page and a tab. Without it, that is the first tab of the first page.
-- `filter` is what the tab is about. Nobody can remove it in the dashboard.
-- Extensions can add [views](guides/extending.md#views).
+- `default_page` sets where the project opens: a page ID, or a page and tab (`page/tab`). If omitted, Glopper opens the first tab of the first page.
+- `filter` defines which records belong on the tab and cannot be removed in the dashboard.
+- Extensions can add custom [views](guides/extending.md#views).
 
 ## Statuses
 
-Every status belongs to a category: `to-do`, `in-progress`, `done` or `canceled`.
+Every status belongs to one of four categories: `to-do`, `in-progress`, `done`, or `canceled`.
 
 ```json
 {
@@ -50,7 +50,7 @@ Every status belongs to a category: `to-do`, `in-progress`, `done` or `canceled`
 }
 ```
 
-`hollow` draws its dot as a ring, to tell it apart from another status of the same category.
+Setting `hollow` draws the status dot as a ring to distinguish it from another status in the same category.
 
 ## Properties
 
@@ -64,8 +64,8 @@ Every status belongs to a category: `to-do`, `in-progress`, `done` or `canceled`
 }
 ```
 
-[Properties](guides/extending.md#properties) lists every `kind`.
+See [Properties](guides/extending.md#properties) for the full list of supported `kind` values.
 
 ## Tags
 
-[Working with Glopper](guides/start.md) has an example of a tag group.
+See [Working with Glopper](guides/start.md) for an example tag group file.

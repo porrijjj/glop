@@ -1,10 +1,10 @@
 # Setup
 
-There is no release yet, so you build the installer from source. It is for Windows only so far.
+Glopper is a pre-release with no downloadable release yet, so you build the installer from source. The installer is for Windows only for now.
 
 ## Install
 
-You need Git and [Node](https://nodejs.org) 24.15 or newer.
+First install Git and [Node](https://nodejs.org) 24.15 or newer. Then open a terminal and run:
 
 ```sh
 git clone https://github.com/porrijjj/glopper.git
@@ -13,19 +13,19 @@ npm ci
 npm run installer
 ```
 
-Run `dist/installer/install-glopper.exe`. It installs the app and the `glopper` command for your user, without administrator rights, and opens the app. Restart terminals that were already open so they find `glopper`.
+Run `dist/installer/install-glopper.exe`. It installs both the desktop app and the `glopper` command for your user without administrator rights, then opens the app. Restart any terminals that were already open so they recognize `glopper`.
 
 ## First start
 
-Enter your name in the app, or run `glopper you "Your name"`. You do this once on each computer.
+Set your name once on this computer by entering it in the app, or by running `glopper you "Your name"`.
 
-This also adds a small skill to `.agents/skills` and `.claude/skills` in your home folder, so agents know when to use Glopper.
+This also adds a small skill to `.agents/skills` and `.claude/skills` in your home folder so AI agents know when to use Glopper.
 
 Next: [Quick start](quick-start.md)
 
 ## Update
 
-In the `glopper` folder:
+Open a terminal in the `glopper` folder and run:
 
 ```sh
 git pull
@@ -33,4 +33,4 @@ npm ci
 npm run installer
 ```
 
-Run `dist/installer/install-glopper.exe` again. Your projects and settings stay.
+Run `dist/installer/install-glopper.exe` again. Your projects and settings are preserved.

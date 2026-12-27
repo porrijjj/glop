@@ -1,20 +1,20 @@
-# Glopper docs
+# Glopper documentation
 
 | Page | Contents |
 |---|---|
-| [Setup](setup.md) | Installation, first start and updates |
-| [Quick start](quick-start.md) | A new project with its first task |
-| [Project files](project-files.md) | Folders, branches and merges |
-| [Pages and settings](settings.md) | Pages, tabs, statuses, properties and tags |
-| [Writing an extension](guides/extending.md) | Asset types, stages, validations, tools, file types and views |
-| [Building from source](building.md) | Commands for development and the folders of this repo |
+| [Setup](setup.md) | Installing Glopper, first-time setup, and updating |
+| [Quick start](quick-start.md) | Creating a project, adding a task, and installing an extension |
+| [Project files](project-files.md) | Folder layout, branches, and merges |
+| [Pages and settings](settings.md) | Customizing pages, tabs, statuses, properties, and tags |
+| [Writing an extension](guides/extending.md) | Adding asset types, stages, validations, tools, file types, and views |
+| [Building from source](building.md) | Development commands and repository layout |
 
-## Guides
+## Agent guides
 
-`glopper guide` shows these to agents.
+`glopper guide` prints these guides for AI agents.
 
 - [Working with Glopper](guides/start.md)
 - [Making an asset](guides/making.md)
 - [Reviewing an asset](guides/reviewing.md)
 
-The [glossary](../src/glossary.json) explains every term.
+See the [glossary](../src/glossary.json) for definitions of Glopper terms.

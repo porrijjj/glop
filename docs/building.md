@@ -1,20 +1,20 @@
 # Building from source
 
-You need Git and [Node](https://nodejs.org) 24.15 or newer. Run `npm ci` once, then:
+Requires Git and [Node](https://nodejs.org) 24.15 or newer. Run `npm ci` once, then use any of these commands:
 
 | Command | What it does |
 |---|---|
-| `npm run check` | Runs all checks and tests. |
-| `npm run build` | Builds the dashboard, the command and the extensions that come with Glopper. |
-| `npm run glopper -- COMMAND` | Runs a command from this folder, with a home folder of its own, `.home/`. |
-| `npm run installer` | Makes the installer. Windows only. It needs a commit that is on `main`. |
+| `npm run check` | Runs linting, formatting, type safety, and the test suite. |
+| `npm run build` | Builds the dashboard, the `glopper` command, and the built-in extensions. |
+| `npm run glopper -- COMMAND` | Runs a `glopper` command from this checkout using an isolated home folder (`.home/`). |
+| `npm run installer` | Builds the Windows installer. Requires Windows and a commit on `main`. |
 
 ## Repository structure
 
 | Folder | What it holds |
 |---|---|
-| `src/` | The source code: command, server, dashboard and app. |
-| `extensions/` | The extensions that come with Glopper: file types and Look dev. |
-| `docs/` | These pages, and in `docs/guides/` the guides that `glopper guide` shows. |
-| `example/` | A sample project with three extensions: `flags`, `noises` and `props`. |
-| `scripts/` | What builds and checks Glopper. |
+| `src/` | Source code for the CLI, server, dashboard, and desktop app. |
+| `extensions/` | Built-in extensions (file types and Look dev). |
+| `docs/` | Documentation pages, including `docs/guides/` shown by `glopper guide`. |
+| `example/` | Sample project with three extensions: `flags`, `noises`, and `props`. |
+| `scripts/` | Build and verification scripts. |

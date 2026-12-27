@@ -19,67 +19,71 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/hero-phone-dark.webp">
   <source media="(max-width: 600px)" srcset="docs/images/hero-phone-light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp">
-  <img src="docs/images/hero-light.webp" width="100%" alt="The Glopper app: a list of assets with their statuses, a 3D mushroom, and two comments pinned to spots on it">
+  <img src="docs/images/hero-light.webp" width="100%" alt="The Glopper dashboard showing a list of assets with their statuses, a 3D mushroom model, and two comments pinned to spots on it">
 </picture>
 
 ## Standardized asset pipeline &nbsp;<img src="docs/images/slime-puzzled.svg" height="44" alt="">
 
-Every AI result comes out in a different quality. In Glopper, all assets of one type go through the same stages and the same validations. You define both in an [extension](docs/guides/extending.md).
+Ask an AI for the same thing twice and you get two different results. Glopper takes every asset of a type through the stages and validations set for that type. You define both in an [extension](docs/guides/extending.md).
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/pipeline-phone-dark.webp">
   <source media="(max-width: 600px)" srcset="docs/images/pipeline-phone-light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/pipeline-dark.webp">
-  <img src="docs/images/pipeline-light.webp" width="100%" alt="A mushroom and a boat, each in the stages Sketch, Build, Carve and Paint">
+  <img src="docs/images/pipeline-light.webp" width="100%" alt="A mushroom and a boat progressing through the Sketch, Build, Carve, and Paint stages">
 </picture>
 
 ## Visual review &nbsp;<img src="docs/images/slime-points.svg" height="44" alt="">
 
-It is hard to describe in a chat which part looks wrong. In Glopper, you mark the spot on a 3D model, picture, video or sound and write a comment there. Your agent can read the comment and hand in a new version.
+Describing a small visual fix in chat takes forever. Mark the spot on a 3D model, image, video, or sound to pin a comment right there. Your agent can read it and hand in a new version.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/review-phone-dark.webp">
   <source media="(max-width: 600px)" srcset="docs/images/review-phone-light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/review-dark.webp">
-  <img src="docs/images/review-light.webp" width="100%" alt="A chat: “Make the wingtips follow a little later.” The agent answers “A new version is ready to look at.” An arrow leads to a gull in Glopper with the status In review and the comment about its wingtip">
+  <img src="docs/images/review-light.webp" width="100%" alt="A chat where you ask “Make the wingtips lag a little further behind.” and your agent replies “There’s a new version to look at.”, pointing to a gull in Glopper with status In review and a pinned comment about its wingtip">
 </picture>
 
 ## Validations and approval &nbsp;<img src="docs/images/slime-check.svg" height="44" alt="">
 
-The AI says it is finished, and it isn't. In Glopper, an asset counts as done only after its exact files have been reviewed and approved.
+Sometimes the AI says a file is done when it still has mistakes. An asset only counts as Done once its exact files have been reviewed and approved.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/validations-phone-dark.webp">
   <source media="(max-width: 600px)" srcset="docs/images/validations-phone-light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/validations-dark.webp">
-  <img src="docs/images/validations-light.webp" width="100%" alt="The validations of the mushroom: one is open, two have not run, one has passed">
+  <img src="docs/images/validations-light.webp" width="100%" alt="The Validations subtab for the mushroom asset: one validation is open, two have not run, and one has passed">
 </picture>
 
 ## Approval history &nbsp;<img src="docs/images/slime-stack.svg" height="44" alt="">
 
-Nobody remembers which version was approved. Glopper keeps every review and approval with its date. If an approved file changes, the asset goes back to In review. To get earlier versions of a file back, keep the project in Git.
+It is easy to forget which version got approved. Glopper saves every review and approval with its date, and moves the asset back to In review if an approved file changes. Keep the project in Git if you want older copies of your files back.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/history-phone-dark.webp">
   <source media="(max-width: 600px)" srcset="docs/images/history-phone-light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/history-dark.webp">
-  <img src="docs/images/history-light.webp" width="100%" alt="Four approvals of a boat from February 27 to March 7, each with a picture of the stage and the words of the reviewer">
+  <img src="docs/images/history-light.webp" width="100%" alt="Four stage approvals for a boat between February 27 and March 7, each with a preview image and the reviewer’s note">
 </picture>
 
 ## Task board &nbsp;<img src="docs/images/slime-card.svg" height="44" alt="">
 
-The work is spread over many chats, and the next chat knows nothing about it. In Glopper, tasks, files and comments are in one project that you and your agents can read.
+Work gets lost across chats, and every new chat starts from zero. Glopper puts your tasks, files, and comments in one place that both you and your agents can look up.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/board-phone-dark.webp">
   <source media="(max-width: 600px)" srcset="docs/images/board-phone-light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.webp">
-  <img src="docs/images/board-light.webp" width="100%" alt="A board with tasks in the columns To do, In progress, In review and Done">
+  <img src="docs/images/board-light.webp" width="100%" alt="A task board with cards in the To do, In progress, In review, Done, and Canceled columns">
 </picture>
+
+## Local files &nbsp;<img src="docs/images/slime-folder.svg" height="44" alt="">
+
+Everything runs on your own computer, with no account and nothing to host. Your work lives as plain files in your project folder, so Git can keep the whole history.
 
 ## Installation
 
-Glopper is a pre-release for Windows without a download yet. [Setup](docs/setup.md) lists the two programs you need before you run these commands:
+Glopper is a Windows pre-release that you build from source for now. See [Setup](docs/setup.md) for the two programs to install before running these commands:
 
 ```sh
 git clone https://github.com/porrijjj/glopper.git
@@ -88,6 +92,6 @@ npm ci
 npm run installer
 ```
 
-Then run `dist/installer/install-glopper.exe` and open your project's folder in the app.
+Then run `dist/installer/install-glopper.exe` and open your project folder in the app.
 
 More: [Quick start](docs/quick-start.md) · [All docs](docs/README.md)
