@@ -41,6 +41,8 @@ const said = {
   kind: z.string().refine(isKind, NO_KIND),
   icon: chosenIcon.exactOptional(),
   choices: choices.exactOptional(),
+  /** Whether its choices are plain text and no pills. */
+  plain: z.literal(true).exactOptional(),
   /** The types of records that it can name. */
   of: z.array(type).min(1).exactOptional(),
   /** Whether it can also have the name of somebody who isn't on the team. */
@@ -56,6 +58,7 @@ const ONLY = [
   { field: 'of', kind: 'record', isNeeded: true },
   { field: 'others', kind: 'user', isNeeded: false },
   { field: 'icon', kind: 'choice', isNeeded: false },
+  { field: 'plain', kind: 'choice', isNeeded: false },
 ] as const;
 
 const lacks = (kind: string) => `required when kind is ${kind}`;

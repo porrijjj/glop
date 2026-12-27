@@ -4,24 +4,14 @@ import type { Extension } from '#backend/rules/shapes.ts';
 import { OF_ASSETS } from '#backend/rules/statuses.ts';
 import { besideExtension } from '#backend/rules/tags.ts';
 import { isWork, workTypes } from '#backend/rules/work.ts';
-import {
-  addedTo,
-  AT,
-  DATES,
-  type Declared,
-  NAME,
-  ofActivity,
-  ofStatuses,
-  ofTags,
-  ofTasks,
-  ofTeam,
-  stageOf,
-  statusOf,
-  typeOf,
-  YES_OR_NO,
-} from './declared.ts';
 import type { Kind } from './item.ts';
-import { countedLast, Ids, isOfUsers, isStatus, type Property, together, withCalculated } from './properties.ts';
+import { ofTags, stageOf, typeOf } from './of-extensions.ts';
+import { addedTo, type Declared, ofStatuses, ofTypes, own, statusOf } from './of-types.ts';
+import { countedLast, Ids, isOfUsers, isStatus, type Property, together } from './properties.ts';
+
+/** What records are in order of, and what happened to them. */
+const NAME = own('name');
+const WHEN = own('when');
 
 export interface Collection {
   readonly name: string;
@@ -61,29 +51,31 @@ const activityOf = (named: Naming): Collection => ({
   kinds: ['activity'],
   types: ['event'],
   happened: true,
-  properties: named(withCalculated(ofActivity, ['event'])),
-  order: AT,
+  // The asset types are those of the assets, whose extensions have them
+  properties: named(ofTypes(['event'], { order: WHEN, instead: { 'asset-type': [] } })),
+  order: WHEN,
   shows: [],
 });
 
 /** Work of some types. What all work has stands around what only these have, on cards as well. */
-function workWith(types: readonly string[], status: Property, own: readonly Property[], shows: readonly string[]) {
-  const properties = withCalculated([status, ...own, ...DATES], types);
+function workWith(types: readonly string[], properties: readonly Property[], shows: readonly string[]) {
   const known = new Set(idsOf(properties));
-  const all = [status.id, 'assignee', ...shows, 'progress', 'open-work', 'comments', 'at'];
+  const all = [...idsOf(properties.filter(isStatus)), 'assignee', ...shows, 'progress', 'open-work', 'comments', 'at'];
   return { types, properties, order: NAME, shows: all.filter((id) => known.has(id)) };
 }
 
 /** The assets of one extension. No tab shows only those, but their properties are declared together. */
 function assetsOf(extension: Extension, declared: Declared, named: Naming, added: readonly Property[]): Collection {
-  const { own } = besideExtension(extension, declared);
-  const tags = ofTags([...(extension.tag_groups ?? []), ...own.tag_groups], [...extension.tags, ...own.tags]);
+  const ofProject = besideExtension(extension, declared).own;
+  const groups = [...(extension.tag_groups ?? []), ...ofProject.tag_groups];
+  const tags = ofTags(groups, [...extension.tags, ...ofProject.tags]);
   const [status, type, stage] = named([statusOf(OF_ASSETS), typeOf(extension, declared), stageOf(extension)]);
   if (!status || !type || !stage) throw new Error('an extension with asset types always has these');
+  const instead = { status: [status], 'asset-type': [type], tags: named(tags), stage: [stage] };
   return {
     name: 'assets',
     kinds: ['assets'],
-    ...workWith(['asset'], status, [type, ...named(tags), stage, ...added], [stage.id, ...onCards(added)]),
+    ...workWith(['asset'], ofTypes(['asset'], { order: NAME, added, instead }), [stage.id, ...onCards(added)]),
     inTable: onlyInTable(added),
   };
 }
@@ -96,24 +88,24 @@ function helpOf(extension: Extension, declared: Declared, named: Naming): Collec
     ...ofTags(extension.tag_groups ?? [], extension.tags),
   ]);
   if (!type || !stage) throw new Error('an extension with asset types always has these');
-  const yesOrNo = named(YES_OR_NO);
-  const own = [type, ...tags, stage];
+  const [needed, on] = [named([own('needed')]), named([own('on')])];
+  const instead = { 'asset-type': [type], tags, stage: [stage], needed, on };
   const shows = idsOf([type, stage, ...tags]);
   return [
     {
       name: 'validations',
       kinds: ['validations'],
       types: ['validation'],
-      properties: withCalculated([...own, ...yesOrNo], []),
+      properties: ofTypes(['validation'], { order: NAME, instead }),
       order: NAME,
-      shows: [...idsOf(yesOrNo), ...shows],
+      shows: [...idsOf([...needed, ...on]), ...shows],
       column: 'Proves',
     },
     {
       name: 'tools',
       kinds: ['tools'],
       types: ['tool'],
-      properties: withCalculated(own, []),
+      properties: ofTypes(['tool'], { order: NAME, instead }),
       order: NAME,
       shows,
       column: 'Use',
@@ -134,30 +126,36 @@ function every(all: readonly Collection[]): Collection[] {
 
 /** Everything that is open, done or canceled. An asset is work too while nobody has its extension. */
 function workOf(all: readonly Collection[]): Collection {
-  const own = all.filter(({ types }) => types.some(isWork));
+  const work = all.filter(({ types }) => types.some(isWork));
   return {
     name: 'work',
-    kinds: [...new Set<Kind>(['assets', ...own.flatMap(({ kinds }) => kinds)])],
+    kinds: [...new Set<Kind>(['assets', ...work.flatMap(({ kinds }) => kinds)])],
     types: workTypes,
-    properties: together(own.map((one) => one.properties)),
+    properties: together(work.map((one) => one.properties)),
     order: NAME,
-    ...showsOf(own),
+    ...showsOf(work),
   };
 }
 
 function tasksOf(declared: Declared, named: Naming): Collection {
   const added = addedTo(declared, 'epic', 'task');
-  const all = workWith(['epic', 'task'], ofStatuses(declared), ofTasks(declared), onCards(added));
+  const types = ['epic', 'task'];
+  const properties = ofTypes(types, { order: NAME, added, instead: { status: [ofStatuses(declared)] } });
+  const all = workWith(types, properties, onCards(added));
   const inTable = onlyInTable(added);
-  return { name: 'tasks', kinds: ['tasks'], called: 'task', ...all, inTable, properties: named(all.properties) };
+  return { name: 'tasks', kinds: ['tasks'], called: 'task', ...all, inTable, properties: named(properties) };
 }
 
+/** Only these get the IDs that others can share. Its status has the name of that of work, and is another one. */
+const SHARED_BY_TEAM = ['user-type', 'manager'];
 const teamOf = (named: Naming): Collection => ({
   name: 'team',
   kinds: ['team'],
   types: ['user'],
-  // Its status has the name of that of work, and is another one
-  properties: withCalculated(named(ofTeam), ['user']),
+  properties: ofTypes(['user'], {
+    order: NAME,
+    instead: Object.fromEntries(named(SHARED_BY_TEAM.map(own)).map((one, at) => [SHARED_BY_TEAM[at] ?? '', [one]])),
+  }),
   order: NAME,
   shows: ['user-status', 'user-type', 'manager', 'open-work'],
 });
@@ -186,16 +184,16 @@ export function collectionsOf(declared: Declared): Collections {
     (owner: string): Naming =>
     (all) =>
       ids.in(owner, all);
-  const own = naming('');
+  const ofOurs = naming('');
   // What the project calls its own comes first, so its IDs stay as they are
-  const tasks = tasksOf(declared, own);
-  const team = teamOf(own);
-  const added = own(addedTo(declared, 'asset'));
+  const tasks = tasksOf(declared, ofOurs);
+  const team = teamOf(ofOurs);
+  const added = ofOurs(addedTo(declared, 'asset'));
   const assets = declared.extensions.map((one) => assetsOf(one, declared, naming(one.id), added));
   const help = declared.extensions.flatMap((one) => helpOf(one, declared, naming(one.id)));
   const ofKind = (kind: Kind) => help.filter(({ kinds }) => kinds.includes(kind));
   const types = assets.map((one) => one.properties.filter(({ id }) => id === 'asset-type'));
-  const activity = activityOf(own);
+  const activity = activityOf(ofOurs);
   const lists = [tasks, team, ...assets, ...help];
   const all = [
     tasks,
@@ -209,6 +207,6 @@ export function collectionsOf(declared: Declared): Collections {
   return {
     all: new Map(all.map((one) => [one.name, one])),
     ids,
-    properties: withLooks(countedLast(together([[NAME], ...all.map((one) => one.properties)])), lists),
+    properties: withLooks(countedLast(together([[NAME], ...all.map((one) => one.properties), [WHEN]])), lists),
   };
 }

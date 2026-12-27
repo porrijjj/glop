@@ -341,7 +341,7 @@ A property's `kind` says what its values are:
 | `text`, `number` | Any text or number. |
 | `share` | A number from 0 to 1, shown as a bar. |
 | `date`, `date-time` | A date, such as `2026-03-12`, or a date and time. In a command, type `2026-03-12 20:00` in your local time. The file saves it in UTC, such as `2026-03-12T19:00:00.000Z`. |
-| `choice` | One of the property's `choices`, each an `{ "id", "name" }` object. The property's optional `icon` goes on all of its pills. |
+| `choice` | One of the property's `choices`, each an `{ "id", "name" }` object. The property's optional `icon` goes on all of its pills. With `"plain": true`, they are plain text instead of pills, and cards leave them out. |
 | `link` | A web URL (`http://` or `https://`). |
 | `user` | A user on the team. Add `"others": true` to also allow names outside the team. |
 | `record` | An epic, task, or asset. Requires `of` to name which types are allowed, such as `"of": ["asset"]`. |

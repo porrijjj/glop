@@ -1,16 +1,13 @@
 import { definitions } from './definitions.ts';
 import { duplicates, idsOf, type Named as Row } from './lists.ts';
-import { OF_ASSETS, OF_TASKS, OF_VALIDATIONS, OF_WORK } from './own-properties.ts';
 import type { Sentence } from './sentence.ts';
 import { address } from '#calls/shapes/address.ts';
 import type { Property } from './shapes.ts';
 import { extensionOf, ownId } from './whole-ids.ts';
 
 /** The properties that records of these types have by themselves. */
-function builtIn(own: Readonly<Record<string, string>>, ...types: readonly string[]): readonly Row[] {
-  const calculated = definitions.calculated.filter(({ for: only }) => !only || types.some((type) => type in only));
-  return [...calculated, ...Object.entries({ ...OF_WORK, ...own }).map(([id, name]) => ({ id, name }))];
-}
+const builtIn = (...all: readonly string[]): readonly Row[] =>
+  definitions.properties.filter(({ types }) => all.some((type) => type in types));
 
 /** A property that a project or an extension adds to records. */
 export interface RecordProperty extends Omit<Property, 'kind'> {
@@ -19,6 +16,8 @@ export interface RecordProperty extends Omit<Property, 'kind'> {
   readonly types: readonly string[];
   /** Those of them that can have several values. */
   readonly several?: readonly string[];
+  /** Its choices are plain text and no pills. */
+  readonly plain?: true;
   /** The types of records that it can name. */
   readonly of?: readonly string[];
   /** Whether it can also have the name of somebody who isn't on the team. */
@@ -28,14 +27,12 @@ export interface RecordProperty extends Omit<Property, 'kind'> {
 }
 
 /** What every asset has a property for. */
-export const assetProperties = builtIn(OF_ASSETS, 'asset');
+export const assetProperties = builtIn('asset');
 /** What an asset, a validation or a tool can have a property for. */
-export const extensionProperties = builtIn({ ...OF_ASSETS, ...OF_VALIDATIONS }, 'asset');
+export const extensionProperties = builtIn('asset', 'validation', 'tool');
 
-/** Nobody can add another property with one of these IDs. */
-const TASK_IDS = new Set(idsOf(builtIn(OF_TASKS, 'epic', 'task')));
-const ASSET_IDS = new Set(idsOf(assetProperties));
-const VALIDATION_IDS = new Set(Object.keys(OF_VALIDATIONS));
+/** Nobody can add another property with one of these IDs, whatever has it. */
+const RESERVED = new Set(idsOf(definitions.properties));
 
 /** The year has four digits, from 0001. */
 const isDate = (text: string) => {
@@ -80,23 +77,17 @@ export const propertyProblems = (properties: readonly Named[]): string[] => [
   ...properties.flatMap((property) => duplicates(property.choices ?? [], `${property.id} choice`)),
 ];
 
-/** What a file says about who did something. Each is an option of the glopper command, as every property is. */
-const WHO = new Set(['by', 'info']);
+/** What a file says about how somebody did something. It is an option of the glopper command, as every property is. */
+const INFO = 'info';
 
 /** What is wrong with those that a project or an extension adds to records. */
-export const addedProblems = (properties: readonly (Named & Pick<RecordProperty, 'types'>)[]): string[] => [
+export const addedProblems = (properties: readonly Named[]): string[] => [
   ...propertyProblems(properties),
-  ...properties.flatMap(({ id, types }) => {
-    const has = types.filter((type) => (type === 'asset' ? ASSET_IDS : TASK_IDS).has(id));
-    return has.length === 0
-      ? []
-      : `Property ID ${id} is reserved because every ${has.at(-1)} already has it. Choose another ID`;
-  }),
   ...properties
-    .filter(({ id, types }) => VALIDATION_IDS.has(id) && types.includes('asset'))
+    .filter(({ id }) => RESERVED.has(id))
     .map(({ id }) => `Property ID ${id} is reserved for a built-in property. Choose another ID`),
   ...properties
-    .filter(({ id }) => WHO.has(id))
+    .filter(({ id }) => id === INFO)
     .map(({ id, name }) => `Property ${name} conflicts with the reserved glopper option --${id}. Choose another ID`),
 ];
 

@@ -1,11 +1,11 @@
 /** Which views a tab offers. */
+import { meant } from '#backend/rules/filters.ts';
 import { hasRecords, type RecordView, type View } from '#backend/files/view.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
 import type { Collection } from './collections.ts';
 import { lacking } from './for-page.ts';
-import { meant } from './scope.ts';
 import type { Tab } from './tabs.ts';
 
 /** Every view a tab can have in a project, in the order it offers them. */

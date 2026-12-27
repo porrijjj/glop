@@ -13,8 +13,14 @@ interface Group extends Partial<Look> {
 }
 
 export const COLORS = ['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime'] as const;
-/** The same in every project, so no other group gets one while there are enough, not even where these aren't shown. */
-export const OWN = { stage: 'violet', requirement: 'teal', fileType: 'pink', tags: 'gray' } as const;
+const PLAIN = 'gray';
+/** By the property. The same in every project, so no other group gets one while there are enough, not even where these aren't shown. */
+export const OWN: Readonly<Record<string, string>> = {
+  stage: 'violet',
+  needed: 'teal',
+  'file-type': 'pink',
+  tags: PLAIN,
+};
 /** For a property that names none: the plain ones first. */
 const ICONS: readonly IconName[] = [...plainIcon.options, ...chosenIcon.options.toReversed()];
 
@@ -30,7 +36,7 @@ function colorsFor(name: string): string[] {
 export function lookBeside({ name, icon }: Omit<Group, 'id'>, others: readonly Group[]): Partial<Look> {
   const same = others.find((other) => other.name.toLowerCase() === name.toLowerCase());
   const own = icon ?? same?.icon;
-  return { ...(own !== undefined && { icon: own }), color: same?.color ?? colorsFor(name)[0] ?? OWN.tags };
+  return { ...(own !== undefined && { icon: own }), color: same?.color ?? colorsFor(name)[0] ?? PLAIN };
 }
 
 const byName = (one: Group, other: Group) => (one.name.toLowerCase() < other.name.toLowerCase() ? -1 : 1);
@@ -56,10 +62,10 @@ export function looksOf(groups: readonly Group[], cards: readonly (readonly stri
 
   const colors = new Map(groups.flatMap(({ id, color }) => (color === undefined ? [] : [[id, color] as const])));
   for (const group of inOrder.filter(({ color }) => color === undefined)) {
-    const [used, taken] = [new Set([...Object.values<string>(OWN), ...colors.values()]), beside(group, colors)];
+    const [used, taken] = [new Set([...Object.values(OWN), ...colors.values()]), beside(group, colors)];
     const wanted = colorsFor(group.name);
     const free = wanted.find((color) => !used.has(color)) ?? wanted.find((color) => !taken.has(color));
-    colors.set(group.id, free ?? wanted[0] ?? OWN.tags);
+    colors.set(group.id, free ?? wanted[0] ?? PLAIN);
   }
-  return new Map(groups.map(({ id }) => [id, { icon: icons.get(id) ?? 'diamond', color: colors.get(id) ?? OWN.tags }]));
+  return new Map(groups.map(({ id }) => [id, { icon: icons.get(id) ?? 'diamond', color: colors.get(id) ?? PLAIN }]));
 }

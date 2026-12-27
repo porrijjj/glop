@@ -1,4 +1,5 @@
 /** All that a tab gathers, before anybody searches or filters, and what one can filter, group and sort it by. */
+import { meant } from '#backend/rules/filters.ts';
 import type { Collection } from './collections.ts';
 import { ID } from '#backend/files/ids.ts';
 import type { Column } from './column.ts';
@@ -6,7 +7,7 @@ import type { Columns } from './columns.ts';
 import type { Fact } from './database.ts';
 import { ordered, ranked } from './order.ts';
 import { type Choice, isOfUsers, isStatus, ME, type Property } from './properties.ts';
-import { every, has, meant, type Test } from './scope.ts';
+import { every, has, type Test } from './scope.ts';
 import type { Tab } from './tabs.ts';
 
 export type Filters = ReadonlyMap<string, readonly string[]>;

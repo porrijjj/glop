@@ -42,35 +42,57 @@ interface Workflow extends Named {
   readonly asset?: string;
 }
 
-/** A property that nobody writes. */
-interface Calculated extends Named {
-  readonly kind: 'choice' | 'share' | 'number';
-  readonly names?: true;
-  readonly all?: string;
-  readonly none?: string;
-  readonly how:
-    | 'type'
-    | 'parents'
-    | 'status-category'
-    | 'unresolved'
-    | 'open'
-    | 'done'
-    | 'busy'
-    | 'asked'
-    | 'who'
-    | 'info';
-  /**
-   * The types of records that have it, each with where it looks. An event that looks at its `record` has what that says now.
-   * Without it, every type has it.
-   */
-  readonly for?: Readonly<Record<string, string>>;
-  /** The property it stands right before, where a record has that too. */
-  readonly before?: string;
-  /** The value it has while an environment variable is set. */
+/** What a value is worked out from: the records that name this one in a property, or what it holds itself. A filter leaves only some. */
+type Among = ({ readonly by: string } | { readonly of: 'steps' | 'comments' }) & { readonly filter?: Filter };
+/** What an event says about how somebody made it. */
+export interface Info {
+  /** What it is while an environment variable is set. */
   readonly signs?: Readonly<Record<string, string>>;
   readonly note?: string;
+}
+
+/** Where the value of a property comes from: a file says it, or it is worked out. */
+export type Source =
+  | 'saved'
+  /** The record that has it. */
+  | 'itself'
+  | { readonly count: Among }
+  /** How much of them is `done`, from 0 to 1. */
+  | { readonly share: Among & { readonly done: Filter } }
+  /** What others say for a property: its steps, or the record that an event happened to. */
+  | {
+      readonly values: { readonly property: string } & (
+        | { readonly through: 'record' }
+        | (Among & { readonly of: 'steps' })
+      );
+    }
+  /** One of Glopper's own ways that no data can say, by its name. */
+  | { readonly code: string }
+  | { readonly info: Info };
+
+type OwnChoice = Named & { readonly tone?: Tone; readonly hollow?: true };
+
+/** A property that every project has. Those that a project or an extension adds say the same things in the same words. */
+export interface OwnProperty extends Named {
+  readonly kind: 'text' | 'number' | 'share' | 'date-time' | 'choice' | 'link' | 'user' | 'record';
+  /** The types of records that have it, each with where its value comes from. */
+  readonly types: Readonly<Record<string, Source>>;
+  /** Those of them that can have several values. */
+  readonly several?: Ids;
+  /** `any` is whatever records say, and `added` are those that the project and its extensions have for it. */
+  readonly choices?: readonly OwnChoice[] | 'any' | 'added' | 'types' | 'user-types';
+  /** What one word of a filter means. */
   readonly groups?: readonly (Named & { readonly choices: Ids })[];
-  readonly choices?: readonly (Named & { readonly tone?: Tone; readonly hollow?: true })[];
+  /** Its choices are plain text and no pills. */
+  readonly plain?: true;
+  /** The types of records that it can name. */
+  readonly of?: Ids;
+  /** It can also have the name of somebody who isn't on the team. */
+  readonly others?: true;
+  readonly none?: string;
+  readonly icon?: IconName;
+  /** The property it stands right before, where a record has that too. */
+  readonly before?: string;
 }
 
 /** A section of Details for the records that belong to one. */
@@ -93,8 +115,8 @@ interface Definitions {
   readonly parents: readonly Parent[];
   /** From least to most. Several steps together have the first of these that any of them has. */
   readonly workflow: readonly Workflow[];
-  /** In the order they are worked out. */
-  readonly calculated: readonly Calculated[];
+  /** In the order they stand in. */
+  readonly properties: readonly OwnProperty[];
   readonly sections: readonly SectionOfRecords[];
 }
 

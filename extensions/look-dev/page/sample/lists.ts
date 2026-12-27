@@ -167,7 +167,7 @@ type Happened = { id: string; at: string } & Record<string, unknown>;
 /** What happened, under its days. */
 export function logOf(events: readonly Happened[]): Listed {
   const days = [...new Set(events.map(({ at }) => at.slice(0, 10)))];
-  const uses = { filters: {}, group: 'none', sort: 'at', down: true };
+  const uses = { filters: {}, group: 'none', sort: 'when', down: true };
   const found = find.gives.parse({
     version: '1',
     count: events.length,
@@ -181,7 +181,7 @@ export function logOf(events: readonly Happened[]): Listed {
     moved: {},
     groups: days.map((day) => {
       const count = events.filter(({ at }) => at.startsWith(day)).length;
-      return { key: day, value: { property: 'at', choice: day }, depth: 0, count, lines: count, open: true };
+      return { key: day, value: { property: 'when', choice: day }, depth: 0, count, lines: count, open: true };
     }),
     lines: days.flatMap((day) =>
       events

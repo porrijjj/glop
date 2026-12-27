@@ -1,8 +1,8 @@
-import { definitions } from '#backend/rules/definitions.ts';
+import { infoProperties } from '#backend/rules/event-info.ts';
 
 /** What programs say about themselves to those they start, such as the harness of an agent. */
 export function signsIn(env: Readonly<Record<string, string | undefined>>): Record<string, string> {
-  const found = definitions.calculated.flatMap(({ id, signs = {} }): [string, string][] => {
+  const found = infoProperties.flatMap(({ id, signs = {} }): [string, string][] => {
     const own = new Set(Object.entries(signs).flatMap(([sign, value]) => ((env[sign] ?? '') === '' ? [] : [value])));
     const [only] = own;
     // One program that another one started has the signs of both

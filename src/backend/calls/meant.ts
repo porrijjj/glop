@@ -1,10 +1,10 @@
 /** Finds what somebody means by the names they filter, group and sort by. The page has their IDs already. */
+import { meant as choicesMeant } from '#backend/rules/filters.ts';
 import type { Filters, Gathered } from '#backend/cache/gathered.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { toUse } from '#backend/rules/lists.ts';
 import { allCalled, isCalled } from '#backend/rules/names.ts';
 import { isOfUsers, ME, type Property } from '#backend/cache/properties.ts';
-import { meant as choicesMeant } from '#backend/cache/scope.ts';
 import type { Me } from './agent.ts';
 import { noneOf } from './none.ts';
 
