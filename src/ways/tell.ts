@@ -7,7 +7,7 @@ import type { Serving } from '#backend/calls/at-home.ts';
 import { isSame, proofOf } from './proof.ts';
 
 /**
- * `/open` gives an address that lets one browser in to the project in `folder`, and `/find` the full path of the file
+ * `/open` gives an address that lets one browser in to the project in `folder`, there `at` a place in the page, and `/find` the full path of the file
  * that the page gets `at` an address. `/choose` gives an ID with which the page can open that folder, `/leave` says
  * that the app was closed, and `/end` makes room for a newer Glopper. `/wait` is only answered when somebody has asked
  * for that, and breaks off when Glopper ends in any other way.

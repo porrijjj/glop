@@ -1,6 +1,6 @@
 /**
- * What the app leaves for the next one while it is replaced: where somebody was, which version they should have then, and the
- * IDs of the extensions that are left to update.
+ * What the app leaves for the next one while it is replaced: which version that should be, and the IDs of the extensions
+ * that are left to update.
  */
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,8 +9,6 @@ import { z } from 'zod';
 
 export const before = z.object({
   version: z.string(),
-  search: z.string(),
-  hash: z.string(),
   unfinished: z.array(z.string()),
 });
 export type Before = Readonly<z.infer<typeof before>>;

@@ -117,6 +117,32 @@ test('the installer can also close them while nobody can read where Glopper is',
   }
 });
 
+test('it opens where it was closed, and without what is gone since then', async () => {
+  await command(home, project, 'add', 'task', 'Knead dough', '--requested-by', 'Ann');
+  /** Where the page is once this is true there. */
+  const visit = async (folder: string | undefined, isThere: string) => {
+    const { run, quit, end } = await start(home, folder);
+    const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
+    try {
+      await expect.poll(() => page(isThere)).toBe(true);
+      const at = await page('location.search + location.hash');
+      expect(await quit()).toBe(0);
+      return String(at);
+    } finally {
+      await end();
+    }
+  };
+  const dough = `[...document.links].find((one) => one.textContent.includes('Knead dough'))`;
+  const left = await visit(project, `${dough}?.click(), location.hash.includes('over=')`);
+  expect(left).toMatch(/^\?project=Bakery#.*over=record/u);
+  const popup = `document.querySelector('dialog')?.innerText`;
+  expect(await visit(undefined, `${popup}?.includes('Added to To do')`)).toBe(left);
+  const [folder = ''] = globSync('glopper/tasks/**/knead-dough-*', { cwd: project });
+  rmSync(join(project, folder), { recursive: true });
+  const list = `document.body.innerText.includes('Bake bread') && ${popup} === undefined`;
+  expect(await visit(undefined, list)).toBe(left.replace(/\?over=.*/u, ''));
+});
+
 test('a link of Glopper opens in the window however somebody presses it, and a page that crashed comes back', async () => {
   const { run, end } = await start(home, project);
   const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);

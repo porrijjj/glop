@@ -49,7 +49,7 @@ function begin(): void {
     if (hidden !== true) window.focus();
   });
   if (hidden !== true) window.show();
-  void show(named, before);
+  void show(before ? undefined : named); // after an update it goes on where it was
 }
 
 app.setPath('userData', join(home, '.glopper/app'));
