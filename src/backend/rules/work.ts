@@ -1,6 +1,6 @@
 /**
  * Work is every record with a status category. types.json says which types have one, and everything else follows from that:
- * people comment on work, and it has dates, a place under what it belongs to, and a share in the progress of that.
+ * work has dates, a place under what it belongs to, and a share in the progress of that.
  */
 import { statusCategory } from './category.ts';
 import { definitions } from './definitions.ts';
