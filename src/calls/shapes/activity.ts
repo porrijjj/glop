@@ -69,7 +69,19 @@ const commented = z.object({
   spot: spot.exactOptional(),
 });
 
-const buttons = z.array(z.string()).exactOptional();
+/** What somebody can answer with one click, and who has. */
+const question = z.object({
+  /** The comment or the reply that asks it. */
+  id: commentId,
+  stands: z.enum(['awaiting', 'answered', 'unanswered']),
+  /** Of those it is for: whoever has not answered. None once it is answered. */
+  missing: z.array(recordId),
+  options: z.array(z.object({ text: z.string(), by: z.array(recordId) })),
+  /** Whoever says something else, in a reply. Left out where nobody can. */
+  other: z.array(recordId).exactOptional(),
+  /** Whether anybody can answer it, or change their answer. */
+  isOpen: z.boolean(),
+});
 
 const reply = z.object({
   id: commentId,
@@ -83,10 +95,7 @@ const reply = z.object({
   edited: z.literal(true).exactOptional(),
   /** Whoever wrote it has taken it back. Then it has no words and no files, and nobody can answer it. */
   deleted: z.literal(true).exactOptional(),
-  /** Whether somebody has answered. Only of the newest in its thread that asked for it, while that is open. */
-  response: z.enum(['awaiting', 'answered']).exactOptional(),
-  /** The replies it offers, while nobody has answered. */
-  buttons,
+  question: question.exactOptional(),
 });
 
 export const comment = reply.extend({
@@ -165,17 +174,18 @@ export const event = z.object({
       newest: z.string(),
     })
     .exactOptional(),
-  /** The replies it offers, outside the activity of its own record. */
-  buttons,
+  /** Of a comment or a reply outside the activity of its own record. */
+  question: question.exactOptional(),
   /**
    * In the activity of one record a comment is one event with its replies. Anywhere else every reply is one too, and only
-   * one that asked for a response also has its whole thread here.
+   * one that asks a question also has its whole thread here.
    */
   comment: comment.exactOptional(),
 });
 
 export type Who = z.infer<typeof who>;
 export type Spot = z.infer<typeof spot>;
+export type Question = z.infer<typeof question>;
 export type Reply = z.infer<typeof reply>;
 export type Comment = z.infer<typeof comment>;
 export type Result = z.infer<typeof result>;

@@ -7,7 +7,7 @@ import * as places from '#backend/files/places.ts';
 import { ANN, linkOut, put, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { event } from '#calls/shapes/activity.ts';
+import { event, type Question } from '#calls/shapes/activity.ts';
 
 // Always noon, so that an hour later is the same day at any time this runs
 vi.useFakeTimers({ toFake: ['Date'], now: new Date().setHours(12, 0, 0, 0) });
@@ -30,6 +30,7 @@ afterAll(() => {
 
 const LANTERN = 'Lantern lantern-0';
 const EGGS = 'Buy eggs lantern-0';
+const idOf = async (name: string) => (await asking.show({ name })).row.id;
 const saved = () => [...look(root).files.keys()];
 const byAnn = { by: 'ann', info: { 'agent-harness': 'Oven' } };
 
@@ -128,58 +129,79 @@ test('a comment sent twice is saved once, and nobody can use its ID for somethin
   for (const other of others) await expect(asking.comment({ ...sent, ...other })).rejects.toThrow('is already in use');
 });
 
-test('whoever asks for a response finds what still waits, and then each answer until it is dealt with', async () => {
-  const buttons = ['👍 lgtm', 'Too sweet'];
-  const ask = async (name: string) => (await asking.comment({ name, text: 'Ship it?', buttons, ...byAnn })).comment;
-  const [eggs, lantern] = [await ask(EGGS), await ask(LANTERN)];
-  await asking.reply({ name: EGGS, comment: eggs.id, text: 'The eggs, I mean', ...byAnn }); // which answers nothing
-  /** What Ann asked, with what it offers and the last reply, in the activity of everything and in what Ann did. */
-  const found = async (response: string) => {
-    const filters = { response: [response], by: [ANN] };
-    const lists = ['work/activity', `${ANN}/activity`].map((tab) => asking.find({ tab, view: 'timeline', filters }));
-    const [all, own] = (await Promise.all(lists)).map(({ lines }) =>
-      lines
-        .map((line) => event.parse(Reflect.get(line, 'event')).comment)
-        .map((comment) => [comment?.id, comment?.buttons, comment?.replies.at(-1)?.text]),
-    );
-    expect(new Set(own)).toEqual(new Set(all));
-    return new Set(all);
+const eventsIn = ({ lines }: Awaited<ReturnType<typeof asking.find>>) =>
+  lines.map((line) => event.parse(Reflect.get(line, 'event')));
+
+/** How a question stands, and what each of these users has chosen. */
+const stands = ({ question }: { question?: Question }) => [
+  question?.stands,
+  question?.missing,
+  question?.options.map(({ by }) => by),
+  question?.other,
+];
+
+test('a question waits until everyone it is for has chosen an option, whatever others choose or reply', async () => {
+  await asking.add({ type: 'user', name: 'Mia', userType: 'person' });
+  const mia = await idOf('Mia');
+  const asked = { options: ['👍 lgtm', 'Too sweet'], other: true, for: ['Ann', 'Mia'] } as const;
+  const { comment } = await asking.comment({ name: EGGS, text: 'Ship it?', ...asked, by: 'Baker' });
+  const one = { name: EGGS, comment: comment.id };
+  const answer = async (by: string, option: string, text?: string) =>
+    (await asking.answer({ ...one, option, by, text })).comment;
+  expect(stands(comment)).toEqual(['awaiting', [ANN, mia], [[], []], []]);
+  const { comment: replied } = await asking.reply({ ...one, text: '👍 lgtm', by: 'Ann' });
+  expect(stands(replied)).toEqual(stands(comment));
+  const baker = await idOf('Baker');
+  expect(stands(await answer('Baker', 'too sweet'))).toEqual(['awaiting', [ANN, mia], [[], [baker]], []]);
+  await answer('Mia', '👍 lgtm');
+  await expect(asking.answer({ ...one, option: 'Too salty', by: 'Ann' })).rejects.toThrow('Too sweet, Other');
+  await expect(asking.answer({ ...one, option: 'other', by: 'Ann' })).rejects.toThrow('Say what you mean');
+  const said = await answer('Ann', 'other', 'Only with sugar');
+  expect(stands(said)).toEqual(['answered', [], [[mia], [baker]], [ANN]]);
+  expect(said.replies.at(-1)).toMatchObject({ text: 'Only with sugar', who: { user: ANN } });
+
+  /** What each user did last, in the activity of everything. In that of the task it stands with the question. */
+  const lines = async (tab: string) => {
+    const found = await asking.find({ tab, view: 'timeline', filters: { by: [ANN, mia] } });
+    return eventsIn(found)
+      .map(({ says }) => says)
+      .filter((says) => says.startsWith('Answered'));
   };
-  const [asked, other] = [
-    [eggs.id, buttons, 'The eggs, I mean'],
-    [lantern.id, buttons, undefined],
-  ];
-  expect(await found('awaiting')).toEqual(new Set([asked, other]));
+  expect(await lines('work/activity')).toEqual(['Answered: Other', 'Answered: 👍 lgtm']);
+  expect(await lines(`${mia}/activity`)).toEqual(['Answered: 👍 lgtm']);
+  expect(await lines(`${await idOf(EGGS)}/activity`)).toEqual([]);
 
-  const { comment: now } = await asking.reply({ name: EGGS, comment: eggs.id, text: '👍 lgtm', by: 'Theo' });
-  expect(await found('awaiting')).toEqual(new Set([other]));
-  expect(await found('answered')).toEqual(new Set([[eggs.id, undefined, '👍 lgtm']]));
-
-  await asking.deleteComment({ name: EGGS, comment: String(now.replies[1]?.id), by: 'Theo' });
-  expect(await found('awaiting')).toEqual(new Set([[eggs.id, buttons, undefined], other]));
-  await asking.resolve({ name: EGGS, comment: eggs.id, ...byAnn });
-  await asking.resolve({ name: LANTERN, comment: lantern.id, ...byAnn });
-  expect([await found('awaiting'), await found('answered')]).toEqual([new Set(), new Set()]);
+  const { comment: taken } = await asking.deleteAnswer({ ...one, by: 'Ann' });
+  expect([stands(taken)[1], taken.replies.length]).toEqual([[ANN], 2]);
+  await asking.resolve({ ...one, by: 'Mia' });
+  await expect(answer('Ann', '👍 lgtm')).rejects.toThrow('Use glopper reopen');
+  expect(stands((await asking.reopen({ ...one, by: 'Mia' })).comment)[0]).toBe('awaiting');
 });
 
-test('of a thread only its newest question waits, once for whoever asked and once in the activity of its record', async () => {
-  const buttons = ['👍 lgtm'];
-  const { comment } = await asking.comment({ name: EGGS, text: 'Brown ones', by: 'Theo' });
-  const one = { name: EGGS, comment: comment.id };
-  await asking.reply({ ...one, text: 'Like these?', buttons, ...byAnn });
-  await asking.reply({ ...one, text: 'Which ones?', by: 'Theo' });
-  const { comment: now } = await asking.reply({ ...one, text: 'The big ones?', buttons, ...byAnn });
-  const says = [now.replies.map(({ response }) => response), now.replies.map((reply) => reply.buttons)];
-  expect(says).toEqual([
-    [undefined, undefined, 'awaiting'],
-    [undefined, undefined, buttons],
-  ]);
-  const { id } = (await asking.show({ name: EGGS })).row;
-  const lists = ['work/activity', `${ANN}/activity`, `${id}/activity`].map((tab) =>
-    asking.find({ tab, view: 'timeline', filters: { response: ['awaiting'] } }),
-  );
-  expect((await Promise.all(lists)).map(({ count }) => count)).toEqual([1, 1, 1]);
-  await asking.resolve({ ...one, by: 'Theo' });
+test('whoever asked finds what still waits, and only they can stop waiting', async () => {
+  const asked = { text: 'Delete this?', options: ['Yes', 'No'], for: ['Ann'], by: 'Baker' };
+  const { comment } = await asking.comment({ name: LANTERN, ...asked });
+  const one = { name: LANTERN, comment: comment.id };
+  const { comment: first } = await asking.reply({ ...one, ...asked, text: 'And this?' });
+  const second = { name: LANTERN, comment: String(first.replies[0]?.id) };
+  const found = async (filters: Record<string, string[]>) => {
+    const answer = await asking.find({
+      tab: 'work/activity',
+      view: 'timeline',
+      filters: { by: ['Baker'], ...filters },
+    });
+    return eventsIn(answer).map(({ question }) => question?.id);
+  };
+  await asking.answer({ ...second, option: 'No', by: 'Ann' });
+  expect(await found({ awaiting: ['Ann'], question: ['awaiting'] })).toContain(comment.id);
+  await expect(asking.answer({ ...one, option: 'other', text: 'Later', by: 'Ann' })).rejects.toThrow('Yes, No');
+  await expect(asking.clearQuestion({ ...one, by: 'Ann' })).rejects.toThrow('only clear your own');
+  await expect(asking.clearQuestion({ ...second, by: 'Baker' })).rejects.toThrow('is not awaiting');
+  const { comment: cleared } = await asking.clearQuestion({ ...one, by: 'Baker' });
+  expect(stands(cleared)).toEqual(['unanswered', [ANN], [[], []], undefined]);
+  await expect(asking.answer({ ...one, option: 'Yes', by: 'Ann' })).rejects.toThrow('was cleared');
+  expect(await found({ question: ['unanswered'] })).toEqual([comment.id]);
+  expect(await found({ question: ['answered'] })).toContain(second.comment);
 });
 
 test('a task keeps a copy of what is shown with a comment', async () => {
@@ -212,6 +234,8 @@ test('a comment on a file knows its step and what was in it, and says when that 
 test.each([
   ['nobody who says it', { by: undefined }, 'Specify who made this change'],
   ['an ID that nobody has', { by: 'zzzzzzzzzz' }, 'No user on the team'],
+  ['options for nobody', { options: ['Yes'] }, 'name who has to answer'],
+  ['a question for somebody who is not on the team', { options: ['Yes'], for: ['Theo'] }, 'No user on the team'],
   ['info that nothing has', { info: { account: 'a' } }, 'Unknown info field account'],
   ['a user', { name: ANN }, 'Ann is a user'],
   ['a file that is not there', { files: ['notes/gone.txt'] }, 'File not found: notes/gone.txt'],

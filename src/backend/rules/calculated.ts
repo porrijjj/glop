@@ -78,7 +78,7 @@ function done({ held, below }: About): number | undefined {
 type Value = string | number | readonly string[];
 type How = (typeof definitions.calculated)[number]['how'];
 
-/** One function for each way to work out a property. What `response`, `who` and `info` are about, an event says itself. */
+/** One function for each way to work out a property. What `asked`, `who` and `info` are about, an event says itself. */
 const HOW: Readonly<Record<How, (about: About) => Value | undefined>> = {
   type: typeOf,
   parents,
@@ -87,7 +87,7 @@ const HOW: Readonly<Record<How, (about: About) => Value | undefined>> = {
   open: ({ below }) => below.filter((category) => !isDone(category)).length,
   done,
   busy: ({ below }) => (below.includes('in-progress') ? 'working' : 'free'),
-  response: () => {},
+  asked: () => {},
   who: () => {},
   info: () => {},
 };

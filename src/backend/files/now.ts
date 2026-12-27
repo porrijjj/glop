@@ -8,7 +8,7 @@ import type { SavedAsset, SavedTask } from './read.ts';
 import { calledOf, whoOf } from './who.ts';
 
 type Commented = Extract<AssetEvent, { what: 'commented' }>;
-interface Comment extends Pick<Commented, 'file' | 'deleted'> {
+interface Comment extends Pick<Commented, 'file' | 'deleted' | 'question' | 'cleared'> {
   readonly id: string;
   readonly at: string;
   readonly who?: Who;
@@ -16,7 +16,8 @@ interface Comment extends Pick<Commented, 'file' | 'deleted'> {
   readonly files?: Files;
   readonly answers?: string;
   readonly resolved?: boolean;
-  readonly buttons?: readonly string[];
+  /** What each user chose who has answered its question. */
+  readonly answered?: readonly { readonly by: string; readonly option: string | null }[];
 }
 
 const keyOf = (part: string | undefined, stage: string) => (part === undefined ? stage : `${part}.${stage}`);
@@ -77,9 +78,15 @@ export function taskNow({ text, events }: SavedTask): Task | undefined {
   };
 }
 
-export const commentsOf = ({ events }: Pick<SavedAsset | SavedTask, 'events'>): Comment[] =>
-  events.flatMap((event) => {
+export function commentsOf({ events }: Pick<SavedAsset | SavedTask, 'events'>): Comment[] {
+  const answers = Map.groupBy(
+    events.flatMap((event) => (event.what === 'answered' ? event : [])),
+    ({ comment }) => comment,
+  );
+  return events.flatMap((event) => {
     if (event.what !== 'commented') return [];
     const { what: _, happened_at: _late, order: _order, at, who, ...said } = event;
-    return [{ at: at.toISOString(), ...(who && { who: whoOf(who) }), ...said }];
+    const answered = answers.get(event.id)?.map((one) => ({ by: calledOf(one.who), option: one.option }));
+    return [{ at: at.toISOString(), ...(who && { who: whoOf(who) }), ...said, ...(answered && { answered }) }];
   });
+}

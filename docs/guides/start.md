@@ -50,8 +50,10 @@ A task about anything else needs no other guide.
 
 - Keep comments to a few sentences: what changed, what you decided, or what you need. Leave out what `glopper show` already says.
 - Attach a screenshot with `--files` when helpful.
-- Add reply buttons only when you need an answer to continue, such as `glopper comment NAME TEXT --buttons "👍 lgtm" --buttons "Needs work"` (also works on `glopper reply`). People can click a button or write their own reply.
-- Find answered comments with `glopper find --tab NAME/activity --response answered`, or unanswered ones with `--response awaiting` (where `NAME` is a task, asset, or your user name). Act on each answer, then resolve the comment to clear it from the list.
+- Ask a question only when you need an answer to continue. Give it options and name who has to answer: `glopper comment NAME TEXT --options "👍 lgtm" --options "Needs work" --for USER` (also works on `glopper reply`). Add `--other` when the options may not cover every answer.
+- Find the questions you asked with `glopper find --tab YOU/activity --question awaiting` (or `answered`), and those that wait for you in the project's activity with `glopper find --tab PAGE/activity --awaiting YOU`. Answer one with `glopper answer NAME COMMENT OPTION`.
+- When someone chose Other, read their reply. When someone only replied, that is not an answer: read it, and if it settles your question, or the question no longer matters, stop waiting with `glopper clear-question` and go on. Ask a new question if you still need an answer.
+- Once you have acted on an answer, resolve the comment.
 - Reply with `glopper reply`, and resolve a comment only after addressing it. A resolved comment takes no replies until you reopen it with `glopper reopen`.
 - Edit your own comment with `glopper edit-comment`, or delete it with `glopper delete-comment`.
 

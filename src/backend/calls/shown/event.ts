@@ -4,7 +4,7 @@ import { eventAt, eventNamed, repliesTo, type StoredEvent } from '#backend/cache
 import { isAddress } from '#backend/rules/files.ts';
 import type { Given } from '#calls/call.ts';
 import type { event } from '#calls/shapes/activity.ts';
-import { buttonsOf, commentOf } from './comment.ts';
+import { commentOf, questionOf } from './comment.ts';
 import { filesOf } from './files-of.ts';
 import type { Mentioned } from './names.ts';
 import { resultOf } from './results.ts';
@@ -29,16 +29,15 @@ function threadOf(now: Now, first: StoredEvent | undefined): Event['thread'] {
 
 /**
  * `owner` is the record whose own activity this is in. There a comment has its replies. Anywhere else each is an event itself,
- * and only what asked for a response has its whole thread too, so whoever asked can see the answer there.
+ * and only a question has its whole thread too, so whoever asked can see there what else was said.
  */
 export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: string): Event {
   const found = eventAt(now.db, item);
   const { id, record, name, order, row } = found;
-  const { who, whom, status, workflow, text, files = [], made, results, beside = [], response } = row;
+  const { who, whom, status, workflow, text, files = [], made, results, beside = [] } = row;
   const first = row.comment && firstOf(now, found);
-  const comment = first && (record === owner || response) ? commentOf(now, first, mentioned) : undefined;
+  const comment = first && (record === owner || row.comment?.question) ? commentOf(now, first, mentioned) : undefined;
   const thread = record === owner ? undefined : threadOf(now, first);
-  const buttons = buttonsOf(row);
   const { edited, deleted } = row.comment ?? {};
   const shown = filesOf(now, record, [...files, ...beside, ...(results ?? []).flatMap((one) => one.evidence ?? [])]);
   const validations = [...now.setup.withAssets.values()].flatMap(({ extension }) => extension.validations);
@@ -60,7 +59,7 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
           ...(edited && { edited }),
           ...(deleted && { deleted }),
           ...(thread && { thread }),
-          ...(buttons && { buttons }),
+          ...questionOf(row, mentioned),
           ...(files.length > 0 && { files: files.map((file) => shown.show(file, { isProof: results !== undefined })) }),
         }),
     ...(made && {

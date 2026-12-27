@@ -97,6 +97,7 @@ export class History {
         break;
       case 'created':
       case 'commented':
+      case 'answered':
       case 'deleted':
         break; // these change nothing about a step
     }

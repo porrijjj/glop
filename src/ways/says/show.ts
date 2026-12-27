@@ -37,7 +37,7 @@ async function sectionLines(id: string, { id: section, name, lost = [] }: Sectio
 
 /**
  * The open comments, the newest first. Of those about the record itself only the newest, since that says where things are,
- * but each one about a file or with reply buttons, since somebody still has to do something there.
+ * but each one about a file or with a question, since somebody still has to do something there.
  */
 async function openComments(id: string, around: Around, step: string | undefined): Promise<string[]> {
   const tab = `${id}/${logIn(around)}`;
@@ -48,7 +48,7 @@ async function openComments(id: string, around: Around, step: string | undefined
   );
   const newest = open.find(({ file }) => !file);
   const shown = open.filter(
-    (one) => one === newest || one.file !== undefined || [one, ...one.replies].some(({ response }) => response),
+    (one) => one === newest || one.file !== undefined || [one, ...one.replies].some(({ question }) => question),
   );
   const words = new Words(around.project, found.names);
   const gone = all.filter(({ deleted, replies }) => deleted === true && replies.every((reply) => reply.deleted));

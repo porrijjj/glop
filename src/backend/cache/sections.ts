@@ -49,11 +49,11 @@ export const namedBy = (columns: Columns, record: string, list: string): string[
     )
     .map(([id]) => id);
 
-/** The replies that stand with each comment of a record. One whose comment is gone stands by itself. */
+/** The replies, and the answers to a question, that stand with each comment of a record. One whose comment is gone stands by itself. */
 export function repliesIn({ db }: Columns, record: string): ReadonlyMap<number, readonly number[]> {
   const pairs = db.all<[comment: number, reply: number]>(
     `select first.n, reply.n from items as reply join items as first
-      on first.id = reply.record || '/' || (reply.row->>'$.comment.answers')
+      on first.id = reply.record || '/' || coalesce(reply.row->>'$.comment.answers', reply.row->>'$.answered')
     where reply.record = ? and reply.kind = 'activity'
       and first.row->>'$.comment.id' is not null and first.row->>'$.comment.answers' is null`,
     record,

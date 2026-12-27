@@ -35,9 +35,9 @@ export interface CommentWordsProps {
   deleted?: boolean;
   /** Left out for what somebody else wrote. */
   own?: Own;
-  /** The replies it offers, while it waits for one. */
-  buttons?: ReactNode;
-  /** Whether somebody answers it now, and what starts that, which is left out once it is resolved. Left out where nobody can. */
+  /** What somebody can answer with one click, and who has. */
+  question?: ReactNode;
+  /** Whether somebody replies to it now, and what starts that, which is left out once it is resolved. Left out where nobody can. */
   reply?: { isOpen: boolean; onStart?: () => void };
   /** Resolves a comment, or reopens it, and why the last try failed. */
   settle?: { resolved: boolean; onPress: () => void; failed: string | undefined };
@@ -51,13 +51,13 @@ export function CommentWords({
   files,
   line,
   deleted = false,
+  question,
   ...does
 }: CommentWordsProps) {
-  const { own, buttons, reply } = does;
+  const { own, reply } = does;
   const isOpen = own?.text !== undefined;
-  // What had the focus goes once it is deleted, or later with the box that was still open, and once somebody has answered
-  const isOver = deleted && !isOpen && reply?.isOpen !== true;
-  const around = useRefocus<HTMLDivElement>(isOver ? 'deleted' : `offers ${buttons !== undefined}`);
+  // What had the focus goes once it is deleted, or later with the box that was still open
+  const around = useRefocus<HTMLDivElement>(deleted && !isOpen && reply?.isOpen !== true);
   const isGone = deleted && did === undefined;
   const { press, enter } = useEntered();
   const edit = () => {
@@ -85,27 +85,24 @@ export function CommentWords({
           <EventLine {...line} />
         </div>
       )}
+      {!deleted && question !== undefined && <div className="mt-2">{question}</div>}
       {!deleted && <Does kind={kind} onEdit={edit} {...does} />}
     </div>
   );
 }
 
-interface DoesProps extends Pick<CommentWordsProps, 'kind' | 'own' | 'buttons' | 'reply' | 'settle'> {
+interface DoesProps extends Pick<CommentWordsProps, 'kind' | 'own' | 'reply' | 'settle'> {
   onEdit?: () => void;
 }
 
 /** All that can be done with it, in one row. While somebody writes, only what ends that can be pressed, and Resolve beside a reply. */
-export function Does({ kind, own, buttons, reply, settle, onEdit }: DoesProps) {
-  // Whichever was pressed is gone then
-  const around = useRefocus<HTMLDivElement>(buttons !== undefined);
+export function Does({ kind, own, reply, settle, onEdit }: DoesProps) {
   const isEditing = own?.text !== undefined;
   const isThere = !isEditing && reply?.isOpen !== true;
-  if (!own && !reply?.onStart && !settle && buttons === undefined) return null;
-  const room = buttons === undefined ? '' : 'mt-2';
+  if (!own && !reply?.onStart && !settle) return null;
   const isShown = isThere || (settle !== undefined && !isEditing);
   return (
-    <div ref={around} className={isShown ? `flex flex-wrap items-center gap-x-3 gap-y-2 ${room}` : 'hidden'}>
-      {buttons !== undefined && <div className={isThere ? 'contents' : 'hidden'}>{buttons}</div>}
+    <div className={isShown ? 'flex flex-wrap gap-3' : 'hidden'}>
       {reply?.onStart && <Opener name="Reply" isOpen={reply.isOpen} isThere={isThere} onClick={reply.onStart} />}
       {settle && <Settle {...settle} isKept={!reply?.onStart && reply?.isOpen === true} />}
       {own && onEdit && <Opener name="Edit" isOpen={isEditing} isThere={isThere} onClick={onEdit} />}
@@ -135,30 +132,6 @@ function Settle({ resolved, onPress, isKept }: SettleProps) {
     </span>
   );
 }
-
-interface ReplyButtonsProps {
-  /** What each says, and what it replies. */
-  texts: readonly string[];
-  onPress: (text: string) => void;
-  /** Why the last one could not be sent. */
-  failed?: string | undefined;
-}
-
-/** One click on any of them replies with its words. */
-export const ReplyButtons = ({ texts, onPress, failed }: ReplyButtonsProps) => (
-  <div className="flex max-w-full flex-wrap gap-2">
-    {texts.map((text) => (
-      <Button key={text} onClick={() => onPress(text)}>
-        {text}
-      </Button>
-    ))}
-    {failed !== undefined && (
-      <p role="alert" className="w-full text-red">
-        {failed}
-      </p>
-    )}
-  </div>
-);
 
 interface OpenerProps {
   name: string;

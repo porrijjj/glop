@@ -1,11 +1,12 @@
 /** A comment on a record with its replies, the same in Activity and beside its file, with the same words you have started. */
-import type { Comment as Known } from '#calls/shapes/activity.ts';
+import type { Comment as Known, Reply } from '#calls/shapes/activity.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
-import { useAnswer, useSettling } from '#page/data/comments.ts';
+import { useReply, useSettling } from '#page/data/comments.ts';
 import { Comment } from '#page/pieces/comment.tsx';
 import type { Fact } from '#page/pieces/facts.tsx';
 import { saySpot } from '#page/viewer/spot-words.ts';
 import type { Shown } from './facts.tsx';
+import { Asked } from './question.tsx';
 import { ReplyWords, useWords } from './said-words.tsx';
 
 /** Where in its file it points, and that the file isn't what it was. */
@@ -23,26 +24,31 @@ interface Props {
 }
 
 export function Said({ shown, record, comment, facts }: Props) {
-  const { id, resolved, replies } = comment;
-  const { text, write, failed, sending, reply: send } = useAnswer(record, comment);
+  const { resolved, replies } = comment;
+  const asks = [comment, ...replies].map(({ question }) => question);
+  const { text, write, start, other, leave, failed, sending, reply } = useReply(record, comment, asks);
   const settling = useSettling(record, comment);
-  const words = useWords({ shown, record, thread: id, said: comment, facts });
+  const words = useWords({ shown, record, said: comment, facts });
+  const asked = (question: Reply['question'], opening: () => void) =>
+    question && <Asked {...{ shown, record, question, other, start, leave, opening }} />;
   return (
     <Comment
       {...words}
-      answer={{
+      question={(opening) => asked(comment.question, opening)}
+      writes={{
         resolved,
         text,
         onChange: write,
-        onSend: (written) => void send(written),
+        onStart: start,
+        onSend: (written) => void reply(written),
         sending,
         ...(failed !== undefined && { failed }),
         settle: { onPress: () => void settling.press(), failed: settling.failed },
       }}
     >
-      {(reply) =>
+      {(opening) =>
         replies.map((one) => (
-          <ReplyWords key={one.id} shown={shown} record={record} thread={id} said={one} reply={reply} />
+          <ReplyWords key={one.id} shown={shown} record={record} said={one} question={asked(one.question, opening)} />
         ))
       }
     </Comment>

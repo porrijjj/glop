@@ -1,29 +1,34 @@
 /** What answers a comment or a reply that is an event in the activity of several records. */
 import type { Event } from '#calls/shapes/activity.ts';
-import { useAnswerUnder } from '#page/data/answering.ts';
 import { useSettling } from '#page/data/comments.ts';
-import { AnswerUnder } from '#page/pieces/comment.tsx';
-import { Offered } from './reply-buttons.tsx';
+import { useReplyUnder } from '#page/data/replying.ts';
+import { ReplyUnder } from '#page/pieces/comment.tsx';
+import type { Shown } from './facts.tsx';
+import { Asked } from './question.tsx';
 
 interface Props {
+  shown: Shown;
   /** Where the list is. */
   place: string;
   event: Event;
   thread: NonNullable<Event['thread']>;
 }
 
-export function AnswerEvent({ place, event, thread }: Props) {
-  const { record, deleted: gone, buttons } = event;
+export function ReplyEvent({ shown, place, event, thread }: Props) {
+  const { record, deleted: gone, question } = event;
   const { comment, resolved, deleted, first } = thread;
-  const { text, write, failed, sending, reply } = useAnswerUnder(place, event, thread);
+  const { text, write, start, other, leave, failed, sending, reply } = useReplyUnder(place, event, thread);
   const settling = useSettling(record, { id: comment, resolved });
   return (
-    <AnswerUnder
-      {...(buttons && { buttons: <Offered record={record} comment={comment} buttons={buttons} /> })}
-      answer={{
+    <ReplyUnder
+      {...(question && {
+        question: (opening) => <Asked {...{ shown, record, question, other, start, leave, opening }} />,
+      })}
+      writes={{
         resolved,
         text,
         onChange: write,
+        onStart: start,
         onSend: (written) => void reply(written),
         sending,
         ...(failed !== undefined && { failed }),

@@ -50,10 +50,12 @@
     {"id": "progress", "name": "Progress", "kind": "share", "how": "done", "for": {"epic": "epic", "asset": "steps"}},
     {"id": "open-work", "name": "Open work", "kind": "number", "how": "open", "for": {"user": "assignee", "epic": "epic"}},
     {"id": "comments", "name": "Comments", "kind": "number", "how": "unresolved", "for": {"epic": "comments", "task": "comments", "asset": "comments"}},
-    {"id": "response", "name": "Response", "kind": "choice", "names": true, "none": "Not needed", "how": "response", "for": {"event": "comment"}, "choices": [
-      {"id": "awaiting", "name": "Awaiting response"},
-      {"id": "answered", "name": "Answered"}
+    {"id": "question", "name": "Question", "kind": "choice", "names": true, "none": "No question", "how": "asked", "for": {"event": "comment"}, "choices": [
+      {"id": "awaiting", "name": "Awaiting"},
+      {"id": "answered", "name": "Answered"},
+      {"id": "unanswered", "name": "Unanswered"}
     ]},
+    {"id": "awaiting", "name": "Awaiting", "kind": "choice", "names": true, "none": "Nobody", "how": "asked", "for": {"event": "comment"}},
     {"id": "by", "name": "By", "kind": "choice", "names": true, "all": "Everyone", "none": "Unknown", "how": "who", "for": {"event": "by"}},
     {"id": "agent-harness", "name": "Agent harness", "kind": "choice", "names": true, "how": "info", "for": {"event": "info"}, "note": "Sent by {}", "signs": {"CLAUDECODE": "Claude Code", "CODEX_SANDBOX_NETWORK_DISABLED": "Codex", "GEMINI_CLI": "Gemini CLI"}},
     {"id": "agent-model", "name": "Agent model", "kind": "choice", "names": true, "how": "info", "for": {"event": "info"}},

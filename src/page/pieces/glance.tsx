@@ -1,7 +1,17 @@
-/** The card of a record, beside any name that leads to it. It only shows, and a click on the name opens the record. */
+/** The card of a record, beside any name that leads to it, or a few names beside a number of pictures. It only shows, and a click on a name opens the record. */
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 const WAIT = 400;
+
+/** What shows beside something that isn't one record. */
+const own = new WeakMap<Element, ReactNode>();
+/** Gives something that beside it, as its props. */
+export const besideIt = (shows: ReactNode) => ({
+  'data-glance': '',
+  ref: (on: HTMLElement | null) => {
+    if (on) own.set(on, shows);
+  },
+});
 
 interface Looking {
   id: string;
@@ -55,7 +65,7 @@ export function Glance({ draw, children }: { draw: (record: string) => ReactNode
       {children}
       {looking && (
         <Beside on={looking.on} onClose={() => setLooking(undefined)}>
-          {draw(looking.id)}
+          {own.get(looking.on) ?? draw(looking.id)}
         </Beside>
       )}
     </div>

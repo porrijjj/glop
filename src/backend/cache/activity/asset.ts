@@ -5,7 +5,7 @@ import type { CurrentAsset } from '#backend/files/current.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { reviewedAs, saidOf, type WorkflowProgress } from '#backend/rules/steps.ts';
 import { filesThen } from './beside.ts';
-import { commentHappening, type Commented, fileNames, responsesIn } from './comments.ts';
+import { answerHappening, commentHappening, type Commented, fileNames, questionsOf } from './comments.ts';
 import { eventItem, type Happening, madeFor } from './event.ts';
 import { type Moment, replay } from './replay.ts';
 import { stepNames } from './step-names.ts';
@@ -23,17 +23,18 @@ class Told {
   readonly #statusId: (own: string) => string;
   readonly #validations: ReadonlyMap<string, string>;
   readonly #comments: ReadonlyMap<string, Commented>;
-  readonly #responses: ReturnType<typeof responsesIn>;
+  readonly #questions: ReturnType<typeof questionsOf>;
   readonly #names: ReadonlyMap<string, string>;
 
-  constructor(saved: SavedAsset, { asset, ever }: Now, here: ExtensionHere, { collections }: Setup) {
+  constructor(saved: SavedAsset, { asset, ever }: Now, here: ExtensionHere, setup: Setup) {
+    const { collections } = setup;
     this.#saved = saved;
     this.#ever = ever;
     this.#nameOf = stepNames(here, saved);
     this.#statusId = (own) => collections.ids.choice(here.extension.id, 'status', own);
     this.#validations = new Map(here.extension.validations.map(({ id, name }) => [id, name]));
     this.#comments = new Map(saved.events.flatMap((one) => (one.what === 'commented' ? [[one.id, one]] : [])));
-    this.#responses = responsesIn(saved);
+    this.#questions = questionsOf(saved, setup);
     this.#names = fileNames(asset);
   }
 
@@ -52,6 +53,10 @@ class Told {
         return { ...own, kind: 'moved', says: 'Resumed' };
       case 'commented':
         return this.#comment(event, moment);
+      case 'answered': {
+        const asks = this.#comments.get(event.comment);
+        return answerHappening(event, asks?.answers ?? event.comment, this.#then(this.#stepOf(asks), moment));
+      }
       case 'reviewed':
         return this.#review(own, event, moment);
       case 'handed in':
@@ -64,20 +69,26 @@ class Told {
     return undefined;
   }
 
-  #comment(event: Commented, { after, history }: Moment): Happening {
-    const asked = this.#responses.get(event.id);
-    const response = asked && { response: asked };
-    // An answer is about what the first comment is about
-    const step = (this.#comments.get(event.answers ?? '') ?? event).file?.step;
+  /** The step with the file that a comment is about. A reply is about what the first comment is about. */
+  #stepOf(one: Commented | undefined): string | undefined {
+    return (this.#comments.get(one?.answers ?? '') ?? one)?.file?.step;
+  }
+
+  /** Where that step stood, or else the asset. */
+  #then(step: string | undefined, { after, history }: Moment): Pick<Happening, 'status' | 'workflow'> {
     if (step !== undefined) {
       const workflow = after.steps.get(step);
-      const name = this.#names.get(event.file?.path ?? '');
-      return commentHappening(event, this.#nameOf(step), { ...(workflow && { workflow }), ...response }, name);
+      return workflow === undefined ? {} : { workflow };
     }
     const status = history.canceled ? 'canceled' : after.status;
-    return commentHappening(event, undefined, {
-      ...(status !== undefined && { status: this.#statusId(status) }),
-      ...response,
+    return status === undefined ? {} : { status: this.#statusId(status) };
+  }
+
+  #comment(event: Commented, moment: Moment): Happening {
+    const step = this.#stepOf(event);
+    return commentHappening(event, this.#then(step, moment), {
+      ...(step !== undefined && { step: this.#nameOf(step), name: this.#names.get(event.file?.path ?? '') }),
+      question: this.#questions.get(event.id),
     });
   }
 

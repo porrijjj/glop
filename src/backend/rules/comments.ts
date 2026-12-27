@@ -13,23 +13,28 @@ interface Comment {
   readonly answers?: string;
   /** What a reply says about its thread. */
   readonly resolved?: boolean;
-  readonly who?: { readonly by: string };
-  readonly text?: string;
-  readonly files?: readonly unknown[];
+  readonly question?: { readonly for: readonly string[] };
   readonly deleted?: true;
-  /** The replies it offers. */
-  readonly buttons?: readonly string[];
+  readonly cleared?: true;
+  readonly answered?: readonly { readonly by: string }[];
 }
 
-/** Whether somebody has answered what was said with reply buttons. */
-export type Response = 'awaiting' | 'answered';
+/** How far a question is. Only while it is awaiting does anybody still have to answer it. */
+type Stands = 'awaiting' | 'answered' | 'unanswered';
+
+/** A question as it is now. */
+export interface Asked {
+  readonly stands: Stands;
+  /** Of those it is for: whoever has not answered. None once it is answered. */
+  readonly missing: readonly string[];
+  /** Whether anybody can answer it, or change their answer. */
+  readonly isOpen: boolean;
+}
 
 interface Thread<Of> {
   readonly comment: Of;
   readonly replies: readonly Of[];
   readonly resolved: boolean;
-  /** The newest comment or reply with reply buttons, while the comment is open. Whatever asked before that is over. */
-  readonly asked?: { readonly id: string; readonly response: Response };
 }
 
 /** A reply answers the first comment of a thread, and never another reply. */
@@ -42,28 +47,39 @@ export function commentProblems(comments: readonly Comment[]): string[] {
     );
 }
 
-/**
- * What answers it is something that anybody else said, or one of the replies it offers, whoever chose that: an agent
- * can write in the name of the person it works for.
- */
-const isAnswer = ({ who, buttons = [] }: Comment, { who: other, text, files, deleted }: Comment): boolean =>
-  !deleted && (text ?? files) !== undefined && (other?.by !== who?.by || buttons.includes(text ?? ''));
-
-function askedIn(thread: readonly Comment[]): Thread<Comment>['asked'] {
-  const at = thread.findLastIndex(({ buttons, deleted }) => buttons !== undefined && !deleted);
-  const asking = thread[at];
-  if (!asking) return undefined;
-  const isAnswered = thread.slice(at + 1).some((reply) => isAnswer(asking, reply));
-  return { id: asking.id, response: isAnswered ? 'answered' : 'awaiting' };
-}
-
 /** Each comment with its replies, all in the order they are given in. The last answer that says so decides whether it is resolved. */
 export function threadsOf<Of extends Comment>(comments: readonly Of[]): Thread<Of>[] {
   const byAnswered = Map.groupBy(comments, (one) => one.answers ?? '');
   return (byAnswered.get('') ?? []).map((comment) => {
     const replies = byAnswered.get(comment.id) ?? [];
     const resolved = replies.findLast((one) => one.resolved !== undefined)?.resolved ?? false;
-    const asked = resolved ? undefined : askedIn([comment, ...replies]);
-    return Object.assign({ comment, replies, resolved }, asked && { asked });
+    return { comment, replies, resolved };
   });
+}
+
+/**
+ * Anybody can answer, but only those it is for count, and nobody waits for one who left the team. Once it `isOver`, it keeps
+ * the answers it has.
+ */
+function askedIn({ question, answered = [] }: Comment, isOver: boolean, team: ReadonlySet<string>): Asked | undefined {
+  if (!question) return undefined;
+  const answers = new Set(answered.map(({ by }) => by));
+  const others = question.for.filter((one) => !answers.has(one));
+  const missing = others.filter((one) => team.has(one));
+  if (missing.length === 0 && others.length < question.for.length)
+    return { stands: 'answered', missing, isOpen: !isOver };
+  if (missing.length === 0) return { stands: 'unanswered', missing: others, isOpen: false }; // all of them left
+  return { stands: isOver ? 'unanswered' : 'awaiting', missing, isOpen: !isOver };
+}
+
+/** Every question in these comments and their replies, by the ID of what asks it. `team` has the IDs of all who are on it. */
+export function questionsIn(comments: readonly Comment[], team: ReadonlySet<string>): ReadonlyMap<string, Asked> {
+  return new Map(
+    threadsOf(comments).flatMap(({ comment, replies, resolved }) =>
+      [comment, ...replies].flatMap((one): [string, Asked][] => {
+        const asked = askedIn(one, resolved || comment.deleted === true || one.cleared === true, team);
+        return asked ? [[one.id, asked]] : [];
+      }),
+    ),
+  );
 }

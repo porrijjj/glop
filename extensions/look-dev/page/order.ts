@@ -38,7 +38,7 @@ export const RECORDS: Sections = {
   'one-record': ['record-name', 'glance', 'card', 'facts', 'row', 'table'],
   types: ['face'],
   'open-record': ['section'],
-  activity: ['timeline', 'event-line', 'comment', 'comment-words', 'finding'],
+  activity: ['timeline', 'event-line', 'comment', 'comment-words', 'question', 'finding'],
   problems: [],
 };
 

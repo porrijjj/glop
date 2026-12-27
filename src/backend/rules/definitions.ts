@@ -56,7 +56,7 @@ interface Calculated extends Named {
     | 'open'
     | 'done'
     | 'busy'
-    | 'response'
+    | 'asked'
     | 'who'
     | 'info';
   /** The types of records that have it, each with where it looks. Without it, every type has it. */

@@ -3,10 +3,10 @@ import type { ComponentProps } from 'react';
 import type { Event as Happened } from '#calls/shapes/activity.ts';
 import type { About } from '#page/data/lines.ts';
 import { Event } from '#page/pieces/timeline.tsx';
-import { AnswerEvent } from './answer.tsx';
 import { dotOf, isWritten, What, Written } from './event-words.tsx';
 import { usePicture, type Shown } from './facts.tsx';
 import { namedIn } from './named.ts';
+import { ReplyEvent } from './reply.tsx';
 import { ByWhom, moreAbout } from './who.tsx';
 
 interface Props {
@@ -49,7 +49,8 @@ export function RecordEvent({ shown, place, event, beside, last, fold }: Props) 
       ]}
       at={at}
       {...(edited && { edited })}
-      {...(thread && (written || deleted) && { answer: <AnswerEvent place={place} event={event} thread={thread} /> })}
+      {...(thread &&
+        (written || deleted) && { reply: <ReplyEvent shown={shown} place={place} event={event} thread={thread} /> })}
       {...(who && moreAbout(shown, who))}
     >
       {written ? <Written shown={shown} event={event} fold={fold} /> : undefined}

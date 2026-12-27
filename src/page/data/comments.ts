@@ -1,11 +1,11 @@
 /** Sends what somebody writes about a record. */
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { knownSpot, type Comment, type Reply, type Spot } from '#calls/shapes/activity.ts';
+import { knownSpot, type Comment, type Question, type Reply, type Spot } from '#calls/shapes/activity.ts';
 import type { CommentId, DraftId, RecordId } from '#calls/shapes/ids.ts';
 import { useConnection, whyNot } from './connection.ts';
-import { useDraft, useWritten } from './drafts.ts';
-import { newId } from './unsent.ts';
+import { useDraft, useUnsent, useWritten } from './drafts.ts';
+import { memory, useMemory } from './memory.ts';
 import { useProject } from './project.ts';
 import type { Takes } from './router.ts';
 
@@ -28,7 +28,7 @@ function useDraftOf(place: string, isLost = false) {
   return { text: isLost && (text ?? '').trim() === '' ? undefined : text, write };
 }
 
-/** Whether somebody still writes an answer to one of these comments, or changes something in it. */
+/** Whether somebody still writes a reply to one of these comments, or changes something in it. */
 export function useHasDraft(record: RecordId, comments: readonly Comment[]) {
   const written = useWritten(comments.flatMap((comment) => placesOf(record, comment)));
   return (comment: Comment) => placesOf(record, comment).some((place) => written.has(place));
@@ -95,19 +95,56 @@ export function useNewComment(record: RecordId, place: string) {
   return { ...sent, add };
 }
 
-/** What somebody answers a comment with, as long as that is open. */
-export function useAnswer(
+/**
+ * The question that somebody answers with what they write here, as long as that box is open. Any browser window knows it
+ * again, and elsewhere the same words are only a reply.
+ */
+function useOther(place: string) {
+  const unsent = useUnsent();
+  const { id, text } = useDraft(place);
+  const [at, remember] = useMemory(memory.other, place);
+  return {
+    other: text !== undefined && at?.draft === id ? at?.question : undefined,
+    /** Without one the words are only a reply. */
+    answerWith: (question?: CommentId) => {
+      const draft = question === undefined ? undefined : unsent.open(place);
+      remember(question === undefined || draft === undefined ? undefined : { question, draft });
+    },
+  };
+}
+
+/** What somebody replies to a comment, as long as that is open. `asks` are the questions in it that they can answer that way. */
+export function useReply(
   record: RecordId,
   { id: comment, deleted, resolved }: Pick<Comment, 'id' | 'deleted' | 'resolved'>,
+  asks: readonly (Question | undefined)[],
 ) {
   const { ask } = useConnection();
   const place = replyTo(record, comment);
-  const signed = { ...useSigned(record), comment };
-  const { mutateAsync } = useMutation(ask.reply.mutationOptions());
+  const signed = useSigned(record);
+  const { mutateAsync: add } = useMutation(ask.reply.mutationOptions());
+  const { mutateAsync: answer } = useMutation(ask.answer.mutationOptions());
   const { write, text } = useDraftOf(place, deleted === true || resolved);
+  const { other, answerWith } = useOther(place);
+  const question = asks.find((one) => one?.isOpen === true && one.id === other)?.id;
   const { send, ...sent } = useSending(place);
-  const reply = (words: string) => send((draft) => mutateAsync({ ...signed, draft, text: words }));
-  return { ...sent, text, write, reply };
+  const reply = (words: string) =>
+    send((draft) =>
+      question === undefined
+        ? add({ ...signed, comment, draft, text: words })
+        : answer({ ...signed, comment: question, option: 'other', draft, text: words }),
+    );
+  /** Opens the box, to answer that question with what is in it. */
+  const start = (asked?: CommentId) => {
+    if (text === undefined) write('');
+    answerWith(asked);
+  };
+  /** Leaves what is in it as only a reply, if there is something. */
+  const leave = () => {
+    answerWith();
+    if (text?.trim() === '') write();
+  };
+  return { ...sent, text, write, start, other: question, answerWith, leave, reply };
 }
 
 /** Resolves a comment, or reopens it. What somebody writes there stays. */
@@ -139,26 +176,25 @@ export function useSettling(record: RecordId, { id: comment, resolved }: Pick<Co
   return { failed, press };
 }
 
-/**
- * Answers a comment with one of the replies it offers. Nothing else can be sent from there after that. It always has the same
- * ID there, so pressing again after nobody heard whether it was saved saves it only once.
- */
-export function useReplyButtons(record: RecordId, comment: CommentId) {
+/** Chooses an option of a question, or takes that back without one. */
+export function useAnswer(record: RecordId, comment: CommentId) {
   const { ask, refresh } = useConnection();
-  const signed = useSigned(record);
-  const { mutateAsync: reply } = useMutation(ask.reply.mutationOptions());
-  const [draft] = useState(newId);
+  const signed = { ...useSigned(record), comment };
+  const { mutateAsync: answer } = useMutation(ask.answer.mutationOptions());
+  const { mutateAsync: takeBack } = useMutation(ask.deleteAnswer.mutationOptions());
   const isGoing = useRef(false);
   const [failed, setFailed] = useState<string>();
-  const press = async (text: string) => {
+  const press = async (option?: string) => {
     if (isGoing.current) return;
     isGoing.current = true;
     try {
-      const { version } = await reply({ ...signed, comment, draft, text });
+      const { version } = await (option === undefined ? takeBack(signed) : answer({ ...signed, option }));
+      setFailed(undefined);
       refresh(version);
     } catch (error) {
-      isGoing.current = false;
       setFailed(error instanceof Error ? whyNot(error) : String(error));
+    } finally {
+      isGoing.current = false;
     }
   };
   return { failed, press };

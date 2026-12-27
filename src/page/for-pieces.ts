@@ -6,6 +6,7 @@
 export { type IconName, iconName } from '#calls/shapes/icons.ts';
 export * from './pieces/absent.tsx';
 export * from './pieces/again.ts';
+export * from './pieces/button-looks.ts';
 export * from './pieces/button.tsx';
 export * from './pieces/card.tsx';
 export * from './pieces/chip.tsx';
@@ -49,6 +50,7 @@ export * from './pieces/pill.tsx';
 export * from './pieces/play-button.tsx';
 export * from './pieces/pointed.ts';
 export * from './pieces/progress.tsx';
+export * from './pieces/question.tsx';
 export * from './pieces/record-name.tsx';
 export * from './pieces/refocus.ts';
 export * from './pieces/room.tsx';

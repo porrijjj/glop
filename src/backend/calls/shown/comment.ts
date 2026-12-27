@@ -12,14 +12,26 @@ import { whoIn } from './who.ts';
 
 type Comment = Given<typeof shape>;
 
-/** The replies it offers, while nobody has answered. */
-export const buttonsOf = ({ response, comment }: EventRow): string[] | undefined =>
-  response === 'awaiting' && comment?.buttons ? [...comment.buttons] : undefined;
+/** What it asks, as far as it is a question. */
+export function questionOf({ comment }: EventRow, mentioned: Mentioned): Pick<Comment, 'question'> {
+  const { id, question } = comment ?? {};
+  if (id === undefined || !question) return {};
+  const { stands, missing, isOpen, options, other } = question;
+  return {
+    question: {
+      id,
+      stands,
+      missing: missing.map(mentioned.add),
+      options: options.map(({ text, by }) => ({ text, by: by.map(mentioned.add) })),
+      ...(other && { other: other.map(mentioned.add) }),
+      isOpen,
+    },
+  };
+}
 
 /** What a comment and a reply have in common. */
 function saidIn(now: Now, { record, order, row }: StoredEvent, mentioned: Mentioned) {
-  const { who, text, files = [], response, comment: { edited, deleted } = {} } = row;
-  const buttons = buttonsOf(row);
+  const { who, text, files = [], comment: { edited, deleted } = {} } = row;
   const shown = filesOf(now, record, files);
   return {
     at: row.at ?? order,
@@ -28,8 +40,7 @@ function saidIn(now: Now, { record, order, row }: StoredEvent, mentioned: Mentio
     ...(files.length > 0 && { files: files.map((file) => shown.show(file)) }),
     ...(edited && { edited }),
     ...(deleted && { deleted }),
-    ...(response && { response }),
-    ...(buttons && { buttons }),
+    ...questionOf(row, mentioned),
   };
 }
 

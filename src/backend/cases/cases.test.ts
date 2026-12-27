@@ -11,7 +11,7 @@ import { Invalid } from '#backend/rules/invalid.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
 import { faceOf } from '#backend/rules/team.ts';
 import { asset, files, tags } from './assets.ts';
-import { calculated, comments, task, under } from './records.ts';
+import { calculated, comments, questions, task, under } from './records.ts';
 
 /** By the name of the file with its questions. */
 const ask = {
@@ -22,6 +22,7 @@ const ask = {
   face: faceOf,
   files,
   properties: addedProblems,
+  questions,
   tags,
   task,
   under,

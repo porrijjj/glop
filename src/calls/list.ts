@@ -1,6 +1,18 @@
 /** The one list of what Glopper can do. Every way in is made from it and adds nothing. */
 import { choices } from './choices.ts';
-import { comment, deleteComment, drafts, editComment, keepDraft, reopen, reply, resolve } from './comments.ts';
+import {
+  answer,
+  clearQuestion,
+  comment,
+  deleteAnswer,
+  deleteComment,
+  drafts,
+  editComment,
+  keepDraft,
+  reopen,
+  reply,
+  resolve,
+} from './comments.ts';
 import { file } from './file.ts';
 import { find } from './find.ts';
 import { addPart, plan, removePart, setPart, unplan } from './parts.ts';
@@ -46,6 +58,9 @@ export const calls = {
   reopen,
   editComment,
   deleteComment,
+  answer,
+  deleteAnswer,
+  clearQuestion,
   drafts,
   keepDraft,
   watch,
