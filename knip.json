@@ -7,7 +7,7 @@
     "extensions/*/*.ts",
     "extensions/*/page/{image,video,sound,model,text,code,json,table,markdown}.tsx",
     "extensions/*/page/{draw,color}.ts",
-    "extensions/look-dev/page/{basics,records,styles}.tsx",
+    "extensions/look-dev/page/{styles,basics,media,records,views}.tsx",
     "extensions/*/page/*.eval.ts"
   ],
   "ignoreDependencies": ["@types/debug"],

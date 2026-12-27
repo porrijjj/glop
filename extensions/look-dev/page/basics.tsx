@@ -1,6 +1,9 @@
-import { Pieces } from './look-dev.tsx';
+import type { ComponentType } from 'react';
+import { Sections } from './look-dev.tsx';
 import { BASICS } from './order.ts';
 
+const sections = import.meta.glob<ComponentType>('./basics/*.tsx', { eager: true, import: 'default' });
+
 export default function Basics() {
-  return <Pieces of={BASICS} />;
+  return <Sections of={BASICS} from={sections} />;
 }

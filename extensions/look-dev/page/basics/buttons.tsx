@@ -1,0 +1,129 @@
+import { useState, type ComponentProps } from 'react';
+import { Button, ButtonLink, Either, Joined, Menu, one, Resettable } from '#page/for-pieces.ts';
+import { Example, Named, Topic } from '#extensions/look-dev/page/topic.tsx';
+
+function Toggle({ start }: { start: boolean }) {
+  const [on, setOn] = useState(start);
+  return (
+    <Button look="plain" icon="comment" on={on} onClick={() => setOn(!on)}>
+      2
+    </Button>
+  );
+}
+
+const LIGHTS = ['Daylight', 'Dusk light'].map((name) => ({ id: name, name }));
+
+function Light() {
+  const [light, setLight] = useState('Dusk light');
+  return (
+    <Resettable what="light" onReset={light === 'Daylight' ? undefined : () => setLight('Daylight')}>
+      <Menu icon="filter" name="Light" rows={one({ options: LIGHTS, picked: light, onPick: setLight })}>
+        Light
+      </Menu>
+    </Resettable>
+  );
+}
+
+const LOOKS = [
+  { id: 'split', name: 'Split' },
+  { id: 'overlay', name: 'Overlay' },
+];
+const VIEWS = (['list', 'grid', 'table', 'board'] as const).map((id) => ({
+  id,
+  name: id.replace(/^./u, (first) => first.toUpperCase()),
+  icon: id,
+}));
+
+function Choice({ label, options }: Pick<ComponentProps<typeof Either>, 'label' | 'options'>) {
+  const [picked, setPicked] = useState(options[0]?.id ?? '');
+  return (
+    <div>
+      <Either label={label} options={options} picked={picked} onPick={setPicked} />
+    </div>
+  );
+}
+
+const ALONE = [
+  [
+    'Primary action',
+    <Button key="main" look="main">
+      Add comment
+    </Button>,
+  ],
+  ['Secondary action', <Button key="usual">Reply</Button>],
+  [
+    'Dismiss action',
+    <Button key="plain" look="plain">
+      Cancel
+    </Button>,
+  ],
+  [
+    'Inline link action',
+    <Button key="link" look="link">
+      Reply
+    </Button>,
+  ],
+  [
+    'Toggle button, off and on',
+    <span key="toggle" className="side-by-side">
+      <Toggle start={false} />
+      <Toggle start />
+    </span>,
+  ],
+  ['Icon button', <Button key="icon" icon="refresh" label="Refresh" />],
+  ['Borderless icon button', <Button key="bare" look="plain" icon="close" label="Close" />],
+  ['External link icon button', <ButtonLink key="out" icon="open" label="Open link" href="https://example.com" />],
+  ['Download icon button', <ButtonLink key="save" icon="download" label="Download" href="picture.png" download />],
+  [
+    'Compact and icon-only sizes',
+    <span key="room" className="side-by-side">
+      <Button icon="filter" label="Filter (2 active)" room="tight">
+        2
+      </Button>
+      <Button icon="filter" label="Filter (2 active)" room="tightest">
+        2
+      </Button>
+      <Button icon="reset" label="Reset filters" room="tightest" />
+    </span>,
+  ],
+  [
+    'Disabled button',
+    <Button key="off" off>
+      Reply
+    </Button>,
+  ],
+] as const;
+
+export default function Buttons() {
+  return (
+    <Topic
+      name="Buttons"
+      about="Blue is for the main thing to do, only once in a form, and for a button that is on. All others stay neutral."
+    >
+      <Example name="One button">
+        <Named rows={ALONE} />
+      </Example>
+      <Example name="Joined" about="Buttons that belong together, such as a menu and what resets it.">
+        <Named
+          rows={[
+            [
+              'Two buttons',
+              <Joined key="two">
+                <Button icon="sliders">Dusk light</Button>
+                <Button icon="close" label="Clear value" />
+              </Joined>,
+            ],
+            ['Menu with reset', <Light key="reset" />],
+          ]}
+        />
+      </Example>
+      <Example
+        name="One of a few"
+        about="All choices are in sight, and exactly one is on. For more than four or five, use a menu."
+      >
+        <Choice label="Comparison" options={LOOKS} />
+        <Choice label="View" options={VIEWS} />
+      </Example>
+    </Topic>
+  );
+}

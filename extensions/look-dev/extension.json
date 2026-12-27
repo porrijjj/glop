@@ -12,6 +12,14 @@
   ],
   "views": [
     {
+      "id": "styles",
+      "name": "Styles",
+      "icon": "sliders",
+      "lines": "none",
+      "page": "page/styles.tsx",
+      "style": "page/style.css"
+    },
+    {
       "id": "basics",
       "name": "Basics",
       "icon": "shapes",
@@ -20,19 +28,27 @@
       "style": "page/style.css"
     },
     {
+      "id": "media",
+      "name": "Media",
+      "icon": "image",
+      "lines": "none",
+      "page": "page/media.tsx",
+      "style": "page/style.css"
+    },
+    {
       "id": "records",
       "name": "Records",
-      "icon": "grid",
+      "icon": "task",
       "lines": "none",
       "page": "page/records.tsx",
       "style": "page/style.css"
     },
     {
-      "id": "styles",
-      "name": "Styles",
-      "icon": "sliders",
+      "id": "views",
+      "name": "Views",
+      "icon": "grid",
       "lines": "none",
-      "page": "page/styles.tsx",
+      "page": "page/views.tsx",
       "style": "page/style.css"
     }
   ]

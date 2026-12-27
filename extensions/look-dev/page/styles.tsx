@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import css from '#page/style.css?raw';
 import { Icon } from '#page/for-pieces.ts';
 import { LookDev } from './look-dev.tsx';
-import { Shown } from './topic.tsx';
+import { Example, Topic } from './topic.tsx';
 
 interface Style {
   name: string;
@@ -91,23 +91,66 @@ function One({ name, value, about }: Style) {
   );
 }
 
-const Styles = () => (
-  <LookDev>
-    {read().map(({ name, about, styles }) => (
-      <Shown
-        key={name}
-        name={name}
-        about={about.charAt(0).toUpperCase() + about.slice(1)}
-        shown={
-          <dl className="stack">
-            {styles.map((style) => (
-              <One key={style.name} {...style} />
-            ))}
-          </dl>
-        }
-      />
-    ))}
-  </LookDev>
-);
+/** Which groups of the stylesheet stand together. */
+const TOPICS = [
+  {
+    name: 'Color',
+    about:
+      'Each color has a meaning, and a light and a dark value. Colors say something, so nothing is colored only to look nice.',
+    groups: [
+      'Surfaces and borders',
+      'Text and icons',
+      'Interactive',
+      'Semantic colors',
+      'Pills and users',
+      'Media overlays',
+    ],
+  },
+  {
+    name: 'Text',
+    about: 'Few sizes and weights, so what matters most is easy to see.',
+    groups: ['Typography', 'Checklist markers'],
+  },
+  {
+    name: 'Size and space',
+    about: 'The same few steps everywhere, so things line up. Take the nearest one.',
+    groups: ['Spacing', 'Control heights', 'Icons', 'Layout and sizing'],
+  },
+  {
+    name: 'Edges and depth',
+    about: 'A line parts two things on one level. A shadow says that something lies above the page.',
+    groups: ['Border radius', 'Borders and dividers', 'Shadows', 'Layers and limits'],
+  },
+  { name: 'Motion', about: 'Short, and only where something opens or changes.', groups: ['Motion'] },
+];
+const known = new Set(TOPICS.flatMap(({ groups }) => groups));
 
-export default Styles;
+const Groups = ({ of }: { of: readonly Group[] }) =>
+  of.map(({ name, about, styles }) => (
+    <Example key={name} name={name} about={about.charAt(0).toUpperCase() + about.slice(1)}>
+      <dl className="stack">
+        {styles.map((style) => (
+          <One key={style.name} {...style} />
+        ))}
+      </dl>
+    </Example>
+  ));
+
+export default function Styles() {
+  const all = read();
+  const others = all.filter(({ name }) => !known.has(name));
+  return (
+    <LookDev>
+      {TOPICS.map(({ name, about, groups }) => (
+        <Topic key={name} name={name} about={about}>
+          <Groups of={groups.flatMap((group) => all.find((one) => one.name === group) ?? [])} />
+        </Topic>
+      ))}
+      {others.length > 0 && (
+        <Topic name="Everything else" about="Named in the stylesheet, and not yet in a place here.">
+          <Groups of={others} />
+        </Topic>
+      )}
+    </LookDev>
+  );
+}

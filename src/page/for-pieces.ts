@@ -1,7 +1,7 @@
 /**
- * Every piece of the page, for extensions that show them or want more than `for-extensions.ts` has. Their code gets it
- * as `glopper/pieces`, which is only loaded once some code asks for it. Nothing here is promised: with any new version
- * of Glopper a piece can be another one or be gone.
+ * Every piece of the page, and what puts them together: the views and the viewer. It is for extensions that show them or
+ * want more than `for-extensions.ts` has. Their code gets it as `glopper/pieces`, which is only loaded once some code asks
+ * for it. Nothing here is promised: with any new version of Glopper a piece can be another one or be gone.
  */
 export { type IconName, iconName } from '#calls/shapes/icons.ts';
 export * from './pieces/absent.tsx';
@@ -73,3 +73,33 @@ export * from './pieces/walk.ts';
 export * from './pieces/web-link.tsx';
 export * from './pieces/website.tsx';
 export * from './pieces/words.ts';
+
+/** The form of what they are handed, so somebody can make some up. */
+export { choices, find, project, show } from './data/answers.ts';
+export { comment } from '#calls/shapes/activity.ts';
+export { file, type File } from '#calls/shapes/files.ts';
+export { row, type Row } from '#calls/shapes/records.ts';
+/** What they find by themselves: the words and looks of the project. */
+export { ProjectContext, useProject, type Setup } from './data/project.ts';
+export type { Found, Listed } from './data/lines.ts';
+export { load } from './data/load.ts';
+export { DrawnView } from './views/drawn-view.tsx';
+export { Empty } from './views/empty.tsx';
+export { Cover } from './views/cover.tsx';
+export { Files, FileTile } from './views/files.tsx';
+export { useForViewer } from './views/for-viewer.tsx';
+export { Grouped } from './views/grouped.tsx';
+export { InText } from './views/in-text.tsx';
+export { useWidth } from './views/lay-out.ts';
+export { Lost } from './views/lost.tsx';
+export { Properties } from './views/properties.tsx';
+export { RecordCard, RecordLink, useShown } from './views/record.tsx';
+export { Timeline } from './views/timeline.tsx';
+export { Toolbar } from './views/toolbar.tsx';
+export { ViewSwitch } from './views/view-switch.tsx';
+export { ByWhom } from './views/who.tsx';
+export type { Kept } from './viewer/kept.ts';
+export { filesOf, type Alike } from './viewer/sides.ts';
+export type { Talk } from './viewer/talk.ts';
+export { useLook as useLookOfType } from './viewer/types.ts';
+export { Viewer } from './viewer/viewer.tsx';

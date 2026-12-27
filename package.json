@@ -6,6 +6,7 @@
   "type": "module",
   "imports": {
     "#*": "./src/*",
+    "#example/*": "./example/*",
     "#extensions/*": "./extensions/*",
     "#scripts/*": "./scripts/*",
     "#package.json": "./package.json"

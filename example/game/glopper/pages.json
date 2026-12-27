@@ -1,6 +1,5 @@
 {
   "format": 1,
-
   "pages": [
     {
       "id": "overview",
@@ -232,6 +231,14 @@
       "icon": "shown",
       "tabs": [
         {
+          "id": "styles",
+          "name": "Styles",
+          "icon": "sliders",
+          "views": [
+            "look-dev/styles"
+          ]
+        },
+        {
           "id": "basics",
           "name": "Basics",
           "icon": "shapes",
@@ -240,19 +247,27 @@
           ]
         },
         {
+          "id": "media",
+          "name": "Media",
+          "icon": "image",
+          "views": [
+            "look-dev/media"
+          ]
+        },
+        {
           "id": "records",
           "name": "Records",
-          "icon": "grid",
+          "icon": "task",
           "views": [
             "look-dev/records"
           ]
         },
         {
-          "id": "styles",
-          "name": "Styles",
-          "icon": "sliders",
+          "id": "views",
+          "name": "Views",
+          "icon": "grid",
           "views": [
-            "look-dev/styles"
+            "look-dev/views"
           ]
         }
       ]
