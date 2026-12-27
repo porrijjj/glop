@@ -45,6 +45,7 @@ const configFor = (output: string) => ({
   npmRebuild: false, // it has no packages
   afterPack: fileURLToPath(import.meta.resolve('./node.ts')),
   artifactBuildStarted: fileURLToPath(import.meta.resolve('./whole.ts')),
+  publish: { provider: 'github', owner: 'porrijjj', repo: 'glopper' }, // where an installed one looks for updates
   electronFuses: { runAsNode: false }, // or it could start without a window when an agent in another such app starts it
   win: {
     icon: join(BESIDE, ICON),
@@ -62,7 +63,7 @@ const configFor = (output: string) => ({
     uninstallDisplayName: 'Glopper',
     installerLanguages: ['en_US'],
     packElevateHelper: false, // it never needs more rights
-    differentialPackage: false, // nothing updates by itself
+    differentialPackage: false, // an update is downloaded whole
   },
 });
 

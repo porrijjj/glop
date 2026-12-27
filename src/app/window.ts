@@ -4,6 +4,7 @@ import { app, BrowserWindow, nativeTheme, shell } from 'electron';
 import { APP, commit } from '#scripts/made.ts';
 import { PAGE } from './colors.ts';
 import { setMenu } from './menu.ts';
+import { letMove } from './moves.ts';
 import { isOurs } from './ours.ts';
 import { BAR, keepBar } from './title-bar.ts';
 
@@ -54,6 +55,7 @@ export function makeWindow(home: string): BrowserWindow {
   });
   keepBar(window);
   keepUp(window);
+  letMove(window);
 
   const { webContents: page } = window;
   page.setWindowOpenHandler(({ url }) => {

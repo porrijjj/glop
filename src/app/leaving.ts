@@ -43,34 +43,45 @@ async function isMeant(window: BrowserWindow, why: string): Promise<boolean> {
   return response === 1;
 }
 
-/** The page doesn't want to go while Glopper doesn't have what somebody wrote there. */
-export function closeOnceKept(window: BrowserWindow, home: string, glopper: Keeper): void {
+/** Tries until it is closed, or gives why it can't be. `said` is what the page says about that. */
+async function closing(
+  window: BrowserWindow,
+  glopper: Keeper,
+  said: () => string | undefined,
+): Promise<string | undefined> {
+  const began = performance.now();
+  let isBack: boolean | undefined;
+  const bring = async () => {
+    isBack = await glopper.bring();
+  };
+  void bring();
+  while (!window.isDestroyed()) {
+    const time = performance.now() - began;
+    const why = said();
+    if (isBack === false) return 'Glopper stopped running and could not be restarted';
+    if (time > SOON && why !== undefined) return why;
+    if (time > LONGEST) return 'Glopper is not responding';
+    window.close();
+    await pause(PAUSE);
+  }
+  return undefined;
+}
+
+/**
+ * The page doesn't want to go while Glopper doesn't have what somebody wrote there. Gives what closes the window and says
+ * whether that worked, since somebody can still keep it open.
+ */
+export function closeOnceKept(window: BrowserWindow, home: string, glopper: Keeper): () => Promise<boolean> {
   let isClosing = false;
   let isTrying = false;
   let said: string | undefined;
-
-  /** Tries until it is closed, or gives why it can't be. */
-  async function close(): Promise<string | undefined> {
-    const began = performance.now();
-    let isBack: boolean | undefined;
-    const bring = async () => {
-      isBack = await glopper.bring();
-    };
-    void bring();
-    while (!window.isDestroyed()) {
-      const time = performance.now() - began;
-      if (isBack === false) return 'Glopper stopped running and could not be restarted';
-      if (time > SOON && said !== undefined) return said;
-      if (time > LONGEST) return 'Glopper is not responding';
-      window.close();
-      await pause(PAUSE);
-    }
-    return undefined;
-  }
+  let stays: (() => void) | undefined;
 
   async function tryAgain(): Promise<void> {
-    const why = await close();
-    if (why !== undefined && (await isMeant(window, why))) window.destroy(); // without asking the page
+    const why = await closing(window, glopper, () => said);
+    if (why === undefined) return;
+    if (await isMeant(window, why)) window.destroy(); // without asking the page
+    else stays?.();
   }
 
   ipcMain.on(UNKEPT, ({ senderFrame }, why: unknown) => {
@@ -91,6 +102,16 @@ export function closeOnceKept(window: BrowserWindow, home: string, glopper: Keep
       isTrying = false;
     });
   });
+  return () =>
+    new Promise((done) => {
+      window.once('closed', () => {
+        done(true);
+      });
+      stays = () => {
+        done(false);
+      };
+      window.close();
+    });
 }
 
 /** What the app that runs gets from another one that was started. */

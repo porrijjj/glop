@@ -202,7 +202,8 @@ Var heldApp
   !insertmacro respell "$newStartMenuLink"
   !insertmacro respell "$newDesktopLink"
 
-  ; electron-builder keeps this installer for an updater, which Glopper doesn't have
+  ; electron-builder keeps this installer for the next update, which would then only download what changed. Glopper
+  ; downloads all of it
   Delete "$LOCALAPPDATA\${APP_INSTALLER_STORE_FILE}"
   ${StdUtils.GetParentPath} $0 "$LOCALAPPDATA\${APP_INSTALLER_STORE_FILE}"
   RMDir "$0" ; only when nothing else is in it
@@ -236,5 +237,6 @@ Var heldApp
   ${ifNot} ${isUpdated}
     nsExec::Exec `"$INSTDIR\resources\on-path.exe" remove "$INSTDIR\bin"`
     Pop $0
+    RMDir /r "$LOCALAPPDATA\glopper-updater" ; an update that was downloaded
   ${endIf}
 !macroend

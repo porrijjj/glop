@@ -2,6 +2,13 @@
 import type { projectId } from './shapes/ids.ts';
 import type { z } from 'zod';
 
+/** A newer Glopper that is downloaded and can be installed. */
+export interface Update {
+  readonly version: string;
+  /** What went wrong when somebody wanted it before. */
+  readonly why?: string;
+}
+
 export interface App {
   /**
    * Shows the folder dialog of the system. `id` is what `open` and `init` take as the project, and `folder` is only there
@@ -10,6 +17,10 @@ export interface App {
   readonly chooseFolder: () => Promise<{ readonly id: z.output<typeof projectId>; readonly folder: string } | null>;
   /** Shows a file where it lies, in the file explorer of the system. `url` is where the page gets it. */
   readonly showInFolder: (url: string) => Promise<void>;
+  /** Tells `hear` which update there is, now and whenever that changes. None is null. Gives what ends that. */
+  readonly onUpdate: (hear: (update: Update | null) => void) => () => void;
+  /** Puts the update in the place of this Glopper, which then opens here again. It only works right after a click or a key. */
+  readonly restartToUpdate: () => void;
   /**
    * Says that Glopper doesn't have what somebody wrote here, so the window can't close yet. `why` is what Glopper said
    * about it.

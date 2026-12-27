@@ -1,7 +1,7 @@
 /** All that the page gets from the window. It runs before the page, and the page can't change it. */
 import { contextBridge, ipcRenderer } from 'electron';
-import type { App } from '#calls/app.ts';
-import { type Answer, CHOOSE, SHOW, UNKEPT, ZOOMED } from './bridge.ts';
+import type { App, Update } from '#calls/app.ts';
+import { type Answer, CHOOSE, RESTART, SHOW, UNKEPT, UPDATE, ZOOMED } from './bridge.ts';
 
 contextBridge.exposeInMainWorld('glopper', {
   chooseFolder: () =>
@@ -10,6 +10,20 @@ contextBridge.exposeInMainWorld('glopper', {
       return answer;
     }),
   showInFolder: (url) => ipcRenderer.invoke(SHOW, url),
+  onUpdate: (hear) => {
+    const told = (_: unknown, now: Update | null) => {
+      hear(now);
+    };
+    ipcRenderer.on(UPDATE, told);
+    ipcRenderer.send(UPDATE);
+    return () => {
+      ipcRenderer.off(UPDATE, told);
+    };
+  },
+  restartToUpdate: () => {
+    // Only what somebody just did can lead here, and no code in the page can make that up
+    if (navigator.userActivation.isActive) ipcRenderer.send(RESTART);
+  },
   unkept: (why) => ipcRenderer.send(UNKEPT, why),
 } satisfies App);
 addEventListener('resize', () => {
