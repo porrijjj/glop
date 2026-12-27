@@ -6,7 +6,7 @@ import { sourceOf, type World } from '#backend/extensions/source.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { isOlder } from '#backend/files/version.ts';
 import type { Here } from './here.ts';
-import { needNew, refuseMoved, type Wanted } from './need.ts';
+import { need, needNew, refuseMoved, refuseUnsaved, type Wanted } from './need.ts';
 import { Refused, typedIn } from './refusal.ts';
 
 export interface Installing {
@@ -139,9 +139,10 @@ export async function install(here: Here, project: string | undefined, asked: As
     throw new Refused(
       `${project === undefined ? 'No Glopper project found here' : 'This project does not list any extensions yet'}. Pass a folder, ZIP file, or URL to install`,
     );
+  const known = knownAs(here.home, said);
+  if (project !== undefined && !known) await refuseUnsaved(here, project);
   const installing =
-    knownAs(here.home, said) ??
-    (await get(here.home, said, world, guard(here, { project, needs: needed }, asked, world)));
-  const isNew = project !== undefined && (await needNew(here, project, installing));
+    known ?? (await get(here.home, said, world, guard(here, { project, needs: needed }, asked, world)));
+  const isNew = project !== undefined && (await (known ? need : needNew)(here, project, installing));
   return { installed: [{ ...installing, isNew }], known: [], missing: [] };
 }

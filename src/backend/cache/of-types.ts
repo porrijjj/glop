@@ -1,8 +1,8 @@
 /** The properties that records of some types have: those that types.json lists, and those that extensions and the project add. */
 import { placed } from '#backend/files/entries.ts';
-import { definitions, type OwnProperty } from '#backend/rules/definitions.ts';
+import { definitions, type OwnProperty, ownProperty } from '#backend/rules/definitions.ts';
 import type { Named } from '#backend/rules/lists.ts';
-import { OWN } from '#backend/rules/pills.ts';
+import { ownColorOf } from '#backend/rules/pills.ts';
 import type { Extension, Tag, TagGroup } from '#backend/rules/shapes.ts';
 import { INVALID, statusLike } from '#backend/rules/statuses.ts';
 import type { Status } from '#backend/rules/tasks.ts';
@@ -61,13 +61,13 @@ function listed(declared: OwnProperty | Added): Property {
 /** Whether only the record says it that something happened to. */
 const isOfRecord = ({ types }: OwnProperty, all: readonly string[]) =>
   all.some((type) => {
-    const source = types[type];
-    return typeof source === 'object' && 'values' in source && 'through' in source.values;
+    const from = types[type];
+    return typeof from === 'object' && 'values' in from && 'through' in from.values;
   });
 
 /** One of Glopper's own, for records of these types. Only those have a color that no other gets. */
 function ours(one: OwnProperty, types: readonly string[] = []): Property {
-  const color = OWN[one.id];
+  const color = ownColorOf(one.id);
   return {
     ...listed(one),
     ...(color !== undefined && { color }),
@@ -75,11 +75,7 @@ function ours(one: OwnProperty, types: readonly string[] = []): Property {
   };
 }
 
-export function own(id: string): Property {
-  const found = definitions.properties.find((one) => one.id === id);
-  if (!found) throw new Error(`types.json has no property ${id}`);
-  return ours(found);
-}
+export const own = (id: string): Property => ours(ownProperty(id));
 
 /** The properties that records of these types can have besides those of Glopper. */
 export const addedTo = ({ properties }: Declared, ...types: readonly string[]): readonly Property[] =>

@@ -210,6 +210,34 @@ test('the page hears whether trying again can help, and why what is here can sti
   expect(pies).toMatchObject({ version: '1.2.0', isUsable: true, problems: [] });
 });
 
+test.each([
+  ['is broken', (text: string) => text.replace('"edition"', '"strange": 1, "edition"'), 'unknown field strange'],
+  ['is from a newer Glopper', (text: string) => text.replace(/"edition": \d+/u, '"edition": 900'), 'newer version'],
+])(
+  'nothing is installed or updated while the file of the project %s, and it works afterwards',
+  async (_, breaks, reason) => {
+    const file = join(project.root, 'glopper/project.json');
+    const before = needed();
+    release('1.2.0');
+    writeFileSync(file, breaks(before));
+    await expect(install()).rejects.toThrow(reason);
+    expect(version()).toBeUndefined();
+    writeFileSync(file, before);
+    await here.look('bakery');
+    await install();
+    const installed = needed();
+    release('1.3.0');
+    writeFileSync(file, breaks(installed));
+    await expect(update()).rejects.toThrow(reason);
+    expect([version(), needed()]).toEqual(['1.2.0', breaks(installed)]);
+    writeFileSync(file, installed);
+    await here.look('bakery');
+    await update();
+    expect(version()).toBe('1.3.0');
+    expect(needed()).toContain(`${REPO}/tree/130`);
+  },
+);
+
 test('an update is only ever newer, from where it was installed, and the old one stays when it goes wrong', async () => {
   release('1.2.0');
   await install();

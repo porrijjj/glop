@@ -4,6 +4,7 @@ import type { AssetEvent } from '#backend/files/events.ts';
 import { calledOf } from '#backend/files/who.ts';
 import { addressOf, asFile } from '#backend/rules/files.ts';
 import type { Asked } from '#backend/rules/comments.ts';
+import { infoProperties } from '#backend/rules/event-info.ts';
 import type { ListedFile, Result } from '#backend/rules/shapes.ts';
 
 type Commented = Extract<AssetEvent, { what: 'commented' }>;
@@ -68,6 +69,15 @@ const factsOf = ({ stands, missing }: Question) => ({
   ...(stands === 'awaiting' && { awaiting: missing }),
 });
 
+/** Somebody can write anything there by hand, also the names of other properties of an event. */
+const infoIn = (who: Happening['who']) =>
+  Object.fromEntries(
+    infoProperties.flatMap(({ id }) => {
+      const said = who?.info?.[id];
+      return said === undefined ? [] : [[id, said]];
+    }),
+  );
+
 export function eventItem(owner: Owner, happening: Happening): Item {
   const { id, at, order, kind, says, who, text, ...more } = happening;
   const isLate = at.getTime() !== order.getTime();
@@ -80,7 +90,7 @@ export function eventItem(owner: Owner, happening: Happening): Item {
     order: order.toISOString(),
     words: [says, text ?? ''],
     facts: {
-      ...who?.info, // it can say anything, but not what the event itself is
+      ...infoIn(who),
       kind,
       type: owner.type, // an event goes by what it is about
       ...(owner.assetType !== undefined && { 'asset-type': owner.assetType }),

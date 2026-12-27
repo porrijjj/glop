@@ -52,7 +52,7 @@ export interface Info {
 }
 
 /** Where the value of a property comes from: a file says it, or it is worked out. */
-export type Source =
+export type ValueFrom =
   | 'saved'
   /** The record that has it. */
   | 'itself'
@@ -76,7 +76,7 @@ type OwnChoice = Named & { readonly tone?: Tone; readonly hollow?: true };
 export interface OwnProperty extends Named {
   readonly kind: 'text' | 'number' | 'share' | 'date-time' | 'choice' | 'link' | 'user' | 'record';
   /** The types of records that have it, each with where its value comes from. */
-  readonly types: Readonly<Record<string, Source>>;
+  readonly types: Readonly<Record<string, ValueFrom>>;
   /** Those of them that can have several values. */
   readonly several?: Ids;
   /** `any` is whatever records say, and `added` are those that the project and its extensions have for it. */
@@ -123,3 +123,9 @@ interface Definitions {
 /** What types.json says every record can be, and what is worked out for it. */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript reads each word in a JSON file as any text
 export const definitions = types as Definitions;
+
+export function ownProperty(id: string): OwnProperty {
+  const found = definitions.properties.find((one) => one.id === id);
+  if (!found) throw new Error(`types.json has no property ${id}`);
+  return found;
+}

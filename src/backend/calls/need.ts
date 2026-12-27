@@ -3,11 +3,12 @@ import * as formats from '#backend/files/formats.ts';
 import { PROJECT } from '#backend/files/places.ts';
 import { isFromElsewhere, repoIn } from '#backend/files/repo.ts';
 import { isOlder } from '#backend/files/version.ts';
+import { within } from '#backend/rules/sentence.ts';
 import { address } from '#calls/shapes/address.ts';
 import type { Installing } from './extensions.ts';
 import type { Here } from './here.ts';
 import { whyNeeded } from './missing.ts';
-import { Refused, typedIn } from './refusal.ts';
+import { isFinal, refusalIn, Refused, typedIn } from './refusal.ts';
 
 export type Wanted = formats.Project['extensions'][number];
 
@@ -41,6 +42,10 @@ function usable(one: Wanted | undefined): Wanted | undefined {
   return { id: one.id, version: one.version };
 }
 
+/** Whether the project needs a newer one of this repo from then on. */
+export const isNeededFrom = (repo: string, one: Wanted | undefined): boolean =>
+  one !== undefined && !isFromElsewhere(usable(one)?.from, repo);
+
 /** Everybody who works on the project then needs the same. Gives whether that is new. */
 export async function need(here: Here, project: string, installing: Installing): Promise<boolean> {
   let isNew = false;
@@ -71,18 +76,24 @@ export async function leave(here: Here, project: string, id: string): Promise<vo
   });
 }
 
-/** The same for one that was only now installed. That stays, whatever keeps the project from saying it. */
+/** Refuses when the project can't be saved, before anything is installed that it then needs. */
+export async function refuseUnsaved(here: Here, project: string): Promise<void> {
+  await here.change(project, (_, all) => {
+    all.again(formats.project, PROJECT);
+    return () => {};
+  });
+}
+
+/** The same as `need` for one that was only now installed. Something can still have happened to the project since it was tried. */
 export async function needNew(here: Here, project: string, installing: Installing): Promise<boolean> {
   try {
     return await need(here, project, installing);
   } catch (error) {
-    const why = typedIn(error);
-    if (why === undefined) throw error;
-    const { id, name } = installing.extension;
-    throw new Refused(
-      `${name} is installed on this computer, but could not be added to this project. ${why}\nAfter fixing that, run glopper install ${id} to add it`,
-      undefined,
-      { cause: error },
-    );
+    const [page, typed] = [refusalIn(error), typedIn(error)];
+    if (page === undefined || typed === undefined) throw error;
+    const { name, version } = installing.extension;
+    const saying = (why: string) =>
+      `${name} ${version} is installed on this computer, but changes to this project could not be saved. ${why}`;
+    throw new Refused(within({ page, typed }, saying), undefined, { cause: error, isFinal: isFinal(error) });
   }
 }
