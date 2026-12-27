@@ -87,32 +87,41 @@ export class Ids {
     return same.id;
   }
 
-  /** One that an extension brings keeps its whole ID, whatever else has the same name. */
-  #idOf(owner: Owner, { id, kind, name }: Property): string {
-    if (!isWhole(id)) return this.#give('', owner, id, `${kind}/${sameName(name)}`);
-    this.#byOwn.set(`${extensionOf(id)}//${ownId(id)}`, id);
-    this.#taken.add(`/${id}`);
-    return id;
+  /** For one list. A whole ID stays, and one that is known by the same name goes first, so no other with that name takes it. */
+  #giveAll(place: string, owner: Owner, rows: readonly { readonly id: string; readonly name: string }[]): string[] {
+    const isKnown = ({ id, name }: (typeof rows)[number]) =>
+      !isWhole(id) && this.#named.get(`${place}/${name}`)?.some((one) => one.id === id) === true;
+    for (const { id, name } of rows.filter(isKnown)) this.#give(place, owner, id, name);
+    return rows.map(({ id, name }) => (isWhole(id) ? id : this.#give(place, owner, id, name)));
   }
 
-  /** The same property with the IDs it has in the project. */
-  in(owner: Owner, property: Property): Property {
-    const id = this.#idOf(owner, property);
-    const { choices } = property;
-    if (!choices) return { ...property, id };
-    return {
-      ...property,
-      id,
-      // One name can count as two things, such as a status that means done here and in progress there
-      choices: choices.map((choice) =>
-        Object.assign({}, choice, {
-          id: isWhole(choice.id)
-            ? choice.id
-            : this.#give(id, owner, choice.id, `${sameName(choice.name)}/${choice.category ?? ''}`),
-          ...(choice.types && { types: choice.types.map((type) => wholeId(owner, type)) }),
-        }),
-      ),
-    };
+  /** The same properties with the IDs they have in the project. */
+  in(owner: Owner, properties: readonly Property[]): Property[] {
+    for (const { id } of properties.filter((one) => isWhole(one.id))) {
+      this.#byOwn.set(`${extensionOf(id)}//${ownId(id)}`, id);
+      this.#taken.add(`/${id}`);
+    }
+    const ids = this.#giveAll(
+      '',
+      owner,
+      properties.map(({ id, kind, name }) => ({ id, name: `${kind}/${sameName(name)}` })),
+    );
+    return properties.map((property, i) => {
+      const id = ids[i] ?? property.id;
+      const { choices } = property;
+      return { ...property, id, ...(choices && { choices: this.#choicesIn(id, owner, choices) }) };
+    });
+  }
+
+  #choicesIn(property: string, owner: Owner, choices: readonly Choice[]): Choice[] {
+    // One name can count as two things, such as a status that means done here and in progress there
+    const named = choices.map(({ id, name, category }) => ({ id, name: `${sameName(name)}/${category ?? ''}` }));
+    const ids = this.#giveAll(property, owner, named);
+    return choices.map((choice, i) => ({
+      ...choice,
+      id: ids[i] ?? choice.id,
+      ...(choice.types && { types: choice.types.map((type) => wholeId(owner, type)) }),
+    }));
   }
 
   /** What a property or a choice of it is called in the project. One nobody declared stays as it is. */
