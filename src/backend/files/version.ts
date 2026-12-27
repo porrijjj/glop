@@ -1,4 +1,4 @@
-/** Which glopper this is. */
+/** Which Glopper this is. */
 import own from '#package.json' with { type: 'json' };
 
 export const isOlder = (one: string, other: string) => one.localeCompare(other, 'en', { numeric: true }) < 0;

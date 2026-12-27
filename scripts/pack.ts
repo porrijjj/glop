@@ -1,4 +1,4 @@
-/** Packs glopper with Electron, as the app in a folder or as one file that installs it. So far only for Windows. */
+/** Packs Glopper with Electron, as the app in a folder or as one file that installs it. So far only for Windows. */
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -31,7 +31,7 @@ const part = (file: string, format: 'es' | 'cjs', name: string, from?: string): 
 /** For electron-builder. */
 const configFor = (output: string) => ({
   appId: APP,
-  productName: 'glopper',
+  productName: 'Glopper',
   electronVersion: about.devDependencies.electron,
   // Those of its package, which npm checks by package-lock.json. Otherwise it would ask for them where it gets the file
   electronDownload: {
@@ -40,7 +40,7 @@ const configFor = (output: string) => ({
     ) as object,
   },
   directories: { output, buildResources: BESIDE },
-  electronLanguages: ['en-US'], // as all of glopper is
+  electronLanguages: ['en-US'], // as all of Glopper is
   asar: false, // plain Node reads these files too
   npmRebuild: false, // it has no packages
   afterPack: fileURLToPath(import.meta.resolve('./node.ts')),
@@ -48,6 +48,7 @@ const configFor = (output: string) => ({
   electronFuses: { runAsNode: false }, // or it could start without a window when an agent in another such app starts it
   win: {
     icon: join(BESIDE, ICON),
+    executableName: 'glopper', // as the command, since people type that
     extraFiles: [
       { from: join(BESIDE, 'glopper.exe'), to: 'bin/glopper.exe' },
       { from: join(BESIDE, 'LICENSE'), to: 'LICENSE.node.txt' },
@@ -58,7 +59,7 @@ const configFor = (output: string) => ({
   nsis: {
     artifactName: 'install-glopper.exe',
     include: join(top, 'src/app/installer.nsh'),
-    uninstallDisplayName: 'glopper',
+    uninstallDisplayName: 'Glopper',
     installerLanguages: ['en_US'],
     packElevateHelper: false, // it never needs more rights
     differentialPackage: false, // nothing updates by itself
@@ -78,8 +79,8 @@ export async function pack(as: 'app' | 'installer', from?: string): Promise<stri
     JSON.stringify({
       name: 'glopper',
       version: about.version,
-      description: 'glopper',
-      author: 'glopper', // or it says who made Electron
+      description: 'Glopper',
+      author: 'Glopper', // or it says who made Electron
       main: 'window/main.mjs',
     }),
   );

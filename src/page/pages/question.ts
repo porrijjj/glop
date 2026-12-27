@@ -9,7 +9,7 @@ import { useViews, type View } from '#page/data/views.ts';
 type Tab = Setup['pages'][number]['tabs'][number];
 
 interface Where {
-  /** What glopper calls it: `PAGE/TAB`, or `RECORD/SECTION`. */
+  /** What Glopper calls it: `PAGE/TAB`, or `RECORD/SECTION`. */
   asks: string;
   /** Where the page remembers what somebody looks for and where they are. */
   place: string;

@@ -41,7 +41,7 @@ function open(port: number) {
   return { ...connection, first: () => recordOf(shown.getCurrentResult().data?.lines[0]) };
 }
 
-test('what is on screen follows a change, and glopper going away and coming back', async () => {
+test('what is on screen follows a change, and Glopper going away and coming back', async () => {
   const { port, end } = await start();
   const page = open(port);
   await soon(() => expect(page.first()).toBe('Task 1'));

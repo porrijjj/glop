@@ -1,4 +1,4 @@
-/** A copy of the example with a home folder of its own, since glopper writes into both. */
+/** A copy of the example with a home folder of its own, since Glopper writes into both. */
 import { cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { extensionsIn, finding } from '#backend/extensions/file-types.ts';

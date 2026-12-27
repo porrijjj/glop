@@ -1,6 +1,6 @@
 /**
- * What is written on this page and not sent. glopper keeps it, so it is in every window, and still there after all of
- * them were closed. While glopper can't be reached, it is only here.
+ * What is written on this page and not sent. Glopper keeps it, so it is in every window, and still there after all of
+ * them were closed. While Glopper can't be reached, it is only here.
  */
 import type { TRPCClient } from '@trpc/client';
 import type { Draft as Kept } from '#calls/comments.ts';
@@ -13,7 +13,7 @@ export type Draft = { readonly [Name in 'id' | 'text' | 'spot']?: Kept[Name] | u
 
 type Client = Pick<TRPCClient<Router>, 'drafts' | 'keepDraft'>;
 
-/** What glopper has at one place. */
+/** What Glopper has at one place. */
 interface Known {
   readonly draft: Draft;
   /** Who wrote it. */
@@ -34,7 +34,7 @@ interface Mine {
 
 /** How long until something is tried again. */
 const AGAIN = 1000;
-/** How much longer than it takes to keep something it then rests, so a slow disk never keeps all of glopper waiting. */
+/** How much longer than it takes to keep something it then rests, so a slow disk never keeps all of Glopper waiting. */
 const CALMER = 4;
 /** One slow moment must not hold back the next words for long. */
 const LONGEST = 200;
@@ -63,7 +63,7 @@ export class Unsent {
   readonly #window: string = newId();
   #turn = 0;
   #kept: ReadonlyMap<string, Known> = new Map();
-  /** What glopper doesn't have, or doesn't have yet. */
+  /** What Glopper doesn't have, or doesn't have yet. */
   readonly #here = new Map<string, Mine>();
   readonly #going = new Set<string>();
   /** What this window has sent. */
@@ -84,7 +84,7 @@ export class Unsent {
 
   isWritten = (place: string): boolean => isWritten(this.get(place) ?? {});
 
-  /** Why glopper doesn't keep what is written there. */
+  /** Why Glopper doesn't keep what is written there. */
   failed = (place: string): string | undefined => (this.isWritten(place) ? this.#failed : undefined);
 
   listen = (changed: () => void): (() => void) => {
@@ -99,7 +99,7 @@ export class Unsent {
     this.#put(place, { id, text, spot, ...part });
   }
 
-  /** So glopper has what is about to be sent as one draft. */
+  /** So Glopper has what is about to be sent as one draft. */
   gather(place: string): void {
     this.#sent.add(this.get(place)?.text);
     if (!this.#here.has(place) && (this.#kept.get(place)?.was.length ?? 0) > 1) this.change(place, {});
@@ -116,14 +116,14 @@ export class Unsent {
     removeEventListener('beforeunload', this.#stay);
   }
 
-  /** The app only closes its window once glopper has everything. */
+  /** The app only closes its window once Glopper has everything. */
   readonly #stay = (event: Event): void => {
     if (!this.#here.values().some(({ draft, state }) => state !== 'kept' && isWritten(draft))) return;
     window.glopper?.unkept(this.#failed);
     event.preventDefault();
   };
 
-  /** The page closes. Only a request like this is still sent then, and glopper can get it twice. */
+  /** The page closes. Only a request like this is still sent then, and Glopper can get it twice. */
   readonly #handOver = (): void => {
     for (const [place, mine] of this.#here) {
       if (mine.state === 'kept') continue;
@@ -165,7 +165,7 @@ export class Unsent {
     if (!this.#going.has(place)) void this.#save(place);
   }
 
-  /** One at a time, so only the last words wait while glopper is slow or can't be reached. */
+  /** One at a time, so only the last words wait while Glopper is slow or can't be reached. */
   async #save(place: string): Promise<void> {
     const mine = this.#here.get(place);
     if (mine?.state !== 'new' || this.#isLeft) return;
@@ -198,7 +198,7 @@ export class Unsent {
     this.#tell();
   }
 
-  /** It is tried again, also when glopper refused it, since somebody can put that right. */
+  /** It is tried again, also when Glopper refused it, since somebody can put that right. */
   async #fail(mine: Mine, error: unknown): Promise<void> {
     if (error instanceof Error && isRefused(error)) {
       this.#failed = error.message;

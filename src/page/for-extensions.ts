@@ -1,5 +1,5 @@
 /**
- * What glopper promises to extensions that draw a type of file, a view, a section or a value. Their code gets it as
+ * What Glopper promises to extensions that draw a type of file, a view, a section or a value. Their code gets it as
  * `glopper/page`, and React as `react` and `react/jsx-runtime`, which are the very ones of the page. An extension on
  * somebody's computer breaks when any of this changes, so change nothing here by accident.
  *
@@ -19,7 +19,7 @@
  * - that the `style` of an extension reaches only what it draws. Where its file is open, it can ask for `--room-above`, which
  *   the name over its corner takes, and between other things for `--room-around` and `--tallest`, its margin and its height
  *
- * It holds from the first release on, for every glopper that the `needs` of an extension allows. `for-pieces.ts` has
+ * It holds from the first release on, for every Glopper that the `needs` of an extension allows. `for-pieces.ts` has
  * all other pieces, without a promise.
  */
 export type { Cover, File } from '#calls/shapes/files.ts';

@@ -1,5 +1,5 @@
 /**
- * The sections of glopper that list nothing. An extension names a file for this, and the properties that a record needs
+ * The sections of Glopper that list nothing. An extension names a file for this, and the properties that a record needs
  * for it.
  */
 import type { Known } from '#page/data/record.ts';

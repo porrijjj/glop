@@ -1,6 +1,6 @@
 /**
  * What the page remembers by itself, all of it listed here. Each has a place, such as a tab, and belongs to one project.
- * A window of glopper and a browser each remember their own.
+ * A window of Glopper and a browser each remember their own.
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { z } from 'zod';

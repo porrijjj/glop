@@ -26,7 +26,7 @@ const refsIn = (node: unknown) =>
 /** A pattern can take forever for one text. The others lead somewhere that nobody sees by reading a `$ref`. */
 const WITHOUT = new Set(['pattern', '$anchor', '$dynamicAnchor', '$dynamicRef', '$recursiveRef']);
 
-/** What would let the data of an asset keep glopper busy forever. */
+/** What would let the data of an asset keep Glopper busy forever. */
 function endless(schema: Schema): string | undefined {
   const { $id: _, ...rest } = schema;
   const word = saidIn(rest).find(

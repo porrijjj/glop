@@ -1,18 +1,18 @@
 /**
- * What extensions bring to an extension point of glopper, such as its types of files. Each point has a list of these.
+ * What extensions bring to an extension point of Glopper, such as its types of files. Each point has a list of these.
  */
 import { byCharacter } from '#backend/rules/lists.ts';
 import { isWhole } from '#backend/rules/whole-ids.ts';
 
 export interface Entry {
-  /** With its extension in front, such as `flags/flag`. One of glopper itself has none, such as `list`. */
+  /** With its extension in front, such as `flags/flag`. One of Glopper itself has none, such as `list`. */
   readonly id: string;
   /** The ID of the extension that brings it. */
   readonly extension: string;
 }
 
 /**
- * Those of glopper come first, and then those of others by their ID. When somebody installed one never counts, so the
+ * Those of Glopper come first, and then those of others by their ID. When somebody installed one never counts, so the
  * order is the same on every computer.
  */
 export const inOrder = <Of extends { readonly id: string }>(own: readonly Of[], others: readonly Of[]): Of[] => [
@@ -20,7 +20,7 @@ export const inOrder = <Of extends { readonly id: string }>(own: readonly Of[], 
   ...others.toSorted((a, b) => byCharacter(a.id, b.id)),
 ];
 
-/** Those that a project has: all of glopper, and those of the extensions it `uses`. */
+/** Those that a project has: all of Glopper, and those of the extensions it `uses`. */
 export const entriesFor = <Of extends Entry>(all: readonly Of[], uses: ReadonlySet<string>): Of[] =>
   all.filter(({ id, extension }) => !isWhole(id) || uses.has(extension));
 
@@ -43,7 +43,7 @@ function circleFrom<Of extends Placed>(start: Of, next: (one: Of) => Of | undefi
 }
 
 /**
- * Those of glopper in their own order, and each of the others right beside the one it names, behind those that went
+ * Those of Glopper in their own order, and each of the others right beside the one it names, behind those that went
  * there already. One that names none, or one that isn't here, goes to the end. So does the first by ID of those that
  * only name each other. They come as `inOrder` gives them.
  */

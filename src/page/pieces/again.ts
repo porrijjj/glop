@@ -6,7 +6,7 @@ import { createContext, use, useEffect, useEffectEvent, useState } from 'react';
 import type { Cover } from '#calls/shapes/files.ts';
 import { didNotLoad } from './elsewhere.ts';
 
-/** Waits until files can be reached, those of glopper or those on other websites. Gives whether they couldn't be. */
+/** Waits until files can be reached, those of Glopper or those on other websites. Gives whether they couldn't be. */
 export type Reach = (from: 'glopper' | 'elsewhere') => Promise<boolean>;
 export const ReachContext = createContext<Reach>(() => Promise.resolve(false));
 

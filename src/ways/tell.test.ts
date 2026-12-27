@@ -13,7 +13,7 @@ const { here, end } = bakery();
 const page = { send: () => {} };
 const glopper = await serve(here, { page, secret: SECRET, does: { open: () => ({ address: ADDRESS }) } });
 
-/** Another program that listens where glopper was, and answers as glopper would. */
+/** Another program that listens where Glopper was, and answers as Glopper would. */
 const heard: IncomingHttpHeaders[] = [];
 const other = createServer((request, response) => {
   heard.push(request.headers);

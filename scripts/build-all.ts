@@ -1,5 +1,5 @@
 /**
- * Makes everything people get, in `dist`: the page, the command with its guides, the extensions that come with glopper,
+ * Makes everything people get, in `dist`: the page, the command with its guides, the extensions that come with Glopper,
  * and the notices of all code in them.
  */
 import { writeFileSync } from 'node:fs';

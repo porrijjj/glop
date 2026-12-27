@@ -8,7 +8,7 @@ import { useConnection, whyNot } from './connection.ts';
 
 const useAll = () => useQuery(useConnection().ask.projects.queryOptions({})).data;
 
-/** None while glopper hasn't said it. */
+/** None while Glopper hasn't said it. */
 export const useProjects = () => useAll()?.projects ?? [];
 
 const NONE: readonly string[] = [];
@@ -26,7 +26,7 @@ interface Left {
 
 const go = (project: ProjectId) => location.assign(addressOf(project));
 
-/** glopper remembers the last one that was opened, and starts with it the next time. */
+/** Glopper remembers the last one that was opened, and starts with it the next time. */
 export function useOpening() {
   const { ask } = useConnection();
   const { mutateAsync: open } = useMutation(ask.open.mutationOptions());

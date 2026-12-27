@@ -81,7 +81,7 @@ test.each([
   expect(isPublic(address)).toBe(expected);
 });
 
-test('no page keeps glopper busy, whatever is in it', () => {
+test('no page keeps Glopper busy, whatever is in it', () => {
   const at = new URL('https://lamps.example/');
   for (const piece of ['<title', '<meta "', '<script>', '<!--', '<meta content="&#', '<meta a', ' '])
     expect(read(piece + piece.repeat(200_000), at).pictures).toEqual([]);

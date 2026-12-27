@@ -65,7 +65,7 @@ test('whoever watches hears of a change, and why nobody can look any more', asyn
   const now = await here.look('bakery');
   const second = await all.next();
   put(root, 'glopper/project.json', JSON.stringify({ format: 9, edition: 900 }));
-  await expect(here.look('bakery')).rejects.toThrow('requires a newer version of glopper');
+  await expect(here.look('bakery')).rejects.toThrow('requires a newer version of Glopper');
   const third = await all.next();
   await all.return?.();
   putProject(root, { name: 'Other', extensions });
@@ -73,7 +73,7 @@ test('whoever watches hears of a change, and why nobody can look any more', asyn
   expect(second.value).toEqual({ project: 'bakery', version: expect.any(String) as unknown });
   // What was measured meanwhile makes a newer one
   expect(second.value).toSatisfy(({ version }: { version: string }) => numberOf(version) >= numberOf(now));
-  const why = expect.stringContaining('requires a newer version of glopper') as unknown;
+  const why = expect.stringContaining('requires a newer version of Glopper') as unknown;
   expect(third.value).toEqual({ project: 'bakery', version: null, why });
   expect(first.value).not.toEqual(second.value);
 });

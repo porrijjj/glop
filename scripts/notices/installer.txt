@@ -1,4 +1,4 @@
-These are only in the installer for Windows and in the program that uninstalls glopper. glopper itself never runs them. Each is
+These are only in the installer for Windows and in the program that uninstalls Glopper. Glopper itself never runs them. Each is
 an unchanged file of its own from the electron-builder project: https://github.com/electron-userland/electron-builder-binaries
 
 NSIS, with its plug-ins System and nsExec. Copyright (C) 1999-2018 Contributors

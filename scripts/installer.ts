@@ -1,6 +1,6 @@
 /**
- * Makes one file that installs glopper on Windows, for whoever starts it and without the rights of an administrator.
- * Whoever has glopper already gets this one in its place. It is only made from what is on `main`, so nobody installs
+ * Makes one file that installs Glopper on Windows, for whoever starts it and without the rights of an administrator.
+ * Whoever has Glopper already gets this one in its place. It is only made from what is on `main`, so nobody installs
  * unfinished work.
  *
  *     npm run installer

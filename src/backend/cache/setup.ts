@@ -33,7 +33,7 @@ export interface Setup {
   readonly extensionOf: (type: string) => ExtensionHere;
   readonly collections: Collections;
   /**
-   * The IDs of the extensions that come with glopper, and of those that the project needs and that can be used here.
+   * The IDs of the extensions that come with Glopper, and of those that the project needs and that can be used here.
    * Nothing else on this computer counts in it.
    */
   readonly uses: ReadonlySet<string>;

@@ -12,11 +12,11 @@ interface Glopper {
   readonly home: string;
   /** The folder with the built page. */
   readonly page: string;
-  /** The folder of the guides that glopper brings. */
+  /** The folder of the guides that Glopper brings. */
   readonly guides: string;
   /** The folder of the extensions that come with it. */
   readonly own: string;
-  /** Starts a glopper that answers the page and goes on by itself. */
+  /** Starts a Glopper that answers the page and goes on by itself. */
   readonly start: () => void;
 }
 

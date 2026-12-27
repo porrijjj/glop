@@ -1,4 +1,4 @@
-/** Closes the window and ends the app, but only once glopper has what somebody wrote in it. */
+/** Closes the window and ends the app, but only once Glopper has what somebody wrote in it. */
 import { setTimeout as pause } from 'node:timers/promises';
 import { app, type BrowserWindow, dialog, ipcMain } from 'electron';
 import { servingOn } from '#backend/calls/at-home.ts';
@@ -7,14 +7,14 @@ import { UNKEPT } from './bridge.ts';
 import type { Keeper } from './keeping.ts';
 import { isPage } from './ours.ts';
 
-/** For how long it waits until glopper has heard it. */
+/** For how long it waits until Glopper has heard it. */
 const PATIENCE = 1000;
 
 const quit = () => {
   app.quit();
 };
 
-/** Tells glopper. That one would go on for a while, and nobody could move, delete or replace the folder of the app. */
+/** Tells Glopper. That one would go on for a while, and nobody could move, delete or replace the folder of the app. */
 export function leaveAtEnd(glopper: Keeper): void {
   app.once('will-quit', (event) => {
     event.preventDefault();
@@ -24,9 +24,9 @@ export function leaveAtEnd(glopper: Keeper): void {
 }
 
 const PAUSE = 100;
-/** After this long, what glopper says about it is no longer from before somebody closed the window. */
+/** After this long, what Glopper says about it is no longer from before somebody closed the window. */
 const SOON = 2000;
-/** For how long it waits for glopper to say something. The installer waits a little longer. */
+/** For how long it waits for Glopper to say something. The installer waits a little longer. */
 const LONGEST = 17_000;
 
 /** Whether somebody wants to close it although what they wrote there can't be kept. */
@@ -43,7 +43,7 @@ async function isMeant(window: BrowserWindow, why: string): Promise<boolean> {
   return response === 1;
 }
 
-/** The page doesn't want to go while glopper doesn't have what somebody wrote there. */
+/** The page doesn't want to go while Glopper doesn't have what somebody wrote there. */
 export function closeOnceKept(window: BrowserWindow, home: string, glopper: Keeper): void {
   let isClosing = false;
   let isTrying = false;
@@ -59,9 +59,9 @@ export function closeOnceKept(window: BrowserWindow, home: string, glopper: Keep
     void bring();
     while (!window.isDestroyed()) {
       const time = performance.now() - began;
-      if (isBack === false) return 'glopper stopped running and could not be restarted';
+      if (isBack === false) return 'Glopper stopped running and could not be restarted';
       if (time > SOON && said !== undefined) return said;
-      if (time > LONGEST) return 'glopper is not responding';
+      if (time > LONGEST) return 'Glopper is not responding';
       window.close();
       await pause(PAUSE);
     }
@@ -106,7 +106,7 @@ const LONG = 20_000;
 /** How `--quit` ends when the other window is still open, since somebody wants to keep it. The installer knows this number. */
 const STILL_OPEN = 3;
 
-/** Closes the app that runs and the glopper behind it, for the installer. Gives how that ended. */
+/** Closes the app that runs and the Glopper behind it, for the installer. Gives how that ended. */
 export async function quitOthers(home: string): Promise<number> {
   const last = performance.now() + LONG;
   // Only one can have this, so once we do, the other one is gone

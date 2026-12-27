@@ -1,4 +1,4 @@
-/** Whether this glopper may change a project, by the text of its project.json. */
+/** Whether this Glopper may change a project, by the text of its project.json. */
 import { project } from './formats.ts';
 import { whyOther } from './edition.ts';
 import { PROJECT } from './places.ts';
@@ -7,7 +7,7 @@ import { NotSaved } from './write.ts';
 
 type Says = () => string;
 
-/** Refuses a project that another glopper saved. */
+/** Refuses a project that another Glopper saved. */
 export function refuseOther(says: Says): void {
   const why = whyOther(says);
   if (why !== undefined) throw new NotSaved(why);

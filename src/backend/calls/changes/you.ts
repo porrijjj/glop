@@ -8,7 +8,7 @@ import { becomes } from './becomes.ts';
 import { tell } from './on-team.ts';
 
 /**
- * Nobody is on the team of a project before they write something there. Whoever says it for the first time sets glopper
+ * Nobody is on the team of a project before they write something there. Whoever says it for the first time sets Glopper
  * up, so that is when agents get its skill. Somebody who deletes that afterwards doesn't want it, so it never comes
  * back from here.
  */

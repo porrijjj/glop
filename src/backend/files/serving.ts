@@ -1,5 +1,5 @@
 /**
- * Where the one glopper of this computer answers the page. It is remembered, so that a page which is open finds glopper
+ * Where the one Glopper of this computer answers the page. It is remembered, so that a page which is open finds Glopper
  * again after a new start, and is still let in.
  */
 import { randomBytes, randomInt } from 'node:crypto';

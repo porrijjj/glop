@@ -1,5 +1,5 @@
 /**
- * The small pictures of files. The page draws one that nobody has yet, and glopper keeps it, so it is drawn only once.
+ * The small pictures of files. The page draws one that nobody has yet, and Glopper keeps it, so it is drawn only once.
  */
 import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import type { Cover } from '#calls/shapes/files.ts';
@@ -13,7 +13,7 @@ type Draw = (file: Cover, how: { load: typeof load; signal: AbortSignal }) => Pr
 type Preview = { at: string } | 'damaged';
 
 interface Wanted {
-  /** Where glopper keeps it. */
+  /** Where Glopper keeps it. */
   place: string;
   file: Cover;
   draw: Draw;
@@ -50,7 +50,7 @@ async function once({ place, file, draw }: Wanted, bring: typeof load): Promise<
   return { at: kept?.ok === true ? place : URL.createObjectURL(drawn) };
 }
 
-/** Those that were drawn here, by where glopper keeps them. */
+/** Those that were drawn here, by where Glopper keeps them. */
 export class Previews {
   readonly #drawn = new Map<string, Preview>();
   readonly #begun = new Map<string, Promise<Preview>>();

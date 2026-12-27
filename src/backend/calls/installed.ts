@@ -1,4 +1,4 @@
-/** What adds to glopper on this computer, once it is installed. */
+/** What adds to Glopper on this computer, once it is installed. */
 import { firstGuide, guideOf, ownGuide } from '#backend/extensions/guides.ts';
 import { extensionsIn, finding } from '#backend/extensions/file-types.ts';
 import { findExtensions, placesOn, triedExtensions } from '#backend/extensions/installed.ts';
@@ -20,7 +20,7 @@ function calledOn(home: string, id: string): InstalledExtension {
   throw new Refused(`Extension ${id} is not installed${names === '' ? '' : `. Installed: ${names}`}`);
 }
 
-/** What an agent has to read. Without a name it is where to start, and the guides of glopper itself are in `folder`. */
+/** What an agent has to read. Without a name it is where to start, and the guides of Glopper itself are in `folder`. */
 export function guide(home: string, folder: string, name: string | undefined): string {
   if (name !== undefined) return ownGuide(folder, name) ?? guideOf(calledOn(home, name));
   const { extensions, why } = triedExtensions(home);

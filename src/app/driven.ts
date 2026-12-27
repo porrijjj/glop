@@ -38,7 +38,7 @@ export async function command(home: string, folder: string, ...argv: string[]): 
   if (code !== 0) throw new Error(`glopper ${argv.join(' ')} ended with ${code}`);
 }
 
-/** Ends the glopper behind the app as if it had crashed. */
+/** Ends the Glopper behind the app as if it had crashed. */
 export async function crash(home: string): Promise<void> {
   const at = `127.0.0.1:${servingOn(home).port} `;
   const { stdout } = spawn('netstat', ['-ano', '-p', 'tcp'], { stdio: ['ignore', 'pipe', 'ignore'] });

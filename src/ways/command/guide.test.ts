@@ -58,7 +58,7 @@ test('an agent finds the guide of an extension as long as that is installed', as
   expect(readdirSync(join(home, '.agents/skills'))).toEqual([]); // what somebody deleted stays away
 });
 
-test('agents get the skill of glopper when somebody sets it up, and it stays away once it is deleted', async () => {
+test('agents get the skill of Glopper when somebody sets it up, and it stays away once it is deleted', async () => {
   const own = join(home, '.claude/skills/glopper');
   await run('you');
   expect(existsSync(own)).toBe(false); // since nobody has said who they are
@@ -69,9 +69,9 @@ test('agents get the skill of glopper when somebody sets it up, and it stays awa
   expect(existsSync(own)).toBe(false);
 });
 
-test('a skill of the same name that glopper did not write stays as it is', async () => {
+test('a skill of the same name that Glopper did not write stays as it is', async () => {
   put(skill('.claude'), 'SKILL.md', 'Mine');
-  expect(await run('install', folder)).toContain(`${NAME} because it was not created by glopper`);
+  expect(await run('install', folder)).toContain(`${NAME} because it was not created by Glopper`);
   await run('uninstall', 'cakes');
   expect(readFileSync(join(skill('.claude'), 'SKILL.md'), 'utf8')).toBe('Mine');
   expect(existsSync(skill('.agents'))).toBe(false);

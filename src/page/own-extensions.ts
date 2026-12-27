@@ -1,5 +1,5 @@
 /**
- * Lets the page draw files while we work on it. What the extensions that come with glopper have for that is then still
+ * Lets the page draw files while we work on it. What the extensions that come with Glopper have for that is then still
  * no JavaScript.
  */
 import { readdirSync, readFileSync } from 'node:fs';

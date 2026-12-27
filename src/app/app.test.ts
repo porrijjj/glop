@@ -62,7 +62,7 @@ test('somebody who has only the app sees a project, in one window that nothing e
   }
 });
 
-test('the installer can close it and glopper, and what somebody was writing is kept, also when glopper has just crashed', async () => {
+test('the installer can close it and Glopper, and what somebody was writing is kept, also when Glopper has just crashed', async () => {
   const { run, quit, end } = await start(home, project);
   const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
   const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
@@ -86,7 +86,7 @@ test('the installer can close it and glopper, and what somebody was writing is k
   }
 });
 
-test('the installer can also close them while nobody can read where glopper is', async () => {
+test('the installer can also close them while nobody can read where Glopper is', async () => {
   const { run, quit, end } = await start(home, project);
   const file = join(home, '.glopper/serve.json');
   const says = readFileSync(file);
@@ -102,7 +102,7 @@ test('the installer can also close them while nobody can read where glopper is',
   }
 });
 
-test('a link of glopper opens in the window however somebody presses it, and a page that crashed comes back', async () => {
+test('a link of Glopper opens in the window however somebody presses it, and a page that crashed comes back', async () => {
   const { run, end } = await start(home, project);
   const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
   const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;

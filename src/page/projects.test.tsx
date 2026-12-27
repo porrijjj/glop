@@ -50,14 +50,14 @@ test('without a project the app starts with one in a folder somebody chooses, an
   const chosen = { id: projectId.parse('chosen'), folder: 'games/harbor' };
   const { page, make, go, press } = await open([], () => Promise.resolve(chosen));
   await press('Open project');
-  await soon(() => expect(page.textContent).toContain('games/harbor is not a glopper project yet.'));
+  await soon(() => expect(page.textContent).toContain('games/harbor is not a Glopper project yet.'));
   expect(go).not.toHaveBeenCalled();
   await press('Create project here');
   await soon(() => expect(go).toHaveBeenCalledWith('?project=harbor'));
   expect(make).toHaveBeenCalledWith(expect.anything(), { project: 'chosen' });
 });
 
-test('the menu tells projects with the same name apart, and glopper remembers the one somebody picks', async () => {
+test('the menu tells projects with the same name apart, and Glopper remembers the one somebody picks', async () => {
   const all = [project('saltport', 'Saltport'), project('two', 'Saltport'), project('gone', 'Harbor', 'missing')];
   const { page, opened, go } = await open(all);
   opened.mockResolvedValue({ project: 'two' });

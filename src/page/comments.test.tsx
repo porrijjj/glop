@@ -74,7 +74,7 @@ test('what was saved is in no box any more when nobody heard of it, and what was
   expect([...saved.values()]).toEqual(['Hang it higher.']);
 });
 
-test('of different words that two windows wrote while glopper was away, only those that were not sent are left', async () => {
+test('of different words that two windows wrote while Glopper was away, only those that were not sent are left', async () => {
   const { one, other, saved, end, back } = await windows();
   end();
   write(one, 'From here');

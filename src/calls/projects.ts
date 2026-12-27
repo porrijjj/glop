@@ -17,7 +17,7 @@ export const projects = call({
         name: z.string(),
         /** Where it is on this computer, so two checkouts of one project can be told apart. */
         folder: z.string(),
-        /** `reading` while glopper reads it for the first time. */
+        /** `reading` while Glopper reads it for the first time. */
         state: z.enum(['ready', 'reading', 'missing']),
       }),
     ),
@@ -38,7 +38,7 @@ export const open = call({
 
 export const init = call({
   kind: 'change',
-  help: 'Initialize a glopper project in this folder',
+  help: 'Initialize a Glopper project in this folder',
   words: ['name'],
   begins: true,
   takes: z.strictObject({
@@ -83,7 +83,7 @@ export const you = call({
   gives: z.object({
     you: user,
     /**
-     * Where agents find the skill of glopper from now on, or why they don't, one sentence each. Only the first time.
+     * Where agents find the skill of Glopper from now on, or why they don't, one sentence each. Only the first time.
      */
     skills: z.array(z.string()),
   }),
@@ -96,9 +96,9 @@ export const watch = call({
   /** The first ones are how each project is now. */
   gives: z.object({
     project: projectId,
-    /** None until glopper has read it once, and while it can't. */
+    /** None until Glopper has read it once, and while it can't. */
     version: version.nullable(),
-    /** Why it can't, such as a project that needs a newer glopper. What it told before may be old then. */
+    /** Why it can't, such as a project that needs a newer Glopper. What it told before may be old then. */
     why: z.string().exactOptional(),
     /** How much of it is read, while that is the first time. */
     read: share.exactOptional(),

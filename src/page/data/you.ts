@@ -1,4 +1,4 @@
-/** Who somebody is on this computer: the people they can be, how they would look, and how glopper is told. */
+/** Who somebody is on this computer: the people they can be, how they would look, and how Glopper is told. */
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useConnection, whyNot } from './connection.ts';
 
@@ -9,7 +9,7 @@ export const usePeople = () => useQuery(useConnection().ask.people.queryOptions(
 export const useFaces = (name: string) =>
   useQuery(useConnection().ask.faces.queryOptions({ name }, { placeholderData: keepPreviousData })).data?.faces;
 
-/** Who you are is part of no project, so glopper tells no page of it, and this one asks again for all that says it. */
+/** Who you are is part of no project, so Glopper tells no page of it, and this one asks again for all that says it. */
 export function useBeing() {
   const { ask, queries } = useConnection();
   const { mutate, isPending, error } = useMutation(

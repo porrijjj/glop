@@ -1,6 +1,6 @@
 /**
- * What an extension says of each section it brings, in the `sections` of its `extension.json`. The sections of glopper
- * say the same of themselves, and nothing else in glopper knows one by its name to find out how it works.
+ * What an extension says of each section it brings, in the `sections` of its `extension.json`. The sections of Glopper
+ * say the same of themselves, and nothing else in Glopper knows one by its name to find out how it works.
  */
 import { z } from 'zod';
 import { definitions } from '#backend/rules/definitions.ts';
@@ -40,7 +40,7 @@ export const section = z
     /** The JavaScript that draws it, for one that lists nothing. */
     page: inFolder.exactOptional(),
     style: inFolder.exactOptional(),
-    /** Only a record that has one of these has it then, so glopper loads nothing to find out that it is empty. */
+    /** Only a record that has one of these has it then, so Glopper loads nothing to find out that it is empty. */
     properties: z.array(anyWord).min(1).exactOptional(),
   })
   .refine((one) => one.after === undefined || one.before === undefined, {
@@ -66,10 +66,10 @@ export const section = z
   .refine(isInOneFolder, notInOneFolder);
 
 type Listed = Formats['types']['sections'][number];
-/** Without `data` and `page` it is one of glopper, whose code is in the page already. */
+/** Without `data` and `page` it is one of Glopper, whose code is in the page already. */
 export interface Section extends Partial<Omit<Listed, 'id' | 'name' | 'log'>>, Entry, Drawing {
   readonly name: string;
-  /** The one that is the log of the record, which only glopper has. */
+  /** The one that is the log of the record, which only Glopper has. */
   readonly log?: true;
   /** The section it stands right after or before. */
   readonly after?: string;
@@ -79,7 +79,7 @@ export interface Section extends Partial<Omit<Listed, 'id' | 'name' | 'log'>>, E
 }
 
 const gloppers = { extension: '', drawing: '', missing: [], folder: () => '' };
-/** Those of glopper, in the order they always stand in. */
+/** Those of Glopper, in the order they always stand in. */
 export const SECTIONS: readonly Section[] = placed([
   { ...gloppers, id: 'problems', name: 'Problems', before: 'open-work' },
   { ...gloppers, id: 'description', name: 'Description', before: 'open-work' },

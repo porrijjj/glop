@@ -11,7 +11,7 @@ export interface App {
   /** Shows a file where it lies, in the file explorer of the system. `url` is where the page gets it. */
   readonly showInFolder: (url: string) => Promise<void>;
   /**
-   * Says that glopper doesn't have what somebody wrote here, so the window can't close yet. `why` is what glopper said
+   * Says that Glopper doesn't have what somebody wrote here, so the window can't close yet. `why` is what Glopper said
    * about it.
    */
   readonly unkept: (why?: string) => void;

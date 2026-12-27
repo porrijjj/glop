@@ -4,7 +4,7 @@ import { inWords, reasons } from './reasons.ts';
 
 /** What a kind of file has to say. */
 export interface Format<Of> {
-  /** How this glopper reads it, which the file says first, as its `format`. None to read what a file says in any. */
+  /** How this Glopper reads it, which the file says first, as its `format`. None to read what a file says in any. */
   readonly number?: number;
   readonly says: z.ZodType<Of>;
 }
@@ -15,7 +15,7 @@ export const saved = <Of>(number: number, says: Of) => ({ number, says });
 export class Unreadable extends Error {
   override name = 'Unreadable';
   /**
-   * Set when another glopper saved it, or can have done so since it says no format. Then it can be fine, so nobody
+   * Set when another Glopper saved it, or can have done so since it says no format. Then it can be fine, so nobody
    * should delete it.
    */
   readonly format: 'other' | 'none' | undefined;
@@ -55,15 +55,15 @@ export function withoutNumber(value: unknown, number: number): unknown {
   if (typeof format !== 'number' || !Number.isInteger(format)) throw new Unreadable('format must be a whole number');
   throw new Unreadable(
     format > number
-      ? 'requires a newer version of glopper; update glopper'
-      : 'uses an older format that this version of glopper cannot read',
+      ? 'requires a newer version of Glopper; update Glopper'
+      : 'uses an older format that this version of Glopper cannot read',
     { format: 'other' },
   );
 }
 
 /**
  * What a file says. A rule between two fields only goes to `broken`, because Git can put two changes that were right into one
- * file that breaks it. Nobody could correct that with glopper if the file could not be read.
+ * file that breaks it. Nobody could correct that with Glopper if the file could not be read.
  */
 export function read<Of>({ number, says }: Format<Of>, content: string, broken: (why: string) => void): Of {
   const said = parsed(content);

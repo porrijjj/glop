@@ -1,4 +1,4 @@
-/** The small pictures of files, which the page draws and glopper keeps. */
+/** The small pictures of files, which the page draws and Glopper keeps. */
 import { isListed } from '#backend/cache/measured.ts';
 import { markIn } from '#backend/cache/pictures.ts';
 import type { Here } from './here.ts';

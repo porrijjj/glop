@@ -49,7 +49,7 @@ export interface Property {
 export const isStatus = ({ names, choices = [] }: Property): boolean =>
   names !== true && choices.some(({ tone }) => tone !== undefined);
 
-/** Whoever declares a property: an extension by its ID, or glopper and the project with an empty name. */
+/** Whoever declares a property: an extension by its ID, or Glopper and the project with an empty name. */
 type Owner = string;
 
 export const sameName = (name: string) => name.toLowerCase();
@@ -167,7 +167,7 @@ export function together(lists: readonly (readonly Property[])[]): Property[] {
   return inOrder([...all.values()]);
 }
 
-/** What glopper counts comes after everything else, whichever list had it first, and only the dates after that. */
+/** What Glopper counts comes after everything else, whichever list had it first, and only the dates after that. */
 export const countedLast = (all: readonly Property[]) => {
   const place = (property: Property) => (COUNTED.has(property.id) ? 4 : placeOf(property));
   return inOrder(all, place);
@@ -177,7 +177,7 @@ const FIRST = ['type', 'status', 'user-status', 'status-category', 'epic'];
 
 type Calculated = (typeof definitions.calculated)[number];
 
-/** A calculated property without what only glopper itself has to know about it. */
+/** A calculated property without what only Glopper itself has to know about it. */
 function calculated(property: Calculated): Property {
   const { id, name, kind, names, none, how } = property;
   const parent = definitions.parents.find((way) => how === 'parents' && way.id === id)?.parent;

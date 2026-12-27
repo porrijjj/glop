@@ -188,7 +188,7 @@ test('a folder becomes a project once, and what is in it stays', async () => {
   expect(readFileSync(join(folder, 'AGENTS.md'))).toEqual(latin);
   writeFileSync(join(folder, 'AGENTS.md'), 'Be kind.\r\n');
   expect((await init()).text).toContain('Initialized project Harbor');
-  expect((await init()).text).toContain('A glopper project already exists in');
+  expect((await init()).text).toContain('A Glopper project already exists in');
   expect(readFileSync(join(root, '.glopper/projects.json'), 'utf8')).toContain('-new"');
   const added = await command(['add', 'task', 'Build a pier', '--requested-by', 'Ann'], inside, INSTALLED);
   const { text } = await command(['project'], inside, INSTALLED);
@@ -196,10 +196,10 @@ test('a folder becomes a project once, and what is in it stays', async () => {
   rmSync(folder, { recursive: true, force: true });
   expect(added.text).toContain('Build a pier (Task, To do)');
   expect(text).not.toContain('Notice');
-  expect(agents).toMatch(/^Be kind\.\r\n\r\nThis project uses glopper.*\r\n$/u);
+  expect(agents).toMatch(/^Be kind\.\r\n\r\nThis project uses Glopper.*\r\n$/u);
 });
 
-test('somebody says who they are outside of any project, and glopper never signs for them by itself', async () => {
+test('somebody says who they are outside of any project, and Glopper never signs for them by itself', async () => {
   const nowhere = { ...typed, folder: tmpdir(), env: {} };
   expect((await command(['you'], nowhere, INSTALLED)).text).toContain('Provide your name');
   expect((await command(['you', 'Theo'], nowhere, INSTALLED)).text).toContain('You are Theo');
@@ -226,7 +226,7 @@ test.each([
   ],
   [['paint', 'eggs'], 'Unknown command: paint'],
   [['tools', 'saw'], 'saw is not a tool. Use Mixer'],
-  [['show', 'eggs', '--project', '../gone'], 'No glopper project found in '],
+  [['show', 'eggs', '--project', '../gone'], 'No Glopper project found in '],
 ])('glopper %j is refused', async (argv, why) => {
   const { isFine, text } = await run(...argv);
   expect(isFine).toBe(false);

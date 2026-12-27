@@ -19,7 +19,7 @@ interface Props {
 export function RecordBeside({ record, back }: Props) {
   const { data, error, isPlaceholderData } = useRecord(record);
   const lost = useLost();
-  // The record before stays until the next one is here, so nothing blinks. While glopper isn't running it doesn't come
+  // The record before stays until the next one is here, so nothing blinks. While Glopper isn't running it doesn't come
   const known = error || (isPlaceholderData && lost) ? undefined : data;
   return (
     <>

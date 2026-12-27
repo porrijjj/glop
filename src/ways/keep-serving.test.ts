@@ -36,11 +36,11 @@ const start = () =>
 const say = (what: 'open' | 'choose' | 'wait' | 'leave' | 'end', folder?: string) =>
   tell(servingOn(home), what, folder === undefined ? {} : { folder });
 
-test('one glopper opens the page for every command, and a browser is still let in after a new start', async () => {
+test('one Glopper opens the page for every command, and a browser is still let in after a new start', async () => {
   const glopper = await start();
   expect(await start()).toBeNull();
   const opened = await say('open', home);
-  expect(await say('open', elsewhere)).toMatchObject({ refused: `No glopper project found in ${elsewhere}` });
+  expect(await say('open', elsewhere)).toMatchObject({ refused: `No Glopper project found in ${elsewhere}` });
   expect((await say('choose', elsewhere))?.id).toHaveLength(43);
   const { port } = servingOn(home);
   const cookie = await cookieFrom(String(opened?.address));

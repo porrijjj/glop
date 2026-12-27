@@ -31,7 +31,7 @@ async function once({ by, code, style }: Drawn, load: Load): Promise<never> {
   return found.default;
 }
 
-/** While glopper is away it waits. Broken code stays so, since only another address brings another one. */
+/** While Glopper is away it waits. Broken code stays so, since only another address brings another one. */
 async function codeFrom(drawn: Drawn, { load, reach }: Bring): Promise<never> {
   for (let failed = 0; ;)
     try {

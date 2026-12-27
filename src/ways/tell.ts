@@ -1,4 +1,4 @@
-/** How a command talks to the glopper that answers the page already, or finds out that there is none. */
+/** How a command talks to the Glopper that answers the page already, or finds out that there is none. */
 import { request } from 'node:http';
 import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import { text } from 'node:stream/consumers';
@@ -9,12 +9,12 @@ import { isSame, proofOf } from './proof.ts';
 /**
  * `/open` gives an address that lets one browser in to the project in `folder`, and `/find` the full path of the file
  * that the page gets `at` an address. `/choose` gives an ID with which the page can open that folder, `/leave` says
- * that the app was closed, and `/end` makes room for a newer glopper. `/wait` is only answered when somebody has asked
- * for that, and breaks off when glopper ends in any other way.
+ * that the app was closed, and `/end` makes room for a newer Glopper. `/wait` is only answered when somebody has asked
+ * for that, and breaks off when Glopper ends in any other way.
  */
 export const asked = z.strictObject({ folder: z.string().optional(), at: z.string().optional() });
 const answered = z.object({
-  /** Which glopper it is. */
+  /** Which Glopper it is. */
   version: z.string(),
   address: z.string().optional(),
   id: z.string().optional(),

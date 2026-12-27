@@ -6,7 +6,7 @@ import type { InstalledExtension } from '#backend/files/extension.ts';
 import { propertiesIn } from '#backend/files/read.ts';
 
 /**
- * Gives it for each by its ID, one sentence each. `own` are those that come with glopper, `installed` is all there is,
+ * Gives it for each by its ID, one sentence each. `own` are those that come with Glopper, `installed` is all there is,
  * and `project` the one somebody is in.
  */
 export function wrongAround(

@@ -52,7 +52,7 @@ const own: Readonly<Record<string, Own>> = {
     call: serve,
     does: async ({ terminal: { home, programs }, finds }) => {
       const glopper = await keepServing({ home, finds, page: builtPage(programs.page) });
-      if (!glopper) return 'glopper is already serving the dashboard';
+      if (!glopper) return 'Glopper is already serving the dashboard';
       await glopper.over;
       return 'Stopped serving the dashboard after inactivity';
     },

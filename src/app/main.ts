@@ -1,5 +1,5 @@
 /**
- * The app: a window of its own for the page. To glopper it is one more browser, so it uses the glopper that is running
+ * The app: a window of its own for the page. To Glopper it is one more browser, so it uses the Glopper that is running
  * or starts the same one as `glopper open`, and both can be used side by side.
  *
  *     glopper.exe --project FOLDER

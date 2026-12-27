@@ -15,11 +15,11 @@ const sourceIn = (from: string) =>
 const isFrom = (place: string, { from, folder }: Known) =>
   from === undefined ? place === folder : sourceIn(place) === sourceIn(from);
 
-/** Those that come with glopper are always there, as they are. */
+/** Those that come with Glopper are always there, as they are. */
 export function refuseOwn(own: readonly InstalledExtension[], id: string | undefined): void {
   const found = own.find((one) => one.id === id);
   if (found)
-    throw new NotSaved(`${found.name} (${found.id}) is built into glopper and cannot be replaced or uninstalled`);
+    throw new NotSaved(`${found.name} (${found.id}) is built into Glopper and cannot be replaced or uninstalled`);
 }
 
 /**

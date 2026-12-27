@@ -1,4 +1,4 @@
-/** Pictures that glopper keeps for this computer, each under a fingerprint. */
+/** Pictures that Glopper keeps for this computer, each under a fingerprint. */
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { folderFor } from '#backend/files/lock.ts';

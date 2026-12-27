@@ -7,9 +7,9 @@ import * as places from './places.ts';
 export function whyNoProject(folder: string): string | undefined {
   if (statSync(folder, { throwIfNoEntry: false })?.isDirectory() !== true) return `Folder not found: ${folder}`;
   const around = projectAround(folder);
-  if (around !== undefined) return `A glopper project already exists in ${around}`;
+  if (around !== undefined) return `A Glopper project already exists in ${around}`;
   const home = join(folder, places.HOME);
   return existsSync(home) && readdirSync(home).length > 0
-    ? `The ${places.HOME} folder is not empty. Rename or move it before initializing a glopper project`
+    ? `The ${places.HOME} folder is not empty. Rename or move it before initializing a Glopper project`
     : undefined;
 }

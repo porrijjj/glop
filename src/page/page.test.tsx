@@ -13,7 +13,7 @@ const { find, watch } = does;
 afterAll(glopper.close);
 beforeEach(async () => {
   glopper.beTheo();
-  // What glopper answers can then be held or refused
+  // What Glopper answers can then be held or refused
   for (const name of ['find', 'watch'] as const) vi.spyOn(does, name);
   const server = await glopper.start();
   ({ calls, end: stop } = server);
@@ -251,19 +251,19 @@ test('a change keeps the rows on the screen, their focus and the place, also whi
 });
 
 async function* once(until: Promise<void>) {
-  yield { project, version: null, why: 'This project needs a newer glopper' };
+  yield { project, version: null, why: 'This project needs a newer Glopper' };
   await until;
   yield { project, version: '1' };
   throw new Error('The folder can’t be read');
 }
 const says = (words: string) => soon(() => expect(document.body.textContent).toContain(words));
 
-test('what may be old is said, and glopper is asked again by itself', async () => {
+test('what may be old is said, and Glopper is asked again by itself', async () => {
   fastClock();
   const { promise, resolve } = Promise.withResolvers<void>();
   vi.mocked(does.watch).mockImplementation(() => once(promise));
   open('#/tasks/all');
-  await says('This project needs a newer glopper');
+  await says('This project needs a newer Glopper');
   resolve();
   await says('Data may be out of date. The folder can’t be read');
   vi.mocked(does.watch).mockImplementation(watch);
@@ -276,15 +276,15 @@ test('what may be old is said, and glopper is asked again by itself', async () =
   await soon(() => expect(document.body.textContent).not.toContain('may be out of date'));
 });
 
-test('a record that is opened while glopper isn’t running says so, and comes once it is back', async () => {
+test('a record that is opened while Glopper isn’t running says so, and comes once it is back', async () => {
   layOut();
   const port = Number(new URL(calls).port);
   open('#/tasks/all');
   await shows('Task 1');
   stop();
-  await says('glopper isn’t running');
+  await says('Glopper isn’t running');
   location.hash = `#/tasks/all?over=record/${second}`;
-  await soon(() => expect(layer()?.textContent).toContain('glopper isn’t running'));
+  await soon(() => expect(layer()?.textContent).toContain('Glopper isn’t running'));
   expect(document.querySelector('dialog')?.className).not.toContain('opacity-none');
   const { end } = await glopper.start(port);
   ends.push(end);

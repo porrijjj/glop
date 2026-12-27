@@ -15,5 +15,5 @@ export function keepingLineEndings(whose: string, now = ''): string {
   const changes = lines.findLastIndex((line) => /^[^#].*\s(?:text|eol|crlf)(?:[\s=]|$)/u.test(line));
   if (keeps > changes) return now;
   const start = now === '' || now.endsWith('\n') ? now : `${now}\n`;
-  return `${start}# glopper: the files of ${whose} keep their line endings, and with them their fingerprints\n* -text\n`;
+  return `${start}# Glopper: the files of ${whose} keep their line endings, and with them their fingerprints\n* -text\n`;
 }

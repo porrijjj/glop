@@ -11,7 +11,7 @@ interface Props {
   text: string;
   /**
    * Draws a file at its place in the text, from its path and the words that go with it. Here and below a path is as
-   * somebody wrote it, which can start at the folder of the text, so only glopper knows which file it is.
+   * somebody wrote it, which can start at the folder of the text, so only Glopper knows which file it is.
    */
   file?: (path: string, words: string) => ReactNode;
   /** Draws a block marked `files`. */

@@ -80,5 +80,5 @@ export function leftOutOfAsset(
 
 export const leftOutOfLayout = ({ use = [] }: Formats['layout']): string[] =>
   use.length > 0
-    ? [`dashboard.json: left out what it uses, because only an extension can add to glopper now: ${use.join(', ')}`]
+    ? [`dashboard.json: left out what it uses, because only an extension can add to Glopper now: ${use.join(', ')}`]
     : [];

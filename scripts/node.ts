@@ -1,5 +1,5 @@
 /**
- * The Node that runs an installed glopper: its command, its server and its tools. Only the window runs in Electron,
+ * The Node that runs an installed Glopper: its command, its server and its tools. Only the window runs in Electron,
  * since a program made with that loses what it prints in some terminals and doesn't hear Ctrl+C.
  */
 import { spawnSync } from 'node:child_process';
@@ -42,5 +42,5 @@ export default function check({ appOutDir }: { readonly appOutDir: string }): vo
     encoding: 'utf8',
   });
   const its = stdout.trim();
-  if (its !== VERSION) throw new Error(`Electron brings Node ${its} and glopper ${VERSION}, so update scripts/node.ts`);
+  if (its !== VERSION) throw new Error(`Electron brings Node ${its} and Glopper ${VERSION}, so update scripts/node.ts`);
 }

@@ -4,7 +4,7 @@ export class Refused extends Error {
   /** What they have to say, or said wrong, as the call has it. Each way in then says how to say it there. */
   readonly field: string | undefined;
 
-  /** `cause` is a mistake of glopper itself, which whoever looks after it wants to see. */
+  /** `cause` is a mistake of Glopper itself, which whoever looks after it wants to see. */
   constructor(message: string, field?: string, options?: { readonly cause: unknown }) {
     super(message, options);
     this.field = field;

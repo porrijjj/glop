@@ -28,7 +28,7 @@ export function useProject() {
 const AGAIN = 2000;
 
 /**
- * Hears of every change, and of how far glopper is with reading it the first time. `stopped` is there while glopper
+ * Hears of every change, and of how far Glopper is with reading it the first time. `stopped` is there while Glopper
  * says nothing of changes or can't read them although it can be reached, and holds the reason if there is one.
  */
 export function useSetup(project: ProjectId) {

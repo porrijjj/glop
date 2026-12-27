@@ -143,7 +143,7 @@ test('a page opens or makes a project only in a folder that somebody chose', asy
   expect(knownOn(here.home).saved[0]).toMatchObject({ id });
 });
 
-test('what glopper refuses says why, and nothing about its code', async () => {
+test('what Glopper refuses says why, and nothing about its code', async () => {
   const refused = await ask({
     method: 'query',
     params: { path: 'show', input: { project: 'bakery', name: 'milkshake' } },

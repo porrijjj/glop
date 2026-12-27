@@ -1,5 +1,5 @@
 /**
- * What glopper remembers for somebody on this computer, whatever the project. It is in their own folder, and nobody
+ * What Glopper remembers for somebody on this computer, whatever the project. It is in their own folder, and nobody
  * else can read it.
  */
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { moveTo } from './saving.ts';
 
 /**
  * One of those files. Its format rises when files that are saved already would stop being valid or mean something else,
- * and also when an older glopper would refuse what this one writes, such as a new field. Nobody but its own number
+ * and also when an older Glopper would refuse what this one writes, such as a new field. Nobody but its own number
  * keeps that one away.
  */
 export class AtHome<Of> {
@@ -61,7 +61,7 @@ export class AtHome<Of> {
       moveTo(draft, join(home, MADE, this.#name));
       return now;
     };
-    // Somebody can have a project in the same folder, and glopper can be busy saving that one
+    // Somebody can have a project in the same folder, and Glopper can be busy saving that one
     return locked(home, save, PATIENCE, 'home');
   }
 }

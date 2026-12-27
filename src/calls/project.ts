@@ -40,7 +40,7 @@ const property = z.object({
   none: z.string(),
   /** In order. Left out when they come from the records, such as epics and branches. */
   choices: z.array(choice).exactOptional(),
-  /** What draws its values. Left out when glopper does. */
+  /** What draws its values. Left out when Glopper does. */
   drawn: drawn.exactOptional(),
 });
 
@@ -68,7 +68,7 @@ const section = z.object({
   /** Of one with code of its own, the only types of records that can have it, and one of these properties they need for it. */
   types: z.array(typeId).exactOptional(),
   properties: z.array(propertyId).exactOptional(),
-  /** Left out for a list, for one of glopper, and for one that can't be used. */
+  /** Left out for a list, for one of Glopper, and for one that can't be used. */
   drawn: drawn.exactOptional(),
 });
 
@@ -83,7 +83,7 @@ const view = z.object({
   lines: z.enum(['groups', 'columns', 'days', 'none']),
   /** Where a click opens a record. Left out when it shows none. */
   opens: z.enum(['beside', 'over']).exactOptional(),
-  /** Left out for one of glopper, and for one that can't be used. */
+  /** Left out for one of Glopper, and for one that can't be used. */
   drawn: drawn.exactOptional(),
 });
 

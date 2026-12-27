@@ -11,7 +11,7 @@ import { NotSaved } from '#backend/files/write.ts';
 
 /**
  * One that somebody works on is used from their own folder, so what they change there counts at once. Any other says where it
- * is from, and its folder is glopper's own.
+ * is from, and its folder is Glopper's own.
  */
 const known = z.strictObject({
   id: word,
@@ -23,7 +23,7 @@ const known = z.strictObject({
 export type Known = z.infer<typeof known>;
 export const list = new ListAtHome('extensions.json', 'extensions', 1, known);
 
-/** Where glopper puts extensions. Each has a folder, and each of its versions one of its own in there. */
+/** Where Glopper puts extensions. Each has a folder, and each of its versions one of its own in there. */
 export const allIn = (home: string): string => join(home, MADE, 'extensions');
 export const homeOf = (home: string, id: string): string => join(allIn(home), id);
 

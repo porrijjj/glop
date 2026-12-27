@@ -1,5 +1,5 @@
 /**
- * What an extension says of each type of file it brings, in the `file_types` of its `extension.json`, and what glopper
+ * What an extension says of each type of file it brings, in the `file_types` of its `extension.json`, and what Glopper
  * finds out with that. Only `type-code.ts` runs any code of one.
  */
 import { z } from 'zod';
@@ -59,7 +59,7 @@ export function workingCode(type: FileType): TypeCode | undefined {
   return code === 'coming' || 'broken' in code ? undefined : code;
 }
 
-/** Why glopper can't use all of it, one sentence each. This runs its code. */
+/** Why Glopper can't use all of it, one sentence each. This runs its code. */
 export function wrongWith(type: FileType): string[] {
   const code = type.code();
   return code !== 'coming' && 'broken' in code

@@ -1,4 +1,4 @@
-/** The guides that agents read: one about glopper itself, and one that each extension can bring. */
+/** The guides that agents read: one about Glopper itself, and one that each extension can bring. */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { type InstalledExtension, OWN_GUIDES } from '#backend/files/extension.ts';
@@ -17,7 +17,7 @@ export const typedFor = (id?: string): string => ['glopper guide', ...(id === un
 export const withGuide = (all: readonly InstalledExtension[]): readonly InstalledExtension[] =>
   all.filter(({ guide }) => guide !== undefined);
 
-/** One that glopper brings, which are all in `folder`. None when nothing of glopper is called like that. */
+/** One that Glopper brings, which are all in `folder`. None when nothing of Glopper is called like that. */
 export const ownGuide = (folder: string, name: string): string | undefined =>
   OWN_GUIDES.includes(name) ? guideIn(folder, `${name}.md`) : undefined;
 

@@ -1,5 +1,5 @@
 /**
- * For tests: glopper itself, about a copy of the example with as many more tasks as wanted. Nothing else in the page
+ * For tests: Glopper itself, about a copy of the example with as many more tasks as wanted. Nothing else in the page
  * knows the backend.
  */
 import { putCopies, takeCopies } from '#backend/cache/sample-copies.ts';
@@ -12,7 +12,7 @@ import { served } from './served.ts';
 import { beNobody, beTheo } from './you.ts';
 
 /**
- * What answers each call. A test can put something else in its place before glopper starts, such as an answer that
+ * What answers each call. A test can put something else in its place before Glopper starts, such as an answer that
  * comes late.
  */
 export { does } from '#backend/calls/list.ts';
