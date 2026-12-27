@@ -7,6 +7,7 @@ import * as places from '#backend/files/places.ts';
 import { ANN, linkOut, put, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
+import { event } from '#calls/shapes/activity.ts';
 
 // Always noon, so that an hour later is the same day at any time this runs
 vi.useFakeTimers({ toFake: ['Date'], now: new Date().setHours(12, 0, 0, 0) });
@@ -124,6 +125,60 @@ test('a comment sent twice is saved once, and nobody can use its ID for somethin
   expect(await asking.comment(sent)).toMatchObject({ comment: first.comment });
   const others = [{ text: 'White ones' }, { files: ['notes/oven.txt', 'https://a.example/b'] }, { files: undefined }];
   for (const other of others) await expect(asking.comment({ ...sent, ...other })).rejects.toThrow('is already in use');
+});
+
+test('whoever asks for a response finds what still waits, and then each answer until it is dealt with', async () => {
+  const buttons = ['👍 lgtm', 'Too sweet'];
+  const ask = async (name: string) => (await asking.comment({ name, text: 'Ship it?', buttons, ...byAnn })).comment;
+  const [eggs, lantern] = [await ask(EGGS), await ask(LANTERN)];
+  await asking.reply({ name: EGGS, comment: eggs.id, text: 'The eggs, I mean', ...byAnn }); // which answers nothing
+  /** What Ann asked, with what it offers and the last reply, in the activity of everything and in what Ann did. */
+  const found = async (response: string) => {
+    const filters = { response: [response], by: [ANN] };
+    const lists = ['work/activity', `${ANN}/activity`].map((tab) => asking.find({ tab, view: 'timeline', filters }));
+    const [all, own] = (await Promise.all(lists)).map(({ lines }) =>
+      lines
+        .map((line) => event.parse(Reflect.get(line, 'event')).comment)
+        .map((comment) => [comment?.id, comment?.buttons, comment?.replies.at(-1)?.text]),
+    );
+    expect(new Set(own)).toEqual(new Set(all));
+    return new Set(all);
+  };
+  const [asked, other] = [
+    [eggs.id, buttons, 'The eggs, I mean'],
+    [lantern.id, buttons, undefined],
+  ];
+  expect(await found('awaiting')).toEqual(new Set([asked, other]));
+
+  const { comment: now } = await asking.reply({ name: EGGS, comment: eggs.id, text: '👍 lgtm', by: 'Theo' });
+  expect(await found('awaiting')).toEqual(new Set([other]));
+  expect(await found('answered')).toEqual(new Set([[eggs.id, undefined, '👍 lgtm']]));
+
+  await asking.deleteComment({ name: EGGS, comment: String(now.replies[1]?.id), by: 'Theo' });
+  expect(await found('awaiting')).toEqual(new Set([[eggs.id, buttons, undefined], other]));
+  await asking.resolve({ name: EGGS, comment: eggs.id, ...byAnn });
+  await asking.resolve({ name: LANTERN, comment: lantern.id, ...byAnn });
+  expect([await found('awaiting'), await found('answered')]).toEqual([new Set(), new Set()]);
+});
+
+test('of a thread only its newest question waits, once for whoever asked and once in the activity of its record', async () => {
+  const buttons = ['👍 lgtm'];
+  const { comment } = await asking.comment({ name: EGGS, text: 'Brown ones', by: 'Theo' });
+  const one = { name: EGGS, comment: comment.id };
+  await asking.reply({ ...one, text: 'Like these?', buttons, ...byAnn });
+  await asking.reply({ ...one, text: 'Which ones?', by: 'Theo' });
+  const { comment: now } = await asking.reply({ ...one, text: 'The big ones?', buttons, ...byAnn });
+  const says = [now.replies.map(({ response }) => response), now.replies.map((reply) => reply.buttons)];
+  expect(says).toEqual([
+    [undefined, undefined, 'awaiting'],
+    [undefined, undefined, buttons],
+  ]);
+  const { id } = (await asking.show({ name: EGGS })).row;
+  const lists = ['work/activity', `${ANN}/activity`, `${id}/activity`].map((tab) =>
+    asking.find({ tab, view: 'timeline', filters: { response: ['awaiting'] } }),
+  );
+  expect((await Promise.all(lists)).map(({ count }) => count)).toEqual([1, 1, 1]);
+  await asking.resolve({ ...one, by: 'Theo' });
 });
 
 test('the words of a reply that was saved can still resolve the comment', async () => {

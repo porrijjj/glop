@@ -48,7 +48,17 @@ interface Calculated extends Named {
   readonly names?: true;
   readonly all?: string;
   readonly none?: string;
-  readonly how: 'type' | 'parents' | 'status-category' | 'unresolved' | 'open' | 'done' | 'busy' | 'who' | 'info';
+  readonly how:
+    | 'type'
+    | 'parents'
+    | 'status-category'
+    | 'unresolved'
+    | 'open'
+    | 'done'
+    | 'busy'
+    | 'response'
+    | 'who'
+    | 'info';
   /** The types of records that have it, each with where it looks. Without it, every type has it. */
   readonly for?: Readonly<Record<string, string>>;
   /** The value it has while an environment variable is set. */

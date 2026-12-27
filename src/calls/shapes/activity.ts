@@ -69,6 +69,8 @@ const commented = z.object({
   spot: spot.exactOptional(),
 });
 
+const buttons = z.array(z.string()).exactOptional();
+
 const reply = z.object({
   id: commentId,
   at: moment,
@@ -81,6 +83,10 @@ const reply = z.object({
   edited: z.literal(true).exactOptional(),
   /** Whoever wrote it has taken it back. Then it has no words and no files, and nobody can answer it. */
   deleted: z.literal(true).exactOptional(),
+  /** Whether somebody has answered. Only of the newest in its thread that asked for it, while that is open. */
+  response: z.enum(['awaiting', 'answered']).exactOptional(),
+  /** The replies it offers, while nobody has answered. */
+  buttons,
 });
 
 export const comment = reply.extend({
@@ -145,7 +151,12 @@ export const event = z.object({
   made: z.object({ step: stepId, files: z.array(path) }).exactOptional(),
   /** What the reviewer saw. */
   results: z.array(result).exactOptional(),
-  /** In the activity of one record a comment is one event with its replies. Anywhere else every reply is one too. */
+  /** The replies it offers, outside the activity of its own record. */
+  buttons,
+  /**
+   * In the activity of one record a comment is one event with its replies. Anywhere else every reply is one too, and only
+   * one that asked for a response also has its whole thread here.
+   */
   comment: comment.exactOptional(),
 });
 

@@ -50,6 +50,8 @@ A task about anything else needs no other guide.
 
 - Keep comments to a few sentences: what changed, what you decided, or what you need. Leave out what `glopper show` already says.
 - Attach a screenshot with `--files` when helpful.
+- Only when you need an answer to go on, offer reply buttons, such as `glopper comment NAME TEXT --buttons "👍 lgtm" --buttons "Needs work"`. `glopper reply` takes them too. A person answers with one click or in their own words.
+- Find the answers with `glopper find --tab NAME/activity --response answered`, and what still waits with `--response awaiting`. NAME is a task or asset, or you if you are on the team. Act on an answer, then resolve the comment so it leaves this list.
 - Reply with `glopper reply`, and resolve a comment only after addressing it.
 - Edit your own comment with `glopper edit-comment`, or delete it with `glopper delete-comment`.
 

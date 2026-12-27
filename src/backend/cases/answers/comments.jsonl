@@ -23,3 +23,14 @@
 {"threads":[{"id":"c0","resolved":true,"replies":["c1"]},{"id":"c3","resolved":false,"replies":[]}],"problems":["Comment c2: parent comment c1 was not found"]}
 {"threads":[{"id":"c1","resolved":false,"replies":["c4","c3"]},{"id":"c0","resolved":true,"replies":["c2","c5"]}],"problems":[]}
 {"threads":[{"id":"c0","resolved":false,"replies":["c3","c4","c2"]},{"id":"c5","resolved":false,"replies":[]}],"problems":["Comment c1: parent comment gone was not found"]}
+{"threads":[{"id":"c0","resolved":false,"replies":[],"asked":{"id":"c0","response":"awaiting"}},{"id":"c1","resolved":false,"replies":[]}],"problems":[]}
+{"threads":[{"id":"c0","resolved":false,"replies":["c1"],"asked":{"id":"c0","response":"answered"}}],"problems":[]}
+{"threads":[{"id":"c0","resolved":false,"replies":["c1","c2"],"asked":{"id":"c0","response":"awaiting"}}],"problems":[]}
+{"threads":[{"id":"c0","resolved":false,"replies":["c1"],"asked":{"id":"c0","response":"answered"}}],"problems":[]}
+{"threads":[{"id":"c0","resolved":true,"replies":["c1"]}],"problems":[]}
+{"threads":[{"id":"c0","resolved":false,"replies":["c1","c2"],"asked":{"id":"c0","response":"awaiting"}}],"problems":[]}
+{"threads":[{"id":"c0","resolved":false,"replies":[]}],"problems":[]}
+{"threads":[{"id":"c0","resolved":false,"replies":["c1","c2"],"asked":{"id":"c2","response":"awaiting"}}],"problems":[]}
+{"threads":[{"id":"c0","resolved":false,"replies":["c1","c2"],"asked":{"id":"c1","response":"answered"}}],"problems":[]}
+{"threads":[{"id":"c0","resolved":false,"replies":["c1"],"asked":{"id":"c0","response":"awaiting"}}],"problems":[]}
+{"threads":[{"id":"c0","resolved":false,"replies":["c1"],"asked":{"id":"c1","response":"awaiting"}}],"problems":[]}

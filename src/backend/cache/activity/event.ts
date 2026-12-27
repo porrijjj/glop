@@ -3,12 +3,13 @@ import { filled, type Item } from '#backend/cache/item.ts';
 import type { AssetEvent } from '#backend/files/events.ts';
 import { calledOf } from '#backend/files/who.ts';
 import { addressOf, asFile } from '#backend/rules/files.ts';
+import type { Response } from '#backend/rules/comments.ts';
 import type { ListedFile, Result } from '#backend/rules/shapes.ts';
 
 type Commented = Extract<AssetEvent, { what: 'commented' }>;
 
 /** What there is to know about a comment besides its words and files. */
-interface Said extends Pick<Commented, 'answers' | 'resolved' | 'edited' | 'deleted'> {
+interface Said extends Pick<Commented, 'answers' | 'resolved' | 'edited' | 'deleted' | 'buttons'> {
   readonly id: string;
   /** With the name the asset gives it now, if it still lists it with one. */
   readonly file?: NonNullable<Commented['file']> & { readonly name?: string };
@@ -38,6 +39,8 @@ export interface Happening {
   /** The files those are about, with what is recorded about them. */
   readonly beside?: readonly ListedFile[];
   readonly comment?: Said;
+  /** Only of a comment or a reply that asked for one. */
+  readonly response?: Response;
 }
 
 /** What somebody made for a step. */
@@ -68,6 +71,7 @@ export function eventItem(owner: Owner, happening: Happening): Item {
       kind,
       type: owner.type, // an event goes by what it is about
       ...(owner.assetType !== undefined && { 'asset-type': owner.assetType }),
+      ...(more.response && { response: more.response }),
       ...(who && { by: calledOf(who) }),
       ...(isLate && { at: at.getTime() }),
     },

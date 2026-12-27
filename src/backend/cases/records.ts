@@ -39,10 +39,8 @@ export function calculated(one: { rows: Record<string, Omit<Row, 'id'>>; under: 
 }
 
 export function comments(all: readonly Comment[]) {
-  const threads = threadsOf(all).map(({ comment, resolved, replies }) => ({
-    id: comment.id,
-    resolved,
-    replies: idsOf(replies),
-  }));
+  const threads = threadsOf(all).map(({ comment, resolved, replies, asked }) =>
+    Object.assign({ id: comment.id, resolved, replies: idsOf(replies) }, asked && { asked }),
+  );
   return { threads, problems: commentProblems(all) };
 }

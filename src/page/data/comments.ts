@@ -5,6 +5,7 @@ import { knownSpot, type Comment, type Reply, type Spot } from '#calls/shapes/ac
 import type { CommentId, DraftId, RecordId } from '#calls/shapes/ids.ts';
 import { useConnection, whyNot } from './connection.ts';
 import { useDraft, useWritten } from './drafts.ts';
+import { newId } from './unsent.ts';
 import { useProject } from './project.ts';
 import type { Takes } from './router.ts';
 
@@ -108,6 +109,31 @@ export function useAnswer(record: RecordId, { id: comment, deleted }: Reply) {
   const answer = (how: keyof typeof changes, words: string) =>
     send((draft) => changes[how]({ ...signed, ...(words !== '' && { draft, text: words }) }));
   return { ...sent, text, write, answer };
+}
+
+/**
+ * Answers a comment with one of the replies it offers. Nothing else can be sent from there after that. It always has the same
+ * ID there, so pressing again after nobody heard whether it was saved saves it only once.
+ */
+export function useReplyButtons(record: RecordId, comment: CommentId) {
+  const { ask, refresh } = useConnection();
+  const signed = useSigned(record);
+  const { mutateAsync: reply } = useMutation(ask.reply.mutationOptions());
+  const [draft] = useState(newId);
+  const isGoing = useRef(false);
+  const [failed, setFailed] = useState<string>();
+  const press = async (text: string) => {
+    if (isGoing.current) return;
+    isGoing.current = true;
+    try {
+      const { version } = await reply({ ...signed, comment, draft, text });
+      refresh(version);
+    } catch (error) {
+      isGoing.current = false;
+      setFailed(error instanceof Error ? whyNot(error) : String(error));
+    }
+  };
+  return { failed, press };
 }
 
 /** Changes what you said yourself, or deletes it. */

@@ -16,7 +16,7 @@ export function saidNow(events: readonly Placed<SavedTaskEvent | SavedAssetEvent
 
   const now = (one: Said) => {
     if (deleted.has(one.id)) {
-      const { text: _, files: _files, ...rest } = one;
+      const { text: _, files: _files, buttons: _buttons, ...rest } = one;
       return { ...rest, deleted: true };
     }
     const text = edits.get(one.id);

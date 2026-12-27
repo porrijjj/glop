@@ -5,7 +5,7 @@ import type { CurrentAsset } from '#backend/files/current.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { reviewedAs, saidOf, type WorkflowProgress } from '#backend/rules/steps.ts';
 import { filesThen } from './beside.ts';
-import { commentHappening, type Commented, fileNames } from './comments.ts';
+import { commentHappening, type Commented, fileNames, responsesIn } from './comments.ts';
 import { eventItem, type Happening, madeFor } from './event.ts';
 import { type Moment, replay } from './replay.ts';
 import { stepNames } from './step-names.ts';
@@ -23,6 +23,7 @@ class Told {
   readonly #statusId: (own: string) => string;
   readonly #validations: ReadonlyMap<string, string>;
   readonly #comments: ReadonlyMap<string, Commented>;
+  readonly #responses: ReturnType<typeof responsesIn>;
   readonly #names: ReadonlyMap<string, string>;
 
   constructor(saved: SavedAsset, { asset, ever }: Now, here: ExtensionHere, { collections }: Setup) {
@@ -32,6 +33,7 @@ class Told {
     this.#statusId = (own) => collections.ids.choice(here.extension.id, 'status', own);
     this.#validations = new Map(here.extension.validations.map(({ id, name }) => [id, name]));
     this.#comments = new Map(saved.events.flatMap((one) => (one.what === 'commented' ? [[one.id, one]] : [])));
+    this.#responses = responsesIn(saved);
     this.#names = fileNames(asset);
   }
 
@@ -63,15 +65,20 @@ class Told {
   }
 
   #comment(event: Commented, { after, history }: Moment): Happening {
+    const asked = this.#responses.get(event.id);
+    const response = asked && { response: asked };
     // An answer is about what the first comment is about
     const step = (this.#comments.get(event.answers ?? '') ?? event).file?.step;
     if (step !== undefined) {
       const workflow = after.steps.get(step);
       const name = this.#names.get(event.file?.path ?? '');
-      return commentHappening(event, this.#nameOf(step), workflow === undefined ? {} : { workflow }, name);
+      return commentHappening(event, this.#nameOf(step), { ...(workflow && { workflow }), ...response }, name);
     }
     const status = history.canceled ? 'canceled' : after.status;
-    return commentHappening(event, undefined, status === undefined ? {} : { status: this.#statusId(status) });
+    return commentHappening(event, undefined, {
+      ...(status !== undefined && { status: this.#statusId(status) }),
+      ...response,
+    });
   }
 
   #review(own: Common, event: Event<'reviewed'>, { history }: Moment): Happening {

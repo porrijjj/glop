@@ -18,6 +18,7 @@ export interface Said {
   readonly name: string;
   readonly text?: string | undefined;
   readonly files?: readonly string[] | undefined;
+  readonly buttons?: readonly string[] | undefined;
   readonly id?: string | undefined;
   /** What it was written as. */
   readonly draft?: string | undefined;
@@ -29,7 +30,7 @@ export interface Said {
 function sentBefore(
   { saved }: Named,
   id: string | undefined,
-  { text, files }: Said,
+  { text, files, buttons }: Said,
   { answers, resolved }: Answering,
   all: Change,
 ): string | undefined {
@@ -40,7 +41,7 @@ function sentBefore(
     before.text === text &&
     before.answers === answers &&
     before.resolved === resolved &&
-    showsSame(saved, before, files, all);
+    showsSame(saved, before, { files, buttons }, all);
   if (!isSame) throw new Refused(`ID ${id} is already in use`);
   return id;
 }
@@ -49,11 +50,18 @@ function sentBefore(
 export function say(now: Before, takes: Said, all: Change, answering: Answering, about: (one: Named) => About) {
   const one = changeable(now, takes.name, hasComments);
   const { record, saved } = one;
-  const { text, files, draft } = takes;
+  const { text, files, buttons, draft } = takes;
   const wanted = draft !== undefined && text !== undefined ? sentAs({ id: draft, text }, answering.resolved) : takes.id;
   const who = signedBy(now, takes);
   const save = () => {
-    const said = { what: 'commented', who, ...(text !== undefined && { text }), ...about(one), ...answering } as const;
+    const said = {
+      what: 'commented',
+      who,
+      ...(text !== undefined && { text }),
+      ...(buttons && { buttons }),
+      ...about(one),
+      ...answering,
+    } as const;
     return commented(saved, { ...said, ...(files && { files }), ...(wanted !== undefined && { id: wanted }) }, all);
   };
   const id = sentBefore(one, wanted, takes, answering, all) ?? save();

@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { call, inProject, record, signed, version } from './call.ts';
 import { comment as written, knownSpot, spot } from './shapes/activity.ts';
-import { anyPath, commentId, draftId, mark, path, recordId, stepId, words } from './shapes/ids.ts';
+import { anyPath, commentId, draftId, mark, path, recordId, replyButton, stepId, words } from './shapes/ids.ts';
 
 /** `file` is what can be named to show with it. */
 const said = (file: typeof path) => ({
@@ -12,6 +12,15 @@ const said = (file: typeof path) => ({
     .min(1, 'provide at least one file or omit this option')
     .optional()
     .describe('Project file paths or web URLs to attach to the comment'),
+  buttons: z
+    .array(replyButton)
+    .min(1)
+    .max(5, 'use at most 5 reply buttons')
+    .refine((all) => new Set(all).size === all.length, 'use different text for each reply button')
+    .optional()
+    .describe(
+      'Reply button, such as "👍 lgtm". One click sends that text as a reply. Up to 5, each up to 40 characters',
+    ),
 });
 const saysNothing = { error: 'provide comment text or at least one file' };
 

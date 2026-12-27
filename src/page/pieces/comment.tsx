@@ -21,8 +21,8 @@ interface AnswerProps {
 }
 
 interface Props extends Omit<CommentWordsProps, 'kind' | 'reply'> {
-  /** The words of each reply. */
-  children?: ReactNode;
+  /** The words of each reply. One with reply buttons has the usual Reply beside them, which it gets here. */
+  children?: ReactNode | ((reply: CommentWordsProps['reply']) => ReactNode);
   /** Left out where nobody can answer. */
   answer?: AnswerProps;
 }
@@ -34,10 +34,11 @@ export function Comment({ children, answer, ...words }: Props) {
     press();
     answer?.onChange('');
   };
+  const reply = answer && { isOpen, onStart: start };
   return (
     <div className="wrap-anywhere">
-      <CommentWords {...words} kind="comment" {...(answer && { reply: { isOpen, onStart: start } })} />
-      {children}
+      <CommentWords {...words} kind="comment" {...(reply && { reply })} />
+      {typeof children === 'function' ? children(reply) : children}
       {answer && isOpen && (
         <Answering ref={enter} {...answer} text={answer.text ?? ''} deleted={words.deleted ?? false} />
       )}

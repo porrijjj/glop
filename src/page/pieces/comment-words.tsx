@@ -35,6 +35,8 @@ export interface CommentWordsProps {
   deleted?: boolean;
   /** Left out for what somebody else wrote. */
   own?: Own;
+  /** The replies it offers, while it waits for one. */
+  buttons?: ReactNode;
   /** Whether somebody answers it now, and what starts that. Left out where nobody can. */
   reply?: { isOpen: boolean; onStart: () => void };
 }
@@ -48,11 +50,13 @@ export function CommentWords({
   line,
   deleted = false,
   own,
+  buttons,
   reply,
 }: CommentWordsProps) {
   const isOpen = own?.text !== undefined;
-  // What had the focus goes once it is deleted, or later with the box that was still open
-  const around = useRefocus<HTMLDivElement>(deleted && !isOpen && reply?.isOpen !== true);
+  // What had the focus goes once it is deleted, or later with the box that was still open, and once somebody has answered
+  const isOver = deleted && !isOpen && reply?.isOpen !== true;
+  const around = useRefocus<HTMLDivElement>(isOver ? 'deleted' : `offers ${buttons !== undefined}`);
   const isGone = deleted && did === undefined;
   const { press, enter } = useEntered();
   const edit = () => {
@@ -80,28 +84,56 @@ export function CommentWords({
           <EventLine {...line} />
         </div>
       )}
-      {!deleted && <Does kind={kind} onEdit={edit} {...(own && { own })} {...(reply && { reply })} />}
+      {!deleted && <Does kind={kind} onEdit={edit} buttons={buttons} {...(own && { own })} {...(reply && { reply })} />}
     </div>
   );
 }
 
-interface DoesProps extends Pick<CommentWordsProps, 'kind' | 'own' | 'reply'> {
+interface DoesProps extends Pick<CommentWordsProps, 'kind' | 'own' | 'buttons' | 'reply'> {
   onEdit: () => void;
 }
 
 /** All that can be done with it, in one row. While somebody writes, only what ends that can be pressed. */
-function Does({ kind, own, reply, onEdit }: DoesProps) {
+function Does({ kind, own, buttons, reply, onEdit }: DoesProps) {
+  // Whichever was pressed is gone then
+  const around = useRefocus<HTMLDivElement>(buttons !== undefined);
   const isEditing = own?.text !== undefined;
   const isThere = !isEditing && reply?.isOpen !== true;
-  if (!own && !reply) return null;
+  if (!own && !reply && buttons === undefined) return null;
+  const room = buttons === undefined ? '' : 'mt-2';
   return (
-    <div className={isThere ? 'flex flex-wrap gap-3' : 'hidden'}>
+    <div ref={around} className={isThere ? `flex flex-wrap items-center gap-x-3 gap-y-2 ${room}` : 'hidden'}>
+      {buttons}
       {reply && <Opener name="Reply" isOpen={reply.isOpen} isThere={isThere} onClick={reply.onStart} />}
       {own && <Opener name="Edit" isOpen={isEditing} isThere={isThere} onClick={onEdit} />}
       {own && isThere && <Delete kind={kind} own={own} />}
     </div>
   );
 }
+
+interface ReplyButtonsProps {
+  /** What each says, and what it replies. */
+  texts: readonly string[];
+  onPress: (text: string) => void;
+  /** Why the last one could not be sent. */
+  failed?: string | undefined;
+}
+
+/** One click on any of them replies with its words. */
+export const ReplyButtons = ({ texts, onPress, failed }: ReplyButtonsProps) => (
+  <div className="flex max-w-full flex-wrap gap-2">
+    {texts.map((text) => (
+      <Button key={text} onClick={() => onPress(text)}>
+        {text}
+      </Button>
+    ))}
+    {failed !== undefined && (
+      <p role="alert" className="w-full text-red">
+        {failed}
+      </p>
+    )}
+  </div>
+);
 
 interface OpenerProps {
   name: string;

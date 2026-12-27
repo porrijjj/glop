@@ -71,6 +71,8 @@
   "branch": "The Git branch where a task's changes are built, different from an asset fork.",
   "pull request": "The pull request that brings a task's changes into main.",
   "comment": "Something a user writes on an epic, task, or asset, or on a file or spot in an asset. Others can reply to, resolve, and reopen it. Only the user who wrote it can edit or delete it.",
+  "reply button": "A short reply that a comment or a reply offers. One click sends it in your name, just like a typed reply. Whoever writes it with the glopper command chooses the buttons. They are gone once somebody has answered, or once a newer reply in the same thread has buttons.",
+  "response": "Whether the newest comment or reply with reply buttons in a thread is still awaiting an answer or was answered. An answer is a later reply from anyone but its author, or one of its reply buttons. An answer never resolves the comment, and a resolved comment has no response.",
   "spot": "Where a comment points inside a file, such as a location, a time, or both.",
   "task": "One unit of work, in a file of its own. It can sit under an epic, and mention assets it is about.",
   "epic": "A larger unit of work that groups tasks and can list assets. Its progress is worked out from what sits under it, and an epic cannot sit under another epic.",

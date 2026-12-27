@@ -16,6 +16,7 @@ interface Comment extends Pick<Commented, 'file' | 'deleted'> {
   readonly files?: Files;
   readonly answers?: string;
   readonly resolved?: boolean;
+  readonly buttons?: readonly string[];
 }
 
 const keyOf = (part: string | undefined, stage: string) => (part === undefined ? stage : `${part}.${stage}`);

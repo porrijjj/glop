@@ -9,7 +9,9 @@ import { commentedFile } from './commented.ts';
 import { type Said, say } from './say.ts';
 
 export const comment: Changes<typeof calls.comment> = (now, takes, all) =>
-  say(now, takes, all, {}, ({ record }) => (takes.on ? { file: commentedFile(now, record, takes.on) } : {}));
+  say(now, takes, all, {}, ({ record }) => ({
+    ...(takes.on && { file: commentedFile(now, record, takes.on) }),
+  }));
 
 /** `resolved` is what this makes of the comment, if anything. */
 const answer =

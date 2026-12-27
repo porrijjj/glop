@@ -27,14 +27,25 @@ export class Gathered {
   readonly collection: Collection;
   #items: readonly number[] | undefined;
   readonly #isOne: Test;
+  readonly #within: ReadonlyMap<number, readonly number[]>;
   readonly #options = new Map<string, readonly Option[]>();
   readonly #used = new Map<string, ReadonlyMap<Fact, number>>();
 
-  /** `belongs` leaves only some of them, such as those that a record has under it. */
-  constructor(columns: Columns, collection: Collection, tab: Tab, belongs: readonly Test[] = []) {
+  /**
+   * `belongs` leaves only some of them, such as those that a record has under it. `within` has what stands inside others,
+   * such as replies in a comment.
+   */
+  constructor(
+    columns: Columns,
+    collection: Collection,
+    tab: Tab,
+    belongs: readonly Test[] = [],
+    within: ReadonlyMap<number, readonly number[]> = new Map(),
+  ) {
     this.columns = columns;
     this.tab = tab;
     this.collection = collection;
+    this.#within = within;
     this.#isOne = every([
       ...Array.from(tab.filter, ([property, choices]) => this.has(property, meant(property, choices))),
       ...belongs,
@@ -57,7 +68,12 @@ export class Gathered {
   }
 
   column = (property: string): Column => this.columns.column(property, this.collection.kinds);
-  has = (property: string, choices: readonly string[]): Test => has(this.column(property), choices);
+
+  /** Whether it has one of these choices, or something that stands inside it does. */
+  has(property: string, choices: readonly string[]): Test {
+    const isOne = has(this.column(property), choices);
+    return this.#within.size === 0 ? isOne : (item) => isOne(item) || (this.#within.get(item)?.some(isOne) ?? false);
+  }
 
   property(id: string | undefined): Property | undefined {
     const { order, properties } = this.collection;

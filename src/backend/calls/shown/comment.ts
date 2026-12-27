@@ -12,9 +12,14 @@ import { whoIn } from './who.ts';
 
 type Comment = Given<typeof shape>;
 
+/** The replies it offers, while nobody has answered. */
+export const buttonsOf = ({ response, comment }: EventRow): string[] | undefined =>
+  response === 'awaiting' && comment?.buttons ? [...comment.buttons] : undefined;
+
 /** What a comment and a reply have in common. */
 function saidIn(now: Now, { record, order, row }: StoredEvent, mentioned: Mentioned) {
-  const { who, text, files = [], comment: { edited, deleted } = {} } = row;
+  const { who, text, files = [], response, comment: { edited, deleted } = {} } = row;
+  const buttons = buttonsOf(row);
   const shown = filesOf(now, record, files);
   return {
     at: row.at ?? order,
@@ -23,6 +28,8 @@ function saidIn(now: Now, { record, order, row }: StoredEvent, mentioned: Mentio
     ...(files.length > 0 && { files: files.map((file) => shown.show(file)) }),
     ...(edited && { edited }),
     ...(deleted && { deleted }),
+    ...(response && { response }),
+    ...(buttons && { buttons }),
   };
 }
 

@@ -44,9 +44,11 @@ interface Props extends Omit<PlaceProps, 'children'>, Omit<EventLineProps, 'how'
   says?: ReactNode;
   /** What was written, and its files and results. */
   children?: ReactNode;
+  /** The replies it offers. */
+  buttons?: ReactNode;
 }
 
-export function Event({ dot, last, about, title, says, children, ...line }: Props) {
+export function Event({ dot, last, about, title, says, children, buttons, ...line }: Props) {
   const hasMore = says !== undefined || children !== undefined;
   return (
     <EventPlace dot={dot} last={last}>
@@ -57,6 +59,7 @@ export function Event({ dot, last, about, title, says, children, ...line }: Prop
         <div className={`text-2 ${hasMore ? 'mt-1' : ''}`}>
           <EventLine {...line} how="clock" />
         </div>
+        {buttons !== undefined && <div className="mt-2">{buttons}</div>}
       </div>
     </EventPlace>
   );

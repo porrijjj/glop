@@ -23,9 +23,9 @@ interface Props {
 }
 
 export function Said({ shown, record, comment, facts }: Props) {
-  const { resolved, replies } = comment;
+  const { id, resolved, replies } = comment;
   const { text, write, failed, sending, answer } = useAnswer(record, comment);
-  const words = useWords({ shown, record, said: comment, facts });
+  const words = useWords({ shown, record, thread: id, said: comment, facts });
   return (
     <Comment
       {...words}
@@ -38,9 +38,11 @@ export function Said({ shown, record, comment, facts }: Props) {
         ...(failed !== undefined && { failed }),
       }}
     >
-      {replies.map((reply) => (
-        <ReplyWords key={reply.id} shown={shown} record={record} said={reply} />
-      ))}
+      {(reply) =>
+        replies.map((one) => (
+          <ReplyWords key={one.id} shown={shown} record={record} thread={id} said={one} reply={reply} />
+        ))
+      }
     </Comment>
   );
 }

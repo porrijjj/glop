@@ -45,7 +45,7 @@ const pause = (time: number) =>
   });
 
 const LETTERS = '23456789bcdfghjkmnpqrstvwxz';
-const newId = (): DraftId =>
+export const newId = (): DraftId =>
   draftId.parse(
     Array.from(crypto.getRandomValues(new Uint32Array(10)), (one) => LETTERS[one % LETTERS.length]).join(''),
   );

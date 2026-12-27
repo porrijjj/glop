@@ -35,23 +35,36 @@ function aboutOf({ file, state }: Comment): string {
 
 const filesOf = ({ files = [] }: Pick<Comment, 'files'>) => files.map(({ path }) => path);
 
+/** Everything in it, with the replies it offers last. */
+const saidIn = ({ text, files, buttons }: Reply): string =>
+  [text ?? [], filesOf({ ...(files && { files }) }), buttons ? `Reply buttons: ${buttons.join(' | ')}` : []]
+    .flat()
+    .join('\n');
+
+const asksIn = ({ response }: Reply, words: Words): string =>
+  response === undefined ? '' : `, ${words.choice('response', response).toLowerCase()}`;
+
 /** Nothing changes one without words, so that needs no ID. */
 function replyLines(reply: Reply, words: Words): string[] {
-  const { id, who, text, resolved, edited, deleted } = reply;
+  const { id, who, resolved, edited, deleted } = reply;
   if (deleted && resolved === undefined) return ['This reply was deleted'];
   const did = resolved === undefined ? '' : `${resolved ? 'Resolved' : 'Reopened'} by `;
-  const said = [text ?? [], filesOf(reply)].flat().join('\n');
+  const said = saidIn(reply);
   const by = `${did}${words.who(who)}`;
-  return said === '' ? [by] : `${id} ${by}${edited ? ', edited' : ''}: ${said}`.split('\n');
+  if (said === '') return [by];
+  const [first = '', ...rest] = said.split('\n');
+  return [
+    `${id} ${by}${edited ? ', edited' : ''}${asksIn(reply, words)}: ${first}`,
+    ...rest.flatMap((line) => inside(line)),
+  ];
 }
 
 /** A comment with its replies. Each begins with the ID to answer or change it with. */
 export function commentLines(comment: Comment, words: Words): string[] {
-  const { id, at, who, text, resolved, edited, deleted, replies } = comment;
-  const said = [text ?? [], filesOf(comment)].flat().join('\n');
-  const stands = `${edited ? ', edited' : ''}${resolved ? ', resolved' : ''}`;
+  const { id, at, who, resolved, edited, deleted, replies } = comment;
+  const stands = `${edited ? ', edited' : ''}${resolved ? ', resolved' : ''}${asksIn(comment, words)}`;
   const head = `${id} ${words.who(who)}, ${dayOf(at)}${aboutOf(comment)}${stands}`;
-  const [first = '', ...rest] = said.split('\n');
+  const [first = '', ...rest] = saidIn(comment).split('\n');
   return [
     ...(deleted ? ['This comment was deleted'] : [`${head}: ${first}`, ...rest.flatMap((line) => inside(line))]),
     ...replies.flatMap((reply) => inside(replyLines(reply, words).join('\n'))),

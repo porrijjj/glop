@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
  * after Close in a side bar. `isThere` is whether the button is. The button is the first in what gets the ref, and without
  * one that has the focus itself.
  */
-export function useRefocus<T extends HTMLElement>(on: boolean, isThere = true) {
+export function useRefocus<T extends HTMLElement>(on: boolean | string, isThere = true) {
   const around = useRef<T>(null);
   const was = useRef(on);
   useEffect(() => {

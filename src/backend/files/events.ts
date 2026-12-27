@@ -43,6 +43,8 @@ const said = {
   answers: id.exactOptional(),
   /** Resolves the comment it answers, or reopens it. */
   resolved: z.boolean().exactOptional(),
+  /** The replies it offers, each to give in one click. */
+  buttons: z.array(text).min(1).readonly().exactOptional(),
 };
 interface Said {
   readonly [field: string]: unknown;
@@ -167,7 +169,7 @@ export const assetEvent = saved(
 export type SavedTaskEvent = z.infer<typeof taskEvent.says>;
 export type SavedAssetEvent = z.infer<typeof assetEvent.says>;
 
-/** What became of a comment since. A deleted one has no words and no files any more. */
+/** What became of a comment since. A deleted one has no words, no files and no reply buttons any more. */
 interface Since {
   readonly edited?: true;
   readonly deleted?: true;

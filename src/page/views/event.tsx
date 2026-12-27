@@ -5,6 +5,7 @@ import type { About } from '#page/data/lines.ts';
 import { Event } from '#page/pieces/timeline.tsx';
 import { dotOf, isWritten, What, Written } from './event-words.tsx';
 import { usePicture, type Shown } from './facts.tsx';
+import { Offered } from './reply-buttons.tsx';
 import { namedIn } from './named.ts';
 import { ByWhom, moreAbout } from './who.tsx';
 
@@ -20,7 +21,7 @@ interface Props {
 
 export function RecordEvent({ shown, event, beside, last, fold }: Props) {
   const { names, linkTo } = shown;
-  const { at, who, edited, record: id } = event;
+  const { at, who, record: id, edited, buttons, comment } = event;
   const record = names[id];
   const own = usePicture(shown, { ...record, ...(beside?.cover && { cover: beside.cover }) });
   const written = isWritten(event);
@@ -46,6 +47,7 @@ export function RecordEvent({ shown, event, beside, last, fold }: Props) {
       ]}
       at={at}
       {...(edited && { edited })}
+      {...(comment && buttons && { buttons: <Offered record={id} comment={comment.id} buttons={buttons} /> })}
       {...(who && moreAbout(shown, who))}
     >
       {written ? <Written shown={shown} event={event} fold={fold} /> : undefined}
