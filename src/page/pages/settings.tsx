@@ -36,7 +36,7 @@ export function Settings({ tab, before, title, project }: Props) {
       <Tabs label={SETTINGS} tabs={TABS.map(({ id, name }) => ({ id, name, href: settingsAt(id) }))} open={open} />
       <div key={open} className="min-h-0 flex-1 overflow-auto">
         {open === 'general' && <General />}
-        {open === 'extensions' && <Extensions {...{ project, notes }} />}
+        {open === 'extensions' && <Extensions {...{ project, notes, setNotes }} />}
         {open === 'library' && <Library {...{ project, notes, setNotes }} />}
       </div>
     </>

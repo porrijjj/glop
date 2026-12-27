@@ -35,9 +35,13 @@ export const installed = call({
         /** The project can need one that isn't on this computer. */
         isHere: z.boolean(),
         isUsed: z.boolean(),
+        /** Whether the project needs it and can't use it: one that isn't here, or one that it names and doesn't list. */
+        isMissing: z.boolean(),
+        /** What names it then, such as `4 assets`. */
+        usedBy: z.string().exactOptional(),
         /** The names of the other projects on this computer that use it. */
         others: z.array(z.string()),
-        /** What somebody has to correct, one sentence each. */
+        /** What somebody has to correct, one sentence each. Of one that isn't here, why nobody knows where to get it. */
         problems: z.array(z.string()),
       }),
     ),

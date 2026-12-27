@@ -15,10 +15,13 @@ export interface AllInstalled {
   readonly whyUnknown?: string;
 }
 
+/** Why nobody can get one. */
+export const NO_ADDRESS = 'No download URL is recorded in this project. Ask for its folder or URL';
+
 /** What to type. Only an address that belongs to the project is the same for everybody. */
 const howToGet = (id: string, from: string | undefined) =>
   from === undefined
-    ? 'No download URL is recorded in this project. Ask for its folder or URL and run glopper install with it'
+    ? `${NO_ADDRESS} and run glopper install with it`
     : `Run glopper install ${id} in this project to get it from ${from}`;
 
 const notInstalled = (id: string, from?: string) => `Extension ${id} is not installed. ${howToGet(id, from)}`;
@@ -37,11 +40,18 @@ function whyNot(
     : undefined;
 }
 
+/** What to type for one that is on this computer already. */
+const howToAdd = (id: string) => `Run glopper install ${id} to add it`;
+
 /** Why nobody can use an extension that something names while the project doesn't need it. */
 export const notNeeded = (id: string, { extensions, whyUnknown }: AllInstalled): string =>
   extensions.some((one) => one.id === id)
-    ? `This project does not use extension ${id}. Run glopper install ${id} to add it`
+    ? `This project does not use extension ${id}. ${howToAdd(id)}`
     : (whyUnknown ?? notInstalled(id));
+
+/** What to type for one that a project is missing, wherever it is. */
+export const howToFix = (id: string, isHere: boolean, from: string | undefined): string =>
+  isHere ? howToAdd(id) : notInstalled(id, from);
 
 /** An extension that the project needs. `why` says why nobody here can use it. */
 export interface WantedHere extends Wanted {

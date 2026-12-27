@@ -1,41 +1,47 @@
-/** The extensions that are installed on this computer: those of the open project, and then the others. */
+/** The extensions of the open project, first those it is missing, and then the others on this computer. */
 import { useState } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
-import { useInstalled, useLibraries, type Installed } from '#page/data/settings.ts';
+import { useInstalled, useListed } from '#page/data/settings.ts';
 import { Entries } from '#page/pieces/entry.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { ExtensionSection, SearchOver } from './extension-list.tsx';
-import { hasWords, InstalledRow, Moved, type Notes } from './extension-rows.tsx';
+import { hasWords, InstalledRow, Moved, type Notes, type SetNotes } from './extension-rows.tsx';
+import { MissingRow } from './missing-row.tsx';
 import { Failed } from './updates.tsx';
 
 interface Props {
   project: ProjectId | undefined;
   notes: Notes;
+  setNotes: SetNotes;
 }
 
-export function Extensions({ project, notes }: Props) {
+export function Extensions({ project, notes, setNotes }: Props) {
   const [words, setWords] = useState('');
   const [moved] = useState(() => new Moved());
   const { data, error } = useInstalled(project);
-  const { data: said } = useLibraries();
-  const listed = said?.libraries.flatMap(({ extensions }) => extensions);
-  /** Another one can have the same ID, so one that is here also has to be from the same repo. */
-  const listedAs = ({ id, repo, isHere }: Installed) =>
-    listed?.find((one) => one.id === id && (!isHere || one.repo === repo));
+  const { listedAs, ...libraries } = useListed();
   const found = data?.extensions
-    .map((one) => ({ one, listed: listedAs(one) }))
-    .filter(({ one, listed: its }) => hasWords(words, one.name, one.id, one.about, its?.about, its?.by))
-    .toSorted(({ one: a }, { one: b }) => a.name.localeCompare(b.name));
+    .map((one) => {
+      const its = listedAs(one);
+      return { one, listed: its, name: one.isHere ? one.name : (its?.name ?? one.name) };
+    })
+    .filter(({ one, listed: its }) => hasWords(words, one.name, one.id, one.about, its?.name, its?.about, its?.by))
+    .toSorted((a, b) => a.name.localeCompare(b.name));
   const rowsOf = (all: typeof found = []) => (
     <Entries>
-      {all.map(({ one, listed: its }) => (
-        <InstalledRow key={one.id} one={one} listed={its} note={notes[one.id]} {...{ project, moved }} />
-      ))}
+      {all.map(({ one, listed }) =>
+        one.isMissing && !one.isHere ? (
+          <MissingRow key={one.id} {...{ one, listed, project, moved, setNotes }} {...libraries} />
+        ) : (
+          <InstalledRow key={one.id} note={notes[one.id]} {...{ one, listed, project, moved }} />
+        ),
+      )}
     </Entries>
   );
   const sections = [
-    { title: 'In this project', all: found?.filter(({ one }) => one.isUsed) },
-    { title: 'Also on this computer', all: found?.filter(({ one }) => !one.isUsed) },
+    { title: 'Missing', all: found?.filter(({ one }) => one.isMissing) },
+    { title: 'In this project', all: found?.filter(({ one }) => one.isUsed && !one.isMissing) },
+    { title: 'Also on this computer', all: found?.filter(({ one }) => !one.isUsed && !one.isMissing) },
   ].filter(({ all = [] }) => all.length > 0);
   return (
     <>

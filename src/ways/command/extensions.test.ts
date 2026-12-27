@@ -71,7 +71,9 @@ test('an extension in a folder counts from its first day on, and so does each ch
   expect(await run('install', folder)).toContain('missing extension.json');
   say({ needs: [{ id: 'glopper', version: '900.0.0' }] });
   expect(await run('install', folder)).toContain('Pies requires Glopper 900.0.0');
-  expect(await run('extensions')).toBe('No extensions installed');
+  expect(await run('extensions')).toMatch(
+    /^Missing: cakes, used by 1 asset\n {2}Extension cakes [^\n]+\nNo extensions installed$/u,
+  );
   say({});
   const here = new Here([{ id: 'bakery', folder: project.root }], finds, home);
   await here.look('bakery');
@@ -179,7 +181,8 @@ test('one from somewhere else, or an older one, takes the place of another only 
   expect(said).toContain(`Pies 1.2.0 is already installed from ${folder}; ${at} provides Pies 1.3.0`);
   expect(said).toContain(other.root);
   expect(said).toContain(`run glopper install ${at} --replace`);
-  expect([own(), told, await run('extensions')]).toEqual([[], [], `Pies 1.2.0 (pies) from ${folder}${LOST}`]);
+  expect([own(), told]).toEqual([[], []]);
+  expect(await run('extensions')).toContain(`\nPies 1.2.0 (pies) from ${folder}${LOST}`);
   expect(await run('install', at, '--replace')).toContain('Installed Pies 1.3.0 (pies)');
   zip('1.1.0');
   expect(await run('install', at)).toContain('provides Pies 1.1.0 (older)');
@@ -198,7 +201,7 @@ test('one that is installed while somebody takes the version before it off is th
   zip({ version: '1.3.0', prepare: [{ run: ['./oven'], lock: 'oven' }] });
   begin = () => run('uninstall', 'pies');
   expect(await run('install', at)).toContain('Installed Pies 1.3.0 (pies)');
-  expect(await run('extensions')).toBe(`Pies 1.3.0 (pies) from ${at}${LOST}`);
+  expect(await run('extensions')).toContain(`\nPies 1.3.0 (pies) from ${at}${LOST}`);
 });
 
 test.each([

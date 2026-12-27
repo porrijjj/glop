@@ -22,8 +22,11 @@ const placeOf = ({ from, isLinked }: Installed) =>
     <span title={from}>{isLinked ? 'Linked from a folder' : 'Installed from a ZIP file'}</span>
   );
 
-const whatsNew = (repo: string) => ({ name: 'What’s new', href: `${repo}/releases` });
-const openRepo = (repo: string) => ({ name: 'Open repo', href: repo });
+export const whatsNew = (repo: string) => ({ name: 'What’s new', href: `${repo}/releases` });
+export const openRepo = (repo: string) => ({ name: 'Open repo', href: repo });
+
+/** What names one that is missing. */
+export const usedBy = ({ usedBy: names }: Installed) => (names === undefined ? undefined : `Used by ${names}`);
 
 interface NoticeProps {
   problems?: readonly string[];
@@ -31,7 +34,7 @@ interface NoticeProps {
   failed: string | undefined;
 }
 
-function Wrong({ problems, note, failed }: NoticeProps) {
+export function Wrong({ problems, note, failed }: NoticeProps) {
   const all = [...(problems ?? []), ...(note === undefined ? [] : [note])];
   return (
     <>
@@ -64,7 +67,7 @@ export class Moved {
 }
 
 export function InstalledRow({ one, listed, note, project, moved }: InstalledProps) {
-  const { id, name, version, about, problems, isUsed } = one;
+  const { id, name, version, about, problems, isUsed, isMissing } = one;
   const repo = one.repo ?? listed?.repo;
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => moved.arrive(id, row.current), [id, moved]);
@@ -75,7 +78,8 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
     moved.leave(id);
     work();
   };
-  const newer = useNewer().find((other) => other.id === id);
+  const newest = useNewer().find((other) => other.id === id);
+  const newer = isMissing ? undefined : newest; // the project has to have it first
   const add =
     !isUsed && project !== undefined ? { name: 'Add to project', onChoose: moving(doing.add(id)) } : undefined;
   return (
@@ -83,14 +87,14 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
       ref={row}
       name={name}
       says={about ?? listed?.about}
-      quiet={<Facts all={[version, listed?.by, placeOf(one)]} />}
+      quiet={<Facts all={[version, listed?.by, placeOf(one), usedBy(one)]} />}
       notice={<Wrong problems={problems} note={note} failed={doing.failed ?? update.failed} />}
     >
       {newer ? (
         <UpdateExtension id={id} project={project} to={newer.version} off={doing.isBusy} />
       ) : (
         add && (
-          <Button off={isBusy} onClick={add.onChoose}>
+          <Button look={isMissing ? 'main' : 'usual'} off={isBusy} onClick={add.onChoose}>
             {add.name}
           </Button>
         )
@@ -120,6 +124,10 @@ const whetherToUninstall = ({ name, others }: Installed): ReactNode => (
   </>
 );
 
+/** Keeps why the tools of an extension can't run yet, or that they can. */
+export const telling = (id: string, setNotes: SetNotes) => (why: string | undefined) =>
+  setNotes((before) => ({ ...before, [id]: why === undefined ? undefined : `Tools unavailable: ${why}` }));
+
 interface ListedProps {
   /** The ID of the one that lists it. */
   library: string;
@@ -133,14 +141,12 @@ interface ListedProps {
 export function ListedRow({ library, one, isInstalled, note, project, setNotes }: ListedProps) {
   const { id, name, about, by, repo } = one;
   const { install, isInstalling, isBusy, failed } = useDoing(project);
-  const told = (why: string | undefined) =>
-    setNotes((before) => ({ ...before, [id]: why === undefined ? undefined : `Tools unavailable: ${why}` }));
   return (
     <Entry name={name} says={about} quiet={by} notice={<Wrong note={isInstalled ? note : undefined} failed={failed} />}>
       {isInstalled ? (
         <span className="text-soft">Installed</span>
       ) : (
-        <Button off={isBusy} onClick={install(library, id, told)}>
+        <Button off={isBusy} onClick={install(library, id, telling(id, setNotes))}>
           {isInstalling ? 'Installing…' : 'Install'}
         </Button>
       )}

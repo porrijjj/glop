@@ -28,6 +28,8 @@ interface Shows {
     readonly shape: 'circle' | 'square';
     readonly userType: string;
   };
+  /** The IDs of the extensions that it names, whether or not anybody has them. */
+  readonly extensions?: readonly string[];
   readonly problems?: readonly string[];
   readonly cover?: CoverFile;
   /** What a validation or a tool lists. The files of any other record are in its saved ones. */

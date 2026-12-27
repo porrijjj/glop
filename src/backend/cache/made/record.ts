@@ -1,5 +1,6 @@
 /** What the cache keeps of tasks and assets alike. */
 import { type Facts, filled, type Item, type Own } from '#backend/cache/item.ts';
+import { extensionsIn } from '#backend/cache/missing.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import { commentsOf } from '#backend/files/now.ts';
 import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
@@ -27,6 +28,7 @@ export function recordItem(saved: SavedTask | SavedAsset, said: Said): Item {
   const { type, status, choice, facts, words = [], row, names, origin, steps, problems } = said;
   const [created, at] = [events.at(0), events.at(-1)].map((event) => event?.at.getTime());
   const comments = commentsOf(saved);
+  const extensions = extensionsIn([saved.text.type, ...Object.keys(saved.text.properties)]);
   return {
     id,
     kind,
@@ -40,6 +42,7 @@ export function recordItem(saved: SavedTask | SavedAsset, said: Said): Item {
       place: saved.place,
       ...filled({ about: about ?? undefined, folder: 'folder' in saved ? saved.folder : saved.place }),
       ...row,
+      ...(extensions.length > 0 && { extensions }),
       problems: [...problems, ...commentProblems(comments)],
     },
     own: {

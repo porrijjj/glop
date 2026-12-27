@@ -9,6 +9,8 @@ import { askAgain, forgetUpdate } from './updates.ts';
 
 export type Installed = Gives<'installed'>['extensions'][number];
 export type Listed = Gives<'libraries'>['libraries'][number]['extensions'][number];
+/** With the ID of the library that lists it. */
+export type InLibrary = Listed & { readonly library: string };
 
 /** Whoever asks says in its own place when there is no answer. */
 const TOLD = { meta: { told: true } };
@@ -51,6 +53,33 @@ export const useInstalled = (project: ProjectId | undefined) =>
 
 /** Nothing says when a library lists something new, so it asks each time they are shown. */
 export const useLibraries = () => useQuery(useConnection().ask.libraries.queryOptions({}, { staleTime: 0, ...TOLD }));
+
+type Libraries = Gives<'libraries'>['libraries'];
+
+/**
+ * An extension as a library lists it. Another one can have the same ID, so one whose address is known also has to be from
+ * the same repo.
+ */
+export function listedIn(
+  libraries: Libraries,
+  { id, repo, from, isHere }: Pick<Installed, 'id' | 'repo' | 'from' | 'isHere'>,
+): InLibrary | undefined {
+  const isUnknown = !isHere && repo === undefined && from === undefined;
+  return libraries
+    .flatMap(({ id: library, extensions }) => extensions.map((one): InLibrary => Object.assign({ library }, one)))
+    .find((one) => one.id === id && (isUnknown || one.repo.toLowerCase() === repo?.toLowerCase()));
+}
+
+/** Finds extensions in the libraries. `why` is why nobody can tell what all of them list. */
+export function useListed() {
+  const { data, error } = useLibraries();
+  const why = error?.message ?? data?.why ?? data?.libraries.find((one) => one.why !== undefined)?.why;
+  return {
+    listedAs: (one: Installed) => listedIn(data?.libraries ?? [], one),
+    why,
+    isLoading: !data && !error,
+  };
+}
 
 /** What somebody does with one extension, besides updating it. */
 export function useDoing(project: ProjectId | undefined) {
