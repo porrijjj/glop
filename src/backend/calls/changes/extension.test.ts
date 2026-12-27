@@ -224,7 +224,7 @@ test.each([
   ],
   ['statuses', [RAW, { ...RAW, name: 'Cold' }], 'Duplicate status: raw'],
   ['tags', { name: 'Look', tags: [RED, { ...RED, name: 'Ruby' }] }, 'Duplicate tag: red'],
-  ['tags', { name: 'Stage', tags: [RED] }, 'Tag group look cannot use name Stage'],
+  ['tags', { name: 'Stage', tags: [RED] }, 'Tag group look: name Stage is reserved'],
 ])('a mistake that somebody made in %s by hand is named with its file: %j', async (list, saved, why) => {
   const { root, asking } = bakeryWith({});
   const [file, says] = savedIn(list, saved);

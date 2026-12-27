@@ -47,10 +47,12 @@ export function declaredProblems(declared: Declared): string[] {
       .map((group) => `Tag group ${group.id} has no tags, so give it at least one or remove it`),
     ...tag_groups.flatMap((group) => {
       const taken = builtIn(group);
+      if (taken.length === 0) return [];
       const said = taken.map((what) => `${what} ${what === 'ID' ? group.id : group.name}`).join(' and ');
-      return taken.length > 0
-        ? `Tag group ${group.id} cannot use ${said}, reserved for built-in properties. Choose another ${taken.join(' and ')}`
-        : [];
+      const whose = taken.includes('ID') ? 'Tag group' : `Tag group ${group.id}:`;
+      const reserved =
+        taken.length > 1 ? 'are reserved for built-in properties' : 'is reserved for a built-in property';
+      return `${whose} ${said} ${reserved}. Choose another ${taken.join(' and ')}`;
     }),
   ];
 }
