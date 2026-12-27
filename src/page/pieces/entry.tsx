@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import type { IconName } from './icons.ts';
+import { Loading } from './loading.tsx';
 
 interface Props {
   name: string;
@@ -25,4 +27,19 @@ export const Entry = ({ name, says, quiet, notice, children }: Props) => (
     </div>
     {notice}
   </li>
+);
+
+interface EntriesProps {
+  loading: boolean;
+  /** What is coming. */
+  icon: IconName;
+  children?: ReactNode;
+}
+
+/** The list around them, with room for the ring until they are there. */
+export const Entries = ({ loading, icon, children }: EntriesProps) => (
+  <div className={`relative ${loading ? 'min-h-ring' : ''}`}>
+    <ul>{children}</ul>
+    <Loading loading={loading} icon={icon} clear />
+  </div>
 );

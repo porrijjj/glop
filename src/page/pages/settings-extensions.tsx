@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useInstalled, useLibraries, type Installed } from '#page/data/settings.ts';
-import { Loading } from '#page/pieces/loading.tsx';
+import { Entries } from '#page/pieces/entry.tsx';
 import { Notice } from '#page/pieces/notice.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { Search } from '#page/pieces/search.tsx';
@@ -20,9 +20,9 @@ function useAll(project: ProjectId | undefined, words: string) {
   const listed = said?.libraries.flatMap(({ id: library, extensions }) =>
     extensions.map((one): InLibrary => Object.assign({ library }, one)),
   );
-  /** Another one can have the same ID, so it also has to be from the same place. */
-  const listedAs = ({ id, repo }: Installed) =>
-    listed?.find((one) => one.id === id && (repo === undefined || one.repo === repo));
+  /** Another one can have the same ID, so one that is here also has to be from the same repo. */
+  const listedAs = ({ id, repo, isHere }: Installed) =>
+    listed?.find((one) => one.id === id && (!isHere || one.repo === repo));
   const installed = data?.extensions
     .map((one) => ({ one, listed: listedAs(one) }))
     .filter(({ one, listed: its }) => hasWords(words, one.name, one.id, one.about, its?.about, its?.by));
@@ -68,9 +68,11 @@ export function Extensions({ project }: { project: ProjectId | undefined }) {
                 {why}
               </Notice>
             ))}
-            <Loading loading={!rows && missing.length === 0} icon="shapes">
-              {rows && rows.length > 0 && <ul>{rows}</ul>}
-            </Loading>
+            {(rows ? rows.length > 0 : missing.length === 0) && (
+              <Entries loading={!rows} icon="shapes">
+                {rows}
+              </Entries>
+            )}
           </div>
         </Section>
       ))}

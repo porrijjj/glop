@@ -1,7 +1,6 @@
 /** The libraries that extensions can be installed from. Adding one is trusting it, which only a command does. */
 import { useLibraries } from '#page/data/settings.ts';
-import { Entry } from '#page/pieces/entry.tsx';
-import { Loading } from '#page/pieces/loading.tsx';
+import { Entries, Entry } from '#page/pieces/entry.tsx';
 import { Section } from '#page/pieces/section.tsx';
 import { RepoLink } from './repo-link.tsx';
 import { Failed } from './updates.tsx';
@@ -18,23 +17,21 @@ export function Libraries() {
           add-library.
         </p>
         <Failed why={error?.message ?? data?.why} />
-        <Loading loading={!data && !error} icon="layers">
-          <ul>
-            {data?.libraries.map(({ id, name = id, repo, extensions, why }) => (
-              <Entry
-                key={id}
-                name={name}
-                quiet={
-                  <>
-                    {why === undefined && `${count(extensions)} · `}
-                    <RepoLink repo={repo} />
-                  </>
-                }
-                notice={<Failed why={why} />}
-              />
-            ))}
-          </ul>
-        </Loading>
+        <Entries loading={!data && !error} icon="layers">
+          {data?.libraries.map(({ id, name = id, repo, extensions, why }) => (
+            <Entry
+              key={id}
+              name={name}
+              quiet={
+                <>
+                  {why === undefined && `${count(extensions)} · `}
+                  <RepoLink repo={repo} />
+                </>
+              }
+              notice={<Failed why={why} />}
+            />
+          ))}
+        </Entries>
       </div>
     </Section>
   );
