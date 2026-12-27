@@ -70,6 +70,8 @@ export const missingProblems = (
 const NO_FOLDER =
   'Could not locate the asset folder. Ensure glopper.json is in only one asset folder, or run glopper new-id on a copied folder';
 
-/** For an asset without a folder. */
-export const lostProblems = ({ steps }: Asset): string[] =>
-  steps.some((step) => withoutLinks(handedIn(step)).length > 0) ? [NO_FOLDER] : [];
+/** For an asset without a folder. `shut` says which ones can be it and can't be opened, so nobody knows that it is gone. */
+export function lostProblems({ steps }: Asset, shut: readonly string[] = []): readonly string[] {
+  if (!steps.some((step) => withoutLinks(handedIn(step)).length > 0)) return [];
+  return shut.length > 0 ? shut : [NO_FOLDER];
+}

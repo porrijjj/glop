@@ -50,6 +50,11 @@ export function fill<Of>(root: string, work: (all: Change) => Of): Of {
   return result;
 }
 
+/** Nobody needs a right for one of these on Windows. */
+export const linkTo = (folder: string, place: string): void => {
+  symlinkSync(folder, place, 'junction');
+};
+
 export const put = (root: string, place: string, text: string | Buffer): void => {
   mkdirSync(dirname(join(root, place)), { recursive: true });
   writeFileSync(join(root, place), text);
@@ -68,7 +73,7 @@ export const copyFolder = (root: string, from: string, to: string): void => {
 export const linkOut = (root: string, from: string): string => {
   const outside = newProject();
   put(outside, 'secret.txt', 'Hidden');
-  symlinkSync(outside, join(root, from), 'junction'); // which nobody needs a right for on Windows
+  linkTo(outside, join(root, from));
   return outside;
 };
 export const rename = (root: string, from: string, to: string): void => {

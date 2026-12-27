@@ -1,4 +1,4 @@
-import { statSync } from 'node:fs';
+import { realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { isInside } from './inside.ts';
 import { path as listable, reachable } from './pieces.ts';
@@ -28,7 +28,7 @@ export function anyFileAt(root: string, file: string): string {
   const inside = placeInside(root, file);
   if (inside !== undefined) return fileAt(root, inside);
   if (!isFile(file)) throw new NotSaved(`File not found: ${file}`);
-  const why = reachable.safeParse(file.replaceAll('\\', '/')).error?.issues[0]?.message;
+  const why = reachable.safeParse(realpathSync.native(file).replaceAll('\\', '/')).error?.issues[0]?.message;
   if (why !== undefined) throw new NotSaved(`${file}: ${why}`);
   return file;
 }

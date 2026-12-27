@@ -4,6 +4,7 @@ import { isAddress } from '#backend/rules/files.ts';
 import { ATTRIBUTES } from './attributes.ts';
 import type { Change } from './change.ts';
 import { anyFileAt, fileAt, hasFile, placeInside } from './file-at.ts';
+import { realPlace } from './inside.ts';
 import { MARKER } from './places.ts';
 import type { SavedAsset } from './read.ts';
 import { NotSaved } from './write.ts';
@@ -33,7 +34,8 @@ export function pathIn(saved: SavedAsset, place: string, root: string): string {
   if (!isThere(folder + path) && isThere(place))
     throw new NotSaved(`${place} is outside ${saved.folder}. Move it into that folder first`);
   fileAt(root, folder + path);
-  if (OWN.has(path)) throw new NotSaved(`${path} is managed by glopper and cannot be listed`);
+  if (OWN.has(realPlace(join(root, folder), path)))
+    throw new NotSaved(`${path} is managed by glopper and cannot be listed`);
   return path;
 }
 

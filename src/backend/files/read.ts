@@ -32,6 +32,8 @@ export type SavedTask = Saved<'tasks', formats.Task, TaskEvent>;
 export interface SavedAsset extends Saved<'assets', formats.Asset, AssetEvent> {
   readonly parts: ReadonlyMap<string, formats.Part>;
   readonly folder: string | undefined;
+  /** As in `FoundAsset`. */
+  readonly shut?: readonly string[];
 }
 
 /** What is read, with what is wrong in its files. The value is missing when nothing can be said without the wrong one. */
@@ -176,11 +178,11 @@ export function readTask(files: Files, found: Found): Read<SavedTask | undefined
 }
 
 export function readAsset(files: Files, found: FoundAsset): Read<SavedAsset | undefined> {
-  const { id, place, folder } = found;
+  const { id, place, folder, shut = [] } = found;
   const reader = new Reader(files);
   const text = reader.one(formats.asset, places.textOf('assets', place));
   const events = saidNow(reader.events(assetEvent, found));
   const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), wordOf);
   reader.shut(found);
-  return reader.read(text && { kind: 'assets', id, place, text, parts, events, folder });
+  return reader.read(text && { kind: 'assets', id, place, text, parts, events, folder, shut });
 }

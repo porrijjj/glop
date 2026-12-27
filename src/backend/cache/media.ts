@@ -3,7 +3,7 @@
  * changed.
  */
 import { isDeepStrictEqual } from 'node:util';
-import { Folders, placeOfExtension } from '#backend/files/folders.ts';
+import { Folders, placeOfExtension, UNKNOWN } from '#backend/files/folders.ts';
 import type { Mark } from '#backend/files/look.ts';
 import type { Found } from '#backend/rules/disk.ts';
 import { isAddress } from '#backend/rules/files.ts';
@@ -101,7 +101,7 @@ export class Media {
       return read.found;
     } catch (error) {
       if (!(error instanceof Error && 'code' in error)) throw error;
-      this.#now.set(place, { mark: { size: -1, changed: 0 } }); // no file is like this, so the next look tries again
+      this.#now.set(place, { mark: UNKNOWN }); // so the next look tries again
       throw new Invalid([`Could not open ${place} (${String(error.code)}). Close it in other programs and try again`]);
     }
   }

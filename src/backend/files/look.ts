@@ -3,9 +3,10 @@ import { type Dirent, promises, readdirSync, readFileSync, type Stats, statSync 
 import { join } from 'node:path';
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
-import { notOpen, type Problem, Problems } from './problems.ts';
+import { type Problem, Problems } from './problems.ts';
 import * as places from './places.ts';
 import { type Answer, asked, whyShut } from './shut.ts';
+import { canBeIts, tellShut } from './tell-shut.ts';
 
 /** As long as both are the same, nobody changed the file: glopper and Git put a new one in its place. */
 export interface Mark {
@@ -46,6 +47,8 @@ export interface Found {
 export interface FoundAsset extends Found {
   /** Where its own files are. None while no folder, or more than one, says it is this asset's. */
   readonly folder: string | undefined;
+  /** Why nobody knows that, one sentence for each folder that can be it and that nobody can look into. */
+  readonly shut?: readonly string[];
 }
 
 export interface Outline {
@@ -252,25 +255,12 @@ export function nested(assets: ReadonlyMap<string, FoundAsset>) {
   });
 }
 
-/**
- * Says what nobody can look into. A record says so itself, and any other folder only counts when there is something of
- * glopper in it.
- */
-function tellShut({ places: known, shut }: Files, records: ReadonlySet<string>, problems: Problems): void {
-  for (const [place, code] of shut) {
-    const isOurs = places.isAlong(place, places.HOME) || [...known.keys()].some((one) => places.isIn(one, place));
-    if (!isOurs || records.has(places.recordOf(`${place}/`) ?? '')) continue;
-    problems.add(places.sayFolder(place), notOpen(code));
-  }
-}
-
 export function outline(files: Files): Outline {
   const problems = new Problems();
   const { tasks, assets } = recordsIn(
     { tasks: foldersOf('tasks', files, problems), assets: foldersOf('assets', files, problems) },
     problems,
   );
-  tellShut(files, new Set([...tasks.values(), ...assets.values()].map(({ place }) => place)), problems);
   const isWhole = ![...files.shut.keys()].some((place) => places.isAlong(place, places.recordsIn('assets')));
   const folders = new Map<string, string[]>();
   for (const place of files.places.keys()) {
@@ -281,9 +271,17 @@ export function outline(files: Files): Outline {
     folders.set(id, [...(folders.get(id) ?? []), place]);
   }
   const only = problems.apart(folders);
+  const isLost = [...assets.keys()].some((id) => !folders.has(id));
+  tellShut(files, new Set([...tasks.values(), ...assets.values()].map(({ place }) => place)), isLost, problems);
+  const shut = canBeIts(files);
   return {
     tasks,
-    assets: new Map(Array.from(assets, ([id, asset]) => [id, { ...asset, folder: places.folderOf(only.get(id)) }])),
+    assets: new Map(
+      Array.from(assets, ([id, asset]) => [
+        id,
+        { ...asset, folder: places.folderOf(only.get(id)), ...(!folders.has(id) && { shut }) },
+      ]),
+    ),
     problems: problems.all,
   };
 }
