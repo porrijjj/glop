@@ -23,6 +23,7 @@ export * from './pieces/edge.tsx';
 export * from './pieces/either.tsx';
 export * from './pieces/elsewhere.ts';
 export * from './pieces/entities.ts';
+export * from './pieces/entry.tsx';
 export * from './pieces/event-line.tsx';
 export * from './pieces/face.tsx';
 export * from './pieces/facts.tsx';

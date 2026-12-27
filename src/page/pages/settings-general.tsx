@@ -1,0 +1,46 @@
+/** What Glopper looks like on this computer, and which one it is. */
+import { useNewGlopper, useSettings } from '#page/data/settings.ts';
+import { isTheme, type Theme } from '#page/data/theme.ts';
+import { Either } from '#page/pieces/either.tsx';
+import { Entry } from '#page/pieces/entry.tsx';
+import { Section } from '#page/pieces/section.tsx';
+import { Failed, UpdateGlopper } from './updates.tsx';
+
+const THEMES: readonly { id: Theme; name: string }[] = [
+  { id: 'system', name: 'System' },
+  { id: 'light', name: 'Light' },
+  { id: 'dark', name: 'Dark' },
+];
+
+export function General() {
+  const { theme, version, change, failed } = useSettings();
+  const update = useNewGlopper();
+  return (
+    <>
+      <Section title="Theme" first>
+        <div className="grid justify-items-start gap-3">
+          <Either
+            label="Theme"
+            options={THEMES}
+            picked={theme ?? ''}
+            onPick={(id) => {
+              if (isTheme(id)) change({ theme: id });
+            }}
+          />
+          <Failed why={failed} />
+        </div>
+      </Section>
+      <Section title="Glopper" first={false}>
+        <ul>
+          <Entry
+            name={`Version ${version ?? ''}`}
+            quiet={update ? `Version ${update.version} is ready` : undefined}
+            notice={<Failed why={update?.why} />}
+          >
+            {update && <UpdateGlopper />}
+          </Entry>
+        </ul>
+      </Section>
+    </>
+  );
+}

@@ -1,4 +1,4 @@
-/** Installs what adds to Glopper on this computer. Nothing else ever does. */
+/** Installs what adds to Glopper on this computer, as somebody names it in a terminal. What the page can install is in `trusted.ts`. */
 import { findExtensions, placesOn } from '#backend/extensions/installed.ts';
 import { installFrom, installZip } from '#backend/extensions/installing.ts';
 import { refuseAnother, refuseOwn, refuseTaken, replacing } from '#backend/extensions/replacing.ts';
@@ -10,7 +10,7 @@ import { isOlder } from '#backend/files/version.ts';
 import type { Here } from './here.ts';
 import { refusalIn, Refused } from './refusal.ts';
 
-interface Installing {
+export interface Installing {
   readonly extension: InstalledExtension;
   /** Why its tools can't run yet. */
   readonly why: string | undefined;
@@ -42,7 +42,7 @@ function newlyNeeded(before: Wanted | undefined, { extension, from }: Installing
 }
 
 /** Everybody who works on the project then needs the same. Gives whether that is new. */
-async function need(here: Here, project: string, installing: Installing): Promise<boolean> {
+export async function need(here: Here, project: string, installing: Installing): Promise<boolean> {
   let isNew = false;
   await here.change(project, (_, all) => {
     all.edit(formats.project, PROJECT, (now) => {
@@ -125,7 +125,7 @@ async function getNeeded(
 }
 
 /** One that is on this computer already, as it is. */
-function knownAs(home: string, id: string | undefined): Installing | undefined {
+export function knownAs(home: string, id: string | undefined): Installing | undefined {
   const extension = findExtensions(home)().find((one) => one.id === id);
   if (!extension) return undefined;
   if (extension.why !== undefined) throw new Refused(extension.why);

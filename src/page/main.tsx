@@ -1,3 +1,4 @@
+import { showLastTheme } from './data/theme.ts';
 import { stayInOne } from './one-window.ts';
 import { openPage } from './open.tsx';
 
@@ -6,6 +7,7 @@ const setPixel = () => document.documentElement.style.setProperty('--pixel', `${
 setPixel();
 addEventListener('resize', setPixel);
 if (window.glopper) stayInOne();
+showLastTheme();
 
 const page = document.querySelector('#page');
 if (page) openPage(page, `ws://${location.host}/calls`);

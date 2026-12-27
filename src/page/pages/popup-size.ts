@@ -26,6 +26,7 @@ export function useSize(link: Link, here: string | undefined): string | null {
   const record = useRecordSize(link.kind === 'record' ? link : undefined, here);
   const file = useFileSize(link.kind === 'file' ? link : undefined);
   if (link.kind === 'part') return LARGE;
+  if (link.kind === 'settings') return sizes.text;
   return link.kind === 'file' ? file : record;
 }
 

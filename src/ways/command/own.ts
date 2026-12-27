@@ -7,8 +7,9 @@ import { addressFor } from '#ways/open.ts';
 import { builtPage } from '#ways/page.ts';
 import type { Terminal } from './terminal.ts';
 import { extensions } from './extensions.ts';
+import { libraries } from './libraries.ts';
 
-interface Typed {
+export interface Typed {
   readonly terminal: Terminal;
   readonly finds: Parameters<typeof hereWith>[1];
   /** The folder of the project, for those that are about one. */
@@ -58,6 +59,7 @@ const own: Readonly<Record<string, Own>> = {
     },
   },
   ...extensions,
+  ...libraries,
 };
 export const ownCalls = Object.fromEntries(Object.entries(own).map(([name, one]) => [name, one.call]));
 

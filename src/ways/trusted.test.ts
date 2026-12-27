@@ -1,0 +1,111 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { doing } from '#backend/calls/list.ts';
+import { Here } from '#backend/calls/here.ts';
+import { findExtensions, finding } from '#backend/calls/installed.ts';
+import { addLibrary, Outside } from '#backend/calls/libraries.ts';
+import { bakery, EXTENSION, INSTALLED, newProject, remove, zipOf } from '#backend/calls/sample.ts';
+
+const LIBRARY = 'https://github.com/bakers/library';
+const REPO = 'https://github.com/bakers/pies';
+const PIES = { id: 'pies', name: 'Pies', by: 'Bakers', about: 'Bake pies.', repo: REPO };
+const library = 'bakers/library';
+
+let project: ReturnType<typeof bakery>;
+let home = '';
+let here = new Here([], INSTALLED, '');
+let web = new Map<string, string | Buffer>();
+let asked: string[] = [];
+
+const get = (address: string) => {
+  asked.push(address);
+  const file = web.get(address);
+  return file === undefined
+    ? Promise.reject(new Error(`Nobody expected ${address}`))
+    : Promise.resolve(Buffer.from(file));
+};
+beforeEach(async () => {
+  project = bakery();
+  home = newProject();
+  web = new Map();
+  lists(PIES);
+  await addLibrary(here, LIBRARY);
+  asked = [];
+});
+afterEach(() => {
+  here.close();
+  project.end();
+  remove(home);
+});
+
+/** What the library says, to a Glopper that has only just started. */
+function lists(...extensions: object[]): void {
+  web.set(`${LIBRARY}/raw/HEAD/library.json`, JSON.stringify({ format: 1, name: 'Bakers', extensions }));
+  here.close();
+  const outside = new Outside({ get, run: () => Promise.resolve(0) });
+  here = new Here([{ id: 'bakery', folder: project.root }], finding(home, []), home, { outside });
+}
+/** Puts a version of the extension into its repo, which can say something else about itself. */
+function release(version: string, says: object = {}, files: Readonly<Record<string, string>> = {}) {
+  const commit = version.replaceAll('.', '').padEnd(40, '0');
+  web.set(`${REPO}.git/info/refs?service=git-upload-pack`, `003f${commit} refs/tags/v${version}\n0000`);
+  const extension = JSON.stringify({ ...EXTENSION, id: 'pies', name: 'Pies', version, ...says });
+  web.set(`${REPO}/archive/${commit}.zip`, zipOf({ 'extension.json': extension, 'mixer.py': '', ...files }));
+}
+const version = () => findExtensions(home)()[0]?.version;
+const needed = () => readFileSync(join(project.root, 'glopper/project.json'), 'utf8');
+const install = (more = {}) => doing('installListed')(here, { library, id: 'pies', project: 'bakery', ...more });
+const update = () => doing('updateExtension')(here, { id: 'pies', project: 'bakery' });
+
+test('the page installs what a trusted library lists, and nothing else', async () => {
+  release('1.2.0');
+  await expect(install({ library: 'strangers/library' })).rejects.toThrow('is not one of your libraries');
+  await expect(install({ library: LIBRARY })).rejects.toThrow('is not one of your libraries');
+  await expect(install({ id: 'cakes' })).rejects.toThrow('does not list extension cakes');
+  await expect(install({ id: REPO })).rejects.toThrow('does not list extension');
+  expect(asked).toEqual([]);
+  await install();
+  expect(version()).toBe('1.2.0');
+  expect(needed()).toContain(`${REPO}/tree/120`);
+});
+
+test.each([
+  ['another website', { repo: 'https://example.com/bakers/pies' }],
+  ['a website that looks like GitHub', { repo: 'https://github.com.example.com/bakers/pies' }],
+  ['a plain http address', { repo: 'http://github.com/bakers/pies' }],
+  ['a folder on this computer', { repo: 'C:/pies' }],
+  ['a repo behind a folder', { repo: 'https://github.com/bakers/..' }],
+])('a library that leads to %s is refused', async (_, other) => {
+  lists({ ...PIES, ...other });
+  await expect(install()).rejects.toThrow('use the address of a repo');
+  expect(asked).toHaveLength(1);
+});
+
+test.each([
+  ['is another one', { id: 'cakes' }, {}, 'contains extension cakes, expected pies'],
+  ['writes outside of its folder', {}, { '../../out.txt': 'Hi' }, 'use a relative path inside the folder'],
+])('one that %s changes nothing', async (_, says, files, why) => {
+  release('1.2.0', says, files);
+  await expect(install()).rejects.toThrow(why);
+  expect(version()).toBeUndefined();
+  expect(needed()).not.toContain('pies');
+  expect(readdirSync(join(home, '.glopper'))).not.toContain('extensions');
+});
+
+test('an update is only ever newer, from where it was installed, and the old one stays when it goes wrong', async () => {
+  release('1.2.0');
+  await install();
+  lists({ ...PIES, repo: 'https://github.com/strangers/pies' }); // which can't take over what is installed
+  release('1.3.0', { version: '1.1.0' });
+  await expect(update()).rejects.toThrow('not newer than the installed version (1.2.0)');
+  release('1.3.0', { id: 'cakes' });
+  await expect(update()).rejects.toThrow('expected pies');
+  web.clear();
+  await expect(update()).rejects.toThrow('Nobody expected');
+  expect(version()).toBe('1.2.0');
+  release('1.3.0');
+  await update();
+  expect(version()).toBe('1.3.0');
+  expect(needed()).toContain(`${REPO}/tree/130`);
+});

@@ -1,11 +1,13 @@
 /** What changes something on this computer before there is anything in a project. */
 import { begin } from '#backend/files/begin.ts';
 import { isProject } from '#backend/files/look.ts';
+import { setTheme } from '#backend/files/settings.ts';
 import { whyNoProject } from '#backend/files/why-no-project.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import type { Does } from '#backend/calls/does.ts';
 import { keepDraft } from '#backend/calls/drafts.ts';
 import type { Here } from '#backend/calls/here.ts';
+import { ofExtensions } from './extensions.ts';
 import { you } from './you.ts';
 
 function opened(here: Here, project: string) {
@@ -25,7 +27,9 @@ function listed(here: Here, project: string): string {
   }
 }
 
-export const ofComputer: Pick<Does<'change'>, 'open' | 'init' | 'you' | 'keepDraft'> = {
+export const ofComputer: Pick<Does<'change'>, 'open' | 'init' | 'you' | 'settings' | 'keepDraft'> &
+  typeof ofExtensions = {
+  ...ofExtensions,
   open: (here, { project }) => Promise.try(opened, here, project),
   init: (here, { project, name }) => {
     const chosen = here.chosen(project);
@@ -34,5 +38,6 @@ export const ofComputer: Pick<Does<'change'>, 'open' | 'init' | 'you' | 'keepDra
     return here.ask(id, ({ version, setup }) => ({ version, project: id, name: setup.name }));
   },
   you,
+  settings: ({ home }, { theme }) => Promise.try(() => ({ theme: setTheme(home, theme) })),
   keepDraft,
 };

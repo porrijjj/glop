@@ -29,6 +29,15 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   people: null, // `glopper you --as` says who there is
   faces: null, // only the page can show a picture
   you: youText,
+  settings: ({ theme }) => [`Theme: ${theme}`],
+  installed: null, // `glopper extensions` and `glopper libraries` say all of this
+  updates: null,
+  libraries: null,
+  installListed: null, // a command can install from anywhere
+  updateExtension: null,
+  addExtension: null,
+  leaveExtension: null,
+  uninstallExtension: null,
   project: projectText,
   tools: toolsText,
   validation: validationText,

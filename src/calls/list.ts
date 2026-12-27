@@ -13,22 +13,17 @@ import {
   reply,
   resolve,
 } from './comments.ts';
+import { ofComputer } from './computer.ts';
 import { file } from './file.ts';
 import { find } from './find.ts';
 import { addPart, plan, removePart, setPart, unplan } from './parts.ts';
 import { project, tools, validation } from './project.ts';
-import { faces, init, open, people, projects, watch, you } from './projects.ts';
 import { add, assign, fork, move, newId, resume, set } from './records.ts';
 import { show } from './show.ts';
 import { handIn, live, result, review } from './steps.ts';
 
 export const calls = {
-  projects,
-  open,
-  init,
-  people,
-  faces,
-  you,
+  ...ofComputer,
   project,
   tools,
   validation,
@@ -63,5 +58,4 @@ export const calls = {
   clearQuestion,
   drafts,
   keepDraft,
-  watch,
 };

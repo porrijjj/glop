@@ -1,0 +1,44 @@
+/**
+ * What the page can install and update. It only ever names an ID, and never an address or a folder: what it installs is in a
+ * library that somebody trusts, and an update is from where they installed it.
+ */
+import { list } from '#backend/extensions/installed.ts';
+import { refuseAnother, replacing } from '#backend/extensions/replacing.ts';
+import { repoIn } from '#backend/files/repo.ts';
+import { isOlder } from '#backend/files/version.ts';
+import { need } from './extensions.ts';
+import { fromRepo, shown } from './from-repo.ts';
+import type { Here } from './here.ts';
+import { listedIn } from './libraries.ts';
+import { Refused } from './refusal.ts';
+
+/** Installs one that a library lists. The open project needs it from then on. */
+export async function installListed(here: Here, asked: { library: string; id: string; project?: string | undefined }) {
+  const { library, id, project } = asked;
+  const { repo } = await listedIn(here, library, id);
+  const installing = await fromRepo(here, repo, id, (extension, place) => {
+    const folder = project === undefined ? undefined : here.folder(project);
+    refuseAnother(here.home, { extension, place }, { project: folder, command: replacing(repo) });
+  });
+  if (project !== undefined) await need(here, project, installing);
+  return shown(installing);
+}
+
+/** Every project on this computer has the new version at once, and the open one needs it from then on when it needs this extension. */
+export async function update(here: Here, { id, project }: { id: string; project?: string | undefined }) {
+  const known = list.read(here.home).find((one) => one.id === id);
+  if (!known) throw new Refused(`Extension ${id} is not installed`);
+  const repo = repoIn(known.from);
+  if (repo === undefined)
+    throw new Refused(`Extension ${id} was not installed from a GitHub repo, so it cannot be updated here`);
+  const before = here.installed.extensions.find(({ folder }) => folder === known.folder)?.version;
+  const installing = await fromRepo(here, repo, id, ({ name, version = '' }) => {
+    if (before !== undefined && !isOlder(before, version))
+      throw new Refused(
+        `${repo} provides ${name} ${version}, which is not newer than the installed version (${before})`,
+      );
+  });
+  if (project !== undefined && (await here.ask(project, ({ setup }) => setup.extensions)).some((one) => one.id === id))
+    await need(here, project, installing);
+  return shown(installing);
+}

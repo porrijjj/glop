@@ -20,6 +20,9 @@ interface Looked extends Seen {
   readonly changes: number;
 }
 
+/** What somebody wants to know of a project, from one version of it. */
+export type Question<Of> = (now: Now) => Of;
+
 /** What changes a project, given it as it is then. */
 export type Work<Of> = (now: Now, all: Change) => Of;
 

@@ -1,0 +1,32 @@
+import { Button, Entry, Notice, WebLink } from '#page/for-pieces.ts';
+import type { Topic } from '#extensions/look-dev/page/topic.tsx';
+
+export default [
+  {
+    name: 'Entries',
+    about: 'Items in a settings list, with their actions at the end of the row.',
+    shown: (
+      <ul>
+        <Entry
+          name="Flags"
+          says="Make and review flags."
+          quiet={
+            <>
+              Version 1.2.0 · <WebLink href="https://example.com/flags">example.com/flags</WebLink>
+            </>
+          }
+        >
+          <Button look="main">Update</Button>
+          <Button>Remove from project</Button>
+        </Entry>
+        <Entry
+          name="Props"
+          quiet="Version 0.4.0"
+          notice={<Notice tone="red">Could not reach https://example.com/props</Notice>}
+        >
+          <Button>Uninstall</Button>
+        </Entry>
+      </ul>
+    ),
+  },
+] satisfies Topic[];

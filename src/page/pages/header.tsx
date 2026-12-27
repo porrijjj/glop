@@ -4,6 +4,7 @@ import type { User } from '#calls/shapes/records.ts';
 import { toAddress } from '#page/data/address.ts';
 import type { Setup } from '#page/data/project.ts';
 import { Icon } from '#page/pieces/icon.tsx';
+import { HeaderEnd } from './header-end.tsx';
 import { HeaderMenu } from './header-menu.tsx';
 import { PlaceRow } from './place-row.tsx';
 import { ProjectMenu } from './projects.tsx';
@@ -43,6 +44,7 @@ export function Header({ you, project, pages = NONE, page }: Props) {
           </span>
         )}
         {page && (pages.length > 1 ? <PageMenu pages={pages} page={page} /> : <OnlyPage page={page} />)}
+        <HeaderEnd project={project?.id} />
       </div>
     </header>
   );

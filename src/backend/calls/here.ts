@@ -1,11 +1,11 @@
 /** The projects on this computer, each open from the first question on. */
 import type { Finds } from '#backend/cache/from.ts';
-import type { Now } from '#backend/cache/now.ts';
 import { Project } from '#backend/cache/project.ts';
 import { Due } from './due.ts';
 import { type Folder, Folders } from './folders.ts';
-import { Looks, type Work } from './looks.ts';
+import { Looks, type Question, type Work } from './looks.ts';
 import { Measures } from './measures.ts';
+import { NOWHERE, type Outside } from './outside.ts';
 import { besideGit, isBusy, onceRead, oneAtATime, patiently, StillReading } from './patience.ts';
 import { refusalIn, Refused } from './refusal.ts';
 import { Uses } from './uses.ts';
@@ -50,10 +50,18 @@ export class Here {
   });
   /** The folder of whoever uses this computer. */
   readonly home: string;
+  /** What the page can get from GitHub. */
+  readonly outside: Outside;
 
-  /** `looks` says how it looks at the files. */
-  constructor(folders: readonly Folder[], finds: Finds, home: string, looks?: ConstructorParameters<typeof Looks>[0]) {
-    this.#seen = new Looks(looks);
+  /** `isThorough` says how it looks at the files. */
+  constructor(
+    folders: readonly Folder[],
+    finds: Finds,
+    home: string,
+    { isThorough = false, outside = NOWHERE }: { readonly isThorough?: boolean; readonly outside?: Outside } = {},
+  ) {
+    this.#seen = new Looks({ isThorough });
+    this.outside = outside;
     this.home = home;
     this.#folders = new Folders(folders);
     this.#finds = finds;
@@ -86,6 +94,11 @@ export class Here {
   /** Where a project is on this computer. */
   folder(id: string): string {
     return this.#folders.of(id);
+  }
+
+  /** All that adds to Glopper on this computer right now. */
+  get installed(): ReturnType<Finds> {
+    return this.#finds();
   }
 
   /** Everything on this computer that can draw something on the page, whether or not a project uses it. */
@@ -190,7 +203,7 @@ export class Here {
   }
 
   /** Answers from what was taken in last. The first question of a program looks at the files, so a command always does. */
-  ask<Of>(id: string, question: (now: Now) => Of): Promise<Of> {
+  ask<Of>(id: string, question: Question<Of>): Promise<Of> {
     return this.#uses.during(id, async () => {
       if (!this.#open.has(id)) await this.look(id);
       return this.#project(id).ask(question);
@@ -202,11 +215,11 @@ export class Here {
     patiently(() => this.#project(id).learn(all));
 
   /** Changes a project while nobody else can, and answers once that is taken in. `work` finds everything as it is then. */
-  change<Of>(id: string, work: Work<(after: Now) => Of>): Promise<Of> {
+  change<Of>(id: string, work: Work<Question<Of>>): Promise<Of> {
     return this.#uses.during(id, () => this.#change(id, work));
   }
 
-  async #change<Of>(id: string, work: Work<(after: Now) => Of>): Promise<Of> {
+  async #change<Of>(id: string, work: Work<Question<Of>>): Promise<Of> {
     const [folder, look] = [this.folder(id), this.look(id)];
     // It gets in line before anything else, so that the last one to come is saved last. Only one that has to read a large
     // file first gets in line again after that, because nobody else waits for it meanwhile

@@ -3,6 +3,7 @@ import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { bakery, EXTENSION, INSTALLED, newProject, putProject, remove, zipOf } from '#backend/calls/sample.ts';
+import { Refused } from '#backend/calls/refusal.ts';
 import { command } from '#ways/command.ts';
 
 const KNIFE = 'https://example.com/knife.zip';
@@ -56,7 +57,7 @@ const terminal = {
   tell: (line: string) => told.push(line),
   get: (address: string) => {
     const file = web.get(address);
-    return file ? Promise.resolve(file) : Promise.reject(new Error(`${address} doesn't answer`));
+    return file ? Promise.resolve(file) : Promise.reject(new Refused(`${address} doesn't answer`));
   },
   run: (program: string, args: readonly string[], options: { folder: string }) => {
     started.push({ words: [basename(program), ...args], folder: options.folder });

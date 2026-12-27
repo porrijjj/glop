@@ -70,6 +70,8 @@ export const lineIcon = z.enum([
   'ascending',
   'target',
   'copy',
+  'gear',
+  'update',
 ]);
 
 export const iconName = z.enum([...lineIcon.options, ...chosenIcon.options, ...plainIcon.options]);

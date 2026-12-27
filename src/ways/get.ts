@@ -4,6 +4,10 @@ import { Refused } from '#backend/calls/refusal.ts';
 /** Longer than a slow connection needs for the largest file. */
 const PATIENCE = 30 * 60_000;
 
+/** What is on GitHub stays there. It hands on its files to these, and never to anybody else. */
+const GITHUB = /^https:\/\/github\.com\//u;
+const ON_GITHUB = /^https:\/\/(?:(?:[\w-]+\.)?github\.com|[\w-]+\.githubusercontent\.com)\//u;
+
 /** What a website answers for something that isn't there, or that only some may see. */
 const HIDDEN = new Set([401, 403, 404]);
 
@@ -20,11 +24,12 @@ async function read(answer: Response, address: string, most: number): Promise<Bu
   return Buffer.concat(all);
 }
 
-/** `most` is in bytes. */
-export async function get(address: string, most: number): Promise<Buffer> {
+/** `most` is in bytes, and `patience` in ms. */
+export async function get(address: string, most: number, patience = PATIENCE): Promise<Buffer> {
   try {
-    const answer = await fetch(address, { signal: AbortSignal.timeout(PATIENCE) });
+    const answer = await fetch(address, { signal: AbortSignal.timeout(patience) });
     if (!answer.url.startsWith('https:')) throw new Refused(`${address} redirects to a non-HTTPS URL`);
+    if (GITHUB.test(address) && !ON_GITHUB.test(answer.url)) throw new Refused(`${address} redirects away from GitHub`);
     if (HIDDEN.has(answer.status)) throw new Refused(`${address} was not found or requires authentication`);
     if (!answer.ok) throw new Refused(`Could not download ${address} (HTTP ${answer.status})`);
     return await read(answer, address, most);
