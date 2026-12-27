@@ -62,7 +62,7 @@ export const atStep = {
 };
 
 /** For what tells an agent what to follow. */
-export const worksAs = words.optional().describe('Who you work as: a user ID or name');
+export const worksAs = words.optional().describe('User to act as: ID or name');
 
 /** Every change says who makes it. */
 export const signed = {

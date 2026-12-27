@@ -17,5 +17,5 @@ export function firstFor(root: string, by: string): string | undefined {
   if (!userNamed(team, by)) return whyLost(by, lost);
   const agent = agentNamed(team, by);
   if (agent?.about === undefined) return undefined;
-  return `You are ${agent.name}, an agent on the team of this project. Follow your description there:\n\n${agent.about.trim()}`;
+  return `You are ${agent.name}, an agent on this project's team. Follow your description below:\n\n${agent.about.trim()}`;
 }
