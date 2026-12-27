@@ -1,7 +1,7 @@
 /** What somebody wrote, with the replies under it, the same in Activity and beside its file. */
 import type { ReactNode, Ref } from 'react';
 import { Button } from './button.tsx';
-import { CommentWords, WordsBox, type CommentWordsProps } from './comment-words.tsx';
+import { CommentWords, Does, WordsBox, type CommentWordsProps } from './comment-words.tsx';
 import { useEntered } from './refocus.ts';
 import { TextBox } from './text-box.tsx';
 
@@ -28,21 +28,46 @@ interface Props extends Omit<CommentWordsProps, 'kind' | 'reply'> {
 }
 
 export function Comment({ children, answer, ...words }: Props) {
-  const { press, enter } = useEntered();
-  const isOpen = answer?.text !== undefined;
-  const start = () => {
-    press();
-    answer?.onChange('');
-  };
-  const reply = answer && { isOpen, onStart: start };
+  const { reply, box } = useBox(answer, words.deleted);
   return (
     <div className="wrap-anywhere">
       <CommentWords {...words} kind="comment" {...(reply && { reply })} />
       {typeof children === 'function' ? children(reply) : children}
-      {answer && isOpen && (
-        <Answering ref={enter} {...answer} text={answer.text ?? ''} deleted={words.deleted ?? false} />
-      )}
+      {box}
     </div>
+  );
+}
+
+/** The usual Reply, and the box that it opens. */
+function useBox(answer: AnswerProps | undefined, deleted = false) {
+  const { press, enter } = useEntered();
+  const isOpen = answer?.text !== undefined;
+  const onStart = () => {
+    press();
+    answer?.onChange('');
+  };
+  return {
+    reply: answer && { isOpen, onStart },
+    box: answer && isOpen && <Answering ref={enter} {...answer} text={answer.text ?? ''} deleted={deleted} />,
+  };
+}
+
+interface UnderProps extends Pick<CommentWordsProps, 'buttons'> {
+  answer: AnswerProps;
+  /** What it stands under was deleted, so only a box that is open is left. */
+  gone?: boolean;
+  /** The whole comment was, so nothing can be sent. */
+  deleted?: boolean;
+}
+
+/** Only what answers it, where the words are drawn by something else, as in the activity of several records. */
+export function AnswerUnder({ buttons, answer, gone = false, deleted = false }: UnderProps) {
+  const { reply, box } = useBox(answer, deleted);
+  return (
+    <>
+      {!gone && !deleted && reply && <Does kind="comment" buttons={buttons} reply={reply} />}
+      {box}
+    </>
   );
 }
 

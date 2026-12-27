@@ -20,6 +20,8 @@ export interface Chosen {
   };
   readonly words?: string | undefined;
   readonly filters?: Filters | undefined;
+  /** The IDs of items that stay, whatever the words and filters say. */
+  readonly keep?: readonly string[] | undefined;
   readonly group?: string | undefined;
   readonly sort?: string | undefined;
   readonly down?: boolean | undefined;
@@ -82,7 +84,7 @@ export class List {
   #columns: readonly string[] | undefined;
   #widest: ReadonlyMap<string, number> | undefined;
 
-  constructor(gathered: Gathered, { view, words = '', filters, group, sort, down }: Chosen) {
+  constructor(gathered: Gathered, { view, words = '', filters, keep = [], group, sort, down }: Chosen) {
     this.#gathered = gathered;
     this.#view = view;
     const { tab, collection } = gathered;
@@ -103,7 +105,8 @@ export class List {
       ...Array.from(this.uses.filters, ([property, choices]) => gathered.has(property, choices)),
       hasWords(words, gathered),
     ]);
-    this.items = this.#inOrder(gathered.items.filter(isFound));
+    const kept = new Set(keep.map(gathered.columns.item));
+    this.items = this.#inOrder(gathered.items.filter((item) => isFound(item) || kept.has(item)));
   }
 
   /** The properties that a card or a table shows and that say something here. The epic of an epic is itself, which says nothing. */

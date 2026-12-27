@@ -82,7 +82,7 @@ export const find = call({
   help: 'List epics, tasks, assets, or activity',
   words: ['words...'],
   others: 'filters',
-  onlyPage: ['folds', 'stretches', 'headings'],
+  onlyPage: ['folds', 'stretches', 'headings', 'keep'],
   takes: z.strictObject({
     ...wanted,
     records: z.array(recordId).optional().describe('Only these'),
@@ -93,6 +93,10 @@ export const find = call({
     group: grouping.optional().describe('Group results by this property, or none'),
     sort: propertyId.optional().describe('Sort results by this property'),
     down: z.boolean().optional().describe('Sort descending (highest or newest first)'),
+    keep: z
+      .array(z.string())
+      .optional()
+      .describe('For the page: events that stay, whatever the words and filters say, since somebody writes under them'),
     folds: z
       .array(z.strictObject({ key, open: z.boolean(), all: z.boolean().optional() }))
       .optional()

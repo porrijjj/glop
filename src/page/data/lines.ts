@@ -48,9 +48,9 @@ export const AT_ONCE = 50;
 /** What `find` takes at most, for one stretch and for all of them. */
 const LIMIT = { one: 200, all: 1000 };
 
-/** Whether both have the same lines in the same order, but for what is folded and what has changed since. */
+/** Whether both have the same lines in the same order, but for what is folded or kept and what has changed since. */
 function sameOrder(a: Asked, b: Asked) {
-  const named = (asked: Asked) => JSON.stringify({ ...asked, folds: null });
+  const named = (asked: Asked) => JSON.stringify({ ...asked, folds: null, keep: null });
   return a === b || named(a) === named(b);
 }
 

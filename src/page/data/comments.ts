@@ -15,7 +15,7 @@ export function useIsYours() {
   return ({ who }: Pick<Reply, 'who'>) => who !== undefined && 'user' in who && who.user === you.id;
 }
 
-const replyTo = (record: RecordId, id: CommentId) => `reply/${record}/${id}`;
+export const replyTo = (record: RecordId, id: CommentId) => `reply/${record}/${id}`;
 const editOf = (record: RecordId, id: CommentId) => `edit/${record}/${id}`;
 const placesOf = (record: RecordId, { id, replies }: Comment) => [
   replyTo(record, id),
@@ -96,7 +96,7 @@ export function useNewComment(record: RecordId, place: string) {
 }
 
 /** What somebody answers a comment with. */
-export function useAnswer(record: RecordId, { id: comment, deleted }: Reply) {
+export function useAnswer(record: RecordId, { id: comment, deleted }: Pick<Reply, 'id' | 'deleted'>) {
   const { ask } = useConnection();
   const place = replyTo(record, comment);
   const signed = { ...useSigned(record), comment };

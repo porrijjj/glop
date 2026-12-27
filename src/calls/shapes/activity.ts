@@ -151,6 +151,18 @@ export const event = z.object({
   made: z.object({ step: stepId, files: z.array(path) }).exactOptional(),
   /** What the reviewer saw. */
   results: z.array(result).exactOptional(),
+  /** Whoever wrote it has taken it back. */
+  deleted: z.literal(true).exactOptional(),
+  /** Of a comment or a reply outside the activity of its own record: what an answer to it is about. */
+  thread: z
+    .object({
+      comment: commentId,
+      resolved: z.boolean(),
+      deleted: z.literal(true).exactOptional(),
+      /** The event with the last words in it. */
+      newest: z.string(),
+    })
+    .exactOptional(),
   /** The replies it offers, outside the activity of its own record. */
   buttons,
   /**

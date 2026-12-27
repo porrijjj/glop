@@ -4,7 +4,8 @@ import type { Spot } from '#calls/shapes/activity.ts';
 import { useConnection } from './connection.ts';
 import { useProject } from './project.ts';
 
-function useUnsent() {
+/** All that you write in this project. */
+export function useUnsent() {
   const { id, you } = useProject();
   return useConnection().unsentBy(you.id, id);
 }

@@ -90,11 +90,11 @@ export function CommentWords({
 }
 
 interface DoesProps extends Pick<CommentWordsProps, 'kind' | 'own' | 'buttons' | 'reply'> {
-  onEdit: () => void;
+  onEdit?: () => void;
 }
 
 /** All that can be done with it, in one row. While somebody writes, only what ends that can be pressed. */
-function Does({ kind, own, buttons, reply, onEdit }: DoesProps) {
+export function Does({ kind, own, buttons, reply, onEdit }: DoesProps) {
   // Whichever was pressed is gone then
   const around = useRefocus<HTMLDivElement>(buttons !== undefined);
   const isEditing = own?.text !== undefined;
@@ -105,7 +105,7 @@ function Does({ kind, own, buttons, reply, onEdit }: DoesProps) {
     <div ref={around} className={isThere ? `flex flex-wrap items-center gap-x-3 gap-y-2 ${room}` : 'hidden'}>
       {buttons}
       {reply && <Opener name="Reply" isOpen={reply.isOpen} isThere={isThere} onClick={reply.onStart} />}
-      {own && <Opener name="Edit" isOpen={isEditing} isThere={isThere} onClick={onEdit} />}
+      {own && onEdit && <Opener name="Edit" isOpen={isEditing} isThere={isThere} onClick={onEdit} />}
       {own && isThere && <Delete kind={kind} own={own} />}
     </div>
   );
