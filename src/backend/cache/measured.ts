@@ -51,7 +51,8 @@ function isWanted(db: Database, types: readonly FileType[], drawn: string): bool
 export function forget(db: Database, root: string, types: readonly FileType[]): void {
   new Pictures(root, 'previews').only((drawn) => isWanted(db, types, drawn));
   db.change(() => {
-    db.run("delete from measured where not exists (select 1 from media where found->>'$.sha256' = mark)");
+    // Without the plus SQLite compares both as texts, and then it can't use the index and reads all files for each
+    db.run("delete from measured where not exists (select 1 from media where found->>'$.sha256' = +mark)");
   });
   forgetWebsites(db, root);
 }
