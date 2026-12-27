@@ -209,6 +209,26 @@ test('a task keeps a copy of what is shown with a comment', async () => {
   expect(comment.files?.[0]?.path).toMatch(/^glopper\/tasks\/.+\/files\/\w+\/oven\.txt$/u);
 });
 
+test('a file with a very long name gets one that Git takes, and is still called the same', async () => {
+  const { row } = await asking.add({
+    type: 'task',
+    name: 'Bake a very long loaf of bread for everyone',
+    requestedBy: 'ann',
+    by: 'ann',
+  });
+  const [long, other] = ['a', 'b'].map((end) => `${'The oven at night '.repeat(8)}${end}.png`);
+  const files = [`notes/${long}`, `notes/${other}`, `${'deep/'.repeat(20)}oven.png`];
+  for (const file of files) put(root, file, file);
+  const { comment } = await asking.comment({ name: row.id, files, ...byAnn });
+  const again = await asking.comment({ name: row.id, files, id: comment.id, ...byAnn });
+  expect(again.comment.files).toEqual(comment.files);
+  expect(comment.files?.map(({ name }) => name)).toEqual([long, other, 'oven.png']);
+  const copies = saved().filter((file) => file.includes(`/files/${comment.id}/`));
+  expect(copies.toSorted()).toEqual(comment.files?.map(({ path }) => path).toSorted());
+  expect(new Set(copies).size).toBe(3);
+  for (const copy of copies) expect(copy).toMatch(/^.{1,146}\.png$/u);
+});
+
 /** Where the copies of these files are, in the folder of their comment. */
 const shown = async (...files: string[]) => {
   const { comment } = await asking.comment({ name: EGGS, files, ...byAnn });
