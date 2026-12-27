@@ -19,7 +19,9 @@ const isFrom = (place: string, { from, folder }: Known) =>
 export function refuseOwn(own: readonly InstalledExtension[], id: string | undefined): void {
   const found = own.find((one) => one.id === id);
   if (found)
-    throw new NotSaved(`${found.name} (${found.id}) is built into Glopper and cannot be replaced or uninstalled`);
+    throw new NotSaved(`${found.name} (${found.id}) is built into Glopper and cannot be replaced or uninstalled`, {
+      isFinal: true,
+    });
 }
 
 /**
@@ -36,6 +38,7 @@ export function refuseTaken(home: string, own: readonly InstalledExtension[], ex
       ...taken.map(({ by, ending }) => `${by.name} (${by.id}) already handles ${ending}`),
       ...inWay.map(({ id, name }) => `To uninstall ${name} from this computer, run glopper uninstall ${id}`),
     ].join('\n'),
+    { isFinal: true },
   );
 }
 
@@ -67,5 +70,6 @@ export function refuseAnother(
       `All projects on this computer share one copy of ${id}${users.length === 0 ? '' : ` (used by: ${users.join(', ')})`}`,
       `To replace it for all projects, run ${command}`,
     ].join('\n'),
+    { isFinal: true },
   );
 }

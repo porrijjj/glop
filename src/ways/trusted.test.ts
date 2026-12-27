@@ -130,6 +130,17 @@ test('one that the project gets from another repo is not installed, and the proj
   await expect(install()).rejects.toThrow('Nobody expected https://github.com/Bakers/pies'); // the same one, so it is asked
 });
 
+test('the page hears whether trying again can help, and why what is here can still be used', async () => {
+  release('1.2.0');
+  await install();
+  release('2.0.0', { needs: [{ id: 'glopper', version: '900.0.0' }] });
+  const failing = update();
+  await expect(failing).rejects.toThrow('Pies 2.0.0 requires Glopper 900.0.0 or newer');
+  await expect(failing).rejects.toMatchObject({ isFinal: true });
+  const [pies] = (await doing('installed')(here, { project: 'bakery' })).extensions;
+  expect(pies).toMatchObject({ version: '1.2.0', isUsable: true, problems: [] });
+});
+
 test('an update is only ever newer, from where it was installed, and the old one stays when it goes wrong', async () => {
   release('1.2.0');
   await install();

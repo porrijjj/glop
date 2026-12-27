@@ -128,7 +128,7 @@ async function getNeeded(
 export function knownAs(home: string, id: string | undefined): Installing | undefined {
   const extension = findExtensions(home)().find((one) => one.id === id);
   if (!extension) return undefined;
-  if (extension.why !== undefined) throw new Refused(extension.why);
+  if (extension.why !== undefined) throw new Refused(extension.why, undefined, { isFinal: true });
   const place = placesOn(home).get(extension.id);
   return {
     extension,

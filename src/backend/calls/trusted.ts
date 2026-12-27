@@ -10,6 +10,7 @@ import { need } from './extensions.ts';
 import { fromRepo, shown } from './from-repo.ts';
 import type { Here } from './here.ts';
 import { listedIn } from './libraries.ts';
+import { whyNeeded } from './missing.ts';
 import { Refused } from './refusal.ts';
 
 /** The project says where all who work on it get an extension, and a click in a library doesn't change that. */
@@ -18,8 +19,7 @@ async function refuseElsewhere(here: Here, project: string, { id, repo }: { id: 
   if (known === undefined) return;
   const its = repoIn(known);
   if (its !== undefined && isSameRepo(its, repo)) return;
-  const place = its ?? known.replace(/#sha256=.*$/u, '');
-  throw new Refused(`This project already has ${id} from a different repo (${place})`);
+  throw new Refused(whyNeeded(id, known), undefined, { isFinal: true });
 }
 
 /** Installs one that a library lists. The open project needs it from then on. */
@@ -41,12 +41,16 @@ export async function update(here: Here, { id, project }: { id: string; project?
   if (!known) throw new Refused(`Extension ${id} is not installed`);
   const repo = repoIn(known.from);
   if (repo === undefined)
-    throw new Refused(`Extension ${id} was not installed from a GitHub repo and cannot be updated here`);
+    throw new Refused(`Extension ${id} was not installed from a GitHub repo and cannot be updated here`, undefined, {
+      isFinal: true,
+    });
   const before = here.installed.extensions.find(({ folder }) => folder === known.folder)?.version;
   const installing = await fromRepo(here, repo, id, ({ name, version = '' }) => {
     if (before !== undefined && !isOlder(before, version))
       throw new Refused(
         `${repo} provides ${name} ${version}, which is not newer than the installed version (${before})`,
+        undefined,
+        { isFinal: true },
       );
   });
   if (project !== undefined && (await here.ask(project, ({ setup }) => setup.extensions)).some((one) => one.id === id))

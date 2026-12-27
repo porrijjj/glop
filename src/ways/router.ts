@@ -2,11 +2,14 @@
 import { initTRPC, TRPCError } from '@trpc/server';
 import type { Here } from '#backend/calls/here.ts';
 import { doing } from '#backend/calls/list.ts';
-import { refusalIn, Refused } from '#backend/calls/refusal.ts';
+import { isFinal, refusalIn, Refused } from '#backend/calls/refusal.ts';
 import type { AnyCall } from '#calls/call.ts';
 import { calls } from '#calls/list.ts';
 
-const { procedure, router } = initTRPC.create({ isDev: false }); // or it sends where in the code something went wrong
+const { procedure, router } = initTRPC.create({
+  isDev: false, // or it sends where in the code something went wrong
+  errorFormatter: ({ shape, error }) => ({ ...shape, data: { ...shape.data, isFinal: isFinal(error.cause) } }),
+});
 
 type Name = keyof typeof calls;
 type Watch = { [One in Name]: (typeof calls)[One]['kind'] extends 'watch' ? One : never }[Name];
@@ -19,7 +22,7 @@ async function told<Of>(answer: () => Promise<Of>): Promise<Of> {
   } catch (error) {
     const message = refusalIn(error);
     if (error instanceof Refused && error.cause !== undefined) console.error(error.cause);
-    throw message === undefined ? error : new TRPCError({ code: 'BAD_REQUEST', message });
+    throw message === undefined ? error : new TRPCError({ code: 'BAD_REQUEST', message, cause: error });
   }
 }
 

@@ -29,7 +29,7 @@ export async function listedIn({ home, outside }: Around, library: string, id: s
   const address = librariesOn(home).all.find((one) => nameOf(one) === library);
   if (address === undefined) throw new Refused(`${library} is not in your libraries`);
   const listed = (await outside.library(address)).extensions.find((one) => one.id === id);
-  if (!listed) throw new Refused(`${library} does not list extension ${id}`);
+  if (!listed) throw new Refused(`${library} does not list extension ${id}`, undefined, { isFinal: true });
   return listed;
 }
 
@@ -38,7 +38,10 @@ function addressIn(said: string): string {
   const { data } = repo.safeParse(
     said.replace(/^(?:https:\/\/)?(?:www\.)?(?=github\.com\/)/iu, 'https://').replace(/(?:\.git)?\/?$/u, ''),
   );
-  if (data === undefined) throw new Refused(`${said} is not a GitHub repo URL (use https://github.com/OWNER/NAME)`);
+  if (data === undefined)
+    throw new Refused(`${said} is not a GitHub repo URL (use https://github.com/OWNER/NAME)`, undefined, {
+      isFinal: true,
+    });
   return data;
 }
 
@@ -52,7 +55,7 @@ export async function addLibrary({ home, outside }: Around, said: string) {
 export async function newLibrary({ home, outside }: Around, said: string) {
   const library = await outside.libraryNow(addressIn(said));
   if (librariesOn(home).all.some((one) => isSameRepo(one, library.address)))
-    throw new Refused(`${library.name} is already added.`);
+    throw new Refused(`${library.name} is already added.`, undefined, { isFinal: true });
   return { library, seen: hashOf(Buffer.from(JSON.stringify(library))) };
 }
 

@@ -9,6 +9,13 @@ import { copied, placeOf, type Row, Saving, SAVING, whyCode, whyNot, whyRefused 
 /** Why nothing was saved, or what was if that could not be undone. */
 export class NotSaved extends Error {
   override name = 'NotSaved';
+  /** Whether it stays so, however often somebody asks for the same. */
+  readonly isFinal: boolean;
+
+  constructor(message: string, options: { readonly cause?: unknown; readonly isFinal?: boolean } = {}) {
+    super(message, options);
+    this.isFinal = options.isFinal === true;
+  }
 }
 
 /** Why, when somebody else changed what is in there. */

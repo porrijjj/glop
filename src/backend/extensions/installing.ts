@@ -12,11 +12,12 @@ import { extensionFiles, unpack } from './unpacked.ts';
 
 /** An extension by the ID it gives itself. Refuses one that nobody could use. */
 function usable(folder: string, content: string | undefined, from: string): InstalledExtension {
-  if (content === undefined) throw new NotSaved(`No extension found in ${from}: missing ${EXTENSION}`);
+  if (content === undefined)
+    throw new NotSaved(`No extension found in ${from}: missing ${EXTENSION}`, { isFinal: true });
   const id = idIn(content, from);
-  if (id === undefined) throw new NotSaved(`${EXTENSION} in ${from} is missing a valid id`);
+  if (id === undefined) throw new NotSaved(`${EXTENSION} in ${from} is missing a valid id`, { isFinal: true });
   const extension = extensionIn(id, folder, content);
-  if (extension.why !== undefined) throw new NotSaved(extension.why);
+  if (extension.why !== undefined) throw new NotSaved(extension.why, { isFinal: true });
   return extension;
 }
 
@@ -126,7 +127,9 @@ export async function installZip(
   const paths = files.map(({ path }) => path);
   const problems = [...extension.problems, ...missingAmong(paths, extension)];
   if (problems.length > 0)
-    throw new NotSaved([`${name} ${version} from ${from} has problems and was not installed`, ...problems].join('\n'));
+    throw new NotSaved([`${name} ${version} from ${from} has problems and was not installed`, ...problems].join('\n'), {
+      isFinal: true,
+    });
   check(extension, folder);
   tidy(home);
   try {

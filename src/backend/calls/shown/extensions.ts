@@ -7,7 +7,7 @@ import { repoIn } from '#backend/files/repo.ts';
 import type { Does } from '#backend/calls/does.ts';
 import { ownIn } from '#backend/calls/from-repo.ts';
 import type { Here } from '#backend/calls/here.ts';
-import { extensionsFor } from '#backend/calls/missing.ts';
+import { extensionsFor, whyNeeded } from '#backend/calls/missing.ts';
 import { wrongAround } from '#backend/calls/wrong-around.ts';
 
 type Asks = Does<'ask'>;
@@ -54,8 +54,12 @@ export const installed: Asks['installed'] = async (here, { project }) => {
     const { id, why, problems } = extension;
     const its = needed.find((other) => other.id === id);
     const place = { ...saidBy(extension), ...placeOf(one.from, one.folder) };
+    const taken = 'repo' in place && {
+      taken: `${extension.name} is already installed from ${place.repo}. Uninstall it before you install this one.`,
+    };
     const own = [...(why === undefined ? [] : [why]), ...problems, ...wrong(id), ...(its?.problems ?? [])];
-    return [{ id, ...place, isHere: true, ...inProject(id), others: others(id), problems: [...new Set(own)] }];
+    const can = { isUsable: why === undefined, ...taken };
+    return [{ id, ...place, isHere: true, ...can, ...inProject(id), others: others(id), problems: [...new Set(own)] }];
   });
   const lost = [...new Set([...needed, ...missing].map(({ id }) => id))]
     .filter((id) => !all.extensions.some((one) => one.id === id))
@@ -65,7 +69,9 @@ export const installed: Asks['installed'] = async (here, { project }) => {
       const why = its?.from === undefined ? [`${NO_ADDRESS}.`] : [];
       const problems = standing.isMissing ? why : [...(its?.problems ?? [])]; // or nobody can tell what is here
       const place = its?.from === undefined ? { isLinked: false } : placeOf(its.from, '');
-      return Object.assign(place, { id, name: id, isHere: false, ...standing, others: [], problems });
+      const taken = its?.from === undefined ? {} : { taken: whyNeeded(id, its.from) };
+      const own = { id, name: id, isHere: false, isUsable: false, others: [], problems };
+      return Object.assign(place, taken, standing, own);
     });
   return { extensions: [...known, ...lost] };
 };

@@ -43,7 +43,7 @@ test.each([
   [{ stages: 'bake' }, 'Could not read extension cakes. Fix /made-up/cakes/extension.json: stages'],
   [
     { needs: [{ id: 'glopper', version: '900.0.0' }], stages: 'new' },
-    'Cakes requires Glopper 900.0.0 or newer (current: ',
+    'Cakes 1.2.0 requires Glopper 900.0.0 or newer (current: ',
   ],
   [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: needs can only list glopper'],
 ])('without an extension that works, its assets stay, and nobody changes them: %j', async (other, why) => {

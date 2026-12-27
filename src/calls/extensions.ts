@@ -45,6 +45,10 @@ export const installed = call({
         usedBy: z.string().exactOptional(),
         /** The names of the other projects on this computer that use it. */
         others: z.array(z.string()),
+        /** Whether a project can use it. One that needs a newer Glopper can't be used. */
+        isUsable: z.boolean(),
+        /** Why another one with its ID can't be installed from a different repo. */
+        taken: z.string().exactOptional(),
         /** What somebody has to correct, one sentence each. Of one that isn't here, why nobody knows where to get it. */
         problems: z.array(z.string()),
       }),

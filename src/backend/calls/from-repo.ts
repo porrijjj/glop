@@ -26,7 +26,8 @@ export const fromRepo = (
     if ('folder' in source) throw new Refused(`${repo} is not a valid GitHub repo URL`);
     const { from } = source;
     const { extension, why } = await installZip(here.home, source, world, (one) => {
-      if (one.id !== id) throw new Refused(`${repo} contains extension ${one.id}, expected ${id}`);
+      if (one.id !== id)
+        throw new Refused(`${repo} contains extension ${one.id}, expected ${id}`, undefined, { isFinal: true });
       const own = ownIn(here);
       refuseOwn(own, id);
       refuseTaken(here.home, own, one);

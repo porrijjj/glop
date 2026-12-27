@@ -108,7 +108,11 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
 });
 
 /** Only this, since anything else can be newer than this Glopper. */
-const NEEDS = z.looseObject({ name: text, needs: z.array(z.looseObject({ id: z.string(), version })) });
+const NEEDS = z.looseObject({
+  name: text,
+  version: z.unknown(),
+  needs: z.array(z.looseObject({ id: z.string(), version })),
+});
 
 /** What it says in the format of this Glopper, which comes before every field in it. */
 const inOurs = (content: string) => withoutNumber(parsed(content), FORMAT);
@@ -117,8 +121,10 @@ const inOurs = (content: string) => withoutNumber(parsed(content), FORMAT);
 function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | undefined {
   const { data } = NEEDS.safeParse(inOurs(content));
   const needs = data?.needs.find(({ id }) => id === GLOPPER)?.version;
+  // With its version, since the one that is here already can still work
+  const own = [data?.name, version.safeParse(data?.version).data].filter((one) => one !== undefined).join(' ');
   return data && needs !== undefined && isOlder(VERSION, needs)
-    ? { name: data.name, why: `${data.name} requires Glopper ${needs} or newer (current: ${VERSION}). Update Glopper` }
+    ? { name: data.name, why: `${own} requires Glopper ${needs} or newer (current: ${VERSION}). Update Glopper` }
     : undefined;
 }
 

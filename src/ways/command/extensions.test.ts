@@ -70,7 +70,7 @@ const own = () => {
 test('an extension in a folder counts from its first day on, and so does each change of it', async () => {
   expect(await run('install', folder)).toContain('missing extension.json');
   say({ needs: [{ id: 'glopper', version: '900.0.0' }] });
-  expect(await run('install', folder)).toContain('Pies requires Glopper 900.0.0');
+  expect(await run('install', folder)).toContain('Pies 1.2.0 requires Glopper 900.0.0');
   expect(await run('extensions')).toMatch(
     /^Missing: cakes, used by 1 asset\n {2}Extension cakes [^\n]+\nNo extensions installed$/u,
   );
