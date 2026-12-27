@@ -28,7 +28,7 @@ export default function SettingsList() {
       about="Settings rows with details on the left and an action button and menu on the right."
     >
       <Example name="Section" about="A link to the source goes right under the title." wide>
-        <div className="framed">
+        <div className="framed sections">
           <Section title="Bakers" under={<WebLink href={HERE}>example.com/bakers</WebLink>} first>
             <Entries>
               <Flags />

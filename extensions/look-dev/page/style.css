@@ -143,6 +143,11 @@
   display: flex;
   border: var(--spacing-hair) solid var(--color-line);
   border-radius: var(--radius-3);
+  /* Sections go from edge to edge in it, and nothing of them stands over its corners. */
+  &.sections {
+    display: block;
+    overflow: clip;
+  }
   &.low {
     height: var(--spacing-title);
   }
