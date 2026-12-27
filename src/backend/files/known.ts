@@ -10,7 +10,7 @@ export type Known = Readonly<z.infer<typeof known>>;
 const projects = new ListAtHome('projects.json', 'projects', 1, known);
 
 /**
- * `why` is set when nobody can read which ones those are. That stops none of them, so glopper goes on without the list.
+ * `why` is set when nobody can read which ones those are. That stops none of them, so Glopper goes on without the list.
  */
 export const knownOn = (home: string): { readonly saved: readonly Known[]; readonly why?: string } =>
   projects.tried(home);
@@ -25,7 +25,7 @@ function idFor(folder: string, others: readonly Known[]): string {
 }
 
 /**
- * Remembers the project in a folder. While nobody can read those that were remembered, that is only until glopper ends,
+ * Remembers the project in a folder. While nobody can read those that were remembered, that is only until Glopper ends,
  * and its ID is one that none of the `others` has.
  */
 export function know(home: string, folder: string, others: readonly Known[] = []): Known {

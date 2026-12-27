@@ -133,7 +133,7 @@ test.each([
   ['a type that is not there', { ...cake, assetType: 'pie' }, 'Use Cake'],
   ['an asset without a folder', { ...cake, folder: undefined }, 'Specify a folder'],
   ['the folder of the project', { ...cake, folder: './' }, 'not the project folder itself'],
-  ['a folder of glopper', { ...cake, folder: 'Glopper/new' }, 'is ignored by glopper'],
+  ['a folder of Glopper', { ...cake, folder: 'Glopper/new' }, 'is ignored by Glopper'],
   ['a file as folder', { ...cake, folder: 'notes/oven.txt/new' }, 'is a file, not a folder'],
   ['a tag that is not there', { ...cake, properties: { tags: 'big' } }, 'Use Small'],
   ['a user who could be anything', { ...user, userType: undefined }, 'Specify whether New is a person or an agent'],

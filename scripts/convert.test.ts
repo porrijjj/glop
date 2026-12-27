@@ -46,7 +46,7 @@ test('what an agent ran in and with has its new names', () => {
   expect(said).toMatch(/"agent-harness": "Oven 4",\s+"agent-model": "Baker 2"/u);
 });
 
-test('a project keeps the pages that glopper and each area with assets in it brought', () => {
+test('a project keeps the pages that Glopper and each area with assets in it brought', () => {
   convertProject(root, AREAS);
   const said = readFileSync(join(root, 'glopper/pages.json'), 'utf8');
   const { pages } = JSON.parse(said) as { readonly pages: readonly { readonly id: string }[] };
@@ -152,7 +152,7 @@ function withResults(place: string, change: (results: readonly unknown[]) => rea
 test('what is wrong keeps everything from being converted', () => {
   expect(converting('art/a2/asset.json', '{')).toContain("can't be read");
   expect(converting('tasks/activity.jsonl', '{}\n{\n')).toContain('activity.jsonl, line 2: it can');
-  expect(converting('tasks/launch.json', '{ "version": 1 }')).toContain('is not a file of glopper');
+  expect(converting('tasks/launch.json', '{ "version": 1 }')).toContain('is not a file of Glopper');
   expect(converting('tasks/half.json', '{ "format": 5 }')).toContain(
     "half.json: it must have required property 'name'",
   );

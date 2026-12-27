@@ -1,4 +1,4 @@
-/** Shows glopper in the window, and says why when that doesn't work. */
+/** Shows Glopper in the window, and says why when that doesn't work. */
 import { type BrowserWindow, dialog } from 'electron';
 import { isProject, knownOn } from '#backend/calls/at-home.ts';
 import { refusalIn } from '#backend/calls/refusal.ts';
@@ -31,7 +31,7 @@ export function shownBy(window: BrowserWindow, home: string, glopper: Keeper) {
       else await show();
     }
   };
-  // glopper has ended since, and somebody loads the page again
+  // Glopper has ended since, and somebody loads the page again
   window.webContents.on('did-fail-load', (_, code, _why, _address, isWhole) => {
     if (isWhole && code === NOBODY) void show();
   });

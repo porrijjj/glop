@@ -35,7 +35,7 @@ function whyNot(home: string, error: unknown): string | undefined {
     if (cause.format === 'none') return undefined;
     return cause.format === 'other'
       ? `The drafts file ${cause.message}`
-      : `The drafts file at ${file} is corrupted; move or rename it to keep a copy so glopper can create a new one`;
+      : `The drafts file at ${file} is corrupted; move or rename it to keep a copy so Glopper can create a new one`;
   }
   const code = cause instanceof Error && 'syscall' in cause && 'code' in cause ? cause.code : undefined;
   if (code === 'ENOSPC') return 'There is not enough disk space to save drafts';

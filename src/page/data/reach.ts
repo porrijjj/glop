@@ -25,7 +25,7 @@ async function untilOnline(): Promise<boolean> {
   return true;
 }
 
-/** Those of glopper, or those on other websites. Gives whether they couldn't be reached. */
+/** Those of Glopper, or those on other websites. Gives whether they couldn't be reached. */
 export function reach(from: 'glopper' | 'elsewhere'): Promise<boolean> {
   if (from === 'elsewhere') return untilOnline();
   back ??= untilBack().finally(() => {

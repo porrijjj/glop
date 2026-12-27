@@ -57,7 +57,7 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY])(
   },
 );
 
-test('nothing is changed in a project that another glopper saved, or while nobody can read what it says', () => {
+test('nothing is changed in a project that another Glopper saved, or while nobody can read what it says', () => {
   const says = readFileSync(join(root, places.PROJECT), 'utf8');
   const before = everything();
   const saving = (project: string) => () => {
@@ -67,20 +67,20 @@ test('nothing is changed in a project that another glopper saved, or while nobod
     });
   };
   const newer = JSON.stringify({ format: 9, edition: 9, new: true });
-  expect(saving(newer)).toThrow('This project requires a newer version of glopper');
+  expect(saving(newer)).toThrow('This project requires a newer version of Glopper');
   expect(saving(`<<<<<<< one\n${newer}\n=======\n${says}\n>>>>>>> other\n`)).toThrow(
     'contains Git merge conflict markers',
   );
   expect(saving(says.replace('"format": 1', '"format": 2'))).toThrow(
-    'project.json: requires a newer version of glopper',
+    'project.json: requires a newer version of Glopper',
   );
   put(root, places.PROJECT, says);
   expect(everything()).toEqual(before);
 });
 
 test.each([
-  ['"format": 2', 'requires a newer version of glopper; update glopper'],
-  ['"format": 0', 'uses an older format that this version of glopper cannot read'],
+  ['"format": 2', 'requires a newer version of Glopper; update Glopper'],
+  ['"format": 0', 'uses an older format that this version of Glopper cannot read'],
   ['"other": 1', 'missing format; expected format 1'],
 ])('a file with %s is refused for that alone, and nothing else is', (says, why) => {
   const place = places.textOf('tasks', sample.milk.place);
@@ -153,7 +153,7 @@ test('an event comes after the last one, but nothing comes after one from the fu
   rmSync(join(root, late));
 });
 
-test('two changes that Git put together can break a rule, and glopper can correct it', () => {
+test('two changes that Git put together can break a rule, and Glopper can correct it', () => {
   const place = places.textOf('tasks', sample.milk.place);
   const before = readFileSync(join(root, place), 'utf8');
   put(root, place, before.replace('"pull_request": null', '"pull_request": "https://example.org/pull/3"'));

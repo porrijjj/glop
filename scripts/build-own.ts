@@ -1,4 +1,4 @@
-/** Builds the extensions that come with glopper, each by itself and into the form that anybody else's has. */
+/** Builds the extensions that come with Glopper, each by itself and into the form that anybody else's has. */
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
 import { build, type InlineConfig, type Plugin } from 'vite';
@@ -6,7 +6,7 @@ import type { SavedExtension } from '#backend/files/extension.ts';
 import { SHARED } from '#page/sharing.ts';
 import { OWN } from './own.ts';
 
-/** By these names glopper finds what the page has for extensions. */
+/** By these names Glopper finds what the page has for extensions. */
 const NAMES = new Map([
   ['#page/for-extensions.ts', 'glopper/page'],
   ['#page/for-pieces.ts', 'glopper/pieces'],
@@ -64,7 +64,7 @@ const pages = (folder: string, outDir: string, files: ReadonlySet<string>, more:
   };
 };
 
-/** What glopper itself runs of it, each in one file, since glopper only notices that this one changed. */
+/** What Glopper itself runs of it, each in one file, since Glopper only notices that this one changed. */
 const backend = (folder: string, outDir: string, file: string, more: readonly Plugin[]): InlineConfig => ({
   ...shared,
   root: folder,

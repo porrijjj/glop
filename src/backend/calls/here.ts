@@ -166,7 +166,7 @@ export class Here {
     }
   }
 
-  /** One that another glopper saved is closed as well when it was open, so that nothing is written there any more. */
+  /** One that another Glopper saved is closed as well when it was open, so that nothing is written there any more. */
   #refuseOther(id: string): void {
     const why = this.#folders.whyOther(id);
     if (why === undefined) return;
@@ -177,7 +177,7 @@ export class Here {
   /** How much of it is read, while that is the first time. */
   read = (id: string): number | undefined => this.#read.get(id);
 
-  /** The version there is now. What glopper changes shows at once, and what others change after a while. */
+  /** The version there is now. What Glopper changes shows at once, and what others change after a while. */
   version = (id: string): Promise<string> => this.#uses.during(id, () => this.#versionNow(id));
 
   #versionNow(id: string): Promise<string> {

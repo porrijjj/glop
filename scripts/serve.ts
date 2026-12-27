@@ -16,4 +16,4 @@ if (glopper) {
   console.log('Now run glopper open in a project.');
   await glopper.over;
   await endVite();
-} else console.log('Another glopper is already serving the dashboard, so close the dashboard first, or stop it.');
+} else console.log('Another Glopper is already serving the dashboard, so close the dashboard first, or stop it.');

@@ -79,7 +79,7 @@ export class Texts implements Files {
     );
   }
 
-  /** What another glopper has saved could be misread. */
+  /** What another Glopper has saved could be misread. */
   refuseOther(): void {
     const why = whyOther(() => this.text(places.PROJECT));
     if (why !== undefined) throw new Refused(why);

@@ -14,7 +14,7 @@ class Versions {
   readonly #here: Here;
   readonly #known = new Map<string, Version>();
   readonly #asking = new Map<string, Promise<void>>();
-  /** The last mistake of glopper itself in each project, so that it is written down only once. */
+  /** The last mistake of Glopper itself in each project, so that it is written down only once. */
   readonly #mistakes = new Map<string, string>();
 
   constructor(here: Here) {
@@ -40,7 +40,7 @@ class Versions {
       const why = refusalIn(error);
       this.#known.set(id, {
         version: null,
-        why: why ?? 'glopper encountered an unexpected error. See the server output for details',
+        why: why ?? 'Glopper encountered an unexpected error. See the server output for details',
       });
       if (why !== undefined || this.#mistakes.get(id) === String(error)) return;
       this.#mistakes.set(id, String(error));

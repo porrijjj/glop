@@ -1,5 +1,5 @@
 /**
- * The files that records list, which people and tools change without telling glopper. Each is only read again when it
+ * The files that records list, which people and tools change without telling Glopper. Each is only read again when it
  * changed.
  */
 import { isDeepStrictEqual } from 'node:util';

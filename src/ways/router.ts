@@ -12,7 +12,7 @@ type Name = keyof typeof calls;
 type Watch = { [One in Name]: (typeof calls)[One]['kind'] extends 'watch' ? One : never }[Name];
 const isWatch = (name: Name): name is Watch => calls[name].kind === 'watch';
 
-/** Says why something is refused. Anything else is a mistake of glopper, which `onError` hears of. */
+/** Says why something is refused. Anything else is a mistake of Glopper, which `onError` hears of. */
 async function told<Of>(answer: () => Promise<Of>): Promise<Of> {
   try {
     return await answer();

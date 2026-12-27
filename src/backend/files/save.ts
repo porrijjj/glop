@@ -37,7 +37,7 @@ function known<Of>(fingerprints: Fingerprints | undefined, work: () => Of): Of {
 }
 
 /**
- * It also gets how often a glopper was done with changing the project before. None when one was stopped halfway, since
+ * It also gets how often a Glopper was done with changing the project before. None when one was stopped halfway, since
  * nobody counted what that did.
  */
 type Work<Of> = (change: Change, changes: number | undefined) => Of;

@@ -31,7 +31,7 @@ function emptied(place: string): Cache {
     deleteCache(place);
   } catch {
     throw new Refused(
-      'glopper needs to rebuild its local cache for this project. Your files are safe. Close all glopper instances and try again',
+      'Glopper needs to rebuild its local cache for this project. Your files are safe. Close all Glopper instances and try again',
     );
   }
   return opened(place);
@@ -108,7 +108,7 @@ export class Project {
       if (!isDamaged(error)) throw error;
       this.#again();
       throw new Refused(
-        "glopper's local cache was corrupted and has been rebuilt from your files. Nothing was lost; try again",
+        "Glopper's local cache was corrupted and has been rebuilt from your files. Nothing was lost; try again",
       );
     }
   }

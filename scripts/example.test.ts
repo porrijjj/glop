@@ -50,7 +50,7 @@ test('only one asset in the example is wrong, and it has every status and type o
   });
 });
 
-/** What glopper knows about the files of a task. */
+/** What Glopper knows about the files of a task. */
 async function filesOf(name: string) {
   const { files = [] } = await asking.show({ name });
   return files.map(({ type, width, more }) => ({ type, width, more }));
@@ -63,7 +63,7 @@ test('a type of file that an extension brings from its folder is measured like a
     .toContainEqual({ type: 'flags/flag', width: 960, more });
 });
 
-test('a section of an extension stands among those of glopper, and only says which records have it', async () => {
+test('a section of an extension stands among those of Glopper, and only says which records have it', async () => {
   const { sections } = await asking.project();
   expect(sections.slice(0, 4)).toMatchObject([
     { id: 'problems' },
@@ -104,7 +104,7 @@ function said(place: string): string {
 test('no word in it belongs to an area', () => {
   const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((one) => one.isFile());
   const all = files.map(({ parentPath, name }) => said(join(parentPath, name)));
-  // The model of an agent is glopper's own word
+  // The model of an agent is Glopper's own word
   const wrong = all.filter((text) => /mesh|(?<!agent-)model|music|audio|vfx|texture|rigging/iu.test(text));
   expect(wrong.map((text) => text.slice(0, 200))).toEqual([]);
 });

@@ -1,9 +1,9 @@
-/** Whether this glopper made a cache here. One that came with a project from somebody else could say anything. */
+/** Whether this Glopper made a cache here. One that came with a project from somebody else could say anything. */
 import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { isDamaged } from '#backend/files/sqlite.ts';
 
-/** Says that a cache was made by another version of glopper, or somewhere else. */
+/** Says that a cache was made by another version of Glopper, or somewhere else. */
 export class NotOurs extends Error {
   override name = 'NotOurs';
 }

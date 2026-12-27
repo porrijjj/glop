@@ -1,6 +1,6 @@
 /**
  * Tells what is out on the internet from this computer and the network it is in, which no website may reach through
- * glopper.
+ * Glopper.
  */
 import { BlockList, isIPv4 } from 'node:net';
 import { networkInterfaces } from 'node:os';

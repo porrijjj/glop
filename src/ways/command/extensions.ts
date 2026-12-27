@@ -1,5 +1,5 @@
 /**
- * The commands for what adds to glopper. Only a terminal has them, so no page or project can ever install something.
+ * The commands for what adds to Glopper. Only a terminal has them, so no page or project can ever install something.
  */
 import { z } from 'zod';
 import { hereWith } from '#backend/calls/around.ts';
@@ -87,7 +87,7 @@ export const extensions: Readonly<Record<string, Own>> = {
   guide: {
     call: call({
       kind: 'ask',
-      help: 'Read the glopper guide or an extension guide. Agents start here',
+      help: 'Read the Glopper guide or an extension guide. Agents start here',
       words: ['id'],
       takes: z.strictObject({
         id: some

@@ -24,7 +24,7 @@ function isSame(root: string, { files, copies }: Made, place: string): boolean {
 const isInside = (place: string) => place.startsWith(`${HOME}/`);
 
 /**
- * Refuses a project that has files of glopper which this conversion wouldn't write. Whether it has all of them already.
+ * Refuses a project that has files of Glopper which this conversion wouldn't write. Whether it has all of them already.
  */
 export function isConverted(root: string, made: Made): boolean {
   const there = [...look(root).files.keys()];

@@ -71,9 +71,9 @@ const mayImport = {
     '@tanstack/react-query',
     'react',
   ],
-  // Lets the page's own tests ask glopper itself
+  // Lets the page's own tests ask Glopper itself
   'src/page/testing': ['#backend/**', '#calls/**', '#scripts/example.ts', '#ways/**', 'node:*'],
-  // glopper hands a type the bytes of its file, so it opens nothing. What draws it has only what every extension is
+  // Glopper hands a type the bytes of its file, so it opens nothing. What draws it has only what every extension is
   // promised.
   'extensions/*': ['#backend/files/type-code.ts', 'marked', 'zod'],
   'extensions/*/page': [
@@ -161,10 +161,10 @@ const UNNAMED = {
   message: 'Use a name from style.css. Ask before adding one.',
 };
 
-/** How the page reaches glopper and what it keeps in the browser. Only `src/page/data` does either. */
+/** How the page reaches Glopper and what it keeps in the browser. Only `src/page/data` does either. */
 const OUTSIDE = ['fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'indexedDB'];
 
-/** The page's own tests get their answers from glopper itself. */
+/** The page's own tests get their answers from Glopper itself. */
 const inTests = (folder: string) =>
   folder.startsWith('src/page/')
     ? ['vitest', 'node:*', 'react-dom', 'react-dom/client', '#page/testing/*']

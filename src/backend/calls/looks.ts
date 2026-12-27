@@ -16,7 +16,7 @@ const TRIES = 3;
 const LONGEST = 30_000;
 
 interface Looked extends Seen {
-  /** How often a glopper had changed the project before. */
+  /** How often a Glopper had changed the project before. */
   readonly changes: number;
 }
 
@@ -73,7 +73,7 @@ export class Looks {
   }
 
   /**
-   * Changes a project right after a look at it, while everything else goes on. It looks again only when a glopper has
+   * Changes a project right after a look at it, while everything else goes on. It looks again only when a Glopper has
    * changed something since, and lets others change the project meanwhile. After a few times it no longer does, so that
    * its turn comes. Once this gives something, that is saved, so only `follow` may be tried again from then on.
    */
@@ -136,7 +136,7 @@ export class Looks {
   }
 
   #goOn(): void {
-    if (this.#isClosed) throw new Refused('glopper is shutting down');
+    if (this.#isClosed) throw new Refused('Glopper is shutting down');
   }
 
   close(): void {

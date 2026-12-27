@@ -98,7 +98,7 @@ interface LinkProps {
   download?: boolean;
 }
 
-/** A plain one that opens something beside glopper, or downloads it. */
+/** A plain one that opens something beside Glopper, or downloads it. */
 export const ButtonLink = ({ icon, label, href, download = false }: LinkProps) => (
   <a
     href={href}

@@ -44,7 +44,7 @@ test.each([
   [{ stages: 'bake' }, 'Could not read extension cakes. Fix /made-up/cakes/extension.json: stages'],
   [
     { needs: [{ id: 'glopper', version: '900.0.0' }], stages: 'new' },
-    'Cakes requires glopper 900.0.0 or newer (current: ',
+    'Cakes requires Glopper 900.0.0 or newer (current: ',
   ],
   [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: needs can only list glopper'],
 ])('without an extension that works, its assets stay, and nobody changes them: %j', async (other, why) => {
@@ -84,7 +84,7 @@ test.each([
   expect(files?.length).toBeGreaterThan(0);
 });
 
-test('a project can list the extensions that come with glopper, and nobody has to install them', async () => {
+test('a project can list the extensions that come with Glopper, and nobody has to install them', async () => {
   const own = extensionsIn(`${import.meta.dirname}/../../../../extensions`);
   const { root, asking, end: over } = bakery(() => finding(root, own)());
   end = over;
@@ -114,7 +114,7 @@ test.each([
   await expect(asking.add(TART)).rejects.toThrow(why);
 });
 
-test('an icon that glopper does not have is named, and what asked for it is still shown', async () => {
+test('an icon that Glopper does not have is named, and what asked for it is still shown', async () => {
   const { root, asking } = bakeryWith({});
   const tabs = [{ id: 'all', name: 'All', icon: 'ladle', data: 'tasks', group: 'status', sort: 'name' }];
   put(

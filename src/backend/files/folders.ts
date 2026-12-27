@@ -7,7 +7,7 @@ import { type Answer, asked } from './shut.ts';
 
 const EXTENSIONS = '.glopper/extensions/';
 /**
- * What the place of each file of an extension begins with. Nobody can list a file of glopper, so no record can say that
+ * What the place of each file of an extension begins with. Nobody can list a file of Glopper, so no record can say that
  * one of a project comes from an extension.
  */
 export const placeOfExtension = (id: string): string => EXTENSIONS + id;

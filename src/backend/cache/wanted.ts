@@ -6,10 +6,10 @@ import { isOlder } from '#backend/files/version.ts';
 export type Wanted = Project['extensions'][number];
 
 export interface AllInstalled {
-  /** Those that come with glopper too, which a project can also list. */
+  /** Those that come with Glopper too, which a project can also list. */
   readonly extensions: readonly InstalledExtension[];
   /**
-   * Why nobody can tell what somebody installed. Then only those that come with glopper are here, and everything else
+   * Why nobody can tell what somebody installed. Then only those that come with Glopper are here, and everything else
    * works.
    */
   readonly whyUnknown?: string;

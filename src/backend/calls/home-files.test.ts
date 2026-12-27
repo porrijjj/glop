@@ -23,11 +23,11 @@ const save = (name: string, says: string) => {
 const saved = (name: string) => textsIn(home).text(`.glopper/${name}.json`);
 
 const NEWER = '{"format": 2, "new": true}';
-const NOT_THIS = 'requires a newer version of glopper; update glopper';
+const NOT_THIS = 'requires a newer version of Glopper; update Glopper';
 
 test.each([
-  [NEWER, /requires a newer version of glopper; update glopper$/u],
-  ['{"format": 0, "old": true}', /uses an older format that this version of glopper cannot read$/u],
+  [NEWER, /requires a newer version of Glopper; update Glopper$/u],
+  ['{"format": 0, "old": true}', /uses an older format that this version of Glopper cannot read$/u],
   ['[]', /missing format; expected format 1$/u],
   ['{"format": 1, ', /not valid JSON\. Fix it or delete it to start fresh$/u],
 ])('a file of the home folder that says %s stays as it is, and only a broken one may be deleted', (says, why) => {

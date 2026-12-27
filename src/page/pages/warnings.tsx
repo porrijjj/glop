@@ -8,7 +8,7 @@ import { useFailures } from '#page/viewer/failures.ts';
 interface Props {
   /** What is wrong in the project. */
   notices: readonly string[];
-  /** Set while glopper says nothing of changes, with the reason if there is one. */
+  /** Set while Glopper says nothing of changes, with the reason if there is one. */
   stopped: { why?: string } | null;
 }
 
@@ -22,7 +22,7 @@ export function Warnings({ notices, stopped }: Props) {
     <>
       {lost && (
         <Old>
-          glopper isn’t running. Data may be out of date and will refresh automatically when glopper reconnects.
+          Glopper isn’t running. Data may be out of date and will refresh automatically when Glopper reconnects.
         </Old>
       )}
       {!lost && (stopped ?? refused) && <Old>Data may be out of date. {why}</Old>}

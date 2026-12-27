@@ -1,6 +1,6 @@
 /**
- * What an extension says of each view it brings, in the `views` of its `extension.json`. The views of glopper say the
- * same of themselves, and nothing else in glopper knows one by its name to find out how it works.
+ * What an extension says of each view it brings, in the `views` of its `extension.json`. The views of Glopper say the
+ * same of themselves, and nothing else in Glopper knows one by its name to find out how it works.
  */
 import { z } from 'zod';
 import { iconName } from '#calls/shapes/icons.ts';
@@ -24,7 +24,7 @@ export const view = z
     lines: z.enum(['groups', 'columns', 'days', 'none']),
     /** A group can hold other groups, and a record those that belong to it. */
     nests: z.boolean().exactOptional(),
-    /** It has a column for each property, so glopper tells it the widest value of each. */
+    /** It has a column for each property, so Glopper tells it the widest value of each. */
     widest: z.boolean().exactOptional(),
     /** Where a click opens a record: beside the view, or over it. Only one without records says nothing here. */
     opens: z.enum(['beside', 'over']).exactOptional(),
@@ -47,7 +47,7 @@ export const view = z
   })
   .refine(isInOneFolder, notInOneFolder);
 
-/** Without a `page` it is one of glopper, whose code is in the page already. */
+/** Without a `page` it is one of Glopper, whose code is in the page already. */
 export interface View extends Omit<z.output<typeof view>, 'id' | 'page' | 'style'>, Entry, Drawing {}
 
 /** One that shows the records of a tab. */
@@ -58,7 +58,7 @@ export interface RecordView extends View {
 export const hasRecords = (one: View): one is RecordView => one.lines !== 'none';
 
 const gloppers = { extension: '', drawing: '', missing: [], folder: () => '' };
-/** Those of glopper, in the order they are always offered. */
+/** Those of Glopper, in the order they are always offered. */
 export const VIEWS: readonly RecordView[] = [
   { ...gloppers, id: 'list', name: 'List', icon: 'list', lines: 'groups', nests: true, opens: 'beside' },
   { ...gloppers, id: 'grid', name: 'Grid', icon: 'grid', lines: 'groups', opens: 'over' },

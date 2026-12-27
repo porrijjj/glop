@@ -1,4 +1,4 @@
-/** For tests: lets the page of a test in at a glopper that runs, as a browser is. */
+/** For tests: lets the page of a test in at a Glopper that runs, as a browser is. */
 import type { Here } from '#backend/calls/here.ts';
 import { fresh } from '#ways/proof.ts';
 import { cookieFrom } from '#ways/sample.ts';
@@ -7,7 +7,7 @@ import { serve } from '#ways/server.ts';
 /** The browser that a test runs in, which has no other way to go to another address. */
 declare const happyDOM: { readonly setURL: (address: string) => void };
 
-/** The same for every start, so the page is still let in after glopper was gone. */
+/** The same for every start, so the page is still let in after Glopper was gone. */
 const secret = fresh();
 /** The test has the page already. */
 const page = { send: (_: unknown, response: { end: () => void }) => response.end() };

@@ -45,7 +45,7 @@ function abandoned(isWatched: () => boolean, rest: number): Promise<void> {
 }
 
 /**
- * Starts it where a page would look for it, or somewhere else when another program is there. None when a glopper is.
+ * Starts it where a page would look for it, or somewhere else when another program is there. None when a Glopper is.
  */
 async function started(here: Here, home: string, options: Omit<Parameters<typeof serve>[1], keyof Serving>) {
   for (let at = servingOn(home); ;)
@@ -59,7 +59,7 @@ async function started(here: Here, home: string, options: Omit<Parameters<typeof
 }
 
 /**
- * Those who want to hear that somebody ends this glopper. Whoever hears nothing knows that it stopped in another way.
+ * Those who want to hear that somebody ends this Glopper. Whoever hears nothing knows that it stopped in another way.
  */
 class Waiters {
   readonly #told = Promise.withResolvers<void>();
@@ -89,7 +89,7 @@ export async function keepServing({ home, finds, page, rest = REST }: Options) {
     open: ({ folder }, glopper) => {
       clearTimeout(leaving);
       if (folder === undefined) return { address: glopper.open() };
-      if (!isProject(folder)) return { refused: `No glopper project found in ${folder}` };
+      if (!isProject(folder)) return { refused: `No Glopper project found in ${folder}` };
       return { address: glopper.open(`/?project=${encodeURIComponent(here.remember(folder))}`) };
     },
     find: async ({ at = '' }) => ({ file: await fileFor(here, at) }),

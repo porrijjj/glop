@@ -25,9 +25,9 @@ export interface ForPage {
   readonly propertyKinds: readonly z.output<typeof propertyKind>[];
 }
 
-/** The same of everything on this computer, with all that glopper has to know to use it. */
+/** The same of everything on this computer, with all that Glopper has to know to use it. */
 export interface Brought {
-  /** The IDs of the extensions that come with glopper, which every project can use. */
+  /** The IDs of the extensions that come with Glopper, which every project can use. */
   readonly own: readonly string[];
   readonly types: readonly FileType[];
   readonly views: readonly View[];
@@ -36,11 +36,11 @@ export interface Brought {
   readonly propertyKinds: readonly PropertyKind[];
 }
 
-/** What glopper itself brings to the page, besides its types of files, which come with extensions of its own. */
+/** What Glopper itself brings to the page, besides its types of files, which come with extensions of its own. */
 export const OWN_FOR_PAGE = { views: VIEWS, sections: SECTIONS };
 
 export const NOTHING_FOR_PAGE: ForPage = { fileTypes: [], views: [], sections: [], properties: [], propertyKinds: [] };
-/** What an extension says of these, as glopper uses it. */
+/** What an extension says of these, as Glopper uses it. */
 export const broughtForPage = ({
   file_types: fileTypes = [],
   views = [],

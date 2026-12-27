@@ -1,4 +1,4 @@
-/** Opens the page of a project, and starts a glopper that answers it when there is none. */
+/** Opens the page of a project, and starts a Glopper that answers it when there is none. */
 import { closeSync, openSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -25,7 +25,7 @@ export async function onceStarted(home: string, ...asks: Asks): Promise<Answered
 }
 
 /**
- * An address that lets one browser in, once. Without a folder it is that of no project. `start` starts a glopper that
+ * An address that lets one browser in, once. Without a folder it is that of no project. `start` starts a Glopper that
  * goes on by itself.
  */
 export async function addressFor(home: string, folder: string | undefined, start: () => void): Promise<string> {
@@ -37,7 +37,7 @@ export async function addressFor(home: string, folder: string | undefined, start
   const answer = known && !isOld ? known : await onceStarted(home, 'open', { folder });
   if (!answer)
     throw new Refused(
-      `Could not open the dashboard because glopper failed to start. See ${join(home, LOG)} for details`,
+      `Could not open the dashboard because Glopper failed to start. See ${join(home, LOG)} for details`,
     );
   const { address, refused } = answer;
   if (address === undefined) throw new Refused(refused ?? 'Could not open the dashboard');

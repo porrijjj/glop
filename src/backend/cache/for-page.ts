@@ -17,7 +17,7 @@ export const viewsFor = ({ views }: InstalledHere, uses: ReadonlySet<string>): r
 export const sectionsFor = ({ sections }: InstalledHere, uses: ReadonlySet<string>): readonly Section[] =>
   placed(entriesFor(sections, uses));
 
-/** The kinds that a property of a project can have besides those of glopper. */
+/** The kinds that a property of a project can have besides those of Glopper. */
 export const kindsFor = ({ propertyKinds }: InstalledHere, uses: ReadonlySet<string>): readonly PropertyKind[] =>
   entriesFor(propertyKinds, uses);
 

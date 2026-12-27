@@ -9,7 +9,7 @@ ${CLEARS}, and - to read text from standard input.
   --project FOLDER  Use a different project instead of the current folder
   --json            Output the full response as JSON
   --help            Show help for a command
-  --version         Print the glopper version
+  --version         Print the Glopper version
 
 Agents set GLOPPER_BY to their name and GLOPPER_INFO to additional event details, such as "agent-model=NAME, agent-effort=NAME".`;
 
@@ -62,6 +62,6 @@ export function helpFor(name: string, call: AnyCall): string {
 }
 
 export const helpForAll = (calls: Readonly<Record<string, AnyCall>>): string =>
-  ['glopper manages epics, tasks, and assets in a project.']
+  ['Glopper manages epics, tasks, and assets in a project.']
     .concat('', columns(Object.entries(calls).map(([name, call]) => [usageOf(name, call), call.help])), '', GENERAL)
     .join('\n');

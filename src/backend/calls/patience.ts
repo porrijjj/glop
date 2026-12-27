@@ -23,7 +23,7 @@ const PAUSE = 50;
 /** Another program takes in the same project, mostly for the first time. */
 export class StillReading extends Refused {
   constructor() {
-    super('Another glopper process is still reading this project. Try again in a moment');
+    super('Another Glopper process is still reading this project. Try again in a moment');
   }
 }
 

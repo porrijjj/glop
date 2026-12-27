@@ -1,4 +1,4 @@
-/** The one list of what glopper can do. Every way in is made from it and adds nothing. */
+/** The one list of what Glopper can do. Every way in is made from it and adds nothing. */
 import { choices } from './choices.ts';
 import { comment, deleteComment, drafts, editComment, keepDraft, reopen, reply, resolve } from './comments.ts';
 import { file } from './file.ts';

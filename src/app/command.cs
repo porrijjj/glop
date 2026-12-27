@@ -1,4 +1,4 @@
-// The `glopper` command of an installed glopper on Windows. It starts the one in the app with what somebody typed, as
+// The `glopper` command of an installed Glopper on Windows. It starts the one in the app with what somebody typed, as
 // it is: a script would cut a text at its first line break. It has only what every Windows can compile.
 using System;
 using System.IO;

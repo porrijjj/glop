@@ -23,7 +23,7 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 ```
 
 - `about` tells agents when to use this extension. It is all they read before deciding.
-- `needs` names the oldest glopper version that can use it. Run `glopper --version` to see yours.
+- `needs` names the oldest Glopper version that can use it. Run `glopper --version` to see yours.
 - `approval` sets who can approve steps for this asset type. With `block`, nobody can approve while a result is open.
 
 ## Try it
@@ -37,7 +37,7 @@ glopper add asset "Harbor banner" --asset-type banner --folder assets/harbor-ban
 glopper show "Harbor banner"
 ```
 
-glopper links directly to `flags`, so saved edits take effect immediately. Outside your extension, the asset type is called `flags/banner`, so another extension can have a `banner` too. Run `glopper extensions` to list anything you have to fix, and `glopper open` to see the project in your browser.
+Glopper links directly to `flags`, so saved edits take effect immediately. Outside your extension, the asset type is called `flags/banner`, so another extension can have a `banner` too. Run `glopper extensions` to list anything you have to fix, and `glopper open` to see the project in your browser.
 
 ## Asset types, stages, tags and validations
 
@@ -101,11 +101,11 @@ Add this to `extension.json`:
 - Now run `glopper tool stripes navy white flag.png` in `harbor` to draw a flag.
 - A tool runs in the folder you are in. In `run`, a word starting with `./` is a file of the extension, and any other word stays as written.
 - `prepare` runs once, and again whenever its `lock` changes.
-- `programs` are ZIP files that glopper downloads. Find the `uv` files and their SHA256 values at https://pypi.org/project/uv/#files, including `windows-arm64` and `linux-arm64`.
+- `programs` are ZIP files that Glopper downloads. Find the `uv` files and their SHA256 values at https://pypi.org/project/uv/#files, including `windows-arm64` and `linux-arm64`.
 
 ## File types
 
-An extension can show file types that glopper does not know yet. This example shows a `.flag.json` file, such as `{ "stripes": ["navy", "white"] }`, as a flag. Add this to `extension.json`:
+An extension can show file types that Glopper does not know yet. This example shows a `.flag.json` file, such as `{ "stripes": ["navy", "white"] }`, as a flag. Add this to `extension.json`:
 
 ```json
 "file_types": [{
@@ -131,7 +131,7 @@ export default {
 import { createElement as draw } from 'react';
 
 const Flag = ({ file }) => {
-  const stripes = file.more?.stripes ?? []; // nothing is there until glopper has read the file
+  const stripes = file.more?.stripes ?? []; // nothing is there until Glopper has read the file
   const high = 640 / stripes.length;
   const all = stripes.map((color, n) => draw('rect', { y: n * high, width: 960, height: high, fill: color }));
   return draw('svg', { className: 'flag', viewBox: '0 0 960 640', role: 'img', 'aria-label': file.name }, ...all);
@@ -159,12 +159,12 @@ export default {
 ```
 
 - **Extension code runs with your full permissions.** Only install extensions from sources you trust.
-- **A `backend` that never finishes holds up glopper** for every project, so read only as much of a file as you need.
+- **A `backend` that never finishes holds up Glopper** for every project, so read only as much of a file as you need.
 - The longest file ending wins, so `.flag.json` matches before `.json`. An extension cannot be installed if another one already uses the same file ending.
-- A file type works only in projects that use your extension. In other projects, glopper shows those files as if your extension were not installed.
+- A file type works only in projects that use your extension. In other projects, Glopper shows those files as if your extension were not installed.
 - Outside your extension, the file type is called `flags/flag`, so another extension can have a `flag` too.
 - `measure` can return `width` and `height` together, `seconds`, `names` for companion files it needs, and `more` for any extra data your page reads. Return nothing if a file is still being written.
-- Put `page` and `style` in the same subfolder of their own, since the browser can read everything inside it. A style cannot reference a separate image file, such as `url(dot.png)`, so embed images as `data:` addresses instead. Your page code can import `react` and `glopper/page` for glopper widgets such as `Icon`, `Loading`, and `TimeBar`.
+- Put `page` and `style` in the same subfolder of their own, since the browser can read everything inside it. A style cannot reference a separate image file, such as `url(dot.png)`, so embed images as `data:` addresses instead. Your page code can import `react` and `glopper/page` for Glopper widgets such as `Icon`, `Loading`, and `TimeBar`.
 - An open dashboard updates on its own when you save any of those three files, without losing your place. If you edit another file they import, raise `version`.
 - If something goes wrong, only files of that file type lose their preview. The top of the dashboard explains why, and `glopper extensions` does too (except for errors that happen while drawing in the browser). Errors from `measure` on a single file go to `.glopper/serve.log` in your home folder.
 
@@ -235,7 +235,7 @@ A tab shows the view only when the project names it. In `glopper/pages.json`, ad
 - `opens` says where a click opens a record: `beside` the view or `over` it.
 - Add `"nests": true` if your view shows records under the ones they belong to, and `"widest": true` if it has a column for each property.
 - Your view gets `list`, `place`, `name`, `width`, `open` and `options`. Give `list` to `Lines`, which loads only the records near the screen. `open` is the record that is open beside the view.
-- To let a project set options for your view, read them from `options`. A tab sets them, as in `"options": { "size": "large" }`. glopper passes `options` through as written.
+- To let a project set options for your view, read them from `options`. A tab sets them, as in `"options": { "size": "large" }`. Glopper passes `options` through as written.
 - If something goes wrong, only this view fails. The other views of the tab still work.
 
 ### Standalone views
@@ -250,11 +250,11 @@ It has a tab to itself. The project adds that tab in `glopper/pages.json`, witho
 
 Your view gets only `name`, `width`, and `options`. Wrap it in a `Room` from `glopper/page` so it scrolls.
 
-### All glopper widgets
+### All Glopper widgets
 
-`glopper/pieces` has every widget on the dashboard, such as cards, pills, and menus. Unlike those in `glopper/page`, they can change or be removed in any new version of glopper.
+`glopper/pieces` has every widget on the dashboard, such as cards, pills, and menus. Unlike those in `glopper/page`, they can change or be removed in any new version of Glopper.
 
-To see them all, add the Look dev page to `glopper/pages.json`. It comes with glopper, so there is nothing to install:
+To see them all, add the Look dev page to `glopper/pages.json`. It comes with Glopper, so there is nothing to install:
 
 ```json
 {
@@ -308,7 +308,7 @@ export default function Signals({ record }) {
 }
 ```
 
-- **A section with a `page` appears only on records that have one of its `properties`,** so glopper doesn't load your code just to find nothing to show. Here the project needs a `priority` property with the choices `must` and `nice`.
+- **A section with a `page` appears only on records that have one of its `properties`,** so Glopper doesn't load your code just to find nothing to show. Here the project needs a `priority` property with the choices `must` and `nice`.
 - `types` limits it to some types of records: `epic`, `task`, `asset`, `user`, `validation` or `tool`. Leave it out for all of them.
 - `after` or `before` names the section yours stands next to: `problems`, `description`, `open-work`, `work`, `direct-reports`, `mentions`, `properties`, or `activity`, or one from an extension such as `flags/signals`. Without either, yours comes last.
 - Your code receives `record`, `files`, and `shown`. `record` has `id`, `name`, and `properties`, and `shown` is passed to widgets from `glopper/page`, such as `RecordLink`.
@@ -360,7 +360,7 @@ And this as `flags/page/stripes.css`:
 
 - Outside your extension, use the full ID: `glopper set TASK --flags/colors "crimson gold"`.
 - `types` says which records can have the property: `epic`, `task`, or `asset`.
-- `as` sets how glopper saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
+- `as` sets how Glopper saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
 - `after` or `before` names the property yours stands next to. Without either, yours comes after the others.
 - **A project defines its own properties the same way in `glopper/properties.json`,** without `after` and `before`: `{ "format": 1, "properties": [...] }`. They can have a kind from your extension too: `"kind": "flags/stripes"`.
 - If your code fails, the plain value is shown.
@@ -372,7 +372,7 @@ And this as `flags/page/stripes.css`:
 - **A path that leads out of the folder,** starts with `/`, or contains `\`.
 - **Another extension with the same `id`,** unless somebody adds `--replace`.
 
-While you work on an extension in a folder, glopper still shows its assets, but nobody can change them until you fix what is wrong. If glopper cannot read `extension.json` at all, those assets show as Invalid until then. Invalid ZIP or repo extensions cannot be installed.
+While you work on an extension in a folder, Glopper still shows its assets, but nobody can change them until you fix what is wrong. If Glopper cannot read `extension.json` at all, those assets show as Invalid until then. Invalid ZIP or repo extensions cannot be installed.
 
 ## Sharing your extension
 

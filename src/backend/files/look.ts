@@ -8,7 +8,7 @@ import * as places from './places.ts';
 import { type Answer, asked, whyShut } from './shut.ts';
 import { canBeIts, tellShut } from './tell-shut.ts';
 
-/** As long as both are the same, nobody changed the file: glopper and Git put a new one in its place. */
+/** As long as both are the same, nobody changed the file: Glopper and Git put a new one in its place. */
 export interface Mark {
   readonly size: number;
   readonly changed: number;
@@ -70,7 +70,7 @@ const rowsIn = (folder: string) => asked((): readonly Dirent[] => readdirSync(fo
 const isOthers = (root: string, folder: string, rows: readonly Dirent[]) =>
   rows.some((row) => row.name === '.git' || (row.name === places.HOME && isProject(join(root, folder))));
 
-/** Whether glopper looks into a folder of a project, also when that isn't there yet. */
+/** Whether Glopper looks into a folder of a project, also when that isn't there yet. */
 export function isLookedInto(root: string, folder: string): boolean {
   // Windows finds a folder however its name is written
   const names = folder.toLowerCase().split('/');
@@ -151,7 +151,7 @@ class Walk {
   }
 }
 
-/** Every file of glopper in a project, while everything else in this program waits. */
+/** Every file of Glopper in a project, while everything else in this program waits. */
 export function look(root: string): Look {
   const walk = new Walk(root);
   for (let { folders } = walk; folders.length > 0; { folders } = walk) walk.take(folders.map(rowsIn));

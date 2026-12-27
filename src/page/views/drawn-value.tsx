@@ -16,7 +16,7 @@ export type ValueCode = ComponentType<GivenValue>;
 
 type Props = GivenValue & { readonly drawn: Drawn };
 
-/** `instead` is what glopper itself would show. It stands there until the code is loaded, and when that fails. */
+/** `instead` is what Glopper itself would show. It stands there until the code is loaded, and when that fails. */
 export function DrawnValue({ instead, drawn, ...given }: Props & { readonly instead: ReactNode }) {
   const { name, value } = given;
   return (

@@ -63,7 +63,7 @@ test('a change that a program left halfway is undone before anybody sees it', as
   }
 });
 
-test('an event corrected by hand is found by the first look of the glopper that answers the page, and then by all', async () => {
+test('an event corrected by hand is found by the first look of the Glopper that answers the page, and then by all', async () => {
   const project = new Project('bakery', root, INSTALLED);
   const first = (looks: Looks) => looks.aside(project, root, () => {});
   try {

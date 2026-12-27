@@ -54,14 +54,14 @@ test('a small picture is drawn and kept once, few at a time, and not for somebod
   expect(previews.at(`${at}/small.webp`)).toEqual({ at: `${at}/small` });
 });
 
-test('one that was cut off is drawn once glopper is back, and only one that comes and still fails is damaged', async () => {
+test('one that was cut off is drawn once Glopper is back, and only one that comes and still fails is damaged', async () => {
   const previews = new Previews();
   const { signal } = new AbortController();
   const away = new TypeError('Failed to fetch');
   const reaching = vi.fn<(to: string, how?: RequestInit) => Promise<Response>>((to, how) =>
     fetching(new URL(to, at), how),
   );
-  // The file, and then glopper itself
+  // The file, and then Glopper itself
   onTestFinished(() => void vi.unstubAllGlobals());
   vi.stubGlobal('fetch', reaching.mockRejectedValueOnce(away).mockRejectedValueOnce(away));
   const wanted = (name: string, draw: () => Promise<Blob>) => ({

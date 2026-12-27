@@ -26,7 +26,7 @@ function shapeProblems(name: keyof Formats, value: unknown): string[] {
   const isFile = name !== 'activity'; // a line of a log has no format
   const number = typeof value === 'object' && value !== null && 'format' in value ? value.format : undefined;
   if (isFile && number === undefined)
-    return ['it has no format, so it is not a file of glopper. Move it somewhere else first'];
+    return ['it has no format, so it is not a file of Glopper. Move it somewhere else first'];
   if (ajv.validate(about(name), value)) return [];
   const rows = ajv.errors ?? [];
   const other = rows.find((one) => one.instancePath === '/format');

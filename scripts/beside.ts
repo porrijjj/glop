@@ -1,4 +1,4 @@
-/** Makes what the app has beside glopper itself: its icon, the programs of its command and what its installer needs. */
+/** Makes what the app has beside Glopper itself: its icon, the programs of its command and what its installer needs. */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

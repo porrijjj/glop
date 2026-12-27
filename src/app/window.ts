@@ -34,7 +34,7 @@ export function makeWindow(home: string): BrowserWindow {
   const window = new BrowserWindow({
     name: 'glopper', // by which its size and place are remembered
     windowStatePersistence: true,
-    title: 'glopper',
+    title: 'Glopper',
     width: 1280,
     height: 800,
     show: false,

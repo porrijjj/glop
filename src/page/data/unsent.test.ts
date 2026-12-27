@@ -6,7 +6,7 @@ import { soon } from '#page/testing/soon.ts';
 import { THEO } from '#page/testing/you.ts';
 import { connect } from './connection.ts';
 
-test('nothing is lost when two windows write in the same place while glopper is away', async () => {
+test('nothing is lost when two windows write in the same place while Glopper is away', async () => {
   const glopper = await glopperWith();
   onTestFinished(glopper.close);
   const { calls, port, end } = await glopper.start();

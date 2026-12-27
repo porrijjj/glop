@@ -14,7 +14,7 @@ export const canBeIts = ({ shut }: Seen): string[] =>
     .map(([place, code]) => `${places.sayFolder(place)}: ${notOpen(code)}`);
 
 /**
- * A record says so itself. Any other folder only counts when there is something of glopper in it, or can be: while an
+ * A record says so itself. Any other folder only counts when there is something of Glopper in it, or can be: while an
  * asset `isLost`, any of them can be its folder.
  */
 export function tellShut(

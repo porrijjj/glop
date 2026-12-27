@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { NotSaved } from './write.ts';
 
 export interface Pointer {
-  /** The fingerprint of the file itself, which is the same that glopper saves. */
+  /** The fingerprint of the file itself, which is the same that Glopper saves. */
   readonly sha256: string;
   /** How large the file itself is. */
   readonly bytes: number;

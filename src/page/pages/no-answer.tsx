@@ -1,15 +1,15 @@
 /**
- * In place of what glopper hasn't answered: nothing, since that comes at once, and why it doesn't while glopper isn't
+ * In place of what Glopper hasn't answered: nothing, since that comes at once, and why it doesn't while Glopper isn't
  * running.
  */
 import { useLost } from '#page/data/connection.ts';
 import { Loading } from '#page/pieces/loading.tsx';
 import { Says } from '#page/pieces/says.tsx';
 
-export const NOT_RUNNING = 'glopper isn’t running. This page will reconnect automatically when glopper starts.';
+export const NOT_RUNNING = 'Glopper isn’t running. This page will reconnect automatically when Glopper starts.';
 
 interface Props {
-  /** What glopper said isn't there any more. */
+  /** What Glopper said isn't there any more. */
   gone?: 'record' | 'part' | 'file' | false;
   /** It says that it is coming when it takes longer. Elsewhere, what is around it does. */
   coming?: boolean;

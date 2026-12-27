@@ -35,7 +35,7 @@ function pathOf(typed: string, { isFromAnywhere }: Form, { folder, root, worktre
   if (copy !== undefined && isFromAnywhere) return withSlashes(file);
   if (copy !== undefined && isThere)
     throw new Mistyped(
-      `${typed} is in a Git worktree; glopper only tracks files in the main checkout. Use ${withSlashes(join(root, copy))}`,
+      `${typed} is in a Git worktree; Glopper only tracks files in the main checkout. Use ${withSlashes(join(root, copy))}`,
     );
   return isThere ? (inside(root, file) ?? withSlashes(file)) : withSlashes(typed);
 }

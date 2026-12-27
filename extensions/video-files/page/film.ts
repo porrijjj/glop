@@ -1,4 +1,4 @@
-/** The browser's own player of a video, with what glopper needs of it. */
+/** The browser's own player of a video, with what Glopper needs of it. */
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
 import type { Pane } from '#page/for-extensions.ts';
 

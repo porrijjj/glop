@@ -25,7 +25,7 @@ function lookIn(all: Drawing | null, id: string): Promise<Look | undefined> {
   return codeOf(drawn, all, (type: FileType) => ({ ...type, by: drawn.by }));
 }
 
-/** Nothing for a type that only glopper's backend knows. */
+/** Nothing for a type that only Glopper's backend knows. */
 export function useLookOf(): (id: string) => Promise<Look | undefined> {
   const all = use(DrawingContext);
   return useCallback((id) => lookIn(all, id), [all]);
