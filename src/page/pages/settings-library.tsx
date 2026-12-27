@@ -36,7 +36,7 @@ export function Library({ project, notes, setNotes }: AroundRows) {
           />
         }
       >
-        <About />
+        <p className="text-soft">Extensions run with full access on this computer.</p>
         <Failed why={error?.message ?? data?.why} />
         <Failed why={same} />
         {!data && !error && <Entries loading icon="layers" />}
@@ -63,9 +63,3 @@ const search = (words: string) => (one: OneLibrary) => ({
 });
 
 const show = (section: HTMLElement | null) => section?.scrollIntoView();
-
-const About = () => (
-  <p className="text-soft">
-    Extensions run with your full permissions on this computer. A library is a public GitHub repo listing extensions.
-  </p>
-);

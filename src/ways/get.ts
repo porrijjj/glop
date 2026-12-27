@@ -30,7 +30,7 @@ export async function get(address: string, most: number, patience = PATIENCE): P
     const answer = await fetch(address, { signal: AbortSignal.timeout(patience) });
     if (!answer.url.startsWith('https:')) throw new Refused(`${address} redirects to a non-HTTPS URL`);
     if (GITHUB.test(address) && !ON_GITHUB.test(answer.url)) throw new Refused(`${address} redirects away from GitHub`);
-    if (HIDDEN.has(answer.status)) throw new Refused(`${address} was not found or requires authentication`);
+    if (HIDDEN.has(answer.status)) throw new Refused(`${address} was not found or is private`);
     if (!answer.ok) throw new Refused(`Could not download ${address} (HTTP ${answer.status})`);
     return await read(answer, address, most);
   } catch (error) {

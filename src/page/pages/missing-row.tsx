@@ -19,8 +19,7 @@ interface Props {
   setNotes: SetNotes;
 }
 
-const ofNobody = (id: string) =>
-  `This extension is not in a library you trust. To install it anyway, run glopper install ${id}`;
+const ofNobody = (id: string) => `Not in a trusted library. To install it anyway, run glopper install ${id}.`;
 
 export function MissingRow({ one, listed, isSure, project, moved, setNotes }: Props) {
   const { id, isUsed } = one;

@@ -96,7 +96,7 @@ test('an extension in a folder counts from its first day on, and so does each ch
   ];
   putProject(project.root, { extensions: needs });
   const some = await run('install');
-  expect(some).toContain('Extension pies is not installed. No download URL is recorded in this project');
+  expect(some).toContain('Extension pies is not installed. No download URL saved');
   expect(some).toContain('Installed Cakes 1.2.0 (cakes)'); // though the first one could not be
 });
 

@@ -74,7 +74,7 @@ function Form({ adding }: { adding: ReturnType<typeof useAddingLibrary> }) {
           <Failed why={adding.failed ?? failed} />
           <Loading loading={isReading} icon="layers" clear />
         </div>
-        <p className="text-1 text-soft">Extensions can run code on your computer. Only add libraries you trust.</p>
+        <p className="text-1 text-soft">Only add libraries you trust.</p>
       </div>
       <span className="flex justify-end gap-2">
         <Button onClick={(event) => event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()}>
@@ -100,7 +100,7 @@ const Address = ({ value, onChange }: { value: string; onChange: (value: string)
       inputMode="url"
       autoComplete="off"
       spellCheck={false}
-      aria-label="Repo URL"
+      aria-label="GitHub repo URL"
       placeholder="https://github.com/OWNER/NAME"
       value={value}
       onChange={(event) => onChange(event.target.value)}
@@ -123,6 +123,6 @@ const Found = ({ name, extensions, isChanged }: FoundProps) => (
       {extensions.length} {extensions.length === 1 ? 'extension' : 'extensions'}
       {extensions.length > 0 && `: ${extensions.map((one) => one.name).join(', ')}`}
     </p>
-    {isChanged && <p className="text-1">This library has changed. Check it before you add it.</p>}
+    {isChanged && <p className="text-1">This library changed. Look it over before adding.</p>}
   </div>
 );

@@ -21,7 +21,8 @@ export async function leave(here: Here, project: string, id: string): Promise<vo
   await here.change(project, (_, all) => {
     all.edit(formats.project, PROJECT, (now) => {
       const extensions = now.extensions.filter((one) => one.id !== id);
-      if (extensions.length === now.extensions.length) throw new Refused(`This project does not use extension ${id}`);
+      if (extensions.length === now.extensions.length)
+        throw new Refused(`Extension ${id} is not added to this project`);
       return { ...now, extensions };
     });
     return () => {};

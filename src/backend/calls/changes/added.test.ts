@@ -86,7 +86,7 @@ test('a value is named when the project does not need its extension, or when tha
   const problems = async () => (await asking.show({ name: EGGS })).problems.join('\n');
   project('cakes');
   await here.look('bakery');
-  expect(await problems()).toContain('does not use extension flags. Run glopper install flags');
+  expect(await problems()).toContain('Extension flags is not added to this project. Run glopper install flags');
   await asking.set({ name: EGGS, description: 'Six.' });
 
   project('cakes', 'flags');

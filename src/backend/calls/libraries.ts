@@ -8,8 +8,6 @@ import { refusalIn, Refused } from './refusal.ts';
 
 export { Outside } from './outside.ts';
 
-export const count = (all: readonly unknown[]) => `${all.length} ${all.length === 1 ? 'extension' : 'extensions'}`;
-
 type Around = Pick<Here, 'home' | 'outside'>;
 
 /** Each with what it lists, or why nobody can tell. */
@@ -40,7 +38,7 @@ function addressIn(said: string): string {
   const { data } = repo.safeParse(
     said.replace(/^(?:https:\/\/)?(?:www\.)?(?=github\.com\/)/iu, 'https://').replace(/(?:\.git)?\/?$/u, ''),
   );
-  if (data === undefined) throw new Refused(`${said} is not a repo URL such as https://github.com/OWNER/NAME`);
+  if (data === undefined) throw new Refused(`${said} is not a GitHub repo URL (use https://github.com/OWNER/NAME)`);
   return data;
 }
 
@@ -54,7 +52,7 @@ export async function addLibrary({ home, outside }: Around, said: string) {
 export async function newLibrary({ home, outside }: Around, said: string) {
   const library = await outside.libraryNow(addressIn(said));
   if (librariesOn(home).all.some((one) => isSameRepo(one, library.address)))
-    throw new Refused(`Already added ${library.name}: ${count(library.extensions)}`);
+    throw new Refused(`${library.name} is already added.`);
   return { library, seen: hashOf(Buffer.from(JSON.stringify(library))) };
 }
 

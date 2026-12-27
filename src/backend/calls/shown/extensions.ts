@@ -62,7 +62,7 @@ export const installed: Asks['installed'] = async (here, { project }) => {
     .map((id): Shown => {
       const its = needed.find((one) => one.id === id);
       const standing = inProject(id);
-      const why = its?.from === undefined ? [NO_ADDRESS] : [];
+      const why = its?.from === undefined ? [`${NO_ADDRESS}.`] : [];
       const problems = standing.isMissing ? why : [...(its?.problems ?? [])]; // or nobody can tell what is here
       const place = its?.from === undefined ? { isLinked: false } : placeOf(its.from, '');
       return Object.assign(place, { id, name: id, isHere: false, ...standing, others: [], problems });

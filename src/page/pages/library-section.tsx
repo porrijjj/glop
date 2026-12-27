@@ -49,8 +49,8 @@ export function LibrarySection({ one, found, first, isSaid, onRemoved, ref, ...r
 
 const whetherToRemove = (name: string) => (
   <>
-    <p>Remove {name} from your libraries?</p>
-    <p className="text-soft">Extensions already installed from it remain installed.</p>
+    <p>Remove {name}?</p>
+    <p className="text-soft">Installed extensions won’t be removed.</p>
   </>
 );
 

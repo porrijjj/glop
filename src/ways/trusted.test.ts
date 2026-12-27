@@ -78,9 +78,9 @@ test('the page adds a library only as somebody has seen it, and takes off only o
   const read = (address: string) => doing('library')(here, { address });
   const add = (seen: string) => doing('addLibrary')(here, { address: other, seen });
   const before = trusted();
-  await expect(read('https://example.com/strangers/library')).rejects.toThrow('is not a repo URL');
+  await expect(read('https://example.com/strangers/library')).rejects.toThrow('is not a GitHub repo URL');
   await expect(read(other)).rejects.toThrow('Nobody expected');
-  await expect(read(`${LIBRARY}.git`)).rejects.toThrow('Already added Bakers: 1 extension');
+  await expect(read(`${LIBRARY}.git`)).rejects.toThrow('Bakers is already added.');
   says('Strangers');
   const { seen } = await read(other);
   expect(trusted()).toEqual(before);
