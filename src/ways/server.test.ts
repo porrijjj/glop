@@ -212,7 +212,7 @@ test('what a validation of an extension lists can be seen, and never runs in the
 
 test('a small picture that the page drew stays, but only one of a file that is listed', async () => {
   const mark = file.replace(/.*v=/u, '');
-  const path = `/previews/bakery/${mark}.webp`;
+  const { previewAt: path = '' } = (await asking.file({ path: 'art/lantern-0/top.txt' })).file;
   const picture = Buffer.from('RIFF\u0004\0\0\0WEBP');
   const origin = { origin: `http://${HOST}` };
   expect(await get(path)).toMatchObject({ code: 404 });

@@ -25,7 +25,7 @@ export function shownSmall(now: Now, { path, name }: CoverFile, seen = fileAt(no
   if (!said) return { ...there, mark };
   const { names = [], shows: _, leads: __, ...measured } = said;
   if (isWaiting(now, path, names)) return absent;
-  const drawn = drawnAs(now.db, path, mark, names);
+  const drawn = drawnAs(now.db, { place: path, mark, type, names });
   const place = previewOf(now.id, drawn);
   return {
     ...there,

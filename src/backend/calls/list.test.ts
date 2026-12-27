@@ -115,15 +115,16 @@ test('files whose type lacks one of its own stay listed, and a notice says why t
 });
 
 const codeNeeding = () => ({ measure: () => ({ names: ['oven.txt'] }) });
-test('the page draws a file once it is known what else that needs, and again when any of it changes', async () => {
+test('the page draws a file once it is known what else that needs, and again when any of it or its type changes', async () => {
   const { types, ...others } = INSTALLED();
-  const needing = types.map((type) => Object.assign({}, type, { code: codeNeeding }));
+  let drawing = 'in pencil';
+  const needing = () => types.map((type) => Object.assign({}, type, { code: codeNeeding, drawing }));
   const { root: own } = new RandomProject(3);
   const dough = { ...taskNamed('Knead'), files: [{ path: 'files/dough.txt' }, { path: 'files/oven.txt' }] };
   const { place } = fill(own, (all) => all.record('tasks', dough, { what: 'created', to: 'to-do' }));
   put(own, `${place}/files/dough.txt`, 'flour');
   put(own, `${place}/files/oven.txt`, 'hot');
-  const other = new Here([{ id: 'bakery', folder: own }], () => ({ ...others, types: needing }), own);
+  const other = new Here([{ id: 'bakery', folder: own }], () => ({ ...others, types: needing() }), own);
   onTestFinished(() => {
     other.close();
     remove(own);
@@ -140,6 +141,9 @@ test('the page draws a file once it is known what else that needs, and again whe
   const cold = await cover();
   expect(cold?.mark).toBe(hot?.mark);
   expect(cold?.previewAt).not.toBe(hot?.previewAt);
+  drawing = 'in ink';
+  await other.look('bakery');
+  expect((await cover())?.previewAt).not.toBe(cold?.previewAt);
 });
 
 test('a document finds the files it shows by the paths written there, as far as a record lists them', async () => {

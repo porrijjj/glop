@@ -132,7 +132,8 @@ export class Project {
 
   /** Forgets what is known about files and links that no record lists any more. */
   tidy = (): void => {
-    forget(this.#cache.db, this.#root);
+    const { types } = this.ask((now) => now);
+    forget(this.#cache.db, this.#root, types);
   };
 
   close(): void {
