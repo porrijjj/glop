@@ -25,9 +25,9 @@ export class Keeper {
   }
 
   start = (): void => {
-    delete process.env['NODE_OPTIONS']; // somebody sets it for programs of their own, and Glopper could refuse to start with it
-    const script = join(import.meta.dirname, '../command/glopper.mjs');
-    startServing(this.#home, [join(process.resourcesPath, 'node.exe'), script]);
+    // What Node starts inherits every pipe that is open for others at that moment. If Glopper kept the one to the page,
+    // nobody would hear that the page has crashed. This program hands on none of them
+    startServing(this.#home, [join(process.resourcesPath, '../bin/glopper.exe'), '--apart']);
   };
 
   #serving(): Serving {

@@ -1,5 +1,9 @@
 // The `glopper` command of an installed Glopper on Windows. It starts the one in the app with what somebody typed, as
 // it is: a script would cut a text at its first line break. It has only what every Windows can compile.
+//
+//     glopper.exe --apart serve
+//
+// `--apart` is for the app: it starts that and ends at once.
 using System;
 using System.IO;
 using System.Linq;
@@ -24,6 +28,7 @@ static class Command {
   }
 
   const int Forever = -1;
+  const string Apart = " --apart";
   const int UsesHandles = 0x100;
   const int IsExtended = 0x80000;
   const int NoWindow = 0x8000000;
@@ -86,7 +91,10 @@ static class Command {
     Start start = new Start();
     start.Size = Marshal.SizeOf(start);
     Started started;
-    StringBuilder line = new StringBuilder("\"" + node + "\" \"" + script + "\"" + Typed());
+    string typed = Typed();
+    bool isApart = typed.StartsWith(Apart + " ", StringComparison.Ordinal);
+    if (isApart) typed = typed.Substring(Apart.Length);
+    StringBuilder line = new StringBuilder("\"" + node + "\" \"" + script + "\"" + typed);
     start.Input = GetStdHandle(-10);
     start.Output = GetStdHandle(-11);
     start.Error = GetStdHandle(-12);
@@ -103,6 +111,7 @@ static class Command {
       Console.Error.WriteLine("Could not start " + node);
       return 1;
     }
+    if (isApart) return 0; // or this one would keep open what it has inherited itself
     WaitForSingleObject(started.Process, Forever);
     int code;
     GetExitCodeProcess(started.Process, out code);
