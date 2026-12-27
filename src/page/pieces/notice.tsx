@@ -20,7 +20,7 @@ export function Notice({ tone, children }: Props) {
   return (
     <div className={`flex items-start gap-2 rounded-2 px-3 py-2 ${className}`}>
       <Icon name={icon} label={says} />
-      <div>{children}</div>
+      <div className="min-w-0 wrap-anywhere">{children}</div>
     </div>
   );
 }

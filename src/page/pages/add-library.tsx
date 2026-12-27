@@ -62,12 +62,14 @@ function Form({ adding }: { adding: ReturnType<typeof useAddingLibrary> }) {
           adding.reset();
         }}
       />
-      <div aria-live="polite" className={`relative ${isReading ? 'min-h-ring' : ''}`}>
-        {found && <Found name={found.name} extensions={found.extensions} isChanged={adding.changed === address} />}
-        <Failed why={adding.failed ?? failed} />
-        <Loading loading={isReading} icon="layers" clear />
+      <div>
+        <div aria-live="polite" className={`relative not-empty:mb-3 ${isReading ? 'min-h-ring' : ''}`}>
+          {found && <Found name={found.name} extensions={found.extensions} isChanged={adding.changed === address} />}
+          <Failed why={adding.failed ?? failed} />
+          <Loading loading={isReading} icon="layers" clear />
+        </div>
+        <p className="text-1 text-soft">Extensions can run code on your computer. Only add libraries you trust.</p>
       </div>
-      <p className="text-1 text-soft">Extensions can run code on your computer. Only add libraries you trust.</p>
       <span className="flex justify-end gap-2">
         <Button onClick={(event) => event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()}>
           Cancel
