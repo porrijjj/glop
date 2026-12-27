@@ -41,7 +41,8 @@ function reviewLines({ revision, who, at, verdict, finding }: Review, words: Wor
 }
 
 const resultsOf = ({ validations }: Step) => validations.flatMap(({ results }) => results);
-const badLines = (results: readonly Result[]) => results.filter(({ outcome }) => outcome !== 'pass').map(resultLine);
+const badLines = (results: readonly Result[], words: Words) =>
+  results.filter(({ outcome }) => outcome !== 'pass').map((one) => resultLine(one, words));
 
 function handedIn(step: Step, about: About): string[] {
   const { revision, maker, files, attachments } = step;
@@ -61,9 +62,11 @@ function openStep(step: Step, about: About): string[] {
     ...(live.length > 0 ? [`Live files: ${few(paths, commandFor(about, step))}`] : []),
     ...(note === undefined ? [] : [`Note: ${note}`]),
     ...(review ? reviewLines(review, words, revision) : []),
-    ...badLines(resultsOf(step)),
+    ...badLines(resultsOf(step), words),
     ...needs,
-    ...(last ? ['From previous hand-in', ...reviewLines(last.review, words, revision), ...badLines(last.results)] : []),
+    ...(last
+      ? ['From previous hand-in', ...reviewLines(last.review, words, revision), ...badLines(last.results, words)]
+      : []),
   ];
   return [`${nameOf(step, asset, words)}: ${words.workflow(workflow)}`, ...own.flatMap((line) => inside(line))];
 }
@@ -72,12 +75,12 @@ const listOf = (name: string, files: readonly Parameters<typeof fileIn>[0][]) =>
   files.length > 0 ? [name, ...files.map((file) => `  ${fileIn(file)}`)] : [];
 const evidenceLine = (files: Review['evidence']) =>
   files.length > 0 ? [`Evidence: ${files.map(fileIn).join(', ')}`] : [];
-const foundLines = (results: readonly Result[]) =>
-  results.flatMap((one) => [...resultLine(one).split('\n'), ...evidenceLine(one.evidence)]);
+const foundLines = (results: readonly Result[], words: Words) =>
+  results.flatMap((one) => [...resultLine(one, words).split('\n'), ...evidenceLine(one.evidence)]);
 
 const judged = ({ review, results }: Step['earlier'][number], words: Words, above?: string) =>
   reviewLines(review, words, above).concat(
-    [evidenceLine(review.evidence), foundLines(results)].flat().map((line) => `  ${line}`),
+    [evidenceLine(review.evidence), foundLines(results, words)].flat().map((line) => `  ${line}`),
   );
 
 /** The files of each earlier hand-in, and what was said about them. */
@@ -113,7 +116,7 @@ function wholeStep(step: Step, about: About): string[] {
     ...listOf('Live files', live),
     ...(note === undefined ? [] : [`Note: ${note}`]),
     ...needs,
-    ...(results.length > 0 ? ['Results', ...foundLines(results).map((line) => `  ${line}`)] : []),
+    ...(results.length > 0 ? ['Results', ...foundLines(results, words).map((line) => `  ${line}`)] : []),
     ...(review ? judged({ review, results: [] }, words, revision) : []),
     ...(same.length > 0 ? ['Previous reviews of this revision'] : []),
     ...same.flatMap((one) => judged(one, words, revision)).map((line) => `  ${line}`),
@@ -131,7 +134,7 @@ function approvalLines(step: Step, about: About, isCut: boolean): string[] {
   if (!isCut || !last)
     return approvals.flatMap((one) => [
       ...reviewLines(one.review, about.words, step.revision),
-      ...one.results.flatMap((result) => inside(resultLine(result))),
+      ...one.results.flatMap((result) => inside(resultLine(result, about.words))),
     ]);
   const more = [
     ...(last.results.length > 0 ? [count(last.results.length, 'result')] : []),

@@ -7,10 +7,10 @@ import { clockOf, fileIn, inside, type Words } from './words.ts';
 type Event = Given<typeof event>;
 type Result = Given<typeof result>;
 
-/** What a validation found, and where. */
-export function resultLine({ name, outcome, finding, where, file }: Result): string {
+/** What a validation found, where, and who says so when that is known. */
+export function resultLine({ name, outcome, finding, where, file, who }: Result, words: Words): string {
   const place = [where ?? [], file ? fileIn(file) : []].flat().join(', ');
-  return `${name}, ${outcome}${place === '' ? '' : ` (${place})`}: ${finding}`;
+  return `${name}${who ? ` by ${words.who(who)}` : ''}, ${outcome}${place === '' ? '' : ` (${place})`}: ${finding}`;
 }
 
 /** The files somebody made, in one line. The key of a step is its stage, after the part it belongs to if it has one. */
@@ -31,6 +31,6 @@ export function eventLines(event: Event, words: Words, isOwn: boolean): string[]
     `${clockOf(at)} ${about}${says}${by}`,
     ...(text === undefined ? [] : inside(text)),
     ...[...madeLine(event), ...files.map(fileIn)].flatMap((line) => inside(line)),
-    ...results.flatMap((one) => inside(resultLine(one))),
+    ...results.flatMap((one) => inside(resultLine(one, words))),
   ];
 }
