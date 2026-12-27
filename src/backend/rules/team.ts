@@ -1,5 +1,5 @@
 import { crc32 } from 'node:zlib';
-import schema from '#schema/team.schema.json' with { type: 'json' };
+import schema from './schema/team.schema.json' with { type: 'json' };
 import type { Formats } from './formats.ts';
 import { duplicates } from './lists.ts';
 

@@ -1,4 +1,4 @@
-/** Makes the types of every saved file from the JSON schemas. `npm run formats` writes them to src/backend/rules/formats.ts. */
+/** Makes the types of what the rules take from the JSON schemas. `npm run formats` writes them to src/backend/rules/formats.ts. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { format } from 'oxfmt';
@@ -22,7 +22,7 @@ interface Schema {
   else?: Schema;
 }
 
-const FOLDER = join(import.meta.dirname, '../schema');
+const FOLDER = join(import.meta.dirname, '../src/backend/rules/schema');
 const SUFFIX = '.schema.json';
 
 const names = readdirSync(FOLDER)

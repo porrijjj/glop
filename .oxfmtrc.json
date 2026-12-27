@@ -3,9 +3,9 @@
   "singleQuote": true,
   "ignorePatterns": [
     "**/*.md",
-    "schema/",
     "glossary.json",
-    "types.json",
+    "src/backend/rules/schema/",
+    "src/backend/rules/types.json",
     "package-lock.json",
     "src/backend/answers/sheet/",
     "example/game/"

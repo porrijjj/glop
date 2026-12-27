@@ -9,7 +9,7 @@ const ICONS = '#calls/shapes/icons.ts';
 const ADDRESS = '#calls/shapes/address.ts';
 const mayImport = {
   'src/calls': ['zod'],
-  'src/backend/rules': [ICONS, '#types.json', '#schema/**', 'ajv/dist/2020.js', 'node:crypto', 'node:zlib'], // the last two only count, and open nothing
+  'src/backend/rules': [ICONS, 'ajv/dist/2020.js', 'node:crypto', 'node:zlib'], // the last two only count, and open nothing
   'src/backend/answers': ['#backend/rules/**', 'node:*'],
   'src/backend/files': ['#package.json', ADDRESS, ICONS, '#backend/rules/**', 'node:*', 'zod'],
   'src/backend/cache': [ICONS, '#backend/files/**', '#backend/rules/**', 'node:*'],
@@ -105,7 +105,6 @@ const mayImport = {
     '#package.json',
     '#backend/**',
     '#calls/**',
-    'ajv/dist/2020.js',
     '#page/sharing.ts',
     '#ways/**',
     'node:*',
