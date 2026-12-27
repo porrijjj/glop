@@ -163,6 +163,28 @@ test('one that is too old says to update it in Settings only when that can do it
   expect(await why()).toContain('you have 1.2.0. Ask whoever gave you Pies for a newer version.');
 });
 
+test('an update never changes where a project gets an extension, and says that somebody has another one', async () => {
+  release('1.2.0');
+  await install();
+  const other = REPO.replace('bakers', 'strangers');
+  const gets = (least: string) =>
+    putProject(project.root, { extensions: [{ id: 'pies', version: least, from: `${other}/tree/${'9'.repeat(40)}` }] });
+  gets('1.1.0');
+  const before = JSON.parse(needed()) as unknown;
+  expect(await why()).toContain(
+    'This project gets Pies from github.com/strangers/pies, but yours is from github.com/bakers/pies.',
+  );
+  expect(await here.ask('bakery', ({ setup }) => setup.without.size)).toBe(0);
+  release('1.3.0');
+  await update();
+  await doing('addExtension')(here, { id: 'pies', project: 'bakery' });
+  expect([version(), JSON.parse(needed())]).toEqual(['1.3.0', before]);
+  gets('2.0.0');
+  expect(await why()).not.toContain('update it');
+  await doing('uninstallExtension')(here, { id: 'pies' });
+  expect(needed()).toContain(other);
+});
+
 test('one that is in the way has to leave the open project first, when that uses it', async () => {
   release('1.2.0');
   await install();

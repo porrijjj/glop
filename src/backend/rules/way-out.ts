@@ -22,6 +22,11 @@ export const wayOut = {
     page: `Ask whoever gave you ${name} for a newer version.`,
     typed: UPDATE,
   }),
+  /** For the one that the project gets from another repo. */
+  takeOther: (id: string): Sentence => ({
+    page: 'Uninstall it in Settings > Extensions, then install the other one.',
+    typed: `Run glopper install ${id} --replace to use the other one.`,
+  }),
   updateGlopper: 'Update Glopper.',
   /** In Settings itself. An extension that the open project uses can only be uninstalled once it is removed from there. */
   uninstall: (isUsed: boolean) => (isUsed ? 'Remove it from this project, then uninstall it.' : 'Uninstall it first.'),

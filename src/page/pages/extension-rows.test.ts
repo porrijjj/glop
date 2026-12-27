@@ -28,7 +28,15 @@ test('a row says one thing that is wrong, and keeps no button for what can never
 });
 
 test('one in a library can be installed unless another one with its ID is in the way', () => {
-  const known = { id: 'pies', name: 'Pies', isLinked: false, isUsed: true, isMissing: false, isUsable: true };
+  const known = {
+    id: 'pies',
+    name: 'Pies',
+    isLinked: false,
+    isUsed: true,
+    isOther: false,
+    isMissing: false,
+    isUsable: true,
+  };
   const standing = (more: object) =>
     standingOf({ id: 'pies', repo }, [{ ...known, isHere: true, others: [], problems: [], taken: 'No', ...more }]);
   expect(standingOf({ id: 'pies', repo }, [])).toEqual({ isInstalled: false, taken: undefined });

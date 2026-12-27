@@ -4,10 +4,9 @@ import { installFrom, installZip } from '#backend/extensions/installing.ts';
 import { refuseAnother, refuseOwn, refuseTaken, replacing } from '#backend/extensions/replacing.ts';
 import { sourceOf, type World } from '#backend/extensions/source.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
-import * as formats from '#backend/files/formats.ts';
-import { PROJECT } from '#backend/files/places.ts';
 import { isOlder } from '#backend/files/version.ts';
 import type { Here } from './here.ts';
+import { need, refuseMoved, type Wanted } from './need.ts';
 import { Refused, typedIn } from './refusal.ts';
 
 export interface Installing {
@@ -31,37 +30,19 @@ interface Asked {
   /** Whether it can take the place of another, for every project on this computer. */
   readonly replaces: boolean;
 }
-type Wanted = formats.Project['extensions'][number];
 
-/** What the project needs from now on, when that is something else than before. */
-function newlyNeeded(before: Wanted | undefined, { extension, from }: Installing): Wanted | undefined {
-  const { id, version } = extension;
-  if (version === undefined || (before && isOlder(version, before.version))) return undefined;
-  if (before && (from === undefined || from === before.from)) return undefined;
-  return { id, version, ...(from !== undefined && { from }) };
-}
-
-/** Everybody who works on the project then needs the same. Gives whether that is new. */
-export async function need(here: Here, project: string, installing: Installing): Promise<boolean> {
-  let isNew = false;
-  await here.change(project, (_, all) => {
-    all.edit(formats.project, PROJECT, (now) => {
-      const at = now.extensions.findIndex(({ id }) => id === installing.extension.id);
-      const needed = newlyNeeded(now.extensions[at], installing);
-      isNew = needed !== undefined;
-      if (!needed) return now;
-      const { extensions } = now;
-      return { ...now, extensions: at < 0 ? [...extensions, needed] : extensions.with(at, needed) };
-    });
-    return () => {};
-  });
-  return isNew;
+/** The project that somebody is in, with what it needs. */
+interface InProject {
+  readonly project: string | undefined;
+  readonly needs: readonly Wanted[];
 }
 
 /** Gives what refuses one that would take the place of another. `said` is what to type to get it anyway. */
-function guard({ home }: Here, project: string | undefined, { said = '', replaces }: Asked, { own }: Around) {
+function guard({ home }: Here, { project, needs }: InProject, { said = '', replaces }: Asked, { own }: Around) {
   const check = (extension: InstalledExtension, place: string) => {
-    refuseOwn(own, extension.id);
+    const { id } = extension;
+    refuseOwn(own, id);
+    refuseMoved(needs, id, place);
     refuseTaken(home, own, extension);
     if (!replaces) refuseAnother(home, { extension, place }, { project, command: replacing(said) });
   };
@@ -90,6 +71,11 @@ async function get(
   return { ...done, folder: undefined, from: source.isElsewhere ? source.from : undefined };
 }
 
+/** `isOther` says that somebody has the one of another repo. */
+interface Needed extends Wanted {
+  readonly isOther: boolean;
+}
+
 interface Installed {
   readonly installed: readonly (Installing & {
     /** Whether the project needs something else from now on. */
@@ -101,27 +87,28 @@ interface Installed {
   readonly missing: readonly string[];
 }
 
-/** Installs what is missing or too old for the project, from the addresses it has. That changes nothing in it. */
+/** Installs what is missing or too old for the project, or with `replaces` also what is from another repo, from the addresses it has. That changes nothing in it. */
 async function getNeeded(
   here: Here,
   project: string,
-  { wanted, replaces }: { readonly wanted: readonly Wanted[]; readonly replaces: boolean },
+  { wanted, replaces }: { readonly wanted: readonly Needed[]; readonly replaces: boolean },
   world: Around,
 ): Promise<Installed> {
   const without = await here.ask(project, ({ setup }) => setup.without);
+  const lacks = ({ id, isOther }: Needed) => without.has(id) || (replaces && isOther);
   const installed: Installed['installed'][number][] = [];
   const missing: string[] = [];
-  for (const one of wanted.filter(({ id }) => without.has(id)))
+  for (const one of wanted.filter(lacks))
     try {
       if (one.from === undefined) throw new Refused(without.get(one.id) ?? one.id);
-      const asked = guard(here, project, { said: one.id, replaces }, world);
+      const asked = guard(here, { project, needs: wanted }, { said: one.id, replaces }, world);
       installed.push({ ...(await get(here.home, one.from, world, asked, one)), isNew: false });
     } catch (error) {
       const why = typedIn(error);
       if (why === undefined) throw error;
       missing.push(why); // and the next one can still be installed
     }
-  return { installed, known: wanted.filter(({ id }) => !without.has(id)).map(({ id }) => id), missing };
+  return { installed, known: wanted.filter((one) => !lacks(one)).map(({ id }) => id), missing };
 }
 
 /** One that is on this computer already, as it is. */
@@ -153,7 +140,8 @@ export async function install(here: Here, project: string | undefined, asked: As
       `${project === undefined ? 'No Glopper project found here' : 'This project does not list any extensions yet'}. Pass a folder, ZIP file, or URL to install`,
     );
   const installing =
-    knownAs(here.home, said) ?? (await get(here.home, said, world, guard(here, project, asked, world)));
+    knownAs(here.home, said) ??
+    (await get(here.home, said, world, guard(here, { project, needs: needed }, asked, world)));
   const isNew = project !== undefined && (await need(here, project, installing));
   return { installed: [{ ...installing, isNew }], known: [], missing: [] };
 }

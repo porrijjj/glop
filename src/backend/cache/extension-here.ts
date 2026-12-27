@@ -74,9 +74,12 @@ export function neededBy(
   const wanted = wantedOf(needs, installed);
   const all = wanted.map((one) => {
     const { here, notices = [] } = extensionOfWanted(one, tags) ?? {};
-    const { found, why, ...needed } = one;
-    const problems = here?.problems ?? (why === undefined ? (found?.problems ?? []) : [why]);
-    return { here, notices, extension: Object.assign(needed, { name: found?.name ?? one.id, problems }) };
+    const { found, why, whyOther, ...needed } = one;
+    const own = here?.problems ?? (why === undefined ? (found?.problems ?? []) : [why]);
+    // One that is too old says it already
+    const problems = whyOther === undefined || why !== undefined ? own : [...own, whyOther];
+    const isOther = whyOther !== undefined;
+    return { here, notices, extension: Object.assign(needed, { name: found?.name ?? one.id, problems, isOther }) };
   });
   return {
     extensions: all.map(({ extension }) => extension),
