@@ -1,17 +1,19 @@
 /** Settings of Glopper on this computer, in the popup. It also opens without a project. */
+import { useState } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { settingsAt, useOver, type Link } from '#page/data/address.ts';
 import { Tabs } from '#page/pieces/tabs.tsx';
+import type { Notes } from './extension-rows.tsx';
 import { PopupFrame } from './popup-frame.tsx';
 import { PopupTitle, SETTINGS } from './popup-title.tsx';
 import { Extensions } from './settings-extensions.tsx';
 import { General } from './settings-general.tsx';
-import { Libraries } from './settings-libraries.tsx';
+import { Library } from './settings-library.tsx';
 
 const TABS = [
   { id: 'general', name: 'General' },
   { id: 'extensions', name: 'Extensions' },
-  { id: 'libraries', name: 'Libraries' },
+  { id: 'library', name: 'Library' },
 ];
 
 interface Props {
@@ -25,6 +27,7 @@ interface Props {
 
 export function Settings({ tab, before, title, project }: Props) {
   const open = TABS.find(({ id }) => id === tab)?.id ?? 'general';
+  const [notes, setNotes] = useState<Notes>({});
   return (
     <>
       <PopupTitle id={title} before={before} open>
@@ -32,7 +35,9 @@ export function Settings({ tab, before, title, project }: Props) {
       </PopupTitle>
       <Tabs label={SETTINGS} tabs={TABS.map(({ id, name }) => ({ id, name, href: settingsAt(id) }))} open={open} />
       <div key={open} className="min-h-0 flex-1 overflow-auto">
-        {open === 'extensions' ? <Extensions project={project} /> : open === 'libraries' ? <Libraries /> : <General />}
+        {open === 'general' && <General />}
+        {open === 'extensions' && <Extensions {...{ project, notes }} />}
+        {open === 'library' && <Library {...{ project, notes, setNotes }} />}
       </div>
     </>
   );
