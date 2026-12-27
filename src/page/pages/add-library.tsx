@@ -143,7 +143,8 @@ const Address = ({ value, onChange, off }: AddressProps) => (
 
 interface FoundProps {
   name: string;
-  extensions: readonly { id: string; name: string }[];
+  /** The repo is what somebody trusts, so it stands beside each name. */
+  extensions: readonly { id: string; name: string; repo: string }[];
   /** Whether it was something else when somebody wanted to add it. */
   isChanged: boolean;
 }
@@ -164,8 +165,17 @@ const Found = ({ name, extensions, isChanged }: FoundProps) => (
     <p className="font-2">{name}</p>
     <p className="text-1 text-soft">
       {extensions.length} {extensions.length === 1 ? 'extension' : 'extensions'}
-      {extensions.length > 0 && `: ${extensions.map((one) => one.name).join(', ')}`}
     </p>
+    {extensions.length > 0 && (
+      <ul className="grid gap-1">
+        {extensions.map(({ id, name: called, repo }) => (
+          <li key={id} className="flex flex-wrap items-baseline gap-x-2">
+            {called}
+            <span className="text-1 text-soft">{repo.replace('https://github.com/', '')}</span>
+          </li>
+        ))}
+      </ul>
+    )}
     {isChanged && <p className="text-1">This library changed. Look it over before adding.</p>}
   </div>
 );
