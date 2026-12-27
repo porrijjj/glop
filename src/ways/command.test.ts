@@ -68,6 +68,12 @@ test('whoever looks for something hears which folder nobody can look into', asyn
 
 test('a file is handed in and judged from the folder somebody is in', async () => {
   const base = ['lantern lantern-0', '--part', 'base'];
+  writeFileSync(join(root, 'art/info.json'), '\uFEFF{"tools": [{"name": "Öfchen"}]}');
+  await run('hand-in', ...base, 'lantern-0/base.txt', '--file-info', 'lantern-0/base.txt=info.json');
+  expect((await run('file', 'art/lantern-0/base.txt')).text).toContain('Öfchen');
+  writeFileSync(join(root, 'art/info.json'), '\uFEFF{}', 'utf16le');
+  const other = await run('hand-in', ...base, 'lantern-0/base.txt', '--file-info', 'lantern-0/base.txt=info.json');
+  expect(other.text).toContain('info.json is not UTF-8 text');
   const info = 'lantern-0/base.txt={"tools": [{"name": "Oven"}]}';
   const { text } = await run('hand-in', ...base, 'lantern-0/base.txt', '--file-info', info);
   expect((await run('file', 'art/lantern-0/base.txt')).text).toContain('Oven');

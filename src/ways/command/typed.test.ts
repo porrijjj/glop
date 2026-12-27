@@ -4,7 +4,10 @@ import { optionsOf } from './options.ts';
 import { takesFrom } from './typed.ts';
 
 const typed = (name: keyof typeof calls, ...argv: string[]) =>
-  takesFrom(optionsOf(calls[name]), argv, () => 'What came in');
+  takesFrom(optionsOf(calls[name]), argv, {
+    input: () => 'What came in',
+    file: (file) => `{"note": "${file}"}`,
+  });
 
 test.each([
   ['words to search for need no quotes', typed('find', 'old', 'lantern'), { words: 'old lantern' }],
@@ -27,6 +30,23 @@ test.each([
       { name: 'eggs', text: 'Hm', on: 'a.png' },
       { name: 'eggs', text: 'Hm', on: { path: 'a.png' } },
     ],
+  ],
+  [
+    'what is said about a file is JSON, or the file that has it, also for an address with a sign of its own',
+    typed(
+      'handIn',
+      'cake',
+      'a.png',
+      '--file-info',
+      'a.png={"note": "a=b"}',
+      '--file-info',
+      'https://a.example/?b=c=d.json',
+    ),
+    {
+      name: 'cake',
+      files: ['a.png'],
+      fileInfo: { 'a.png': { note: 'a=b' }, 'https://a.example/?b=c': { note: 'd.json' } },
+    },
   ],
   [
     'files can come after an option that takes one too',
@@ -58,6 +78,10 @@ test.each([
   [
     () => typed('handIn', 'cake', 'cake.glb', '--attachments', 'a.png', 'b.png'),
     'List all main files together, not before and after --attachments. Repeat --attachments for each attachment',
+  ],
+  [
+    () => typed('handIn', 'cake', 'a.png', '--file-info', 'a.png={note: Good}'), // what Windows PowerShell leaves of it
+    'save the JSON in a file and use --file-info a.png=info.json',
   ],
   [() => typed('show', 'eggs', '--all'), 'Unknown option: --all'],
   [() => typed('set', 'eggs', '--branch', '--size'), '--branch requires a value'],

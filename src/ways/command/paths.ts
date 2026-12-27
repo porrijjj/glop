@@ -1,4 +1,4 @@
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { Mistyped } from './mistyped.ts';
 import { type Form, nameOf, type Options } from './options.ts';
@@ -45,6 +45,20 @@ function refuseWild(all: readonly unknown[], folder: string, how: string): void 
   for (const one of all.map(String))
     if (/[*?]/u.test(one) && !one.includes('://') && !isFile(resolve(folder, one)))
       throw new Mistyped(`File not found: ${one}. Wildcards are not supported; ${how}`);
+}
+
+const UTF8 = new TextDecoder('utf-8', { fatal: true }); // it leaves out the mark that some programs put at the start
+
+/** What is in the file that somebody names in place of JSON, since some shells take the quotes out of what is typed. */
+export function jsonIn(folder: string, typed: string): string {
+  const file = resolve(folder, typed);
+  if (!isFile(file)) throw new Mistyped(`File not found: ${typed}`);
+  const content = readFileSync(file);
+  try {
+    return UTF8.decode(content);
+  } catch {
+    throw new Mistyped(`${typed} is not UTF-8 text. Save it as UTF-8 and try again`);
+  }
 }
 
 /** What a call takes, with the path of every file as the call knows it. */

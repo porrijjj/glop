@@ -28,9 +28,10 @@ function usageOf(name: string, call: AnyCall): string {
   return [commandFor(name), ...all].join(' ');
 }
 
-const helpOf = ({ help, isMany, oneOf, isNeeded }: Option) =>
+const helpOf = ({ help, isMany, oneOf, isNeeded, pairs }: Option) =>
   [
     help,
+    ...(pairs?.isJson === true ? ['JSON can also be the name of a JSON file, such as info.json'] : []),
     ...(oneOf ? [`One of ${oneOf.join(', ')}`] : []),
     ...(isMany ? ['Can be repeated'] : []),
     ...(isNeeded ? ['Required'] : []),
