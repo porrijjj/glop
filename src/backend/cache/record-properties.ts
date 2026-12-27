@@ -1,7 +1,9 @@
 /** The properties that a project and its extensions add to epics, tasks and assets, as one list. */
 import type { Drawing } from '#backend/files/drawn.ts';
 import { entriesFor } from '#backend/files/entries.ts';
+import { PROJECT, PROPERTIES } from '#backend/files/places.ts';
 import { type BroughtProperty, kindOfGlop, type OwnProperty, type PropertyKind } from '#backend/files/property.ts';
+import { isLostIn, type Shared, unread } from '#backend/files/read.ts';
 import type { RecordProperty } from '#backend/rules/properties.ts';
 import { isTakenBy } from '#backend/rules/tags.ts';
 import { extensionOf, ownId } from '#backend/rules/whole-ids.ts';
@@ -22,11 +24,13 @@ interface Here {
   readonly uses: ReadonlySet<string>;
   /** Why nobody here can use the others that it needs. */
   readonly without: ReadonlyMap<string, string>;
+  /** The shared files that nobody can read. */
+  readonly lost: Shared['lost'];
 }
 
 export interface AddedProperties {
   readonly all: readonly Added[];
-  /** Why nobody here can use an extension that a value names. None for one that is here. */
+  /** Why nobody here can use an extension that a value names, or the project's own properties without one. None for one that is here. */
   readonly whyWithout: (extension: string) => string | undefined;
   /** Whether nothing else says that this extension is missing, since the project doesn't need it. */
   readonly isStrange: (extension: string) => boolean;
@@ -51,11 +55,18 @@ type Why = AddedProperties['whyWithout'];
 export function addedBy(
   own: readonly OwnProperty[],
   installed: InstalledHere,
-  { uses, without, groups }: Here & { readonly groups: Parameters<typeof isTakenBy>[0] },
+  { uses, without, groups, lost }: Here & { readonly groups: Parameters<typeof isTakenBy>[0] },
 ): AddedProperties & { readonly notices: readonly string[] } {
   const isStrange = (extension: string) => !uses.has(extension) && !without.has(extension);
-  const whyWithout = (extension: string) =>
-    uses.has(extension) ? undefined : (without.get(extension) ?? notNeeded(extension, installed));
+  const whyNoOwn = isLostIn(lost, PROPERTIES) ? unread('Properties are', PROPERTIES) : undefined;
+  const whyNot = (extension: string) =>
+    isLostIn(lost, PROJECT)
+      ? unread(`Extension ${extension} is`, PROJECT)
+      : (without.get(extension) ?? notNeeded(extension, installed));
+  const whyWithout = (extension: string) => {
+    if (extension === '') return whyNoOwn;
+    return uses.has(extension) ? undefined : whyNot(extension);
+  };
   const kinds = kindsFor(installed, uses);
   const isTaken = isTakenBy(groups);
   const notices: string[] = [];

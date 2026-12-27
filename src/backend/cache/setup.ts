@@ -1,5 +1,6 @@
 /** What the shared files of a project say, in the shapes the rules take. */
-import { readShared, type Shared } from '#backend/files/read.ts';
+import { STATUSES } from '#backend/files/places.ts';
+import { isLostIn, readShared, type Shared, unread } from '#backend/files/read.ts';
 import { type ExtensionHere, extensionIn, neededBy } from './extension-here.ts';
 import { type Collections, collectionsOf } from './collections.ts';
 import type { Database } from './database.ts';
@@ -18,8 +19,12 @@ export interface Setup {
   readonly team: readonly User[];
   /** Those who were on the team. Nobody can choose them any more. */
   readonly left: readonly User[];
+  /** The shared files that nobody can read. */
+  readonly lost: Shared['lost'];
   /** Where an epic or a task can stand. */
   readonly statuses: NonNullable<Shared['statuses']>['statuses'];
+  /** Set while nobody can read which there are. */
+  readonly whyNoStatus: string | undefined;
   /** Those that the project and its extensions add to records. */
   readonly properties: AddedProperties;
   /** Its extensions with asset types, by their ID, also while nobody can use one of them. */
@@ -63,7 +68,12 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   const uses = new Set([...installed.own, ...needed.uses]);
   const all = Array.from(withAssets.values(), ({ extension }) => extension);
   const groups = [...tags.tag_groups, ...all.flatMap(({ tag_groups = [] }) => tag_groups)];
-  const { notices: ofProperties, ...properties } = addedBy(own, installed, { uses, without: needed.without, groups });
+  const { notices: ofProperties, ...properties } = addedBy(own, installed, {
+    uses,
+    without: needed.without,
+    groups,
+    lost: shared.lost,
+  });
   const sections = sectionsFor(installed, uses);
   return {
     name: shared.project?.name ?? '',
@@ -71,7 +81,9 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     uses,
     team: usersOf(shared.users, true),
     left: usersOf(shared.users, false),
+    lost: shared.lost,
     statuses,
+    whyNoStatus: isLostIn(shared.lost, STATUSES) ? unread('Status is', STATUSES) : undefined,
     properties,
     extensionOf: extensionIn(withAssets, properties.whyWithout),
     collections: collectionsOf({

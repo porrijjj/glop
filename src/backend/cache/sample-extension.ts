@@ -100,7 +100,14 @@ export const statusesWith = (doing: string): Statuses => ({
   ],
 });
 
-const nothing = { project: undefined, properties: undefined, pages: undefined, users: new Map(), tags: new Map() };
+const nothing = {
+  project: undefined,
+  properties: undefined,
+  pages: undefined,
+  users: new Map(),
+  tags: new Map(),
+  lost: [],
+};
 export const SETUP = setupOf(
   {
     ...nothing,

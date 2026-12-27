@@ -1,5 +1,5 @@
 /** What an epic or a task says about itself. */
-import { recordNamed } from '#backend/cache/named.ts';
+import { recordNamed, whyUnread } from '#backend/cache/named.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
@@ -21,7 +21,13 @@ export interface Said {
 
 /** The IDs of records that somebody names. */
 export const idsIn = ({ db, items }: Now, named: readonly string[], type: string): string[] => [
-  ...new Set(named.map((one) => items.record(recordNamed(db, one, [type])).id)),
+  ...new Set(
+    named.map((one) => {
+      const record = items.record(recordNamed(db, one, [type]));
+      if (record.type === undefined) throw new Refused(whyUnread(record));
+      return record.id;
+    }),
+  ),
 ];
 
 function epicOf(now: Before, { type, name }: Task, named: readonly string[]): string | null {

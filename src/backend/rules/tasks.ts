@@ -21,11 +21,14 @@ export const tasksProblems = ({ statuses, properties }: Formats['tasks']): strin
 export const oldValueProblems = ({ properties }: Formats['tasks'], { type, properties: values }: Formats['task']) =>
   valueProblems(values ?? {}, { type, properties: forTasks(properties), isHere: () => true });
 
-/** What nobody can use a task with. */
-export const taskProblems = ({ statuses }: Pick<Formats['tasks'], 'statuses'>, task: Formats['task']): string[] => [
+/** What nobody can use a task with. `whyNoStatus` is set while nobody can read which statuses there are. */
+export const taskProblems = (
+  { statuses, whyNoStatus }: Pick<Formats['tasks'], 'statuses'> & { readonly whyNoStatus?: string | undefined },
+  task: Formats['task'],
+): string[] => [
   ...(statuses.some((status) => status.id === task.status)
     ? []
-    : [`statuses.json has no status with ID ${task.status}`]),
+    : [whyNoStatus ?? `statuses.json has no status with ID ${task.status}`]),
   ...infoProblems(
     (task.files ?? []).map((file) => ({ place: task.name, file: asFile(file) })),
     { kind: 'task', definedBy: 'a task', properties: [] },

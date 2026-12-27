@@ -15,12 +15,11 @@ interface For {
   readonly others?: readonly string[];
 }
 
-/** One whose extension is missing stays as it is, since nobody here knows what it can be. */
+/** One whose extension is missing, or that nobody can read, stays as it is, since nobody here knows what it can be. */
 function propertyCalled({ all, whyWithout }: Setup['properties'], called: string, { type, others = [] }: For): Added {
   const known = all.filter(({ types }) => types.includes(type));
   const found = known.find(({ id }) => id === called) ?? known.find((one) => isCalled(called, one));
-  const extension = extensionOf(called);
-  const why = found ? found.fixed : extension === '' ? undefined : whyWithout(extension);
+  const why = found ? found.fixed : whyWithout(extensionOf(called));
   if (why !== undefined) throw new Refused(`Cannot change ${found?.name ?? called} until this is fixed: ${why}`);
   if (found) return found;
   const instead = toUse([...others, ...known.map((one) => one.name)]) || ' (none defined)';
@@ -35,8 +34,7 @@ function strayCalled(
   type: string,
 ) {
   const { id, types = [] } = all.find((one) => one.id === called || isCalled(called, one)) ?? { id: called };
-  const extension = extensionOf(id);
-  const isKnown = types.includes(type) || (extension !== '' && whyWithout(extension) !== undefined);
+  const isKnown = types.includes(type) || whyWithout(extensionOf(id)) !== undefined;
   return Object.hasOwn(values, id) && !isKnown ? id : undefined;
 }
 

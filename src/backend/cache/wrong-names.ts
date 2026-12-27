@@ -19,7 +19,7 @@ const usesOf = (installed: Installed): ReadonlySet<string> =>
 /** All there is on this computer, as a project with these properties that uses every extension would have it. */
 function everythingOf(installed: Installed, own: readonly OwnProperty[]) {
   const uses = usesOf(installed);
-  const { all: properties } = addedBy(own, installed, { uses, without: new Map(), groups: [] });
+  const { all: properties } = addedBy(own, installed, { uses, without: new Map(), groups: [], lost: [] });
   // The lists of all assets are only there with an extension that has some, so there is always one here
   const extensions = [...usableOf(installed).flatMap(({ forAssets }) => forAssets ?? []), withoutRules('', '')];
   return collectionsOf({ statuses: [], properties, tags: [], tag_groups: [], extensions });

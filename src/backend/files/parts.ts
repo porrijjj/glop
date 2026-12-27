@@ -4,8 +4,7 @@ import { join, parse } from 'node:path';
 import { isCalled, plain } from '#backend/rules/names.ts';
 import * as formats from './formats.ts';
 import { idFor, inWords } from './ids.ts';
-import type { Change } from './change.ts';
-import { read } from './json.ts';
+import { type Change, saysIn } from './change.ts';
 import { word } from './pieces.ts';
 import { partAt, partsOf } from './places.ts';
 
@@ -14,7 +13,10 @@ function everyPart(root: string, record: string): Map<string, formats.Part> {
   const folder = join(root, partsOf(record));
   const files = existsSync(folder) ? readdirSync(folder).filter((file) => file.endsWith('.json')) : [];
   return new Map(
-    files.map((file) => [parse(file).name, read(formats.part, readFileSync(join(folder, file), 'utf8'), () => {})]),
+    files.map((file) => {
+      const says = readFileSync(join(folder, file), 'utf8');
+      return [parse(file).name, saysIn(formats.part, `${partsOf(record)}/${file}`, says)];
+    }),
   );
 }
 

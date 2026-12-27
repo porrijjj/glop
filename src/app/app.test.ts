@@ -86,6 +86,22 @@ test('the installer can close it and glop, and what somebody was writing is kept
   }
 });
 
+test('the installer can also close them while nobody can read where glop is', async () => {
+  const { run, quit, end } = await start(home, project);
+  const file = join(home, '.glop/serve.json');
+  const says = readFileSync(file);
+  try {
+    await expect.poll(() => run(`inPage('document.body.innerText')`)).toContain('Bake bread');
+    writeFileSync(file, '{');
+    expect(await quit()).toBe(0);
+    for (const one of [program, node])
+      await expect.poll(() => closeSync(openSync(one, 'a')), { timeout: 10_000 }).toBeUndefined();
+  } finally {
+    writeFileSync(file, says);
+    await end();
+  }
+});
+
 test('a link of glop opens in the window however somebody presses it, and a page that crashed comes back', async () => {
   const { run, end } = await start(home, project);
   const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);

@@ -8,14 +8,16 @@ import { faceOf, unclear, userNamed } from '#backend/rules/team.ts';
 import type { Taken } from '#calls/call.ts';
 import type { you as definition } from '#calls/projects.ts';
 import { userColor } from '#calls/shapes/records.ts';
+import { refuseLost } from './unread-team.ts';
 
 /** Somebody who is on the team of a project here, or was set up on this computer. */
 function personCalled(here: Here, called: string) {
-  const people = peopleOn(here);
+  const { people, lost } = peopleOn(here);
   const [why] = unclear(people, called);
   if (why !== undefined) throw new Refused(why);
   const person = userNamed(people, called);
   if (person) return person;
+  refuseLost(called, lost);
   const names = people.map(({ name }) => name).join(', ');
   throw new Refused(
     names === ''

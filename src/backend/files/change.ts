@@ -5,7 +5,7 @@ import { ATTRIBUTES, keepingLineEndings } from './attributes.ts';
 import { tooEarly } from './clock.ts';
 import * as formats from './formats.ts';
 import { fingerprint, newId } from './ids.ts';
-import { type Format, read, written, writtenApart } from './json.ts';
+import { type Format, read, Unreadable, written, writtenApart } from './json.ts';
 import { type AnyEvent, kinds, type Says } from './kinds.ts';
 import * as places from './places.ts';
 import { type Copy, NotSaved, refusedIn, type Write } from './write.ts';
@@ -19,6 +19,17 @@ function textOf(place: string, content: Buffer): string {
   if (!Buffer.from(says).equals(content))
     throw new NotSaved(`Nothing was saved because ${place} is not UTF-8 text. Save it as UTF-8 and try again`);
   return says;
+}
+
+/** What a file says that a change goes on from. Refuses one that nobody can read, by its name. */
+export function saysIn<Of>(format: Format<Of>, place: string, content: string): Of {
+  try {
+    return read(format, content, () => {});
+  } catch (error) {
+    if (!(error instanceof Unreadable)) throw error;
+    const why = error.message.replaceAll('\n', ', ');
+    throw new NotSaved(`Nothing was saved because of ${place}: ${why}`, { cause: error });
+  }
 }
 
 export class Change {
@@ -112,7 +123,7 @@ export class Change {
   /** Changes a text, beginning with what it says now. What is wrong with that can be corrected here, but not left. */
   edit<Of extends object>(format: Format<Of>, place: string, change: (now: Of) => Of): void {
     const { before, content: now } = this.#writes.get(place) ?? this.#saved(place);
-    const content = writtenApart(format, change(read(format, now, () => {})));
+    const content = writtenApart(format, change(saysIn(format, place, now)));
     if (content !== now) this.#writes.set(place, { place, content, before });
   }
 

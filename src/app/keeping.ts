@@ -1,7 +1,7 @@
 /** Keeps a glop running for as long as the app is open. Without one, nothing keeps what somebody writes. */
 import { join } from 'node:path';
 import { app } from 'electron';
-import { servingOn } from '#backend/calls/at-home.ts';
+import { type Serving, servingOn } from '#backend/calls/at-home.ts';
 import { onceStarted, startServing } from '#ways/open.ts';
 import { tell } from '#ways/tell.ts';
 
@@ -10,6 +10,8 @@ const SOON = 10_000;
 
 export class Keeper {
   readonly #home: string;
+  /** Where it was last, for when nobody can read that any more. */
+  #at: Serving | undefined;
   #last = -SOON;
   #isWatching = false;
   #isLeaving = false;
@@ -23,9 +25,25 @@ export class Keeper {
   }
 
   start = (): void => {
+    delete process.env['NODE_OPTIONS']; // somebody sets it for programs of their own, and glop could refuse to start with it
     const script = join(import.meta.dirname, '../command/glop.mjs');
     startServing(this.#home, [join(process.resourcesPath, 'node.exe'), script]);
   };
+
+  #serving(): Serving {
+    this.#at = servingOn(this.#home);
+    return this.#at;
+  }
+
+  /** Tells it that the app is closed. That works for as long as the app knew once where it is. */
+  async leave(): Promise<void> {
+    try {
+      this.#serving();
+    } catch {
+      // Then it is where it was
+    }
+    if (this.#at) await tell(this.#at, 'leave');
+  }
 
   /** Whether there is one, as far as anybody knows. */
   get isThere(): boolean {
@@ -35,7 +53,7 @@ export class Keeper {
   /** Starts one unless there is one already, and keeps it running. Gives whether it answers. */
   async bring(): Promise<boolean> {
     try {
-      const isThere = (await tell(servingOn(this.#home), 'find')) !== undefined;
+      const isThere = (await tell(this.#serving(), 'find')) !== undefined;
       if (!isThere) this.start();
       if (!isThere && !(await onceStarted(this.#home, 'find'))) return false;
       void this.watch();
@@ -62,7 +80,7 @@ export class Keeper {
   /** Waits until it has ended. Gives whether there should be another one. */
   async #next(): Promise<boolean> {
     this.#isThere = true;
-    const isMeant = (await tell(servingOn(this.#home), 'wait', {}, Infinity)) !== undefined;
+    const isMeant = (await tell(this.#serving(), 'wait', {}, Infinity)) !== undefined;
     this.#isThere = false;
     if (this.#isLeaving) return false;
     if (isMeant) {

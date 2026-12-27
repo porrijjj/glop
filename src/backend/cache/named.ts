@@ -2,29 +2,38 @@
 import { plain, wordsIn } from '#backend/rules/names.ts';
 import { aRecord } from '#backend/rules/nesting.ts';
 import type { Database } from './database.ts';
+import type { Kind } from './item.ts';
 import { shutNotices } from './notices.ts';
 import { Refused } from './refused.ts';
+import type { StoredRecord } from './stored.ts';
 
-type Row = readonly [item: number, id: string, name: string, type: string | null];
+type Row = readonly [item: number, id: string, name: string, type: string | null, kind: Kind];
 
 /** More would not help anybody to choose. */
 const MOST = 20;
 
-/** Only records of some types, or of all. */
-const isOne = (types: readonly string[] | undefined, type: string | null) =>
-  types === undefined || (type !== null && types.includes(type));
+/** The types that a record can have which nobody can read. */
+const COULD_BE: Partial<Record<Kind, readonly string[]>> = { tasks: ['epic', 'task'], assets: ['asset'] };
+
+/** Only records of some types, or of all. One that nobody can read counts too, or somebody would get another one instead. */
+const isOne = (types: readonly string[] | undefined, [, , , type, kind]: Row) =>
+  types === undefined || (type === null ? COULD_BE[kind] : [type])?.some((one) => types.includes(one)) === true;
+
+/** What to say of one that nobody can read. */
+export const whyUnread = ({ name, row }: Pick<StoredRecord, 'name' | 'row'>): string =>
+  `${name} cannot be read. Fix this first: ${row.problems?.[0]}`;
 
 /** The number of the one record with this ID or name, or of the only one that has all these words in them. */
 export function recordNamed(db: Database, called: string, types?: readonly string[]): number {
   const [exact] = db.all<Row>(
-    "select n, id, name, type from items where id = ? and kind not in ('activity', 'deleted')",
+    "select n, id, name, type, kind from items where id = ? and kind not in ('activity', 'deleted')",
     called,
   );
-  if (exact && isOne(types, exact[3])) return exact[0];
+  if (exact && isOne(types, exact)) return exact[0];
   const all = db.all<Row>(
-    "select n, id, name, type from items where kind not in ('activity', 'deleted', 'left') order by sort, id",
+    "select n, id, name, type, kind from items where kind not in ('activity', 'deleted', 'left') order by sort, id",
   );
-  const rows = all.filter(([, , , type]) => isOne(types, type));
+  const rows = all.filter((row) => isOne(types, row));
   const words = wordsIn(called);
   const isLike = ([, id, name]: Row) =>
     words.length > 0 && words.every((word) => plain(`${id} ${name}`).includes(word));

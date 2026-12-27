@@ -23,6 +23,10 @@ export class Problems {
     this.all.push({ place, why, isLost: true });
   }
 
+  get lost(): readonly Problem[] {
+    return this.all.filter((one) => one.isLost === true);
+  }
+
   /** What a file says, or nothing when nobody can use it before it is corrected. */
   read<Of>(format: Format<Of>, files: Pick<Files, 'text'>, place: string): Of | undefined {
     try {
