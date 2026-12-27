@@ -79,6 +79,8 @@ export interface InstalledExtension extends ForPage {
   readonly name: string;
   readonly version: string | undefined;
   readonly about: string | undefined;
+  /** Where it came from, which decides how somebody gets a newer one. Settings can only update what is from GitHub. */
+  readonly origin: 'Glopper' | 'GitHub' | 'elsewhere';
   /** What an agent reads first, from its folder. */
   readonly guide: string | undefined;
   /** What it brings to make assets with. None when it has no asset types, or when nobody can use it. */
@@ -98,6 +100,7 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   name: id,
   version: undefined,
   about: undefined,
+  origin: 'Glopper',
   guide: undefined,
   forAssets: undefined,
   ...NOTHING_FOR_PAGE,

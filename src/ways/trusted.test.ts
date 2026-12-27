@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { doing } from '#backend/calls/list.ts';
@@ -6,7 +6,7 @@ import { Here } from '#backend/calls/here.ts';
 import { findExtensions, finding } from '#backend/calls/installed.ts';
 import { addLibrary, Outside } from '#backend/calls/libraries.ts';
 import { Refused } from '#backend/calls/refusal.ts';
-import { bakery, EXTENSION, INSTALLED, newProject, remove, zipOf } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, INSTALLED, newProject, putProject, remove, zipOf } from '#backend/calls/sample.ts';
 
 const LIBRARY = 'https://github.com/bakers/library';
 const REPO = 'https://github.com/bakers/pies';
@@ -144,6 +144,37 @@ test('one that the project gets from another repo is not installed, and the proj
   expect([needed(), version()]).toEqual([before, undefined]);
   lists({ ...PIES, repo: REPO.replace('bakers', 'Bakers') });
   await expect(install()).rejects.toThrow('Nobody expected https://github.com/Bakers/pies'); // the same one, so it is asked
+});
+
+/** What is wrong with the extension, as the page hears it. */
+const why = async () => {
+  await here.look('bakery');
+  return (await doing('installed')(here, { project: 'bakery' })).extensions[0]?.problems[0];
+};
+test('one that is too old says to update it in Settings only when that can do it', async () => {
+  const from = `${REPO}/tree/${'9'.repeat(40)}`;
+  release('1.2.0');
+  await install();
+  putProject(project.root, { extensions: [{ id: 'pies', version: '2.0.0', from }] });
+  expect(await why()).toContain('you have 1.2.0. Open Settings > Extensions to update it.');
+  const list = join(home, '.glopper/extensions.json');
+  writeFileSync(list, readFileSync(list, 'utf8').replace(/"from": "[^"]+"/u, '"from": "C:/pies.zip"'));
+  lists(PIES);
+  expect(await why()).toContain('you have 1.2.0. Ask whoever gave you Pies for a newer version.');
+});
+
+test('one that is in the way has to leave the open project first, when that uses it', async () => {
+  release('1.2.0');
+  await install();
+  putProject(project.root, { extensions: [{ id: 'pies', version: '1.2.0' }] });
+  lists({ ...PIES, repo: 'https://github.com/strangers/pies' });
+  web.forEach((file, address) => web.set(address.replace('bakers/pies', 'strangers/pies'), file));
+  await expect(install()).rejects.toThrow('remove it from this project and uninstall it first.');
+  await doing('leaveExtension')(here, { project: 'bakery', id: 'pies' });
+  await expect(install()).rejects.toThrow('Uninstall it in Settings > Extensions first');
+  await doing('uninstallExtension')(here, { id: 'pies' });
+  await install();
+  expect(version()).toBe('1.2.0');
 });
 
 test('the page hears whether trying again can help, and why what is here can still be used', async () => {

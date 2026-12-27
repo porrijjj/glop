@@ -11,6 +11,9 @@ const ON_GITHUB = /^https:\/\/(?:(?:[\w-]+\.)?github\.com|[\w-]+\.githubusercont
 /** What a website answers for something that isn't there, or that only some may see. */
 const HIDDEN = new Set([401, 403, 404]);
 
+/** What people call the website of an address. */
+const websiteOf = (address: string) => (GITHUB.test(address) ? 'GitHub' : new URL(address).host);
+
 /** The whole file, or a refusal once it is larger than `most`. */
 async function read(answer: Response, address: string, most: number): Promise<Buffer> {
   const all: Uint8Array[] = [];
@@ -32,11 +35,14 @@ export async function get(address: string, most: number, patience = PATIENCE): P
     if (!answer.url.startsWith('https:')) throw new Refused(`${address} redirects to a non-HTTPS URL`);
     if (GITHUB.test(address) && !ON_GITHUB.test(answer.url)) throw new Refused(`${address} redirects away from GitHub`);
     if (HIDDEN.has(answer.status)) throw new Refused(`Couldn’t find ${address}. It may be private or no longer exist.`);
+    if (answer.status >= 500)
+      throw new Refused(`${websiteOf(address)} is temporarily unavailable. Try again in a moment.`);
     if (!answer.ok) throw new Refused(`Could not download ${address} (HTTP ${answer.status})`);
     return await read(answer, address, most);
   } catch (error) {
     if (error instanceof Refused) throw error;
-    const website = GITHUB.test(address) ? 'GitHub' : address;
-    throw new Refused(`Couldn’t reach ${website}. Make sure you’re connected to the internet and try again.`);
+    throw new Refused(
+      `Couldn’t reach ${websiteOf(address)}. Make sure you’re connected to the internet and try again.`,
+    );
   }
 }
