@@ -2,7 +2,7 @@
  * The row of an extension, wherever one is listed. It alone decides which sentence stands under it and what can be pressed, so
  * none says two at once or offers what can't work.
  */
-import type { ReactNode, Ref } from 'react';
+import { useEffect, type ReactNode, type Ref } from 'react';
 import type { Doing, Failure } from '#page/data/failure.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Entry, More } from '#page/pieces/entry.tsx';
@@ -69,6 +69,13 @@ export function ExtensionRow({ name, says, facts = NONE, isBusy, running, ...res
   const { wrong, first, others, last } = leftOf(rest);
   const behind = [...others, ...(last ? [last] : [])].find(({ does }) => does === running);
   const buttons = useRefocus<HTMLSpanElement>(isBusy);
+  const failed = rest.failures.some((one) => one !== undefined);
+  // What went wrong stands under the row, which can be past the edge of the window for whoever pressed it
+  useEffect(() => {
+    const own = buttons.current;
+    if (failed && !isBusy && own?.contains(document.activeElement) === true)
+      own.closest('li')?.scrollIntoView({ block: 'nearest' });
+  }, [failed, isBusy, buttons]);
   return (
     <Entry
       ref={ref}

@@ -18,6 +18,30 @@ const FlagsComing = () => (
   </Skeleton>
 );
 
+const Shapes = () => (
+  <Example name="Shapes" about="Bars are lines of text. Blocks are everything else.">
+    <Captioned
+      of={[
+        [
+          'Bar',
+          <div key="bar" className="w-menu">
+            <Skeleton>
+              <Bar length="whole" />
+              <Bar length="long" />
+            </Skeleton>
+          </div>,
+        ],
+        [
+          'Block',
+          <Skeleton key="block">
+            <Block size="h-control-2 w-share" />
+          </Skeleton>,
+        ],
+      ]}
+    />
+  </Example>
+);
+
 export default function Skeletons() {
   const [loading, setLoading] = useState(true);
   return (
@@ -28,30 +52,22 @@ export default function Skeletons() {
       <Example name="Settings row" about="A placeholder is made from the piece it stands in for." wide>
         <Captioned
           of={[
-            ['Loading', <FlagsComing key="coming" />],
-            ['Loaded', <Flags key="there" />],
-          ]}
-        />
-      </Example>
-      <Example name="Shapes" about="Bars are lines of text. Blocks are everything else.">
-        <Captioned
-          of={[
             [
-              'Bar',
-              <Skeleton key="bar">
-                <Bar length="whole" />
-                <Bar length="long" />
-              </Skeleton>,
+              'Loading',
+              <div key="coming" className="w-list max-w-full">
+                <FlagsComing />
+              </div>,
             ],
             [
-              'Block',
-              <Skeleton key="block">
-                <Block size="h-control-2 w-share" />
-              </Skeleton>,
+              'Loaded',
+              <div key="there" className="w-list max-w-full">
+                <Flags />
+              </div>,
             ],
           ]}
         />
       </Example>
+      <Shapes />
       <Example name="In use" about="Switches between loading and loaded." wide>
         {loading ? <FlagsComing /> : <Flags />}
         <span>
