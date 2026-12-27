@@ -378,5 +378,19 @@ While you work on an extension in a folder, Glopper still shows its assets, but 
 
 ## Sharing your extension
 
-- **As a repo:** Put `flags` on GitHub. For each new version, raise `version` and push a tag such as `v0.1.0`. Others run `glopper install https://github.com/OWNER/flags` in their project and get the newest tag. The project remembers that address, so everyone else on the team only runs `glopper install`.
+- **As a repo:** Put `flags` on GitHub. For each new version, raise `version` and push a tag such as `v0.1.0`. Others run `glopper install https://github.com/OWNER/flags` in their project and get the newest tag. The project remembers that address, so everyone else on the team only runs `glopper install`. The app shows them an update when you push a newer tag. **What's new** opens the releases of your repo.
 - **As a ZIP:** Run `git archive --output flags.zip v0.1.0` to make one. People can install it from disk, or from an address that ends with `.zip`. A project remembers only the web address. When you try the ZIP yourself, add `--replace` so it takes the place of your folder. Run `glopper install ../flags --replace` to switch back.
+- **In a library:** A library is a public repo on GitHub with a `library.json` file that lists extensions. People install them in the app under **Settings > Extensions**. Glopper comes with one library. To add your own, run `glopper add-library https://github.com/OWNER/NAME`. This is its `library.json`:
+
+  ```json
+  {
+    "format": 1,
+    "name": "Bakers",
+    "extensions": [{
+      "id": "flags", "name": "Flags", "by": "Bakers", "about": "Make and review flags.",
+      "repo": "https://github.com/bakers/flags"
+    }]
+  }
+  ```
+
+  A library never names a version. Glopper always installs the newest tag.

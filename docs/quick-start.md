@@ -14,7 +14,9 @@ You can also open the folder directly in the Glopper desktop app instead of runn
 
 ## Add an extension
 
-Assets require an extension to define their asset types and stages. Pass a local folder path, a ZIP file, or a repository URL in place of `FOLDER`:
+Assets require an extension to define their asset types and stages. In the app, open **Settings > Extensions** and select **Install** next to one. It is added to the open project.
+
+In a terminal, pass a local folder path, a ZIP file, or a repository URL in place of `FOLDER`:
 
 ```sh
 glopper install FOLDER                               # a folder, a ZIP file or the address of a repo

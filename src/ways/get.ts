@@ -35,6 +35,7 @@ export async function get(address: string, most: number, patience = PATIENCE): P
     return await read(answer, address, most);
   } catch (error) {
     if (error instanceof Refused) throw error;
-    throw new Refused(`Could not reach ${address}. Verify your internet connection and try again`);
+    const website = GITHUB.test(address) ? 'GitHub' : address;
+    throw new Refused(`Could not reach ${website}. Verify your internet connection and try again`);
   }
 }
