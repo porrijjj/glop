@@ -101,3 +101,11 @@ export class Side {
 function namedAbove(one: Object3D | null): string {
   return one ? one.name || namedAbove(one.parent) : '';
 }
+
+/** Two can hide one object only when both have it, and nobody can say that of two without a name. */
+export function sharedBy([first, second]: readonly Model[]): string[] {
+  const all = first?.objects ?? [];
+  if (all.length < 2 && (second?.objects.length ?? 0) < 2) return [];
+  const names = second && new Set(second.objects.map(({ name }) => name));
+  return all.filter(({ name, given }) => !names || (given !== '' && names.has(name))).map(({ name }) => name);
+}

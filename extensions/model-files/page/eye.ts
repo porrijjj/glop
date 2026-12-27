@@ -22,7 +22,11 @@ export class Eye {
   /** Around everything, once something was there. */
   #around: { readonly center: Vector3; readonly radius: number; readonly far: number } | undefined;
 
-  get view(): { position: [number, number, number]; target: [number, number, number] } {
+  get view(): View {
+    return { position: this.camera.position.toArray(), target: this.target.toArray() };
+  }
+  /** The same, as a comment says it. */
+  get said(): { position: [number, number, number]; target: [number, number, number] } {
     return { position: short(this.camera.position), target: short(this.target) };
   }
   /** How large all of it is. */
@@ -41,6 +45,15 @@ export class Eye {
   goTo(view: View): void {
     this.isAway = true;
     this.#face(view);
+  }
+
+  /** To that view, or to all of it, which the next fit shows. */
+  goBack(view?: View): void {
+    if (view) this.goTo(view);
+    else {
+      this.isAway = false;
+      this.isNewRoom = true;
+    }
   }
 
   /** After something came, or there is another room. The view stays when somebody has chosen it. */

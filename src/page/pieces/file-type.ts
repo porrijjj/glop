@@ -23,8 +23,6 @@ export interface Pane {
   readonly state: 'there' | 'damaged' | { readonly loaded?: number };
   /** What only the page found out, since nobody measures a file on another website. File info shows it. */
   readonly measured?: Pick<File, 'width' | 'height' | 'seconds'>;
-  /** The size it is drawn at, as far as there is room, while all of it shows. Two that are seen as one are no wider. */
-  readonly rest?: readonly [width: number, height: number];
 }
 
 interface Loading {
@@ -120,6 +118,11 @@ export interface Full {
   readonly player?: Player;
   /** From where somebody sees it now, to come back to. The viewer asks when they leave. */
   readonly seen?: () => unknown;
+  /**
+   * Shows it from where it was seen before full screen, which is what `seen` gave then. Only for a type that people can zoom
+   * or turn. Nothing else goes back, such as the moment it is at.
+   */
+  readonly goBack?: (seen: unknown) => void;
 }
 
 export interface FileType {

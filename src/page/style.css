@@ -1122,14 +1122,7 @@
   --room-around: var(--spacing-2);
   height: auto;
 }
-/* Two files that are compared. Over each other, they are no wider than what they show. */
-@utility twin-room {
-  container-type: size;
-  .file-framed & {
-    display: grid;
-    container-type: normal;
-  }
-}
+/* Two files that are compared. */
 @utility twin {
   position: relative;
   display: grid;
@@ -1167,13 +1160,6 @@
 }
 @utility twin-over {
   grid-template-columns: minmax(0, 1fr);
-}
-@utility twin-at-rest {
-  width: min(100%, var(--wide) * 1px, 100cqh * var(--wide) / var(--high));
-  margin-inline: auto;
-  .file-framed & {
-    width: min(100%, var(--wide) * 1px, var(--spacing-tall) * var(--wide) / var(--high));
-  }
 }
 /* What stands where a file would be. */
 @utility file-instead {

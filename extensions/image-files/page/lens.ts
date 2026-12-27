@@ -111,6 +111,13 @@ export class Lens {
     return this.#view ? { ...this.#view, room: this.#room } : this.#back;
   }
 
+  /** Shows it as it was seen then, or all of it. */
+  goBack(seen?: Seen): void {
+    this.#view = undefined;
+    this.#back = seen;
+    this.#fit();
+  }
+
   /** Brings a spot into sight, given as shares of the picture. */
   show([x, y]: Point): void {
     if (!this.#view || !this.#size) return;

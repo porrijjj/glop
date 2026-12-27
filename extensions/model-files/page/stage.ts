@@ -7,7 +7,7 @@ import { Movement } from './movement.ts';
 import { Places } from './places.ts';
 import { Painter, type Look } from './painter.ts';
 import type { Model } from './read.ts';
-import { nameOf, Side, UNNAMED } from './side.ts';
+import { nameOf, sharedBy, Side, UNNAMED } from './side.ts';
 
 /** What a comment can say about a place on it, and about a moment. */
 export interface Place {
@@ -184,6 +184,14 @@ export class Stage {
     this.#painter.ask();
   };
 
+  /** Shows it from where somebody saw it then, or all of it. */
+  goBack(view?: View): void {
+    if (this.#back) this.#back = { ...this.#back, view };
+    this.#eye.goBack(view);
+    this.#fit();
+    this.#painter.ask();
+  }
+
   readonly choose = (clip: string): void => this.#play(clip);
 
   /** Shows it as somebody saw it who said something about it. */
@@ -209,7 +217,7 @@ export class Stage {
       hit && {
         position: short(hit.point),
         ...(hit.object !== '' && { object: hit.object }),
-        camera: this.#eye.view,
+        camera: this.#eye.said,
         ...(this.#now.clip !== undefined && this.moment(this.movement.now)),
       }
     );
@@ -287,12 +295,4 @@ export class Stage {
     for (const { bounds } of this.#sides) all.union(bounds);
     return all;
   }
-}
-
-/** Two can hide one object only when both have it, and nobody can say that of two without a name. */
-function sharedBy([first, second]: readonly Model[]): string[] {
-  const all = first?.objects ?? [];
-  if (all.length < 2 && (second?.objects.length ?? 0) < 2) return [];
-  const names = second && new Set(second.objects.map(({ name }) => name));
-  return all.filter(({ name, given }) => !names || (given !== '' && names.has(name))).map(({ name }) => name);
 }

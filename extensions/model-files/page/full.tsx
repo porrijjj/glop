@@ -77,5 +77,6 @@ export function useFull(given: Given): Full {
     options: <Options choices={choices} choose={keepChoices} objects={now.objects} hidden={hidden} hide={hide} />,
     ...(now.clip !== undefined && { player: playerOf(stage, now, now.clip, spots) }),
     seen: (): Seen & { hidden: Hidden } => ({ ...stage.seen, hidden }),
+    goBack: (was) => stage.goBack(seen.safeParse(was).data?.view),
   };
 }
