@@ -1,6 +1,5 @@
 /** Two files that are compared: side by side, split by a line, or laid over each other. */
 import type { CSSProperties, PointerEvent, ReactNode } from 'react';
-import type { Pane } from '#page/pieces/file-type.ts';
 import { Corner } from './corner.tsx';
 import type { Kept } from './kept.ts';
 import { wayOf, type Way } from './sides.ts';
@@ -15,7 +14,6 @@ interface Props {
   kept: Pick<Kept, 'side' | 'turnTo' | 'comparison' | 'keepComparison'>;
   /** They can be seen as one. Without it they only stand side by side. */
   asOne?: boolean;
-  rest?: Pane['rest'];
 }
 
 const HALF = 50;
@@ -28,21 +26,17 @@ const looks: Record<Way, (cut: number) => CSSProperties> = {
   overlay: (cut) => ({ opacity: 1 - cut / FULL }),
 };
 
-export function Twin({ sides, kept, asOne = false, rest }: Props) {
+export function Twin({ sides, kept, asOne = false }: Props) {
   const { comparison, keepComparison } = kept;
   const { cut = HALF } = comparison ?? {};
   const way = asOne ? wayOf(comparison?.way) : 'beside';
   const move = (to: number) => keepComparison({ ...comparison, cut: to });
   const [first, second] = sides;
   const isOver = way !== 'beside';
-  const [wide, high] = isOver && rest ? rest : [];
   return (
     <div className="flex size-full flex-col">
-      <div className="twin-room min-h-0 flex-1">
-        <div
-          className={`twin ${isOver ? 'twin-over' : 'twin-beside'} ${wide === undefined ? '' : 'twin-at-rest'}`}
-          style={{ ['--wide' as string]: wide, ['--high' as string]: high }}
-        >
+      <div className="min-h-0 flex-1">
+        <div className={`twin ${isOver ? 'twin-over' : 'twin-beside'}`}>
           <section aria-label={first.name} className="twin-pane twin-first">
             {first.shows}
           </section>

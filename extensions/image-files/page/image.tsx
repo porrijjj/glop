@@ -94,7 +94,6 @@ function useFull(given: Given): Full {
   const paneOf = (file: File, { url, size, state }: ReturnType<typeof usePicture>, on: boolean): Pane => ({
     state,
     ...(size && { measured: { width: size[0], height: size[1] } }),
-    ...(both && !away && { rest: both }),
     shows: (
       <div ref={open} className={`image-lens ${wheel || away ? 'image-hand' : ''} ${away ? 'image-held' : ''}`}>
         <div className="image-sheet">

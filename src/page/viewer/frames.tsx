@@ -41,7 +41,6 @@ export function Frames({ panes: [pane, other], files: [file, second], iconOf, lo
       ]}
       kept={kept}
       asOne
-      rest={pane?.rest}
     />
   );
 }
