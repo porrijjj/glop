@@ -1,7 +1,7 @@
 /** The parts an asset has or had. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, parse } from 'node:path';
-import { isCalled, plain } from '#backend/rules/names.ts';
+import { isSameName, plain } from '#backend/rules/names.ts';
 import * as formats from './formats.ts';
 import { idFor, inWords } from './ids.ts';
 import { type Change, saysIn } from './change.ts';
@@ -26,7 +26,7 @@ function everyPart(root: string, record: string): Map<string, formats.Part> {
  */
 export function partIdFor(root: string, record: string, name: string): string {
   const every = everyPart(root, record);
-  const [before] = Array.from(every).find(([, one]) => isCalled(name, { id: one.name, name: one.name })) ?? [];
+  const [before] = Array.from(every).find(([, one]) => isSameName(name, one.name)) ?? [];
   return before ?? newPartId(name, every);
 }
 

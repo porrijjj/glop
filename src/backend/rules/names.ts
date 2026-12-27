@@ -18,11 +18,14 @@ export const plain = (text: string): string => wordsIn(text).join(' ');
 export const isCalled = (text: string, { id, name }: Named): boolean =>
   text === id || (wordsIn(text).length > 0 && [id, name].some((one) => plain(one) === plain(text)));
 
-/** All that somebody can mean by this: the one with exactly this ID, or those with this name, or with an ID like it. */
+/** Whether both are the same name, however each is written. */
+export const isSameName = (one: string, other: string): boolean => isCalled(one, { id: other, name: other });
+
+/** All that somebody can mean by this: those with exactly this ID, or with this name, or with an ID like it. */
 export function allCalled<Of extends Named>(all: readonly Of[], text: string): Of[] {
-  const exact = all.find(({ id }) => id === text);
-  if (exact) return [exact];
+  const exact = all.filter(({ id }) => id === text);
+  if (exact.length > 0) return exact;
   const like = all.filter((one) => isCalled(text, one));
-  const named = like.filter(({ name }) => plain(name) === plain(text));
+  const named = like.filter(({ name }) => isSameName(text, name));
   return named.length > 0 ? named : like;
 }

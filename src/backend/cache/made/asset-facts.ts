@@ -30,8 +30,8 @@ export function factsOf(standing: Standing, here: ExtensionHere, setup: Setup): 
   );
   if (!now) return plain(standing, here, setup, Object.fromEntries(groups));
   return {
-    'asset-type': asset.type,
     ...Object.fromEntries(groups),
+    'asset-type': asset.type,
     stage: ids.choice(extension.id, 'stage', now.whole.stage),
   };
 }

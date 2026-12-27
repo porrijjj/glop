@@ -1,5 +1,5 @@
 /** What a part of an asset says about itself. */
-import { isCalled } from '#backend/rules/names.ts';
+import { isSameName } from '#backend/rules/names.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Part } from '#backend/files/formats.ts';
@@ -15,9 +15,9 @@ export function partCalled({ saved: { parts, text } }: GoingOn, called: string):
   return choose(all, called, `a part of ${text.name}`);
 }
 
-/** Refuses a name that another part has, since nobody could tell them apart. */
+/** Refuses a name that another part has, since nobody could tell them apart. One that it had before is free. */
 export function refuseTwice({ saved: { parts, text } }: GoingOn, name: string, own?: string): void {
-  const other = Array.from(parts).find(([id, one]) => id !== own && isCalled(name, { id, name: one.name }));
+  const other = Array.from(parts).find(([id, one]) => id !== own && isSameName(name, one.name));
   if (other) throw new Refused(`${text.name} already has a part named ${other[1].name}`);
 }
 
