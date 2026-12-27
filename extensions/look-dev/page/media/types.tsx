@@ -8,8 +8,6 @@ import { Example, HERE, Topic } from '#extensions/look-dev/page/topic.tsx';
 type OpenProps = Parameters<typeof Open>[0];
 /** What it has to show of itself. */
 interface Sample extends Pick<OpenProps, 'comments'> {
-  /** Another type has the same name. */
-  name?: string;
   about: string;
   file: File;
   /** In a text it looks another way than in full. */
@@ -73,7 +71,7 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
       { who: 'iris', text: 'The stripe is hard to see from this side.', spot: { time: 1, box: [0.3, 0.4, 0.2, 0.15] } },
     ],
   },
-  markdown: { name: 'Markdown', about: 'A document, with the files it names between its words.', file: FILES.notes },
+  markdown: { about: 'A document, with the files it names between its words.', file: FILES.notes },
   text: { about: 'Plain text, as it is written.', file: FILES.sizes },
   code: { about: 'In the colors of its language and with line numbers.', file: FILES.stackPy },
   json: { about: 'Its parts open and close.', file: FILES.stackJson },
@@ -146,7 +144,7 @@ export default function Types() {
         <Tabs
           label="File types"
           open={picked}
-          tabs={types.map(({ id, name, icon }) => ({ id, name: SAMPLES[id]?.name ?? name, icon, href: hrefOf(id) }))}
+          tabs={types.map(({ id, name, icon }) => ({ id, name, icon, href: hrefOf(id) }))}
         />
       </div>
       {sample && <OfType key={picked} sample={sample} />}

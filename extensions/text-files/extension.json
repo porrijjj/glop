@@ -13,7 +13,7 @@
   "file_types": [
     {
       "id": "markdown",
-      "name": "Text",
+      "name": "Markdown",
       "icon": "text",
       "endings": {
         ".md": {

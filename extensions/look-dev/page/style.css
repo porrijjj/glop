@@ -190,7 +190,8 @@
     max-height: var(--little);
   }
   & button {
-    display: flex !important; /* The page takes the buttons away from all else that only shows */
+    /* The page hides buttons in all that only shows, in a layer that no selector of an extension can win against. */
+    display: flex !important;
   }
 }
 .of-types {
