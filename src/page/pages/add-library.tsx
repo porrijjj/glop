@@ -6,6 +6,7 @@ import { Panel, useOpen } from '#page/pieces/panel.tsx';
 import { SkeletonLine, Skeleton } from '#page/pieces/skeleton.tsx';
 import { deedOf } from './extension-rows.tsx';
 import { Failed } from './updates.tsx';
+import { WithRetry } from './with-retry.tsx';
 
 const ADD = 'Add library';
 
@@ -51,7 +52,7 @@ export function AddLibrary({ onAdded, ref }: Props) {
 
 function Form({ adding }: { adding: ReturnType<typeof useAddingLibrary> }) {
   const [typed, setTyped] = useState('');
-  const { address, found: now, isReading, failed, read } = useFound(typed);
+  const { address, found: now, isReading, failed, canRetry, read } = useFound(typed);
   const found = adding.isFinal ? undefined : now;
   return (
     <form
@@ -74,7 +75,10 @@ function Form({ adding }: { adding: ReturnType<typeof useAddingLibrary> }) {
       <div>
         <div aria-live="polite" className="not-empty:mb-3">
           {found && <Found name={found.name} extensions={found.extensions} isChanged={adding.changed === address} />}
-          <Failed why={adding.failed ?? failed} />
+          <Failed why={adding.failed} />
+          {adding.failed === undefined && failed !== undefined && (
+            <WithRetry why={failed} canRetry={canRetry} isRetrying={false} onRetry={read} />
+          )}
           {isReading && <FoundComing />}
         </div>
         <p className="text-1 text-soft">Only add libraries you trust.</p>

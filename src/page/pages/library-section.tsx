@@ -8,7 +8,7 @@ import { WebLink } from '#page/pieces/web-link.tsx';
 import { ExtensionSection } from './extension-list.tsx';
 import { deedOf, ListedRow, standingOf, type AroundRows } from './extension-rows.tsx';
 import { Facts } from './facts.tsx';
-import { Failed } from './updates.tsx';
+import { LibraryFailed } from './with-retry.tsx';
 
 interface LibraryProps extends AroundRows {
   one: OneLibrary;
@@ -25,7 +25,7 @@ interface LibraryProps extends AroundRows {
 }
 
 export function LibrarySection({ one, found, all, first, isSaid, onRemoved, ref, notes, ...rest }: LibraryProps) {
-  const { id, name = id, repo, isBuiltIn, why } = one;
+  const { id, name = id, repo, isBuiltIn, why, isFinal = false } = one;
   const { remove, isRemoving, failed } = useRemovingLibrary(onRemoved);
   const more = useRefocus<HTMLSpanElement>(isRemoving);
   const last = { name: 'Remove library', asks: whetherToRemove(name), onChoose: () => remove({ library: id }) };
@@ -54,7 +54,7 @@ export function LibrarySection({ one, found, all, first, isSaid, onRemoved, ref,
       }
       first={first}
     >
-      <Failed why={failed ?? (isSaid ? undefined : why)} />
+      <LibraryFailed failed={failed} why={isSaid ? undefined : why} canRetry={!isFinal} />
       {why === undefined && found.length === 0 && <p className="text-soft">This library has no extensions yet.</p>}
       {found.length > 0 && (
         <Entries>

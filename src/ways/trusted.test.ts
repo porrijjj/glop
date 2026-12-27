@@ -5,6 +5,7 @@ import { doing } from '#backend/calls/list.ts';
 import { Here } from '#backend/calls/here.ts';
 import { findExtensions, finding } from '#backend/calls/installed.ts';
 import { addLibrary, Outside } from '#backend/calls/libraries.ts';
+import { Refused } from '#backend/calls/refusal.ts';
 import { bakery, EXTENSION, INSTALLED, newProject, remove, zipOf } from '#backend/calls/sample.ts';
 
 const LIBRARY = 'https://github.com/bakers/library';
@@ -17,9 +18,11 @@ let home = '';
 let here = new Here([], INSTALLED, '');
 let web = new Map<string, string | Buffer>();
 let asked: string[] = [];
+let isOffline = false;
 
 const get = (address: string) => {
   asked.push(address);
+  if (isOffline || address.includes('/glopper-library/')) return Promise.reject(new Refused('Could not reach GitHub'));
   const file = web.get(address);
   return file === undefined
     ? Promise.reject(new Error(`Nobody expected ${address}`))
@@ -29,6 +32,7 @@ beforeEach(async () => {
   project = bakery();
   home = newProject();
   web = new Map();
+  isOffline = false;
   lists(PIES);
   await addLibrary(here, LIBRARY);
   asked = [];
@@ -93,6 +97,18 @@ test('the page adds a library only as somebody has seen it, and takes off only o
   await expect(doing('removeLibrary')(here, { library: other })).rejects.toThrow('is not in your libraries');
   await doing('removeLibrary')(here, { library: 'strangers/library' });
   expect(trusted()).toEqual(before);
+});
+
+const known = async (more = {}) => (await doing('libraries')(here, more)).libraries.find(({ id }) => id === library);
+test('a library that could not be read is read again for whoever asks, unless its own file is wrong', async () => {
+  lists(PIES);
+  isOffline = true;
+  expect(await known()).toMatchObject({ why: 'Could not reach GitHub', isFinal: false });
+  isOffline = false;
+  expect(await known()).toMatchObject({ why: 'Could not reach GitHub' });
+  expect(await known({ retries: true })).toMatchObject({ name: 'Bakers' });
+  lists({ ...PIES, repo: 'C:/pies' });
+  expect(await known()).toMatchObject({ isFinal: true });
 });
 
 test.each([

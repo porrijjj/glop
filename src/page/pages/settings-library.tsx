@@ -1,18 +1,18 @@
 /** What can be installed: a section for each library. Adding one is trusting it. */
 import { useRef, useState } from 'react';
 import { useInstalled, useLibraries, whyAll, type OneLibrary } from '#page/data/settings.ts';
-import { Problems } from '#page/pieces/notice.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { AddLibrary } from './add-library.tsx';
 import { SearchOver, SectionComing } from './extension-list.tsx';
 import { hasWords, type AroundRows } from './extension-rows.tsx';
 import { LibrarySection } from './library-section.tsx';
+import { LibraryFailed } from './with-retry.tsx';
 
 export function Library({ project, notes, setNotes }: AroundRows) {
   const [words, setWords] = useState('');
   const [added, setAdded] = useState<string>();
   const adder = useRef<HTMLSpanElement>(null);
-  const { libraries, here, isComing, wrong, same } = useFoundIn(project, words);
+  const { libraries, here, isComing, wrong, same, canRetry } = useFoundIn(project, words);
   return (
     <>
       <SearchOver
@@ -33,7 +33,7 @@ export function Library({ project, notes, setNotes }: AroundRows) {
         }
       >
         <p className="text-soft">Extensions run with full access on this computer.</p>
-        {wrong.length > 0 && <Problems problems={wrong} />}
+        <LibraryFailed failed={wrong} why={same} canRetry={canRetry} />
       </SearchOver>
       {isComing && <SectionComing under />}
       {libraries.map(({ one, found }, i) => (
@@ -41,13 +41,13 @@ export function Library({ project, notes, setNotes }: AroundRows) {
           key={one.id}
           ref={one.id === added ? show : undefined}
           first={i === 0}
-          isSaid={same !== undefined}
+          isSaid={same !== undefined && wrong === undefined}
           onRemoved={() => adder.current?.querySelector('button')?.focus()}
           all={here}
           {...{ one, found, project, notes, setNotes }}
         />
       ))}
-      {words.trim() !== '' && !isComing && libraries.length === 0 && wrong.length === 0 && (
+      {words.trim() !== '' && !isComing && libraries.length === 0 && wrong === undefined && same === undefined && (
         <Says>No matching extensions.</Says>
       )}
     </>
@@ -66,9 +66,10 @@ function useFoundIn(project: AroundRows['project'], words: string) {
     libraries: words.trim() === '' ? all : all.filter(({ found }) => found.length > 0),
     here: here?.extensions ?? [],
     isComing: !isHere && !error,
-    wrong: [...new Set([error?.message ?? data?.why, same].filter((one) => one !== undefined))],
+    wrong: error?.message ?? data?.why,
     /** Why none of them can be read, when that is the same for all. */
     same,
+    canRetry: data?.libraries.some((one) => one.isFinal !== true) === true,
   };
 }
 

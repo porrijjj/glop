@@ -1,5 +1,5 @@
 /** What Settings shows and changes on this computer: the theme and the extensions. */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useConnection, whyNot } from './connection.ts';
@@ -56,6 +56,23 @@ export const useInstalled = (project: ProjectId | undefined) =>
 /** Nothing says when a library lists something new, so it asks each time they are shown. */
 export const useLibraries = () => useQuery(useConnection().ask.libraries.queryOptions({}, { staleTime: 0, ...TOLD }));
 
+const RETRY = { mutationKey: ['retry libraries'] };
+
+/** Reads those libraries again that could not be read. It goes on wherever somebody pressed it. */
+export function useRetryLibraries() {
+  const { ask, client, queries } = useConnection();
+  const { mutate } = useMutation({
+    ...RETRY,
+    mutationFn: () => client.libraries.query({ retries: true }),
+    onSuccess: async (data) => {
+      await queries.cancelQueries({ queryKey: ask.libraries.queryKey() }); // an answer from before
+      queries.setQueryData(ask.libraries.queryKey({}), data);
+    },
+  });
+  const isRetrying = useIsMutating(RETRY) > 0;
+  return { isRetrying, retry: () => isRetrying || mutate() };
+}
+
 /**
  * An extension as a library lists it. Another one can have the same ID, so one whose address is known also has to be from
  * the same repo.
@@ -73,10 +90,15 @@ export function listedIn(
 /** Finds extensions in the libraries. `why` is why nobody can tell what all of them list. */
 export function useListed() {
   const { data, error } = useLibraries();
-  const why = error?.message ?? data?.why ?? data?.libraries.find((one) => one.why !== undefined)?.why;
+  const lost = data?.libraries.filter((one) => one.why !== undefined) ?? [];
+  const first = lost.find((one) => one.isFinal !== true) ?? lost[0];
+  const all = error?.message ?? data?.why;
+  const why = all ?? first?.why;
   return {
     listedAs: (one: Installed) => listedIn(data?.libraries ?? [], one),
     why,
+    /** Whether reading them again can change that. */
+    canRetry: all === undefined && first?.isFinal !== true,
     isSure: data !== undefined && why === undefined,
     isReading: data === undefined && error === null,
   };

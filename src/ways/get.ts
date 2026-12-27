@@ -18,7 +18,8 @@ async function read(answer: Response, address: string, most: number): Promise<Bu
   const pieces: AsyncIterable<Uint8Array> | null = answer.body;
   for await (const piece of pieces ?? []) {
     size += piece.length;
-    if (size > most) throw new Refused(`${address} exceeds the ${most / 1_000_000} MB size limit`);
+    if (size > most)
+      throw new Refused(`${address} exceeds the ${most / 1_000_000} MB size limit`, undefined, { isFinal: true });
     all.push(piece);
   }
   return Buffer.concat(all);

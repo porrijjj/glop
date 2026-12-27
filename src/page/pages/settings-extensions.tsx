@@ -7,7 +7,7 @@ import { Says } from '#page/pieces/says.tsx';
 import { ExtensionSection, SearchOver, SectionComing } from './extension-list.tsx';
 import { hasWords, InstalledRow, Moved, type Notes, type SetNotes } from './extension-rows.tsx';
 import { MissingRow } from './missing-row.tsx';
-import { Failed } from './updates.tsx';
+import { LibraryFailed } from './with-retry.tsx';
 
 interface Props {
   project: ProjectId | undefined;
@@ -19,7 +19,7 @@ export function Extensions({ project, notes, setNotes }: Props) {
   const [words, setWords] = useState('');
   const [moved] = useState(() => new Moved());
   const { data, error } = useInstalled(project);
-  const { listedAs, why, isSure, isReading } = useListed();
+  const { listedAs, why, canRetry, isSure, isReading } = useListed();
   useEffect(() => moved.are(data?.extensions.map(({ id }) => id) ?? []), [data, moved]);
   const found = data?.extensions
     .map((one) => {
@@ -49,7 +49,7 @@ export function Extensions({ project, notes, setNotes }: Props) {
   return (
     <>
       <SearchOver label="Search extensions" words={words} setWords={setWords}>
-        <Failed why={error?.message ?? (isUnsure ? why : undefined)} />
+        <LibraryFailed failed={error?.message} why={isUnsure ? why : undefined} canRetry={canRetry} />
       </SearchOver>
       {!found && !error && <SectionComing />}
       {found?.length === 0 && <Says>{words.trim() === '' ? 'No extensions.' : 'No matching extensions.'}</Says>}

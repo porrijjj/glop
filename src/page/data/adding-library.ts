@@ -16,7 +16,7 @@ export function useFound(typed: string) {
     const timer = setTimeout(() => setAddress(now), PAUSE);
     return () => clearTimeout(timer);
   }, [now]);
-  const { data, error, isFetching } = useQuery(
+  const { data, error, isFetching, refetch } = useQuery(
     ask.library.queryOptions(
       { address },
       { enabled: address !== '', staleTime: 0, gcTime: 0, meta: { told: true } }, // it can say something else the next time
@@ -28,8 +28,12 @@ export function useFound(typed: string) {
     isReading: address === now && isFetching,
     found: isRead ? data : undefined,
     failed: isRead && error ? whyNot(error) : undefined,
-    /** Doesn't wait for the pause. */
-    read: () => setAddress(now),
+    canRetry: error !== null && !isFinal(error),
+    /** Doesn't wait for the pause, and reads one again that could not be read. */
+    read: () => {
+      setAddress(now);
+      if (isRead && error) void refetch();
+    },
   };
 }
 

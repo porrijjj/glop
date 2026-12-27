@@ -1,6 +1,7 @@
 /** What Glopper gets from GitHub for the page: libraries, and which versions there are. Each is asked again only after a while. */
 import { type Library, libraryAt, SOON } from '#backend/extensions/library.ts';
 import { newestOf, type World } from '#backend/extensions/source.ts';
+import { Unreadable } from '#backend/files/json.ts';
 import { oneAtATime } from './patience.ts';
 import { Refused } from './refusal.ts';
 import { Said } from './said.ts';
@@ -17,12 +18,21 @@ export class Outside {
     this.#world = world;
   }
 
-  library = (address: string): Promise<Library> =>
-    this.#libraries.get(address, () => libraryAt(address, this.#world.get));
+  /** What is wrong in the file of a library stays so, however often somebody reads it. */
+  #read = async (address: string): Promise<Library> => {
+    try {
+      return await libraryAt(address, this.#world.get);
+    } catch (error) {
+      throw error instanceof Unreadable ? new Refused(error.message, undefined, { isFinal: true }) : error;
+    }
+  };
+
+  /** `retries` is for whoever pressed something for it, so it never says only that it failed a moment ago. */
+  library = (address: string, options?: { readonly retries: boolean }): Promise<Library> =>
+    this.#libraries.get(address, () => this.#read(address), options);
 
   /** As it is right now, for whoever decides whether to trust it. */
-  libraryNow = (address: string): Promise<Library> =>
-    this.#libraries.again(address, () => libraryAt(address, this.#world.get));
+  libraryNow = (address: string): Promise<Library> => this.#libraries.again(address, () => this.#read(address));
 
   newest = (repo: string): ReturnType<typeof newestOf> =>
     this.#newest.get(repo, () => newestOf(repo, this.#world.get, SOON));

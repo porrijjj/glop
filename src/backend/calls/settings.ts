@@ -23,9 +23,9 @@ const projects: Asks['projects'] = (here) =>
 
 const updates = async (here: Here) => ({ updates: (await updatesFor(here, here.installed.extensions)).updates });
 
-const libraries: Asks['libraries'] = async (here) => {
+const libraries: Asks['libraries'] = async (here, { retries = false }) => {
   const { why } = librariesOn(here.home);
-  const all = await librariesFor(here);
+  const all = await librariesFor(here, retries);
   return {
     libraries: all.map(({ id, address, ...rest }) => {
       const its = { id, repo: address, isBuiltIn: isBuiltIn(address), extensions: [] };

@@ -70,7 +70,9 @@ const listed = z.array(z.object({ id: z.string(), name: z.string(), by: z.string
 export const libraries = call({
   kind: 'ask',
   help: 'List extension libraries on this computer and the extensions in them',
-  takes: z.strictObject({}),
+  takes: z.strictObject({
+    retries: z.boolean().describe('Retry libraries that could not be read').exactOptional(),
+  }),
   gives: z.object({
     libraries: z.array(
       z.object({
@@ -82,6 +84,8 @@ export const libraries = call({
         /** Whether it came with Glopper, so nobody can remove it. */
         isBuiltIn: z.boolean(),
         why: z.string().exactOptional(),
+        /** Whether reading it again can't change that. */
+        isFinal: z.boolean().exactOptional(),
       }),
     ),
     /** Why some can be missing. */
