@@ -81,11 +81,10 @@ export const mark = z
 /** What somebody writes. Nothing but spaces is a mistake, never a way to leave it out. */
 export const words = z.string().regex(/\S/u, 'cannot be empty or only spaces');
 /** One reply that a comment offers, short enough for a button. */
-export const replyButton = z
-  .string()
+export const replyButton = words
   .trim()
-  .regex(/^[^\p{Cc}]+$/u, 'use one line of text')
-  .max(40, 'use at most 40 characters');
+  .regex(/^\P{Cc}*$/u, 'reply button text must be a single line')
+  .max(40, 'use at most 40 characters per reply button');
 /** A moment, in the form of ISO 8601 and in UTC. */
 export const moment = z.string();
 /** From 0 to 1. */

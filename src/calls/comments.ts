@@ -16,10 +16,10 @@ const said = (file: typeof path) => ({
     .array(replyButton)
     .min(1)
     .max(5, 'use at most 5 reply buttons')
-    .refine((all) => new Set(all).size === all.length, 'use different text for each reply button')
+    .refine((all) => new Set(all).size === all.length, 'each reply button must have different text')
     .optional()
     .describe(
-      'Reply button, such as "👍 lgtm". One click sends that text as a reply. Up to 5, each up to 40 characters',
+      'One-click reply button, such as "👍 lgtm"; clicking sends its text as a reply (up to 5 buttons, 40 characters each)',
     ),
 });
 const saysNothing = { error: 'provide comment text or at least one file' };
