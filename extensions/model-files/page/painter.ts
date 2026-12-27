@@ -87,8 +87,7 @@ export class Painter {
     this.#busy = true;
     const isFirst = this.#waiting.length > 0; // it can take long, as everything it needs is only then brought to the graphics card
     const pictures = await Promise.all(shown.map((side) => this.#picture(side, isFirst)));
-    for (const [n, picture] of pictures.entries())
-      shown[n]?.canvas.getContext('bitmaprenderer')?.transferFromImageBitmap(picture);
+    for (const [n, picture] of pictures.entries()) if (shown[n]) hang(picture, shown[n].canvas);
     this.#painted();
     this.letGo();
     if (!isFirst) await studio().finished();
@@ -112,4 +111,11 @@ export class Painter {
     };
     return studio().picture(shot, waits);
   }
+}
+
+/** A canvas doesn't take on the size of its picture by itself, and would be fitted into its place as if it had another shape. */
+function hang(picture: ImageBitmap, canvas: HTMLCanvasElement): void {
+  const { width, height } = picture;
+  if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+  canvas.getContext('bitmaprenderer')?.transferFromImageBitmap(picture);
 }
