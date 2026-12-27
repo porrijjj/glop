@@ -23,8 +23,8 @@ export interface Terminal {
   readonly input: () => string;
   /** Says something before there is an answer. */
   readonly tell: (line: string) => void;
-  /** Gets a file from a website, unless it is larger than `most`. */
-  readonly get: (address: string, most: number) => Promise<Buffer>;
+  /** Gets a file from a website, unless it is larger than `most` or takes longer than `patience`. */
+  readonly get: (address: string, most: number, patience?: number) => Promise<Buffer>;
   readonly run: typeof run;
   readonly programs: Programs;
   /** The folder of the guides that Glopper brings. */

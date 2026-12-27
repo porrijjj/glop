@@ -10,13 +10,14 @@ interface Inside {
 }
 
 /**
- * What a popup shows. In the address it is `record/ID?step=…&sub=…`, `part/ID/STEP` or `file/PATH`. A file has a record
+ * What a popup shows. In the address it is `record/ID?step=…&sub=…`, `part/ID/STEP`, `file/PATH` or `settings/TAB`. A file has a record
  * and a step only when nothing else tells it apart from the same file elsewhere.
  */
 export type Link =
   | ({ kind: 'record'; record: RecordId } & Inside)
   | { kind: 'part'; record: RecordId; step: StepId }
-  | { kind: 'file'; path: Path; record?: RecordId | undefined; step?: StepId | undefined };
+  | { kind: 'file'; path: Path; record?: RecordId | undefined; step?: StepId | undefined }
+  | { kind: 'settings'; tab: string };
 
 export interface Place extends Inside {
   page?: string | undefined;
@@ -40,6 +41,7 @@ const cut = (text: string, sign: string) => {
 };
 
 function writeLink(link: Link) {
+  if (link.kind === 'settings') return `settings/${link.tab}`;
   if (link.kind === 'file') {
     const file = link.path.replaceAll(/[%?]/gu, encodeURIComponent);
     return joined(`file/${file}`, ask({ record: link.record, step: link.step }));
@@ -60,6 +62,7 @@ function readLink(text: string): Link | null {
     const step = stepId.optional().safeParse(of('step')).data;
     return { kind, path: file, record: recordId.optional().parse(of('record')), step };
   }
+  if (kind === 'settings') return { kind, tab: id };
   const [first, step] = cut(id, '/');
   const record = recordId.parse(decodeURIComponent(first));
   if (kind === 'record') return { kind, record, step: of('step'), sub: of('sub') };
@@ -98,7 +101,9 @@ export function toAddress({ page = '', tab = '', on, step, sub, over = [] }: Pla
 
 /** The name of what a link opens, whatever is chosen inside. */
 export const nameLink = (link: Link) =>
-  writeLink(link.kind === 'record' ? { ...link, step: undefined, sub: undefined } : link);
+  link.kind === 'settings'
+    ? 'settings'
+    : writeLink(link.kind === 'record' ? { ...link, step: undefined, sub: undefined } : link);
 
 /** Where the page remembers things about it, for as long as it is open. */
 export const placeOver = (link: Link) => `over/${nameLink(link)}`;
@@ -139,6 +144,19 @@ export function usePlace(): Place {
     const { page, tab } = openIn(setup, place);
     return { ...place, page: page?.id, tab: tab?.id };
   }, [setup, hash]);
+}
+
+/** What is open over the page, also without a project. */
+export function useOver(): readonly Link[] {
+  const hash = useSyncExternalStore(listen, () => location.hash);
+  return useMemo(() => readPlace(hash).over ?? [], [hash]);
+}
+
+/** Where Settings opens at one of its tabs, over whatever is open now. */
+export function settingsAt(tab: string): string {
+  const place = readPlace(location.hash);
+  const others = place.over?.filter(({ kind }) => kind !== 'settings') ?? [];
+  return toAddress({ ...place, over: [...others, { kind: 'settings', tab }] });
 }
 
 const listen = (changed: () => void) => {

@@ -4,6 +4,9 @@ import { call, inProject, version } from './call.ts';
 import { projectId, share, words } from './shapes/ids.ts';
 import { face, user, userColor } from './shapes/records.ts';
 
+/** Whether it is light or dark, or as the system says. */
+export const theme = z.enum(['system', 'light', 'dark']);
+
 export const projects = call({
   kind: 'ask',
   help: 'List the projects on this computer',
@@ -21,6 +24,9 @@ export const projects = call({
         state: z.enum(['ready', 'reading', 'missing']),
       }),
     ),
+    theme,
+    /** Which Glopper this is. */
+    version: z.string(),
     /** What somebody has to correct on this computer, one sentence each. */
     notices: z.array(z.string()),
   }),
@@ -87,6 +93,15 @@ export const you = call({
      */
     skills: z.array(z.string()),
   }),
+});
+
+export const settings = call({
+  kind: 'change',
+  help: 'Change Glopper settings on this computer',
+  takes: z.strictObject({
+    theme: theme.describe('Color theme: light, dark, or system'),
+  }),
+  gives: z.object({ theme }),
 });
 
 export const watch = call({

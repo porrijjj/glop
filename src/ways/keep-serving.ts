@@ -2,6 +2,7 @@
 import { isProject, keepLog, knownOn, type Serving, servingElsewhere, servingOn } from '#backend/calls/at-home.ts';
 import { Here } from '#backend/calls/here.ts';
 import { fileFor } from './files.ts';
+import { website } from './outside.ts';
 import type { Page } from './page.ts';
 import { fresh } from './proof.ts';
 import { serve } from './server.ts';
@@ -19,6 +20,8 @@ interface Options {
   readonly home: string;
   readonly finds: ConstructorParameters<typeof Here>[1];
   readonly page: Page;
+  /** Where it gets libraries and extensions. */
+  readonly outside?: typeof website;
   /** Another time to go on after the last page was closed. */
   readonly rest?: number;
 }
@@ -79,9 +82,9 @@ class Waiters {
 }
 
 /** Gives none when another one runs already. `over` resolves once it has ended. */
-export async function keepServing({ home, finds, page, rest = REST }: Options) {
+export async function keepServing({ home, finds, page, outside = website, rest = REST }: Options) {
   keepLog();
-  const here = new Here(knownOn(home).saved, finds, home, { isThorough: true });
+  const here = new Here(knownOn(home).saved, finds, home, { isThorough: true, outside });
   const { promise: ended, resolve: end } = Promise.withResolvers<void>();
   const waiters = new Waiters();
   let leaving: NodeJS.Timeout | undefined;

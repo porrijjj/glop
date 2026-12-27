@@ -40,10 +40,10 @@ test.each([
 );
 
 test.each([
-  [{ stages: 'bake' }, 'Could not read extension cakes. Fix /made-up/cakes/extension.json: stages'],
+  [{ stages: 'bake' }, 'Could not read extension cakes (/made-up/cakes/extension.json): stages'],
   [
     { needs: [{ id: 'glopper', version: '900.0.0' }], stages: 'new' },
-    'Cakes requires Glopper 900.0.0 or newer (current: ',
+    'Cakes 1.2.0 needs Glopper 900.0.0 or newer, and you have ',
   ],
   [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: needs can only list glopper'],
 ])('without an extension that works, its assets stay, and nobody changes them: %j', async (other, why) => {
@@ -91,7 +91,7 @@ test('a project can list the extensions that come with Glopper, and nobody has t
   putProject(root, { extensions });
   const project = await asking.project();
   expect(project.extensions).toEqual(own.map(({ id, name }) => ({ id, name, problems: [] })));
-  expect(project.notices.join('\n')).not.toContain('not installed');
+  expect(project.notices.join('\n')).not.toContain('isn’t installed');
 });
 
 test('an asset needs the fields that its extension requires', async () => {

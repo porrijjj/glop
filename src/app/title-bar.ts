@@ -20,7 +20,7 @@ const barAt = (zoom: number) => ({
 });
 export const BAR = { titleBarStyle: 'hidden', titleBarOverlay: barAt(1) } as const;
 
-/** Keeps them as high as the header and in the colors of the system. */
+/** Keeps them as high as the header and in the colors of the page. */
 export function keepBar(window: BrowserWindow): void {
   if (process.platform === 'darwin') return; // where they always look the same
   const { webContents: page } = window;

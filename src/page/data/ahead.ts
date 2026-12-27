@@ -17,7 +17,7 @@ export function useAskAhead() {
       const link = target instanceof Element ? target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
       const opens = link && readPlace(link.hash).over?.at(-1);
       if (opens?.kind === 'file') queries.query(askedFile(ask, project, opens)).catch(later);
-      else if (opens) queries.query(askedRecord(ask, project, opens.record)).catch(later);
+      else if (opens && 'record' in opens) queries.query(askedRecord(ask, project, opens.record)).catch(later);
     };
     const ended = new AbortController();
     const how = { capture: true, passive: true, signal: ended.signal };

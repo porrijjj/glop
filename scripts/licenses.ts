@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { borrowed, type Notice } from './borrowed.ts';
+import { borrowed, leftOut, type Notice } from './borrowed.ts';
 
 /** Under each of these, anybody may use and pass on the code for anything, as long as its notice stays with it. */
 const FREE = new Set(['0BSD', 'Apache-2.0', 'BlueOak-1.0.0', 'BSD-2-Clause', 'BSD-3-Clause', 'CC0-1.0', 'ISC', 'MIT']);
@@ -86,10 +86,11 @@ function noticesOf(files: Iterable<string>): Notice[] {
       version: string;
       license?: string;
     };
-    const own = { name: says.name, license: says.license ?? 'none', text: noticeOf(folder, parts) };
+    const text = noticeOf(folder, parts) || leftOut(says.name);
+    const own = { name: says.name, license: says.license ?? 'none', text };
     const others = parts.flatMap(({ name, file }) => borrowed(name, file) ?? []);
-    for (const { name, license, text } of [own, ...others])
-      each.set(`${name} ${says.version}`, { name: `${name} ${says.version}`, license, text });
+    for (const one of [own, ...others])
+      each.set(`${one.name} ${says.version}`, { ...one, name: `${one.name} ${says.version}` });
   }
   return [...each.values()].toSorted((a, b) => a.name.localeCompare(b.name, 'en'));
 }

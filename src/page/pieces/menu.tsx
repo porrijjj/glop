@@ -97,7 +97,7 @@ function List({
       id={id}
       label={name}
       kind="menu"
-      beside={beside}
+      place={beside ? 'hangs-beside' : 'hangs'}
       open={open}
       onBeforeToggle={(event) => event.target === event.currentTarget && onBeforeToggle(event)}
       onToggle={toggle}

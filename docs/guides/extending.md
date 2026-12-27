@@ -158,7 +158,7 @@ export default {
 }
 ```
 
-- **Extension code runs with your full permissions.** Only install extensions from sources you trust.
+- **Extension code runs with full access on this computer.** Only install extensions from sources you trust.
 - **A `backend` that never finishes holds up Glopper** for every project, so read only as much of a file as you need.
 - The longest file ending wins, so `.flag.json` matches before `.json`. An extension cannot be installed if another one already uses the same file ending.
 - A file type works only in projects that use your extension. In other projects, Glopper shows those files as if your extension were not installed.
@@ -378,5 +378,19 @@ While you work on an extension in a folder, Glopper still shows its assets, but 
 
 ## Sharing your extension
 
-- **As a repo:** Put `flags` on GitHub. For each new version, raise `version` and push a tag such as `v0.1.0`. Others run `glopper install https://github.com/OWNER/flags` in their project and get the newest tag. The project remembers that address, so everyone else on the team only runs `glopper install`.
+- **As a repo:** Put `flags` on GitHub. For each new version, raise `version` and push a tag such as `v0.1.0`. Others run `glopper install https://github.com/OWNER/flags` in their project and get the newest tag. The project remembers that address, so everyone else on the team only runs `glopper install`. When you push a newer tag, the app shows an available update, and **What's new** opens your repository's releases page. That page is empty until you publish a release on GitHub.
 - **As a ZIP:** Run `git archive --output flags.zip v0.1.0` to make one. People can install it from disk, or from an address that ends with `.zip`. A project remembers only the web address. When you try the ZIP yourself, add `--replace` so it takes the place of your folder. Run `glopper install ../flags --replace` to switch back.
+- **In a library:** A library is a public GitHub repository with a `library.json` file listing extensions that people can install from **Settings > Library**. Glopper includes one built-in library; to add another, choose **Add library** there, or run `glopper add-library https://github.com/OWNER/NAME`. Example `library.json`:
+
+  ```json
+  {
+    "format": 1,
+    "name": "Bakers",
+    "extensions": [{
+      "id": "flags", "name": "Flags", "by": "Bakers", "about": "Make and review flags.",
+      "repo": "https://github.com/bakers/flags"
+    }]
+  }
+  ```
+
+  Libraries do not pin versions; Glopper always installs the latest version tag.

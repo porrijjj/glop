@@ -20,7 +20,12 @@ type Props = GivenValue & { readonly drawn: Drawn };
 export function DrawnValue({ instead, drawn, ...given }: Props & { readonly instead: ReactNode }) {
   const { name, value } = given;
   return (
-    <Guarded of={value} instead={instead} onFail={(error) => tellFailure(`property ${name}`, drawn, error)}>
+    <Guarded
+      key={drawn.code}
+      of={value}
+      instead={instead}
+      onFail={(error) => tellFailure(`property ${name}`, drawn, error)}
+    >
       <Suspense fallback={instead}>
         <Brought<GivenValue> drawn={drawn} given={given} />
       </Suspense>

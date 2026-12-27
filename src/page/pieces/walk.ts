@@ -14,7 +14,9 @@ export const openBy =
 
 const fieldOf = (menu: Element) => menu.querySelector<HTMLInputElement>(':scope > div input');
 const rowsOf = (menu: Element) =>
-  [...menu.querySelectorAll<HTMLElement>(':scope > button')].filter((row) => !row.classList.contains('invisible'));
+  [...menu.querySelectorAll<HTMLElement>(':scope > :is(button, a)')].filter(
+    (row) => !row.classList.contains('invisible'),
+  );
 
 /** A browser gives the focus back only for the first menu. */
 export function giveBack(menu: Element, row: HTMLElement) {

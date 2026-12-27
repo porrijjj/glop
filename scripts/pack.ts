@@ -45,6 +45,7 @@ const configFor = (output: string) => ({
   npmRebuild: false, // it has no packages
   afterPack: fileURLToPath(import.meta.resolve('./node.ts')),
   artifactBuildStarted: fileURLToPath(import.meta.resolve('./whole.ts')),
+  publish: { provider: 'github', owner: 'porrijjj', repo: 'glopper' }, // where an installed one looks for updates
   electronFuses: { runAsNode: false }, // or it could start without a window when an agent in another such app starts it
   win: {
     icon: join(BESIDE, ICON),
@@ -62,7 +63,7 @@ const configFor = (output: string) => ({
     uninstallDisplayName: 'Glopper',
     installerLanguages: ['en_US'],
     packElevateHelper: false, // it never needs more rights
-    differentialPackage: false, // nothing updates by itself
+    differentialPackage: false, // an update is downloaded whole
   },
 });
 
@@ -91,7 +92,8 @@ export async function pack(as: 'app' | 'installer', from?: string): Promise<stri
   writeFileSync(says, JSON.stringify(configFor(output)));
   const builder = fileURLToPath(import.meta.resolve('electron-builder/cli.js'));
   const target = as === 'app' ? 'dir' : 'nsis';
-  const words = [builder, '--win', target, '--publish', 'never', '--projectDir', files, '--config', says];
+  const before = ['--import', import.meta.resolve('./installer-parts.ts')];
+  const words = [...before, builder, '--win', target, '--publish', 'never', '--projectDir', files, '--config', says];
   const { status } = spawnSync(process.execPath, words, { stdio: 'inherit' });
   if (status !== 0) throw new Error('electron-builder failed');
   for (const one of [files, BESIDE]) rmSync(one, { recursive: true });

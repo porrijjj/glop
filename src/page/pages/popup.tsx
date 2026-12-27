@@ -2,16 +2,15 @@
  * What is open over the page. There is one popup, and it shows the last link of the address. Those under it stay as they
  * are, only hidden, so going back shows each as it was left.
  */
-import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAskAhead } from '#page/data/ahead.ts';
-import { closeLink, nameLink, placeOver, type Link } from '#page/data/address.ts';
+import { nameLink, placeOver, type Link } from '#page/data/address.ts';
 import { memory } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
-import { Loading } from '#page/pieces/loading.tsx';
-import { FileOver } from './file-over.tsx';
-import { PartOver } from './part-over.tsx';
-import { HereContext, useSize } from './popup-size.ts';
-import { RecordOver } from './record-over.tsx';
+import { useMoment } from '#page/pieces/skeleton.tsx';
+import { Opened } from './opened.tsx';
+import { PopupFrame } from './popup-frame.tsx';
+import { sizeSoFar, useSize } from './popup-size.ts';
 
 export function Popup({ links }: { links: readonly Link[] }) {
   const { id } = useProject();
@@ -31,62 +30,28 @@ export function Popup({ links }: { links: readonly Link[] }) {
 }
 
 function Dialog({ links, last }: { links: readonly Link[]; last: Link }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [here, setHere] = useState<string>();
   const size = useSize(last, here);
   // Until the size of the next one is known, it is as wide as before and as high as most
   const [kept, keep] = useState(size);
   if (size !== null && size !== kept) keep(size);
+  // What comes at once shows only when all of it is there, and anything else says that it is coming
+  const isSlow = useMoment(size === null);
   // The size of a file is known without drawing it, so what is under it stays until then
-  const isUnder = size === null && kept !== null && last.kind === 'file' && links.length > 1;
+  const isUnder = size === null && !isSlow && kept !== null && last.kind === 'file' && links.length > 1;
   const shown = links.length - (isUnder ? 2 : 1);
-  useLayoutEffect(() => {
-    const { current } = dialog;
-    const closed = () => current?.open === false && closeLink(); // by the browser itself
-    current?.addEventListener('close', closed);
-    return () => {
-      current?.removeEventListener('close', closed);
-      current?.close(); // which gives the focus back to what opened it
-    };
-  }, []);
-  useLayoutEffect(() => {
-    if (dialog.current?.open === false) dialog.current.showModal(); // also when one more was under the one it closed
-  });
   return (
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape and a click beside it close any popup
-    <dialog
-      ref={dialog}
-      aria-labelledby={titleId(shown)}
-      onKeyDown={escape}
-      onCancel={(event) => {
-        event.preventDefault();
-        closeLink();
-      }}
-      onClick={({ target, currentTarget }) => target === currentTarget && closeLink()}
-      className={`over-page flex-col overflow-hidden rounded-3 bg-page text-ink shadow-2 backdrop:bg-veil open:flex ${size ?? (kept === null ? 'popup opacity-none' : isUnder ? kept : `${kept} popup-coming`)}`}
-    >
+    <PopupFrame title={titleId(shown)} size={size ?? (isUnder ? kept : sizeSoFar(last, kept, isSlow))}>
       {links.map((link, i) => (
         <Activity key={nameLink(link)} mode={i === shown ? 'visible' : 'hidden'}>
           <Layer link={link} before={links[i - 1]} title={titleId(i)} onHere={setHere} />
         </Activity>
       ))}
-      {/* A file says itself that it is coming, in its own place */}
-      <Loading loading={size === null && last.kind !== 'file'} icon="file" clear>
-        {null}
-      </Loading>
-    </dialog>
+    </PopupFrame>
   );
 }
 
 const titleId = (at: number) => `popup-${at}`;
-
-/** An open menu and the whole screen take Escape first, and so does whatever is open inside and says so. */
-function escape(event: KeyboardEvent) {
-  if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return;
-  if (document.fullscreenElement || document.querySelector(':popover-open')) return;
-  event.preventDefault();
-  closeLink();
-}
 
 interface LayerProps {
   link: Link;
@@ -111,15 +76,7 @@ function Layer({ link, before, title, onHere }: LayerProps) {
   }, []);
   return (
     <div ref={layer} className="flex min-h-0 flex-1 flex-col">
-      {link.kind === 'file' ? (
-        <FileOver link={link} before={before} title={title} />
-      ) : link.kind === 'record' ? (
-        <HereContext value={tell}>
-          <RecordOver link={link} before={before} title={title} />
-        </HereContext>
-      ) : (
-        <PartOver link={link} before={before} title={title} />
-      )}
+      <Opened link={link} before={before} title={title} onHere={tell} />
     </div>
   );
 }

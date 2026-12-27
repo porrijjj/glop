@@ -5,8 +5,8 @@ interface Props {
   id: string;
   label: string;
   kind: 'menu' | 'dialog';
-  /** It opens from the row of another menu. */
-  beside?: boolean;
+  /** `hangs-beside` opens from the row of another menu, `hangs-end` from a button at the right end of a row. */
+  place?: 'hangs' | 'hangs-beside' | 'hangs-end';
   /** Without it nothing in it is drawn, since a page can have hundreds of them. */
   open: boolean;
   onToggle: (event: ToggleEvent<HTMLElement>) => void;
@@ -20,7 +20,7 @@ export const Panel = ({
   id,
   label,
   kind,
-  beside = false,
+  place = 'hangs',
   open,
   onToggle,
   onBeforeToggle,
@@ -36,7 +36,7 @@ export const Panel = ({
     onToggle={onToggle}
     onBeforeToggle={onBeforeToggle}
     onKeyDown={onKeyDown}
-    className={`max-h-menu-tall overflow-auto rounded-3 border border-line bg-raised p-1 text-2 font-1 text-ink shadow-2 ${beside ? 'hangs-beside' : 'hangs'}`}
+    className={`max-h-menu-tall overflow-auto rounded-3 border border-line bg-raised p-1 text-2 font-1 text-ink shadow-2 ${place}`}
   >
     {open && children}
   </div>

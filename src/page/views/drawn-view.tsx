@@ -39,7 +39,12 @@ interface Props {
 
 function Watched({ view: { id, name, drawn }, of, given, children, instead = failed }: Props) {
   return (
-    <Guarded key={id} of={of} instead={instead} onFail={(error) => drawn && tellFailure(`view ${name}`, drawn, error)}>
+    <Guarded
+      key={`${id} ${drawn?.code}`}
+      of={of}
+      instead={instead}
+      onFail={(error) => drawn && tellFailure(`view ${name}`, drawn, error, true)}
+    >
       {drawn ? (
         <Suspense fallback={null}>
           <Brought drawn={drawn} given={given} />

@@ -20,18 +20,30 @@ export interface Bring {
 /** Glopper can be back before anybody asks, so only code that fails twice in a row is broken. */
 const MOST = 2;
 const loading = new Map<string, Promise<unknown>>();
+const going = new Set<string>();
 const there = new Map<string, unknown>();
+/** How often it was loaded anew, and who hears once it is there. */
+const anew = new Map<string, { readonly times: number; readonly told: () => void }>();
+
+/**
+ * A browser never loads an address again whose code failed, and neither does that code with its own parts. So all of them get
+ * another one, by the part of it that Glopper doesn't read.
+ */
+const addressOf = (code: string) => {
+  const { times = 0 } = anew.get(code) ?? {};
+  return times === 0 ? code : code.replace(/^\/drawn\/[^/]+\/[^/]+/u, (start) => `${start}+${times}`);
+};
 
 async function once({ by, code, style }: Drawn, load: Load): Promise<never> {
   const [found] = await Promise.all([
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- whoever writes it follows what `for-extensions.ts` says
-    import(/* @vite-ignore */ code) as Promise<{ default: never }>,
+    import(/* @vite-ignore */ addressOf(code)) as Promise<{ default: never }>,
     style === undefined ? undefined : styled(by, style, load),
   ]);
   return found.default;
 }
 
-/** While Glopper is away it waits. Broken code stays so, since only another address brings another one. */
+/** While Glopper is away it waits. */
 async function codeFrom(drawn: Drawn, { load, reach }: Bring): Promise<never> {
   for (let failed = 0; ;)
     try {
@@ -52,10 +64,22 @@ export function codeOf<Of>(drawn: Drawn, bring: Bring, as: (given: never) => Of)
     .then(as)
     .then((made) => {
       there.set(code, made);
+      anew.get(code)?.told();
       return made;
     });
   loading.set(code, look);
+  going.add(code);
+  const over = () => going.delete(code);
+  look.then(over, over);
   return look;
+}
+
+/** After it failed, whoever asks for it next loads it once more, since a file can be missing for a moment. `told` hears when it is there. */
+export function loadAnew({ code }: Drawn, told: () => void): void {
+  if (going.has(code)) return; // somebody else has asked for it since
+  loading.delete(code);
+  there.delete(code);
+  anew.set(code, { times: (anew.get(code)?.times ?? 0) + 1, told });
 }
 
 /** The same without waiting, once it has been loaded. */

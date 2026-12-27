@@ -96,6 +96,7 @@ const mayImport = {
     '#scripts/made.ts',
     '#ways/**',
     'electron',
+    'electron-updater',
     'node:*',
     'node:*/*',
     'zod',

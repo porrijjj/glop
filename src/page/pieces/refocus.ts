@@ -17,6 +17,12 @@ export function useRefocus<T extends HTMLElement>(on: boolean | string, isThere 
   return around;
 }
 
+/** The ref of what goes away while it can have the focus. What `find` gives gets it then. */
+export const handsFocusTo =
+  (find: (around: HTMLElement) => HTMLElement | null | undefined) => (around: HTMLElement | null) => () => {
+    if (around?.contains(document.activeElement) === true) find(around)?.focus();
+  };
+
 /** Gives a box the focus once you opened it here, behind its words, and not when the page comes back with what you had written. */
 export function useEntered() {
   const pressed = useRef(false);

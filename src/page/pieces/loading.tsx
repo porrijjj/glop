@@ -1,11 +1,11 @@
-/** Stands in the place of something until it is there. */
+/** Stands in the place of a file or a picture until it is there. A part of the interface has a `Skeleton` instead. */
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
 
 /** `quiet` until it has taken a moment, then `seen`, so what comes at once shows no ring. `long` once that has shown enough to be no blink. */
 type Phase = 'quiet' | 'seen' | 'long' | 'leaving' | 'gone';
-const MOMENT = 250;
+export const MOMENT = 250;
 const SHOWN = 500;
 /** As long as `duration-fade` in style.css. */
 const FADE = 170;
@@ -31,11 +31,8 @@ const HERE_SMALL: Steps = { ...HERE, seen: LEAVES };
 
 /** How far the last one in a place got. */
 class Last {
-  #phase: Phase;
+  #phase: Phase = 'quiet';
   readonly phase = () => this.#phase;
-  constructor(before: Phase = 'quiet') {
-    this.#phase = before;
-  }
   readonly keep = (phase: Phase) => {
     this.#phase = phase;
   };
@@ -43,12 +40,10 @@ class Last {
 const LastContext = createContext<Last | null>(null);
 
 /**
- * Around a place where one `Loading` can follow another, such as that of a file on that of its type. The ring goes on then,
- * also into such a place that comes later in here.
+ * Around a place where one `Loading` can follow another, such as that of a file on that of its type. The ring goes on then.
  */
 export function LoadingPlace({ children }: { children: ReactNode }) {
-  const before = use(LastContext);
-  const [last] = useState(() => new Last(before?.phase()));
+  const [last] = useState(() => new Last());
   return <LastContext value={last}>{children}</LastContext>;
 }
 

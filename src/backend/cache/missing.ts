@@ -1,0 +1,111 @@
+/**
+ * The extensions that a project needs and that it can't use: those that it lists and that aren't on this computer, and those
+ * that something in it names while it doesn't list them.
+ */
+import { PROJECT } from '#backend/files/places.ts';
+import { kindOfGlopper } from '#backend/files/property.ts';
+import { isLostIn, readShared, type Shared } from '#backend/files/read.ts';
+import { byCharacter } from '#backend/rules/lists.ts';
+import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
+import type { Database } from './database.ts';
+import { Kept } from './kept.ts';
+import type { WholeSetup } from './setup.ts';
+import type { SavedTab } from './tabs.ts';
+import { type AllInstalled, howToFix, type WantedHere } from './wanted.ts';
+
+/** Which extensions something names. */
+export const extensionsIn = (names: readonly string[]): string[] => [
+  ...new Set(names.filter(isWhole).map(extensionOf)),
+];
+
+const ASSET_TYPE = 'asset-type';
+/** The IDs of what a tab shows. A value can have a sign of these in it by itself, such as a branch, so only asset types count. */
+function namedIn({ views = [], data = '', nest = [], group = '', sort = '', filter = {}, picked = {} }: SavedTab) {
+  const [owner, list] = data.split('.');
+  return [
+    ...views,
+    ...(list === undefined ? [] : [`${owner}/${list}`]),
+    ...nest,
+    group,
+    sort.replace(/^-/u, ''),
+    ...Object.keys(filter),
+    ...Object.keys(picked),
+    ...[filter, picked].flatMap((one) => [one[ASSET_TYPE] ?? []].flat().map(String)),
+  ];
+}
+
+type Named = readonly (readonly [extension: string, type: string])[];
+
+/** The extensions that each property and each tab of the project names. */
+const namedBySettings = ({ properties, pages }: Shared): Named => [
+  ...(properties?.properties ?? [])
+    .filter(({ kind }) => !kindOfGlopper(kind))
+    .map(({ kind }) => [extensionOf(kind), 'property'] as const),
+  ...(pages?.pages ?? []).flatMap(({ filter, tabs }) =>
+    tabs.flatMap((tab) => {
+      const names = [...namedIn(tab), ...namedIn({ ...tab, filter: filter ?? {} })];
+      return extensionsIn(names).map((id) => [id, 'tab'] as const);
+    }),
+  ),
+];
+
+type Row = readonly [extension: string, type: string, count: number];
+
+/** How many records of each type name an extension. */
+const namedByRecords = (db: Database): Row[] =>
+  db.all<[string, string, number]>(
+    `select named.value, items.type, count(*) from items, json_each(items.row, '$.extensions') as named
+      where items.kind in ('tasks', 'assets') group by named.value, items.type`,
+  );
+
+/** What names it. What records do comes before what only the settings of the project do. */
+const TYPES = [
+  ['asset', 'epic', 'task'],
+  ['tab', 'property'],
+];
+const MANY: Readonly<Record<string, string>> = { property: 'properties' };
+const counted = (type: string, count: number) => `${count} ${count === 1 ? type : (MANY[type] ?? `${type}s`)}`;
+
+/** What names an extension, such as `4 assets, 1 task`. None when nothing does. */
+function usedBy(id: string, rows: readonly Row[]): string | undefined {
+  const countOf = (type: string) =>
+    rows.reduce((sum, [extension, one, count]) => (extension === id && one === type ? sum + count : sum), 0);
+  const all = TYPES.map((types) =>
+    types.flatMap((type) => {
+      const count = countOf(type);
+      return count === 0 ? [] : counted(type, count);
+    }),
+  );
+  return all.find((one) => one.length > 0)?.join(', ');
+}
+
+export interface Missing extends Pick<WantedHere, 'id' | 'found'> {
+  /** The address that the project has for it. */
+  readonly from: string | undefined;
+  readonly usedBy: string | undefined;
+  /** What to do about it in a terminal. */
+  readonly fix: string;
+}
+
+interface Asked {
+  readonly db: Database;
+  readonly setup: Pick<WholeSetup, 'uses'>;
+}
+
+/** None while nobody can tell what the project lists, or what is on this computer. */
+export function missingIn({ db, setup: { uses } }: Asked, { extensions: here, whyUnknown }: AllInstalled): Missing[] {
+  const shared = readShared(Kept.shared(db)).value;
+  if (whyUnknown !== undefined || isLostIn(shared.lost, PROJECT)) return [];
+  const listed = shared.project?.extensions ?? [];
+  const rows = [...namedByRecords(db), ...namedBySettings(shared).map(([id, type]): Row => [id, type, 1])];
+  const foundOf = (id: string) => here.find((one) => one.id === id);
+  const isListed = (id: string) => listed.some((one) => one.id === id);
+  const ids = new Set([...listed.map(({ id }) => id), ...rows.map(([id]) => id)]);
+  return [...ids]
+    .filter((id) => !uses.has(id) && !(isListed(id) && foundOf(id)))
+    .toSorted(byCharacter)
+    .map((id) => {
+      const [found, from] = [foundOf(id), listed.find((one) => one.id === id)?.from];
+      return { id, found, from, usedBy: usedBy(id, rows), fix: howToFix(id, found !== undefined, from) };
+    });
+}

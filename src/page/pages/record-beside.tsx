@@ -2,13 +2,13 @@
 import { useState } from 'react';
 import type { RecordId } from '#calls/shapes/ids.ts';
 import { toAddress, usePlace, withInside, type Place } from '#page/data/address.ts';
-import { useLost } from '#page/data/connection.ts';
-import { useRecord, type Known } from '#page/data/record.ts';
+import type { Known } from '#page/data/record.ts';
 import { Icon } from '#page/pieces/icon.tsx';
 import { RecordTitle } from '#page/views/record-title.tsx';
 import { AssetOpen } from './asset.tsx';
 import { Details } from './details.tsx';
-import { NoAnswer } from './no-answer.tsx';
+import { NoAnswer, TitleComing } from './no-answer.tsx';
+import { useRecordSoFar } from './record-so-far.ts';
 
 interface Props {
   record: RecordId;
@@ -17,10 +17,7 @@ interface Props {
 }
 
 export function RecordBeside({ record, back }: Props) {
-  const { data, error, isPlaceholderData } = useRecord(record);
-  const lost = useLost();
-  // The record before stays until the next one is here, so nothing blinks. While Glopper isn't running it doesn't come
-  const known = error || (isPlaceholderData && lost) ? undefined : data;
+  const { known, isGone, isComing } = useRecordSoFar(record);
   return (
     <>
       <header className="flex min-h-title flex-none items-center gap-4 px-side py-1">
@@ -33,9 +30,9 @@ export function RecordBeside({ record, back }: Props) {
             <Icon name="left" label={`Back to ${back.name}`} />
           </a>
         )}
-        <h2>{known && <RecordTitle row={known.row} names={known.names} />}</h2>
+        <h2>{known ? <RecordTitle row={known.row} names={known.names} /> : isComing && <TitleComing />}</h2>
       </header>
-      {known ? <Beside key={known.row.id} known={known} /> : <NoAnswer gone={error !== null && 'record'} />}
+      {known ? <Beside key={known.row.id} known={known} /> : <NoAnswer gone={isGone && 'record'} />}
     </>
   );
 }

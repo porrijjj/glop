@@ -19,23 +19,38 @@ const isFrom = (place: string, { from, folder }: Known) =>
 export function refuseOwn(own: readonly InstalledExtension[], id: string | undefined): void {
   const found = own.find((one) => one.id === id);
   if (found)
-    throw new NotSaved(`${found.name} (${found.id}) is built into Glopper and cannot be replaced or uninstalled`);
+    throw new NotSaved(`${found.name} (${found.id}) is built into Glopper and cannot be replaced or uninstalled`, {
+      isFinal: true,
+    });
 }
 
 /**
  * Refuses one that wants what another has, so that nobody wonders which of them shows a file. What it has already, no other
  * has, so a new version of it keeps that.
  */
-export function refuseTaken(home: string, own: readonly InstalledExtension[], extension: InstalledExtension): void {
+export function refuseTaken(
+  home: string,
+  own: readonly InstalledExtension[],
+  extension: InstalledExtension,
+  { inSettings = false } = {},
+): void {
   const taken = takenFrom(extension, ownersOf([...own, ...findExtensions(home)()]));
   if (taken.length === 0) return;
   const inWay = [...new Set(taken.map(({ by }) => by))].filter((by) => !own.includes(by));
+  const called = `${extension.name} ${extension.version ?? ''}`;
+  if (inSettings) {
+    const why = taken.map(({ by, ending }) => `${by.name} already handles ${ending} files`).join(' and ');
+    const names = inWay.map(({ name }) => name).join(' and ');
+    const first = names === '' ? '' : ` Uninstall ${names} in Settings > Extensions first.`;
+    throw new NotSaved(`${called} can’t be installed because ${why}.${first}`, { isFinal: true });
+  }
   throw new NotSaved(
     [
-      `${extension.name} ${extension.version ?? ''} cannot be installed alongside your current extensions`,
+      `${called} cannot be installed alongside your current extensions`,
       ...taken.map(({ by, ending }) => `${by.name} (${by.id}) already handles ${ending}`),
       ...inWay.map(({ id, name }) => `To uninstall ${name} from this computer, run glopper uninstall ${id}`),
     ].join('\n'),
+    { isFinal: true },
   );
 }
 
@@ -48,11 +63,14 @@ export interface Next {
   readonly place: string;
 }
 
-/** Refuses one from somewhere else, and an older one. `project` is the one that somebody is in, and `command` goes on anyway. */
+/**
+ * Refuses one from somewhere else, and an older one. `project` is the one that somebody is in, and `command` goes on anyway.
+ * Settings has none.
+ */
 export function refuseAnother(
   home: string,
   { extension, place }: Next,
-  { project, command }: { readonly project: string | undefined; readonly command: string },
+  { project, command }: { readonly project: string | undefined; readonly command?: string },
 ): void {
   const { id, name, version = '' } = extension;
   const known = list.read(home).find((one) => one.id === id);
@@ -61,11 +79,22 @@ export function refuseAnother(
   const isBack = known.from !== undefined && now.version !== undefined && isOlder(version, now.version);
   if (isFrom(place, known) && !isBack) return;
   const users = projectsWith(home, id, project);
+  if (command === undefined) {
+    const by = users.length === 0 ? '' : ` (used by ${users.join(', ')})`;
+    const source = (known.from ?? known.folder).replaceAll(/^https:\/\/|(?:\/tree\/|#sha256=).*$/gu, '');
+    throw new NotSaved(
+      isFrom(place, known)
+        ? `${now.name} ${now.version ?? ''} is already installed, which is newer than ${version}. Uninstall it in Settings > Extensions first if you want the older version.`
+        : `${now.name} is already installed from ${source}${by}. Uninstall it in Settings > Extensions first to install this one.`,
+      { isFinal: true },
+    );
+  }
   throw new NotSaved(
     [
       `${now.name} ${now.version ?? `(${id})`} is already installed from ${known.from ?? known.folder}; ${place} provides ${name} ${version}${isBack ? ' (older)' : ''}`,
       `All projects on this computer share one copy of ${id}${users.length === 0 ? '' : ` (used by: ${users.join(', ')})`}`,
       `To replace it for all projects, run ${command}`,
     ].join('\n'),
+    { isFinal: true },
   );
 }

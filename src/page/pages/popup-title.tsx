@@ -4,6 +4,8 @@ import { closeLink, type Link } from '#page/data/address.ts';
 import { useRecord } from '#page/data/record.ts';
 import { Button } from '#page/pieces/button.tsx';
 
+export const SETTINGS = 'Settings';
+
 interface Props {
   id: string;
   before: Link | undefined;
@@ -42,7 +44,8 @@ function Back({ to }: { to: Link }) {
 
 /** What a link opens is called, and whether it isn't there any more. */
 export function useNamed(link: Link) {
-  const { data, error } = useRecord(link.kind === 'file' ? undefined : link.record);
+  const { data, error } = useRecord('record' in link ? link.record : undefined);
+  if (link.kind === 'settings') return { name: SETTINGS, gone: false };
   if (link.kind === 'file') return { name: link.path.split('/').at(-1), gone: false };
   if (error) return { name: undefined, gone: true };
   if (link.kind === 'record') return { name: data?.row.name, gone: false };

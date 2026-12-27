@@ -127,7 +127,7 @@ test('nothing of a program is used when it is another one than the extension say
   const at = join(folder, 'pies.zip');
   writeFileSync(at, packedAs('1.0.0'));
   expect((await run('install', at)).text).toMatch(
-    /Installed Pies 1\.0\.0 \(pies\)[^]*tools can't run yet.* did not match the expected knife/u,
+    /Installed Pies 1\.0\.0 \(pies\)[^]*Tools unavailable: .* did not match the expected knife/u,
   );
   expect((await run('tool', 'slice')).text).toContain('did not match the expected knife');
   expect([programs(), started]).toEqual([[], []]);

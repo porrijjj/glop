@@ -6,6 +6,7 @@ import { Middle } from '#page/pieces/middle.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { Header } from './header.tsx';
 import { StartButtons } from './projects.tsx';
+import { SettingsAlone } from './settings.tsx';
 import { Notices } from './warnings.tsx';
 
 export const Start = ({ you, children }: { you: User; children: ReactNode }) => (
@@ -19,5 +20,6 @@ export const Start = ({ you, children }: { you: User; children: ReactNode }) => 
         <StartButtons opening={useOpening()} />
       </Middle>
     </main>
+    <SettingsAlone />
   </>
 );

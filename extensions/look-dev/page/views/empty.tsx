@@ -17,7 +17,7 @@ function Missing() {
     <div ref={place} className="framed top-of-page">
       <Notices
         notices={[
-          'Extension flags is not installed. No download URL is recorded in this project. Ask for its folder or URL and run glopper install with it.',
+          'Extension flags is not installed. No download URL saved. Ask for its folder or URL, then run glopper install with it.',
         ]}
       />
     </div>

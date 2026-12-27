@@ -21,11 +21,17 @@ Set your name once on this computer by entering it in the app, or by running `gl
 
 This also adds a small skill to `.agents/skills` and `.claude/skills` in your home folder so AI agents know when to use Glopper.
 
+## Settings
+
+Click the gear icon at the top right to switch the theme or manage extensions and libraries. These settings apply across all projects on this computer. You can also set the theme from a terminal with `glopper settings --theme dark` (or `light` or `system`).
+
 Next: [Quick start](quick-start.md)
 
 ## Update
 
-Open a terminal in the `glopper` folder and run:
+The app looks for new versions in the background. When an update is available, an update icon appears next to the gear. Click it, then click **Restart to update**.
+
+To update from source instead, open a terminal in the `glopper` folder and run:
 
 ```sh
 git pull

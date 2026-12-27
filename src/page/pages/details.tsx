@@ -4,10 +4,9 @@ import type { Known } from '#page/data/record.ts';
 import { Room } from '#page/pieces/room.tsx';
 import { Section } from '#page/pieces/section.tsx';
 import { DrawnSection, hasDrawn } from '#page/views/drawn-section.tsx';
-import { Kept } from '#page/views/kept.tsx';
 import { useShown } from '#page/views/record.tsx';
 import { hasList } from '#page/views/section-code.ts';
-import { useAllHere } from './all-here.ts';
+import { UntilHere, useAllHere } from './all-here.tsx';
 import { drawList, listIn } from './sections-listed.tsx';
 
 interface Props {
@@ -32,7 +31,7 @@ export function Details({ known, place, toOrigin }: Props) {
   });
   return (
     <Room kind="sections">
-      {areHere && <Kept place={place} />}
+      <UntilHere areHere={areHere} place={place} />
       <div className={areHere ? '' : 'hidden'}>
         {all.map(({ id, holds, ...section }, i) => (
           <Section key={id} first={i === 0} {...section}>

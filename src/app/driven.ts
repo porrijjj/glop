@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { text } from 'node:stream/consumers';
+import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { servingOn, spawn } from '#backend/calls/at-home.ts';
 
@@ -10,6 +11,8 @@ const { platform, env } = process;
 const packed = join(import.meta.dirname, '../../dist/app/win-unpacked');
 export const program = join(packed, 'glopper.exe');
 export const node = join(packed, 'resources/node.exe');
+/** Says where updates are. Only an installed app has one, so a test takes it away again. */
+export const updates = join(packed, 'resources/app-update.yml');
 
 /** As if somebody has only this app: no Node, and nothing of ours. */
 const envOf = (home: string) => ({
@@ -99,30 +102,32 @@ export async function start(home: string, folder: string) {
   };
   /** Starts it once more, and gives how that one ended. */
   const again = () => exitOf(spawn(program, argv, { env: envOf(home), stdio: 'ignore' }));
-  /** As the installer does. */
-  const quit = async () => {
+  /** Waits until it has ended by itself. */
+  const ended = () => {
     socket.close(); // it waits for whoever watches it
-    await exitOf(spawn(program, ['--quit'], { env: envOf(home), stdio: 'ignore' }));
     return over;
   };
-  const end = async () => {
-    socket.close();
+  /** As the installer does. */
+  const quit = async () => {
+    const ending = ended();
+    await exitOf(spawn(program, ['--quit'], { env: envOf(home), stdio: 'ignore' }));
+    return ending;
+  };
+  const end = () => {
     child.kill();
-    await over;
+    return ended();
   };
   // It listens before Electron itself has started
   const last = performance.now() + PATIENCE;
   for (;;)
     try {
       await run(ASIDE);
-      return { run, again, quit, end };
+      return { run, again, ended, quit, end };
     } catch (error) {
       if (performance.now() > last) {
         await end();
         throw error;
       }
-      await new Promise((done) => {
-        setTimeout(done, PAUSE);
-      });
+      await pause(PAUSE);
     }
 }

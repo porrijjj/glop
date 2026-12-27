@@ -10,6 +10,8 @@ import type { InstalledExtension } from '#backend/files/extension.ts';
 import { firstFor } from './agent.ts';
 import { Refused } from './refusal.ts';
 
+/** The IDs of the extensions that a project uses. */
+export { extensionsIn as usedIn } from '#backend/files/in-any.ts';
 export { extensionsIn, findExtensions, finding, placesOn, runTool, takeSkill, writeSkills };
 
 /** An extension on this computer by its ID. */

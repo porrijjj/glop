@@ -20,6 +20,11 @@ export const installers = (): Notice => ({
   text: saved('installer'),
 });
 
+/** Packages that name their license and leave out its text. Somebody has looked for it. */
+const LEFT_OUT = new Set(['lazy-val']);
+
+export const leftOut = (name: string): string => (LEFT_OUT.has(name) ? saved(name) : '');
+
 const LIBS = 'examples/jsm/libs/';
 /** What three.js has from others, by how its files start. */
 const DECODERS: Readonly<Record<string, readonly [name: string, license: string, file: string]>> = {

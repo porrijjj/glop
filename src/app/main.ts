@@ -13,8 +13,8 @@ import { home } from '#scripts/home.ts';
 import { letAsk } from './asks.ts';
 import { Keeper } from './keeping.ts';
 import { closeOnceKept, type Given, leaveAtEnd, quitOthers } from './leaving.ts';
-import { letMove } from './moves.ts';
 import { shownBy } from './shown.ts';
+import { keepUpdated } from './updating.ts';
 import { makeWindow } from './window.ts';
 
 const { project, hidden, quit } = parseArgs({
@@ -27,10 +27,10 @@ const named = typeof project === 'string' ? resolve(project) : undefined;
 function begin(): void {
   const window = makeWindow(home);
   letAsk(home, window);
-  letMove(window);
   const glopper = new Keeper(home);
-  closeOnceKept(window, home, glopper);
+  const close = closeOnceKept(window, home, glopper);
   leaveAtEnd(glopper);
+  const before = keepUpdated({ home, window, close });
   const show = shownBy(window, home, glopper);
   app.on('window-all-closed', () => {
     app.quit();
@@ -49,7 +49,7 @@ function begin(): void {
     if (hidden !== true) window.focus();
   });
   if (hidden !== true) window.show();
-  void show(named);
+  void show(named, before);
 }
 
 app.setPath('userData', join(home, '.glopper/app'));

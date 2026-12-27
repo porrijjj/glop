@@ -8,8 +8,8 @@ import { NotSaved } from '#backend/files/write.ts';
 
 /** What an installation needs from outside. */
 export interface World {
-  /** Gets a file from a website, which is refused when it is larger than `most`. */
-  readonly get: (address: string, most: number) => Promise<Buffer>;
+  /** Gets a file from a website, which is refused when it is larger than `most`. `patience` is how long that may take, in ms. */
+  readonly get: (address: string, most: number, patience?: number) => Promise<Buffer>;
   /** Says something at once, before it goes on. */
   readonly tell: (line: string) => void;
   /** Runs a program in a folder and gives how it ended. When it `isAside`, what it prints is no answer to anybody. */
@@ -51,27 +51,38 @@ const VERSION = /^v?(\d+\.\d+\.\d+)$/u;
 
 const versionOf = (tag: string) => VERSION.exec(tag)?.[1] ?? '';
 
+/** The tags of a repo, each with the commit it stands for. */
+async function tagsOf(repo: string, get: World['get'], patience?: number): Promise<ReadonlyMap<string, string>> {
+  // What Git asks a repo first. Everybody may ask it as often as they like, also without Git
+  const said = (await get(`${repo}.git/info/refs?service=git-upload-pack`, NAMES, patience)).toString();
+  return new Map(Array.from(said.matchAll(TAG), ([, commit = '', tag = '']) => [tag, commit]));
+}
+
+function newestIn(tags: ReadonlyMap<string, string>) {
+  const [newest] = [...tags]
+    .map(([tag, commit]) => ({ version: versionOf(tag), commit }))
+    .filter(({ version }) => version !== '')
+    .toSorted((a, b) => (isOlder(a.version, b.version) ? 1 : -1));
+  return newest;
+}
+
+/** The newest version of a repo. None while it has no tag for one. */
+export const newestOf = async (repo: string, get: World['get'], patience?: number) =>
+  newestIn(await tagsOf(repo, get, patience));
+
 /** The newest version, or the tag that somebody named, as the commit it stands for. */
 async function commitOf(repo: string, named: string | undefined, { get }: World): Promise<string> {
   if (named !== undefined && COMMIT.test(named)) return named;
-  // What Git asks a repo first. Everybody may ask it as often as they like, also without Git
-  const said = (await get(`${repo}.git/info/refs?service=git-upload-pack`, NAMES)).toString();
-  const tags = new Map(Array.from(said.matchAll(TAG), ([, commit = '', tag = '']) => [tag, commit]));
+  const tags = await tagsOf(repo, get);
   if (named !== undefined) {
     const found = tags.get(named);
     if (found === undefined)
       throw new NotSaved(`Tag ${named} not found in ${repo}. Use an existing tag or full commit hash`);
     return found;
   }
-  const [newest = ''] = [...tags.keys()]
-    .filter((tag) => versionOf(tag) !== '')
-    .toSorted((a, b) => (isOlder(versionOf(a), versionOf(b)) ? 1 : -1));
-  const commit = tags.get(newest);
-  if (commit === undefined)
-    throw new NotSaved(
-      `${repo} has no version tags yet (such as v1.2.0). Add /tree/COMMIT to install a specific commit`,
-    );
-  return commit;
+  const newest = newestIn(tags);
+  if (!newest) throw new NotSaved(`${repo} hasn’t published a version tag yet (such as v1.2.0).`);
+  return newest.commit;
 }
 
 /** The tag or the commit at the end of an address. */

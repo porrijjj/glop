@@ -28,7 +28,7 @@ const DEFLATED = 8;
 const LOCKED = 1;
 const RUNS = 0o111;
 
-const wrong = (why: string) => new NotSaved(`Invalid ZIP file: ${why}`);
+const wrong = (why: string) => new NotSaved(`Invalid ZIP file: ${why}`, { isFinal: true });
 const damaged = () => wrong('archive is corrupted or incomplete');
 
 /** Where the list of its files is said to be. */

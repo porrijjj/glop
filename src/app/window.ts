@@ -4,7 +4,9 @@ import { app, BrowserWindow, nativeTheme, shell } from 'electron';
 import { APP, commit } from '#scripts/made.ts';
 import { PAGE } from './colors.ts';
 import { setMenu } from './menu.ts';
+import { letMove } from './moves.ts';
 import { isOurs } from './ours.ts';
+import { keepTheme } from './theme.ts';
 import { BAR, keepBar } from './title-bar.ts';
 
 /** Opens a website in the browser somebody uses. */
@@ -29,6 +31,7 @@ function keepUp({ webContents: page }: BrowserWindow): void {
 
 export function makeWindow(home: string): BrowserWindow {
   setMenu();
+  keepTheme(home); // before anything has a color
   // By this Windows knows that it belongs to the shortcuts of the installer
   if (commit !== undefined) app.setAppUserModelId(APP);
   const window = new BrowserWindow({
@@ -54,6 +57,7 @@ export function makeWindow(home: string): BrowserWindow {
   });
   keepBar(window);
   keepUp(window);
+  letMove(window);
 
   const { webContents: page } = window;
   page.setWindowOpenHandler(({ url }) => {

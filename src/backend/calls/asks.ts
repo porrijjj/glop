@@ -5,8 +5,8 @@ import type { All, Answers, Does } from './does.ts';
 import { file } from './file.ts';
 import { find } from './find.ts';
 import type { Here } from './here.ts';
-import { faces, people, projects } from './people.ts';
 import { projectFor } from './project.ts';
+import { ofComputer } from './settings.ts';
 import { show } from './show.ts';
 import { tools, validation } from './tools.ts';
 
@@ -16,9 +16,7 @@ const about =
     here.ask(takes.project, (now) => answers(now, takes));
 
 export const asks: Does<'ask'> = {
-  projects,
-  people,
-  faces,
+  ...ofComputer,
   project: (here, takes) => here.ask(takes.project, (now) => projectFor(here.home)(now, takes)),
   find: about<All['find']>(find),
   choices: about<All['choices']>(choices),

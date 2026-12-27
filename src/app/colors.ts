@@ -1,4 +1,4 @@
-/** Colors of the page for what the window draws itself, light or dark like the system. */
+/** Colors of the page for what the window draws itself, light or dark like the page. */
 import { nativeTheme } from 'electron';
 import css from '#page/style.css?raw';
 

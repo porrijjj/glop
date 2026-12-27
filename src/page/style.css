@@ -117,6 +117,12 @@
       rotate: 1turn;
     }
   }
+  --animate-pulse: pulse 1.8s ease-in-out infinite; /* Skeleton pulse */
+  @keyframes pulse {
+    50% {
+      opacity: 50%;
+    }
+  }
   /* Surfaces and borders: backgrounds, dividers, and backdrops. */
   --color-page: light-dark(#fff, #18191a); /* Page background */
   --color-raised: light-dark(#fff, #1f2122); /* Cards, buttons, and menus */
@@ -662,6 +668,11 @@
     flip-block flip-inline;
   margin: var(--spacing-1) 0;
 }
+/* The same for a button at the right end of a row, so it stays under that row. */
+@utility hangs-end {
+  @apply hangs;
+  position-area: bottom span-left;
+}
 /* The menu of a row opens beside it, and under it when neither side has room. */
 @utility hangs-beside {
   inset: auto;
@@ -678,6 +689,19 @@
 @position-try --under {
   position-area: bottom span-right;
   margin: var(--spacing-1) 0;
+}
+/* Things with a name, and what can be done with each at the end of its row, or under all of them where there is little room. */
+@utility entries {
+  container-type: inline-size;
+}
+@utility entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-4);
+  @container (max-width: 400px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 /* What was found, a row for each: its name, and the words beside it, or under it where there is little room. */
 @utility findings {

@@ -3,7 +3,7 @@ import { pictureOf } from '#backend/cache/made/picture.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import type { Problem } from '#backend/files/problems.ts';
 import { teamIn } from '#backend/files/team.ts';
-import { knownOn, type You, youOn } from '#backend/files/you.ts';
+import { knownOn, type You } from '#backend/files/you.ts';
 import type { User } from '#backend/rules/team.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
@@ -21,13 +21,6 @@ export const shownUser = ({ id, name, type: userType, color }: Drawn) => ({
 });
 
 export const shownYou = (you: You | undefined) => (you ? shownUser({ ...you, type: 'person' }) : null);
-
-export const projects = (here: Here): Promise<Given<(typeof calls.projects)['gives']>> =>
-  Promise.resolve(here.whyLost()).then((why) => ({
-    you: shownYou(youOn(here.home)),
-    projects: here.all(),
-    notices: why === undefined ? [] : [why],
-  }));
 
 /**
  * Each only once: whoever uses this computer the way it knows them, since a new name is here before it is there. All others as

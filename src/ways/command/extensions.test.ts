@@ -51,7 +51,7 @@ const terminal = {
 };
 const run = async (...argv: string[]) => (await command(argv, { ...terminal, folder: project.root, home }, finds)).text;
 /** What the list says under the extension, since none of these brings the file of its tool. */
-const LOST = '\n  Tool mixer: missing ./mixer.py';
+const LOST = ', in this project\n  Tool mixer: missing ./mixer.py';
 /** What the extension says. */
 const saying = (other: object) => JSON.stringify({ ...EXTENSION, id: 'pies', name: 'Pies', ...other });
 /** A ZIP of it, with the file of its tool. */
@@ -70,8 +70,10 @@ const own = () => {
 test('an extension in a folder counts from its first day on, and so does each change of it', async () => {
   expect(await run('install', folder)).toContain('missing extension.json');
   say({ needs: [{ id: 'glopper', version: '900.0.0' }] });
-  expect(await run('install', folder)).toContain('Pies requires Glopper 900.0.0');
-  expect(await run('extensions')).toBe('No extensions installed');
+  expect(await run('install', folder)).toContain('Pies 1.2.0 needs Glopper 900.0.0');
+  expect(await run('extensions')).toMatch(
+    /^Missing: cakes, used by 1 asset\n {2}Extension cakes [^\n]+\nNo extensions installed$/u,
+  );
   say({});
   const here = new Here([{ id: 'bakery', folder: project.root }], finds, home);
   await here.look('bakery');
@@ -83,7 +85,7 @@ test('an extension in a folder counts from its first day on, and so does each ch
   here.close();
   expect(await run('install', folder)).not.toContain('to this project');
   say({ version: '1.1.0' });
-  expect(await run('project')).toContain('Pies 1.1.0 is older than required (1.2.0)');
+  expect(await run('project')).toContain('This project needs Pies 1.2.0, but you have 1.1.0');
   expect(await run('uninstall', 'pies')).toContain('was not modified');
   expect(await run('uninstall', 'pies')).toContain('is not installed');
   web.set('https://example.com/cakes.zip', zipOf({ 'extension.json': JSON.stringify(EXTENSION), 'mixer.py': '' }));
@@ -94,7 +96,7 @@ test('an extension in a folder counts from its first day on, and so does each ch
   ];
   putProject(project.root, { extensions: needs });
   const some = await run('install');
-  expect(some).toContain('Extension pies is not installed. No download URL is recorded in this project');
+  expect(some).toContain('Extension pies isn’t installed, and this project doesn’t include a download link');
   expect(some).toContain('Installed Cakes 1.2.0 (cakes)'); // though the first one could not be
 });
 
@@ -109,8 +111,8 @@ test('everybody gets the version of a repo that the project was given', async ()
   const files = { 'pies-b/extension.json': saying({ version: '1.10.0' }), 'pies-b/mixer.py': '' };
   web.set(`${REPO}/archive/${NEW}.zip`, zipOf(files));
   expect(await run('install', REPO)).toContain(`Added Pies 1.10.0 (pies) to this project from ${REPO}/tree/${NEW}`);
-  expect(told).toEqual([`Downloading ${REPO}/tree/${NEW}`, expect.stringContaining('run with your full permissions')]);
-  expect(await run('extensions')).toBe(`Pies 1.10.0 (pies) from ${REPO}/tree/${NEW}`);
+  expect(told).toEqual([`Downloading ${REPO}/tree/${NEW}`, expect.stringContaining('run with full access')]);
+  expect(await run('extensions')).toContain(`Pies 1.10.0 (pies) from ${REPO}/tree/${NEW}, in this project`);
   web.clear();
   const other = bakery();
   const there = await command(['install', 'pies'], { ...terminal, folder: other.root, home }, finds);
@@ -119,7 +121,7 @@ test('everybody gets the version of a repo that the project was given', async ()
   web.set(`${REPO}/archive/${NEW}.zip`, zipOf(files));
   await run('uninstall', 'pies');
   expect(own()).toEqual([]);
-  expect(await run('project')).toContain(`Run glopper install pies in this project to get it from ${REPO}/tree/${NEW}`);
+  expect(await run('project')).toContain('Extension pies isn’t installed. Run glopper install pies to install it.');
   const before = needed();
   expect(await run('install')).toContain('Installed Pies 1.10.0 (pies)');
   expect(await run('install')).toContain('pies is already installed');
@@ -179,7 +181,8 @@ test('one from somewhere else, or an older one, takes the place of another only 
   expect(said).toContain(`Pies 1.2.0 is already installed from ${folder}; ${at} provides Pies 1.3.0`);
   expect(said).toContain(other.root);
   expect(said).toContain(`run glopper install ${at} --replace`);
-  expect([own(), told, await run('extensions')]).toEqual([[], [], `Pies 1.2.0 (pies) from ${folder}${LOST}`]);
+  expect([own(), told]).toEqual([[], []]);
+  expect(await run('extensions')).toContain(`\nPies 1.2.0 (pies) from ${folder}${LOST}`);
   expect(await run('install', at, '--replace')).toContain('Installed Pies 1.3.0 (pies)');
   zip('1.1.0');
   expect(await run('install', at)).toContain('provides Pies 1.1.0 (older)');
@@ -198,7 +201,7 @@ test('one that is installed while somebody takes the version before it off is th
   zip({ version: '1.3.0', prepare: [{ run: ['./oven'], lock: 'oven' }] });
   begin = () => run('uninstall', 'pies');
   expect(await run('install', at)).toContain('Installed Pies 1.3.0 (pies)');
-  expect(await run('extensions')).toBe(`Pies 1.3.0 (pies) from ${at}${LOST}`);
+  expect(await run('extensions')).toContain(`\nPies 1.3.0 (pies) from ${at}${LOST}`);
 });
 
 test.each([
@@ -232,7 +235,7 @@ test('an extension that nobody can read hides no other and can be taken off', as
   await run('install', cakes);
   rmSync(join(folder, 'extension.json'));
   mkdirSync(join(folder, 'extension.json'));
-  expect(await run('extensions')).toMatch(/pies from [^]*Could not read extension pies: .*is a folder[^]*Cakes/u);
+  expect(await run('extensions')).toMatch(/Cakes[^]*Could not read extension pies: .*is a folder/u);
   expect(await run('uninstall', 'pies')).toContain('Uninstalled pies');
   remove(cakes);
 });

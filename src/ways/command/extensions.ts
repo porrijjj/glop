@@ -1,14 +1,15 @@
 /**
- * The commands for what adds to Glopper. Only a terminal has them, so no page or project can ever install something.
+ * The commands for what adds to Glopper. A terminal can name any address or folder. The page can only install what a library lists that somebody trusts, and a project never installs anything.
  */
 import { z } from 'zod';
-import { hereWith } from '#backend/calls/around.ts';
+import { hereWith, needed } from '#backend/calls/around.ts';
 import { install } from '#backend/calls/extensions.ts';
-import { findExtensions, guide, placesOn, remove, runTool, takeSkill, writeSkills } from '#backend/calls/installed.ts';
+import { guide, remove, runTool, takeSkill, writeSkills } from '#backend/calls/installed.ts';
 import { Refused } from '#backend/calls/refusal.ts';
-import { wrongAround } from '#backend/calls/wrong-around.ts';
+import { leave } from '#backend/calls/changes/extensions.ts';
 import { call, worksAs } from '#calls/call.ts';
-import type { Own } from './own.ts';
+import { called, extensionList, wrongIn } from './extension-list.ts';
+import type { Own, Typed } from './own.ts';
 
 const some = z.string().min(1);
 const address = z.strictObject({
@@ -32,15 +33,13 @@ const guided = z.strictObject({
     ),
   by: worksAs,
 });
-const id = z.strictObject({ id: some.describe('Extension ID (run glopper extensions to list)') });
-
-type Extension = ReturnType<typeof remove>['extension'];
-const called = ({ id: own, name, version }: Extension) => (version === undefined ? own : `${name} ${version} (${own})`);
-/** What somebody has to correct in it. */
-const wrongIn = ({ why, problems }: Extension) => [...(why === undefined ? [] : [why]), ...problems];
-/** With what is wrong in it, further in. */
-const listed = (one: Extension, whence: string, files: readonly string[] = []) =>
-  [`${called(one)} ${whence}`, ...wrongIn(one), ...files].join('\n').replaceAll('\n', '\n  ');
+const uninstalling = z.strictObject({
+  id: some.describe('Extension ID (run glopper extensions to list)'),
+  fromProject: z
+    .boolean()
+    .optional()
+    .describe('Remove the extension only from the current project, keeping it installed on this computer'),
+});
 
 type Installing = Awaited<ReturnType<typeof install>>['installed'][number];
 function installedNow({ extension, why, folder, from, isNew }: Installing): string[] {
@@ -49,9 +48,21 @@ function installedNow({ extension, why, folder, from, isNew }: Installing): stri
   return [
     `Installed ${called(extension)}${where}`,
     ...(isNew ? [from === undefined ? `${needs} (no download URL recorded)` : `${needs} from ${from}`] : []),
-    ...(why === undefined ? [] : [`Its tools can't run yet. ${why}`]),
+    ...(why === undefined ? [] : [`Tools unavailable: ${why}`]),
     ...wrongIn(extension),
   ];
+}
+
+/** Only the project does without it. */
+async function leaving({ terminal, finds, around }: Typed, extension: string): Promise<string> {
+  const project = needed(around);
+  const here = hereWith(project, finds, terminal.home);
+  try {
+    await leave(here, project, extension);
+    return `Removed ${extension} from this project. It remains installed on this computer`;
+  } finally {
+    here.close();
+  }
 }
 
 export const extensions: Readonly<Record<string, Own>> = {
@@ -82,11 +93,14 @@ export const extensions: Readonly<Record<string, Own>> = {
       kind: 'change',
       help: 'Uninstall an extension from this computer. Projects that use it keep listing it',
       words: ['id'],
-      takes: id,
+      takes: uninstalling,
       gives: z.null(),
     }),
-    does: ({ terminal, takes }) => {
-      const { extension, kept } = remove(terminal.home, terminal.own, id.parse(takes).id);
+    does: (typed) => {
+      const { terminal, takes } = typed;
+      const { id, fromProject = false } = uninstalling.parse(takes);
+      if (fromProject) return leaving(typed, id);
+      const { extension, kept } = remove(terminal.home, terminal.own, id);
       const rest = kept === undefined ? '' : `. ${kept} was not modified`;
       const lines = [`Uninstalled ${called(extension)}${rest}`, ...takeSkill(terminal.home, extension.id)];
       return Promise.resolve(lines.join('\n'));
@@ -118,20 +132,5 @@ export const extensions: Readonly<Record<string, Own>> = {
     }),
     passes: (argv, terminal) => runTool(terminal.home, argv, terminal.folder, terminal),
   },
-  extensions: {
-    call: call({
-      kind: 'ask',
-      help: 'List installed extensions and built-in extensions',
-      takes: z.strictObject({}),
-      gives: z.null(),
-    }),
-    does: ({ terminal, finds, around: project }) => {
-      const { home, own } = terminal;
-      const [all, places] = [findExtensions(home)(), placesOn(home)];
-      const wrong = wrongAround(home, own, { installed: finds(), project });
-      const lines = all.map((one) => listed(one, `from ${places.get(one.id) ?? one.folder}`, wrong(one.id)));
-      const ours = own.map((one) => listed(one, '(built-in)', wrong(one.id)));
-      return Promise.resolve([...(lines.length > 0 ? lines : ['No extensions installed']), ...ours].join('\n'));
-    },
-  },
+  extensions: extensionList,
 };

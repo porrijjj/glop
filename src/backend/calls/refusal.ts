@@ -10,3 +10,7 @@ export const refusalIn = (error: unknown): string | undefined =>
   [Refused, NotSaved, Unreadable, Invalid].some((kind) => error instanceof kind) && error instanceof Error
     ? error.message
     : undefined;
+
+/** Whether asking for the same again can't change that, such as when it needs a newer Glopper. */
+export const isFinal = (error: unknown): boolean =>
+  (error instanceof Refused || error instanceof NotSaved) && error.isFinal;
