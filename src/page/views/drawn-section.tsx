@@ -27,9 +27,10 @@ export function DrawnSection({ section, ...given }: GivenSection & { section: Se
   return (
     <div className="in-section">
       <Guarded
+        key={drawn?.code}
         of={given.known}
         instead={failed}
-        onFail={(error) => drawn && tellFailure(`section ${name}`, drawn, error)}
+        onFail={(error) => drawn && tellFailure(`section ${name}`, drawn, error, true)}
       >
         {own && <own.Code {...given} />}
         {drawn && (
