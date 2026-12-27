@@ -21,6 +21,7 @@ export const BASICS: Sections = {
   text: ['markdown'],
   buttons: ['button', 'joined', 'either'],
   fields: ['text-box', 'search'],
+  entries: ['entry'],
   overlays: ['menu', 'panel', 'fold', 'edge'],
   messages: ['notice', 'says', 'middle'],
 };
