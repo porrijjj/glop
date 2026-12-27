@@ -193,6 +193,25 @@ test.each([
   expect(saved()).toEqual(before);
 });
 
+test('an approval needs results for the files as they are now, with the evidence they were recorded with', async () => {
+  const theo = { verdict: 'approved', finding: 'Good', by: 'Theo', userType: 'person' } as const;
+  const tasted = { ...base, ...taste, evidence: ['notes/tasting.txt'] };
+  put(root, 'notes/tasting.txt', 'Sweet\n');
+  await asking.result({ ...tasted, revision: await baked('Spelt') });
+  const revision = await baked('Spelt and rye');
+  const approve = () => asking.review({ ...base, revision, ...theo });
+  await expect(approve()).rejects.toThrow('Approval not saved: needs Taste');
+
+  await asking.result({ ...tasted, revision });
+  put(root, `${FOLDER}/evidence/tasting.txt`, 'Sour\n');
+  await expect(approve()).rejects.toThrow(
+    /tasting\.txt does not match the recorded revision\n.*record the result again/u,
+  );
+  put(root, `${FOLDER}/evidence/tasting.txt`, 'Sweet\r\n'); // as Git can leave it
+  await approve();
+  expect((await workflow())?.workflow).toBe('done');
+});
+
 test('nobody judges files that changed since, or hands in what is not there', async () => {
   const revision = await baked('Corn');
   put(root, `${FOLDER}/base.txt`, 'Burnt');
