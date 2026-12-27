@@ -33,7 +33,7 @@ def walk(root, checkouts=None):
             continue
         if here != Path(root) and {"version.js", "feeds"} <= names:
             continue
-        if here != Path(root) and here.name == "glop" and "project.json" in names:  # its assets and tasks are in another format
+        if here != Path(root) and here.name == "glopper" and "project.json" in names:  # its assets and tasks are in another format
             continue
         stack += [Path(e.path) for e in reversed(rows) if e.is_dir() and e.name not in SKIP]
         for e in rows:
