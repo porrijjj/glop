@@ -4,6 +4,7 @@ import { createTRPCClient, createWSClient, routerType, TRPCClientError, wsLink }
 import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
 import { createContext, use, useSyncExternalStore } from 'react';
 import type { ProjectId, RecordId } from '#calls/shapes/ids.ts';
+import { askAsAnother } from './as-another.ts';
 import { isRefused } from './refused.ts';
 import type { Router } from './router.ts';
 import { Unsent } from './unsent.ts';
@@ -41,6 +42,8 @@ export function connect(address: string) {
       mutations: { networkMode: 'always' },
     },
   });
+  const ask = createTRPCOptionsProxy<Router>({ client, queryClient: queries });
+  askAsAnother(queries, ask);
   const unsent = new Map<string, Unsent>();
   return {
     client,
@@ -52,7 +55,7 @@ export function connect(address: string) {
       unsent.set(name, known);
       return known;
     },
-    ask: createTRPCOptionsProxy<Router>({ client, queryClient: queries }),
+    ask,
     refresh: refresher(queries),
     refusals: keepRefusals(queries),
     state: socket.connectionState,

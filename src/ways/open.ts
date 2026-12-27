@@ -51,11 +51,11 @@ const itself = () => [process.execPath, ...process.execArgv, process.argv[1] ?? 
  * Starts `glopper serve` apart from this one. What goes wrong there is in a file, from its last start on. `glopper`
  * starts the command.
  */
-export function startServing(home: string, glopper: readonly [node: string, ...words: string[]] = itself()): void {
-  const [node, ...words] = glopper;
+export function startServing(home: string, glopper: readonly [program: string, ...words: string[]] = itself()): void {
+  const [program, ...words] = glopper;
   const log = openSync(join(home, LOG), 'w');
   // From the home folder, or nobody could move or delete the one somebody is in
-  spawn(node, [...words, 'serve'], {
+  spawn(program, [...words, 'serve'], {
     cwd: home,
     detached: true,
     stdio: ['ignore', log, log],
