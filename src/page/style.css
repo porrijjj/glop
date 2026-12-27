@@ -274,7 +274,7 @@
 /* A row at the top of the window, beside the buttons of the system. What can be pressed in it doesn't move the window. */
 @utility window-bar {
   min-height: var(--window-top);
-  padding-right: max(var(--spacing-side), var(--window-right));
+  padding-right: max(var(--spacing-side), var(--window-right) + var(--spacing-2));
   padding-left: max(var(--spacing-side), var(--window-left));
   & :is(a, button) {
     app-region: no-drag;

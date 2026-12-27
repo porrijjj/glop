@@ -24,29 +24,27 @@ const NONE: readonly never[] = [];
 
 export function Header({ you, project, pages = NONE, page, notices = NONE }: Props) {
   return (
-    <header className="window-bar flex-none pt-3 pb-2 text-2 font-2">
-      <div className="flex min-h-control-2 items-center gap-2">
-        <UserMenu you={you} project={project?.id} />
-        <HeaderMenu
-          name={project?.name ?? PROJECTS}
-          does={project ? 'switch project' : 'select a project'}
-          label={PROJECTS}
-        >
-          <ProjectMenu open={project && { id: project.id, href: project.home }} />
-        </HeaderMenu>
-        {page && (
-          <span aria-hidden className="font-1 text-soft">
-            /
-          </span>
-        )}
-        {page && (
-          <span className="flex max-w-2/5 flex-none">
-            <PageMenu pages={pages} page={page} />
-          </span>
-        )}
-        <Warnings inProject={notices} />
-        <HeaderEnd project={project?.id} />
-      </div>
+    <header className="window-bar flex flex-none items-center gap-2 py-1 text-2 font-2">
+      <UserMenu you={you} project={project?.id} />
+      <HeaderMenu
+        name={project?.name ?? PROJECTS}
+        does={project ? 'switch project' : 'select a project'}
+        label={PROJECTS}
+      >
+        <ProjectMenu open={project && { id: project.id, href: project.home }} />
+      </HeaderMenu>
+      {page && (
+        <span aria-hidden className="font-1 text-soft">
+          /
+        </span>
+      )}
+      {page && (
+        <span className="flex max-w-2/5 flex-none">
+          <PageMenu pages={pages} page={page} />
+        </span>
+      )}
+      <Warnings inProject={notices} />
+      <HeaderEnd project={project?.id} />
     </header>
   );
 }

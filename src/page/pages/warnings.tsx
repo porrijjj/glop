@@ -19,7 +19,7 @@ export function WarningsButton({ warnings }: { warnings: readonly string[] }) {
   const kind = warnings.length === 1 ? 'warning' : 'warnings';
   const label = `${warnings.length} ${kind}`;
   return (
-    <span className="flex-none text-amber">
+    <span className="flex flex-none text-amber">
       <Button look="plain" icon="warning" label={label} opens={{ id, kind: 'dialog', open: panel.open }}>
         {warnings.length}
         <span className="sr-only"> {kind}</span>
