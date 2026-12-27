@@ -2,6 +2,7 @@
 import { afterAll, expect, test } from 'vitest';
 import { bakery, put } from '#backend/calls/sample.ts';
 import * as formats from '#backend/files/formats.ts';
+import { look, textsIn } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import { fill } from '#backend/files/sample.ts';
 
@@ -19,6 +20,7 @@ put(
       { id: 'thanks', name: 'Thanks', types: { task: 'saved' }, several: ['task'], kind: 'user', others: true },
       { id: 'shown', name: 'Display', types: { task: 'saved' }, kind: 'record', of: ['asset'] },
       { id: 'read', name: 'Read', types: { task: 'saved' }, several: ['task'], kind: 'link' },
+      { id: 'beside', name: 'Beside', types: { asset: 'saved' }, kind: 'record', of: ['asset'] },
       { id: 'starts', name: 'Starts', types: { task: 'saved' }, kind: 'date-time' },
     ],
   }),
@@ -27,6 +29,8 @@ put(
 const give = async (properties: Readonly<Record<string, string | string[]>>, name = EGGS) =>
   (await asking.set({ name, properties })).row.properties;
 const idOf = async (name: string) => String((await asking.show({ name })).row.id);
+const textAt = (id: string, kind: 'asset' | 'task') =>
+  [...look(root).files.keys()].find((place) => place.endsWith(`-${id}/${kind}.json`)) ?? '';
 const problems = async () => (await asking.show({ name: EGGS })).problems;
 
 test('a property takes users, records, links and moments however somebody names them, and nothing else', async () => {
@@ -55,6 +59,44 @@ test('a property takes users, records, links and moments however somebody names 
   await expect(give({ shown: 'Rosa' })).rejects.toThrow('Rosa is not an asset');
   await expect(give({ read: 'https://me:secret@localhost' })).rejects.toThrow('Read: URL must not include a username');
   await expect(give({ starts: '2026-02-30 20:00' })).rejects.toThrow('Starts requires a date and time (such as');
+});
+
+test.each(['a.example/pull/12', 'javascript:alert(1)//12'])(
+  'an address that is none is one problem of its task, leads nowhere and stops nothing else, as with %s',
+  async (address) => {
+    const file = textAt(await idOf(EGGS), 'task');
+    const before = textsIn(root).text(file);
+    const wrong = before
+      .replace('"branch": null', '"branch": "eggs"')
+      .replace('"pull_request": null', `"pull_request": "${address}"`)
+      .replace('"files": []', `"files": [{ "link": "${address}" }]`);
+    put(root, file, wrong);
+    await here.look('bakery');
+
+    const said = await asking.show({ name: EGGS });
+    expect(said.problems).toEqual([
+      expect.stringContaining(`pull_request: ${address} is not a valid web URL\nfiles.0.link`),
+    ]);
+    expect(JSON.stringify({ ...said, problems: [], row: said.row.properties })).not.toContain(address);
+    expect(said.row.properties).toMatchObject({ branch: ['eggs'] });
+    expect((await asking.find({ words: EGGS })).count).toBe(1);
+    await asking.project();
+    put(root, file, before);
+    await here.look('bakery');
+  },
+);
+
+test('a record cannot hold itself, and one that does in its file is a problem', async () => {
+  const id = await idOf(LANTERN);
+  await expect(give({ beside: LANTERN }, LANTERN)).rejects.toThrow('cannot be');
+  fill(root, (all) => {
+    all.edit(formats.asset, textAt(id, 'asset'), (now) => ({ ...now, properties: { beside: id } }));
+  });
+  await here.look('bakery');
+  const { problems: wrong, row } = await asking.show({ name: LANTERN });
+  expect(wrong).toEqual([expect.stringContaining(`Beside on ${LANTERN} cannot be`)]);
+  expect(row.properties).not.toHaveProperty('beside');
+  await asking.set({ name: LANTERN, properties: { beside: null } });
 });
 
 test('a record that is deleted later is named as a problem until somebody removes it, and a user who left stays', async () => {

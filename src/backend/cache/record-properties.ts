@@ -8,6 +8,7 @@ import {
   type OwnProperty,
   type PropertyKind,
   typesOf,
+  whyUnusable,
 } from '#backend/files/property.ts';
 import { isLostIn, type Shared, unread } from '#backend/files/read.ts';
 import { takenBy } from '#backend/rules/lists.ts';
@@ -51,8 +52,14 @@ export interface AddedProperties {
 
 type Kind = Pick<Added, 'kind' | 'drawing' | 'fixed'>;
 
-/** Without the extension of its kind, a value stays as it is and is shown as text. */
-function kindOf({ kind, name }: { kind: string; name: string }, kinds: readonly PropertyKind[], why: Why) {
+/** Without the extension of its kind, a value stays as it is and is shown as text. So does that of a property that is wrong itself. */
+function kindOf(one: OwnProperty | BroughtProperty, kinds: readonly PropertyKind[], why: Why) {
+  const { kind, name } = one;
+  const unusable = whyUnusable(one);
+  if (unusable !== undefined) {
+    const place = 'extension' in one ? `Extension ${one.extension}` : PROPERTIES;
+    return { is: { kind: 'text', fixed: `${place}: ${unusable}` } satisfies Kind };
+  }
   const own = kindOfGlopper(kind);
   if (own) return { is: { kind: own } satisfies Kind };
   const found = kinds.find(({ id }) => id === kind);

@@ -20,7 +20,13 @@ const unfit = ({ requestedBy, mentions, branch, pullRequest }: Said) =>
   ].find(([value]) => value !== undefined)?.[1];
 
 /** The same with what somebody says about it now. */
-export function assetWith(now: Before, here: ExtensionHere, text: formats.Asset, said: Said): formats.Asset {
+export function assetWith(
+  now: Before,
+  here: ExtensionHere,
+  text: formats.Asset,
+  said: Said,
+  id?: string,
+): formats.Asset {
   const what = unfit(said);
   if (what !== undefined) throw new Refused(`${text.name} is an asset; only epics and tasks can have ${String(what)}`);
   const { rename, description, epics, properties } = said;
@@ -29,14 +35,14 @@ export function assetWith(now: Before, here: ExtensionHere, text: formats.Asset,
     ...(rename !== undefined && { name: rename }),
     ...(description !== undefined && { about: description }),
     ...(epics && { epics: idsIn(now, epics, 'epic') }),
-    ...(properties && assetValues(now, here, text, properties)),
+    ...(properties && assetValues(now, here, text, properties, id)),
   };
 }
 
 export function setAsset(now: Before, saved: SavedAsset, said: Said, all: Change): void {
   const here = extensionFor(now, saved);
   all.edit(formats.asset, textOf('assets', saved.place), (before) => {
-    const text = assetWith(now, here, before, said);
+    const text = assetWith(now, here, before, said, saved.id);
     checkAsset(now, here, { ...saved, text }, saved);
     return text;
   });

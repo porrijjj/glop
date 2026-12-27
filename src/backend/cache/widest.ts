@@ -17,12 +17,13 @@ const earlier = (value: Fact) => LATEST - new Date(value).getTime();
 /** How much room each value of a property takes. */
 function roomsOf(column: Column, property: Property, gathered: Gathered): readonly number[] {
   const { kind } = property;
+  if (kind === 'share') return column.rooms(() => 1); // a bar is always as wide, whatever it says
   if (kind !== 'choice') return column.rooms(kind === 'date' || kind === 'date-time' ? earlier : lengthOf);
   const names = new Map<Fact, number>(gathered.options(property).map(({ id, name }) => [id, name.length]));
   return column.values.map((value) => (names.get(value) ?? 0) + AROUND);
 }
 
-/** For the name and each property the item that needs the most room for it. A share is a bar, which is always as wide. */
+/** For the name and each property the item that needs the most room for it. */
 export function widestOf(
   items: readonly number[],
   properties: readonly string[],
@@ -31,7 +32,7 @@ export function widestOf(
   const all = upwards(items);
   const widest = properties.map((id): [string, number | undefined] => {
     const property = gathered.property(id);
-    if (!property || property.kind === 'share') return [id, undefined];
+    if (!property) return [id, undefined];
     const column = gathered.column(id);
     return [id, column.widest(all, roomsOf(column, property, gathered))];
   });

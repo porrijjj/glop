@@ -109,7 +109,7 @@ export class List {
     this.items = this.#inOrder(gathered.items.filter((item) => isFound(item) || kept.has(item)));
   }
 
-  /** The properties that a card or a table shows and that say something here. The epic of an epic is itself, which says nothing. */
+  /** The properties that a table shows and that say something here. The epic of an epic is itself, which says nothing. */
   get columns(): readonly string[] {
     this.#columns ??= this.#saying();
     return this.#columns;
@@ -123,7 +123,8 @@ export class List {
 
   #saying(): readonly string[] {
     const { collection, column, columns } = this.#gathered;
-    const own = collection.properties.filter(({ id }) => collection.shows.includes(id));
+    const { shows, inTable = [] } = collection;
+    const own = collection.properties.filter(({ id }) => shows.includes(id) || inTable.includes(id));
     const inOrder = [...own.filter(isStatus), ...own.filter((one) => !isStatus(one))].map(({ id }) => id);
     return inOrder.filter((id) => {
       const { of, values } = column(id);

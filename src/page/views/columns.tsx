@@ -32,9 +32,8 @@ export function cellOf(shown: Shown, row: Said, property: Property) {
 /** No record at all, which says only what takes the most room. */
 const NOBODY = recordId.parse('');
 
-/** A bar is always as wide, whatever it says. */
 function widestOf(shown: Shown, { widest = {} }: Found, property: Property) {
-  const value = property.kind === 'share' ? 0 : widest[property.id];
+  const value = widest[property.id];
   if (value === undefined) return {};
   const [status] = Array.isArray(value) ? value : [];
   const said = { id: NOBODY, properties: { [property.id]: value }, ...(status !== undefined && { status }) };

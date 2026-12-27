@@ -12,6 +12,8 @@ import { extensionOf } from '#backend/rules/whole-ids.ts';
 export interface For {
   readonly type: string;
   readonly others?: readonly string[];
+  /** The record. A new one has no ID that anything could name yet. */
+  readonly itself?: { readonly id: string | undefined; readonly name: string };
 }
 
 /** One whose extension is missing, or that nobody can read, stays as it is, since nobody here knows what it can be. */

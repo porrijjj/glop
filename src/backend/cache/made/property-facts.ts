@@ -84,12 +84,15 @@ export function addedLinks(
   return Object.keys(links).length > 0 ? { links } : {};
 }
 
-/** Whoever looks for something can't see how a date is saved, and the names of what is chosen are looked for elsewhere. */
+/** Whoever looks for something can't see how a date is saved. */
 const WORDS: ReadonlySet<Added['kind']> = new Set(['text', 'number', 'share', 'link']);
 
-/** What they say in words or numbers. The names of choices are looked for elsewhere. */
+/** What they say in words or numbers, of a link its address and its name. The names of choices are looked for elsewhere. */
 export const addedWords = (values: Values, type: string, { properties }: Pick<Setup, 'properties'>): string[] =>
-  valuesIn(values, type, properties).flatMap(([{ kind }, all]) => (WORDS.has(kind) ? all.map(String) : []));
+  valuesIn(values, type, properties).flatMap(([{ kind }, all]) => {
+    const said = WORDS.has(kind) ? all.map(String) : [];
+    return kind === 'link' ? said.concat(said.map(nameOfLink)) : said;
+  });
 
 const wrongValues = (values: Values, type: string, { all, whyWithout }: AddedProperties): string[] =>
   valueProblems(values, { type, properties: all, isHere: (extension) => whyWithout(extension) === undefined });

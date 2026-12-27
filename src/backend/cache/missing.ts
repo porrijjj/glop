@@ -3,7 +3,6 @@
  * that something in it names while it doesn't list them.
  */
 import { PROJECT } from '#backend/files/places.ts';
-import { kindOfGlopper } from '#backend/files/property.ts';
 import { isLostIn, readShared, type Shared } from '#backend/files/read.ts';
 import { byCharacter } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
@@ -39,7 +38,7 @@ type Named = readonly (readonly [extension: string, type: string])[];
 /** The extensions that each property and each tab of the project names. */
 const namedBySettings = ({ properties, pages }: Shared): Named => [
   ...(properties?.properties ?? [])
-    .filter(({ kind }) => !kindOfGlopper(kind))
+    .filter(({ kind }) => isWhole(kind))
     .map(({ kind }) => [extensionOf(kind), 'property'] as const),
   ...(pages?.pages ?? []).flatMap(({ filter, tabs }) =>
     tabs.flatMap((tab) => {

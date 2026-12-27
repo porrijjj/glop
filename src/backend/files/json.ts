@@ -1,6 +1,7 @@
 /** The text of a saved file, and back. */
 import type { z } from 'zod';
 import { inWords, reasons } from './reasons.ts';
+import { withoutWrong } from './without-wrong.ts';
 
 /** What a kind of file has to say. */
 export interface Format<Of> {
@@ -62,8 +63,9 @@ export function withoutNumber(value: unknown, number: number): unknown {
 }
 
 /**
- * What a file says. A rule between two fields only goes to `broken`, because Git can put two changes that were right into one
- * file that breaks it. Nobody could correct that with Glopper if the file could not be read.
+ * What a file says, as somebody wrote it. A rule between two fields only goes to `broken`, because Git can put two changes
+ * that were right into one file that breaks it. Nobody could correct that with Glopper if the file could not be read. A value
+ * that is wrong by itself does the same here, so only a change of the file may start with this.
  */
 export function read<Of>({ number, says }: Format<Of>, content: string, broken: (why: string) => void): Of {
   const said = parsed(content);
@@ -74,6 +76,20 @@ export function read<Of>({ number, says }: Format<Of>, content: string, broken: 
   broken(reasons(error));
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every field has its form, and no format changes a value
   return value as Of;
+}
+
+/** The same without the values that are wrong by themselves, for whoever uses what the file says. */
+export function readUsable<Of>(format: Format<Of>, content: string, broken: (why: string) => void): Of {
+  let why: string | undefined;
+  const said = read(format, content, (one) => {
+    why = one;
+  });
+  if (why === undefined) return said;
+  const usable = withoutWrong(format.says, said);
+  if (usable === undefined) throw new Unreadable(why);
+  broken(why);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it has the form still, as `withoutWrong` looks at each step
+  return usable as Of;
 }
 
 /** Refuses what could not be read again, such as NaN, which JSON has no word for. */
