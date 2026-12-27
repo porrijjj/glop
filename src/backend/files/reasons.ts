@@ -72,4 +72,5 @@ function reasonsIn(issue: Issue, above: readonly PropertyKey[]): string[] {
 }
 
 /** One line for each reason. */
-export const reasons = ({ issues }: z.ZodError): string => issues.flatMap((one) => reasonsIn(one, [])).join('\n');
+export const reasons = ({ issues }: Pick<z.ZodError, 'issues'>): string =>
+  issues.flatMap((one) => reasonsIn(one, [])).join('\n');

@@ -3,10 +3,11 @@ import * as formats from '#backend/files/formats.ts';
 import { PROJECT } from '#backend/files/places.ts';
 import { isFromElsewhere, repoIn } from '#backend/files/repo.ts';
 import { isOlder } from '#backend/files/version.ts';
+import { address } from '#calls/shapes/address.ts';
 import type { Installing } from './extensions.ts';
 import type { Here } from './here.ts';
 import { whyNeeded } from './missing.ts';
-import { Refused } from './refusal.ts';
+import { Refused, typedIn } from './refusal.ts';
 
 export type Wanted = formats.Project['extensions'][number];
 
@@ -34,13 +35,19 @@ function newlyNeeded(before: Wanted | undefined, { extension, from }: Installing
   return { id, version, ...(from !== undefined && { from }) };
 }
 
+/** The same without an address that is none, so a right one can take its place. */
+function usable(one: Wanted | undefined): Wanted | undefined {
+  if (one?.from === undefined || address.safeParse(one.from).success) return one;
+  return { id: one.id, version: one.version };
+}
+
 /** Everybody who works on the project then needs the same. Gives whether that is new. */
 export async function need(here: Here, project: string, installing: Installing): Promise<boolean> {
   let isNew = false;
   await here.change(project, (_, all) => {
     all.edit(formats.project, PROJECT, (now) => {
       const at = now.extensions.findIndex(({ id }) => id === installing.extension.id);
-      const needed = newlyNeeded(now.extensions[at], installing);
+      const needed = newlyNeeded(usable(now.extensions[at]), installing);
       isNew = needed !== undefined;
       if (!needed) return now;
       const { extensions } = now;
@@ -62,4 +69,20 @@ export async function leave(here: Here, project: string, id: string): Promise<vo
     });
     return () => {};
   });
+}
+
+/** The same for one that was only now installed. That stays, whatever keeps the project from saying it. */
+export async function needNew(here: Here, project: string, installing: Installing): Promise<boolean> {
+  try {
+    return await need(here, project, installing);
+  } catch (error) {
+    const why = typedIn(error);
+    if (why === undefined) throw error;
+    const { id, name } = installing.extension;
+    throw new Refused(
+      `${name} is installed on this computer, but could not be added to this project. ${why}\nAfter fixing that, run glopper install ${id} to add it`,
+      undefined,
+      { cause: error },
+    );
+  }
 }

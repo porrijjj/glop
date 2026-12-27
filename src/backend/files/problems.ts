@@ -1,6 +1,9 @@
 /** Collects what is wrong with saved files, so one of them never hides another. */
 import { type Format, readUsable, Unreadable } from './json.ts';
 import type { Files } from './look.ts';
+import type { LeftOut } from './without-wrong.ts';
+
+export type { LeftOut };
 
 export interface Problem {
   /** The file or folder that has to be corrected. */
@@ -27,12 +30,18 @@ export class Problems {
     return this.all.filter((one) => one.isLost === true);
   }
 
-  /** What a file says, or nothing when nobody can use it before it is corrected. */
-  read<Of>(format: Format<Of>, files: Pick<Files, 'text'>, place: string): Of | undefined {
+  /** What a file says, or nothing when nobody can use it before it is corrected. `leaves` hears of each wrong value that isn't in it. */
+  read<Of>(
+    format: Format<Of>,
+    files: Pick<Files, 'text'>,
+    place: string,
+    leaves?: (one: LeftOut) => void,
+  ): Of | undefined {
     try {
-      return readUsable(format, files.text(place), (why) => {
+      const broken = (why: string) => {
         this.add(place, why);
-      });
+      };
+      return readUsable(format, files.text(place), broken, leaves);
     } catch (error) {
       if (error instanceof Unreadable) this.lose(place, error.message);
       else if (error instanceof Error && 'code' in error)

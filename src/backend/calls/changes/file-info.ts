@@ -8,7 +8,7 @@ import type { FileInfo } from '#calls/shapes/files.ts';
 import { ownPathCalled } from './choose.ts';
 import type { StepHere } from './step-called.ts';
 
-/** What somebody hands in, with what they say about its files. Also gives the copies of licenses that they name. */
+/** What somebody hands in, with what they say about its files. Also gives the copies of licenses that they name, and which files that was about. */
 export function withInfo(
   own: Pick<StepHere, 'saved' | 'ever'>,
   made: Made,
@@ -21,6 +21,7 @@ export function withInfo(
     if (path === undefined) throw new Refused(`${called} is not in this hand-in. Available files: ${joined(paths)}`);
     return [path, one] as const;
   });
-  const { copies, ...said } = saying(own, made, new Map(told), all);
-  return { ...said, copies: withoutLinks(copies) };
+  const infos = new Map(told);
+  const { copies, ...said } = saying(own, made, infos, all);
+  return { ...said, copies: withoutLinks(copies), told: infos.keys() };
 }

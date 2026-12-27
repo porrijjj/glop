@@ -10,7 +10,7 @@ import { fromRepo, shown } from './from-repo.ts';
 import type { Here } from './here.ts';
 import { listedIn } from './libraries.ts';
 import { whyNeeded } from './missing.ts';
-import { need } from './need.ts';
+import { needNew } from './need.ts';
 import { Refused } from './refusal.ts';
 
 /** The project says where all who work on it get an extension, and a click in a library doesn't change that. */
@@ -29,7 +29,7 @@ export async function installListed(here: Here, asked: { library: string; id: st
     const folder = project === undefined ? undefined : here.folder(project);
     refuseAnother(here.home, { extension, place }, { project: folder });
   });
-  if (project !== undefined) await need(here, project, installing);
+  if (project !== undefined) await needNew(here, project, installing);
   return shown(installing);
 }
 
@@ -50,6 +50,6 @@ export async function update(here: Here, { id, project }: { id: string; project?
       });
   });
   if (project !== undefined && (await here.ask(project, ({ setup }) => setup.extensions)).some((one) => one.id === id))
-    await need(here, project, installing);
+    await needNew(here, project, installing);
   return shown(installing);
 }
