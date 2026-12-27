@@ -22,8 +22,11 @@ function write(box: Box, text: string) {
 const enter = (box: Box) => box()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 const says = (...boxes: readonly Box[]) => boxes.map((box) => box()?.value);
 
+/** What is wrong with what was sent from there. */
+const wrong = (box: Box) => box()?.parentElement?.querySelector('[role=alert]')?.textContent;
+
 /** Two windows in which the same is written, and all that is saved from there. */
-async function windows() {
+async function windows(text = 'Hang it higher.') {
   document.body.replaceChildren();
   const glopper = await glopperWith();
   onTestFinished(glopper.close);
@@ -40,8 +43,8 @@ async function windows() {
   });
   const [one, other] = [open(calls), open(calls)] as const;
   await soon(() => expect(says(one, other)).toEqual(['', '']));
-  write(one, 'Hang it higher.');
-  await soon(() => expect(says(other)).toEqual(['Hang it higher.']));
+  write(one, text);
+  await soon(() => expect(says(other)).toEqual([text]));
   return {
     one,
     other,
@@ -51,6 +54,19 @@ async function windows() {
     commenting,
     back: async () => onTestFinished((await glopper.start(port)).end),
   };
+}
+
+/** Has Glopper keep the later words only once it has the first. It has to be said before that starts. */
+function keepFirst(first: string, later: string) {
+  const { keepDraft } = does;
+  const isThere = Promise.withResolvers<void>();
+  const keeping = vi.spyOn(does, 'keepDraft').mockImplementation(async (here, takes) => {
+    if (takes.draft?.text === later) await isThere.promise;
+    const answer = await keepDraft(here, takes);
+    if (takes.draft?.text === first) isThere.resolve();
+    return answer;
+  });
+  onTestFinished(() => keeping.mockRestore());
 }
 
 test('a comment that two windows send at once is saved once', async () => {
@@ -77,10 +93,32 @@ test('what was saved is in no box any more when nobody heard of it, and what was
 test('of different words that two windows wrote while Glopper was away, only those that were not sent are left', async () => {
   const { one, other, saved, end, back } = await windows();
   end();
+  // Before the page knows, it can still send something to nobody, and then it says so instead of sending it again
+  await soon(() => {
+    for (const { textContent } of document.body.children) expect(textContent).toContain('Glopper isn’t running');
+  });
   write(one, 'From here');
   enter(one);
   write(other, 'From there');
   await back();
   await soon(() => expect([...saved.values()]).toEqual(['From here']));
   await soon(() => expect(says(one, other)).toEqual(['From there', 'From there']));
+});
+
+test('a comment that was lost on its way still says so when what another window wrote stands above it', async () => {
+  keepFirst('From there', 'From here');
+  const { one, other, saved, end, commenting, back } = await windows('');
+  commenting.mockImplementationOnce(() => {
+    end();
+    return new Promise(() => {}); // nobody is left to hear of it
+  });
+  write(one, 'From here');
+  enter(one);
+  await soon(() => expect(wrong(one)).toBe('Could not reach Glopper. Try again.'));
+  write(other, 'From there');
+  await back();
+  const both = 'From there\n\nFrom here';
+  await soon(() => expect(says(one, other)).toEqual([both, both]));
+  expect(wrong(one)).toBe('Could not reach Glopper. Try again.');
+  expect([...saved.values()]).toEqual([]);
 });

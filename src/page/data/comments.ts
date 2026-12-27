@@ -47,7 +47,7 @@ function useSigned(record: RecordId) {
 function useSending(place: string) {
   const { refresh } = useConnection();
   const [failed, setFailed] = useState<{ why: string; id: DraftId | undefined }>();
-  const { id, text, gather, clear, failed: unkept } = useDraft(place);
+  const { id, ids = [id], text, gather, clear, failed: unkept } = useDraft(place);
   const isGoing = useRef(false); // known at once, while what is drawn hears of it a moment later
   const [sending, setSending] = useState(false);
   /** `isWriting` is whether it is what somebody wrote there. */
@@ -70,8 +70,8 @@ function useSending(place: string) {
       setSending(false);
     }
   };
-  // Another draft means that this one was sent after all
-  return { failed: failed?.id === id ? (failed?.why ?? unkept) : unkept, sending, send };
+  // When its draft is gone, it was sent after all
+  return { failed: failed && ids.some((one) => one === failed.id) ? failed.why : unkept, sending, send };
 }
 
 /** The file somebody comments on, as they see it, and where in it. */
