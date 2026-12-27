@@ -4,6 +4,8 @@
 
 ; GLOP_SAYS, which is what this glop answers to `glop --version`
 !include says.nsh
+; GLOP_NEEDS, the room it needs on a disk while it is installed, and `compareAll`, which compares each of its files
+!include whole.nsh
 
 ; Each is a program of glop that this one holds until the old glop is gone, so that nobody can start it: no app, agent or terminal
 Var heldNode
@@ -35,9 +37,38 @@ Var heldApp
   !insertmacro letGo $heldApp
 !macroend
 
+; Refuses a disk without enough room. Once the old glop is gone, it would be too late
+!macro needRoom FOLDER
+  ${GetRoot} "${FOLDER}" $R1
+  ClearErrors
+  ${DriveSpace} "$R1\" "/D=F /S=M" $R0
+  ${ifNot} ${errors}
+  ${andIf} $R0 < ${GLOP_NEEDS}
+    MessageBox MB_OK|MB_ICONSTOP "glop needs ${GLOP_NEEDS} MB of free space on $R1 to install, but only $R0 MB are free. Nothing was changed. Free up some space, then run the installer again." /SD IDOK
+    SetErrorLevel 2
+    Quit
+  ${endIf}
+  ClearErrors
+!macroend
+
+; Whether a file is there and as large as it was made. $R0 is 1 when one isn't
+!macro compare FILE SIZE
+  StrCpy $1 ""
+  FileOpen $0 "$INSTDIR\${FILE}" r
+  FileSeek $0 0 END $1
+  FileClose $0
+  ${if} $1 != ${SIZE}
+    StrCpy $R0 1
+  ${endIf}
+!macroend
+
 ; Before anything changes. Nothing is ended by force, or somebody could lose what they are writing. electron-builder's own way
 ; does that, and doesn't see a glop that runs without a window.
 !macro customCheckAppRunning
+  !ifndef BUILD_UNINSTALLER
+    !insertmacro needRoom $TEMP
+    !insertmacro needRoom $INSTDIR
+  !endif
   ; It is about the installed glop, also in a terminal where somebody uses another home folder
   System::Call 'kernel32::SetEnvironmentVariable(t "GLOP_HOME", p 0)'
   ${if} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
@@ -96,10 +127,14 @@ Var heldApp
   RMDir "$0" ; only when nothing else is in it
 
   ; Its unpacking goes on when a file can't be written, such as on a full disk
+  StrCpy $R0 0
+  !insertmacro compareAll
+  ClearErrors
   nsExec::ExecToStack /TIMEOUT=60000 `"$INSTDIR\bin\glop.exe" --version`
   Pop $0
   Pop $1
-  ${if} $0 != 0
+  ${if} $R0 != 0
+  ${orIf} $0 != 0
   ${orIf} $1 != "${GLOP_SAYS}$\n"
     MessageBox MB_OK|MB_ICONSTOP "glop was not installed completely. Your projects and settings are safe. Run the installer again to repair the installation." /SD IDOK
     SetErrorLevel 2

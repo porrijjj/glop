@@ -25,6 +25,7 @@ export class Keeper {
   }
 
   start = (): void => {
+    delete process.env['NODE_OPTIONS']; // somebody sets it for programs of their own, and glop could refuse to start with it
     const script = join(import.meta.dirname, '../command/glop.mjs');
     startServing(this.#home, [join(process.resourcesPath, 'node.exe'), script]);
   };

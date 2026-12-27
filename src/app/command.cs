@@ -53,6 +53,8 @@ static class Command {
     start.Size = Marshal.SizeOf(start);
     Started started;
     StringBuilder line = new StringBuilder("\"" + node + "\" \"" + script + "\"" + Typed());
+    // Somebody sets it for programs of their own, and this Node could refuse to start with it
+    Environment.SetEnvironmentVariable("NODE_OPTIONS", null);
     // It inherits nothing, but Windows gives it the input and output of this one. .NET has copies of those, and a server that
     // Node starts would keep them open: whoever reads what `glop open` prints would wait until that server ends
     if (!CreateProcessW(node, line, IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, null, ref start, out started)) {

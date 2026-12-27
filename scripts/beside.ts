@@ -7,24 +7,26 @@ import { icon } from './icon.ts';
 import { putNode } from './node.ts';
 
 export const ICON = 'icon.ico';
+/** The folder for all of it, which is only there while the app is packed. */
+export const BESIDE = join(import.meta.dirname, '../dist/app-beside');
 
 /** With the compiler that every Windows has. */
-function compile(source: string, folder: string, program: string): void {
+function compile(source: string, program: string): void {
   const compiler = join(process.env['SystemRoot'] ?? '', 'Microsoft.NET/Framework64/v4.0.30319/csc.exe');
-  const words = ['-nologo', '-optimize', '-warnaserror', `-win32icon:${join(folder, ICON)}`];
+  const words = ['-nologo', '-optimize', '-warnaserror', `-win32icon:${join(BESIDE, ICON)}`];
   const from = join(import.meta.dirname, '../src/app', source);
-  const { status, stdout } = spawnSync(compiler, [...words, `-out:${join(folder, program)}`, from], {
+  const { status, stdout } = spawnSync(compiler, [...words, `-out:${join(BESIDE, program)}`, from], {
     encoding: 'utf8',
   });
   if (status !== 0) throw new Error(`Could not compile ${source}: ${stdout}`);
 }
 
 /** `from` is the commit, only for one that gets installed. */
-export async function fill(folder: string, from?: string): Promise<void> {
-  mkdirSync(folder);
-  writeFileSync(join(folder, ICON), await icon());
-  writeFileSync(join(folder, 'says.nsh'), `!define GLOP_SAYS "${versionOf(from)}"\n`);
-  await putNode(folder);
-  compile('command.cs', folder, 'glop.exe');
-  compile('on-path.cs', folder, 'on-path.exe');
+export async function fill(from?: string): Promise<void> {
+  mkdirSync(BESIDE);
+  writeFileSync(join(BESIDE, ICON), await icon());
+  writeFileSync(join(BESIDE, 'says.nsh'), `!define GLOP_SAYS "${versionOf(from)}"\n`);
+  await putNode(BESIDE);
+  compile('command.cs', 'glop.exe');
+  compile('on-path.cs', 'on-path.exe');
 }
