@@ -27,6 +27,13 @@ export const ByReviewer = ({ shown, who, userType }: ReviewerProps) => (
   </div>
 );
 
+/** Whoever recorded a result, when that is known, and when they did. */
+export const ByRecorder = ({ shown, who, at }: { shown: Shown; who: Who | undefined; at: string }) => (
+  <div className="text-1">
+    <QuietLine facts={who ? [{ id: 'who', value: <ByWhom shown={shown} who={who} /> }] : []} at={at} note={who?.note} />
+  </div>
+);
+
 /** What else is known about them, in the order of the properties, and how it was sent. */
 export const moreAbout = ({ byId }: Shown, { info, note }: Who) => ({
   ...(note !== undefined && { note }),

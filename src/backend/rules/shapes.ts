@@ -137,6 +137,7 @@ export interface Extension extends Named {
 
 export type Outcome = 'pass' | 'fail' | 'open';
 export interface Result {
+  readonly at: string;
   readonly validation: string;
   /** What it is about, by its path or address. Without one it is about the whole step. */
   readonly file?: string;

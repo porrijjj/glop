@@ -177,7 +177,7 @@ export class History {
         names: { step: key, hand_in: handIn.id, ...(Object.keys(builtOn).length > 0 && { built_on: builtOn }) },
         results: judgement?.last ?? [],
         /** The results that the next one takes the place of. */
-        lastAbout: (result: Result) => judgement?.lastAbout(result) ?? [],
+        lastAbout: (result: Parameters<Judgement['lastAbout']>[0]) => judgement?.lastAbout(result) ?? [],
         /** The reviews that the next one takes the place of. */
         reviews: judgement?.lastReviews ?? [],
       }

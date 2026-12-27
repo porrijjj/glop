@@ -101,7 +101,9 @@ export const result = z.object({
   where: z.string().exactOptional(),
   /** The one file it is about, by the name it had then, and what became of it since. */
   file: z.object({ path, name: z.string(), state: since.exactOptional() }).exactOptional(),
+  /** Whoever recorded it, when that is known, and when they did. */
   who: who.exactOptional(),
+  at: moment,
   evidence: z.array(file),
   /** Each reference once, with the files that are compared with it. */
   compared: z.array(z.object({ reference: file, files: z.array(file) })).exactOptional(),

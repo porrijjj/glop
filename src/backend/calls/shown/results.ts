@@ -49,9 +49,10 @@ function fileOf(path: string, about: readonly ListedFile[], { now, files }: Arou
 /** `about` are the files that the report is about. */
 export function resultOf(saved: Saved, about: readonly ListedFile[], around: Around): Result {
   const { now, files, validations, mentioned } = around;
-  const { validation, outcome, finding, where, file, who, evidence = [], data } = saved;
+  const { at, validation, outcome, finding, where, file, who, evidence = [], data } = saved;
   const compared = comparedIn(evidence, about, files);
   return {
+    at,
     validation,
     name: validations.find(({ id }) => id === validation)?.name ?? validation,
     outcome,
