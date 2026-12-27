@@ -128,6 +128,13 @@ export class Change {
     if (content !== now) this.#writes.set(place, { place, content, before });
   }
 
+  /** Saves a text once more exactly as it is, so that whatever would keep a change of it from being saved says so now. */
+  again<Of>(format: Format<Of>, place: string): void {
+    const now = this.#writes.get(place) ?? this.#saved(place);
+    saysIn(format, place, now.content);
+    this.#writes.set(place, now);
+  }
+
   /** The moment of the last event a record has. */
   #lastOf(record: string): number {
     const folder = join(this.root, places.eventsOf(record));
