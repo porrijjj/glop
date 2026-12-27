@@ -32,9 +32,8 @@ export const version = z.string().regex(/^\d+\.\d+\.\d+$/u, 'use a version such 
 /** The real moment of an event whose name had to say a later one, because a clock was wrong before it. */
 export const moment = z.iso.datetime({ precision: 3, error: 'use a time such as 2026-01-02T03:04:05.678Z' });
 export const hash = z.string().regex(/^[0-9a-f]{64}$/u, 'not a valid SHA-256 fingerprint');
-/** Windows also finds a folder such as .git with dots or spaces after its name, or as GIT~1. */
-const without = (folder: string) =>
-  new RegExp(String.raw`^(?![\s\S]*(?:^|/)(?:\.${folder}|${folder}~\d+)[ .]*(?:/|$))`, 'iu');
+/** Windows also finds a folder such as .git with dots or spaces after its name. `inside.ts` knows it by its short name too. */
+const without = (folder: string) => new RegExp(String.raw`^(?![\s\S]*(?:^|/)\.${folder}[ .]*(?:/|$))`, 'iu');
 /**
  * A file that people can list or copy. Git keeps passwords in its own folder, and glopper in its own what it can make
  * again.

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { z } from 'zod';
-import { bakery, EXTENSION, INSTALLED, putProject, shut } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, INSTALLED, linkTo, putProject, shut } from '#backend/calls/sample.ts';
 import { command } from './command.ts';
 import { commandFor } from './command/options.ts';
 import { commands } from './named.ts';
@@ -100,6 +100,9 @@ test('a file is handed in and judged from the folder somebody is in', async () =
   expect((await run(...step)).text).toContain(`Evidence: ${photo}\n`);
   writeFileSync(join(root, photo), 'Bright');
   expect((await run(...step)).text).toContain(`Evidence: ${photo} (changed)\n`);
+  linkTo(join(root, '.glopper'), join(elsewhere, 'made'));
+  const secret = await run('comment', 'eggs', 'Look', '--files', join(elsewhere, 'made/cache.db'));
+  expect(secret.text).toContain('cannot reference files inside .glopper');
   const several = await run('comment', 'lantern lantern-0', 'Look', '--files', 'lantern-0/*.txt');
   expect(several.text).toContain('Wildcards are not supported; repeat --files for each file');
 });

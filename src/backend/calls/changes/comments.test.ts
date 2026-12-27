@@ -170,6 +170,7 @@ test.each([
   ['a file that is not there', { files: ['notes/gone.txt'] }, 'File not found: notes/gone.txt'],
   ['a file of Git', { files: ['.git/config'] }, 'cannot reference files inside .git'],
   ['what glopper makes for itself', { files: ['.glopper/cache.db'] }, 'cannot reference files inside .glopper'],
+  ['the same by its short name', { files: ['GLOPPE~1/cache.db'] }, 'File not found: GLOPPE~1/cache.db'],
   ['a file behind a link', { files: ['notes/out/secret.txt'] }, 'File not found: notes/out/secret.txt'],
   ['a file beside those of the asset', { name: LANTERN, files: ['notes/oven.txt'] }, 'is outside art/lantern-0'],
   ['a file nobody handed in', { name: LANTERN, on: { path: 'idea.txt' } }, 'has no file idea.txt'],

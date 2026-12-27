@@ -45,15 +45,7 @@ test.each(['art/../.env', '/etc/passwd', 'C:/a.txt'])('nobody gets a file outsid
 
 const isListed = (path: string) => formats.task.says.safeParse({ ...taskNamed('Eggs'), files: [{ path }] }).success;
 test('nobody can list a file of Git', () => {
-  const all = [
-    '.git/config',
-    'art/.GIT/config',
-    '.git./config',
-    'GIT~1/config',
-    'art/.git',
-    '.gitignore',
-    'art/git/a.txt',
-  ];
+  const all = ['.git/config', 'art/.GIT/config', '.git./config', 'art/.git', '.gitignore', 'art/git/a.txt'];
   expect(all.filter(isListed)).toEqual(['.gitignore', 'art/git/a.txt']);
 });
 

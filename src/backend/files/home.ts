@@ -3,6 +3,7 @@ import { lstatSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { saysIn } from './change.ts';
 import { marker } from './formats.ts';
+import { realPlace } from './inside.ts';
 import { isLookedInto, look, textsIn } from './look.ts';
 import { path as listable } from './pieces.ts';
 import { MARKER, sayFolder } from './places.ts';
@@ -47,7 +48,8 @@ export function homeFor(root: string, called: string, isDeleted: (asset: string)
   const above = names.map((_, at) => names.slice(0, at + 1).join('/'));
   const other = above.find((one) => isTaken(join(root, one)));
   if (other !== undefined) throw new NotSaved(`${other} is a file, not a folder. Choose a different path`);
-  if (!isLookedInto(root, folder)) throw new NotSaved(`${folder} is ignored by glopper. Choose a different folder`);
+  if (!isLookedInto(root, realPlace(root, folder)))
+    throw new NotSaved(`${folder} is ignored by glopper. Choose a different folder`);
   if (isOwned(root, folder, isDeleted))
     throw new NotSaved(`${folder} is already used by another asset. Choose a different folder`);
   refuseNested(root, folder, isDeleted);
