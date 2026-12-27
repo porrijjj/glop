@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { QueryObserver } from '@tanstack/react-query';
 import { afterAll, afterEach, expect, test, vi } from 'vitest';
-import { does, glopWith, project } from '#page/testing/glop.ts';
+import { does, glopperWith, project } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
 import { connect } from './connection.ts';
 import { askList, movedBetween, type Found, type Group } from './lines.ts';
@@ -9,18 +9,18 @@ import { askList, movedBetween, type Found, type Group } from './lines.ts';
 type Key = Group['key'];
 type Line = Found['lines'][number];
 const question = { project, tab: 'tasks/all' };
-const glop = await glopWith(1000);
+const glopper = await glopperWith(1000);
 const { find } = does;
 const ends: (() => unknown)[] = [];
-afterAll(glop.close);
+afterAll(glopper.close);
 afterEach(async () => {
   await Promise.all(ends.splice(0).map((end) => end()));
   vi.restoreAllMocks();
-  glop.undo();
+  glopper.undo();
 });
 
 async function start(wanted = 0) {
-  const server = await glop.start(wanted);
+  const server = await glopper.start(wanted);
   ends.push(server.end);
   return server;
 }
@@ -41,17 +41,17 @@ function open(port: number) {
   return { ...connection, first: () => recordOf(shown.getCurrentResult().data?.lines[0]) };
 }
 
-test('what is on screen follows a change, and glop going away and coming back', async () => {
+test('what is on screen follows a change, and glopper going away and coming back', async () => {
   const { port, end } = await start();
   const page = open(port);
   await soon(() => expect(page.first()).toBe('Task 1'));
-  glop.add('New');
+  glopper.add('New');
   await soon(() => expect(page.first()).toBe('New'));
 
   end();
   await soon(() => expect(page.state.get().error).not.toBeNull());
   expect(page.first()).toBe('New');
-  glop.add('Newer');
+  glopper.add('Newer');
   await start(port);
   await soon(() => expect(page.first()).toBe('Newer'));
 });
@@ -69,12 +69,12 @@ test('a change that comes while an answer is on its way is not missed', async ()
 
   const { promise, resolve } = Promise.withResolvers<void>();
   held = promise;
-  glop.add('New');
+  glopper.add('New');
   await soon(() => expect(page.queries.isFetching()).toBe(1));
   const seen = vi.fn<() => void>();
   page.client.watch.subscribe({ project }, { onData: seen });
   await soon(() => expect(seen).toHaveBeenCalledTimes(1));
-  glop.add('Newer');
+  glopper.add('Newer');
   await soon(() => expect(seen).toHaveBeenCalledTimes(2)); // the page has heard of it too, before the answer
   resolve();
   await soon(() => expect(page.first()).toBe('Newer'));
@@ -98,8 +98,8 @@ test('one question brings all that is on the screen, wherever it is after a chan
   ];
   finding.mockClear();
 
-  glop.toTop(241); // the line at the top, which is not followed there
-  for (let i = 0; i < 20; i += 1) glop.add(`New ${i}`);
+  glopper.toTop(241); // the line at the top, which is not followed there
+  for (let i = 0; i < 20; i += 1) glopper.add(`New ${i}`);
   const now = await askList(client, asked, [{ from: first, drawn, top }]);
   expect(finding).toHaveBeenCalledTimes(1);
   const at = (name: string) => now.lines.find((line) => recordOf(line) === name)?.at;

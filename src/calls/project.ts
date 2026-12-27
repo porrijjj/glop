@@ -40,7 +40,7 @@ const property = z.object({
   none: z.string(),
   /** In order. Left out when they come from the records, such as epics and branches. */
   choices: z.array(choice).exactOptional(),
-  /** What draws its values. Left out when glop does. */
+  /** What draws its values. Left out when glopper does. */
   drawn: drawn.exactOptional(),
 });
 
@@ -68,7 +68,7 @@ const section = z.object({
   /** Of one with code of its own, the only types of records that can have it, and one of these properties they need for it. */
   types: z.array(typeId).exactOptional(),
   properties: z.array(propertyId).exactOptional(),
-  /** Left out for a list, for one of glop, and for one that can't be used. */
+  /** Left out for a list, for one of glopper, and for one that can't be used. */
   drawn: drawn.exactOptional(),
 });
 
@@ -83,7 +83,7 @@ const view = z.object({
   lines: z.enum(['groups', 'columns', 'days', 'none']),
   /** Where a click opens a record. Left out when it shows none. */
   opens: z.enum(['beside', 'over']).exactOptional(),
-  /** Left out for one of glop, and for one that can't be used. */
+  /** Left out for one of glopper, and for one that can't be used. */
   drawn: drawn.exactOptional(),
 });
 
@@ -157,7 +157,7 @@ const fitting = {
   /** What explains it: the full path of each file, or the address of a link. */
   files: z.array(z.string()),
 };
-const forSteps = 'glop show ASSET lists those that fit its open steps';
+const forSteps = 'glopper show ASSET lists those that fit its open steps';
 
 export const tools = call({
   kind: 'ask',

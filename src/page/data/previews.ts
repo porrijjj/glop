@@ -1,4 +1,6 @@
-/** The small pictures of files. The page draws one that nobody has yet, and glop keeps it, so it is drawn only once. */
+/**
+ * The small pictures of files. The page draws one that nobody has yet, and glopper keeps it, so it is drawn only once.
+ */
 import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import type { Cover } from '#calls/shapes/files.ts';
 import { load } from './load.ts';
@@ -11,7 +13,7 @@ type Draw = (file: Cover, how: { load: typeof load; signal: AbortSignal }) => Pr
 type Preview = { at: string } | 'damaged';
 
 interface Wanted {
-  /** Where glop keeps it. */
+  /** Where glopper keeps it. */
   place: string;
   file: Cover;
   draw: Draw;
@@ -22,7 +24,7 @@ const MOST = 2;
 /** What has begun is finished, also when nobody waits for it any more. */
 const { signal: never } = new AbortController();
 
-/** Tries again when that was cut off. Glop can be back before anybody asks, so only what fails twice in a row does fail. */
+/** Tries again when that was cut off. Glopper can be back before anybody asks, so only what fails twice in a row does fail. */
 async function make(wanted: Wanted): Promise<Preview> {
   for (let failed = 1; ; failed += 1) {
     let lost: { why: unknown } | undefined;
@@ -33,7 +35,7 @@ async function make(wanted: Wanted): Promise<Preview> {
       });
     const made = await once(wanted, bring).catch(() => 'damaged' as const);
     if (made !== 'damaged') return made;
-    if (await reach('glop')) failed = 0;
+    if (await reach('glopper')) failed = 0;
     else if (failed > 1) {
       if (lost) throw lost.why; // nobody has seen yet whether it can be read
       return made;
@@ -48,7 +50,7 @@ async function once({ place, file, draw }: Wanted, bring: typeof load): Promise<
   return { at: kept?.ok === true ? place : URL.createObjectURL(drawn) };
 }
 
-/** Those that were drawn here, by where glop keeps them. */
+/** Those that were drawn here, by where glopper keeps them. */
 export class Previews {
   readonly #drawn = new Map<string, Preview>();
   readonly #begun = new Map<string, Promise<Preview>>();

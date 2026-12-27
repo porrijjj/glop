@@ -1,13 +1,14 @@
-; What our installer for Windows does beside what electron-builder's does by itself. That one runs the uninstaller of the glop
-; it replaces, which then knows ${isUpdated}. NSIS checks the whole file before it does anything, so a damaged download changes
-; nothing.
+; What our installer for Windows does beside what electron-builder's does by itself. That one runs the uninstaller of
+; the glopper it replaces, which then knows ${isUpdated}. NSIS checks the whole file before it does anything, so a
+; damaged download changes nothing.
 
-; GLOP_SAYS, which is what this glop answers to `glop --version`
+; GLOPPER_SAYS, which is what this glopper answers to `glopper --version`
 !include says.nsh
-; GLOP_NEEDS, the room it needs on a disk while it is installed, and `compareAll`, which compares each of its files
+; GLOPPER_NEEDS, the room it needs on a disk while it is installed, and `compareAll`, which compares each of its files
 !include whole.nsh
 
-; Each is a program of glop that this one holds until the old glop is gone, so that nobody can start it: no app, agent or terminal
+; Each is a program of glopper that this one holds until the old glopper is gone, so that nobody can start it: no app,
+; agent or terminal
 Var heldNode
 Var heldCommand
 Var heldApp
@@ -37,14 +38,14 @@ Var heldApp
   !insertmacro letGo $heldApp
 !macroend
 
-; Refuses a disk without enough room. Once the old glop is gone, it would be too late
+; Refuses a disk without enough room. Once the old glopper is gone, it would be too late
 !macro needRoom FOLDER
   ${GetRoot} "${FOLDER}" $R1
   ClearErrors
   ${DriveSpace} "$R1\" "/D=F /S=M" $R0
   ${ifNot} ${errors}
-  ${andIf} $R0 < ${GLOP_NEEDS}
-    MessageBox MB_OK|MB_ICONSTOP "glop requires ${GLOP_NEEDS} MB of disk space on drive $R1 to install, but only $R0 MB is available. Nothing was changed. Free up disk space and run the installer again." /SD IDOK
+  ${andIf} $R0 < ${GLOPPER_NEEDS}
+    MessageBox MB_OK|MB_ICONSTOP "glopper requires ${GLOPPER_NEEDS} MB of disk space on drive $R1 to install, but only $R0 MB is available. Nothing was changed. Free up disk space and run the installer again." /SD IDOK
     SetErrorLevel 2
     Quit
   ${endIf}
@@ -63,14 +64,14 @@ Var heldApp
 !macroend
 
 ; Before anything changes. Nothing is ended by force, or somebody could lose what they are writing. electron-builder's own way
-; does that, and doesn't see a glop that runs without a window.
+; does that, and doesn't see a glopper that runs without a window.
 !macro customCheckAppRunning
   !ifndef BUILD_UNINSTALLER
     !insertmacro needRoom $TEMP
     !insertmacro needRoom $INSTDIR
   !endif
-  ; It is about the installed glop, also in a terminal where somebody uses another home folder
-  System::Call 'kernel32::SetEnvironmentVariable(t "GLOP_HOME", p 0)'
+  ; It is about the installed glopper, also in a terminal where somebody uses another home folder
+  System::Call 'kernel32::SetEnvironmentVariable(t "GLOPPER_HOME", p 0)'
   ${if} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
     ${do}
       nsExec::Exec /TIMEOUT=30000 `"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --quit`
@@ -83,7 +84,7 @@ Var heldApp
         ; The app comes last, or it couldn't be asked again
         !insertmacro hold $heldNode "resources\node.exe"
         ${if} $R0 != -1
-          !insertmacro hold $heldCommand "bin\glop.exe"
+          !insertmacro hold $heldCommand "bin\glopper.exe"
         ${endIf}
         ${if} $R0 != -1
           !insertmacro hold $heldApp "${APP_EXECUTABLE_FILENAME}"
@@ -107,8 +108,8 @@ Var heldApp
   ${endIf}
 !macroend
 
-; Once the old glop is gone, and before the new one comes. Where nobody could remove the old one, the new one is written into the
-; same files. The rest is what electron-builder does without this
+; Once the old glopper is gone, and before the new one comes. Where nobody could remove the old one, the new one is
+; written into the same files. The rest is what electron-builder does without this
 !macro customUnInstallCheck
   !insertmacro letAllGo
   ${if} ${errors}
@@ -121,7 +122,7 @@ Var heldApp
 !macroend
 
 !macro customInstall
-  ; electron-builder keeps this installer for an updater, which glop doesn't have
+  ; electron-builder keeps this installer for an updater, which glopper doesn't have
   Delete "$LOCALAPPDATA\${APP_INSTALLER_STORE_FILE}"
   ${StdUtils.GetParentPath} $0 "$LOCALAPPDATA\${APP_INSTALLER_STORE_FILE}"
   RMDir "$0" ; only when nothing else is in it
@@ -130,13 +131,13 @@ Var heldApp
   StrCpy $R0 0
   !insertmacro compareAll
   ClearErrors
-  nsExec::ExecToStack /TIMEOUT=60000 `"$INSTDIR\bin\glop.exe" --version`
+  nsExec::ExecToStack /TIMEOUT=60000 `"$INSTDIR\bin\glopper.exe" --version`
   Pop $0
   Pop $1
   ${if} $R0 != 0
   ${orIf} $0 != 0
-  ${orIf} $1 != "${GLOP_SAYS}$\n"
-    MessageBox MB_OK|MB_ICONSTOP "glop was not installed completely. Your projects and settings are safe. Run the installer again to repair the installation." /SD IDOK
+  ${orIf} $1 != "${GLOPPER_SAYS}$\n"
+    MessageBox MB_OK|MB_ICONSTOP "glopper was not installed completely. Your projects and settings are safe. Run the installer again to repair the installation." /SD IDOK
     SetErrorLevel 2
     Quit
   ${endIf}
@@ -145,9 +146,9 @@ Var heldApp
   Pop $0
   Pop $1
   ${if} $0 != 0
-    MessageBox MB_OK|MB_ICONEXCLAMATION "glop is installed, but could not be added to PATH. The app works normally. To use the glop command in a terminal, add this folder to PATH: $INSTDIR\bin" /SD IDOK
+    MessageBox MB_OK|MB_ICONEXCLAMATION "glopper is installed, but could not be added to PATH. The app works normally. To use the glopper command in a terminal, add this folder to PATH: $INSTDIR\bin" /SD IDOK
   ${elseIf} $1 != ""
-    MessageBox MB_OK|MB_ICONEXCLAMATION "glop is installed, but another program named glop was found at $1. Running glop in a terminal may start that one instead. Remove it if you want the glop command to use this version." /SD IDOK
+    MessageBox MB_OK|MB_ICONEXCLAMATION "glopper is installed, but another program named glopper was found at $1. Running glopper in a terminal may start that one instead. Remove it if you want the glopper command to use this version." /SD IDOK
   ${endIf}
 !macroend
 

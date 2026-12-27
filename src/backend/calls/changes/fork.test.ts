@@ -90,7 +90,7 @@ test('a copied folder becomes an asset of its own, with everything that happened
   await expect(asking.newId({ folder: 'art/lantern-0' })).rejects.toThrow('does not appear to be a copy');
   copyFolder(root, 'art/lantern-0', 'art/copy');
   await here.look('bakery');
-  expect((await asking.show({ name: CAKE })).problems.join('\n')).toContain('glop new-id');
+  expect((await asking.show({ name: CAKE })).problems.join('\n')).toContain('glopper new-id');
   await asking.newId({ folder: 'art/copy' });
   await asking.live({ name: 'copy', stage: 'pack', files: ['idea.txt'] });
   expect(await stepsOf('copy')).toEqual(before?.map((step) => step.replace('pack: to do', 'pack: in progress')));

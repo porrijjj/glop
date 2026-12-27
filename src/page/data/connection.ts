@@ -1,4 +1,4 @@
-/** The one connection to glop, and what is held of its answers. */
+/** The one connection to glopper, and what is held of its answers. */
 import { QueryClient, type Query } from '@tanstack/react-query';
 import { createTRPCClient, createWSClient, routerType, TRPCClientError, wsLink } from '@trpc/client';
 import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
@@ -13,9 +13,9 @@ const asIs = { serialize: (data: unknown) => data, deserialize: (data: unknown) 
 
 const wait = (tries: number) => Math.min(250 * 2 ** tries, 2000);
 
-/** Why something could not be sent. Whatever is sent has an ID or says all of it, so glop never does it twice. */
+/** Why something could not be sent. Whatever is sent has an ID or says all of it, so glopper never does it twice. */
 export const whyNot = (error: { readonly message: string }) =>
-  error instanceof TRPCClientError && !isRefused(error) ? 'Could not reach glop. Try again.' : error.message;
+  error instanceof TRPCClientError && !isRefused(error) ? 'Could not reach glopper. Try again.' : error.message;
 
 export function connect(address: string) {
   const socket = createWSClient({
@@ -31,8 +31,8 @@ export function connect(address: string) {
   const queries = new QueryClient({
     defaultOptions: {
       queries: {
-        networkMode: 'always', // glop is on this computer, so it doesn't matter whether that is online
-        staleTime: Infinity, // glop says when something has changed
+        networkMode: 'always', // glopper is on this computer, so it doesn't matter whether that is online
+        staleTime: Infinity, // glopper says when something has changed
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
         retry: (_, error) => !isRefused(error),
@@ -97,8 +97,8 @@ function refresher(queries: QueryClient) {
 }
 
 /**
- * What is on screen from before, because glop refused to bring it up to date. A question with `told` in its `meta` is left
- * out, since what asked it says so in its own place.
+ * What is on screen from before, because glopper refused to bring it up to date. A question with `told` in its `meta`
+ * is left out, since what asked it says so in its own place.
  */
 function keepRefusals(queries: QueryClient) {
   const all = new Map<string, Error>();
@@ -129,7 +129,7 @@ export function useConnection() {
   return connection;
 }
 
-/** Whether glop can't be reached, as opposed to not yet. */
+/** Whether glopper can't be reached, as opposed to not yet. */
 export function useLost() {
   const { state } = useConnection();
   return useSyncExternalStore(
@@ -141,7 +141,7 @@ export function useLost() {
   );
 }
 
-/** Why something on screen may be old although glop can be reached. */
+/** Why something on screen may be old although glopper can be reached. */
 export function useRefused() {
   const { refusals } = useConnection();
   return useSyncExternalStore(refusals.subscribe, refusals.first);

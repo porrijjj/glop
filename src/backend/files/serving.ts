@@ -1,6 +1,6 @@
 /**
- * Where the one glop of this computer answers the page. It is remembered, so that a page which is open finds glop again after
- * a new start, and is still let in.
+ * Where the one glopper of this computer answers the page. It is remembered, so that a page which is open finds glopper
+ * again after a new start, and is still let in.
  */
 import { randomBytes, randomInt } from 'node:crypto';
 import { z } from 'zod';

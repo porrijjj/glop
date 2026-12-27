@@ -1,6 +1,6 @@
 /**
  * What the page remembers by itself, all of it listed here. Each has a place, such as a tab, and belongs to one project.
- * A window of glop and a browser each remember their own.
+ * A window of glopper and a browser each remember their own.
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { z } from 'zod';
@@ -28,7 +28,7 @@ const listen = (changed: () => void) => {
 
 function keep<T>(box: () => Storage, kind: string, shape: z.ZodType<T>): Memory<T> {
   const held = new Map<string, T | undefined>(); // so it is the same one each time, and there also when nothing can be saved
-  const named = (project: string, place: string) => `glop:${project}:${kind}:${place}`;
+  const named = (project: string, place: string) => `glopper:${project}:${kind}:${place}`;
   addEventListener('storage', ({ key: name }) => {
     if (name === null) held.clear();
     else if (!held.delete(name)) return;

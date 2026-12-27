@@ -12,7 +12,7 @@ export const lacking = ({ shut, extensions }: Project): string[] => [
   ...shut.map((notice) => `Notice: ${notice}`),
   ...extensions
     .filter(({ problems }) => problems.length > 0)
-    .map(({ name }) => `Notice: Extension ${name} has problems. Run glop project for details`),
+    .map(({ name }) => `Notice: Extension ${name} has problems. Run glopper project for details`),
 ];
 
 /** How it is set up, with the names to use in other commands. */
@@ -27,7 +27,7 @@ export function projectText(project: Project): string[] {
     ...(you === null ? [] : [`You are ${you.name}`]),
     ...(users.length > 0 ? [`Users: ${namesOf(users)}`] : []),
     ...(extensions.length > 0 ? [`Extensions: ${namesOf(extensions)}`] : []),
-    'Tabs (for glop find --tab)',
+    'Tabs (for glopper find --tab)',
     ...tabs,
     'Properties',
     ...properties
@@ -89,7 +89,7 @@ export function toolsText({ tools, names }: Tools, { project }: Around, { name: 
   if (asked === undefined) return tools.map(({ id, use }) => `${id}: ${use}`);
   return tools.flatMap((tool) => [
     `${tool.id}: ${tool.name}`,
-    `Usage: ${['glop tool', tool.id, ...(tool.args === undefined ? [] : [tool.args])].join(' ')}`,
+    `Usage: ${['glopper tool', tool.id, ...(tool.args === undefined ? [] : [tool.args])].join(' ')}`,
     ...fitLines(tool, new Words(project, names)),
     '',
     tool.use,

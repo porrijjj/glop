@@ -22,11 +22,11 @@ export class Takes {
     ]);
   }
 
-  /** Only a page of glop itself can bring something. */
+  /** Only a page of glopper itself can bring something. */
   isAllowed = ({ method, headers }: IncomingMessage, pathname: string): boolean =>
     method === 'PUT' && headers.origin !== undefined && this.#takes.has(pathname.split('/')[1] ?? '');
 
-  /** Gives whether glop wanted it. */
+  /** Gives whether glopper wanted it. */
   take: Take = async (url, request) =>
     (await this.#takes.get(url.pathname.split('/')[1] ?? '')?.(url, request)) === true;
 

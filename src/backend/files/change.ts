@@ -53,7 +53,7 @@ export class Change {
 
   /**
    * Refuses to save anything where nobody can look, since it would be saved as if nothing was there. Without the folder of
-   * glop itself, nothing can be.
+   * glopper itself, nothing can be.
    */
   refuseShut(shut: ReadonlyMap<string, string>): void {
     for (const { place } of [{ place: places.HOME }, ...this.writes, ...this.copies])
@@ -106,7 +106,7 @@ export class Change {
     });
   }
 
-  /** Changes a file that isn't only glop's, or makes it. */
+  /** Changes a file that isn't only glopper's, or makes it. */
   #rewrite(place: string, change: (now: string | undefined) => string): void {
     const file = join(this.root, place);
     const before = existsSync(file) ? readFileSync(file) : undefined;

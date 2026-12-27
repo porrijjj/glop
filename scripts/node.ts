@@ -1,6 +1,6 @@
 /**
- * The Node that runs an installed glop: its command, its server and its tools. Only the window runs in Electron, since a
- * program made with that loses what it prints in some terminals and doesn't hear Ctrl+C.
+ * The Node that runs an installed glopper: its command, its server and its tools. Only the window runs in Electron,
+ * since a program made with that loses what it prints in some terminals and doesn't hear Ctrl+C.
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -12,7 +12,7 @@ const VERSION = '24.24.0';
 const NAME = `node-v${VERSION}-win-x64`;
 /** As https://nodejs.org/dist says it in the SHASUMS256.txt of this version. */
 const SHA256 = '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc';
-const kept = join(import.meta.dirname, '../node_modules/.cache/glop');
+const kept = join(import.meta.dirname, '../node_modules/.cache/glopper');
 
 async function download(): Promise<Buffer> {
   const response = await fetch(`https://nodejs.org/dist/v${VERSION}/${NAME}.zip`);
@@ -37,10 +37,10 @@ export async function putNode(folder: string): Promise<void> {
 
 /** For electron-builder, once it has put Electron into the folder of the app and before it takes away that this one runs as Node. */
 export default function check({ appOutDir }: { readonly appOutDir: string }): void {
-  const { stdout } = spawnSync(join(appOutDir, 'glop.exe'), ['-p', 'process.versions.node'], {
+  const { stdout } = spawnSync(join(appOutDir, 'glopper.exe'), ['-p', 'process.versions.node'], {
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
     encoding: 'utf8',
   });
   const its = stdout.trim();
-  if (its !== VERSION) throw new Error(`Electron brings Node ${its} and glop ${VERSION}, so update scripts/node.ts`);
+  if (its !== VERSION) throw new Error(`Electron brings Node ${its} and glopper ${VERSION}, so update scripts/node.ts`);
 }

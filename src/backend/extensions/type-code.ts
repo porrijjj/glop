@@ -30,7 +30,7 @@ async function again(file: string, version: string): Promise<void> {
   if (known.get(file)?.version === version) known.set(file, { version, code: used(file, read) });
 }
 
-/** What the file does in this version. One that changed since glop began is coming until it is loaded again. */
+/** What the file does in this version. One that changed since glopper began is coming until it is loaded again. */
 export function codeOf(file: string, version: string): Code {
   const before = known.get(file);
   if (before?.version === version) return before.code;

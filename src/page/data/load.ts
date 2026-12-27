@@ -7,7 +7,7 @@ interface How {
   told?: (loaded: number) => void;
 }
 
-/** Brings the bytes of a file, from glop or another website. Fails when it isn't there or can't be reached. */
+/** Brings the bytes of a file, from glopper or another website. Fails when it isn't there or can't be reached. */
 export async function load(url: string, { signal, piece, told }: How): Promise<Blob> {
   const range = piece && { range: `bytes=${piece.from}-${piece.from + piece.length - 1}` };
   const response = await fetch(url, { signal, headers: { ...range } });

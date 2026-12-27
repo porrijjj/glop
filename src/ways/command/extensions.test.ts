@@ -60,17 +60,17 @@ const packed = (other: object, files: Readonly<Record<string, string>> = {}) =>
 const say = (other: object) => {
   writeFileSync(join(folder, 'extension.json'), saying(other));
 };
-const needed = () => readFileSync(join(project.root, 'glop/project.json'), 'utf8');
-/** All that glop has of it. */
+const needed = () => readFileSync(join(project.root, 'glopper/project.json'), 'utf8');
+/** All that glopper has of it. */
 const own = () => {
-  const all = join(home, '.glop/extensions/pies');
+  const all = join(home, '.glopper/extensions/pies');
   return existsSync(all) ? readdirSync(all) : [];
 };
 
 test('an extension in a folder counts from its first day on, and so does each change of it', async () => {
   expect(await run('install', folder)).toContain('missing extension.json');
-  say({ needs: [{ id: 'glop', version: '900.0.0' }] });
-  expect(await run('install', folder)).toContain('Pies requires glop 900.0.0');
+  say({ needs: [{ id: 'glopper', version: '900.0.0' }] });
+  expect(await run('install', folder)).toContain('Pies requires glopper 900.0.0');
   expect(await run('extensions')).toBe('No extensions installed');
   say({});
   const here = new Here([{ id: 'bakery', folder: project.root }], finds, home);
@@ -119,7 +119,7 @@ test('everybody gets the version of a repo that the project was given', async ()
   web.set(`${REPO}/archive/${NEW}.zip`, zipOf(files));
   await run('uninstall', 'pies');
   expect(own()).toEqual([]);
-  expect(await run('project')).toContain(`Run glop install pies in this project to get it from ${REPO}/tree/${NEW}`);
+  expect(await run('project')).toContain(`Run glopper install pies in this project to get it from ${REPO}/tree/${NEW}`);
   const before = needed();
   expect(await run('install')).toContain('Installed Pies 1.10.0 (pies)');
   expect(await run('install')).toContain('pies is already installed');
@@ -156,7 +156,7 @@ test('a new version takes the place of the old one only when it is whole', async
   await run('install', at);
   expect(own()).toEqual(expect.arrayContaining(before)); // which a tool can still run from
   const [old = ''] = before;
-  utimesSync(join(home, '.glop/extensions/pies', old), 0, 0);
+  utimesSync(join(home, '.glopper/extensions/pies', old), 0, 0);
   await run('install', at);
   expect(own()).not.toContain(old);
 });
@@ -178,7 +178,7 @@ test('one from somewhere else, or an older one, takes the place of another only 
   const said = await run('install', at);
   expect(said).toContain(`Pies 1.2.0 is already installed from ${folder}; ${at} provides Pies 1.3.0`);
   expect(said).toContain(other.root);
-  expect(said).toContain(`run glop install ${at} --replace`);
+  expect(said).toContain(`run glopper install ${at} --replace`);
   expect([own(), told, await run('extensions')]).toEqual([[], [], `Pies 1.2.0 (pies) from ${folder}${LOST}`]);
   expect(await run('install', at, '--replace')).toContain('Installed Pies 1.3.0 (pies)');
   zip('1.1.0');
@@ -215,13 +215,13 @@ test.each([
   expect(await run('install', address)).toContain(said);
 });
 
-test('one that a newer glop knows is refused by its format, whatever else it says', async () => {
+test('one that a newer glopper knows is refused by its format, whatever else it says', async () => {
   say({ format: 2, id: 'pies', stages: 'new' });
-  expect(await run('install', folder)).toContain('requires a newer version of glop; update glop');
+  expect(await run('install', folder)).toContain('requires a newer version of glopper; update glopper');
   say({});
   await run('install', folder);
   say({ format: 2, stages: 'new' });
-  expect(await run('extensions')).toContain('Could not read extension pies: requires a newer version of glop');
+  expect(await run('extensions')).toContain('Could not read extension pies: requires a newer version of glopper');
 });
 
 test('an extension that nobody can read hides no other and can be taken off', async () => {
@@ -249,7 +249,7 @@ test('a ZIP on a website is only used while it is the same', async () => {
 
 const flagType = (id: string) => ({ id, name: id, icon: 'flag', endings: { '.flag.json': {} }, cover: true });
 
-test('one whose files another extension shows already is refused, as is one of glop itself', async () => {
+test('one whose files another extension shows already is refused, as is one of glopper itself', async () => {
   say({ file_types: [flagType('flag')] });
   await run('install', folder);
   const other = newProject();
@@ -259,7 +259,7 @@ test('one whose files another extension shows already is refused, as is one of g
   brings('banners', flagType('banner'));
   expect(await run('install', other)).toContain('Pies (pies) already handles .flag.json');
   brings('cakes', flagType('flag'));
-  expect(await run('install', other)).toContain('run glop uninstall pies');
+  expect(await run('install', other)).toContain('run glopper uninstall pies');
   expect(await run('extensions')).not.toContain('Other');
   remove(other);
 });

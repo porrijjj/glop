@@ -1,4 +1,4 @@
-/** Packs glop with Electron, as the app in a folder or as one file that installs it. So far only for Windows. */
+/** Packs glopper with Electron, as the app in a folder or as one file that installs it. So far only for Windows. */
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -31,7 +31,7 @@ const part = (file: string, format: 'es' | 'cjs', name: string, from?: string): 
 /** For electron-builder. */
 const configFor = (output: string) => ({
   appId: APP,
-  productName: 'glop',
+  productName: 'glopper',
   electronVersion: about.devDependencies.electron,
   // Those of its package, which npm checks by package-lock.json. Otherwise it would ask for them where it gets the file
   electronDownload: {
@@ -40,7 +40,7 @@ const configFor = (output: string) => ({
     ) as object,
   },
   directories: { output, buildResources: BESIDE },
-  electronLanguages: ['en-US'], // as all of glop is
+  electronLanguages: ['en-US'], // as all of glopper is
   asar: false, // plain Node reads these files too
   npmRebuild: false, // it has no packages
   afterPack: fileURLToPath(import.meta.resolve('./node.ts')),
@@ -49,16 +49,16 @@ const configFor = (output: string) => ({
   win: {
     icon: join(BESIDE, ICON),
     extraFiles: [
-      { from: join(BESIDE, 'glop.exe'), to: 'bin/glop.exe' },
+      { from: join(BESIDE, 'glopper.exe'), to: 'bin/glopper.exe' },
       { from: join(BESIDE, 'LICENSE'), to: 'LICENSE.node.txt' },
     ],
     // Not in `bin`, which is on the PATH, or it would take the place of a Node that somebody has
     extraResources: ['node.exe', 'on-path.exe'].map((one) => ({ from: join(BESIDE, one), to: one })),
   },
   nsis: {
-    artifactName: 'install-glop.exe',
+    artifactName: 'install-glopper.exe',
     include: join(top, 'src/app/installer.nsh'),
-    uninstallDisplayName: 'glop',
+    uninstallDisplayName: 'glopper',
     installerLanguages: ['en_US'],
     packElevateHelper: false, // it never needs more rights
     differentialPackage: false, // nothing updates by itself
@@ -76,10 +76,10 @@ export async function pack(as: 'app' | 'installer', from?: string): Promise<stri
   writeFileSync(
     join(files, 'package.json'),
     JSON.stringify({
-      name: 'glop',
+      name: 'glopper',
       version: about.version,
-      description: 'glop',
-      author: 'glop', // or it says who made Electron
+      description: 'glopper',
+      author: 'glopper', // or it says who made Electron
       main: 'window/main.mjs',
     }),
   );
@@ -94,5 +94,5 @@ export async function pack(as: 'app' | 'installer', from?: string): Promise<stri
   const { status } = spawnSync(process.execPath, words, { stdio: 'inherit' });
   if (status !== 0) throw new Error('electron-builder failed');
   for (const one of [files, BESIDE]) rmSync(one, { recursive: true });
-  return join(output, as === 'app' ? 'win-unpacked' : 'install-glop.exe');
+  return join(output, as === 'app' ? 'win-unpacked' : 'install-glopper.exe');
 }

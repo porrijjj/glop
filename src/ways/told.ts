@@ -14,7 +14,7 @@ interface Running {
 type Says = Omit<Answered, 'version'>;
 /** What a command can ask for, by the end of the address. `isSaid` resolves once the answer has left, or nobody waits for it. */
 export type Does = Readonly<
-  Record<string, (asks: Asked, glop: Running, isSaid: Promise<void>) => Says | Promise<Says>>
+  Record<string, (asks: Asked, glopper: Running, isSaid: Promise<void>) => Says | Promise<Says>>
 >;
 
 const MOST = 100_000;
@@ -34,7 +34,7 @@ export class Told {
   }
 
   /** Gives whether it was one. */
-  async answer(what: string, glop: Running, request: IncomingMessage, response: ServerResponse): Promise<boolean> {
+  async answer(what: string, glopper: Running, request: IncomingMessage, response: ServerResponse): Promise<boolean> {
     if (what === ONCE) {
       response.end(this.#give());
       return true;
@@ -47,7 +47,7 @@ export class Told {
     if (!isSame(String(request.headers[PROOF]), proofOf(this.#secret, what, once, content))) return false;
     const { promise: isSaid, resolve } = Promise.withResolvers<void>();
     response.once('close', resolve);
-    const says = await does(asked.parse(JSON.parse(content)), glop, isSaid);
+    const says = await does(asked.parse(JSON.parse(content)), glopper, isSaid);
     const answer = JSON.stringify({ version: VERSION, ...says });
     response.setHeader(PROOF, proofOf(this.#secret, 'answer', once, answer)).end(answer);
     return true;

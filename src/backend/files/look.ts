@@ -7,7 +7,7 @@ import { notOpen, type Problem, Problems } from './problems.ts';
 import * as places from './places.ts';
 import { type Answer, asked, whyShut } from './shut.ts';
 
-/** As long as both are the same, nobody changed the file: glop and Git put a new one in its place. */
+/** As long as both are the same, nobody changed the file: glopper and Git put a new one in its place. */
 export interface Mark {
   readonly size: number;
   readonly changed: number;
@@ -67,7 +67,7 @@ const rowsIn = (folder: string) => asked((): readonly Dirent[] => readdirSync(fo
 const isOthers = (root: string, folder: string, rows: readonly Dirent[]) =>
   rows.some((row) => row.name === '.git' || (row.name === places.HOME && isProject(join(root, folder))));
 
-/** Whether glop looks into a folder of a project, also when that isn't there yet. */
+/** Whether glopper looks into a folder of a project, also when that isn't there yet. */
 export function isLookedInto(root: string, folder: string): boolean {
   // Windows finds a folder however its name is written
   const names = folder.toLowerCase().split('/');
@@ -148,7 +148,7 @@ class Walk {
   }
 }
 
-/** Every file of glop in a project, while everything else in this program waits. */
+/** Every file of glopper in a project, while everything else in this program waits. */
 export function look(root: string): Look {
   const walk = new Walk(root);
   for (let { folders } = walk; folders.length > 0; { folders } = walk) walk.take(folders.map(rowsIn));
@@ -252,7 +252,10 @@ export function nested(assets: ReadonlyMap<string, FoundAsset>) {
   });
 }
 
-/** Says what nobody can look into. A record says so itself, and any other folder only counts when there is something of glop in it. */
+/**
+ * Says what nobody can look into. A record says so itself, and any other folder only counts when there is something of
+ * glopper in it.
+ */
 function tellShut({ places: known, shut }: Files, records: ReadonlySet<string>, problems: Problems): void {
   for (const [place, code] of shut) {
     const isOurs = places.isAlong(place, places.HOME) || [...known.keys()].some((one) => places.isIn(one, place));

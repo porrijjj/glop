@@ -118,7 +118,7 @@ function OneOrigin({ origin, linkTo }: OneProps) {
 
 const Not = () => <span className="text-soft">{NOT}</span>;
 
-/** Another file of the project opens here, and anything else beside glop. */
+/** Another file of the project opens here, and anything else beside glopper. */
 function Named({ origin: { name, link, file }, linkTo }: OneProps) {
   if (file !== undefined)
     return (

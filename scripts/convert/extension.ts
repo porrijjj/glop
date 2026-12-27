@@ -18,7 +18,7 @@ export function extensionFrom(text: string, about?: string): object {
     name,
     version: '0.0.0',
     about: about ?? `Make, change or review what belongs to ${name}.`,
-    needs: [{ id: 'glop', version: VERSION }],
+    needs: [{ id: 'glopper', version: VERSION }],
     asset_types: types.map((type) => Object.assign({}, type, { approval })),
     ...lists,
     tools: tools.map(({ script, ...tool }) => ({ ...tool, run: run(script) })),

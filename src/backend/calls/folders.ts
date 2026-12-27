@@ -79,9 +79,9 @@ export class Folders {
 
   whyOther = (id: string): string | undefined => whyOtherIn(this.of(id));
 
-  /** Somebody can move or delete one while glop runs. */
+  /** Somebody can move or delete one while glopper runs. */
   refuseMissing(id: string): void {
     const folder = this.of(id);
-    if (!isProject(folder)) throw new Refused(`${folder} no longer contains a glop project`);
+    if (!isProject(folder)) throw new Refused(`${folder} no longer contains a glopper project`);
   }
 }

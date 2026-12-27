@@ -81,7 +81,7 @@ export class RandomProject {
     this.#samples.push(sample);
   };
 
-  /** With glop, or by hand. The files of the asset and the other task stay. */
+  /** With glopper, or by hand. The files of the asset and the other task stay. */
   readonly #remove = (): void => {
     if (this.#samples.length < 2) return;
     const [sample] = this.#samples.splice(this.#random.below(this.#samples.length), 1);
@@ -165,7 +165,7 @@ export class RandomProject {
     writeFileSync(join(this.#folder(sample), 'idea.txt'), `Idea ${this.#count}`);
   };
 
-  /** Without telling glop. */
+  /** Without telling glopper. */
   readonly #overwrite = (): void => {
     const file = join(this.#folder(this.#sample()), this.#random.one(['base.txt', 'top.txt', 'idea.txt']));
     writeFileSync(file, 'more\n'.repeat(this.#count));

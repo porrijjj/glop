@@ -10,7 +10,7 @@ import { Here } from '#backend/calls/here.ts';
 function computer() {
   const [{ root: bakery }, cafe, home] = [new RandomProject(1), newProject(), newProject()];
   addProject(cafe);
-  put(cafe, 'glop/statuses.json', textsIn(bakery).text('glop/statuses.json'));
+  put(cafe, 'glopper/statuses.json', textsIn(bakery).text('glopper/statuses.json'));
   const folders = [bakery, cafe].map((folder, at) => ({ id: ['bakery', 'cafe'][at] ?? '', folder }));
   const here = new Here(folders, INSTALLED, home);
   return {
@@ -35,7 +35,7 @@ afterEach(() => {
 /** For who somebody is, said outside of any project. */
 const IN_NONE = { project: undefined };
 
-const teamOf = (root: string) => [...look(root).files.keys()].filter((place) => place.startsWith('glop/team/'));
+const teamOf = (root: string) => [...look(root).files.keys()].filter((place) => place.startsWith('glopper/team/'));
 
 test('you are the same user in every project, and on a team from the first thing you write there', async () => {
   const { bakery, cafe, folders } = its;
@@ -49,8 +49,8 @@ test('you are the same user in every project, and on a team from the first thing
   const { row } = await cafe.add({ type: 'task', name: 'Grind beans', requestedBy: 'theo', by: you.id });
   expect(row.name).toBe('Grind beans');
   expect((await cafe.project()).users).toEqual([you]);
-  expect(teamOf(folders.cafe)).toEqual([`glop/team/${you.id}.json`]);
-  expect(JSON.parse(textsIn(folders.cafe).text(`glop/team/${you.id}.json`))).toEqual({
+  expect(teamOf(folders.cafe)).toEqual([`glopper/team/${you.id}.json`]);
+  expect(JSON.parse(textsIn(folders.cafe).text(`glopper/team/${you.id}.json`))).toEqual({
     format: 1,
     name: 'Theo',
     type: 'person',
@@ -151,10 +151,10 @@ test('your name is refused where somebody else has it too, and nobody is added',
 test('a file that says who you are is never written over while nobody can read it', async () => {
   const { bakery, home } = its;
   const { you } = await bakery.you({ name: 'Theo' });
-  const said = textsIn(home).text('.glop/you.json');
-  put(home, '.glop/you.json', `\u{FEFF}${said}`);
+  const said = textsIn(home).text('.glopper/you.json');
+  put(home, '.glopper/you.json', `\u{FEFF}${said}`);
   expect((await bakery.you({ color: 'teal' })).you.id).toBe(you.id);
-  put(home, '.glop/you.json', said.slice(5));
+  put(home, '.glopper/you.json', said.slice(5));
   await expect(bakery.you({ name: 'Theo' })).rejects.toThrow('you.json: not valid JSON');
-  expect(textsIn(home).text('.glop/you.json')).toBe(said.slice(5));
+  expect(textsIn(home).text('.glopper/you.json')).toBe(said.slice(5));
 });

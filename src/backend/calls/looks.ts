@@ -16,7 +16,7 @@ const TRIES = 3;
 const LONGEST = 30_000;
 
 interface Looked extends Seen {
-  /** How often a glop had changed the project before. */
+  /** How often a glopper had changed the project before. */
   readonly changes: number;
 }
 
@@ -73,9 +73,9 @@ export class Looks {
   }
 
   /**
-   * Changes a project right after a look at it, while everything else goes on. It looks again only when a glop has changed
-   * something since, and lets others change the project meanwhile. After a few times it no longer does, so that its turn
-   * comes. Once this gives something, that is saved, so only `follow` may be tried again from then on.
+   * Changes a project right after a look at it, while everything else goes on. It looks again only when a glopper has
+   * changed something since, and lets others change the project meanwhile. After a few times it no longer does, so that
+   * its turn comes. Once this gives something, that is saved, so only `follow` may be tried again from then on.
    */
   async save<Of>(project: Project, folder: string, work: Work<Of>, fingerprints?: Fingerprints): Promise<Saved<Of>> {
     for (let tries = 1; ; tries += 1) {
@@ -136,7 +136,7 @@ export class Looks {
   }
 
   #goOn(): void {
-    if (this.#isClosed) throw new Refused('glop is shutting down');
+    if (this.#isClosed) throw new Refused('glopper is shutting down');
   }
 
   close(): void {

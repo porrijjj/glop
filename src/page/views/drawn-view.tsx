@@ -31,7 +31,7 @@ interface Props {
   /** What it shows. After it failed, something else is a reason to try it again. */
   of: unknown;
   given: GivenAlone;
-  /** One of glop, which has no code from an extension. */
+  /** One of glopper, which has no code from an extension. */
   children?: ReactNode;
   /** What it says when it can't be shown. */
   instead?: ReactNode;

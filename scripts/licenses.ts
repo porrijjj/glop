@@ -1,6 +1,7 @@
 /**
- * Whose code the build puts into glop. Most licenses ask for their notice to come with every copy, so the notices of all of it
- * go into one file. The build stops when one is missing, or when others may not use and pass on the code everywhere.
+ * Whose code the build puts into glopper. Most licenses ask for their notice to come with every copy, so the notices of
+ * all of it go into one file. The build stops when one is missing, or when others may not use and pass on the code
+ * everywhere.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -103,11 +104,11 @@ export function notices(files: Iterable<string>, others: readonly Notice[] = [])
     const free = license.replaceAll(/[()]/gu, '').split(' OR ');
     return free.some((one) => FREE.has(one) || READ.has(one)) ? [] : [`${name} has the license ${license}`];
   });
-  if (wrong.length > 0) throw new Error(`glop can't ship all of its code:\n${wrong.join('\n')}`);
+  if (wrong.length > 0) throw new Error(`glopper can't ship all of its code:\n${wrong.join('\n')}`);
   const sharing = Map.groupBy(all, ({ text }) => text.replaceAll('\r\n', '\n').trim());
   const each = [...sharing].map(([text, of]) => {
     const names = of.map(({ name, license }) => `${name} (${license})`);
     return `${LINE}\n${names.join('\n')}\n${LINE}\n\n${text}\n`;
   });
-  return `glop includes code from others. Below is each one, with its license and notice.\n\n${each.join('\n')}`;
+  return `glopper includes code from others. Below is each one, with its license and notice.\n\n${each.join('\n')}`;
 }

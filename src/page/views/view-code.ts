@@ -1,4 +1,4 @@
-/** What draws a view, and all that it gets. It is the same for those of glop and for those of extensions. */
+/** What draws a view, and all that it gets. It is the same for those of glopper and for those of extensions. */
 import type { ComponentType } from 'react';
 import type { RecordId } from '#calls/shapes/ids.ts';
 import type { Listed } from '#page/data/lines.ts';

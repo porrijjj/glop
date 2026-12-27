@@ -8,7 +8,7 @@ import { useDraft, useWritten } from './drafts.ts';
 import { useProject } from './project.ts';
 import type { Takes } from './router.ts';
 
-/** Whether you wrote it. glop refuses to change what anybody else did. */
+/** Whether you wrote it. glopper refuses to change what anybody else did. */
 export function useIsYours() {
   const { you } = useProject();
   return ({ who }: Pick<Reply, 'who'>) => who !== undefined && 'user' in who && who.user === you.id;
@@ -41,7 +41,7 @@ function useSigned(record: RecordId) {
 
 /**
  * Says what was wrong when it could not be sent. `place` is where it is written, and nothing is left there once it is sent.
- * What is sent says which draft it is, so glop saves it only once, also when nobody heard of it the first time.
+ * What is sent says which draft it is, so glopper saves it only once, also when nobody heard of it the first time.
  */
 function useSending(place: string) {
   const { refresh } = useConnection();

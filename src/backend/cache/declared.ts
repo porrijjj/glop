@@ -42,7 +42,7 @@ const from = (id: string, name: string, more: Partial<Property> = {}): Property 
 
 const ofTask = (id: keyof typeof OF_TASKS, more?: Partial<Property>) => from(id, OF_TASKS[id], more);
 
-/** The properties that records of these types can have besides those of glop. */
+/** The properties that records of these types can have besides those of glopper. */
 export const addedTo = ({ properties }: Declared, ...types: readonly string[]): readonly Added[] =>
   properties.filter((one) => types.some((type) => one.types.includes(type)));
 

@@ -1,4 +1,7 @@
-/** What glop remembers for somebody on this computer, whatever the project. It is in their own folder, and nobody else can read it. */
+/**
+ * What glopper remembers for somebody on this computer, whatever the project. It is in their own folder, and nobody
+ * else can read it.
+ */
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Format, read, Unreadable, written } from './json.ts';
@@ -7,8 +10,9 @@ import { MADE } from './places.ts';
 import { moveTo } from './saving.ts';
 
 /**
- * One of those files. Its format rises when files that are saved already would stop being valid or mean something else, and
- * also when an older glop would refuse what this one writes, such as a new field. Nobody but its own number keeps that one away.
+ * One of those files. Its format rises when files that are saved already would stop being valid or mean something else,
+ * and also when an older glopper would refuse what this one writes, such as a new field. Nobody but its own number
+ * keeps that one away.
  */
 export class AtHome<Of> {
   readonly #name: string;
@@ -57,7 +61,7 @@ export class AtHome<Of> {
       moveTo(draft, join(home, MADE, this.#name));
       return now;
     };
-    // Somebody can have a project in the same folder, and glop can be busy saving that one
+    // Somebody can have a project in the same folder, and glopper can be busy saving that one
     return locked(home, save, PATIENCE, 'home');
   }
 }

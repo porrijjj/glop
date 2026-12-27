@@ -7,7 +7,7 @@ import { folderOf } from '#backend/files/places.ts';
 import type { Here } from './here.ts';
 import { isSent } from './shown/address.ts';
 
-/** A file somebody may have, as it was when glop last looked. */
+/** A file somebody may have, as it was when glopper last looked. */
 export interface Served {
   readonly bytes: number;
   readonly changed: number;
@@ -64,7 +64,10 @@ export function forDrawing(here: Here, id: string, place: string): string | unde
   return folders.mark(at, () => false) && folders.file(at);
 }
 
-/** What is known about a file that is on its way to the page. When it isn't as `isSame` finds it, glop looks once more. */
+/**
+ * What is known about a file that is on its way to the page. When it isn't as `isSame` finds it, glopper looks once
+ * more.
+ */
 export async function served(
   here: Here,
   { project, place }: Wanted,

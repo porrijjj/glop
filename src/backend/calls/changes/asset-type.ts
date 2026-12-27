@@ -20,7 +20,7 @@ export function assetTypeCalled(now: Now, called: string): Found {
   const all = [...now.setup.withAssets.values()];
   const without = [...now.setup.without.values()];
   if (all.every(({ unknown }) => unknown !== undefined)) {
-    const none = 'This project has no extension with asset types yet. Add one with glop install';
+    const none = 'This project has no extension with asset types yet. Add one with glopper install';
     throw new Refused(without.length > 0 ? without.join('\n') : none);
   }
   const { choices = [] } = now.setup.collections.properties.find(({ id }) => id === 'asset-type') ?? {};

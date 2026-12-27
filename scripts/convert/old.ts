@@ -1,4 +1,4 @@
-/** Reads a project as glop saved it before. */
+/** Reads a project as glopper saved it before. */
 import { existsSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { commentProblems } from '#backend/rules/comments.ts';
@@ -122,7 +122,7 @@ function dated(root: string, folder: string, files: readonly string[]) {
       ),
     ).flat(),
     ...[...tasks.values(), ...assets.values()].flatMap(({ place: file, comments }) =>
-      commentProblems(comments).map((why) => `${file}: ${why}. It is kept, and glop names it as a problem`),
+      commentProblems(comments).map((why) => `${file}: ${why}. It is kept, and glopper names it as a problem`),
     ),
   ];
   return { tasks: withDates(tasks), assets: withDates(assets), leftOut };

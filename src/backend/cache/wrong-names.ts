@@ -1,5 +1,5 @@
 /** What the author of an extension can't see in its own file: names in it that nothing has, and those that others have too. */
-import { kindOfGlop, type OwnProperty } from '#backend/files/property.ts';
+import { kindOfGlopper, type OwnProperty } from '#backend/files/property.ts';
 import { idsOf, joined } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
 import { collectionsOf } from './collections.ts';
@@ -12,7 +12,7 @@ import { addedBy } from './record-properties.ts';
 type Wrong = readonly [extension: string, why: string];
 
 const usableOf = ({ extensions }: Installed) => extensions.filter(({ why }) => why === undefined);
-/** The IDs of every extension that can be used here, those that come with glop too. */
+/** The IDs of every extension that can be used here, those that come with glopper too. */
 const usesOf = (installed: Installed): ReadonlySet<string> =>
   new Set([...installed.own, ...idsOf(usableOf(installed))]);
 
@@ -25,7 +25,7 @@ function everythingOf(installed: Installed, own: readonly OwnProperty[]) {
   return collectionsOf({ statuses: [], properties, tags: [], tag_groups: [], extensions });
 }
 
-/** `wrong` is what to say about a name when its `owner` is here, or when nobody but glop can have such a name. */
+/** `wrong` is what to say about a name when its `owner` is here, or when nobody but glopper can have such a name. */
 function sayIn(installed: Installed) {
   const uses = usesOf(installed);
   return (named: string, owner: string, wrong: string): string[] => {
@@ -76,7 +76,7 @@ export function wrongInSections(installed: Installed): readonly Wrong[] {
 export function wrongKinds(installed: Installed): readonly Wrong[] {
   const say = sayIn(installed);
   return installed.properties
-    .filter(({ kind }) => !kindOfGlop(kind) && installed.propertyKinds.every(({ id }) => id !== kind))
+    .filter(({ kind }) => !kindOfGlopper(kind) && installed.propertyKinds.every(({ id }) => id !== kind))
     .flatMap(({ extension, name, kind }) => {
       const owner = extensionOf(kind);
       const named = `property kind ${kind}`;
@@ -102,7 +102,7 @@ export function sameNames(installed: Installed, own: readonly OwnProperty[]): re
     ),
   );
   const said = (id: string) =>
-    (isWhole(id) ? id : ofGroups.get(id)) ?? `one from ${ofProject.has(id) ? 'this project' : 'glop'}`;
+    (isWhole(id) ? id : ofGroups.get(id)) ?? `one from ${ofProject.has(id) ? 'this project' : 'glopper'}`;
   return installed.properties.flatMap(({ id, extension, name }) =>
     (byName.get(sameName(name)) ?? [])
       .filter((other) => other.id !== id)

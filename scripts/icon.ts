@@ -1,4 +1,6 @@
-/** Draws the icon of glop for Windows, in every size that Windows shows it in. Its one source is `src/page/icon.svg`. */
+/**
+ * Draws the icon of glopper for Windows, in every size that Windows shows it in. Its one source is `src/page/icon.svg`.
+ */
 import { join } from 'node:path';
 import sharp from 'sharp';
 

@@ -4,9 +4,9 @@ import type { Item } from './item.ts';
 import { Keep } from './keep.ts';
 import { Random } from './random.ts';
 
-const { GLOP_SEED = '7', GLOP_ROUNDS = '300' } = process.env;
+const { GLOPPER_SEED = '7', GLOPPER_ROUNDS = '300' } = process.env;
 
-const random = new Random(Number(GLOP_SEED));
+const random = new Random(Number(GLOPPER_SEED));
 const IDS = ['ann', 'bo', 'cy', 'eggs', 'milk', 'flour', 'lantern', 'ginger'];
 
 const some = (field: string, from: readonly string[]) =>
@@ -59,7 +59,7 @@ function change(keep: Keep, items: Map<string, Item>): void {
 test('one change comes to the same as working out everything', () => {
   const db = new Database();
   const items = new Map<string, Item>();
-  for (let n = 0; n < Number(GLOP_ROUNDS); n += 1) {
+  for (let n = 0; n < Number(GLOPPER_ROUNDS); n += 1) {
     const keep = new Keep(db);
     for (let more = random.below(2); more >= 0; more -= 1) change(keep, items);
     keep.workOut();

@@ -23,7 +23,7 @@ afterEach(() => {
 
 const namesIn = ({ db }: Now) => db.all<[string]>("select name from items where kind <> 'activity'").flat();
 const problems = ({ db }: Now) => db.all<[string]>("select row from items where name like 'Lantern%'").join();
-const cache = () => `${root}/.glop/cache.db`;
+const cache = () => `${root}/.glopper/cache.db`;
 
 test('a record with a name in any script is there', () => {
   fill(root, (all) => all.record('tasks', taskNamed('東京'), { what: 'created', to: 'to-do' }));

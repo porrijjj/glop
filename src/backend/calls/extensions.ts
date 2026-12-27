@@ -1,4 +1,4 @@
-/** Installs what adds to glop on this computer. Nothing else ever does. */
+/** Installs what adds to glopper on this computer. Nothing else ever does. */
 import { findExtensions, placesOn } from '#backend/extensions/installed.ts';
 import { installFrom, installZip } from '#backend/extensions/installing.ts';
 import { refuseAnother, refuseOwn, refuseTaken, replacing } from '#backend/extensions/replacing.ts';
@@ -22,7 +22,7 @@ interface Installing {
 interface Around extends World {
   /** The folder that somebody is in. */
   readonly folder: string;
-  /** The extensions that come with glop. */
+  /** The extensions that come with glopper. */
   readonly own: readonly InstalledExtension[];
 }
 interface Asked {
@@ -150,7 +150,7 @@ export async function install(here: Here, project: string | undefined, asked: As
   if (project !== undefined && wanted.length > 0) return getNeeded(here, project, { wanted, replaces }, world);
   if (said === undefined)
     throw new Refused(
-      `${project === undefined ? 'No glop project found here' : 'This project does not list any extensions yet'}. Pass a folder, ZIP file, or URL to install`,
+      `${project === undefined ? 'No glopper project found here' : 'This project does not list any extensions yet'}. Pass a folder, ZIP file, or URL to install`,
     );
   const installing =
     knownAs(here.home, said) ?? (await get(here.home, said, world, guard(here, project, asked, world)));

@@ -8,7 +8,7 @@ import { valueOf } from './facts.tsx';
 import { OWN_SECTIONS } from './own-sections.tsx';
 import type { GivenSection, Section } from './section-code.ts';
 
-/** Whether a record has it. The code of an extension isn't asked, or glop would have to load it for that. */
+/** Whether a record has it. The code of an extension isn't asked, or glopper would have to load it for that. */
 export function hasDrawn({ id, types, properties = [] }: Section, { known, record, shown }: GivenSection): boolean {
   const own = OWN_SECTIONS[id];
   if (own) return own.has(known);

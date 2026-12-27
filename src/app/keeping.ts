@@ -1,4 +1,4 @@
-/** Keeps a glop running for as long as the app is open. Without one, nothing keeps what somebody writes. */
+/** Keeps a glopper running for as long as the app is open. Without one, nothing keeps what somebody writes. */
 import { join } from 'node:path';
 import { app } from 'electron';
 import { type Serving, servingOn } from '#backend/calls/at-home.ts';
@@ -25,8 +25,8 @@ export class Keeper {
   }
 
   start = (): void => {
-    delete process.env['NODE_OPTIONS']; // somebody sets it for programs of their own, and glop could refuse to start with it
-    const script = join(import.meta.dirname, '../command/glop.mjs');
+    delete process.env['NODE_OPTIONS']; // somebody sets it for programs of their own, and glopper could refuse to start with it
+    const script = join(import.meta.dirname, '../command/glopper.mjs');
     startServing(this.#home, [join(process.resourcesPath, 'node.exe'), script]);
   };
 
@@ -63,7 +63,10 @@ export class Keeper {
     }
   }
 
-  /** From when there is one. When it can't bring it back, the page says that glop isn't running, and somebody has to load that again. */
+  /**
+   * From when there is one. When it can't bring it back, the page says that glopper isn't running, and somebody has to
+   * load that again.
+   */
   async watch(): Promise<void> {
     if (this.#isWatching) return;
     this.#isWatching = true;

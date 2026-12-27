@@ -9,10 +9,10 @@ import { INSTALLED, collections } from './sample-extension.ts';
 import { tabFrom } from './tabs.ts';
 import { takeIn } from './take-in.ts';
 
-/** Other numbers try more: `GLOP_SEED=3 GLOP_ROUNDS=80 npx vitest run src/backend/cache`. */
-const { GLOP_SEED = '7', GLOP_ROUNDS = '10' } = process.env;
+/** Other numbers try more: `GLOPPER_SEED=3 GLOPPER_ROUNDS=80 npx vitest run src/backend/cache`. */
+const { GLOPPER_SEED = '7', GLOPPER_ROUNDS = '10' } = process.env;
 
-const project = new RandomProject(Number(GLOP_SEED));
+const project = new RandomProject(Number(GLOPPER_SEED));
 const db = new Database();
 afterAll(() => {
   db.close();
@@ -48,7 +48,7 @@ const lists = (columns: Columns) =>
 test('after any changes a cache is the same as one made from nothing', () => {
   takeIn(db, project.root, INSTALLED());
   const columns = new Columns(db);
-  for (let n = 1; n <= Number(GLOP_ROUNDS); n += 1) {
+  for (let n = 1; n <= Number(GLOPPER_ROUNDS); n += 1) {
     for (let more = n % 3; more >= 0; more -= 1) project.change();
     const version = takeIn(db, project.root, INSTALLED());
     expect(takeIn(db, project.root, INSTALLED())).toBe(version); // nothing changed

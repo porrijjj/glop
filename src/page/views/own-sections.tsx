@@ -1,4 +1,7 @@
-/** The sections of glop that list nothing. An extension names a file for this, and the properties that a record needs for it. */
+/**
+ * The sections of glopper that list nothing. An extension names a file for this, and the properties that a record needs
+ * for it.
+ */
 import type { Known } from '#page/data/record.ts';
 import { Problems } from '#page/pieces/notice.tsx';
 import { Description, isDescribed } from './description.tsx';

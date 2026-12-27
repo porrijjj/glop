@@ -1,15 +1,15 @@
-/** Which glop this is. The build writes it into what it makes, and nothing says it while the code runs as it is. */
+/** Which glopper this is. The build writes it into what it makes, and nothing says it while the code runs as it is. */
 import { join } from 'node:path';
 
 /** By this name the system knows the app. It has to stay, or a new one is installed beside the old one. */
-export const APP = 'io.github.porrijjj.glop';
+export const APP = 'io.github.porrijjj.glopper';
 
 interface Made {
   readonly COMMIT?: string;
   readonly CHECKOUT?: string;
 }
 
-/** What an installed glop was made from. None in one that somebody still works on. */
+/** What an installed glopper was made from. None in one that somebody still works on. */
 export const commit = (globalThis as Made).COMMIT;
 /** The folder of the code that somebody works on. */
 export const checkout = (globalThis as Made).CHECKOUT ?? join(import.meta.dirname, '..');

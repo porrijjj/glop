@@ -168,7 +168,7 @@ function toChoose(id: string, { stages }: Asset, words: Words): string[] {
   const all = new Map(stages.flatMap(({ unchosen = [] }) => unchosen).map(({ group, tags }) => [group, tags]));
   return Array.from(all, ([group, tags]) => {
     const names = tags.map((tag) => words.choice(group, tag)).join(', ');
-    return `Choose a tag for ${words.property(group)?.name ?? group}: glop set ${id} --${group} VALUE (${names})`;
+    return `Choose a tag for ${words.property(group)?.name ?? group}: glopper set ${id} --${group} VALUE (${names})`;
   });
 }
 
@@ -215,7 +215,7 @@ export function assetBlocks(about: About, asked: string | undefined): string[][]
   const { canceled, steps } = asset;
   if (canceled && asked === undefined) {
     const { who, at, why } = canceled;
-    return [[`Canceled by ${words.who(who)}, ${dayOf(at)}: ${why}`, `Resume with: glop resume ${id}`]];
+    return [[`Canceled by ${words.who(who)}, ${dayOf(at)}: ${why}`, `Resume with: glopper resume ${id}`]];
   }
   const shown = steps.filter((step) => (asked === undefined ? step.open : step.id === asked));
   const others = Object.entries(

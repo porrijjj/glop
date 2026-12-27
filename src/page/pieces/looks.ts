@@ -1,8 +1,8 @@
-/** Has glop look what a website says about a page that somebody sees a link to. */
+/** Has glopper look what a website says about a page that somebody sees a link to. */
 import { createContext, use, useEffect } from 'react';
 import type { Cover } from '#calls/shapes/files.ts';
 
-/** Asks glop to look, which it does once for each link. What it finds comes with the next answers. */
+/** Asks glopper to look, which it does once for each link. What it finds comes with the next answers. */
 type Look = (link: string) => void;
 export const LookContext = createContext<Look>(() => {});
 

@@ -34,7 +34,7 @@ const open = call({
 });
 const serve = call({
   kind: 'ask',
-  help: 'Serve the dashboard until inactive for 10 minutes. Started automatically by glop open',
+  help: 'Serve the dashboard until inactive for 10 minutes. Started automatically by glopper open',
   takes: z.strictObject({}),
   gives: z.null(),
 });
@@ -51,9 +51,9 @@ const own: Readonly<Record<string, Own>> = {
   serve: {
     call: serve,
     does: async ({ terminal: { home, programs }, finds }) => {
-      const glop = await keepServing({ home, finds, page: builtPage(programs.page) });
-      if (!glop) return 'glop is already serving the dashboard';
-      await glop.over;
+      const glopper = await keepServing({ home, finds, page: builtPage(programs.page) });
+      if (!glopper) return 'glopper is already serving the dashboard';
+      await glopper.over;
       return 'Stopped serving the dashboard after inactivity';
     },
   },

@@ -1,7 +1,7 @@
 /**
- * The `glop` command while we work on it. Which home folder it uses is explained in home.ts.
+ * The `glopper` command while we work on it. Which home folder it uses is explained in home.ts.
  *
- *     node scripts/glop.ts find lantern
+ *     node scripts/glopper.ts find lantern
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';

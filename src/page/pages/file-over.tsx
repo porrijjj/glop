@@ -1,4 +1,4 @@
-/** A file that is open over the page: what glop knows about it, and what the page remembers of it there. */
+/** A file that is open over the page: what glopper knows about it, and what the page remembers of it there. */
 import { useState } from 'react';
 import { placeOver, type Link } from '#page/data/address.ts';
 import { useFile } from '#page/data/file.ts';

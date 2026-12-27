@@ -1,4 +1,4 @@
-/** The pages of a project with their tabs, the way the project wrote them. glop has none of its own. */
+/** The pages of a project with their tabs, the way the project wrote them. glopper has none of its own. */
 import { WORK } from '#backend/files/first-page.ts';
 import type { Pages } from '#backend/files/formats.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';

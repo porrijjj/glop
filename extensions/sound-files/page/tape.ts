@@ -1,6 +1,6 @@
 /**
- * A sound played from memory, like the browser's own player as far as glop uses that. The browser leaves some milliseconds
- * between two rounds of a file, so with it nobody could hear whether a sound has a gap itself.
+ * A sound played from memory, like the browser's own player as far as glopper uses that. The browser leaves some
+ * milliseconds between two rounds of a file, so with it nobody could hear whether a sound has a gap itself.
  */
 export class Tape extends EventTarget {
   readonly #room: AudioContext;

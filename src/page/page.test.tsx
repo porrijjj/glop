@@ -1,28 +1,28 @@
 // @vitest-environment happy-dom
 import { afterAll, afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { does, EXAMPLE, glopWith, project, Refused } from '#page/testing/glop.ts';
+import { does, EXAMPLE, glopperWith, project, Refused } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
 import { openPage } from './open.tsx';
 
 const ends: (() => void)[] = [];
 let calls = '';
 let stop = () => {};
-const glop = await glopWith(1000);
-const [first = '', second = ''] = glop.ids;
+const glopper = await glopperWith(1000);
+const [first = '', second = ''] = glopper.ids;
 const { find, watch } = does;
-afterAll(glop.close);
+afterAll(glopper.close);
 beforeEach(async () => {
-  glop.beTheo();
-  // What glop answers can then be held or refused
+  glopper.beTheo();
+  // What glopper answers can then be held or refused
   for (const name of ['find', 'watch'] as const) vi.spyOn(does, name);
-  const server = await glop.start();
+  const server = await glopper.start();
   ({ calls, end: stop } = server);
   ends.push(server.end);
 });
 afterEach(() => {
   for (const end of ends.splice(0).toReversed()) end();
   vi.restoreAllMocks();
-  glop.undo();
+  glopper.undo();
   sessionStorage.clear();
   readAgain();
 });
@@ -69,7 +69,7 @@ test('the way back and forward leads through the popups, and each is as it was l
 const people = () => document.querySelectorAll<HTMLElement>('[name="person"]');
 
 test('the page asks once who you are, before anything else', async () => {
-  glop.beNobody();
+  glopper.beNobody();
   const close = open(`#/tasks/all?over=record/${first}`);
   await soon(() => expect(people()).toHaveLength(2));
   expect(document.querySelector('header')).toBe(null);
@@ -95,10 +95,10 @@ const fastClock = () => {
 
 test('a user who was set up in another window is that one here too', async () => {
   fastClock();
-  glop.beNobody();
+  glopper.beNobody();
   open(`#/tasks/all?over=record/${first}`);
   await soon(() => expect(people()).toHaveLength(2));
-  glop.beTheo();
+  glopper.beTheo();
   await later(() => expect(layer()?.querySelector('h2')?.textContent).toBe('Task 1'));
 });
 
@@ -215,8 +215,8 @@ test('what you write stays until it is sent, and then is in the log of its recor
 });
 
 test('what is gone or damaged never breaks the page', async () => {
-  sessionStorage.setItem('glop:saltport:scroll:tasks/statuses', '{"left":');
-  sessionStorage.setItem('glop:saltport:filters:tasks/statuses', '[1]');
+  sessionStorage.setItem('glopper:saltport:scroll:tasks/statuses', '{"left":');
+  sessionStorage.setItem('glopper:saltport:filters:tasks/statuses', '[1]');
   open('#/old/tab?over=record/deleted');
   await soon(() => expect(layer()?.textContent).toBe('This record is no longer available.'));
   expect(main()).not.toBeNull();
@@ -240,7 +240,7 @@ test('a change keeps the rows on the screen, their focus and the place, also whi
     await promise;
     return answer;
   });
-  glop.add(...Array.from({ length: 20 }, (_, i) => `New ${i}`));
+  glopper.add(...Array.from({ length: 20 }, (_, i) => `New ${i}`));
   scroll(497 * TALL);
   resolve();
   await soon(() => expect(main()?.scrollTop).toBe(517 * TALL));
@@ -251,42 +251,42 @@ test('a change keeps the rows on the screen, their focus and the place, also whi
 });
 
 async function* once(until: Promise<void>) {
-  yield { project, version: null, why: 'This project needs a newer glop' };
+  yield { project, version: null, why: 'This project needs a newer glopper' };
   await until;
   yield { project, version: '1' };
   throw new Error('The folder can’t be read');
 }
 const says = (words: string) => soon(() => expect(document.body.textContent).toContain(words));
 
-test('what may be old is said, and glop is asked again by itself', async () => {
+test('what may be old is said, and glopper is asked again by itself', async () => {
   fastClock();
   const { promise, resolve } = Promise.withResolvers<void>();
   vi.mocked(does.watch).mockImplementation(() => once(promise));
   open('#/tasks/all');
-  await says('This project needs a newer glop');
+  await says('This project needs a newer glopper');
   resolve();
   await says('Data may be out of date. The folder can’t be read');
   vi.mocked(does.watch).mockImplementation(watch);
   await later(() => expect(document.body.textContent).not.toContain('may be out of date'));
   vi.mocked(does.find).mockRejectedValue(new Refused('This list can’t be read'));
-  glop.add('New');
+  glopper.add('New');
   await says('Data may be out of date. This list can’t be read');
   vi.mocked(does.find).mockImplementation(find);
-  glop.add('Newer');
+  glopper.add('Newer');
   await soon(() => expect(document.body.textContent).not.toContain('may be out of date'));
 });
 
-test('a record that is opened while glop isn’t running says so, and comes once it is back', async () => {
+test('a record that is opened while glopper isn’t running says so, and comes once it is back', async () => {
   layOut();
   const port = Number(new URL(calls).port);
   open('#/tasks/all');
   await shows('Task 1');
   stop();
-  await says('glop isn’t running');
+  await says('glopper isn’t running');
   location.hash = `#/tasks/all?over=record/${second}`;
-  await soon(() => expect(layer()?.textContent).toContain('glop isn’t running'));
+  await soon(() => expect(layer()?.textContent).toContain('glopper isn’t running'));
   expect(document.querySelector('dialog')?.className).not.toContain('opacity-none');
-  const { end } = await glop.start(port);
+  const { end } = await glopper.start(port);
   ends.push(end);
   await popup('Task 2');
 });

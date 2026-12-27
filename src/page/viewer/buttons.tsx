@@ -66,7 +66,7 @@ const OPTIONS = 'Display options';
 function OutButton({ file: { link, url } }: { file: File }) {
   if (link !== undefined) return <ButtonLink icon="open" label="Open link" href={link} />;
   if (url === undefined) return null;
-  const { glop: app } = window;
+  const { glopper: app } = window;
   if (!app) return <ButtonLink icon="download" label="Download" href={url} download />;
   return <Button look="plain" icon="folder" label="Show in folder" onClick={() => void app.showInFolder(url)} />;
 }

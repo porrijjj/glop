@@ -6,7 +6,7 @@
   "about": "Create, edit, and review sound assets in Noises.",
   "needs": [
     {
-      "id": "glop",
+      "id": "glopper",
       "version": "0.0.0"
     }
   ],

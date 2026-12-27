@@ -1,8 +1,8 @@
 /**
- * The app: a window of its own for the page. To glop it is one more browser, so it uses the glop that is running or starts
- * the same one as `glop open`, and both can be used side by side.
+ * The app: a window of its own for the page. To glopper it is one more browser, so it uses the glopper that is running
+ * or starts the same one as `glopper open`, and both can be used side by side.
  *
- *     glop.exe --project FOLDER
+ *     glopper.exe --project FOLDER
  *
  * `--hidden` never shows the window, for tests. `--quit` closes the one that runs and shows nothing.
  */
@@ -28,10 +28,10 @@ function begin(): void {
   const window = makeWindow(home);
   letAsk(home, window);
   letMove(window);
-  const glop = new Keeper(home);
-  closeOnceKept(window, home, glop);
-  leaveAtEnd(glop);
-  const show = shownBy(window, home, glop);
+  const glopper = new Keeper(home);
+  closeOnceKept(window, home, glopper);
+  leaveAtEnd(glopper);
+  const show = shownBy(window, home, glopper);
   app.on('window-all-closed', () => {
     app.quit();
   });
@@ -52,7 +52,7 @@ function begin(): void {
   void show(named);
 }
 
-app.setPath('userData', join(home, '.glop/app'));
+app.setPath('userData', join(home, '.glopper/app'));
 if (quit === true) app.exit(await quitOthers(home));
 else if (app.requestSingleInstanceLock({ named } satisfies Given)) app.once('ready', begin); // which is only once this file has run
 else app.quit();

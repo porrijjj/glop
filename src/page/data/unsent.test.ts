@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
 import { expect, onTestFinished, test } from 'vitest';
 import { recordId } from '#calls/shapes/ids.ts';
-import { glopWith, project } from '#page/testing/glop.ts';
+import { glopperWith, project } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
 import { THEO } from '#page/testing/you.ts';
 import { connect } from './connection.ts';
 
-test('nothing is lost when two windows write in the same place while glop is away', async () => {
-  const glop = await glopWith();
-  onTestFinished(glop.close);
-  const { calls, port, end } = await glop.start();
+test('nothing is lost when two windows write in the same place while glopper is away', async () => {
+  const glopper = await glopperWith();
+  onTestFinished(glopper.close);
+  const { calls, port, end } = await glopper.start();
   const [one, other] = [calls, calls].map((address) => {
     const window = connect(address);
     onTestFinished(async () => {
@@ -25,7 +25,7 @@ test('nothing is lost when two windows write in the same place while glop is awa
   one?.write('Hang it higher.');
   other?.write('Hang');
   other?.write('Hang it lower.');
-  onTestFinished((await glop.start(port)).end);
+  onTestFinished((await glopper.start(port)).end);
   await soon(() => {
     expect(one?.text()).toBe(other?.text());
     expect(one?.text()?.split('\n\n').toSorted()).toEqual(['Hang it higher.', 'Hang it lower.']);

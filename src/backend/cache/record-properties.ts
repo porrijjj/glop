@@ -2,7 +2,7 @@
 import type { Drawing } from '#backend/files/drawn.ts';
 import { entriesFor } from '#backend/files/entries.ts';
 import { PROJECT, PROPERTIES } from '#backend/files/places.ts';
-import { type BroughtProperty, kindOfGlop, type OwnProperty, type PropertyKind } from '#backend/files/property.ts';
+import { type BroughtProperty, kindOfGlopper, type OwnProperty, type PropertyKind } from '#backend/files/property.ts';
 import { isLostIn, type Shared, unread } from '#backend/files/read.ts';
 import type { RecordProperty } from '#backend/rules/properties.ts';
 import { isTakenBy } from '#backend/rules/tags.ts';
@@ -41,7 +41,7 @@ type Kind = Pick<Added, 'kind' | 'drawing' | 'fixed'>;
 
 /** Without the extension of its kind, a value stays as it is and is shown as text. */
 function kindOf({ kind, name }: { kind: string; name: string }, kinds: readonly PropertyKind[], why: Why) {
-  const own = kindOfGlop(kind);
+  const own = kindOfGlopper(kind);
   if (own) return { is: { kind: own } satisfies Kind };
   const found = kinds.find(({ id }) => id === kind);
   if (found) return { is: { kind: found.as, drawing: found } satisfies Kind };

@@ -1,4 +1,7 @@
-/** Finds what extensions bring to glop, its types of files, views, sections and properties: those that come with it, and those that somebody installed. */
+/**
+ * Finds what extensions bring to glopper, its types of files, views, sections and properties: those that come with it,
+ * and those that somebody installed.
+ */
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { inOrder } from '#backend/files/entries.ts';
@@ -9,14 +12,17 @@ import { ownersOf, sayTaken, takenFrom } from './endings.ts';
 import { contentIn, findExtensions, reading, triedExtensions } from './installed.ts';
 import { missingIn } from './missing.ts';
 
-/** The extensions that come with glop, each in a folder with its ID. They are read like any other. */
+/** The extensions that come with glopper, each in a folder with its ID. They are read like any other. */
 export const extensionsIn = (folder: string): readonly InstalledExtension[] =>
   (existsSync(folder) ? readdirSync(folder) : []).flatMap((id) => {
     const content = contentIn(join(folder, id));
     return content === undefined ? [] : [extensionIn(id, join(folder, id), content)];
   });
 
-/** Gives what there is right now on this computer, of which each project only has what it uses. `own` are the extensions that come with glop. */
+/**
+ * Gives what there is right now on this computer, of which each project only has what it uses. `own` are the extensions
+ * that come with glopper.
+ */
 export function finding(home: string, own: readonly InstalledExtension[]) {
   const read = reading();
   return () => {

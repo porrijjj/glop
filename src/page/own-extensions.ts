@@ -1,4 +1,7 @@
-/** Lets the page draw files while we work on it. What the extensions that come with glop have for that is then still no JavaScript. */
+/**
+ * Lets the page draw files while we work on it. What the extensions that come with glopper have for that is then still
+ * no JavaScript.
+ */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';

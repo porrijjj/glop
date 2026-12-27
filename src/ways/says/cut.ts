@@ -17,7 +17,7 @@ export const commandFor = (
   { stage, part }: Step,
 ): string =>
   [
-    'glop show',
+    'glopper show',
     id,
     '--stage',
     stage,

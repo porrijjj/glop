@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 const NOW: readonly (readonly [string, string])[] = [
   ['tasks.json has no status', 'statuses.json has no status'],
   ['tasks.json has no property', 'properties.json has no property'],
-  ['from tags.json', 'from glop/tags'],
-  ['name in team.json', 'name in glop/team'],
+  ['from tags.json', 'from glopper/tags'],
+  ['name in team.json', 'name in glopper/team'],
   ['; this area has no tag groups, so remove it', ', because this extension has no tag groups. Remove it'],
   [': cakes has no tags, so remove it', ', because cakes has no tags. Remove it'],
   [': this project has no tags, so remove it', ', because this project has no tags. Remove it'],
@@ -29,8 +29,8 @@ const SAID: readonly (readonly [RegExp, string])[] = [
   ],
   [/: comment (\S+), which it answers, is not there/gu, ': parent comment $1 was not found'],
   [
-    / needs another name, because the glop command already uses (\w+) to say who did something/gu,
-    ' conflicts with the reserved glop option --$1. Choose another ID',
+    / needs another name, because the glopper command already uses (\w+) to say who did something/gu,
+    ' conflicts with the reserved glopper option --$1. Choose another ID',
   ],
   [
     /links need a stage with several files, so set holds to several or remove links/gu,

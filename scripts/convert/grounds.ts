@@ -72,7 +72,7 @@ export class Grounds {
     return { ...known, [below.at(-1) ?? key]: eventId(this.#record, key, 'unknown', revision) };
   }
 
-  /** What these hand-ins hold, the way glop compares them from now on. */
+  /** What these hand-ins hold, the way glopper compares them from now on. */
   #held = (builtOn: BuiltOn) =>
     Object.entries(builtOn).map(([step, id]) => {
       const handed = this.#handIns.get(step)?.all.find((one) => one.id === id)?.handed;

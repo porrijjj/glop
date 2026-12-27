@@ -1,9 +1,10 @@
 /**
- * Keeps a glop away from a project that another one saved, before it writes anything there.
+ * Keeps a glopper away from a project that another one saved, before it writes anything there.
  *
  * Every file says its own `format`, which is how to read that file. The project has a number as well, for all of them
- * together: its edition. A glop that doesn't know it can't use anything in the project. It rises by one whenever the
- * format of any kind of file does, and also when an older glop would refuse what this one writes, such as a new field.
+ * together: its edition. A glopper that doesn't know it can't use anything in the project. It rises by one whenever the
+ * format of any kind of file does, and also when an older glopper would refuse what this one writes, such as a new
+ * field.
  *
  * Whoever raises a number keeps to three rules, since Git can bring an old file into a new project at any time:
  *
@@ -19,23 +20,23 @@
 import { z } from 'zod';
 import { parsed, Unreadable } from './json.ts';
 
-/** The one that this glop reads and writes. */
+/** The one that this glopper reads and writes. */
 export const EDITION = 1;
 
 /** Only this field, since any other can be another one there. */
 const SAYS = z.looseObject({ edition: z.int().default(0) });
 
 /**
- * Why this glop can't use a project, by the text of its project.json. None as well when nobody can read that, which is said
- * where it is read as a whole.
+ * Why this glopper can't use a project, by the text of its project.json. None as well when nobody can read that, which
+ * is said where it is read as a whole.
  */
 export function whyOther(text: () => string): string | undefined {
   try {
     const its = SAYS.safeParse(parsed(text())).data?.edition;
     if (its === undefined || its === EDITION) return undefined;
     return its > EDITION
-      ? 'This project requires a newer version of glop. Update glop to open it'
-      : 'This project was saved with an older version of glop and cannot be opened by this version';
+      ? 'This project requires a newer version of glopper. Update glopper to open it'
+      : 'This project was saved with an older version of glopper and cannot be opened by this version';
   } catch (error) {
     if (error instanceof Unreadable || (error instanceof Error && 'code' in error)) return undefined;
     throw error;

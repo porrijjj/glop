@@ -1,4 +1,7 @@
-/** The files that records list, which people and tools change without telling glop. Each is only read again when it changed. */
+/**
+ * The files that records list, which people and tools change without telling glopper. Each is only read again when it
+ * changed.
+ */
 import { isDeepStrictEqual } from 'node:util';
 import { Folders, placeOfExtension } from '#backend/files/folders.ts';
 import type { Mark } from '#backend/files/look.ts';

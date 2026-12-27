@@ -1,4 +1,4 @@
-/** What a project says while one of its files was saved by a newer glop. */
+/** What a project says while one of its files was saved by a newer glopper. */
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import * as formats from '#backend/files/formats.ts';
 import { onDisk, textsIn } from '#backend/files/look.ts';
@@ -57,7 +57,7 @@ test.each([
 ])('nobody is told that something is missing because %s cannot be read', async (_, place) => {
   await newer(place, async () => {
     const now = await said();
-    expect(now).toContain('requires a newer version of glop');
+    expect(now).toContain('requires a newer version of glopper');
     expect(now).not.toMatch(/delete the folder|Remove it|has no |does not use/u);
   });
 });

@@ -1,4 +1,4 @@
-/** Loads something from a website for glop itself, so whoever answers learns nothing but that somebody asked. */
+/** Loads something from a website for glopper itself, so whoever answers learns nothing but that somebody asked. */
 import { lookup } from 'node:dns/promises';
 import * as plain from 'node:http';
 import * as safe from 'node:https';

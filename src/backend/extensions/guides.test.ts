@@ -9,7 +9,7 @@ const [smallest = '', ...later] = Array.from(said.matchAll(/^```json\n([^]*?)^``
 const fields = later.filter((text) => text.startsWith('"'));
 const read = (text: string) => z.record(z.string(), z.unknown()).parse(JSON.parse(text));
 
-test('glop takes the extension in its guide, as it is at first and with all that comes later', () => {
+test('glopper takes the extension in its guide, as it is at first and with all that comes later', () => {
   const whole = Object.fromEntries(
     [smallest, ...fields.map((text) => `{${text}}`)].flatMap((text) => Object.entries(read(text))),
   );

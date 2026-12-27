@@ -1,4 +1,7 @@
-/** The way in for a terminal, such as `glop find lantern --status "In review"`. It is made from the list of calls and decides nothing. */
+/**
+ * The way in for a terminal, such as `glopper find lantern --status "In review"`. It is made from the list of calls and
+ * decides nothing.
+ */
 import { hereWith } from '#backend/calls/around.ts';
 import { refusalIn, Refused } from '#backend/calls/refusal.ts';
 import { HELP, helpOn, itself } from './command/itself.ts';

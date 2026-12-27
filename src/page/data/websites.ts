@@ -1,4 +1,6 @@
-/** Has glop look what a website says about a link. Nobody waits for it, since a new version comes with what it found. */
+/**
+ * Has glopper look what a website says about a link. Nobody waits for it, since a new version comes with what it found.
+ */
 import { useCallback } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 

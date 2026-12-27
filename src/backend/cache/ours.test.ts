@@ -28,7 +28,7 @@ function names(): string[] {
 
 /** Makes the cache one from another computer: a file of its own, with something else in it. */
 function send(sql: string): void {
-  const [cache, sent] = [join(root, '.glop/cache.db'), join(root, 'sent.db')];
+  const [cache, sent] = [join(root, '.glopper/cache.db'), join(root, 'sent.db')];
   copyFileSync(cache, sent);
   const db = new DatabaseSync(sent);
   db.exec(sql);
@@ -49,10 +49,13 @@ test.each([
   expect(existsSync(planted())).toBe(false);
 });
 
-test.each(['.glop', '.glop/previews'])('%s is refused when it is a link, so nothing behind it is deleted', (place) => {
-  mkdirSync(join(root, place, '..'), { recursive: true });
-  const outside = linkOut(root, place);
-  expect(names).toThrow('is a symlink');
-  expect(existsSync(join(outside, 'secret.txt'))).toBe(true);
-  remove(outside);
-});
+test.each(['.glopper', '.glopper/previews'])(
+  '%s is refused when it is a link, so nothing behind it is deleted',
+  (place) => {
+    mkdirSync(join(root, place, '..'), { recursive: true });
+    const outside = linkOut(root, place);
+    expect(names).toThrow('is a symlink');
+    expect(existsSync(join(outside, 'secret.txt'))).toBe(true);
+    remove(outside);
+  },
+);

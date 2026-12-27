@@ -6,7 +6,7 @@
   "about": "Plays videos and shows their dimensions and duration.",
   "needs": [
     {
-      "id": "glop",
+      "id": "glopper",
       "version": "0.0.0"
     }
   ],

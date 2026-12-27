@@ -23,7 +23,7 @@ export const ownWord = asWord(
 export const whole = z
   .string()
   .regex(/^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/u, 'use EXTENSION/ID, such as flags/banner');
-/** One of glop or of the project, or one that an extension brings. */
+/** One of glopper or of the project, or one that an extension brings. */
 export const anyWord = z
   .string()
   .regex(/^(?:[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/u, 'use ID, or EXTENSION/ID if it comes from an extension');
@@ -35,11 +35,14 @@ export const hash = z.string().regex(/^[0-9a-f]{64}$/u, 'not a valid SHA-256 fin
 /** Windows also finds a folder such as .git with dots or spaces after its name, or as GIT~1. */
 const without = (folder: string) =>
   new RegExp(String.raw`^(?![\s\S]*(?:^|/)(?:\.${folder}|${folder}~\d+)[ .]*(?:/|$))`, 'iu');
-/** A file that people can list or copy. Git keeps passwords in its own folder, and glop in its own what it can make again. */
+/**
+ * A file that people can list or copy. Git keeps passwords in its own folder, and glopper in its own what it can make
+ * again.
+ */
 export const reachable = z
   .string()
   .regex(without('git'), 'cannot reference files inside .git')
-  .regex(without('glop'), 'cannot reference files inside .glop');
+  .regex(without('glopper'), 'cannot reference files inside .glopper');
 export const path = reachable
   .regex(/^(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:\p{Cc}]+$/u, 'use a relative path inside the folder with /')
   .regex(/^(?!\.?\/)(?!.*\/\.?(?:\/|$))(?!\.$)/su, 'write this path without . or empty folder names')

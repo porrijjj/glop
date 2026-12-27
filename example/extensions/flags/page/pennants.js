@@ -1,5 +1,5 @@
 import { createElement as draw } from 'react';
-import { CardsHeading, Lines, RecordLink, Room, recordOf } from 'glop/page';
+import { CardsHeading, Lines, RecordLink, Room, recordOf } from 'glopper/page';
 
 const WIDE = 220; // about as wide as each one gets
 const heights = { heading: 60, row: 72 };

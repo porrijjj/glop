@@ -28,7 +28,7 @@ const bring = (id: string, backend: string, other: object = {}) => {
     name: id,
     version: '1.0.0',
     about: 'Levels.',
-    needs: [{ id: 'glop', version: '0.0.0' }],
+    needs: [{ id: 'glopper', version: '0.0.0' }],
   };
   put(folder, `some/${id}/extension.json`, JSON.stringify({ ...says, file_types: [{ ...type, ...other }] }));
   put(folder, `some/${id}/level.mjs`, backend);

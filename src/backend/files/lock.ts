@@ -16,8 +16,8 @@ function refuseLink(place: string): void {
 }
 
 /**
- * Where glop puts what it can make again, which Git leaves out. A project from somebody else can bring one too, and through a
- * link there glop would write and delete wherever that leads.
+ * Where glopper puts what it can make again, which Git leaves out. A project from somebody else can bring one too, and
+ * through a link there glopper would write and delete wherever that leads.
  */
 export function folderFor(root: string): string {
   const made = join(root, MADE);
@@ -36,7 +36,7 @@ function refuseDamaged(database: DatabaseSync, place: string): void {
     countIn(database);
   } catch (error) {
     if (!isDamaged(error)) throw error;
-    throw new NotSaved(`${place} is corrupted. Close all glop instances, delete this file, and try again`, {
+    throw new NotSaved(`${place} is corrupted. Close all glopper instances, delete this file, and try again`, {
       cause: error,
     });
   }
@@ -56,7 +56,7 @@ function opened(root: string, patience: number, name = 'lock'): DatabaseSync {
   }
 }
 
-/** How often a glop was done with changing a project. While it stays the same, none has changed anything. */
+/** How often a glopper was done with changing a project. While it stays the same, none has changed anything. */
 export function changesOf(root: string): number {
   const database = opened(root, BRIEFLY);
   try {
@@ -72,7 +72,7 @@ function count(database: DatabaseSync, changes: number): void {
     database.exec(`PRAGMA busy_timeout = ${PATIENCE}; PRAGMA user_version = ${changes}; COMMIT`);
   } catch (error) {
     throw new NotSaved(
-      'Another process interrupted glop. Close all glop instances and verify whether your change was saved before retrying',
+      'Another process interrupted glopper. Close all glopper instances and verify whether your change was saved before retrying',
       { cause: String(error) },
     );
   }

@@ -32,9 +32,9 @@ export function makeWindow(home: string): BrowserWindow {
   // By this Windows knows that it belongs to the shortcuts of the installer
   if (commit !== undefined) app.setAppUserModelId(APP);
   const window = new BrowserWindow({
-    name: 'glop', // by which its size and place are remembered
+    name: 'glopper', // by which its size and place are remembered
     windowStatePersistence: true,
-    title: 'glop',
+    title: 'glopper',
     width: 1280,
     height: 800,
     show: false,

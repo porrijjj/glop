@@ -19,7 +19,7 @@ afterAll(() => {
 const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
 const typed = {
   home: root,
-  env: { GLOP_BY: 'Ann' },
+  env: { GLOPPER_BY: 'Ann' },
   input: () => '',
   tell: () => {},
   get: () => Promise.reject(new Error('Nothing here needs the internet')),
@@ -46,8 +46,8 @@ test('somebody works on a task from its first day to its last', async () => {
 });
 
 test('whoever looks for something hears which folder nobody can look into', async () => {
-  const closed = 'glop/tasks: could not be opened';
-  const open = shut(root, 'glop/tasks');
+  const closed = 'glopper/tasks: could not be opened';
+  const open = shut(root, 'glopper/tasks');
   try {
     const { text } = await run('find', 'plums');
     expect(text).toContain(`Notice: ${closed}`);
@@ -56,9 +56,11 @@ test('whoever looks for something hears which folder nobody can look into', asyn
   } finally {
     open();
   }
-  const openAll = shut(root, 'glop');
+  const openAll = shut(root, 'glopper');
   try {
-    expect((await run('add', 'task', 'Buy plums', '--requested-by', 'Ann')).text).toContain('glop cannot be accessed');
+    expect((await run('add', 'task', 'Buy plums', '--requested-by', 'Ann')).text).toContain(
+      'glopper cannot be accessed',
+    );
   } finally {
     openAll();
   }
@@ -150,10 +152,11 @@ test('what a choice is for is there before any record has it', async () => {
 test('from a worktree, a path is the file there and never the one with that path in the project', async () => {
   const oven = `${root}-oven`;
   const git = join(root, '.git/worktrees/oven');
-  for (const folder of [git, join(oven, 'glop'), join(oven, 'art/lantern-0')]) mkdirSync(folder, { recursive: true });
+  for (const folder of [git, join(oven, 'glopper'), join(oven, 'art/lantern-0')])
+    mkdirSync(folder, { recursive: true });
   writeFileSync(join(git, 'commondir'), '../..\n');
   writeFileSync(join(oven, '.git'), `gitdir: ${git}\n`);
-  writeFileSync(join(oven, 'glop/project.json'), '{}');
+  writeFileSync(join(oven, 'glopper/project.json'), '{}');
   writeFileSync(join(oven, 'art/lantern-0/base.txt'), 'Burnt');
   const there = async (...argv: string[]) =>
     (await command(argv, { ...typed, folder: join(oven, 'art') }, INSTALLED)).text;
@@ -182,36 +185,36 @@ test('a folder becomes a project once, and what is in it stays', async () => {
   expect(readFileSync(join(folder, 'AGENTS.md'))).toEqual(latin);
   writeFileSync(join(folder, 'AGENTS.md'), 'Be kind.\r\n');
   expect((await init()).text).toContain('Initialized project Harbor');
-  expect((await init()).text).toContain('A glop project already exists in');
-  expect(readFileSync(join(root, '.glop/projects.json'), 'utf8')).toContain('-new"');
+  expect((await init()).text).toContain('A glopper project already exists in');
+  expect(readFileSync(join(root, '.glopper/projects.json'), 'utf8')).toContain('-new"');
   const added = await command(['add', 'task', 'Build a pier', '--requested-by', 'Ann'], inside, INSTALLED);
   const { text } = await command(['project'], inside, INSTALLED);
   const agents = readFileSync(join(folder, 'AGENTS.md'), 'utf8');
   rmSync(folder, { recursive: true, force: true });
   expect(added.text).toContain('Build a pier (Task, To do)');
   expect(text).not.toContain('Notice');
-  expect(agents).toMatch(/^Be kind\.\r\n\r\nThis project uses glop.*\r\n$/u);
+  expect(agents).toMatch(/^Be kind\.\r\n\r\nThis project uses glopper.*\r\n$/u);
 });
 
-test('somebody says who they are outside of any project, and glop never signs for them by itself', async () => {
+test('somebody says who they are outside of any project, and glopper never signs for them by itself', async () => {
   const nowhere = { ...typed, folder: tmpdir(), env: {} };
   expect((await command(['you'], nowhere, INSTALLED)).text).toContain('Provide your name');
   expect((await command(['you', 'Theo'], nowhere, INSTALLED)).text).toContain('You are Theo');
   const { text } = await command(['comment', 'eggs', 'Six'], { ...nowhere, folder: root }, INSTALLED);
-  expect(text).toBe('Specify who made this change, with --by or GLOP_BY');
+  expect(text).toBe('Specify who made this change, with --by or GLOPPER_BY');
 });
 
 test.each([
   [['add', 'task', 'Pie'], 'Specify who requested Pie, with --requested-by'],
   [['add', 'task', 'Pie', '--requested-by', 'Ann', '--descripton', 'Hot'], '--description, '],
   [['add', 'user', 'Whisk'], 'Specify whether Whisk is a person or an agent, with --user-type'],
-  [['assign', 'eggs', 'Whisk'], 'or add an agent with glop add user NAME --user-type agent'],
+  [['assign', 'eggs', 'Whisk'], 'or add an agent with glopper add user NAME --user-type agent'],
   [['assign', 'lantern lantern-0', 'Ann'], 'Cannot assign anyone to Lantern lantern-0 as a whole right now'],
   [['review', 'lantern lantern-0', 'approved', 'Good'], '--revision is missing'],
   [['find', '--status', 'Lost'], 'Lost is not a value of Status. Use '],
   [['find', '--color', 'red'], 'Cannot filter by color. Use '],
   [['find', '--group', 'color'], 'Cannot group by color. Use '],
-  [['add', 'cake', 'Pie'], 'TYPE: use epic, task, asset, user. See glop help add'],
+  [['add', 'cake', 'Pie'], 'TYPE: use epic, task, asset, user. See glopper help add'],
   [['comment', 'eggs', ' '], 'TEXT: cannot be empty'],
   [['comment', 'eggs', '--files', 'http://[::1'], '--files: http://[::1 is not a valid web URL'],
   [
@@ -220,14 +223,14 @@ test.each([
   ],
   [['paint', 'eggs'], 'Unknown command: paint'],
   [['tools', 'saw'], 'saw is not a tool. Use Mixer'],
-  [['show', 'eggs', '--project', '../gone'], 'No glop project found in '],
-])('glop %j is refused', async (argv, why) => {
+  [['show', 'eggs', '--project', '../gone'], 'No glopper project found in '],
+])('glopper %j is refused', async (argv, why) => {
   const { isFine, text } = await run(...argv);
   expect(isFine).toBe(false);
   expect(text).toContain(why);
 });
 
-test.each(Object.keys(commands).map(commandFor))('glop help %s explains all it takes', async (name) => {
+test.each(Object.keys(commands).map(commandFor))('glopper help %s explains all it takes', async (name) => {
   const { isFine, text } = await run('help', name);
   expect(isFine).toBe(true);
   expect(text).not.toMatch(/ {2}\n|undefined/u);
@@ -237,6 +240,6 @@ test.each([
   ['set', true],
   ['plan', true], // only a list that takes the place of the one before
   ['comment', false], // whose files are new each time
-])('glop help %s says that none clears a value: %s', async (name, says) => {
+])('glopper help %s says that none clears a value: %s', async (name, says) => {
   expect((await run('help', name)).text.endsWith('\n\nUse none to clear a value')).toBe(says);
 });

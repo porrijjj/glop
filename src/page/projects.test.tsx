@@ -1,26 +1,26 @@
 // @vitest-environment happy-dom
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { projectId } from '#calls/shapes/ids.ts';
-import { does, glopWith } from '#page/testing/glop.ts';
+import { does, glopperWith } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
 import { openPage } from './open.tsx';
 
-type App = NonNullable<Window['glop']>;
+type App = NonNullable<Window['glopper']>;
 
 /** The page with these projects on the computer, in the app when somebody can choose a folder. */
 async function open(
   projects: Awaited<ReturnType<typeof does.projects>>['projects'],
   chooseFolder?: App['chooseFolder'],
 ) {
-  const glop = await glopWith();
-  onTestFinished(glop.close);
+  const glopper = await glopperWith();
+  onTestFinished(glopper.close);
   const { projects: all } = does;
   vi.spyOn(does, 'projects').mockImplementation(async (...asked) => ({ ...(await all(...asked)), projects }));
   const opened = vi.spyOn(does, 'open').mockResolvedValue({ project: null });
   const make = vi.spyOn(does, 'init').mockResolvedValue({ version: '1', project: 'harbor', name: 'harbor' });
-  const { calls, end } = await glop.start();
+  const { calls, end } = await glopper.start();
   onTestFinished(end);
-  vi.stubGlobal('glop', chooseFolder && { chooseFolder });
+  vi.stubGlobal('glopper', chooseFolder && { chooseFolder });
   const go = vi.spyOn(location, 'assign').mockReturnValue();
   location.hash = '';
   const page = document.createElement('div');
@@ -50,14 +50,14 @@ test('without a project the app starts with one in a folder somebody chooses, an
   const chosen = { id: projectId.parse('chosen'), folder: 'games/harbor' };
   const { page, make, go, press } = await open([], () => Promise.resolve(chosen));
   await press('Open project');
-  await soon(() => expect(page.textContent).toContain('games/harbor is not a glop project yet.'));
+  await soon(() => expect(page.textContent).toContain('games/harbor is not a glopper project yet.'));
   expect(go).not.toHaveBeenCalled();
   await press('Create project here');
   await soon(() => expect(go).toHaveBeenCalledWith('?project=harbor'));
   expect(make).toHaveBeenCalledWith(expect.anything(), { project: 'chosen' });
 });
 
-test('the menu tells projects with the same name apart, and glop remembers the one somebody picks', async () => {
+test('the menu tells projects with the same name apart, and glopper remembers the one somebody picks', async () => {
   const all = [project('saltport', 'Saltport'), project('two', 'Saltport'), project('gone', 'Harbor', 'missing')];
   const { page, opened, go } = await open(all);
   opened.mockResolvedValue({ project: 'two' });

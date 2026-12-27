@@ -35,7 +35,7 @@ export function viewsOf(
   const starts = new Set(meant('type', filter.get('type') ?? types).map((type) => STARTS.get(type)));
   const usual = starts.size === 1 ? starts.values().next().value : 'grid';
   const first = own.find(({ id }) => id === usual) ?? own[0];
-  if (!first) throw new Error('glop has no view of its own for this');
+  if (!first) throw new Error('glopper has no view of its own for this');
   return { all: own, first };
 }
 

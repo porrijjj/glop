@@ -8,7 +8,7 @@ import { servingOn, spawn } from '#backend/calls/at-home.ts';
 
 const { platform, env } = process;
 const packed = join(import.meta.dirname, '../../dist/app/win-unpacked');
-export const program = join(packed, 'glop.exe');
+export const program = join(packed, 'glopper.exe');
 export const node = join(packed, 'resources/node.exe');
 
 /** As if somebody has only this app: no Node, and nothing of ours. */
@@ -21,7 +21,7 @@ const envOf = (home: string) => ({
   USERPROFILE: home,
   APPDATA: home,
   LOCALAPPDATA: home,
-  GLOP_HOME: home,
+  GLOPPER_HOME: home,
 });
 
 /** How a program ended. */
@@ -33,12 +33,12 @@ function exitOf(child: ReturnType<typeof spawn>): Promise<number | null> {
 
 /** Runs a command as somebody does in a terminal. */
 export async function command(home: string, folder: string, ...argv: string[]): Promise<void> {
-  const child = spawn(join(packed, 'bin/glop.exe'), argv, { cwd: folder, env: envOf(home), stdio: 'ignore' });
+  const child = spawn(join(packed, 'bin/glopper.exe'), argv, { cwd: folder, env: envOf(home), stdio: 'ignore' });
   const code = await exitOf(child);
-  if (code !== 0) throw new Error(`glop ${argv.join(' ')} ended with ${code}`);
+  if (code !== 0) throw new Error(`glopper ${argv.join(' ')} ended with ${code}`);
 }
 
-/** Ends the glop behind the app as if it had crashed. */
+/** Ends the glopper behind the app as if it had crashed. */
 export async function crash(home: string): Promise<void> {
   const at = `127.0.0.1:${servingOn(home).port} `;
   const { stdout } = spawn('netstat', ['-ano', '-p', 'tcp'], { stdio: ['ignore', 'pipe', 'ignore'] });

@@ -6,7 +6,7 @@
   "about": "Shows images and their dimensions.",
   "needs": [
     {
-      "id": "glop",
+      "id": "glopper",
       "version": "0.0.0"
     }
   ],

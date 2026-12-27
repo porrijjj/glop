@@ -8,7 +8,7 @@ import { useConnection, whyNot } from './connection.ts';
 
 const useAll = () => useQuery(useConnection().ask.projects.queryOptions({})).data;
 
-/** None while glop hasn't said it. */
+/** None while glopper hasn't said it. */
 export const useProjects = () => useAll()?.projects ?? [];
 
 const NONE: readonly string[] = [];
@@ -26,7 +26,7 @@ interface Left {
 
 const go = (project: ProjectId) => location.assign(addressOf(project));
 
-/** glop remembers the last one that was opened, and starts with it the next time. */
+/** glopper remembers the last one that was opened, and starts with it the next time. */
 export function useOpening() {
   const { ask } = useConnection();
   const { mutateAsync: open } = useMutation(ask.open.mutationOptions());
@@ -53,7 +53,7 @@ export function useOpening() {
     return null;
   };
   /** Only the app can show the folders of this computer. */
-  const { glop: app } = window;
+  const { glopper: app } = window;
   const inFolder = (work: typeof openOne) => () =>
     attempt(async () => {
       const chosen = await app?.chooseFolder();

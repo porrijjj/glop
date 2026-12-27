@@ -67,7 +67,7 @@ const terminal = {
 const run = (...argv: string[]) => command(argv, { ...terminal, folder: project.root, home }, INSTALLED);
 const commands = () => started.splice(0).map(({ words }) => words[1]);
 const programs = () => {
-  const all = join(home, '.glop/programs');
+  const all = join(home, '.glopper/programs');
   return existsSync(all) ? readdirSync(all) : [];
 };
 const packedAs = (version: string, other: object = {}) =>

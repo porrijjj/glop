@@ -20,7 +20,7 @@ const flags = extensionIn(
     name: 'Flags',
     version: '1.0.0',
     about: 'Shows flags.',
-    needs: [{ id: 'glop', version: VERSION }],
+    needs: [{ id: 'glopper', version: VERSION }],
     properties: [
       { id: 'colors', name: 'Colors', types: ['task', 'asset'], kind: 'flags/stripes', after: 'priority' },
       { id: 'winds', name: 'Winds', types: ['asset'], kind: 'number' },
@@ -39,7 +39,7 @@ beforeAll(() => {
     { id: 'priority', name: 'Priority', types: ['task'], kind: 'number' },
     { id: 'paint', name: 'Paint', types: ['asset'], kind: 'flags/stripes' },
   ];
-  put(root, 'glop/properties.json', JSON.stringify({ format: 1, properties }));
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 1, properties }));
   project('cakes', 'flags');
 });
 afterAll(end);
@@ -86,7 +86,7 @@ test('a value is named when the project does not need its extension, or when tha
   const problems = async () => (await asking.show({ name: EGGS })).problems.join('\n');
   project('cakes');
   await here.look('bakery');
-  expect(await problems()).toContain('does not use extension flags. Run glop install flags');
+  expect(await problems()).toContain('does not use extension flags. Run glopper install flags');
   await asking.set({ name: EGGS, description: 'Six.' });
 
   project('cakes', 'flags');

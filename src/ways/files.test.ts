@@ -27,7 +27,7 @@ test('the app shows where a file lies, but only one that the page can have, as l
   const { files: [good] = [] } = await asking.show({ name: 'cakes.validations/taste' });
   expect(await fileFor(here, String(good?.url))).toBe(join(cakes, 'files/good.txt'));
 
-  const others = ['glop/project.json', '..%2F..%2Fa.txt', '%zz'].map((name) => `/files/bakery/${name}`);
+  const others = ['glopper/project.json', '..%2F..%2Fa.txt', '%zz'].map((name) => `/files/bakery/${name}`);
   const all = [...others, '/extensions/cakes/files/run.js', '/extensions/cakes/files/other.txt', '/', ''];
   const found = await Promise.all(all.map((at) => fileFor(here, at)));
   expect(found.filter((one) => one !== undefined)).toEqual([]);

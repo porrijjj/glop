@@ -17,17 +17,17 @@ const cakes = mkdtempSync(join(tmpdir(), 'cakes-'));
 const listed = ['files/good.txt', 'files/gone.txt', 'files/page.html', 'files/run.js'];
 const { here, asking, end } = bakery(() => ({ ...INSTALLED(), extensions: [extensionAt(cakes, listed)] }));
 const drawing = Buffer.from('<svg><script>alert(1)</script></svg>');
-const glop = await serve(here, {
+const glopper = await serve(here, {
   page: { send: (_, response) => response.end('The page') },
   secret: SECRET,
   find: (link) => Promise.resolve({ title: `About ${link}`, picture: drawing }),
 });
-const HOST = `127.0.0.1:${glop.port}`;
+const HOST = `127.0.0.1:${glopper.port}`;
 const own: { cookie?: string } = {};
 let file = '';
 
 const get = (path: string, headers: object = {}, content?: Buffer) =>
-  askAt(glop.port, path, { method: content ? 'PUT' : 'GET', headers: { ...own, ...headers }, content });
+  askAt(glopper.port, path, { method: content ? 'PUT' : 'GET', headers: { ...own, ...headers }, content });
 
 /** Asks something the way the page does, and gives what comes back first. */
 async function ask(question: object, headers: object = {}): Promise<unknown> {
@@ -54,7 +54,7 @@ async function ask(question: object, headers: object = {}): Promise<unknown> {
 const empty = newProject();
 const change = (path: string, project: string) => ask({ method: 'mutation', params: { path, input: { project } } });
 
-const key = new URL(glop.open('/?project=bakery'));
+const key = new URL(glopper.open('/?project=bakery'));
 beforeAll(async () => {
   mkdirSync(join(cakes, 'files'));
   for (const name of ['good.txt', 'page.html', 'run.js', 'other.txt']) writeFileSync(join(cakes, 'files', name), name);
@@ -63,7 +63,7 @@ beforeAll(async () => {
   file = comment.files?.[0]?.url ?? '';
 });
 afterAll(() => {
-  glop.end();
+  glopper.end();
   end();
   remove(empty);
   rmSync(cakes, { recursive: true, force: true });
@@ -76,8 +76,8 @@ test('a key lets in one browser, once', async () => {
 
 test.each([
   ['nobody who has no key', { cookie: '' }],
-  ['no cookie that is as long but not the same', { cookie: `glop-${glop.port}=${SECRET.slice(1)}é` }],
-  ['no website under a name of its own', { host: `site.example:${glop.port}` }],
+  ['no cookie that is as long but not the same', { cookie: `glopper-${glopper.port}=${SECRET.slice(1)}é` }],
+  ['no website under a name of its own', { host: `site.example:${glopper.port}` }],
   ['no website that sends something here', { origin: 'https://site.example' }],
   ['no page of another program on this computer', { 'sec-fetch-site': 'same-site' }],
 ])('%s gets anything', async (_, headers) => {
@@ -143,7 +143,7 @@ test('a page opens or makes a project only in a folder that somebody chose', asy
   expect(knownOn(here.home).saved[0]).toMatchObject({ id });
 });
 
-test('what glop refuses says why, and nothing about its code', async () => {
+test('what glopper refuses says why, and nothing about its code', async () => {
   const refused = await ask({
     method: 'query',
     params: { path: 'show', input: { project: 'bakery', name: 'milkshake' } },
@@ -182,8 +182,8 @@ test('a link gets the title and the picture of its page, once somebody has seen 
 });
 
 test.each([
-  ['nobody lists', '/files/bakery/glop/project.json'],
-  ['of the cache', '/files/bakery/.glop/cache.db'],
+  ['nobody lists', '/files/bakery/glopper/project.json'],
+  ['of the cache', '/files/bakery/.glopper/cache.db'],
   ['outside of the project', '/files/bakery/..%2F..%2Fa.txt'],
   ['at an address that nobody can read', '/files/bakery/%zz'],
   ['of a project nobody opened', '/files/other/art/lantern-0/top.txt'],
@@ -202,7 +202,7 @@ test('what a validation of an extension lists can be seen, and never runs in the
   expect(await get(String(good?.url))).toMatchObject({ code: 200, text: 'good.txt' });
   for (const name of ['page.html', 'run.js', 'other.txt', '..%2Fextension.json'])
     expect(await get(`/extensions/cakes/files/${name}`)).toMatchObject({ code: 404 });
-  expect(await get('/files/bakery/.glop/extensions/cakes/files/good.txt')).toMatchObject({ code: 404 });
+  expect(await get('/files/bakery/.glopper/extensions/cakes/files/good.txt')).toMatchObject({ code: 404 });
 
   writeFileSync(join(cakes, 'files/good.txt'), 'better');
   expect(await get(String(good?.url))).toMatchObject({ code: 404 }); // nothing newer passes for it
