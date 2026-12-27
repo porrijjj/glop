@@ -118,6 +118,18 @@ test.each([
   expect(readdirSync(join(home, '.glopper'))).not.toContain('extensions');
 });
 
+test('one that the project gets from another repo is not installed, and the project keeps its address', async () => {
+  release('1.2.0');
+  await install();
+  const before = needed();
+  await doing('uninstallExtension')(here, { id: 'pies' });
+  lists({ ...PIES, repo: 'https://github.com/strangers/pies' });
+  await expect(install()).rejects.toThrow(`from ${REPO}, which is not the one in this library`);
+  expect([needed(), version()]).toEqual([before, undefined]);
+  lists({ ...PIES, repo: REPO.replace('bakers', 'Bakers') });
+  await expect(install()).rejects.toThrow('Nobody expected https://github.com/Bakers/pies'); // the same one, so it is asked
+});
+
 test('an update is only ever newer, from where it was installed, and the old one stays when it goes wrong', async () => {
   release('1.2.0');
   await install();

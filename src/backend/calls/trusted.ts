@@ -4,7 +4,7 @@
  */
 import { list } from '#backend/extensions/installed.ts';
 import { refuseAnother, replacing } from '#backend/extensions/replacing.ts';
-import { repoIn } from '#backend/files/repo.ts';
+import { isSameRepo, repoIn } from '#backend/files/repo.ts';
 import { isOlder } from '#backend/files/version.ts';
 import { need } from './extensions.ts';
 import { fromRepo, shown } from './from-repo.ts';
@@ -12,10 +12,21 @@ import type { Here } from './here.ts';
 import { listedIn } from './libraries.ts';
 import { Refused } from './refusal.ts';
 
+/** The project says where all who work on it get an extension, and a click in a library doesn't change that. */
+async function refuseElsewhere(here: Here, project: string, { id, repo }: { id: string; repo: string }) {
+  const known = (await here.ask(project, ({ setup }) => setup.extensions)).find((one) => one.id === id)?.from;
+  if (known === undefined) return;
+  const its = repoIn(known);
+  if (its !== undefined && isSameRepo(its, repo)) return;
+  const place = its ?? known.replace(/#sha256=.*$/u, '');
+  throw new Refused(`This project already uses extension ${id} from ${place}, which is not the one in this library`);
+}
+
 /** Installs one that a library lists. The open project needs it from then on. */
 export async function installListed(here: Here, asked: { library: string; id: string; project?: string | undefined }) {
   const { library, id, project } = asked;
   const { repo } = await listedIn(here, library, id);
+  if (project !== undefined) await refuseElsewhere(here, project, { id, repo });
   const installing = await fromRepo(here, repo, id, (extension, place) => {
     const folder = project === undefined ? undefined : here.folder(project);
     refuseAnother(here.home, { extension, place }, { project: folder, command: replacing(repo) });
