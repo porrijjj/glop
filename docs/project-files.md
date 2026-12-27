@@ -1,0 +1,16 @@
+# Project files
+
+| Folder | What it holds |
+|---|---|
+| `glopper/` | Tasks, assets, team, and settings stored as text files. Commit this folder to Git. |
+| Any other folder | Your asset files, placed wherever you prefer, such as `assets/props/lantern/`. |
+| `AGENTS.md` | A line pointing AI agents to Glopper. Added by `glopper init`. |
+| `.glopper/` | Cache files that Glopper regenerates automatically. Ignored by Git. |
+
+Edit only the [settings](settings.md) files by hand. Everything else in `glopper/` is updated through the app or the `glopper` command.
+
+## Branches and merges
+
+Each task and asset has its own folder, and every comment, hand-in, and review is saved in its own file. Because changes land in separate files, parallel work on two branches merges in Git without overwriting each other.
+
+A merge conflict can happen in `task.json` or `asset.json` only when both branches edit details of the same record, such as its priority. Glopper marks that record as Invalid until you resolve the conflict.

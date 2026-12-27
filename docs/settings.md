@@ -1,0 +1,71 @@
+# Pages and settings
+
+You can edit these files in `glopper/` directly. Run `glopper project` afterward to list any problems. Keep the `format` number at the top of each file unchanged.
+
+| File | What it configures |
+|---|---|
+| `project.json` | The project's name. |
+| `pages.json` | Pages, their tabs, and which page opens first. |
+| `statuses.json` | Statuses for epics and tasks. |
+| `properties.json` | Custom properties for epics, tasks, and assets. |
+| `tags/` | Custom tags, with one file per tag group. |
+
+## Pages and tabs
+
+Each page contains one or more tabs, and each tab displays records in one or more views. This example defines a task board filtered to high-priority tasks (using a custom `priority` property like the one under **Properties** below):
+
+```json
+{
+  "format": 1,
+  "default_page": "tasks/must",
+  "pages": [{
+    "id": "tasks", "name": "Tasks", "icon": "task",
+    "tabs": [{
+      "id": "must", "name": "Must have", "icon": "board",
+      "data": "tasks", "views": ["board", "list", "grid", "table"],
+      "filter": { "priority": "must" }, "group": "status", "columns": "all"
+    }]
+  }]
+}
+```
+
+- `default_page` sets where the project opens: a page ID, or a page and tab (`page/tab`). If omitted, Glopper opens the first tab of the first page.
+- `filter` defines which records belong on the tab and cannot be removed in the dashboard.
+- Extensions can add custom [views](guides/extending.md#views).
+
+## Statuses
+
+Every status belongs to one of four categories: `to-do`, `in-progress`, `done`, or `canceled`.
+
+```json
+{
+  "format": 1,
+  "statuses": [
+    { "id": "to-do", "name": "To do", "category": "to-do" },
+    { "id": "in-progress", "name": "In progress", "category": "in-progress" },
+    { "id": "in-review", "name": "In review", "category": "in-progress", "hollow": true },
+    { "id": "done", "name": "Done", "category": "done" },
+    { "id": "canceled", "name": "Canceled", "category": "canceled" }
+  ]
+}
+```
+
+Setting `hollow` draws the status dot as a ring to distinguish it from another status in the same category.
+
+## Properties
+
+```json
+{
+  "format": 1,
+  "properties": [{
+    "id": "priority", "name": "Priority", "types": ["epic", "task"], "kind": "choice", "icon": "flag",
+    "choices": [{ "id": "must", "name": "Must have" }, { "id": "nice", "name": "Nice to have" }]
+  }]
+}
+```
+
+See [Properties](guides/extending.md#properties) for the full list of supported `kind` values.
+
+## Tags
+
+See [Working with Glopper](guides/start.md) for an example tag group file.

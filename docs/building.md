@@ -1,0 +1,20 @@
+# Building from source
+
+Requires Git and [Node](https://nodejs.org) 24.15 or newer. Run `npm ci` once, then use any of these commands:
+
+| Command | What it does |
+|---|---|
+| `npm run check` | Runs linting, formatting, type safety, and the test suite. |
+| `npm run build` | Builds the dashboard, the `glopper` command, and the built-in extensions. |
+| `npm run glopper -- COMMAND` | Runs a `glopper` command from this checkout using an isolated home folder (`.home/`). |
+| `npm run installer` | Builds the Windows installer. Requires Windows and a commit on `main`. |
+
+## Repository structure
+
+| Folder | What it holds |
+|---|---|
+| `src/` | Source code for the CLI, server, dashboard, and desktop app. |
+| `extensions/` | Built-in extensions (file types and Look dev). |
+| `docs/` | Documentation pages, including `docs/guides/` shown by `glopper guide`. |
+| `example/` | Sample project with three extensions: `flags`, `noises`, and `props`. |
+| `scripts/` | Build and verification scripts. |

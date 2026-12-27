@@ -5,7 +5,7 @@ import { madeFrom } from './made.ts';
 export default defineConfig({
   ...madeFrom(),
   root: import.meta.dirname,
-  publicDir: '../guides',
+  publicDir: '../docs/guides',
   ssr: { noExternal: true }, // nobody has our packages
   build: {
     ssr: 'built.ts',

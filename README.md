@@ -1,16 +1,89 @@
-# Glopper
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+    <img src="docs/images/banner-light.svg" width="420" alt="Glopper">
+  </picture>
+</h1>
 
-Glopper tracks the assets and tasks of a game as you make them: what is planned, who is working on each asset, what was handed in, what validations found, and what a reviewer said. People use the dashboard in the Glopper app or in a browser, and AI agents use the `glopper` CLI. Both always show the same project.
+<p align="center"><b>Project management and asset review for people and AI agents</b></p>
 
-- **Everything stays in your project** as small text files in Git alongside your game. There is no account or password.
-- **Assets move through stages,** such as Sketch or Build. A stage is done only when the exact files handed in are approved. If a file changes later, it is reviewed again.
-- **Extensions add the types of asset work you need,** such as props or sounds. Each brings its own stages, validations, tools, and guides.
+<p align="center">
+  <a href="#installation"><b>Installation</b></a> ·
+  <a href="docs/README.md">Docs</a> ·
+  <a href="docs/guides/extending.md">Extensions</a> ·
+  <a href="example/game">Example project</a> ·
+  <a href="LICENSE">MIT license</a>
+</p>
 
-This is a pre-release draft. There is no release yet, so you build the installer from source.
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/hero-phone-dark.webp">
+  <source media="(max-width: 600px)" srcset="docs/images/hero-phone-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp">
+  <img src="docs/images/hero-light.webp" width="100%" alt="The Glopper dashboard showing a list of assets with their statuses, a 3D mushroom model, and two comments pinned to spots on it">
+</picture>
 
-## Setup
+## Standardized asset pipeline &nbsp;<img src="docs/images/slime-puzzled.svg" height="44" alt="">
 
-The installer is currently for Windows only. Building it requires Git and [Node](https://nodejs.org) 24.15 or newer.
+Ask an AI for the same thing twice and you get two different results. Glopper takes every asset of a type through the stages and validations set for that type. You define both in an [extension](docs/guides/extending.md).
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/pipeline-phone-dark.webp">
+  <source media="(max-width: 600px)" srcset="docs/images/pipeline-phone-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/pipeline-dark.webp">
+  <img src="docs/images/pipeline-light.webp" width="100%" alt="A mushroom and a boat progressing through the Sketch, Build, Carve, and Paint stages">
+</picture>
+
+## Visual review &nbsp;<img src="docs/images/slime-points.svg" height="44" alt="">
+
+Describing a small visual fix in chat takes forever. Mark the spot on a 3D model, image, video, or sound to pin a comment right there. Your agent can read it and hand in a new version.
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/review-phone-dark.webp">
+  <source media="(max-width: 600px)" srcset="docs/images/review-phone-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/review-dark.webp">
+  <img src="docs/images/review-light.webp" width="100%" alt="A chat where you ask “Make the wingtips lag a little further behind.” and your agent replies “There’s a new version to look at.”, pointing to a gull in Glopper with status In review and a pinned comment about its wingtip">
+</picture>
+
+## Validations and approval &nbsp;<img src="docs/images/slime-check.svg" height="44" alt="">
+
+Sometimes the AI says a file is done when it still has mistakes. An asset only counts as Done once its exact files have been reviewed and approved.
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/validations-phone-dark.webp">
+  <source media="(max-width: 600px)" srcset="docs/images/validations-phone-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/validations-dark.webp">
+  <img src="docs/images/validations-light.webp" width="100%" alt="The Validations subtab for the mushroom asset: one validation is open, two have not run, and one has passed">
+</picture>
+
+## Approval history &nbsp;<img src="docs/images/slime-stack.svg" height="44" alt="">
+
+It is easy to forget which version got approved. Glopper saves every review and approval with its date, and moves the asset back to In review if an approved file changes. Keep the project in Git if you want older copies of your files back.
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/history-phone-dark.webp">
+  <source media="(max-width: 600px)" srcset="docs/images/history-phone-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/history-dark.webp">
+  <img src="docs/images/history-light.webp" width="100%" alt="Four stage approvals for a boat between February 27 and March 7, each with a preview image and the reviewer’s note">
+</picture>
+
+## Task board &nbsp;<img src="docs/images/slime-card.svg" height="44" alt="">
+
+Work gets lost across chats, and every new chat starts from zero. Glopper puts your tasks, files, and comments in one place that both you and your agents can look up.
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/board-phone-dark.webp">
+  <source media="(max-width: 600px)" srcset="docs/images/board-phone-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.webp">
+  <img src="docs/images/board-light.webp" width="100%" alt="A task board with cards in the To do, In progress, In review, Done, and Canceled columns">
+</picture>
+
+## Local files &nbsp;<img src="docs/images/slime-folder.svg" height="44" alt="">
+
+Everything runs on your own computer, with no account and nothing to host. Your work lives as plain files in your project folder, so Git can keep the whole history.
+
+## Installation
+
+Glopper is a Windows pre-release that you build from source for now. See [Setup](docs/setup.md) for the two programs to install before running these commands:
 
 ```sh
 git clone https://github.com/porrijjj/glopper.git
@@ -19,59 +92,6 @@ npm ci
 npm run installer
 ```
 
-Run `dist/installer/install-glopper.exe`. It installs Glopper for your user without administrator rights, sets up both the desktop app and the `glopper` CLI, and opens the app. Restart any already-open terminals so they pick up the `glopper` command.
+Then run `dist/installer/install-glopper.exe` and open your project folder in the app.
 
-Set up your user once on this computer by entering your name in the app window, or by running `glopper you "Your name"`. This also adds a small skill to `.agents/skills` and `.claude/skills` in your home folder so agents know when to use Glopper.
-
-To update, run `git pull`, `npm ci`, and `npm run installer`, then run `dist/installer/install-glopper.exe` again. Your projects and settings are preserved.
-
-## Quick start
-
-In your game's folder:
-
-```sh
-glopper init                                         # initialize a Glopper project in this folder
-glopper install FOLDER                               # add an extension from a folder, ZIP file, or repo URL
-glopper add task "Build the pier" --requested-by "Your name"
-glopper open                                         # open the dashboard in your browser
-```
-
-To try `glopper install FOLDER`, use any of the three extensions in `example/extensions` (`flags`, `noises`, or `props`). You can also open the folder in the desktop app instead of running `glopper open`.
-
-Then tell your agent what you want; it will learn how to use Glopper on its own. Run `glopper help` to list every command, or `glopper help COMMAND` for help on one.
-
-## Where things go in your project
-
-| Folder | What it holds |
-|---|---|
-| `glopper/` | Tasks, assets, team, and settings as text files. Commit this folder to Git. Edit only the settings files: `project.json`, `statuses.json`, `properties.json`, `pages.json`, and `tags/`. |
-| Any other folder | Your asset files, wherever you prefer (for example, `assets/props/lantern/`). |
-| `.glopper/` | Cache files Glopper regenerates automatically. Ignored by Git. |
-
-You can customize the dashboard's pages and tabs in `glopper/pages.json`, and set `default_page` to choose which page or tab opens first. See [example/game](example/game) for a full project.
-
-## Extend Glopper
-
-An extension is a folder with an `extension.json` file. It can add asset types, stages, validations, tools, file types, views, sections, properties, and a guide for agents. Run `glopper guide extending` for a step-by-step walkthrough, or look at the three examples in [example/extensions](example/extensions) (`flags`, `noises`, and `props`).
-
-## Read more
-
-- [Working with Glopper](guides/start.md) (where agents start too)
-- [Making an asset](guides/making.md)
-- [Reviewing an asset](guides/reviewing.md)
-- [Writing an extension](guides/extending.md)
-- [Glossary](src/glossary.json)
-
-## What is in this repo
-
-| Folder | What it holds |
-|---|---|
-| `src/` | Source code for Glopper (CLI, server, dashboard, and desktop app). |
-| `extensions/` | Built-in extensions (file types and Look dev). |
-| `guides/` | Built-in guides shown by `glopper guide`. |
-| `example/` | A sample game project with three extensions (`flags`, `noises`, and `props`). |
-| `scripts/` | Build and verification scripts (`npm run check` runs all verifications). |
-
-## License
-
-[MIT](LICENSE)
+More: [Quick start](docs/quick-start.md) · [All docs](docs/README.md)
