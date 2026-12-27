@@ -2,15 +2,15 @@ import type { Given } from '#calls/call.ts';
 import type { event, result } from '#calls/shapes/activity.ts';
 import { commentLines } from './comment.ts';
 import { commandFor, few } from './cut.ts';
-import { clockOf, fileIn, inside, type Words } from './words.ts';
+import { clockOf, dayOf, fileIn, inside, type Words } from './words.ts';
 
 type Event = Given<typeof event>;
 type Result = Given<typeof result>;
 
-/** What a validation found, where, and who says so when that is known. */
-export function resultLine({ name, outcome, finding, where, file, who }: Result, words: Words): string {
-  const about = [where ?? [], file ? fileIn(file) : [], who ? `by ${words.who(who)}` : []].flat().join(', ');
-  return `${name}, ${outcome}${about === '' ? '' : ` (${about})`}: ${finding}`;
+/** What a validation found, where, when, and who says so when that is known. */
+export function resultLine({ name, outcome, finding, where, file, who, at }: Result, words: Words): string {
+  const about = [where ?? [], file ? fileIn(file) : [], who ? `by ${words.who(who)}` : [], dayOf(at)];
+  return `${name}, ${outcome} (${about.flat().join(', ')}): ${finding}`;
 }
 
 /** The files somebody made, in one line. The key of a step is its stage, after the part it belongs to if it has one. */
