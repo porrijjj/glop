@@ -102,11 +102,12 @@ class Reading {
   }
 }
 
-/** Where the name of a file ends and what is said about it begins. An address can have such a sign of its own. */
+/** Where the name of a file ends and what is said about it begins. An address can have such signs of its own. */
 function signIn(text: string, { isJson }: Form): number {
   if (!isJson) return text.indexOf('=');
   const json = text.search(/=\s*\{/u);
-  return json < 0 ? text.lastIndexOf('=') : json;
+  if (json >= 0) return json;
+  return text.includes('://') ? text.lastIndexOf('=') : text.indexOf('=');
 }
 
 /** Sorts what was typed. */
@@ -146,6 +147,7 @@ function parsed(text: string, name: string, more = ''): unknown {
 /** What is said about one of several, as JSON or as the name of a file with it. */
 function parsedPair(text: string, name: string, { input, file }: From): unknown {
   if (text === INPUT) return parsed(input(), name);
+  if (text === '') throw new Mistyped(`${name} is missing. Pass JSON or a JSON file name`);
   if (!text.startsWith('{')) return parsed(file(text), text);
   const again = `. If your shell strips quotes, save the JSON to a file and pass ${name}=info.json`;
   return parsed(text, name, `: ${text}${again}`);
