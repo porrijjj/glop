@@ -22,6 +22,8 @@ const PIES = {
       args: 'PIE',
       run: ['knife', 'cut', '--on', './board.txt'],
     },
+    // Its name is the ID of the other one, which is still the one that this ID means
+    { id: 'halve', name: 'slice', use: 'Cuts it in two.', stages: ['bake'], args: 'PIE', run: ['knife', 'halve'] },
   ],
   prepare: [{ run: ['knife', 'sharpen'], lock: 'knife.lock' }],
   programs: { knife: { version: '2.0.0', ...Object.fromEntries(systems.map((system) => [system, packed])) } },

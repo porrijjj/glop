@@ -28,10 +28,10 @@ function typeOf({ type }: StoredRecord): string {
   return `${article} ${name.toLowerCase()}`;
 }
 
-/** An epic, a task or an asset. Nothing else has files of its own that these calls change. */
-export function changeable(now: Now, name: string): Named {
+/** An epic, a task or an asset. Nothing else has files of its own that these calls change. `isFor` says which types this one is for. */
+export function changeable(now: Now, name: string, isFor = isWork): Named {
   const record = now.items.record(recordNamed(now.db, name));
-  if (record.type !== undefined && !isWork(record.type))
+  if (record.type !== undefined && !isFor(record.type))
     throw new Refused(`${record.name} is ${typeOf(record)}; this command only applies to epics, tasks, and assets`);
   return savedIn(now, record);
 }

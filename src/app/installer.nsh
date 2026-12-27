@@ -139,7 +139,11 @@ Var heldApp
         ${IPersistFile::Load} $R1 '("${SHORTCUT}", 2).R2' ; 2 to read and write it
         ${if} $R2 == 0 ; otherwise it would be saved empty
           ${IShellLink::SetDescription} $R0 '("${APP_DESCRIPTION}")'
-          ${IPersistFile::Save} $R1 '("${SHORTCUT}", 1)'
+          ${IPersistFile::Save} $R1 '("${SHORTCUT}.new", 0).R2' ; so a full disk leaves the shortcut as it was
+          ${if} $R2 == 0
+            System::Call 'kernel32::MoveFileExW(w "${SHORTCUT}.new", w "${SHORTCUT}", i 1)' ; 1 to replace it
+          ${endIf}
+          Delete "${SHORTCUT}.new"
         ${endIf}
         ${IUnknown::Release} $R1 ""
       ${endIf}

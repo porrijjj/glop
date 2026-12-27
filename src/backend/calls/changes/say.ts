@@ -5,6 +5,7 @@ import type { Change } from '#backend/files/change.ts';
 import { sentAs } from '#backend/files/drafts.ts';
 import type { TaskEvent } from '#backend/files/events.ts';
 import { commented, showsSame } from '#backend/files/listed.ts';
+import { hasComments } from '#backend/rules/comments.ts';
 import { changeable, type Named } from './changeable.ts';
 import { shownComment } from './shown-comment.ts';
 import { signedBy } from './signed.ts';
@@ -46,7 +47,7 @@ function sentBefore(
 
 /** `about` says which file it is about, and refuses what can't be said. */
 export function say(now: Before, takes: Said, all: Change, answering: Answering, about: (one: Named) => About) {
-  const one = changeable(now, takes.name);
+  const one = changeable(now, takes.name, hasComments);
   const { record, saved } = one;
   const { text, files, draft } = takes;
   const wanted = draft !== undefined && text !== undefined ? sentAs({ id: draft, text }, answering.resolved) : takes.id;

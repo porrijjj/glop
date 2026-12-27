@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { EXTENSION, type InstalledExtension, toolProblems } from '#backend/files/extension.ts';
 import { refusePointers } from '#backend/files/pointer.ts';
 import { NotSaved } from '#backend/files/write.ts';
-import { isCalled } from '#backend/rules/names.ts';
-import { wholeId } from '#backend/rules/whole-ids.ts';
+import { idsOf } from '#backend/rules/lists.ts';
+import { allBrought, wholeId } from '#backend/rules/whole-ids.ts';
 import { findExtensions, placesOn } from './installed.ts';
 import { prepared, start } from './preparing.ts';
 import { replacing } from './replacing.ts';
@@ -12,13 +12,18 @@ import type { World } from './source.ts';
 
 /** The one tool that somebody calls like this, as `ID` or as `EXTENSION/ID` when several extensions have one. */
 function toolCalled(all: readonly InstalledExtension[], called: string) {
-  const tools = all.flatMap((extension) => (extension.forAssets?.tools ?? []).map((tool) => ({ extension, tool })));
-  const whole = ({ extension, tool }: (typeof tools)[number]) => wholeId(extension.id, tool.id);
-  const exact = tools.filter((one) => whole(one) === called);
-  const found = exact.length > 0 ? exact : tools.filter(({ tool }) => isCalled(called, tool));
+  const tools = all.flatMap((extension) =>
+    (extension.forAssets?.tools ?? []).map((tool) => ({
+      id: wholeId(extension.id, tool.id),
+      name: tool.name,
+      extension,
+      tool,
+    })),
+  );
+  const found = allBrought(tools, called);
   const [first] = found;
   if (first && found.length === 1) return first;
-  if (first) throw new NotSaved(`Multiple extensions provide tool ${called}. Use ${found.map(whole).join(' or ')}`);
+  if (first) throw new NotSaved(`Multiple extensions provide tool ${called}. Use ${idsOf(found).join(' or ')}`);
   const names = tools.map(({ tool }) => tool.id).join(', ');
   const why = all.flatMap((one) => one.why ?? []);
   throw new NotSaved(

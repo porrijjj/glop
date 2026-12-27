@@ -1,4 +1,10 @@
-import { byCharacter } from './lists.ts';
+import { definitions } from './definitions.ts';
+import { byCharacter, idsOf } from './lists.ts';
+
+const commented = new Set(idsOf(definitions.types.filter(({ comments }) => comments)));
+
+/** Whether people comment on records of this type. */
+export const hasComments = (type: string): boolean => commented.has(type);
 
 /** All that the rules ask of a comment. */
 interface Comment {

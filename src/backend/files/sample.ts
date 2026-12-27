@@ -105,7 +105,7 @@ export const addTags = (all: Change, id: string): void => {
     about: 'Choose one.',
     icon: null,
     several: false,
-    tags: [],
+    tags: [{ id: `${id}-warm`, name: 'Warm', about: 'Like a fire.' }],
     deleted: false,
   });
 };

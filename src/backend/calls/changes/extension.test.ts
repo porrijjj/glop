@@ -5,7 +5,6 @@ import { broughtBy } from '#backend/extensions/brought.ts';
 import { extensionsIn, finding } from '#backend/extensions/file-types.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { WORK } from '#backend/files/first-page.ts';
-import { extensionIn } from '#backend/files/extension.ts';
 import { put, putProject } from '#backend/files/sample.ts';
 
 const CAKE = 'Lantern lantern-0';
@@ -188,6 +187,13 @@ test('a view without records has a tab for itself, and a tab that mixes this up 
   ]);
 });
 
+const GROUP = { about: null, icon: null, several: false, deleted: false };
+/** The file for one of its lists, and what it says besides its format. A tag group has one of its own. */
+const savedIn = (list: string, saved: object): readonly [file: string, says: object] =>
+  list === 'tags' ? ['tags/look.json', Object.assign({}, GROUP, saved)] : [`${list}.json`, { [list]: saved }];
+const RAW = { id: 'raw', name: 'Raw', category: 'to-do' };
+const RED = { id: 'red', name: 'Red', about: 'Like a cherry.' };
+const OVEN = { id: 'oven', name: 'Oven', types: ['asset'], kind: 'choice', choices: [{ id: 'top', name: 'Top' }] };
 const mine = (tab: object) => [{ id: 'mine', name: 'Mine', tabs: [{ id: 'all', name: 'All', data: 'tasks', ...tab }] }];
 test.each([
   ['pages', mine({ icon: 'ladle' }), 'Tab All: unknown icon ladle'],
@@ -207,10 +213,24 @@ test.each([
     [{ id: 'by', name: 'Baker', types: ['task'], kind: 'text' }],
     'Property Baker conflicts with the reserved glopper option --by',
   ],
-])('a mistake that somebody made in %s by hand is named with its file: %j', async (file, saved, why) => {
+  ['properties', [{ ...OVEN, id: 'info' }], 'Property Oven conflicts with the reserved glopper option --info'],
+  ['properties', [{ ...OVEN, id: 'stage' }], 'Property ID stage is reserved because every asset already has it'],
+  ['properties', [{ ...OVEN, id: 'lantern-0' }], 'Property Oven: conflicts with an asset tag group ID or name'],
+  ['properties', [OVEN, { ...OVEN, name: 'Stove' }], 'Duplicate property: oven'],
+  [
+    'properties',
+    [{ ...OVEN, choices: ['Top', 'Upper'].map((name) => ({ id: 'top', name })) }],
+    'Duplicate oven choice: top',
+  ],
+  ['statuses', [RAW, { ...RAW, name: 'Cold' }], 'Duplicate status: raw'],
+  ['tags', { name: 'Look', tags: [RED, { ...RED, name: 'Ruby' }] }, 'Duplicate tag: red'],
+  ['tags', { name: 'Stage', tags: [RED] }, 'Tag group look: name Stage is reserved'],
+])('a mistake that somebody made in %s by hand is named with its file: %j', async (list, saved, why) => {
   const { root, asking } = bakeryWith({});
-  put(root, `glopper/${file}.json`, JSON.stringify({ format: 1, [file]: saved }));
-  expect((await asking.project()).notices).toContainEqual(expect.stringContaining(`glopper/${file}.json: ${why}`));
+  const [file, says] = savedIn(list, saved);
+  put(root, `glopper/${file}`, JSON.stringify({ format: 1, ...says }));
+  const { notices } = await asking.project();
+  expect(notices.filter((one) => one.startsWith(`glopper/${list}`)).join('\n')).toContain(`: ${why}`);
 });
 
 test.each([
@@ -230,43 +250,4 @@ test.each([
   const { opens, notices } = await asking.project();
   expect(opens).toEqual(place);
   expect(notices.filter((one) => one.includes('pages.json'))).toEqual(wrong);
-});
-
-test('two asset types with one name say which extension they are from', async () => {
-  const pies = extensionIn('pies', '/made-up/pies', JSON.stringify({ ...EXTENSION, id: 'pies', name: 'Pies' }));
-  const made = bakery(() => ({ ...INSTALLED(), extensions: [installed({}), pies] }));
-  ({ end } = made);
-  const extensions = ['cakes', 'pies'].map((id) => ({ id, version: '0.0.0' }));
-  putProject(made.root, { extensions });
-  const { properties } = await made.asking.project();
-  const named = [{ name: 'Cake (Cakes)' }, { name: 'Cake (Pies)' }];
-  expect(properties.find(({ name }) => name === 'Asset type')).toMatchObject({ choices: named });
-  await expect(made.asking.add(TART)).rejects.toThrow('Use cakes/cake or pies/cake');
-  const { row } = await made.asking.add({ ...TART, assetType: 'Cake (Pies)' });
-  expect(row).toMatchObject({ properties: { 'asset-type': ['pies/cake'] } });
-});
-
-const tagIn = (id: string, name: string, group: string) => ({ id, name, about: 'A look.', types: ['cake'], group });
-const groupOf = (id: string, name: string) => ({ id, name, about: 'How it looks.' });
-test('an exact ID wins over a name, and a name that several have is answered with their IDs', async () => {
-  const { root, here, asking } = bakeryWith({
-    tag_groups: [groupOf('feel', 'Mood'), groupOf('mood', 'Paint')],
-    tags: [...EXTENSION.tags, tagIn('warm', 'Red', 'feel'), tagIn('ruby', 'Red', 'mood')],
-    properties: [{ id: 'coat', name: 'Paint', types: ['asset'], kind: 'text' }],
-  });
-  const give = async (properties: Readonly<Record<string, string>>) =>
-    (await asking.set({ name: CAKE, properties })).row.properties;
-  expect(await give({ mood: 'Red' })).toMatchObject({ mood: ['ruby'] });
-  expect(await give({ Mood: 'Red' })).toMatchObject({ mood: ['ruby'], feel: ['warm'] });
-  const several = 'Paint matches 2 results. Specify one by ID: mood, cakes/coat';
-  await expect(give({ Paint: 'Red' })).rejects.toThrow(several);
-
-  await expect(give({ tags: 'Red' })).rejects.toThrow('Red is not a tag of Tags. Use Small');
-  const tags = [{ id: 'cherry', name: 'Red', about: 'Like a cherry.' }];
-  const saved = { format: 1, name: 'Tags', about: null, icon: null, several: true, tags, deleted: false };
-  put(root, 'glopper/tags/tags.json', JSON.stringify(saved));
-  await here.look('bakery');
-  expect(await give({ tags: 'Red' })).toMatchObject({ tags: ['cherry'], mood: ['ruby'], feel: ['warm'] });
-  expect((await asking.find({ filters: { Mood: ['Red'] } })).count).toBe(1);
-  await expect(asking.find({ sort: 'Paint' })).rejects.toThrow(several);
 });

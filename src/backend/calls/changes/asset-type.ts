@@ -1,12 +1,13 @@
 /** Finds the asset type of a new asset, and what it has to go through. */
-import { isCalled } from '#backend/rules/names.ts';
+import { allCalled } from '#backend/rules/names.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
 import type { Asset } from '#backend/files/formats.ts';
 import { neededIn } from '#backend/rules/asset-type.ts';
-import { toUse } from '#backend/rules/lists.ts';
+import { idsOf, toUse } from '#backend/rules/lists.ts';
 import type { AssetType } from '#backend/rules/shapes.ts';
+import { allBrought } from '#backend/rules/whole-ids.ts';
 import { usable } from './checked.ts';
 
 /** An asset type with the extension it is from. */
@@ -26,17 +27,17 @@ export function assetTypeCalled(now: Now, called: string): Found {
   const { choices = [] } = now.setup.collections.properties.find(({ id }) => id === 'asset-type') ?? {};
   const names = new Map(choices.map(({ id, name }) => [id, name]));
   const kinds = all.flatMap((here) =>
-    Array.from(here.types.values(), (type) => ({ here, type, name: names.get(type.id) ?? type.name })),
+    Array.from(here.types.values(), (type) => ({ id: type.id, name: type.name, here, type })),
   );
-  const [found, ...others] = kinds.filter(
-    ({ type, name }) => isCalled(called, { id: type.id, name }) || isCalled(called, { id: type.own, name: type.name }),
-  );
+  const shown = kinds.map((one) => ({ id: one.id, name: names.get(one.id) ?? one.name, one }));
+  const own = allBrought(kinds, called);
+  const [found, ...others] = own.length > 0 ? own : allCalled(shown, called).map(({ one }) => one);
   if (!found) {
-    const why = `${called} is not an asset type here${toUse(kinds.map(({ name }) => name))}`;
+    const why = `${called} is not an asset type here${toUse(shown.map(({ name }) => name))}`;
     throw new Refused([why, ...without].join('\n'));
   }
   if (others.length > 0) {
-    const whole = [found, ...others].map(({ type }) => type.id).join(' or ');
+    const whole = idsOf([found, ...others]).join(' or ');
     throw new Refused(`Multiple extensions define asset type ${called}. Use ${whole}`);
   }
   usable(found.here);

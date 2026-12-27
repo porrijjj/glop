@@ -39,11 +39,11 @@ export interface Named {
   readonly name: string;
 }
 const asOne = (name: string) => name.toLowerCase().replaceAll(' ', '-');
-/** What another one has in common with one of these: its ID or its name, or nothing. An ID can look like the name of another. */
-export function takenBy(rows: readonly Named[]): (row: Named) => 'id' | 'name' | undefined {
+/** What another one has in common with one of these: its ID, its name, both or nothing. An ID can look like the name of another. */
+export function takenBy(rows: readonly Named[]): (row: Named) => readonly ('ID' | 'name')[] {
   const [ids, names] = [new Set(idsOf(rows)), new Set(rows.map(({ name }) => asOne(name)))];
-  return ({ id, name }) => {
-    if (ids.has(id)) return 'id';
-    return names.has(asOne(name)) ? 'name' : undefined;
-  };
+  return ({ id, name }) => [
+    ...(ids.has(id) ? ['ID' as const] : []),
+    ...(names.has(asOne(name)) ? ['name' as const] : []),
+  ];
 }

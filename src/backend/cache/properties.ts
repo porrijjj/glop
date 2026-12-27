@@ -54,23 +54,37 @@ type Owner = string;
 
 export const sameName = (name: string) => name.toLowerCase();
 
+/** What has one ID in the project, with what each of its owners calls it. */
+interface Same {
+  readonly id: string;
+  readonly by: Map<Owner, string>;
+}
+
+/** What the project adds to an asset stands beside what Glopper and its extension have, so there it needs the same ID too. */
+const isShared = ({ id, by }: Same, place: string, own: string) => id === own || place !== '' || !by.has('');
+
 /**
  * The IDs of properties and choices in the whole project. Two extensions can use one name for the same thing and different
- * IDs for it, or one ID for different things. The same name is the same thing here, and gets the ID of whoever came first.
+ * IDs for it, or one ID for different things. No record has something of both, so the same name is the same thing here, and
+ * gets the ID of whoever came first. What one owner has two IDs for stays two things, whatever their names are.
  * Only an asset type always has its whole ID, since an asset is of one type and never of one with the same name.
  */
 export class Ids {
-  readonly #byName = new Map<string, string>();
+  readonly #named = new Map<string, Same[]>();
   readonly #byOwn = new Map<string, string>();
   readonly #taken = new Set<string>();
 
   #give(place: string, owner: Owner, own: string, name: string): string {
+    const all = this.#named.get(`${place}/${name}`) ?? [];
+    const free = all.filter((one) => !one.by.has(owner) && isShared(one, place, own));
+    const known = all.find(({ by }) => by.get(owner) === own) ?? free.find(({ id }) => id === own) ?? free[0];
     const isTaken = this.#taken.has(`${place}/${own}`);
-    const id = this.#byName.get(`${place}/${name}`) ?? (isTaken ? wholeId(owner, own) : own);
-    this.#byName.set(`${place}/${name}`, id);
-    this.#byOwn.set(`${owner}/${place}/${own}`, id);
-    this.#taken.add(`${place}/${id}`);
-    return id;
+    const same = known ?? { id: isTaken ? wholeId(owner, own) : own, by: new Map() };
+    same.by.set(owner, own);
+    if (!known) this.#named.set(`${place}/${name}`, [...all, same]);
+    this.#byOwn.set(`${owner}/${place}/${own}`, same.id);
+    this.#taken.add(`${place}/${same.id}`);
+    return same.id;
   }
 
   /** One that an extension brings keeps its whole ID, whatever else has the same name. */

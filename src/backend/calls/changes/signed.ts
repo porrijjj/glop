@@ -33,12 +33,12 @@ function refuseTwo({ setup: { name, team } }: Before, { id, name: own }: You, ca
 /**
  * The user somebody means, or nobody. The name of whoever uses this computer always means them, whatever they are called
  * here, or a new name would make them somebody else. So does the one that is still shown here, unless it is that of another
- * user. A name that could be several is refused.
+ * user. A name that could be several is refused, and an exact ID never could.
  */
 function userCalled(now: Before, called: string): User | undefined {
   const { setup, you, formerly } = now;
   const own = () => setup.team.find(({ id }) => id === you?.id);
-  if (you && isCalled(you, called)) {
+  if (you && isCalled(you, called) && setup.team.every(({ id }) => id !== called)) {
     refuseTwo(now, you, called);
     return own();
   }

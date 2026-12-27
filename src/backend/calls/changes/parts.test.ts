@@ -34,6 +34,9 @@ test('a part whose name has other letters than an ID gets one of its own', async
   const ids = names.map(async (part) => (await asking.addPart({ ...CAKE, part, stages: ['bake'] })).part);
   const [plain, ...others] = await Promise.all(ids);
   expect([plain, new Set(others).size]).toEqual(['lid', 3]);
+  await asking.setPart({ ...CAKE, part: 'Lid', rename: 'Cover' });
+  const again = await asking.addPart({ ...CAKE, part: 'Lid', stages: ['bake'] });
+  expect(again.part).not.toBe('lid');
 });
 
 test('nothing is taken out that a step waits for, and an optional stage comes and goes', async () => {
