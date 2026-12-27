@@ -40,7 +40,7 @@ const asked = z.strictObject({
 export const extensionList: Own = {
   call: call({
     kind: 'ask',
-    help: 'List installed extensions and built-in extensions',
+    help: 'List installed and built-in extensions',
     takes: asked,
     gives: z.null(),
   }),

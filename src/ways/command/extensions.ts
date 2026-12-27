@@ -48,7 +48,7 @@ function installedNow({ extension, why, folder, from, isNew }: Installing): stri
   return [
     `Installed ${called(extension)}${where}`,
     ...(isNew ? [from === undefined ? `${needs} (no download URL recorded)` : `${needs} from ${from}`] : []),
-    ...(why === undefined ? [] : [`Its tools can't run yet. ${why}`]),
+    ...(why === undefined ? [] : [`Tools unavailable: ${why}`]),
     ...wrongIn(extension),
   ];
 }
