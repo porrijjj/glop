@@ -76,7 +76,7 @@ export function More({ name, deeds, last, off = false }: MoreProps) {
   if (deeds.length === 0 && !last) return null;
   return (
     <>
-      <Button look="plain" icon="more" label="More" off={off} opens={{ id, kind: 'menu', open }} />
+      <Button look="plain" icon="more" label="More actions" off={off} opens={{ id, kind: 'menu', open }} />
       <Panel
         id={id}
         label={asking?.name ?? name}

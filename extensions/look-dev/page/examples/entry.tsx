@@ -7,7 +7,7 @@ const repo = { name: 'Open repo', href: 'https://example.com/flags' };
 export default [
   {
     name: 'Settings list',
-    about: 'Rows in a settings screen with details on the left, and one button and a menu at the end of the row.',
+    about: 'Settings rows with details on the left and an action button and menu on the right.',
     shown: (
       <Entries>
         <Entry name="Flags" says="Make and review flags." quiet="1.2.0 · Bakers">
