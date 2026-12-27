@@ -67,6 +67,13 @@ export class Side {
     return found?.duration ?? 0;
   }
 
+  /** Stands as its first movement begins. */
+  begin(): void {
+    const [first] = this.#model?.clips ?? [];
+    this.play(first && nameOf(first));
+    this.pose(0);
+  }
+
   pose(seconds: number): void {
     if (!this.#action) return;
     this.#action.time = Math.min(seconds, this.#action.getClip().duration);
